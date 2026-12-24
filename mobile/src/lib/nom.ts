@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { SpaceTheme } from "../theme/tokens";
 import { ownerKey, readJSON, writeJSON } from "./storage";
 
 /* ENT-02 — the name an account carries until its owner chooses one: given by the application and the website at the start, or by the
@@ -14,7 +15,8 @@ const cle = (owner: string) => ownerKey("nom", owner);
 export const dejaDemande = (owner: string) => readJSON<boolean>(cle(owner), false);
 export const retenir = (owner: string) => writeJSON(cle(owner), true).catch(() => undefined);
 
-export type Demande = { owner: string; promesse: Promise<boolean>; repondre: (part: boolean) => void };
+/** `espace`: the colour of the screen the gesture was made on; the root of the application has none of its own. */
+export type Demande = { owner: string; espace: SpaceTheme; promesse: Promise<boolean>; repondre: (part: boolean) => void };
 let demande: Demande | null = null;
 /** Where the sheet can be shown: the root of the application, and the sheets that hold such a gesture. iOS shows a sheet over another one
     only from inside it: the last place that opened has it. */
@@ -23,12 +25,12 @@ const oreilles = new Set<() => void>();
 const dire = () => oreilles.forEach((l) => l());
 
 /** true: the gesture may leave. false: the sheet was closed, or the account changed. Without any place to ask, nothing is held back. */
-export function demander(owner: string): Promise<boolean> {
+export function demander(owner: string, espace: SpaceTheme): Promise<boolean> {
   if (demande) return demande.owner === owner ? demande.promesse : Promise.resolve(false);
   if (!places.length) return Promise.resolve(true);
   let finir: (part: boolean) => void = () => undefined;
   const promesse = new Promise<boolean>((go) => { finir = go; });
-  demande = { owner, promesse, repondre: (part) => { demande = null; dire(); finir(part); } };
+  demande = { owner, espace, promesse, repondre: (part) => { demande = null; dire(); finir(part); } };
   dire();
   return promesse;
 }

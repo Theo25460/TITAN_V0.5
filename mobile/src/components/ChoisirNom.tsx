@@ -2,8 +2,9 @@
      const nommer = useNomAvant(owner);
      if (!(await nommer())) return;
    and puts <ChoisirNom /> inside its own LocalSheet when the gesture is made there (iOS). The root of the application already holds one. */
+import { NavigationRouteContext } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import type { Profile } from "../core/types";
 import { useAuth } from "../data/auth";
@@ -11,6 +12,7 @@ import { keys, useSavePrefs } from "../data/hooks";
 import { t } from "../i18n";
 import { isOnline } from "../lib/network";
 import { type Demande, dejaDemande, demander, nomPropre, nomProvisoire, retenir, useDemande } from "../lib/nom";
+import { SpaceProvider, spaceOfRoute } from "../theme/space";
 import { Button } from "../ui/Button";
 import { TextField } from "../ui/Controls";
 import { sheetsClosed } from "../ui/modalTurn";
@@ -23,15 +25,16 @@ const ATTENTE = 6000;
 /** true at once for a name already chosen: no sheet, no call. Offline the gesture cannot leave: it says so itself. */
 export function useNomAvant(owner: string): () => true | Promise<boolean> {
   const qc = useQueryClient();
+  const ici = useContext(NavigationRouteContext)?.name;
   return useCallback(() => {
     if (!nomProvisoire(qc.getQueryData<Profile | null>(keys.profile(owner))?.username) || !isOnline()) return true;
     return dejaDemande(owner).then(async (deja) => {
       if (deja) return true;
-      const part = await demander(owner);
+      const part = await demander(owner, spaceOfRoute(ici));
       await sheetsClosed();
       return part;
     });
-  }, [qc, owner]);
+  }, [qc, owner, ici]);
 }
 
 export function ChoisirNom() {
@@ -43,7 +46,7 @@ export function ChoisirNom() {
 function Compte({ demande }: { demande: Demande }) {
   const ici = useAuth().owner === demande.owner;
   useEffect(() => { if (!ici) demande.repondre(false); }, [ici, demande]);
-  return ici ? <Feuille demande={demande} /> : null;
+  return ici ? <SpaceProvider space={demande.espace}><Feuille demande={demande} /></SpaceProvider> : null;
 }
 
 function Feuille({ demande }: { demande: Demande }) {

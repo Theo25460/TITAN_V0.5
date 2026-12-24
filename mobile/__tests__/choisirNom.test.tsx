@@ -1,6 +1,7 @@
 /* ENT-02: an account starts with a name it did not choose. Before the first gesture that shows it to somebody, one sheet asks for a name,
    saves it, then the gesture leaves by itself, once. Nothing is asked of somebody who has a name, nor twice on the same phone. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { NavigationRouteContext } from "@react-navigation/native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { readdirSync, readFileSync } from "node:fs";
@@ -9,6 +10,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import { keys } from "../src/data/hooks";
 import { NOM_PROVISOIRE, NOMS_PROVISOIRES, nomProvisoire } from "../src/lib/nom";
+import { spaces } from "../src/theme/tokens";
 import { profile, social } from "../test-fixtures/data";
 import { Alone } from "../test-fixtures/stack";
 
@@ -90,10 +92,11 @@ test("« Plus tard » lets the gesture leave, and the question never comes back 
 });
 
 test("closing the sheet does nothing, and the same gesture asks again", async () => {
-  open(<Alone screen={FriendsScreen} />);
+  open(<NavigationRouteContext.Provider value={{ key: "f", name: "Friends" }}><Alone screen={FriendsScreen} /></NavigationRouteContext.Provider>);
   for (let i = 0; i < 2; i++) {
     await press("accept-zoe");
-    await screen.findByTestId("nom-champ");
+    // The sheet of the root takes the colour of the screen that asked.
+    expect(JSON.stringify((await screen.findByTestId("nom-garder")).props.style)).toContain(spaces.cercle.accent);
     const crosses = screen.getAllByTestId("sheet-close");
     await act(async () => { fireEvent.press(crosses[crosses.length - 1]!); });
     await waitFor(() => expect(screen.queryByTestId("nom-champ")).toBeNull());
