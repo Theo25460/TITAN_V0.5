@@ -11,35 +11,50 @@ appId: fr.titanapp.app
     visible:
       id: "tab-progress"
     timeout: 30000
+# L3: the week and its sessions live in the Planning, opened from the week of Accueil.
+- scrollUntilVisible:
+    element:
+      id: "week-tile"
+    direction: DOWN
 - tapOn:
-    id: "tab-progress"
-- tapOn:
-    id: "progress-view-stats"
-- extendedWaitUntil:
-    visible: "Cette semaine"
-    timeout: 20000
-- takeScreenshot: 08-progres-semaine
+    id: "week-tile"
+- assertVisible:
+    id: "plan-goals"
 - scrollUntilVisible:
     element:
       id: "progress-current-journal"
     direction: DOWN
+    timeout: 45000
+- takeScreenshot: 08-planning-semaine
 - tapOn:
     id: "progress-current-journal"
-- assertVisible: "Voir toutes les séances"
-- assertVisible: ".*Course à pied.*10 km.*"
-- takeScreenshot: 08b-journal-de-la-semaine
+- assertVisible: "Voir.{1,2}toutes.{1,2}les.{1,2}séances"
+- assertVisible: ".*Course à pied.*10.{1,2}km.*"
+- takeScreenshot: 08b-seances-de-la-semaine
 - back
-- scrollUntilVisible:
-    element: "Tendances"
-    direction: UP
-- tapOn: "Tendances"
-- takeScreenshot: 09-progres-tendances
-- tapOn: "Maîtrise"
-- takeScreenshot: 10-progres-maitrise
+- back
+- tapOn:
+    id: "tab-progress"
+- tapOn:
+    id: "progress-view-stats"
+# One session is not enough for an answer: an example, what is missing, one button.
+- extendedWaitUntil:
+    visible:
+      id: "progres-vide"
+    timeout: 20000
+- takeScreenshot: 09-statistiques-vides
 - tapOn:
     id: "progress-view-sessions"
-- assertVisible: ".*Course à pied.*10 km.*"
+- assertVisible: ".*Course à pied.*10.{1,2}km.*"
 - takeScreenshot: 11-seances
+- tapOn: ".*Course à pied.*10.{1,2}km.*"
+- scrollUntilVisible:
+    element:
+      id: "detail-refaire"
+    direction: DOWN
+- takeScreenshot: 11a-detail
+- tapOn:
+    id: "detail-retour"
 - tapOn:
     id: "progress-view-records"
 - takeScreenshot: 11b-records
