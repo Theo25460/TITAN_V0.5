@@ -209,8 +209,8 @@
     }
     const k = r.slice(-1), finir = (d) => { const nom = G.valeur(d, "cp-nom"); if (!nom) return G.marquer(d, "cp-nom", T("erreurs.NOM")); d.close(); garder((s) => BS().rename(s, id, { variant: k, name: nom }, o()), T("gardee")); };
     ouvrir({
-      titre: T("renommer", { nom: x.plans[k].name }), contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "cp-nom", libelle: texte("programme.nom"), valeur: x.plans[k].name, taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}<p class="pv-erreur" data-erreur role="alert"></p></form>`,
-      pied: UI.bouton({ libelle: texte("programme.enregistrer"), attrs: { "data-valider": true } }), surClic: (e, d) => { if (e.hasAttribute("data-valider")) finir(d); }, surEnvoi: finir,
+      titre: T("renommer", { nom: x.plans[k].name }), contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "cp-nom", libelle: texte("programme.nom"), valeur: x.plans[k].name, taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}</form>`,
+      pied: `${G.LIGNE_REFUS}${UI.bouton({ libelle: texte("programme.enregistrer"), attrs: { "data-valider": true } })}`, surClic: (e, d) => { if (e.hasAttribute("data-valider")) finir(d); }, surEnvoi: finir,
     });
   }
 

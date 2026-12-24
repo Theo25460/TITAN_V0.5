@@ -58,8 +58,9 @@
       const cancelForAccount = () => d.close();
       d = UI.feuille({
         titre: t("titre"),
-        contenu: `<form class="reglages-seance" id="partage-form" data-partage-fil aria-busy="false">${UI.champ({ id: "partage-titre", libelle: t("champTitre"), valeur: couper(title, TITRE), taille: "texte", clavier: "text", attrs: { name: "title", maxlength: TITRE } })}${UI.champ({ id: "partage-detail", libelle: t("champDetail"), valeur: couper(detail, DETAIL), taille: "texte", clavier: "text", attrs: { name: "detail", maxlength: DETAIL } })}<p class="t-secondaire">${UI.ecrire(t("visible"))}</p></form><div role="alert" data-partage-erreur></div>`,
-        pied: UI.bouton({ libelle: t("bouton"), envoi: true, attrs: { form: "partage-form", "data-partage-envoyer": "" } }),
+        contenu: `<form class="reglages-seance" id="partage-form" data-partage-fil aria-busy="false">${UI.champ({ id: "partage-titre", libelle: t("champTitre"), valeur: couper(title, TITRE), taille: "texte", clavier: "text", attrs: { name: "title", maxlength: TITRE } })}${UI.champ({ id: "partage-detail", libelle: t("champDetail"), valeur: couper(detail, DETAIL), taille: "texte", clavier: "text", attrs: { name: "detail", maxlength: DETAIL } })}<p class="t-secondaire">${UI.ecrire(t("visible"))}</p></form>`,
+        // Un refus se lit au-dessus du bouton : dans le contenu, le bouton collé en bas le couvrait.
+        pied: `<div role="alert" data-partage-erreur></div>${UI.bouton({ libelle: t("bouton"), envoi: true, attrs: { form: "partage-form", "data-partage-envoyer": "" } })}`,
         surFermeture: () => {
           closed = true;
           if (attempt) { attempt.expired = true; clearTimeout(attempt.timer); attempt.controller.abort(); }

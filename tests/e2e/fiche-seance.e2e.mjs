@@ -220,7 +220,7 @@ test("Corriger : seules les valeurs changées partent, la séance se met à jour
     assert.equal(await f.locator('[data-k="elevation"]').inputValue(), "96");
     assert.equal(await f.locator('[data-k="note"]').inputValue(), "Bonnes jambes.");
     await page.locator("[data-enregistrer]").click();
-    await f.locator('[role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
+    await feuille(page).locator('[role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.recus), []);
     await f.locator('[data-k="distance"]').fill("12,4");
     await f.locator('[data-k="note"]').fill("Encore meilleures jambes.");
@@ -255,7 +255,7 @@ test("Corriger : une valeur impossible se dit à sa place, rien ne part", async 
     // Un refus du compte garde la saisie.
     await page.evaluate(() => { window.refuser = "CONFLICT"; });
     await f.locator('[data-k="distance"]').fill("12"); await envoyer.click();
-    await f.locator('[role="alert"]', { hasText: /autre appareil/ }).waitFor();
+    await feuille(page).locator('[role="alert"]', { hasText: /autre appareil/ }).waitFor();
     assert.equal(await f.locator('[data-k="distance"]').inputValue(), "12");
     assert.equal(await envoyer.isDisabled(), false);
   } finally { await context.close(); }

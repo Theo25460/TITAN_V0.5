@@ -203,7 +203,7 @@
         ${UI.champ({ id: "oj-title", libelle: T("nom"), valeur: v.title, taille: "texte", clavier: "text", attrs: { name: "title", maxlength: 100 } })}
         <button type="submit" hidden></button></form>`,
       // La phrase d'un refus se lit au-dessus du bouton : dans la forme, le bouton la couvrait.
-      pied: `<p class="pv-erreur oj-erreur" id="oj-erreur" role="alert"></p>${UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } })}`,
+      pied: `<p class="pv-erreur" id="oj-erreur" role="alert"></p>${UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } })}`,
     });
     feuille = d;
     const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = d.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));

@@ -65,8 +65,7 @@
   const contenu = (v, o) => `<form class="pv" novalidate><div data-pv="sports">${tuiles(v, o)}</div><div data-pv="mesures">${puces(v, o)}</div>
     <div data-pv="jour"${v.fixe ? " hidden" : ""}>${UI.champ({ id: "pv-jour", libelle: T("jour"), valeur: v.jour, type: "date", taille: "texte", clavier: "", attrs: { min: o.today, required: true } })}</div>
     <div data-pv="chaque">${repeter(v)}</div>
-    <div data-pv="note">${UI.champ({ id: "pv-note", libelle: T("nom"), valeur: v.note, gris: T("nomExemple"), taille: "texte", clavier: "text", attrs: { maxlength: 70 } })}</div>
-    <p class="pv-erreur" role="alert" data-erreur></p><button type="submit" hidden></button></form>`;
+    <div data-pv="note">${UI.champ({ id: "pv-note", libelle: T("nom"), valeur: v.note, gris: T("nomExemple"), taille: "texte", clavier: "text", attrs: { maxlength: 70 } })}</div><button type="submit" hidden></button></form>`;
 
   /** @returns {null | { champ: string, phrase: string }} */
   function verifier(v, today) {
@@ -121,11 +120,12 @@
     // Dans une semaine de programme, ses jours sont écrits : « chaque semaine » n'y changerait rien.
     const sansQuestion = v.sansRepetition, relireRepetition = () => { v.sansRepetition = sansQuestion || (!surChoix && P().enProgramme(root.state.user.schedule || {}, v.jour)); };
     relireRepetition();
-    const pied = `${UI.bouton({ libelle: prevue || surChoix ? T("enregistrer") : phrase(v), attrs: { "data-poser": true } })}${retirable ? UI.bouton({ libelle: T("retirer"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`;
+    // Un refus se lit au-dessus du bouton : dans la forme, le bouton collé en bas le couvrait.
+    const pied = `<p class="pv-erreur" role="alert" data-erreur></p>${UI.bouton({ libelle: prevue || surChoix ? T("enregistrer") : phrase(v), attrs: { "data-poser": true } })}${retirable ? UI.bouton({ libelle: T("retirer"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`;
     const d = UI.feuille({ titre: titre || majuscule(jourLong(v.jour)), espace: "planning", contenu: contenu(v, o), pied, surFermeture: () => { if (ouverte === d) ouverte = null; surFin?.(); } });
     d.classList.add("prevoir");
     ouverte = d;
-    const forme = d.querySelector("form"), partie = (n) => forme.querySelector(`[data-pv="${n}"]`), erreur = forme.querySelector("[data-erreur]");
+    const forme = d.querySelector("form"), partie = (n) => forme.querySelector(`[data-pv="${n}"]`), erreur = d.querySelector("[data-erreur]");
     const permis = () => { if (courant(c) && d.open) return true; d.close(); return false; };
     const dire = () => { const b = d.querySelector("[data-poser] span"); if (b && !prevue && !surChoix) b.innerHTML = ecrire(phrase(v)); };
     const relire = () => {
