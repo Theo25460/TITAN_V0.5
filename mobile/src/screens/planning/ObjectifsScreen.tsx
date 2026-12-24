@@ -1,0 +1,168 @@
+/* L4, les objectifs (PLA-08 à PLA-11) : la liste, la page d'un objectif, les archivés. Un objectif s'archive d'un toucher et revient par
+   « Annuler ». Les nombres viennent de core/web/insights.js, ce qu'il reste de core/planning.ts ; les phrases sont celles du site. */
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { CoverageNote } from "../../components/CoverageNote";
+import { Icon } from "../../components/Icon";
+import { Tap } from "../../components/Pressable";
+import { Screen } from "../../components/Screen";
+import { ErrorState } from "../../components/States";
+import { Format, HistoryWindow, Insights, Sports, WeekPlan } from "../../core";
+import { Accueil, type EtatObjectif } from "../../core/planning";
+import type { Goal } from "../../core/types";
+import { useGoals, useSaveGoal } from "../../data/hooks";
+import { formatDate, getLocale, t, useLocale } from "../../i18n";
+import { errorMessage } from "../../lib/errors";
+import { useOnline } from "../../lib/network";
+import { reste, resteConcret, valeur } from "../../lib/objectifPhrases";
+import { modeles, type Modele } from "../../lib/objectifsRegles";
+import { dateDe } from "../../lib/prevoir";
+import type { RootParams } from "../../navigation/types";
+import { colors, layout } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { ListRow, Progress, Section } from "../../ui/Rows";
+import { Skeleton } from "../../ui/Skeleton";
+import { Figure, Txt } from "../../ui/Txt";
+import { RangeeSeance } from "../progress/RangeeSeance";
+import { Choisir, Signe, Tete, VisuelSport } from "./Commun";
+import { CourbeObjectif, phraseCourbe } from "./CourbeObjectif";
+import { usePlanning } from "./donnees";
+import { ObjectifFeuille, recommence, type DemandeObjectif } from "./ObjectifFeuille";
+import { Prevoir, type DemandePrevoir } from "./Prevoir";
+
+const LIMITE = 50, DERNIERES = 5;
+type Props = NativeStackScreenProps<RootParams, "Goals">;
+type Lu = { objectif: Goal; etat: EtatObjectif };
+/** « 24 décembre », « 1er janvier ». */
+const jour = (k: string) => { const dit = formatDate(dateDe(k), { day: "numeric", month: "long" }); return getLocale() === "fr" ? dit.replace(/^1 /, "1er ") : dit; };
+
+export function ObjectifsScreen({ navigation, route }: Props) {
+  useLocale();
+  const plan = usePlanning(), { logs, message } = plan, lecture = useGoals(), enregistrement = useSaveGoal(), enLigne = useOnline();
+  const [feuille, setFeuille] = useState<DemandeObjectif | null>(null), [menu, setMenu] = useState(false), [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null);
+  const { objectif: id, archives = false, nouveau } = route.params ?? {}, buts = lecture.data;
+  const g = id ? buts?.find((x) => x.id === id) ?? null : null, perdu = Boolean(id && buts && !g);
+  const versListe = () => navigation.setParams({ objectif: undefined, archives: undefined });
+  useEffect(() => { if (perdu) { message({ text: t("objectifs.disparu") }); versListe(); } }, [perdu]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (nouveau && buts) { setFeuille({}); navigation.setParams({ nouveau: undefined }); } }, [nouveau, Boolean(buts)]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Rend la ligne reçue ; la phrase d'un refus part en erreur. */
+  const ecrire = async (fields: Parameters<typeof enregistrement.mutateAsync>[0]["fields"], old: Goal | null) => {
+    if (!enLigne) throw new Error(t("objectifs.erreurs.horsLigne"));
+    try { return await enregistrement.mutateAsync({ fields, old }); }
+    catch (e) { throw new Error((e as { code?: string })?.code === "CONFLICT" ? t("objectifs.erreurs.change") : /GOAL_LIMIT/.test(String((e as Error)?.message)) ? t("objectifs.erreurs.limite") : errorMessage(e)); }
+  };
+  const enregistrer: React.ComponentProps<typeof ObjectifFeuille>["onEnregistrer"] = async (champs, ancien) => {
+    if (!ancien && (buts ?? []).filter((x) => !x.archived_at).length >= LIMITE) return t("objectifs.erreurs.limite");
+    try { await ecrire(champs, ancien); } catch (e) { return (e as Error).message; }
+    if (!ancien && (id || archives)) versListe();
+    message({ text: t(ancien ? "objectifs.modifie" : "objectifs.cree") });
+    return "";
+  };
+  const ranger = async (quoi: Goal) => {
+    const archiver = !quoi.archived_at;
+    try {
+      const ligne = await ecrire({ archived_at: archiver ? new Date().toISOString() : null }, quoi);
+      if (archiver) versListe();
+      // Un toucher suffit, et « Annuler » revient en arrière : l'annulation part de la ligne reçue, avec sa révision.
+      message({ text: t(archiver ? "objectifs.archiveFait" : "objectifs.restaureFait"), action: { label: t("common.cancel"), onPress: () => { ecrire({ archived_at: quoi.archived_at ?? null }, ligne).catch((e: Error) => message({ text: e.message })); } } });
+    } catch (e) { message({ text: (e as Error).message }); }
+  };
+
+  const etat = g ? Accueil.objectif(g, logs) : null;
+  const geste = !g || !etat ? null : g.archived_at ? <Button label={t("objectifs.restaurer")} loading={enregistrement.isPending} onPress={() => ranger(g)} testID="objectif-restaurer" />
+    : etat.etat === "atteint" ? <Button label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectif-nouvel" />
+    : etat.etat === "fini" ? <Button label={t("objectifs.recommencer")} onPress={() => setFeuille({ modele: recommence(g) })} testID="objectif-recommencer" />
+    : <Button label={t("objectifs.prevoir")} onPress={() => setPrevoir({ jour: plan.today, sport: g.sport ?? "" })} testID="objectif-prevoir" />;
+  const partielle = !HistoryWindow.covers(plan.coverage, g ? Date.parse(`${g.start_date}T00:00:00`) : undefined);
+  return (
+    <View style={styles.page}>
+      <Tete titre={g ? g.title : t(archives ? "objectifs.archives" : "objectifs.titre")}>
+        {g ? <IconButton icon="more" label={t("progres.menu")} onPress={() => setMenu(true)} testID="objectif-menu" /> : <IconButton icon="plus" label={t("objectifs.nouvel")} onPress={() => setFeuille({})} testID="objectifs-nouveau" />}
+      </Tete>
+      <Screen footer={geste} refreshing={lecture.isRefetching} onRefresh={() => { void lecture.refetch(); void plan.journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
+        {!buts ? (lecture.error ? <ErrorState error={lecture.error} onRetry={() => { void lecture.refetch(); }} /> : <Skeleton rows={3} />) : (
+          <View style={{ gap: layout.section }}>
+            {partielle ? <CoverageNote coverage={plan.coverage} loading={plan.journal.isFetching} /> : null}
+            {g && etat ? <Page g={g} e={etat} logs={logs} onSeance={(s) => navigation.navigate("SessionDetail", { id: s })} />
+              : <Liste buts={buts} logs={logs} favoris={plan.favoris} archives={archives} onObjectif={(x) => navigation.push("Goals", { objectif: x })} onArchives={() => navigation.push("Goals", { archives: true })} onModele={(modele) => setFeuille({ modele })} />}
+          </View>
+        )}
+      </Screen>
+      {g ? (
+        <Choisir visible={menu} titre={g.title} onClose={() => setMenu(false)} testID="objectif-menu"
+          options={[{ id: "modifier", libelle: t("objectifs.modifier") }, g.archived_at ? { id: "restaurer", libelle: t("objectifs.restaurer") } : { id: "archiver", libelle: t("objectifs.archiver") }, { id: "tous", libelle: t("objectifs.tous") }, { id: "nouvel", libelle: t("objectifs.nouvel") }]}
+          onChoisir={(x) => { if (x === "modifier") setFeuille({ ancien: g }); else if (x === "nouvel") setFeuille({}); else if (x === "tous") versListe(); else void ranger(g); }} />
+      ) : null}
+      <ObjectifFeuille demande={feuille} logs={logs} occupe={enregistrement.isPending} onEnregistrer={enregistrer} onClose={() => setFeuille(null)} />
+      <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} />
+    </View>
+  );
+}
+
+/* ---------- La page d'un objectif ---------- */
+function Page({ g, e, logs, onSeance }: { g: Goal; e: EtatObjectif; logs: Parameters<typeof Accueil.objectif>[1]; onSeance: (id: string) => void }) {
+  const [toutes, setToutes] = useState(false);
+  const c = useMemo(() => (e.etat === "avenir" ? null : Accueil.cumul(g, logs)), [g, e.etat, logs]), p = useMemo(() => Insights.goalProgress(g, logs, new Date()), [g, logs]);
+  const dire = (v: number) => valeur(g.metric, v), court = (v: number) => (g.metric === "minutes" ? (v > 0 ? Format.duration(v) : "0") : Format.number(v, v < 10 ? 1 : 0));
+  const fait = dire(e.valeur), coupe = g.metric === "minutes" ? null : /^(.*?)\s(\D+)$/.exec(fait), cible = g.metric === "distance" ? Format.number(e.cible) : dire(e.cible);
+  const unite = t("objectifs.sur", { unite: g.metric === "distance" ? coupe?.[2] ?? "km" : "", cible }).trim();
+  const phrase = g.archived_at ? t("objectifs.archive") : e.etat === "atteint" ? t("objectifs.atteint") : e.etat === "fini" ? t("objectifs.fini", { jour: jour(g.end_date) }) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jour(g.start_date) }) : resteConcret(e);
+  const liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), montrees = toutes ? liste : liste.slice(0, DERNIERES), sans = p.sources.length - p.contributors.length;
+  return (
+    <>
+      <View style={{ gap: 12 }}>
+        <Figure value={coupe?.[1] ?? fait} unit={unite} size="huge" />
+        <Progress value={e.valeur} max={e.cible} label={g.title} />
+        <Txt testID="objectif-phrase">{phrase}</Txt>
+      </View>
+      {c ? <CourbeObjectif phrase={phraseCourbe(c, e.valeur, e.etat === "encours", g.metric === "distance", dire)} c={c} famille={g.sport ? Sports.familyOf(g.sport) : ""} dire={dire} court={court} nomJour={jour} /> : null}
+      {liste.length ? (
+        <Section title={t("objectifs.comptees")} first>
+          <View>{montrees.map((l, i) => <RangeeSeance key={l.id} log={l} last={i === montrees.length - 1} onOpen={() => onSeance(WeekPlan.sessionId(l))} />)}</View>
+          {g.metric === "minutes" && sans > 0 ? <Txt as="secondary">{t("objectifs.sansDuree", { count: sans })}</Txt> : null}
+          {liste.length > montrees.length ? <Button kind="text" label={t("objectifs.toutes")} onPress={() => setToutes(true)} style={{ alignSelf: "flex-start", marginLeft: -12 }} testID="objectif-toutes" /> : null}
+        </Section>
+      ) : p.upcoming ? null : <Txt as="secondary">{t("objectifs.aucune")}</Txt>}
+    </>
+  );
+}
+
+/* ---------- La liste ---------- */
+function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => void }) {
+  const { objectif: g, etat: e } = x, cible = e.mesure === "distance" ? Format.number(e.cible) : valeur(e.mesure, e.cible), fait = e.mesure === "sessions" || e.mesure === "days" ? Format.number(e.valeur) : valeur(e.mesure, e.valeur);
+  const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jour(g.start_date) }) : t("objectifs.compte", { fait, cible });
+  return (
+    <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>
+      <View style={{ flex: 1, gap: 6 }}><Txt as="row">{g.title}</Txt><Progress value={e.valeur} max={e.cible} label={g.title} /><Txt as="secondary">{phrase}</Txt></View>
+      <Icon name="chevron" size={20} color={colors.tx2} />
+    </Tap>
+  );
+}
+function Liste({ buts, logs, favoris, archives, onObjectif, onArchives, onModele }: { buts: Goal[]; logs: Parameters<typeof Accueil.objectif>[1]; favoris: string[]; archives: boolean; onObjectif: (id: string) => void; onArchives: () => void; onModele: (m: Modele) => void }) {
+  const tous = useMemo(() => buts.map((g): Lu => ({ objectif: g, etat: Accueil.objectif(g, logs) })), [buts, logs]);
+  const par = (a: Lu, b: Lu) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)), fini = (x: Lu) => x.etat.etat === "atteint" || x.etat.etat === "fini";
+  const actifs = tous.filter((x) => !x.objectif.archived_at), ranges = tous.filter((x) => x.objectif.archived_at).sort((a, b) => String(b.objectif.archived_at).localeCompare(String(a.objectif.archived_at)));
+  const enCours = actifs.filter((x) => !fini(x)).sort(par), termines = actifs.filter(fini).sort((a, b) => par(b, a));
+  const rangees = (liste: Lu[]) => <View>{liste.map((x, i) => <Rangee key={x.objectif.id} x={x} last={i === liste.length - 1} onPress={() => onObjectif(x.objectif.id)} />)}</View>;
+  if (archives) return ranges.length ? rangees(ranges) : <Txt as="secondary">{t("objectifs.aucunArchive")}</Txt>;
+  return (
+    <>
+      {enCours.length ? rangees(enCours) : (
+        <View style={{ gap: 4 }}>
+          <Txt as="secondary">{t("objectifs.ajuster")}</Txt>
+          <View>{modeles({ logs, favoris }).map((m, i, liste) => <ListRow key={i} visual={m.sport ? <VisuelSport sport={m.sport} /> : <Signe icone={m.metric === "minutes" ? "clock" : m.metric === "days" ? "calendar" : "target"} />} title={m.title} detail={m.days % 7 ? t("objectifs.modeleMois", { n: m.days }) : t("objectifs.modeleDetail", { semaines: m.days / 7 })} last={i === liste.length - 1} onPress={() => onModele(m)} testID={`modele-${i}`} />)}</View>
+        </View>
+      )}
+      {termines.length ? <Section title={t("objectifs.termines")} first>{rangees(termines)}</Section> : null}
+      {ranges.length ? <ListRow title={t("objectifs.archives")} detail={t("objectifs.nombre", { count: ranges.length })} last onPress={onArchives} testID="objectifs-archives" /> : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  rangee: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 12 },
+  trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
+});
