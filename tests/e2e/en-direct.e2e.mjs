@@ -402,3 +402,66 @@ test("sur un appareil neuf, les fonctions ouvertes arrivent après la page : rie
     assert.equal(await page.locator('.saisie [data-k="durM"]').inputValue(), "45", "ce qui est écrit reste à l'écran");
   });
 });
+
+/** Une position inventée, qui avance de quelques mètres à chaque appel. */
+const marcher = async (context, pas) => { for (let i = 0; i < pas; i++) { await context.setGeolocation({ latitude: 48.58 + i * 0.00004, longitude: 7.75, accuracy: 5 }); await new Promise(r => setTimeout(r, 250)); } };
+
+test("SEA-20 : drapeau GPS ouvert, la course part du même bouton « Démarrer », position en plus, sans rien redemander", async () => {
+  const { page, context, aller, erreurs } = await ouvrir({ drapeaux: { "screens.gps": true } });
+  try {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 48.58, longitude: 7.75, accuracy: 5 });
+    await aller("/training?sport=running");
+    await page.getByRole("tab", { name: "En direct" }).click();
+    const gps = page.getByRole("switch", { name: /GPS/ });
+    await gps.waitFor();
+    assert.equal(await gps.isChecked(), true);
+    assert.equal(await page.getByRole("button", { name: "Démarrer" }).count(), 1);
+    await page.getByRole("button", { name: "Démarrer" }).tap();
+    await page.waitForURL("**/sortie?sport=running");
+    await page.locator('[data-gps-state="live"][data-status="recording"]').waitFor();
+    await marcher(context, 6);
+    // Recharger ne relance pas une sortie : celle qui court se retrouve.
+    await page.reload();
+    await page.locator('[data-gps-state="resume"]').waitFor();
+    // Un lien reçu ne démarre rien tout seul.
+    await page.locator('[data-act="discard"]').click();
+    await page.locator("dialog[open] button").last().click();
+    await page.locator('[data-gps-state="prepare"]').waitFor();
+    await page.goto(BASE + "/sortie?sport=running");
+    await page.locator('[data-gps-state="prepare"]').waitFor();
+    assert.equal(await page.locator("[data-sport], [data-sport-more]").count(), 0, "le sport est déjà choisi");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("SEA-20 : GPS coupé, sport en salle ou position refusée, « Démarrer » lance le chronomètre", async () => {
+  for (const cas of ["coupé", "salle", "refusée"]) {
+    const { page, context, aller, erreurs } = await ouvrir({ drapeaux: { "screens.gps": true } });
+    try {
+      if (cas !== "refusée") await context.grantPermissions(["geolocation"]);
+      else await context.addInitScript(() => { navigator.permissions.query = async () => ({ state: "denied", addEventListener() {} }); });
+      await aller(`/training?sport=${cas === "salle" ? "muscu_gym" : "running"}`);
+      await page.getByRole("tab", { name: "En direct" }).click();
+      await page.getByRole("button", { name: "Démarrer" }).waitFor();
+      if (cas === "coupé") await page.getByRole("switch", { name: /GPS/ }).tap();
+      else await page.waitForFunction(() => !document.querySelector('[data-avant-direct] [role="switch"]'));
+      await page.getByRole("button", { name: "Démarrer" }).tap();
+      await page.locator("[data-ecran-direct]").waitFor();
+      assert.equal(new URL(page.url()).pathname, "/seance-live", cas);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("SEA-20 : drapeau GPS fermé, aucun mot ne promet le GPS", async () => {
+  const { page, context, aller, erreurs } = await ouvrir();
+  try {
+    await context.grantPermissions(["geolocation"]);
+    await aller("/training?sport=running");
+    await page.getByRole("tab", { name: "En direct" }).click();
+    await page.getByRole("button", { name: "Démarrer" }).waitFor();
+    assert.doesNotMatch(await page.locator("main").innerText(), /GPS|position|bientôt/i);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

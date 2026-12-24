@@ -129,3 +129,20 @@ test("la durée se corrige : une pause oubliée ne devient pas du sport", () => 
   assert.match(terminer("tennis", { durH: "2", durM: "10" }), /data-act="corriger-duree"/);
   assert.match(terminer("tennis", { durH: "2", durM: "10", dureeOuverte: true }), /data-k="durH"/);
 });
+
+test("SEA-20 : le GPS s'ajoute au même « En direct » quand le drapeau, le sport, l'appareil et la permission le permettent", () => {
+  globalThis.TitanGpsEngine = require("../js/core/gps-engine.js");
+  const possible = { drapeau: true, position: true, refusee: false };
+  assert.equal(D.gpsPossible("running", possible), true);
+  assert.equal(D.gpsPossible("muscu_gym", possible), false, "un sport sans trajet");
+  assert.equal(D.gpsPossible("running", { ...possible, drapeau: false }), false, "drapeau fermé");
+  assert.equal(D.gpsPossible("running", { ...possible, position: false }), false, "appareil sans position");
+  assert.equal(D.gpsPossible("running", { ...possible, refusee: true }), false, "position refusée : le chronomètre reste");
+
+  const sans = D.preparation({ sport: "running" }), avec = D.preparation({ sport: "running", gps: true }), coupe = D.preparation({ sport: "running", gps: false });
+  assert.doesNotMatch(plat(sans), /GPS|position/i);
+  assert.match(plat(avec), /Garde cette page ouverte et l’écran allumé/);
+  assert.match(avec, /role="switch"[^>]* checked/);
+  assert.doesNotMatch(coupe, /role="switch"[^>]* checked/);
+  for (const html of [sans, avec, coupe]) assert.equal(html.match(/data-direct="demarrer"/g).length, 1, "un seul départ");
+});

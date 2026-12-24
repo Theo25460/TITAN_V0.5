@@ -1,7 +1,8 @@
 /* TITAN · Une séance en direct (HUMAN DESIGN III, lot L2 : SEA-14 à SEA-20). Un seul écran pour tous les sports : le temps en très
    grand, quatre mesures au plus, trois boutons. Le moteur (js/core/live-engine.js) ne change pas et n'est jamais recopié ici : ce
    fichier l'affiche, lui transmet les gestes et garde la séance sur l'appareil (titan_live_v1). La saisie et l'enregistrement sont
-   dans js/app/seance.js, qui ouvre « Terminer ». Le Web ne suit aucun parcours : aucun GPS n'est promis. */
+   dans js/app/seance.js, qui ouvre « Terminer ». Le GPS (js/app/sortie.js) part du même bouton quand il est possible ; sinon, rien
+   ne le promet et la séance se chronomètre. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
@@ -123,11 +124,16 @@
       </div></section>`;
   }
 
-  /** Avant de partir : le même écran, éteint, et un bouton. attente : une autre séance est gardée sur cet appareil. */
-  function preparation({ sport, entete, onglets, attente }) {
+  /** SEA-20 : le GPS s'ajoute au même « En direct » si le drapeau, le sport, l'appareil et la permission le permettent. */
+  const gpsPossible = (sport, { drapeau, position, refusee }) => Boolean(drapeau && position && !refusee && root.TitanGpsEngine?.isGpsSport(sport));
+
+  /** Avant de partir : le même écran, éteint, et un bouton. attente : une autre séance est gardée sur cet appareil.
+      gps : vrai ou faux quand il est possible, absent sinon. */
+  function preparation({ sport, entete, onglets, attente, gps }) {
     return `${entete || ""}<section class="direct-avant" data-avant-direct>${onglets || ""}
       <div class="direct-centre"><p class="n t-tres-grand-chiffre eteint" aria-hidden="true">0:00</p></div>
-      ${attente ? UI.bandeau({ texte: t(`attente.${attente}`) }) : `<p class="t-secondaire direct-note">${ecrire(t("ecran"))}</p>`}
+      ${attente || gps === undefined ? "" : UI.interrupteur({ libelle: t("gps"), coche: gps, attrs: { "data-gps": true } })}
+      ${attente ? UI.bandeau({ texte: t(`attente.${attente}`) }) : `<p class="t-secondaire direct-note">${ecrire(t(gps ? "ecranGps" : "ecran"))}</p>`}
       <div class="saisie-pied direct-depart">${attente ? UI.bouton({ libelle: t("ouvrir"), attrs: { "data-direct": "ouvrir" } })
     : `${UI.bouton({ libelle: t("demarrer"), seance: true, icone: "play", attrs: { "data-direct": "demarrer", "data-sport": sport } })}${UI.boutonIcone({ icone: "settings", nom: t("reglages"), attrs: { "data-direct": "reglages", "aria-haspopup": "dialog" } })}`}</div></section>`;
   }
@@ -155,7 +161,7 @@
     return etat.plan.kind === "time" || !e ? "" : t("voix.stage", { n: e.reached, de: e.of });
   }
 
-  const api = { creer, geste, mot, mesures, ecran, preparation, versSaisie, voix, horloge, reste };
+  const api = { gpsPossible, creer, geste, mot, mesures, ecran, preparation, versSaisie, voix, horloge, reste };
   root.TitanDirect = Object.assign(root.TitanDirect || {}, api);
   if (typeof module !== "undefined") module.exports = root.TitanDirect;
   if (typeof document === "undefined") return;
@@ -165,6 +171,19 @@
   let hote = null, etat = null, absence = null, saisie = {}, affichee = false, minuterie = 0, dernier = 0, veille = null, ecrite = "";
   /** @type {Record<string, any>} */
   let reglages = {};
+  let suivre = true, refusee = false, permission = null;
+  const drapeauGps = () => root.titanFlags?.enabled?.("screens.gps", false) === true;
+  /** Vrai : la séance suit le GPS. Faux : la personne l'a coupé. Absent : il n'est pas possible ici. */
+  const avecGps = (sport) => (gpsPossible(sport, { drapeau: drapeauGps(), position: Boolean(root.navigator.geolocation?.watchPosition) && root.isSecureContext !== false, refusee }) ? suivre : undefined);
+  /** Une position déjà refusée se sait sans rien demander : le chronomètre prend sa place. */
+  function lirePermission() {
+    if (permission || !drapeauGps()) return;
+    permission = Promise.resolve(root.navigator.permissions?.query({ name: "geolocation" })).then((etatPermission) => {
+      const lue = () => { const avant = refusee; refusee = etatPermission?.state === "denied"; if (avant !== refusee && hote.racine()?.querySelector("[data-avant-direct]")) hote.redessiner(); };
+      lue();
+      if (etatPermission) etatPermission.onchange = lue;
+    }).catch(() => { /* navigateur sans cette question : « Démarrer » la posera */ });
+  }
   const cle = (compte = hote.compte()) => `titan_live_v1:${compte}`;
   const lire = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
   const GARDEE_MS = 2 * 86400000;
@@ -271,6 +290,7 @@
 
   /* ---------- Les gestes ---------- */
   async function demarrer(sport) {
+    if (avecGps(sport)) return hote.sortir(sport, { partir: true });
     const m = Date.now();
     try { await charger(); } catch { UI.message({ texte: t("indisponible") }); return; }
     if (etat || lire(cle())?.state) return hote.redessiner();
@@ -390,7 +410,10 @@
   function toucher(b) {
     const action = b.dataset.direct;
     if (action === "demarrer") return demarrer(b.dataset.sport);
-    if (action === "reglages") return feuilleReglages(b.previousElementSibling?.dataset.sport);
+    if (action === "reglages") {
+      const sport = b.previousElementSibling?.dataset.sport;
+      return avecGps(sport) ? hote.sortir(sport, { partir: false }) : feuilleReglages(sport);
+    }
     if (action === "ouvrir") return hote.ouvrir();
     if (!etat) return;
     if (action === "pause") return envoyer({ type: etat.status === "active" ? "pause" : "resume" });
@@ -429,6 +452,11 @@
       if (!(b instanceof HTMLElement) || b === racine || (b.dataset.direct === "arreter" && dejaArrete())) return;
       toucher(b);
     });
+    racine.addEventListener("change", (e) => {
+      if (!(e.target instanceof HTMLInputElement) || !e.target.closest("[data-gps]")) return;
+      suivre = e.target.checked;
+      racine.querySelector(".direct-note").textContent = UI.insecables(t(suivre ? "ecranGps" : "ecran"));
+    });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && affichee) envoyer({ type: "tick" }), eveiller(etat?.status === "active"); });
     window.addEventListener("pagehide", () => { if (affichee) garder(); });
     // La même séance terminée dans un autre onglet : elle disparaît aussi d'ici, elle ne s'enregistre pas deux fois.
@@ -440,7 +468,7 @@
     /** Une séance est ouverte sur cette page. */
     ouverte: () => Boolean(etat), affiche: () => affichee,
     reprendreEffort: () => envoyer({ type: "resume" }),
-    preparer(racine, m) { racine.innerHTML = preparation(m); },
+    preparer(racine, m) { lirePermission(); racine.innerHTML = preparation({ ...m, gps: avecGps(m.sport) }); },
     /** Un autre compte prend la place : rien de cette séance ne reste à l'écran, elle reste gardée pour le sien. */
     quitterCompte() { if (etat) garder(); etat = null; absence = null; saisie = {}; reglages = {}; masquer(); },
   });

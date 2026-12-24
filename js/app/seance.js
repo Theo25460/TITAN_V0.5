@@ -1333,6 +1333,12 @@
       address(() => history.replaceState(history.state, "", "/seance-live"));
       ouvrirEcran();
     },
+    /** Le même « En direct », avec le GPS : la page de la sortie démarre d'elle-même, ou s'ouvre sur ses réglages. Un lien reçu ne démarre rien. */
+    sortir(sport, { partir }) {
+      retenirMode(sport, "direct");
+      try { if (partir) sessionStorage.setItem("titan_sortie_depart", JSON.stringify({ compte: owner(), sport, at: Date.now() })); } catch { /* la page demandera « Démarrer » */ }
+      location.assign(`/sortie?sport=${encodeURIComponent(sport)}`);
+    },
     /** Plus rien à montrer : retour au choix du sport. */
     finie() {
       const feuille = terminer;

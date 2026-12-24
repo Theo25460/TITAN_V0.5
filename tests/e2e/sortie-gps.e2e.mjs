@@ -139,7 +139,7 @@ test("preparation: the browser's limits before the start, GPS sports only, the s
   const f = await fixture({ vibrate: false }), { page } = f;
   try {
     assert.equal(await page.locator("[data-gps-state]").getAttribute("data-gps-state"), "prepare");
-    assert.match(await page.locator("[data-limits]").innerText(), /Garde cette page ouverte et l’écran allumé\..*écran verrouillé ou l’onglet en arrière-plan.*« sans position », jamais inventé.*application Android/s);
+    assert.match(await page.locator("[data-limits]").innerText(), /^Garde cette page ouverte et l’écran allumé\. Écran éteint, la trace s’interrompt\.$/);
     // B2 (SIM-08): the privacy of the position is folded before the start; opened, it says the same as before.
     assert.equal(await page.locator(".gps-prep-side [data-privacy]").evaluate((d) => d.open), false);
     await page.locator(".gps-prep-side [data-privacy] summary").click();

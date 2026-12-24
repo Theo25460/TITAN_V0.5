@@ -204,7 +204,7 @@
     },
     /* Le catalogue des sports garde ses mots sans accent, déjà enregistrés dans des séances : l'écran les écrit correctement. */
 direct: {
-      demarrer: "Démarrer", reglages: "Réglages de la séance", ecran: "Garde l’écran allumé.", pause: "Pause", reprendre: "Reprendre", arreter: "Arrêter", enPause: "En pause",
+      demarrer: "Démarrer", reglages: "Réglages de la séance", ecran: "Garde l’écran allumé.", ecranGps: "Garde cette page ouverte et l’écran allumé.", gps: "Suivre avec le GPS", pause: "Pause", reprendre: "Reprendre", arreter: "Arrêter", enPause: "En pause",
       indisponible: "Le direct n’a pas pu s’ouvrir. Vérifie ta connexion.", question: "Arrêter la séance ?", continuer: "Continuer", encours: "Séance en direct",
       duree: "Durée", repos: "Repos", effort: "Effort", exercice: "Exercice", moi: "Moi", adversaire: "Adversaire", dernierTour: "Dernier tour", dernierScore: "Dernier score", score: "Score", reussis: "Réussis", segment: "Segment en cours",
       point: { moi: "Un point pour moi", adversaire: "Un point pour l’adversaire" }, sur: "{n} sur {de}", encore: "Encore {v}", atteint: "Objectif atteint",
