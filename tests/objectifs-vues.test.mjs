@@ -57,6 +57,20 @@ test("PLA-09 : la page d'un objectif dit ce qu'il reste en séances ; PLA-10 : j
   assert.doesNotMatch(plat(h), /XP|crédit/i);
 });
 
+test("au départ d'un objectif, un écart qui s'arrondit à zéro se dit « Dans le rythme », jamais « 0 séance »", () => {
+  const debut = (plus, logs, now) => plat(V.pageHtml(goal({ title: "Un objectif", sport: null, ...plus }), logs, { now: new Date(`2026-12-${now}T12:00:00`) }));
+  // Douze séances en un mois : le premier jour, 0,4 séance attendue. Le deuxième, 0,8.
+  const seances = { metric: "sessions", target: 12 };
+  const rien = debut(seances, [], "01");
+  assert.match(rien, /Dans le rythme/); assert.doesNotMatch(rien, /serait à/);
+  assert.match(debut(seances, [], "02"), /Un rythme régulier serait à 1 séance/);
+  const une = debut(seances, [course("02", 5)], "02");
+  assert.match(une, /Dans le rythme/); assert.doesNotMatch(une, /0 séance d’avance/);
+  // Un nombre attendu déjà atteint n'est pas un retard : 2 séances faites, 2,3 attendues.
+  assert.match(debut(seances, [course("02", 5), course("03", 5)], "06"), /Dans le rythme/);
+  assert.match(debut({ metric: "distance", target: 31 }, [course("02", 2.1)], "02"), /0,1 km d’avance|100 m d’avance/, "cent mètres d'avance restent dits");
+});
+
 test("une cible à virgule se lit entière : 21 km sur 21,1, jamais « 21 km sur 21 »", () => {
   const semi = goal({ title: "Un semi en décembre", target: 21.1 }), logs = [course("02", 12), course("06", 9)];
   assert.match(plat(V.pageHtml(semi, logs, { now: NOW })), /^21 km sur 21,1 Encore 100 m/);

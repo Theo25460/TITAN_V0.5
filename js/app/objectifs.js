@@ -21,7 +21,9 @@
   function courbeHtml(g, e, logs, now) {
     if (e.etat === "avenir") return "";
     const c = A().cumul(g, logs, { now }), dire = (v) => O().valeur(g.metric, v), court = (v) => (g.metric === "minutes" ? (v > 0 ? F().duration(v) : "0") : F().number(v, v < 10 ? 1 : 0));
-    const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" ? T("avance", { ecart: dire(Math.round((e.valeur - c.aujourdhui) * (g.metric === "distance" ? 10 : 1)) / (g.metric === "distance" ? 10 : 1)) }) : c.rythme === "dedans" ? T("dedans") : T("apres", { valeur: dire(Math.round(c.aujourdhui)) });
+    // Au départ, l'écart s'arrondit à zéro, ou le nombre attendu à ce qui est déjà fait : c'est être dans le rythme.
+    const pas = g.metric === "distance" ? 10 : 1, ecart = Math.round((e.valeur - c.aujourdhui) * pas) / pas, regulier = Math.round(c.aujourdhui);
+    const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" && ecart > 0 ? T("avance", { ecart: dire(ecart) }) : c.rythme === "apres" && regulier > e.valeur ? T("apres", { valeur: dire(regulier) }) : T("dedans");
     const n = c.jours.length, repere = (i) => ({ index: i, texte: date(c.jours[i]).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
     return `<section class="oj-courbe">${UI.ligne({ phrase, valeurs: c.valeurs, attendu: c.attendu, libelles: c.jours.map(jour), reperes: n > 2 ? [repere(0), repere(Math.floor((n - 1) / 2)), repere(n - 1)] : [], famille: g.sport ? S().familyOf(g.sport) : "", format: dire, court })}</section>`;
   }

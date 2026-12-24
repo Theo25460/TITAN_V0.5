@@ -36,6 +36,20 @@ test("PLA-09 : la page dit ce qui est fait, puis ce qu'il reste en séances comm
   expect(mockNav.navigate).toHaveBeenCalledWith("SessionDetail", { id: "s6" });
 });
 
+test("au départ d'un objectif, un écart qui s'arrondit à zéro se dit « Dans le rythme », jamais « 0 séance »", async () => {
+  const debut = async (jour: number, logs: ReturnType<typeof seance>[]) => {
+    screen.unmount();
+    await partir(new Date(2026, 11, jour, 12), { logs, goals: [but({ metric: "sessions", target: 12, sport: null })] });
+    await ouvrir({ objectif: "g1" });
+    return dit("chart");
+  };
+  await ouvrir({ objectif: "g1" });
+  expect(await debut(1, [])).toBe("Dans le rythme");
+  expect(await debut(2, [])).toBe("Un rythme régulier serait à 1 séance");
+  expect(await debut(2, [seance("2026-12-02")])).toBe("Dans le rythme");
+  expect(await debut(6, [seance("2026-12-02"), seance("2026-12-03")])).toBe("Dans le rythme");
+});
+
 test("une cible à virgule se lit entière, sur la page comme dans la liste", async () => {
   poser({ goals: [but({ target: 72.5 }), but({ id: "g2", title: "Un semi", target: 21.1, start_date: "2026-12-01", end_date: "2026-12-06" })] });
   await ouvrir({ objectif: "g1" });
