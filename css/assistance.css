@@ -1,4 +1,56 @@
-/* Assistance uses the existing public cards, FAQ and action tokens. */
+/* L'Aide (/service, L7) : une recherche, dix questions, un seul bouton « Nous écrire ». Les pages d'aide anglaise et allemande gardent
+   les rubriques ci-dessous (.help-topics, .help-topic). Le formulaire sert aussi au rapport de la Communauté (.help-report). */
+.aide-tete { padding-block: var(--s5) var(--s4); background: none; }
+.aide-tete::before { content: none; }
+.aide-tete .pub-wrap { gap: var(--s3); }
+.aide-recherche { display: grid; gap: var(--s2); max-width: 36rem; }
+.aide-recherche label { font-weight: 700; }
+.aide-recherche [role=status]:empty { display: none; }
+@media (scripting: none) { .aide-recherche { display: none; } }
+.pub .aide-questions { padding-block: var(--s4) var(--s5); border-top: 0; }
+.aide-questions h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.aide-questions .pub-faq { gap: 0; max-width: 44rem; }
+.aide-questions .pub-faq details { background: none; border-radius: 0; border-bottom: 1px solid var(--line); scroll-margin-top: 80px; }
+.aide-questions .pub-faq summary { padding: var(--s3) 0; min-height: 52px; align-items: center; font-size: 16px; font-weight: 700; line-height: 1.35; }
+.aide-questions .pub-faq details p { padding: 0 0 var(--s4); max-width: 60ch; }
+.aide-questions .pub-faq details p a { display: inline-flex; align-items: center; min-height: 44px; margin-right: var(--s5); color: var(--cy); font-weight: 700; }
+.aide-questions .pub-faq details p a[href="/legal_cgu"] { display: inline; min-height: 0; margin: 0; font-weight: inherit; text-decoration: underline; }
+.aide-liens { list-style: none; margin: 0; padding: 0; max-width: 44rem; }
+.aide-liens a { display: flex; align-items: center; min-height: 52px; padding-block: var(--s2); border-bottom: 1px solid var(--line); color: var(--tx); font-weight: 700; line-height: 1.35; text-decoration: none; }
+.aide-liens a::after { content: "›"; margin-left: auto; padding-left: var(--s3); color: var(--tx-3); font-size: 22px; line-height: 1; }
+.aide-liens small { display: block; margin-top: 2px; color: var(--tx-2); font-size: 14px; font-weight: 400; }
+.aide-liens a:hover { color: var(--cy); }
+.aide-liens [hidden], .aide-questions [data-hors] { display: none; }
+.pub .aide-contact, .pub .aide-votes { padding-block: var(--s5); border-top: 0; }
+.aide-votes, .aide-contact { scroll-margin-top: 80px; }
+.aide-contact [data-ecrire] { width: 100%; max-width: 44rem; scroll-margin-top: 96px; }
+.aide-contact [data-ecrire][hidden] { display: none; }
+.aide-contact .help-contact-copy { margin-top: var(--s3); gap: var(--s1); color: var(--tx-2); }
+/* Une personne qui a un compte vient de TITAN : son retour remplace l'inscription, et les listes du site public s'effacent (le choix des statistiques reste en bas). */
+[data-compte] :is(.pub-nav, .pub-menu, .pub-actions .asc-btn:not([data-retour]), .pub-footer-cols) { display: none; }
+[data-compte] #contenu > nav[aria-label="Langue"] { display: none !important; }
+[data-compte] .pub-footer { margin-top: 0; padding-block: var(--s3); }
+
+/* ---------- Voter pour la suite (js/app/consultations.js) ---------- */
+.cs-corps { display: grid; gap: var(--s4); max-width: 44rem; }
+.cs-corps > :is(p, a, button) { justify-self: start; }
+.cs-polls { display: grid; gap: var(--s6); }
+.cs-poll { display: grid; gap: var(--s3); justify-items: start; }
+.cs-options { display: grid; gap: 0; width: 100%; border: 0; margin: 0; padding: 0; }
+.cs-option { display: flex; align-items: center; gap: var(--s3); min-height: 48px; }
+.cs-option input { flex-shrink: 0; width: 20px; height: 20px; accent-color: var(--cy); }
+.cs-result { display: grid; gap: var(--s1); padding-block: var(--s2); }
+.cs-result p { display: flex; justify-content: space-between; gap: var(--s3); }
+.cs-part { height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.cs-part > span { display: block; width: var(--p); height: 100%; background: var(--cy); }
+.cs-note { color: var(--tx-2); font-size: 14px; }
+.cs-items { list-style: none; margin: 0; padding: 0; }
+.cs-item { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); padding-block: var(--s3); border-bottom: 1px solid var(--line); }
+.cs-item > div { display: grid; gap: 2px; min-width: 0; }
+.cs-item > button { flex-shrink: 0; }
+.cs-corps [aria-disabled="true"] { opacity: .6; cursor: wait; }
+
+/* ---------- Les rubriques des pages anglaise et allemande ---------- */
 .help-topics .pub-card {
   min-width: 0;
 }
@@ -6,7 +58,7 @@
 #help-categories {
   scroll-margin-top: 88px;
 }
-#help-contact {
+h2#help-contact {
   scroll-margin-top: 120px;
 }
 .help-topic .pub-cta {
@@ -37,13 +89,16 @@
 }
 #support-fields { border: 0; margin: 0; padding: 0; }
 #support-fields legend, .help-preview h3 { font-weight: 700; margin-bottom: var(--s3); }
-#support-fields select, #support-fields textarea {
+#support-fields textarea {
   width: 100%; min-width: 0; box-sizing: border-box;
   padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r2);
   background: var(--bg); color: var(--tx); font: inherit;
 }
 #support-fields textarea { resize: vertical; }
 .help-choice { display: flex; gap: var(--s3); align-items: flex-start; }
+.help-sujets { display: grid; border: 0; margin: 0; padding: 0; }
+.help-sujets .help-choice { min-height: 44px; align-items: center; }
+.help-sujets .help-choice input { margin-top: 0; width: 20px; height: 20px; }
 .help-choice input { margin-top: 5px; flex-shrink: 0; accent-color: var(--space); }
 .help-message { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30rem; overflow-y: auto; }
 .help-notice { margin-bottom: var(--s3); overflow-wrap: anywhere; }
