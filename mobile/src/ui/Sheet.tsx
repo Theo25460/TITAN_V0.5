@@ -1,7 +1,7 @@
 import type { NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import { NavigationContext } from "@react-navigation/native";
 import { type ReactNode, useContext, useEffect, useState } from "react";
-import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { t } from "../i18n";
 import { colors, layout, radius } from "../theme/tokens";
@@ -34,6 +34,8 @@ function useHidden(short: boolean) {
 /** What is inside a sheet: its title on the left, the cross on the right, always visible, then the choices. */
 export function SheetBody({ title, onClose, children, footer, short = false }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; short?: boolean }) {
   const insets = useSafeAreaInsets();
+  // A short sheet is as high as its content; what a large text or a low window cannot hold scrolls inside it.
+  const room = Math.round(useWindowDimensions().height * DETENTS[1]!) - 80;
   const { hidden, setHeight } = useHidden(short);
   const end = { paddingBottom: Math.max(layout.margin, insets.bottom + 8) };
   return (
@@ -42,7 +44,7 @@ export function SheetBody({ title, onClose, children, footer, short = false }: {
         <Txt as="section" style={{ flex: 1 }}>{title}</Txt>
         <IconButton icon="close" label={t("common.close")} onPress={onClose} testID="sheet-close" />
       </View>
-      {short ? <View style={[styles.body, !footer && end]}>{children}</View>
+      {short ? <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" bounces={false} style={{ flexGrow: 0, maxHeight: room - (footer ? 80 : 0) }} contentContainerStyle={[styles.body, !footer && end]}>{children}</ScrollView>
         : <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={[styles.body, !footer && end]}>{children}</ScrollView>}
       {footer ? <View style={[styles.foot, end]}>{footer}</View> : null}
     </View>

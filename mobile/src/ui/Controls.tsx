@@ -74,6 +74,23 @@ export function MeasureField({ label, unit, size = "mid", error, onFocus, onBlur
   );
 }
 
+/** A word to find in a long list. */
+export function SearchField({ label, value, onChangeText, testID, ...input }: Omit<TextInputProps, "style"> & { label: string; value: string; onChangeText: (v: string) => void }) {
+  const space = useSpace();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={[styles.search, focused && { borderColor: space.accent }]}>
+      <Icon name="search" size={22} color={colors.tx2} />
+      <TextInput
+        testID={testID} value={value} onChangeText={onChangeText} accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.tx2} selectionColor={space.accent} cursorColor={space.accent}
+        autoCorrect={false} autoCapitalize="none" returnKeyType="search" maxFontSizeMultiplier={2} {...input}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} style={styles.searchInput}
+      />
+      {value ? <Tap onPress={() => onChangeText("")} accessibilityLabel={t("entry.all.clear")} borderless style={styles.searchClear}><Icon name="close" size={20} color={colors.tx2} /></Tap> : null}
+    </View>
+  );
+}
+
 /** Two fields side by side; with a large text, one under the other: half a screen is too narrow for a word. */
 export function FieldRow({ children, testID }: { children: ReactNode; testID?: string }) {
   const large = useWindowDimensions().fontScale > LARGE;
@@ -199,6 +216,9 @@ const styles = StyleSheet.create({
   chipTarget: { minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },
   measure: { flexDirection: "row", alignItems: "baseline", gap: 8, borderBottomWidth: 2, paddingBottom: 6 },
+  search: { flexDirection: "row", alignItems: "center", gap: 10, minHeight: layout.button, paddingLeft: 14, borderRadius: radius.r2, borderWidth: 2, borderColor: "transparent", backgroundColor: colors.bg2 },
+  searchInput: { flex: 1, minWidth: 0, minHeight: TARGET, padding: 0, color: colors.tx, fontFamily: textStyles.text.fontFamily, fontSize: textStyles.text.fontSize },
+  searchClear: { width: TARGET, height: TARGET, alignItems: "center", justifyContent: "center" },
   effortHead: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 },
   effort: { height: 48, justifyContent: "center" },
   effortTrack: { height: layout.bar, borderRadius: layout.bar / 2, backgroundColor: colors.bg4, overflow: "hidden" },

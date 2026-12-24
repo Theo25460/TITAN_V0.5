@@ -23,6 +23,7 @@ jest.mock("../src/screens/progress/ProgressScreen", () => ({ ProgressScreen: moc
 jest.mock("../src/screens/progress/RecordsScreen", () => ({ RecordsScreen: mockStandIn("records") }));
 jest.mock("../src/screens/community/CommunityScreen", () => ({ CommunityScreen: mockStandIn("community") }));
 jest.mock("../src/screens/session/RecordScreen", () => ({ RecordScreen: mockStandIn("record") }));
+jest.mock("../src/screens/session/NewSession", () => ({ NewSessionSheet: mockStandIn("new-session") }));
 jest.mock("../src/screens/adventure/AdventureScreen", () => ({ AdventureScreen: mockStandIn("adventure") }));
 jest.mock("../src/screens/profile/ProfileScreen", () => ({ ProfileScreen: mockStandIn("profile") }));
 jest.mock("../src/screens/settings/SettingsScreen", () => ({ SettingsScreen: mockStandIn("settings") }));
@@ -41,7 +42,7 @@ const show = () => render(
 const stack = () => nav.getRootState()!.routes.map((r) => r.name);
 const current = () => nav.getCurrentRoute()?.name;
 
-test.each([["tab-qg", "QG"], ["tab-progress", "Progress"], ["tab-record", "Record"], ["tab-adventure", "Adventure"], ["tab-community", "Community"]])("%s: the portrait opens Profil and back returns there", (tab, route) => {
+test.each([["tab-qg", "QG"], ["tab-progress", "Progress"], ["tab-adventure", "Adventure"], ["tab-community", "Community"]])("%s: the portrait opens Profil and back returns there", (tab, route) => {
   show();
   fireEvent.press(screen.getByTestId(tab));
   fireEvent.press(screen.getByTestId("tab-profile-button"));
@@ -49,6 +50,31 @@ test.each([["tab-qg", "QG"], ["tab-progress", "Progress"], ["tab-record", "Recor
   act(() => nav.goBack());
   expect(stack()).toEqual(["Tabs"]);
   expect(current()).toBe(route);
+});
+
+test("the page of Séance, reached by a link, has the same portrait and the same way back", () => {
+  show();
+  act(() => (nav.navigate as (...a: unknown[]) => void)("Tabs", { screen: "Record" }));
+  fireEvent.press(screen.getByTestId("tab-profile-button"));
+  expect(stack()).toEqual(["Tabs", "Profile"]);
+  act(() => nav.goBack());
+  expect(current()).toBe("Record");
+});
+
+test("SEA-29: the centre button opens Nouvelle séance as a native sheet over the current screen, which has not moved", () => {
+  show();
+  fireEvent.press(screen.getByTestId("tab-community"));
+  fireEvent.press(screen.getByTestId("tab-record"));
+  expect(stack()).toEqual(["Tabs", "NewSession"]);
+  expect(screen.getByTestId("screen-new-session")).toBeTruthy();
+  expect(nav.getCurrentOptions()).toMatchObject({ presentation: "formSheet", sheetGrabberVisible: true, headerShown: false });
+  act(() => nav.goBack());
+  expect(stack()).toEqual(["Tabs"]);
+  expect(current()).toBe("Community");
+  // On the page itself there is nothing to open: it already shows the same choices.
+  act(() => (nav.navigate as (...a: unknown[]) => void)("Tabs", { screen: "Record" }));
+  fireEvent.press(screen.getByTestId("tab-record"));
+  expect(stack()).toEqual(["Tabs"]);
 });
 
 test("the bell opens Notifications, and back returns to the tab", () => {

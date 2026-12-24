@@ -34,6 +34,8 @@ import { SourcesScreen } from "../screens/settings/SourcesScreen";
 import { CareerScreen } from "../screens/progress/CareerScreen";
 import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
+import { AllSportsScreen } from "../screens/session/AllSportsScreen";
+import { NewSessionSheet } from "../screens/session/NewSession";
 import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
 import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
@@ -141,6 +143,8 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="GpsRecord" component={GpsRecordScreen} options={{ title: t("common.nav.gpsRecord") }} />
       <Stack.Screen name="LiveSession" component={LiveSessionGate} options={{ title: t("common.nav.liveSession") }} />
       <Stack.Screen name="Camp" component={CampScreen} options={{ title: t("common.nav.camp") }} />
+      <Stack.Screen name="NewSession" component={NewSessionSheet} options={sheetOptions(true)} />
+      <Stack.Screen name="AllSports" component={AllSportsScreen} options={{ title: t("entry.new.allA11y") }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: t("common.nav.session") }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
       <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ title: t("common.nav.session") }} />
