@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { Children, useRef, useState, type ReactNode } from "react";
+import { StyleSheet, TextInput, useWindowDimensions, View, type GestureResponderEvent, type TextInputProps } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { t } from "../i18n";
@@ -8,7 +8,7 @@ import { haptic } from "../lib/haptics";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius, textStyles } from "../theme/tokens";
 import { TARGET } from "./Button";
-import { Txt } from "./Txt";
+import { LARGE, Txt } from "./Txt";
 
 /** Two or three views of one subject, never more. The active one has a lighter ground and a line in the colour of the space. */
 export function Segmented<V extends string>({ label, options, value, onChange }: { label: string; options: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
@@ -47,14 +47,14 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, te
 }
 
 /** A measure: a large underlined figure, its unit on the right, the keyboard of numbers. */
-export function MeasureField({ label, unit, size = "mid", error, style, onFocus, onBlur, ...input }: Omit<TextInputProps, "style"> & { label: string; unit?: string; size?: "mid" | "big"; error?: string; /** Its place beside other fields. */ style?: StyleProp<ViewStyle> }) {
+export function MeasureField({ label, unit, size = "mid", error, onFocus, onBlur, ...input }: Omit<TextInputProps, "style"> & { label: string; unit?: string; size?: "mid" | "big"; error?: string }) {
   const space = useSpace();
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
   const { maxScale, ...face } = (size === "big" ? textStyles.figureBig : textStyles.figureMid) as typeof textStyles.figureMid & { maxScale?: number };
   const scale = Math.min(fontScale, maxScale ?? 2);
   return (
-    <View style={[{ gap: 2 }, style]}>
+    <View style={{ gap: 2 }}>
       <Txt as="secondary">{label}</Txt>
       <View style={[styles.measure, { borderBottomColor: error ? colors.err : focused ? space.accent : colors.line4 }]}>
         <TextInput
@@ -67,6 +67,16 @@ export function MeasureField({ label, unit, size = "mid", error, style, onFocus,
         {unit ? <Txt as="section" accessibilityRole="text" accessible={false}>{unit}</Txt> : null}
       </View>
       {error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{error}</Txt> : null}
+    </View>
+  );
+}
+
+/** Two fields side by side; with a large text, one under the other: half a screen is too narrow for a word. */
+export function FieldRow({ children, testID }: { children: ReactNode; testID?: string }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  return (
+    <View testID={testID} style={{ flexDirection: large ? "column" : "row", gap: 16 }}>
+      {Children.map(children, (field) => <View style={large ? undefined : { flex: 1 }}>{field}</View>)}
     </View>
   );
 }
@@ -182,7 +192,7 @@ export function WeekStrip({ days, onPress }: { days: WeekDay[]; onPress?: (key: 
 const styles = StyleSheet.create({
   segments: { flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderBottomWidth: 2, borderBottomColor: "transparent", overflow: "hidden" },
-  chipTarget: { minHeight: TARGET, justifyContent: "center" },
+  chipTarget: { minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },
   measure: { flexDirection: "row", alignItems: "baseline", gap: 8, borderBottomWidth: 2, paddingBottom: 6 },
   effortHead: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 },

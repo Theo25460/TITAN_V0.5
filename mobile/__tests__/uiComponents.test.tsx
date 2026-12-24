@@ -9,7 +9,7 @@ import { Icon } from "../src/components/Icon";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
-import { Chip, EffortSlider, effortName, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
+import { Chip, EffortSlider, effortName, FieldRow, MeasureField, Segmented, SeriesRow, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
@@ -182,6 +182,25 @@ describe("controls", () => {
       { key: "1", letter: "L", name: "Lundi 21", number: 21, state: "done", family: "force", icon: "sport-weightlifting", detail: "musculation" },
       { key: "2", letter: "M", name: "Mardi 22", number: 22, state: "planned", family: "endurance", detail: "course", today: true }, { key: "3", letter: "M", name: "Mercredi 23", number: 23 }]} />);
     for (const said of ["Lundi 21, fait : musculation", "Mardi 22, aujourd’hui, prévu : course", "Mercredi 23, repos"]) expect(screen.getByLabelText(said)).toBeTruthy();
+  });
+});
+
+/* Seen on iPhone with the largest text: the full stop of an error alone on its line, and filters touching each other. */
+describe("with a very large text", () => {
+  const fields = () => render(<FieldRow testID="r"><MeasureField label="Durée" /><MeasureField label="Poids" error="Écris un nombre." /></FieldRow>);
+  it("two fields go one under the other, each with the whole width", () => {
+    scale(1);
+    const small = fields();
+    expect(flat(screen.getByTestId("r")).flexDirection).toBe("row");
+    small.unmount(); scale(3.571);
+    fields();
+    expect(flat(screen.getByTestId("r")).flexDirection).toBe("column");
+    expect(screen.getByText("Écris un nombre.")).toBeTruthy();
+  });
+  it("two rows of filters keep the same space between them at any size", () => {
+    render(<Chip label="Course" testID="c" />);
+    const target = flat(screen.getByTestId("c"));
+    expect(Number(target.paddingVertical) * 2 + 40).toBe(target.minHeight);
   });
 });
 

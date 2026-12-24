@@ -7,10 +7,10 @@ APP=fr.titanapp.app
 photo() { # $1 place, $2 file
   xcrun simctl terminate "$UDID" "$APP" > /dev/null 2>&1 || true
   xcrun simctl launch "$UDID" "$APP" -titanDemonstration "$1" -AppleLanguages "(fr)" -AppleLocale fr_FR > /dev/null
-  sleep "${3:-4}"
+  sleep "${3:-5}"
   xcrun simctl io "$UDID" screenshot "$OUT/$2.png" > /dev/null 2>&1
 }
-photo qg/commandes/0 premier 12
+photo qg/commandes/0 premier 25 # the first launches of a new simulator are slow: the logo was still on screen
 for page in 0 1 2; do photo "qg/commandes/$page" "qg-commandes-$page"; photo "qg/contenu/$page" "qg-contenu-$page"; done
 for page in 0 1; do photo "qg/graphiques/$page" "qg-graphiques-$page"; done
 for space in seance progres aventure cercle profil; do

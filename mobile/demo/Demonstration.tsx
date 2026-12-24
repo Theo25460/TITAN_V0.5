@@ -12,7 +12,7 @@ import { SpaceProvider } from "../src/theme/space";
 import { colors, fonts, layout, type SpaceId } from "../src/theme/tokens";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
 import { Bars, GhostRidge, LineChart, Programme, Ridge } from "../src/ui/Charts";
-import { Chip, EffortSlider, MeasureField, Segmented, SeriesHead, SeriesRow, WeekStrip } from "../src/ui/Controls";
+import { Chip, EffortSlider, FieldRow, MeasureField, Segmented, SeriesHead, SeriesRow, WeekStrip } from "../src/ui/Controls";
 import { useMessage } from "../src/ui/Message";
 import { Banner, Block, Empty, ListRow, Progress, ScreenHead, Section, Sport } from "../src/ui/Rows";
 import { SheetBody, sheetOptions } from "../src/ui/Sheet";
@@ -64,9 +64,11 @@ function Controls({ go }: { go: Go }) {
       </Section>
       <Section title="Course à pied">
         <MeasureField label="Distance" unit="km" size="big" defaultValue="8,2" />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 12 }}>
-          <MeasureField label="Durée" style={{ flex: 1 }} defaultValue="45:10" />
-          <MeasureField label="Poids" style={{ flex: 1 }} unit="kg" defaultValue="8a" error="Écris un nombre." />
+        <View style={{ marginTop: 12 }}>
+          <FieldRow>
+            <MeasureField label="Durée" defaultValue="45:10" />
+            <MeasureField label="Poids" unit="kg" defaultValue="8a" error="Écris un nombre." />
+          </FieldRow>
         </View>
         <View style={{ gap: 20, marginTop: 12 }}>
           <EffortSlider value={effort} onChange={setEffort} />
