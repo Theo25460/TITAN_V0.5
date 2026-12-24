@@ -187,6 +187,77 @@
     return [...ids.map((id) => { const m = R().mesure(logs, id, { sport, periode, now }); return ligne(id, valeur(m.mesure, m.valeurs.reduce((a, b) => a + b, 0)), ""); }), ...plus.map((p) => ligne(p.id, p.valeur || "", ""))].join("");
   }
 
+  /* ---------- Une marque : son nom, sa valeur, son gain, et depuis quand (les mêmes mots que l'application) ---------- */
+  const JOUR = 86400000;
+  /** Un temps de course garde ses secondes, même rond : « 25:00 », « 1:02:14 ». */
+  const chrono = (min) => { const s = Math.round(min * 60), h = Math.floor(s / 3600), reste = minSec((s % 3600) / 60); return h ? `${h}:${reste.padStart(5, "0")}` : reste; };
+  const nomMarque = (r) => (r.kind === "time" && r.km ? `${F().number(r.km, 1)} km` : r.kind === "distance" ? T("marque.distance") : r.kind === "duration" ? T("marque.duree") : r.kind === "climbing" ? T("marque.cotation") : r.nom);
+  function ecrireMarque(r, v) {
+    if (typeof v === "string") return v;
+    if (r.kind === "time") return chrono(v);
+    if (r.unite === "rép.") return valeur("reps", v);
+    return r.unite === "min" ? F().duration(v) : F().recordValue(r.unite, v);
+  }
+  /** « −18 s », « −1 min 10 », « +1,6 km ». Le gain est toujours un progrès : le signe dit seulement dans quel sens la mesure va. */
+  function ecrireGain(r, gain) {
+    if (r.kind !== "time") return `+${ecrireMarque(r, gain)}`;
+    const s = Math.round(gain * 60), min = Math.floor(s / 60), reste = s % 60;
+    return `−${min ? `${min} min${reste ? ` ${String(reste).padStart(2, "0")}` : ""}` : `${s} s`}`;
+  }
+  /** Un mois suffit pour une date ancienne ; tout près, il faut le jour. */
+  const proche = (d, now) => now.getTime() - d.getTime() < 45 * JOUR;
+  const moisLong = (d, now) => d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
+  const jourAnnee = (d, now) => (d.getFullYear() === now.getFullYear() ? jourMois(d) : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }));
+  const jourLong = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  /** Un mois abrégé finit déjà par un point : la phrase n'en ajoute pas un second. */
+  const situer = (cle, d, now, v) => (proche(d, now) ? T(`marque.${cle}Jour`, { ...v, jour: jourMois(d) }) : T(`marque.${cle}`, { ...v, moment: moisLong(d, now) })).replace(/\.\.$/, ".");
+  /** « 14 oct., −18 s depuis juin ». */
+  function quandEtGain(r, now, dire = jourAnnee) {
+    if (!r.date) return "";
+    const date = dire(r.date, now);
+    if (!r.avant) return T("marque.premier", { jour: date });
+    return `${date}, ${r.gain ? situer("depuis", r.avant.date, now, { gain: ecrireGain(r, r.gain) }) : T("marque.contre", { valeur: ecrireMarque(r, r.avant.valeur) })}`;
+  }
+  /** Le dernier record : quand, puis ce qu'il est et ce qu'il a battu. */
+  function dernier(r, now) {
+    const ecart = Math.round((F().startOfDay(now).getTime() - F().startOfDay(r.date).getTime()) / JOUR), nom = nomMarque(r);
+    const quand = ecart <= 0 ? T("marque.nouveauAujourdhui") : ecart < 7 ? T("marque.nouveau", { jour: r.date.toLocaleDateString("fr-FR", { weekday: "long" }) }) : T("marque.dernier", { jour: jourAnnee(r.date, now) });
+    return { quand, phrase: `${r.gain ? T("marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : T("marque.sansGain", { nom })} ${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
+  }
+  /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */
+  function precision(r) {
+    const charge = /réalisée sur (\d+) répétitions\.(?: Variante : (.*?)\.)?/.exec(r.contexte);
+    if (charge) return [valeur("reps", Number(charge[1])), charge[2] ? T("marque.variante", { nom: charge[2] }) : ""].filter(Boolean).join(", ");
+    return r.kind === "climbing" ? (/^(.*)\. Les systèmes de cotation restent séparés\.$/.exec(r.contexte)?.[1] || "").replace(/ · /g, ", ") : "";
+  }
+  /** Chaque fois que la marque est tombée, en courbe. Une seule fois : pas de courbe. */
+  function histoire(r) {
+    if (r.suite.length < 2) return "";
+    const points = r.suite.map((m) => m.points), textes = r.suite.map((m) => ecrireMarque(r, m.valeur)), dates = r.suite.map((m) => m.date);
+    const ecrit = (v) => textes[points.indexOf(v)], recent = textes.at(-1);
+    return UI.ligne({ phrase: T("marque.monte", { recent, avant: sansRepeter(textes.at(-2), recent) }), valeurs: points, libelles: dates.map(jourLong), reperes: reperesDates(dates), famille: S().familyOf(r.sport),
+      inverse: r.kind === "time", format: ecrit, court: ecrit, tableau: false });
+  }
+  const marque = { nom: nomMarque, ecrire: ecrireMarque, gain: ecrireGain, quandEtGain, dernier, precision, histoire, jourLong };
+
+  /* ---------- Ce que chaque vue pose autour de son contenu ---------- */
+  /** Seulement quand les séances de cet appareil ne sont pas toutes là : sinon, silence. */
+  function couverture() {
+    const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(root.state?.user?.id || ""), { online: root.navigator?.onLine, loading: root.titanHistoryLoading === true });
+    return c && c.state !== "complete" ? UI.bandeau({ texte: T("partielle"), attrs: { "data-coverage": c.state } }) : "";
+  }
+  /** Une vue ouverte depuis une autre a son titre et son retour ; sans fille, l'en-tête redevient celui de Progrès.
+      @param {Element} page @param {{ vue: string, titre: string, retour: string } | null} fille */
+  function entete(page, fille) {
+    const h = page.querySelector("header");
+    /** @type {HTMLElement} */ (page).dataset.vue = fille?.vue || "";
+    h.classList.toggle("fille", Boolean(fille));
+    h.querySelector("h1").textContent = fille?.titre || T("titre");
+    h.querySelector("[data-retour]")?.remove();
+    root.document.body.toggleAttribute("data-fille", Boolean(fille));
+    if (fille) h.insertAdjacentHTML("afterbegin", UI.boutonIcone({ icone: "chevronLeft", nom: T("retour"), href: fille.retour, attrs: { "data-retour": true } }));
+  }
+
   /* ---------- Trop peu de séances ---------- */
   const EXEMPLE = [30, 55, 0, 70, 45, 90, 60, 110, 80, 0, 95, 130];
   function vide(f) {
@@ -202,7 +273,7 @@
   const etiquettes = ({ sport, periode }, { periode: avecPeriode = true } = {}) =>
     `<div class="puces">${UI.filtre({ libelle: nomSport(sport), actif: Boolean(sport), icone: sport ? S().iconOf(sport) : "", choix: true, attrs: { "data-filtre": "sport" } })}${avecPeriode ? UI.filtre({ libelle: T(`periodes.${periode}`), choix: true, attrs: { "data-filtre": "periode" } }) : ""}</div>`;
 
-  const api = { TOTAUX: Object.keys(TOTAUX), lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
+  const api = { TOTAUX: Object.keys(TOTAUX), marque, couverture, entete, lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
   root.TitanProgres = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -143,6 +143,14 @@ test("PRO-25 : chaque record porte sa valeur, celle d'avant et le gain, toujours
   assert.deepEqual([loin.valeur, loin.avant.valeur, loin.gain], [15.8, 14.2, 1.6]);
 });
 
+test("PRO-24 : égaler une marque ne la rajeunit pas ; sa date et sa séance sont celles du jour où elle est tombée", () => {
+  const logs = [course(0, 15.8, 91), course(60, 15.8, 90), course(20, 5, 25.5), course(30, 5, 26), course(200, 14.2, 80)]; // comme le carnet : la plus récente d'abord
+  const r = recordsDe(logs), loin = r.liste.find((x) => x.id === "distance:running");
+  assert.equal(loin.date.getTime(), new Date(jour(60)).getTime());
+  assert.equal(loin.log.id, logs[1].id);
+  assert.equal(r.dernier.id, "time:running:5", "la séance d'aujourd'hui n'a rien battu");
+});
+
 test("PRO-24 et PRO-11 : le dernier record est le plus récent qui en bat un autre, jamais une première fois ni la durée seule", () => {
   assert.equal(recordsDe([course(60, 5, 27), course(20, 5, 26), course(3, 8, 44)]).dernier.id, "distance:running");
   assert.equal(recordsDe([course(20, 5, 26)]).dernier, null);

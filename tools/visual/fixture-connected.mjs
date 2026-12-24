@@ -224,7 +224,7 @@ export function buildHistory(now, count = 120) {
     else if (sport === "cycling") { val = round(between(18, 86), 0.5); minutes = Math.round((val / between(21, 27)) * 60); unit = "km"; details.elevation = Math.round(between(120, 1100)); }
     else if (sport === "hiking") { val = round(between(8, 19), 0.5); minutes = Math.round(val * between(15, 21)); unit = "km"; details.elevation = Math.round(between(300, 1100)); }
     else if (sport === "swimming") { val = round(between(1200, 2800), 50); minutes = Math.round(val / between(38, 46)); unit = "m"; details.extras.pool = "25"; }
-    else if (sport === "bouldering") { minutes = Math.round(between(60, 120)); val = minutes; unit = "min"; const tries = Math.round(between(14, 34)); Object.assign(details.extras, { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau", attempts: tries, successful_routes: Math.round(tries * between(0.4, 0.75)), max_done: pick(["6a", "6a+", "6b", "6b", "6b+", "6c"]) }); }
+    else if (sport === "bouldering") { minutes = Math.round(between(60, 120)); val = minutes; unit = "min"; const tries = Math.round(between(14, 34)); Object.assign(details.extras, { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc", attempts: tries, successful_routes: Math.round(tries * between(0.4, 0.75)), max_done: pick(["6a", "6a+", "6b", "6b", "6b+", "6c"]) }); }
     else if (sport === "yoga") { minutes = Math.round(between(25, 60)); val = minutes; unit = "min"; }
     else { // muscu_gym
       minutes = Math.round(between(45, 85)); unit = "kg";

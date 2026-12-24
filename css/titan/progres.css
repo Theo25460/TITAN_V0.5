@@ -37,9 +37,26 @@
   .pg-suite { display: flex; }
 }
 
-/* ---------- La page d'une mesure ---------- */
-.pg-main[data-vue="mesure"] > header > .asc-subnav, .pg-main:not([data-vue="mesure"]) .pg-retour { display: none; }
+/* ---------- La page d'une mesure ou d'une marque ---------- */
+.pg-main > header.fille > .asc-subnav { display: none; }
+/* Au téléphone, une page ouverte depuis une autre garde son retour et ses actions ; la cloche et le portrait restent sur les vues. */
+@media (max-width: 699.98px) {
+  body[data-fille] .asc-topbar { display: none; }
+  body[data-fille] .pg-outils { margin-inline-end: -8px; }
+}
 .pg-moment { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 14px; border-top: 1px solid var(--trait); }
+
+/* ---------- Records ---------- */
+.pg-dernier { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; color: var(--sur-ambre); text-decoration: none; }
+.pg-dernier + [data-marques] { margin-top: 12px; }
+.pg-marque > .n { display: block; margin-block: 4px; color: var(--ambre); }
+.pg-marque > .gr { margin-top: var(--m-section); }
+.pg-marque > h3 { margin-top: var(--m-section); }
+
+.lig[aria-current="true"] { background: var(--creux); }
+/* Sur un ordinateur : la liste à gauche, ce qui est ouvert à droite. */
+.pg-deux { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+.pg-deux > aside { position: sticky; top: var(--haut); margin-top: 14px; padding: 24px; border-radius: var(--r-grand); background: var(--creux); }
 
 /* ---------- Partager une période ---------- */
 .pg-periode { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block: 12px; }

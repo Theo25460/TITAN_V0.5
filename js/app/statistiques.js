@@ -42,19 +42,14 @@
   }
 
   /* ---------- L'écran ---------- */
-  /** Seulement quand les séances de cet appareil ne sont pas toutes là : sinon, silence. */
-  function couverture() {
-    const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(compte()), { online: navigator.onLine, loading: root.titanHistoryLoading === true });
-    return c && c.state !== "complete" ? UI.bandeau({ texte: T("partielle"), attrs: { "data-coverage": c.state } }) : "";
-  }
   function ecran() {
     faits = R.construire(logs(), { ...filtre, now: new Date() });
-    if (!R.sports(logs()).length) return couverture() + V.vide(faits);
+    if (!R.sports(logs()).length) return V.couverture() + V.vide(faits);
     const etiquettes = V.etiquettes(filtre);
-    if (!faits.reponses.length) return `${couverture()}${etiquettes}${V.vide(faits)}`;
+    if (!faits.reponses.length) return `${V.couverture()}${etiquettes}${V.vide(faits)}`;
     // Un abonné n'a pas besoin qu'on lui dise ce qui vient de TITAN+.
     const abonne = root.state.user.is_elite === true, plus = (cle, attr) => `<button type="button" class="bt c" aria-haspopup="dialog" ${attr}><span>${ecrire(T(cle))}</span>${abonne ? "" : `<span class="repere-plus">${ecrire(T("titanPlus"))}</span>`}</button>`;
-    return `${couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
+    return `${V.couverture()}${etiquettes}<div class="pg-courbes">${V.courbes(faits, { tableau: false })}</div>
       <section class="pg-totaux" aria-label="${esc(T("totaux"))}">${V.totaux(faits, V.totauxChoisis(faits, V.lireTotaux(compte())))}${UI.boutonIcone({ icone: "settings", nom: T("choisirTotaux"), attrs: { "data-choisir-totaux": true, "aria-haspopup": "dialog" } })}</section>
       <div class="pg-suite">${plus("comparer", "data-comparer")}${plus("bilan", "data-bilan")}${UI.bouton({ libelle: T("autres"), genre: "second", attrs: { "data-autres": true, "aria-haspopup": "dialog" } })}</div>`;
   }
@@ -98,10 +93,7 @@
       if (outils) outils.innerHTML = UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } });
       return;
     }
-    page.dataset.vue = "mesure";
-    page.querySelector("header").classList.add("fille");
-    page.querySelector("h1").textContent = T(`mesure.${mesure}`);
-    page.querySelector("header").insertAdjacentHTML("afterbegin", UI.boutonIcone({ icone: "chevronLeft", nom: T("retour"), href: "/stats", attrs: { "data-retour": true } }));
+    V.entete(page, { vue: "mesure", titre: T(`mesure.${mesure}`), retour: "/stats" });
     document.title = `${T(`mesure.${mesure}`)}, Progrès — TITAN`;
   }
   function pageMesure() {
@@ -110,7 +102,7 @@
     if (mesure === "moments") return pageMoments();
     const m = R.mesure(logs(), mesure, { ...filtre, now: new Date() }), f = { ...filtre, ...m, famille: filtre.sport ? SP().familyOf(filtre.sport) : null, forme: null };
     const corps = m.valeurs.some((v) => v > 0) ? `${V.dessin(m, f, { tableau: false })}${V.tableau(m, f)}` : UI.vide({ phrase: T("mesureVide", { periode: T(`surPeriode.${filtre.periode}`) }) });
-    return `${couverture()}${V.etiquettes(filtre)}<section class="reponse">${corps}</section>`;
+    return `${V.couverture()}${V.etiquettes(filtre)}<section class="reponse">${corps}</section>`;
   }
   function pageMoments() {
     const liste = root.TitanCareer.build(logs(), { range: "all" }).milestones;

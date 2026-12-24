@@ -180,3 +180,28 @@ test("aux deux bouts d'une ligne, l'allure sans son unité ; sous elle, des mois
   const ligne = html.slice(html.indexOf("gr-ligne"), html.indexOf("gr-programme"));
   assert.deepEqual([...ligne.slice(ligne.indexOf("gr-x")).matchAll(/%">([^<]+)<\/span>/g)].map((m) => m[1]).slice(0, 3), ["oct.", "nov.", "déc."]);
 });
+
+/* ---------- Records (PRO-24, PRO-25, PRO-26) ---------- */
+const recordsDe = (logs, sport) => TitanReponses.records(logs, { sport, now: NOW });
+test("PRO-25 : chaque marque dit son gain, dans son unité, et depuis quand", () => {
+  const { liste } = recordsDe([course(190, 5, 25), course(20, 5, 24.7), course(150, 10, 53), course(3, 10, 51.5), course(80, 14.2, 80), course(2, 15.8, 92)], "running");
+  const dit = Object.fromEntries(liste.map((r) => [r.id, plat(V.marque.quandEtGain(r, NOW))]));
+  assert.equal(dit["time:running:5"], "3 déc., −18 s depuis juin");
+  assert.equal(dit["time:running:10"], "20 déc., −1 min 30 depuis juillet");
+  assert.equal(dit["distance:running"], "21 déc., +1,6 km depuis octobre");
+  assert.deepEqual(liste.filter((r) => r.valeur !== null).map((r) => plat(V.marque.nom(r))).slice(0, 3), ["5 km", "10 km", "Plus longue distance"]);
+  assert.deepEqual([25, 62.24, 180].map((v) => V.marque.ecrire({ kind: "time" }, v)), ["25:00", "1:02:14", "3:00:00"]);
+  const seul = recordsDe([course(20, 5, 24.7)], "running").liste.find((r) => r.km === 5);
+  assert.equal(plat(V.marque.quandEtGain(seul, NOW)), "premier, 3 déc.");
+});
+
+test("PRO-24 : le dernier record dit quand, ce qu'il est, et ce qu'il a battu, en douze mots par phrase", () => {
+  const dernier = (logs, sport) => V.marque.dernier(recordsDe(logs, sport).dernier, NOW);
+  const d = dernier([course(80, 14.2, 80), course(3, 15.8, 92)], "running");
+  assert.equal(plat(d.quand), "Nouveau, dimanche");
+  assert.equal(plat(d.phrase), "Plus longue distance, +1,6 km. Avant : 14,2 km en octobre.");
+  assert.equal(plat(dernier([course(80, 14.2, 80), course(0, 15.8, 92)], "running").quand), "Nouveau, aujourd’hui");
+  assert.equal(plat(dernier([course(80, 14.2, 80), course(30, 15.8, 92)], "running").quand), "Dernier record, 23 nov.");
+  for (const p of d.phrase.split(/(?<=\.) /)) assert.ok(mots(p) <= 12, p);
+  assert.match(plat(dernier([muscu(40, 80), muscu(3, 82.5)], "muscu_gym").phrase), /^.*Squat.*, \+2,5 kg\. Avant : 80 kg le 13 nov\.$/);
+});
