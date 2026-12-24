@@ -67,6 +67,19 @@ test("toucher un ami ouvre ce qu'on peut faire avec lui ; un blocage se confirme
   } finally { await context.close(); }
 });
 
+test("signalements fermés par le drapeau : on peut toujours bloquer, et « Signaler » mène aux règles qui disent comment faire", async () => {
+  const { page, context, erreurs } = await ouvre("/social?vue=amis", {}, { drapeaux: { "screens.cordee": false, "screens.buddy": false, content_report_v1: false } });
+  try {
+    await page.locator('[data-geste="personne"]').filter({ hasText: "Sam Petit" }).click();
+    const d = page.getByRole("dialog", { name: "Sam Petit" });
+    await d.waitFor();
+    assert.equal(await d.locator('[data-geste="bloquer"]').count(), 1);
+    assert.equal(await d.locator('[data-geste="signaler-personne"]').count(), 0);
+    assert.equal(await d.getByRole("link", { name: "Signaler" }).getAttribute("href"), "/regles-communaute");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("circle lists : le fil, les défis et les amis gardent tout ce qui existe, au clavier, malgré une lecture tardive", async () => {
   const defi = { metric: "active_days", target: 5, starts_at: new Date(Date.now() - 6e8).toISOString(), members: [], sport: null };
   const plus = {
