@@ -146,6 +146,56 @@ Essais : `newSession`, `tiles`, `sessionForm`, `live`, `liveIntents`, `gpsRecord
 - **Retirés du résultat** : la semaine en barres, la maîtrise, les crédits, le bloc d'aventure, le règlement affiché, « Et maintenant ».
 - **Course à pied** : pas de bouton « + Dénivelé », le contrat de ce sport n'en a pas.
 
+## L3, site : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Les réponses, communes au site et à l'application | `js/core/reponses.js` : choisit les courbes selon le sport et la période, sans aucune formule nouvelle. Copie contrôlée dans `mobile/src/core/web/` |
+| Ce que les trois vues partagent (filtre gardé, phrases, courbes, totaux) | `js/app/progres.js`, `css/titan/progres.css`, textes `progres` de `js/textes/fr.js` |
+| Séances | `/journal` : `js/app/seances.js` (liste, recherche, archives, période), `calendrier.js` |
+| Détail d'une séance | `/journal?session=…` : `js/app/detail-seance.js`, `fiche.js` ; la correction dans `corriger-seance.js`. À droite de la liste dès 1 100 px, en page ailleurs |
+| Statistiques | `/stats` : `js/app/statistiques.js` ; une page par mesure à `/stats?mesure=…` ; « Comparer », « Bilan » et « Mes vues » dans `analyses.js` et `vues.js` |
+| Analyse par discipline | `/stats?mesure=discipline` : `js/app/discipline.js` |
+| Records | `/records` : `js/app/records.js`, une page par record |
+| Prévu, réalisé, bilan de la semaine, blocs | `/prevoir`, repris tels quels. Leur nouvelle forme arrive avec le Planning, en L4 |
+| « Comment sont calculés les chiffres » | `/comprendre-mes-donnees`, ouverte depuis l'Aide |
+
+Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `discipline-analysis`, `month-report`, `week-focus` (navigateur) ;
+`reponses`, `progres`, `textes-cles` (unitaires). Les gestes communs sont dans `tests/e2e/_progres.mjs`.
+
+## Choix faits en L3, site et application
+
+- **Une seule page d'aide pour la méthode.** `/comprendre-mes-donnees` existait déjà et expliquait la moitié des calculs. Elle reçoit les règles
+  retirées des écrans ; aucune adresse n'est ajoutée ni changée.
+- **« Contre N avant »** garde la règle gratuite d'aujourd'hui : quatre semaines entières contre les quatre d'avant, en 3 et 6 mois seulement.
+  Ailleurs, la phrase donne une moyenne.
+- **La semaine prévue et son bilan quittent Statistiques pour `/prevoir`.** Rien n'est retiré.
+- **La quête de la semaine et le chapitre du monde quittent Progrès** (PRO-10). Ils restent dans l'Aventure.
+- **`/carriere` mène à `/stats?periode=tout`.** L'échelle des rangs n'était que là : elle revient avec le Profil et le Carnet (L6, L8).
+- **Le détail d'une séance ouvre le support** avec le sport, la date et la référence déjà écrits. L'écran, lui, ne montre plus aucune référence.
+- **Archiver est immédiat**, « Annuler » est dans le message.
+- **Le filtre de sport** ne s'applique ni aux Archives ni à une période ouverte par un lien.
+- **Sur grand écran, `/journal` ouvre la dernière séance à droite** : la page demande donc son tracé et ses sources en arrivant.
+
+**Essais retirés, et où est passé ce qu'ils protégeaient** : `comparison-recovery-focus`, `report-recovery-focus`, `report-pagination` → `analyses` ;
+`views-recovery-focus`, `views-validation` → `vues` ; `records-detail-context` → `records` et `fiche-seance` ; `journal-calendar-filters` →
+`seances` ; 34 essais de `smoke`, 15 de `b2-journal-progres-compte` et 4 de `one-seance-progres` → les nouveaux fichiers ci-dessus.
+
+## L3, application Android et iPhone : ce qui existe
+
+| Quoi | Où |
+|---|---|
+| Trois vues gardées en mémoire | `screens/progress/ProgressTab.tsx` ; le filtre commun dans `lib/progresFiltre.ts` et `Filtres.tsx` |
+| Séances et calendrier | `JournalScreen.tsx`, `Calendrier.tsx`, `lib/ligneSeance.ts` |
+| Détail | `screens/session/SessionDetailScreen.tsx`, `lib/detailSeance.ts` |
+| Statistiques | `ProgressScreen.tsx`, `Reponse.tsx`, `lib/progresPhrases.ts` ; une page par mesure dans `MeasureScreen.tsx` ; `CompareScreen.tsx`, `DisciplineScreen.tsx`, `MomentsScreen.tsx` |
+| Records | `RecordsScreen.tsx`, `RecordPageScreen.tsx`, `lib/recordPhrases.ts` |
+| Pas : les sources | `screens/settings/CompteurPas.tsx`, dans Réglages |
+
+- **« Comparer » est gratuit dans l'application**, comme avant ce lot. Il fait partie de TITAN+ sur le site, comme avant aussi.
+- **Records montre un sport à la fois.** L'XP n'est plus sur les lignes de Séances, ni les crédits dans le détail.
+- **Statistiques fait 1,8 écran**, pour un plafond de 2,5 dans l'application (PRO-09) et de 1,5 visé partout.
+
 ## À faire le jour de la publication
 
 - Ajouter `reglages` et `notifications` à la liste `APP` de `tools/audit-live.mjs`. Ce contrôle interroge le **site en ligne** et se lance dès
