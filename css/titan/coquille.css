@@ -165,6 +165,8 @@ button.coq-retour { cursor: pointer; }
 :is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-moyen); background: var(--citron); color: var(--sur-citron); stroke-width: 2.4; }
 @media (max-width: 1099.98px) { .asc-tab, .asc-rail-link { font-stretch: 88%; } }
 @media (max-width: 379px) { .asc-tab { font-stretch: 78%; } }
+/* À 320 px, « Communauté » remplit sa case au demi-pixel près : selon le navigateur, le mot passait à la ligne et sortait de la barre. */
+@media (max-width: 340px) { .asc-tabbar { padding-inline: 0; } .asc-tab { letter-spacing: -.02em; } }
 @media (min-width: 700px) { .asc-tabbar { display: none; } }
 
 /* ---------- Le rail, puis la colonne ---------- */
