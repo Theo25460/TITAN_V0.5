@@ -50,7 +50,7 @@ test('both routes: same phases and thresholds for every frozen target, distinct 
   assert.deepEqual(a.phases,b.phases,`phases equal (${state}, ${target})`);
   assert.deepEqual(a.threshold,b.threshold,`same effort asked (${state}, ${target})`);
   assert.equal(a.text,b.text);assert.equal(a.equal,b.equal);
-  if(a.threshold)assert.equal(a.threshold.progress.split(' · ')[0].split('/')[1],`${(state==='observe'?5:6)*target} points`);
+  if(a.threshold)assert.equal(a.threshold.progress.split(', ')[0].split('/')[1],`${(state==='observe'?5:6)*target} points`);
   if(['waiting','ready','resolved'].includes(state))assert.notEqual(a.scene.caption,b.scene.caption,`scene differs (${state})`);
  }
  const ra=G.view(snap('corniche','ready')),rb=G.view(snap('ruines','ready'));
@@ -71,10 +71,10 @@ test('observe, prepare with a concrete correction, wait, resolve: every phase an
  assert.equal(locked.action,null);assert.equal(locked.scene.pose,'far');assert.match(locked.resume.next,/indice/);
  const notYet=G.view(snap('corniche','observe',{effort:60,days:2}));
  assert.equal(notYet.action.kind,'claim');assert.equal(notYet.action.ordinal,5);assert.equal(notYet.action.ready,false);
- assert.equal(notYet.threshold.remaining,'Ce qui ouvre la suite : 15 point(s) d’effort et 1 jour(s) actif(s) confirmés.');
+ assert.equal(notYet.threshold.remaining,'Encore 15 point(s) d’effort et 1 jour(s) de sport.');
  assert.equal(notYet.resume.next,notYet.threshold.remaining);
- assert.match(G.view(snap('corniche','observe',{effort:60,days:2,chapter:2})).threshold.remaining,/chapitre 3/);
- const open=G.view(snap('ruines','observe'));assert.equal(open.action.ready,true);assert.equal(open.resume.next,'Le serveur confirme l’ouverture : observe le Veilleur.');
+ assert.match(G.view(snap('corniche','observe',{effort:60,days:2,chapter:2})).threshold.remaining,/balise 3/);
+ const open=G.view(snap('ruines','observe'));assert.equal(open.action.ready,true);assert.equal(open.resume.next,'La suite est ouverte : observe le Veilleur.');
  assert.deepEqual(open.phases.map(p=>p.state),['active','waiting','waiting']);
  const prepare=G.view(snap('corniche','prepare'));
  assert.deepEqual(prepare.action.signs.map(s=>s.id),['fissure','gravure','mousse']);assert.equal(prepare.feedback,null);
@@ -87,14 +87,14 @@ test('observe, prepare with a concrete correction, wait, resolve: every phase an
  assert.match(G.view(snap('ruines','prepare',{lastSign:'mousse',attempts:2})).feedback.text,/inscription/);
  const waiting=G.view(snap('corniche','waiting'));
  assert.equal(waiting.action.kind,'resolve');assert.equal(waiting.action.ready,false);assert.equal(waiting.feedback.correct,true);
- assert.equal(waiting.resume.next,'Aucune séance validée depuis ta préparation. Ce qui ouvre la suite : 10 point(s) d’effort et 0 jour(s) actif(s) confirmés.');
- assert.deepEqual(waiting.resume.acquired,['Voie suivie : la corniche','Indice : La prise dans la roche','Veilleur observé','Signe associé : la fissure']);
- assert.match(G.view(snap('corniche','waiting',{since:1,effort:85})).resume.next,/^1 séance\(s\) validée\(s\) depuis ta préparation\. .*5 point/);
+ assert.equal(waiting.resume.next,'Aucune séance depuis ta réponse. Encore 10 point(s) d’effort et 0 jour(s) de sport.');
+ assert.deepEqual(waiting.resume.acquired,['Chemin suivi : la corniche','Indice : La prise dans la roche','Veilleur observé','Signe associé : la fissure']);
+ assert.match(G.view(snap('corniche','waiting',{since:1,effort:85})).resume.next,/^1 séance\(s\) depuis ta réponse\. .*5 point/);
  assert.match(G.view(snap('corniche','waiting',{corrected:20})).resume.corrected,/20 point\(s\)/);
  assert.equal(G.view(snap('corniche','resolved',{corrected:20})).resume.corrected,'','a corrected session never reopens a closed encounter');
- const ready=G.view(snap('ruines','ready',{effort:100}));assert.equal(ready.resume.next,'Résous la rencontre : le serveur a confirmé le seuil.');
+ const ready=G.view(snap('ruines','ready',{effort:100}));assert.equal(ready.resume.next,'Tout est prêt : termine la rencontre.');
  const done=G.view(snap('ruines','resolved',{effort:100}));
- assert.equal(done.resume.acquired.at(-1),'Issue : le serment restitué');assert.match(done.resume.next,/Vallée/);
+ assert.equal(done.resume.acquired.at(-1),'Fin : le serment restitué');assert.match(done.resume.next,/ dans la vallée\.$/);
  assert.equal(G.view({...snap('corniche','observe'),guardian:{state:'legacy',id:'veilleur',version:1}}).state,'legacy');
  assert.equal(G.view({...snap('corniche','observe'),guardian:{state:'ready',id:'veilleur',version:9,route:'corniche'}}).state,'unknown','unknown version is never guessed');
  assert.equal(G.view({...snap('corniche','observe'),guardian:{state:'none'}}),null);
@@ -122,6 +122,6 @@ test('texts are short, keyed and translatable; errors map to a clear message',()
  for(const [route,{sign}] of Object.entries(ROUTE))for(const other of ['fissure','gravure','mousse'].filter(s=>s!==sign))assert.ok(G.strings.fr[`route.${route}.wrong.${other}`],`${route} wrong ${other}`);
  assert.equal(G.t('phase.observe',{},'en'),'Observer','missing locale falls back to French');
  assert.doesNotMatch(Object.values(G.strings.fr).join(' '),/\+\s*\d+\s*XP|crédits gagnés/);
- assert.match(G.errorText('RPG_TIMEOUT'),/Synchronisation impossible/);assert.match(G.errorText('TypeError: Failed to fetch'),/Synchronisation impossible/);
- assert.match(G.errorText('RPG_OFFLINE'),/Hors ligne/);assert.match(G.errorText('GUARDIAN_NOT_PREPARED'),/Associe/);assert.equal(G.errorText('SOMETHING'),'');
+ assert.match(G.errorText('RPG_TIMEOUT'),/La demande n’a pas abouti/);assert.match(G.errorText('TypeError: Failed to fetch'),/La demande n’a pas abouti/);
+ assert.match(G.errorText('RPG_OFFLINE'),/Tu es hors ligne/);assert.match(G.errorText('GUARDIAN_NOT_PREPARED'),/Associe/);assert.equal(G.errorText('SOMETHING'),'');
 });

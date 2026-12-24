@@ -130,12 +130,12 @@ test('wrong answer: concrete feedback on the first wrong slot, correctable; read
  assert.match(forge.feedback.text,/tout commence/);assert.equal(forge.action.distinct,true);
  const right=C.guardianView(snap('aurores','histoire','waiting',{lastAnswer:['rocher','pin','col'],lastCorrect:true,attempts:2}));
  assert.equal(right.feedback.correct,true);assert.match(right.resume.acquired.join(' '),/la balise du rocher → la balise du pin → la balise du col/);
- assert.equal(C.errorText('INVALID_ANSWER').length>0,true);assert.match(C.errorText('RPG_TIMEOUT'),/Synchronisation impossible/);
+ assert.equal(C.errorText('INVALID_ANSWER').length>0,true);assert.match(C.errorText('RPG_TIMEOUT'),/La demande n’a pas abouti/);
 });
 
 test('old chapters and unknown versions: the arc keeps its version, nothing is invented',()=>{
  const legacy=C.branchView(snap('marees','carte','none',{branch:'legacy'}));
- assert.equal(legacy.state,'legacy');assert.match(legacy.text,/version d’origine et tous ses acquis/);
+ assert.equal(legacy.state,'legacy');assert.match(legacy.text,/Tout ce que tu as gagné reste à toi/);
  const unknown=snap('forge','soufflet','none',{branch:'entered'});unknown.branch.version=2;
  assert.equal(C.branchView(unknown).state,'unknown');
  const g=snap('aurores','histoire','prepare');g.guardian.version=2;assert.equal(C.guardianView(g).state,'unknown');
@@ -144,5 +144,5 @@ test('old chapters and unknown versions: the arc keeps its version, nothing is i
  const path=R.path('forge'),nodes=C.nodes(path,snap('forge','soufflet','resolved'));
  assert.equal(nodes[2].name,'Le soufflet crevé');assert.equal(nodes[5].name,'L’Artisan de braise');
  assert.deepEqual(nodes.slice(6),path.slice(6));
- assert.equal(C.conflict('carte',{branch:{route:'gardienne',pilot:'marees-arc1',version:1}}),'Ta voie était déjà confirmée depuis un autre appareil : la Gardienne. Elle reste ta voie.');
+ assert.equal(C.conflict('carte',{branch:{route:'gardienne',pilot:'marees-arc1',version:1}}),'Tu avais déjà choisi sur un autre appareil : la Gardienne. Ce chemin reste le tien.');
 });
