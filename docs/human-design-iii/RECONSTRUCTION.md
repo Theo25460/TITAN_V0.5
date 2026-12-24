@@ -295,6 +295,10 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | L3, trouvé par la suite complète : la page « Pas » attendait les séances, alors qu'elle n'en a pas besoin. Si elles n'arrivaient jamais, elle restait vide | Corrigé : elle se dessine dès que le compte est là. L'essai existait (`steps-card`) et l'a vu |
 | L3 : le temps total des Statistiques comptait des durées estimées sans le dire | La phrase le dit : « 2 séances, 1 h estimées, faute de durée notée ». Le calcul n'a pas changé |
 | L3 : l'ancienne page Records datait un record du **dernier** jour où il était égalé | Elle le date du jour où il est tombé. Les valeurs ne changent pas |
+| L4, trouvé par le parcours sur émulateur : dans l'application, le nombre de séances en attente se voyait sur l'onglet Progrès sans être annoncé par un lecteur d'écran | Corrigé (`Tabs.tsx`, essai `b2Tabs`) ; le parcours `03-offline` lit le nouvel Accueil |
+| Essais : chaque soir de 22 h à minuit UTC, un essai du Carnet calculait la veille d'une date que la page affichait juste | L'essai et la page vivent à l'heure de Paris (`_no-consent-banner.mjs`), et `reseau-coupe.e2e.mjs` le prouve |
+| Ancienne page Communauté : quand le navigateur annonçait l'ancre en retard, elle reprenait le clavier à une personne déjà entrée dans la partie | Corrigé dans L5 ; L6 a remplacé la page |
+| Essais : le fil de la Communauté se redessine quand son propre portrait arrive ; un essai tenait l'ancien article | Lu en une fois (`communaute.e2e.mjs`) |
 | Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
@@ -456,7 +460,7 @@ Suites jouées sur la version réunie avec L3, L5, L6 et L7.
 | Vérification | Résultat |
 |---|---|
 | Parcours dans le navigateur | 1 582 sur 1 584, puis les deux rouges corrigés et leurs fichiers rejoués (24 sur 24). C'étaient des défauts des essais : l'un comptait les lectures sans fixer l'ordre des réponses, l'autre mesurait deux éléments à deux instants. Un essai ajouté ensuite pour l'import d'historique passe aussi |
-| Tests de l'application | 2 364 sur 2 364 |
+| Tests de l'application | 2 365 sur 2 365 |
 | Tests du site | 1 817 sur 1 817 |
 | Référencement | P0 0, P1 0 |
 | Lectures au serveur | `/aujourdhui` 20 à la fin de L3, puis 14 ; `/prevoir` 14 |
