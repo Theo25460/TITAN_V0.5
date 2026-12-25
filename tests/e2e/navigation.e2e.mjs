@@ -311,6 +311,19 @@ test("le retour ramène là d'où l'on vient", async () => {
   } finally { await context.close(); }
 });
 
+test("sur ordinateur, une page ouverte depuis une autre montre son retour ; une page de la colonne n'en a pas", async () => {
+  const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
+  try {
+    for (const [chemin, parent] of [["/prevoir?programme=nouveau", "/prevoir"], ["/prevoir?programmes", "/prevoir"], ["/prevoir?comparer=nouveau", "/prevoir"], ["/objectifs", "/prevoir"], ["/boutique", "/profile"], ["/profile#public", "/profile"]]) {
+      await aller(chemin); await calme(page);
+      const fleche = page.locator(".asc-page-head [data-retour]");
+      assert.equal(await fleche.isVisible(), true, chemin);
+      assert.equal(await fleche.getAttribute("href"), parent, chemin);
+    }
+    for (const chemin of ["/prevoir", "/profile", "/reglages"]) { await aller(chemin); await calme(page); assert.equal(await page.locator(".asc-page-head [data-retour]").isVisible(), false, chemin); }
+  } finally { await context.close(); }
+});
+
 test("les seize parcours se font avec les seuls éléments visibles", async () => {
   // Chaque écran de destination s'atteint depuis l'Accueil par des liens visibles, sans déplier, sans menu, en trois touchers au plus.
   // TITAN+ est une vue du Profil (L7) : son adresse est /profile#titan-plus ; la page publique /titan-plus en garde le détail.

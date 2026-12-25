@@ -76,7 +76,7 @@
 
 /* ---------- Comparer, Bilan, Mes vues ---------- */
 [data-corps] { margin-top: 20px; }
-[data-corps] > * + * { margin-top: 20px; }
+[data-corps] > * + *, [data-liste] > p + .bt { margin-top: 20px; }
 [data-suite] > .pg-suite { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
 [data-suite] > .pg-suite > :last-child { grid-column: auto; }
 .feuille form { display: grid; gap: 20px; }

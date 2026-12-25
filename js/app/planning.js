@@ -139,8 +139,8 @@
     return { programme: q.get("programme") || q.get("comparer") || (q.has("programmes") ? "tous" : ""), vue: q.get("vue") === "mois" || q.get("vue") === "semaine" ? q.get("vue") : q.has("semaine") ? "semaine" : "", recul: Math.max(-LOIN, Math.min(LOIN, n)), mois: /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : "" };
   };
   let ou = lireAdresse();
-  // Le programme et la comparaison ont leurs propres écrans, à la même adresse.
-  if (ou.programme) return;
+  // Le programme et la comparaison ont leurs propres écrans, à la même adresse : ouverts depuis le Planning, ils y ramènent, sur ordinateur aussi.
+  if (ou.programme) return void document.querySelector("[data-retour]")?.classList.remove("coq-etroit");
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D()?.owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
