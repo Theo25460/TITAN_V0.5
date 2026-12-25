@@ -55,7 +55,7 @@ test("drapeau fermé : ni entrée « Mes parcours », ni demande de tracé", asy
     await page.locator('dialog[open] [data-menu="archives"]').waitFor();
     assert.equal(await page.locator('[data-menu="parcours"]').count(), 0);
     await page.locator("dialog[open] [data-fermer]").click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     await ouvrir(page);
     assert.equal(await page.locator("[data-trace]").count(), 0);
     assert.equal(await page.evaluate(() => window.rpcCalls.filter(c => c.fn.startsWith("titan_route")).length), 0);

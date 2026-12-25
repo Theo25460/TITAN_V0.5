@@ -128,7 +128,7 @@ test("les quatre totaux se choisissent au même endroit, quatre au plus", async 
     await f.getByRole("switch", { name: "Plus longue sortie" }).check();
     await f.getByRole("button", { name: "Fermer" }).click();
     assert.deepEqual(await page.locator("[data-total]").evaluateAll(xs => xs.map(x => x.dataset.total)), ["seances", "temps", "distance", "longue"]);
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     await aller("/stats");
     assert.equal(await page.locator('[data-total="longue"]').count(), 1);
   } finally { await context.close(); }

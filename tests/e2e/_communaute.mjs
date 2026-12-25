@@ -95,7 +95,7 @@ export const rendre = (page, nom, { reponse = null, compte = "", premier = false
 export const messages = (page) => page.evaluate(() => [...document.querySelectorAll(".messages")].map((m) => m.textContent).join(""));
 export const texte = (page) => page.locator("#communaute").textContent();
 /** Une feuille est fermée quand son étape de retour l'est aussi. */
-export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 
 const POSER = `
 ;(()=>{ const c = window.titanClient || window.initTitanSupabaseClient(), v = c.rpc.bind(c); window.appels = []; window.entetes = [];

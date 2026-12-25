@@ -185,7 +185,7 @@ test("proposing again keeps the accepted version and sends only what changes", a
     await dialog.getByLabel("Un mot pour le sportif (facultatif)").fill("Samedi plutôt, au calme");
     await dialog.screenshot({ path: SHOTS + "propose-again.png" });
     await dialog.getByRole("button", { name: "Envoyer le changement" }).click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     const call = f.calls.find((c) => c.action === "propose_change");
     assert.deepEqual(Object.keys(call.data).sort(), ["id", "note", "planned_date", "revision"]);
     assert.equal(call.data.planned_date, next);

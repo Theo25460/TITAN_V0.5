@@ -84,6 +84,26 @@ test("revenir juste après avoir fermé une feuille : le retour de l'essai n'est
   await page.close();
 });
 
+test("attendre qu'une feuille se ferme, c'est attendre qu'elle soit retirée : le focus et l'écran d'en dessous ont suivi", async () => {
+  // Une feuille perd « open » d'abord ; un événement plus tard, elle est retirée, le focus revient et la page se redessine (js/ui/feuille.js).
+  // Entre les deux, un essai lisait l'ancien écran. Ici, l'intervalle est allongé.
+  const page = await navigateur.newPage();
+  const feuille = () => page.evaluate(() => {
+    document.body.innerHTML = '<button>Régler</button><dialog class="feuille" aria-label="Réglage"><p>Feuille</p></dialog>';
+    const d = document.querySelector("dialog"); window.rendu = false;
+    d.addEventListener("close", () => setTimeout(() => { d.remove(); window.rendu = true; }, 200)); d.showModal();
+  });
+  for (const [quoi, attendre] of [["par le sélecteur", () => page.locator("dialog[open]").waitFor({ state: "detached" })], ["par le nom", () => page.getByRole("dialog", { name: "Réglage" }).waitFor({ state: "hidden" })]]) {
+    await feuille(); await page.keyboard.press("Escape"); await attendre();
+    assert.equal(await page.evaluate(() => window.rendu), true, quoi);
+  }
+  // Une autre feuille, ouverte dessous, n'est pas attendue.
+  await feuille(); await page.evaluate(() => document.body.insertAdjacentHTML("beforeend", "<i>parti</i>")); setTimeout(() => page.evaluate(() => document.querySelector("i").remove()), 50);
+  const avant = performance.now(); await page.locator("i").waitFor({ state: "detached" });
+  assert.ok(performance.now() - avant < 600, "une feuille ouverte ne retarde rien");
+  await page.close();
+});
+
 test("compléter un fichier servi : la page le reçoit en entier ; fermée pendant la lecture, elle ne fait pas échouer l'essai", async () => {
   // L'essai qui se termine ferme sa page sans attendre les fichiers encore en route. « Response has been disposed » faisait alors échouer le
   // fichier d'essais entier, tous ses parcours verts.

@@ -117,7 +117,7 @@ async function open(page, id) {
 }
 const retour = async (page) => { await page.goBack(); await page.waitForFunction(() => !new URLSearchParams(location.search).has("session")); };
 const menu = async (page, id) => { await page.locator('[data-action="menu"]').click(); await sheet(page).locator(`[data-menu="${id}"]`).click(); };
-const fermer = async (page) => { await sheet(page).locator("[data-fermer]").click(); await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche); };
+const fermer = async (page) => { await sheet(page).locator("[data-fermer]").click(); await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche); };
 const dit = (page, texte) => page.locator(".toast", { hasText: texte }).last().waitFor();
 const controls = (page) => page.evaluate(() => {
   const all = [...window.state.history, ...window.state.archivedHistory];

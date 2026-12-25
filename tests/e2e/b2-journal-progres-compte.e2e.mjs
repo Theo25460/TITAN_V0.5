@@ -82,7 +82,7 @@ test("profil et réglages (R-18): the redraws of the loading page keep the nodes
     assert.equal(await page.locator("dialog[open]").count(), 1);
     assert.equal(await page.evaluate(() => document.activeElement?.dataset.vitrineCle), key);
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     assert.equal(await page.evaluate(() => "vitrineChoisir" in document.activeElement.dataset), true);
     // Réglages: a row under the finger is never replaced.
     await page.goto(BASE + "/reglages#donnees", { waitUntil: "load" });

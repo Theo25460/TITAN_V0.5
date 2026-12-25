@@ -133,7 +133,7 @@ test("le bon compte enregistre, et le clavier revient sur le jour", async () => 
       await feuille(page).locator("#pv-minutes").fill("50");
       await feuille(page).locator("#pv-note").fill("Nouvelle note");
       await feuille(page).locator("[data-poser]").click();
-      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
       await page.getByText("Nouvelle note").first().waitFor();
       await images(page); await images(page);
       const ecrits = await page.evaluate(() => window.ecrits);
