@@ -61,6 +61,15 @@ test("un record battu l'est dans le bon sens : plus loin, plus vite, plus lourd,
   assert.deepEqual(mieux.map((r) => [r.id.split(":")[0], r.previous.value, r.value]).sort(), [["time", 55, 54], ["weight", 100, 102.5]]);
 });
 
+test("le conseil « Nouveau record » écrit une cotation telle quelle, une nage en mètres et une charge au centième", () => {
+  const bloc = (jour, cote) => seance("bouldering", jour, { unit: "min", val: 60 }, { duration: 60, extras: { grade_system: "Fontainebleau bloc", climbing_discipline: "Bloc", max_done: cote } });
+  const nage = (jour, m) => seance("swimming", jour, { unit: "m", val: m }, { duration: m / 40 });
+  const conseils = (logs) => P.insights({ logs, now: new Date(MAINTENANT) }).filter((i) => i.id.startsWith("record-")).map((i) => i.value.replace(/\s/g, " "));
+  assert.ok(conseils([bloc("2026-11-02", "6B"), bloc("2026-12-20", "6C")]).includes("6C"));
+  assert.ok(conseils([nage("2026-11-02", 2000), nage("2026-12-20", 3000)]).includes("3 000 m"));
+  assert.ok(conseils([muscu("2026-11-02", { Squat: 61 }), muscu("2026-12-20", { Squat: 61.25 })]).includes("61,25 kg"));
+});
+
 test("un gain qui ne change pas ce qui s'écrit n'est pas un record battu", () => {
   const logs = [course("2026-11-02", 11.3, 66), course("2026-12-14", 11.31, 66)];
   assert.equal(F.recordValue("km", 11.3), F.recordValue("km", 11.31));
@@ -165,6 +174,12 @@ test("une séance sautée se voit : le vendredi, la semaine se compare jusqu'au 
   assert.deepEqual([l.week, l.usual, l.ratio, F.dateKey(l.until)], [360, 720, 0.5, "2026-12-17"]);
 });
 
+test("une séance du jour sans ressenti n'ajoute pas ce jour à la comparaison", () => {
+  const logs = semaines("2026-12-14", 5).map((l) => (l.date.startsWith("2026-12-16") ? { ...l, details: { duration: 60 } } : l));
+  const l = lireCharge(logs, "2026-12-16");
+  assert.deepEqual([l.week, l.usual, l.ratio, F.dateKey(l.until)], [360, 360, 1, "2026-12-15"]);
+});
+
 test("sous trois semaines d'historique, la valeur seule : ni pourcentage ni niveau", () => {
   for (const combien of [2, 3]) {
     const l = lireCharge(semaines("2026-12-14", combien), "2026-12-16");
@@ -205,6 +220,8 @@ test("un bassin de 33,33 m est un tiers de cent mètres : 3 longueurs pour 100 m
   assert.equal(longueurs(1010, 25), "41 longueurs");
   assert.equal(longueurs(100, 33), "4 longueurs");
   assert.equal(longueurs(100, 22.86), "5 longueurs");
+  // 18,3 m (vingt yards) et 12,7 m restent ce qui est écrit : seuls les tiers de cent mètres sont reconnus.
+  for (const [bassin, mur] of [[18.3, "1 006,5 m"], [12.7, "1 003,3 m"]]) assert.equal(formulas.bassin([1000, bassin])[3][1].replace(/\s/g, " "), mur);
 });
 
 test("un calculateur accepte « 1 500 » : l'espace des milliers n'est pas une erreur", () => {

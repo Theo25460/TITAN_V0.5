@@ -24,10 +24,10 @@
   const speed = v => number(v)+" km/h";
   const pace = t => time(t)+" /km";
   const watts = p => number(p,1)+" W";
-  // A 33.33 m pool is a third of 100 m: a third of a metre, rounded to 1 to 5 decimals (or cut: 16.66), is read as that third.
+  // A 33.33 m pool is a third of 100 m, a 16.67 m pool a sixth: rounded to 1 to 5 decimals (or cut: 16.66), they are read as such.
   const poolLength = l => {
-    const third = Math.round(l*3)/3, near = (x,p) => Math.abs(l-x/10**p)<1e-9;
-    return [1,2,3,4,5].some(p => near(Math.round(third*10**p),p) || (p>1 && near(Math.floor(third*10**p),p))) ? third : l;
+    const near = (x,p) => Math.abs(l-x/10**p)<1e-9;
+    return [100/3,100/6].find(third => [1,2,3,4,5].some(p => near(Math.round(third*10**p),p) || (p>1 && near(Math.floor(third*10**p),p)))) ?? l;
   };
   const formulas = {
     allure: ([d,t]) => [pace(t/d),["Vitesse moyenne",speed(d*3600/t)],["Même rythme sur 5 km",time(5*t/d)],["Sur 10 km",time(10*t/d)]],
