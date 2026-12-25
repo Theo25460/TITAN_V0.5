@@ -112,6 +112,9 @@
     const m = PV().lireMesure(PV().ecrireMesure({ note: titre }));
     return prevuesDu(jour, today).find((p) => (!cle || p.id === cle) && p.sport === sport && p.note === m.note && p.minutes === m.minutes && p.km === m.km && !PV().chaqueSemaine(schedule, p.id))?.id || "";
   }
+  /** Partie dans une autre semaine, la ligne y est née à nouveau : son titre la dit, comme pour le portrait (placer). */
+  const partieAilleurs = (schedule, s, today) => Object.keys(schedule?.weeks || {}).some((lundi) => W().addDays(lundi, 6) >= today
+    && PV().semaine(D().weekPlan(new Date(`${lundi}T12:00:00`)), D().logs(), { today, zone: null }).jours.some((j) => j.jour >= today && j.prevues.some((p) => memeTitre(p, s))));
   /** Refusée, sur un appareil qui ne sait pas quelle ligne est la sienne : la ligne intacte de ce jour-là s'en va. */
   function retirerDuPlanning(id, t, today = aujourdhui()) {
     const schedule = planning(), jour = jourDe(t), cle = jour >= today && ligneIntacte(schedule, { titre: t.title, sport: t.sport, jour }, "", today);
@@ -123,8 +126,9 @@
     const vise = { jour: jourDe(apres), sport: apres.sport, note: apres.title };
     if (!PV() || !D()?.weekPlan || (jourDe(avant) === vise.jour && avant.title === vise.note && avant.sport === vise.sport)) return "";
     const schedule = planning(), sue = ligneDe(id, avant.id), prises = lignes(id), cle = sue ? identite(schedule, sue) : "";
-    if (sue && !vivante(schedule, cle)) return "";
-    const s = { titre: avant.title, sport: avant.sport, jour: jourDe(avant) }, sienne = !sue || sue.posee ? ligneIntacte(schedule, s, cle, today) : "";
+    const s = { titre: avant.title, sport: avant.sport, jour: jourDe(avant) };
+    if (sue && !vivante(schedule, cle)) return partieAilleurs(schedule, s, today) ? "reste" : "";
+    const sienne = !sue || sue.posee ? ligneIntacte(schedule, s, cle, today) : "";
     if (sienne && (sue || !prises.includes(sienne))) try {
       const r = PV().prevoir(schedule, { ...vise, remplace: sienne }, { today });
       D().scenarioSave(r.schedule);

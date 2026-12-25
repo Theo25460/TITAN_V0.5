@@ -147,7 +147,7 @@ test("on another phone: the same title and the same sport in the week are enough
 /* ---------- The one rule: TITAN only takes away or moves the very line it would write ---------- */
 const change = (plus: object) => { const p = prevues()[0]!; prevoir({ jour: p.jour, sport: p.sport, minutes: p.minutes, km: p.km, note: p.note, remplace: p.id, ...plus }); };
 const reste = () => prevues().map(({ jour, sport, minutes, km, note }) => ({ jour, sport, minutes, km, note }));
-const TOUCHEES: [string, object][] = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["another title", { note: "Mes côtes" }], ["another day", { jour: "2026-12-26" }], ["another sport", { sport: "cycling" }], ["every week", { chaque: true }]];
+const TOUCHEES: [string, object][] = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["another title", { note: "Mes côtes" }], ["another day", { jour: "2026-12-26" }], ["another week", { jour: "2026-12-30" }], ["another sport", { sport: "cycling" }], ["every week", { chaque: true }]];
 test.each(["Côtes courtes", "10 km · allure libre", "12,5 km"])("« %s », cancelled by the coach or declined: only the untouched line goes", (title) => {
   const t = du({ title });
   const ends: Record<string, () => void> = {

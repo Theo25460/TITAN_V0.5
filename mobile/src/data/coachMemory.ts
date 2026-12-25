@@ -71,7 +71,7 @@ function whereIs(schedule: Schedule, { id, born }: CoachLine): string {
 export const takenLines = (m: CoachMemory | null | undefined, schedule: Schedule) => (m?.sessions ?? []).flatMap((s) => (s.line ? [whereIs(schedule, s.line)] : []));
 const alive = (schedule: Schedule, id: string) => !!id && decisionOf(weeksOf(schedule)[id.slice(0, 10)], id)?.kind !== "skip";
 /** The title of the coach, as a line of the planning keeps it. */
-const sameTitle = (p: Prevue, s: CoachSession) => p.sport === s.sport && [p.note, Prevision.ecrireMesure(p.km ? { km: p.km, note: p.note } : { note: p.note }).note].includes(Prevision.ecrireMesure({ note: s.title }).note);
+const sameTitle = (p: Prevue, s: Pick<CoachSession, "title" | "sport">) => p.sport === s.sport && [p.note, Prevision.ecrireMesure(p.km ? { km: p.km, note: p.note } : { note: p.note }).note].includes(Prevision.ecrireMesure({ note: s.title }).note);
 
 export type FromCoach = CoachSession & { coach: string };
 export type CoachPlaces = { /** a line of the planning, then the name of the coach */ on: Map<string, string>; /** a day, then the sessions that have no line */ alone: Map<string, FromCoach[]> };
@@ -111,13 +111,16 @@ export function intactLine(schedule: Schedule, lire: Reading, { title, sport, da
   return plannedOn(lire, day).find((p) => (!id || p.id === id) && p.sport === sport && p.note === own.note && p.minutes === own.minutes && p.km === own.km && !Prevision.chaqueSemaine(schedule, p.id))?.id ?? "";
 }
 type Moving = Omit<Task, "status">;
+/** Gone to another week, the line was born again there: its title says so, as for the portrait (placeCoach). */
+const goneElsewhere = (schedule: Schedule, lire: Reading, s: Pick<CoachSession, "title" | "sport">, now: string) => Object.keys(weeksOf(schedule))
+  .some((monday) => WeekPlan.addDays(monday, 6) >= now && lire(monday).some((j) => j.jour >= now && j.prevues.some((p) => sameTitle(p, s))));
 /** An accepted session changes its day or its title: its line follows when nobody touched it (intactLine). « reste »: changed or planned by
     the person, or a past day, it stays. "": nothing changes on the planning. js/app/coach-memoire.js, « suivre ». */
 export function followLine(m: CoachMemory | null | undefined, schedule: Schedule, lire: Reading, before: Moving, after: Moving, now = today()): { schedule: Schedule; id: string } | "reste" | "" {
   const day = dayOf(before), to = { jour: dayOf(after), sport: after.sport, note: after.title };
   if (day === to.jour && before.title === to.note && before.sport === to.sport) return "";
   const line = m?.sessions.find((s) => s.id === before.id)?.line, id = line ? whereIs(schedule, line) : "";
-  if (line && !alive(schedule, id)) return "";
+  if (line && !alive(schedule, id)) return goneElsewhere(schedule, lire, before, now) ? "reste" : "";
   const mine = !line || line.placed ? intactLine(schedule, lire, { title: before.title, sport: before.sport, day }, id) : "";
   if (mine && (line || !takenLines(m, schedule).includes(mine))) {
     try { const done = Prevision.prevoir(schedule, { ...to, remplace: mine }, { today: now }); return { schedule: done.schedule, id: done.id }; } catch { return "reste"; }

@@ -174,7 +174,7 @@ test("le coach annule : la ligne posée et intacte s'en va ; changée, déplacé
 });
 /* Relecture du 25 décembre : TITAN ne retire et ne déplace que la ligne identique à celle qu'il poserait pour cette séance. */
 const change = (plus) => { const p = tous().flatMap((j) => j.prevues)[0]; state.user.schedule = PV.prevoir(state.user.schedule, { jour: p.jour, sport: p.sport, minutes: p.minutes, km: p.km, note: p.note, remplace: p.id, ...plus }, OPT).schedule; };
-const TOUCHEES = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["un autre titre", { note: "Mes côtes" }], ["un autre jour", { jour: W.addDays(AUJ, 2) }], ["un autre sport", { sport: "cycling" }], ["chaque semaine", { chaque: true }]];
+const TOUCHEES = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["un autre titre", { note: "Mes côtes" }], ["un autre jour", { jour: W.addDays(AUJ, 2) }], ["une autre semaine", { jour: W.addDays(AUJ, 10) }], ["un autre sport", { sport: "cycling" }], ["chaque semaine", { chaque: true }]];
 const reste = () => tous().flatMap((j) => j.prevues).map(({ jour, sport, minutes, km, note }) => ({ jour, sport, minutes, km, note }));
 for (const titre of ["Côtes courtes", "10 km · allure libre", "12,5 km"]) test(`« ${titre} », annulée par le coach ou refusée : seule la ligne intacte s'en va`, () => {
   const t = du({ title: titre }), fins = { annulée: () => { retenir({ ...t, status: "cancelled" }); M.nettoyer("u1"); }, "refusée ailleurs": () => { boite.clear(); M.retirerDuPlanning("u1", t); } };
