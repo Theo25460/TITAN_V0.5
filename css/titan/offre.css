@@ -43,7 +43,7 @@
   .tp-compare :is(th[scope="row"], .tp-group th) { grid-column: 1 / -1; }
   .tp-compare .tp-group { padding: 28px 0 0; border: 0; }
   .pub .tp-compare .tp-group th { padding-bottom: 8px; border-bottom: 2px solid var(--encre); }
-  .pub   .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 650; }
+  .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 650; }
   /* La même réponse trois fois se dit une fois. */
   .tp-compare .tp-all { gap: 2px; padding-block: 10px; }
   .tp-compare .tp-all td:nth-child(n + 3) { display: none; }
