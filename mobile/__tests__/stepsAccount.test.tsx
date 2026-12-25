@@ -41,7 +41,7 @@ beforeEach(async () => {
   mockOwner = mockSessionOwner = "a";
   mockGranted.mockReset().mockResolvedValue({ steps: true });
   mockReadSteps.mockReset().mockResolvedValue([]);
-  // The grouped import (supabase/proposed, not applied) is absent on the server, as in production today: day by day.
+  // The grouped import is absent on this server, as on any server older than 20261209140000: day by day.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require("../src/data/api").resetStepsBatchForTests();
   mockRpc.mockReset().mockImplementation((name, params, token) => name === "titan_import_daily_activity_batch_v1" ? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } : ({ data: name === "titan_sources_v1" ? [{ source: "health_connect", granted: token === "Bearer token-a" }] : name === "titan_import_daily_activity_v1" ? { day: params.p_day, steps: params.p_steps } : [], error: null }));

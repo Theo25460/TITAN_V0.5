@@ -475,7 +475,7 @@ export async function importDailySteps(owner: string, day: string, steps: number
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
   return result;
 }
-/** E4.1 (D1 #12): the days read on the phone in one call (supabase/proposed/20261209140000_e4_daily_activity_batch.sql). `null` when the
+/** E4.1 (D1 #12): the days read on the phone in one call (supabase/migrations/20261209140000_e4_daily_activity_batch.sql). `null` when the
     server does not have the function yet: the caller then imports day by day, as before. Each day must come back as sent. */
 let batchMissing = false;
 export async function importDailyStepsBatch(owner: string, days: { day: string; steps: number }[], current?: () => boolean): Promise<boolean | null> {

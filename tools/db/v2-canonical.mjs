@@ -3,8 +3,8 @@
 //
 // The lot branches V1.5 to V1.9 and the share lot were written in parallel from main 0dae9af and reuse the same versions
 // (20261123090000 three times, 20261124090000 three times, 20261125090000 to 20261128090000 twice) and the same package
-// names (release-v21 to v26). None of these migrations is in production's registry (141 migrations, head 20261122090000,
-// read on 26/11/2026). This file is the single source of truth that gives every one of them a NEW, unique version, in the
+// names (release-v21 to v26). None of these migrations was in production's registry when it was written (141 migrations, head 20261122090000,
+// read on 26/11/2026); the owner applied the packages v2-01 to v2-09b on 09/12/2026 (REGISTRY below). This file is the single source of truth that gives every one of them a NEW, unique version, in the
 // order proven by the SQL object matrix (docs/v2/MIGRATIONS_V2.md), and groups them into the packages release-v2-01 to -08.
 //
 //   node tools/db/v2-canonical.mjs apply   rename the old migration files present in supabase/migrations and rewrite every
@@ -14,7 +14,7 @@
 // Rules (checked by tests/v2-migration-map.test.mjs):
 //   * a new version is strictly above the production head, unique, and equal to NO version a lot branch ever used: every old
 //     version ends in 0000 (HH0000), every new one has non-zero minutes; a database where an old lot package was tried can
-//     never mistake an old migration for a canonical one;
+//     never mistake an old migration for a canonical one; only the eight files production registered first keep their number;
 //   * a migration's body is the lot's file byte for byte, except the edits listed in `edit` (reason given, new checksum kept);
 //   * an applied migration (production registry) is never renamed nor edited: everything here is above 20261122090000.
 import { pathToFileURL } from "node:url";
@@ -25,6 +25,10 @@ import { join } from "node:path";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const PRODUCTION_HEAD = readFileSync(join(ROOT, "tools/db/production-head.txt"), "utf8").trim();
+// What the owner reads in production's registry since 9 December 2026: the 141 migrations up to PRODUCTION_HEAD, then the packages v2-01 to
+// v2-09b below. PRODUCTION_HEAD stays the start of this plan (every package is generated from it); REGISTRY is where production stands.
+export const REGISTRY = { migrations: 177, head: "20261209180000" };
+const APPLIED = "09/12/2026";
 export const MAIN_SHA = "0dae9af9b32d7cf7ec3ceca7b1dee52e92544f39";
 
 const LOT = {
@@ -47,7 +51,7 @@ const LOT = {
 // Bundles, in application order. `requires` names the objects that make the order necessary (docs/v2/MIGRATIONS_V2.md).
 export const BUNDLES = [
   {
-    name: "v2-01", title: "Journal et imports (V1.6.2, V1.6.3, V1.6.4, V1.6.6)",
+    name: "v2-01", applied: APPLIED, title: "Journal et imports (V1.6.2, V1.6.3, V1.6.4, V1.6.6)",
     requires: "production head 20261122090000 (v20)",
     migrations: [
       { lot: "V1.6.2", old: "20261123090000_session_match_review.sql", version: "20261130100100", oldPackage: "release-v21" },
@@ -57,12 +61,12 @@ export const BUNDLES = [
     ],
   },
   {
-    name: "v2-02", title: "Centre des sources connectées (V1.6.5)",
+    name: "v2-02", applied: APPLIED, title: "Centre des sources connectées (V1.6.5)",
     requires: "private.titan_import_batches (V1.6.4); applied after V1.6.6 so that the two forks of the journal end in one state",
     migrations: [{ lot: "V1.6.5", old: "20261124090000_source_center.sql", version: "20261130100500", oldPackage: "release-v24 (fourche A)" }],
   },
   {
-    name: "v2-03", title: "Coaching (V1.9.1 à V1.9.6)",
+    name: "v2-03", applied: APPLIED, title: "Coaching (V1.9.1 à V1.9.6)",
     requires: "main only; placed BEFORE every wrapper of private.titan_export_extras_v1 because each V1.9 migration rewrites its top layer in full",
     migrations: [
       { lot: "V1.9.1", old: "20261201090000_coach_assignment_followup.sql", version: "20261130101100", oldPackage: "release-v191" },
@@ -74,7 +78,7 @@ export const BUNDLES = [
     ],
   },
   {
-    name: "v2-04", title: "GPS et navigation sportive (V1.7.7)",
+    name: "v2-04", applied: APPLIED, title: "GPS et navigation sportive (V1.7.7)",
     requires: "the journal (v2-01); wraps private.titan_export_extras_v1 left by the coaching (v2-03) instead of rewriting it",
     migrations: [{
       lot: "V1.7.7", old: "20261125170000_gps_navigation.sql", version: "20261130102100", oldPackage: "release-v25",
@@ -84,7 +88,7 @@ export const BUNDLES = [
     }],
   },
   {
-    name: "v2-05", title: "Refonte RPG (V1.5.0 à V1.5.5)",
+    name: "v2-05", applied: APPLIED, title: "Refonte RPG (V1.5.0 à V1.5.5)",
     requires: "wraps private.titan_export_extras_v1 after every rewrite (v2-03) and the GPS wrapper (v2-04)",
     migrations: [
       { lot: "V1.5.0", old: "20261123090000_adventure_branches_v1.sql", version: "20261130103100", oldPackage: "release-v21" },
@@ -96,7 +100,7 @@ export const BUNDLES = [
     ],
   },
   {
-    name: "v2-06", title: "Coopération (V1.8.1 à V1.8.6)",
+    name: "v2-06", applied: APPLIED, title: "Coopération (V1.8.1 à V1.8.6)",
     requires: "main only (private.titan_social_export_v1, public.titan_cordees_v1, public.titan_social_digest_v1 are V1.8-only)",
     migrations: [
       { lot: "V1.8.1", old: "20261124090000_cordee_relay.sql", version: "20261130104100", oldPackage: "release-v21" },
@@ -108,18 +112,18 @@ export const BUNDLES = [
     ],
   },
   {
-    name: "v2-07", title: "Partage en image (Avant V2 — partage et communauté)",
+    name: "v2-07", applied: APPLIED, title: "Partage en image (Avant V2 — partage et communauté)",
     requires: "main only (private.titan_analytics_payload_valid_v300)",
     migrations: [{ lot: "T1", old: "20261126120000_analytics_share_story.sql", version: "20261130105100", oldPackage: "release-partage" }],
   },
   {
-    name: "v2-08", title: "Consolidation V2.0 (export complet, hygiène des droits, garde finale)",
+    name: "v2-08", applied: APPLIED, title: "Consolidation V2.0 (export complet, hygiène des droits, garde finale)",
     requires: "every package above: it wraps the final export chain and checks that no section was lost",
     migrations: [{ lot: "A2", old: null, version: "20261130105900", name: "v2_consolidation", oldPackage: null,
       note: "Written by A2: exports the V1.6.4 import batches and the V1.6.5 source runs, revokes the default grant of the V1.6.5 trigger function, refuses the package if an export section or a grant is lost." }],
   },
   {
-    name: "v2-09", title: "Recette A3 : chaque lecture du coach suit le contrat de partage V1.9.1",
+    name: "v2-09", applied: APPLIED, by: "A3 (recette intégrée, 01/12/2026)", title: "Recette A3 : chaque lecture du coach suit le contrat de partage V1.9.1",
     requires: "v2-08: it wraps the final export chain once more and keeps every section",
     migrations: [{ lot: "A3", old: null, version: "20261130106100", name: "v2_coach_export_privacy", oldPackage: null,
       note: "Written by A3: in the coach's own export, a proposal never carries the athlete's journal id, and its history keeps the day done only while the link is active and the session inside the shared contract (as titan_coach_followup_v1)." },
@@ -127,8 +131,23 @@ export const BUNDLES = [
       note: "Written by A3 after an independent re-read: the same rule on every other coach read — table columns session_id/history no longer readable by API roles, portal assignments/cancel_assignment projected, follow-up row without days once out of contract, export coachFeedback.session_day gated." }],
   },
   {
-    name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)",
-    requires: "v2-09. En production, les huit migrations de `supabase/proposed` sont déjà passées après v2-09 : les empreintes « avant » et « après » ci-dessous sont celles d'une base sans elles, à remesurer quand elles rejoindront cette suite (mission R4). Ne pas appliquer ce paquet avant",
+    name: "v2-09b", applied: APPLIED, title: "Signalements, catalogue, App Store, publicité récompensée et pas groupés (C2, D1, E3, E4.1)",
+    by: "E5 (livraison du 09/12/2026), depuis `supabase/proposed`, et rangé ici par R4 le 25/12/2026",
+    requires: "v2-09. Ces huit fichiers gardent le numéro sous lequel la production les a inscrits, y compris ceux dont les minutes sont à zéro",
+    migrations: [
+      { lot: "C2", version: "20261207110100", name: "guild_message_report", note: "Report of a guild message (Apple rule 1.2) and its team queue. The file does not create the flag `guild_report_v1`: absent = closed." },
+      { lot: "D1", version: "20261208090000", name: "d1_index_housekeeping", note: "Five duplicate indexes dropped, fifteen foreign-key indexes for the erasure paths, weekly purge of the cron log. Check: `tools/perf/test-d1-housekeeping.sh`." },
+      { lot: "D1", version: "20261208150000", name: "d1_sports_catalog_version", note: "Version of the sports catalogue (`titan_catalog_version_v1`). Applied alone on 08/12/2026 outside the registry, then replayed without effect and registered on 09/12/2026. Check: `tools/perf/test-d1-catalog-version.sh`." },
+      { lot: "E3", version: "20261208210000", name: "e3_app_store_billing", note: "App Store source of the entitlement ledger, Apple notification inbox, subscriptions to re-read. Closed by the server variables `APPLE_BILLING_ENABLED` and `APPLE_CHECKOUT_ENABLED`." },
+      { lot: "E3", version: "20261208220000", name: "e3_content_moderation", note: "Word mask on names, Moments, challenges, guilds and messages; report of a player or a content. The file does not create the flag `content_report_v1`: absent = closed." },
+      { lot: "E3", version: "20261208230000", name: "e3_ad_reward", note: "Rewarded advertising granted by the server only (25 credits, 3 a day, no XP). Closed by `ADMOB_SSV_ENABLED` and the flag `ads.ios.rewarded`." },
+      { lot: "E4.1", version: "20261209140000", name: "e4_daily_activity_batch", note: "The days of steps read on the phone in one call, same checks as the function by day, all or nothing." },
+      { lot: "E4.1", version: "20261209180000", name: "e4_cordee_suite_respond", note: "The ordinary invitation refuses a second suite of the same cordée (`SUITE_ALREADY_IN`)." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null, registered: true })),
+  },
+  {
+    name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)", by: "R1 (sécurité, 25/12/2026)",
+    requires: "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026",
     migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,
       note: "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed." }],
   },
@@ -221,7 +240,8 @@ export function computeMap() {
     _: "Generated by node tools/db/v2-canonical.mjs map. Old lot migration (SHA, file, package, checksum) → canonical file, version and package. Do not edit by hand.",
     production_head: PRODUCTION_HEAD,
     old_versions: OLD_VERSIONS,
-    bundles: BUNDLES.map((b) => ({ name: b.name, title: b.title, requires: b.requires, out: `supabase/release-${b.name}`, versions: b.migrations.map((m) => m.version) })),
+    registry: REGISTRY,
+    bundles: BUNDLES.map((b) => ({ name: b.name, applied: b.applied ?? null, title: b.title, requires: b.requires, out: `supabase/release-${b.name}`, versions: b.migrations.map((m) => m.version) })),
     migrations: entries,
   };
   return out;
@@ -254,10 +274,13 @@ export function readmes() {
       try { text = git("show", `${LOT[m.lot]}:supabase/${pkg}/README.md`); } catch { text = "(README introuvable à ce SHA)"; }
       return `### ${m.lot} — \`supabase/${pkg}/README.md\` au SHA \`${LOT[m.lot]}\`\n\n> Texte d'origine, recopié sans modification. Ses numéros de version, noms de paquets et contrôles « avant » sont ceux du lot isolé : ils sont remplacés par ceux de ce paquet (tableau ci-dessus, \`tools/db/v2-migration-map.json\`).\n\n${text.trim().split("\n").map((l) => (l ? "> " + l : ">")).join("\n")}\n`;
     });
-    const md = `# Paquet canonique ${b.name} — ${b.title} — NON APPLIQUÉ
+    const by = b.by ?? "A2 (fusion V2.0, 26/11/2026)";
+    const md = `# Paquet canonique ${b.name} — ${b.title} — ${b.applied ? `APPLIQUÉ LE ${b.applied}` : "NON APPLIQUÉ"}
 
-> **Statut** : préparé par la mission ${list.some((m) => m.lot === "R1") ? "R1 (sécurité, 25/12/2026)" : list.some((m) => m.lot === "A3") ? "A3 (recette intégrée, 01/12/2026)" : "A2 (fusion V2.0, 26/11/2026)"} sur la branche d'intégration. **Aucune application en production**
-> sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
+${b.applied ? `> **Statut** : préparé par la mission ${by}, appliqué en production le ${b.applied} avec l'accord du propriétaire
+> (registre à ${REGISTRY.migrations} migrations, tête \`${REGISTRY.head}\` ; \`docs/v2/e-final/e5/FINAL_TEST_REPORT.md\`). **Ne pas le rejouer** : la procédure ci-dessous
+> est conservée pour reconstruire une base.` : `> **Statut** : préparé par la mission ${by} sur la branche d'intégration. **Aucune application en production**
+> sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.`}
 
 Généré par \`node tools/db/build-production-bundle.mjs --bundle ${b.name}\` depuis \`supabase/migrations/\` (fichiers SQL) et par
 \`node tools/db/v2-canonical.mjs readmes\` (ce texte). **Ne pas modifier à la main** : \`tests/production-bundle.test.mjs\` et
@@ -287,7 +310,7 @@ Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes su
 
 ## Notes d'origine des paquets remplacés
 
-${origins.join("\n") || `Aucun : ce paquet est écrit par la mission ${list[0].lot}.`}`;
+${origins.join("\n") || `Aucun : ce paquet est écrit par ${new Set(list.map((m) => m.lot)).size > 1 ? "les missions " + [...new Set(list.map((m) => m.lot))].join(", ") : "la mission " + list[0].lot}.`}`;
     writeFileSync(join(ROOT, `supabase/release-${b.name}/README.md`), md);
     after = until;
   }

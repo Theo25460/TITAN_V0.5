@@ -1,13 +1,14 @@
-# Paquet canonique v2-05 — Refonte RPG (V1.5.0 à V1.5.5) — NON APPLIQUÉ
+# Paquet canonique v2-05 — Refonte RPG (V1.5.0 à V1.5.5) — APPLIQUÉ LE 09/12/2026
 
-> **Statut** : préparé par la mission A2 (fusion V2.0, 26/11/2026) sur la branche d'intégration. **Aucune application en production**
-> sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
+> **Statut** : préparé par la mission A2 (fusion V2.0, 26/11/2026), appliqué en production le 09/12/2026 avec l'accord du propriétaire
+> (registre à 177 migrations, tête `20261209180000` ; `docs/v2/e-final/e5/FINAL_TEST_REPORT.md`). **Ne pas le rejouer** : la procédure ci-dessous
+> est conservée pour reconstruire une base.
 
 Généré par `node tools/db/build-production-bundle.mjs --bundle v2-05` depuis `supabase/migrations/` (fichiers SQL) et par
 `node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
 `tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
 
-Ordre : v2-01 → v2-02 → v2-03 → v2-04 → **v2-05** → v2-06 → v2-07 → v2-08 → v2-09 → v2-10. Ce paquet suppose : wraps private.titan_export_extras_v1 after every rewrite (v2-03) and the GPS wrapper (v2-04).
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → **v2-05** → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-10. Ce paquet suppose : wraps private.titan_export_extras_v1 after every rewrite (v2-03) and the GPS wrapper (v2-04).
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|
