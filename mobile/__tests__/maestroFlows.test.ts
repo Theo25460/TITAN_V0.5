@@ -13,7 +13,7 @@ const literals = new Set([...code.matchAll(/["']([A-Za-z][\w-]*)["']/g)].map((m)
 const segment = (id: string) => [...id.matchAll(/-/g)].some(({ index }) => new RegExp(`testID ?= ?"${id.slice(0, index)}"`).test(code) && literals.has(id.slice(index! + 1)));
 /** `sport-${id}` : ce qui varie doit être un sport, un monde ou un mot de cette liste. « world-claim » n'est pas un monde : le bouton a disparu. */
 const VARIES = new Set([...Codex.worlds.map((w) => w.id), "qg", "progress", "record", "adventure", "community", "sessions", "stats", "records",
-  "note", "live", "score", "publicProfile", "cos_frame_neon"]);
+  "1", "note", "live", "score", "publicProfile", "cos_frame_neon"]);
 const templates = [...new Set([...code.matchAll(/`([A-Za-z][\w-]*\$\{[^`\n]*)`/g)].map((m) => m[1]!))]
   .map((s) => new RegExp(`^${s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+)")}$`));
 const dynamic = (id: string) => templates.some((t) => id.match(t)?.slice(1).every((x) => VARIES.has(x) || Sports.conf(x) !== null));

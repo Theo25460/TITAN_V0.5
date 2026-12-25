@@ -1,553 +1,467 @@
-/* TITAN 300 — Aventure: the world reacts to real active days. Server-authoritative for accounts
-   (titan_adventure_* RPCs), local for discovery. Badges are cosmetic: no XP, no credits. */
-(function () {
+/* TITAN · Aventure (HUMAN DESIGN III, lot L5) : une carte plein écran, une mission, un bouton. Le reste est à un toucher : une balise,
+   les mondes, les quêtes et les lieux dans une feuille ; le Carnet et les Rencontres sur leur page (js/app/aventure-carnet.js).
+   Le serveur (ou, sans compte, js/renaissance-engine.js) décide de tout ; cette page montre et demande. Le départ se fait seul
+   (js/app/aventure-depart.js), une balise réunie s'allume seule. Géométrie et mission : js/app/aventure-carte.js. */
+(function (root) {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const F = () => window.TitanFormat;
-  const SP = () => window.TitanSports;
-  const A = () => window.TitanAdventure;
-  const C = () => window.TitanCodex;
-  const NODES = [
-    [12, 78],
-    [28, 68],
-    [41, 81],
-    [54, 61],
-    [72, 70],
-    [86, 47],
-    [68, 35],
-    [43, 26],
-    [57, 13],
-  ];
-  /* The trail between two beacons, one stretch each (the same curve as before, cut where it passes on a beacon): a stretch
-     already walked is inked, the one being walked is marked, the ones ahead stay faint. */
-  const TRAIL = ["M12 78 Q17 62 28 68", "M28 68 Q39 74 41 81", "M41 81 Q43 55 54 61", "M54 61 Q65 67 72 70", "M72 70 Q94 63 86 47", "M86 47 Q78 31 68 35", "M68 35 Q29 36 43 26", "M43 26 Q57 16 57 13"];
-  /* What sits under the scene and the mission: one view at a time, so the page reads in one screen. The address keeps the view. */
-  const VIEWS = [["chapitre", "Chapitre"], ["quetes", "Quêtes"], ["sentiers", "Sentiers"], ["carnet", "Carnet"]];
-  // V1.5.4: the notebook of clues (#indices) and a chain between worlds (#quete-…) live in the Carnet view.
-  // V1.5.5: so do the chronicle of the world (#chroniques) and each of its runs (#partie-<world>-<run>).
-  const viewOf = (hash) => VIEWS.find(([id]) => `#${id}` === hash)?.[0] || (/^#(indices|quete-[a-z0-9-]+|chroniques|partie-[a-z]+-\d+)$/.test(hash) ? "carnet" : null);
+  const UI = root.TitanUI, K = root.TitanCarte;
+  const { esc, ecrire, icone, bouton, boutonIcone, rangee } = UI;
+  const T = (cle, v) => UI.texte(`aventure.${cle}`, v);
+  const A = () => root.TitanAdventure, F = () => root.TitanFormat, C = () => root.TitanCodex, SP = () => root.TitanSports;
+  const Q = () => root.TitanPeriodicQuests, J = () => root.TitanJourneyPanel;
+  const compte = () => root.state?.user?.id || "";
+  const visiteur = () => String(compte()).startsWith("guest_");
+  const enPassage = () => Boolean(root.titanAccountTransition?.active);
+  const jourMois = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(new Date(d).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) });
 
-  let root = null;
-  let selected = new URLSearchParams(location.search).get("world");
-  let busy = false;
-  let view = viewOf(location.hash) || "chapitre";
+  /* ---------- Les pages : l'adresse dit laquelle, le retour du téléphone revient à la précédente ---------- */
+  const PAGES = [["carnet", /^#(?:carnet|insignes|distinctions|saison|faction)$/], ["rencontres", /^#(?:rencontres|indices|chroniques|retour|quete-[a-z0-9-]+|partie-[a-z]+-\d+)$/]];
+  const PARENT = { carnet: "", rencontres: "#carnet" };
+  const pageDe = (hash) => PAGES.find(([, re]) => re.test(hash))?.[0] || "carte";
+  /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
+  let page = null, entete = null, vue = "", pas = 0, clique = false;
+  let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
 
-  const isGuest = () => String(window.state?.user?.id || "").startsWith("guest_");
-  const done = (p) => Math.max(0, Math.min(9, (p?.chapter || 1) - 1));
-  /* A badge is an object, not an icon in a box: the beacon of its chapter in the colour of its world (lit once the server
-     confirmed it), and the guardian's own portrait for the ninth. Decorative here: the words beside it say its state. */
-  const badgeObject = (world, ch, earned, size = 64) => `<span class="sig-object av-obj${earned ? "" : " is-locked"}${ch.boss ? " is-portrait" : ""}" style="--obj:${size}px" aria-hidden="true">${ch.boss
-    ? `<img src="/assets/renaissance/guardian-${world.id}-s.webp" alt="" width="256" height="256" loading="lazy" decoding="async">`
-    : window.TitanCrest.beacon(world.color, size, earned).replace('role="img"', 'aria-hidden="true"')}</span>`;
-  const state = (cls, ic, text) => `<span class="sig-state${cls ? ` ${cls}` : ""}">${ic ? icon(ic) : ""}${esc(text)}</span>`;
+  /** Le relevé du compte ouvert. Pendant un changement de compte, rien : jamais la carte d'un autre. */
+  const releve = () => { const s = A()?.snapshot; return s && s.owner === compte() && !enPassage() ? s : null; };
+  const mondeDe = (id) => C().worlds.find((w) => w.id === id);
+  const montre = (s) => mondeDe(choisi) || mondeDe(s?.selected_world) || C().worlds[0];
+  const partie = (s, id) => s?.campaigns?.find((c) => c.id === id) || { id, chapter: 0, target: 0, evidence: { days: 0, source_ids: [] } };
+  const acces = (s, id) => (visiteur() ? "open" : root.TitanAdventureAccess?.worldAccess(s, id).state || "unavailable");
+  const lancee = (s) => (s?.campaigns || []).some((c) => c.chapter > 0);
 
-  /** The guardian effort trial is enforced by the v300 server (and the guest engine), which always send effort_target. */
-  const effortRule = () => (A()?.snapshot?.campaigns || []).some((c) => c.effort_target != null);
-  const SOON = "L’épreuve d’effort du gardien (150 minutes, 90 au plus par jour) n’est pas disponible pour le moment.";
-
-  const personalServer = () => !isGuest() && (A()?.snapshot?.version || 1) >= 4;
-  function personalTargetHtml(p) {
-    if (!personalServer() || !p.main_objective || p.chapter < 1 || p.chapter > 9) return "";
-    return `<p class="asc-small asc-muted" data-personal-target>${p.main_objective.version === 0
-      ? "Chapitre déjà commencé : ses conditions sont conservées jusqu’à sa validation."
-      : "Cible adaptée à tes 28 jours admissibles précédents, figée au départ de ce chapitre. Le serveur confirme les preuves ; aucun record à battre, aucune échéance."}</p>`;
+  /** Remplace le contenu seulement s'il a changé ; le bouton qui avait le focus le garde. */
+  const ecrits = new WeakMap();
+  function poser(hote, html) {
+    if (!hote || ecrits.get(hote) === html) return false;
+    const actif = hote.contains(document.activeElement) ? document.activeElement : null;
+    const repere = actif && [...actif.attributes].find((a) => a.name.startsWith("data-"));
+    hote.innerHTML = html;
+    ecrits.set(hote, html);
+    if (repere) hote.querySelector(`[${repere.name}="${CSS.escape(repere.value)}"]`)?.focus({ preventScroll: true });
+    return true;
   }
 
-  function campaign(world) {
-    const s = A().snapshot;
-    return s?.campaigns?.find((c) => c.id === world.id) || { id: world.id, chapter: 0, evidence: { days: 0, source_ids: [] }, target: 0 };
+  /* ---------- La carte ---------- */
+  const place = ([x, y]) => `--x:${Math.round((x / K.LARGEUR) * 1e4) / 100}%;--y:${Math.round((y / K.HAUTEUR) * 1e4) / 100}%`;
+  function balisesHtml(w, p) {
+    return `<ol class="cr-balises" aria-label="${esc(T("balises"))}">${K.balises(p).map((etat, i) => {
+      const n = i + 1, nom = esc(T(`etats.${etat}`, { n, nom: w.chapters[i].name })), classe = `cr-balise${n === 9 ? " fin" : ""}`;
+      return `<li style="${place(K.BALISES[i])}">${etat === "suite"
+        ? `<span class="${classe}" data-etat="suite" role="img" aria-label="${nom}"><b aria-hidden="true">${n}</b></span>`
+        : `<button type="button" class="${classe}" data-etat="${etat}" data-balise="${n}" aria-label="${nom}">${etat === "allumee" ? icone("check") : `<b>${n}</b>`}</button>`}</li>`;
+    }).join("")}</ol>`;
+  }
+  function lieuxHtml(w) {
+    const { trouves, prochain } = K.lieux(J()?.lire?.(), w.id);
+    const nom = prochain ? T("lieux.bouton", { nom: prochain.name }) : T("lieux.boutonSeul");
+    const bout = (ou) => `<button type="button" class="cr-lieu" data-ouvrir="sentiers" style="${place(ou)}" aria-label="${esc(nom)}">${icone("pin")}</button>`;
+    const points = trouves.map((_, i) => (!prochain && i === trouves.length - 1 ? bout(K.LIEUX[i]) : `<i class="cr-lieu" aria-hidden="true" style="${place(K.LIEUX[i])}"></i>`)).join("");
+    return points + (prochain ? bout(K.PROCHAIN) : "");
+  }
+  function carteHtml(w, p) {
+    const faits = K.allumees(p);
+    const chemins = K.CHEMINS.map((d, i) => `<path${i + 1 <= (p.chapter >= 1 && p.chapter <= 9 ? faits : faits - 1) ? ' class="fait"' : ""} d="${d}"/>`).join("");
+    return `<div class="cr-plan"><img class="cr-fond" src="/assets/renaissance/${w.image}.webp" srcset="/assets/renaissance/${w.image}-small.webp 800w, /assets/renaissance/${w.image}.webp 1600w" sizes="(min-width: 1100px) 130vw, (min-width: 700px) 240vw, 370vw" alt="" width="1600" height="900" decoding="async" fetchpriority="high" draggable="false">
+      <div class="cr-sentier"><svg viewBox="0 0 ${K.LARGEUR} ${K.HAUTEUR}" preserveAspectRatio="none" aria-hidden="true">${chemins}</svg>${lieuxHtml(w)}${balisesHtml(w, p)}</div></div>`;
   }
 
-  function worldsHtml(s, world, focusedWorld) {
-    return `<div class="av-worlds" role="tablist" aria-label="Régions">${C()
-      .worlds.map((w) => {
-        const p = s.campaigns.find((c) => c.id === w.id);
-        const finished = p?.chapter >= 10;
-        const lit = finished ? 9 : done(p);
-        const access = isGuest() ? "Découverte" : window.TitanAdventureAccess?.worldAccess(s, w.id).state !== "open"
-          ? "Indisponible" : Number(s.version) < 3 && p?.tier === "plus" ? "TITAN+" : "Gratuit";
-        // B2 (B1 § 6.1): each region says where it stands in a word — in progress, finished, available, or closed (its panel gives
-        // the reason that core/adventure-access.js returns).
-        const where = access === "Indisponible" ? ["unavailable", "accès non confirmé"] : finished ? ["done", "terminé"]
-          : p?.chapter >= 1 ? ["current", `en cours · ${done(p)}/9`] : ["available", "disponible"];
-        return `<button type="button" role="tab" class="av-world" id="av-tab-${w.id}" data-world="${w.id}" aria-controls="av-region-panel" aria-selected="${w.id === world.id}" tabindex="${w.id === (focusedWorld || world.id) ? 0 : -1}" style="--world:${w.color}">
-          <img src="/assets/renaissance/${w.image}-xs.webp" alt="" width="480" height="270" loading="lazy" decoding="async">
-          <span class="av-world-copy"><small data-world-state="${where[0]}">${access} · ${where[1]}</small><strong>${esc(w.name)}</strong><span>${esc(w.subtitle)}</span></span>
-          <span class="av-world-pips" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i${i < lit ? ' class="on"' : ""}></i>`).join("")}</span>
-        </button>`;
-      })
-      .join("")}</div>`;
-  }
-
-  /* The world as a scene: its painting, the trail inked as far as it was walked, nine beacons, and the guardian's own
-     portrait waiting on the ninth. */
-  function mapHtml(world, p) {
-    const current = p.chapter >= 1 && p.chapter <= 9 ? p.chapter : 0;
-    const lit = p.chapter >= 10 ? 9 : done(p);
-    return `<section class="av-map" aria-label="Carte des neuf balises : ${esc(world.name)}" style="--world:${world.color}"${window.titanShell?.look?.().map ? ` data-ambiance="${esc(window.titanShell.look().map)}"` : ""}>
-      <img class="av-map-img" srcset="/assets/renaissance/${world.image}-small.webp 800w, /assets/renaissance/${world.image}.webp 1600w" sizes="(max-width: 960px) 100vw, 860px" src="/assets/renaissance/${world.image}.webp" alt="" width="1600" height="900" decoding="async">
-      <svg class="av-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${TRAIL.map((d, i) => `<path${i < lit - 1 ? ' class="is-done"' : i === lit - 1 && current ? ' class="is-next"' : ""} d="${d}"/>`).join("")}</svg>
-      ${world.chapters
-        .map((ch, i) => {
-          const earned = p.chapter > ch.index;
-          const active = current === ch.index;
-          return `<button type="button" class="av-node${earned ? " is-earned" : ""}${active ? " is-active" : ""}${ch.boss ? " is-boss" : ""}" data-chapter="${ch.index}" style="left:${NODES[i][0]}%;top:${NODES[i][1]}%" aria-label="Balise ${ch.index} : ${esc(ch.name)}. ${earned ? "Allumée" : active ? "Étape en cours" : "À découvrir"}">${ch.boss ? `<img src="/assets/renaissance/guardian-${world.id}-s.webp" alt="" width="256" height="256" decoding="async">${earned ? icon("check") : ""}` : earned ? icon("check") : `<span>${ch.index}</span>`}</button>`;
-        })
-        .join("")}
-      <div class="av-map-quests" data-quest-map></div>
-      <div class="av-map-caption"><strong>${esc(world.name)}</strong><span>${p.chapter >= 10 ? "Les neuf balises brillent." : `${done(p)} balise${done(p) > 1 ? "s" : ""} sur 9`}</span></div>
-    </section>`;
-  }
-
-  function missionHtml(world, p, s) {
-    const access = isGuest() ? { state: "open" } : window.TitanAdventureAccess?.worldAccess(s, world.id) || { state: "unavailable" };
-    const locked = access.state !== "open";
-    // The reason is the one the shared access rule returns (core/adventure-access.js), not a guess; its last sentence repeats the line
-    // above it.
-    const reason = String(access.reason || "").replace(/\s*Tes acquis sont conservés\.\s*$/, "");
-    if (locked)
-      return `<section class="av-panel"><p class="asc-eyebrow">Accès indisponible</p><h2 class="asc-h2">${esc(world.name)}</h2><p>${esc(world.intro)}</p>
-        <p class="asc-small asc-muted">Cette région n’est pas accessible pour le moment. Tes acquis sont conservés.</p>
-        ${reason ? `<p class="asc-small" data-access-reason>Raison : ${esc(reason)}</p>` : ""}
-        <div class="asc-actions"><button type="button" class="asc-btn asc-btn-secondary" data-retry>${icon("restore")} Actualiser l’aventure</button>
-        <button type="button" class="asc-btn asc-btn-ghost" data-world="aube">Revenir à l’Aube</button></div></section>`;
-    // A world walked to its end: the notebook of its nine beacons is sealed. The seal is the object of that fact, nothing more.
-    if (p.chapter >= 10)
-      return `<section class="av-panel is-complete av-done"><div class="av-done-head"><span class="sig-object" style="--obj:84px" aria-hidden="true"><img src="/assets/objects/sceau-exploration-256.webp" alt="" width="256" height="256" decoding="async"></span>
-        <div><p class="asc-eyebrow">Campagne accomplie</p><h2 class="asc-h2">${esc(world.guardian)} te reconnaît</h2>${state("is-owned", "check", "Carnet scellé · 9/9")}</div></div>
-        <p>${esc(world.ending)}</p><div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary" data-av-view-btn="carnet" data-av-goto>Ouvrir le carnet</button><a class="asc-btn asc-btn-ghost" href="/profile#collection">Voir ma collection</a></div></section>`;
-    if (!p.chapter) {
-      // B2 (B1 § 6.1, § 10.7): before any choice, the first chapter says what it asks, what it gives, what follows and that it is
-      // optional; then how it works in three steps; the path is chosen after that, and the story comes last. The first chapter asks
-      // one active day on every server: the codex target is 1, and a personal target (server v4) is the smaller of the codex target
-      // and the athlete's own, which is at least 1.
-      const first = world.chapters[0];
-      const next = world.chapters[1];
-      const effortStep = personalServer() || effortRule();
-      return `<section class="av-panel av-start" data-av-start><p class="asc-eyebrow cy">Nouvelle campagne · chapitre 1 / 9</p><h2 class="asc-h2">${esc(first.name)}</h2>
-        <dl class="av-facts" data-av-facts>
-          <div><dt>Objectif</dt><dd data-av-goal>${first.target} jour${first.target > 1 ? "s" : ""} actif${first.target > 1 ? "s" : ""} après le départ</dd></div>
-          <div><dt>Récompense</dt><dd>L’insigne « ${esc(first.title)} », cosmétique</dd></div>
-          <div><dt>Ensuite</dt><dd data-av-next>Chapitre 2 · ${esc(next?.name || "")}</dd></div>
-        </dl>
-        <p class="av-optional" data-av-optional>Facultative : tes séances gardent leurs XP et leurs crédits, avec ou sans campagne.</p>
-        <div class="av-how" data-av-how><h3 class="av-how-title">Comment ça marche</h3><ol>
-          <li><strong>Commence la campagne</strong> avant ta prochaine séance : les séances déjà enregistrées ne comptent pas pour ce chapitre.</li>
-          <li><strong>Fais ta séance</strong>, dans le sport de ton choix. Un jour compte une fois, même avec plusieurs séances.</li>
-          <li><strong>Reviens allumer la balise</strong> quand l’objectif est atteint.${effortStep ? " Au chapitre 9, le gardien demande aussi de l’effort : 90 minutes comptées au plus par jour." : ""}</li>
-        </ol></div>
-        <fieldset class="av-routes"><legend class="seance-label">Ton chemin</legend>${C()
-          .routes.map((r, i) => `<label class="av-route"><input type="radio" name="route" value="${r.id}" ${i === 0 ? "checked" : ""}><span><strong>${esc(r.name)}</strong><small>${esc(r.description)}${r.id === "journal" ? " (10 caractères minimum)" : ""}</small></span></label>`)
-          .join("")}</fieldset>
-        <details class="asc-note av-rules" data-rpg-departure="${esc(world.id)}"><summary>Le détail des règles</summary>
-        <ol><li>Commence la campagne avant ta prochaine séance. Tes séances précédentes restent dans ton journal ; elles ne sont pas reprises pour cette balise.</li>
-        <li>Pratique le sport de ton choix et enregistre ta séance. Les séances admissibles font avancer les jours de l’étape ; le chemin Observation demande aussi une note de 10 caractères minimum.</li>
-        <li>Quand tous les objectifs sont atteints, reviens allumer la balise. Le gardien demande aussi l’effort indiqué ; plusieurs séances le même jour ne créent pas plusieurs jours actifs.</li>
-        <li>La balise débloque un insigne cosmétique, sans XP ni crédits supplémentaires. Les XP et les crédits d’une séance suivent leurs propres règles. Une pause n’efface pas tes insignes.</li></ol>
-        <p class="asc-small">${isGuest() ? "En découverte, la progression est calculée sur cet appareil." : "Avec un compte, ta progression et tes récompenses sont sauvegardées et suivent tous tes appareils."}</p></details>
-        <button type="button" class="asc-btn asc-btn-primary" data-start>${icon("compass")} Commencer la campagne</button>
-        <p class="asc-small asc-faint">Les séances comptent à partir du départ, une seule fois par jour. Aucune échéance, aucune pénalité.</p>
-        <p class="av-intro">${esc(world.intro)}</p></section>`;
+  /** La carte s'ouvre sur la balise en cours, dans la bande laissée libre par le titre et la mission. */
+  let centree = "", touchee = false;
+  function centrer(carte) {
+    const plan = carte.querySelector(".cr-plan"), sentier = carte.querySelector(".cr-sentier"), mission = page.querySelector("[data-mission]");
+    if (!plan || !sentier || !carte.clientHeight) return;
+    const large = window.innerWidth >= 700, boite = sentier.getBoundingClientRect(), sol = plan.getBoundingClientRect();
+    carte.scrollLeft = boite.left - sol.left + boite.width / 2 - carte.clientWidth * (large ? 0.45 : 0.5);
+    const ici = carte.querySelector('[data-etat="ici"]') || [...carte.querySelectorAll('[data-etat="allumee"]')].pop();
+    const bas = carte.clientHeight - (large || !mission ? 0 : mission.offsetHeight + 12), haut = entete.offsetHeight;
+    let y = large ? plan.offsetHeight - carte.clientHeight : 0;
+    if (ici) {
+      const r = ici.getBoundingClientRect(), marge = r.height / 2 + 20, milieu = r.top - sol.top + r.height / 2;
+      y = Math.max(y, milieu + marge - bas);
+      y = Math.min(y, Math.max(0, milieu - marge - haut));
     }
-    const ch = world.chapters[p.chapter - 1];
-    const progress = window.TitanProgress.campaignProgress(p);
-    const days = progress.objectives[0].value;
-    const effortObjective = progress.objectives.find(o => o.id === "effort");
-    const effortTarget = effortObjective?.target || 0;
-    const effort = effortObjective?.value || 0;
-    const ready = progress.ready;
-    const remaining = ready ? "Étape prête à valider." : progress.objectives.filter(o => o.remaining > 0).map(o => o.id === "days" ? `${F().number(o.remaining)} jour${o.remaining > 1 ? "s" : ""} ${p.route === "journal" ? "avec une séance annotée" : "actif" + (o.remaining > 1 ? "s" : "")} à accomplir` : `${F().number(o.remaining)} min d’effort à accomplir`).join(" · ");
-    // One dominant card (RPG-131-01): where you are, what is left to do, how far you are, one action, what it brings. The story follows.
-    // The proof of the days is drawn one mark a day: what is asked and what is done are counted with the eyes.
-    const marks = p.target <= 14
-      ? `<span class="av-proof" aria-hidden="true">${Array.from({ length: p.target }, (_, i) => `<i${i < days ? ' class="on"' : ""}></i>`).join("")}</span>`
-      : `<span class="asc-ascent"><span style="--p:${Math.round((days / Math.max(1, p.target)) * 100)}%"></span></span>`;
-    return `<section class="av-panel av-mission asc-slab${ready ? " is-ready" : ""}" aria-labelledby="av-mission-title">
-      <div class="av-mission-head"><div><p class="asc-eyebrow${ready ? " cy" : ""}">Ta mission · Chapitre ${ch.index} / 9${ch.boss ? " · le gardien" : ""}</p><h2 class="asc-h2" id="av-mission-title" tabindex="-1">${esc(ch.name)}</h2></div></div>
-      <p class="av-todo"><span class="av-todo-label">${ready ? "C’est prêt" : "À faire"}</span><span data-rpg-remaining>${esc(remaining)}</span></p>
-      <div class="av-track"><div class="asc-between"><span>${p.route === "journal" ? "Jours avec une séance annotée" : "Jours actifs"}</span><strong class="asc-num">${days} / ${p.target}</strong></div>${marks}</div>
-      ${effortTarget ? `<div class="av-track"><div class="asc-between"><span>Effort pour le gardien</span><strong class="asc-num">${F().number(effort)} / ${effortTarget} min</strong></div><span class="asc-ascent"><span style="--p:${Math.round((effort / effortTarget) * 100)}%"></span></span><p class="asc-small asc-faint">Minutes d’effort depuis le début du chapitre, 90 au plus par jour : l’épreuve récompense la constance, pas une séance démesurée.</p></div>` : ""}
-      ${ch.boss && !effortRule() ? `<p class="asc-small asc-faint">${SOON}</p>` : ""}
-      ${ready ? `<button type="button" class="asc-btn asc-btn-primary" data-claim="${ch.index}">${icon("star")} ${ch.boss ? "Affronter le gardien" : "Allumer la balise"}</button>` : `<a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a>`}
-      <p class="av-next" data-av-next>Ensuite : ${ch.boss ? "le carnet de la région se scelle" : `chapitre ${ch.index + 1} · ${esc(world.chapters[ch.index]?.name || "")}`}</p>
-      <p class="av-story">${esc(ch.story)}</p>
-      <div class="av-mission-foot"><details class="av-more"><summary>Ce que ça apporte<span class="av-more-prize">${icon("star")} ${esc(ch.title)}</span></summary>
-        <p class="asc-small">L’insigne <strong>${esc(ch.title)}</strong>, cosmétique, sans XP ni crédits. Tes XP viennent de l’effort de chaque séance.</p>
-        ${personalTargetHtml(p)}
-        <div class="av-practice"><p class="asc-eyebrow">Le repère à emporter</p><p>${esc(ch.practice)}</p></div>
-      </details>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm av-mission-details" data-chapter="${ch.index}">Détails du chapitre</button></div>
-    </section>`;
+    carte.scrollTop = y;
   }
-
-  function valleyHtml(world, p, snapshot) {
-    const owner = window.state?.user?.id;
-    if (!owner || snapshot.owner !== owner || window.titanAccountTransition?.active) return "";
-    const model = window.TitanCampaignQuests?.plan({ campaign: p, history: window.TitanData?.logs?.() || [], guest: isGuest(), owner,
-      effortOf: log => window.TitanProgress.effortOf(log).effortMinutes, serverVersion: snapshot.version });
-    if (!model) return "";
-    const source = p.evidence?.source_ids?.[0];
-    return `<section class="asc-section av-panel" data-valley-encounter>
-      <p class="asc-eyebrow">${esc(world.name)} · rencontre du chapitre ${p.chapter}</p>
-      <h2 class="asc-h2">${esc(model.encounter.name)}</h2><p>${esc(model.encounter.text)}</p>
-      <details class="av-rules" data-rpg-quests="${esc(world.id)}:${p.chapter}"><summary>Missions facultatives · ${model.completed}/3 préparatifs réunis</summary>
-        <p class="asc-small asc-muted">Ces missions personnelles accompagnent ton chapitre : elles ne sont pas nécessaires pour allumer la balise et ne donnent ni XP ni crédits supplémentaires. Elles se renouvellent au chapitre suivant, sans pénalité.</p>
-        <p class="asc-small asc-muted">${model.authority === "server" ? `Cibles figées par le serveur au départ du chapitre : ${F().number(model.profile.daysTarget)} jour(s) et ${F().number(model.profile.effortTarget)} min d’effort, d’après les jours admissibles des 28 jours précédents (90 min au plus par jour).${model.profile.legacy ? " Chapitre déjà commencé : cibles douces conservées." : ""} Les souvenirs des missions remplies sont confirmés quand tu allumes la balise ; une mission incomplète ne bloque pas la suite.` : `${model.profile.days ? `Cibles indicatives sur les ${model.profile.days} jours actifs des 28 jours avant ce chapitre : ${model.profile.daysTarget} jour(s) et ${model.profile.effortTarget} min d’effort, 90 min au plus par jour.` : "Historique admissible insuffisant avant ce chapitre : départ doux, 1 jour et 15 min d’effort."} ${isGuest() ? "En découverte, ces repères sont calculés sur cet appareil, sans nouveaux souvenirs." : "Ces préparatifs sont indicatifs sur cette version du serveur, sans nouveaux souvenirs."}`}</p>
-        <div class="asc-stack">${model.quests.map(q => `<article class="asc-note" data-quest="${q.id}" data-complete="${q.complete}">
-          ${icon(q.complete ? "check" : q.id === "note" ? "journal" : "route")}<div class="asc-stack-sm"><strong>${esc(q.name)}</strong>
-          <span class="asc-small">${q.available ? `${F().number(q.value)}/${F().number(q.target)} ${esc(q.unit)}${q.complete ? " · préparatif réuni" : ""}` : "Mesure d’effort indisponible sur cette version du serveur."}</span>
-          ${q.reward ? `<span class="asc-small asc-muted">Souvenir prévu : ${esc(q.reward)} · ${q.complete ? "prêt à confirmer avec la balise" : "mission à remplir"}. Cosmétique, sans XP ni coins.</span>` : ""}
-          ${q.id === "note" ? '<span class="asc-small asc-muted">Une note d’au moins 10 caractères sur une séance citée dans les preuves du chapitre.</span>' : ""}
-          ${!q.complete && q.available ? `<a class="asc-link asc-small" href="${q.id === "note" && source ? `/journal?session=${encodeURIComponent(source)}` : "/training"}">${q.id === "note" && source ? "Retrouver la séance dans le journal" : "Enregistrer une séance à ton rythme"}</a>` : ""}
-          </div></article>`).join("")}</div>
-      </details></section>`;
+  /** La place de la mission change la hauteur du monde : on recadre, sauf si la personne a déjà déplacé la carte. */
+  function ajuster(carte, mission) {
+    if (!mission.offsetHeight) return;
+    document.body.style.setProperty("--mission-h", `${mission.offsetHeight}px`);
+    if (!touchee) centrer(carte);
   }
-
-  /* One place for everything in progress across the four regions (RPG14). Read-only: it only reflects the confirmed snapshot. */
-  function questLogHtml(snapshot) {
-    const owner = window.state?.user?.id;
-    if (!owner || snapshot.owner !== owner || window.titanAccountTransition?.active) return "";
-    const rows = C().worlds.map((w) => {
-      const p = snapshot.campaigns?.find((c) => c.id === w.id);
-      if (!p || !Number.isInteger(p.chapter) || p.chapter < 1 || p.chapter > 9) return null;
-      const ch = w.chapters[p.chapter - 1];
-      const percent = window.TitanProgress.campaignProgress(p)?.percent ?? 0;
-      const model = window.TitanCampaignQuests?.plan({ campaign: p, history: window.TitanData?.logs?.() || [], guest: isGuest(), owner,
-        effortOf: log => window.TitanProgress.effortOf(log).effortMinutes, serverVersion: snapshot.version });
-      return `<li data-quest-log-world="${esc(w.id)}"><a class="asc-link" href="/adventure?world=${esc(w.id)}"><strong>${esc(w.name)}</strong></a>
-        <span class="asc-small">Chapitre ${p.chapter} · ${esc(ch?.title || "")} · balise à ${percent}%${model ? ` · ${model.completed}/3 préparatifs` : ""}</span></li>`;
-    }).filter(Boolean);
-    const souvenirs = (Array.isArray(snapshot.quest_rewards) ? snapshot.quest_rewards : []).filter(r => window.TitanCampaignQuests?.rewardName(r.quest_id)).length;
-    if (!rows.length) return "";
-    return `<details class="asc-note av-rules" data-quest-log><summary>Journal de quêtes · ${rows.length} région${rows.length > 1 ? "s" : ""} en cours</summary>
-      <ul class="asc-stack-sm">${rows.join("")}</ul>
-      <p class="asc-small asc-muted">${souvenirs} souvenir${souvenirs > 1 ? "s" : ""} de quête confirmé${souvenirs > 1 ? "s" : ""}. Tout ici est facultatif : prendre une pause n’efface rien.</p></details>`;
-  }
-
-  function weeklyPathsHtml(snapshot) {
-    const user = window.state?.user;
-    const settings = window.TitanData?.cadenceSettings?.();
-    if (!user?.id || user.id !== snapshot.owner || window.titanAccountTransition?.active || !settings) return "";
-    const now = new Date();
-    const week = F().dateKey(F().weekStart(now));
-    const paths = A().weeklyQuestPaths?.(window.TitanData.logs(), settings.target, now, {
-      favoriteSports: user.favoriteSports,
-      cadencePaused: settings.pauses.includes(week),
+  /** À la souris, la carte se tire. Un clic au bout d'un déplacement n'ouvre rien. */
+  function tirer(carte) {
+    let depart = null;
+    carte.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) depart = { x: e.clientX, y: e.clientY, l: carte.scrollLeft, t: carte.scrollTop, bouge: false }; });
+    root.addEventListener("pointermove", (e) => {
+      if (!depart) return;
+      const dx = e.clientX - depart.x, dy = e.clientY - depart.y;
+      if (!depart.bouge && Math.hypot(dx, dy) < 5) return;
+      depart.bouge = true;
+      carte.classList.add("tire");
+      carte.scrollLeft = depart.l - dx;
+      carte.scrollTop = depart.t - dy;
     });
-    if (!paths) return "";
-    return `<section class="asc-section av-panel" aria-labelledby="av-week-paths"><h2 class="asc-h2" id="av-week-paths">Tes pistes de la semaine</h2>
-      <p class="asc-small asc-muted">${esc(paths.why)}</p><div class="asc-list">${[paths.main, ...paths.alternatives].map((q, i) => `<a class="asc-row" data-week-path="${i === 0 ? "main" : "alternative"}" data-week-path-id="${esc(q.id)}" href="${esc(q.href)}">
-      <span class="asc-row-icon">${icon(q.icon || "leaf")}</span><span class="asc-row-main"><span class="asc-small asc-muted">${i === 0 ? "Piste proposée" : "Alternative facultative"}${q.target ? ` · ${Math.min(q.value, q.target)}/${q.target}` : ""}</span>
-      <span class="asc-row-title">${esc(q.name)}</span><span class="asc-row-sub">${esc(q.text)}</span></span>${icon("chevron")}</a>`).join("")}</div>
-      <p class="asc-small asc-muted">Ces pistes restent libres et n’ajoutent ni XP ni crédits.</p></section>`;
+    root.addEventListener("pointerup", () => { depart = null; setTimeout(() => carte.classList.remove("tire"), 0); });
+    carte.addEventListener("click", (e) => { if (carte.classList.contains("tire")) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
-  function questSouvenirsHtml(world, snapshot) {
-    const owner = window.state?.user?.id;
-    if (!owner || snapshot.owner !== owner || window.titanAccountTransition?.active || isGuest() || snapshot.version < 3) return "";
-    const earned = (Array.isArray(snapshot.quest_rewards) ? snapshot.quest_rewards : []).filter(r => r.world === world.id && Number.isInteger(r.chapter) && r.chapter >= 1 && r.chapter <= 9 && window.TitanCampaignQuests?.rewardName(r.quest_id));
-    if (!earned.length) return "";
-    // A souvenir is a shard kept in the notebook: an object with its name, its chapter and its state in words.
-    return `<section class="asc-section av-panel av-souvenirs-wrap" data-quest-souvenirs><h2 class="asc-h2">Souvenirs de quêtes confirmés</h2><p class="asc-small asc-muted">Conservés dans ton carnet, même après une correction de séance. Ils ne donnent ni XP ni crédits.</p><div class="av-souvenirs">${earned.map(r => `<p class="av-souvenir" data-quest-souvenir><span class="sig-object av-obj" style="--obj:44px" aria-hidden="true">${SHARD}</span><span class="av-souvenir-copy"><small>Chapitre ${r.chapter}</small><strong>${esc(window.TitanCampaignQuests.rewardName(r.quest_id))}</strong></span>${state("is-owned", "check", "Confirmé")}</p>`).join("")}</div></section>`;
+  /* ---------- La mission ---------- */
+  /** Ce qui part au serveur, et ce qu'il a refusé : une seule demande à la fois, une seule tentative d'elle-même par balise. */
+  let envoi = "", refus = null, tentees = new Set(), depart = "";
+  const REFUS = { LOCAL_STORAGE_UNAVAILABLE: "appareil", ADVENTURE_CONFLICT: "ailleurs", TITAN_PLUS_REQUIRED: "ferme", AUTH_REQUIRED: "compte", QUEST_INCOMPLETE: "pasFini", GUARDIAN_EFFORT_INCOMPLETE: "gardien" };
+  const cleDe = (p) => `${compte()}:${p.id}:${p.chapter}`;
+  const avancement = (m) => (m.segments
+    ? `<div class="cr-segments" role="img" aria-label="${esc(T("mission.avance", { n: m.segments.fait, de: m.segments.total }))}">${Array.from({ length: m.segments.total }, (_, i) => `<i${i < m.segments.fait ? ' class="fait"' : ""}></i>`).join("")}</div>`
+    : m.barre ? UI.barre({ valeur: m.barre.valeur, max: m.barre.max, nom: T("mission.avanceEffort", { n: F().number(m.barre.valeur), de: F().number(m.barre.max) }), ton: "espace" }) : "");
+  const dit = (titre, phrase, portrait = "") => `<div class="cr-dit${portrait ? " avec" : ""}">${portrait ? `<img src="${esc(portrait)}" alt="" width="256" height="256" decoding="async">` : ""}<h2 class="t-section" tabindex="-1">${ecrire(titre)}</h2>${phrase ? `<p class="t-secondaire">${ecrire(phrase)}</p>` : ""}</div>`;
+  const faire = () => bouton({ libelle: T("mission.faire"), seance: true, href: "/training" });
+  function lienQuetes() {
+    const n = K.ouvertes(quetes());
+    return bouton({ libelle: n ? T("mission.quetes", { n }) : T("mission.toutes"), genre: "texte", attrs: { "data-ouvrir": "quetes" } });
   }
-  /* The shard of a quest souvenir: a cut stone drawn in the colour of the space (no image exists for it). */
-  const SHARD = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 39 17 31 45H17L9 17Z" fill="var(--bg-3)" stroke="var(--space)" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 3 24 45M9 17H39M24 3 17 17 24 45 31 17Z" fill="none" stroke="var(--space)" stroke-width="1" stroke-linejoin="round" opacity=".55"/><path d="M24 3 17 17H9Z" fill="var(--space)" opacity=".55"/><path d="M24 3 31 17 24 45Z" fill="var(--space)" opacity=".22"/></svg>';
+  const gardienDe = (w) => `/assets/renaissance/guardian-${w.id}-s.webp`;
 
-  function guardianHtml(world, p, snapshot) {
-    const owner = window.state?.user?.id;
-    const encounter = owner && snapshot?.owner === owner && !window.titanAccountTransition?.active
-      ? window.TitanCampaignEncounters?.describe(p, window.TitanProgress.campaignProgress(p)) : null;
-    const portrait = (alt) => `<img src="/assets/renaissance/guardian-${esc(world.id)}-s.webp" srcset="/assets/renaissance/guardian-${esc(world.id)}-s.webp 256w, /assets/renaissance/guardian-${esc(world.id)}.webp 640w" sizes="(max-width: 719px) 100vw, 320px" alt="${esc(alt)}" width="256" height="256" loading="lazy" decoding="async">`;
-    const finished = p.chapter >= 10;
-    // The guardian of the region, as a presence: its portrait, where it stands (ahead, or recognising you), what it will ask.
-    const waiting = `<section class="av-guardian${finished ? " is-won" : ""}" style="--world:${world.color}">
-      ${portrait(world.guardian)}
-      <div><p class="asc-eyebrow">Le gardien de la région</p><h2 class="asc-h2">${esc(world.guardian)}</h2>
-        ${finished ? state("is-owned", "check", "Te reconnaît") : state("is-locked", "lock", "Au neuvième chapitre")}
-        <p>${finished ? esc(world.ending) : `Au neuvième chapitre, ${esc(world.guardian.toLocaleLowerCase("fr-FR"))} attend ${p.chapter === 9 ? `${p.target} jours actifs${p.effort_target ? ` et ${p.effort_target} minutes d’effort` : ""}. 90 minutes au plus par jour` : personalServer() ? "une cible personnelle fixée au départ de ce chapitre, sur au moins deux jours distincts" : `trois jours actifs${effortRule() ? " et 150 minutes d’effort, 90 au plus par jour" : ""}`}.`}</p></div>
-    </section>`;
-    if (!encounter) return waiting;
-    const boss = encounter.kind === "guardian";
-    // The trial of the chapter: an obstacle on the trail, or the guardian itself at the ninth. Its phases are the chapter's own
-    // confirmed objectives — nothing else moves it.
-    return `<section class="av-panel av-enc${boss ? " is-guardian" : ""}" data-campaign-encounter data-state="${encounter.state}" style="--world:${world.color}">
-      ${boss ? `<figure class="av-presence">${portrait("")}</figure>` : ""}
-      <div class="av-enc-copy"><p class="asc-eyebrow">${boss ? "Rencontre du gardien" : "Obstacle du chapitre"}</p><h2 class="asc-h2">${esc(encounter.name)}</h2>
-        ${boss ? state("is-rare", encounter.ready ? "check" : "shield", encounter.ready ? "Prêt à être affronté" : "Face à toi") : state(encounter.ready ? "is-owned" : "", encounter.ready ? "check" : "route", encounter.ready ? "Passage prêt" : "Sur ton sentier")}
-        <p>${esc(encounter.text)}</p>
-        ${boss ? `<p class="asc-small" data-guardian-goal>Au neuvième chapitre, ${esc(world.guardian.toLocaleLowerCase("fr-FR"))} attend ${p.target} jours actifs${p.effort_target ? ` et ${p.effort_target} minutes d’effort` : ""}. 90 minutes au plus par jour.</p>` : ""}</div>
-      <div class="av-enc-proof">
-        <div class="av-track"><div class="asc-between"><span>Avancement de l’épreuve</span><strong class="asc-num">${encounter.percent}%</strong></div>
-          <span class="asc-ascent" role="progressbar" aria-label="Avancement de l’épreuve" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${encounter.percent}"><span style="--p:${encounter.percent}%"></span></span></div>
-        <h3 class="av-enc-sub">Ce qui fait avancer l’épreuve</h3>
-        <ol class="av-phases">${encounter.phases.map((phase, i) => `<li data-phase="${phase.id}" data-state="${phase.state}"><span class="av-phase-mark" aria-hidden="true">${phase.state === "done" ? icon("check") : i + 1}</span><div><strong>${esc(phase.name)} · ${phase.state === "done" ? "preuves réunies" : phase.state === "active" ? "en cours" : "à venir"}</strong><p class="asc-small asc-muted">${F().number(phase.value)}/${F().number(phase.target)} ${esc(phase.unit)}</p></div></li>`).join("")}</ol>
-        <p class="asc-small asc-muted">Le pourcentage suit l’objectif le moins avancé du chapitre. Les mêmes séances peuvent faire avancer plusieurs phases ; les preuves déjà réunies sont conservées.</p>
-        <p class="asc-small" data-encounter-outcome>${encounter.ready ? `Épreuve prête à valider : utilise « ${boss ? "Affronter le gardien" : "Allumer la balise"} ». Le passage sera confirmé après validation de la campagne.` : "L’épreuve avance avec les jours et l’effort admissibles de ce chapitre. Reviens à ton rythme pour poursuivre."}</p>
-      </div>
-    </section>${boss ? "" : waiting}`;
+  /** [état, contenu] de la mission du monde affiché. */
+  function missionHtml(w, p, s) {
+    const m = K.mission({ monde: w, p, acces: acces(s, w.id), lancee: lancee(s) });
+    if (m.etat === "ferme") return ["ferme", dit(w.name, T("mission.ferme")) + bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } })];
+    if (m.etat === "preparation") return ["preparation", dit(m.titre, T(depart === "echec" ? "mission.attente" : "preparation")) + faire() + lienQuetes()];
+    const erreur = refus && refus.cle === cleDe(p) ? `<p class="t-secondaire cr-erreur" role="alert">${ecrire(refus.phrase)}</p>` : "";
+    if (m.etat === "choix") {
+      const choix = ["rhythm", "journal"].map((r) => `<button type="button" data-depart="${r}"${envoi ? " disabled" : ""}><span class="t-ligne">${ecrire(T(`suivant.${r}`))}</span><span class="t-secondaire">${ecrire(T(`suivant.${r}Note`))}</span></button>`).join("");
+      return ["choix", `${dit(T("suivant.question"), "")}<div class="cr-choix">${choix}</div>${erreur}`];
+    }
+    if (m.etat === "fini") {
+      const suivant = prochainMonde(s, w);
+      return ["fini", dit(T("suivant.fini"), suivant ? T("suivant.prochain", { nom: minuscule(suivant.name) }) : T("suivant.tout"), gardienDe(w)) + (suivant ? bouton({ libelle: T("suivant.voir"), attrs: { "data-monde": suivant.id } }) : faire()) + lienQuetes()];
+    }
+    const phrase = T(`mission.${m.phrase}`, m.valeurs), portrait = m.gardien ? gardienDe(w) : "";
+    // Une balise réunie s'allume seule ; le bouton ne revient que si la demande n'a pas abouti.
+    const geste = m.etat === "pret" && erreur ? bouton({ libelle: T("mission.allumer"), inactif: Boolean(envoi), attrs: { "data-allumer": p.chapter } }) : faire();
+    return [m.etat, dit(m.titre, phrase, portrait) + avancement(m) + erreur + geste + lienQuetes()];
+  }
+  const minuscule = (nom) => nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1);
+  /** Le monde à montrer ensuite : un monde déjà commencé, sinon le premier à découvrir. */
+  function prochainMonde(s, w) {
+    const autres = C().worlds.filter((x) => x.id !== w.id && partie(s, x.id).chapter < 10 && acces(s, x.id) === "open");
+    return autres.find((x) => partie(s, x.id).chapter > 0) || autres[0] || null;
   }
 
-  function carnetHtml(world, p) {
-    const sealed = p.chapter >= 10;
-    // The notebook of the world: nine badges as objects — the beacon of each chapter, the guardian's portrait for the last —
-    // and the seal of exploration that closes it once the nine are confirmed.
-    return `<section class="av-carnet-wrap" style="--world:${world.color}" aria-labelledby="av-carnet-title"><div class="av-carnet-head">
-        <span class="sig-object${sealed ? "" : " is-locked"}" style="--obj:88px" aria-hidden="true"><img src="/assets/objects/sceau-exploration-256.webp" alt="" width="256" height="256" loading="lazy" decoding="async"></span>
-        <div><h2 class="asc-h2" id="av-carnet-title">Le carnet</h2><p class="asc-small asc-muted">${esc(world.name)} · ${done(p)}/9 insignes</p>
-          ${sealed ? state("is-owned", "check", "Carnet scellé") : state("is-locked", "lock", "Sceau aux neuf balises")}</div></div>
-      <div class="av-carnet">${world.chapters
-        .map((ch) => {
-          const earned = p.chapter > ch.index;
-          const current = p.chapter === ch.index;
-          return `<button type="button" class="av-carnet-row${earned ? " is-earned" : ""}${current ? " is-current" : ""}" data-chapter="${ch.index}">${badgeObject(world, ch, earned, 68)}<span class="av-carnet-copy"><small>Chapitre ${ch.index}${ch.boss ? " · gardien" : ""}</small><strong>${esc(ch.title)}</strong><span>${esc(ch.name)}</span></span>${earned ? state("is-owned", "check", "Confirmé") : current ? state("", "route", "En cours") : state("is-locked", "lock", "À découvrir")}</button>`;
-        })
-        .join("")}</div></section>`;
+  /* ---------- L'écran ---------- */
+  function titre(nom, compteTexte, outils) {
+    const h = entete.querySelector("h1");
+    if (h.textContent !== nom) h.textContent = nom;
+    const c = entete.querySelector("[data-compte]");
+    c.hidden = !compteTexte;
+    if (c.textContent !== compteTexte) c.textContent = compteTexte;
+    poser(entete.querySelector("[data-outils]"), outils);
+    document.title = `${nom} — TITAN`;
+  }
+  function montrerPage(nom) {
+    const fille = nom !== "carte";
+    if (vue !== nom) {
+      const arrivee = vue !== "";
+      vue = nom;
+      page.dataset.vue = nom;
+      document.body.toggleAttribute("data-fille", fille);
+      entete.classList.toggle("fille", fille);
+      entete.querySelector("[data-retour]")?.remove();
+      if (fille) entete.insertAdjacentHTML("afterbegin", boutonIcone({ icone: "chevronLeft", nom: UI.texte("commun.retour"), href: `/adventure${PARENT[nom]}`, attrs: { "data-retour": true } }));
+      for (const p of page.querySelectorAll("[data-page]")) p.hidden = p.dataset.page !== nom;
+      if (arrivee) { root.scrollTo(0, 0); requestAnimationFrame(() => entete.querySelector("h1").focus({ preventScroll: true })); }
+    }
+    return page.querySelector(`[data-page="${nom}"]`);
   }
 
-  /* The switch between the four views: each button says where its view stands, in a word or a count. */
-  function viewsHtml(p, questsHtml) {
-    const ready = (questsHtml.match(/data-quest-claim=/g) || []).length;
-    const status = {
-      chapitre: p.chapter >= 10 ? "terminé" : p.chapter ? `${p.chapter} / 9` : "à ouvrir",
-      quetes: ready ? `${ready} prête${ready > 1 ? "s" : ""}` : questsHtml.includes("data-periodic-quest=") ? "en cours" : "libres",
-      sentiers: window.TitanJourneyPanel?.status?.() || (isGuest() ? "compte" : "tes pas"),
-      carnet: `${done(p)} / 9`,
-    };
-    return `<div class="av-views" role="group" aria-label="Explorer ce monde">${VIEWS.map(([id, label]) => `<button type="button" class="av-view-btn" data-av-view-btn="${id}" aria-pressed="${view === id}"><strong>${label}</strong><small data-av-view-status="${id}">${esc(status[id])}</small></button>`).join("")}</div>`;
-  }
-  function showView(next, { scroll = false, focus = false } = {}) {
-    if (!VIEWS.some(([id]) => id === next)) return;
-    view = next;
-    root.querySelectorAll("[data-av-view]").forEach((el) => { el.hidden = el.dataset.avView !== view; });
-    root.querySelectorAll(".av-views [data-av-view-btn]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.avViewBtn === view)));
-    const url = new URL(location.href);
-    url.hash = view === "chapitre" ? "" : view;
-    history.replaceState(history.state, "", url);
-    const target = root.querySelector(".av-views");
-    if (scroll && target) target.scrollIntoView({ block: "start" });
-    if (focus) root.querySelector(`.av-views [data-av-view-btn="${view}"]`)?.focus({ preventScroll: true });
+  /** Les rencontres du monde affiché, lues une fois : elles mettent un point sur l'icône du Carnet. */
+  const lues = new Set();
+  function rencontres(s, w) {
+    if (visiteur() || !root.navigator.onLine || partie(s, w.id).chapter < 1) return;
+    for (const [cle, lire] of [[`${compte()}:${w.id}`, () => root.TitanRpgPanel?.charger?.(w.id)], [compte(), () => root.TitanQuestPanel?.load?.().then(suivre, () => {})]]) if (!lues.has(cle)) { lues.add(cle); void lire(); }
   }
 
-  function render() {
-    if (!root) return;
-    const journeyHost = root.querySelector("[data-journey-host]");
-    const worldTabs = root.querySelector(".av-worlds");
-    const tabScroll = worldTabs?.scrollLeft || 0;
-    const active = document.activeElement;
-    const focusedWorld = worldTabs?.contains(active) ? active.closest('[role="tab"][data-world]')?.dataset.world : null;
-    const focusedPath = root.contains(active) ? active.dataset.weekPathId : null;
-    const panelFocused = active === root.querySelector("#av-region-panel");
-    const missionFocused = active?.id === "av-mission-title";
-    const openDeparture = root.querySelector("[data-rpg-departure][open]")?.dataset.rpgDeparture;
-    const openQuests = root.querySelector("[data-rpg-quests][open]")?.dataset.rpgQuests;
-    const s = A()?.snapshot;
+  let recherche = "";
+  function dessiner() {
+    if (!page) return;
+    recherche = location.search;
+    const s = releve(), nom = pageDe(location.hash), hote = montrerPage(nom), attend = !s && A()?.status !== "error";
+    page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
+    if (s && A().status === "ready") rencontres(s, montre(s));
+    if (nom !== "carte") {
+      titre(T(nom === "carnet" ? "carnet" : "page.rencontres"), "", "");
+      root.TitanCarnet?.dessiner(nom, hote, { s, monde: montre(s), choisir });
+      return;
+    }
+    const carte = hote.querySelector("[data-carte]"), mission = hote.querySelector("[data-mission]"), w = montre(s);
     if (!s) {
-      root.innerHTML = `<div class="asc-empty"><h2>${A()?.status === "error" ? "L’aventure est momentanément indisponible" : "Ton univers se prépare…"}</h2><p>Tes séances restent dans ton journal.</p>${A()?.status === "error" ? `<button type="button" class="asc-btn asc-btn-secondary" data-retry>${icon("restore")} Réessayer</button>` : ""}</div>`;
-      root.setAttribute("aria-busy", A()?.status === "error" ? "false" : "true");
+      titre(T("titre"), "", "");
+      poser(carte, "");
+      mission.dataset.mission = attend ? "attente" : "erreur";
+      poser(mission, attend ? UI.squelette({ nombre: 2 }) : `<p class="t-texte" role="alert">${ecrire(T("absente"))}</p>${bouton({ libelle: UI.texte("commun.reessayer"), attrs: { "data-relire": true } })}`);
       return;
     }
-    const world = C().worlds.find((w) => w.id === (selected || s.selected_world)) || C().worlds[0];
-    selected = world.id;
-    const p = campaign(world);
-    root.setAttribute("aria-busy", "false");
-    const focusedView = root.contains(active) ? active.closest?.(".av-views [data-av-view-btn]")?.dataset.avViewBtn : null;
-    const questsHtml = `${window.TitanPeriodicQuests?.html() || ""}${weeklyPathsHtml(s)}${questLogHtml(s)}`;
-    const hide = (id) => (view === id ? "" : " hidden");
-    root.innerHTML = `
-      ${A().status === "cached" ? `<p class="asc-note">${icon("cloud")}<span>Dernière progression connue ; elle se met à jour dès que le serveur répond.</span></p>` : ""}
-      ${worldsHtml(s, world, focusedWorld)}
-      <div id="av-region-panel" role="tabpanel" aria-labelledby="av-tab-${world.id}" tabindex="0">
-        <div class="av-grid">${missionHtml(world, p, s)}${mapHtml(world, p)}</div>
-        ${isGuest() ? `<p class="asc-note">${icon("offline")}<span>Mode découverte : l’aventure se joue sur cet appareil. Avec un compte, elle est confirmée par le serveur.</span></p>` : ""}
-        ${viewsHtml(p, questsHtml)}
-        <div class="av-view av-view-chapitre" data-av-view="chapitre"${hide("chapitre")}>
-          <div data-consequence-host></div>
-          ${guardianHtml(world, p, s)}
-          ${valleyHtml(world, p, s)}
-          ${window.titanAccountTransition?.active ? "" : window.TitanJourneyPanel?.worldStoryHtml?.(s, world, window.state?.user?.id) || ""}
-          <section class="av-panel" data-rpg-host aria-label="Journal des rencontres"></section>
-        </div>
-        <div class="av-view av-view-quetes" data-av-view="quetes"${hide("quetes")}>
-          ${questsHtml.trim() ? questsHtml : `<div class="sig-empty">${icon("compass")}<h3>Les quêtes suivent ta pratique</h3><p>${isGuest() ? "Les quêtes de la semaine et du mois se calculent avec un compte, d’après tes séances confirmées." : "Elles apparaissent dès que tes premières séances sont enregistrées. Rien à rattraper : elles sont facultatives."}</p><a class="asc-btn asc-btn-secondary" href="/training">${icon("plus")} Enregistrer une séance</a></div>`}
-        </div>
-        <div class="av-view av-view-sentiers" id="sentiers" data-av-view="sentiers"${hide("sentiers")}>
-          <section class="av-sentiers" data-journey-host aria-label="Sentiers et jalons de carrière"></section>
-        </div>
-        <div class="av-view av-view-carnet" data-av-view="carnet"${hide("carnet")}>
-          <section class="av-panel av-chroniques" id="chroniques" data-chronicle-host aria-label="Chroniques" hidden></section>
-          <section class="av-panel av-indices" id="indices" data-quest-host aria-label="Carnet d’indices"></section>
-          ${carnetHtml(world, p)}
-          ${window.titanFlags?.enabled?.("screens.live", false) === true ? `<a class="asc-note" href="/seance-live?vue=camp">${icon("flag")}<span>Camp de base : ce que tes séances en direct rebâtissent.</span></a>` : ""}
-          ${questSouvenirsHtml(world, s)}
-          <details class="asc-note av-rules"><summary>Les règles de l’aventure</summary>
-            <p>Une étape commence quand tu démarres la campagne ou allumes la balise précédente. Une séance compte si elle a été enregistrée après ce départ, une seule fois par jour, quel que soit son volume. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>
-            <p>${personalServer() ? "Les nouveaux chapitres adaptent leurs cibles à tes 28 derniers jours admissibles, puis les gardent figées jusqu’à validation. Le gardien demande au moins deux jours distincts et l’effort indiqué, 90 minutes au plus par jour. Les conditions des chapitres déjà commencés sont conservées." : effortRule() ? "Le gardien demande en plus 150 minutes d’effort, 90 au plus par jour. Ces conditions fixes restent celles du mode découverte et de cet ancien contrat." : SOON} Les insignes restent dans ta collection après une correction ou un archivage. Ils ne donnent ni XP ni crédits. Une pause n’enlève rien.</p></details>
-        </div>
-      </div>
-      <p class="asc-small" role="status" id="av-error"></p>`;
-    if (journeyHost) root.querySelector("[data-journey-host]").replaceWith(journeyHost);
-    window.TitanJourneyPanel?.mount(root.querySelector("[data-journey-host]"));
-    // An address that names a view (/adventure#sentiers from the steps page) opens on it, under the scene.
-    if (!journeyHost && viewOf(location.hash)) {
-      requestAnimationFrame(() => {
-        // Read again: another render may have replaced the view between this one and the frame.
-        if (viewOf(location.hash) === view) root.querySelector(`[data-av-view="${view}"]`)?.scrollIntoView();
-      });
-    }
-    if (focusedView) root.querySelector(`.av-views [data-av-view-btn="${focusedView}"]`)?.focus({ preventScroll: true });
-    window.TitanRpgPanel?.mount(root.querySelector("[data-rpg-host]"), world.id);
-    // V1.5.2: the access the Veilleur's outcome opened, reached from the Camp de base (/adventure?world=aube#retour).
-    window.TitanConsequencePanel?.mount(root.querySelector("[data-consequence-host]"), world.id);
-    // V1.5.4: the notebook of clues and its access from the map (a chain that leaves or reaches this world).
-    window.TitanQuestPanel?.mount(root.querySelector("[data-quest-host]"), world.id, root.querySelector("[data-quest-map]"));
-    // V1.5.5: the chronicle of this world's first arc and the new run of an arc already achieved.
-    window.TitanChroniclePanel?.mount(root.querySelector("[data-chronicle-host]"), world.id);
-    const guide = root.querySelector("[data-rpg-departure]");
-    if (guide && guide.dataset.rpgDeparture === openDeparture) guide.open = true;
-    const quests = root.querySelector("[data-rpg-quests]");
-    if (quests && quests.dataset.rpgQuests === openQuests) quests.open = true;
-    root.querySelector(".av-worlds").scrollLeft = tabScroll;
-    if (focusedWorld) root.querySelector(`#av-tab-${focusedWorld}`)?.focus({ preventScroll: true });
-    else if (panelFocused) root.querySelector("#av-region-panel")?.focus({ preventScroll: true });
-    else if (missionFocused) root.querySelector("#av-mission-title")?.focus({ preventScroll: true });
-    else if (focusedPath) root.querySelector(`[data-week-path-id="${CSS.escape(focusedPath)}"]`)?.focus({ preventScroll: true });
+    dessinee = compte();
+    const p = partie(s, w.id), n = K.allumees(p), point = Boolean(root.TitanCarnet?.pret?.());
+    titre(w.name, T("compte", { n }), boutonIcone({ icone: "map", nom: T("changer"), attrs: { "data-ouvrir": "mondes" } }) + boutonIcone({ icone: "journal", nom: T(point ? "carnetPoint" : "carnet"), href: "#carnet", point, attrs: { "data-vers": "carnet" } }));
+    carte.setAttribute("aria-label", T("carte", { nom: w.name }));
+    page.dataset.monde = w.id;
+    const decor = root.titanShell?.look?.().map;
+    if (decor) carte.dataset.ambiance = decor; else delete carte.dataset.ambiance;
+    poser(carte, carteHtml(w, p));
+    const [etat, contenu] = missionHtml(w, p, s);
+    mission.dataset.mission = etat;
+    mission.setAttribute("aria-busy", String(Boolean(envoi)));
+    poser(mission, `${A().status === "cached" && root.navigator.onLine ? `<p class="t-legende" data-ancienne>${ecrire(T("ancienne"))}</p>` : ""}${contenu}`);
+    const cadre = `${w.id}:${p.chapter}`;
+    if (centree !== cadre) touchee = false;
+    centree = cadre;
+    ajuster(carte, mission);
+    if (etat === "pret" && !tentees.has(cleDe(p))) void allumer(w, p);
   }
 
-  async function mutate(action, params) {
-    if (busy) return;
-    busy = true;
-    root.querySelectorAll("[data-start],[data-claim]").forEach((b) => (b.disabled = true));
+  /* ---------- Demander au serveur ---------- */
+  async function demander(p, action, params) {
+    if (envoi) return false;
+    const id = compte();
+    envoi = cleDe(p);
+    refus = null;
+    dessiner();
     try {
-      const before = campaign(C().worlds.find((w) => w.id === params.world));
       await A().action(action, params);
-      if (action === "start") window.TitanAnalytics?.track("campaign_started", { world: params.world });
-      if (action === "claim") {
-        window.TitanAnalytics?.track("campaign_progress", { world: params.world, chapter: params.chapter });
-        celebrate(C().worlds.find((w) => w.id === params.world), before.chapter);
-      }
-      render();
-      // The pressed button is gone with the old panel: keyboard and screen-reader focus go to the new mission instead of the top of the page.
-      if (action === "start" && [document.body, null].includes(document.activeElement)) root.querySelector("#av-mission-title")?.focus({ preventScroll: true });
+      return compte() === id;
     } catch (e) {
-      const msg = A().message(e);
-      const el = document.getElementById("av-error");
-      if (el) el.textContent = msg;
-      window.titanShell.toast({ type: "warn", title: "Pas encore", message: msg });
-      if (e.message === "ADVENTURE_CONFLICT") await A().refresh({ force: true });
-    } finally {
-      busy = false;
-      root.querySelectorAll("[data-start],[data-claim]").forEach((b) => (b.disabled = false));
-    }
+      if (compte() !== id) return false;
+      refus = { cle: cleDe(p), phrase: T(`refus.${REFUS[e?.message] || "autre"}`) };
+      if (e?.message === "ADVENTURE_CONFLICT") await A().refresh({ force: true });
+      return false;
+    } finally { envoi = ""; dessiner(); }
+  }
+  async function allumer(w, p) {
+    const index = p.chapter;
+    tentees.add(cleDe(p));
+    if (!(await demander(p, "claim", { world: w.id, chapter: index }))) return;
+    root.TitanAnalytics?.track("campaign_progress", { world: w.id, chapter: index });
+    // Balise vue avant la création du compte : elle se rallume sans rejouer son moment.
+    if (!root.TitanDepart?.dejaVue(w.id, index)) celebrer(w.id, index);
+  }
+  async function commencer(route) {
+    const s = releve(), w = montre(s);
+    if (!s || !(await demander(partie(s, w.id), "start", { world: w.id, route }))) return;
+    root.TitanAnalytics?.track("campaign_started", { world: w.id });
+    page.querySelector("[data-mission] h2")?.focus({ preventScroll: true });
+  }
+  /** Le même moment qu'après une séance (js/app/balise.js) : il ne montre que ce que le serveur a confirmé. */
+  const celebrer = (monde, index) => root.TitanBalise?.montrer({ monde, index });
+  root.TitanAdventureMoment = { celebrate: (monde, index) => { if (mondeDe(monde)?.chapters[index - 1]) celebrer(monde, index); } };
+
+  /** Changer de monde : la carte tout de suite ; le choix se garde pour l'Accueil et le résultat par l'action « select » du serveur. */
+  function choisir(id, ou = "") {
+    const s = releve(), w = mondeDe(id);
+    if (!w || !s) return;
+    choisi = w.id;
+    refus = null;
+    const p = partie(s, w.id);
+    if (p.chapter > 0 && s.selected_world !== w.id && acces(s, w.id) === "open" && root.navigator.onLine) A().action("select", { world: w.id }).catch(() => {});
+    UI.surLaPage(() => { const u = new URL(location.href); u.searchParams.set("world", w.id); u.hash = ou; history.replaceState(history.state, "", u); dessiner(); if (!ou) entete.querySelector("h1").focus({ preventScroll: true }); });
   }
 
-  /* The same moment as after a session (js/app/balise.js): it only shows what the server confirmed. */
-  function celebrate(world, index) {
-    window.TitanBalise?.montrer({ monde: world.id, index });
+  /* ---------- Les feuilles ---------- */
+  let feuille = null;
+  /** faire() rend le contenu ; la feuille ouverte se met à jour quand une réponse arrive. */
+  function ouvrir(nom, { titre: t, faire: contenu, url = "", large = false }) {
+    feuille?.d.close();
+    const d = UI.feuille({ titre: t, contenu: `<div class="cr-feuille">${contenu()}</div>`, url, large, espace: "aventure", surFermeture: () => { if (feuille?.d === d) feuille = null; } });
+    d.classList.add("titan");
+    d.dataset.feuille = nom;
+    feuille = { nom, d, contenu };
+    d.addEventListener("click", surClic);
+    return d;
   }
-  // The capture bench and the journeys open this moment without playing a whole chapter.
-  window.TitanAdventureMoment = { celebrate: (worldId, index) => { const w = C().worlds.find((x) => x.id === worldId); if (w && w.chapters[index - 1]) celebrate(w, index); } };
+  const rafraichir = (nom) => { if (feuille?.nom === nom && feuille.d.open) poser(feuille.d.querySelector(".cr-feuille"), feuille.contenu()); };
 
-  function openChapter(index) {
-    const world = C().worlds.find((w) => w.id === selected) || C().worlds[0];
-    const p = campaign(world);
-    const ch = world.chapters[index - 1];
-    if (!ch) return;
-    const earned = p.chapter > index;
-    const current = p.chapter === index;
-    const ids = current ? p.evidence?.source_ids || [] : (A().snapshot?.rewards || []).find((r) => r.world === world.id && r.chapter === index)?.source_ids || [];
-    const logs = [...(window.state?.history || []), ...(window.state?.archivedHistory || [])];
-    const body = document.createElement("div");
-    body.className = "asc-stack";
-    body.innerHTML = `<div class="av-mission-head av-chapter-head" style="--world:${world.color}">${badgeObject(world, ch, earned, 72)}<div><p class="asc-small asc-muted">Insigne · ${esc(ch.title)}</p>${earned ? state("is-owned", "check", "Balise allumée") : current ? state("", "route", "Étape en cours") : state("is-locked", "lock", "À découvrir")}</div></div>
-      <p>${esc(ch.story)}</p>
-      <div class="av-practice"><p class="asc-eyebrow">Le repère à emporter</p><p>${esc(ch.practice)}</p></div>
-      <p class="asc-small">${current ? `Mission : ${p.target} jour${p.target > 1 ? "s" : ""} actif${p.target > 1 ? "s" : ""}${p.route === "journal" ? " avec une note de séance" : ""}${p.effort_target ? ` et ${p.effort_target} minutes d’effort (90 max par jour)` : ""}.` : earned ? "Chapitre validé ; ses conditions ne sont pas recalculées." : personalServer() ? "La cible personnelle sera fixée au départ de ce chapitre." : `Mission : ${ch.target} jour${ch.target > 1 ? "s" : ""} actif${ch.target > 1 ? "s" : ""}${p.route === "journal" ? " avec une note de séance" : ""}${ch.boss && effortRule() ? " et 150 minutes d’effort (90 max par jour)" : ""}.`} Insigne : <strong>${esc(ch.title)}</strong>.</p>
-      ${ids.length ? `<div class="asc-stack-sm"><p class="asc-eyebrow">Séances qui ont compté</p><div class="asc-list">${ids
-        .map((id) => {
-          const l = logs.find((x) => String(x.id) === String(id) || x.client_event_id === id);
-          return `<a class="asc-row" href="/journal?session=${encodeURIComponent(id)}"><span class="asc-row-main"><span class="asc-row-title">${l ? esc(SP().label(l.sport)) : "Séance"}</span><span class="asc-row-sub">${l ? esc(F().relativeDay(l.date)) : "Ouvrir dans le journal"}</span></span>${icon("chevron")}</a>`;
-        })
-        .join("")}</div></div>` : ""}`;
-    window.titanShell.sheet({ title: ch.name, eyebrow: `${world.name} · chapitre ${index}`, body });
+  function mondes() {
+    const lignes = () => {
+      const s = releve(), ici = montre(s).id;
+      const vus = C().worlds.map((w) => { const p = partie(s, w.id); return { w, p, etat: acces(s, w.id) !== "open" ? "ferme" : p.chapter >= 10 ? "fini" : p.chapter ? "encours" : "avenir" }; });
+      return `<div class="cr-mondes">${[...vus.filter((v) => ["fini", "encours"].includes(v.etat)), ...vus.filter((v) => ["avenir", "ferme"].includes(v.etat))].map(({ w, p, etat }) => {
+        const dedans = `<img src="/assets/renaissance/${w.image}-small.webp" alt="" width="800" height="450" loading="lazy" decoding="async"><span class="t-section">${ecrire(w.name)}</span><span class="t-etiquette">${ecrire(T(`mondes.${etat}`, { n: K.allumees(p) }))}</span>`;
+        return etat === "ferme" ? `<div class="cr-monde" data-etat="ferme">${dedans}</div>` : `<button type="button" class="cr-monde" data-etat="${etat}" data-monde="${w.id}"${w.id === ici ? ' aria-current="true"' : ""}>${dedans}</button>`;
+      }).join("")}</div>`;
+    };
+    ouvrir("mondes", { titre: T("changer"), faire: lignes });
   }
 
-  let booted = false;
-  function onTabKey(e) {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !["ArrowLeft", "ArrowRight", "Home", "End", " "].includes(e.key)) return;
-    const tab = e.target.closest('.av-worlds [role="tab"]');
-    if (!tab) return;
-    // A quest refresh can replace the focused button between Space down and
-    // up, losing its native click. Activate once before the view can change.
-    if (e.key === " ") {
+  function baliseHtml(w, n) {
+    const s = releve(), ch = w.chapters[n - 1], p = partie(s, w.id), allumee = p.chapter > n;
+    if (!s) return "";
+    const recu = (s.rewards || []).find((r) => r.world === w.id && r.chapter === n);
+    const ids = (allumee ? recu?.source_ids : p.evidence?.source_ids) || [];
+    const logs = [...(root.state?.history || []), ...(root.state?.archivedHistory || [])];
+    const seances = ids.map((id) => {
+      const l = logs.find((x) => String(x.id) === String(id) || x.client_event_id === id);
+      return rangee({ visuel: l ? UI.sport({ icone: SP().iconOf(l.sport), famille: SP().familyOf(l.sport) }) : `<span class="sp">${icone("journal")}</span>`, titre: l ? SP().label(l.sport) : T("feuilleBalise.seance"), detail: l ? jourMois(l.date) : "", href: `/journal?session=${encodeURIComponent(id)}` });
+    }).join("");
+    const m = allumee ? null : K.mission({ monde: w, p, acces: "open", lancee: true });
+    // Le gardien a deux conditions : la carte montre la plus en retard, la feuille dit les deux, chacune sur sa ligne.
+    const deux = m && Number(p.effort_target) > 0 ? rangee({ titre: T("feuilleBalise.jours"), complement: T("mission.avance", { n: Math.min(p.evidence.days, p.target), de: p.target }) }) + rangee({ titre: T("feuilleBalise.effort"), complement: T("mission.avanceEffort", { n: F().number(Math.min(p.evidence.effort || 0, p.effort_target)), de: F().number(p.effort_target) }) }) : "";
+    return `${ch.boss ? `<img src="/assets/renaissance/guardian-${w.id}.webp" alt="" width="640" height="640" decoding="async">` : ""}<p class="t-titre">${ecrire(ch.boss ? w.guardian : ch.name)}</p>${allumee ? (recu?.earned_at ? `<p class="t-secondaire">${ecrire(T("feuilleBalise.date", { date: jourMois(recu.earned_at) }))}</p>` : "") : `<p class="t-ligne">${ecrire(m.phrase ? T(`mission.${m.phrase}`, m.valeurs) : "")}</p>`}
+      ${deux ? `<div data-conditions>${deux}</div>` : ""}<p class="t-texte">${ecrire(ch.story)}</p>
+      ${seances ? `<h3 class="t-section">${ecrire(T(`feuilleBalise.${allumee ? "seances" : "encours"}`, { n: ids.length }))}</h3><div>${seances}</div>` : ""}
+      ${allumee ? "" : eclats(p)}<h3 class="t-section">${ecrire(T("feuilleBalise.conseil"))}</h3><p class="t-secondaire">${ecrire(ch.practice)}</p>`;
+  }
+  function balise(n) {
+    const w = montre(releve());
+    if (w.chapters[n - 1]) ouvrir("balise", { titre: T("feuilleBalise.titre", { n }), faire: () => baliseHtml(w, n) });
+  }
+  /** Les trois éclats facultatifs de la balise en cours (js/core/campaign-quests.js) : ils se gardent tout seuls avec elle. */
+  function eclats(p) {
+    const s = releve();
+    const plan = root.TitanCampaignQuests?.plan({ campaign: p, history: root.TitanData?.logs?.() || [], guest: visiteur(), owner: compte(), effortOf: (l) => root.TitanProgress.effortOf(l).effortMinutes, serverVersion: s?.version });
+    if (!plan) return "";
+    return `<h3 class="t-section">${ecrire(T("feuilleBalise.eclats"))}</h3><div data-eclats>${plan.quests.filter((q) => q.available).map((q) => rangee({
+      titre: T(`feuilleBalise.eclat.${q.id}`, { n: F().number(q.target) }), detail: root.TitanCampaignQuests.rewardName(q.id), signe: q.complete ? { icone: "check", dit: T("feuilleBalise.trouve") } : null,
+      complement: q.complete ? "" : `${F().number(q.value)} / ${F().number(q.target)}`, attrs: { "data-eclat": q.id, "data-complet": String(q.complete) },
+    })).join("")}</div>`;
+  }
+
+  /* ---------- Les quêtes ---------- */
+  function piste() {
+    const u = root.state?.user, reglage = root.TitanData?.cadenceSettings?.();
+    if (!u?.id || !releve() || !reglage || !A().weeklyQuestPaths) return null;
+    const ici = new Date(), semaine = F().dateKey(F().weekStart(ici));
+    return A().weeklyQuestPaths(root.TitanData.logs(), reglage.target, ici, { favoriteSports: u.favoriteSports, cadencePaused: reglage.pauses.includes(semaine) })?.main || null;
+  }
+  const quetes = () => { const q = Q()?.get?.(); return K.quetes({ semaine: q?.week, mois: q?.month, libre: piste() }); };
+  const ICONES = { starter: "flag", return: "leaf", constancy: "route", progress: "clock", multisport: "compass", regularity: "calendar", perspective: "journal", context: "clock", rest: "leaf", "sport-rhythm": "flag" };
+  function quetesHtml() {
+    const lignes = quetes(), etat = Q()?.etat?.() || "absente";
+    const html = lignes.map((l) => {
+      const nom = l.recompense && l.genre === "return" ? T("quetes.reprise") : T(`quetes.genres.${l.genre}`, { sport: l.sport ? SP().label(l.sport) : "" });
+      const unite = T(`quetes.unites.${l.unite}`, { n: l.max });
+      const detail = [l.max ? T("quetes.avance", { n: F().number(l.valeur), de: F().number(l.max), unite }) : "", l.periode === "mois" ? T("quetes.ceMois") : ""].filter(Boolean).join(", ");
+      const gain = l.etat === "gagnee" ? `<span class="cr-gain gagnee">${icone("check")}<span class="t-etiquette">${ecrire(T("quetes.gagnee"))}</span></span>` : l.recompense ? `<span class="cr-gain">${icone("medal")}<span class="t-etiquette">${ecrire(T("quetes.insigne"))}</span></span>` : "";
+      const visuel = `<span class="sp">${icone(l.sport ? SP().iconOf(l.sport) : ICONES[l.genre] || "flag")}</span>`, dedans = `${visuel}<span class="c"><span class="t-ligne">${ecrire(nom)}</span><span class="t-secondaire">${ecrire(detail)}</span></span>${gain}`;
+      const attrs = UI.attributs({ "data-quete": l.recompense ? l.periode : "libre", "data-genre": l.genre, "data-etat": l.etat });
+      return l.etat === "gagnee" ? `<div class="lig"${attrs}>${dedans}</div>` : `<a class="lig" href="${esc(l.href)}"${attrs}>${dedans}</a>`;
+    }).join("");
+    const mot = etat === "visiteur" ? T("quetes.visiteur") : etat === "erreur" ? T("quetes.erreur") : !lignes.length ? T("quetes.vide") : "";
+    return `<div data-quetes>${html}</div>${etat === "attente" ? UI.squelette({ nombre: 2 }) : ""}${mot ? `<p class="t-secondaire" data-quetes-etat="${etat}">${ecrire(mot)}</p>` : ""}${etat === "erreur" ? bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-relire-quetes": true } }) : ""}`;
+  }
+  const ouvrirQuetes = () => { ouvrir("quetes", { titre: T("quetes.titre"), faire: quetesHtml, url: "#quetes" }); void Q()?.reprendre?.(); };
+
+  /* ---------- Les lieux ---------- */
+  function lieuxFeuille() {
+    const etat = J()?.etat?.() || "erreur", m = J()?.lire?.();
+    if (!m) return etat === "attente" ? UI.squelette({ nombre: 3 }) : `<p class="t-texte" data-lieux-etat="${etat}">${ecrire(T(etat === "visiteur" ? "lieux.compte" : "lieux.erreur"))}</p>${etat === "visiteur" ? "" : bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-relire-lieux": true } })}`;
+    const suivant = m.next ? `<div class="bloc" data-lieu-prochain><p class="t-secondaire">${ecrire(T("lieux.prochain"))}</p><p class="t-section">${ecrire(m.next.name)}</p><p class="t-secondaire">${ecrire(m.remaining ? T("lieux.reste", { n: F().number(m.remaining) }) : T("lieux.arrive"))}</p>${UI.barre({ valeur: Math.round(m.segmentPercent), max: 100, nom: T("lieux.prochain"), ton: "espace" })}</div>` : `<p class="t-texte">${ecrire(T("lieux.tout"))}</p>`;
+    const attente = m.snapshot.observedSteps > 0 ? `<p class="t-secondaire" data-pas-attente>${ecrire(T("lieux.verifier", { n: F().number(m.snapshot.observedSteps) }))}</p>` : "";
+    const liste = m.earned.slice().reverse().map((d) => rangee({ visuel: `<span class="sp">${icone(d.kind === "discovery" ? "pin" : "compass")}</span>`, titre: d.name, detail: d.story, complement: "", attrs: { "data-lieu": d.id } })).join("");
+    return `${suivant}${attente}${m.hasStepData ? "" : `<p class="t-secondaire">${ecrire(T("lieux.aucun"))}</p>`}<div>${liste}</div>${bouton({ libelle: T("lieux.sources"), genre: "second", href: "/reglages#sources" })}`;
+  }
+  const ouvrirLieux = () => { ouvrir("sentiers", { titre: T("lieux.titre"), faire: lieuxFeuille, url: "#sentiers" }); void J()?.charger?.(); };
+
+  /* ---------- Toucher ---------- */
+  const FEUILLES = { mondes, quetes: ouvrirQuetes, sentiers: ouvrirLieux };
+  function surClic(e) {
+    const b = e.target instanceof Element ? e.target.closest("button, a") : null;
+    if (!b) return;
+    const d = b.dataset;
+    if (d.retour !== undefined) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      if (!e.repeat) tab.click();
-      return;
-    }
-    const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')];
-    const offset = e.key === "ArrowRight" ? 1 : -1;
-    const next = e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : (tabs.indexOf(tab) + offset + tabs.length) % tabs.length;
-    e.preventDefault();
-    tabs[next].focus();
+      if (pas > 0) UI.reculer(); else UI.surLaPage(() => { history.replaceState(null, "", `${location.pathname}${location.search}${PARENT[vue] || ""}`); dessiner(); });
+    } else if (d.ouvrir) FEUILLES[d.ouvrir]?.();
+    else if (d.balise) balise(Number(d.balise));
+    else if (d.monde) { const id = d.monde; if (feuille) { feuille.d.close(); } choisir(id); }
+    else if (d.depart) void commencer(d.depart);
+    else if (d.allumer) { const s = releve(), w = montre(s); void allumer(w, partie(s, w.id)); }
+    else if (d.relire !== undefined) void A().refresh({ force: true });
+    else if (d.relireQuetes !== undefined) void Q().refresh(true);
+    else if (d.relireLieux !== undefined) void J().charger(true);
+    else if (b.matches('a[href^="#"]') && b.getAttribute("href").length > 1) clique = true;
   }
 
-  function onTabFocus(e) {
-    const current = e.target.closest('.av-worlds [role="tab"]');
-    if (!current) return;
-    current.parentElement.querySelectorAll('[role="tab"]').forEach((tab) => { tab.tabIndex = tab === current ? 0 : -1; });
+  /* ---------- Ouvrir, suivre ---------- */
+  /** L'adresse peut nommer une feuille : /adventure#quetes et #sentiers au-dessus de la carte, #insignes, #distinctions, #saison et
+      #faction au-dessus du Carnet. Le retour ferme la feuille. */
+  function depuisAdresse() {
+    const rang = /^#(insignes|distinctions|saison|faction)$/.exec(location.hash)?.[1];
+    if (rang) { history.replaceState(history.state, "", `${location.pathname}${location.search}#carnet`); root.TitanCarnet?.arriver(rang); dessiner(); return; }
+    const nom = /^#(quetes|sentiers)$/.exec(location.hash)?.[1];
+    if (!nom) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    FEUILLES[nom]();
   }
-
-  function onTabExit(e) {
-    const tablist = e.target.closest(".av-worlds");
-    if (!tablist || tablist.contains(e.relatedTarget ?? document.activeElement)) return;
-    tablist.querySelectorAll('[role="tab"]').forEach((tab) => { tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1; });
+  /** Première ouverture de l'onglet : l'aventure démarre. Un compte déjà parti ne demande rien de plus. */
+  async function partir() {
+    const s = releve(), id = compte();
+    if (!s || A().status !== "ready" || lancee(s) || depart === `cours:${id}` || depart === `fait:${id}`) return;
+    depart = `cours:${id}`;
+    const r = await root.TitanDepart?.ouverture(id);
+    if (compte() !== id) return;
+    depart = r === "echec" || r === "indisponible" ? "echec" : `fait:${id}`;
+    dessiner();
   }
-
-  function start() {
-    root = document.getElementById("aventure");
-    if (!root || !window.state?.user || !window.TitanAdventure || !window.TitanCodex) return;
-    if (!booted) {
-      booted = true;
+  let demarre = false;
+  function demarrer() {
+    page = document.querySelector(".cr-main");
+    if (!page || !root.state?.user || !A() || !C()) { page = null; return; }
+    if (!demarre) {
+      demarre = true;
+      entete = page.querySelector("header");
+      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section></div><div data-page="carnet" hidden></div><div data-page="rencontres" hidden></div>`;
       SP()?.ensure?.();
-      window.TitanPeriodicQuests?.refresh();
-      root.addEventListener("keydown", onTabKey);
-      root.addEventListener("focusin", onTabFocus);
-      root.addEventListener("focusout", onTabExit);
-      root.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        if (b.dataset.world) {
-          selected = b.dataset.world;
-          const url = new URL(location.href);
-          url.searchParams.set("world", selected);
-          history.replaceState(history.state, "", url);
-          render();
-          root.querySelector(`#av-tab-${selected}`)?.focus();
-          return;
-        }
-        if (b.dataset.avViewBtn) return showView(b.dataset.avViewBtn, b.hasAttribute("data-av-goto") ? { scroll: true, focus: true } : {});
-        if (b.hasAttribute("data-retry")) return A().refresh({ force: true });
-        if (b.hasAttribute("data-start")) return mutate("start", { world: selected, route: root.querySelector("[name=route]:checked")?.value || "rhythm" });
-        if (b.dataset.claim) return mutate("claim", { world: selected, chapter: Number(b.dataset.claim) });
-        if (b.dataset.chapter) return openChapter(Number(b.dataset.chapter));
-      });
+      page.addEventListener("click", surClic);
+      const carte = page.querySelector("[data-carte]"), mission = page.querySelector("[data-mission]");
+      tirer(carte);
+      for (const geste of ["pointerdown", "wheel", "keydown"]) carte.addEventListener(geste, () => { touchee = true; }, { passive: true });
+      const taille = new ResizeObserver(() => ajuster(carte, mission));
+      taille.observe(mission);
+      taille.observe(carte);
+      Q()?.refresh();
+      void J()?.charger?.();
       A().refresh?.();
-    }
-    render();
+      dessiner();
+      depuisAdresse();
+    } else { dessiner(); rafraichir("balise"); }
+    void partir();
   }
-  let queued = false;
-  const queue = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      start();
-    });
+  let prevu = false;
+  const suivre = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; demarrer(); }); };
+  for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
+  root.addEventListener("online", () => { if (depart === "echec") depart = ""; suivre(); });
+  root.addEventListener("titan:periodic-quests-updated", (e) => {
+    suivre();
+    rafraichir("quetes");
+    const periode = e.detail?.gagnee, q = periode && Q()?.get()?.[periode];
+    if (q) UI.message({ texte: T("quetes.prise", { nom: T(q.kind === "return" ? "quetes.reprise" : `quetes.genres.${q.kind}`) }) });
+  });
+  root.addEventListener("titan:journey-updated", (e) => {
+    suivre();
+    rafraichir("sentiers");
+    if (e.detail?.lieu) UI.message({ texte: T("lieux.nouveau", { nom: e.detail.lieu.name }) });
+  });
+  const arriver = () => {
+    if (!demarre) return;
+    if (/^#(quetes|sentiers|insignes|distinctions|saison|faction)$/.test(location.hash) && !feuille) { depuisAdresse(); return; }
+    pas = clique ? pas + 1 : Math.max(0, pas - 1);
+    clique = false;
+    dessiner();
   };
-  ["titan:adventure-updated", "titan:history-updated"].forEach((ev) => window.addEventListener(ev, queue));
-  window.addEventListener("titan:periodic-quests-updated", () => { if (root && window.TitanAdventure?.snapshot) render(); });
-  window.addEventListener("hashchange", () => { const next = viewOf(location.hash); if (next && next !== view && root?.querySelector(".av-views")) showView(next, { scroll: true }); });
-  window.addEventListener("titan:account-changing", () => root?.querySelectorAll("[data-valley-encounter], [data-campaign-encounter], [data-quest-souvenirs], [data-world-story]").forEach(el => el.remove()));
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
-  else setTimeout(start, 0);
-})();
+  root.addEventListener("hashchange", arriver);
+  // Quand le retour change aussi le monde de l'adresse, le navigateur ne prévient que par popstate.
+  root.addEventListener("popstate", () => { if (location.search !== recherche) arriver(); });
+  // Un autre compte arrive : la carte, la feuille et tout ce qui attendait une réponse disparaissent avec le premier.
+  root.addEventListener("titan:account-changing", () => {
+    feuille?.d.querySelector(".cr-feuille").replaceChildren();
+    feuille?.d.close();
+    envoi = ""; refus = null; depart = ""; tentees = new Set(); centree = ""; lues.clear();
+    // Au premier chargement aucun compte n'a encore de carte : le monde nommé par l'adresse attend le sien.
+    if (dessinee) choisi = null;
+    dessinee = "";
+    dessiner();
+  });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(demarrer, 0));
+  else setTimeout(demarrer, 0);
+})(window);

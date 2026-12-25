@@ -34,7 +34,6 @@ const large = (page) => page.evaluate(() => document.documentElement.scrollWidth
 
 test("Profil : un écran, 55 mots, 11 commandes au plus, tout ce que la mission demande et rien en double", async (t) => {
   const { page } = await compte(t);
-  await page.evaluate(() => { window.TitanProfilCollection = null; window.TitanProfil.rendre(); });
   const r = await releve(page);
   assert.ok(r.mots <= 55, `${r.mots} mots`);
   assert.ok(r.ecrans <= 1, `${r.ecrans} écran`);

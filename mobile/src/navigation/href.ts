@@ -29,8 +29,14 @@ export function navigateHref(navigation: Nav, href: string) {
     case "/carriere":
       return navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
     case "/adventure":
+      // The same anchors as the website: the notebook and the encounters are screens of their own.
       if (fragment === "sentiers") return navigation.navigate("Sentiers");
-      if (params.world) return navigation.navigate("World", fragment === "retour" ? { id: params.world, focus: "retour" } : { id: params.world });
+      if (fragment === "carnet" || fragment === "distinctions" || fragment === "faction") return navigation.navigate("Carnet");
+      if (fragment === "insignes") return navigation.navigate("Carnet", { sheet: "badges" });
+      if (fragment === "saison") return navigation.navigate("Carnet", { sheet: "season" });
+      if (fragment === "rencontres") return navigation.navigate("Rencontres", params.world ? { id: params.world } : undefined);
+      if (fragment === "retour" || fragment === "indices" || fragment === "chroniques") return navigation.navigate("Rencontres", { ...(params.world ? { id: params.world } : {}), focus: fragment });
+      if (params.world) return navigation.navigate("World", { id: params.world });
       return navigation.navigate("Tabs", { screen: "Adventure" });
     case "/profile":
       return navigation.navigate("Profile");

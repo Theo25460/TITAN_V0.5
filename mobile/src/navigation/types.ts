@@ -77,8 +77,14 @@ export type RootParams = {
   Moments: undefined;
   Goals: undefined;
   Plan: undefined;
-  World: { id: string; focus?: "retour" | "indices" | "chroniques" };
+  /** The map of one world, opened by a link, a news item or Accueil. */
+  World: { id: string };
+  /** The same map with the places found on foot already open. */
   Sentiers: undefined;
+  /** The notebook of the adventure. `sheet`: a link that names one of its collections. */
+  Carnet: { sheet?: "badges" | "season" } | undefined;
+  /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
+  Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
   Events: undefined;
   /** `week` : le début d'une semaine. */

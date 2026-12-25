@@ -42,14 +42,15 @@
     { id: "capsules", group: "suivi", label: "Lettres à moi-même", hint: "Une lettre à ton futur toi, dans 3, 6 ou 12 mois", app: { screen: "Capsules" }, words: ["capsule", "capsules", "lettre", "lettres", "futur", "moi-meme", "message a moi"] },
     { id: "pas", group: "suivi", label: "Mes pas", hint: "Pas du jour, objectif et sources", web: "/reglages#sources", app: { screen: "Steps" }, words: ["pas", "marche", "podometre", "steps", "sante connect"] },
 
-    { id: "aventure", group: "jeu", label: "Aventure", hint: "Mondes, chapitres et quêtes, nourris par tes séances", web: "/adventure", app: { tab: "Adventure" }, words: ["aventure", "monde", "chapitre", "quete", "rpg", "jeu", "histoire", "balise"] },
+    { id: "aventure", group: "jeu", label: "Aventure", hint: "La carte de ton monde, ta mission et tes quêtes", web: "/adventure", app: { tab: "Adventure" }, words: ["aventure", "monde", "chapitre", "quete", "rpg", "jeu", "histoire", "balise"] },
     { id: "sentiers", group: "jeu", label: "Sentiers", hint: "Les chemins de l’Aventure", web: "/adventure#sentiers", app: { screen: "Sentiers" }, words: ["sentiers", "chemins"] },
-    { id: "camp", group: "jeu", label: "Camp de base", hint: "La préparation des séances LIVE", app: { screen: "Camp" }, flag: { app: "screens.live" }, words: ["camp", "base", "preparation"] },
+    { id: "camp", group: "jeu", label: "Camp de base", hint: "Un lieu à rebâtir avec tes séances en direct", web: "/seance-live?vue=camp", app: { screen: "Camp" }, flag: { web: "screens.live", app: "screens.live" }, words: ["camp", "base", "preparation"] },
     { id: "communaute", group: "jeu", label: "Communauté", hint: "Amis, défis, guilde, clubs, moments", web: "/social", app: { screen: "Community" }, words: ["communaute", "amis", "social", "defis", "guilde", "clubs", "moments", "cordee", "duo", "inviter"] },
-    // FF-06: parts of the Communauté the website alone shows, each behind its own flag (js/app/factions.js, pantheon.js,
-    // consultations.js, duels.js). The anchors open their folded row under « Plus loin » (communaute-extras.js).
-    { id: "factions", group: "jeu", label: "Factions", hint: "Trois camps pour porter une identité commune", web: "/social#factions", flag: { web: "screens.factions" }, words: ["factions", "faction", "camp", "equipe", "clan"] },
-    { id: "pantheon", group: "jeu", label: "Panthéon", hint: "Des distinctions datées, jamais un classement", web: "/social#pantheon", flag: { web: "screens.pantheon" }, words: ["pantheon", "distinctions", "honneur", "hall of fame"] },
+    // FF-06 : ce que le site montre seul, chaque partie derrière son drapeau. Faction et Distinctions s'ouvrent dans le Carnet de
+    // l'Aventure (js/app/aventure-carnet.js), les votes dans l'Aide (consultations.js), les défis par lien
+    // dans la Communauté (duels.js).
+    { id: "factions", group: "jeu", label: "Factions", hint: "Trois camps pour porter une identité commune", web: "/adventure#faction", flag: { web: "screens.factions" }, words: ["factions", "faction", "camp", "equipe", "clan"] },
+    { id: "pantheon", group: "jeu", label: "Distinctions", hint: "Des distinctions datées, jamais un classement", web: "/adventure#distinctions", flag: { web: "screens.pantheon" }, words: ["pantheon", "distinctions", "honneur", "hall of fame"] },
     { id: "consultations", group: "jeu", label: "Votes et idées", hint: "Les décisions de l’équipe, la feuille de route", web: "/service#voter", flag: { web: "screens.consultations" }, words: ["consultations", "consultation", "vote", "voter", "idees", "sondage", "feuille de route"] },
     { id: "defis-lien", group: "jeu", label: "Défis par lien et résultats", hint: "Les liens d’invitation de tes défis et le résultat figé des défis terminés", web: "/social#duels", flag: { web: "screens.duels" }, words: ["defi par lien", "lien de defi", "resultats", "duel", "duels", "resultat du defi"] },
     { id: "evenements", group: "jeu", label: "Quêtes et événements", hint: "Ce qui se joue cette semaine", web: "/social", app: { screen: "Events" }, words: ["evenements", "quetes", "saison", "agenda"] },

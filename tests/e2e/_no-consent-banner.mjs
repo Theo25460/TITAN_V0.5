@@ -6,6 +6,22 @@
 import { chromium } from "playwright";
 import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
+// Un seul instant de départ pour l'essai et pour la page : le jeudi 24 décembre 2026 à midi, heure de Paris. Sans cela, le résultat dépend du
+// jour et de l'heure du lancement. À minuit vingt, une course de 44 minutes est bien d'hier ; le vendredi, la semaine compte une séance de
+// plus : l'essai contredit une page juste. L'horloge avance normalement, et un essai qui pose la sienne (page.clock) la garde.
+// INSTANT_ESSAI=2026-12-28T00:20 rejoue un parcours à un autre moment. Preuve : reseau-coupe.e2e.mjs.
+process.env.TZ = "Europe/Paris";
+const DECALAGE = new Date(process.env.INSTANT_ESSAI || "2026-12-24T12:00").getTime() - Date.now();
+const decaler = (ms) => {
+  const Vraie = Date, maintenant = () => Vraie.now() + ms;
+  globalThis.Date = new Proxy(Vraie, {
+    construct: (t, a, n) => Reflect.construct(t, a.length ? a : [maintenant()], n === globalThis.Date ? t : n),
+    apply: () => String(new Vraie(maintenant())),
+    get: (t, k, r) => (k === "now" ? maintenant : Reflect.get(t, k, r)),
+  });
+};
+decaler(DECALAGE);
+
 const decide = () => { try { if (localStorage.getItem("titan_ga4_consent_v1") === null) localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch (_) { /* storage may be blocked by the test itself */ } };
 
 const launch = chromium.launch.bind(chromium);
@@ -13,8 +29,8 @@ const launch = chromium.launch.bind(chromium);
 chromium.launch = async (options = {}, ...rest) => {
   const browser = await launch({ ...(process.env.PW_CHROMIUM && !options.executablePath ? { executablePath: process.env.PW_CHROMIUM } : {}), ...options, args: [...HORS_LIGNE, ...(options.args ?? [])] }, ...rest);
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...a) => { const context = await newContext(...a); await context.addInitScript(decide); return context; };
+  browser.newContext = async (...a) => { const context = await newContext(...a); await context.addInitScript(decaler, DECALAGE); await context.addInitScript(decide); return context; };
   const newPage = browser.newPage.bind(browser);
-  browser.newPage = async (...a) => { const page = await newPage(...a); await page.context().addInitScript(decide); return page; };
+  browser.newPage = async (...a) => { const page = await newPage(...a); await page.context().addInitScript(decaler, DECALAGE); await page.context().addInitScript(decide); return page; };
   return browser;
 };

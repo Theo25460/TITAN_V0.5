@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Aventure — TITAN</title>
-    <meta name="description" content="Quatre régions, neuf balises chacune, un gardien au bout : l’aventure avance avec tes vrais jours actifs." />
+    <meta name="description" content="Quatre mondes, neuf balises chacun, un gardien au bout : l’aventure avance avec tes jours de sport." />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="canonical" href="https://titan-app.fr/adventure" />
     <meta name="theme-color" content="#090c10" />
@@ -13,31 +13,22 @@
     <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
-    <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/adventure-rpg.css?v=304.4" />
-    <link rel="stylesheet" href="/css/journey-v13.css?v=302.1" />
-    <link rel="stylesheet" href="/css/one-aventure-live.css?v=1" />
     <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
     <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
     <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
     <link rel="stylesheet" href="/css/titan/seance.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/aventure.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc" data-territory="aventure">
+  <body class="asc titan" data-territory="aventure">
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="asc-main av-main" id="contenu">
-      <header class="av-head">
-        <h1>Aventure</h1>
-        <p class="asc-art-line">Chaque jour actif allume une balise dans le monde choisi.</p>
-      </header>
-      <div id="aventure" aria-busy="true">
-        <div class="asc-skeleton" style="height: 56px; border-radius: 16px"></div>
-        <div class="asc-skeleton" style="height: 320px; margin-top: 24px"></div>
-      </div>
+    <main class="asc-main cr-main" id="contenu" data-vue="carte">
+      <header class="asc-page-head"><div class="cr-nom"><h1 tabindex="-1">Aventure</h1><p class="t-etiquette" data-compte></p></div><div class="cr-outils" data-outils></div></header>
+      <div id="aventure" aria-busy="true"></div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
@@ -50,6 +41,7 @@
     <script src="/js/main.js?v=301.31.3"></script>
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
     <script src="/js/renaissance-engine.js?v=301.44"></script>
+    <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
@@ -86,6 +78,12 @@
     <script src="/js/core/adventure-access.js?v=301.13.1"></script>
     <script src="/js/app/journey.js?v=302.0"></script>
     <script src="/js/app/balise.js?v=1"></script>
+    <script src="/js/core/endurance.js?v=300.0"></script>
+    <script src="/js/app/saison.js?v=300.0"></script>
+    <script src="/js/app/factions.js?v=300.0"></script>
+    <script src="/js/app/pantheon.js?v=300.0"></script>
+    <script src="/js/app/aventure-carte.js?v=1"></script>
+    <script src="/js/app/aventure-carnet.js?v=1"></script>
     <script src="/js/app/aventure.js?v=304"></script>
     <script src="/js/pwa.js?v=300.1" defer></script>
   </body>

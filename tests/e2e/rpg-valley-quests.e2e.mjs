@@ -1,70 +1,57 @@
-// Real QG UI with synthetic account-scoped reads/actions; no live accounts or writes.
+// Les trois éclats facultatifs d'une balise : dans sa feuille, jamais sur la mission. Aucune requête vers un vrai compte.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => {
-    const probe = createServer();
-    probe.listen(0, () => { const port = probe.address().port; probe.close(() => resolve(port)); });
-  });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let attempt = 0; attempt < 50; attempt++) {
-    try { if ((await fetch(BASE + "/")).ok) { ready = true; break; } } catch {}
-    await new Promise(resolve => setTimeout(resolve, 100));
-  }
-  assert.ok(ready, "local athlete server started");
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-async function newPage(width = 360) {
-  const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", error => errors.push(error.message));
-  return { context, page, errors };
-}
+import { test } from "node:test";
+import { changerDeCompte, demarrer, feuille, plat, visiteur } from "./_aventure.mjs";
+demarrer();
+const partie = { chapter: 2, target: 2, effort_target: 0, started_at: "2026-10-01T12:00:00Z", evidence: { days: 1, effort: 20, source_ids: ["current"] } };
+const texte = async (l) => plat(await l.innerText());
+const eclats = (page) => feuille(page).locator("[data-eclat]");
 
-async function campaignPage(route, campaign, width=360) {
- const f=await newPage(width); const {page}=f; page.setDefaultTimeout(2500);
- await page.goto(BASE+route); await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
- await page.evaluate(c=>{
-  const a=window.TitanAdventure;
-  a.snapshot={...a.snapshot,selected_world:'aube',campaigns:[{id:'aube',route:'rhythm',...c}]};
-  a.refresh=async()=>{};
-  dispatchEvent(new Event('titan:adventure-updated'));
- },campaign);
- await page.evaluate(()=>new Promise(requestAnimationFrame));
- return f;
-}
-const active={chapter:2,target:2,effort_target:0,started_at:'2026-10-01T12:00:00Z',evidence:{days:1,effort:20,source_ids:['current']}};
-test('valley quests: narrative and three optional objectives appear at both widths',async()=>{
- for(const width of [360,1280]){const {page,context,errors}=await campaignPage('/adventure',active,width);try{
- const panel=page.locator('[data-valley-encounter]');await panel.waitFor();assert.match(await panel.textContent(),/pont/);
- const quests=page.locator('[data-rpg-quests]');await quests.locator('summary').click();await page.locator('[data-quest="days"]').waitFor();assert.equal(await page.locator('[data-quest]').count(),3);assert.match(await quests.textContent(),/facultatives/);assert.match(await quests.textContent(),/ni XP ni crédits/);assert.equal(await page.locator('[data-claim="2"]').count(),0);assert.deepEqual(errors,[]);
- }finally{await context.close();}}
+test("valley quests: the story and three optional shards appear in the sheet of the beacon, at both widths", async () => {
+  for (const width of [360, 1280]) {
+    const { page, context, erreurs } = await visiteur(partie, { width });
+    try {
+      // La mission ne porte qu'une consigne : les éclats restent facultatifs, à un toucher.
+      assert.doesNotMatch(await texte(page.locator("[data-mission]")), /éclat/i);
+      await page.locator('[data-balise="2"]').click();
+      assert.match(await texte(feuille(page)), /Le pont des possibles.*Trois éclats à trouver/);
+      assert.equal(await eclats(page).count(), 3);
+      assert.deepEqual(await eclats(page).evaluateAll(l => l.map(x => x.dataset.eclat)), ["days", "effort", "note"]);
+      assert.doesNotMatch(await texte(feuille(page)), /\bXP\b|crédit/i);
+      assert.equal(await page.locator("[data-allumer]").count(), 0);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
 });
-test('valley quests: source annotation updates a quest and refresh retains the opened journal',async()=>{
- const {page,context,errors}=await campaignPage('/adventure',active);try{
- const q=page.locator('[data-rpg-quests]');await q.locator('summary').click();
- await page.evaluate(()=>{window.state.history=[{id:'current',sport:'running',date:'2026-10-02T10:00:00Z',details:{note:'Une bonne séance calme'}}];dispatchEvent(new Event('titan:history-updated'));});
- await page.waitForFunction(()=>document.querySelector('[data-quest="note"]')?.dataset.complete==='true');assert.equal(await q.evaluate(el=>el.open),true);assert.deepEqual(errors,[]);
- }finally{await context.close();}
+test("valley quests: a note completes a shard and the opened sheet stays open", async () => {
+  const { page, context, erreurs } = await visiteur(partie);
+  try {
+    await page.locator('[data-balise="2"]').click();
+    assert.equal(await eclats(page).nth(2).getAttribute("data-complet"), "false");
+    await page.evaluate(() => { window.state.history = [{ id: "current", sport: "running", date: "2026-10-02T10:00:00Z", details: { note: "Une bonne séance calme" } }]; dispatchEvent(new Event("titan:history-updated")); });
+    await page.waitForFunction(() => document.querySelector('dialog[open] [data-eclat="note"]')?.dataset.complet === "true");
+    assert.match(await eclats(page).nth(2).textContent(), /Trouvé/, "the state is said, not only drawn");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });
-test('valley quests: a foreign owner snapshot never displays personal quests',async()=>{
- const {page,context,errors}=await campaignPage('/adventure',active);try{
- await page.locator('[data-valley-encounter]').waitFor();await page.evaluate(()=>{window.TitanAdventure.snapshot.owner='another-owner';dispatchEvent(new Event('titan:adventure-updated'));});await page.waitForFunction(()=>!document.querySelector('[data-valley-encounter]'));assert.deepEqual(errors,[]);
- }finally{await context.close();}
+test("valley quests: a foreign owner snapshot never displays a personal map", async () => {
+  const { page, context, erreurs } = await visiteur(partie);
+  try {
+    await page.locator('[data-balise="2"]').waitFor();
+    await page.evaluate(() => { window.TitanAdventure.snapshot = { ...window.TitanAdventure.snapshot, owner: "another-owner" }; dispatchEvent(new Event("titan:adventure-updated")); });
+    await page.waitForFunction(() => !document.querySelector("[data-balise]"));
+    assert.doesNotMatch(await texte(page.locator("main")), /pont|balise 2/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });
-test('valley quests: account transition withdraws the personal journal immediately',async()=>{
- const {page,context,errors}=await campaignPage('/adventure',active);try{
-  await page.locator('[data-valley-encounter]').waitFor();
-  const visible=await page.evaluate(()=>{window.titanAccountTransition={...window.titanAccountTransition,active:true};dispatchEvent(new Event('titan:account-changing'));return !!document.querySelector('[data-valley-encounter]');});
-  assert.equal(visible,false);assert.deepEqual(errors,[]);
- }finally{await context.close();}
+test("valley quests: an account change closes the sheet and withdraws the map at once", async () => {
+  const { page, context, erreurs } = await visiteur(partie);
+  try {
+    await page.locator('[data-balise="2"]').click();
+    await eclats(page).first().waitFor();
+    await changerDeCompte(page, "00000000-0000-4000-8000-0000000000ff");
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.equal(await page.locator("[data-balise], [data-eclat]").count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });

@@ -1,12 +1,15 @@
-import { useEffect, useRef } from "react";
-import { Animated, Image, View } from "react-native";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Animated, Image, StyleSheet, View } from "react-native";
 import { guardianImages } from "../core/images";
 import { t } from "../i18n";
+import { agree, remaining } from "../lib/encounters";
 import { useReducedMotion } from "../lib/motion";
-import { space } from "../theme/tokens";
+import { Answer, Reply, Step } from "../screens/adventure/parts";
+import { colors, radius, spaces } from "../theme/tokens";
+import { Button } from "../ui/Button";
+import { Txt } from "../ui/Txt";
 import { AdventureMechanic, type MechanicAction } from "./AdventureMechanic";
-import { Button } from "./Button";
-import { T } from "./Text";
+import { Shade } from "./Shade";
 
 /* V1.5.1 Veilleur de pierre, same view model as the website (core/web/adventure-guardian.js). The stage is decorative and hidden
    from accessibility services; its caption describes the whole scene. With the system "remove animations" setting the Veilleur
@@ -26,15 +29,17 @@ export type GuardianView = {
   resume?: { title: string; acquiredTitle: string; nextTitle: string; acquired: string[]; next: string; corrected: string };
   observeOrdinal?: number; ordinal?: number;
 };
+/** What the server counts before the next phase (data/adventureRpg.ts GuardianState). */
+type Threshold = { effort: number; effortTarget: number; days: number; daysTarget: number; chapter: number; chapterTarget: number; ready: boolean };
 // Pose → horizontal offset and tilt of the Veilleur on a 300-wide stage.
 const POSES: Record<string, { x: number; tilt: number; scale: number }> = {
   far: { x: 0, tilt: 0, scale: 0.6 }, blocking: { x: 0, tilt: 0, scale: 1 }, watching: { x: 0, tilt: -4, scale: 1 }, aside: { x: 90, tilt: 0, scale: 0.88 }, bowing: { x: 0, tilt: 7, scale: 1 },
   resolved: { x: 0, tilt: 3, scale: 0.92 },
 };
 
-export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, world = "aube", onSolve, online = true, attempts = 0 }: {
+export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, world = "aube", onSolve, online = true, attempts = 0, threshold, clue }: {
   view: GuardianView; busy: boolean; onClaim: (ordinal: number) => void; onPrepare: (sign: string) => void; onResolve: () => void;
-  world?: string; onSolve?: (answer: string[]) => void; online?: boolean; attempts?: number;
+  world?: string; onSolve?: (answer: string[]) => void; online?: boolean; attempts?: number; threshold?: Threshold; /** What was found on the way: it answers the question asked here. */ clue?: ReactNode;
 }) {
   const reduced = useReducedMotion();
   const pose = POSES[view.scene?.pose ?? "blocking"] ?? POSES.blocking;
@@ -44,41 +49,50 @@ export function AdventureGuardian({ view, busy, onClaim, onPrepare, onResolve, w
     Animated.parallel([Animated.timing(x, { toValue: pose.x, duration: 900, useNativeDriver: true }), Animated.timing(tilt, { toValue: pose.tilt, duration: 900, useNativeDriver: true }),
       Animated.timing(scale, { toValue: pose.scale, duration: 900, useNativeDriver: true })]).start();
   }, [pose, reduced, x, tilt, scale]);
-  if (view.state === "legacy" || view.state === "unknown") return <View testID="guardian-legacy" style={{ gap: space.s2 }}><T variant="h3">{view.title}</T><T variant="small">{view.text}</T></View>;
+  if (view.state === "legacy" || view.state === "unknown") return <Step title={view.title} text={view.text} testID="guardian-legacy" />;
   const a = view.action, sc = view.scene!, r = view.resume!;
-  return <View testID={`guardian-${view.state}`} style={{ gap: space.s2 }}>
-    <T variant="caption">{world === "aube" ? t("adventure.guardian.pilot", { version: view.version ?? "" }) : t("adventure.guardian.firstArc", { version: view.version ?? "" })}</T><T variant="h3">{view.title}</T><T>{view.intro}</T>
-    <View accessibilityLabel={t("adventure.guardian.phases")} style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-      {view.phases!.map(p => <T key={p.id} testID={`guardian-phase-${p.id}-${p.state}`} variant="caption" tone={p.state === "waiting" ? "faint" : "accent"}>{p.label}</T>)}
+  // One instruction: what opens the next phase, said once.
+  const missing = view.state === "resolved" ? "" : (threshold && !threshold.ready && ["observe", "waiting"].includes(view.state) && remaining(threshold)) || r.next;
+  return (
+    <View testID={`guardian-${view.state}`} style={styles.box}>
+      <View testID={`guardian-scene-${sc.pose}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.stage}>
+        {sc.passage === "open" ? <View testID="guardian-passage-open" style={styles.passage} /> : null}
+        <Animated.View style={{ transform: [{ translateX: x }, { rotate: tilt.interpolate({ inputRange: [-10, 10], outputRange: ["-10deg", "10deg"] }) }, { scale }] }}>
+          <Image source={guardianImages[world] ?? guardianImages.aube} style={styles.figure} resizeMode="cover" accessibilityIgnoresInvertColors />
+          {sc.oath === "complete" ? <View testID="guardian-oath-complete" style={styles.oath} /> : null}
+        </Animated.View>
+        <Shade from={0} start={0.5} end={1} to={0.6} />
+      </View>
+      <Txt as="section">{view.title}</Txt>
+      <View accessible accessibilityLabel={`${t("adventure.meet.steps")}: ${view.phases!.map((p) => `${p.name}, ${t(`adventure.meet.state.${p.state}`)}`).join(". ")}`} style={styles.phases}>
+        {view.phases!.map((p) => (
+          <View key={p.id} style={styles.phase} testID={`guardian-phase-${p.id}-${p.state}`}>
+            <View style={[styles.mark, p.state !== "waiting" && { backgroundColor: p.state === "done" ? spaces.aventure.accent : colors.tx }]} />
+            <Txt as="legend" color={p.state === "waiting" ? colors.tx2 : colors.tx}>{p.name}</Txt>
+          </View>
+        ))}
+      </View>
+      <Txt testID="guardian-caption">{sc.caption}</Txt>
+      {missing ? <Txt as="secondary" testID="guardian-next">{missing}</Txt> : null}
+      {r.corrected && view.state !== "resolved" ? <Txt as="secondary" tone="attention" testID="guardian-corrected">{agree(r.corrected)}</Txt> : null}
+      {clue}
+      {view.feedback ? <Reply text={view.feedback.text} right={view.feedback.correct} testID={`guardian-feedback-${view.feedback.correct ? "right" : "wrong"}`} /> : null}
+      {a?.kind === "claim" ? <Button label={a.label} onPress={() => onClaim(a.ordinal)} disabled={!a.ready} loading={busy} /> : null}
+      {a?.kind === "prepare" ? <View style={{ gap: 8 }} accessibilityLabel={t("adventure.meet.signs")}>{a.signs.map((sign) => <Answer key={sign.id} title={sign.label} text={sign.text} chosen={sign.chosen} disabled={busy} onPress={() => onPrepare(sign.id)} testID={`guardian-sign-${sign.id}`} />)}</View> : null}
+      {a?.kind === "solve" && onSolve ? <AdventureMechanic action={a} busy={busy} online={online} onSolve={onSolve} resetKey={`${attempts}:${a.slots.map((slot) => slot.last).join(",")}`} /> : null}
+      {a?.kind === "resolve" ? <Button label={a.label} onPress={onResolve} disabled={!a.ready} loading={busy} /> : null}
+      {view.outcome ? <View testID={`guardian-outcome-${view.outcome.id}`} accessibilityLiveRegion="polite" style={{ gap: 4 }}><Txt as="row">{view.outcome.name.charAt(0).toLocaleUpperCase() + view.outcome.name.slice(1)}</Txt><Txt>{view.outcome.text}</Txt></View> : null}
     </View>
-    <View testID={`guardian-scene-${sc.pose}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ height: 170, borderRadius: 10, overflow: "hidden", backgroundColor: "#22323f", alignItems: "center", justifyContent: "flex-end" }}>
-      <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: "36%", backgroundColor: "#4f5a67" }} />
-      {sc.passage === "open" ? <View testID="guardian-passage-open" style={{ position: "absolute", left: "38%", right: "22%", bottom: 0, height: "60%", backgroundColor: "rgba(243,227,181,0.35)", borderTopLeftRadius: 80, borderTopRightRadius: 80 }} /> : null}
-      <Animated.View style={{ transform: [{ translateX: x }, { rotate: tilt.interpolate({ inputRange: [-10, 10], outputRange: ["-10deg", "10deg"] }) }, { scale }] }}>
-        <Image source={guardianImages[world] ?? guardianImages.aube} style={{ width: 140, height: 140 }} resizeMode="contain" />
-        {sc.oath === "complete" ? <View testID="guardian-oath-complete" style={{ position: "absolute", left: 52, top: 64, width: 34, height: 18, borderRadius: 4, backgroundColor: "rgba(243,227,181,0.75)" }} /> : null}
-      </Animated.View>
-    </View>
-    <T testID="guardian-caption" variant="small">{sc.caption}</T>
-    <T>{view.text}</T>
-    {view.threshold ? <><T testID="guardian-threshold" variant="small">{view.threshold.progress}</T><T variant="small">{view.threshold.remaining}</T><T variant="caption">{view.threshold.note}</T></> : null}
-    {view.feedback ? <T testID={`guardian-feedback-${view.feedback.correct ? "right" : "wrong"}`} accessibilityLiveRegion="polite" tone={view.feedback.correct ? "accent" : "warn"}>{view.feedback.text}</T> : null}
-    {a?.kind === "claim" ? <Button label={a.label} onPress={() => onClaim(a.ordinal)} disabled={!a.ready} loading={busy} /> : null}
-    {a?.kind === "prepare" ? <View style={{ gap: space.s2 }}>{a.signs.map(sign => <View key={sign.id} testID={`guardian-sign-${sign.id}`} style={{ gap: 4 }}>
-      <T variant="bodyStrong">{sign.name}</T><T variant="small">{sign.text}</T>
-      <Button label={sign.label} kind="secondary" onPress={() => onPrepare(sign.id)} disabled={busy} />
-    </View>)}<T variant="caption">{a.note}</T></View> : null}
-    {a?.kind === "solve" && onSolve ? <AdventureMechanic action={a} busy={busy} online={online} onSolve={onSolve} resetKey={`${attempts}:${a.slots.map(x => x.last).join(",")}`} /> : null}
-    {a?.kind === "resolve" ? <Button label={a.label} onPress={onResolve} disabled={!a.ready} loading={busy} /> : null}
-    {view.outcome ? <View testID={`guardian-outcome-${view.outcome.id}`} accessibilityLiveRegion="polite" style={{ gap: 4 }}>
-      <T variant="caption">{t("adventure.guardian.outcome")}</T><T variant="bodyStrong">{view.outcome.name}</T><T variant="small">{view.outcome.text}</T>
-      <T variant="small">{view.outcome.decisive}</T><T variant="small">{view.outcome.decision}</T></View> : null}
-    <View testID="guardian-resume" style={{ gap: 4 }}><T variant="bodyStrong">{r.title}</T><T variant="caption">{r.acquiredTitle}</T>
-      {r.acquired.map(x => <T key={x} variant="small">• {x}</T>)}
-      <T variant="caption">{r.nextTitle}</T><T testID="guardian-next" variant="small">{r.next}</T>
-      {r.corrected ? <T testID="guardian-corrected" variant="small" tone="warn">{r.corrected}</T> : null}
-    </View>
-    <T variant="caption">{view.equal}</T>
-  </View>;
+  );
 }
+
+const styles = StyleSheet.create({
+  box: { gap: 16 },
+  stage: { height: 200, borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg2, alignItems: "center", justifyContent: "flex-end" },
+  passage: { position: "absolute", left: "38%", right: "22%", bottom: 0, height: "60%", backgroundColor: spaces.aventure.soft, borderTopLeftRadius: 80, borderTopRightRadius: 80 },
+  figure: { width: 184, height: 184, borderRadius: radius.r3 },
+  oath: { position: "absolute", left: 68, top: 84, width: 44, height: 22, borderRadius: radius.r1, backgroundColor: spaces.aventure.accent, opacity: 0.7 },
+  phases: { flexDirection: "row", gap: 6 },
+  phase: { flex: 1, gap: 6 },
+  mark: { height: 8, borderRadius: radius.r1, backgroundColor: colors.bg4 },
+});

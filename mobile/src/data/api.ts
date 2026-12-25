@@ -352,13 +352,23 @@ export const guildSend = (content: string) => rpc("titan_send_guild_message", { 
 /* ---------- Events (AUD-23): the server layer the website already shows ---------- */
 export type PeriodicQuests = { version: number; week: unknown; month: unknown; souvenirs: { weeks: number; months: number } };
 export type CommonQuest = { id: string; title: string; detail: string | null; weekStart: string; endsAt: string; target: number; minutes: number; members: number; joined: boolean; mine: number; state: "open" | "done" | "closed" } | null;
-export type SeasonState = { current: { id: string; name: string; rules: string | null; startsOn: string; endsOn: string; state: "upcoming" | "running"; participants: number; joined: boolean; myMinutes: number; myDays: number } | null; archive: unknown[] };
+export type SeasonState = { current: { id: string; name: string; rules: string | null; startsOn: string; endsOn: string; state: "upcoming" | "running"; participants: number; joined: boolean; myMinutes: number; myDays: number } | null; archive: PastSeason[] };
+export type PastSeason = { id: string; name: string; startsOn: string; endsOn: string; participants: number; minutes: number; mine: { minutes: number; days: number } | null };
 export type WorldGoal = { id: string; title: string; detail: string | null; startsOn: string; endsOn: string; levels: number[]; minutes: number; members: number; joined: boolean; mine: number; level: number; state: "open" | "upcoming" | "closed" } | null;
 export type CadenceWeek = { week: string; days: number; target: number; held: boolean; claimed: boolean; reward: number };
 export type CadenceStatus = { current: CadenceWeek; previous: CadenceWeek } | null;
 export type ExpeditionTitle = { id: string; title: string; expedition: string; ended_at: string };
 export type EventsState = { quests: PeriodicQuests | null; common: CommonQuest; season: SeasonState | null; goal: WorldGoal; cadence: CadenceStatus; titles: ExpeditionTitle[] };
 
+/** The season alone, for the notebook of the adventure. An older server without it: none. */
+export const fetchSeason = (owner: string) =>
+  ownerRpc<SeasonState>(owner, "titan_season_v1", {}).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));
+/** The titles won on expeditions, for the badges of the notebook. */
+export const fetchTitles = (owner: string) =>
+  ownerRpc<ExpeditionTitle[]>(owner, "titan_expedition_titles", {}).then((list) => (Array.isArray(list) ? list : [])).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? [] : Promise.reject(e)));
+/** The quests of the week and of the month alone, for the Aventure tab. An older server without them: none. */
+export const fetchPeriodicQuests = (owner: string) =>
+  ownerRpc<PeriodicQuests>(owner, "titan_periodic_quests_v1", {}).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));
 /** Each piece is optional: an RPC missing on an older server only hides its card. */
 export async function fetchEvents(owner: string): Promise<EventsState> {
   const safe = <T,>(p: Promise<T>) => p.catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));

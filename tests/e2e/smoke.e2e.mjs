@@ -2184,7 +2184,10 @@ async function sessionSavePage({ width = 360 } = {}) {
   return fixture;
 }
 
+/** L'enregistrement part juste après l'appui, pas pendant : on attend qu'il soit demandé avant d'y répondre. */
+const enregistre = (page, index = 0) => page.waitForFunction(index => Boolean(window.sessionCalls[index]), index);
 async function releaseSession(page, index = 0) {
+  await enregistre(page, index);
   await page.evaluate(index => window.sessionCalls[index].release(), index);
   await page.locator('[data-test="resultat"][open]').waitFor();
 }
@@ -2207,6 +2210,9 @@ test("session save: repeated activations create one durable record and one compl
     const button = document.querySelector('[data-act="save"]');
     for (let i = 0; i < 3; i++) button.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
   });
+  // The adventure starts by itself just before the first session is kept (D3): the write comes a moment after the click, still once.
+  await page.waitForFunction(() => window.sessionCalls.length > 0);
+  await page.evaluate(() => new Promise(done => setTimeout(done, 100)));
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
   assert.equal(await page.locator('[data-test="resultat"]').count(), 0, "no celebration before durable storage");
   await releaseSession(page);
@@ -2240,6 +2246,8 @@ test("session save: no other gesture can rebuild an enabled save button while st
   });
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
+  await enregistre(page);
+  await page.evaluate(() => new Promise(done => setTimeout(done, 100)));
   assert.equal(await page.evaluate(() => window.sessionCalls.length), 1);
   await releaseSession(page);
   assert.deepEqual(errors, []);
@@ -2250,6 +2258,7 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   t.after(() => context.close());
   await page.locator('[data-act="save"]').click();
   for (const control of await page.locator('#seance input, #seance textarea, #seance select, #seance button').all()) assert.equal(await control.isDisabled(), true);
+  await enregistre(page);
   await page.evaluate(() => {
     const input = document.querySelector('[data-k="distance"]');
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -2260,6 +2269,7 @@ test("session save: pending fields and synthetic edits cannot change the submitt
   });
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   await page.locator('[data-act="save"]').click();
+  await enregistre(page, 1);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.val), 10);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.details.bio.rpe), 6);
   assert.deepEqual(errors, []);
@@ -2292,6 +2302,7 @@ test("session save: storage rejection retains the draft and timer and restores a
   });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.note === "Repère de séance conservé");
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error("Stockage temporairement indisponible")));
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
@@ -2326,6 +2337,7 @@ test("session save: a real IndexedDB transaction abort reports failure and retri
     };
   });
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].release());
   await page.waitForFunction(() => !document.querySelector('[data-act="save"]').disabled);
   assert.equal(await page.locator('#seance-status').textContent(), "Séance non enregistrée. Réessaie.");
@@ -2351,6 +2363,7 @@ test("session save: the GPX upload label exposes and restores its disabled state
   await page.locator('label:has([data-gpx])').evaluate(el => el.setAttribute('aria-disabled', 'false'));
   await page.locator('[data-act="save"]').click();
   assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'true');
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error('Stockage temporairement indisponible')));
   await page.locator('#seance-status').filter({ hasText: 'Stockage temporairement' }).waitFor();
   assert.equal(await page.locator('label:has([data-gpx])').getAttribute('aria-disabled'), 'false');
@@ -2378,9 +2391,11 @@ test("session save: a GPX read started before recording cannot replace the pendi
   // The file read continuation has run before this page round trip.
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
   assert.equal(await page.locator('[data-act="save"]').isDisabled(), true);
+  await enregistre(page);
   await page.evaluate(() => window.sessionCalls[0].fail(Error("Stockage temporairement indisponible")));
   await page.locator('#seance-status').filter({ hasText: "Stockage temporairement" }).waitFor();
   await page.locator('[data-act="save"]').click();
+  await enregistre(page, 1);
   assert.equal(await page.evaluate(() => window.sessionCalls[1].log.val), 10);
   assert.deepEqual(errors, []);
 });
@@ -2409,6 +2424,7 @@ test("session save: a newer GPX selection wins and its real measures can be reco
   await page.evaluate(() => window.oldSessionGpx());
   assert.equal(await page.locator('[data-k="distance"]').inputValue(), "5");
   await page.locator('[data-act="save"]').click();
+  await enregistre(page);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.val), 5);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.details.hasGpx), true);
   await releaseSession(page);
@@ -3892,80 +3908,6 @@ test("public page analytics: a missing collector leaves the page usable without 
   assert.equal(await page.evaluate(()=>window.publicTracked),false);assert.deepEqual(await page.evaluate(()=>window.publicWrites),[]);
   assert.equal(await page.locator("#dynamic-page h1").textContent(),"Contenu public de test");
   assert.deepEqual(errors,[]);await context.close();
-});
-
-async function adventureConfirmationPage() {
-  const fixture = await newPage(), { page } = fixture;
-  await page.goto(BASE + "/adventure", { waitUntil: "load" });
-  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanAdventure.snapshot?.owner === window.state.user.id);
-  await page.evaluate(async () => {
-    const owner = "00000000-0000-4000-8000-000000000123";
-    window.state.user.id = owner;
-    window.titanClient.auth.getSession = async () => ({ data: { session: { user: { id: owner }, access_token: "synthetic-adventure-token" } } });
-    window.adventureCharacter = (revision = 1, chapter = 1) => ({ version: 1, owner, level: 1, xp: 0, next_level_xp: 500,
-      credits: 0, plus: false, avatar: "scout", selected_world: "aube", revision, generated_at: "2026-10-10T12:00:00Z",
-      rewards: chapter > 1 ? [{ world: "aube", chapter: 1, source_ids: ["synthetic-session"], earned_at: "2026-10-10T12:00:00Z" }] : [],
-      campaigns: [{ id: "aube", tier: "free", chapter, route: "rhythm", started_at: "2026-10-09T12:00:00Z", target: chapter === 1 ? 1 : 2,
-        effort_target: 0, evidence: { days: chapter === 1 ? 1 : 0, effort: 0, source_ids: chapter === 1 ? ["synthetic-session"] : [] }, completed_at: null }] });
-    // The real engine may also schedule a boot refresh; identify the held RPCs rather than their array positions.
-    window.adventureRequests = [];
-    const native = window.fetch;
-    window.fetch = (input, init) => {
-      const url = new URL(input, location.origin);
-      if (!/^\/rest\/v1\/rpc\/titan_adventure_(snapshot|action)$/.test(url.pathname)) return native(input, init);
-      if (!window.adventureRequests.length) {
-        window.adventureRequests.push({ name: "boot" });
-        return Promise.resolve(new Response(JSON.stringify(window.adventureCharacter()), { status: 200, headers: { "content-type": "application/json" } }));
-      }
-      return new Promise(resolve => {
-        const request = { name: url.pathname.split("/").at(-1), params: JSON.parse(init.body),
-          respond: (data, status = 200) => resolve(new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } })) };
-        window.adventureRequests.push(request);
-        if (request.name === "titan_adventure_action") window.adventureActionRequest = request;
-        if (request.name === "titan_adventure_snapshot" && window.captureAdventureRead) {
-          window.adventureReadRequest = request;
-          window.captureAdventureRead = false;
-        }
-      });
-    };
-    await window.TitanAdventure.refresh({ force: true });
-  });
-  await page.locator("[data-claim='1']").waitFor();
-  return fixture;
-}
-
-test("adventure confirmation: late old cloud data cannot extinguish the earned map badge", async () => {
-  const { page, context, errors } = await adventureConfirmationPage();
-  await page.locator("[data-claim='1']").click();
-  await page.waitForFunction(() => window.adventureActionRequest);
-  await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
-  await page.waitForFunction(() => window.adventureReadRequest);
-  await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator('[data-test="balise"] [data-continuer]').click();
-  await page.locator(".av-node.is-earned").waitFor();
-  await page.evaluate(async () => { window.adventureReadRequest.respond(window.adventureCharacter()); await window.adventureReading; });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  assert.equal(await page.locator(".av-node.is-earned").count(), 1);
-  assert.equal(await page.locator(".av-node.is-active").getAttribute("data-chapter"), "2");
-  assert.equal(await page.locator(".av-carnet-row.is-earned").count(), 1);
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem("titan_adventure_v1:00000000-0000-4000-8000-000000000123")).revision), 2);
-  assert.deepEqual(errors, []); await context.close();
-});
-
-test("adventure confirmation: a late read error does not label the confirmed badge as cached", async () => {
-  const { page, context, errors } = await adventureConfirmationPage();
-  await page.locator("[data-claim='1']").click();
-  await page.waitForFunction(() => window.adventureActionRequest);
-  await page.evaluate(() => { window.captureAdventureRead = true; window.adventureReading = window.TitanAdventure.refresh({ force: true }); });
-  await page.waitForFunction(() => window.adventureReadRequest);
-  await page.evaluate(() => window.adventureActionRequest.respond(window.adventureCharacter(2, 2)));
-  await page.locator('[data-test="balise"] [data-continuer]').click();
-  await page.evaluate(async () => { window.adventureReadRequest.respond({ message: "Synthetic read failure" }, 500); await window.adventureReading; });
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-  assert.equal(await page.locator("#aventure").getByText("Dernière progression connue", { exact: false }).count(), 0);
-  assert.equal(await page.locator(".av-node.is-earned").count(), 1);
-  assert.equal(await page.evaluate(() => window.TitanAdventure.status), "ready");
-  assert.deepEqual(errors, []); await context.close();
 });
 
 test("installed PWA: navigation and cosmetic resources bypass the previous cache on the first visit", async () => {

@@ -143,6 +143,17 @@ test("NAV-05, NAV-06, NAV-07 : Progrès a un titre et trois segments, écrits da
   for (const page of ["prevoir.html", "objectifs.html", "training.html", "sortie.html"]) assert.doesNotMatch(readFileSync(ROOT + page, "utf8"), /asc-subnav/, `${page} n'a pas de seconde navigation`);
 });
 
+test("le Camp de base s'ouvre à l'adresse de la séance en direct, mais la barre le range dans Aventure", () => {
+  const camp = boot(COMPTE, { territory: "seance", chemin: "/seance-live", recherche: "?vue=camp" });
+  assert.equal(camp.nav.territory(), "aventure");
+  assert.deepEqual([...new Set(actif(camp.barre))], ["/adventure"]);
+  for (const recherche of ["", "?sport=running", "?vue=autre"]) {
+    const seance = boot(COMPTE, { territory: "seance", chemin: "/seance-live", recherche });
+    assert.equal(seance.nav.territory(), "seance", recherche);
+    assert.deepEqual([...new Set(actif(seance.barre))], ["/training"], recherche);
+  }
+});
+
 test("every page that opts in to page transitions reads passage.js in its head, and only the two page families opt in", () => {
   const sheets = readdirSync(ROOT + "css").filter(f => f.endsWith(".css") && /@view-transition/.test(readFileSync(ROOT + "css/" + f, "utf8")));
   assert.deepEqual(sheets.sort(), ["public.css", "signature.css"]);

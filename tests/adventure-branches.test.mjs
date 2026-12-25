@@ -48,13 +48,13 @@ test('same sessions, two routes: different scenes, interactions and clues, ident
 
 test('states: compatible entry, explicit decision, stable route, legacy and unknown versions',()=>{
  const available=B.view(snap({state:'available'},{earned:[1],ready:[2]}));
- assert.equal(available.state,'available');assert.equal(available.enter,'Découvrir les deux voies');
+ assert.equal(available.state,'available');assert.equal(available.enter,'Découvrir les deux chemins');
  const entered=B.view(snap({state:'entered'},{earned:[1],ready:[]}));
  assert.equal(entered.ready,false);assert.match(entered.notReady,/point\(s\) d’effort/);
  assert.equal(B.view(snap({state:'entered'},{earned:[1],ready:[2]})).ready,true);
  const followed=B.view(snap(confirmed('ruines')));
- assert.equal(followed.followed,'Voie suivie : les ruines');assert.deepEqual(followed.closed,['Voie non empruntée : la corniche']);
- assert.equal(B.conflict('ruines',snap(confirmed('corniche'))),'Ta voie était déjà confirmée depuis un autre appareil : la corniche. Elle reste ta voie.');
+ assert.equal(followed.followed,'Chemin suivi : les ruines');assert.deepEqual(followed.closed,['Autre chemin : la corniche']);
+ assert.equal(B.conflict('ruines',snap(confirmed('corniche'))),'Tu avais déjà choisi sur un autre appareil : la corniche. Ce chemin reste le tien.');
  assert.equal(B.conflict('corniche',snap(confirmed('corniche'))),'');
  const path=R.path('aube');
  assert.equal(B.nodes(path,snap({state:'legacy'})),path,'legacy keeps its original narrative');

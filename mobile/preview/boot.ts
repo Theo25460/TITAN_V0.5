@@ -1,5 +1,5 @@
 /* Preview only: `&lang=en` or `&lang=de` in the URL hash opens the screen in that language (C2 captures). Imported first. */
-import { Dimensions, Keyboard } from "react-native";
+import { AccessibilityInfo, Dimensions, Keyboard } from "react-native";
 import { setLocaleForTests, type Locale } from "../src/i18n";
 
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash) : "";
@@ -26,3 +26,7 @@ if (keyboard > 0) {
     say("keyboardDidShow");
   });
 }
+
+/* react-native-web has no such reading: a message then stays its own time. */
+const reader = AccessibilityInfo as unknown as { getRecommendedTimeoutMillis?: (ms: number) => Promise<number> };
+reader.getRecommendedTimeoutMillis ??= async (ms) => ms;

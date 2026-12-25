@@ -16,8 +16,8 @@ test.each([["fr", /\bQG\b/], ["en", /\bHQ\b/], ["de", /\bBasis\b/]] as const)("N
 });
 
 test.each([["fr", /\bAteliers?\b|\bAssistance depuis\b/], ["en", /\bWorkshop\b/], ["de", /\bWerkstatt\b/]] as const)("NAV-15: « Personnaliser » is the only name of the place where looks are chosen (%s)", (locale, old) => {
-  // The Forge has a real workshop: the stories of the adventure keep the common noun.
-  expect(all(locale).filter((m) => old.test(m.text) && !/^adventure\.(chapter|rpg|web|worldStory)\./.test(m.key)).map((m) => m.key)).toEqual([]);
+  // The Forge has a real workshop, and so has the camp: the stories of the adventure keep the common noun.
+  expect(all(locale).filter((m) => old.test(m.text) && !/^adventure\.(chapter|rpg|web|worldStory|camp\.building)\./.test(m.key)).map((m) => m.key)).toEqual([]);
 });
 
 test.each([["fr", /ma[iî]tris/i], ["en", /\bmaster(y|ies)\b/i], ["de", /Meisterschaft|\bKönnen\b/]] as const)("PRO-32 : la « Maîtrise » d'un sport n'existe plus nulle part ; on parle de régularité (%s)", (locale, vieux) => {
@@ -45,9 +45,9 @@ test("the shortcuts of the launcher use the names of the tabs", () => {
   }
 });
 
-test("DES-13: the crest of a rank is drawn in Profil only (Carnet joins it with lot L5), and in the visit where it shows Profil", () => {
+test("DES-13: the crest of a rank is drawn in Profil, in the Carnet and its ladder of ranks (L5), and in the visit where it shows Profil", () => {
   const root = path.join(__dirname, "../src");
   const files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
   const uses = files.flatMap((f) => (fs.readFileSync(path.join(root, f), "utf8").match(/<RankCrest\b/g) ?? []).map(() => f.replace(/\\/g, "/")));
-  expect(uses.sort()).toEqual(["screens/auth/TourScreen.tsx", "screens/profile/ProfileScreen.tsx"]);
+  expect(uses.sort()).toEqual(["screens/adventure/CarnetScreen.tsx", "screens/adventure/notebook.tsx", "screens/auth/TourScreen.tsx", "screens/profile/ProfileScreen.tsx"]);
 });

@@ -21,6 +21,7 @@ import { flagsKey } from "../src/data/flags";
 import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
+import { aventure } from "./aventure";
 import { adventure, logs, profile, social } from "./fixtures";
 import { traceInventee } from "./trace";
 import { previewState } from "./state";
@@ -50,13 +51,13 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
-const client = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure } } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   client.setQueryData(keys.profile("owner-a"), profile);

@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
 import { setLocaleForTests } from "../src/i18n";
+import { textIn } from "../test-fixtures/adventure";
 import { REFERENCE_NOW } from "../test-fixtures/data";
 
 jest.setTimeout(60000);
@@ -13,7 +14,7 @@ const mockMutation = () => ({ mutate: jest.fn(), mutateAsync: jest.fn(async () =
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => {
   const actual = jest.requireActual("@react-navigation/native");
-  return { ...actual, useNavigation: () => mockNav, usePreventRemove: jest.fn() };
+  return { ...actual, useNavigation: () => mockNav, useIsFocused: () => true, usePreventRemove: jest.fn() };
 });
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/data/hooks", () => {
@@ -62,48 +63,48 @@ afterAll(() => { jest.useRealTimers(); });
 afterEach(() => setLocaleForTests("fr"));
 
 /** French texts of the same screens (screens.test.tsx), which must not remain once the language changes. */
-const FRENCH = [/La vallée de l’Aube/, /Le carnet du passeur/, /À la clé/, /Disponibilité à confirmer/, /insignes sur/, /Les ronces du passeur/, /Enregistrer une séance/, /Chapitre 3/];
+const FRENCH = [/La vallée de l’Aube/, /Le carnet du passeur/, /balise/i, /Fermé pour/, /jours? de sport/, /Faire une séance/, /Changer de monde/, /Quêtes? de la semaine/];
 
 const CASES = [
   {
     locale: "en" as const,
-    world: "Valley of Dawn", chapter: "The guide’s notebook", reward: /The reward: a badge and the title “Storyteller”/, unconfirmed: "Availability to be confirmed",
-    badges: "2 badges out of 36", obstacle: "The guide’s brambles", detail: "The nine chapters in detail", earned: "Badge · Bridge builder",
-    tile: /Chapter 3 of 9, beacon ready to light, current world/, guardian: "The Guardian of the Currents", record: "Record a session",
+    world: "Valley of Dawn", chapter: "The guide’s notebook", ready: /Everything is ready for beacon 3\./, count: "2 beacons of 9", worlds: "Change world",
+    tiles: ["Valley of Dawn, 2 of 9", "Tidal Archipelago, 8 of 9", "Obsidian Forges, Closed for now", "Citadel of Auroras, Closed for now"],
+    guardian: "The Guardian of the Currents", left: /2 more days of sport, with a note\./, record: "Do a session",
   },
   {
     locale: "de" as const,
-    world: "Tal der Morgenröte", chapter: "Das Notizbuch des Pfadführers", reward: /Als Lohn: ein Abzeichen und der Titel „Erzähler“/, unconfirmed: "Verfügbarkeit noch offen",
-    badges: "2 Abzeichen von 36", obstacle: "Die Dornen des Pfadführers", detail: "Die neun Kapitel im Detail", earned: "Abzeichen · Brückenbauer",
-    tile: /Kapitel 3 von 9, Leuchtfeuer bereit zum Entzünden, aktuelle Welt/, guardian: "Die Wächterin der Strömungen", record: "Einheit erfassen",
+    world: "Tal der Morgenröte", chapter: "Das Notizbuch des Pfadführers", ready: /Alles ist bereit für Leuchtfeuer 3\./, count: "2 von 9 Leuchtfeuern", worlds: "Welt wechseln",
+    tiles: ["Tal der Morgenröte, 2 von 9", "Gezeiten-Archipel, 8 von 9", "Obsidianschmieden, Gerade geschlossen", "Zitadelle der Polarlichter, Gerade geschlossen"],
+    guardian: "Die Wächterin der Strömungen", left: /Noch 2 Sporttage mit einer Notiz\./, record: "Einheit starten",
   },
 ];
+const ordinary = (x: string) => x.replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
 
 describe.each(CASES)("adventure in $locale", (c) => {
-  test("Adventure screen: chrome, world name and chapter name are translated", () => {
+  test("Adventure screen: chrome, world name and beacon name are translated", () => {
     setLocaleForTests(c.locale);
     show(<AdventureScreen />);
     const main = within(screen.getByTestId("adventure-main"));
-    expect(main.getByText(new RegExp(`${c.world} · ${c.locale === "en" ? "chapter" : "Kapitel"} 3/9`))).toBeTruthy();
     expect(main.getByText(c.chapter)).toBeTruthy();
-    expect(main.getByText(c.reward)).toBeTruthy();
-    expect(screen.getAllByText(c.unconfirmed).length).toBe(2);
-    expect(screen.getByText(c.badges)).toBeTruthy();
-    expect(screen.getByTestId("world-aube").props.accessibilityLabel).toMatch(c.tile);
+    expect(textIn("adventure-main")).toMatch(c.ready);
+    expect(textIn("adventure-head")).toBe(`${c.world} | ${c.count}`);
+    fireEvent.press(screen.getByRole("button", { name: c.worlds }));
+    expect(["aube", "marees", "forge", "aurores"].map((id) => screen.getByTestId(`world-${id}`).props.accessibilityLabel)).toEqual(c.tiles);
     for (const fr of FRENCH) expect(screen.queryAllByText(fr)).toHaveLength(0);
   });
 
-  test("World screen: the first world's obstacle, path and badges are translated", () => {
+  test("World screen: the mission, the guardian and a beacon's story are translated", () => {
     setLocaleForTests(c.locale);
-    show(<WorldScreen {...props({ id: "aube" })} />);
-    expect(screen.getAllByText(new RegExp(c.world)).length).toBeGreaterThan(0);
-    expect(screen.getByText(c.obstacle)).toBeTruthy();
-    fireEvent.press(screen.getByText(c.detail));
-    expect(screen.getByText(c.earned)).toBeTruthy();
-    for (const fr of FRENCH) expect(screen.queryAllByText(fr)).toHaveLength(0);
     show(<WorldScreen {...props({ id: "marees" })} />);
-    expect(screen.getAllByText(c.guardian).length).toBe(2);
-    expect(screen.getByText(c.record)).toBeTruthy();
+    expect(screen.getByText(c.guardian)).toBeTruthy();
+    expect(textIn("adventure-main")).toMatch(c.left);
+    expect(screen.getByRole("button", { name: c.record })).toBeTruthy();
+    fireEvent(screen.getByTestId("adventure-map"), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 760 } } });
+    fireEvent.press(screen.getByTestId("beacon-1"));
+    const { CATALOGS } = require("../src/i18n/messages");
+    expect(textIn("beacon-sheet")).toContain(ordinary(CATALOGS[c.locale]["adventure.chapter.marees-1.story"]));
+    for (const fr of FRENCH) expect(screen.queryAllByText(fr)).toHaveLength(0);
   });
 
   test("an untranslated website text keeps its French, explicitly; the worlds 2 to 4 are translated (E3, REPO-C2-03)", () => {
@@ -130,7 +131,7 @@ test("every French text of the adventure modules has its English and German (E3,
   for (const [name, file] of [["campaigns", "adventure-campaigns"], ["quests", "adventure-quests"], ["branches", "adventure-branches"], ["guardian", "adventure-guardian"], ["consequence", "adventure-consequence"], ["chronicles", "adventure-chronicles"]] as const) {
     const mod = require(`../src/core/web/${file}.js`) as { strings: Record<string, Record<string, string>> };
     for (const key of Object.keys(mod.strings.fr)) {
-      if (/^\{\w+\}( · \{\w+\})*$/.test(mod.strings.fr[key]!)) continue; // a pure template is the same in every language
+      if (/^\{\w+\}((?: · |, )\{\w+\})*$/.test(mod.strings.fr[key]!)) continue; // a pure template is the same in every language
       for (const lang of ["en", "de"]) if (!(`adventure.web.${name}.${key}` in CATALOGS[lang])) missing.push(`${lang}:${name}.${key}`);
     }
   }
@@ -143,12 +144,19 @@ test("on iPhone, the French of the modules never names the other platform (App S
   Platform.OS = "ios";
   try {
     setLocaleForTests("fr");
-    const locale = access.webLocale(campaigns, access.WEB_PREFIX.campaigns);
-    expect(locale).toBe(access.IOS_FR);
-    expect(campaigns.t("pilot.confirmBody", {}, locale)).toContain("sur le Web comme dans l’application");
-    expect(JSON.stringify(campaigns.strings[access.IOS_FR])).not.toMatch(/Android/);
-    // The module's own French table is never modified: the website and Android keep their sentence.
-    expect(campaigns.strings.fr["pilot.confirmBody"]).toContain("sur le Web comme sur Android");
+    const NAMES = ["campaigns", "quests", "branches", "guardian", "consequence", "chronicles"] as const;
+    for (const name of NAMES) {
+      const mod = require(`../src/core/web/adventure-${name}.js`) as { strings: Record<string, Record<string, string>> };
+      expect(access.webLocale(mod, access.WEB_PREFIX[name])).toBe(access.IOS_FR);
+      expect(JSON.stringify(mod.strings[access.IOS_FR])).not.toMatch(/Android/);
+      // Since the shorter texts of L5, no sentence needs the exchange: the table of the website is said as it is.
+      expect(mod.strings[access.IOS_FR]).toEqual(mod.strings.fr);
+    }
+    // The exchange stays, for a sentence that would name the other platform again; the module's own table is never modified.
+    const again = { strings: { fr: { x: "Ton choix est gardé sur le Web comme sur Android." } } as Record<string, Record<string, string>> };
+    expect(access.webLocale(again, "x.")).toBe(access.IOS_FR);
+    expect(again.strings[access.IOS_FR]!.x).toBe("Ton choix est gardé sur le Web comme dans l’application.");
+    expect(again.strings.fr!.x).toContain("sur le Web comme sur Android");
   } finally {
     Platform.OS = os;
     setLocaleForTests("fr");
@@ -158,6 +166,7 @@ test("on iPhone, the French of the modules never names the other platform (App S
 test("French stays the website text, byte for byte", () => {
   setLocaleForTests("fr");
   show(<AdventureScreen />);
-  expect(screen.getByText(/À la clé : un insigne et le titre « Conteur »/)).toBeTruthy();
+  expect(screen.getByText("Le carnet du passeur")).toBeTruthy();
+  expect(textIn("adventure-main")).toMatch(/Tout est réuni pour la balise 3\./);
   expect(access.rankName(1, "Éclaireur")).toBe("Éclaireur");
 });
