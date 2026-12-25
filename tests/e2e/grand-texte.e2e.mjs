@@ -89,6 +89,37 @@ test("texte agrandi : l'Espace coach et ses huit sportifs se lisent en entier ; 
   assert.deepEqual(fautes, {});
 });
 
+test("Espace coach : à la limite du tableau, la barre de défilement qui paraît et disparaît ne fait pas alterner les deux vues", async () => {
+  const k = await ouvrir(new URL("../..", import.meta.url).pathname, "coach");
+  try {
+    const c = await k.contexte(1440), p = await c.newPage();
+    await p.goto(k.adresse + PAGES.espacecoach, { waitUntil: "load" });
+    await p.waitForSelector("[data-co-tableau]");
+    await p.waitForTimeout(600);
+    const vu = await p.evaluate(async () => {
+      const zone = document.getElementById("coaching"), seuil = 38 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const pose = () => new Promise((r) => setTimeout(r, 250)), vue = () => document.querySelector("[data-co-tableau]").tagName, suite = [];
+      let dessins = 0;
+      new MutationObserver((l) => { if (l.some((m) => [...m.addedNodes].some((n) => n.querySelector?.("[data-co-tableau]") || n.matches?.("[data-co-tableau]")))) dessins++; }).observe(zone, { childList: true, subtree: true });
+      const largeur = async (l) => { dessins = 0; zone.style.width = `${l}px`; await pose(); suite.push([l - seuil, vue(), dessins]); };
+      for (const l of [5, -10, 5, -10, 5, 30, 5]) await largeur(seuil + l);
+      // La barre, telle que le navigateur la pose : elle paraît avec le tableau, plus haut, et disparaît avec la liste.
+      const barre = new ResizeObserver(() => { zone.style.width = `${seuil + (vue() === "TABLE" ? -10 : 5)}px`; });
+      dessins = 0;
+      barre.observe(zone);
+      const mo = new MutationObserver(() => { zone.style.width = `${seuil + (vue() === "TABLE" ? -10 : 5)}px`; });
+      mo.observe(zone, { childList: true, subtree: true });
+      await new Promise((r) => setTimeout(r, 1200));
+      barre.disconnect(); mo.disconnect();
+      return { suite, barre: dessins, finit: vue() };
+    });
+    assert.deepEqual(vu.suite, [[5, "TABLE", 0], [-10, "UL", 1], [5, "UL", 0], [-10, "UL", 0], [5, "UL", 0], [30, "TABLE", 1], [5, "TABLE", 0]]);
+    assert.ok(vu.barre <= 1, `${vu.barre} dessins pour une seule barre de défilement`);
+    assert.equal(vu.finit, "UL");
+    await c.close();
+  } finally { await k.fermer(); }
+});
+
 test("de 100 à 200 %, les cinq noms de la navigation se lisent en entier, sur une ligne, dans la barre comme dans le rail", async () => {
   const fautes = [];
   for (const largeur of [320, 360, 390, 700, 834, 1100, 1440]) {

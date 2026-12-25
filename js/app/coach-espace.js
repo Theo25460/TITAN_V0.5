@@ -78,8 +78,10 @@
     const trop = Number(s.seatsUsed) - a.places;
     return `<div data-co-plan>${P.phrase(T("places.plan", { offre: T(a.offre.plan === "coach_pro" ? "places.ultra" : "places.coach"), n, de: a.places }))}${P.phrase(T("places.inclus"))}${trop > 0 ? P.phrase(T("places.enTrop", { n: trop })) : ""}</div>`;
   }
-  /** Texte agrandi : quand les colonnes ne tiennent plus, l'ordinateur montre la liste du téléphone. */
-  const enTableau = () => C.grand.matches && (document.getElementById("coaching")?.clientWidth || Infinity) >= 38 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  /** Texte agrandi : quand les colonnes ne tiennent plus, l'ordinateur montre la liste du téléphone. Les deux n'ont pas la même hauteur, donc
+      la barre de défilement peut paraître ou disparaître : la liste ne rend la place au tableau qu'avec 24 px de plus. */
+  let enListe = false;
+  const enTableau = () => { enListe = (document.getElementById("coaching")?.clientWidth || Infinity) < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize) + (enListe ? 24 : 0); return C.grand.matches && !enListe; };
   function resultatsHtml(liens) {
     if (!tab.pret) return P.sablier(Math.min(5, liens.length));
     const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
