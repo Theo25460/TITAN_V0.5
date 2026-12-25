@@ -1,7 +1,8 @@
+import { useContext } from "react";
 import { Text as RNText, type TextProps, type TextStyle, StyleSheet, useWindowDimensions } from "react-native";
 import { useSpace } from "../theme/space";
-import { colors, fonts, layout } from "../theme/tokens";
-import { growth, LARGE } from "../ui/Txt";
+import { colors, fonts } from "../theme/tokens";
+import { cap, InsetContext } from "../ui/Txt";
 
 type Variant = "display" | "h1" | "h2" | "h3" | "title" | "body" | "bodyStrong" | "small" | "caption" | "eyebrow" | "num" | "numLarge" | "figure" | "figureXL";
 type Tone = "default" | "muted" | "faint" | "accent" | "amber" | "ok" | "warn" | "err" | "ink";
@@ -39,18 +40,16 @@ const variants = StyleSheet.create<Record<Variant, TextStyle>>({
 });
 
 const defaultTone: Partial<Record<Variant, Tone>> = { eyebrow: "muted", caption: "muted", small: "muted" };
-/* The text follows the phone up to 200 %, as long as no word is cut in two: these lines share their row with a mark, a switch or a chevron. */
-const BESIDE = 104;
 
-export type TProps = TextProps & { variant?: Variant; tone?: Tone; center?: boolean; color?: string };
+/* The text follows the phone up to 200 %, as long as no word is cut in two. `beside`: what shares its line, in points (a mark, a switch, a chevron). */
+export type TProps = TextProps & { variant?: Variant; tone?: Tone; center?: boolean; color?: string; beside?: number };
 
-export function T({ variant = "body", tone, center, color, style, ...rest }: TProps) {
+export function T({ variant = "body", tone, center, color, beside = 0, style, ...rest }: TProps) {
   const space = useSpace();
   const resolved = tone ?? defaultTone[variant] ?? "default";
   const isHeading = variant === "display" || variant === "h1" || variant === "h2" || variant === "h3";
-  const { width, fontScale } = useWindowDimensions();
-  const room = width - 2 * layout.margin - (isHeading ? 0 : BESIDE);
-  const limit = fontScale > LARGE ? Math.min(2, Math.max(1, growth(rest.children, variants[variant].fontSize as number, room, isHeading ? "title" : "text"))) : 2;
+  const { width, fontScale } = useWindowDimensions(), inset = useContext(InsetContext);
+  const limit = fontScale > 1 ? Math.min(2, cap(rest.children, variants[variant] as { fontFamily: string; fontSize: number }, width, inset + beside)) : 2;
   return (
     <RNText
       accessibilityRole={isHeading ? "header" : undefined}

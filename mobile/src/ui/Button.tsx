@@ -46,7 +46,7 @@ export function Button({ label, onPress, kind = "primary", session = false, icon
     <Tap testID={testID} onPress={off ? undefined : press} disabled={off} accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint} accessibilityState={{ disabled: off, busy: loading }}
       style={[styles.button, kind === "text" && styles.text, { backgroundColor: bg }, style]}>
       {loading ? <ActivityIndicator color={fg} size="small" /> : icon ? <Icon name={icon} size={20} color={fg} strokeWidth={2} /> : null}
-      <Txt as="button" color={fg} center style={styles.label}>{label}</Txt>
+      <Txt as="button" beside={2 * (kind === "text" ? styles.text : styles.button).paddingHorizontal + (loading || icon ? 28 : 0)} color={fg} center style={styles.label}>{label}</Txt>
     </Tap>
   );
 }

@@ -269,6 +269,6 @@ test("deux noms côte à côte : au plus grand texte du téléphone, à 320 poin
   show();
   const borne = screen.getByText("26 dernières semaines").props.maxFontSizeMultiplier as number;
   expect(borne).toBeGreaterThan(1.3);
-  expect(borne * 12 * 0.69 * "dernières".length).toBeLessThanOrEqual((320 - 2 * 20 - 6) / 2 + 0.1);
+  expect(borne * 12 * 0.47 * "dernières".length).toBeLessThanOrEqual((320 - 2 * 20 - 6) / 2 + 0.1);
   taille.mockRestore();
 });

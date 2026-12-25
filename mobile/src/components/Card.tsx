@@ -1,6 +1,8 @@
+import { useContext } from "react";
 import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from "react-native";
 import { useSpace } from "../theme/space";
 import { colors, radius, space } from "../theme/tokens";
+import { InsetContext } from "../ui/Txt";
 import { Tap } from "./Pressable";
 
 /* A sheet: one tone above the ground, no outline. « plain » draws nothing at all (content on the ground, for a block that only
@@ -8,17 +10,18 @@ import { Tap } from "./Pressable";
 type Tone = "default" | "accent" | "amber" | "flat" | "plain" | "ruled";
 
 export function Card({ children, style, tone = "default", onPress, accessibilityLabel, testID, ...rest }: ViewProps & { tone?: Tone; onPress?: () => void; style?: StyleProp<ViewStyle> }) {
-  const theme = useSpace();
+  const theme = useSpace(), inset = useContext(InsetContext);
   const toneStyle = tone === "accent" ? { backgroundColor: theme.field } : tone === "amber" ? styles.amber : tone === "flat" ? styles.flat : tone === "plain" ? styles.plain : tone === "ruled" ? styles.ruled : null;
+  const inside = <InsetContext.Provider value={inset + (tone === "plain" || tone === "ruled" ? 0 : 2 * space.s4)}>{children}</InsetContext.Provider>;
   if (onPress)
     return (
       <Tap onPress={onPress} accessibilityLabel={accessibilityLabel} testID={testID} style={[styles.card, toneStyle, style]}>
-        {children}
+        {inside}
       </Tap>
     );
   return (
     <View style={[styles.card, toneStyle, style]} accessibilityLabel={accessibilityLabel} testID={testID} {...rest}>
-      {children}
+      {inside}
     </View>
   );
 }

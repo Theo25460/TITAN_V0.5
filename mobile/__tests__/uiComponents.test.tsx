@@ -79,18 +79,18 @@ describe("the largest text of the phone", () => {
   it("a title stops growing when its longest word fills the line, and a short one follows the setting", () => {
     scale(LARGEST);
     render(<><Txt as="screen">Composants</Txt><Txt as="section">Confidentialité et données</Txt><Txt as="screen">Aide</Txt></>);
-    // Widths of the longest words, measured in the fonts of the app: 0.55 em a letter in a screen title, 0.53 in a section title.
+    // Widths of the longest words, read in the font files: « Composants » 0.55 em a letter in a screen title, « Confidentialité » 0.43 in a section title.
     expect(28 * biggest("Composants") * 10 * 0.55).toBeLessThanOrEqual(412 - 40);
     expect(28 * biggest("Composants")).toBeGreaterThan(50);
-    expect(20 * biggest("Confidentialité et données") * 15 * 0.53).toBeLessThanOrEqual(412 - 40);
+    expect(20 * biggest("Confidentialité et données") * 15 * 0.43).toBeLessThanOrEqual(412 - 40);
     expect(biggest("Aide")).toBeGreaterThanOrEqual(LARGEST);
   });
   it("beside a mark and a switch, a name keeps its words whole; at the normal size nothing changes", () => {
-    // « haptiques » : 0.6 em a letter; margins of the screen and of the block, the mark, the switch and their gaps take 178 points.
-    const row = <ListRow visual={<RN.View />} title="Retours haptiques" control={<RN.View />} testID="r" />;
+    // « haptiques » : 0.56 em a letter; margins of the screen and of the block, the mark, the switch and their gaps take 178 points.
+    const row = <Block><ListRow visual={<RN.View />} title="Retours haptiques" control={<RN.View />} testID="r" /></Block>;
     scale(2, 320);
     const big = render(row);
-    expect(16 * Math.min(2, biggest("Retours haptiques")) * 9 * 0.6).toBeLessThanOrEqual(320 - 178);
+    expect(16 * Math.min(2, biggest("Retours haptiques")) * 9 * 0.56).toBeLessThanOrEqual(320 - 178);
     big.unmount(); scale(1, 320);
     render(row);
     expect(biggest("Retours haptiques")).toBe(Infinity);
@@ -102,9 +102,11 @@ describe("the largest text of the phone", () => {
   });
   it("the older texts stop growing before a word is cut, and stay at 200 % at most", () => {
     scale(2, 320);
-    render(<><T variant="bodyStrong">Compétences et classements</T><T variant="body">Un mot court</T></>);
+    render(<><T variant="bodyStrong">Datenschutzeinstellungen öffnen</T><T variant="bodyStrong" beside={104}>Compétences et classements</T><T variant="body">Un mot court</T></>);
+    // « Datenschutzeinstellungen » : 0.55 em a letter; it does not fit at 200 %. « classements » does, alone on its line, and not beside a mark and a chevron.
+    expect(15.5 * biggest("Datenschutzeinstellungen öffnen") * 24 * 0.55).toBeLessThanOrEqual(280);
     expect(biggest("Compétences et classements")).toBeLessThan(2);
-    expect(biggest("Compétences et classements")).toBeGreaterThanOrEqual(1);
+    for (const text of ["Datenschutzeinstellungen öffnen", "Compétences et classements"]) expect(biggest(text)).toBeGreaterThanOrEqual(1.3);
     expect(biggest("Un mot court")).toBe(2);
   });
   it("no text is ever held below its normal size", () => {

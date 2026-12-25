@@ -92,7 +92,7 @@ export function ProfileScreen() {
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} glow={false} /></View>
               <View style={{ flex: 1, gap: 8 }}>
-                <Txt as="row">{nomNiveau(level)}</Txt>
+                <Txt as="row" beside={100}>{nomNiveau(level)}</Txt>
                 {a ? <Progress value={a.xp} max={a.next_level_xp} label={t("profil.vers", { n: level + 1 })} /> : null}
               </View>
               <Icon name="chevron" size={20} color={colors.tx2} />

@@ -42,7 +42,7 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, te
     <Tap testID={testID} onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected }} style={styles.chipTarget}>
       <View style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
         {icon ? <Icon name={icon} size={18} color={ink} /> : null}
-        <Txt as="label" color={ink} style={styles.chipWord}>{label}</Txt>
+        <Txt as="label" beside={2 * styles.chip.paddingHorizontal + (icon ? 24 : 0) + (opens ? 24 : 0)} color={ink} style={styles.chipWord}>{label}</Txt>
         {opens ? <Icon name="chevronDown" size={18} color={ink} /> : null}
       </View>
     </Tap>
