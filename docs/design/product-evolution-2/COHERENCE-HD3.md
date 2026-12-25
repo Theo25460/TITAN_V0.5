@@ -12,6 +12,7 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 |---|---|---|
 | 24/12/2026 | L0 Fondations, L1 Navigation et réglages | Points 1 et 16 confirmés. Les onglets sortent du lot 1. Le site n'a pas de réglage de notifications, car il n'en envoie pas : à ajouter avec l'envoi serveur du lot 8 |
 | 24/12/2026 | L2 Séance (demande de fusion 178) | À relire sur les écrans livrés : points 2, 13, 14 et 15. Les missions du direct qui donnaient des éclats ne sont plus proposées ; l'Atlas retire les éclats de toute façon |
+| 24 et 25/12/2026 | L3 à L9 (demandes de fusion 179 à 186). L10 en cours (187) | Point 12 : D3 est décidé, l'aventure démarre toute seule. Point 5 : l'écran livré s'appelle bien Fil, Défis, Clubs. D6 : l'offre TITAN+ n'est pas affichée sur iPhone, à reprendre dans la partie Abonnements. Les autres points se relisent sur les écrans après L10 |
 
 ## Décisions du propriétaire, 24/12/2026
 
