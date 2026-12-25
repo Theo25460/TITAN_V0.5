@@ -208,6 +208,7 @@ Les images à partager (rétrospective, image d'une séance) sortent de DES-01 e
 | Notifications, Points, Mes sports : trois styles de choix | le style commun |
 | Mot de passe oublié, Supprimer mon compte : le titre deux fois | une fois, dans la barre |
 | « Mon ADN sportif » | « Mes sports », « My sports », « Meine Sportarten » |
+| Comparer : un chiffre long rogné au bord (allemand à 360 points, trois langues à 320) | le nom cède sa place, puis le chiffre passe dessous (`ListRow`) |
 
 Pièces mortes retirées : `ProgramGrid`, `Segmented`, `SportFamilyPicker`, `SessionRow` (la rangée).
 

@@ -1,5 +1,5 @@
 /* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useState, type ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -158,6 +158,33 @@ describe("rows", () => {
     expect(screen.getByRole("button", { name: "Course à pied, record, Mardi 22, 1 h 02, 11,3 km, 5:29 /km, À vérifier" })).toBeTruthy();
     expect([screen.getByText("5:29 /km"), screen.getByText("À vérifier")]).toHaveLength(2);
     expect(screen.getByTestId("row-mark")).toBeTruthy();
+  });
+  it("a long figure is never cut by the edge: the name gives way down to its longest word, then the figure goes under it", () => {
+    // Comparer en allemand : « 8 Std. 36 Min. » fait 122 points, « vorher 3 Std. 10 Min. » 123 ; le signe et les écarts en prennent 72.
+    const rang = (largeur: number, reglage = 1, title = "Laufen", value = "8\u00a0Std.\u00a036\u00a0Min.", under = "vorher 3\u00a0Std. 10\u00a0Min.") => {
+      scale(reglage, largeur);
+      const vue = render(<ListRow visual={<RN.View />} title={title} detail="8 Einheiten" value={value} under={under} />);
+      const nom = screen.getByTestId("row-main"), dessous = within(nom).queryByText(value) !== null, mini = flat(nom).minWidth;
+      vue.unmount();
+      return { dessous, mini };
+    };
+    // 390 points : la place suffit, rien ne change. 360 : le nom cède ce que son mot le plus long n'occupe pas. 320 : le chiffre passe dessous.
+    expect(rang(412)).toEqual({ dessous: false, mini: "45%" });
+    for (const nom of ["Laufen", "Krafttraining (Studio)"]) {
+      const { dessous, mini } = rang(360, 1, nom);
+      expect([nom, dessous, typeof mini]).toEqual([nom, false, "number"]);
+      expect(Number(mini)).toBeLessThanOrEqual(320 - 72 - 123);
+    }
+    expect(rang(320, 1, "Krafttraining (Studio)")).toEqual({ dessous: true, mini: "45%" });
+    // Sans signe devant, « 15 Std. 34 Min. » a sa place à 320 points : aucune borne ne le coupe en deux lignes.
+    scale(1, 320);
+    const seul = render(<ListRow title="Trainingszeit" value={"15 Std. 34 Min."} under="vorher 9 Std. 56 Min." />);
+    expect(flat(screen.getByTestId("row-figure")).maxWidth).toBeUndefined();
+    seul.unmount();
+    // Un texte un peu agrandi prend plus de place, sans attendre les 130 % où tout passe dessous.
+    expect(rang(360, 1.3, "Krafttraining (Studio)").dessous).toBe(true);
+    // Un chiffre court reste à droite, même sur le plus petit téléphone.
+    expect(rang(320, 1, "Course à pied", "8\u202fh\u202f36", "avant 3\u202fh\u202f10")).toEqual({ dessous: false, mini: "45%" });
   });
   it("a short text at the end goes under the name when both do not fit, instead of being squeezed", () => {
     render(<ListRow title="Notifications" note="Désactivées" onPress={() => {}} />);

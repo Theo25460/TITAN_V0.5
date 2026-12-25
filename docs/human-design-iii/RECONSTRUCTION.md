@@ -534,7 +534,7 @@ réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur
 | Vérification | Résultat |
 |---|---|
 | Tests du site | 1 895 sur 1 895 (`pnpm run verify`, dans une vraie copie git) |
-| Tests de l'application | 2 640 sur 2 640 |
+| Tests de l'application | 2 641 sur 2 641 |
 | Parcours complet sur l'émulateur Android | vert sur GitHub, sur `96c88dc8` |
 | Référencement | P0 0, P1 0 |
 | Accessibilité | aucune faute axe sur 55 écrans, trois comptes, 390 et 1440 px |
@@ -544,7 +544,8 @@ réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur
 | Retrait des anciens styles | 3 078 vues comparées avant et après, aucun écart de style |
 | Images du chantier | `captures/l10/` : téléphone, ordinateur, application |
 
-La suite complète des parcours du navigateur et les simulateurs jouent sur la version finale de la PR 187 : leur résultat est dans la PR.
+La suite complète des parcours du navigateur, rejouée en local sur une machine ralentie : 1 887 sur 1 887. Les contrôles de GitHub jouent sur la
+version finale de la PR 187 : leur résultat est dans la PR.
 
 ## Appels au serveur : `main`, puis la nouvelle interface
 

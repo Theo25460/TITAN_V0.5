@@ -22,6 +22,9 @@ export function growth(children: ReactNode, { fontFamily, fontSize }: Face, room
   const longest = Math.max(0.3, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => wordWidth(w, family)) : [])));
   return room / (longest * fontSize);
 }
+/** The points a text takes when it stays on one line, and those of its longest word, at the size of the phone's setting. */
+export const lineOf = (as: TxtStyle, text: string, scale = 1) => wordWidth(text.replace(/\s/g, "\u00a0"), familyOf(textStyles[as].fontFamily)) * textStyles[as].fontSize * scale;
+export const wordOf = (as: TxtStyle, text: string, scale = 1) => Math.max(0, ...text.split(/[ \n-]+/).map((w) => lineOf(as, w, scale)));
 export const fits = (as: TxtStyle, children: ReactNode, room: number) => growth(children, textStyles[as], room);
 /** The largest scale of a text: its longest word keeps to its line, so it may stop growing there. It is the same at every setting of the
     phone: a person who asks for more never receives less. `beside`: the points a mark, a switch or a chevron takes on the same line, said

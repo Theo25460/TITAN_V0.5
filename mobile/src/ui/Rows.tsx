@@ -5,7 +5,7 @@ import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
-import { Figure, fits, InkContext, InsetContext, LARGE, Txt } from "./Txt";
+import { Figure, fits, InkContext, InsetContext, LARGE, lineOf, Txt, wordOf } from "./Txt";
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
@@ -27,16 +27,21 @@ export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, 
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; /** The list opens without an answer (an agreement): an empty circle shows where it goes. */ circle?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
-  const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE;
+  const { width, fontScale } = useWindowDimensions(), inset = useContext(InsetContext);
   // What the mark, the switch, the tick or the chevron take on the line: the rest is for the name, whose words stay whole.
   const beside = (visual ? visualWidth + 14 : 0) + (mark ? 26 : 0) + (control ? (isValidElement(control) && control.type === Button ? 120 : 66) : selected || (onPress && chevron) ? 32 : 0);
-  const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
+  // The name keeps 45 % of the row. A figure too long for the rest takes what the longest word of the name leaves; if that is not enough, it
+  // goes under the name, as with a large text. Without this the edge cut it: « 8 Std. 36 Min. » on a phone of 360 points.
+  const row = width - 2 * layout.margin - inset, free = row - beside - 14, words = Math.max(wordOf("row", title, fontScale), wordOf("secondary", detail ?? "", fontScale), wordOf("secondary", alert ?? "", fontScale));
+  const long = value ? Math.ceil(Math.max(lineOf("figureRow", value, fontScale) + (unit ? lineOf("secondary", ` ${unit}`, fontScale) : 0), lineOf("secondary", under ?? "", fontScale))) : 0;
+  const large = fontScale > LARGE || long > free - words, tight = !large && long > free - row * 0.45;
+  const figure = !value ? null : under ? <View style={large ? undefined : styles.figures} testID="row-figure"><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
   const word = <Txt as="row" beside={beside} tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
   const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;
   const body = (
     <>
       {visual}
-      <View style={styles.main}>
+      <View style={[styles.main, tight && { minWidth: Math.floor(free - long) }]} testID="row-main">
         {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary" beside={beside}>{note}</Txt></View> : name}
         {detail ? <Txt as="secondary" beside={beside}>{detail}</Txt> : null}
         {alert ? <Txt as="secondary" beside={beside} tone="attention">{alert}</Txt> : null}
@@ -157,7 +162,7 @@ const styles = StyleSheet.create({
   name: { flexGrow: 1 },
   marked: { flexDirection: "row", alignItems: "center", gap: 6 },
   shrink: { flexShrink: 1 },
-  figures: { alignItems: "flex-end", gap: 2, maxWidth: "45%" },
+  figures: { alignItems: "flex-end", gap: 2 },
   section: { marginTop: layout.section, gap: layout.titleGap },
   block: { borderRadius: radius.r3, padding: 20, gap: 4 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 30 },
