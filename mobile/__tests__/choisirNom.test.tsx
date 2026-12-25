@@ -161,18 +161,18 @@ test("one list of the names nobody chose, the same as the website; the name give
 
 test("every gesture that shows a name to somebody goes through the question, and its sheet can show it", () => {
   const files = [...readdirSync(join(SRC, "screens/community")).map((f) => `community/${f}`), "inbox/InboxScreen.tsx", "session/SessionResultScreen.tsx", "profile/PublicCardScreen.tsx"].filter((f) => f.endsWith(".tsx"));
-  const gestures = /api\.(friendRequest|friendLinkCreate|friendLinkAccept|challengeCreate|challengeOpenCreate|challengeLinkCreate|challengeLinkAccept|cordeeCreate|clubJoin|clubCreate|guildJoin|momentShare|duoInvite)\(/;
+  const gestures = /api\.(?:friendRequest|friendLinkCreate|friendLinkAccept|challengeCreate|challengeOpenCreate|challengeLinkCreate|challengeLinkAccept|cordeeCreate|clubJoin|clubCreate|guildJoin|momentShare|duoInvite)\(|\bacceptCoach\(/;
   const seen: string[] = [];
   for (const f of files) {
     const text = readFileSync(join(SRC, "screens", f), "utf8");
     if (!gestures.test(text)) continue;
     seen.push(f);
     // The options of the gesture may be written on the following lines.
-    for (const m of text.matchAll(new RegExp(gestures, "g"))) expect([f, m[1], /named: |nommer\(\)/.test(text.slice(Math.max(0, m.index - 260), m.index + 420))]).toEqual([f, m[1], true]);
+    for (const m of text.matchAll(new RegExp(gestures, "g"))) expect([f, m[0], /named: |nommer\(\)/.test(text.slice(Math.max(0, m.index - 260), m.index + 420))]).toEqual([f, m[0], true]);
   }
   expect(seen.length).toBeGreaterThan(7);
   // iOS shows a sheet over another one only from inside it: each sheet where such a gesture is made holds the question.
-  const held = { InviteSheet: 2, ChallengeSheet: 1, Clubs: 1, NewChallengeSheet: 1, CordeeSheets: 2, Duo: 2, Team: 1, FriendsScreen: 1 };
+  const held = { InviteSheet: 2, ChallengeSheet: 1, Clubs: 1, NewChallengeSheet: 1, CordeeSheets: 2, Duo: 2, Team: 1, FriendsScreen: 1, CoachJoin: 1 };
   expect(Object.fromEntries(Object.keys(held).map((f) => [f, readFileSync(join(SRC, `screens/community/${f}.tsx`), "utf8").split("<ChoisirNom />").length - 1]))).toEqual(held);
   for (const f of ["inbox/InboxScreen.tsx", "session/SessionResultScreen.tsx", "profile/PublicCardScreen.tsx"]) expect(readFileSync(join(SRC, "screens", f), "utf8")).toMatch(/useNomAvant\(owner\)/);
   expect(readFileSync(join(SRC, "App.tsx"), "utf8")).toMatch(/<ChoisirNom \/>/);

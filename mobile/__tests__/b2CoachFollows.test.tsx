@@ -2,9 +2,11 @@
    is joined by their private code, then one question with two answers, none ticked beforehand: three touches, and the server receives
    exactly what each answer says. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Share } from "react-native";
 import { type CoachMemory, memoryKey } from "../src/data/coachMemory";
 import { appels, client, envois, message, MOI, montrer, partir, serveur, sportif, suivi, tache } from "../test-fixtures/coach";
+import { ecrits } from "../test-fixtures/planning";
 import { Alone, plain } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
@@ -17,6 +19,8 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/hooks", () => jest.requireActual("../test-fixtures/planning").hooks());
 /* eslint-disable-next-line @typescript-eslint/no-require-imports */
 const { MyCoachScreen } = require("../src/screens/community/MyCoachScreen");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { keys } = require("../src/data/hooks") as typeof import("../src/data/hooks");
 
 const CODE = "a1b2c3".repeat(8);
 const ouvrir = (params?: object) => montrer(<Alone screen={MyCoachScreen as never} params={params} navigate={mockGo} />);
@@ -144,6 +148,60 @@ test.each([
   await waitFor(() => expect(envois("accept")).toEqual([{ token: CODE, since_date: new Date().toISOString().slice(0, 10), sport: null, ...partage, consent: true }]), slow);
   expect(await screen.findByText("Hélène Marchetti te suit.", undefined, slow)).toBeTruthy();
   expect(await screen.findByTestId("coach-card", undefined, slow)).toBeTruthy();
+});
+
+/* ENT-02: « Athlète », the name given at the start, is shown to nobody without having asked. */
+const nomme = (username: string) => client.qc.setQueryData(keys.profile(MOI), { id: MOI, username } as never);
+async function pret(partage: object) {
+  serveur.links = [];
+  ouvrir();
+  fireEvent.changeText(await screen.findByTestId("coach-join-token", undefined, slow), CODE);
+  fireEvent.press(await screen.findByTestId("coach-join-ressenti", undefined, slow));
+  serveur.links = [suivi({ id: "neuf", ...partage })];
+}
+const ACCORD = { share_details: false, share_notes: true };
+test("ENT-02, COA-04: without a chosen name, accepting a coach asks for it first; closed, nothing leaves; chosen, the agreement leaves once, the same", async () => {
+  await AsyncStorage.clear(); nomme("Athlète"); ecrits.length = 0;
+  await pret(ACCORD);
+  let avant: unknown = null;
+  serveur.avant.accept = async () => { avant = ecrits.map((e) => (e.prefs as { name?: string }).name); };
+  const partager = () => { for (let i = 0; i < 3; i++) fireEvent.press(screen.getByTestId("coach-join-accept")); };
+  for (let i = 0; i < 2; i++) {
+    partager();
+    expect(await screen.findByText("Choisir ton nom", undefined, slow)).toBeTruthy();
+    expect(screen.getAllByTestId("nom-champ")).toHaveLength(1);
+    fireEvent.press(screen.getAllByTestId("sheet-close").at(-1)!);
+    await waitFor(() => expect(screen.queryByTestId("nom-champ")).toBeNull(), slow);
+    await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+    // Closed: nothing is accepted, nothing is written; the agreement waits with its answer.
+    expect([envois("accept"), ecrits]).toEqual([[], []]);
+    expect(screen.getByTestId("coach-join-ressenti").props.accessibilityState).toMatchObject({ checked: true });
+  }
+  partager();
+  fireEvent.changeText(await screen.findByTestId("nom-champ", undefined, slow), "Inès");
+  fireEvent.press(screen.getByTestId("nom-garder")); fireEvent.press(screen.getByTestId("nom-garder"));
+  expect(await screen.findByText("Hélène Marchetti te suit.", undefined, slow)).toBeTruthy();
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+  expect(envois("accept")).toEqual([{ token: CODE, since_date: new Date().toISOString().slice(0, 10), sport: null, ...ACCORD, consent: true }]);
+  expect(avant).toEqual(["Inès"]); // the name first, once, then the agreement
+  expect(ecrits).toHaveLength(1);
+});
+test("ENT-02: a chosen name keeps the three touches; « Plus tard » lets the agreement leave; without an answer, nothing is asked", async () => {
+  await AsyncStorage.clear(); nomme("Camille"); ecrits.length = 0;
+  await pret(ACCORD);
+  fireEvent.press(screen.getByTestId("coach-join-accept"));
+  await waitFor(() => expect(envois("accept")).toHaveLength(1), slow);
+  expect(screen.queryByTestId("nom-champ")).toBeNull();
+  screen.unmount(); partir(); nomme("Athlète"); serveur.links = []; ouvrir();
+  fireEvent.changeText(await screen.findByTestId("coach-join-token", undefined, slow), CODE);
+  fireEvent.press(await screen.findByTestId("coach-join-accept", undefined, slow));
+  await act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+  expect(dit("coach-join-error")).toBe("Choisis ce que tu partages.");
+  expect(screen.queryByTestId("nom-champ")).toBeNull();
+  fireEvent.press(screen.getByTestId("coach-join-ressenti")); fireEvent.press(screen.getByTestId("coach-join-accept"));
+  fireEvent.press(await screen.findByTestId("nom-plus-tard", undefined, slow));
+  await waitFor(() => expect(envois("accept")).toHaveLength(1), slow);
+  expect(ecrits).toEqual([]);
 });
 
 test("an unknown or spent code says so and shares nothing; what is not a code is said before any call", async () => {

@@ -204,6 +204,9 @@ for (const [choix, details] of [["seances", { share_details: false, share_notes:
       await toucher(accord.getByRole("button", { name: "Partager avec Hélène Marchetti", exact: true }));
       await page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "accept"));
       assert.equal(touches, 3);
+      // Cette personne a un nom : la question du nom est là, et ne prend aucun toucher.
+      assert.deepEqual(await page.evaluate(() => [Boolean(window.TitanNom), window.TitanNom?.provisoire(window.state.user.name)]), [true, false]);
+      assert.equal(await page.getByRole("dialog", NOM).count(), 0);
       const aujourdhui = new Date().toISOString().slice(0, 10);
       assert.deepEqual(await envois(page, "accept"), [{ token: CODE, since_date: aujourdhui, sport: null, ...details, consent: true }]);
       assert.deepEqual(erreurs, []);
@@ -223,6 +226,63 @@ test("COA-04 : sans réponse, le bouton explique et n'envoie rien ; un mauvais c
     await accord.getByText("Choisis ce que tu partages.", { exact: true }).waitFor();
     assert.deepEqual(await envois(page, "accept"), []);
   } finally { await context.close(); }
+});
+
+/* ENT-02 : « Athlète », le nom posé à l'inscription, n'est montré à personne sans l'avoir demandé. */
+const NOM = { name: "Choisir ton nom" };
+const sansNom = (plus) => (d) => { d.profile.username = d.profile.game_state.user.name = "Athlète"; d.rpc.titan_save_profile_state = { ...d.profile, username: "Inès" }; plus(d.rpc.titan_coach_portal.cases, d); };
+const partis = (page, ...noms) => page.evaluate((l) => window.__connected.rpcCalls.map(([n, a]) => a?.p_action || n).filter((n) => l.includes(n)), noms);
+test("ENT-02, COA-04 : sans nom choisi, accepter un coach le demande d'abord ; refermer n'envoie rien ; choisi, l'accord part une seule fois, tel quel", async () => {
+  const { page, context, erreurs } = await ouvrir("nouveau", "/coaching", { changer: sansNom((c) => { c.preview = { coach_name: "Hélène Marchetti" }; c.accept = { id: "lien-neuf" }; }) });
+  try {
+    await page.locator("#co-code").fill(CODE);
+    const accord = feuilleAvec(page, "[data-accord]"); await accord.waitFor();
+    const partager = accord.getByRole("button", { name: "Partager avec Hélène Marchetti", exact: true }), question = page.getByRole("dialog", NOM);
+    // Sans réponse, l'accord le dit : le nom ne se demande que pour un envoi.
+    await partager.click(); await accord.getByText("Choisis ce que tu partages.", { exact: true }).waitFor(); assert.equal(await question.count(), 0);
+    await accord.locator('[data-choix="ressenti"]').click();
+    for (const fermer of [() => question.getByRole("button", { name: "Fermer", exact: true }).click(), () => page.keyboard.press("Escape")]) {
+      await partager.click(); await question.waitFor();
+      await fermer(); await question.waitFor({ state: "detached" });
+      assert.deepEqual(await partis(page, "accept", "titan_save_profile_state"), [], "refermée, la question n'envoie rien");
+      assert.equal(await accord.getByRole("radio", { checked: true }).getAttribute("data-choix"), "ressenti", "l'accord attend, sa réponse aussi");
+      assert.equal(await partager.isEnabled(), true);
+    }
+    await partager.click(); await question.waitFor(); await audit(page, "dialog[open]");
+    await question.getByRole("textbox").fill("Inès");
+    await question.getByRole("button", { name: "Enregistrer", exact: true }).dblclick();
+    await page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "accept"));
+    await fermees(page); await page.waitForTimeout(300);
+    assert.deepEqual(await partis(page, "accept", "titan_save_profile_state"), ["titan_save_profile_state", "accept"], "le nom d'abord, l'accord ensuite, une fois chacun");
+    assert.deepEqual(await envois(page, "accept"), [{ token: CODE, since_date: new Date().toISOString().slice(0, 10), sport: null, share_details: false, share_notes: true, consent: true }]);
+    assert.equal(await page.evaluate(() => window.state.user.name), "Inès");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+test("ENT-02 : un coach sans nom choisi le choisit avant de créer un code ; demander un code et écrire dans un suivi accepté ne le demandent jamais", async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { changer: sansNom((c) => { c.invite = { id: "i-neuf", token: CODE, expires_at: new Date(Date.now() + 6048e5).toISOString() }; }) });
+  try {
+    const inviter = page.locator("[data-invite]").filter({ visible: true }).first(), question = page.getByRole("dialog", NOM); await inviter.waitFor();
+    await inviter.click(); await question.waitFor(); await page.keyboard.press("Escape"); await question.waitFor({ state: "detached" });
+    assert.deepEqual(await partis(page, "invite", "titan_save_profile_state"), [], "refermée, aucun code n'est créé");
+    await inviter.click(); await question.getByRole("button", { name: "Plus tard", exact: true }).click();
+    await page.locator("#co-token").waitFor();
+    assert.equal(await page.locator("#co-token").inputValue(), CODE);
+    assert.deepEqual(await partis(page, "invite", "titan_save_profile_state"), ["invite"], "un seul code, et rien à enregistrer");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  const b = await ouvrir("nouveau", "/coaching", { changer: sansNom(() => {}) });
+  try {
+    await b.context.grantPermissions(["clipboard-read", "clipboard-write"]); await b.page.evaluate(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); });
+    await b.page.locator("[data-demander]").click(); await b.page.waitForFunction(async () => (await navigator.clipboard.readText()).includes("/coaching?vue=coach"));
+    assert.equal(await b.page.getByRole("dialog", NOM).count(), 0); assert.deepEqual(b.erreurs, []);
+  } finally { await b.context.close(); }
+  const s = await ouvrir("regulier", "/coaching", { changer: sansNom((_c, d) => { d.rpc.titan_coach_message_send_v1 = { ok: true }; }) });
+  try {
+    await s.page.locator("#co-message").fill("Bien reçu."); await s.page.locator("#co-message").press("Enter");
+    await s.page.waitForFunction(() => window.__connected.rpcCalls.some(([n]) => n === "titan_coach_message_send_v1"));
+    assert.equal(await s.page.getByRole("dialog", NOM).count(), 0); assert.deepEqual(s.erreurs, []);
+  } finally { await s.context.close(); }
 });
 
 test("COA-06 : sans coach, rien dans la navigation ; le Profil propose « Inviter mon coach », et l'espace coach ne se montre qu'à un coach", async () => {

@@ -2,6 +2,7 @@
    the last button; what each answer opens is SHARES (coachReads.ts), and acceptCoach is the only way in. */
 import { useEffect, useRef, useState } from "react";
 import { Share as ShareSheet, StyleSheet, View } from "react-native";
+import { ChoisirNom, useNomAvant } from "../../components/ChoisirNom";
 import { t } from "../../i18n";
 import { webUrl } from "../../lib/webHub";
 import { Button } from "../../ui/Button";
@@ -60,7 +61,7 @@ export function InviteCoach({ owner, onKnown }: { owner: string; onKnown: (c: In
 const CHOICES: readonly Share[] = ["seances", "ressenti"];
 /** onAccepted: the follow the server made, when it named it. */
 export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: string; invited: Invited | null; onClose: () => void; onAccepted: (id: string) => void }) {
-  const { run, busy } = useGesture(owner), who = useLast(invited);
+  const { run, busy } = useGesture(owner), who = useLast(invited), nommer = useNomAvant(owner);
   const [choice, setChoice] = useState<Share | null>(null), [error, setError] = useState("");
   useEffect(() => { setChoice(null); setError(""); }, [invited]);
   if (!who) return null;
@@ -68,6 +69,8 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
   const share = async () => {
     if (!choice) return setError(t("coach.accepter.choisis"));
     setError("");
+    // The coach reads this name: one nobody chose is asked for first. Closed, nothing leaves and the agreement waits (ENT-02).
+    if (!(await nommer())) return;
     let id = "";
     const refused = await run(`accept ${who.token}`, async () => { id = (await acceptCoach(owner, who.token, choice, since))?.id ?? ""; }, { done: t("coach.accepter.fait", { nom: who.name }) });
     if (refused) return setError(refused);
@@ -92,6 +95,7 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
           <Words>{t("coach.accepter.verifie")}</Words>
         </View>
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }
