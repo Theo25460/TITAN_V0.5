@@ -36,9 +36,7 @@
   --cy-line: rgba(61, 217, 232, 0.38);
   /* Records and rare moments: amber, in every space. */
   --am: #f4bb54;
-  --am-ink: #1d1302;
   --am-soft: rgba(244, 187, 84, 0.12);
-  --am-line: rgba(244, 187, 84, 0.4);
   /* States. */
   --ok: #57d39b;
   --warn: #f0a24a;
@@ -57,7 +55,6 @@
   --space-ink: var(--cy-ink);
   --space-soft: var(--cy-soft);
   --space-line: var(--cy-line);
-  --space-field: #0a1b21;
   /* Sport families (data visualisation, never decoration). */
   --fam-endurance: #3dd9e8;
   --fam-force: #7c93ff;
@@ -79,21 +76,15 @@
   --s6: 24px;
   --s7: 32px;
   --s8: 40px;
-  --s9: 56px;
-  --s10: 72px;
   /* Squared, precise shapes: 4 / 8 / 12. Only avatars and counters are round. */
   --r1: 4px;
   --r2: 8px;
   --r3: 12px;
-  --r4: 12px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --t-fast: 140ms;
   --t-med: 240ms;
-  --measure: 66ch;
   --title-size: clamp(1.875rem, 3.4vw, 2.75rem);
-  --section-gap: clamp(24px, 3vw, 40px);
   --rule: 1px solid var(--line-2);
-  --content: 1200px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
 }
@@ -106,7 +97,6 @@ body[data-territory="seance"],
   --space-ink: var(--signal-ink);
   --space-soft: rgba(215, 242, 90, 0.12);
   --space-line: rgba(215, 242, 90, 0.4);
-  --space-field: #14190a;
 }
 body[data-territory="progres"],
 [data-space="progres"] {
@@ -115,7 +105,6 @@ body[data-territory="progres"],
   --space-ink: #06142e;
   --space-soft: rgba(156, 195, 255, 0.13);
   --space-line: rgba(156, 195, 255, 0.42);
-  --space-field: #0c1526;
 }
 body[data-territory="aventure"],
 [data-space="aventure"] {
@@ -124,7 +113,6 @@ body[data-territory="aventure"],
   --space-ink: #032012;
   --space-soft: rgba(127, 224, 176, 0.12);
   --space-line: rgba(127, 224, 176, 0.4);
-  --space-field: #0a1b16;
 }
 body[data-territory="profil"],
 body[data-territory="atelier"],
@@ -135,7 +123,6 @@ body[data-territory="aide"],
   --space-ink: #0e1216;
   --space-soft: rgba(233, 237, 232, 0.1);
   --space-line: rgba(233, 237, 232, 0.36);
-  --space-field: #14181d;
 }
 body[data-territory="communaute"],
 body[data-territory="coaching"],
@@ -145,7 +132,6 @@ body[data-territory="coaching"],
   --space-ink: #2a0b02;
   --space-soft: rgba(255, 155, 122, 0.12);
   --space-line: rgba(255, 155, 122, 0.42);
-  --space-field: #20120e;
 }
 [data-space="qg"] {
   --space: var(--cy);
@@ -153,7 +139,6 @@ body[data-territory="coaching"],
   --space-ink: var(--cy-ink);
   --space-soft: var(--cy-soft);
   --space-line: var(--cy-line);
-  --space-field: #0a1b21;
 }
 
 /* ---------- Base ---------- */
@@ -271,8 +256,7 @@ body.asc {
   line-height: 1.04;
   color: var(--tx);
 }
-:where(.asc) h1,
-.asc-h1 {
+:where(.asc) h1 {
   font-size: var(--title-size);
   line-height: 0.98;
   letter-spacing: -0.012em;
@@ -290,23 +274,6 @@ body.asc {
   margin: 0;
 }
 /* The old uppercase kicker is gone. The class is kept for its call sites and is now a plain small label. */
-.asc-eyebrow {
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--tx-2);
-}
-.asc-eyebrow.cy {
-  color: var(--space);
-}
-.asc-eyebrow.am {
-  color: var(--am);
-}
-.asc-lead {
-  font-size: 16.5px;
-  color: var(--tx-2);
-  max-width: 56ch;
-}
 .asc-muted {
   color: var(--tx-2);
 }
@@ -322,16 +289,6 @@ body.asc {
   font-variant-numeric: tabular-nums;
   font-stretch: var(--w-figure);
   font-weight: 700;
-}
-/* A large figure (48 px and more): the light cut. */
-.asc-figure {
-  font-family: var(--font-display);
-  font-variant-numeric: tabular-nums;
-  font-stretch: var(--w-figure);
-  font-weight: 300;
-  font-size: clamp(56px, 12vw, 88px);
-  line-height: 0.9;
-  letter-spacing: -0.01em;
 }
 
 /* ---------- The mark ---------- */
@@ -376,116 +333,48 @@ body.asc {
     color: color-mix(in srgb, var(--space-ink) 84%, transparent);
   }
 }
-.asc-page-head .asc-lead {
-  max-width: 52ch;
-}
 /* On the field a button is drawn in ink: solid for the action, a frame for the rest. */
-.asc-page-head .asc-btn-primary,
-.asc-on-field .asc-btn-primary {
+.asc-page-head .asc-btn-primary {
   background: var(--space-ink);
   color: var(--space);
 }
-.asc-page-head .asc-btn-primary:hover,
-.asc-on-field .asc-btn-primary:hover {
+.asc-page-head .asc-btn-primary:hover {
   background: var(--space-ink);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
-  .asc-page-head .asc-btn-primary:hover,
-  .asc-on-field .asc-btn-primary:hover {
+  .asc-page-head .asc-btn-primary:hover {
     background: color-mix(in srgb, var(--space-ink) 86%, var(--space));
   }
 }
 .asc-page-head .asc-btn-secondary,
-.asc-page-head .asc-btn-ghost,
-.asc-on-field .asc-btn-secondary,
-.asc-on-field .asc-btn-ghost {
+.asc-page-head .asc-btn-ghost {
   background: transparent;
   border: 1.5px solid var(--space-ink);
   color: var(--space-ink);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .asc-page-head .asc-btn-secondary,
-  .asc-page-head .asc-btn-ghost,
-  .asc-on-field .asc-btn-secondary,
-  .asc-on-field .asc-btn-ghost {
+  .asc-page-head .asc-btn-ghost {
     border: 1.5px solid color-mix(in srgb, var(--space-ink) 30%, transparent);
   }
 }
 .asc-page-head .asc-btn-secondary:hover,
-.asc-page-head .asc-btn-ghost:hover,
-.asc-on-field .asc-btn-secondary:hover,
-.asc-on-field .asc-btn-ghost:hover {
+.asc-page-head .asc-btn-ghost:hover {
   background: rgba(0, 0, 0, 0.1);
   border-color: var(--space-ink);
 }
 @supports (color: color-mix(in srgb, red 50%, blue)) {
   .asc-page-head .asc-btn-secondary:hover,
-  .asc-page-head .asc-btn-ghost:hover,
-  .asc-on-field .asc-btn-secondary:hover,
-  .asc-on-field .asc-btn-ghost:hover {
+  .asc-page-head .asc-btn-ghost:hover {
     background: color-mix(in srgb, var(--space-ink) 10%, transparent);
   }
 }
-.asc-page-head :focus-visible,
-.asc-on-field :focus-visible {
+.asc-page-head :focus-visible {
   outline-color: var(--space-ink);
 }
-.asc-page-head ::selection,
-.asc-on-field ::selection {
+.asc-page-head ::selection {
   background: var(--space-ink);
   color: var(--space);
-}
-/* Figures set on a field: the number in the field's ink, its label under it. */
-.asc-field-figures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, auto));
-  gap: var(--s3) var(--s7);
-  margin: 0;
-  flex: 0 1 auto;
-  min-width: 0;
-}
-.asc-field-figures > div {
-  display: grid;
-  gap: 0;
-  min-width: 0;
-}
-.asc-field-figures dd {
-  margin: 0;
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-weight: 700;
-  font-size: 46px;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  color: var(--space-ink);
-}
-.asc-field-figures dt {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--space-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .asc-field-figures dt {
-    color: color-mix(in srgb, var(--space-ink) 82%, transparent);
-  }
-}
-@media (max-width: 719px) {
-  .asc-field-figures {
-    flex-basis: 100%;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s3);
-  }
-  .asc-field-figures dd {
-    font-size: 38px;
-  }
-}
-/* Three figures on a narrow phone: a figure with a unit (« 27,1 km », « 34 h ») keeps inside its third of the field. */
-@media (max-width: 379px) {
-  .asc-field-figures dd {
-    font-size: clamp(26px, 9.2vw, 34px);
-  }
 }
 /* ---------- Buttons ---------- */
 .asc-btn {
@@ -575,173 +464,12 @@ body.asc {
   align-items: center;
 }
 
-/* Surfaces · panel, ruled section and slab. */
-.asc-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--r3);
-  background: var(--bg-2);
-  padding: var(--s5);
-  isolation: isolate;
-}
-.asc-hero.is-record {
-  background: #1b160b;
-}
-@media (min-width: 720px) {
-  .asc-hero {
-    padding: var(--s7);
-  }
-}
-.asc-panel {
-  background: var(--bg-2);
-  border-radius: var(--r3);
-  padding: var(--s5);
-}
-.asc-ruled {
-  border-top: 1px solid var(--line-2);
-  padding-top: var(--s4);
-}
-.asc-slab {
-  background: var(--space);
-  color: var(--space-ink);
-  border-radius: var(--r3);
-  padding: var(--s5);
-}
-.asc-slab :where(h1, h2, h3, h4) {
-  color: var(--space-ink);
-}
-.asc-slab :where(.asc-lead, .asc-muted, .asc-faint, .asc-eyebrow, .asc-small) {
-  color: var(--space-ink);
-}
-@supports (color: color-mix(in srgb, red 50%, blue)) {
-  .asc-slab :where(.asc-lead, .asc-muted, .asc-faint, .asc-eyebrow, .asc-small) {
-    color: color-mix(in srgb, var(--space-ink) 84%, transparent);
-  }
-}
-.asc-section {
-  margin-top: var(--s8);
-}
-/* A section opens like a line of a printed programme: a rule across the column, then its title. */
-.asc-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-  min-height: 44px;
-  margin-bottom: var(--s3);
-  padding-top: var(--s2);
-  border-top: 2px solid var(--tx);
-}
-.asc-section-head h2 {
-  font-size: 21px;
-  line-height: 1.15;
-}
-.asc-divider {
-  height: 1px;
-  background: var(--line-2);
-  border: 0;
-  margin: var(--s6) 0;
-}
-.asc-grid-2 {
-  display: grid;
-  gap: var(--s6);
-}
-@media (min-width: 1000px) {
-  .asc-grid-2 {
-    grid-template-columns: 1.35fr 1fr;
-    align-items: start;
-    gap: var(--s8);
-  }
-  .asc-grid-2.even {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 /* ---------- Data ---------- */
-.asc-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: var(--s5) var(--s4);
-}
-.asc-stat {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.asc-stat-value {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-stretch: var(--w-figure);
-  font-size: clamp(32px, 5vw, 42px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.asc-stat-value small {
-  font-size: 0.5em;
-  font-weight: 700;
-  color: var(--tx-2);
-  margin-left: 2px;
-  letter-spacing: 0;
-}
-.asc-stat-label {
-  font-size: 13px;
-  color: var(--tx-2);
-  font-weight: 600;
-}
 /* Figures side by side under one rule, the way a result sheet sets them: no box per figure. */
-.asc-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: var(--s4) var(--s5);
-}
-.asc-figures > * {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  align-content: start;
-}
-.asc-figures .asc-figure-value {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-weight: 300;
-  font-size: clamp(48px, 11vw, 72px);
-  line-height: 0.92;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-.asc-figures .asc-figure-value small {
-  font-size: 0.42em;
-  font-weight: 700;
-  margin-left: 3px;
-  letter-spacing: 0;
-}
-.asc-figures .asc-figure-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--tx-2);
-}
-.asc-delta {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--tx-2);
-}
-.asc-delta.up {
-  color: var(--space);
-}
-.asc-delta.down {
-  color: var(--tx-3);
-}
 .asc-list {
   list-style: none;
   margin: 0;
   padding: 0;
-}
-.asc-section-head + .asc-list {
-  margin-top: calc(-1 * var(--s3));
 }
 .asc-row {
   display: flex;
@@ -797,21 +525,6 @@ button.asc-row:hover .asc-row-title {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.asc-row-end {
-  text-align: right;
-  flex: none;
-  display: grid;
-  gap: 1px;
-  justify-items: end;
-}
-.asc-row-end strong {
-  font-family: var(--font-display);
-  font-stretch: var(--w-figure);
-  font-weight: 700;
-  font-size: 22px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-}
 /* A chip is a small squared tag: a wash, no outline. */
 .asc-chip {
   display: inline-flex;
@@ -866,33 +579,6 @@ button.asc-row:hover .asc-row-title {
   height: 4px;
 }
 
-/* Cadence: eight weekly notches. */
-.asc-notches {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 5px;
-}
-.asc-notch {
-  height: 22px;
-  border-radius: 2px;
-  background: var(--bg-3);
-  position: relative;
-}
-.asc-notch[data-state="held"] {
-  background: var(--cy);
-}
-.asc-notch[data-state="partial"] {
-  background: linear-gradient(0deg, rgba(61, 217, 232, 0.45) var(--fill, 50%), var(--bg-3) var(--fill, 50%));
-}
-.asc-notch[data-state="pause"] {
-  background: repeating-linear-gradient(135deg, var(--bg-3) 0 4px, var(--bg-1) 4px 8px);
-}
-.asc-notch[data-state="current"] {
-  outline: 1.5px dashed var(--cy-line);
-  outline-offset: -1.5px;
-  background: linear-gradient(0deg, rgba(61, 217, 232, 0.45) var(--fill, 0%), transparent var(--fill, 0%));
-}
-
 /* ---------- Forms ---------- */
 .asc-field {
   display: grid;
@@ -901,8 +587,7 @@ button.asc-row:hover .asc-row-title {
   gap: 6px;
   min-width: 0;
 }
-.asc-field > span,
-.asc-label {
+.asc-field > span {
   font-size: 13.5px;
   font-weight: 700;
   color: var(--tx-2);
@@ -960,11 +645,6 @@ button.asc-row:hover .asc-row-title {
 .asc-input[aria-invalid="true"] {
   border-color: var(--err);
 }
-.asc-form-grid {
-  display: grid;
-  gap: var(--s4);
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-}
 .asc-seg {
   display: inline-grid;
   grid-auto-flow: column;
@@ -989,40 +669,8 @@ button.asc-row:hover .asc-row-title {
   background: var(--space);
   color: var(--space-ink);
 }
-.asc-scale {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
-  gap: 4px;
-}
-.asc-scale button {
-  min-height: 44px;
-  border-radius: var(--r1);
-  border: 0;
-  background: var(--bg-2);
-  color: var(--tx-2);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-stretch: var(--w-figure);
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
-.asc-scale button[aria-pressed="true"] {
-  background: var(--space);
-  color: var(--space-ink);
-}
 
 /* ---------- Feedback ---------- */
-.asc-empty {
-  display: grid;
-  justify-items: start;
-  gap: var(--s3);
-  padding: var(--s6) 0;
-  color: var(--tx-2);
-}
-.asc-empty h2,
-.asc-empty h3 {
-  font-size: 17px;
-}
 .asc-skeleton {
   border-radius: var(--r2);
   background: linear-gradient(90deg, var(--bg-2), var(--bg-3), var(--bg-2));
@@ -1171,10 +819,6 @@ button.asc-row:hover .asc-row-title {
 }
 
 /* ---------- Motion ---------- */
-.asc-appear {
-  /* Data refreshes reuse this class. Replaying an entrance makes navigation jump. */
-  animation: none;
-}
 @media (prefers-reduced-motion: reduce) {
   .asc *,
   .asc *::before,
@@ -1204,45 +848,13 @@ html[data-motion="reduced"] *::after {
   display: grid;
   gap: var(--s2);
 }
-.asc-stack-lg {
-  display: grid;
-  gap: var(--s7);
-}
 .asc-row-flex {
   display: flex;
   align-items: center;
   gap: var(--s3);
   flex-wrap: wrap;
 }
-.asc-between {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s3);
-}
 /* Text on one side, its actions on the other: the text takes the room and wraps, the actions keep their width and stay inside. */
-.asc-between > :where(span, div, p):first-child:not(:only-child) {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.asc-between > .asc-actions,
-.asc-between > .asc-btn {
-  flex: none;
-  justify-content: flex-end;
-  gap: var(--s1);
-}
-.asc-hide-mobile {
-  display: none;
-}
-@media (min-width: 1000px) {
-  .asc-hide-mobile {
-    display: initial;
-  }
-  .asc-hide-desktop {
-    display: none !important;
-  }
-}
 [hidden] {
   display: none !important;
 }
@@ -1307,12 +919,6 @@ html[data-motion="reduced"] *::after {
 .rt-table thead th { font-size: 12.5px; color: var(--tx-2); font-weight: 700; }
 .rt-table tbody th { font-weight: 600; overflow-wrap: anywhere; }
 .rt-ask { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--bg-3); border-left: 3px solid var(--space); }
-
-.rt-time-moving { background: var(--cy); }
-.rt-time-stopped { background: var(--am); }
-.rt-time-paused { background: var(--tx-3); }
-.rt-time-missing { background: repeating-linear-gradient(135deg, var(--tx-4) 0 3px, var(--bg-4) 3px 6px); }
-.rt-time-interrupted { background: repeating-linear-gradient(90deg, var(--err) 0 2px, var(--bg-4) 2px 5px); }
 
 .pl-sheet { min-width: 0; }
 /* A sheet is already one tone above the ground: a plain note inside it goes one tone further to stay a block. */
@@ -1393,7 +999,6 @@ html[data-motion="reduced"] *::after {
 @media (max-width: 359px) {
   .asc-btn:not(.asc-btn-icon) { white-space: normal; line-height: 1.2; padding-block: 10px; text-align: center; max-width: 100%; }
 }
-.asc-grid-2 > * { min-width: 0; }
 
 /* First-run dialog injected by js/ui.js on every app page. */
 .titan-first-run-guide {
@@ -1677,46 +1282,6 @@ html[data-motion="reduced"] *::after {
 
 /* ---------- Painting header (QG) ----------
    The world's painting runs edge to edge and dissolves into the ground: the picture is the header, not a card inside it. */
-.asc-art-head {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  min-height: 300px;
-  margin: calc(-1 * (var(--topbar) + var(--safe-t) + var(--s3))) calc(-1 * var(--pad)) 0;
-  padding: calc(var(--topbar) + var(--safe-t) + var(--s8)) var(--pad) var(--s4);
-  background: var(--bg);
-}
-.asc-art-img {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  object-fit: cover;
-  object-position: center 38%;
-}
-.asc-art-head::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgba(9, 12, 16, 0.42) 0%, rgba(9, 12, 16, 0.26) 22%, rgba(9, 12, 16, 0.74) 66%, var(--bg) 100%);
-}
-.asc-art-copy {
-  display: grid;
-  gap: var(--s1);
-  min-width: 0;
-  max-width: 860px;
-}
-.asc-art-line {
-  font-size: 15.5px;
-  font-weight: 600;
-  color: var(--tx);
-}
 
 :is(.asc-page-head,.pub-page-head) :is(h1,h2,.pub-wrap,.asc-lead) {
   min-inline-size: 0;

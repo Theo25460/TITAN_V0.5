@@ -10,7 +10,6 @@ writeFileSync('css/icons.css',iconCSS.replace(/@font-face\s*\{[\s\S]*?\}/,'@font
 writeFileSync('licenses/remixicon-Apache-2.txt',await text('https://cdn.jsdelivr.net/npm/remixicon@3.5.0/License'));
 // The text family is Archivo only (css/fonts/archivo-latin-variable.woff2, declared in css/ascension.css): nothing else is fetched.
 for(const f of readdirSync('.').filter(f=>f.endsWith('.html'))){let s=readFileSync(f,'utf8');s=s.replaceAll('https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css','/css/icons.css?v=102.0').replaceAll('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0','/js/vendor/supabase-2.111.0.js');writeFileSync(f,s);}
-let base=readFileSync('css/style.css','utf8').replace(/@import url\('https:\/\/fonts.googleapis.com[^']*'\);\s*/,'');writeFileSync('css/style.css',base);
 let sw=readFileSync('sw.js','utf8');
 const assets=['./js/vendor/supabase-2.111.0.js','./css/icons.css?v=102.0','./css/fonts/remixicon.woff2'];
 const missing=assets.filter(path=>!sw.includes(JSON.stringify(path))&&!sw.includes("'"+path+"'"));
