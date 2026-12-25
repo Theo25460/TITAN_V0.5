@@ -178,6 +178,28 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
   }
 });
 
+test("mouvement réduit : un changement se voit tout de suite, sans garder l'ancienne place une image de trop", async () => {
+  // Une transition « presque nulle » sur toutes les propriétés gardait l'ancienne valeur jusqu'à l'image suivante : la flèche de retour arrivait, le titre bougeait après.
+  const { page, context, aller, erreurs } = await ouvrir({ width: 390, height: 900 });
+  try {
+    const titre = () => page.evaluate(async () => {
+      const contenu = document.getElementById("contenu"), h1 = contenu.querySelector("h1"), x = () => { const r = document.createRange(); r.selectNodeContents(h1); return Math.round(r.getClientRects()[0].left); };
+      const fille = { vue: "mesure", titre: "Discipline", retour: "/stats" }, vu = [];
+      for (const vue of [null, fille]) { window.TitanProgres.entete(contenu, vue); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); vu.push(x()); }
+      window.TitanProgres.entete(contenu, null); vu.push(x());
+      return vu;
+    });
+    await aller("/stats"); await calme(page);
+    const [simple, avecRetour, aussitot] = await titre();
+    assert.equal(avecRetour, simple + 36, "la flèche prend sa place");
+    assert.equal(aussitot, simple, "réglage de l'appareil");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => { document.documentElement.dataset.motion = "reduced"; });
+    assert.equal((await titre())[2], simple, "réglage de TITAN");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("la cloche et le portrait ne recouvrent jamais un titre, un lien ou un bouton de la page", async () => {
   for (const width of [320, 390, 820, 1100, 1440]) {
     const { page, context, aller } = await ouvrir({ nom: "coach", width, height: 900 });
