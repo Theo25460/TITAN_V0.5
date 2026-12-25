@@ -27,7 +27,7 @@ L'essai part de l'Accueil, ne touche que ce qui se voit et compte. Site : `tests
 | Depuis le début (ancienne Carrière) | Statistiques, la période, Depuis le début | 3 | Progrès, Statistiques, la période, Depuis le début | 4 |
 | Objectifs | la semaine, « autres objectifs » | 2 | l'objectif de l'Accueil | 1 |
 | Bilan en images | portrait, Partager mon année | 2 | portrait, Partager mon année | 2 |
-| Mes pas | Statistiques, Autres mesures, Pas | 3 | Progrès, Statistiques, Pas | 3 |
+| Mes pas | Statistiques, Autres mesures, Pas | 3 | Progrès, Statistiques, Autres mesures, Pas | 4 |
 | Lettres à moi-même | n'existe pas sur le site | | Aventure, Carnet, Lettres | 3 |
 | Aventure | Aventure | 1 | Aventure | 1 |
 | Sentiers, lieux découverts | Aventure, Lieux découverts | 2 | Aventure, Carnet, Lieux | 3 |
@@ -277,7 +277,7 @@ La relecture a trouvé cinq lignes dont l'essai n'aurait pas échoué sans elles
 
 | Numéro | Ce que l'essai vérifie maintenant |
 |---|---|
-| NAV-22 | `feuilles-agrandies.e2e` aussi : chaque feuille, à 320 et 390 px, au texte normal et à 200 % |
+| NAV-22 | `feuilles-agrandies.e2e` aussi : chaque feuille ouverte par un bouton de 46 écrans, saisie et programme compris, à 320 et 390 px, au texte normal et à 200 % ; `grand-texte.e2e` : la séance en direct commencée |
 | SEA-22 | l'XP annoncée porte son nombre, « +300 XP » la remplace, aucune image |
 | COM-02 | les douze structures d'avant se lisent en entier ; les lire n'efface rien ; aucune migration sur la branche |
 | PRO-08 | toutes les phrases des trois langues, 4 300 appels du code, et chaque écran rendu par `screens.test` |

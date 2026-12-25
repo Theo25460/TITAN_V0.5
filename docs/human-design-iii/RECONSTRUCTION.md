@@ -310,8 +310,11 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Essais : chaque soir de 22 h à minuit UTC, un essai du Carnet calculait la veille d'une date que la page affichait juste | L'essai et la page vivent à l'heure de Paris (`_no-consent-banner.mjs`), et `reseau-coupe.e2e.mjs` le prouve |
 | Ancienne page Communauté : quand le navigateur annonçait l'ancre en retard, elle reprenait le clavier à une personne déjà entrée dans la partie | Corrigé dans L5 ; L6 a remplacé la page |
 | Essais : le fil de la Communauté se redessine quand son propre portrait arrive ; un essai tenait l'ancien article | Lu en une fois (`communaute.e2e.mjs`) |
-| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente | Corrigés en **L10**, avec un essai chacun |
+| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente ; « Vider le cache » et « Se déconnecter » effaçaient un point ou un parcours jamais parti au serveur | Corrigés en **L10**, avec un essai chacun (`reglages.js`, `uniques()`) |
 | Présent aussi dans `main`, laissé tel quel : deux onglets ouverts sur la même séance en direct s'écrasent | À reprendre après la publication |
+| Présent aussi dans `main`, laissé tel quel : quand le serveur retire la connexion sans que la personne l'ait demandé, `titanEndLostSession` (`js/state.js`) efface un point ou un parcours jamais parti | La mission interdit de changer ce fichier. À reprendre après la publication |
+| L10, trouvé par la relecture finale : à 200 %, « Maintenant » couvrait « Hier » dans la feuille Quand, et « Arrêter » se coupait dans la séance en direct. Les essais ne touchaient ni la saisie ni une séance commencée | Corrigé (`seance.css`) ; les essais ouvrent maintenant les feuilles de 46 écrans et démarrent une séance |
+| L10, trouvé en relisant le retrait des « · » : le nom d'un groupe écrit par le coach perdait le sien, et le nom de l'athlète pouvait être traduit sur l'image partagée de l'application (ancien défaut) | Corrigés : seules les phrases de TITAN sont récrites, un nom s'affiche comme il a été tapé |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)

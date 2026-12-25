@@ -2,7 +2,7 @@
 // grand-texte.e2e.mjs lit les pages ; une feuille n'a pas d'adresse, elle ne se voit qu'une fois ouverte. Réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
+import { ouvrir, PAGES, prete } from "../../docs/human-design-iii/outils/ecrans.mjs";
 import { mesureGrand } from "../../docs/human-design-iii/outils/mesure-grand.mjs";
 
 const RACINE = new URL("../..", import.meta.url).pathname;
@@ -27,7 +27,7 @@ async function feuilles(o, c, nom, largeur, vues, fautes) {
   const p = await c.newPage();
   const venir = async () => {
     await p.goto(o.adresse + PAGES[nom], { waitUntil: "load" });
-    await p.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"], .sablier'), null, { timeout: 8000 });
+    await prete(p, nom);
   };
   await venir();
   const faits = new Set();
@@ -38,6 +38,7 @@ async function feuilles(o, c, nom, largeur, vues, fautes) {
     const cle = dit.replace(/\d+/g, "n"); // trente jours d'un calendrier ouvrent la même feuille
     if (faits.has(cle)) continue;
     faits.add(cle);
+    const avant = await p.evaluate(() => document.querySelector("main")?.innerText);
     await b.click({ timeout: 1500 }).catch(() => {}); // couvert ou inactif : rien ne s'ouvre
     const ouverte = await p.locator("dialog[open]").first().waitFor({ timeout: 450 }).then(() => true, () => false);
     if (ouverte) {
@@ -50,12 +51,15 @@ async function feuilles(o, c, nom, largeur, vues, fautes) {
         if (m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length || hors.length) fautes[`${nom} > ${dit}, ${largeur} px, ${taille} %`] = { ...m, hors };
       }
     }
-    if (ouverte || (await p.evaluate(() => location.href)) !== o.adresse + PAGES[nom] || !(await p.locator(COMMANDES).nth(i).isVisible())) await venir();
+    // Un bouton qui change la page (« En direct ») ferait sauter les suivants : on revient au départ avant de continuer.
+    if (ouverte || (await p.evaluate(() => location.href)) !== o.adresse + PAGES[nom] || (await p.evaluate(() => document.querySelector("main")?.innerText)) !== avant) await venir();
   }
   await p.close();
 }
 
-const LISTE = ["accueil", "planning", "mois", "objectifs", "seances", "detail", "detailmuscu", "statistiques", "records", "aventure", "carnet", "fil", "defis", "clubs", "amis", "profil", "public", "personnaliser", "reglages", "compte", "donnees", "coaching", "espacecoach", "coachsportif"];
+/** Les écrans sans bouton à eux, ou qui sont une feuille déjà ouverte par une autre page de la liste. */
+const SANS = new Set(["athlete", "comparer", "bilans", "vues", "quetes", "insignes", "titanplus", "aide", "coachconversation"]);
+const LISTE = Object.keys(PAGES).filter((nom) => !SANS.has(nom));
 for (const [compte, largeur, pages, auMoins] of [["regulier", 320, LISTE, 60], ["regulier", 390, LISTE, 60], ["abonne", 320, ["statistiques"], 4], ["nouveau", 320, ["reglages", "compte", "donnees", "planning"], 8]])
   test(`${compte}, ${largeur} px : chaque feuille ouverte d'un toucher se lit en entier, au texte normal et à 200 %`, async () => {
     const o = await ouvrir(RACINE, compte), file = [...pages], vues = [], fautes = {};

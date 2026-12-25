@@ -9,7 +9,7 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 globalThis.titanIcon = (n, c = "") => `<svg class="t-icon ${c}" data-i="${n}"></svg>`;
 require("../js/textes/fr.js");
 Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"));
-const { groupes, valeurSources, sportsHtml } = require("../js/app/reglages.js");
+const { groupes, valeurSources, sportsHtml, uniques } = require("../js/app/reglages.js");
 const compte = { invite: false, sports: ["running", "muscu_gym"], jours: 4, sources: { etat: "pret", valeur: "Garmin" }, animations: false, envois: 0, prive: false, nom: "Camille", plus: false };
 const noms = (g) => g.map((x) => x.lignes.map((l) => l.id));
 
@@ -81,4 +81,20 @@ test("le Profil ne garde aucun réglage et conduit ses anciennes adresses vers /
   assert.equal(vers({ hash: "#personnage", search: "" }), "/boutique", "L7 : le portrait se choisit dans Personnaliser");
   assert.equal(vers({ hash: "#collection", search: "" }), "/adventure#carnet", "L7 : la collection est au Carnet");
   for (const h of ["", "#maitrise", "#public", "#identite", "#titan-plus", "#inconnu"]) assert.equal(vers({ hash: h, search: "" }), "", h);
+});
+
+/* « Vider le cache » et « Se déconnecter » effacent des copies. Ce qui n'existe que sur cet appareil n'est pas une copie. */
+test("ce qui n'existe que sur cet appareil est gardé : points et parcours pas encore envoyés, sortie, séance en direct, file mise de côté", () => {
+  const { keyOf } = require("../js/app/lieux.js"), { recKey, followKey } = require("../js/app/sortie-model.js");
+  const memoire = (o) => ({ getItem: (k) => (k in o ? o[k] : null), get length() { return Object.keys(o).length; }, key: (i) => Object.keys(o)[i] ?? null });
+  const parcours = (id, items) => ({ [`titan.routes.offline.v1:${id}`]: JSON.stringify({ v: 1, items, declined: [] }), ...Object.fromEntries(items.map((i) => [`titan.routes.offline.v1:${id}:${i.id}`, "{}"])) });
+  const unique = { [keyOf("moi")]: JSON.stringify([{ id: "a", serverId: "s" }, { id: "b", dirty: true }]), ...parcours("moi", [{ id: "x", queued: true }, { id: "y" }]),
+    "titan.routes.meta.v1:moi": "{}", [recKey("moi")]: "{}", [followKey("moi")]: "{}", "titan.gps.marker.v1:moi": "{}", "titan_live_v1:moi": "{}", "titan_live_settle_v1:moi": "[]", titan_pending_training_logs_v1_aside_17: "[]" };
+  const copie = { "titan_goals_v1:moi": "[]", "titan_adventure_v1:moi": "{}", "titan.gps.prefs.v1:moi": "{}", titan_data_cache_v2: "{}", [keyOf("autre")]: '[{"id":"c","dirty":true}]', "titan_live_v1:autre": "{}" };
+  assert.deepEqual(uniques(memoire({ ...copie, ...unique }), "moi").sort(), Object.keys(unique).sort());
+  // Tout est déjà envoyé, ou illisible : ce ne sont que des copies.
+  assert.deepEqual(uniques(memoire({ [keyOf("moi")]: '[{"id":"a","serverId":"s"}]', ...parcours("moi", [{ id: "y" }]) }), "moi"), []);
+  assert.deepEqual(uniques(memoire({ [keyOf("moi")]: "{", "titan.routes.offline.v1:moi": "[" }), "moi"), []);
+  // La découverte n'a pas de serveur : ses objectifs et son aventure ne sont que là.
+  assert.deepEqual(uniques(memoire({ "titan_goals_v1:guest_1": "[]", "titan_adventure_v1:guest_1": "{}", ...copie }), "guest_1").sort(), ["titan_adventure_v1:guest_1", "titan_goals_v1:guest_1"]);
 });

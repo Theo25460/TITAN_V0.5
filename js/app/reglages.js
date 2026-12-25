@@ -57,7 +57,19 @@
     return trouves.map((id) => interrupteur({ libelle: S.label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
   }
 
-  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml };
+  /** Les clés de ce compte qui n'existent que sur cet appareil : la séance en direct et sa récompense, la sortie GPS, un point ou un parcours
+      que le serveur n'a pas reçu, les noms donnés aux parcours, la file mise de côté. Pour la découverte, ses objectifs et son aventure. */
+  function uniques(memoire, id) {
+    const lire = (cle) => { try { return JSON.parse(memoire.getItem(cle) || "null"); } catch { return null; } };
+    const lieux = `titan.places.v1:${id}`, parcours = `titan.routes.offline.v1:${id}`, index = lire(parcours)?.items, points = lire(lieux);
+    const attend = Array.isArray(index) && index.some((p) => p?.queued);
+    const cles = [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, `titan.gps.marker.v1:${id}`, `titan.gps.rec.v2:${id}`, `titan.gps.follow.v1:${id}`, `titan.routes.meta.v1:${id}`,
+      ...(Array.isArray(points) && points.some((p) => p?.dirty) ? [lieux] : []), ...(attend ? [parcours, ...index.map((p) => `${parcours}:${p?.id}`)] : []),
+      ...(String(id).startsWith("guest_") ? [`titan_goals_v1:${id}`, `titan_adventure_v1:${id}`] : [])];
+    for (let i = 0; i < memoire.length; i++) if (memoire.key(i).startsWith("titan_pending_training_logs_v1_aside_")) cles.push(memoire.key(i));
+    return cles.filter((cle) => memoire.getItem(cle) !== null);
+  }
+  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml, uniques };
   if (typeof document === "undefined") return;
 
   /* ---------- Ce que la page sait ---------- */
@@ -449,12 +461,10 @@
   let cacheConfirmation = null;
   const cacheContextCurrent = (c) => c && cacheConfirmation === c && c.context === bitsContext && sameBitsContext(c.context, serverBitsContext())
     && c.guest === guest() && !root.titanAccountTransition?.active;
-  /** Vider le cache n'arrête rien : la séance en direct, la sortie GPS et la récompense qui attend le réseau restent à ce compte. */
-  function viderSansPerdre() {
-    const id = root.state?.user?.id;
-    const enCours = [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, root.TitanData?.outingKey?.(id)].filter(Boolean).map((cle) => [cle, localStorage.getItem(cle)]).filter(([, dit]) => dit !== null);
-    root.titanSafeClearCache();
-    for (const [cle, dit] of enCours) localStorage.setItem(cle, dit);
+  /** Vider le cache et se déconnecter n'effacent que des copies, voir uniques(). Rend la fonction qui remet le reste à sa place. */
+  function mettreDeCote() {
+    const gardes = uniques(localStorage, root.state?.user?.id).map((cle) => [cle, localStorage.getItem(cle)]);
+    return () => { for (const [cle, dit] of gardes) localStorage.setItem(cle, dit); };
   }
   function clearCache() {
     if (!bitsContext || root.titanAccountTransition?.active || cacheContextCurrent(cacheConfirmation)) return;
@@ -468,7 +478,9 @@
         if (!cacheContextCurrent(confirmation)) throw new Error("Le compte a changé. Ferme cette fenêtre, puis réessaie.");
         try {
           if (typeof root.titanSafeClearCache !== "function") throw new Error("CACHE_UNAVAILABLE");
-          viderSansPerdre();
+          const remettre = mettreDeCote();
+          root.titanSafeClearCache();
+          remettre();
         } catch {
           throw new Error("Le nettoyage du cache n’a pas pu être terminé. Réessaie ou recharge la page.");
         }
@@ -506,8 +518,12 @@
       message: envois().length ? "Des séances attendent encore l’envoi. Elles restent sur cet appareil et partiront à ta prochaine connexion." : "Tu retrouveras tout en te reconnectant.",
       confirmLabel: "Se déconnecter",
       action: async () => {
+        // La fin de session vide déjà le stockage et change de page (js/state.js) : on met de côté avant, on remet au plus tard en partant.
+        const remettre = mettreDeCote();
+        root.addEventListener("pagehide", remettre, { once: true });
         await root.titanClient?.auth.signOut().catch(() => {});
         root.titanSafeClearCache?.();
+        remettre();
         partir(() => { location.href = "/login"; });
       },
     });
