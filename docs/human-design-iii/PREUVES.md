@@ -1,6 +1,6 @@
 # Preuves : un essai, ou une raison, pour chaque problème du registre
 
-Le registre (`03-registre-des-problemes.md`) compte 238 problèmes. Leur état : fait 213, à confirmer 9, en partie 13, reste 3.
+Le registre (`03-registre-des-problemes.md`) compte 238 problèmes. Leur état : fait 214, à confirmer 8, en partie 13, reste 3.
 
 Ce tableau est produit par `node docs/human-design-iii/outils/preuves.mjs`, à rejouer quand un essai change de nom. Le script cherche le numéro
 du problème dans le titre des essais. Il garde un essai du site, un essai de l'application, ou les deux, selon la plateforme du problème.
@@ -135,7 +135,7 @@ l'application (`mobile/__tests__/`). Un titre avec `${…}` est joué plusieurs 
 | PRO-34 | P3 | L3 | fait | `seances.e2e.mjs` « La liste : un mois après l'autre, son total discret, une rangée par séance avec sa mesure (ACS-01, PRO-34) » |  |
 | PRO-35 | P3 | L3 | fait | `seances.e2e.mjs` « PRO-35, PRO-36 : une seule rangée de filtres, aucune cible sous 44 px, rien ne déborde » |  |
 | PRO-36 | P3 | L3 | fait | `seances.test.tsx` « PRO-36 : une seule rangée d'outils ; les mois et leur total ; une rangée par séance, sans XP » |  |
-| PRO-37 | P2 | L3 | fait | `progres.e2e.mjs` « PRO-37 : les autres mesures, les pas compris, sont à deux touchers ; chaque mesure a sa page » ; `statistiques.test.tsx` « PRO-37 et les autres mesures : une rangée vers une page chacune, les pas compris » |  |
+| PRO-37 | P2 | L3 | fait | `progres.e2e.mjs` « PRO-37 : les autres mesures, les pas compris, sont à deux touchers ; chaque mesure a sa page » ; `statistiques.test.tsx` « PRO-37 et les autres mesures : à un toucher, une rangée vers une page chacune, les pas compris » |  |
 | PLA-01 | P1 | L4 | fait | `planning.e2e.mjs` « PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la même ligne, le programme et l'objectif en deux lignes » |  |
 | PLA-02 | P1 | L4 | fait | `planning.e2e.mjs` « PLA-02 : prévoir une séance du jour prend quatre touchers depuis l'Accueil » |  |
 | PLA-03 | P1 | L4 | fait | `planning.e2e.mjs` « PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la même ligne, le programme et l'objectif en deux lignes » |  |
@@ -246,14 +246,14 @@ l'application (`mobile/__tests__/`). Un titre avec `${…}` est joué plusieurs 
 | ACS-02 | P2 | L3 | fait | `progres.e2e.mjs` « ACS-02 : « Voir les valeurs » ouvre le tableau de la courbe, le retour du téléphone le ferme » ; `detailSeance.test.tsx` « PRO-16, ACS-02 : kilomètre par kilomètre, le temps écrit, le plus rapide nommé, à droite » |  |
 | ACS-03 | P2 | L2 | à confirmer | — | Pas d'essai : aucun n'ouvre le vrai clavier. À regarder sur un petit iPhone, 375 × 667, comme l'écrit `RECONSTRUCTION.md`. |
 | ACS-04 | P2 | L2 | à confirmer | `saisie.e2e.mjs` « SEA-08 et ACS-04 : cases de 48 px, valeur choisie à l'ouverture, en-têtes de colonnes, Entrée passe à la case suivante » ; `seance-vues.test.mjs` « SEA-07, ACS-04 : la musculation est un vrai tableau, avec la dernière fois sur chaque ligne » | Tableau et noms essayés. La lecture au lecteur d'écran demande un vrai appareil. |
-| PLT-01 | P1 | L0 | à confirmer | `retour.e2e.mjs` « le retour ferme la feuille et reste sur la page ; le retour suivant quitte la page » | Joué dans Chromium seulement. Safari sur iPhone reste à regarder. |
+| PLT-01 | P1 | L0 | fait | `retour.e2e.mjs` « le retour ferme la feuille et reste sur la page ; le retour suivant quitte la page » | Joué aussi dans Chrome sur deux émulateurs Android, avec le vrai bouton retour, et dans Safari sur un simulateur iPhone (`tests/mobiles/`, `web-mobiles.yml`). Le geste du doigt sur un vrai iPhone reste à regarder. |
 | PLT-02 | P1 | L1 | à confirmer | `rootNavigation.test.tsx` « PLT-02: the stack is the native one and keeps the swipe back from the edge » | La recette sur un iPhone réel reste à faire. |
 | PLT-03 | P2 | L10 | reste | `retourPredictif.test.ts` « PLT-03: the predictive back gesture is off, and the installed React Native is the reason » | Décision écrite dans `lots/L10.md` : pas activé avec la version installée de React Native. L'essai rougit quand elle change. |
 | PLT-04 | P2 | L10 | fait | lu : `mobile/app.config.ts` | Décision écrite dans `lots/L10.md` : `supportsTablet: false`, hors de la première version. |
 | PLT-05 | P3 | L0 | fait | `noir-unique.test.mjs` « toutes les pages annoncent le même noir au navigateur » ; `noir-unique.test.mjs` « l'application installée et les gabarits portent le même noir » |  |
 | PLT-06 | P2 | L10 | reste | `i18nCatalog.test.ts` « English and German have exactly the French keys, placeholders and plural shape » | Les trois langues sont complètes. La phrase « en cours de relecture » est encore dans les réglages (`language.reference`). Étape suivante de L10. |
 | PLT-07 | P2 | L0 | en partie | `textes-cles.test.mjs` « PLT-07 : aucun texte écrit en dur dans un écran refait, hors de ceux déjà comptés » | 265 textes restent dans le code de quinze fichiers ; l'essai refuse d'en ajouter. Étape suivante de L10. |
-| TXT-01 | P1 | L10 | en partie | lu : `docs/human-design-iii/lots/L10-fin.md, section 4` | Mesuré : il reste 28 % des mots sur le site, 45 % dans l'application, pour un tiers visé. Coupes à décider. |
+| TXT-01 | P1 | L10 | en partie | `statistiques.test.tsx` « TXT-01 : tous les sports ensemble, l'écran dit 80 mots au plus, titre et vues compris ; les noms longs s'écrivent court » ; lu : `docs/human-design-iii/lots/L10-fin.md, section 4` | Mesuré : il reste 28 % des mots sur le site, 45 % dans l'application, pour un tiers visé. Coupes à décider. |
 | TXT-02 | P2 | L10 | en partie | `regles-ecrans.e2e.mjs` « aucun sous-titre qui répète son titre » | Application : les pièces communes sont essayées ; aucune mesure écran par écran. |
 | TXT-03 | P2 | L10 | fait | `regles-ecrans.e2e.mjs` « aucun slogan » ; `entree.test.tsx` « no slogan at the entry: Bienvenue and the sign-up form » |  |
 | TXT-04 | P3 | L0 | fait | `formats.test.mjs` « les nombres du Web suivent la règle commune » ; `formats.test.ts` « numbers read the same on the website, Android and iOS » |  |
