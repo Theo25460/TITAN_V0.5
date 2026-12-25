@@ -1,5 +1,5 @@
 /* The form of a session (L2): what the last session of the sport suggests, what « Refaire » fills, what another sport keeps. */
-import { Sports } from "../core";
+import { SportContracts, Sports } from "../core";
 import { freshDraft, GRADE_SYSTEMS, type SessionDraft } from "../core/session";
 import { entryMetricFields } from "../core/sportMetrics";
 import type { TrainingLog } from "../core/types";
@@ -38,10 +38,13 @@ export function prefillFrom(log: TrainingLog, base: SessionDraft): SessionDraft 
   return d;
 }
 
-/** « Refaire »: the measures of that day, never how it felt (the effort, and the reps kept in reserve). That is said again, about today. */
+/** What is judged and not measured (pain, control, quality…): the list shared with the website. */
+const { SELF_RATED } = SportContracts as unknown as { SELF_RATED: ReadonlySet<string> };
+/** « Refaire »: the measures of that day, never how it felt (the effort, the reps kept in reserve, the other self-ratings). That is said
+    again, about today. A correction keeps everything (prefillFrom). */
 export function redoFrom(log: TrainingLog, base: SessionDraft): SessionDraft {
-  const d = prefillFrom(log, base);
-  return { ...d, rpe: null, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rir: "" })) })) };
+  const d = prefillFrom(log, base), extras = Object.fromEntries(Object.entries(d.extras || {}).filter(([k]) => !SELF_RATED.has(k)));
+  return { ...d, extras, rpe: null, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rir: "" })) })) };
 }
 
 /** Where and how it was climbed last time: choices, not results. */

@@ -237,6 +237,29 @@ test("Corriger : seules les valeurs changées partent, la séance se met à jour
   } finally { await context.close(); }
 });
 
+test("Corriger : une ancienne séance garde toutes ses auto-évaluations", async () => {
+  const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+  const { page, context, erreurs } = await connu("/journal");
+  try {
+    await serveurCorrige(page);
+    await page.evaluate((extras) => {
+      window.state.history = [...window.state.history, { id: "fixture-boxe", client_event_id: "fixture-boxe", user_id: window.state.user.id, sport: "boxing", val: 60, unit: "min", xp: 200, date: new Date(Date.now() - 3600000).toISOString(),
+        details: { client_event_id: "fixture-boxe", duration: 60, bio: { rpe: 7 }, extras: { rounds: 6, ...extras } } }];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    }, JUGEES);
+    await page.locator('[data-open="fixture-boxe"]').click(); await pose(page); await corriger(page);
+    const f = page.locator("form[data-corriger]");
+    assert.equal(await f.locator('[data-k="extras.sparring_intensity"]').inputValue(), "8", "ce que le sport connaît encore se lit et se corrige");
+    await f.locator('[data-k="extras.rounds"]').fill("7");
+    await page.locator("[data-enregistrer]").click();
+    await page.waitForFunction(() => window.recus.length === 1);
+    await page.locator("form[data-corriger]").waitFor({ state: "detached" });
+    const extras = await page.evaluate(() => window.state.history.find((x) => x.id === "fixture-boxe").details.extras);
+    for (const [k, v] of Object.entries({ ...JUGEES, rounds: 7 })) assert.equal(Number(extras[k]), v, k);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("Corriger : une valeur impossible se dit à sa place, rien ne part", async () => {
   const { page, context } = await connu(`/journal?session=${COURSE}`);
   try {

@@ -264,6 +264,27 @@ test("SIM-06 : une virgule se lit comme elle est tapée ; une valeur illisible e
   } finally { await gym.context.close(); }
 });
 
+test("SIM-07 : « Refaire » ne renvoie aucune auto-évaluation d'un autre jour", async () => {
+  const { page, context, errors } = await open("/training");
+  const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+  try {
+    await page.evaluate((extras) => {
+      const log = { id: "fixture-boxe", client_event_id: "fixture-boxe", user_id: window.state.user.id, sport: "boxing", val: 60, unit: "min", xp: 200, date: new Date(Date.now() - 2 * 86400000).toISOString(),
+        details: { client_event_id: "fixture-boxe", duration: 60, bio: { rpe: 7 }, extras: { rounds: 6, ...extras } } };
+      window.state.history = [...(window.state.history || []), log];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    }, JUGEES);
+    await page.locator('[data-refaire="fixture-boxe"]').click();
+    await page.locator("[data-form-title]").waitFor();
+    await page.locator('[data-act="save"]').click();
+    await page.locator(RESULTAT).waitFor();
+    const { extras } = (await lastLog(page)).details;
+    assert.equal(Number(extras.rounds), 6, "une mesure se reprend");
+    assert.deepEqual(Object.keys(extras).filter((k) => k in JUGEES), [], "ce qui se juge ne se redit pas tout seul");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans identifiant, tracé, effort, note ni heure de la séance passée", async () => {
   const { page, context, errors } = await open("/training");
   try {

@@ -1133,10 +1133,12 @@
     if (draft?.sport === sport) return reprendre(draft, options);
     if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport) });
   }
-  /** « Refaire » reprend les mesures, à la date d'aujourd'hui. L'effort perçu et la réserve (RIR) sont ceux du jour : ils se redisent. */
+  /** « Refaire » reprend les mesures, à la date d'aujourd'hui. Ce qui se juge (l'effort, la réserve, la douleur et les autres
+      auto-évaluations de js/core/sport-contracts.js) est du jour : cela se redit. « Corriger » garde tout. */
   function aRefaire(l) {
     const p = { ...prefillFromLog(l), rpe: null };
     p.exercises?.forEach((e) => e.sets.forEach((s) => { s.rir = ""; }));
+    if (p.extras) p.extras = Object.fromEntries(Object.entries(p.extras).filter(([k]) => !window.TitanSportContracts.SELF_RATED.has(k)));
     return p;
   }
   async function refaire(cle, options = {}) {

@@ -97,6 +97,11 @@ describe("the last time, in grey", () => {
     const muscu = log("muscu_gym", 60, "kg", 50, { bio: { rpe: 9 }, exercises: [{ name: "Squat", kind: "weighted", setRows: [{ weight: 60, reps: 5, rir: 2 }] }] });
     const [avant, encore] = [prefillFrom(muscu, blankDraft("muscu_gym")), redoFrom(muscu, blankDraft("muscu_gym"))];
     expect([avant.rpe, avant.exercises[0]!.sets[0]!.rir, encore.rpe, encore.exercises[0]!.sets[0]]).toEqual([9, "2", null, expect.objectContaining({ weight: "60", reps: "5", rir: "" })]);
+    // What is judged, not measured (the shared list of js/core/sport-contracts.js): said again too, and kept by a correction.
+    const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+    const boxe = log("boxing", 60, "min", 60, { extras: { rounds: 6, ...JUGEES } });
+    expect(redoFrom(boxe, blankDraft("boxing")).extras).toEqual({ rounds: 6 });
+    expect(prefillFrom(boxe, blankDraft("boxing")).extras).toEqual({ rounds: 6, ...JUGEES });
     bag.logs = [passee];
     show({ sport: "running", duplicateOf: passee.id });
     const ressenti = () => screen.UNSAFE_getByType(EffortSlider).props.value;
