@@ -6,6 +6,7 @@ import { after, before } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const etat = { base: "" };
 let server, browser;
@@ -38,10 +39,7 @@ export async function ouvrir(nom, chemin, { width = 390, height = 844, changer =
     const data = profil(nom, { flags: "production", ...(now ? { now } : {}) });
     changer?.(data);
     const script = connectedScript(data);
-    await context.route(url => url.pathname === "/js/config.js", async route => {
-      // Une page fermée pendant que ce fichier part encore n'est pas un échec de l'essai qui vient de finir.
-      try { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); } catch (e) { if (!/has been closed/.test(e.message)) throw e; }
-    });
+    await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   }
   const page = await context.newPage(), erreurs = [];
   if (now) await page.clock.setFixedTime(now);

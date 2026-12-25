@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import http from "node:http";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
+import { completer } from "./_completer.mjs";
 
 const sorties = [];
 let mandataire, site, navigateur;
@@ -81,4 +82,41 @@ test("revenir juste après avoir fermé une feuille : le retour de l'essai n'est
     assert.equal(await page.evaluate(() => location.search), "", `l'étape ${k + 1} est quittée`);
   }
   await page.close();
+});
+
+test("compléter un fichier servi : la page le reçoit en entier ; fermée pendant la lecture, elle ne fait pas échouer l'essai", async () => {
+  // L'essai qui se termine ferme sa page sans attendre les fichiers encore en route. « Response has been disposed » faisait alors échouer le
+  // fichier d'essais entier, tous ses parcours verts.
+  let fermer = null;
+  const fichiers = http.createServer(async (q, r) => {
+    if (q.url !== "/c.js") return r.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><title>Local</title><script src=/c.js></script>");
+    r.writeHead(200, { "content-type": "text/javascript; charset=utf-8", "x-essai": "present" }).write("window.un = 'é';");
+    await fermer?.();
+    r.end("window.deux = 2;");
+  });
+  const base = `http://127.0.0.1:${await ecouter(fichiers)}`;
+  try {
+    const contexte = await navigateur.newContext(), page = await contexte.newPage();
+    await contexte.route("**/c.js", (route) => completer(route, "window.trois = 3;"));
+    const recu = page.waitForResponse("**/c.js");
+    await page.goto(base);
+    assert.deepEqual(await page.evaluate(() => [window.un, window.deux, window.trois]), ["é", 2, 3]);
+    assert.equal((await recu).headers()["x-essai"], "present", "les en-têtes du serveur sont conservés");
+    await contexte.close();
+    const second = await navigateur.newContext(), quittee = await second.newPage();
+    let fini; const lecture = new Promise((f) => { fini = f; });
+    await second.route("**/c.js", (route) => completer(route, "").then(() => fini("finie"), (e) => fini(e.message)));
+    fermer = () => second.close();
+    await quittee.goto(base).catch(() => {});
+    assert.equal(await lecture, "finie");
+    // Le serveur s'arrête pendant la lecture : la page n'a pas son fichier et le sait, sans erreur ailleurs.
+    const troisieme = await navigateur.newContext(), privee = await troisieme.newPage(), manque = privee.waitForEvent("requestfailed");
+    const coupee = new Promise((f) => { fini = f; });
+    await troisieme.route("**/c.js", (route) => completer(route, "").then(() => fini("finie"), (e) => fini(e.message)));
+    fermer = () => fichiers.closeAllConnections();
+    await privee.goto(base).catch(() => {});
+    assert.equal(await coupee, "finie");
+    assert.match((await manque).url(), /c\.js$/);
+    await troisieme.close();
+  } finally { fichiers.close(); }
 });

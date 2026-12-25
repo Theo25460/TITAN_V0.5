@@ -9,6 +9,7 @@ import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
 import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 const AXE = createRequire(import.meta.url).resolve("axe-core");
 export const etat = { base: "", browser: null };
@@ -146,7 +147,7 @@ export async function ouvrir(nom, chemin, { width = 390, height = 844, changer =
     const data = profil(nom, { flags: "production" });
     changer?.(data);
     const script = connectedScript(data) + (serveur ? `;(${installerServeur.toString()})(${JSON.stringify({ depart: { modes }, cibles: CIBLES })});` : "");
-    await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+    await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   }
   const erreurs = [];
   const suivre = (page) => { page.on("pageerror", e => erreurs.push(e.message)); return page; };

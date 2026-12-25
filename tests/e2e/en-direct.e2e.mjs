@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -37,7 +38,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = 
     Object.keys(localStorage).filter(k => k.startsWith("titan_flags_v1")).forEach(k => localStorage.removeItem(k));
     c.rpc = (nom, ...a) => nom === "titan_feature_flags_v1" ? new Promise(r => setTimeout(r, ${tardifs})).then(() => rpc(nom, ...a)) : rpc(nom, ...a);
     Storage.prototype.setItem = function (k, v) { if (!String(k).startsWith("titan_flags_v1")) pose.call(this, k, v); }; })()` : "");
-  await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+  await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   const page = await context.newPage();
   if (horloge) await page.clock.install();
   const erreurs = [];
