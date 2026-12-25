@@ -512,6 +512,37 @@ sur le site. Pas vérifié ici : deux vrais comptes, coach et sportif, sur le vr
 réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur le site : Accueil 71 à 81 mots visibles (108 à 122 en tout), pour
 120 permis ; Planning 100 à 115 (126 à 147 en tout), pour 90 permis. L10 ramène le Planning sous 90 mots visibles.
 
+## Preuves de L9, seconde partie
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur, sur GitHub | 1 713 sur 1 713, aucun sauté |
+| Tests du site | 1 870 sur 1 870 |
+| Référencement | P0 0, P1 0 sur 272 adresses |
+| Image principale (4G lente, processeur ralenti quatre fois) | Accueil 1 720 puis 1 488 ms ; anglais 1 608 puis 1 292 ; allemand 1 564 puis 1 260 |
+| Page TITAN+ à 390 px | 8 738 px de haut, puis environ 8 000 |
+| Images avant et après | `captures/l9/` |
+
+## Appels au serveur : `main`, puis la nouvelle interface
+
+Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, médiane de trois passages, le 25/12/2026.
+
+| Page | Avant | Après |
+|---|---|---|
+| Accueil | 21 | 14 |
+| Séances | 13 | 13 |
+| Statistiques | 15 | 13 |
+| Records | 12 | 12 |
+| Nouvelle séance | 12 | 12 |
+| Aventure | 27 | 19 |
+| Communauté | 24 | 13 à 14 |
+| Profil | 21 | 17 |
+| Mon coach | 13 à 14 | 13 à 14 |
+| Planning | 12 | 14 |
+
+Le Planning est la seule page qui en fait plus : il lit les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un
+coach, pour montrer son portrait. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi.
+
 ## Reste à faire
 
 - Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
