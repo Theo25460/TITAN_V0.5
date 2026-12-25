@@ -143,7 +143,7 @@ test("un refus tardif chez A ne change rien à la création en cours de B", asyn
     assert.equal(await valider(page).isDisabled(), true);
     assert.equal(await texte(feuille(page).locator("#oj-erreur")).catch(() => ""), "");
     await page.evaluate(() => window.ecrits[1].finir());
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.equal(await nb(page, "mots"), 1);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -159,7 +159,7 @@ test("deux envois n'écrivent qu'une fois ; la mesure d'usage part une fois", as
     assert.equal(await nb(page, "ecrits"), 1);
     await page.evaluate(() => window.ecrits[0].finir());
     assert.match(await jusqua(zone(page), /Création courante/), /Création courante/);
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.deepEqual(await page.evaluate(() => window.mesures.map((m) => ({ ...m, quoi: m.quoi.kind }))), [{ nom: "goal_created", quoi: "sessions", id: A }]);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -182,7 +182,7 @@ test("un refus du serveur garde le brouillon, avec le droit et la version ; rée
     assert.equal(await valider(page).isEnabled(), true);
     await page.evaluate(() => { window.refus = false; });
     await valider(page).click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.match(await jusqua(page.locator("h1"), /Révision courante/), /Révision courante/);
     const ecrits = await page.evaluate(() => window.ecrits.map((w) => ({ id: w.id, genre: w.genre, filtres: w.filtres })));
     assert.equal(ecrits.length, 2);
@@ -228,7 +228,7 @@ test("la réponse d'une feuille déjà fermée ne ferme ni ne change la suivante
     await creer(page, "Ancienne création");
     await valider(page).click();
     await feuille(page).locator("[data-fermer]").first().click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     await creer(page, "Nouveau brouillon");
     await champ(page, "title").focus();
     await page.evaluate(() => window.ecrits[0].finir());

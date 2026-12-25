@@ -94,7 +94,7 @@ const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
 const chemin=async page=>{
  await page.locator('[data-rpg-chemin]').click();const d=page.locator('dialog[open][data-feuille="chemin"]');await d.waitFor();
  const lu={jalons:(await d.locator('[data-jalon]').allInnerTexts()).map(plat),etats:await d.locator('[data-jalon]').evaluateAll(l=>l.map(x=>x.dataset.etat)),acquis:await d.locator('[data-guardian-resume]').count()?plat(await d.locator('[data-guardian-resume]').innerText()):'',betes:await d.locator('[data-bestiaire] .lig').count()};
- await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);
  return lu;
 };
 const state=page=>page.locator('[data-guardian-state]').getAttribute('data-guardian-state');

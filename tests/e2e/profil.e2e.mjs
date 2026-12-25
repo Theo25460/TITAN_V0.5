@@ -6,7 +6,7 @@ import { demarrer, feuille, ouvrir, plat, releve } from "./_progres.mjs";
 demarrer();
 const profil = (page) => page.locator("#profil[aria-busy=false]");
 const serveurLu = (page) => page.waitForFunction(() => window.TitanProfilServeur?.etat().lu);
-const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 const message = (page, texte) => page.getByText(texte, { exact: true }).waitFor();
 /** Un compte de démonstration, lectures du Profil faites. */
 async function compte(t, nom = "regulier", chemin = "/profile", options = {}) {

@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -35,7 +36,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = 
   Object.assign(data.flags, drapeaux);
   preparer(data);
   const script = connectedScript(data) + `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c); window.__appels = []; c.rpc = (nom, args) => { window.__appels.push([nom, args]); return rpc(nom, args); }; ${plus} })();`;
-  await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+  await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   const page = await context.newPage(), erreurs = [];
   page.on("pageerror", e => erreurs.push(e.message));
   const pret = () => page.waitForFunction(() => document.querySelector("#qg[data-pret]")?.getAttribute("aria-busy") === "false");
@@ -253,7 +254,7 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
     await feuille.getByRole("radio", { name: "6", exact: true }).tap();
     await feuille.getByRole("radio", { name: "6", exact: true, checked: true }).waitFor();
     await page.goBack();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     assert.match(page.url(), /\/aujourdhui$/);
     const t = await texte(page, '[data-partie="tete"]');
     assert.match(t, /sur 6|Objectif : 6 jours/);
@@ -261,7 +262,7 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
     await chiffre.tap();
     await feuille.getByRole("switch", { name: /Semaine en pause/ }).tap();
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.equal(await page.evaluate(() => window.TitanData.cadenceSettings().pauses.length), 1);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -276,7 +277,7 @@ test("Une saisie commencée se reprend, ou s'efface après une question", async 
     await page.getByRole("button", { name: "Effacer" }).tap();
     const d = page.getByRole("dialog", { name: "Effacer cette séance ?" });
     await d.getByRole("button", { name: "Annuler" }).tap();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     assert.equal(await page.getByRole("link", { name: "Reprendre" }).count(), 1);
     await page.getByRole("button", { name: "Effacer" }).tap();
     await d.getByRole("button", { name: "Effacer" }).tap();

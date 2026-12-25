@@ -9,6 +9,7 @@ import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { buildConnectedData, connectedScript } from "../../tools/visual/fixture-connected.mjs";
+import { completer } from "./_completer.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FLAGS = JSON.parse(readFileSync(ROOT + "tools/visual/flags-production.json", "utf8"));
@@ -32,7 +33,7 @@ async function open(path, { width = 390, connected = true } = {}) {
     : route.abort("internetdisconnected"));
   if (connected) {
     const script = connectedScript(buildConnectedData());
-    await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), async route => { const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()) + script }); });
+    await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), route => completer(route, script));
   }
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));

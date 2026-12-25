@@ -7,6 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -33,7 +34,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, j
     const data = profil(nom, { flags: "production" });
     data.rpc = { ...data.rpc, ...rpc };
     const script = connectedScript(data);
-    await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+    await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   }
   const page = await context.newPage();
   const erreurs = [];

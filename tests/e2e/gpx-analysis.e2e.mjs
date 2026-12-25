@@ -28,7 +28,7 @@ function file(timed=true,altitude=true){let b='<gpx><trk><trkseg>';for(let i=0;i
 const details=async page=>{await page.locator('[data-act="details-gpx"]').click();await page.locator(FEUILLE).waitFor();};
 const fermer=async page=>{await page.keyboard.press('Escape');await page.locator(FEUILLE).waitFor({state:'detached'});};
 /** Retirer le fichier, puis en choisir un autre. */
-const retirer=async page=>{if(!await page.locator(FEUILLE).count())await details(page);await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();await page.locator('[data-gpx]').waitFor({state:'attached'});};
+const retirer=async page=>{if(!await page.locator(FEUILLE).count())await details(page);await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();await page.locator('[data-gpx]').waitFor({state:'attached'});await page.locator(FEUILLE).waitFor({state:'detached'});};
 const upload=(page,text)=>page.locator('[data-gpx]').setInputFiles({name:'sortie.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(text)});
 
 test('GPX preview runs the parser outside the page thread',async()=>{
