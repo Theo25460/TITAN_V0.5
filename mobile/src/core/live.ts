@@ -200,7 +200,7 @@ export const LiveText = {
       (« Voie dans … : … ») is French grammar, so English and German show the Voie's name and promise instead. */
   signature: (config: Pick<LiveConfig, "sport" | "signature" | "voie" | "voieName" | "tagline">) => {
     if (getLocale() === "fr" || (LiveVoies as unknown as { SIGNATURES: Record<string, string> }).SIGNATURES[config.sport]) return config.signature;
-    return `${LiveText.voie(config.voie, "name", config.voieName)} · ${LiveText.voie(config.voie, "tagline", config.tagline)}`;
+    return `${LiveText.voie(config.voie, "name", config.voieName)}: ${LiveText.voie(config.voie, "tagline", config.tagline)}`;
   },
 };
 

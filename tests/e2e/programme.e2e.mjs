@@ -97,6 +97,19 @@ test("PLA-04 : un programme prêt à l'emploi se crée en deux touchers depuis l
   } finally { await context.close(); }
 });
 
+test("sans aucun programme, la page propose d'en créer un ; sur ordinateur, son bouton ne barre pas l'écran", async () => {
+  for (const [width, plein] of [[390, true], [1280, false]]) {
+    const { page, context, erreurs } = await ouvrir("/prevoir?programmes", { width, height: 900 });
+    try {
+      const bouton = page.locator('main .vide a[href="/prevoir?programme=nouveau"]');
+      await bouton.waitFor();
+      const { width: large } = await bouton.boundingBox();
+      assert.equal(large > 300, plein, `${width} px : ${large} px`);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("reporter une semaine : l'aperçu d'abord, « Annuler » n'écrit rien ; ensuite, le passé et la semaine en cours sont intacts", async () => {
   const { page, context, erreurs, res } = await ouvrirCas(page174, "3 bis", midi("2026-11-24"));
   try {

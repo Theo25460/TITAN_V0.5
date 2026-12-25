@@ -17,10 +17,9 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L7 Profil, TITAN+ et aide | Terminé, fusionné dans `design/hd3` le 24/12/2026 ; journal : `lots/L7.md` | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
 | L9, première partie : connexion, inscription, premier écran, gabarits publics | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L9.md` | [184](https://github.com/Theo25460/TITAN_V0.5/pull/184) | `design/hd3-l9-entree` |
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
-| L8 Coaching | Construit et relu trois fois ; sa fusion attend les derniers contrôles iPhone de GitHub. Journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
-| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | En cours : réunie avec L8 et avec `main` (textes sur la publicité Android) ; il reste les images du produit. Journal : `lots/L9.md` | | `design/hd3-l9b-images` |
-| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construit ; les huit défauts de la relecture se corrigent un par un (détail plus bas). Journal : `lots/L10.md` | | `design/hd3-l10-finitions` |
-| L10, seconde partie : annuaires retirés, parcours comptés, règles de dessin sur tous les écrans, tableau de preuve, treize points de « Terminé » | Commencée le 25/12/2026, en parallèle ; se fusionne en dernier. Journal : `lots/L10-fin.md` | | `design/hd3-l10b-fin` |
+| L8 Coaching | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
+| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; contient `main` du 24/12/2026 (textes sur la publicité Android). Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
+| L10 Finitions | Construit, relu par un second agent, seize points repris. Se fusionne en dernier, quand tous les contrôles de la PR sont verts. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
 
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
@@ -253,6 +252,7 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Points sur les courbes | Demandés par le texte de la mission |
 | L2 : pas d'image d'insigne sur la balise allumée, le mot « Insigne gagné » seul | Les insignes se dessinent en L6 |
 | L2 : l'icône du sport à la place du tracé quand la séance n'a pas de parcours | La maquette montre une course avec tracé |
+| iPhone : la barre d'onglets est pleine au lieu d'être translucide, et le titre garde sa taille au défilement | Les deux demandent un module natif de plus et se jugent à l'œil sur un vrai iPhone, qu'aucune session n'a eu. À reprendre avec la recette sur iPhone (PLT-02) |
 | Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
 
 ## Défauts trouvés en chemin
@@ -311,7 +311,11 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Essais : chaque soir de 22 h à minuit UTC, un essai du Carnet calculait la veille d'une date que la page affichait juste | L'essai et la page vivent à l'heure de Paris (`_no-consent-banner.mjs`), et `reseau-coupe.e2e.mjs` le prouve |
 | Ancienne page Communauté : quand le navigateur annonçait l'ancre en retard, elle reprenait le clavier à une personne déjà entrée dans la partie | Corrigé dans L5 ; L6 a remplacé la page |
 | Essais : le fil de la Communauté se redessine quand son propre portrait arrive ; un essai tenait l'ancien article | Lu en une fois (`communaute.e2e.mjs`) |
-| Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
+| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente ; « Vider le cache » et « Se déconnecter » effaçaient un point ou un parcours jamais parti au serveur | Corrigés en **L10**, avec un essai chacun (`reglages.js`, `uniques()`) |
+| Présent aussi dans `main`, laissé tel quel : deux onglets ouverts sur la même séance en direct s'écrasent | À reprendre après la publication |
+| Présent aussi dans `main`, laissé tel quel : quand le serveur retire la connexion sans que la personne l'ait demandé, `titanEndLostSession` (`js/state.js`) efface un point ou un parcours jamais parti | La mission interdit de changer ce fichier. À reprendre après la publication |
+| L10, trouvé par la relecture finale : à 200 %, « Maintenant » couvrait « Hier » dans la feuille Quand, et « Arrêter » se coupait dans la séance en direct. Les essais ne touchaient ni la saisie ni une séance commencée | Corrigé (`seance.css`) ; les essais ouvrent maintenant les feuilles de 46 écrans et démarrent une séance |
+| L10, trouvé en relisant le retrait des « · » : le nom d'un groupe écrit par le coach perdait le sien, et le nom de l'athlète pouvait être traduit sur l'image partagée de l'application (ancien défaut) | Corrigés : seules les phrases de TITAN sont récrites, un nom s'affiche comme il a été tapé |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
@@ -352,7 +356,10 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
    sur le simulateur d'iPhone.
 
 6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
-7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
+7. **Parcours sur émulateur (`mobile/e2e/*.yaml`)** : le composant de texte commun met une espace insécable devant « ? », « : » et entre un nombre et son
+   unité. Un parcours écrit `.{1,2}` à cet endroit ; `maestroFlows.test` le vérifie sans émulateur. Android et iPhone se lancent aussi seuls :
+   `gh api -X POST repos/<dépôt>/actions/workflows/android-native.yml/dispatches -f ref=<branche> -f 'inputs[signing]=throwaway' -f 'inputs[ads]=off'`.
+8. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
 
 ## Preuves de L0
 
@@ -389,7 +396,7 @@ Images avant et après : `captures/l1/`. Celles de l'application viennent d'un r
 - PLT-02 : la recette sur un iPhone réel (glissé retour, feuille, clavier, zones sûres). Seul le simulateur a été utilisé.
 - NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
 
-La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
+La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`). Décidé en L10 : pas ajoutés, voir « Écarts avec les maquettes ».
 
 ## Preuves de L2
 
@@ -507,24 +514,64 @@ Pas vérifié ici : une vraie inscription, un vrai compte Google, l'e-mail de co
 L'application lit plus qu'avant (Mon coach 1 puis 4, Espace coach 1 puis 2) : messages, séances proposées et point de la semaine n'étaient que
 sur le site. Pas vérifié ici : deux vrais comptes, coach et sportif, sur le vrai serveur.
 
-## Relecture de L10, première partie : à corriger avant sa fusion
-
-1. Application, texte à 200 % : un paragraphe peut être plus petit qu'à 130 % (`mobile/src/components/Text.tsx`).
-2. « Refaire » ramène d'anciennes auto-évaluations (`SELF_RATED`), site et application. Présent aussi avant.
-3. À 150 et 200 %, le titre de Progrès saute de 44 px entre deux vues.
-4. Planning à 320 px et 200 % : des mots coupés.
-5. Créer un parcours sans fond de carte : rien ne le dit.
-6. Rail de 700 à 1 099 px à 200 % : « Communauté » coupé.
-7. Barre du bas à 125 et 150 % : « Communauté » sur deux lignes, la seconde hors de l'écran.
-8. Détail d'une séance et page d'un objectif à 200 % : chiffres qui se chevauchent, page qui déborde.
-
 **Comment compter les mots.** Le plafond porte sur les mots visibles, comptés par la règle de l'audit (`/[\p{L}\p{N}]+/gu`). Avec les mots
 réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur le site : Accueil 71 à 81 mots visibles (108 à 122 en tout), pour
 120 permis ; Planning 100 à 115 (126 à 147 en tout), pour 90 permis. L10 ramène le Planning sous 90 mots visibles.
 
+## Preuves de L9, seconde partie
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur, sur GitHub | 1 713 sur 1 713, aucun sauté |
+| Tests du site | 1 870 sur 1 870 |
+| Référencement | P0 0, P1 0 sur 272 adresses |
+| Image principale (4G lente, processeur ralenti quatre fois) | Accueil 1 720 puis 1 488 ms ; anglais 1 608 puis 1 292 ; allemand 1 564 puis 1 260 |
+| Page TITAN+ à 390 px | 8 738 px de haut, puis environ 8 000 |
+| Images avant et après | `captures/l9/` |
+
+## Preuves de L10
+
+| Vérification | Résultat |
+|---|---|
+| Tests du site | 1 907 sur 1 907 (`pnpm run verify`, dans une vraie copie git, avec la PR 188 réunie) |
+| Tests de l'application | 2 641 sur 2 641 |
+| Parcours complet sur l'émulateur Android | vert sur GitHub, sur `96c88dc8` |
+| Référencement | P0 0, P1 0 |
+| Accessibilité | aucune faute axe sur 55 écrans, trois comptes, 390 et 1440 px |
+| Texte à 200 % | 46 pages et leurs feuilles, à 320, 360 et 390 px |
+| Fonctions | 76 lignes vérifiées, aucune perdue (`FONCTIONS.md`) |
+| Registre | 226 points faits sur 238 (`PREUVES.md`) : 8 demandent une personne ou un vrai téléphone, 2 en partie (DES-05, PLT-07), 2 restent |
+| Retrait des anciens styles | 3 078 vues comparées avant et après, aucun écart de style |
+| Images du chantier | `captures/l10/` : téléphone, ordinateur, application |
+
+La suite complète des parcours du navigateur, rejouée en local sur une machine ralentie : 1 887 sur 1 887. Les contrôles de GitHub jouent sur la
+version finale de la PR 187 : leur résultat est dans la PR.
+
+## Appels au serveur : `main`, puis la nouvelle interface
+
+Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, médiane de trois passages, le 25/12/2026.
+
+| Page | Avant | Après |
+|---|---|---|
+| Accueil | 21 | 14 |
+| Séances | 13 | 12 |
+| Statistiques | 15 | 12 |
+| Records | 12 | 11 |
+| Nouvelle séance | 12 | 11 |
+| Aventure | 27 | 18 |
+| Communauté | 24 | 12 |
+| Profil | 21 | 16 |
+| Mon coach | 13 à 14 | 13 |
+| Planning | 12 | 13, puis 12 |
+
+Le Planning lit en plus les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un coach, pour montrer son portrait :
+c'est l'appel de plus du premier passage. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi. La demande
+de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soit un appel de moins sur les autres pages.
+
 ## Reste à faire
 
-- Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
+- `icons.css`, `design-system.css` et `tracking.css` : 134 Ko de règles sans usage visible. `/dynamic-page` affiche du HTML écrit en base, que le dépôt
+  ne montre pas : une lecture par le propriétaire dit si elles peuvent partir (fin de `lots/L10.md`).
 - Le test des trois secondes (DES-06) et le test avec cinq personnes demandent de vraies personnes : une session ne peut pas les faire.
 - À décider par le propriétaire : « Parcours », « Créer un parcours » et « Mes points » sont ouverts dans l'application sans fond de carte, car
   aucun fournisseur de cartes n'est branché en production.

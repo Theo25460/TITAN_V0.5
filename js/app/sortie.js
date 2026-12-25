@@ -172,11 +172,11 @@
 
   /* ---------- Small helpers of the screen ---------- */
   function announce(text) { if (announcer && text) { announcer.textContent = ""; announcer.textContent = text; } }
-  function sheet(title, html, eyebrow) {
+  function sheet(title, html) {
     const body = document.createElement("div");
     body.className = "asc-stack gps-sheet";
     body.innerHTML = html;
-    const dialog = window.titanShell.sheet({ title, eyebrow: eyebrow || "Sortie GPS", body });
+    const dialog = window.titanShell.sheet({ title, body });
     return { body, dialog, close: () => { if (dialog.open) dialog.close(); } };
   }
   const analysis = () => R().analysis(rec, now());
@@ -370,7 +370,7 @@
     root.setAttribute("aria-busy", screen === "loading" ? "true" : "false");
     if (screen !== "live" && screen !== "bilan") { map?.destroy(); map = null; }
     if (screen === "loading") root.innerHTML = '<div class="asc-skeleton gps-skeleton"></div>';
-    else if (screen === "gate") root.innerHTML = gateHtml();
+    else if (screen === "gate") { document.body.classList.add("titan"); root.innerHTML = gateHtml(); }
     else if (screen === "othertab") root.innerHTML = otherTabHtml();
     else if (screen === "resume") root.innerHTML = resumeHtml();
     else if (screen === "prepare") root.innerHTML = prepareHtml();
@@ -379,9 +379,9 @@
   }
 
   const gateHtml = () => `<section class="gps-gate" data-gps-state="gate">
-      <p class="asc-lead">Sortie GPS : bientôt disponible sur le Web. L’application Android enregistre déjà tes sorties.</p>
-      <p class="asc-small asc-muted">En attendant, enregistre ta séance à la main ou importe la trace GPX de ta montre.</p>
-      <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>
+      <p class="t-texte">L’application Android enregistre déjà tes sorties GPS. Le site, bientôt.</p>
+      <p class="t-secondaire">En attendant, note ta séance ou importe la trace de ta montre.</p>
+      ${window.TitanUI.bouton({ libelle: "Nouvelle séance", icone: "plus", href: "/training", attrs: { style: "width:auto" } })}
     </section>`;
   const otherTabHtml = () => `<section class="gps-gate" data-gps-state="othertab">
       <h2 class="asc-h2">Une sortie s’enregistre dans un autre onglet</h2>
@@ -430,10 +430,10 @@
         </div>
         <p class="asc-small asc-muted">Seuls les sports d’extérieur mesurés à la distance sont proposés ici. Pour un autre sport, passe par <a href="/training">Enregistrer</a>.</p>`}
         <div class="asc-list gps-rows">
-          ${row("route", "route", "Parcours à suivre", follow ? `${follow.route.name || "Parcours sans nom"} · ${kmText(follow.route.distanceM)}` : "Aucun : sortie libre")}
-          ${row("goal", "target", "Objectif", draft.goal ? goalText(draft.goal) : planned ? `Aucun · ${planned.label}` : "Aucun")}
+          ${row("route", "route", "Parcours à suivre", follow ? `${follow.route.name || "Parcours sans nom"}, ${kmText(follow.route.distanceM)}` : "Aucun : sortie libre")}
+          ${row("goal", "target", "Objectif", draft.goal ? goalText(draft.goal) : planned ? `Aucun, ${planned.label}` : "Aucun")}
           ${row("plan", "layers", "Séance structurée", draft.steps.length ? `${draft.steps.length} étape${draft.steps.length > 1 ? "s" : ""}` : "Aucune")}
-          ${row("settings", "settings", "Réglages", `Pause automatique ${prefs.autoPause ? "activée" : "désactivée"} · ${lay.more.map((k) => S().FIELDS[k].short).join(", ")}`)}
+          ${row("settings", "settings", "Réglages", `Pause automatique ${prefs.autoPause ? "activée" : "désactivée"}`)}
         </div>
       </div>
       <div class="gps-prep-side">
@@ -565,7 +565,7 @@
         const s = g.state || {}, e = s.joined ? eta(s.remainingM || 0) : null;
         el.dataset.tone = s.off ? "off" : s.joined ? "on" : "far";
         if (s.done) { put("title", kind === "back" ? "Tu es revenu au départ" : "Parcours terminé"); put("value", ""); put("line", g.name || ""); progress(1); }
-        else if (s.off) { put("title", `Hors parcours · ${s.offM} m`); put("value", ""); put("line", `Écart supérieur à la marge de ${s.marginM} m, précision du GPS comprise. Reste ${kmText(s.remainingM)} depuis le dernier point sur le tracé.`); progress(s.progress); }
+        else if (s.off) { put("title", `Hors parcours, à ${s.offM} m`); put("value", ""); put("line", `Écart supérieur à la marge de ${s.marginM} m, précision du GPS comprise. Reste ${kmText(s.remainingM)} depuis le dernier point sur le tracé.`); progress(s.progress); }
         else if (s.joined) { put("title", `Reste ${kmText(s.remainingM)}`); put("value", kind === "back" ? "jusqu’au départ" : g.name || ""); put("line", e ? `Environ ${S().span(e.lowS)} à ${S().span(e.highS)} à ton rythme en mouvement, hors arrêts, relief non pris en compte.` : "Estimation du temps restant après 5 min et 500 m de mouvement."); progress(s.progress); }
         else { put("title", Number.isFinite(s.offM) ? `À ${s.offM >= 1000 ? kmText(s.offM) : `${s.offM} m`} du parcours` : kind === "back" ? "Retour par le même chemin" : "Parcours à suivre"); put("value", g.name || ""); put("line", Number.isFinite(s.offM) ? "Rejoins le tracé en pointillés : le suivi commence quand tu y es." : "En attente d’une position pour te situer par rapport au tracé."); progress(null); }
       } else if (kind === "goal") {
@@ -579,7 +579,7 @@
         const btn = el.querySelector('[data-act="next-step"]');
         el.dataset.tone = run.finished ? "done" : "on";
         if (run.finished) { put("title", "Séance structurée terminée"); put("value", ""); put("line", "La sortie continue librement jusqu’à ce que tu la termines."); progress(1); btn.hidden = true; }
-        else { put("title", `${run.step.label} · ${run.position}`); put("value", run.remaining.manual ? `${run.remaining.value} (au signal)` : `${run.remaining.value}${run.remaining.unit ? ` ${run.remaining.unit}` : ""}`); put("line", run.next ? `Ensuite : ${S().describeStep(run.next)}` : "Dernière étape"); progress(run.ratio); btn.hidden = rec.status !== "recording"; }
+        else { put("title", `${run.step.label}, ${run.position}`); put("value", run.remaining.manual ? `${run.remaining.value} (au signal)` : `${run.remaining.value}${run.remaining.unit ? ` ${run.remaining.unit}` : ""}`); put("line", run.next ? `Ensuite : ${S().describeStep(run.next)}` : "Dernière étape"); progress(run.ratio); btn.hidden = rec.status !== "recording"; }
       }
     }
 
@@ -618,14 +618,14 @@
     map?.destroy();
     root.innerHTML = `<section class="gps-bilan" data-gps-state="bilan">
       <header class="gps-bilan-head"><h2 class="asc-h2" tabindex="-1" data-bilan-title>Bilan de la sortie</h2>
-        <p class="asc-muted">${esc(SP().label(rec.sport))} · ${esc(day)}, ${esc(S().hhmm(rec.startedAt))} – ${esc(S().hhmm(rec.endedAt))}</p></header>
+        <p class="asc-muted">${esc(SP().label(rec.sport))}<br>${esc(day)}, ${esc(S().hhmm(rec.startedAt))} – ${esc(S().hhmm(rec.endedAt))}</p></header>
       <div class="gps-bilan-top">
         <div class="gps-bilan-map">${a.points >= 2 ? MAP().html({ interactive: false, label: `Trace de la sortie : ${kmText(a.distanceM)}`, caption: "Fond neutre : trace seulement, aucun serveur de cartes contacté" }) : '<p class="asc-note">Aucune trace : pas assez de positions fiables pendant cette sortie.</p>'}</div>
         <div class="gps-bilan-figs">
           <dl class="gps-figs gps-figs-lead">${fig("distance", "Distance", S().km(a.distanceM), "km")}${fig("moving", "En mouvement", E().clock(a.movingS), "", a.movingS)}</dl>
           <dl class="gps-figs">${fig("elapsed", "Temps total", E().clock(a.elapsedS), "", a.elapsedS)}${fig("stopped", "À l’arrêt", E().clock(a.stoppedS), "", a.stoppedS)}${fig("paused", "En pause", E().clock(a.pausedS + a.interruptedS), "", a.pausedS + a.interruptedS)}${a.missingS > 0 ? fig("missing", "Sans position", E().clock(a.missingS), "", a.missingS) : ""}
             ${fig("avgMoving", avgM.label, avgM.value, avgM.unit)}${fig("avgOverall", avgO.label, avgO.value, avgO.unit)}</dl>
-          <p class="asc-small gps-climb" data-climb="${a.altitude.reliable ? "gnss" : "unreliable"}">${a.altitude.reliable ? `<strong>Dénivelé positif ${a.ascentM} m</strong> · négatif ${a.descentM} m. Source : altitude du GPS de l’appareil, lissée, non corrigée par une carte.` : "Dénivelé : l’altitude donnée par ce navigateur n’était pas assez fiable sur cette sortie, aucun chiffre n’est affiché."}</p>
+          <p class="asc-small gps-climb" data-climb="${a.altitude.reliable ? "gnss" : "unreliable"}">${a.altitude.reliable ? `<strong>Dénivelé positif ${a.ascentM} m</strong>, négatif ${a.descentM} m. Source : altitude du GPS de l’appareil, lissée, non corrigée par une carte.` : "Dénivelé : l’altitude donnée par ce navigateur n’était pas assez fiable sur cette sortie, aucun chiffre n’est affiché."}</p>
         </div>
       </div>
       <div class="gps-block"><h3 class="asc-h3">Répartition du temps</h3>
@@ -691,7 +691,7 @@
       if (twin && duplicateAccepted !== idOf(twin)) {
         const M = window.TitanSessionMatch, m = found.match;
         const when = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-        const diffs = (m.divergences || []).map((x) => `${x.label} : ${x.b} dans le journal, ${x.a} ici`).join(" · ");
+        const diffs = (m.divergences || []).map((x) => `${x.label} : ${x.b} dans le journal, ${x.a} ici`).join(". ");
         const distinct = await window.titanShell.confirm({
           title: m.verdict === "ambiguous" ? "Même séance ? À vérifier" : "Cette sortie semble déjà dans ton journal",
           message: `Dans ton journal : ${SP().label(twin.sport)}, ${when} (${M.SOURCES?.[m.b.source] || "Saisie manuelle"}). ${m.rule || ""}${(m.reasons || []).length ? ` ${m.reasons.map((r) => M.REASONS?.[r]).filter(Boolean).join(" ")}` : ""}`,
@@ -766,7 +766,7 @@
   function paintExpedition() {
     const host = root?.querySelector("[data-expedition]");
     if (!host) return;
-    host.innerHTML = expedition ? `<aside class="gps-expedition-card" aria-label="Expédition"><p class="asc-eyebrow">${esc(expedition.title)}</p><p>${esc(expedition.line)}</p>${expedition.opened.map((o) => `<p>${esc(o.text)}</p>`).join("")}<p class="asc-small">${esc(expedition.next)}</p><p class="asc-small asc-muted">${esc(expedition.note)}</p><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/adventure">Ouvrir l’Aventure</a></aside>` : "";
+    host.innerHTML = expedition ? `<aside class="gps-expedition-card" aria-label="Expédition"><h3 class="asc-h3">${esc(expedition.title)}</h3><p>${esc(expedition.line)}</p>${expedition.opened.map((o) => `<p>${esc(o.text)}</p>`).join("")}<p class="asc-small">${esc(expedition.next)}</p><p class="asc-small asc-muted">${esc(expedition.note)}</p><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/adventure">Ouvrir l’Aventure</a></aside>` : "";
   }
 
   /* ---------- Sheets ---------- */
@@ -787,7 +787,7 @@
     const s = sheet("Parcours à suivre", "");
     const home = () => {
       const f = draft.follow;
-      s.body.innerHTML = `${f ? `<div class="gps-route-current" data-route-current><p><strong>${esc(f.route.name || "Parcours sans nom")}</strong></p><p class="asc-small asc-muted">${esc(kmText(f.route.distanceM))}${f.route.ascentM !== null && f.route.ascentM !== undefined ? ` · D+ ${f.route.ascentM} m` : ""} · ${f.route.points} points</p><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-route="remove">Retirer</button></div>` : '<p class="asc-muted">Aucun parcours : la sortie est libre. Un parcours suivi est une trace que tu as importée, enregistrée ou fait calculer — TITAN n’invente aucun chemin.</p>'}
+      s.body.innerHTML = `${f ? `<div class="gps-route-current" data-route-current><p><strong>${esc(f.route.name || "Parcours sans nom")}</strong></p><p class="asc-small asc-muted">${esc(kmText(f.route.distanceM))}${f.route.ascentM !== null && f.route.ascentM !== undefined ? `, D+ ${f.route.ascentM} m` : ""}<br>${f.route.points} points</p><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-route="remove">Retirer</button></div>` : '<p class="asc-muted">Aucun parcours : la sortie est libre. Un parcours suivi est une trace que tu as importée, enregistrée ou fait calculer — TITAN n’invente aucun chemin.</p>'}
         ${library}${planner}
         <button type="button" class="asc-btn asc-btn-secondary asc-btn-block" data-route="import">${icon("upload")} Importer un GPX</button>
         <input type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden data-gpx-file aria-label="Fichier GPX à importer" />
@@ -948,7 +948,7 @@
     const tiles = window.TitanGpsMap.tilesConfigured(window.TITAN_MAP);
     const s = sheet("Réglages", `<label class="gps-toggle"><input type="checkbox" data-set-auto${auto ? " checked" : ""} /><span>Pause automatique</span></label>
       <p class="asc-small asc-muted" data-auto-note></p>
-      <fieldset class="gps-fields"><legend>Les quatre chiffres secondaires · ${esc(E().FAMILIES[fam].label)}</legend>
+      <fieldset class="gps-fields"><legend>Les quatre chiffres secondaires, ${esc(E().FAMILIES[fam].label)}</legend>
         ${lay.more.map((k, i) => `<label class="asc-field"><span>Chiffre ${i + 1}</span><select data-set-field="${i}">${lay.options.map((o) => `<option value="${o}"${o === k ? " selected" : ""}>${esc(S().FIELDS[o].label)}</option>`).join("")}</select></label>`).join("")}
         <p class="asc-small asc-muted">Les deux grands chiffres (${esc(lay.main.map((k) => S().FIELDS[k].label.toLowerCase()).join(" et "))}) sont ceux du sport. Ni fréquence cardiaque ni puissance : TITAN n’a pas de capteur autorisé pour les mesurer.</p>
         <p class="asc-small" role="alert" data-set-error></p></fieldset>
@@ -1063,7 +1063,7 @@
       try {
         await window.TitanPlaces.add({ name, kind, lat: pos.lat, lon: pos.lon, note: s.body.querySelector("[data-place-note]").value.trim() });
         s.close(); paintLive();
-        window.titanShell.toast({ type: "ok", title: "Point ajouté", message: `${name} · ${PLACE_KINDS[kind]}. Privé.` });
+        window.titanShell.toast({ type: "ok", title: "Point ajouté", message: `${name}, ${PLACE_KINDS[kind]}. Privé.` });
       } catch { error.textContent = "Ce point n’a pas pu être ajouté. Réessaie."; }
     });
   }

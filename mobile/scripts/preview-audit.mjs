@@ -9,13 +9,14 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, ...widths] = process.argv.slice(2);
 if (!dist) throw new Error("usage: preview-audit.mjs <exportDir> [largeur ...]");
 const WIDTHS = widths.length ? widths.map(Number) : [320, 360, 412];
 let chromium;
 try { ({ chromium } = createRequire(resolve(process.cwd(), "../package.json"))("playwright")); } catch { ({ chromium } = createRequire(import.meta.url)("playwright")); }
-const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "Journal", "Records", "Career", "Career&state=empty", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "TitanPlus", "Privacy"];
+const SCREENS = ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "Journal", "Records", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "Welcome", "Login", "Signup", "TitanPlus", "Privacy"];
 
 const TAB_SCREENS = new Set(["QG", "Progress", "Record", "Adventure", "Community"]);
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
@@ -70,7 +71,7 @@ const inPage = (atTop) => {
   return out;
 };
 
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const problems = [];
 for (const width of WIDTHS)
   for (const screen of SCREENS) {

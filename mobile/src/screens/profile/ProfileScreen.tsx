@@ -50,6 +50,7 @@ export function ProfileScreen() {
   const [feuille, setFeuille] = useState<Feuille>(null);
   useEffect(() => setFeuille(null), [owner]);
 
+  const large = useWindowDimensions().fontScale > LARGE;
   const p = profile.data, a = adventure.data, level = a?.level ?? p?.level;
   const recompenses = a?.rewards ?? [];
   const titres = useTitres(feuille === "titre" || feuille === "vitrine");
@@ -76,9 +77,9 @@ export function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
         <View style={styles.corps}>
-          <View style={styles.moi} testID="profile-identity">
+          <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
             <Avatar id={a?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
-            <View style={{ flex: 1 }}>
+            <View style={large ? undefined : { flex: 1 }}>
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (
                 <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
@@ -93,7 +94,7 @@ export function ProfileScreen() {
             <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
               <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} glow={false} /></View>
               <View style={{ flex: 1, gap: 8 }}>
-                <Txt as="row">{nomNiveau(level)}</Txt>
+                <Txt as="row" beside={100}>{nomNiveau(level)}</Txt>
                 {a ? <Progress value={a.xp} max={a.next_level_xp} label={t("profil.vers", { n: level + 1 })} /> : null}
               </View>
               <Icon name="chevron" size={20} color={colors.tx2} />
@@ -232,7 +233,7 @@ function FeuilleTitre({ visible, onClose, liste, porte, attente }: { visible: bo
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("profil.titres")}>
       <ListRow title={t("profil.sansTitre")} selected={!porte} onPress={() => choisir(null)} testID="title-none" />
-      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={d.couleur ?? colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
+      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
       {attente ? <Skeleton rows={1} /> : null}
     </LocalSheet>
   );
@@ -249,7 +250,7 @@ function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible
       <Txt as="secondary">{t("profil.vitrineAide")}</Txt>
       {liste.map((x, i) => {
         const d = dessiner(x), on = montres.includes(x.key);
-        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={d.couleur ?? colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
+        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
           control={<TitanSwitch value={on} label={x.nom} disabled={montrer.isPending || (!on && montres.length >= VITRINE)} onValueChange={() => changer(x.key)} testID={`showcase-${x.key}`} />} />;
       })}
       {attente ? <Skeleton rows={1} /> : null}
@@ -261,6 +262,8 @@ const styles = StyleSheet.create({
   outils: { flexDirection: "row" },
   corps: { paddingHorizontal: layout.margin, paddingTop: 12 },
   moi: { flexDirection: "row", alignItems: "center", gap: 18 },
+  // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
+  dessous: { flexDirection: "column", alignItems: "flex-start" },
   porte: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, alignSelf: "flex-start" },
   niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, marginTop: 8 },
   annee: { marginTop: 16, gap: 4 },

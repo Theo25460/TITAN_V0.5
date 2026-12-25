@@ -3,7 +3,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { CATALOGS as messages } from "../src/i18n/messages";
-import { Directory } from "../src/core";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const plugin = require("../plugins/with-app-shortcuts");
@@ -23,19 +22,6 @@ test.each([["fr", /\bAteliers?\b|\bAssistance depuis\b/], ["en", /\bWorkshop\b/]
 test.each([["fr", /ma[iî]tris/i], ["en", /\bmaster(y|ies)\b/i], ["de", /Meisterschaft|\bKönnen\b/]] as const)("PRO-32 : la « Maîtrise » d'un sport n'existe plus nulle part ; on parle de régularité (%s)", (locale, vieux) => {
   // Le dojo est un décor du mode En direct : ses parchemins de maîtrise ne sont pas la fonction retirée.
   expect(all(locale).filter((m) => vieux.test(m.text) && !m.key.startsWith("live.voie.dojo.")).map((m) => `${m.key} : ${m.text}`)).toEqual([]);
-});
-
-test("NAV-14: in the list of functions, a place carries the name of its tab or of its screen", () => {
-  const names: Record<string, string> = {
-    accueil: "common.tab.home", journal: "common.tab.sessions", progres: "common.tab.stats", records: "common.tab.records", aventure: "common.tab.adventure", communaute: "common.tab.community",
-    prevoir: "planning.titre", carriere: "progres.periodes.tout", atelier: "common.nav.atelier", assistance: "common.nav.help", profil: "common.nav.profile",
-  };
-  const known = new Set(Directory.list("app", () => true).map((e) => e.id));
-  for (const locale of ["fr", "en", "de"] as const) for (const [id, key] of Object.entries(names)) {
-    const m = messages[locale] as Record<string, string>;
-    expect(known.has(id)).toBe(true);
-    expect([id, m[`settings.directory.label.${id}`]]).toEqual([id, m[key]]);
-  }
 });
 
 test("the shortcuts of the launcher use the names of the tabs", () => {

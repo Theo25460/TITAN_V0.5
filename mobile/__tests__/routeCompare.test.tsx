@@ -125,11 +125,11 @@ test("screen: criteria, outings ordered by moving time, the set-aside ones with 
   expect(screen.getByText(GpsNav.SAME.text)).toBeTruthy();
   const order = screen.getAllByTestId(/^compare-row-/).map((n) => n.props.testID);
   expect(order).toEqual([`compare-row-${id(3)}`, `compare-row-${id(2)}`, `compare-row-${id(1)}`]);
-  expect(screen.getByTestId(`compare-row-${id(3)}`).props.children.join("")).toMatch(new RegExp(`^1\\. .* · 21:40 · .* · ${APPROX_TIME_NOTE}$`));
-  expect(screen.getByTestId(`compare-row-${id(1)}`).props.children.join("")).toMatch(/^3\. Cette sortie · 25:00 · /);
+  expect(screen.getByTestId(`compare-row-${id(3)}`).props.children.join("")).toMatch(new RegExp(`^1\\. .*, 21:40\\n.*, ${APPROX_TIME_NOTE}$`));
+  expect(screen.getByTestId(`compare-row-${id(1)}`).props.children.join("")).toMatch(/^3\. Cette sortie, 25:00\n/);
   expect(screen.getByTestId("compare-best").props.children.join("")).toMatch(/^Meilleur temps en mouvement : 23:20, /);
   expect(screen.getByTestId(`compare-out-${id(5)}`).props.children.join("")).toMatch(/ : Parcouru dans l’autre sens\.$/);
-  expect(screen.getByText(/4 tracés examinés sur 4 · 1 de distance proche est un autre parcours/)).toBeTruthy();
+  expect(screen.getByText(/4 tracés examinés sur 4 1 de distance proche est un autre parcours/)).toBeTruthy();
   expect(screen.queryByTestId("compare-none")).toBeNull();
   expect(screen.queryByTestId("compare-manual")).toBeNull();
   // Each other trace was read once, on demand.

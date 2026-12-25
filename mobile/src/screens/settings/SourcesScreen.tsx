@@ -32,6 +32,9 @@ import { colors, space } from "../../theme/tokens";
 import { CompteurPas } from "./CompteurPas";
 
 /** Title and status on one line, the explanation under them: a long name never gets squeezed by the status. */
+/** The two margins, the mark, the chevron and what separates them. */
+const BESIDE = 2 * space.s4 + 36 + 18 + 2 * space.s3;
+
 function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconName; title: string; status: SourceStatus; onPress: () => void; testID: string; last?: boolean }) {
   return (
     <Tap onPress={onPress} testID={testID} accessibilityLabel={`${title}, ${status.label}. ${status.detail}`}>
@@ -41,12 +44,12 @@ function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconN
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.titleLine}>
-            <T variant="bodyStrong" style={{ flexShrink: 1 }}>
+            <T variant="bodyStrong" beside={BESIDE} style={{ flexShrink: 1 }}>
               {title}
             </T>
             <Chip label={status.label} tone={status.tone} />
           </View>
-          <T variant="small">{status.detail}</T>
+          <T variant="small" beside={BESIDE}>{status.detail}</T>
         </View>
         <Icon name="chevron" size={18} color={colors.tx4} />
       </View>
@@ -73,12 +76,12 @@ function SourceCard({ d, entry, busy, resume, onAction, onWithdraw, onArchive }:
       <T variant="small">{d.detail}</T>
       {d.kind !== "file_batch" ? (
         <View style={{ gap: 2 }}>
-          <T variant="caption" tone="muted">{d.lastAttemptText && d.lastAttemptText !== d.lastSuccessText ? t("settings.sources.lastSuccessAttempt", { success: d.lastSuccessText ?? t("settings.sources.none"), attempt: d.lastAttemptText }) : t("settings.sources.lastSuccess", { success: d.lastSuccessText ?? t("settings.sources.none") })}</T>
-          <T variant="caption" tone="muted">{t("settings.sources.received", { fields: got.join(", ") })}</T>
-          {missing.length ? <T variant="caption" tone="muted">{t("settings.sources.notSent", { fields: missing.join(" ; ") })}</T> : null}
-          {d.coverage.sports.length ? <T variant="caption" tone="muted">{t("settings.sources.sportsReceived", { sports: d.coverage.sports.map((s) => `${Sports.label(s.sport)} (${s.n})`).join(", ") })}</T> : null}
-          {d.exclusions.length ? <T variant="caption" tone="warn" testID={`center-${d.source}-excluded`}>{t("settings.sources.excluded", { list: d.exclusions.map((x) => `${x.n} ${x.label}`).join(", ") })}</T> : null}
-          <T variant="caption" tone="muted">{d.replayNote}</T>
+          <T variant="small" tone="muted">{d.lastAttemptText && d.lastAttemptText !== d.lastSuccessText ? t("settings.sources.lastSuccessAttempt", { success: d.lastSuccessText ?? t("settings.sources.none"), attempt: d.lastAttemptText }) : t("settings.sources.lastSuccess", { success: d.lastSuccessText ?? t("settings.sources.none") })}</T>
+          <T variant="small" tone="muted">{t("settings.sources.received", { fields: got.join(", ") })}</T>
+          {missing.length ? <T variant="small" tone="muted">{t("settings.sources.notSent", { fields: missing.join(" ; ") })}</T> : null}
+          {d.coverage.sports.length ? <T variant="small" tone="muted">{t("settings.sources.sportsReceived", { sports: d.coverage.sports.map((s) => `${Sports.label(s.sport)} (${s.n})`).join(", ") })}</T> : null}
+          {d.exclusions.length ? <T variant="small" tone="warn" testID={`center-${d.source}-excluded`}>{t("settings.sources.excluded", { list: d.exclusions.map((x) => `${x.n} ${x.label}`).join(", ") })}</T> : null}
+          <T variant="small" tone="muted">{d.replayNote}</T>
         </View>
       ) : null}
       {resume?.stage === "ready" && resume.read ? (
@@ -169,7 +172,7 @@ export function SourcesScreen() {
     finally { if (current()) { setBusy(false); refresh(); } }
   };
 
-  const onAction = (d: SourceDiagnosis) => (a: SourceAction) => {
+  const onAction = (a: SourceAction) => {
     if (a.id === "replay" && a.window) {
       const w = a.window;
       return run(async (asked) => {
@@ -247,9 +250,9 @@ export function SourcesScreen() {
           <T variant="small" tone="muted">{t("settings.sources.centerIntro")}</T>
           {list.map((d) => (
             <SourceCard key={d.source} d={d} entry={entryOf(d.source)} busy={busy || !online} resume={resume?.source === d.source ? resume : null}
-              onAction={onAction(d)} onWithdraw={withdraw(d)} onArchive={archive(d)} />
+              onAction={onAction} onWithdraw={withdraw(d)} onArchive={archive(d)} />
           ))}
-          {!online ? <T variant="caption" tone="warn">{t("settings.sources.offline")}</T> : null}
+          {!online ? <T variant="small" tone="warn">{t("settings.sources.offline")}</T> : null}
         </View>
       ) : (
         <>
@@ -257,7 +260,7 @@ export function SourcesScreen() {
             <SourceRow icon="cloud" title="Garmin" status={gm} onPress={() => navigation.navigate("Garmin")} testID="source-garmin" />
             <SourceRow icon="upload" title={t("settings.sources.history")} status={{ label: t("settings.sources.historyLabel"), tone: "default", detail: t("settings.sources.historyDetail") }} onPress={() => navigation.navigate("HistoryImport")} testID="source-history" last />
           </Group>
-          {center.error ? <T variant="caption" tone="muted" testID="source-center-closed">{t("settings.sources.centerClosed")}</T> : null}
+          {center.error ? <T variant="small" tone="muted" testID="source-center-closed">{t("settings.sources.centerClosed")}</T> : null}
         </>
       )}
       <Group title={t("settings.sources.files")}>

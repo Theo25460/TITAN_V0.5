@@ -37,7 +37,7 @@
     const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
     const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
     const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
-    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-corps">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
+    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
   }
 
   /* ---------- La liste ---------- */
@@ -151,7 +151,7 @@
     if (h1) h1.innerHTML = ecrire(titre);
     document.querySelector("[data-retour]")?.setAttribute("href", g || ou.archives ? "/objectifs" : "/prevoir");
     if (outils) UI.poser(outils, g ? UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-menu": true, "aria-haspopup": "dialog" } }) : UI.boutonIcone({ icone: "plus", nom: T("nouvel"), attrs: { "data-nouveau": true, "aria-haspopup": "dialog" } }));
-    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favorites })}`);
+    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
     zone.dataset.vue = g ? "objectif" : ou.archives ? "archives" : "liste";
     zone.setAttribute("aria-busy", "false");
     if (aCreer) { aCreer = false; history.replaceState(history.state, "", "/objectifs"); requestAnimationFrame(() => editer()); }
@@ -201,11 +201,12 @@
         <div class="oj-periode"><p class="t-ligne">${ecrire(T("periode"))}</p>${UI.choix({ nom: T("periode"), actif: periodeDe(v), options: PERIODES.map((id) => ({ id, libelle: T(`periodes.${id}`) })) })}
         <div class="oj-dates">${UI.champ({ id: "oj-start_date", libelle: T("debut"), valeur: v.start_date, type: "date", taille: "texte", attrs: { name: "start_date" } })}${UI.champ({ id: "oj-end_date", libelle: T("fin"), valeur: v.end_date, type: "date", taille: "texte", attrs: { name: "end_date" } })}</div></div>
         ${UI.champ({ id: "oj-title", libelle: T("nom"), valeur: v.title, taille: "texte", clavier: "text", attrs: { name: "title", maxlength: 100 } })}
-        <p class="pv-erreur" id="oj-erreur" role="alert"></p><button type="submit" hidden></button></form>`,
-      pied: UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } }),
+        <button type="submit" hidden></button></form>`,
+      // La phrase d'un refus se lit au-dessus du bouton : dans la forme, le bouton la couvrait.
+      pied: `<p class="pv-erreur" id="oj-erreur" role="alert"></p>${UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } })}`,
     });
     feuille = d;
-    const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = forme.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
+    const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = d.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
     const permis = () => { if (d.open && courant(c)) return true; if (d.open) d.close(); return false; };
     const lireForme = () => { const n = champ("target").value.trim().replace(/\s/g, "").replace(",", "."); Object.assign(v, { target: n === "" ? NaN : Number(n), start_date: champ("start_date").value, end_date: champ("end_date").value, title: champ("title").value.trim() }); };
     const renommer = () => { lireForme(); if (!nomEcrit) champ("title").value = v.target > 0 ? nomPropose(v) : ""; };
@@ -298,7 +299,7 @@
     if (!goals) return;
     const g = goals.find((x) => x.id === ou.id), d = b.dataset;
     if ("nouveau" in d) return editer();
-    if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favorites })[Number(d.modele)]);
+    if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favoriteSports })[Number(d.modele)]);
     if (!g) return;
     if ("menu" in d) return void menu(g);
     if ("toutes" in d) { ou.toutes = true; dessiner(); return void /** @type {HTMLElement | null} */ (zone.querySelectorAll(".oj-comptees .lig")[DERNIERES])?.focus({ preventScroll: true }); }

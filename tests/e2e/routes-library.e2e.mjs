@@ -390,9 +390,9 @@ test("comparison: outings on the same road are ranked on moving time, another ro
     const lines = await page.locator("[data-rt-comparable] li").allInnerTexts();
     assert.equal(lines.length, 2);
     assert.match(lines[0], /26 oct\. 2026[\s\S]*6 min 12[\s\S]*Meilleur temps/);
-    assert.match(lines[1], /2 nov\. 2026 · cette sortie[\s\S]*6 min 40/);
+    assert.match(lines[1], /2 nov\. 2026, cette sortie[\s\S]*6 min 40/);
     assert.match(lines[0], /\/km/, "a foot sport reads a pace");
-    assert.match(await page.locator("[data-rt-approx]").innerText(), /12 oct\. 2026[\s\S]*7 min · temps actif, arrêts compris[\s\S]*jamais retenues pour un meilleur temps/);
+    assert.match(await page.locator("[data-rt-approx]").innerText(), /12 oct\. 2026[\s\S]*7 min de temps actif, arrêts compris[\s\S]*jamais retenues pour un meilleur temps/);
     assert.match(await page.locator("[data-rt-other]").innerText(), /1 sortie proche en distance ne suit pas ce parcours/);
     assert.ok(!/record/i.test(text), "no « record » wording");
     assert.ok(!/Vélo/.test(await page.locator("[data-rt-result]").innerText()), "another family of sport is never a candidate");
@@ -513,14 +513,14 @@ test("planner: a loop is shown with the provider's own figures, surfaces as bars
     const text = await f.sheet.innerText();
     assert.match(text, /Durée estimée par openrouteservice\s*4 h 30|4 h 30\s*Durée estimée par openrouteservice/);
     assert.match(text, /La durée est l’estimation de openrouteservice, pas une prévision de TITAN/);
-    assert.match(text, /Distance demandée : 20,0 km · obtenue : 21,4 km \(\+7 %\)\. La longueur d’une boucle est une préférence, pas une garantie\./);
-    assert.match(text, /D\+ souhaité : 300 m au plus · obtenu : 420 m — au-dessus de ton souhait\. Préférence, pas garantie/);
+    assert.match(text, /Distance demandée : 20,0 km, obtenue : 21,4 km \(\+7 %\)\. La longueur d’une boucle est une préférence, pas une garantie\./);
+    assert.match(text, /D\+ souhaité : 300 m au plus, obtenu : 420 m — au-dessus de ton souhait\. Préférence, pas garantie/);
     assert.match(text, /Préférences transmises : plutôt plat/);
     assert.match(text, /Boucle demandée : 20,0 km ; boucle calculée : 21,4 km\./);
-    assert.match(text, /openrouteservice\.org \(HeiGIT\) · Données © les contributeurs d’OpenStreetMap/);
+    assert.match(text, /openrouteservice\.org \(HeiGIT\), Données © les contributeurs d’OpenStreetMap/);
     assert.match(text, /Tracé indicatif : TITAN ne connaît ni l’état des chemins ni la circulation/);
     assert.equal(await page.locator("[data-pl-shares='Revêtement'] .pl-bar").getAttribute("aria-label"), "Revêtement : Asphalte 62 %, Gravier 30 %, Non renseigné 8 %");
-    assert.deepEqual(await page.locator("[data-pl-shares='Revêtement'] .pl-legend li").allInnerTexts(), ["Asphalte · 62 %", "Gravier · 30 %", "Non renseigné · 8 %"]);
+    assert.deepEqual(await page.locator("[data-pl-shares='Revêtement'] .pl-legend li").allInnerTexts(), ["Asphalte 62 %", "Gravier 30 %", "Non renseigné 8 %"]);
     assert.equal(await page.locator("[data-pl-shares='Type de voie'] .pl-bar-part").count(), 2);
     const widths = await page.locator("[data-pl-shares='Revêtement'] .pl-bar-part").evaluateAll((n) => n.map((x) => x.getBoundingClientRect().width));
     assert.ok(widths[0] > widths[1] && widths[1] > widths[2] && widths[2] > 1, `bars follow the shares: ${widths}`);
@@ -665,11 +665,11 @@ test("Points utiles: nothing is asked before the athlete searches; « not config
     await page.locator("[data-poi-go]").click();
     await page.locator("[data-ask-ok]").click();
     await page.locator(".poi-item").first().waitFor();
-    assert.equal(await page.locator("[data-poi-source]").innerText(), "Source : OpenStreetMap (ODbL), relevé du 25/11 à 10:41 · © les contributeurs d’OpenStreetMap");
+    assert.equal(await page.locator("[data-poi-source]").innerText(), "Source : OpenStreetMap (ODbL), relevé du 25/11 à 10:41\n© les contributeurs d’OpenStreetMap");
     const items = await page.locator(".poi-item").allInnerTexts();
     assert.equal(items.length, 2);
-    assert.match(items[0], /Point d’eau[\s\S]*à \d+ m · fiche modifiée en 2024[\s\S]*Indiqué gratuit \(non vérifié\)/);
-    assert.match(items[1], /Atelier du Canal[\s\S]*Réparation vélo[\s\S]*à \d+ m · fraîcheur inconnue[\s\S]*Horaires indiqués : Mo-Fr 09:00-18:00 \(non vérifiés\)[\s\S]*Accès indiqué : customers \(non vérifié\)/);
+    assert.match(items[0], /Point d’eau[\s\S]*à \d+ m\s+fiche modifiée en 2024[\s\S]*Indiqué gratuit \(non vérifié\)/);
+    assert.match(items[1], /Atelier du Canal[\s\S]*Réparation vélo[\s\S]*à \d+ m\s+fraîcheur inconnue[\s\S]*Horaires indiqués : Mo-Fr 09:00-18:00 \(non vérifiés\)[\s\S]*Accès indiqué : customers \(non vérifié\)/);
     assert.ok(!/\bouvert/i.test(items.join(" ")), "never « ouvert »");
     await f.axe("points utiles");
     await f.noSideScroll("points utiles");
@@ -688,7 +688,7 @@ test("Points utiles: nothing is asked before the athlete searches; « not config
     assert.deepEqual(Object.keys(along).sort(), ["along", "kinds"]);
     assert.ok(along.along.points.length >= 2 && along.along.points.length <= 60 && along.along.radiusM === 300);
     const met = await page.locator(".poi-item").allInnerTexts();
-    assert.match(met[0], /Point d’eau[\s\S]*km 0,2 du parcours · à \d+ m du tracé/);
+    assert.match(met[0], /Point d’eau[\s\S]*km 0,2 du parcours, à \d+ m du tracé/);
     assert.match(met[1], /Atelier du Canal[\s\S]*km 1,8 du parcours/);
     // Offline: the last list is still there, dated, and no request is attempted.
     await f.sheet.locator("[data-close]").click();

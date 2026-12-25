@@ -465,10 +465,13 @@
     },
     {
       "path": "/fonctions",
-      "group": "app",
-      "variants": [
-        "html"
-      ]
+      "group": "redirect",
+      "location": "/service"
+    },
+    {
+      "path": "/fonctions.html",
+      "group": "redirect",
+      "location": "/service"
     },
     {
       "path": "/journal",

@@ -1,30 +1,28 @@
 import * as Application from "expo-application";
 import { Linking } from "react-native";
 import { Brand } from "../../components/Brand";
-import { Card } from "../../components/Card";
-import { Group, ListRow } from "../../components/ListRow";
+import { Icon } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
 import { t, useLocale } from "../../i18n";
 import { SITE_URL } from "../../lib/config";
 import { localizedWebUrl } from "../../lib/webHub";
-import manifest from "../../core/web/manifest.json";
+import { colors } from "../../theme/tokens";
+import { ListRow, Section } from "../../ui/Rows";
+import { Txt } from "../../ui/Txt";
 
+/** The version alone (PRF-12), the site, and the licences the fonts and the libraries ask us to show. */
 export function AboutScreen() {
   useLocale();
   return (
     <Screen>
       <Brand size={44} />
-      <T tone="muted">{t("settings.about.tagline")}</T>
-      <Group>
-        <ListRow icon="info" title={t("settings.about.version")} value={`${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`} />
-        <ListRow icon="layers" title={t("settings.about.rules")} value={`web ${manifest.sha.slice(0, 7)}`} />
-        <ListRow icon="globe" title="titan-app.fr" onPress={() => Linking.openURL(localizedWebUrl(SITE_URL))} last />
-      </Group>
-      <Card style={{ gap: 6 }}>
-        <T variant="bodyStrong">{t("settings.about.licences")}</T>
-        <T variant="small">{t("settings.about.licencesBody")}</T>
-      </Card>
+      <Section first>
+        <ListRow title={t("settings.about.version")} note={`${Application.nativeApplicationVersion ?? "?"} (${Application.nativeBuildVersion ?? "?"})`} testID="about-version" />
+        <ListRow visual={<Icon name="globe" size={22} color={colors.tx2} />} title="titan-app.fr" onPress={() => void Linking.openURL(localizedWebUrl(SITE_URL))} last />
+      </Section>
+      <Section title={t("settings.about.licences")}>
+        <Txt as="secondary">{t("settings.about.licencesBody")}</Txt>
+      </Section>
     </Screen>
   );
 }

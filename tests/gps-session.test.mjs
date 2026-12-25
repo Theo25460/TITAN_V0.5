@@ -54,7 +54,7 @@ test('today’s planned occurrence of the week plan is offered as a time goal, f
 test('a structured session runs on recording time and measured distance, moves on by itself or by hand, and survives an interruption', () => {
   const plan = S.buildPlan({ warmup: { by: 'time', value: 600 }, reps: 3, work: { by: 'distance', value: 1000 }, recover: { by: 'time', value: 120 }, cooldown: { by: 'manual' } });
   assert.deepEqual(plan.map((s) => s.kind), ['warmup', 'work', 'recover', 'work', 'recover', 'work', 'cooldown']);
-  assert.equal(S.describeStep(plan[1]), 'Effort 1/3 · 1,00 km'); assert.equal(S.describeStep(plan[6]), 'Retour au calme · au signal');
+  assert.equal(S.describeStep(plan[1]), 'Effort 1/3, 1,00 km'); assert.equal(S.describeStep(plan[6]), 'Retour au calme, au signal');
   let r = S.runPlan(plan, null, a({ recordingS: 300, distanceM: 900 }));
   assert.equal(r.step.kind, 'warmup'); assert.equal(r.remaining.value, '5:00'); assert.equal(r.changed, false); assert.equal(r.position, '1/7');
   r = S.runPlan(plan, r.cursor, a({ recordingS: 605, distanceM: 1900 }));

@@ -50,10 +50,13 @@ test("endurance : les sorties longues de gravel face à la période d'avant, au 
   const onOpen = jest.fn();
   render(<Discipline logs={H} blocs={blocks()} now={NOW} onOpen={onOpen} />);
   choisir("analysis-weeks", "6");
-  expect(plat(screen.getByTestId("analysis-group").props.accessibilityLabel)).toBe("Gravel · ≈ 78 km · Chemin roulant");
+  expect(plat(screen.getByTestId("analysis-group").props.accessibilityLabel)).toBe("≈ 78 km, Chemin roulant");
   expect(rangee("analysis-row-speed")).toBe("Vitesse moyenne 20,9 km/h avant 19,6 km/h, en progrès, mesuré 3 fois sur 4");
   expect(ecran()).toMatch(/7 novembre non mesurée/);
   expect(ecran()).not.toMatch(SANS_METHODE);
+  // La plus récente d'abord, comme dans toutes les listes de séances.
+  const serie = (EXPECTED.cases[0].view as { series: { id: string; side: string }[] }).series, cote = (avant: boolean) => serie.filter((p) => (p.side === "reference") === avant).map((p) => `analysis-point-${p.id}`).reverse();
+  expect(screen.getAllByTestId(/^analysis-point-/).map((x) => x.props.testID)).toEqual([...cote(false), ...cote(true)]);
   fireEvent.press(screen.getByTestId("analysis-point-g-c1"));
   expect(onOpen).toHaveBeenCalledWith("g-c1");
   // Les valeurs suivent la référence choisie, celles du site (cas 0, 1 et 2).

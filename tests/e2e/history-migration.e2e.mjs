@@ -153,10 +153,11 @@ test("preview, classification, a budget stop, a resume after reload, the per-row
     let c = await counts(page);
     assert.deepEqual(c, { add: 2, link: 1, review: 0, skip: 3 });
     const text = await sheet(page).textContent();
-    for (const words of ["CSV « TITAN historique v1 »", "6 lignes", "Les heures du fichier sont celles de", "« Zumba X » · 1 ligne", "Sport à classer", "Heure de début absente", "Séance des 30 derniers jours"])
+    for (const words of ["CSV « TITAN historique v1 »", "6 lignes", "Les heures du fichier sont celles de", "« Zumba X », 1 ligne", "Sport à classer", "Heure de début absente", "Séance des 30 derniers jours"])
       assert.ok(text.includes(words), `preview shows « ${words} »`);
-    assert.match(await sheet(page).locator('[data-mig-plan="link"] li').first().textContent(), /Ligne 2 · Course à pied · 12 mars 2024, 07:15 · 52,2 min · 10,4 km — avec ta séance du 12 mars 2024, 07:17/);
-    assert.match(await sheet(page).locator('[data-mig-plan="add"] li').first().textContent(), /Ligne 3 · Natation .* 1,5 km/);
+    for (const plan of ["link", "add"]) await sheet(page).locator(`[data-mig-plan="${plan}"] summary`).click(); // on ouvre le groupe pour lire ses lignes
+    assert.match(await sheet(page).locator('[data-mig-plan="link"] li').first().innerText(), /Ligne 2 : Course à pied\n12 mars 2024, 07:15\n52,2 min, 10,4 km\nAvec ta séance du 12 mars 2024, 07:17/);
+    assert.match(await sheet(page).locator('[data-mig-plan="add"] li').first().innerText(), /Ligne 3 : Natation[\s\S]* 1,5 km/);
     // The athlete classifies the unknown sport: the row moves to « à ajouter ».
     await sheet(page).locator('[data-mig-sport="Zumba X"]').selectOption("dance");
     await page.waitForFunction(() => document.querySelector('dialog.mig-sheet [data-mig-count="add"]')?.textContent === "3");
@@ -193,7 +194,7 @@ test("preview, classification, a budget stop, a resume after reload, the per-row
     assert.match(await sheet(page).locator("[data-mig-final]").textContent(), /3 ajoutées.*1 associée.*0 déjà importée.*2 ignorées/);
     assert.match(await sheet(page).locator("[data-mig-measure]").textContent(), /6 \/ 6 lignes importées ou expliquées \(100 %\)/);
     assert.equal(await sheet(page).locator("[data-mig-report-row]").count(), 6);
-    assert.match(await sheet(page).locator('[data-mig-report-row="5"]').textContent(), /Ignorée · Heure de début absente/);
+    assert.match(await sheet(page).locator('[data-mig-report-row="5"]').innerText(), /Ignorée\nHeure de début absente/);
     await page.waitForFunction(() => window.state.history.length === 4);
 
     // Withdrawal: the effects first, then only the batch's untouched additions go; the typed run stays.

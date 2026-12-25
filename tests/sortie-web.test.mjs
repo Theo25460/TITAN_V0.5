@@ -230,8 +230,8 @@ test('following a route and coming back: the route state moves with the position
 test('the structured session form: minutes, seconds, kilometres, metres or « au signal »; what cannot be used is named, not guessed', () => {
   const p = R.planFromForm({ warmup: { mode: 'min', value: '10' }, reps: 3, work: { mode: 'm', value: 400 }, recover: { mode: 's', value: '90' }, cooldown: { mode: 'manual' } });
   assert.deepEqual(p.errors, []);
-  assert.deepEqual(p.steps.map(S.describeStep), ['Échauffement · 10:00', 'Effort 1/3 · 0,40 km', 'Récupération 1/2 · 1:30', 'Effort 2/3 · 0,40 km', 'Récupération 2/2 · 1:30', 'Effort 3/3 · 0,40 km', 'Retour au calme · au signal']);
-  assert.deepEqual(R.planFromForm({ work: { mode: 'km', value: '2,5' }, reps: 1, recover: { mode: 'min', value: 2 } }).steps.map(S.describeStep), ['Effort · 2,50 km'], 'one repeat has no recovery');
+  assert.deepEqual(p.steps.map(S.describeStep), ['Échauffement, 10:00', 'Effort 1/3, 0,40 km', 'Récupération 1/2, 1:30', 'Effort 2/3, 0,40 km', 'Récupération 2/2, 1:30', 'Effort 3/3, 0,40 km', 'Retour au calme, au signal']);
+  assert.deepEqual(R.planFromForm({ work: { mode: 'km', value: '2,5' }, reps: 1, recover: { mode: 'min', value: 2 } }).steps.map(S.describeStep), ['Effort, 2,50 km'], 'one repeat has no recovery');
   assert.deepEqual(R.planFromForm({ warmup: { mode: 'none' }, work: { mode: 'none' } }), { steps: [], errors: [] });
   const bad = R.planFromForm({ warmup: { mode: 's', value: 2 }, reps: 2, work: { mode: 'm', value: '' }, cooldown: { mode: 'km', value: 900 } });
   assert.equal(bad.steps.length, 0); assert.equal(bad.errors.length, 3); assert.match(bad.errors[0], /^Échauffement : indique une durée de 5 s à 6 h/);

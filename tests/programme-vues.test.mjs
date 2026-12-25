@@ -132,3 +132,8 @@ test("tous mes programmes : en cours, à venir, puis passés", () => {
   assert.match(plat(V.listeHtml([], [])), /Aucun programme/);
   assert.match(plat(V.listeHtml([], [{ id: "s1", title: "Course ou vélo", start: LUNDI, count: 4 }])), /Comparaisons .*Course ou vélo/);
 });
+
+test("les favoris ne changent que les modèles proposés : un programme enregistré ne les lit pas", () => {
+  assert.notEqual(plat(V.modelesHtml({ logs: [], favoris: ["cycling"], schedule: {}, today: CREE })), plat(V.modelesHtml({ logs: [], favoris: [], schedule: {}, today: CREE })));
+  assert.doesNotMatch(V.pageHtml.toString() + V.listeHtml.toString() + TB.view.toString() + TB.create.toString(), /favori/i);
+});

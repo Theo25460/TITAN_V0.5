@@ -12,7 +12,10 @@
 /* ---------- La page d'un objectif ---------- */
 .oj-page { display: grid; gap: var(--m-section); }
 .oj-page > .bar { margin-top: -20px; }
-.oj-page > .t-corps { margin-top: -16px; }
+.oj-page > .t-texte { margin-top: -16px; }
+/* Texte agrandi : « km sur 100 » passe sous le chiffre, d'un bloc. */
+.oj-chiffre > .n { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 12px; }
+.oj-chiffre > .n > small { font-size: min(var(--t-28), 14vw); }
 .oj-comptees { display: grid; gap: 4px; }
 .oj-comptees > .bt { justify-self: start; }
 .oj-pied { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 1; margin: 0 calc(-1 * var(--marge)) -48px; padding: 12px var(--marge); border-top: 1px solid var(--trait); background: var(--fond); }
@@ -21,8 +24,13 @@
 .oj-form { display: grid; gap: 24px; }
 .oj-form p { margin: 0; }
 .oj-form > div > .t-ligne { margin-bottom: 8px; }
+/* Texte agrandi : les quatre mesures passent sur deux lignes, chacune en entier. */
+.oj-form .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 22%)), 1fr)); }
 .oj-periode .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 .titan .oj-periode .choix button { min-height: var(--m-cible); font-size: var(--t-16); }
+/* À 360 px, quatre mesures sur une ligne : le texte garde une marge dans sa case. À 320, deux par ligne. */
+@media (max-width: 23em) { .titan .oj-form .choix button { padding-inline: 4px; font-size: var(--t-16); } }
+@media (max-width: 21em) { .oj-form .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
 .oj-form button.lig { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .oj-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
 

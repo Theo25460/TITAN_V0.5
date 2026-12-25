@@ -36,6 +36,7 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
     setAsked({ titre: t("coach.messages.signalerTitre"), phrase: t("coach.messages.signalerPhrase"), oui: t("coach.messages.signaler"), danger: true, faire: () => run(`report ${m.id}`, () => ownerRpc(owner, "titan_coach_message_report_v1", { p_message: m.id, p_reason: "other" }), { done: t("coach.messages.signale"), read: [] }) });
   };
   return (
+    /* A message shares its line with a face (36), a menu (52) and the two sides of its bubble (28): 116 points. */
     <View style={styles.talk} accessibilityLabel={t("coach.messages.avec", { nom: name })} testID="coach-messages">
       {all && read.more ? <Button kind="text" label={t("coach.messages.avant")} loading={read.loadingMore} onPress={read.next} testID="coach-messages-older" /> : null}
       {rows.length ? rows.map((m, i) => {
@@ -46,7 +47,7 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
             <View style={[styles.words, m.mine && styles.right]}>
               {follows ? null : <Txt as="secondary" accessibilityLabel={`${m.mine ? t("coach.messages.toi") : name}, ${when}`}>{when}</Txt>}
               {m.feedback_id ? <Words>{t("coach.retours.surSeance")}</Words> : null}
-              <View style={[styles.bubble, m.mine && { backgroundColor: space.soft }]}><Txt selectable>{m.body}</Txt></View>
+              <View style={[styles.bubble, m.mine && { backgroundColor: space.soft }]}><Txt selectable beside={116}>{m.body}</Txt></View>
             </View>
             {m.mine ? null : <IconButton icon="more" color={colors.tx2} label={t("coach.messages.autour", { nom: name })} onPress={() => setAbout(m)} testID={`coach-message-options-${m.id}`} />}
           </View>

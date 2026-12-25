@@ -65,8 +65,8 @@ beforeEach(async () => {
 afterEach(() => setLocaleForTests("fr"));
 
 describe.each([
-  ["en", { running: ["Duration", "Average pace", "Pause", "Stop"], refused: "Permission needed", manual: /Write the session down/, end: ["Save the session", "Resume", "Discard"], routes: "My routes", recorded: "Recorded", voice: "en-GB", km: /^1 kilometre in 5 minutes 33 seconds, pace 5 minutes 33 seconds per kilometre\.$/ }],
-  ["de", { running: ["Dauer", "Ø Pace", "Pause", "Beenden"], refused: "Berechtigung nötig", manual: /von Hand/, end: ["Einheit speichern", "Fortsetzen", "Verwerfen"], routes: "Meine Strecken", recorded: "Aufgezeichnet", voice: "de-DE", km: /^1 Kilometer in 5 Minuten 33 Sekunden, Pace 5 Minuten 33 Sekunden pro Kilometer\.$/ }],
+  ["en", { running: ["Duration", "Average pace", "Pause", "Stop"], refused: "Permission needed", manual: /Write the session down/, end: ["Save the session", "Resume", "Discard"], routes: "Create a route", recorded: "Recorded", voice: "en-GB", km: /^1 kilometre in 5 minutes 33 seconds, pace 5 minutes 33 seconds per kilometre\.$/ }],
+  ["de", { running: ["Dauer", "Ø Pace", "Pause", "Beenden"], refused: "Berechtigung nötig", manual: /von Hand/, end: ["Einheit speichern", "Fortsetzen", "Verwerfen"], routes: "Strecke erstellen", recorded: "Aufgezeichnet", voice: "de-DE", km: /^1 Kilometer in 5 Minuten 33 Sekunden, Pace 5 Minuten 33 Sekunden pro Kilometer\.$/ }],
 ] as const)("%s", (locale, want) => {
   beforeEach(() => setLocaleForTests(locale));
 

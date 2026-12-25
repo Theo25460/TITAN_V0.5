@@ -91,11 +91,10 @@ export function DuoInviteSheet({ owner, friends, visible, onClose }: { owner: st
   const chosen = who ?? friends[0]?.id ?? null;
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("community.duo.choose")}
-      footer={friends.length ? <Button label={t("community.duo.propose")} loading={busy === "duo"} onPress={async () => { if (!chosen) return; const r = await duoActs(owner, act).invite(chosen, { sheet: true }); if (r.ok) onClose(); }} testID="duo-invite" /> : undefined}>
+      footer={friends.length ? <View style={{ gap: 8 }}>{notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}<Button label={t("community.duo.propose")} loading={busy === "duo"} onPress={async () => { if (!chosen) return; const r = await duoActs(owner, act).invite(chosen, { sheet: true }); if (r.ok) onClose(); }} testID="duo-invite" /></View> : undefined}>
       <View style={styles.body} testID="duo-choose">
         <Txt>{friends.length ? t("community.duo.rules") : t("community.duo.nobody")}</Txt>
         <View accessibilityRole="radiogroup">{friends.map((f, i) => <ListRow key={f.id} visual={<Face id={portraitOf(f.id, known)} name={f.name} />} title={f.name} selected={chosen === f.id} last={i === friends.length - 1} onPress={() => setWho(f.id)} testID={`duo-friend-${f.id}`} />)}</View>
-        {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
       </View>
       <ChoisirNom />
     </LocalSheet>

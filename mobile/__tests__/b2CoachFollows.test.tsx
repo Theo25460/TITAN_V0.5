@@ -61,7 +61,8 @@ test.each([
   ouvrir({ partage: "l1" }); // « Ce que mon coach voit », from Confidentialité
   fireEvent.press(await screen.findByTestId("coach-revoke-l1", undefined, slow));
   fireEvent.press(await screen.findByTestId("confirmer-oui", undefined, slow));
-  await waitFor(() => expect(within(screen.getByTestId("confirmer")).getByTestId("confirmer-erreur")).toBeTruthy(), slow);
+  // The refusal is read above the button, in the foot of the sheet that asks (L10).
+  await waitFor(() => expect(within(screen.getAllByTestId("sheet").at(-1)!).getByTestId("confirmer-erreur")).toBeTruthy(), slow);
   expect(dit("confirmer-erreur")).toBe(phrase);
   expect(screen.getByTestId("coach-card")).toBeTruthy();
   await act(async () => { await new Promise((r) => setTimeout(r, 80)); });

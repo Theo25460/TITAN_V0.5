@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
+import { ECHELLE, mesurer } from "../../docs/human-design-iii/outils/regles.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
@@ -98,8 +99,9 @@ test("excluded sessions, appeals and the team's answer are shown, escaped", asyn
   const { page, context, errors } = await open();
   await page.locator("#recours").getByText("Séances exclues").waitFor();
   assert.equal(await page.locator('[data-appeal-open="session"]').count(), 1, "only the session without an open appeal can be contested");
-  const text = await page.locator("#recours").innerText();
-  assert.match(text, /running/);
+  const text = (await page.locator("#recours").innerText()).replace(/\u00a0/g, " ");
+  assert.match(text, /Course à pied/, "the sport is named, not its identifier");
+  assert.doesNotMatch(text, /running/);
   assert.match(text, /Recours en cours/);
   assert.match(text, /Refusé/);
   assert.match(text, /Réponse de l’équipe : Chevauchement avéré/);
@@ -161,7 +163,7 @@ test("a suspended account can be contested, and an old server is explained", asy
 test("a verification request from the team is shown, escaped, and answered once", async () => {
   const { page, context, errors } = await open({ mode: "verify" });
   await page.locator("#verification").waitFor();
-  const text = await page.locator("#verification").innerText();
+  const text = (await page.locator("#verification").innerText()).replace(/\u00a0/g, " ");
   assert.match(text, /Peux-tu confirmer ta séance de dimanche/);
   assert.match(text, /À traiter/);
   assert.match(text, /Ta réponse : Oui, c’était bien moi/);
@@ -182,7 +184,7 @@ test("a verification request from the team is shown, escaped, and answered once"
   assert.equal(sent[0].params.p_id, 7);
   assert.match(sent[0].params.p_answer, /séance faite avec ma montre/);
   assert.equal(await page.locator("[data-verify-send]").count(), 0, "answered once, the form is gone");
-  assert.match(await page.locator("#verification").innerText(), /Ta réponse : Oui, séance faite/);
+  assert.match(await page.locator("#verification").innerText(), /Ta réponse\s: Oui, séance faite/);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -195,4 +197,12 @@ test("without any request the page has no verification section, and an old serve
   r = await open({ mode: "ok" });
   await r.page.locator("#recours").getByText("Ton compte").first().waitFor();
   await r.context.close();
+});
+
+test("la page tient les règles de dessin, demande ouverte et formulaire compris", async () => {
+  const { page, context } = await open({ mode: "verify" });
+  await page.locator('[data-appeal-open="session"]').click();
+  await page.locator("[data-appeal-send] textarea").waitFor();
+  assert.deepEqual((await page.evaluate(mesurer, { echelle: ECHELLE })).fautes, []);
+  await context.close();
 });

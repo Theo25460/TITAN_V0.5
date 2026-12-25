@@ -2,7 +2,7 @@
    steps screen on iPhone (no source: an honest sentence, no number). Jest renders as iOS by default (jest-expo). */
 import { render, screen, waitFor } from "@testing-library/react-native";
 import { Platform } from "react-native";
-import { setLocaleForTests, type Locale } from "../src/i18n";
+import { setLocaleForTests, t, type Locale } from "../src/i18n";
 
 const mockProfile = { data: { is_elite: false } as { is_elite: boolean } | undefined };
 const mockSteps: { value: Record<string, unknown> } = { value: {} };
@@ -41,8 +41,8 @@ const FRENCH = /Supprimer|Nous écrire|Chercher|Contacter|séance|Aucune formule
 const allText = () => JSON.stringify(screen.toJSON());
 
 const LANGS: { lang: Locale; text: Record<string, string> }[] = [
-  { lang: "en", text: { deleteTitle: "Permanently delete your account", deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", help: "How is XP calculated?", write: "Write to us", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "No pedometer on this iPhone" } },
-  { lang: "de", text: { deleteTitle: "Dein Konto endgültig löschen", deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Telefon gelöscht.", word: "LÖSCHEN", help: "Wie werden XP berechnet?", write: "Schreib uns", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Kein Schrittzähler auf diesem iPhone" } },
+  { lang: "en", text: { deleteButton: "Delete my account", pending: "2 unsent sessions will also be erased from this phone.", word: "DELETE", help: "How is XP calculated?", write: "Write to us", plusNone: "No plan is active on your account.", plusActive: "Plan active on your account", stepsIos: "No pedometer on this iPhone" } },
+  { lang: "de", text: { deleteButton: "Mein Konto löschen", pending: "2 nicht gesendete Einheiten werden auch von diesem Handy gelöscht.", word: "LÖSCHEN", help: "Wie werden XP berechnet?", write: "Schreib uns", plusNone: "Auf deinem Konto ist kein Abo aktiv.", plusActive: "Abo auf deinem Konto aktiv", stepsIos: "Kein Schrittzähler auf diesem iPhone" } },
 ];
 
 beforeEach(() => { mockProfile.data = { is_elite: false }; mockSteps.value = iosNoSteps(); });
@@ -58,7 +58,8 @@ describe.each(LANGS)("settings in $lang", ({ lang, text }) => {
 
   test("account deletion: the whole flow is translated, the confirmation word too", () => {
     show(<DeleteAccountScreen {...nav} />);
-    expect(screen.getByText(text.deleteTitle)).toBeTruthy();
+    // Le titre est celui de la barre, dans les mêmes mots que le bouton (TXT-02).
+    expect(t("common.nav.deleteAccount")).toBe(text.deleteButton);
     expect(screen.getByText(text.pending)).toBeTruthy();
     expect(screen.getByText(new RegExp(text.word))).toBeTruthy();
     expect(screen.getByLabelText(text.deleteButton)).toBeTruthy();

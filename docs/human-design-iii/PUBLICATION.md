@@ -8,12 +8,12 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | Rien. Aucune migration n'est ajoutée ni nécessaire |
+| Base de données | Rien. La nouvelle interface n'ajoute aucune migration et n'en attend aucune. La PR 188, fusionnée dans la même branche, prépare à part un paquet de droits (`supabase/release-v2-10`) : il n'est **pas appliqué**, il ne conditionne pas cette mise en ligne et il a son propre **ACCORD** |
 | Drapeaux de production | Rien. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran |
 | Comptes, séances, XP, crédits, abonnements | Rien. Les calculs et les règles sont les mêmes |
 | Prix et offres TITAN+ | Rien |
 | Publicité | Mêmes emplacements (décision D8) |
-| Adresses du site | Trois adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques. Les pages référencées gardent leur adresse, leur titre et leur description |
+| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. Les pages référencées gardent leur adresse, leur titre et leur description |
 | Politique de confidentialité | Une seule chose : le nom d'un bouton, « Gérer la mesure d'audience » (version 21). Les textes sur la publicité Android sont ceux de `main`, du 24/12/2026 |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -27,6 +27,7 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Le geste et le bouton « Retour » ferment la feuille, puis l'écran.
 - [ ] Un rappel arrive à l'heure et ouvre le bon écran.
 - [ ] La montre envoie une séance (Garmin, Santé Connect).
+- [ ] Texte du téléphone au plus grand : les titres en haut des écrans se lisent. L'aperçu coupe « Mot de passe oublié » et « Musculation en salle ».
 - [ ] TalkBack et VoiceOver lisent l'Accueil, Progrès, Aventure, Communauté, la saisie et le résultat.
 - [ ] Un achat TITAN+ avec un compte testeur, puis son annulation.
 - [ ] Une inscription avec un vrai e-mail, puis « mot de passe oublié ».
@@ -73,7 +74,8 @@ site, et l'inverse aussi.
 - [ ] Choisir une heure calme, et rester disponible ensuite.
 - [ ] Noter la version Netlify en ligne : c'est elle qu'on remet en cas de problème.
 - [ ] Changer `CACHE_NAME` dans `sw.js`, pour que le site installé se mette à jour.
-- [ ] Dans `tools/audit-live.mjs` : ajouter `reglages` et `notifications` à la liste `APP`, et attendre une redirection (301) pour `/carriere`.
+- [ ] Dans `tools/audit-live.mjs` : ajouter `reglages` et `notifications` à la liste `APP`, et attendre une redirection (301) pour `/carriere` et
+      `/fonctions`.
       Ce contrôle lit le site en ligne : ces deux changements ne passent qu'une fois la nouvelle version publiée.
 - [ ] Après l'envoi, `/build-info.json` annonce le bon commit et le contrôle du référencement est vert.
 - [ ] Avec le compte de recette : connexion, une séance, Progrès, Aventure, abonnement affiché, déconnexion.

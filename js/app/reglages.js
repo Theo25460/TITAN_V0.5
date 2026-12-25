@@ -49,7 +49,27 @@
       ] },
     ];
   }
-  if (typeof module !== "undefined") module.exports = { groupes, valeurSources };
+  /** « Mes sports » : les siens d'abord, ceux du carnet, ou ce que la recherche trouve. Un favori sorti du catalogue garde sa place et son
+      nom : il se voit et se retire. */
+  function sportsHtml({ favoris = [], logs = [], cherche = "" } = {}) {
+    const S = root.TitanSports, miens = favoris.filter((id) => id && typeof id === "string"), pratiques = logs.map((l) => l.sport).filter((id) => root.SPORTS_CONFIG?.[id]);
+    const trouves = cherche.trim() ? S.search(cherche, { limit: 8 }).map((s) => s.id) : [...new Set([...miens, ...pratiques])].slice(0, 12);
+    return trouves.map((id) => interrupteur({ libelle: S.label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
+  }
+
+  /** Les clés de ce compte qui n'existent que sur cet appareil : la séance en direct et sa récompense, la sortie GPS, un point ou un parcours
+      que le serveur n'a pas reçu, les noms donnés aux parcours, la file mise de côté. Pour la découverte, ses objectifs et son aventure. */
+  function uniques(memoire, id) {
+    const lire = (cle) => { try { return JSON.parse(memoire.getItem(cle) || "null"); } catch { return null; } };
+    const lieux = `titan.places.v1:${id}`, parcours = `titan.routes.offline.v1:${id}`, index = lire(parcours)?.items, points = lire(lieux);
+    const attend = Array.isArray(index) && index.some((p) => p?.queued);
+    const cles = [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, `titan.gps.marker.v1:${id}`, `titan.gps.rec.v2:${id}`, `titan.gps.follow.v1:${id}`, `titan.routes.meta.v1:${id}`,
+      ...(Array.isArray(points) && points.some((p) => p?.dirty) ? [lieux] : []), ...(attend ? [parcours, ...index.map((p) => `${parcours}:${p?.id}`)] : []),
+      ...(String(id).startsWith("guest_") ? [`titan_goals_v1:${id}`, `titan_adventure_v1:${id}`] : [])];
+    for (let i = 0; i < memoire.length; i++) if (memoire.key(i).startsWith("titan_pending_training_logs_v1_aside_")) cles.push(memoire.key(i));
+    return cles.filter((cle) => memoire.getItem(cle) !== null);
+  }
+  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml, uniques };
   if (typeof document === "undefined") return;
 
   /* ---------- Ce que la page sait ---------- */
@@ -441,6 +461,11 @@
   let cacheConfirmation = null;
   const cacheContextCurrent = (c) => c && cacheConfirmation === c && c.context === bitsContext && sameBitsContext(c.context, serverBitsContext())
     && c.guest === guest() && !root.titanAccountTransition?.active;
+  /** Vider le cache et se déconnecter n'effacent que des copies, voir uniques(). Rend la fonction qui remet le reste à sa place. */
+  function mettreDeCote() {
+    const gardes = uniques(localStorage, root.state?.user?.id).map((cle) => [cle, localStorage.getItem(cle)]);
+    return () => { for (const [cle, dit] of gardes) localStorage.setItem(cle, dit); };
+  }
   function clearCache() {
     if (!bitsContext || root.titanAccountTransition?.active || cacheContextCurrent(cacheConfirmation)) return;
     const confirmation = { context: bitsContext, guest: guest() };
@@ -453,7 +478,9 @@
         if (!cacheContextCurrent(confirmation)) throw new Error("Le compte a changé. Ferme cette fenêtre, puis réessaie.");
         try {
           if (typeof root.titanSafeClearCache !== "function") throw new Error("CACHE_UNAVAILABLE");
+          const remettre = mettreDeCote();
           root.titanSafeClearCache();
+          remettre();
         } catch {
           throw new Error("Le nettoyage du cache n’a pas pu être terminé. Réessaie ou recharge la page.");
         }
@@ -491,22 +518,21 @@
       message: envois().length ? "Des séances attendent encore l’envoi. Elles restent sur cet appareil et partiront à ta prochaine connexion." : "Tu retrouveras tout en te reconnectant.",
       confirmLabel: "Se déconnecter",
       action: async () => {
+        // La fin de session vide déjà le stockage et change de page (js/state.js) : on met de côté avant, on remet au plus tard en partant.
+        const remettre = mettreDeCote();
+        root.addEventListener("pagehide", remettre, { once: true });
         await root.titanClient?.auth.signOut().catch(() => {});
         root.titanSafeClearCache?.();
+        remettre();
         partir(() => { location.href = "/login"; });
       },
     });
   }
 
   /* ---------- Les feuilles ---------- */
-  const mesSports = () => (Array.isArray(root.state?.user?.favoriteSports) ? root.state.user.favoriteSports : []).filter((id) => root.SPORTS_CONFIG?.[id]);
+  const mesSports = () => (Array.isArray(root.state?.user?.favoriteSports) ? root.state.user.favoriteSports : []);
   let cherche = "";
-  function sportsHtml() {
-    const miens = mesSports();
-    const pratiques = [...new Set((root.state?.history || []).map((l) => l.sport))].filter((id) => root.SPORTS_CONFIG?.[id]);
-    const trouves = cherche.trim() ? SP().search(cherche, { limit: 8 }).map((s) => s.id) : [...new Set([...miens, ...pratiques])].slice(0, 12);
-    return trouves.map((id) => interrupteur({ libelle: SP().label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
-  }
+  const sportsAffiches = () => sportsHtml({ favoris: mesSports(), logs: root.state?.history || [], cherche });
   function envoisHtml() {
     const items = envois(), refusees = items.filter((i) => i.status === "error"), enCours = Boolean(envoiTask);
     const etat = enCours ? "Envoi en cours…" : refusees.length ? `${refusees.length} refusée${refusees.length > 1 ? "s" : ""} : ${refusees[0].reason || "données invalides"}.`
@@ -548,7 +574,7 @@
   }
   const FEUILLES = {
     sports: { titre: () => t("sports"), fixe: true, dessiner: () => `<p class="t-secondaire">${ecrire(t("sportsAide"))}</p>
-      <label class="rg-cherche"><span class="t-etiquette">${ecrire(t("sportsCherche"))}</span><input type="search" class="asc-input" data-sport-recherche autocomplete="off" autocapitalize="off" spellcheck="false" value=""></label><div data-sports-liste>${sportsHtml()}</div>`, ouvrir: () => { cherche = ""; SP().ensure(); } },
+      <label class="rg-cherche"><span class="t-etiquette">${ecrire(t("sportsCherche"))}</span><input type="search" class="asc-input" data-sport-recherche autocomplete="off" autocapitalize="off" spellcheck="false" value=""></label><div data-sports-liste>${sportsAffiches()}</div>`, ouvrir: () => { cherche = ""; SP().ensure(); } },
     cadence: { titre: () => t("jours"), fixe: true, dessiner: () => `${choix({ nom: t("jours"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: D().cadenceSettings().target, attrs: { "data-cadence-choix": true } })}<p class="t-secondaire rg-aide">${ecrire(t("joursAide"))}</p>` },
     sources: { titre: () => t("sources"), dessiner: sourcesHtml },
     importer: { titre: () => t("importer"), dessiner: () => `${rangee({ visuel: icone("route"), titre: t("importerSortie"), detail: t("importerSortieDetail"), href: "/training?mode=import", attrs: { "data-import-sortie": true } })}${guest() ? "" : rangee({ visuel: icone("journal"), titre: t("importerHistorique"), detail: t("importerHistoriqueDetail"), action: true, attrs: { "data-source-import": true } })}` },
@@ -559,7 +585,7 @@
     envois: { titre: () => t("envois"), dessiner: envoisHtml },
     confidentialite: { titre: () => t("confidentialite"), dessiner: confidentialiteHtml },
     identite: { titre: () => t("identite"), fixe: true, dessiner: () => `<form class="rg-pile" data-form-nom novalidate><label class="asc-field"><span>${ecrire(t("identiteNom"))}</span><input class="asc-input" id="pf-name" maxlength="24" value="${esc(root.state?.user?.name || "")}" autocomplete="nickname" aria-describedby="pf-name-erreur"></label>
-      <p class="rg-erreur" id="pf-name-erreur" role="alert"></p>${email ? `<p class="t-secondaire">${ecrire(t("identiteEmail"))}<br><span class="t-texte" data-email>${esc(email)}</span></p>` : ""}<button type="submit" class="bt j" data-save-name>${ecrire(t("enregistrer"))}</button></form>` },
+      <p class="rg-erreur" id="pf-name-erreur" role="alert"></p>${email ? `<p class="t-secondaire">${ecrire(t("identiteEmail"))}<br><span class="t-texte" data-email>${esc(email).replace("@", "@<wbr>")}</span></p>` : ""}<button type="submit" class="bt j" data-save-name>${ecrire(t("enregistrer"))}</button></form>` },
     motdepasse: { titre: () => t("motDePasse"), dessiner: () => `<p class="t-texte">${ecrire(t("motDePasseAide"))}</p>${email ? `<p class="t-secondaire">${esc(email)}</p>` : ""}<div class="rg-pile">${bouton({ libelle: t("motDePasseBouton"), inactif: !email || Boolean(motDePasseTask), attrs: { "data-mot-de-passe": true } })}</div>` },
   };
   let motDePasseTask = null;
@@ -714,7 +740,7 @@
   function onInput(e) {
     if (!e.target.matches("[data-sport-recherche]")) return;
     cherche = e.target.value;
-    poser(feuille.corps.querySelector("[data-sports-liste]"), sportsHtml());
+    poser(feuille.corps.querySelector("[data-sports-liste]"), sportsAffiches());
   }
   function onSubmit(e) {
     if (!e.target.matches("[data-form-nom]")) return;

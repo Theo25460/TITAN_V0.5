@@ -49,7 +49,7 @@ function publicPath(urlPath) {
 }
 
 // Les anciennes adresses de l'application, comme netlify.toml les redirige.
-const REDIRECTIONS = { '/carriere': '/stats?periode=tout', '/carriere.html': '/stats?periode=tout' };
+const REDIRECTIONS = { '/carriere': '/stats?periode=tout', '/carriere.html': '/stats?periode=tout', '/fonctions': '/service', '/fonctions.html': '/service' };
 
 const server = createServer((req, res) => {
   const ailleurs = REDIRECTIONS[(req.url || '/').split('?')[0]];

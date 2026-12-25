@@ -42,13 +42,16 @@ const BAR = ANDROID ? colors.bg1 : colors.bg;
 
 /** What a fifth of the bar must hold: « Communauté » in the label's own size (77 points at 12 sp, 71 at 11 pt) and a little air. */
 const LONGEST = ANDROID ? 81 : 75;
+/** The space kept on each side of an enlarged word. */
+const AROUND = 4;
 
-/** Reflow visible destinations at large text instead of shrinking the labels. `tight`: five places, shared by the length of the words. */
+/** Enlarged words keep their size and go on as many rows as they need. `columns`: how many of the longest word fit side by side; five, and the
+    library draws the bar. `tight`: five places, shared by the length of the words. */
 export function tabLayout(width: number, fontScale: number, bottomInset: number) {
   const scale = Math.max(1, Math.min(2, fontScale));
   // At 320 points the five words fit at their usual size only.
-  const columns = scale > Math.min(1.2, Math.max(1, width / 320)) ? Math.max(2, Math.min(5, Math.floor(width / (72 + 44 * scale)))) : 5;
-  const itemHeight = columns < 5 ? Math.max(48, Math.ceil(14 * scale + 24)) : 64;
+  const columns = scale > Math.min(1.2, Math.max(1, width / 320)) ? Math.max(1, Math.min(5, Math.floor(width / (LONGEST * scale + 2 * AROUND)))) : 5;
+  const itemHeight = columns < 5 ? Math.ceil(30 + 16 * scale + 12) : 64;
   return { columns, itemHeight, tight: columns === 5 && width < 5 * LONGEST * scale, height: Math.ceil(5 / columns) * itemHeight + bottomInset + 12 };
 }
 export function TabLabel({ children, color }: { children: string; color: string }) {
@@ -70,12 +73,12 @@ export function AccessibleTabBar({ state, descriptors, navigation, insets, width
       const color = focused ? spaceOfRoute(route.name).accent : colors.tx3;
       const label = typeof options.tabBarLabel === "string" ? options.tabBarLabel : options.title ?? route.name;
       const badge = options.tabBarBadge, accessibilityLabel = options.tabBarAccessibilityLabel ?? label;
-      return <Tap key={route.key} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={accessibilityLabel} testID={options.tabBarButtonTestID} style={[styles.adaptiveTab, { width: `${100 / layout.columns}%`, minHeight: layout.itemHeight }]} onPress={() => {
+      return <Tap key={route.key} haptics={false} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={accessibilityLabel} testID={options.tabBarButtonTestID} style={[styles.adaptiveTab, { minHeight: layout.itemHeight }]} onPress={() => {
         const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
         if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
       }} onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}>
         {options.tabBarIcon?.({ color, focused, size: 24 })}
-        <View style={{ flex: 1 }}><TabLabel color={color}>{label}</TabLabel>{badge != null ? <Text maxFontSizeMultiplier={2} style={styles.pendingBadge}>{badge}</Text> : null}</View>
+        <View style={styles.adaptiveWord}><TabLabel color={color}>{label}</TabLabel>{badge != null ? <Text maxFontSizeMultiplier={2} style={styles.pendingBadge}>{badge}</Text> : null}</View>
       </Tap>;
     })}
   </View>;
@@ -134,7 +137,9 @@ export function Tabs() {
 
 const styles = StyleSheet.create({
   adaptiveBar: { flexDirection: "row", flexWrap: "wrap", paddingTop: 6, backgroundColor: BAR, borderTopWidth: 1, borderTopColor: colors.line2 },
-  adaptiveTab: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8 },
+  // Each place is as wide as its word, then shares what its row has left: no width is given to the word, so nothing can cut it.
+  adaptiveTab: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56, alignItems: "center", justifyContent: "center", paddingHorizontal: AROUND, paddingVertical: 6 },
+  adaptiveWord: { flexDirection: "row", alignItems: "center", gap: 6 },
   pendingBadge: { alignSelf: "center", fontFamily: fonts.textBold, fontSize: 11, color: colors.warn },
   label: { fontFamily: fonts.textBold, fontSize: ANDROID ? 12 : 11, textAlign: "center" },
   byWord: { flex: 0, flexGrow: 1, flexShrink: 0, flexBasis: "auto", minWidth: 56 },

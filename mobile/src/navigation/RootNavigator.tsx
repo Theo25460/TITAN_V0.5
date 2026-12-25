@@ -4,7 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useContext, useEffect, useRef } from "react";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
-import { colors, fonts } from "../theme/tokens";
+import { colors, fonts, textStyles } from "../theme/tokens";
 import { ForgotScreen } from "../screens/auth/ForgotScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
 import { OnboardingScreen } from "../screens/auth/OnboardingScreen";
@@ -15,7 +15,6 @@ import { CarnetScreen } from "../screens/adventure/CarnetScreen";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
-import { EventsScreen } from "../screens/community/EventsScreen";
 import { FriendsScreen } from "../screens/community/FriendsScreen";
 import { TeamScreen } from "../screens/community/TeamScreen";
 import { RetroScreen } from "../screens/progress/RetroScreen";
@@ -40,9 +39,7 @@ import { SessionEditScreen } from "../screens/session/SessionEditScreen";
 import { RouteDetailScreen, RoutesScreen } from "../screens/session/RoutesScreen";
 import { RoutePlannerScreen } from "../screens/session/RoutePlannerScreen";
 import { PlacesScreen } from "../screens/session/PlacesScreen";
-import { WebHubScreen } from "../screens/settings/WebHubScreen";
 import { SourcesScreen } from "../screens/settings/SourcesScreen";
-import { CareerScreen } from "../screens/progress/CareerScreen";
 import { CompareScreen } from "../screens/progress/CompareScreen";
 import { DisciplineScreen } from "../screens/progress/DisciplineScreen";
 import { MeasureScreen } from "../screens/progress/MeasureScreen";
@@ -55,7 +52,6 @@ import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
 import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
-import { FonctionsScreen } from "../screens/settings/FonctionsScreen";
 import { CoachScreen } from "../screens/community/CoachScreen";
 import { CoachTalkScreen } from "../screens/community/CoachTalkScreen";
 import { MyCoachScreen } from "../screens/community/MyCoachScreen";
@@ -93,7 +89,7 @@ const Stack = createNativeStackNavigator<RootParams>();
 export const stackOptions: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.tx,
-  headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 },
+  headerTitleStyle: { fontFamily: fonts.display, fontSize: textStyles.section.fontSize },
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: "default",
@@ -173,7 +169,6 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Journal" component={JournalScreen} options={{ title: t("common.nav.journal") }} />
       <Stack.Screen name="Records" component={RecordsScreen} options={{ title: t("common.nav.records") }} />
       <Stack.Screen name="RecordPage" component={RecordPageScreen} options={{ title: "" }} />
-      <Stack.Screen name="Career" component={CareerScreen} options={{ headerShown: false, animation: "none" }} />
       <Stack.Screen name="Measure" component={MeasureScreen} options={{ title: "" }} />
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
@@ -189,7 +184,6 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />
       <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
-      <Stack.Screen name="Events" component={EventsScreen} options={{ title: t("common.nav.events") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
       <Stack.Screen name="Team" component={TeamScreen} options={{ title: "" }} />
       <Stack.Screen name="Club" component={ClubScreen} options={{ title: "" }} />
@@ -209,16 +203,13 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("common.nav.notifications") }} />
       <Stack.Screen name="Sports" component={SportsScreen} options={{ title: t("common.nav.sports") }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t("common.nav.help") }} />
-      <Stack.Screen name="WebHub" component={WebHubScreen} options={{ title: t("common.nav.webHub") }} />
       <Stack.Screen name="Sources" component={SourcesScreen} options={{ title: t("common.nav.sources") }} />
       <Stack.Screen name="Steps" component={StepsScreen} options={{ title: t("common.nav.steps") }} />
       <Stack.Screen name="HealthConnect" component={HealthConnectScreen} options={{ title: t("common.nav.healthConnect") }} />
       <Stack.Screen name="Garmin" component={GarminScreen} options={{ title: "Garmin" }} />
-      <Stack.Screen name="Guide" component={HelpScreen} options={{ title: t("common.nav.help") }} />
       <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: t("common.nav.feedback") }} />
       <Stack.Screen name="Legal" component={LegalScreen} options={{ title: t("common.nav.legal") }} />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: t("common.nav.about") }} />
-      <Stack.Screen name="Fonctions" component={FonctionsScreen} options={{ title: t("common.nav.fonctions") }} />
       <Stack.Screen name="MyCoach" component={MyCoachScreen} options={{ title: t("common.nav.myCoach") }} />
       <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("common.nav.coach") }} />
       <Stack.Screen name="CoachTalk" component={CoachTalkScreen} options={{ title: "" }} />

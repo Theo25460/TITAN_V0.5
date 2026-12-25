@@ -24,8 +24,8 @@ export function Tile({ icon, family, title, detail, onPress, accessibilityLabel,
     <Tap onPress={onPress} testID={testID} accessibilityLabel={accessibilityLabel ?? `${title}, ${detail}`} style={[styles.tile, { width: Math.min(158 * Math.max(1, Math.min(fontScale, 1.6)), width - 2 * layout.margin, fontScale > LARGE ? Infinity : (width - layout.margin - 2 * TILE_GAP - PEEK) / 2) }]}>
       <Icon name={icon} size={24} color={familyColors[family] ?? colors.tx2} />
       <View style={{ gap: 2 }}>
-        <Txt as="row">{title}</Txt>
-        <Txt as="secondary">{detail}</Txt>
+        <Txt as="row" beside={2 * styles.tile.padding}>{title}</Txt>
+        <Txt as="secondary" beside={2 * styles.tile.padding}>{detail}</Txt>
       </View>
     </Tap>
   );

@@ -116,8 +116,11 @@ test("ACC-01 : rien de prévu, « Refaire » reprend la séance habituelle avec 
   try {
     const bloc = partie(page, "aujourdhui");
     assert.match(plat(await bloc.innerText()), /Comme .+ : .+ Refaire 10 min$/);
+    const source = await bloc.locator("[data-refaire]").getAttribute("data-refaire");
+    assert.ok(await page.evaluate((id) => window.state.history.find((l) => [l.id, l.client_event_id].includes(id))?.details?.bio?.rpe, source), "la séance reprise avait un ressenti");
     await bloc.getByRole("link", { name: "Refaire" }).tap();
     await page.locator("[data-form-title]").waitFor();
+    assert.equal(await page.locator("[data-rpe]").getAttribute("data-vide"), "", "l'effort d'alors n'est pas repris");
     const rempli = await page.evaluate(() => { const b = JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null"); return b && Boolean(b.durM || b.durH || b.dist || b.exercises?.length); });
     assert.equal(rempli, true, "les mesures de la dernière fois sont là");
     assert.deepEqual(erreurs, []);
@@ -132,6 +135,7 @@ test("ACC-01 : rien de prévu et peu de temps, « 10 min » démarre le même sp
     await page.locator("[data-ecran-direct]").waitFor();
     const direct = await page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /live|direct/i.test(k))));
     assert.ok(direct.includes(sport), `la séance en cours est celle de ${sport}`);
+    assert.doesNotMatch(direct, /rpe\W{1,6}\d/, "aucun effort d'une autre séance n'y entre");
     assert.match(plat(await page.locator("[data-ecran-direct]").innerText()), /10 min/, "le but de dix minutes se lit");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -153,7 +157,8 @@ test("ACC-02, ACC-03, ACC-04, ACC-12, ACC-15 : l'ordre, les plafonds et une seul
       const main = document.querySelector("main"), vus = [...main.querySelectorAll("a[href], button, input")].filter(e => e.checkVisibility() && !e.closest("[data-bandeau]"));
       const haut = sel => main.querySelector(sel)?.getBoundingClientRect().top + scrollY;
       main.querySelectorAll('.hors-ecran').forEach(e => { e.style.display = 'none'; }); // les mots dits seulement au lecteur d'écran ne se voient pas
-      return { mots: main.innerText.split(/\s+/).filter(x => /[\p{L}\p{N}]/u.test(x)).length, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: vus.length, chiffre: haut(".ac-jours"), ordre: ["tete", "crete", "jours", "aujourdhui", "objectif", "aventure", "dernieres", "ami"].map(n => haut(`[data-partie="${n}"]`)), crete: main.querySelectorAll(".gr-crete").length, jours: main.querySelectorAll(".jours").length, objectifs: main.querySelectorAll("[data-objectif]").length, volets: main.querySelectorAll("details").length, seances: main.querySelectorAll("[data-open]").length, large: document.documentElement.scrollWidth };
+      return { mots: (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length, // la règle de l'audit, celle de plafonds.e2e.mjs
+        ecrans: document.documentElement.scrollHeight / innerHeight, commandes: vus.length, chiffre: haut(".ac-jours"), ordre: ["tete", "crete", "jours", "aujourdhui", "objectif", "aventure", "dernieres", "ami"].map(n => haut(`[data-partie="${n}"]`)), crete: main.querySelectorAll(".gr-crete").length, jours: main.querySelectorAll(".jours").length, objectifs: main.querySelectorAll("[data-objectif]").length, volets: main.querySelectorAll("details").length, seances: main.querySelectorAll("[data-open]").length, large: document.documentElement.scrollWidth };
     });
     assert.ok(m.mots <= 120, `${m.mots} mots`);
     assert.ok(m.ecrans <= 1.5, `${m.ecrans} écrans`);
@@ -191,12 +196,14 @@ test("ACC-08 : sur un ordinateur, tout tient dans 1440 × 900, en deux colonnes,
 test("ACC-07 : l'Accueil et l'Aventure citent la même mission et la même balise", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    const rangee = page.locator("[data-aventure]"), ici = { titre: plat(await rangee.locator(".t-ligne").innerText()), balise: await rangee.getAttribute("data-balise") };
-    assert.ok(ici.titre && ici.balise);
+    // Ce que chaque écran écrit : le nom de la mission, sa phrase et la balise. Rien n'est lu dans les données.
+    const rangee = page.locator("[data-aventure]"), ici = { titre: plat(await rangee.locator(".t-ligne").innerText()), phrase: plat(await rangee.locator(".t-secondaire").innerText()), balise: await rangee.getAttribute("data-balise") };
+    assert.ok(ici.titre && ici.phrase && ici.balise, JSON.stringify(ici));
     await aller("/adventure");
     await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-    const la = await page.evaluate(() => { const s = window.TitanAdventure.snapshot, c = s.campaigns.find(x => x.id === s.selected_world), w = window.TitanCodex.worlds.find(x => x.id === c.id); return { chapitre: String(c.chapter), titre: w.chapters?.[c.chapter - 1]?.title || w.chapters?.[c.chapter - 1]?.[0] || "" }; });
-    assert.equal(ici.balise, la.chapitre);
+    const mission = page.locator("[data-mission]"), balise = page.locator('.cr-balise[data-etat="ici"]');
+    await balise.first().waitFor();
+    assert.deepEqual({ titre: plat(await mission.locator("h2").innerText()), phrase: plat(await mission.locator("p").first().innerText()), balise: await balise.getAttribute("data-balise") }, ici);
   } finally { await context.close(); }
 });
 

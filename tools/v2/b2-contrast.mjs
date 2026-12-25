@@ -37,7 +37,7 @@ const PAGES = [
   ["qg", "/aujourdhui"], ["seance", "/training"], ["live", "/seance-live"], ["sortie-gps", "/sortie"], ["prevoir", "/prevoir"],
   ["progres", "/stats"], ["journal", "/journal"], ["records", "/records"], ["objectifs", "/objectifs"], ["carriere", "/stats?periode=tout"],
   ["aventure", "/adventure"], ["profil", "/profile"], ["communaute", "/social"], ["coaching", "/coaching"], ["atelier", "/boutique"],
-  ["assistance", "/service"], ["onboarding", "/onboarding"], ["fonctions", "/fonctions"],
+  ["assistance", "/service"], ["onboarding", "/onboarding"],
 ];
 const ONLY = env("ONLY", []);
 const WIDTHS = env("WIDTHS", ["390", "1440"]).map(Number);

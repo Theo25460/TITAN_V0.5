@@ -1,8 +1,8 @@
-/* Progrès, Statistiques : le sport, la période, trois réponses au plus, quatre totaux, puis une rangée par autre mesure (PRO-09 à PRO-15,
+/* Progrès, Statistiques : le sport, la période, trois réponses au plus, quatre totaux, puis Comparer et les autres mesures (PRO-09 à PRO-15,
    PRO-30, PRO-37). Les nombres viennent du module commun (core/reponses.ts), les phrases de lib/progresPhrases.ts. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Screen } from "../../components/Screen";
@@ -10,6 +10,7 @@ import { ErrorState } from "../../components/States";
 import { TitanSwitch } from "../../components/Toggle";
 import { Format, HistoryWindow } from "../../core";
 import { Reponses, type Comparaison, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
+import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
 import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -23,7 +24,7 @@ import { GhostRidge } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
-import { Figure, Txt } from "../../ui/Txt";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { EtiquettePeriode, EtiquetteSport, RangeeFiltres } from "./Filtres";
 import { FeuilleValeurs, Reponse } from "./Reponse";
 
@@ -69,7 +70,7 @@ export function ProgressScreen() {
                 <Totaux f={faits} face={avant} owner={owner} />
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
-            {q.active.length ? <AutresMesures faits={faits} logs={q.active} /> : null}
+            {q.active.length ? <Suite faits={faits} logs={q.active} /> : null}
             {pleine ? <View style={styles.pub}><AdBanner placement="stats" /></View> : null}
           </View>
         </>}
@@ -86,20 +87,20 @@ export function ProgressScreen() {
 /** face (ABO-04) : pour un abonné, chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
-  const montres = totauxMontres(f, face, choix);
+  const montres = totauxMontres(f, face, choix), grand = useWindowDimensions().fontScale > LARGE;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
   return (
     <Section>
       <View style={styles.tete}>
-        <View style={styles.titre}><Txt as="section">{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
+        <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
         <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
       </View>
       {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
       <View style={styles.grille}>
         {totaux(f, face, choix).map((x) => (
-          <View key={x.id} style={styles.total} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
+          <View key={x.id} style={[styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
             {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}
@@ -119,9 +120,21 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   );
 }
 
-function AutresMesures({ faits, logs }: { faits: Faits; logs: Parameters<typeof Reponses.mesures>[0] }) {
+/** Comparer, puis tout le reste dans une feuille : l'écran garde ses 80 mots (TXT-01). */
+function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
+  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false);
+  useEffect(() => setOuvert(false), [owner]);
+  return (
+    <View style={styles.suite}>
+      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
+      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} testID="progres-autres" />
+      <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} tall title={t("progres.autres")}>{ouvert ? <AutresMesures faits={faits} logs={logs} onFermer={() => setOuvert(false)} /> : null}</LocalSheet>
+    </View>
+  );
+}
+
+function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: TrainingLog[]; onFermer: () => void }) {
   const navigation = useNavigation();
-  // Une somme par mesure et par tranche : calculée une fois, pas à chaque feuille qui s'ouvre.
   const mesures = useMemo(() => {
     const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
     return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
@@ -129,15 +142,12 @@ function AutresMesures({ faits, logs }: { faits: Faits; logs: Parameters<typeof 
   // i18n-dynamic: "progres.mesure."
   const nom = (id: string) => t(`progres.mesure.${id}` as MessageKey);
   return (
-    <Section title={t("progres.autres")}>
-      <View>
-        {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => navigation.navigate("Measure", { id })} testID={`mesure-${id}`} />)}
-        <ListRow title={nom("pas")} onPress={() => navigation.navigate("Steps")} testID="mesure-pas" />
-        <ListRow title={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
-        <ListRow title={nom("discipline")} onPress={() => navigation.navigate("Discipline")} testID="mesure-discipline" />
-        <ListRow title={nom("moments")} onPress={() => navigation.navigate("Moments")} last testID="mesure-moments" />
-      </View>
-    </Section>
+    <>
+      {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => { onFermer(); navigation.navigate("Measure", { id }); }} testID={`mesure-${id}`} />)}
+      <ListRow title={nom("pas")} onPress={() => { onFermer(); navigation.navigate("Steps"); }} testID="mesure-pas" />
+      <ListRow title={nom("discipline")} onPress={() => { onFermer(); navigation.navigate("Discipline"); }} testID="mesure-discipline" />
+      <ListRow title={nom("moments")} onPress={() => { onFermer(); navigation.navigate("Moments"); }} last testID="mesure-moments" />
+    </>
   );
 }
 
@@ -162,6 +172,7 @@ const styles = StyleSheet.create({
   titre: { flex: 1 },
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
+  suite: { marginTop: layout.section, gap: 12 },
   pub: { marginTop: layout.section },
   vide: { gap: 16, paddingTop: 8 },
 });

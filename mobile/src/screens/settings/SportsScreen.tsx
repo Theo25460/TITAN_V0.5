@@ -47,13 +47,13 @@ export function SportsScreen() {
       <T tone="muted">{t("settings.sports.intro")}</T>
       <Section title={t("settings.sports.mine", { n: picked.length })}>
         {picked.length ? <SportGrid ids={picked} selected={picked} onPick={toggle} /> : <T variant="small">{t("settings.sports.none")}</T>}
-        {limit ? <T variant="caption" tone="warn">{t("settings.sports.limit")}</T> : null}
+        {limit ? <T variant="small" tone="warn">{t("settings.sports.limit")}</T> : null}
       </Section>
       <View style={{ gap: space.s3 }}>
         <SportSearch onPick={toggle} selected={picked} />
         <SportGrid ids={Sports.POPULAR.filter((s) => !picked.includes(s))} onPick={toggle} />
       </View>
-      {!online ? <T variant="caption" tone="warn">{t("settings.sports.offline")}</T> : null}
+      {!online ? <T variant="small" tone="warn">{t("settings.sports.offline")}</T> : null}
     </Screen>
   );
 }

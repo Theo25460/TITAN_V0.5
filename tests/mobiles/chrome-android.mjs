@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
+import { fenetreEtrangere } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
@@ -23,6 +24,8 @@ try {
   console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
   // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
+  // Sans fenêtre « … ne répond plus » en cours d'essai : le système arrête l'application bloquée. Si c'est Chrome, l'essai perd sa page et échoue.
+  await telephone.shell("settings put global hide_error_dialogs 1");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
   const ouvrirChrome = async () => {
@@ -47,6 +50,8 @@ try {
     let vu = "", affichee = "";
     for (let essai = 0; essai < 8; essai++) {
       vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
+      const autre = fenetreEtrangere(vu);
+      if (autre) { console.log(`« ${autre.nom} » ne répond plus et couvre Chrome : fenêtre du système écartée`); await telephone.shell(`input tap ${autre.x} ${autre.y}`); await pause(1000); continue; }
       const fenetre = /No thanks|notifications make things/.test(vu);
       if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) {
         affichee = adresseMontree(vu);

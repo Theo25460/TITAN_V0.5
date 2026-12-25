@@ -3,12 +3,12 @@ import { Progression, type ProgressionItem } from "../core";
 import { formatNumber, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 
-/* C2 — the shared module (src/core/web/progression.js) writes its closed vocabulary in French: measure labels. French shows the module's words unchanged; English and German rebuild them here. */
+/* C2 — the shared module (src/core/web/progression.js) writes its closed vocabulary in French: measure labels. French shows the module's words, with a comma for its « · »; English and German rebuild them here. */
 const FIGURE_LABELS: Record<string, string> = { "Allure": "pace", "Vitesse moyenne": "speed", "Allure aux 100 m": "swimPace", "Meilleure cotation réussie": "grade", "Durée": "duration", "Dénivelé positif": "elevation" };
 /** A measure label of the module (« Allure », « Développé couché · meilleure série »…) in the app language. */
 export function progressionLabel(brut: string): string {
   const label = brut.replace(/ · sorties comparables$/, "");
-  if (getLocale() === "fr") return label;
+  if (getLocale() === "fr") return label.replace(/ · /g, ", ");
   // i18n-dynamic: "progress.figure."
   const id = FIGURE_LABELS[label];
   if (id) return t(`progress.figure.${id}` as MessageKey);

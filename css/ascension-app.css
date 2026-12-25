@@ -1,18 +1,8 @@
 /* TITAN 300 — page compositions built on ascension.css. */
 
 /* Shared Records / Maîtrise navigation: controls stay compact, sport cards are paginated. */
-.sn-controls { display: grid; gap: var(--s3); margin: var(--s4) 0; }
-.sn-search, .sn-selects label { display: grid; gap: var(--s1); min-width: 0; }
-.sn-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
-.sn-hide { display: flex; align-items: center; gap: var(--s2); min-height: 44px; cursor: pointer; }
-.sn-hide input { width: 20px; height: 20px; accent-color: var(--tx); }
-.sn-footer { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); flex-wrap: wrap; margin: var(--s4) 0; }
-.sn-pages { display: flex; align-items: center; gap: var(--s2); }
 .sn-favorite { flex: 0 0 auto; min-width: 44px; min-height: 44px; }
 .sn-favorite[aria-pressed="true"] { color: var(--am); }
-@media (max-width: 540px) {
-  .sn-selects { grid-template-columns: 1fr; }
-}
 
 /* Keyboard focus on a field: a 2 px ring, not only a border that changes colour (WCAG 2.4.7, stronger than the 1 px border of ascension.css). */
 .asc .asc-input:focus-visible,
@@ -72,21 +62,7 @@
 @media (max-width: 359px) {
   .prg-days { gap: 3px; }
 }
-.asc-stat-value.is-up {
-  color: var(--space);
-}
-#qg-lead { margin: 0; }
-#qg-week { white-space: nowrap; }
 /* « Semaine type : 4 jours » is one label: at 320 px it goes under the heading whole instead of breaking in two. */
-.qg-main .asc-section-head { flex-wrap: wrap; row-gap: 0; }
-.qg-main .asc-section-head > .asc-btn { white-space: nowrap; }
-.asc-fold-list {
-  min-width: 0;
-}
-.asc-fold-list {
-  display: grid;
-  align-items: start;
-}
 .asc-fold {
   min-width: 0;
   border-bottom: 1px solid var(--line-2);
@@ -107,47 +83,7 @@
 .asc-fold[open] > summary .asc-row-title {
   color: var(--space);
 }
-.asc-fold-body {
-  min-width: 0;
-  padding-bottom: var(--s5);
-}
-.asc-fold-body .asc-section {
-  margin-top: 0;
-}
-.asc-fold-body .asc-section-head {
-  justify-content: flex-end;
-  min-height: 0;
-  margin-bottom: 0;
-  padding-top: 0;
-  border-top: 0;
-}
-.asc-fold-body .asc-section-head > :not(h2) {
-  margin-bottom: var(--s2);
-}
-.asc-fold-body details {
-  margin-top: var(--s3);
-}
 /* Panels that sat edge to edge inside an optional module keep a gap between them. */
-.asc-fold-body .asc-panel + .asc-panel,
-.asc-fold-body .asc-panel + form.asc-panel,
-.asc-fold-body article + article {
-  margin-top: var(--s3);
-}
-.asc-fold-body .asc-section-head > h2 {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-@media (min-width: 1100px) {
-
-  .asc-fold-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--s9);
-  }
-}
 .asc-list .asc-ascent.thin {
   margin: 6px 0 4px;
   max-width: 360px;
@@ -155,7 +91,6 @@
 .asc-list .asc-row > .t-icon:last-child {
   color: var(--tx-3);
 }
-
 
 .seance-search {
   position: relative;
@@ -178,9 +113,6 @@
 }
 
 /* A measure whose label takes two lines keeps its input on the line of its neighbours. */
-[data-primary-measures] .asc-form-grid {
-  align-items: end;
-}
 .seance-chips {
   display: flex;
   flex-wrap: wrap;
@@ -269,7 +201,6 @@
   color: var(--warn);
 }
 
-
 .moment-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -307,17 +238,6 @@
 .seance-chip[aria-pressed="true"] .t-icon {
   color: var(--bg);
 }
-.jr-icon {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  color: var(--fam-color, var(--tx-2));
-}
-.jr-icon .t-icon {
-  width: 22px;
-  height: 22px;
-}
 [data-family="endurance"] {
   --fam-color: var(--fam-endurance);
 }
@@ -334,47 +254,12 @@
   --fam-color: var(--fam-mobilite);
 }
 
-.jr-foot {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin-top: var(--s6);
-  padding-top: var(--s4);
-  border-top: 1px solid var(--line);
-}
-/* B2 C2-05: why the whole export waits, on its own line under the buttons. */
-.jr-foot [data-export-partial] {
-  flex-basis: 100%;
-  margin: 0;
-}
-
 /* Detail */
 .jr-detail {
   display: grid;
   gap: var(--s4);
 }
 .jr-detail > :empty { display: none; }
-.jr-sets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.jr-sets li {
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--bg-3);
-  border: 0;
-  font-weight: 700;
-  font-size: 14px;
-}
-.jr-sets small {
-  color: var(--tx-3);
-  font-weight: 600;
-}
 .jr-kv {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
@@ -390,11 +275,6 @@
   margin: 2px 0 0;
   font-weight: 700;
 }
-
-.jr-note {
-  white-space: pre-wrap;
-  color: var(--tx-2);
-}
 .jr-edit-error:empty {
   display: none;
 }
@@ -403,9 +283,6 @@
 }
 
 /* ---------- Progrès · Semaine ---------- */
-.wk-main {
-  --content: 1200px;
-}
 .asc-row-icon.am {
   color: var(--am);
 }
@@ -523,9 +400,6 @@
 }
 
 /* ---------- Auth ---------- */
-.auth-page {
-  min-height: 100dvh;
-}
 .auth-layout {
   min-height: 100dvh;
   display: grid;
@@ -535,59 +409,6 @@
   .auth-layout {
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   }
-}
-.auth-side {
-  display: none;
-  position: relative;
-  overflow: hidden;
-  padding: var(--s8);
-  background: var(--bg-1);
-}
-.auth-side::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(10, 15, 20, 0.5) 0%, var(--bg-1) 88%),
-    url(/assets/renaissance/valley-small.webp) center / cover no-repeat;
-  opacity: 0.6;
-}
-@media (min-width: 1000px) {
-  .auth-side {
-    display: grid;
-    align-content: space-between;
-  }
-  /* The brand is a link: it must not stretch over the whole column (the top of the painting became an invisible link). */
-  .auth-side > .auth-brand { justify-self: start; }
-}
-.auth-side > * {
-  position: relative;
-}
-.auth-pitch {
-  display: grid;
-  gap: var(--s4);
-  max-width: 520px;
-}
-.auth-pitch-title {
-  font-family: var(--font-display);
-  font-stretch: var(--w-title);
-  font-weight: 800;
-  font-size: clamp(40px, 4.5vw, 64px);
-  line-height: 0.95;
-  color: var(--tx);
-}
-.auth-points {
-  display: grid;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--tx-2);
-}
-.auth-points li::before {
-  content: "—";
-  margin-right: var(--s2);
-  color: var(--space);
 }
 .auth-card {
   width: 100%;
@@ -602,19 +423,6 @@
 }
 .auth-card h1 {
   font-size: clamp(32px, 7vw, 44px);
-}
-.auth-brand-mobile {
-  justify-self: start;
-}
-@media (min-width: 1000px) {
-  .auth-brand-mobile {
-    display: none;
-  }
-}
-.auth-tabs {
-  display: grid;
-  width: 100%;
-  margin-bottom: var(--s4);
 }
 .auth-pass {
   position: relative;
@@ -659,50 +467,12 @@
 .auth-msg[data-kind="ok"] {
   color: var(--ok);
 }
-.auth-forgot {
-  justify-self: center;
-}
-.auth-or {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: var(--s3);
-  align-items: center;
-  color: var(--tx-3);
-  font-size: 13px;
-  margin: var(--s2) 0;
-}
-.auth-or::before,
-.auth-or::after {
-  content: "";
-  height: 1px;
-  background: var(--line);
-}
-.auth-guest-note {
-  text-align: center;
-  margin-top: var(--s2);
-}
 .auth-sent {
   justify-items: start;
 }
 /* E1: what to check when the e-mail does not arrive; the title takes the focus when the form is replaced. */
 .auth-sent h2:focus {
   outline: none;
-}
-.auth-sent-help {
-  margin: 0;
-  padding-left: 1.2em;
-  display: grid;
-  gap: var(--s2);
-  color: var(--tx-2);
-}
-.auth-sent-icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: var(--r3);
-  background: var(--space-soft);
-  color: var(--space);
 }
 .auth-legal {
   display: flex;
@@ -807,11 +577,6 @@
 .ob-nav [data-next] {
   min-width: 160px;
 }
-@keyframes av-pulse {
-  50% {
-    box-shadow: 0 0 0 12px rgba(127, 224, 176, 0.05);
-  }
-}
 .pf-name {
   font-size: clamp(26px, 6vw, 38px);
   font-stretch: var(--w-title);
@@ -830,11 +595,6 @@
   margin: 0;
   padding: 0;
   border: 0;
-}
-.cm-exp-title {
-  font-size: clamp(30px, 6.5vw, 46px);
-  font-stretch: var(--w-title);
-  line-height: 1;
 }
 
 /* ---------- Cosmetics (shared: shell, profile, adventure, Atelier) ---------- */
@@ -1001,70 +761,32 @@
   border-top: 1px solid var(--line-2);
 }
 
-#compare-sport-results { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-#compare-status { margin: 16px 0; }
-#report-status { margin: 16px 0; }
-#report-sport-search { display: block; width: 100%; margin-top: 8px; }
-
-#views-draft-form { margin: 16px 0; padding: 16px; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; padding-left: 0; padding-right: 0; }
-#views-draft-form input { width: 100%; }
-
-/* Recours: the page had no rule of its own, so a request was one crowded line wider than a phone. A line holds its label and its
-   state; what was written (the request, a reply, the answer form) goes under them at full width. */
-#recours { display: grid; gap: var(--s6); min-width: 0; }
-#recours section { display: grid; gap: var(--s3); min-width: 0; }
-#recours h2 { font-size: 21px; padding-top: var(--s3); border-top: 2px solid var(--tx); }
-#recours .asc-row { flex-wrap: wrap; row-gap: var(--s2); min-height: 0; }
-#recours .asc-row > span:first-child { flex: 1 1 12rem; min-width: 0; }
-#recours .asc-row > p,
-#recours .asc-row > form { flex: 1 1 100%; min-width: 0; margin: 0; }
-#recours .asc-form { display: grid; gap: var(--s2); min-width: 0; }
-#recours textarea { width: 100%; }
+/* Recours : des rangées communes ; ce qui a été écrit (la demande, la réponse, le formulaire) passe dessous, sur toute la largeur. */
+#recours { display: grid; gap: var(--m-section); min-width: 0; max-width: var(--lecture); }
+#recours :is(section, form) { display: grid; gap: var(--m-titre-contenu); min-width: 0; }
+#recours ul { margin: 0; padding: 0; list-style: none; }
+#recours li { display: grid; gap: 8px; min-width: 0; padding-bottom: 12px; }
+#recours li:has(> .lig:only-child) { padding-bottom: 0; }
+#recours li + li { border-top: 1px solid var(--trait); }
+#recours textarea { width: 100%; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); resize: vertical; }
 /* The live line stays in the page for screen readers; empty, it draws nothing. */
-#recours [data-appeal-live]:empty { padding: 0; background: none; }
-
-/* BOT06: alert shown while an administrator's verification request is open (informs and links, never blocks). */
-.asc-verify-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--am-line); border-radius: var(--r3); background: var(--am-soft); color: var(--tx); }
-.asc-verify-alert > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
-
-/* UX08: contextual hint, first visits only. */
-.asc-hint {
-  align-items: center;
-  margin: var(--s3) 0 var(--s4);
-}
-.asc-hint p {
-  margin: 0;
-  flex: 1;
-}
-.asc-hint .asc-btn {
-  flex: none;
-}
+#recours :is([data-appeal-live], [data-appeal-form]):empty { margin-top: calc(-1 * var(--m-section)); }
 
 /* V11-61: the daily rendezvous of the QG. */
-.rv-mine, .rv-empty { display: grid; gap: var(--s3); }
-.rv-text { margin: 0; font-size: 18px; }
-.rv-mine[data-done="true"] .rv-text { color: var(--tx-2); }
-.rv-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
-.rv-share { display: flex; gap: var(--s2); align-items: center; min-height: 44px; }
 
 [data-activity-hub] .asc-note { flex-wrap: wrap; }
 [data-activity-hub] select { width: 100%; min-width: 0; }
-[data-activity-hub] .asc-lead { margin-top: var(--s3); }
 /* ---------- Heraldry and the progression reveal (rank crests, XP ring, embers) ---------- */
 .crest { display: block; overflow: visible; }
 /* An approved rank badge (js/app/crest.js) is a square transparent image: it keeps its ratio wherever a crest was sized by width. */
 .crest-badge { display: block; height: auto; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 
-
-
-
 /* ---------- Thumb-size targets (EQ-016) ----------
    Every control a thumb has to hit is 44 px tall on a phone or any touch screen; on a mouse the compact sizes stay. */
 @media (max-width: 999px), (pointer: coarse) {
-  .asc-btn-sm, .asc-seg button, .seance-chip, .asc-hint .asc-btn { min-height: 44px; }
+  .asc-btn-sm, .asc-seg button, .seance-chip { min-height: 44px; }
   .asc-brand { min-height: 44px; }
   /* Standalone links only: a link inside a sentence keeps the line height of the sentence. */
-  .asc-section-head a.asc-link { display: inline-flex; align-items: center; min-height: 44px; }
   .auth-legal a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--s2); }
 }
 
@@ -1073,39 +795,6 @@
 /* The form is filled by script after the first paint: its room is reserved, so the centred card never re-centres (CLS 0.1 before). */
 .auth-card #auth { min-height: 505px; }
 @media (min-width: 1000px) { .auth-card #auth { min-height: 470px; } }
-.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; width: 100%; box-sizing: border-box; }
-.auth-tabs button { min-width: 0; padding-inline: var(--s2); white-space: normal; line-height: 1.2; }
-
-/* The QG updates while it is being read; those updates must never replay an entrance. */
-#qg .asc-appear { animation: none; }
-
-
-/* Lu par un lecteur d'écran, jamais montré. */
-.asc .asc-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-.asc-check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s2);
-  min-height: 44px;
-  color: var(--tx-2);
-  font-size: 14px;
-  cursor: pointer;
-}
-.asc-check input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--space);
-}
 /* The optional quest of the week, under the sports of the week: a line of its own, not glued to the last sport. */
 [data-week-quest] {
   margin-top: var(--s3);
@@ -2063,16 +1752,6 @@ body.gps-on #sortie {
   }
 }
 
-/* B2 — « Toutes les fonctions » (/fonctions): one ruled row per function, its pin button beside it (44 px). */
-.fn-search { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
-.fn-search #fn-count:empty { display: none; }
-.fn-list { list-style: none; margin: 0; padding: 0; }
-.fn-row { display: flex; align-items: center; gap: var(--s2); border-bottom: 1px solid var(--line-2); }
-.fn-row .fn-link { flex: 1; min-width: 0; border-bottom: 0; }
-.fn-row .fn-pin { flex: none; min-width: 44px; min-height: 44px; }
-.fn-row .fn-pin[aria-pressed="true"] { color: var(--accent, currentColor); }
-.fn-row .fn-pin[aria-disabled="true"] { opacity: .45; }
-.fn-empty { padding: var(--s5) 0; }
 [data-access-reason] { margin-top: var(--s2); }
 /* Atelier — the offline line sits above the reserve like the other notes of the page. */
 [data-at-offline] { margin-bottom: var(--s4); }

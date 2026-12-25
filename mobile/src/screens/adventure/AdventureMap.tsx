@@ -23,7 +23,7 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius, textStyles } from "../../theme/tokens";
 import { Button, IconButton, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
-import { LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
@@ -141,21 +141,24 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
           <OfflineBanner />
         </View>
         <View style={[styles.mission, wide && [styles.aside, { width: WIDE.aside(width) }], { maxHeight: Math.max(0, frame.height - frame.top - 24) }]} onLayout={(e) => size({ bottom: e.nativeEvent.layout.height + 12 })} testID="adventure-main">
-          <ScrollView bounces={false} contentContainerStyle={styles.panel}>
-            {s ? (
-              <>
-                {q.isError && online ? <Txt as="legend" testID="map-old">{t("adventure.map.old")}</Txt> : null}
-                <Mission world={world} part={part} access={access} started={started} waiting={departure?.state === "failed" || departure?.state === "unavailable" || !online}
-                  asked={{ busy: action.isPending, refusal: refusal?.key === key ? refusal.text : null }} next={next} quests={Carte.ouvertes(lines)}
-                  onSession={session} onQuests={() => setSheet({ name: "quests" })} onStart={(route) => void ask("start", { world: world.id, route })} onLight={() => void light()} onWorld={choose} onRetry={() => void q.refetch()} />
-              </>
-            ) : q.isLoading && !q.isPaused ? <Skeleton rows={2} /> : (
-              <>
-                <Txt accessibilityRole="alert">{t("adventure.map.missing")}</Txt>
-                <Button label={t("common.retry")} onPress={() => void q.refetch()} testID="map-retry" style={{ marginTop: 16 }} />
-              </>
-            )}
-          </ScrollView>
+          {/* The card is narrower than the screen: its words grow to its own width. */}
+          <InsetContext.Provider value={wide ? width - WIDE.aside(width) : 24}>
+            <ScrollView bounces={false} contentContainerStyle={styles.panel}>
+              {s ? (
+                <>
+                  {q.isError && online ? <Txt as="legend" testID="map-old">{t("adventure.map.old")}</Txt> : null}
+                  <Mission world={world} part={part} access={access} started={started} waiting={departure?.state === "failed" || departure?.state === "unavailable" || !online}
+                    asked={{ busy: action.isPending, refusal: refusal?.key === key ? refusal.text : null }} next={next} quests={Carte.ouvertes(lines)}
+                    onSession={session} onQuests={() => setSheet({ name: "quests" })} onStart={(route) => void ask("start", { world: world.id, route })} onLight={() => void light()} onWorld={choose} onRetry={() => void q.refetch()} />
+                </>
+              ) : q.isLoading && !q.isPaused ? <Skeleton rows={2} /> : (
+                <>
+                  <Txt accessibilityRole="alert">{t("adventure.map.missing")}</Txt>
+                  <Button label={t("common.retry")} onPress={() => void q.refetch()} testID="map-retry" style={{ marginTop: 16 }} />
+                </>
+              )}
+            </ScrollView>
+          </InsetContext.Provider>
         </View>
         {s && sheet?.name === "worlds" ? <WorldsSheet snapshot={s} here={world.id} onClose={() => setSheet(null)} onChoose={choose} /> : null}
         {s && sheet?.name === "beacon" ? <BeaconSheet snapshot={s} world={world} n={sheet.n} onClose={() => setSheet(null)} onSession={(id) => { setSheet(null); navigation.navigate("SessionDetail", { id }); }} /> : null}

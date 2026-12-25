@@ -3,7 +3,7 @@
    a known coach suggests are read again on opening; the rest is what the phone already holds. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon, type IconName } from "../../components/Icon";
@@ -21,7 +21,7 @@ import { useOnline } from "../../lib/network";
 import { colors, layout } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import { useCoachNews } from "../community/coachPlaces";
 import { cadenceKey, useHeldWeeks } from "../community/reads";
 
@@ -49,6 +49,7 @@ function lineOf(item: InboxItem, navigation: Nav): Line {
 export function InboxScreen({ navigation }: { navigation: Nav }) {
   useLocale();
   const owner = useOwner();
+  const grand = useWindowDimensions().fontScale > LARGE;
   const qc = useQueryClient();
   const online = useOnline();
   const social = useSocial(), held = useHeldWeeks(owner);
@@ -79,7 +80,9 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
       await qc.invalidateQueries({ queryKey });
       message({ text: done });
     } catch (e) {
-      setProblem(errorMessage(e));
+      // A refusal often means that another device moved first: the server is read again, and the line shows where things are now.
+      void qc.invalidateQueries({ queryKey });
+      setProblem(String((e as Error)?.message).includes("WEEK_ALREADY_CLAIMED") ? t("common.inbox.already") : errorMessage(e));
     } finally {
       answering.current = false;
       setBusy(null);
@@ -103,16 +106,16 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
               <>
                 {item.kind === "friend" ? <Avatar id={item.avatar} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
                 <View style={styles.words}>
-                  <Txt as="row">{line.text}</Txt>
-                  {line.detail ? <Txt as="secondary">{line.detail}</Txt> : null}
+                  <Txt as="row" beside={54}>{line.text}</Txt>
+                  {line.detail ? <Txt as="secondary" beside={54}>{line.detail}</Txt> : null}
                 </View>
               </>
             );
             return (
               <View key={item.id} testID={`inbox-${item.id}`} style={[styles.line, i < items.length - 1 && styles.rule]}>
                 {item.kind === "friend"
-                  ? <Tap onPress={line.open} accessibilityLabel={t("common.inbox.friendSee", { name: item.name })} style={styles.main}>{words}</Tap>
-                  : <View style={styles.main} accessible>{words}</View>}
+                  ? <Tap onPress={line.open} accessibilityLabel={t("common.inbox.friendSee", { name: item.name })} style={[styles.main, grand && styles.seul]}>{words}</Tap>
+                  : <View style={[styles.main, grand && styles.seul]} accessible>{words}</View>}
                 {item.kind === "friend"
                   ? <Button label={t("common.inbox.accept")} accessibilityLabel={t("common.inbox.acceptA11y", { name: item.name })} loading={busy === item.user} onPress={() => accept(item.user, item.name)} style={styles.action} />
                   : item.kind === "week" ? <Button label={t("common.inbox.collect")} accessibilityLabel={t("community.events.claimCredits", { reward: item.reward })} loading={busy === item.week} onPress={() => collect(item.week, item.reward)} style={styles.action} />
@@ -130,6 +133,8 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 12, minHeight: layout.row, paddingVertical: 10 },
   rule: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   // The sentence keeps at least half a small screen: with a large text the button goes under it instead of squeezing it.
+  // Un grand texte : le bouton passe sous la nouvelle, qui se lit sur toute la largeur.
+  seul: { flexBasis: "100%" },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minHeight: TARGET, flexDirection: "row", alignItems: "center", gap: 14 },
   mark: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   words: { flex: 1, minWidth: 0, gap: 2 },

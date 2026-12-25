@@ -23,7 +23,7 @@
     "erreur-douce": { "valeur": "rgba(242,102,95,0.12)", "natif": "errSoft", "usage": "Fond d’un bouton de suppression" }
   },
   "espaces": {
-    "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg", "fonctions"] },
+    "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg"] },
     "seance": { "accent": "#D7F25A", "encre": "#161C00", "doux": "rgba(215,242,90,0.12)", "contour": "rgba(215,242,90,0.40)", "champ": "#14190A", "territoires": ["seance"] },
     "progres": { "accent": "#9CC3FF", "encre": "#06142E", "doux": "rgba(156,195,255,0.13)", "contour": "rgba(156,195,255,0.42)", "champ": "#0C1526", "territoires": ["progres"] },
     "aventure": { "accent": "#7FE0B0", "encre": "#032012", "doux": "rgba(127,224,176,0.12)", "contour": "rgba(127,224,176,0.40)", "champ": "#0A1B16", "territoires": ["aventure"] },

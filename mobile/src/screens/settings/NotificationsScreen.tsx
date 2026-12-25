@@ -2,7 +2,6 @@ import { DateTimePickerAndroid } from "../../components/Picker";
 import { useEffect, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 import { Button } from "../../components/Button";
-import { Chip } from "../../components/Chip";
 import { Group } from "../../components/ListRow";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
@@ -17,6 +16,7 @@ import { applyReminders, DEFAULT_REMINDERS, ensurePermission, localDayOf, type R
 import { usualHour } from "../../lib/habits";
 import { ownerKey, readJSON, writeJSON } from "../../lib/storage";
 import { space } from "../../theme/tokens";
+import { Chip } from "../../ui/Controls";
 
 /** Monday = 1 … Sunday = 7, as stored in the reminder settings. */
 const days = () => [t("settings.notifications.day1"), t("settings.notifications.day2"), t("settings.notifications.day3"), t("settings.notifications.day4"), t("settings.notifications.day5"), t("settings.notifications.day6"), t("settings.notifications.day7")];

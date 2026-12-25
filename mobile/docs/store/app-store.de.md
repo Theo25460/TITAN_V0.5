@@ -29,11 +29,11 @@ Dein echter Sport wird zu einem Fortschritt, der bleibt. Trag eine Einheit in un
 TITAN macht aus deinem echten Sport einen Fortschritt. Du treibst Sport, TITAN versteht ihn und bringt ihn zur Geltung.
 
 • Trag eine Einheit in unter einer Minute ein, auch ohne Netz: Laufen, Radfahren, Schwimmen, Krafttraining, Klettern … mehr als 260 Sportarten.
-• Versteh deinen Fortschritt: deine Woche, deine Rekorde, wie gut du jede Sportart beherrschst, und Antworten auf echte Fragen (Trainiere ich mehr als früher? Wohin geht meine Zeit?).
-• Erlebe ein Abenteuer: Deine aktiven Tage entzünden die Leuchtfeuer von vier illustrierten Welten, mit ihren Hindernissen und ihren Wächtern. Keine Anstrengung wird erfunden: Das Abenteuer kommt mit deinen echten Einheiten voran.
+• Versteh deinen Fortschritt: deine Woche, deine Rekorde, dein Level in jeder Sportart, und Antworten auf echte Fragen (Trainiere ich mehr als früher? Wohin geht meine Zeit?).
+• Erlebe ein Abenteuer: Deine Sporttage entzünden die Leuchtfeuer von vier illustrierten Welten, mit ihren Hindernissen und ihren Wächtern. Keine Anstrengung wird erfunden: Das Abenteuer kommt mit deinen echten Einheiten voran.
 • Setz dir Ziele, plane deine Woche, importiere deine GPX-Tracks.
 • Gestalte deine Figur mit kosmetischen Gegenständen, die du mit deinen Einheiten verdienst. Nichts davon lässt sich mit Geld kaufen.
-• Fordere deine Freunde heraus, tritt einer Gilde bei, teile einen Moment, wenn du willst. Du entscheidest, was sichtbar ist.
+• Fordere deine Freunde heraus, tritt einem Team oder einem Club bei, teile eine Einheit, wenn du willst. Du entscheidest, was sichtbar ist.
 
 Kostenlos, ohne Werbung. Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
 ```

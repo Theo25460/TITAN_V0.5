@@ -9,13 +9,13 @@
   const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"], CADRE = /^frame-[a-z]+$/;
   const CHAPITRES = ["compass", "route", "journal", "leaf", "layers", "target", "bolt", "shield", "crown"];
 
-  /** Un insigne d'aventure prend l'icône de son chapitre et la couleur de son monde ; un titre d'expédition, une montagne.
+  /** Un insigne d'aventure prend l'icône de son chapitre ; un titre d'expédition, une montagne.
       @param {{ key: string, label?: string | null }} x */
   function insigne(x) {
-    const C = root.TitanCodex, m = /^chapter:(\w+):([1-9])$/.exec(x?.key || ""), monde = m ? C?.worlds?.find((w) => w.id === m[1]) : null;
-    return { nom: root.TitanTitles?.label(x?.key, { catalog: C, serverLabel: x?.label }) || "", icone: m ? CHAPITRES[Number(m[2]) - 1] : "mountain", couleur: /^#[0-9a-f]{6}$/i.test(monde?.color || "") ? monde.color : "" };
+    const m = /^chapter:(\w+):([1-9])$/.exec(x?.key || "");
+    return { nom: root.TitanTitles?.label(x?.key, { catalog: root.TitanCodex, serverLabel: x?.label }) || "", icone: m ? CHAPITRES[Number(m[2]) - 1] : "mountain" };
   }
-  const medaille = (i) => `<span class="pf-medaille"${i.couleur ? ` style="--monde:${i.couleur}"` : ""} aria-hidden="true">${icone(i.icone)}</span>`;
+  const medaille = (i) => `<span class="pf-medaille" aria-hidden="true">${icone(i.icone)}</span>`;
   const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li class="bloc" data-insigne>${medaille(i)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
   const portrait = (avatar, cadre, taille) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="/assets/renaissance/${AVATARS.includes(avatar) ? avatar : "scout"}-s.webp" alt="" width="${taille}" height="${taille}"></span>`;
   const chiffres = (t) => { const [n, unite] = F().hours(Number(t.minutes) || 0).split(" "); return `<ul class="pf-chiffres" data-carte-totaux>${[[F().number(t.sessions), texte("profil.seances", { n: t.sessions })], [n, `${unite} ${texte("profil.heures")}`], [F().number(t.weeks), texte("profil.actives", { n: t.weeks })]].map(([v, nom]) => `<li>${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>`; };

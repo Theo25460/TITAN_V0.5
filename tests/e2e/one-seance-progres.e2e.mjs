@@ -128,7 +128,7 @@ test("A local 5 km says « à confirmer » before confirmation and shows the XP 
     });
     const panel = page.locator('[data-test="resultat"][open]');
     const attente = panel.locator('[data-xp="attente"]');
-    assert.match(await attente.innerText(), /XP\sà\sconfirmer/);
+    assert.match(await attente.innerText(), /^\d+\sXP\sà\sconfirmer/, "l'XP annoncée porte son nombre");
     assert.doesNotMatch(await panel.innerText(), /\+\s*\d+\s*XP/);
     assert.equal(await attente.evaluate(el => el.getBoundingClientRect().bottom <= innerHeight), true);
     await page.evaluate(() => {
@@ -138,6 +138,7 @@ test("A local 5 km says « à confirmer » before confirmation and shows the XP 
     });
     await attente.waitFor({state:"detached",timeout:3000});
     assert.match(await panel.locator('[data-xp="confirmee"]').textContent(), /\+300\s*XP/);
+    assert.equal(await panel.locator("img").count(), 0, "aucune image de décor");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

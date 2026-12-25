@@ -1,10 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { AccessibleTabBar, TabLabel, tabLayout } from "../src/navigation/Tabs";
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ items: [] }) }));
+/** The widest word of the bar, « Communauté », at 11 pt on iOS (Jest runs as iOS). */
+const COMMUNAUTE = 71;
 test("five full destination labels remain available at 200 percent on a small phone", () => {
  const layout = tabLayout(320, 2, 16);
  expect(layout.columns).toBe(2);
+ // Two of the longest word fit side by side, icon above: nothing is left to cut.
+ expect(320 / layout.columns - 8).toBeGreaterThanOrEqual(COMMUNAUTE * 2);
  expect(layout.itemHeight).toBeGreaterThanOrEqual(44);
  expect(layout.height).toBeGreaterThan(tabLayout(320, 1, 16).height);
  render(<TabLabel color="#fff">Aventure</TabLabel>);
@@ -15,6 +20,7 @@ test.each([320, 360, 390, 600, 844])("width %i retains touch targets and text sp
  for (const scale of [1, 1.5, 2]) {
   const layout = tabLayout(width, scale, 16);
   expect(width / layout.columns).toBeGreaterThanOrEqual(44);
+  if (!layout.tight) expect(width / layout.columns).toBeGreaterThanOrEqual(COMMUNAUTE * scale);
   expect(layout.itemHeight).toBeGreaterThanOrEqual(44);
   expect(layout.height).toBeGreaterThanOrEqual(Math.ceil(5 / layout.columns) * layout.itemHeight + 16);
  }
@@ -25,7 +31,7 @@ test("a narrow phone shares the bar by the length of the words, so « Communaut�
  expect(tabLayout(360, 1, 16)).toMatchObject({ columns: 5, tight: true });
  expect(tabLayout(393, 1.15, 16)).toMatchObject({ columns: 5, tight: true });
  expect(tabLayout(412, 1, 16)).toMatchObject({ columns: 5, tight: false });
- // The smallest phone has no room left for larger words: they go on two columns instead of being cut.
+ // The smallest phone has no room left for larger words: they go on several rows instead of being cut.
  expect(tabLayout(320, 1.1, 16).columns).toBeLessThan(5);
  expect(tabLayout(360, 1.1, 16).columns).toBe(5);
 });
@@ -36,6 +42,12 @@ test("large-text navigation retains selection, labels, badges and preventable ev
  const props = { state: { index: 0, routes }, insets: { top: 0, bottom: 16, left: 0, right: 0 }, descriptors: Object.fromEntries(routes.map((r, i) => [r.key, { options: { title: titles[i], tabBarAccessibilityLabel: r.name === "Record" ? "Enregistrer une séance" : r.name === "Progress" ? "Progrès, 2 séances en attente" : titles[i], tabBarButtonTestID: `tab-${r.name}`, tabBarBadge: r.name === "Progress" ? 2 : undefined } }])), navigation: { emit, navigate } } as unknown as BottomTabBarProps;
  render(<AccessibleTabBar {...props} width={320} fontScale={2} />);
  expect(screen.getAllByRole("tab")).toHaveLength(5);
+ // A place takes the width of its word: a share of the row (« 50% ») is what used to cut « Commu-nauté ».
+ for (const tab of screen.getAllByRole("tab")) {
+  const { width, flexBasis, flexShrink } = StyleSheet.flatten(tab.props.style);
+  expect({ width, flexBasis, flexShrink }).toEqual({ width: undefined, flexBasis: "auto", flexShrink: 0 });
+ }
+ for (const title of titles) expect(screen.getByText(title).props.numberOfLines).toBeUndefined();
  expect(screen.getByRole("tab", { name: "Accueil", selected: true })).toBeTruthy();
  expect(screen.getByRole("tab", { name: "Progrès, 2 séances en attente" })).toBeTruthy();
  expect(screen.getByText("2")).toBeTruthy();

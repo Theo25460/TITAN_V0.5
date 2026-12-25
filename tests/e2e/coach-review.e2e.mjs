@@ -270,7 +270,7 @@ test("measure: the same scenario before (existing screens) and after (weekly rev
         await page.locator("[data-propositions]").waitFor();
         await page.waitForFunction(() => !document.querySelector("#coaching .sq"));
         if (name === "Zoé") {
-          assert.match(await lu(page.locator("[data-ct-checkins]")), /Fatigue 2 sur 5/);
+          assert.match(await lu(page.locator("[data-ct-checkins]")), /Fatigue\s+2 sur 5/);
           await page.locator("[data-propose]").click(); actions++;
           const dialog = sheetWith(page, "[data-proposer]");
           await dialog.locator("[data-partir-modele]").click(); actions++;

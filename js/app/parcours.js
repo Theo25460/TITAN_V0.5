@@ -241,6 +241,8 @@
 
   /* ---------------- UI (browser only) ---------------- */
   const esc = (s) => (window.titanEsc ? window.titanEsc(s) : String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]));
+  /** Des lignes de deux informations au plus (DES-10), déjà échappées. */
+  const deux = (lignes) => lignes.map((l) => l.filter(Boolean).map((x) => esc(x)).join(", ")).filter(Boolean).join("<br>");
   const icon = (n, c) => (window.titanIcon ? window.titanIcon(n, c) : "");
   const flag = (k) => window.titanFlags?.enabled?.(k, false) === true;
   const enabled = () => flag("screens.routes");
@@ -305,7 +307,7 @@
     const d = document.createElement("dialog");
     d.className = "asc-sheet";
     d.setAttribute("aria-label", options.title || "");
-    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><div class="asc-stack-sm">${options.eyebrow ? `<p class="asc-eyebrow">${esc(options.eyebrow)}</p>` : ""}<h2 class="asc-h2">${esc(options.title || "")}</h2></div><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close") || "×"}</button></div><div data-sheet-content></div></div>`;
+    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><h2 class="asc-h2">${esc(options.title || "")}</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close") || "×"}</button></div><div data-sheet-content></div></div>`;
     const content = d.querySelector("[data-sheet-content]");
     if (options.body instanceof Node) content.append(options.body); else content.innerHTML = options.body || "";
     d.querySelector("[data-close]").addEventListener("click", () => d.close());
@@ -374,7 +376,7 @@
     return `<svg class="rt-map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" preserveAspectRatio="xMidYMid meet"><rect width="${W}" height="${H}" rx="14" class="rt-map-bg"/>
       ${p.lines.map((l) => `<polyline class="rt-line" fill="none" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${l.map((q) => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(" ")}"/>`).join("")}
       ${p.start ? `<circle class="rt-start" cx="${p.start.x.toFixed(1)}" cy="${p.start.y.toFixed(1)}" r="7"/>` : ""}${p.end ? `<circle class="rt-end" cx="${p.end.x.toFixed(1)}" cy="${p.end.y.toFixed(1)}" r="7"/>` : ""}</svg>
-      <p class="asc-small asc-faint rt-legend"><span class="rt-dot rt-start"></span> départ · <span class="rt-dot rt-end"></span> arrivée · tracé seul, aucun serveur de cartes n’est contacté</p>`;
+      <p class="asc-small asc-faint rt-legend"><span class="rt-dot rt-start"></span> départ, <span class="rt-dot rt-end"></span> arrivée. Tracé seul : aucun serveur de cartes n’est contacté</p>`;
   }
   /** The drawing of a route to follow: thinned to what a small picture can show. */
   const routeMap = (route, label) => mapSvg(NAV().fit(route, 700).segs, label);
@@ -386,7 +388,7 @@
   }
   const SP = () => window.TitanSports;
   const sportLabel = (s) => SP()?.label?.(s) || s || "Sport";
-  const titleOf = (r) => r.name || `${sportLabel(r.sport)} · ${r.startedAt ? when(r.startedAt) : "sans date"}`;
+  const titleOf = (r) => r.name || `${sportLabel(r.sport)}, ${r.startedAt ? when(r.startedAt) : "sans date"}`;
   function wireDownloads(host, r, segs, status, tropCourt = "Parcours trop court : impossible de masquer le début et la fin sans révéler d’où tu pars. Il reste privé.") {
     const day = new Date(r.startedAt || Date.now()).toISOString().slice(0, 10);
     const label = r.name || `${sportLabel(r.sport)} ${day}`;
@@ -601,7 +603,7 @@
     const guest = isGuest(ctx.owner);
     const body = document.createElement("div");
     body.className = "asc-stack rt-lib";
-    const d = sheet({ title: "Mes parcours", eyebrow: "GPS", body });
+    const d = sheet({ title: "Mes parcours", body });
     guardSheet(d, ctx);
     const S = { rows: [], more: false, offline: false, nameLocal: false, error: "", q: "", flash: o.flash || "", run: 0, pulls: 0, quiet: 0, tracks: new Map() };
     const C = () => copies(ctx.owner);
@@ -648,7 +650,7 @@
       if (!before && !S.offline && S.rows.some((r) => r.queued)) flush(ctx);
     }
     const rowHtml = (r) => `<li><button type="button" class="rt-row" data-rt-open="${esc(r.id)}"><span class="rt-row-top"><strong class="rt-row-name">${esc(titleOf(r))}</strong>${chip(r)}${r.queued ? '<span class="asc-chip warn">En attente d’envoi</span>' : r.localOnly ? '<span class="asc-chip">Sur cet appareil</span>' : ""}</span>
-      <span class="asc-small asc-muted rt-row-sub">${esc([r.name ? sportLabel(r.sport) : "", r.name && r.startedAt ? when(r.startedAt) : "", km(r.distanceM), r.ascentM === null ? "" : `D+ ${r.ascentM} m`].filter(Boolean).join(" · "))}</span></button></li>`;
+      <span class="asc-small asc-muted rt-row-sub">${deux([r.name ? [sportLabel(r.sport), r.startedAt ? when(r.startedAt) : ""] : [], [km(r.distanceM), r.ascentM === null ? "" : `D+ ${r.ascentM} m`]])}</span></button></li>`;
     function listItems() {
       const q = norm(S.q), rows = q ? S.rows.filter((r) => norm(titleOf(r)).includes(q)) : S.rows;
       if (!S.rows.length) return `<p class="asc-small asc-muted" data-rt-empty>${S.offline ? "Aucun parcours gardé sur cet appareil pour l’instant. Ceux que tu ouvres, importes ou enregistres en ligne y seront copiés." : guest ? "Aucun parcours sur cet appareil pour le moment. Importe un GPX pour le suivre." : "Aucun parcours pour le moment. Importe un GPX, crée un parcours, ou enregistre une sortie avec le GPS."}</p>`;
@@ -772,7 +774,7 @@
     }
     function copyHtml(r) {
       const meta = C().list().find((m) => m.id === r.id);
-      return `<p class="asc-eyebrow">Copie hors ligne</p>${meta
+      return `<h4 class="asc-h3">Copie hors ligne</h4>${meta
         ? `<p class="asc-small" data-rt-copy-state="kept">Copie sur cet appareil : ${esc(size(meta.bytes || 0))}, gardée le ${esc(stamp(meta.savedAt))}.</p>${r.queued || r.localOnly ? "" : `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm rt-tap" data-rt-copy-del>Supprimer la copie</button>`}`
         : `<p class="asc-small" data-rt-copy-state="none">Pas de copie hors ligne sur cet appareil : ce parcours demande une connexion pour être ouvert.</p><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm rt-tap" data-rt-copy-add>Garder une copie hors ligne</button>`}
         <p class="asc-small asc-faint">Une copie hors ligne contient la trace, pas un fond de carte. ${esc(String(C().list().length))} parcours gardés ici (${esc(size(C().bytes()))}), les ${MAX_OFFLINE} ouverts le plus récemment au plus.</p>`;
@@ -797,7 +799,7 @@
       show("detail", `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm rt-tap rt-back" data-rt-back>← Mes parcours</button>
         <div class="rt-detail">
           <div class="rt-head"><h3 class="asc-h3 rt-name" tabindex="-1" data-rt-title>${esc(titleOf(r))}</h3>${chip(r)}</div>
-          <p class="asc-small asc-muted">${esc([sportLabel(r.sport), r.startedAt ? when(r.startedAt) : "", r.queued ? "en attente d’envoi" : r.localOnly ? "sur cet appareil seulement" : ""].filter(Boolean).join(" · "))}${r.nameLocal ? ' · <span data-rt-name-local>nom gardé sur cet appareil</span>' : ""}</p>
+          <p class="asc-small asc-muted">${deux([[sportLabel(r.sport), r.startedAt ? when(r.startedAt) : ""], [r.queued ? "En attente d’envoi" : r.localOnly ? "Sur cet appareil seulement" : ""]])}${r.nameLocal ? '<br><span data-rt-name-local>Nom gardé sur cet appareil</span>' : ""}</p>
           ${got.fromCopy && !r.queued && !r.localOnly ? `<p class="asc-note warn">${icon("offline")}<span>Hors ligne : affiché depuis la copie gardée sur cet appareil.</span></p>` : ""}
           ${refused ? `<p class="asc-note err">${icon("alert")}<span>${esc(refused)} Il reste sur cet appareil.</span></p>` : ""}
           ${mapSvg(NAV().fit(route, 700).segs, `Trace de ${km(r.distanceM)}`)}
@@ -922,21 +924,21 @@
       }
       const result = comparison(target, matches), others = matches.length - (target.origin === "recorded" ? 1 : 0);
       progress.innerHTML = `<p class="asc-small asc-muted" role="status" data-rt-status>${stopped ? `Recherche arrêtée : ${read} sortie${read > 1 ? "s" : ""} lue${read > 1 ? "s" : ""} sur ${cands.length}.` : cands.length ? `${cands.length} sortie${cands.length > 1 ? "s" : ""} proche${cands.length > 1 ? "s" : ""} en distance lue${cands.length > 1 ? "s" : ""}.` : "Aucune autre sortie de la même famille de sport à moins de 10 % de cette distance."}${unread ? ` ${unread} n’ont pas pu être lues${online() ? "" : " hors ligne"}.` : ""}</p>`;
-      const line = (e2, extra) => `<li><span class="rt-cmp-date">${esc(e2.startedAt ? when(e2.startedAt) : "Sans date")}${e2.id === target.id ? " · cette sortie" : ""}</span><span class="rt-cmp-figures asc-num">${extra}</span></li>`;
+      const line = (e2, extra) => `<li><span class="rt-cmp-date">${esc(e2.startedAt ? when(e2.startedAt) : "Sans date")}${e2.id === target.id ? ", cette sortie" : ""}</span><span class="rt-cmp-figures asc-num">${extra}</span></li>`;
       const parts = [];
       if (!others) parts.push(`<p class="asc-note" data-rt-none>${icon("info")}<span>Aucune autre sortie sur ce parcours</span></p>`);
-      if (result.comparable.length) parts.push(`<section class="rt-cmp" data-rt-comparable><p class="asc-eyebrow">Sorties comparables · temps en mouvement</p>
-        <ol class="rt-cmp-list">${result.comparable.map((e2, i) => line(e2, `${esc(E.clock(e2.movingS))} · ${esc(km(e2.distanceM))} · ${esc(speed(e2.distanceM, e2.movingS))}${result.best && i === 0 ? ' <span class="asc-chip am" data-rt-best>Meilleur temps</span>' : ""}`)).join("")}</ol>
+      if (result.comparable.length) parts.push(`<section class="rt-cmp" data-rt-comparable><h4 class="asc-h3">Sorties comparables, par temps en mouvement</h4>
+        <ol class="rt-cmp-list">${result.comparable.map((e2, i) => line(e2, `${esc(E.clock(e2.movingS))} sur ${esc(km(e2.distanceM))}, ${esc(speed(e2.distanceM, e2.movingS))}${result.best && i === 0 ? ' <span class="asc-chip am" data-rt-best>Meilleur temps</span>' : ""}`)).join("")}</ol>
         <p class="asc-small asc-faint">${esc(result.note)}</p></section>`);
-      if (result.approx.length) parts.push(`<section class="rt-cmp" data-rt-approx><p class="asc-eyebrow">Sans détail des arrêts</p>
-        <ul class="rt-cmp-list">${result.approx.map((e2) => line(e2, `${esc(clock(e2.activeS))} · temps actif, arrêts compris`)).join("")}</ul>
+      if (result.approx.length) parts.push(`<section class="rt-cmp" data-rt-approx><h4 class="asc-h3">Sans détail des arrêts</h4>
+        <ul class="rt-cmp-list">${result.approx.map((e2) => line(e2, `${esc(clock(e2.activeS))} de temps actif, arrêts compris`)).join("")}</ul>
         <p class="asc-small asc-faint">Enregistrées avant le détail des arrêts : montrées pour mémoire, jamais retenues pour un meilleur temps.</p></section>`);
-      if (result.excluded.length) parts.push(`<section class="rt-cmp" data-rt-excluded><p class="asc-eyebrow">Mises de côté</p>
+      if (result.excluded.length) parts.push(`<section class="rt-cmp" data-rt-excluded><h4 class="asc-h3">Mises de côté</h4>
         <ul class="rt-cmp-list">${result.excluded.map((e2) => line(e2, esc(e2.reason))).join("")}</ul></section>`);
       if (other) parts.push(`<p class="asc-small asc-muted" data-rt-other>${other} sortie${other > 1 ? "s" : ""} proche${other > 1 ? "s" : ""} en distance ne sui${other > 1 ? "vent" : "t"} pas ce parcours : non comparée${other > 1 ? "s" : ""}.</p>`);
       body.querySelector("[data-rt-result]").innerHTML = parts.join("");
       const choices = rows.filter((r) => r.id !== target.id);
-      body.querySelector("[data-rt-manual]").innerHTML = choices.length ? `<label class="asc-field"><span>Comparer avec…</span><select data-rt-with><option value="">Choisir un autre parcours</option>${choices.map((r) => `<option value="${esc(r.id)}">${esc(titleOf(r))} · ${esc(km(r.distanceM))}</option>`).join("")}</select></label><div data-rt-manual-result></div>` : "";
+      body.querySelector("[data-rt-manual]").innerHTML = choices.length ? `<label class="asc-field"><span>Comparer avec…</span><select data-rt-with><option value="">Choisir un autre parcours</option>${choices.map((r) => `<option value="${esc(r.id)}">${esc(titleOf(r))}, ${esc(km(r.distanceM))}</option>`).join("")}</select></label><div data-rt-manual-result></div>` : "";
       async function manual(id) {
         const slot = body.querySelector("[data-rt-manual-result]");
         if (!slot) return;

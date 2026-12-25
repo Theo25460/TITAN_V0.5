@@ -51,11 +51,11 @@ Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'applicati
   > TITAN transforme ton sport réel en progression. Tu fais du sport, TITAN le comprend et le met en valeur.
   >
   > • Enregistre une séance en moins d'une minute, même sans réseau : course, vélo, natation, musculation, escalade… plus de 260 sports.
-  > • Comprends ta progression : ta semaine, tes records, ta maîtrise de chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
-  > • Vis une aventure : tes jours actifs allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
-  > • Fixe tes objectifs, planifie ta semaine, importe tes traces GPX.
+  > • Comprends ta progression : ta semaine, tes records, ton niveau dans chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
+  > • Vis une aventure : tes jours de sport allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
+  > • Fixe tes objectifs, remplis ton planning, importe tes traces GPX.
   > • Personnalise ton personnage avec des cosmétiques gagnés avec tes séances. Rien ne s'achète avec de l'argent.
-  > • Défie tes amis, rejoins une guilde, partage un moment si tu le veux. Tu choisis ce qui est visible.
+  > • Défie tes amis, rejoins une équipe ou un club, partage une séance si tu le veux. Tu choisis ce qui est visible.
   >
   > Gratuit. La version gratuite affiche des publicités, jamais pendant une séance ; l'abonnement facultatif TITAN+ les retire. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
 
@@ -73,10 +73,10 @@ Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'applicati
 | Identifiant publicitaire | **Non** avec `ads=off` (permission `AD_ID` absente du paquet) ; **Oui** (finalité publicité) avec `ads=live` | la réponse doit suivre le manifeste du build envoyé (`permissions.txt` de l'artefact) |
 | Achats intégrés / abonnements | **Oui** avec `billing=true` (`titan01`, `titan02`, `titan03`) | la feuille de paiement ne s'ouvre qu'après le feu vert du serveur (`GET play-billing` = 204) ; sans `PLAY_BILLING_ENABLED=true` sur Netlify, aucun achat n'est possible |
 | Accès à l'application | Compte nécessaire. **Fournis un compte de test** | crée un compte dédié (pas un vrai) sur titan-app.fr, confirme son e-mail, finis son accueil, et saisis l'identifiant et le mot de passe dans le formulaire |
-| Public cible | **à décider** : 13+ ou 18+ ; éviter « moins de 13 ans » | fonctions sociales entre amis, pseudos, messages de guilde |
-| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages de guilde) ; violence, sexe, jeux d'argent, substances : non | blocage et signalement existent côté serveur |
+| Public cible | **à décider** : 13+ ou 18+ ; éviter « moins de 13 ans » | fonctions sociales entre amis, pseudos, messages d'équipe |
+| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | blocage et signalement existent côté serveur |
 | Application de santé | Suivi de forme physique ; pas un dispositif médical, aucun conseil médical **(à vérifier dans la console : le formulaire « Applications de santé »)** | le texte de l'application le dit dans la charge d'entraînement |
-| Suppression de compte | Dans l'application : Profil › Compte et sécurité › Supprimer. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
+| Suppression de compte | Dans l'application : Profil › Réglages › Supprimer mon compte. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
 
 ### Sécurité des données
 
@@ -90,7 +90,7 @@ Principe : décris ce que l'application collecte ; tout est **chiffré en transi
 | Informations de forme physique (séances, durées, distances, notes) | Oui | Non | Non | fonctionnement de l'application |
 | **Localisation précise** | **Oui** | Non | Non (seulement si tu utilises le suivi GPS) | fonctionnement de l'application : pendant un enregistrement GPS (permission `ACCESS_FINE_LOCATION`, service de premier plan « localisation »), la trace est envoyée sur le compte (`titan_route_save_v1`, bibliothèque privée « Mes parcours ») ; elle n'est jamais partagée et se supprime une par une ou avec le compte. Corrigé le 15/11/2026 (AUD-02) : l'ancienne ligne « Non » était fausse depuis l'ajout du GPS natif |
 | Santé et remise en forme : pas et séances lus dans Santé Connect | Oui | Non | Non (consentement par source, révocable) | fonctionnement de l'application : import des séances et des pas du jour (`READ_EXERCISE`, `READ_STEPS`) |
-| Messages (guilde) | Oui | Non | Non | fonctionnement de l'application |
+| Messages (équipe) | Oui | Non | Non | fonctionnement de l'application |
 | Photos, contacts, appareil photo, stockage | **Non** | — | — | aucune permission correspondante |
 | Activité dans l'application, journaux d'erreurs | **Non** | — | — | aucune mesure d'audience ni envoi automatique de plantage dans l'application Android |
 | Historique d'achats (jeton d'achat, statut) | **Oui** avec `billing=true` | Non | Oui | gestion de l'abonnement (`functions/play-billing.mjs`, table privée) |

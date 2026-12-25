@@ -67,11 +67,12 @@ export function GroupBlock({ title, left, faces, value, max, label, sentence, on
 /** Something received: who, what, two answers. Only the first of the screen has the full button. */
 export type Received = { id: string; face?: ReactNode; title: string; detail: string; yes: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; no: { label: string; name?: string; onPress: () => Promise<unknown>; testID?: string }; /** Report or block. */ control?: ReactNode };
 export function Answer({ item, first, busy, testID }: { item: Received; first: boolean; busy: boolean; testID?: string }) {
+  const beside = (item.face ? 58 : 0) + (item.control ? 58 : 0);
   return (
     <View style={styles.answer} testID={testID}>
       <View style={styles.who}>
         {item.face}
-        <View style={styles.main}><Txt as="row">{item.title}</Txt><Txt as="secondary">{item.detail}</Txt></View>
+        <View style={styles.main}><Txt as="row" beside={beside}>{item.title}</Txt><Txt as="secondary" beside={beside}>{item.detail}</Txt></View>
         {item.control}
       </View>
       <ButtonRow buttons={[
@@ -84,12 +85,13 @@ export function Answer({ item, first, busy, testID }: { item: Received; first: b
 
 /** One person and their part, in a list. Someone I do not know has no figure: no bar, that would read as zero. */
 export function PartRow({ face, name, detail, value, max, amount, label, mine = false, last = false, control, testID }: { face?: ReactNode; name: string; detail?: string; value?: number | null; max?: number; amount?: string; label?: string; mine?: boolean; last?: boolean; control?: ReactNode; testID?: string }) {
+  const beside = (face ? 58 : 0) + (amount ? 72 : 0) + (control ? 58 : 0);
   return (
     <View style={[styles.part, !last && styles.line]} testID={testID}>
       {face}
       <View style={styles.main}>
-        <Txt as="row">{name}</Txt>
-        {detail ? <Txt as="secondary">{detail}</Txt> : null}
+        <Txt as="row" beside={beside}>{name}</Txt>
+        {detail ? <Txt as="secondary" beside={beside}>{detail}</Txt> : null}
         {value !== null && value !== undefined && max ? <Progress value={value} max={max} label={label ?? name} tone={mine ? "space" : "other"} /> : null}
       </View>
       {amount ? <Txt as="label">{amount}</Txt> : null}

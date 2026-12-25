@@ -59,7 +59,7 @@ test("deux séances peuvent être celle du mardi : la personne choisit celle du 
 
 test("une séance faite à la place d'une autre garde ses vraies mesures et ouvre sa propre page", async () => {
   const { journal } = await depuisLeSite(SEMAINE, "1b", SAMEDI), avant = JSON.stringify(journal);
-  expect(dit("faite-ride-thu")).toMatch(/jeudi 19 novembre.*[Vv]élo.*31,4 km.*1 h 12/);
+  expect(dit("faite-ride-thu")).toMatch(/jeudi 19 novembre.*[Vv]élo, 31,4 km, faite$/); // une seule mesure ; sa durée est sur sa page
   // La course du mardi est remplacée : elle ne reste pas à faire, et la semaine ne compte la sortie qu'une fois.
   expect(screen.queryByTestId("prevue-2026-11-16/1")).toBeNull();
   await toucher("faite-ride-thu");
@@ -72,7 +72,7 @@ test("une séance déplacée puis faite compte une seule fois", async () => {
   expect(screen.getAllByTestId("faite-run-thu")).toHaveLength(1);
   expect(screen.queryByTestId("prevue-2026-11-16/1")).toBeNull();
   expect(vue(monde.prefs.schedule).summary).toMatchObject({ moved: 1, extra: 0 });
-  expect(dans("planning-compte")).toBe("2 sur 3 faites");
+  expect(dans("planning-compte")).toBe("2 sur 3");
 });
 
 test("reporter au jeudi une course du mardi s'écrit comme sur le site ; relue, la semaine est la même", async () => {

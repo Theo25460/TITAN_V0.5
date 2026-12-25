@@ -70,7 +70,6 @@ export type RootParams = {
   /** L'histoire d'un record : un sport, et l'identifiant que lui donnent les règles. */
   RecordPage: { sport: string; id: string };
   /** L'ancienne page Carrière : Statistiques, depuis le début. */
-  Career: undefined;
   /** Une autre mesure de Progrès, en courbe et en tableau. */
   Measure: { id: MesureId };
   Compare: undefined;
@@ -95,7 +94,6 @@ export type RootParams = {
   /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
   Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
-  Events: undefined;
   /** Behind the friends of Communauté. `ami`, `invitation`: what a link brought; `sheet`: opened to invite. */
   Friends: { ami?: string; invitation?: string; sheet?: "invite" } | undefined;
   /** The conversation of the team, and its settings. */
@@ -120,18 +118,14 @@ export type RootParams = {
   Sports: undefined;
   PublicCard: undefined;
   Help: undefined;
-  Guide: undefined;
   HealthConnect: undefined;
   Steps: undefined;
   Sources: undefined;
-  WebHub: undefined;
   Garmin: undefined;
   /** `seance` : la séance dont on signale une anomalie ; sa référence part dans le message, jamais à l'écran. */
   Feedback: { seance?: { id: string; sport: string; date: string } } | undefined;
   Legal: undefined;
   About: undefined;
-  /** B2: « Toutes les fonctions », the directory with synonyms. */
-  Fonctions: undefined;
   /** L8 : les sportifs que ce compte accompagne ; proposer et inviter se font sur un grand écran. */
   Coach: undefined;
   /** L8 : la conversation d'un suivi, des deux côtés. */

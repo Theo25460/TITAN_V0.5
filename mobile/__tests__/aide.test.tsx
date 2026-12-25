@@ -48,16 +48,14 @@ test("chercher : les accents et les majuscules ne comptent pas, la réponse comp
   expect(chercher("")).toHaveLength(10);
 });
 
-test("AID-02 : questions, puis contact ; aucune visite ni guide. L'aide du site, le recours, le Web et À propos restent à un toucher", () => {
+test("AID-02 : questions, puis contact ; aucune visite ni guide. L'aide du site, le recours et À propos restent à un toucher", () => {
   const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
   show();
-  for (const [id, ...cible] of [["help-web", "WebHub"], ["help-about", "About"]] as const) {
-    fireEvent.press(screen.getByTestId(id));
-    expect(go).toHaveBeenLastCalledWith(...cible);
-  }
+  fireEvent.press(screen.getByTestId("help-about"));
+  expect(go).toHaveBeenLastCalledWith("About");
   expect(screen.queryByText(/visite|guide|Bien démarrer/i)).toBeNull();
   const ordre = screen.getAllByTestId(/^help-(q\d+|write|center|contest|web|about)$/).map((x) => x.props.testID);
-  expect(ordre).toEqual([...Array.from({ length: 10 }, (_, i) => `help-q${i + 1}`), "help-write", "help-center", "help-contest", "help-web", "help-about"]);
+  expect(ordre).toEqual([...Array.from({ length: 10 }, (_, i) => `help-q${i + 1}`), "help-write", "help-center", "help-contest", "help-about"]);
   expect(screen.getByText("Toutes les réponses, les votes et les idées")).toBeTruthy();
   fireEvent.press(screen.getByTestId("help-center"));
   fireEvent.press(screen.getByTestId("help-contest"));
@@ -65,10 +63,30 @@ test("AID-02 : questions, puis contact ; aucune visite ni guide. L'aide du site,
   open.mockRestore();
 });
 
-test("les dix réponses existent dans les trois langues, sans nommer un magasin (un iPhone les lit aussi)", () => {
+test.each([
+  ["club", 11, "Un club se crée sur titan-app.fr. Tu le rejoins ensuite ici.", "https://titan-app.fr/chat#clubs"],
+  ["créer un club", 11, "Un club se crée sur titan-app.fr. Tu le rejoins ensuite ici.", "https://titan-app.fr/chat#clubs"],
+  ["resultat defi", 12, "Les résultats se lisent sur titan-app.fr, dans Communauté, Défis.", "https://titan-app.fr/chat#defis"],
+  ["vues enregistrées", 13, "Tes vues enregistrées s’ouvrent sur titan-app.fr, dans Statistiques.", "https://titan-app.fr/stats#vues"],
+  ["faction", 14, "Elles sont sur titan-app.fr, dans le Carnet de l’Aventure.", "https://titan-app.fr/adventure#carnet"],
+  ["distinctions", 14, "Elles sont sur titan-app.fr, dans le Carnet de l’Aventure.", "https://titan-app.fr/adventure#carnet"],
+])("NAV-10 : chercher « %s » trouve où cela se fait, et y mène", (mots, n, phrase, adresse) => {
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  show();
+  // Au repos, l'Aide garde ses dix questions : ces réponses attendent que l'on cherche.
+  expect(screen.queryByTestId(`help-q${n}`)).toBeNull();
+  fireEvent.changeText(screen.getByTestId("help-search"), mots);
+  fireEvent.press(screen.getByTestId(`help-q${n}`));
+  expect(String(screen.getByTestId("help-answer").props.children)).toBe(phrase);
+  fireEvent.press(screen.getByTestId("help-site"));
+  expect(open.mock.calls).toEqual([[adresse]]);
+  open.mockRestore();
+});
+
+test("les réponses existent dans les trois langues, sans nommer un magasin (un iPhone les lit aussi)", () => {
   for (const langue of ["fr", "en", "de"] as const) {
     const textes = settings[langue] as unknown as Record<string, string>;
-    for (let n = 1; n <= 10; n++) expect(textes[`settings.help.q${n}`] && textes[`settings.help.a${n}`]).toBeTruthy();
+    for (let n = 1; n <= 14; n++) expect(textes[`settings.help.q${n}`] && textes[`settings.help.a${n}`]).toBeTruthy();
     expect(Object.entries(textes).filter(([k]) => /^settings\.help\.[qa]\d/.test(k)).map(([, v]) => v).join(" ")).not.toMatch(/Google Play|App Store|Android|€/);
   }
 });

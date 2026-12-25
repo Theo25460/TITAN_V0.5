@@ -125,7 +125,7 @@ test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () =>
   assert.equal(V.amiHtml(null), "");
 });
 
-test("ACC-05, ACC-06, ACC-14, ACC-21 : ni volet, ni « Pourquoi ? », ni règle de calcul, ni bloc de réserve dans l'écran", () => {
+test("ACC-05, ACC-06, ACC-13, ACC-14, ACC-21 : ni volet, ni « Pourquoi ? », ni pas comptés ailleurs, ni règle de calcul, ni bloc de réserve dans l'écran", () => {
   const source = lire("js/app/accueil.js") + lire("aujourdhui.html") + JSON.stringify(globalThis.TITAN_TEXTES.accueil);
-  assert.doesNotMatch(source, /<details|<summary|Pourquoi|[^a-z]XP|grade|À jour|TitanStepsCard|TitanSaison|TitanRanking/);
+  assert.doesNotMatch(source, /<details|<summary|Pourquoi|[^a-z]XP|grade|À jour|TitanStepsCard|TitanSaison|TitanRanking|[Pp]as du jour|[Cc]omptés? par|Android/);
 });

@@ -103,7 +103,7 @@
       const mien = p.myVote === o.position;
       if (open) return `<label class="cs-option"><input type="radio" name="poll-${esc(p.id)}" value="${Number(o.position)}"${mien ? " checked" : ""}> <span>${esc(o.label)}</span></label>`;
       const voix = Number(o.votes) || 0, part = total ? Math.round((voix / total) * 100) : 0;
-      return `<div class="cs-result"><p><span>${esc(o.label)}${mien ? " · ton vote" : ""}</span> <strong>${voix}</strong></p><span class="cs-part" aria-hidden="true"><span style="--p:${part}%"></span></span></div>`;
+      return `<div class="cs-result"><p><span>${esc(o.label)}${mien ? ", ton vote" : ""}</span> <strong>${voix}</strong></p><span class="cs-part" aria-hidden="true"><span style="--p:${part}%"></span></span></div>`;
     }).join("");
     return `<article class="cs-poll" data-poll="${esc(p.id)}" data-state="${esc(p.state)}">
       <h3>${esc(p.title)}</h3>${p.detail ? `<p>${esc(p.detail)}</p>` : ""}

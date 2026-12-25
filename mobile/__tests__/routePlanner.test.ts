@@ -2,7 +2,7 @@
    (first of all « no routing service is set up », which is what exists today). */
 let mockOwner: string | null = "a";
 jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: jest.fn(), auth: { getSession: async () => ({ data: { session: mockOwner ? { user: { id: mockOwner }, access_token: `token-${mockOwner}` } : null } }) } } }));
-import { buildPlanRequest, loopReading, PLAN_NOT_CONFIGURED, PLAN_STATES, planDuration, planRoute, probePlanner, profileOf, readPlan, sportForProfile, type PlanBody, type PlanFailure } from "../src/lib/routePlanner";
+import { buildPlanRequest, loopReading, PLAN_STATES, planDuration, planRoute, probePlanner, profileOf, readPlan, sportForProfile, type PlanBody, type PlanFailure } from "../src/lib/routePlanner";
 
 const A = { lat: 48.583912, lon: 7.745534 }, B = { lat: 48.6, lon: 7.8 }, C = { lat: 48.59, lon: 7.77 };
 const segs = [Array.from({ length: 40 }, (_, i) => [48.58 + i * 0.001, 7.74 + i * 0.001, 140 + i])];
@@ -109,8 +109,7 @@ test("every failure is a named state: not configured (503 or a function not depl
   expect(never).not.toHaveBeenCalled();
   for (const state of Object.values(PLAN_STATES)) expect(`${state.title} ${state.text}`).not.toMatch(/sûr/i);
   expect(PLAN_STATES.OFFLINE.text).toBe("Le calcul d’itinéraire demande une connexion. Tes parcours enregistrés restent utilisables.");
-  expect(PLAN_NOT_CONFIGURED.needs.join(" ")).not.toMatch(/docs\/|\.md\b/); // no internal file path shown to the athlete
-  expect(PLAN_NOT_CONFIGURED.meanwhile).toHaveLength(3);
+  for (const state of Object.values(PLAN_STATES)) expect(`${state.title} ${state.text}`).not.toMatch(/docs\/|\.md\b/); // no internal file path shown to the athlete
 });
 
 test("before the form: one request without any position tells whether a routing service exists at all", async () => {
@@ -126,8 +125,8 @@ test("before the form: one request without any position tells whether a routing 
 test("a loop says what was asked and what came back; a preference is stated as a preference, not a guarantee", () => {
   const body: PlanBody = { profile: "bike", loop: { start: [48.58391, 7.74553], distanceM: 20000 }, prefer: { flat: true } };
   const plan = readPlan(good(), "bike")!.plan;
-  expect(loopReading(plan, body)).toEqual({ distance: "Distance demandée : 20,0 km · obtenue : 21,4 km (+7 %)", relief: "Tu as demandé plutôt plat · D+ obtenu : 240 m (préférence, pas garantie)" });
-  expect(loopReading({ ...plan, distanceM: 18000, ascentM: null }, body)).toEqual({ distance: "Distance demandée : 20,0 km · obtenue : 18,0 km (−10 %)", relief: "Tu as demandé plutôt plat : le dénivelé obtenu n’est pas fourni (préférence, pas garantie)" });
+  expect(loopReading(plan, body)).toEqual({ distance: "Distance demandée : 20,0 km, obtenue : 21,4 km (+7 %)", relief: "Tu as demandé plutôt plat. D+ obtenu : 240 m (préférence, pas garantie)" });
+  expect(loopReading({ ...plan, distanceM: 18000, ascentM: null }, body)).toEqual({ distance: "Distance demandée : 20,0 km, obtenue : 18,0 km (−10 %)", relief: "Tu as demandé plutôt plat : le dénivelé obtenu n’est pas fourni (préférence, pas garantie)" });
   expect(loopReading(plan, { profile: "bike", loop: body.loop })!.relief).toBeNull();
   expect(loopReading(plan, { profile: "bike", points: [[48.5, 7.7], [48.6, 7.8]] })).toBeNull();
   expect(planDuration(4320)).toBe("1 h 12");

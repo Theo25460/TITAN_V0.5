@@ -22,7 +22,7 @@ import { Button } from "../../ui/Button";
 import { SearchField } from "../../ui/Controls";
 import { ListRow, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
-import { LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { AthleteSheet } from "./CoachAthlete";
 import { Waiting, Words } from "./CoachParts";
@@ -102,8 +102,9 @@ function CoachSpace({ owner }: { owner: string }) {
         {list.length ? (
           <View testID="coach-athletes">
             {found.length ? found.map((l, i) => (
+              /* The menu (44 points, 4 of gap) shares the line of the name: the name keeps to what is left. */
               <View key={l.id} style={[styles.line, i < found.length - 1 && styles.under]} testID={`coach-athlete-${l.id}`}>
-                <View style={styles.main}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></View>
+                <View style={styles.main}><InsetContext.Provider value={48}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></InsetContext.Provider></View>
                 {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too. */}
                 <PlayerSafetyButton target={{ userId: l.athlete_id, name: nameOf(l, "coach"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
               </View>

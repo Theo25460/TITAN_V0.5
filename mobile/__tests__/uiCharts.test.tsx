@@ -133,6 +133,18 @@ it("le bouton des valeurs s'aligne sur la marge et n'agrandit pas la phrase ; un
   ecran.mockRestore();
 });
 
+it("PRO-07: a bar starts from zero, so a value half as large is half as high; the scale says 0", () => {
+  render(<Bars sentence="Semaine" values={[100, 50, 0]} labels={["a", "b", "c"]} format={String} />);
+  lay();
+  // « M x base v -h q 0 -r … »: the height of a bar is its straight side and its rounded corner.
+  const barres = screen.UNSAFE_getAllByType(Path).map((x) => { const m = x.props.d.match(/^M[\d.]+ ([\d.]+)v-([\d.]+)q0 -([\d.]+)/)!; return { pied: Number(m[1]), haut: Number(m[2]) + Number(m[3]) }; });
+  expect(barres).toHaveLength(2); // a week without a session draws nothing
+  expect(barres[1].haut / barres[0].haut).toBeCloseTo(0.5, 2);
+  // Its foot is the bottom of the drawing: an axis that starts higher would hide it.
+  expect(barres.map((b) => b.pied)).toEqual([screen.UNSAFE_getByType(Svg).props.height - 1, screen.UNSAFE_getByType(Svg).props.height - 1]);
+  expect(screen.getAllByText(/^(100|50|0)$/, { includeHiddenElements: true }).map((x) => x.props.children)).toEqual(expect.arrayContaining(["100", "50", "0"]));
+});
+
 it("les parts partent de zéro : la plus longue prend toute la place, le nom et la valeur sont écrits", () => {
   render(<Parts sentence="Course à pied en tête : 60 % de ton temps" rows={[{ name: "Course à pied", family: "endurance", value: 120, text: "2 h" }, { name: "Yoga", family: "mobilite", value: 30, text: "30 min" }]} />);
   expect(screen.getByRole("header", { name: "Course à pied en tête : 60 % de ton temps" })).toBeTruthy();

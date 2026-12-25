@@ -4,7 +4,7 @@
 // one week, /image thirty days) so a « warm » visit uses the browser cache as it would online. Chromium headless, the outside
 // network cut at the resolver (every host but 127.0.0.1 is unknown: no Supabase, no analytics; the guest/local mode of the
 // site) — the cut is not done with Playwright routing because routing disables the HTTP cache, which would make « warm » meaningless.
-// Per page (/aujourdhui, /training, /journal, /fonctions) and width (390, 1440), RUNS times:
+// Per page (/aujourdhui, /training, /journal) and width (390, 1440), RUNS times:
 //   cold  — new browser context (empty cache), first visit;
 //   warm  — second visit of the same page in the same context (cache filled by the cold visit).
 // Records FCP and LCP (PerformanceObserver, buffered), requests sent / served from cache / failed and bytes received
@@ -29,7 +29,7 @@ let COMMIT = arg("--commit", "");
 if (!COMMIT) { try { COMMIT = execFileSync("git", ["rev-parse", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim(); } catch { COMMIT = "unknown"; } }
 const RUNS = Number(process.env.RUNS || 3);
 const WIDTHS = (process.env.WIDTHS || "390,1440").split(",").map(Number);
-const PAGES = [["qg", "/aujourdhui"], ["seance", "/training"], ["journal", "/journal"], ["fonctions", "/fonctions"]];
+const PAGES = [["qg", "/aujourdhui"], ["seance", "/training"], ["journal", "/journal"]];
 // The 42 queries of docs/v2/b1/tools/sport-search-eval.mjs (copied: that script runs its evaluation when imported).
 const QUERIES = [
   "course", "courir", "vélo", "velo", "VTT", "muscu", "salle", "escalade", "bloc", "natation", "nage", "padel", "paddle", "badminton",

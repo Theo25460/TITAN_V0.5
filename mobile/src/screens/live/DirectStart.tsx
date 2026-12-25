@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/GpsSheets";
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
-import { GpsEngine, Sports, type NavRoute } from "../../core";
+import { Sports, type NavRoute } from "../../core";
 import { LiveText, LiveVoies, type Intent } from "../../core/live";
 import { useOwner } from "../../data/auth";
 import { formatNumber, t } from "../../i18n";
@@ -115,7 +115,7 @@ function DirectSettingsSheet({ sport, settings, onChange, onClose, onRoutes }: {
         )}
         {!free && config.plan.count ? <CountRow testID="direct-count" label={beats} value={settings.count ?? config.plan.count} max={60} last onChange={(n) => set({ count: Math.max(1, n) })} /> : null}
         <View>
-          {gps && onRoutes ? <ListRow title={t("live.rec.followTitle")} note={settings.follow ? undefined : t("entry.live.lapsNone")} onPress={onRoutes} testID="direct-follow-pick" /> : null}
+          {gps && onRoutes ? <ListRow title={t("live.rec.followTitle")} note={settings.follow ? undefined : t("entry.live.followNone")} onPress={onRoutes} testID="direct-follow-pick" /> : null}
           {gps ? <ListRow title={t("entry.live.laps")} note={settings.plan ? t("entry.live.lapsCount", { count: settings.plan.steps.length }) : t("entry.live.lapsNone")} detail={settings.plan ? GpsText.describeStep(settings.plan.steps[0]!) : undefined} onPress={() => setPlanOpen(true)} testID="direct-plan" /> : null}
           {canSpeak(sport) || gps ? <ListRow title={t("entry.live.voice")} last control={<TitanSwitch label={t("entry.live.voice")} value={settings.voice ?? usualVoice} onValueChange={(voice) => set({ voice })} testID="direct-voice" />} /> : null}
         </View>

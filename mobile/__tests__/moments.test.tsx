@@ -1,6 +1,6 @@
 /* L3 (PRO-30) : la page Carrière devient la période « Depuis le début » de Statistiques, et ce qu'elle seule montrait a sa page, Grands
    moments. Les vraies règles (CareerRules) sur des séances inventées. */
-import { act, render, screen, within } from "@testing-library/react-native";
+import { render, screen, within } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
@@ -22,7 +22,6 @@ jest.mock("../src/data/career", () => ({
 
 jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks"), useLogs: () => ({ active: mockLogs }) }));
 
-import { CareerScreen } from "../src/screens/progress/CareerScreen";
 import { MomentsScreen, nomEtape } from "../src/screens/progress/MomentsScreen";
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 const show = (E: () => React.JSX.Element | null = MomentsScreen) => render(<SafeAreaProvider initialMetrics={metrics}><E /></SafeAreaProvider>);
@@ -30,12 +29,6 @@ const plat = (s: string) => s.replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g,
 const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join(" ") : n && typeof n === "object" ? lire((n as { children?: unknown }).children) : "");
 const textes = () => plat(lire(screen.toJSON()));
 beforeEach(() => { setLocaleForTests("fr"); mockNavigate.mockReset(); mockLogs = []; mockSteps = null; mockLoading = false; id = 0; });
-
-test("l'ancienne page Carrière ouvre Statistiques, depuis le début", async () => {
-  show(CareerScreen);
-  await act(async () => {});
-  expect(mockNavigate).toHaveBeenCalledWith("Tabs", { screen: "Progress", params: { tab: "stats", periode: "tout" } });
-});
 
 test("sans séance : une phrase, aucun chiffre", () => {
   show();

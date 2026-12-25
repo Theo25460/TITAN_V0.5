@@ -63,7 +63,8 @@ test('coach: reads thread, sends a message, saves, reuses and deletes a template
   await page.getByText('Séance de demain validée').waitFor();
   assert.equal((await appels(page)).filter(c=>c.fn==='titan_coach_message_send_v1'&&c.args.p_body==='Séance de demain validée').length,1);
   assert.equal(await page.locator('#co-message').inputValue(),'','le champ se vide une fois le message parti');
-  assert.match(await lu(page.locator('[data-ct-checkins]')),/Fatigue 2 sur 5/);
+  assert.match(await lu(page.locator('[data-ct-checkins]')),/Fatigue\s+2 sur 5/);
+  assert.equal(await lu(page.locator('[data-ct-checkins] dl > div').first()),'Fatigue\n2 sur 5','une valeur par case (DES-10)');
   await audit(page,'#coaching');
   // Les modèles se choisissent depuis « Proposer une séance » ; la même feuille les garde à jour.
   await page.locator('[data-propose]').click();

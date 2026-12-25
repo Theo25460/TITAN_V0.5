@@ -47,7 +47,7 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
     <View testID="accueil-aujourdhui"><Block><View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Sport icon={Sports.iconOf(sport)} family={Sports.familyOf(sport)} framed />
-        <View style={{ flex: 1, minWidth: 0 }}><Txt as="section">{titre}</Txt>{detail ? <Txt as="secondary">{detail}</Txt> : null}</View>
+        <View style={{ flex: 1, minWidth: 0 }}><Txt as="section" beside={56}>{titre}</Txt>{detail ? <Txt as="secondary" beside={56}>{detail}</Txt> : null}</View>
       </View>
       {boutons.length > 1 ? <ButtonRow buttons={boutons} /> : <Button {...boutons[0]!} />}
     </View></Block></View>

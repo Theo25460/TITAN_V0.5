@@ -24,6 +24,11 @@ function seances(d, ...lignes) {
 /** Le serveur répond autrement à partir de maintenant ; la page relit, comme au retour du réseau. */
 const devient = (page, status) => page.evaluate((s) => { for (const v of Object.values(window.__connected.fx.rpc.titan_coach_portal.cases.assignments.cases)) for (const t of v.rows) if (t.title.includes("du coach")) t.status = s; }, status);
 const relire = async (page) => { await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForTimeout(700); };
+/** Le serveur dit un nouvel état, la page relit, et l'appareil le sait : une page quittée plus tôt n'aurait rien retenu. */
+const apprend = async (page, etat) => {
+  await devient(page, etat); await relire(page);
+  await page.waitForFunction((e) => !window.TitanCoachMemoire.lire(window.state.user.id).seances.some((s) => /du coach/.test(s.titre) && s.etat !== e), etat);
+};
 
 /* ---------- 1. UI.choix en liste ---------- */
 /** Le titre et la note d'une réponse ne se touchent jamais, et le titre garde la largeur de sa rangée. */
@@ -94,7 +99,7 @@ async function accepter() {
   };
   await r.page.getByRole("button", { name: "Ajouter au planning", exact: true }).first().click();
   await r.page.waitForFunction(() => JSON.stringify(window.state.user.schedule || {}).includes("Rameur du coach"));
-  r.etat = "accepted"; await devient(r.page, r.etat); await relire(r.page);
+  r.etat = "accepted"; await apprend(r.page, r.etat);
   return r;
 }
 const bouger = (page, faire, vers) => page.evaluate(({ faire, vers }) => {
@@ -120,7 +125,7 @@ test("4. le coach annule : la ligne posée par TITAN et laissée telle quelle s'
     const r = await accepter(), { page, context, vers, erreurs } = r;
     try {
       if (changee) await bouger(page, "minutes");
-      r.etat = "cancelled"; await devient(page, r.etat); await relire(page);
+      r.etat = "cancelled"; await apprend(page, r.etat);
       await vers("/prevoir?vue=mois"); await page.waitForTimeout(400);
       assert.deepEqual(await partout(page), attendu, changee ? "changée par la personne" : "laissée telle quelle");
       assert.deepEqual(erreurs, []);

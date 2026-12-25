@@ -97,7 +97,7 @@ test("PRO-12 : le sport et la période s'ouvrent dans une feuille et restent cho
   fireEvent.press(screen.getByTestId("progres-sport-running"));
   expect(screen.getByTestId("progres-sport")).toHaveProp("accessibilityLabel", "Course à pied");
   expect(textes()).toMatch(/Tu cours plus : \d+/);
-  expect(plat(String(screen.getByTestId("total-distance").props.accessibilityLabel))).toMatch(/^\d+ km de distance$/);
+  expect(plat(String(screen.getByTestId("total-distance").props.accessibilityLabel))).toMatch(/^\d+ km parcourus$/);
   fireEvent.press(screen.getByTestId("progres-periode"));
   expect(screen.getAllByRole("radio")).toHaveLength(5);
   fireEvent.press(screen.getByTestId("progres-periode-tout"));
@@ -133,16 +133,31 @@ test("PRO-15 : une seule icône Partager, qui propose la semaine, le mois ou l'a
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Retro", { year: new Date().getFullYear() });
 });
 
-test("PRO-37 et les autres mesures : une rangée vers une page chacune, les pas compris", async () => {
+test("PRO-37 et les autres mesures : à un toucher, une rangée vers une page chacune, les pas compris", async () => {
   await ouvrir(ProgressScreen);
-  fireEvent.press(screen.getByTestId("mesure-pas"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
-  fireEvent.press(screen.getByTestId("mesure-charge"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Measure", { id: "charge" });
   fireEvent.press(screen.getByTestId("mesure-comparer"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Compare");
-  fireEvent.press(screen.getByTestId("mesure-moments"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Moments");
+  expect(screen.queryByTestId("mesure-pas")).toBeNull();
+  for (const [rangee, ...ou] of [["mesure-pas", "Steps"], ["mesure-charge", "Measure", { id: "charge" }], ["mesure-discipline", "Discipline"], ["mesure-moments", "Moments"]] as const) {
+    fireEvent.press(screen.getByTestId("progres-autres"));
+    expect(plat(String(screen.getByTestId("mesure-charge").props.accessibilityLabel))).toMatch(/^Charge d’entraînement, [\d ]+ points$/);
+    fireEvent.press(screen.getByTestId(rangee));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith(...ou);
+    expect(screen.queryByTestId(rangee)).toBeNull();
+  }
+});
+
+test("TXT-01 : tous les sports ensemble, l'écran dit 80 mots au plus, titre et vues compris ; les noms longs s'écrivent court", async () => {
+  const autre = (sport: string, recul: number, min: number) => log({ id: `${sport}${++n}`, sport, unit: "min", val: min, date: jour(recul), details: { duration: min } });
+  mockState.logs = [...REGULIER(), ...Array.from({ length: 6 }, (_, k) => [autre("bouldering", k * 14 + 4, 90), autre("hiking", k * 14 + 6, 40), autre("swimming", k * 14 + 5, 20)]).flat()];
+  await ouvrir(ProgressScreen);
+  expect(screen.getAllByTestId(/^reponse-/)).toHaveLength(3);
+  // « Progrès », puis « Séances », « Statistiques » et « Records » sont au-dessus, dans l'onglet.
+  const dits = textes();
+  expect({ mots: mots(dits) + 4 <= 80, dits: mots(dits) + 4 <= 80 ? "" : `${mots(dits) + 4} : ${dits}` }).toEqual({ mots: true, dits: "" });
+  expect(dits).toMatch(/Course en tête/);
+  expect(dits).toMatch(/Muscu/);
+  expect(dits).not.toMatch(/Musculation en salle|Course à pied/);
 });
 
 test("la page d'une mesure : sa courbe, son tableau, le même filtre", async () => {
@@ -175,7 +190,9 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   expect(screen.queryAllByTestId(/^total-/)).toHaveLength(0);
   expect(screen.queryByTestId("progres-partager")).toBeNull();
   // Le reste de Progrès s'ouvre dès la première séance.
-  for (const x of ["mesure-pas", "mesure-comparer", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+  expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("progres-autres"));
+  for (const x of ["mesure-pas", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
 });
 
 test("une durée estimée se dit, comme sur le site", async () => {
@@ -202,6 +219,7 @@ test("un filtre trop étroit ne ferme pas les autres mesures", async () => {
   await ouvrir(ProgressScreen);
   expect(screen.getByTestId("progres-vide")).toBeTruthy();
   expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+  expect(screen.getByTestId("progres-autres")).toBeTruthy();
 });
 
 test("ouvrir une feuille ne refait pas les calculs des autres mesures", async () => {
@@ -212,13 +230,23 @@ test("ouvrir une feuille ne refait pas les calculs des autres mesures", async ()
   calculs.mockRestore();
 });
 
-test("la charge se compare aux semaines du sport choisi", async () => {
-  // La course continue, le trail s'est arrêté il y a dix jours : sa charge de la semaine est nulle.
-  const trail = [10, 11, 12, 13, 17, 18].map((r) => ({ ...course(r), sport: "trail" }) as TrainingLog);
-  mockState.logs = [course(0), ...REGULIER(), ...trail];
-  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = /(\d+) % de ta charge habituelle/.exec(textes())?.[1]; screen.unmount(); return vu; };
-  expect(await phrase("trail")).toBe("0");
-  expect(await phrase("running")).toMatch(/^[1-9]/);
+test("la charge se compare aux semaines du sport choisi ; une semaine sans séance n'annonce pas « 0 % »", async () => {
+  // Seule la date est posée : les attentes de l'écran gardent leur horloge.
+  const le = (quand: string) => jest.useFakeTimers({ now: new Date(quand), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = textes(); screen.unmount(); return /(\d+) % de ta charge habituelle/.exec(vu)?.[1] ?? (vu.includes("Pas encore de charge cette semaine") ? "attend" : "rien"); };
+  try {
+    // Un jeudi. La course continue, le trail s'est arrêté il y a dix jours.
+    le("2026-12-24T12:00:00");
+    const trail = [10, 11, 12, 13, 17, 18].map((r) => ({ ...course(r), sport: "trail" }) as TrainingLog);
+    mockState.logs = [course(0), ...REGULIER(), ...trail];
+    expect(await phrase("trail")).toBe("attend");
+    expect(await phrase("running")).toMatch(/^[1-9]/);
+    // Le lundi suivant, à minuit vingt : la semaine vient de commencer, puis la première séance arrive.
+    le("2026-12-28T00:20:00");
+    expect(await phrase("running")).toBe("attend");
+    mockState.logs = [{ ...course(0), date: new Date("2026-12-28T00:10:00").toISOString() } as TrainingLog, ...mockState.logs];
+    expect(await phrase("running")).toMatch(/^[1-9]/);
+  } finally { jest.useRealTimers(); }
 });
 
 test("Comparer sans rien à comparer le dit", async () => {

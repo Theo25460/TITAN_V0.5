@@ -98,12 +98,12 @@ test("inside the application there is one set of tabs: going to one from a deep 
   expect(stack()).toEqual(["Tabs"]);
 });
 
-test("NAV-12: an old way to the guide opens Aide, and back returns to where the person was; no visit is left to open", async () => {
+test("NAV-12: Aide opened over a text, and back returns to where the person was; no visit is left to open", async () => {
   await show();
   await go("Feedback");
   await act(async () => { fireEvent.changeText(screen.getByTestId("feedback-text"), "Un long message en cours"); });
-  await go("Guide");
-  expect(nav.getCurrentRoute()?.name).toBe("Guide");
+  await go("Help");
+  expect(nav.getCurrentRoute()?.name).toBe("Help");
   expect(screen.getByTestId("help-search")).toBeTruthy();
   expect(screen.queryByTestId("guide-next")).toBeNull();
   // A tab opened over what the person was doing stays above it (the way the guide opened the real screens).

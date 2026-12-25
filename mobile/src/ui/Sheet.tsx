@@ -43,7 +43,7 @@ export function SheetBody({ title, onClose, children, footer, short = false, loc
   return (
     <View style={[styles.sheet, short ? local && styles.held : { flex: 1, paddingBottom: hidden }]} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} accessibilityViewIsModal testID="sheet">
       <View style={styles.head}>
-        <Txt as="section" style={{ flex: 1 }}>{title}</Txt>
+        <Txt as="section" beside={56} style={{ flex: 1 }}>{title}</Txt>
         <IconButton icon="close" label={t("common.close")} onPress={onClose} testID="sheet-close" />
       </View>
       {short ? <ScrollView nestedScrollEnabled keyboardShouldPersistTaps="handled" bounces={false} style={{ flexGrow: 0, maxHeight: room - (footer ? 80 : 0) }} contentContainerStyle={[styles.body, !footer && end]}>{children}</ScrollView>

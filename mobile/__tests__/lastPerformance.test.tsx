@@ -15,7 +15,7 @@ const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top:
 test("finds the latest session of the exercise, case and accents aside", () => {
   expect(exerciseKey("  Développé   Couché ")).toBe("developpe couche");
   const last = lastPerformance(logs, "squat")!;
-  expect(last.summary).toBe("2 séries · 100 kg × 5");
+  expect(last.summary).toBe("2 séries, 100 kg × 5");
   expect(last.sets.map((s) => [s.weight, s.reps])).toEqual([["100", "5"], ["100", "5"]]);
   expect(lastPerformance(logs, "Tractions")).toBeNull();
   expect(lastPerformance(logs, "   ")).toBeNull();
@@ -24,7 +24,7 @@ test("finds the latest session of the exercise, case and accents aside", () => {
 test("the newest session wins and a hold is summarised in seconds", () => {
   const older = logs[1];
   const newer: TrainingLog = { ...older, id: "new", date: new Date().toISOString(), details: { ...older.details, exercises: [{ name: "SQUAT", kind: "weighted", setRows: [{ weight: 110, reps: 3, rir: null }] }] } } as TrainingLog;
-  expect(lastPerformance([newer, older], "Squat")!.summary).toBe("1 série · 110 kg × 3");
+  expect(lastPerformance([newer, older], "Squat")!.summary).toBe("1 série, 110 kg × 3");
   const plank: TrainingLog = { ...older, id: "p", details: { exercises: [{ name: "Gainage", kind: "hold", setRows: [{ weight: 0, seconds: 45, rir: null }, { weight: 0, seconds: 60, rir: null }] }] } } as TrainingLog;
   expect(lastPerformance([plank], "gainage")!.summary).toBe("2 × 60 s");
 });

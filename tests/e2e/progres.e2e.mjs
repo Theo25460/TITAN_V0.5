@@ -201,6 +201,22 @@ test("rien ne défile de côté, de 320 à 1440 px ; sur un ordinateur les deux 
   }
 });
 
+test("« Comparer » et « Bilan » gardent un blanc avant « TITAN+ », de 320 à 390 px", async () => {
+  for (const width of [320, 360, 390]) {
+    const { page, context } = await ouvrir("regulier", "/stats?sport=running", { width, height: 900 });
+    try {
+      for (const nom of ["[data-comparer]", "[data-bilan]"]) {
+        await page.locator(nom).waitFor();
+        const blanc = await page.locator(nom).evaluate((bouton) => {
+          const [mot, plus] = [...bouton.querySelectorAll("span")].map((s) => { const r = document.createRange(); r.selectNodeContents(s); return r.getBoundingClientRect(); });
+          return plus.top >= mot.bottom ? Infinity : plus.left - mot.right;
+        });
+        assert.ok(blanc >= 6, `${width} px, ${nom} : ${blanc} px`);
+      }
+    } finally { await context.close(); }
+  }
+});
+
 test("Le nombre annoncé par « Voir les N séances » est celui de la liste ouverte, une séance en attente comprise", async () => {
   const { page, context, aller } = await ouvrir("abonne", "/stats", { changer: (data) => {
     const jour = (recul) => { const d = new Date(); d.setHours(8, 0, 0, 0); d.setDate(d.getDate() - recul); return d.toISOString(); };

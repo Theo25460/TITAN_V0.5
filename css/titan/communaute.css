@@ -2,9 +2,10 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). Sur un ordinateur : 640 px de colonne, une colonne étroite à droite. */
 
 .cm-main > header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
-.cm-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
-.cm-main > header.fille > h1 { display: block; flex: 1 1 0; min-height: 0; overflow: hidden; text-overflow: ellipsis; }
-.cm-main > header.fille > .ib { margin-inline: -10px -6px; }
+/* NAV-20 : une page ouverte depuis une autre a son titre au même endroit que partout, retour compris. */
+.cm-main > header.fille > h1 { flex: 1 1 0; min-inline-size: min-content; max-inline-size: 100%; overflow-wrap: break-word; }
+.cm-main > header.fille > .ib { margin-inline: -12px -4px; }
+@media (min-width: 1100px) { .cm-main > header.fille > .ib { position: absolute; inset: 6px auto auto -44px; margin: 0; } }
 .cm-main > header > .cm-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; margin-inline-start: auto; }
 .cm-main > header:has(> .cm-outils) > h1 { padding-inline-end: 0; }
 /* Dès la tablette, les trois vues suivent le titre ; les actions restent au bout. */
@@ -34,7 +35,7 @@
 .cm-club, .cm-cordee { gap: var(--m-section); }
 .cm-club > p + p { margin-top: calc(12px - var(--m-section)); }
 .cm-accueil { gap: 16px; }
-.cm-ligne-tete, .cm-equipe-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cm-ligne-tete, .cm-equipe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
 .cm-ligne-tete > .bt, .cm-equipe-tete > .ib { flex: none; margin-block: -8px; }
 .cm-ligne-tete > .bt { margin-inline-end: -16px; }
 .cm-vues > .bt, .cm-groupe > .bt, .cm-encours > .bt, .cm-suite > .bt.t { justify-self: start; width: auto; }
@@ -94,34 +95,52 @@
 /* Une réponse attend : « Terminés » se resserre en une ligne. */
 .cm-encours ~ .cm-vues:has(> header:only-child) { margin-top: 20px; }
 .cm-part .c { gap: 8px; }
-.cm-part > :last-child:not(.c) { flex: none; color: var(--encre); }
+.cm-part > :last-child:not(.c) { flex: none; margin-inline-start: auto; color: var(--encre); }
+/* Texte agrandi : un nom garde ses mots entiers ; la valeur passe dessous quand elle ne tient plus à côté. */
+.cm-part { flex-wrap: wrap; }
+.cm-part > .c { flex: 1 1 0; min-width: min-content; max-width: 100%; overflow-wrap: break-word; }
 .cm-commun + .cm-commun { padding-top: 20px; border-top: 1px solid var(--trait); }
 
 /* ---------- Clubs ---------- */
 .cm-equipe-bloc { display: grid; gap: 12px; }
 .cm-equipe-bloc > ul, .cm-parts { display: grid; gap: 14px; margin-top: 8px; }
 /* Portrait, nom, barre, minutes : une ligne par personne. Le nom entier est dans « Voir les personnes ». */
-.cm-equipe-bloc > ul { grid-template-columns: auto fit-content(6.5em) minmax(40px, 1fr) auto; }
+.cm-equipe-bloc > ul { grid-template-columns: auto fit-content(6.3rem) minmax(40px, 1fr) auto; }
 .cm-equipe-bloc .cm-part-equipe { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; column-gap: 12px; }
 .cm-equipe-bloc .cm-part-equipe > .t-texte { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Texte agrandi : la barre passe sous le nom, qui se lit en entier. */
+.cm-equipe-bloc { container-type: inline-size; }
+@container (max-width: 14.9rem) {
+  .cm-equipe-bloc > ul { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .cm-equipe-bloc .cm-part-equipe > .t-texte { overflow-wrap: break-word; white-space: normal; }
+  .cm-equipe-bloc .cm-part-equipe > .bar { grid-area: 2 / 2 / auto / -1; }
+  .cm-equipe-bloc .cm-part-equipe > .t-secondaire { grid-area: 1 / 3; }
+}
 .cm-parts .cm-part-equipe { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
 .cm-parts .cm-part-equipe > .av { grid-row: span 2; }
 .cm-parts .cm-part-equipe > .bar { grid-area: 2 / 2 / auto / -1; }
 .cm-parts .cm-part-equipe > .t-secondaire { grid-area: 1 / 3; }
 .cm-part-equipe > :last-child { text-align: end; }
+/* Plus grand encore : les minutes passent à leur tour sous le nom. */
+.cm-parts { container-type: inline-size; }
+@container (max-width: 11.5rem) { :is(.cm-equipe-bloc, .cm-parts) .cm-part-equipe > .t-secondaire { grid-area: 3 / 2 / auto / -1; text-align: start; } :is(.cm-equipe-bloc, .cm-parts) .cm-part-equipe > .t-texte { grid-column: 2 / -1; } }
 :is([data-dernier], [data-club-lien]) .t-secondaire { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
+:is([data-dernier], [data-club-lien]) { container-type: inline-size; }
+/* Le début d'un message fait 48 signes au plus : en grand texte il se lit jusqu'au bout. */
+@container (max-width: 15rem) { :is([data-dernier], [data-club-lien]) .t-secondaire { display: block; } }
+@media (min-width: 1000px) { @container (max-width: 20rem) { :is([data-dernier], [data-club-lien]) .t-secondaire { display: block; } } }
 .cm-club-semaine { display: grid; gap: 12px; }
 
 /* ---------- La discussion : des messages, et de quoi écrire en bas ---------- */
 .cm-discussion ol { display: grid; gap: 12px; }
 .cm-jour { text-align: center; padding-block: 8px; }
-.cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: 86%; }
+.cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: max(86%, min(100%, (1rem - 18px) * 999)); }
 .cm-message.suite { margin-top: -6px; }
 .cm-message:not(.moi).suite { padding-inline-start: 36px; }
 .cm-message.moi { justify-self: end; text-align: end; }
 .cm-message > div { display: grid; gap: 4px; justify-items: start; }
 .cm-message.moi > div { justify-items: end; }
-.cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; text-align: start; }
+.cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; font-size: min(var(--t-16), 8.7vw); text-align: start; }
 .cm-message.moi .cm-bulle { background: var(--espace-doux); }
 .cm-main[data-vue="equipe"] { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
 .cm-ecrire { position: fixed; inset-inline: var(--rail) 0; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 10px max(var(--marge), calc((100vw - var(--rail) - var(--cadre)) / 2)); background: var(--fond); border-top: 1px solid var(--trait); }
@@ -132,7 +151,8 @@
 /* ---------- Amis ---------- */
 .titan .cm-ami .c { gap: 6px; }
 .cm-ami > :last-child:not(.c) { flex: none; }
-.cm-semaine { display: flex; gap: 4px; }
+/* Les sept barres prennent la largeur du nom, elles ne la commandent pas. */
+.cm-semaine { display: flex; gap: 4px; inline-size: 0; min-inline-size: min(100%, 164px); }
 .cm-semaine > i { width: 20px; height: 8px; border-radius: var(--r-petit); background: var(--creux-2); }
 .cm-semaine > i.on { background: var(--encre); }
 .cm-ami.moi .cm-semaine > i.on { background: var(--espace); }

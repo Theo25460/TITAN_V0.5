@@ -305,6 +305,18 @@ test("sans compte : garder ses séances, à la place de l'ami", async () => {
   expect(mockNav.navigate).toHaveBeenLastCalledWith("SaveAccount");
 });
 
+test("texte à 200 % : « Bravo » passe sous le nom de l'ami, qui n'est jamais coupé ; à la taille habituelle, il reste à côté", async () => {
+  const natif = jest.requireActual<typeof import("react-native")>("react-native");
+  mockState.amis = { moments: [{ id: "p1", title: "12 km de trail", detail: "1 h 20", created_at: jour(0), mine: false, cheered: false, cheers: 0, author: { id: "u", name: "Hélène", avatar: "scout" } }] };
+  for (const [fontScale, sens] of [[2, "column"], [1, "row"]] as const) {
+    const taille = jest.spyOn(natif, "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale });
+    await ouvrir();
+    expect(natif.StyleSheet.flatten(screen.getByTestId("accueil-ami").props.style).flexDirection).toBe(sens);
+    screen.unmount();
+    taille.mockRestore();
+  }
+});
+
 test("l'essentiel tient en 120 mots et 22 commandes, dans les trois langues", async () => {
   mockState.prefs = { schedule: { thursday: { sport: "running", minutes: 45 }, saturday: { sport: "trail", minutes: 120 } } };
   mockState.goals = [{ id: "g1", title: "100 km en décembre", metric: "distance", sport: null, target: 100, start_date: "2026-12-01", end_date: "2026-12-31", archived_at: null } as unknown as Goal];

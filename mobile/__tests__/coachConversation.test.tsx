@@ -8,6 +8,7 @@ import { PERSIST_BUSTER, persister, shouldPersist } from "../src/data/queryClien
 import { dehydrate } from "@tanstack/react-query";
 import { appels, client, envois, jour, message, minutesAgo, MOI, montrer, partir, serveur, sportif, suivi, tache } from "../test-fixtures/coach";
 import { WeekPlan } from "../src/core";
+import { scoresOf } from "../src/screens/community/CoachWeek";
 import { Prevision } from "../src/core/planning";
 import { ecrits, monde } from "../test-fixtures/planning";
 import { Alone, plain } from "../test-fixtures/stack";
@@ -165,6 +166,10 @@ test("the week is private until the switch is on, and only the chosen scores lea
   fireEvent.press(screen.getByTestId("coach-week-fatigue-3"));
   fireEvent.press(screen.getByTestId("coach-week-save"));
   await waitFor(() => expect(envois("titan_coach_checkin_v1")).toEqual([{ p_link: "l1", p_scores: { fatigue: 3 }, p_note: null, p_shared: false }]), slow);
+});
+
+test("an earlier week says its scores two by two, never four on a line (DES-10)", () => {
+  expect(scoresOf({ week: "2026-12-14", scores: { fatigue: 4, energy: 3, sleep: 2, motivation: 4 }, note: "Courte nuit", shared: true } as never).split("\n").map((x) => plain(x))).toEqual(["Fatigue 4 sur 5, Énergie 3 sur 5", "Sommeil 2 sur 5, Motivation 4 sur 5"]);
 });
 
 /* ---------- Read means shown ---------- */
