@@ -94,6 +94,11 @@
     garderAvis(id, { ...memoireAvis(id), ...nouveau });
     remount();
   }
+  /** La lecture de l'Accueil ne voit ni les cordées ni le duo : elle peut ajouter à ce qui attend, jamais l'effacer. */
+  function auMoins(id, n) {
+    if (!id || !(Number.isInteger(n) && n > memoireAvis(id).communaute)) return;
+    avis(id, { communaute: n });
+  }
   function garderAvis(id, v) {
     const garde = {};
     for (const k of ["communaute", "coach"]) if (v[k] > 0) garde[k] = v[k];
@@ -173,7 +178,7 @@
 
     const page = ici() === "planning" ? "accueil" : ici();
     put(zone("asc-tabbar", "nav", "Navigation principale", (el) => root.append(el)), ENTREES.map((t) =>
-      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label}</span></a>`).join(""));
+      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label.replace("nauté", "<wbr>nauté")}</span></a>`).join(""));
   }
 
   /* Un nouveau dessin garde le clavier où il était : si le lien qui a le focus est remplacé, la même destination le reprend. */
@@ -199,7 +204,7 @@
   // « Animations réduites » s'applique dès la première image, passage d'une page à l'autre compris (shell.js le tient à jour).
   if (lire("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
 
-  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, pendingCount };
+  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.

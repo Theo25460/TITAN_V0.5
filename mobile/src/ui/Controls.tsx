@@ -324,6 +324,6 @@ const styles = StyleSheet.create({
   tick: { width: TARGET, height: TARGET, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   week: { flexDirection: "row", justifyContent: "space-between" },
   dayTarget: { flexGrow: 1, flexBasis: 0, minHeight: TARGET, alignItems: "center", gap: 8 },
-  day: { width: layout.day, height: layout.day, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
+  day: { width: "88%", maxWidth: layout.day, aspectRatio: 1, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
   planned: { borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4 },
 });

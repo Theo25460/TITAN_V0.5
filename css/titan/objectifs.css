@@ -1,0 +1,32 @@
+/* TITAN · Les objectifs (HUMAN DESIGN III, lot L4) : la liste, la page d'un objectif, la feuille qui en crée un.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+.oj { display: grid; gap: var(--m-section); max-width: 720px; }
+.oj > * { min-width: 0; }
+.oj-proposees { display: grid; gap: 4px; }
+.oj p { margin: 0; }
+.oj-main > .fille > h1 { min-width: 0; padding-inline-end: 0; }
+.oj button.lig { border: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.oj button.lig + .lig { border-top: 1px solid var(--trait); }
+
+/* ---------- La page d'un objectif ---------- */
+.oj-page { display: grid; gap: var(--m-section); }
+.oj-page > .bar { margin-top: -20px; }
+.oj-page > .t-corps { margin-top: -16px; }
+.oj-comptees { display: grid; gap: 4px; }
+.oj-comptees > .bt { justify-self: start; }
+.oj-pied { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 1; margin: 0 calc(-1 * var(--marge)) -48px; padding: 12px var(--marge); border-top: 1px solid var(--trait); background: var(--fond); }
+
+/* ---------- La feuille ---------- */
+.oj-form { display: grid; gap: 24px; }
+.oj-form p { margin: 0; }
+.oj-form > div > .t-ligne { margin-bottom: 8px; }
+.oj-periode .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.titan .oj-periode .choix button { min-height: var(--m-cible); font-size: var(--t-16); }
+.oj-form button.lig { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.oj-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+
+@media (min-width: 700px) {
+  .oj-pied { position: static; margin: 0; padding: 0; border: 0; }
+  .oj-pied .bt { width: auto; }
+}

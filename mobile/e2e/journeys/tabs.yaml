@@ -19,4 +19,4 @@ appId: fr.titanapp.app
 - tapOn:
     id: "tab-qg"
 - assertVisible:
-    id: "qg-hero-cta"
+    id: "accueil-(noter|jours)"

@@ -1,6 +1,6 @@
 import { useHeaderHeight } from "@react-navigation/elements";
 import { forwardRef, useEffect, useState, type ReactNode } from "react";
-import { Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from "react-native";
+import { Animated, Keyboard, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRoute } from "@react-navigation/native";
 import { SpaceProvider, spaceOfRoute } from "../theme/space";
@@ -25,10 +25,12 @@ type Props = ScrollViewProps & {
   keyboard?: boolean;
   /** The space this screen belongs to. By default it follows the route (theme/space.tsx). */
   space?: SpaceId;
+  /** Something is painted behind this screen: its ground lets it show, and this value follows its scroll. */
+  scroll?: Animated.Value;
 };
 
 /** Standard scrolling screen: safe areas, pull-to-refresh, offline banner and keyboard handling. */
-export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, refreshing = false, onRefresh, tab = false, footer, padded = true, keyboard = false, space: spaceId, contentContainerStyle, ...rest }, ref) {
+export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, refreshing = false, onRefresh, tab = false, footer, padded = true, keyboard = false, space: spaceId, scroll, contentContainerStyle, ...rest }, ref) {
   const insets = useSafeAreaInsets();
   // With the keyboard open the footer joins the layout instead of floating over it: it never hides the field being typed in.
   const [typing, setTyping] = useState(false);
@@ -65,7 +67,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
     headerHeight = 0;
   }
   const body = (
-    <View style={styles.root}>
+    <View style={[styles.root, scroll && styles.clear]}>
       <OfflineBanner />
       <ScrollView
         ref={ref}
@@ -75,6 +77,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
         // in sight: the scroll view takes the keyboard as an inset and scrolls the field above it (React Native 0.86, iOS only).
         automaticallyAdjustKeyboardInsets={Platform.OS === "ios" && !keyboard}
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.tx2} colors={[colors.bg]} progressBackgroundColor={colors.tx} /> : undefined}
+        {...(scroll ? { onScroll: Animated.event([{ nativeEvent: { contentOffset: { y: scroll } } }], { useNativeDriver: false }), scrollEventThrottle: 16 } : null)}
         contentContainerStyle={[styles.readableWidth, padded && styles.padded, { paddingBottom: (tab ? space.s7 : insets.bottom + space.s7) + (floating ? footerHeight : 0) }, contentContainerStyle]}
         {...rest}
       >
@@ -96,6 +99,7 @@ export const Screen = forwardRef<ScrollView, Props>(function Screen({ children, 
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
+  clear: { backgroundColor: "transparent" },
   // A readable maximum width prevents giant forms and cards on tablets and unfolded phones.
   // It remains 100% on compact devices and in Android split-screen mode.
   readableWidth: { width: "100%", maxWidth: 720, alignSelf: "center" },

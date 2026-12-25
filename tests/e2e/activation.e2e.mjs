@@ -67,11 +67,11 @@ for(const width of [360,1280]){
    assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.rewards.length),0,'no badge without a session');
    assert.equal(await page.evaluate(()=>window.state.history.length),history,'no activity or retroactive reward invented');
    await page.goto(BASE+'/aujourdhui');
-   const suite=page.locator('main a[href^="/adventure"]').first();await suite.waitFor();
-   assert.equal(await page.locator('.qg-hero .asc-btn-primary').getAttribute('href'),'/training','first QG action is recording');
-   // B2 D-1: the Profil link follows the action tile (.qg-ascent-foot) so the tile stays in the first view; same assertion.
-   assert.equal(await page.locator('.qg-ascent-foot a[href="/profile"]').isVisible(),true,'progression remains a secondary path');
-   assert.doesNotMatch(await suite.textContent(),/Commencer l’aventure/,'the adventure has already started: nothing to do before the next session');
+   await page.locator('#qg[aria-busy="false"]').waitFor();
+   assert.equal(await page.locator('#qg .bt.s').getAttribute('href'),'/training','first Accueil action is recording');
+   assert.equal(await page.locator('.asc-topbar .coq-portrait, .asc-rail a[href="/profile"]').filter({visible:true}).count()>=1,true,'progression remains a secondary path');
+   // D3 : l'aventure démarre seule à la première séance ; l'Accueil n'annonce aucun gain avant.
+   assert.doesNotMatch(await page.locator('#qg').textContent(),/débloque|balise 1/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
    assert.deepEqual(errors,[]);
   }finally{await context.unrouteAll({behavior:'wait'});await context.close();}

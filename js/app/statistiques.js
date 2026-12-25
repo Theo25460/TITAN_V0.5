@@ -141,21 +141,23 @@
 
   /* Les pas : un nombre par jour, celui que le serveur garde. 400 jours au plus par demande. */
   const JOURS = 399;
-  const SANS_PAS = { etat: "", jours: [], pour: "" };
+  const SANS_PAS = { etat: "", jours: [], bruts: [], pour: "", a: 0 };
   let pas = { ...SANS_PAS };
   const invite = () => D().isGuest();
-  async function lirePas() {
+  /** relire : le même compte revient sur la page ; les nombres en place restent jusqu'à la réponse, et si elle manque. */
+  async function lirePas(relire = false) {
     const pour = compte(), client = root.titanClient, epoque = root.titanAccountTransition?.epoch;
-    if (invite() || !client || (pas.pour === pour && pas.etat)) return;
-    pas = { etat: "lecture", jours: [], pour };
+    if (invite() || !client || (!relire && pas.pour === pour && pas.etat)) return;
+    if (!relire) pas = { ...SANS_PAS, etat: "lecture", pour };
+    pas.a = Date.now();
     const actuel = () => pour === compte() && client === root.titanClient && epoque === root.titanAccountTransition?.epoch;
-    let jours = null;
+    let jours = null, bruts = [];
     try {
       const { data, error } = await client.rpc("titan_daily_activity_v1", { p_from: F().dateKey(F().addDays(new Date(), -JOURS)), p_to: F().dateKey(new Date()) });
-      if (!error && Array.isArray(data)) jours = data.filter((d) => Number(d.steps) > 0).map((d) => ({ jour: new Date(`${d.day}T12:00:00`), pas: Number(d.steps) }));
+      if (!error && Array.isArray(data)) jours = (bruts = data).filter((d) => Number(d.steps) > 0).map((d) => ({ jour: new Date(`${d.day}T12:00:00`), pas: Number(d.steps) }));
     } catch { /* dit à l'écran */ }
-    if (!actuel()) return;
-    pas = { etat: jours ? "lu" : "erreur", jours: jours || [], pour };
+    if (!actuel() || (relire && !jours)) return;
+    pas = { ...pas, etat: jours ? "lu" : "erreur", jours: jours || [], bruts, pour };
     rendre();
   }
   function pagePas() {
@@ -174,6 +176,7 @@
     const f = { ...m, tranches }, valeursPas = par.map(moyenne), phrase = T("pasMoyenne", { n: F().number(moyenne(tous)) }), noms = V.libelles(f);
     return `${etiquettes}<section class="reponse">${UI.barres({ phrase, valeurs: valeursPas, libelles: noms, reperes: V.reperes(f), moyenne: moyenne(tous), format, tableau: false })}
       <p class="t-secondaire">${ecrire(T("pasTotal", { n: tous.length, pas: F().number(tous.reduce((a, b) => a + b, 0)) }))}</p>
+      <div class="pg-pas">${root.TitanPas.html(pas.bruts, { compte: compte() })}</div>
       ${V.lignesValeurs(phrase, noms.map((nom, k) => [nom, valeursPas[k] ? format(valeursPas[k]) : T("rien")]).reverse())}</section>${source}`;
   }
 
@@ -248,12 +251,16 @@
       tete();
       root.TitanDiscipline?.bind(zone, rendre);
       page.addEventListener("click", (e) => {
-        const b = e.target instanceof Element ? e.target.closest("[data-filtre], [data-valeurs], [data-choisir-totaux], [data-autres], [data-comparer], [data-bilan], [data-partager], [data-periode], [data-reessayer]") : null;
+        const b = e.target instanceof Element ? e.target.closest("[data-filtre], [data-valeurs], [data-choisir-totaux], [data-autres], [data-comparer], [data-bilan], [data-partager], [data-periode], [data-reessayer], [data-pas-objectif]") : null;
         if (!(b instanceof HTMLElement)) return;
         const d = b.dataset;
         if (d.filtre) choisir(d.filtre);
         else if (d.valeurs) valeurs(d.valeurs);
         else if ("reessayer" in d) reprendrePas();
+        else if ("pasObjectif" in d) {
+          const pour = compte(), epoque = root.titanAccountTransition?.epoch;
+          root.TitanPas.regler({ compte: pour, permis: () => pour === compte() && epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active, surChange: () => { if (pour !== compte()) return; rendre(); /** @type {HTMLElement | null} */ (zone.querySelector("[data-pas-objectif]"))?.focus({ preventScroll: true }); } });
+        }
         else if (d.periode) changer({ periode: d.periode });
         else if ("choisirTotaux" in d) choisirTotaux();
         else if ("autres" in d) autres();
@@ -270,6 +277,8 @@
   }
   let prevu = false;
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
+  // Le téléphone a pu envoyer de nouveaux pas pendant que la page était cachée : une relecture par minute au plus.
+  if (mesure === "pas") document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && pas.etat === "lu" && pas.pour === compte() && Date.now() - pas.a > 60000) void lirePas(true); });
   const reprendrePas = () => { if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
   // Les pas ne dépendent pas des séances : ils se lisent dès que le compte est là, même si les séances tardent ou n'arrivent jamais.

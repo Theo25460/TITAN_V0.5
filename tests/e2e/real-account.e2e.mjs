@@ -64,26 +64,21 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test("QG of a signed-in account: the practice first, what is optional folded into one list that remembers what is open", async () => {
+test("Accueil d'un compte réel, drapeaux de production : la semaine, la proposition, les dernières séances ; une page courte, sans volet", async () => {
   const { page, context, errors } = await open("/aujourdhui");
   try {
-    const rows = page.locator("#qg .qg-more details.asc-fold");
-    // Quête commune, objectif commun, duo et classement sont dans la Communauté : ils ne se répètent plus ici.
-    assert.deepEqual(await rows.locator("summary .asc-row-title").allInnerTexts(), ["Pas aujourd’hui", "Rendez-vous du jour", "Saison"]);
-    assert.equal(await page.locator("#qg .qg-more details.asc-fold[open]").count(), 0, "all folded on a first visit");
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 4500, "the QG stays a short page on a phone");
-    // Each row says where it stands in one line.
-    for (const row of await rows.all()) assert.ok((await row.locator("summary .asc-row-sub").innerText()).trim(), "a folded row says where it stands");
-    // The hero, the week and the last sessions come before the list.
-    const order = await page.evaluate(() => ["#qg-hero-title", "#qg-week", "#qg-last", "#qg-more-title"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)));
-    assert.deepEqual([...order].sort((a, b) => a - b), order, "hero, week, last sessions, then the optional list");
-    await page.locator("#qg-more-ss > summary").click();
-    await page.locator("[data-ss-current]").waitFor();
-    assert.ok(await sideways(page) <= 1, "an opened row stays inside the screen");
-    // The toggle event is delivered after the row opens: wait for the device to have remembered it rather than read at once.
-    await page.waitForFunction(() => localStorage.getItem("titan_qg_open_v1") === '["ss"]', null, { timeout: 5000 });
+    await page.locator('#qg[aria-busy="false"]').waitFor();
+    assert.equal(await page.locator("main details").count(), 0, "plus aucun volet");
+    const m = await page.evaluate(() => ({ ecrans: document.documentElement.scrollHeight / innerHeight, ordre: ["tete", "jours", "aujourdhui", "dernieres"].map(n => document.querySelector(`[data-partie="${n}"]`)).filter(e => e?.firstChild).map(e => Math.round(e.getBoundingClientRect().top + scrollY)) }));
+    assert.ok(m.ecrans <= 1.6, `${m.ecrans} écrans`);
+    assert.ok(m.ordre.length >= 3, `${m.ordre.length} parties`);
+    assert.deepEqual(m.ordre, [...m.ordre].sort((a, b) => a - b), "la semaine, aujourd'hui, puis les dernières séances");
+    assert.ok(await sideways(page) <= 1);
+    // Ce que la personne avait laissé ouvert sur l'ancien Accueil reste sur l'appareil : rien n'est effacé, rien n'est relu.
+    await page.evaluate(() => localStorage.setItem("titan_qg_open_v1", '["ss"]'));
     await page.reload({ waitUntil: "load" });
-    await page.locator("#qg-more-ss[open] [data-ss-current]").waitFor();
+    await page.locator('#qg[aria-busy="false"]').waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_qg_open_v1")), '["ss"]');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

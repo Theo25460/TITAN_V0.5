@@ -6,9 +6,12 @@
   let goalContext = null;
   let goalReadSequence = 0;
   let goalCache = null;
+  // The last read gave nothing and this device has no copy: « unknown », which goals() alone cannot tell from « none ».
+  let goalFailed = false;
 
   function invalidateGoals() {
     goalContext = null;
+    goalFailed = false;
     goalCache = null;
     goalReadSequence++;
   }
@@ -92,12 +95,14 @@
       }
     };
     let list = fromCache();
+    let read = isGuest(id) || localStorage.getItem(key) !== null;
     if (!isGuest(id) && client && navigator.onLine) {
       try {
         const { data, error } = await client.from("sport_goals").select("*").eq("user_id", id).order("id").limit(500);
         if (!current()) return [];
         if (!error && Array.isArray(data)) {
           list = data;
+          read = true;
           try {
             localStorage.setItem(key, JSON.stringify(data));
           } catch {}
@@ -106,6 +111,7 @@
     }
     if (!current()) return [];
     goalCache = list;
+    goalFailed = !read;
     return list;
   }
 
@@ -391,5 +397,5 @@
     return queued;
   }
 
-  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
+  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, goalsFailed: () => goalFailed, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
 })();

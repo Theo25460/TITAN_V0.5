@@ -74,9 +74,11 @@
 
   /* Ce qui n'est pas encore parti, en une ligne sous l'en-tête. Rien quand tout va bien : personne n'a besoin de le lire. */
   function etatEnvois() {
-    const n = window.TitanQueue?.list?.().length || 0;
-    const attente = n ? `${n} séance${n > 1 ? "s" : ""} en attente` : "";
+    const liste = window.TitanQueue?.list?.() || [], n = liste.length, refusees = liste.filter((x) => x.status === "error" && !x.deferred).length;
+    const compte = (k) => `${k} séance${k > 1 ? "s" : ""}`, attente = n ? `${compte(n)} en attente` : "";
     if (!navigator.onLine) return { etat: "offline", texte: attente ? `Hors ligne, ${attente}` : "Hors ligne. Tu peux continuer, tout reste sur ton appareil." };
+    // Une valeur refusée ne partira pas seule : elle passe avant ce qui attend le réseau.
+    if (refusees && !user().guest) return { etat: "error", texte: `${compte(refusees)} à corriger` };
     if (explicitSync) return { etat: "error", texte: attente || explicitSync };
     return attente && !user().guest ? { etat: "pending", texte: attente } : null;
   }

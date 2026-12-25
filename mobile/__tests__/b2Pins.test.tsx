@@ -173,7 +173,7 @@ test("Accueil shows no shortcut and no door to the list, whatever the old flag s
   await AsyncStorage.setItem(pinsKey("owner-a"), JSON.stringify(["records"]));
   for (const flags of [{}, { "screens.nav_b1": true }] as Record<string, boolean>[]) {
     const view = show(<HomeScreen />, flags);
-    await waitFor(() => expect(screen.getByTestId("qg-banner")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("accueil-dernieres")).toBeTruthy());
     await new Promise((r) => setTimeout(r, 50));
     for (const id of ["qg-pin-records", "qg-fonctions", "qg-community"]) expect(screen.queryByTestId(id)).toBeNull();
     view.unmount();

@@ -2,9 +2,7 @@
    month, the season and the titles are in Aventure (L5). Every rule stays on the server: this screen reads, explains and asks. */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { StyleSheet, View } from "react-native";
-import { Card } from "../../components/Card";
 import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
 import { cadenceClaim } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { t, useLocale } from "../../i18n";
@@ -50,27 +48,6 @@ export function EventsScreen({ navigation }: NativeStackScreenProps<RootParams, 
         {all.length ? <Notes lines={[t("community.common.ninety"), t("community.together.own")]} /> : null}
       </View>
     </Screen>
-  );
-}
-
-/** The one thing worth knowing about events right now, or null: a week to collect, else a common quest to join. Only what the page shows. */
-export function useEventsTeaser(): { line: string; tone: "amber" | undefined } | null {
-  useLocale();
-  const owner = useOwner();
-  const [week] = useHeldWeeks(owner).weeks, { quest } = useShared(owner);
-  if (week) return { line: t("community.events.teaserHeld", { reward: week.reward }), tone: "amber" };
-  return quest && !quest.joined && quest.state === "open" ? { line: t("community.events.teaserCommon", { title: quest.title }), tone: undefined } : null;
-}
-
-/** Compact entry for the Accueil. */
-export function EventsTeaser({ onPress }: { onPress: () => void }) {
-  const teaser = useEventsTeaser();
-  if (!teaser) return null;
-  return (
-    <Card onPress={onPress} tone={teaser.tone} accessibilityLabel={t("community.events.teaserLabel", { line: teaser.line })} testID="events-teaser">
-      <T variant="eyebrow" tone="accent">{t("community.events.title")}</T>
-      <T variant="bodyStrong">{teaser.line}</T>
-    </Card>
   );
 }
 

@@ -4,9 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Notifications from "expo-notifications";
 import { useState } from "react";
 import { View } from "react-native";
-import { Card } from "../../components/Card";
 import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format } from "../../core";
 import * as api from "../../data/api";
@@ -136,19 +134,5 @@ export function CapsuleScreen() {
       </View>
       {writing ? <WriteSheet busy={write.isPending} onClose={() => setWriting(false)} onSeal={(message, months) => write.mutate({ message, months })} /> : null}
     </Screen>
-  );
-}
-
-/** QG: a letter whose date has come and that is not opened yet. */
-export function CapsuleArrivedCard({ onPress }: { onPress: () => void }) {
-  useLocale();
-  const q = useCapsules();
-  const waiting = q.data?.delivered.filter((c) => !c.opened) ?? [];
-  if (!waiting.length) return null;
-  return (
-    <Card tone="amber" onPress={onPress} accessibilityLabel={t("progress.capsule.arrivedA11y")} testID="qg-capsule">
-      <T variant="eyebrow" tone="amber">{t("progress.capsule.selfLetter")}</T>
-      <T variant="bodyStrong">{t("progress.capsule.waiting", { date: longDate(waiting[0].writtenOn) })}</T>
-    </Card>
   );
 }

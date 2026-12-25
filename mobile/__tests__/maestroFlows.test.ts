@@ -18,7 +18,7 @@ const templates = [...new Set([...code.matchAll(/`([A-Za-z][\w-]*\$\{[^`\n]*)`/g
   .map((s) => new RegExp(`^${s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+)")}$`));
 const dynamic = (id: string) => templates.some((t) => id.match(t)?.slice(1).every((x) => VARIES.has(x) || Sports.conf(x) !== null));
 const steps = files(E2E, /\.yaml$/).flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((line, i) => {
-  const m = line.match(/^\s*(?:- )?(id|text|visible|notVisible|assertVisible|assertNotVisible|tapOn): *"(.*)"\s*$/);
+  const m = line.match(/^\s*(?:- )?(id|text|element|visible|notVisible|assertVisible|assertNotVisible|tapOn): *"(.*)"\s*$/);
   return m ? [{ where: `${f.slice(E2E.length + 1)}:${i + 1}`, kind: m[1]!, value: m[2]!.replace(/\\\\/g, "\\") }] : [];
 }));
 /** Maestro compare la phrase entière, sans tenir compte des majuscules. */

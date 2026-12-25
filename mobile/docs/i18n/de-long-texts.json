@@ -16,10 +16,6 @@
   "ratio": 2.07
  },
  {
-  "key": "home.since.close",
-  "ratio": 1.94
- },
- {
   "key": "adventure.web.quests.feux-cote.manner.lanterne.outcome.name",
   "ratio": 1.93
  },
@@ -80,6 +76,10 @@
   "ratio": 1.75
  },
  {
+  "key": "comparer.annuler",
+  "ratio": 1.75
+ },
+ {
   "key": "settings.history.plan.link",
   "ratio": 1.73
  },
@@ -98,10 +98,6 @@
  {
   "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
   "ratio": 1.71
- },
- {
-  "key": "progress.plan.toastReset",
-  "ratio": 1.69
  },
  {
   "key": "settings.history.withdrawTitle",
@@ -128,16 +124,16 @@
   "ratio": 1.67
  },
  {
+  "key": "accueil.nonFelicite",
+  "ratio": 1.67
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.map.clue",
   "ratio": 1.65
  },
  {
   "key": "community.proposals.unlinkTitle",
   "ratio": 1.65
- },
- {
-  "key": "progress.plan.reset",
-  "ratio": 1.63
  },
  {
   "key": "adventure.chapter.marees-2.name",
@@ -161,6 +157,10 @@
  },
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
+  "ratio": 1.61
+ },
+ {
+  "key": "comparer.annulerTitre",
   "ratio": 1.61
  },
  {

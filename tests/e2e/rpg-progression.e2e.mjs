@@ -5,18 +5,17 @@ import { demarrer, ouvrir, plat, posee, visiteur } from "./_aventure.mjs";
 demarrer();
 const gardien = { chapter: 9, target: 3, effort_target: 150, evidence: { days: 3, effort: 40 } };
 const texte = async (l) => plat(await l.innerText());
-const ligneAccueil = (page) => page.locator('#qg a[href="/adventure?world=aube"]');
+const ligneAccueil = (page) => page.locator('#qg [data-aventure="aube"]');
 
-test("RPG progress: QG shows the remaining guardian effort at mobile and desktop widths", async () => {
+test("L'Accueil dit l'effort qui reste devant le gardien, en minutes, au téléphone et sur ordinateur", async () => {
   for (const width of [360, 1280]) {
     const { page, context, erreurs } = await visiteur(gardien, { chemin: "/aujourdhui", width });
     try {
       const row = ligneAccueil(page);
       await row.waitFor();
-      assert.match(plat(await row.textContent()), /40\s*\/\s*150 min/);
-      assert.match(plat(await row.textContent()), /110 min/);
-      assert.equal(await row.locator("[data-rpg-summary]").evaluate(el => el.scrollWidth <= el.clientWidth && getComputedStyle(el).whiteSpace !== "nowrap"), true, "all objective values remain readable on mobile");
-      assert.match(await row.locator(".asc-ascent > span").getAttribute("style"), /27%/);
+      assert.equal(await row.getAttribute("href"), "/adventure");
+      assert.match(await texte(row), /110 min/);
+      assert.equal(await row.evaluate(el => [...el.querySelectorAll("span")].every(s => s.scrollWidth <= s.clientWidth + 1 || getComputedStyle(s).display === "inline")), true, "rien n'est coupé sur un téléphone");
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
@@ -60,8 +59,8 @@ test("RPG progress: legacy server requires no invented guardian effort", async (
   try {
     const row = ligneAccueil(page);
     await row.waitFor();
-    assert.doesNotMatch(await row.textContent(), /150|NaN|Infinity/);
-    assert.match(await row.textContent(), /annoté/);
+    assert.doesNotMatch(await texte(row), /150|min|NaN|Infinity/);
+    assert.match(await texte(row), /encore 1 jour/i);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

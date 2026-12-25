@@ -1,6 +1,6 @@
 /* Preview only: twelve weeks of a plausible multisport athlete, deterministic (no Math.random). */
 import type { TrainingLog } from "../src/core/types";
-import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social } from "../test-fixtures/data";
+import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social as baseSocial } from "../test-fixtures/data";
 
 const at = (daysAgo: number, hour: number) => {
   const d = new Date();
@@ -45,7 +45,9 @@ for (let week = 11; week >= 0; week -= 1) {
 list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
 export const logs = list;
-export { archived, social };
+export { archived };
+/** Un ami a partagé une séance il y a deux heures : la dernière rangée de l'Accueil. */
+export const social = { ...baseSocial, moments: [{ id: "m9", kind: "session", title: "12 km de trail", detail: "1 h 24", sport: "trail", created_at: new Date(Date.now() - 2 * 3_600_000).toISOString(), mine: false, visibility: "friends", author: { id: "f9", name: "Hélène", avatar: "ranger" }, cheers: 0, cheered: false }, ...baseSocial.moments] };
 /* One account, the same figures on every screen: level 7 and 2 380 credits on the QG, the profile, the career and the Atelier. */
 const LEVEL = 7, CREDITS = 2380;
 // One strength routine, as the website keeps it: the form opens on it with #SessionForm?sport=muscu_gym&routine=haut.

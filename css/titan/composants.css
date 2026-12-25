@@ -69,6 +69,7 @@
 .lig .d { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: end; }
 .lig .fin { width: 20px; height: 20px; color: var(--encre-2); }
 .lig .bt { width: auto; flex: none; }
+.oj-rangee > .c { gap: 6px; }
 .sp { display: grid; place-items: center; width: 32px; height: 32px; flex: none; color: var(--famille, var(--encre)); }
 .sp .i { width: 28px; height: 28px; }
 .sp.cadre { width: 44px; height: 44px; background: var(--creux); border-radius: var(--r-moyen); }
@@ -144,7 +145,7 @@
 
 /* Semaine */
 .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.titan .jours :is(a, button, div) { position: relative; display: grid; justify-items: center; gap: 6px; width: 100%; min-height: 66px; text-align: center; }
+.titan .jours :is(a, button, div) { position: relative; color: inherit; text-decoration: none; display: grid; justify-items: center; gap: 6px; width: 100%; min-height: 66px; text-align: center; }
 .jours b { font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
 .carre { display: grid; place-items: center; width: var(--m-jour); height: var(--m-jour); max-width: calc(100% - 4px); border-radius: var(--r-moyen); font-size: var(--t-14); font-weight: 650; color: var(--encre-2); }
 .carre .i { width: 22px; height: 22px; }
@@ -180,11 +181,14 @@
 .gr-moyenne { position: absolute; inset-inline: 0; border-top: 1.5px dashed var(--encre-2); }
 .gr-ligne .gr-dessin { border-bottom: 1px solid var(--trait); margin-inline: 4px 52px; }
 .gr-ligne polyline { fill: none; stroke: var(--trace); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-ligne polyline.attendu { stroke: var(--encre-2); stroke-width: 1.5px; stroke-dasharray: 4 4; }
 .gr-p { position: absolute; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: var(--trace); }
 .gr-p.ici { width: 14px; height: 14px; margin: -7px; border: 2px solid var(--fond); }
 .gr-fin, .gr-debut { position: absolute; font-size: var(--t-12); line-height: 1.33; font-weight: 500; color: var(--encre-2); }
 .gr-fin { inset-inline-end: -52px; width: 40px; margin-top: -.67em; text-align: end; font-weight: 700; color: var(--encre); }
+.gr-fin.attendu { color: var(--encre-2); font-weight: 500; }
 .gr-debut { inset-inline-start: 0; margin-top: 8px; }
+.gr-debut.haut { margin-top: calc(-1.33em - 8px); }
 .gr-x { position: relative; height: 1.33em; margin-top: 6px; }
 .gr-barres > .gr-x { margin-inline-end: 40px; }
 .gr-ligne > .gr-x { margin-inline: 4px 52px; }
@@ -212,6 +216,9 @@
 
 /* Feuille : un <dialog> modal. Une ligne en haut et le voile la détachent, aucune ombre. */
 .feuille { box-sizing: border-box; position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 92dvh; margin: 0; padding: 0 0 env(safe-area-inset-bottom, 0px); border: 0; border-top: 1px solid var(--trait); border-radius: var(--r-grand) var(--r-grand) 0 0; background: var(--fond-feuille); color: var(--encre); font-family: var(--police); font-size: var(--t-16); line-height: 1.44; overflow: auto; }
+/* La feuille porte la classe « titan » pour se lire partout, sans la hauteur d'une page. */
+.titan.feuille { min-height: 0; background: var(--fond-feuille); }
+.titan .feuille .bt.c, .titan.feuille .bt.c { background: var(--creux); }
 .feuille:modal { overscroll-behavior: contain; }
 .feuille::backdrop { background: var(--voile); overflow: hidden; overscroll-behavior: contain; }
 .feuille[open] { animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }

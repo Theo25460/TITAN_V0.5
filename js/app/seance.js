@@ -1477,6 +1477,12 @@
       demande = JSON.parse(sessionStorage.getItem("titan_duplicate_session") || "null");
       sessionStorage.removeItem("titan_duplicate_session");
     } catch {}
+    // « Démarrer » de l'Accueil ou du Planning : le toucher a déjà eu lieu, la séance part seule. Une demande oubliée ne part jamais.
+    let depart = null;
+    try {
+      depart = JSON.parse(sessionStorage.getItem("titan_direct_depart") || "null");
+      sessionStorage.removeItem("titan_direct_depart");
+    } catch {}
     const draft = window.TitanData.sessionDraft();
     S = fresh();
     direct = false;
@@ -1491,7 +1497,11 @@
       if (auCamp && avecDirect()) { root.hidden = true; return; }
       // Rien n'est en cours : cette adresse n'a plus rien à montrer. Un ancien lien qui nomme un sport ouvre sa séance.
       address(() => history.replaceState(null, "", connu(sport) ? adresseDe(sport) : "/training"));
-      if (connu(sport) && !draft) { choose(sport, null, { step: false, enDirect: true }); return; }
+      if (connu(sport) && !draft) {
+        choose(sport, null, { step: false, enDirect: true });
+        if (avecDirect() && depart?.compte === id && depart.sport === sport && Math.abs(Date.now() - depart.at) < 15000) await D().demarrer(sport, { minutes: Number(depart.minutes) || 0 });
+        return;
+      }
     }
     try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
     if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport))) {

@@ -39,7 +39,8 @@
 
   /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
       Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
-  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true }) {
+  /** seul : le dessin et ses repères, sans curseur ni valeurs. Un lien qui l'entoure le nomme (l'Accueil). */
+  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false }) {
     const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, BASE = 1.75, L = 1000, H = 100;
     const pas = L / Math.max(1, n - 1 + BASE), max = Math.max(0, ...v) * 1.04;
     const montagne = (m, k) => {
@@ -48,29 +49,33 @@
       return `<path class="${k === n - 1 ? "m ici" : "m"}" d="M${r1(milieu - demi)} ${H}L${r1(milieu)} ${r1(H - (m / max) * H)}L${r1(milieu + demi)} ${H}Z"/>`;
     };
     const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${v.map(montagne).join("")}</svg>`;
-    const lib = legendes(libelles, n);
-    return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position: (k) => ((k + BASE / 2) * pas) / (L / 100), libelles: lib, valeurs: v.map((m) => format(m)) });
+    const lib = legendes(libelles, n), position = (k) => ((k + BASE / 2) * pas) / (L / 100);
+    if (seul) return `<span class="gr gr-crete${pousse ? " pousse" : ""}"><span class="gr-dessin">${dessin}</span>${axe(reperes, position).replace(/^<div|<\/div>$/g, (b) => b.replace("div", "span"))}</span>`;
+    return cadre({ lu, forme: `crete${pousse ? " pousse" : ""}`, phrase, nom, niveau, detail, dessin, reperes, position, libelles: lib, valeurs: v.map((m) => format(m)) });
   }
 
-  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine. */
-  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, niveau = 2, tableau: lu = true }) {
-    const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length;
+  /** Les barres : une somme par période, depuis zéro. moyenne : un repère pointillé. enCours : la dernière période est pleine ; ici : une autre, par son rang. */
+  function barres({ phrase, detail = "", valeurs, libelles, reperes = [], moyenne = null, unite = "", famille = "", format = null, enCours = true, ici = null, niveau = 2, tableau: lu = true }) {
+    const v = (valeurs || []).map((x) => Math.max(0, nb(x))), n = v.length, pleine = ici ?? (enCours ? n - 1 : -1);
     const dire = format || ((x) => `${nombre(x)}${unite ? ` ${unite}` : ""}`);
     const haut = sommet(Math.max(0, ...v, nb(moyenne)), v.every(Number.isInteger));
     const part = (x) => r1((x / haut) * 100);
-    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${enCours && k === n - 1 ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
+    const dessin = `<div class="gr-grille" aria-hidden="true">${[haut, haut / 2, 0].map((t) => `<i style="bottom:${part(t)}%"><span class="gr-y">${ecrire(nombre(t))}</span></i>`).join("")}</div><div class="gr-serie" aria-hidden="true">${v.map((x, k) => `<i class="gr-b${k === pleine ? " ici" : ""}" style="height:${part(x)}%"></i>`).join("")}</div>${moyenne ? `<i class="gr-moyenne" style="bottom:${part(nb(moyenne))}%"></i>` : ""}`;
     return cadre({ lu, forme: "barres", phrase, niveau, detail, dessin, reperes, position: (k) => ((k + 0.5) / Math.max(1, n)) * 100, libelles: legendes(libelles, n), valeurs: v.map((x) => dire(x)), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 
   /** La ligne : une mesure dans le temps, premier et dernier points étiquetés (court : leur écriture, si elle est plus brève). inverse : moins, c'est mieux (une allure) ; ça monte.
-      Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ». */
-  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, tableau: lu = true }) {
+      Une mesure absente (null) n'est pas un zéro : elle n'a pas de point et se lit « Aucune mesure ».
+      attendu : une avance régulière, en pointillé ; la ligne part alors de zéro et n'a de point qu'à la fin. */
+  function ligne({ phrase, detail = "", valeurs, libelles, reperes = [], famille = "", format = nombre, court = format, inverse = false, niveau = 2, attendu = null, tableau: lu = true }) {
     const v = (valeurs || []).map((m) => (m === null || m === undefined || m === "" || !Number.isFinite(Number(m)) ? null : Number(m))), n = v.length;
     const points = v.flatMap((m, k) => (m === null ? [] : [{ m, k }])), mesures = points.map((p) => p.m), premier = points[0], dernier = points[points.length - 1];
-    const bas = Math.min(...mesures), haut = Math.max(...mesures), marge = (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
+    const bas = attendu ? 0 : Math.min(...mesures), haut = Math.max(...mesures, ...(attendu || [])), marge = attendu ? haut * 0.04 : (haut - bas) * 0.26 || 1; // la place d'une valeur écrite sous le point le plus bas
     const y = (x) => { const p = (x - bas + marge) / (haut - bas + 2 * marge); return r1((inverse ? p : 1 - p) * 100); };
     const x = (k) => (n > 1 ? (k / (n - 1)) * 100 : 100);
-    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/></svg>${points.map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${points.length > 1 ? `<span class="gr-debut" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
+    // La première valeur s'écrit du côté où la courbe ne va pas, sinon la courbe la barre.
+    const autre = premier && points.find((p) => p.m !== premier.m), descend = !!autre && y(autre.m) > y(premier.m);
+    const dessin = dernier ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><polyline points="${points.map(({ m, k }) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>${attendu ? `<polyline class="attendu" points="${attendu.map((m, k) => `${r1(x(k))} ${y(m)}`).join(" ")}"/>` : ""}</svg>${(attendu ? [dernier] : points).map((p) => `<i class="gr-p${p === dernier ? " ici" : ""}" style="left:${r1(x(p.k))}%;top:${y(p.m)}%"></i>`).join("")}<span class="gr-fin" style="top:${y(dernier.m)}%" aria-hidden="true">${ecrire(court(dernier.m))}</span>${attendu ? (Math.abs(y(attendu[n - 1]) - y(dernier.m)) > 10 ? `<span class="gr-fin attendu" style="top:${y(attendu[n - 1])}%" aria-hidden="true">${ecrire(court(attendu[n - 1]))}</span>` : "") : points.length > 1 ? `<span class="gr-debut${descend ? " haut" : ""}" style="top:${y(premier.m)}%" aria-hidden="true">${ecrire(court(premier.m))}</span>` : ""}` : "";
     return cadre({ lu, forme: "ligne", phrase, niveau, detail, dessin, reperes, position: x, libelles: legendes(libelles, n), valeurs: v.map((m) => (m === null ? texte("commun.aucuneMesure") : format(m))), attrs: famille ? ` data-famille="${UI.famille(famille)}"` : "" });
   }
 

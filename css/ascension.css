@@ -1378,9 +1378,7 @@ html[data-motion="reduced"] *::after {
 :where(.asc-main) :where(p, li, dd) > a:where(:not([class])):hover {
   color: var(--space-hi);
 }
-/* On a field of colour (a page header, the QG's next step) the link keeps the ink of the field. */
-:where(.asc-page-head, .qg-hero, [data-on-colour]) :where(p, li, dd) > a:where(:not([class])),
-:where(.asc-page-head, .qg-hero, [data-on-colour]) :where(p, li, dd) > a:where(:not([class])):hover {
+:where(.asc-page-head, [data-on-colour]) :where(p, li, dd) > a:where(:not([class])), :where(.asc-page-head, [data-on-colour]) :where(p, li, dd) > a:where(:not([class])):hover {
   color: inherit;
 }
 

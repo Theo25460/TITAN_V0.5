@@ -48,7 +48,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
     const r = await act(m.id, () => api.momentCheer(m.id), { social: false });
     if (!r.ok) return;
     // The server says the new total: the feed is not read again for one tap.
-    const v = r.value as { cheered?: boolean; count?: number } | null | undefined;
+    const v = r.value;
     if (typeof v?.count !== "number") return void qc.invalidateQueries({ queryKey: keys.social(owner) });
     qc.setQueryData<api.SocialOverview>(keys.social(owner), (s) => (s ? { ...s, moments: s.moments.map((x) => (x.id === m.id ? { ...x, cheered: v.cheered === true, cheers: v.count! } : x)) } : s));
   }

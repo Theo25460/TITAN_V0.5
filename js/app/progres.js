@@ -104,9 +104,11 @@
   const jourMois = (d) => premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
   const moisCourt = (d, annee) => d.toLocaleDateString("fr-FR", { month: "short", ...(annee ? { year: "numeric" } : {}) });
   const troisAuPlus = (xs) => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs.at(-1)]);
+  /** Deux noms trop proches s'écriraient l'un sur l'autre : le dernier passe d'abord, le mois presque fini laisse sa place. */
+  const espacer = (xs, n) => xs.reduceRight((gardes, x) => (!gardes.length || gardes[0].index - x.index >= (n - 1) / 5 ? [x, ...gardes] : gardes), []);
   const reperesSemaines = (debuts) => (debuts.length <= 6
     ? [0, debuts.length - 1].map((index) => ({ index, texte: jourMois(debuts[index]) }))
-    : troisAuPlus(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, texte: moisCourt(d) }]))));
+    : troisAuPlus(espacer(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, texte: moisCourt(d) }])), debuts.length)));
   /** Trois au plus : des jours, des mois ou des années selon la période. */
   function reperes(f) {
     const debuts = f.tranches.map((t) => t.debut);
@@ -118,7 +120,7 @@
   function reperesDates(dates) {
     const jours = dates.length ? (dates.at(-1).getTime() - dates[0].getTime()) / 86400000 : 0;
     if (jours > 300) return troisAuPlus(dates.map((d, index) => ({ index, texte: moisCourt(d, true) })));
-    const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, texte: moisCourt(d) }]));
+    const mois = espacer(dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, texte: moisCourt(d) }])), dates.length);
     return mois.length > 2 ? troisAuPlus(mois) : [0, dates.length - 1].filter((i, k, tous) => tous.indexOf(i) === k).map((index) => ({ index, texte: jourMois(dates[index]) }));
   }
   const libelle = (d, pas) => (pas === "semaine" ? T("semaineDu", { jour: jourMois(d) }) : pas === "mois" ? d.toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : String(d.getFullYear()));
@@ -293,7 +295,7 @@
   const etiquettes = ({ sport, periode }, { periode: avecPeriode = true } = {}) =>
     `<div class="puces">${UI.filtre({ libelle: nomSport(sport), actif: Boolean(sport), icone: sport ? S().iconOf(sport) : "", choix: true, attrs: { "data-filtre": "sport" } })}${avecPeriode ? UI.filtre({ libelle: T(`periodes.${periode}`), choix: true, attrs: { "data-filtre": "periode" } }) : ""}</div>`;
 
-  const api = { TOTAUX: Object.keys(TOTAUX), marque, estimees, versListe, couverture, entete, lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
+  const api = { TOTAUX: Object.keys(TOTAUX), marque, estimees, versListe, couverture, entete, lireFiltre, garderFiltre, valeur, phrase, reperes, libelles, enHeures, dessin, reperesDates, courbes, tableau, lignesValeurs, vide, etiquettes, nomSport, nomCourt, de, minuscule, lireTotaux, garderTotaux, totauxChoisis, chiffres, totaux, optionsSport, autresMesures, adresseMesure };
   root.TitanProgres = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

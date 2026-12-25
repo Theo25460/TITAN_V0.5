@@ -34,16 +34,16 @@ const sansRepeter = (avant: string, recent: string) => {
   const u = / (km|m|kg|t|reps|Wdh\.|\/km|\/100 m|km\/h)$/.exec(recent)?.[0];
   return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant;
 };
-const minuscule = (nom: string) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase() + nom.slice(1));
-/** « de course à pied », « d’escalade », précédé d'une espace ; vide sans sport. */
-export function deSport(sport: string | null): string {
-  if (!sport) return "";
-  const nom = Sports.label(sport);
-  if (getLocale() === "de") return ` ${nom}`;
-  if (getLocale() === "en") return ` of ${minuscule(nom)}`;
+export const minuscule = (nom: string) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase() + nom.slice(1));
+/** « de course », « d’escalade », « of running », « Laufen » : ce qui suit une quantité. */
+export function deNom(nom: string): string {
+  if (getLocale() === "de") return nom;
+  if (getLocale() === "en") return `of ${minuscule(nom)}`;
   // Le y de yoga et le h de handball ne s'élident pas ; un seul sport a un h muet.
-  return /^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? ` d’${minuscule(nom)}` : ` de ${minuscule(nom)}`;
+  return /^(?:[aeiouâéèêîôûœ]|halt)/i.test(nom) ? `d’${minuscule(nom)}` : `de ${minuscule(nom)}`;
 }
+/** La même suite, précédée d'une espace ; vide sans sport. */
+export const deSport = (sport: string | null): string => (sport ? ` ${deNom(Sports.label(sport))}` : "");
 export const nomSport = (sport: string | null) => (sport ? Sports.label(sport) : t("progres.tousSports"));
 
 /* ---------- La phrase d'une courbe ---------- */
@@ -104,9 +104,11 @@ export const jourMois = (d: Date) => premier(formatDate(d, { day: "numeric", mon
 const moisCourt = (d: Date, annee = false) => formatDate(d, { month: "short", ...(annee ? { year: "numeric" } : {}) });
 export const jourLong = (d: Date) => premier(formatDate(d, { day: "numeric", month: "long", year: "numeric" }));
 const troisAuPlus = <X>(xs: X[]): X[] => (xs.length <= 3 ? xs : [xs[0], xs[Math.floor((xs.length - 1) / 2)], xs[xs.length - 1]]);
+/** Deux noms trop proches s'écriraient l'un sur l'autre : le dernier passe d'abord, le mois presque fini laisse sa place. */
+const espacer = (xs: Mark[], n: number) => xs.reduceRight<Mark[]>((gardes, x) => (!gardes.length || gardes[0].index - x.index >= (n - 1) / 5 ? [x, ...gardes] : gardes), []);
 export const reperesSemaines = (debuts: Date[]): Mark[] => (debuts.length <= 6
   ? [0, debuts.length - 1].map((index) => ({ index, text: jourMois(debuts[index]) }))
-  : troisAuPlus(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]))));
+  : troisAuPlus(espacer(debuts.flatMap((d, index) => (index && debuts[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }])), debuts.length)));
 type Decoupage = Pick<Faits, "pas" | "tranches">;
 /** Trois au plus : des jours, des mois ou des années selon la période. */
 export function reperes(f: Decoupage): Mark[] {
@@ -120,7 +122,7 @@ export const libelles = (f: Decoupage) => f.tranches.map((x) => libelle(x.debut,
 /** Sous une ligne, dont les points ne sont pas réguliers : des jours, puis des mois, puis des mois et leur année. */
 export function reperesDates(dates: Date[]): Mark[] {
   if (dates.length && dates.at(-1)!.getTime() - dates[0].getTime() > 300 * 86_400_000) return troisAuPlus(dates.map((d, index) => ({ index, text: moisCourt(d, true) })));
-  const mois = dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }]));
+  const mois = espacer(dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }])), dates.length);
   return mois.length > 2 ? troisAuPlus(mois) : [...new Set([0, dates.length - 1])].filter((k) => dates[k]).map((index) => ({ index, text: jourMois(dates[index]) }));
 }
 /** Sur une courbe, une valeur s'écrit sans l'unité que la phrase a déjà dite : « 5:33 », « 102,5 ». */

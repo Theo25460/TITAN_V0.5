@@ -256,7 +256,8 @@ export const friendLinkAccept = (owner: string, token: string) => ownerRpc<{ sta
 export type BlockedAccount = { id: string; name: string; at: string };
 export const fetchBlocks = (owner: string) => ownerRpc<BlockedAccount[]>(owner, "titan_blocks_v1", {});
 export const unblockUser = (owner: string, user: string) => ownerRpc<boolean>(owner, "titan_unblock_user", { p_blocked_id: user });
-export const momentCheer = (id: string) => rpc("titan_moment_cheer", { p_id: id });
+/* The server toggles: a second cheer takes the first one back. */
+export const momentCheer = (id: string) => rpc<{ cheered?: boolean; count?: number } | null>("titan_moment_cheer", { p_id: id });
 export const momentDelete = (id: string) => rpc("titan_moment_delete", { p_id: id });
 export const momentShare = (p: { kind: string; title: string; detail?: string | null; sport?: string | null; logId?: string | null; visibility?: "friends" | "private" }) =>
   rpc("titan_moment_share", { p_kind: p.kind, p_title: p.title, p_detail: p.detail ?? null, p_sport: p.sport ?? null, p_log_id: p.logId ?? null, p_visibility: p.visibility ?? "friends" });

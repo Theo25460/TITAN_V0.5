@@ -1,0 +1,149 @@
+/* TITAN · Le Planning (HUMAN DESIGN III, lot L4) : la semaine en sept lignes, le mois en tableau, la feuille « Prévoir ».
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+.pl { display: grid; gap: var(--m-section); }
+.pl > * { min-width: 0; }
+.pl [data-partie]:empty { display: none; }
+.pl-main > .fille > h1 { padding-inline-end: 0; white-space: nowrap; }
+.pl-main:has(> [data-vue="programme"]) > .fille > h1 { min-width: 0; white-space: normal; }
+.pl-tete { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.pl-tete:empty { display: none; }
+.pl [data-partie="lundi"] .lig { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
+
+/* ---------- La barre : la semaine ou le mois, et ses flèches ---------- */
+.pl-barre { display: flex; align-items: center; gap: 8px; margin-bottom: -12px; }
+.pl-barre > .c { flex: 1; min-width: 0; }
+.pl-barre :is(h2, p) { margin: 0; }
+.pl-barre h2:focus:not(:focus-visible) { outline: 0; }
+.pl-barre > .bt { width: auto; }
+/* Écran étroit ou grand texte : « Aujourd’hui » passe sous la date, qui garde sa place. */
+@media (max-width: 22.4em) { .pl-barre { flex-wrap: wrap; } .pl-barre > .c { min-width: min-content; } .pl-barre > [data-ici] { order: 1; margin-inline-start: -12px; } }
+.pl-fleches, .pl-outils { display: flex; align-items: center; }
+.pl-fleches .ib + .ib { margin-inline-end: -10px; }
+.pl-outils { gap: 12px; margin-inline-start: auto; padding-inline-end: var(--outils); }
+.pl-outils .bt { width: auto; }
+
+/* ---------- Les sept jours ---------- */
+.pl-jours { margin: 0; padding: 0; list-style: none; }
+.pl-jour { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; }
+.pl-jour + .pl-jour { border-top: 1px solid var(--trait); }
+.pl-date { display: flex; align-items: center; min-height: var(--m-rangee); margin: 0; color: var(--encre-2); font: 500 var(--t-14)/1.3 var(--police); }
+.pl-date > span:first-child { display: grid; gap: 1px; }
+.pl-date b { color: var(--encre); font: 650 var(--t-16)/1.2 var(--police); font-variant-numeric: tabular-nums; }
+.pl-jour.auj .pl-date b { color: var(--cyan); }
+.pl-suite { min-width: 0; }
+.pl .pl-suite .lig { border-top: 0; }
+.pl .pl-suite .lig + .lig { border-top: 1px solid var(--trait); }
+.pl :is(button.lig, .pl-quoi) { padding-inline: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.pl-quoi { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: var(--m-cible); padding-block: 0; }
+/* Écran étroit ou texte agrandi : « Démarrer » passe dessous, le nom de la séance garde ses mots entiers. */
+@media (max-width: 22.4em) { div.pl-seance.prevue { flex-wrap: wrap; padding-block-end: 12px; } div.pl-seance.prevue > .pl-quoi { flex-basis: 100%; } div.pl-seance.prevue > .bt { margin-inline-start: auto; } }
+.pl-seance.faite > .fin { color: var(--espace); }
+.pl-seance.manquee { color: var(--encre-2); }
+.pl-seance.manquee .sp { color: var(--encre-2); }
+.pl-repos { min-height: 52px; }
+.pl-pause { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.pl-pause + .pl-mois, .pl-mois + [data-partielle] { margin-top: 12px; }
+.pl-jours.rien .pl-date, .pl .pl-jours.rien .lig { min-height: 50px; padding-block: 0; }
+.pl-jours.rien .pl-date > span:first-child { display: flex; align-items: baseline; gap: 6px; }
+.pl-jours.rien .pl-jour { grid-template-columns: 64px minmax(0, 1fr); }
+.pl-jours.rien + .bt { margin-top: 8px; }
+.pl:has(.pl-jours.rien) { gap: 16px; }
+
+/* ---------- Le mois ---------- */
+.pl-mois { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pl-mois th { padding: 0 0 8px; color: var(--encre-2); font: 500 var(--t-14)/1.3 var(--police); text-align: center; }
+.pl-mois abbr { text-decoration: none; }
+.pl-mois td { height: 1px; padding: 0; border-top: 1px solid var(--trait); vertical-align: top; }
+.pl-mois a.pl-case { display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 64px; padding: 8px 0; color: inherit; }
+.pl-mois .pl-num { margin: 0; font: 500 var(--t-14)/1.4 var(--police); font-variant-numeric: tabular-nums; }
+.pl-mois .dehors .pl-num { color: var(--encre-2); }
+.pl-mois .dehors .pl-case > :not(.pl-num, .ib) { opacity: .6; }
+.pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-block: -2px; border-radius: 50%; background: var(--cyan); color: var(--fond); font-weight: 650; }
+.pl-signes { display: flex; gap: 2px; }
+.pl-signes .carre { width: 22px; height: 22px; border-radius: var(--r-petit); }
+.pl-signes .carre .i { width: 16px; height: 16px; }
+.pl-signes .prevu { border-width: 1px; }
+
+.pl-mois.large { --rang: 108px; border-bottom: 1px solid var(--trait); }
+.pl-mois.large[data-rangs="6"] { --rang: 90px; }
+.pl-mois.large th { padding-inline: 10px; text-align: start; }
+.pl-mois.large td + td { border-inline-start: 1px solid var(--trait); }
+.pl-mois.large .pl-case { position: relative; display: grid; align-content: start; gap: 4px; min-height: var(--rang); padding: 8px 6px 6px; }
+.pl-mois.large .pl-num { padding-inline: 4px; }
+.pl-mois.large .ib { position: absolute; inset: 0 0 auto auto; opacity: 0; }
+.pl-mois.large td:is(:hover, :focus-within) .ib { opacity: 1; }
+.pl-puce, .pl-autres { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 28px; padding: 3px 6px; border: 0; border-radius: var(--r-petit); background: none; color: inherit; font: 500 var(--t-14)/1.3 var(--police); text-align: start; }
+.pl-puce > span:nth-of-type(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-puce .sp, .pl-puce .sp .i { width: 18px; height: 18px; flex: none; }
+.pl-puce.faite { background: var(--creux); }
+.pl-puce.prevue { box-shadow: inset 0 0 0 1px var(--trait-ctl); cursor: grab; }
+.pl-puce.prevue.auj, .pl-puce.prevue.auj .sp { background: var(--espace); color: var(--sur-espace); box-shadow: none; }
+.pl-case:not(:has(.pl-puce ~ :is(.pl-puce, .pl-autres))) > .pl-puce > span:nth-of-type(2) { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pl-puce.manquee, .pl-puce.manquee .sp { color: var(--encre-2); }
+.pl-autres { min-height: 24px; color: var(--encre-2); }
+.pl[data-porte] [data-depot] .pl-case { background: var(--creux); }
+.pl-mois td.vise .pl-case { background: var(--espace-doux); box-shadow: inset 0 0 0 2px var(--espace); }
+
+/* ---------- La feuille « Prévoir », « Déplacée ? » et le bilan ---------- */
+.pv { display: grid; gap: 20px; }
+.pv-radios { display: contents; }
+.titan .pv-sports button, .titan .pv-sports button[aria-checked] { display: grid; justify-items: center; align-content: start; gap: 7px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: var(--r-moyen); background: none; color: var(--encre); font: inherit; text-align: center; }
+.titan .pv-sports [aria-checked="true"] .sp { outline: 2px solid var(--encre); outline-offset: 0; }
+.titan .pv-sports [aria-checked="true"] .t-etiquette { font-weight: 750; }
+.pv-autre { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+.pv-erreur { margin: 0; color: var(--erreur); font: 500 var(--t-14)/1.4 var(--police); }
+.pv-erreur:empty { display: none; }
+.pv-relier { margin-top: 16px; }
+.pv-relier h3 { margin: 0; }
+.pv-groupe { display: grid; gap: 8px; margin-top: 16px; }
+.pv-groupe p { margin: 0; }
+.bs { display: grid; gap: 16px; }
+.bs > * { margin: 0; }
+.bs-nombres { display: flex; flex-wrap: wrap; gap: 8px 32px; }
+.bs-nombres p { margin: 0; }
+.bs [data-apercu]:empty { display: none; }
+
+/* ---------- Le programme : le créer, sa page, ses feuilles ---------- */
+.pr-nouveau, .pr-question, .pr-forme, .pr-forme > section { display: grid; gap: 12px; }
+.pr-nouveau, .pr-forme { gap: 28px; }
+.pr-nouveau :is(h2, p), .pr-forme :is(h3, p), .pr-tete h2 { margin: 0; }
+.pr-fin { display: grid; gap: 12px; }
+.pr-section > h2 { margin: 0 0 4px; }
+.pr-section > .bt, .pr-feuille .bt.t { width: auto; margin-inline-start: -14px; }
+.pr-but { border-top: 0; }
+.pr-etape > .pr-quoi { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.pr-etape > .bt { width: auto; }
+.pr-tableau { width: 100%; border-collapse: collapse; table-layout: fixed; font: 500 var(--t-14)/1.3 var(--police); font-variant-numeric: tabular-nums; }
+.pr-tableau :is(th, td) { padding: 10px 4px; border-top: 1px solid var(--trait); text-align: end; overflow-wrap: anywhere; }
+.pr-tableau thead :is(th, td) { border-top: 0; color: var(--encre-2); font-weight: 500; vertical-align: bottom; }
+.pr-tableau tbody th { padding-inline-start: 0; font-weight: 500; text-align: start; }
+.pr-tableau thead td { width: 32%; }
+.pr-tableau tbody th > * { display: inline-block; max-width: calc(100% - 32px); vertical-align: middle; }
+.pr-tableau .sp { width: 22px; height: 22px; margin-inline-end: 8px; }
+.pr-tableau .somme :is(th, td) { font-weight: 650; }
+.pr-tableau :is(th, td):last-child { padding-inline-end: 0; }
+.cp-nombres, .cp-version { display: grid; gap: 12px; }
+.cp-nombres p { margin: 0; }
+.cp-choix { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
+.cp-choix > .bt { width: auto; }
+.pr-feuille .puces { flex-wrap: wrap; margin-block: 12px; }
+.pr-feuille .lig { padding-inline: 0; border-inline: 0; border-bottom: 0; background: none; color: inherit; font: inherit; text-align: start; }
+
+@media (min-width: 700px) {
+  .pr-fin { display: flex; flex-wrap: wrap; }
+  .pr-fin > p { flex: 1 0 100%; max-width: none; }
+  .pr-fin > .bt, .pr-nouveau > .bt { width: auto; justify-self: start; }
+}
+
+@media (min-width: 1100px) {
+  /* Le mois ou la semaine est le titre que l'on voit ; « Planning » reste le titre de la page pour le lecteur d'écran. */
+  .pl-main:not(:has(> [data-vue="programme"])) > .asc-page-head { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .pl { gap: 24px; padding-top: 6px; }
+  /* La cloche est posée en haut à droite : la première ligne du mois s'arrête avant elle. */
+  .pl[data-vue="mois"] [data-partie="lundi"] { margin-inline-end: var(--outils); }
+  .pl [data-partie="bas"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 56px; }
+  .pl [data-partie="bas"] > .lig + .lig { border-top: 0; }
+  .pl:is([data-vue="semaine"], [data-vue="programme"]) { max-width: 720px; }
+  .pl-jour { grid-template-columns: 64px minmax(0, 1fr); }
+}

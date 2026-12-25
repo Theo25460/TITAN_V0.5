@@ -68,7 +68,7 @@ const ADDS = 4;
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, quickMinutes, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -116,7 +116,7 @@ function SessionForm({ navigation, route }: Props) {
   // The GPS recording this form shows, when it was opened from the stored draft: only that form may edit (or clear) the recording.
   const editing = useRef<string | undefined>(undefined);
   // What opened the form asks for a content of its own: the stored draft does not take its place.
-  const asked = !!duplicateOf || !!routine || !!from;
+  const asked = !!duplicateOf || !!routine || !!from || !!prevue;
   const carried = useRef(false);
   const [draft, setDraftState] = useState<SessionDraft>(() => {
     const stored = drafts.stored?.draft;
@@ -132,8 +132,8 @@ function SessionForm({ navigation, route }: Props) {
     }
     if (routine) return { ...base, exercises: routine.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: typed(s.weight) })) })) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
-    // H5: « Juste 10 minutes » opens the form with the duration already filled; the player only confirms.
-    if (!source && quickMinutes && quickMinutes > 0 && quickMinutes <= 60) return { ...base, durM: String(Math.round(quickMinutes)) };
+    // « Déjà fait » d'une séance prévue : le formulaire s'ouvre sur ses mesures, la personne corrige et enregistre.
+    if (!source && prevue) return prefillFrom({ sport, unit: prevue.km ? "km" : "min", val: prevue.km ?? prevue.minutes ?? 0, details: prevue.minutes ? { duration: prevue.minutes } : {} } as TrainingLog, base);
     // « Corriger et renvoyer » (V1.6.1): the refused session's own day, time and note, and the key of the entry it replaces.
     if (source && replaces) return { ...prefillFrom(source, base), ...correctionOf(source), replaces };
     return source ? prefillFrom(source, base) : base;
@@ -186,7 +186,7 @@ function SessionForm({ navigation, route }: Props) {
   const [chosen, setMode] = useState<"done" | "live" | null>(() => {
     const stored = drafts.stored?.draft.sport;
     if (follow) return "live";
-    if (duplicateOf || routine || quickMinutes || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
+    if (duplicateOf || routine || prevue || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
     return askedMode ?? null;
   });
   const blocked = directBlocked(outing, liveEnabled ? savedLive : null);

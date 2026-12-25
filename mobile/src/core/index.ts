@@ -503,6 +503,8 @@ export const TrainingBlock = g.TitanTrainingBlock as {
   suggest(template: string, opts: { weeks?: number; sport?: string; goal?: BlockInput["goal"]; type?: (PlanDay | null)[] }): NonNullable<BlockInput["milestones"]>;
   firstOpen(schedule: Schedule, today: string): string;
   weekLabel(week: BlockWeekPlan | undefined, index: number): string;
+  /** The layout the block follows now, with the detail of each day. */
+  latest(block: Schedule | undefined): { start: string; weeks: BlockWeekPlan[] } | null;
   create(schedule: Schedule, input: BlockInput, opts: BlockOpts): BlockResult;
   editWeek(schedule: Schedule, id: string, args: { index: number; days: (PlanDay | null)[] }, opts: BlockOpts): BlockResult;
   duplicateWeek(schedule: Schedule, id: string, args: { from: number; to: number }, opts: BlockOpts): BlockResult;
@@ -530,18 +532,20 @@ export const TrainingBlock = g.TitanTrainingBlock as {
 export type ScenarioSlot = { sport: string; minutes: number | null; note: string } | null;
 export type ScenarioSports = Record<string, { minutes: number; sessions: number; unknown: number }>;
 export type ScenarioConflict = { week: string; day: number; sport: string; kind: "pause" | "cadence" | "unavailable" | "decision"; occurrence?: string; moved?: string };
-export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name?: string; same?: boolean };
+export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name: string; same: boolean };
 export type ScenarioApplied = { at: string; variant: "a" | "b"; name: string; from: string; block: string; created: boolean; undone: { at: string; from: string } | null };
 export type ScenarioComparison = {
   version: number; id: string; title: string; base: string | null; baseTitle: string | null; start: string; end: string; count: number; weeks: string[]; open: string;
   availability: { week: string; pause: boolean; days: boolean[] | null }[]; plans: { active: ScenarioPlan; a: ScenarioPlan; b: ScenarioPlan };
-  rows: { sport: string; delta: number | null }[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
+  rows: ({ sport: string; delta: number | null } & Record<"active" | "a" | "b", { minutes: number; sessions: number; unknown: number }>)[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
   milestones: { id: string; title: string; active: string | null; a: string | null; b: string | null; moved: { a: boolean; b: boolean } }[]; hypotheses: string[]; applied: ScenarioApplied | null;
+  /** What was done over the last closed weeks. */ observed: { from: string; to: string; weeks: number; sessions: number; minutes: number; unknown: number };
 };
-export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; occurrences: { id: string; week: string; change: string }[]; kept: number; lived: string[] };
+export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; weeks: { week: string; applies: boolean; changed: boolean; state: "closed" | "current" | "upcoming" }[]; occurrences: { id: string; week: string; change: string }[]; exceptions: { week: string; occurrence: string; kind: string; state: "gone" | "kept" | "changed"; overlap: boolean }[]; kept: number; lived: string[] };
 export type ScenarioFollowUp = { id: string; title: string; variant: string; name: string; week: string; undone: boolean; lived: boolean; summary: { planned: number; done: number; gaps: number } };
 type ScenarioOpts = { today: string; zone?: string | null; pauses?: string[]; at?: string };
 type ScenarioResult = { schedule: Schedule; scenario: Schedule; preview: ScenarioPreview };
+type ScenarioEdit = { schedule: Schedule; scenario: Schedule };
 type ScenarioWords = { label?: (s: string) => string; dayLong?: (k: string) => string };
 type Line = { active: string; a: string; b: string; delta: string };
 export const BlockScenario = g.TitanBlockScenario as {
@@ -550,7 +554,15 @@ export const BlockScenario = g.TitanBlockScenario as {
   compare(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioComparison;
   apply(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, args: { variant: "a" | "b"; from: string }, opts: ScenarioOpts): ScenarioResult;
   undo(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioResult;
-  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number }, opts: ScenarioOpts): { schedule: Schedule };
+  MIN_WEEKS: number; MAX_WEEKS: number; MAX_SCENARIOS: number;
+  create(schedule: Schedule, input: { id?: string; title: string; count: number; start: string; names?: Partial<Record<"a" | "b", string>> }, opts: ScenarioOpts): ScenarioEdit;
+  setDay(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all"; day: number; value: PlanDay }, opts: ScenarioOpts): ScenarioEdit;
+  rename(schedule: Schedule, id: string, args: { variant: "a" | "b"; name: string }, opts: ScenarioOpts): ScenarioEdit;
+  copyVariant(schedule: Schedule, id: string, args: { from: "a" | "b"; to: "a" | "b" }, opts: ScenarioOpts): ScenarioEdit;
+  placeMilestone(schedule: Schedule, id: string, args: { variant: "a" | "b"; milestone: string; week: number | null }, opts: ScenarioOpts): ScenarioEdit;
+  setAvailability(schedule: Schedule, id: string, args: { week: number; days: boolean[] | null; pause?: boolean }, opts: ScenarioOpts): ScenarioEdit;
+  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all" }, opts: ScenarioOpts): ScenarioEdit;
+  discard(schedule: Schedule, id: string, opts: ScenarioOpts): ScenarioEdit;
   followUp(schedule: Schedule, logs: Partial<TrainingLog>[], opts: ScenarioOpts & { week?: string }): ScenarioFollowUp | null;
   measure(schedule: Schedule): { scenarios: number; compared: number; applied: number; undone: number; decisions: number; conflictsAvoided: number };
   snapshot(c: ScenarioComparison | null): unknown;

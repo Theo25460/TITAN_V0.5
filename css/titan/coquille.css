@@ -6,7 +6,7 @@
    Ordinateur (1 100 px et plus) : colonne de 232 px, cloche en haut à droite.
    Un seul cadre de 1 160 px, centré dans la zone utile. Le titre commence toujours à son bord gauche, à la même hauteur ; une page de
    lecture garde ses lignes dans 720 px à partir de ce même bord. */
-:root { --rail: 0px; --topbar: 56px; --tabbar: 64px; --cadre: 1160px; --lecture: 720px; --marge: var(--m-marge); --haut: 0px; --outils: 84px; }
+:root { --rail: 0px; --topbar: 56px; --tabbar: max(64px, 2.8rem); --cadre: 1160px; --lecture: 720px; --marge: var(--m-marge); --haut: 0px; --outils: 84px; }
 @media (min-width: 700px) { :root { --rail: 88px; --tabbar: 0px; --marge: var(--m-marge-large); --haut: 24px; --outils: 56px; } }
 @media (min-width: 1100px) { :root { --rail: 232px; --marge: 48px; --haut: 32px; } }
 @media (max-width: 1099.98px) { .coq-large { display: none !important; } }
@@ -158,11 +158,15 @@ button.coq-retour { cursor: pointer; }
   -webkit-tap-highlight-color: transparent;
 }
 .asc-tab .t-icon, .asc-rail-link .t-icon { width: 24px; height: 24px; }
+/* Texte agrandi par la personne : le nom grandit jusqu'à la largeur de sa case, « Communauté » passe sur deux lignes, la barre prend la hauteur. */
+.asc-tab { justify-content: flex-start; padding-top: 10px; font-size: min(var(--t-12), 4.8vw); line-height: 1.2; }
 :is(.asc-tab, .asc-rail-link)[aria-current] { color: var(--espace); font-weight: 700; }
 /* Le citron dit « j'enregistre », dans tous les espaces. */
 :is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-moyen); background: var(--citron); color: var(--sur-citron); stroke-width: 2.4; }
 @media (max-width: 1099.98px) { .asc-tab, .asc-rail-link { font-stretch: 88%; } }
 @media (max-width: 379px) { .asc-tab { font-stretch: 78%; } }
+/* À 320 px, « Communauté » remplit sa case au demi-pixel près : selon le navigateur, le mot passait à la ligne et sortait de la barre. */
+@media (max-width: 340px) { .asc-tabbar { padding-inline: 0; } .asc-tab { letter-spacing: -.02em; } }
 @media (min-width: 700px) { .asc-tabbar { display: none; } }
 
 /* ---------- Le rail, puis la colonne ---------- */

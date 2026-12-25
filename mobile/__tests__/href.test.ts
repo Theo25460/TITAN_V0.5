@@ -62,3 +62,24 @@ test("the anchors of the website's Aventure open the same places here (L5): the 
     expect([path, ...n.navigate.mock.lastCall!]).toEqual([path, ...to]);
   }
 });
+
+test("L4 : les adresses du Planning, des objectifs et des programmes du site ouvrent les mêmes écrans ici", () => {
+  const n = nav();
+  for (const [path, ...to] of [
+    ["/prevoir", "Plan"],
+    ["/prevoir?programmes", "Programmes"],
+    ["/prevoir?programme=nouveau", "ProgrammeNouveau", undefined],
+    ["/prevoir?programme=nouveau&modele=reprise", "ProgrammeNouveau", { modele: "reprise" }],
+    ["/prevoir?programme=b1", "Programme", { id: "b1" }],
+    ["/prevoir?comparer=nouveau", "Comparaison", undefined],
+    ["/prevoir?comparer=nouveau&de=b1", "Comparaison", { de: "b1" }],
+    ["/prevoir?comparer=s1", "Comparaison", { id: "s1" }],
+    ["/objectifs", "Goals", undefined],
+    ["/objectifs?objectif=g1", "Goals", { objectif: "g1" }],
+    ["/objectifs?nouveau", "Goals", { nouveau: true }],
+    ["/objectifs?archives", "Goals", { archives: true }],
+  ] as [string, ...unknown[]][]) {
+    navigateHref(n, path);
+    expect(n.navigate).toHaveBeenLastCalledWith(...to);
+  }
+});

@@ -1,0 +1,152 @@
+/* La semaine en sept lignes (PLA-01, PLA-03) : la date à gauche, à droite ce qui est fait, prévu ou libre. Le mois en tableau : un jour
+   montre ses sports et ouvre sa semaine. Rien n'est calculé ici : core/planning.ts lit la semaine et le mois. */
+import type { ReactNode } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Icon } from "../../components/Icon";
+import { Tap } from "../../components/Pressable";
+import { Sports, WeekPlan } from "../../core";
+import type { JourLu, MoisLu, Prevue, SemaineLue } from "../../core/planning";
+import type { TrainingLog } from "../../core/types";
+import { formatDate, getLocale, t } from "../../i18n";
+import { mesureSeance } from "../../lib/ligneSeance";
+import { dateDe, detailPrevue, jourLong, majuscule, nomPrevue } from "../../lib/prevoir";
+import { useSpace } from "../../theme/space";
+import { colors, familyColors, layout, radius } from "../../theme/tokens";
+import { Button, TARGET } from "../../ui/Button";
+import { fits, LARGE, Txt } from "../../ui/Txt";
+
+/* ---------- Les noms ---------- */
+const quantieme = (d: Date) => (getLocale() === "fr" && d.getDate() === 1 ? "1er" : formatDate(d, { day: "numeric" }));
+/** « 21 au 27 décembre », « 28 décembre au 3 janvier », « 21 to 27 December ». */
+export function nomSemaine(lundi: string): string {
+  const du = dateDe(lundi), au = dateDe(WeekPlan.addDays(lundi, 6)), mois = (d: Date) => formatDate(d, { month: "long" });
+  return t("planning.semaine", { du: `${quantieme(du)}${du.getMonth() === au.getMonth() ? "" : ` ${mois(du)}`}`, au: `${quantieme(au)} ${mois(au)}` });
+}
+/** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
+export const nomMois = (cle: string, today: string) => majuscule(formatDate(dateDe(`${cle}-01`), { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
+/** « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
+export function compte(s: SemaineLue): string {
+  const de = s.prevues + s.enPlus;
+  if (!s.faites) return s.prevues ? t("planning.prevues", { count: s.prevues }) : "";
+  return de > s.faites ? t("planning.faitesSur", { n: s.faites, de }) : t("planning.faites", { count: s.faites });
+}
+export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { count: m.faites }) : "", m.prevues ? t("planning.prevues", { count: m.prevues }) : ""].filter(Boolean).join(", ");
+export const resume = (log: TrainingLog) => { const m = mesureSeance(log); return [m.valeur, m.duree].filter(Boolean).join(", "); };
+
+/* ---------- Les sept jours ---------- */
+export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void };
+
+/** Le signe d'un sport : seul quand c'est fait, dans un cadre quand c'est prévu, au trait de l'espace quand c'est aujourd'hui. */
+function Marque({ sport, etat }: { sport: string; etat: "faite" | Prevue["etat"] }) {
+  const space = useSpace();
+  const couleur = etat === "manquee" ? colors.tx2 : familyColors[Sports.familyOf(sport)] ?? colors.tx2;
+  return <View style={[styles.marque, etat === "faite" || etat === "manquee" ? null : etat === "aujourdhui" ? { borderWidth: 2, borderColor: space.accent } : styles.prevue]}><Icon name={Sports.iconOf(sport)} size={24} color={couleur} /></View>;
+}
+/** Ce qui se passe un jour : un signe, un nom, un détail, et un petit signe à droite. */
+function Evenement({ sport, etat, titre, detail, dit, fin, serre = false, onPress, testID }: { sport: string; etat: "faite" | Prevue["etat"]; titre: string; detail: string; dit: string; fin?: ReactNode; serre?: boolean; onPress: () => void; testID: string }) {
+  const gris = etat === "manquee" ? colors.tx2 : undefined;
+  return (
+    <Tap onPress={onPress} accessibilityLabel={dit} style={[styles.evenement, serre && { flex: 1 }]} testID={testID}>
+      <Marque sport={sport} etat={etat} />
+      <View style={styles.mots}><Txt as="row" color={gris}>{titre}</Txt>{detail ? <Txt as="secondary">{detail}</Txt> : null}</View>
+      {fin}
+    </Tap>
+  );
+}
+
+function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide: boolean; gestes: Gestes }) {
+  const space = useSpace(), { fontScale, width } = useWindowDimensions();
+  const d = dateDe(j.jour), long = jourLong(j.jour), dessous = fontScale > LARGE, chevron = <Icon name="chevron" size={20} color={colors.tx2} />;
+  const dit = (...mots: string[]) => [long, ...mots].filter(Boolean).join(", ");
+  const demarrer = t("planning.demarrer");
+  const prevue = (p: Prevue) => {
+    const titre = nomPrevue(p), detail = detailPrevue(p), auj = p.etat === "aujourdhui";
+    // Sur un petit téléphone, « Démarrer » passe sous la séance au lieu d'en couper le nom.
+    const place = Math.min(width, 720) - 2 * layout.margin - DATE - (40 + 14) - 36 - 90, serre = auj && !dessous && fits("row", titre, place) >= 1;
+    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={detail} dit={dit(titre, detail, t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"))} fin={auj || p.etat === "manquee" ? null : chevron} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
+    if (!auj) return ligne;
+    return (
+      <View key={p.id} style={serre ? styles.aujourdhui : { paddingBottom: 12 }}>
+        {ligne}
+        <Button session label={demarrer} accessibilityLabel={t("planning.demarrerQuoi", { quoi: titre })} onPress={() => gestes.demarrer(p)} style={[styles.demarrer, !serre && { alignSelf: "flex-end" }]} testID={`demarrer-${p.id}`} />
+      </View>
+    );
+  };
+  const rien = !j.faites.length && !j.prevues.length;
+  return (
+    <View style={[styles.jour, !premier && styles.trait, dessous && styles.dessous]} testID={`planning-jour-${j.jour}`}>
+      <View accessible accessibilityLabel={long} accessibilityRole="header" style={[styles.date, { width: dessous ? undefined : DATE }, vide && styles.dateVide, dessous && { paddingTop: 8, minHeight: 0 }]}>
+        <View style={dessous || vide ? styles.dateLigne : { gap: 1 }}>
+          <Txt as="secondary" maxFontSizeMultiplier={dessous ? undefined : LARGE}>{majuscule(formatDate(d, { weekday: "short" })).replace(".", "")}</Txt>
+          <Txt as="row" color={j.aujourdhui ? space.accent : undefined} maxFontSizeMultiplier={dessous ? undefined : LARGE}>{formatDate(d, { day: "numeric" }).replace(/\D/g, "")}</Txt>
+        </View>
+      </View>
+      <View style={dessous ? undefined : { flex: 1 }}>
+        {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={resume(log)} dit={dit(Sports.label(log.sport), resume(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
+        {j.prevues.map(prevue)}
+        {!rien ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
+          <Tap onPress={() => gestes.prevoir(j.jour)} accessibilityLabel={t("planning.prevoirLe", { jour: long })} style={[styles.repos, vide && styles.reposVide]} testID={`repos-${j.jour}`}>
+            <Txt as="secondary" style={{ flex: 1 }}>{t("planning.repos")}</Txt><Icon name="plus" size={22} color={colors.tx2} />
+          </Tap>
+        )}
+      </View>
+    </View>
+  );
+}
+/** `vide` : rien de prévu, rien de fait ; les lignes se resserrent pour laisser les programmes prêts sur le même écran (PLA-04). */
+export const SeptJours = ({ s, vide = false, gestes }: { s: SemaineLue; vide?: boolean; gestes: Gestes }) => <View>{s.jours.map((j, i) => <Jour key={j.jour} j={j} premier={i === 0} vide={vide} gestes={gestes} />)}</View>;
+
+/* ---------- Le mois ---------- */
+const PLACES = 2;
+export function Mois({ m, onSemaine }: { m: MoisLu; onSemaine: (jour: string) => void }) {
+  const space = useSpace();
+  return (
+    <View style={styles.mois} testID="planning-mois">
+      <View style={styles.rang} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {m.semaines[0]!.map((j) => <Txt key={j.jour} as="legend" center style={styles.nom}>{majuscule(formatDate(dateDe(j.jour), { weekday: "narrow" }))}</Txt>)}
+      </View>
+      {m.semaines.map((s) => (
+        <View key={s[0]!.jour} style={[styles.rang, styles.trait]}>
+          {s.map((j) => {
+            const tout = [...j.faites.map(({ log }) => ({ sport: log.sport, faite: true })), ...j.prevues.filter((p) => p.etat !== "manquee").map((p) => ({ sport: p.sport, faite: false }))];
+            return (
+              <Tap key={j.jour} onPress={() => onSemaine(j.jour)} style={styles.case} testID={`mois-${j.jour}`}
+                accessibilityLabel={[jourLong(j.jour), ...tout.map((x) => `${Sports.label(x.sport)} ${t(x.faite ? "planning.faite" : "planning.prevue")}`)].join(", ")}>
+                <View style={[styles.num, j.aujourdhui && { backgroundColor: space.accent }]}><Txt as="legend" color={j.aujourdhui ? space.ink : j.dehors ? colors.tx2 : colors.tx} maxFontSizeMultiplier={1.3}>{dateDe(j.jour).getDate()}</Txt></View>
+                <View style={[styles.signes, j.dehors && { opacity: 0.6 }]}>
+                  {tout.slice(0, PLACES).map((x, k) => <View key={k} style={[styles.carre, x.faite ? { backgroundColor: colors.bg3 } : { borderWidth: 1, borderColor: colors.line4 }]}><Icon name={Sports.iconOf(x.sport)} size={16} color={familyColors[Sports.familyOf(x.sport)] ?? colors.tx2} /></View>)}
+                </View>
+              </Tap>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const DATE = 44;
+const styles = StyleSheet.create({
+  jour: { flexDirection: "row", alignItems: "flex-start" },
+  dessous: { flexDirection: "column", alignItems: "stretch" },
+  trait: { borderTopWidth: 1, borderTopColor: colors.line2 },
+  date: { minHeight: layout.row, justifyContent: "center" },
+  dateVide: { minHeight: 50, width: 64 },
+  dateLigne: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+  evenement: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 8 },
+  mots: { flex: 1, gap: 2 },
+  marque: { width: 40, height: 40, borderRadius: radius.r2, alignItems: "center", justifyContent: "center" },
+  prevue: { borderWidth: 1, borderColor: colors.line4 },
+  aujourdhui: { flexDirection: "row", alignItems: "center", gap: 12 },
+  demarrer: { minHeight: TARGET, paddingHorizontal: 16 },
+  repos: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingRight: 0 },
+  reposVide: { minHeight: 50 },
+  // Le tableau déborde de la marge : sept cases de 48 points tiennent sur le plus petit téléphone.
+  mois: { marginHorizontal: -8 },
+  rang: { flexDirection: "row" },
+  nom: { width: `${100 / 7}%`, paddingBottom: 8 },
+  case: { width: `${100 / 7}%`, minHeight: 68, alignItems: "center", gap: 4, paddingVertical: 6 },
+  num: { minWidth: 26, height: 26, borderRadius: 26 / 2, alignItems: "center", justifyContent: "center" },
+  signes: { flexDirection: "row", gap: 2 },
+  carre: { width: 22, height: 22, borderRadius: radius.r1, alignItems: "center", justifyContent: "center" },
+});

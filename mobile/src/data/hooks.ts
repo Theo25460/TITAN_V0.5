@@ -178,9 +178,9 @@ export function useAtelier() {
   return useQuery({ queryKey: keys.atelier(owner), queryFn: () => api.fetchAtelier(owner) });
 }
 
-export function useSocial() {
+export function useSocial(enabled = true) {
   const owner = useOwner();
-  return useQuery(socialQuery(owner));
+  return useQuery({ ...socialQuery(owner), enabled });
 }
 
 export function useCardSettings() {

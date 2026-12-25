@@ -103,6 +103,20 @@ test("trois repères au plus sous une courbe : des jours, des mois ou des année
   for (const p of TitanReponses.PERIODES) assert.ok(de(p).length <= 3, p);
 });
 
+test("deux mois qui se touchent sous une courbe : le mois presque fini laisse sa place", () => {
+  // 12 semaines depuis le lundi 28 septembre : « sept. » et « oct. » étaient à une semaine l'un de l'autre, donc l'un sur l'autre.
+  const now = new Date(2026, 11, 16, 20), f = TitanReponses.construire(semaines(20, (r) => course(r + 7, 8, 44)), { now, sport: "running", periode: "3m" });
+  assert.equal(f.tranches[0].debut.getMonth(), 8, "la première semaine commence en septembre");
+  assert.deepEqual(V.reperes(f).map((r) => r.texte), ["oct.", "nov.", "déc."]);
+  for (const r of [V.reperes(f), V.reperes({ ...f, tranches: f.tranches.slice(1) })]) for (let k = 1; k < r.length; k++) assert.ok(r[k].index - r[k - 1].index >= 3, "trois semaines d'écart au moins");
+});
+
+test("sous une ligne, deux séances voisines de deux mois ne donnent pas deux noms superposés", () => {
+  const le = (m, j) => new Date(2026, m, j, 12);
+  const dates = [le(8, 29), le(9, 2), le(9, 9), le(9, 16), le(9, 23), le(9, 30), le(10, 6), le(10, 13), le(10, 20), le(10, 27), le(11, 4), le(11, 11)];
+  assert.deepEqual(V.reperesDates(dates).map((r) => r.texte), ["oct.", "nov.", "déc."]);
+});
+
 test("PRO-05 : trop peu de séances, un exemple marqué comme tel et ce qu'il manque, au singulier comme au pluriel", () => {
   const vide = V.vide(faits([course(2, 5, 30)], { sport: "running" }));
   assert.match(plat(vide), /Exemple/);

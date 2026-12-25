@@ -117,30 +117,6 @@ test("Séance : la saisie dit ses états — la dernière fois, hors ligne, un b
   } finally { await context.close(); }
 });
 
-test("Objectifs and Prévoir: where a goal stands is said in words, the week holds on a phone without scrolling sideways", async () => {
-  const goals = await open("/objectifs", { width: 320 });
-  try {
-    await goals.page.locator(".ob-card").first().waitFor();
-    assert.ok(await goals.page.locator(".ob-card .ob-state").count() >= 1);
-    assert.match(await goals.page.locator(".ob-card .ob-state").first().innerText(), /\S/);
-    assert.match(await goals.page.locator(".ob-card .ob-scale").first().innerText(), /% fait/);
-    assert.ok(await sideways(goals.page) <= 1);
-    assert.deepEqual(goals.errors, []);
-  } finally { await goals.context.close(); }
-  const plan = await open("/prevoir", { width: 320 });
-  try {
-    await plan.page.locator(".pv-week .pv-day").first().waitFor();
-    assert.equal(await plan.page.locator(".pv-week .pv-day").count(), 7);
-    const week = await plan.page.locator(".pv-week").evaluate(el => ({ scroll: el.scrollWidth - el.clientWidth, right: el.lastElementChild.getBoundingClientRect().right, view: innerWidth }));
-    assert.ok(week.scroll <= 1 && week.right <= week.view, "the seven days are on screen");
-    assert.equal(await plan.page.locator('.pv-week .pv-day[data-today="true"]').count(), 1);
-    await plan.page.locator(".pv-week .pv-day").first().click();
-    await plan.page.locator("dialog[open]").waitFor();
-    assert.ok(await sideways(plan.page) <= 1);
-    assert.deepEqual(plan.errors, []);
-  } finally { await plan.context.close(); }
-});
-
 test("A local 5 km says « à confirmer » before confirmation and shows the XP won only after it", async () => {
   const { page, context, errors } = await open("/training?sport=running", { width:320 });
   try {

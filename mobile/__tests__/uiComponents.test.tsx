@@ -149,6 +149,12 @@ describe("rows", () => {
     expect(screen.getByLabelText("Trop").props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });
     expect(screen.getByLabelText("Rien").props.accessibilityValue.now).toBe(0);
   });
+  test("on a tinted block, a quiet button is filled with the page, so that its edges are seen (as on the website)", () => {
+    const fond = (id: string) => RN.StyleSheet.flatten(screen.getByTestId(id).props.style).backgroundColor;
+    render(<><Button kind="secondary" label="Dehors" testID="dehors" /><Block><Button kind="secondary" label="Dedans" testID="dedans" /></Block></>);
+    expect(fond("dehors")).toBe(colors.bg2);
+    expect(fond("dedans")).toBe(colors.bg);
+  });
   it("the text of an amber block takes the dark ink, secondary text included", () => {
     render(<Block tone="record"><Txt>Un</Txt><Txt as="secondary">Deux</Txt></Block>);
     for (const x of ["Un", "Deux"]) expect(flat(screen.getByText(x)).color).toBe(colors.bg);
@@ -280,6 +286,11 @@ describe("sheet, message, waiting", () => {
     render(<Phone><SheetBody title="Choisir un sport" onClose={close}><Txt>Course</Txt></SheetBody></Phone>);
     fireEvent.press(screen.getByRole("button", { name: "Fermer" }));
     expect(close).toHaveBeenCalledTimes(1);
+  });
+  /* Seen at 320 × 640 with a text at 200 %: the title and the button take more room than expected, and the button ended 17 points under the edge. */
+  it("a sheet of one screen gives up the room of its choices, never the one of its button", () => {
+    render(<Phone><SheetBody short local title="Samedi 26 décembre" onClose={() => {}} footer={<Txt>Prévoir</Txt>}><Txt>Course</Txt></SheetBody></Phone>);
+    expect(RN.StyleSheet.flatten(screen.getByTestId("sheet").props.style)).toMatchObject({ flexShrink: 1 });
   });
   /* Seen on Android: the system gives the sheet's content its full height, so at half height the main button stayed under the edge. */
   it("at half height, the button of a sheet is on screen on Android; iOS already sizes the content", () => {

@@ -36,16 +36,16 @@ const boxes = (page, selector) => page.$$eval(selector, (els) => els.filter((el)
   .map((el) => { const r = el.getBoundingClientRect(); return { text: (el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g, " ").slice(0, 30), w: Math.round(r.width), h: Math.round(r.height), top: r.top }; }));
 const small = (list, min) => list.filter((b) => b.h < min || b.w < min);
 
-test("phone: the bell, the portrait and the « Pourquoi … ? » of the QG are 44 px targets", async () => {
+test("téléphone : la cloche, le portrait et chaque commande de l'Accueil font 44 px", async () => {
   const { page, context, errors } = await open("/aujourdhui", 390);
   try {
     await page.locator(".asc-topbar .coq-portrait").waitFor();
-    await page.locator(".qg-why summary").first().waitFor();
+    await page.locator('#qg[aria-busy="false"]').waitFor();
     const me = await boxes(page, ".asc-topbar .coq-cloche, .asc-topbar .coq-portrait");
-    const why = await boxes(page, ".qg-why summary");
-    assert.ok(me.length === 2 && why.length >= 1, JSON.stringify({ me, why }));
+    const siennes = await boxes(page, "#qg a[href], #qg button");
+    assert.ok(me.length === 2 && siennes.length >= 1, JSON.stringify({ me, siennes }));
     assert.deepEqual(small(me, 44), []);
-    assert.deepEqual(why.filter((b) => b.h < 44), []);
+    assert.deepEqual(small(siennes, 44), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

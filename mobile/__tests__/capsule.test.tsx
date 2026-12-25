@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
-import { CapsuleArrivedCard, CapsuleScreen } from "../src/screens/profile/CapsuleScreen";
+import { CapsuleScreen } from "../src/screens/profile/CapsuleScreen";
 
 const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
@@ -58,9 +58,3 @@ test("no letter yet: one sentence, and the button stays", async () => {
   expect(screen.getByTestId("capsule-write")).toBeTruthy();
 });
 
-test("the QG announces an unopened letter", async () => {
-  const onPress = jest.fn();
-  show(<CapsuleArrivedCard onPress={onPress} />);
-  fireEvent.press(await screen.findByTestId("qg-capsule"));
-  expect(onPress).toHaveBeenCalled();
-});

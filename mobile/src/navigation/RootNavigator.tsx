@@ -23,9 +23,13 @@ import { SaveAccountScreen } from "../screens/settings/SaveAccountScreen";
 import { CapsuleScreen } from "../screens/profile/CapsuleScreen";
 import { HistoryImportScreen } from "../screens/settings/HistoryImportScreen";
 import { ReminderSync } from "../data/ReminderSync";
-import { GoalsScreen } from "../screens/progress/GoalsScreen";
 import { JournalScreen } from "../screens/progress/JournalScreen";
-import { PlanScreen } from "../screens/progress/PlanScreen";
+import { ComparaisonScreen } from "../screens/planning/ComparaisonScreen";
+import { ObjectifsScreen } from "../screens/planning/ObjectifsScreen";
+import { PlanningScreen } from "../screens/planning/PlanningScreen";
+import { ProgrammeNouveauScreen } from "../screens/planning/ProgrammeNouveauScreen";
+import { ProgrammeScreen } from "../screens/planning/ProgrammeScreen";
+import { ProgrammesScreen } from "../screens/planning/ProgrammesScreen";
 import { RecordPageScreen } from "../screens/progress/RecordPageScreen";
 import { RecordsScreen } from "../screens/progress/RecordsScreen";
 import { AtelierScreen } from "../screens/profile/AtelierScreen";
@@ -179,8 +183,12 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
-      <Stack.Screen name="Goals" component={GoalsScreen} options={{ title: t("common.nav.goals") }} />
-      <Stack.Screen name="Plan" component={PlanScreen} options={{ title: t("common.nav.plan") }} />
+      <Stack.Screen name="Plan" component={PlanningScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Goals" component={ObjectifsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Programmes" component={ProgrammesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="ProgrammeNouveau" component={ProgrammeNouveauScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Programme" component={ProgrammeScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Comparaison" component={ComparaisonScreen} options={{ headerShown: false }} />
       <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world"), headerShown: false }} />
       <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("adventure.places.title"), headerShown: false }} />
       <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />

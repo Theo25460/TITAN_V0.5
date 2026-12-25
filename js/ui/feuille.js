@@ -11,7 +11,7 @@
   /** contenu et pied : du HTML déjà construit par les composants, ou un nœud. large : jusqu'à 720 px sur un ordinateur. */
   function feuille({ titre, contenu = "", pied = "", large = false, espace = "", url = "", surFermeture = null }) {
     const d = document.createElement("dialog"), id = `feuille-${++serie}`;
-    d.className = `feuille${large ? " large" : ""}`;
+    d.className = `titan feuille${large ? " large" : ""}`;
     d.setAttribute("aria-labelledby", id);
     // Toucher à côté ferme, à partir du premier appui sur la feuille : ouverte par un appui long, elle ne se ferme pas quand le doigt se lève.
     d.setAttribute("closedby", "closerequest");
@@ -83,7 +83,6 @@
         pied: `<div class="question">${UI.bouton({ libelle: oui, genre: danger ? "danger" : "principal", attrs: { "data-reponse": "oui" } })}${UI.bouton({ libelle: non, genre: "second", attrs: { "data-reponse": "non" } })}</div>`,
         surFermeture: () => repondre(reponse),
       });
-      d.classList.add("titan");
       d.addEventListener("click", (e) => {
         const b = e.target instanceof Element ? e.target.closest("[data-reponse]") : null;
         if (b instanceof HTMLElement) { reponse = b.dataset.reponse === "oui"; d.close(); }

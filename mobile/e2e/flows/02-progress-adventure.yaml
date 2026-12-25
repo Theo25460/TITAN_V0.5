@@ -11,27 +11,30 @@ appId: fr.titanapp.app
     visible:
       id: "tab-progress"
     timeout: 30000
-# L3: the week and its sessions live in the Planning, opened from the week of Accueil.
+# L4: the seven days of Accueil open the Planning, where today already shows the session of the previous journey.
 - scrollUntilVisible:
     element:
-      id: "week-tile"
+      id: "accueil-semaine"
     direction: DOWN
 - tapOn:
-    id: "week-tile"
-- assertVisible:
-    id: "plan-goals"
+    id: "accueil-semaine"
+- extendedWaitUntil:
+    visible:
+      id: "planning-titre"
+    timeout: 20000
 - scrollUntilVisible:
-    element:
-      id: "progress-current-journal"
+    element: ".*Course à pied.*10.{1,2}km.*"
     direction: DOWN
     timeout: 45000
 - takeScreenshot: 08-planning-semaine
+- tapOn: ".*Course à pied.*10.{1,2}km.*"
+- extendedWaitUntil:
+    visible:
+      id: "detail-retour"
+    timeout: 20000
+- takeScreenshot: 08b-seance-depuis-le-planning
 - tapOn:
-    id: "progress-current-journal"
-- assertVisible: "Voir.{1,2}toutes.{1,2}les.{1,2}séances"
-- assertVisible: ".*Course à pied.*10.{1,2}km.*"
-- takeScreenshot: 08b-seances-de-la-semaine
-- back
+    id: "detail-retour"
 - back
 - tapOn:
     id: "tab-progress"
@@ -151,8 +154,8 @@ appId: fr.titanapp.app
 # The tab keeps its place: this journey left it scrolled down to the week, the banner is above.
 - scrollUntilVisible:
     element:
-      id: "qg-identity"
+      id: "accueil-jours"
     direction: UP
     timeout: 20000
 - assertNotVisible:
-    id: "qg-hero-discard"
+    id: "accueil-effacer"

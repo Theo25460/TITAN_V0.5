@@ -57,8 +57,8 @@ const S = {
   Progress: require("../src/screens/progress/ProgressScreen").ProgressScreen,
   Journal: require("../src/screens/progress/JournalScreen").JournalScreen,
   Records: require("../src/screens/progress/RecordsScreen").RecordsScreen,
-  Goals: require("../src/screens/progress/GoalsScreen").GoalsScreen,
-  Plan: require("../src/screens/progress/PlanScreen").PlanScreen,
+  Goals: require("../src/screens/planning/ObjectifsScreen").ObjectifsScreen,
+  Plan: require("../src/screens/planning/PlanningScreen").PlanningScreen,
   Record: require("../src/screens/session/RecordScreen").RecordScreen,
   Form: require("../src/screens/session/SessionFormScreen").SessionFormScreen,
   Result: require("../src/screens/session/SessionResultScreen").SessionResultScreen,
@@ -119,67 +119,57 @@ beforeEach(() => {
 });
 
 describe("with account data", () => {
-  test("QG", () => {
+  test("Accueil : la semaine, une proposition, les dernières séances ; aucune demande d'autorisation (ACC-01 à ACC-08)", () => {
     show(<S.Home />);
-    expect(screen.getByText(/Athlète Test/)).toBeTruthy();
-    // The character is read in the banner: level, rank and the XP towards the next level, without opening the profile.
-    expect(screen.getByText(/Niveau 4 ·/)).toBeTruthy();
-    expect(screen.getByText(/XP vers le niveau 5/)).toBeTruthy();
-    expect(screen.getByTestId("week-tile")).toBeTruthy();
-    // The chapter in progress is always visible (it used to sit behind "Mes repères d’ascension").
-    expect(screen.getByTestId("qg-chapter")).toBeTruthy();
-    expect(screen.queryByText("Mes repères d’ascension")).toBeNull();
-    // No permission or connection button on the QG: steps are one optional line.
-    expect(screen.queryByTestId("steps-start-open")).toBeNull();
-    expect(screen.queryByTestId("steps-connect-open")).toBeNull();
-    // Recording is always one tap from the QG, whatever the priority of the day is (V12-31).
-    expect(screen.queryByText("Refaire ma dernière séance") ?? screen.queryByTestId("qg-hero-cta") ?? screen.queryByTestId("qg-record")).toBeTruthy();
+    for (const id of ["accueil-jours", "accueil-crete", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
+    // Le niveau, l'XP et les pas se lisent ailleurs : Aventure, Profil, Statistiques.
+    expect(dit()).not.toMatch(/XP|Niveau|pas aujourd/i);
+    for (const id of ["steps-start-open", "steps-connect-open"]) expect(screen.queryByTestId(id)).toBeNull();
   });
-  test("QG sans historique : une invitation claire à enregistrer la première séance", () => {
+  test("Accueil sans historique : une phrase, un bouton pour la première séance", () => {
     mockState.empty = true;
     try {
       show(<S.Home />);
-      expect(screen.queryByText("Refaire ma dernière séance")).toBeNull();
-      expect(screen.queryByTestId("qg-hero-cta") ?? screen.queryByTestId("qg-record")).toBeTruthy();
-      // A newcomer reads what TITAN is, in plain words, and no empty week ring.
-      expect(screen.getByText(/TITAN enregistre tes séances de sport/)).toBeTruthy();
-      expect(screen.queryByTestId("week-tile")).toBeNull();
-      expect(screen.getByText(/Choisis un monde/)).toBeTruthy();
+      expect(dit()).toMatch(/Commence par ta séance d’aujourd’hui/);
+      fireEvent.press(screen.getByTestId("accueil-noter"));
+      expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
+      for (const id of ["accueil-semaine", "accueil-dernieres", "accueil-aujourdhui"]) expect(screen.queryByTestId(id)).toBeNull();
     } finally {
       mockState.empty = false;
     }
   });
-  test("QG reprend le brouillon du compte depuis son action principale", async () => {
+  test("Accueil reprend le brouillon du compte depuis sa seule proposition", async () => {
     const draft = { ...freshDraft("yoga"), durM: "25" };
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     const cleanup = draftCleanup("owner-a", draft);
     const view = show(<S.Home />);
     try {
-      expect(screen.queryByTestId("qg-record-primary")).toBeNull();
-      expect(screen.queryByTestId("repeat-last")).toBeNull();
-      fireEvent.press(screen.getByRole("button", { name: "Reprendre le brouillon" }));
+      expect(screen.queryByTestId("accueil-refaire")).toBeNull();
+      expect(screen.queryByTestId("accueil-demarrer")).toBeNull();
+      fireEvent.press(screen.getByTestId("accueil-reprendre"));
       expect(mockNav.navigate).toHaveBeenLastCalledWith("SessionForm", { sport: "yoga" });
     } finally {
       view.unmount();
       await cleanup();
     }
   });
-  test("QG : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
+  test("Accueil : un sport seulement choisi n’est pas un brouillon à reprendre (B2 SIM-04)", async () => {
     const draft = freshDraft("yoga");
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     const cleanup = draftCleanup("owner-a", draft);
     const view = show(<S.Home />);
     try {
-      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
-      expect(screen.queryByTestId("qg-hero-discard")).toBeNull();
+      expect(screen.getByTestId("accueil-dernieres")).toBeTruthy();
+      expect(screen.queryByTestId("accueil-reprendre")).toBeNull();
+      expect(screen.queryByTestId("accueil-effacer")).toBeNull();
     } finally {
       view.unmount();
       await cleanup();
     }
   });
-  test("QG : un brouillon rempli peut être écarté, après confirmation (B2 SIM-04)", async () => {
+  test("Accueil : un brouillon rempli peut être effacé, après confirmation (B2 SIM-04)", async () => {
     const { Alert } = require("../src/components/Dialog"); // eslint-disable-line @typescript-eslint/no-require-imports
     const spy = jest.spyOn(Alert, "alert").mockImplementation(() => undefined);
     const draft = { ...freshDraft("running"), distance: "5" };
@@ -188,34 +178,34 @@ describe("with account data", () => {
     setStopwatch("owner-a", { elapsed: 12 * 60_000, started: null });
     const view = show(<S.Home />);
     try {
-      expect(screen.getByText(/Ta séance de course à pied à terminer/)).toBeTruthy();
+      expect(dit()).toMatch(/Séance à terminer Course à pied/);
       await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).not.toBeNull());
-      fireEvent.press(screen.getByTestId("qg-hero-discard"));
+      fireEvent.press(screen.getByTestId("accueil-effacer"));
       const [title, , buttons] = spy.mock.calls[0] as [string, string, { text: string; onPress?: () => unknown }[]];
-      expect(title).toBe("Écarter ce brouillon ?");
+      expect(title).toMatch(/\?$/);
       // Nothing is lost before the confirmation.
       expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).not.toBeNull();
-      await buttons.find((b) => b.text === "Écarter")!.onPress!();
-      expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull();
+      await buttons.find((b) => b.text === "Effacer")!.onPress!();
+      await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft", "owner-a"))).toBeNull());
       // Critique C-06: the stopwatch is erased too, as on the website (the confirmation says what was entered is erased).
       await waitFor(async () => expect(await AsyncStorage.getItem(ownerKey("draft-timer", "owner-a"))).toBeNull());
-      await waitFor(() => expect(screen.queryByTestId("qg-hero-discard")).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId("accueil-effacer")).toBeNull());
     } finally {
       view.unmount();
       spy.mockRestore();
       await discardDraft("owner-a");
     }
   });
-  test("QG : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
+  test("Accueil : une sortie GPS non enregistrée passe avant un brouillon et rouvre l’enregistrement (B2 SIM-04)", async () => {
     const draft = { ...freshDraft("yoga"), durM: "25" };
     await loadDrafts("owner-a");
     await saveDraft("owner-a", draft);
     await AsyncStorage.setItem("titan.gps.v1:owner-a", JSON.stringify({ v: 1, owner: "owner-a", sport: "cycling", status: "ended", startedAt: REFERENCE_NOW.getTime() - 3_600_000, activeMs: 3_000_000, runStart: null, newSegment: false, interrupted: false, track: { segs: [], rejected: 0, why: [], every: 1 } }));
     const view = show(<S.Home />);
     try {
-      await waitFor(() => expect(screen.getByText(/Ta sortie de vélo attend d’être enregistrée/)).toBeTruthy());
-      expect(screen.queryByRole("button", { name: "Reprendre le brouillon" })).toBeNull();
-      fireEvent.press(screen.getByTestId("qg-hero-cta"));
+      await waitFor(() => expect(dit()).toMatch(/Séance à enregistrer Vélo/));
+      expect(screen.queryByTestId("accueil-effacer")).toBeNull();
+      fireEvent.press(screen.getByTestId("accueil-reprendre"));
       expect(mockNav.navigate).toHaveBeenLastCalledWith("GpsRecord", { sport: "cycling" });
     } finally {
       view.unmount();
@@ -223,42 +213,19 @@ describe("with account data", () => {
       await discardDraft("owner-a");
     }
   });
-  test("QG : les pas du jour sont dans la première vue, pas dans « Mon suivi personnel » (B2 SIM-04)", () => {
-    show(<S.Home />);
-    expect(screen.getByTestId("today-strip")).toBeTruthy();
-  });
-  test("QG montre les 8 dernières semaines et la séance à refaire (AUD-24)", () => {
-    show(<S.Home />);
-    expect(screen.queryByTestId("qg-cadence")).toBeNull();
-    fireEvent.press(screen.getByTestId("qg-details"));
-    expect(screen.getByTestId("qg-cadence")).toBeTruthy();
-    expect(screen.getByText("Mes 8 dernières semaines")).toBeTruthy();
-    expect(screen.getByTestId("repeat-last")).toBeTruthy();
-  });
-  test("Accueil garde l’accès aux événements pendant le chargement ; la Communauté est un onglet (AUD-23/24, NAV-11)", () => {
+  test("Accueil pendant le chargement : des formes, aucune phrase ni bouton inventés (ACC-18)", () => {
     mockState.loading = true;
     show(<S.Home />);
-    fireEvent.press(screen.getByTestId("qg-events"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Events");
-    expect(screen.queryByTestId("qg-community")).toBeNull();
+    expect(screen.queryByTestId("accueil-aujourdhui")).toBeNull();
+    expect(screen.queryByTestId("accueil-noter")).toBeNull();
   });
-  test("Accueil : Planning s'ouvre même sans séance", () => {
-    const logs = mockState.logs;
-    mockState.logs = [];
-    try {
-      show(<S.Home />);
-      fireEvent.press(screen.getByTestId("qg-plan"));
-      expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
-    } finally { mockState.logs = logs; }
-  });
-  test("QG ouvre les séances en attente et propose une action locale hors ligne", async () => {
+  test("Accueil hors ligne : la séance en attente est dans la liste, dite comme telle, et le bandeau hors ligne s'affiche", async () => {
     const online = jest.spyOn(network, "useOnline").mockReturnValue(false);
     await loadQueue("owner-a");
     const item = await enqueue("owner-a", toPayload(buildSession({ ...freshDraft("yoga"), durM: "25" }), "yoga", "qg-pending", "UTC"));
     const view = show(<S.Home />);
     try {
-      fireEvent.press(screen.getByRole("button", { name: "Voir les séances en attente" }));
-      expect(mockNav.navigate).toHaveBeenLastCalledWith("Pending");
+      expect(screen.getByTestId("accueil-dernieres")).toBeTruthy();
       expect(screen.getByTestId("offline-banner")).toBeTruthy();
     } finally {
       view.unmount();
@@ -275,21 +242,21 @@ describe("with account data", () => {
     fireEvent.press(screen.getByTestId("mesure-pas"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
   });
-  test("Planning : la semaine et son bilan ouvrent les séances de cette semaine-là", () => {
-    show(<S.Plan />);
-    expect(screen.getAllByText("Cette semaine").length).toBeGreaterThan(0);
-    expect(screen.getByText("Ma semaine, mon chapitre")).toBeTruthy();
-    expect(screen.getAllByText("2 séances confirmées · 2 jours actifs.")).toHaveLength(2);
-    fireEvent.press(screen.getAllByText("Voir les séances de la semaine")[0]);
+  test("Planning : les séances faites de la semaine s'ouvrent d'ici, et le journal d'une semaine ne montre qu'elle", () => {
+    show(<S.Plan {...props()} />);
+    expect(dit()).toMatch(/Planning 26 octobre au 1er novembre 2 sur 3 faites/);
+    const faites = screen.getAllByTestId(/^faite-/);
+    expect(faites).toHaveLength(2);
+    fireEvent.press(faites[0]!);
+    expect(nav.navigate).toHaveBeenLastCalledWith("SessionDetail", { id: expect.any(String) });
     const weekStart = new Date(2026, 9, 26).getTime();
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Journal", { weekStart });
     show(<S.Journal {...props({ weekStart })} />);
     expect(dit()).toMatch(/Course à pied/);
     expect(dit()).not.toMatch(/Natation/);
     expect(dit()).toMatch(/2 séances,/);
     expect(screen.getByText("Voir toutes les séances")).toBeTruthy();
   });
-  test("Journal, Records, Objectifs, Semaine type", () => {
+  test("Journal, Records, Objectifs, Planning", () => {
     show(<S.Journal tab {...props()} />);
     expect(dit()).toMatch(/Course à pied/);
     fireEvent.press(screen.getByTestId("seances-menu"));
@@ -299,10 +266,10 @@ describe("with account data", () => {
     expect(dit()).toMatch(/Marche/);
     show(<S.Records />);
     expect(dit()).toMatch(/Plus longue distance|6B\+/);
-    show(<S.Goals />);
+    show(<S.Goals {...props()} />);
     expect(screen.getByText("Un mois en mouvement")).toBeTruthy();
-    show(<S.Plan />);
-    expect(screen.getByText("Lundi")).toBeTruthy();
+    show(<S.Plan {...props()} />);
+    expect(screen.getAllByTestId(/^planning-jour-/)).toHaveLength(7);
   });
   test("Séance : choix, formulaire par famille, résultat, fiche, correction", () => {
     show(<S.Record />);
@@ -366,11 +333,11 @@ describe("with account data", () => {
   test("la semaine de l’Accueil ouvre le Planning, et le Planning ouvre les objectifs (B2 FF-04)", () => {
     // One entry per destination: the goals open from the Planning, their place in the new architecture; Profil does not repeat them (next test).
     show(<S.Home />);
-    fireEvent.press(screen.getByTestId("week-tile"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan");
-    show(<S.Plan />);
-    fireEvent.press(screen.getByTestId("plan-goals"));
-    expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals");
+    fireEvent.press(within(screen.getByTestId("accueil-semaine")).getAllByRole("button")[0]!);
+    expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", undefined);
+    show(<S.Plan {...props()} />);
+    fireEvent.press(screen.getByTestId("planning-objectif"));
+    expect(nav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: expect.any(String) });
   });
   test("Profil, Personnaliser, carte publique", () => {
     show(<S.Profile />);
@@ -491,13 +458,14 @@ describe("new account (no data)", () => {
   });
   test("empty states guide to the first session", () => {
     show(<S.Home />);
-    expect(screen.getByText("Ta première séance")).toBeTruthy();
+    expect(screen.getByTestId("accueil-noter")).toBeTruthy();
     show(<S.Progress />);
     expect(dit()).toMatch(/Encore \d+ séances/);
     show(<S.Records />);
     expect(dit()).toMatch(/Tes meilleures marques apparaîtront ici/);
-    show(<S.Goals />);
-    expect(screen.getByText("Fixe-toi un cap")).toBeTruthy();
+    show(<S.Goals {...props()} />);
+    expect(screen.getAllByTestId(/^modele-/)).toHaveLength(3); // three objectives ready to use, and a button to write one's own
+    expect(screen.getByTestId("objectifs-nouveau")).toBeTruthy();
     show(<S.Journal tab {...props()} />);
     expect(screen.getByTestId("seances-noter")).toBeTruthy();
     show(<S.World {...props({ id: "aube" })} />);
@@ -514,7 +482,8 @@ describe("new account (no data)", () => {
 describe("loading", () => {
   test("screens show placeholders instead of crashing", () => {
     mockState.loading = true;
-    for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Goals, S.Privacy]) show(<C />);
+    for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Privacy]) show(<C />);
+    for (const C of [S.Goals, S.Plan]) show(<C {...props()} />);
     show(<S.Friends {...props()} />);
     show(<S.World {...props({ id: "aube" })} />);
   });
@@ -532,33 +501,26 @@ describe("discipline-specific native entry", () => {
 });
 
 describe("V1.3.1 · unités, confidentialité et coaching", () => {
-  test("les kilomètres ne sont jamais un total anonyme entre sports", () => {
-    const { kmBySport } = require("../src/components/WeekRecap");
-    const day = (n: number) => new Date(2026, 10, n, 12).toISOString();
-    const rows = [
-      { sport: "running", unit: "km", val: 10, date: day(3) },
-      { sport: "running", unit: "km", val: "5.5", date: day(4) },
-      { sport: "cycling", unit: "km", val: 42, date: day(5) },
-      { sport: "swimming", unit: "m", val: 1500, date: day(5) }, // metres are not kilometres
-      { sport: "running", unit: "km", val: 8, date: day(20) }, // outside the period
-    ];
-    const km = kmBySport(rows, new Date(2026, 10, 1).getTime(), new Date(2026, 10, 8).getTime());
-    expect(km.map((k: { sport: string; km: number }) => [k.sport, k.km])).toEqual([["cycling", 42], ["running", 15.5]]);
+  test("les kilomètres ne sont jamais un total anonyme entre sports : au Planning, chaque distance est celle d'une séance et de son sport", () => {
+    const velo = { ...logs[0], id: "velo", client_event_id: "velo", sport: "cycling", val: 42 };
+    mockState.logs = [...logs, velo];
+    try {
+      show(<S.Plan {...props()} />);
+      expect(screen.getByTestId("faite-velo").props.accessibilityLabel.replace(/[\u00a0\u202f]/g, " ")).toMatch(new RegExp(`${Sports.label("cycling")}.*42 km`));
+      const total = (logs[0].val as number) + 42;
+      expect(dit()).not.toMatch(new RegExp(`\\b${total} km|tous sports|parcourus`));
+    } finally {
+      mockState.logs = null;
+    }
   });
-  test("Planning : une seule discipline en kilomètres garde le libellé simple", () => {
-    show(<S.Plan />);
-    expect(screen.getAllByText("parcourus").length).toBeGreaterThan(0);
-    expect(screen.queryByTestId("km-detail")).toBeNull();
-  });
-  test("audit : une séance refusée, signalée ou en vérification n’entre ni dans les km par sport ni dans la grille de la semaine", () => {
+  test("audit : une séance refusée, signalée ou en vérification n’entre pas dans la semaine du Planning", () => {
     const held = ["rejected", "flagged", "pending_review"].map((status, n) => ({ ...logs[0], id: `held-${status}`, client_event_id: `held-${status}`, sport: "cycling", val: 40 + n, status }));
     mockState.logs = [...logs, ...held];
     try {
-      show(<S.Plan />);
-      expect(screen.queryByTestId("km-detail")).toBeNull();
-      expect(screen.queryByText("parcourus, tous sports")).toBeNull();
-      expect(screen.queryByLabelText(new RegExp(`${Sports.label("cycling")} :`))).toBeNull();
-      expect(screen.getAllByLabelText(new RegExp(`${Sports.label("running")} : 1 séance`)).length).toBeGreaterThan(0);
+      show(<S.Plan {...props()} />);
+      expect(screen.getAllByTestId(/^faite-/)).toHaveLength(2);
+      expect(screen.queryByTestId(/^faite-held-/)).toBeNull();
+      expect(dit()).not.toMatch(new RegExp(Sports.label("cycling")));
     } finally {
       mockState.logs = null;
     }
@@ -582,20 +544,17 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
 });
 
 describe("V1.3.1 · grand texte et petit écran", () => {
-  test.each([[320, 1], [412, 2]])("QG et Aventure gardent leurs accès à %i dp, texte × %i", (width, fontScale) => {
+  test.each([[320, 1], [412, 2]])("Accueil et Aventure gardent leurs accès à %i dp, texte × %i", (width, fontScale) => {
     const dimensions = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 740, scale: 2, fontScale });
     try {
       show(<S.Home />);
-      // The accesses stack instead of squeezing their labels; each keeps its name, its hint and its destination. Since the
-      // consolidation of 16 November they lead where the tab bar does not (the events): everything else is a tab.
-      for (const [name, target] of [["Quêtes et événements", "Events"]]) {
-        const access = screen.getByRole("button", { name });
-        expect(access.props.accessibilityHint).toBeTruthy();
-        fireEvent.press(access);
-        expect(mockNav.navigate).toHaveBeenLastCalledWith(target);
+      // Chaque rangée garde son nom et sa destination ; aucun texte n'est coupé à une ligne.
+      for (const [id, cible] of [["accueil-aventure", "Tabs"], ["accueil-tout", "Tabs"], ["accueil-jours", "WeekGoal"]] as const) {
+        const acces = screen.getByTestId(id);
+        expect(acces.props.accessibilityLabel).toBeTruthy();
+        fireEvent.press(acces);
+        expect((mockNav.navigate as jest.Mock).mock.calls.at(-1)?.[0]).toBe(cible);
       }
-      expect(screen.getByTestId("qg-progress")).toBeTruthy();
-      // No text of the new blocks is clipped to one line.
       expect(screen.getByText("Le carnet du passeur").props.numberOfLines).toBeUndefined();
       const adventureShown = show(<S.Adventure />);
       for (const id of ["mission-session", "mission-quests", "map-carnet"]) expect(screen.getByTestId(id)).toBeTruthy();

@@ -5,12 +5,6 @@
  "js/app/auth.js": {
   "longues": 7
  },
- "js/app/block-scenario-view.js": {
-  "bannies": 2,
-  "longues": 9,
-  "volets": 2,
-  "choix": 2
- },
  "js/app/coach-cycle.js": {
   "longues": 13,
   "volets": 3,
@@ -39,9 +33,6 @@
  "js/app/crest.js": {
   "longues": 2
  },
- "js/app/hints.js": {
-  "longues": 2
- },
  "js/app/lieux.js": {
   "bannies": 1,
   "longues": 10,
@@ -52,11 +43,6 @@
   "volets": 1,
   "choix": 6
  },
- "js/app/objectifs.js": {
-  "longues": 3,
-  "volets": 1,
-  "choix": 1
- },
  "js/app/onboarding.js": {
   "longues": 8
  },
@@ -64,27 +50,13 @@
   "longues": 27,
   "choix": 2
  },
- "js/app/pas.js": {
-  "longues": 2,
-  "volets": 1
- },
  "js/app/planifier.js": {
   "longues": 15,
   "choix": 3
  },
- "js/app/prevoir.js": {
-  "longues": 5
- },
- "js/app/qg.js": {
-  "longues": 7,
-  "volets": 4
- },
  "js/app/recours.js": {
   "bannies": 1,
   "longues": 4
- },
- "js/app/rendez-vous.js": {
-  "longues": 1
  },
  "js/app/sessions.js": {
   "bannies": 1,
@@ -111,19 +83,6 @@
  },
  "js/app/story.js": {
   "longues": 3
- },
- "js/app/training-block-view.js": {
-  "longues": 9,
-  "volets": 3,
-  "choix": 6
- },
- "js/app/week-plan-view.js": {
-  "bannies": 1,
-  "longues": 3,
-  "volets": 3
- },
- "js/app/week-review-view.js": {
-  "volets": 1
  },
  "js/core/adventure-branches.js": {
   "longues": 2
@@ -287,21 +246,19 @@
   "longues": 16
  },
  "mobile/src/i18n/messages/home.ts": {
-  "bannies": 4,
-  "longues": 25
+  "longues": 18
  },
  "mobile/src/i18n/messages/live.ts": {
   "bannies": 6,
-  "longues": 99
+  "longues": 98
  },
  "mobile/src/i18n/messages/progress.ts": {
-  "bannies": 1,
-  "longues": 41
+  "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
   "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "longues": 90
+  "longues": 89
  }
 }

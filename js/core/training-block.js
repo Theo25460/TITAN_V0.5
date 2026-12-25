@@ -383,7 +383,8 @@
   function commit(schedule, block, { today }) {
     const next = clone(schedule);
     next.blocks = { ...blocksOf(next), [block.id]: block };
-    return prune(next, today);
+    // HUMAN DESIGN III, L4: what was planned by hand in the weeks to come stays (js/core/week-plan.js keepPoses).
+    return prune(WP().keepPoses(schedule, next, { today, at: block.at, decisions: true }), today);
   }
 
   /** Create a block (from a model the athlete adapted, or a copy). Returns { schedule, block, from, preview } — new values. */
