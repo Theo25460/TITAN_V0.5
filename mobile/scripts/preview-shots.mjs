@@ -6,6 +6,7 @@ import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, out, ...only] = process.argv.slice(2);
 // PLAY_STORE=1: 1080×2160 phone screenshots (Play Console accepts at most a 2:1 ratio); otherwise 412×915 dp at density 2.
@@ -36,7 +37,7 @@ const server = createServer((req, res) => {
 const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const errors = [];
 for (const spec of only.length ? only : SCREENS) {
   // "Screen|click=Visible text" taps that text first (e.g. to show a confirmation or a reward); several clicks are played in order.

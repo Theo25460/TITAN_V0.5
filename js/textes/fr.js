@@ -243,6 +243,11 @@ direct: {
       "Defenses relevees": "Défenses relevées", "Fautes service": "Fautes au service", "Denivele positif": "Dénivelé",
       Competition: "Compétition", Intensite: "Intensité", Recuperation: "Récupération", Fractionne: "Fractionné", Cote: "Côte", Entrainement: "Entraînement", Mobilite: "Mobilité",
       Defenseur: "Défenseur", Arriere: "Arrière", Epaules: "Épaules", Seche: "Sèche", Defaite: "Défaite", Receptionneur: "Réceptionneur", Core: "Tronc", "Full body": "Corps entier",
+      "Douleur apres": "Douleur après", "Intensite sparring": "Intensité sparring", "Actions decisives": "Actions décisives", "Actions reussies": "Actions réussies", Reussites: "Réussites",
+      "Amplitude percue": "Amplitude perçue", "Controle percu": "Contrôle perçu", Controle: "Contrôle", Equilibre: "Équilibre", Technicite: "Technicité", "Zone travaillee": "Zone travaillée",
+      "Qualite execution": "Qualité exécution", "Qualite respiration": "Qualité respiration", "Qualite technique": "Qualité technique", "Qualite echanges": "Qualité des échanges",
+      "Qualite des echanges": "Qualité des échanges", "Score equipe": "Score équipe", Serie: "Série", Series: "Séries", Reglage: "Réglage", Tete: "En tête", Libero: "Libéro", Exterieur: "Extérieur",
+      "Developpe couche": "Développé couché", "Epauler-jete": "Épaulé-jeté", "Souleve de terre": "Soulevé de terre",
     },
     semaine: {
       nom: "Ta semaine",

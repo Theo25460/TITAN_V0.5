@@ -2,12 +2,14 @@
 // "Rien ne déborde" : ouvre chaque écran du banc d'aperçu à plusieurs largeurs et signale tout débordement horizontal.
 // Usage : node scripts/preview-overflow.mjs <exportDir> [largeur ...]   (export : TITAN_PREVIEW=1 npx expo export --platform web --output-dir <exportDir>)
 // TEXTE=2 (ou 3.1, la plus grande taille d'iOS) : le texte du téléphone agrandi ; un mot coupé en deux ou un texte rogné est alors signalé aussi.
+// LANGUE=de (ou en) : dans cette langue.
 // ECRANS="QG;Community" : ces écrans seulement. DOSSIER=/chemin : une image de chacun ; HAUTEUR=2400 : l'écran entier.
 // Chromium + données fictives : un indicateur de mise en page, pas une preuve Android.
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, ...widths] = process.argv.slice(2);
 if (!dist) throw new Error("usage: preview-overflow.mjs <exportDir> [largeur ...]");
@@ -30,7 +32,7 @@ const server = createServer((req, res) => {
   createReadStream(file).pipe(res);
 }).listen(0);
 const port = server.address().port;
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const problems = [];
 for (const width of WIDTHS)
   for (const screen of SCREENS) {
@@ -38,7 +40,7 @@ for (const width of WIDTHS)
     // Production is the only Supabase project: a preview never leaves this machine.
     await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
     page.on("pageerror", (e) => problems.push(`${screen} @${width}: erreur ${e.message}`));
-    await page.goto(`http://127.0.0.1:${port}/#${screen}${TEXTE > 1 ? `&texte=${TEXTE}` : ""}`);
+    await page.goto(`http://127.0.0.1:${port}/#${screen}${TEXTE > 1 ? `&texte=${TEXTE}` : ""}${process.env.LANGUE ? `&lang=${process.env.LANGUE}` : ""}`);
     await page.waitForSelector("body[data-preview-ready]", { timeout: 20000 }).catch(() => problems.push(`${screen} @${width}: pas prêt`));
     await page.waitForTimeout(500);
     const wide = await page.evaluate(() => {

@@ -9,6 +9,7 @@ import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, out] = process.argv.slice(2);
 if (!dist || !out) throw new Error("usage: gps-preview-shots.mjs <exportDir> <outDir>");
@@ -69,7 +70,7 @@ const server = createServer((req, res) => {
 }).listen(0);
 const port = server.address().port;
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const NOW = new Date(2026, 10, 25, 11, 42, 0).getTime();
 const plan = S.buildPlan({ warmup: { by: "time", value: 900 }, reps: 4, work: { by: "distance", value: 2000 }, recover: { by: "time", value: 180 }, cooldown: { by: "manual" } });
 const SHOTS = [
