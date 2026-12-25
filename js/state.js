@@ -602,6 +602,8 @@ function titanRenderProfileRecovery(){
     if(typeof document.createElement!=='function' || !document.body) return;
     document.getElementById('titan-profile-recovery')?.remove();
     const copies=window.titanGetProfileRecovery();if(!copies.length) return;
+    // Nothing to decide while the outbox still works by itself (a save on its way) or while the account is being read: the end of each redraws.
+    if(titanProfilePulls.has(window.state.user.id) || !titanProfileControl(window.state.user.id).blocked) return;
     const owner=window.state.user.id, card=document.createElement('section');card.id='titan-profile-recovery';card.className='asc-card';card.style.padding='16px';
     const title=document.createElement('h2');title.textContent='Préférences locales à vérifier';card.appendChild(title);
     const help=document.createElement('p');help.textContent='Ces copies restent sur cet appareil. Compare-les à ton profil cloud avant de réappliquer. Les séances restent dans leur file séparée.';card.appendChild(help);
@@ -1743,6 +1745,9 @@ async function titanReadCloudProfile() {
         window.titanHistoryRefreshStats=historyResult.stats;
         window.state.meta=Object.assign({},window.state.meta,{profileVersion:profile.state_version,historyTotal:historyResult.coverage.total});
         profileControl.accepted=confirmedProfileSignature;
+        // A copy identical to what the server has just returned protects nothing: only its receipt was lost (page left before the reply, another
+        // tab). Same rule as after a save. A compensating intent (pending, without baseline) stays: the write it corrects may still land.
+        for (const row of titanProfileCopies(expectedOwner)) if (row.signature===confirmedProfileSignature && (row.baseline || row.reason!=='pending')) localStorage.removeItem(row.key);
         profileControl.blocked=titanProfileCopies(expectedOwner).length>0;
         profileControl.failures=0;profileControl.retryAt=0;
         titanSaveProfileControl(expectedOwner,profileControl);
