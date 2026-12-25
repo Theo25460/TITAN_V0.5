@@ -30,7 +30,8 @@
 :is(.pg-totaux, [data-corps]) { container-type: inline-size; }
 @container (max-width: 21.2rem) { .totaux { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 40%)), 1fr)); } }
 .vide:not(:first-child) { margin-top: 20px; }
-.pg-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr)); gap: 10px; margin-top: 20px; }
+.pg-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9.25rem, 40%)), 1fr)); gap: 10px; margin-top: 20px; }
+.pg-suite > .bt { padding-inline: 10px; }
 .pg-suite > :last-child { grid-column: 1 / -1; }
 .pg-totaux[data-avant] { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
 .pg-totaux[data-avant] > h2 { text-wrap: balance; }

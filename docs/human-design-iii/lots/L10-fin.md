@@ -331,14 +331,14 @@ Joués sur cette branche après la fusion du 25/12/2026 :
 |---|---|---|
 | 1. P0 et P1 fermés | en partie | P0 : 10 sur 11, P1 : 74 sur 78. Les cinq autres sont faits dans le code et demandent une personne ou un iPhone : AVE-01, NAV-07, SEA-23, DES-06, PLT-02 |
 | 2. Cinq entrées, mêmes noms, même ordre | vrai | `shell-nav.test`, `navigation.e2e`, `navigationWords.test` |
-| 3. « Où va chaque fonction » | en partie | `portes` : 44 portes sur le site, 40 dans l'application. La table cochée est sur `design/hd3-l10-fonctions` |
+| 3. « Où va chaque fonction » | vrai | `FONCTIONS.md` : 76 lignes, aucune fonction perdue, chaque ligne avec son essai et son image |
 | 4. Plafonds | vrai pour ce qui est mesuré | `plafonds.e2e` et les essais de chaque écran ; section 4 |
 | 5. Nombre de touchers | vrai | section 2 |
-| 6. Écrans regardés aux cinq largeurs | en partie | mesurés à 320, 390, 1440 et 1920 px. Le regard d'une personne reste |
+| 6. Écrans regardés aux cinq largeurs | vrai pour le site | les 55 écrans connectés photographiés et regardés un par un à 360, 390, 412, 834 et 1440 px, par une session. À 360 px, « Comparer » touchait « TITAN+ » : corrigé, `progres.e2e`. Application : 88 écrans mesurés sur l'aperçu, pas sur un téléphone |
 | 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e` et `feuilles-agrandies.e2e`. VoiceOver et TalkBack : à confirmer |
 | 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
 | 9. `pnpm run verify` et toute la suite | non joué ici en entier | 42 fichiers de parcours sur la liste entière : section 6 |
-| 10. Calcul, base, sécurité | en partie | essais de calcul verts, aucune migration. `pnpm run test:db` non joué ici |
+| 10. Calcul, base, sécurité | vrai | essais de calcul verts, aucune migration (`supabase` et `tools/db` identiques à `main`), `pnpm run test:db` vert le 25/12/2026 |
 | 11. Bouclier SEO | vrai | `node tools/seo-guard.mjs check --dist dist` |
-| 12. Appels au serveur | mesuré par la session principale | Planning : 13 appels, comme `main`, plus un seul (`titan_coach_portal`) la toute première fois sur un appareil neuf. À refaire sur la version finale |
+| 12. Appels au serveur | vrai, une réserve | dix pages mesurées, table dans `RECONSTRUCTION.md` : toutes égales ou en dessous de `main`. Le Planning fait un appel de plus la toute première fois sur un appareil neuf (`titan_coach_portal`), puis autant qu'avant |
 | 13. Cinq personnes | non vérifiable ici | le test n'a pas eu lieu ; aucun avis ne le remplace |

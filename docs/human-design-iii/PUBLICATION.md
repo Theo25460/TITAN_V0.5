@@ -27,6 +27,7 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Le geste et le bouton « Retour » ferment la feuille, puis l'écran.
 - [ ] Un rappel arrive à l'heure et ouvre le bon écran.
 - [ ] La montre envoie une séance (Garmin, Santé Connect).
+- [ ] Texte du téléphone au plus grand : les titres en haut des écrans se lisent. L'aperçu coupe « Mot de passe oublié » et « Musculation en salle ».
 - [ ] TalkBack et VoiceOver lisent l'Accueil, Progrès, Aventure, Communauté, la saisie et le résultat.
 - [ ] Un achat TITAN+ avec un compte testeur, puis son annulation.
 - [ ] Une inscription avec un vrai e-mail, puis « mot de passe oublié ».
