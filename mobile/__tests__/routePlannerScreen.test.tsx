@@ -8,6 +8,8 @@ import { DrawMap } from "../src/components/DrawMap";
 import { GpsNav } from "../src/core";
 import { keepDrawing } from "../src/lib/drawnRoute";
 import { addPlace } from "../src/lib/places";
+import { saveBasemap } from "../src/lib/gpsPrefs";
+import * as tiles from "../src/lib/tiles";
 import { listOfflineRoutes, loadRouteForFollow, pendingLibraryRoutes, saveRouteOffline, _resetLibraryForTests } from "../src/lib/routeLibrary";
 
 const mockApi = { siteFunction: jest.fn(), routeSaveV2: jest.fn(), routesLibrary: jest.fn(), routeGetV2: jest.fn(), routeRename: jest.fn() } as Record<string, jest.Mock>;
@@ -252,6 +254,27 @@ test("the words of the screen: 45 at most with a loop drawn, one filled button",
   touch(80, 300); touch(180, 120); touch(280, 300);
   const said = screen.UNSAFE_root.findAll((n) => typeof n.type === "string" && (n.type as string) === "Text").map((n) => [n.props.children].flat().filter((c: unknown) => typeof c === "string").join("")).join(" ");
   expect(`Créer un parcours ${said}`.split(/\s+/).filter(Boolean).length).toBeLessThanOrEqual(45);
+});
+
+test("without a map background, one short sentence says it; with one, nothing more is said", async () => {
+  await withRoute();
+  const bare = wrap();
+  await screen.findByTestId("draw-map-surface");
+  expect(flat("draw-no-ground")).toBe("Sans fond de carte : place tes points à l’œil.");
+  touch(80, 300); touch(180, 120); touch(280, 300);
+  expect(screen.getByTestId("draw-no-ground")).toBeTruthy();
+  bare.unmount();
+  const configured = jest.spyOn(tiles, "tilesConfigured").mockReturnValue(true);
+  try {
+    const off = wrap(); // a provider in the build, and the person has not turned the background on
+    await screen.findByTestId("draw-map-surface");
+    expect(screen.getByTestId("draw-no-ground")).toBeTruthy();
+    off.unmount();
+    await saveBasemap(true);
+    wrap();
+    await screen.findByTestId("draw-map-surface");
+    expect(screen.queryByTestId("draw-no-ground")).toBeNull();
+  } finally { configured.mockRestore(); }
 });
 
 test("another account while the screen is open: nothing of the first drawing stays, and it is found again by its owner", async () => {

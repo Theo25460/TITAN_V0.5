@@ -208,6 +208,7 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
               </>
             ) : <Txt>{t(points.length ? "live.draw.second" : "live.draw.first")}</Txt>}
           </View>
+          {planned || (known.basemap && tilesConfigured()) ? null : <Txt as="secondary" testID="draw-no-ground">{t("live.draw.noGround")}</Txt>}
           <View style={{ flexDirection: large ? "column" : "row", gap: large ? 8 : 12, alignItems: large ? "stretch" : "center" }}>
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center", flex: large ? undefined : 1 }}>
               <IconButton icon="restore" label={t("live.draw.undo")} disabled={!planned && !drawing.before.length} onPress={undo} testID="draw-undo" />
