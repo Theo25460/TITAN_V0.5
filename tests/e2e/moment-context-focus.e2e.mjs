@@ -174,10 +174,10 @@ test("recap focus: the result opens on its title, read first by a screen reader"
 test("recap focus: a nested share draft keeps focus and content during parent refreshes",async()=>{
   const {page,context,errors}=await fixture(360,true);
   try{
-    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true});
+    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true});
     const draft=child.locator('[name="title"]');await draft.fill("Brouillon conservé");await draft.focus();
     await refresh(page);await page.clock.runFor(50);await focused(draft);assert.equal(await draft.inputValue(),"Brouillon conservé");
-    const childNode=await child.elementHandle();await child.locator('[data-close]').click();await closed(page,childNode);
+    const childNode=await child.elementHandle();await child.locator('[data-fermer]').click();await closed(page,childNode);
     await focused(share(page));
     assert.equal(await recap(page).count(),1);assert.deepEqual(errors,[]);
   }finally{await context.close();}
@@ -186,7 +186,7 @@ test("recap focus: a nested share draft keeps focus and content during parent re
 test("recap context: switching accounts closes both recap and its nested share draft",async()=>{
   const {page,context,errors}=await fixture();
   try{
-    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true});
+    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true});
     await child.locator('[name="title"]').fill("Privé A");
     const parentNode=await recap(page).elementHandle(),childNode=await child.elementHandle();
     await page.evaluate(()=>window.momentSwitch());await closed(page,parentNode);await closed(page,childNode);
@@ -210,8 +210,8 @@ test("recap focus: returning from share does not take focus from a newly opened 
   const {page,context,errors}=await fixture();
   try{
     await withFriends(page);await refresh(page);
-    const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true}),childNode=await child.elementHandle();
-    await page.evaluate(()=>{document.querySelector('dialog[aria-label="Partager un Moment"]').close();const next=window.titanShell.sheet({title:"Autre fenêtre",body:'<input aria-label="Saisie suivante">'});next.querySelector("input").focus();});
+    const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true}),childNode=await child.elementHandle();
+    await page.evaluate(()=>{[...document.querySelectorAll("dialog[open]")].at(-1).close();const next=window.titanShell.sheet({title:"Autre fenêtre",body:'<input aria-label="Saisie suivante">'});next.querySelector("input").focus();});
     await closed(page,childNode);await focused(page.getByRole("textbox",{name:"Saisie suivante",exact:true}));assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });

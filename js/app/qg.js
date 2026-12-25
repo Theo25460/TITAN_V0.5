@@ -378,18 +378,13 @@
     remaining.forEach(child => child.remove());
   }
 
-  /* What the server opens beside the practice itself (steps, the day's intent, the common quest, the collective goal, TITAN Duo, the
-     season, the ranking between friends) used to be seven full cards under the QG: a signed-in account scrolled 6 700 px, five times
-     past the same « facultatif, aucun XP » note. They are one list of folded rows, each saying where it stands in a line; a row
-     opens in place and the device remembers which ones its owner keeps open. */
+  /* What the server opens beside the practice itself (steps, the day's intent, the season): one list of folded rows, each saying where it
+     stands in a line; a row opens in place and the device remembers which ones its owner keeps open. The common quest, the goal of all
+     TITAN and the duo are in Communauté, Défis; the ranking between friends is in Communauté, Amis. */
   const MORE = [
     ["pas", "TitanStepsCard", "gauge", "Pas aujourd’hui"],
     ["rv", "TitanIntents", "target", "Rendez-vous du jour"],
-    ["cq", "TitanCommonQuest", "group", "Quête commune de la semaine"],
-    ["wg", "TitanWorldGoal", "globe", "Objectif collectif"],
-    ["bd", "TitanBuddy", "link", "TITAN Duo"],
     ["ss", "TitanSeason", "calendar", "Saison"],
-    ["rk", "TitanRanking", "bars", "Classement entre amis"],
   ];
   const MORE_KEY = "titan_qg_open_v1";
   function moreOpen() {

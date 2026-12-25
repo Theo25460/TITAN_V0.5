@@ -1,13 +1,14 @@
 /* C2 — the community domain in English and German: the Community screen and the coach space are read in the app language, with no
    French sentence left; on iOS the coach space has no button towards the website's Coach offers (App Store rule 3.1.1, anomaly P1-2),
    Android keeps it. */
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Share } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
+import { Alone } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -27,6 +28,7 @@ jest.mock("../src/screens/community/CoachCycles", () => ({ CoachCycles: () => nu
 jest.mock("../src/screens/community/CoachProposals", () => ({ CoachProposals: () => null }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { CommunityScreen } = require("../src/screens/community/CommunityScreen");
+const { FriendsScreen } = require("../src/screens/community/FriendsScreen");
 const { CoachScreen } = require("../src/screens/community/CoachScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -63,24 +65,37 @@ function show(ui: React.ReactElement) {
   );
 }
 
-const FRENCH = ["Ajouter ou inviter un ami", "Amis", "Défis", "Guilde", "Règles de la communauté", "Rubrique de la communauté", "Partager mon code", "Envoyer la demande"];
+const FRENCH = ["Inviter quelqu’un", "Défis", "Fil", "Ton équipe", "Règles de la communauté", "Vues de la Communauté", "Envoyer un lien", "Lancer un défi", "Chercher quelqu’un"];
+const noFrench = () => { for (const fr of FRENCH) expect(screen.queryByText(fr)).toBeNull(); };
 
 test.each([
-  ["en", ["Add or invite a friend", "Challenges", "Guild"], "Community section"],
-  ["de", ["Freund hinzufügen oder einladen", "Challenges", "Gilde"], "Community-Bereich"],
-] as const)("the Community screen in %s", async (locale, texts, tabsLabel) => {
+  ["en", { label: "Views of the community", views: ["Feed", "Challenges", "Clubs"], launch: "Start a challenge", team: "Your team", invite: "Invite someone", rules: "Community rules" }],
+  ["de", { label: "Ansichten der Community", views: ["Feed", "Challenges", "Clubs"], launch: "Challenge starten", team: "Dein Team", invite: "Jemanden einladen", rules: "Regeln der Community" }],
+] as const)("Communauté and Amis in %s", async (locale, words) => {
   setLocaleForTests(locale);
-  show(<CommunityScreen route={{ params: undefined }} />);
-  expect(await screen.findByText(texts[0], undefined, slow)).toBeTruthy();
-  for (const x of texts.slice(1)) expect(screen.getAllByText(x).length).toBeGreaterThan(0);
-  expect(screen.getByLabelText(tabsLabel)).toBeTruthy();
-  for (const fr of FRENCH) expect(screen.queryByText(fr)).toBeNull();
+  mockSocial.mockReturnValue({ ...social, friends: [], moments: [], challenges: [], me: { ...social.me, findable: false } });
+  const view = show(<CommunityScreen route={{ params: undefined }} />);
+  expect(await screen.findByLabelText(words.label, undefined, slow)).toBeTruthy();
+  for (const x of words.views) expect(screen.getAllByText(x).length).toBeGreaterThan(0);
+  expect(screen.getByText(words.invite)).toBeTruthy();
+  noFrench();
+  fireEvent.press(screen.getByTestId("community-view-defis"));
+  expect(await screen.findByText(words.launch, undefined, slow)).toBeTruthy();
+  noFrench();
+  fireEvent.press(screen.getByTestId("community-view-clubs"));
+  expect(await screen.findByText(words.team, undefined, slow)).toBeTruthy();
+  noFrench();
+  view.unmount();
+  show(<Alone screen={FriendsScreen} />);
+  fireEvent.press(await screen.findByTestId("friends-options", undefined, slow));
+  expect(await screen.findByText(words.rules, undefined, slow)).toBeTruthy();
+  noFrench();
 });
 
-test("the Community screen keeps its French", async () => {
+test("Communauté keeps its French", async () => {
   show(<CommunityScreen route={{ params: undefined }} />);
-  expect(await screen.findByText("Ajouter ou inviter un ami", undefined, slow)).toBeTruthy();
-  expect(screen.getByLabelText("Rubrique de la communauté")).toBeTruthy();
+  expect(await screen.findByLabelText("Vues de la Communauté", undefined, slow)).toBeTruthy();
+  expect(screen.getByText("Fil")).toBeTruthy();
 });
 
 test.each([

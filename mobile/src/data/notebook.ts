@@ -13,8 +13,8 @@ export function useSeason(owner: string) {
   const q = useQuery({ queryKey: seasonKey(owner), queryFn: () => fetchSeason(owner), staleTime: KEPT, retry: false, enabled: open && real(owner) });
   const join = useMutation({
     mutationFn: ({ id, on }: { id: string; on: boolean }) => seasonJoin(owner, id, on),
-    // Whatever was answered, the server says what is true now; « Événements » shows the same season.
-    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: seasonKey(owner) }), qc.invalidateQueries({ queryKey: ["events", owner] })]),
+    // Whatever was answered, the server says what is true now.
+    onSettled: () => qc.invalidateQueries({ queryKey: seasonKey(owner) }),
   });
   return { season: open ? q.data ?? null : null, join };
 }

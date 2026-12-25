@@ -31,10 +31,10 @@ const day = (iso: string) => formatDate(iso.length === 10 ? `${iso}T12:00:00` : 
 
 /** The words of a line and where it leads. A friend request has its own answer, below. */
 function lineOf(item: InboxItem, navigation: Nav): Line {
-  const community = (view: "friends" | "challenges") => () => navigation.navigate("Tabs", { screen: "Community", params: { view } });
+  const community = (vue: "amis" | "defis") => () => navigation.navigate("Tabs", { screen: "Community", params: { vue } });
   switch (item.kind) {
-    case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("friends") };
-    case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("challenges") };
+    case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("amis") };
+    case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("defis") };
     case "coach": return { icon: "group", text: t("common.inbox.coach", { coach: item.coach || t("common.nav.myCoach"), title: item.title }), detail: item.at ? t("common.inbox.planned", { date: day(item.at) }) : undefined, open: () => navigation.navigate("MyCoach") };
     case "match": return { icon: "layers", text: t("common.inbox.match", { count: item.count }), detail: t("common.inbox.matchHint"), open: () => navigation.navigate("SessionDetail", { id: item.log }) };
     case "beacon": return { icon: "compass", text: t("common.inbox.beacon", { chapter: item.chapter }), detail: localWorlds().find((w) => w.id === item.world)?.name ?? Codex.worlds.find((w) => w.id === item.world)?.name, open: () => navigation.navigate("World", { id: item.world }) };

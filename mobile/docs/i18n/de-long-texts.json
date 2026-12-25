@@ -32,6 +32,10 @@
   "ratio": 1.92
  },
  {
+  "key": "community.link.title",
+  "ratio": 1.88
+ },
+ {
   "key": "progress.figure.speed",
   "ratio": 1.87
  },
@@ -60,6 +64,18 @@
   "ratio": 1.8
  },
  {
+  "key": "community.events.toChallenges",
+  "ratio": 1.79
+ },
+ {
+  "key": "community.friends.request",
+  "ratio": 1.76
+ },
+ {
+  "key": "community.challenge.invitesSomebody",
+  "ratio": 1.76
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.answer.title",
   "ratio": 1.75
  },
@@ -69,6 +85,10 @@
  },
  {
   "key": "adventure.encounter.aurores.8.name",
+  "ratio": 1.73
+ },
+ {
+  "key": "community.challenge.invites",
   "ratio": 1.73
  },
  {
@@ -125,6 +145,10 @@
  },
  {
   "key": "adventure.chapter.aurores-9.name",
+  "ratio": 1.63
+ },
+ {
+  "key": "community.link.cordeeTitle",
   "ratio": 1.63
  },
  {

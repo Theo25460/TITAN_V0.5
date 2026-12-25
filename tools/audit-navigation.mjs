@@ -107,7 +107,7 @@ try {
         window.dispatchEvent(new Event('online'));
       });
       if(route==='/coaching')await page.locator('[role="tablist"]').waitFor();
-      if(route==='/social')await page.locator('.cm-shortcuts').waitFor();
+      if(route==='/social')await page.locator('#communaute[data-etat="pret"]').waitFor();
       if(route==='/profile')await page.locator('.pf-jump a[href="#public"]').waitFor();
       if(route==='/boutique')await page.locator('[role="tablist"]').waitFor();
       await page.evaluate(async()=>{await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);});

@@ -70,7 +70,7 @@ test("report flag closed: any other player can still be blocked, from any surfac
   await waitFor(() => expect(calls("titan_block_user")).toHaveLength(1));
   expect(calls("titan_block_user")[0]![1]).toEqual({ p_blocked_id: "user-b", p_reason: "guild_member" });
   await waitFor(() => expect(onBlocked).toHaveBeenCalledTimes(1));
-  expect(await screen.findByText("Bea est bloqué·e.")).toBeTruthy();
+  expect(await screen.findByText("Bea est bloqué.")).toBeTruthy();
   expect(calls("titan_content_report_v1")).toHaveLength(0);
 });
 
@@ -92,11 +92,11 @@ test("report flag open: a player's name is reported with a reason from the short
   fireEvent.press(screen.getByTestId("safety"));
   fireEvent.press(await screen.findByText("Signaler"));
   expect(await screen.findByText("Signaler Bea")).toBeTruthy();
-  expect(screen.getByText(/La personne signalée n’en est pas informée.*sous 24 heures/)).toBeTruthy();
-  fireEvent.press(screen.getByText("Harcèlement"));
+  expect(screen.getByText(/sous 24 heures\. La personne n’en est pas informée/)).toBeTruthy();
+  fireEvent.press(screen.getByText("Harcèlement ou insultes"));
   await waitFor(() => expect(calls("titan_content_report_v1")).toHaveLength(1));
   expect(calls("titan_content_report_v1")[0]![1]).toEqual({ p_kind: "profile", p_target_user: "user-b", p_target_id: null, p_reason: "harassment", p_details: null });
-  expect(await screen.findByText("Merci : ton signalement est transmis à l’équipe TITAN.")).toBeTruthy();
+  expect(await screen.findByText("Signalement envoyé.")).toBeTruthy();
   expect(calls("titan_block_user")).toHaveLength(0);
 });
 
@@ -107,7 +107,7 @@ test("a Moment is reported by its id; a challenge whose author is not named can 
   fireEvent.press(screen.getByTestId("safety"));
   fireEvent.press(await screen.findByText("Signaler"));
   expect(await screen.findByText("Signaler ce contenu")).toBeTruthy();
-  fireEvent.press(screen.getByText("Contenu inapproprié"));
+  fireEvent.press(screen.getByText("Contenu déplacé"));
   await waitFor(() => expect(calls("titan_content_report_v1")).toHaveLength(1));
   expect(calls("titan_content_report_v1")[0]![1]).toEqual({ p_kind: "moment", p_target_user: "user-b", p_target_id: "m-1", p_reason: "inappropriate", p_details: null });
   moment.unmount();
@@ -126,9 +126,9 @@ test("the server's refusals are said in words, offline says so, and nothing pret
   await flagsRead();
   fireEvent.press(screen.getByTestId("safety"));
   fireEvent.press(await screen.findByText("Signaler"));
-  fireEvent.press(await screen.findByText("Spam"));
+  fireEvent.press(await screen.findByText("Publicité"));
   expect(await screen.findByText(/n’est plus disponible/)).toBeTruthy();
-  expect(screen.queryByText("Merci : ton signalement est transmis à l’équipe TITAN.")).toBeNull();
+  expect(screen.queryByText("Signalement envoyé.")).toBeNull();
   first.unmount();
   resetDialogs();
   mockOnline = false;
@@ -137,7 +137,7 @@ test("the server's refusals are said in words, offline says so, and nothing pret
   fireEvent.press(screen.getByTestId("safety"));
   fireEvent.press(await screen.findByText("Bloquer"));
   fireEvent.press((await screen.findAllByText("Bloquer")).at(-1)!);
-  await waitFor(() => expect(screen.queryByText("Bea est bloqué·e.")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("Bea est bloqué.")).toBeNull());
   expect(calls("titan_block_user")).toHaveLength(0);
 });
 
@@ -169,7 +169,7 @@ test("E3-12: a member reports a club announcement with a reason, through the clu
     </SafeAreaProvider>,
   );
   fireEvent.press(screen.getByTestId("club-report"));
-  fireEvent.press(await screen.findByText("Spam"));
+  fireEvent.press(await screen.findByText("Publicité"));
   await waitFor(() => expect(calls("titan_club_report_v1")).toHaveLength(1));
   expect(calls("titan_club_report_v1")[0]![1]).toEqual({ p_club: "club-1", p_announcement: "ann-1", p_reason: "spam", p_details: null });
 });

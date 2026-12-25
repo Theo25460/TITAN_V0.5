@@ -188,6 +188,7 @@ test("Aide, votes : rien n’est demandé avant le toucher ; un vote ouvert cach
 test("Aide, votes : une idée se soutient et se retire, une idée livrée n’a pas de bouton, la limite est expliquée", async t => {
   const { page } = await compte(t, { chemin: "/service#voter" });
   const idees = page.locator("[data-roadmap]"); await idees.waitFor();
+  assert.match(await idees.innerText(), /Tu peux en soutenir cinq à la fois/);
   assert.equal(await idees.locator("[data-item=i2] button").count(), 0); assert.match(await idees.locator("[data-item=i2]").innerText(), /Livré/);
   const bouton = idees.getByRole("button", { name: "Soutenir Duels entre amis" });
   await bouton.click(); await page.waitForFunction(() => document.querySelector("[data-item=i1] button")?.getAttribute("aria-pressed") === "true");

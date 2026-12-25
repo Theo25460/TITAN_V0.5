@@ -64,16 +64,16 @@ for (const width of [320, 390, 1440]) {
   });
 }
 
-test("QG of a signed-in account: the practice first, the seven optional blocks folded into one list that remembers what is open", async () => {
+test("QG of a signed-in account: the practice first, what is optional folded into one list that remembers what is open", async () => {
   const { page, context, errors } = await open("/aujourdhui");
   try {
     const rows = page.locator("#qg .qg-more details.asc-fold");
-    assert.ok(await rows.count() >= 6, `only ${await rows.count()} optional rows`);
+    // Quête commune, objectif commun, duo et classement sont dans la Communauté : ils ne se répètent plus ici.
+    assert.deepEqual(await rows.locator("summary .asc-row-title").allInnerTexts(), ["Pas aujourd’hui", "Rendez-vous du jour", "Saison"]);
     assert.equal(await page.locator("#qg .qg-more details.asc-fold[open]").count(), 0, "all folded on a first visit");
     assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 4500, "the QG stays a short page on a phone");
     // Each row says where it stands in one line.
-    assert.match(await page.locator("#qg-more-bd > summary").innerText(), /TITAN Duo\s+Avec \S+ · \d+\/\d+ jours actifs/);
-    assert.match(await page.locator("#qg-more-rk > summary").innerText(), /Classement entre amis\s+\d+e[r]? sur \d+/);
+    for (const row of await rows.all()) assert.ok((await row.locator("summary .asc-row-sub").innerText()).trim(), "a folded row says where it stands");
     // The hero, the week and the last sessions come before the list.
     const order = await page.evaluate(() => ["#qg-hero-title", "#qg-week", "#qg-last", "#qg-more-title"].map(s => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY)));
     assert.deepEqual([...order].sort((a, b) => a - b), order, "hero, week, last sessions, then the optional list");
@@ -88,17 +88,20 @@ test("QG of a signed-in account: the practice first, the seven optional blocks f
   } finally { await context.close(); }
 });
 
-test("Communauté of a signed-in account: the optional panels are folded rows under « Plus loin », and a link opens its row", async () => {
+test("Communauté d'un compte réel : trois vues courtes, rien ne s'empile, et un ancien lien ouvre la sienne", async () => {
   const { page, context, errors } = await open("/social");
   try {
-    const more = page.locator("#communaute-extras");
-    await more.waitFor();
-    assert.deepEqual(await more.locator("details.asc-fold:visible > summary .asc-row-title").allInnerTexts(), ["Votes et idées", "Défis par lien", "Clubs"], "the faction and the Panthéon are lines of the Carnet now (aventure-carnet.e2e.mjs)");
-    assert.equal(await more.locator("details.asc-fold[open]").count(), 0);
-    assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 7000, "the page no longer lays every panel out in full");
-    await page.evaluate(() => { location.hash = "#clubs"; });
-    await page.locator("details.asc-fold[data-extra=clubs][open] #clubs").waitFor();
-    assert.ok(await sideways(page) <= 1);
+    const vues = page.getByRole("navigation", { name: "Vues de la Communauté" });
+    await page.locator('#communaute[data-etat="pret"]').waitFor();
+    assert.deepEqual(await vues.getByRole("link").allInnerTexts(), ["Fil", "Défis", "Clubs"]);
+    for (const nom of ["Fil", "Défis", "Clubs"]) {
+      await vues.getByRole("link", { name: nom, exact: true }).click();
+      await vues.locator('a[aria-current="page"]').filter({ hasText: nom }).waitFor();
+      assert.ok(await page.evaluate(() => document.documentElement.scrollHeight) < 2000, `${nom} : aucune vue n'étale tout`);
+      assert.ok(await sideways(page) <= 1);
+    }
+    await page.evaluate(() => { location.hash = "#defis"; });
+    await vues.locator('a[aria-current="page"]').filter({ hasText: "Défis" }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

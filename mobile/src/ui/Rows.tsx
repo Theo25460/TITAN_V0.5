@@ -58,7 +58,7 @@ export function ListRow({ visual, title, mark, detail, alert, value, unit, under
 export function ScreenHead({ title, before, children }: { title: string; before?: ReactNode; children?: ReactNode }) {
   const { fontScale, width } = useWindowDimensions();
   // Two targets of 48 points beside it, or three: what is left is for the title.
-  const taken = layout.margin + 8 + TARGET * (Children.count(children) + (before ? 1 : 0)) + 8;
+  const taken = layout.margin + 8 + TARGET * (Children.toArray(children).length + (before ? 1 : 0)) + 8;
   const large = fontScale > LARGE || fontScale > fits("screen", title, width - taken);
   if (!large) return <View style={[styles.head, before ? { paddingLeft: 8 } : null]}>{before}<Txt as="screen" style={{ flex: 1 }}>{title}</Txt>{children}</View>;
   return (

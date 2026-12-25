@@ -12,6 +12,7 @@ import { useReducedMotion } from "../lib/motion";
 import { AdventureScreen } from "../screens/adventure/AdventureScreen";
 import { HomeScreen } from "../screens/home/HomeScreen";
 import { CommunityScreen } from "../screens/community/CommunityScreen";
+import { FriendsButton } from "../screens/community/FriendsButton";
 import { ProgressTab } from "../screens/progress/ProgressTab";
 import { RecordScreen } from "../screens/session/RecordScreen";
 import { spaceOfRoute } from "../theme/space";
@@ -29,7 +30,7 @@ const ICONS: Record<keyof TabParams, IconName> = { QG: "home", Progress: "chart"
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const HomeTab = framed(HomeScreen as any, dayTitle, "tab-home-screen");
 const RecordTab = framed(RecordScreen as any, () => t("common.tab.record"), "tab-record-screen");
-const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen");
+const CommunityInTab = framed(CommunityScreen as any, () => t("common.tab.community"), "tab-community-screen", FriendsButton);
 /* eslint-enable @typescript-eslint/no-explicit-any */
 /** The map fills this tab, title included: it takes the bell and the portrait instead of the frame of the four others. */
 const AdventureTab = ({ navigation }: { navigation: { navigate: (...args: never[]) => void } }) => <View style={{ flex: 1 }} testID="tab-adventure-screen"><AdventureScreen tools={<TabTools navigation={navigation as never} />} /></View>;

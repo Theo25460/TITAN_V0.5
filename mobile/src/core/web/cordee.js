@@ -27,11 +27,11 @@
   });
   const DAYS = Object.freeze([7, 14, 21, 28]);
   const FAMILIES = Object.freeze({
-    endurance: { id: "endurance", label: "Souffle", text: "endurance" },
-    force: { id: "force", label: "Acier", text: "force" },
-    technique: { id: "technique", label: "Prisme", text: "technique et précision" },
-    jeu: { id: "jeu", label: "Ardeur", text: "jeux, duels et combat" },
-    mobilite: { id: "mobilite", label: "Sève", text: "mobilité et souffle calme" },
+    endurance: { id: "endurance", label: "Endurance", text: "endurance" },
+    force: { id: "force", label: "Force", text: "force" },
+    technique: { id: "technique", label: "Technique", text: "technique et précision" },
+    jeu: { id: "jeu", label: "Jeu", text: "jeux, duels et combat" },
+    mobilite: { id: "mobilite", label: "Mobilité", text: "mobilité et souffle calme" },
   });
 
   /* ------------------------------------------------------------------ the four routes (one per world of the Adventure) */
@@ -133,11 +133,11 @@
       ? "Tu continues seul·e : il faut les longueurs d’au moins deux membres, celles des membres partis comptent. Invite par lien pour reformer la cordée."
       : null;
     const varietyLine = families.length
-      ? `Voies ouvertes : ${families.join(", ")}.${families.length < 5 ? " Chaque nouvelle famille de sport ouvre 2 longueurs." : ""}`
+      ? `Familles de sport : ${families.join(", ")}.${families.length < 5 ? " Chaque nouvelle famille de sport ouvre 2 longueurs." : ""}`
       : "Chaque famille de sport qui contribue ouvre 2 longueurs, au-delà de la première.";
     const unlocked = summited
       ? `Sommet atteint : ${route.camps[RULE.camps - 1][0]}. Titre « ${route.title} » pour chaque membre qui a apporté une longueur.`
-      : reached.length ? `Débloqué : ${reached.map((c) => c.name).join(" · ")}.` : "Premier camp à 25 % de l’objectif.";
+      : reached.length ? `Débloqué : ${reached.map((c) => c.name).join(", ")}.` : "Premier camp à 25 % de l’objectif.";
     return { route, camps: reached, next, goal, mine, group, kept, together, variety: varietyLine, unlocked, summited, title: route.title };
   }
 
@@ -204,7 +204,7 @@
       own: "À un autre membre de jouer : il reçoit le relais avec sa propre séance confirmée, un autre jour. Toi, tu continues d’apporter tes longueurs.",
       confirm: "Ta séance confirmée d’un autre jour te permet de recevoir le relais.",
       other_day: `Pour recevoir le relais : une séance confirmée d’au moins ${RULE.oneLongueur} minutes d’effort, un autre jour que l’ouverture du passage, puis « ${RELAY.labels.confirm} ».`,
-      join: "S’encorder d’abord pour prendre part au relais.",
+      join: "Rejoins la cordée pour prendre part au relais.",
       done: `À ton tour de faire avancer la cordée : chaque journée à ${RULE.oneLongueur} minutes d’effort confirmé apporte une longueur vers le sommet.`,
       closed: "La cordée est terminée : le relais reste où il en est.",
       // V1.8.2 — the hold and the handover. No hint ever says why someone paused or left.
@@ -293,9 +293,9 @@
   }
   const routeName = (id) => `« ${(ROUTES[id] || ROUTES.aube).name} »`;
   const paceText = (p) => (PACES[p] || PACES.reguliere).label.toLowerCase();
-  /** « La passe des Marées · allure douce · 14 jours » */
+  /** « La passe des Marées », allure douce, 14 jours */
   function itinerary(p) {
-    return `${routeName(p && p.route)} · allure ${paceText(p && p.pace)} · ${int(p && p.days)} jours`;
+    return `${routeName(p && p.route)}, allure ${paceText(p && p.pace)}, ${int(p && p.days)} jours`;
   }
   const personName = (p) => (!p ? "Un membre" : p.me ? "Toi" : p.name || "Membre de la cordée");
   /** Words for state.suite (titan_cordees_v1 → cordees[i].suite on a finished cordée). null when there is none. */
@@ -330,12 +330,12 @@
         cancelled: "Close",
       }[p.status] || "Close";
       const mineText = p.status === "started"
-        ? (p.myStatus === "joined" ? "Tu fais partie de la nouvelle cordée." : p.myStatus === "invited" ? "La cordée est partie : tu peux encore t’encorder ou décliner." : p.myAnswer === "no" ? "Tu as décliné. Tu peux encore changer d’avis." : null)
+        ? (p.myStatus === "joined" ? "Tu fais partie de la nouvelle cordée." : p.myStatus === "invited" ? "La cordée est partie : tu peux encore la rejoindre ou décliner." : p.myAnswer === "no" ? "Tu as décliné. Tu peux encore changer d’avis." : null)
         : p.status === "open"
           ? (p.mine ? "Tu as accepté en proposant." : p.myAnswer === "yes" ? "Tu as accepté : tu repars si un autre membre accepte aussi." : p.myAnswer === "no" ? "Tu as décliné. Tu peux encore changer d’avis." : null)
           : null;
-      const actions = (Array.isArray(p.turn) ? p.turn : []).filter((t) => SUITE.labels[t]).map((t) => ({ action: t, label: p.status === "started" && t === "accept" ? "S’encorder" : SUITE.labels[t] }));
-      return { id: String(p.id || ""), status: p.status, route: p.route, title: itinerary(p), by: status, counts: counts.join(" · "), accepted: who ? `${named.length + others > 1 ? "Ont accepté" : "A accepté"} : ${who}.` : null,
+      const actions = (Array.isArray(p.turn) ? p.turn : []).filter((t) => SUITE.labels[t]).map((t) => ({ action: t, label: p.status === "started" && t === "accept" ? "Rejoindre" : SUITE.labels[t] }));
+      return { id: String(p.id || ""), status: p.status, route: p.route, title: itinerary(p), by: status, counts: counts.join(", "), accepted: who ? `${named.length + others > 1 ? "Ont accepté" : "A accepté"} : ${who}.` : null,
         mine: mineText, actions, expiresAt: p.status === "open" ? p.expiresAt || null : null, startedId: p.startedId || null };
     });
     const open = proposals.filter((p) => p.status === "open").length;
@@ -360,13 +360,13 @@
         case "follows": return { kind: e.kind, at: e.at, text: `Elle fait suite à ${routeName(e.route)}${e.summited ? ", atteinte ensemble" : ""}.` };
         case "relay_opened": return { kind: e.kind, at: e.at, text: e.who && e.who.me ? "Tu ouvres le passage de la Sentinelle." : `${who(e.who, "Un membre")} ouvre le passage de la Sentinelle.` };
         case "relay_confirmed": return { kind: e.kind, at: e.at, text: `${e.who && e.who.me ? "Tu reçois" : `${who(e.who, "Un membre")} reçoit`} le relais : la Sentinelle laisse passer la cordée.` };
-        case "camps": return { kind: e.kind, at: e.at, text: `${plural(Math.min(RULE.camps, int(e.camps)), "camp atteint", "camps atteints")} : ${route.camps.slice(0, Math.min(RULE.camps, int(e.camps))).map((c) => c[0]).join(" · ")}.` };
+        case "camps": return { kind: e.kind, at: e.at, text: `${plural(Math.min(RULE.camps, int(e.camps)), "camp atteint", "camps atteints")} : ${route.camps.slice(0, Math.min(RULE.camps, int(e.camps))).map((c) => c[0]).join(", ")}.` };
         case "summit": return { kind: e.kind, at: e.at, text: `Sommet atteint : ${route.camps[RULE.camps - 1][0]}, ${plural(int(e.total), "longueur", "longueurs")} ensemble.` };
         case "ended": return { kind: e.kind, at: e.at, text: `La cordée s’arrête à ${int(e.total)} / ${int(e.target)} longueurs. Ce qui est fait reste fait.` };
         case "proposal": {
           const answered = `${plural(int(e.yes), "acceptation", "acceptations")}${int(e.no) ? `, ${plural(int(e.no), "refus", "refus")}` : ""}`;
           const end = { open: "en attente", started: "le groupe repart", withdrawn: "retirée", merged: "ralliée à une autre", expired: "restée sans suite", cancelled: "close" }[e.status] || "close";
-          return { kind: e.kind, at: e.at, text: `${personName(e.by)} propose ${itinerary(e)} — ${answered}, ${end}.` };
+          return { kind: e.kind, at: e.at, text: `${personName(e.by)} propose ${itinerary(e)} : ${answered}, ${end}.` };
         }
         case "suite": return { kind: e.kind, at: e.at, text: `Le groupe repart à ${int(e.joined)} sur ${routeName(e.route)}, compteurs à zéro.` };
         default: return null;

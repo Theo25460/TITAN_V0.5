@@ -5,24 +5,11 @@
  "js/app/auth.js": {
   "longues": 7
  },
- "js/app/binome.js": {
-  "longues": 2
- },
  "js/app/block-scenario-view.js": {
   "bannies": 2,
   "longues": 9,
   "volets": 2,
   "choix": 2
- },
- "js/app/classement.js": {
-  "longues": 4,
-  "volets": 1,
-  "choix": 1
- },
- "js/app/clubs.js": {
-  "longues": 7,
-  "volets": 5,
-  "choix": 10
  },
  "js/app/coach-cycle.js": {
   "longues": 13,
@@ -49,25 +36,8 @@
   "volets": 2,
   "choix": 11
  },
- "js/app/communaute.js": {
-  "bannies": 20,
-  "longues": 20,
-  "volets": 1,
-  "choix": 2
- },
- "js/app/cordee.js": {
-  "longues": 10,
-  "volets": 1,
-  "choix": 2
- },
  "js/app/crest.js": {
   "longues": 2
- },
- "js/app/defi.js": {
-  "longues": 7
- },
- "js/app/duels.js": {
-  "longues": 3
  },
  "js/app/hints.js": {
   "longues": 2
@@ -81,9 +51,6 @@
   "longues": 11,
   "volets": 1,
   "choix": 6
- },
- "js/app/objectif-mondial.js": {
-  "longues": 1
  },
  "js/app/objectifs.js": {
   "longues": 3,
@@ -111,9 +78,6 @@
  "js/app/qg.js": {
   "longues": 7,
   "volets": 4
- },
- "js/app/quete-commune.js": {
-  "longues": 1
  },
  "js/app/recours.js": {
   "bannies": 1,
@@ -223,11 +187,10 @@
   "longues": 4
  },
  "js/core/cordee.js": {
-  "bannies": 1,
   "longues": 42
  },
  "js/core/directory.js": {
-  "bannies": 3,
+  "bannies": 2,
   "longues": 1
  },
  "js/core/discipline-analysis.js": {
@@ -321,8 +284,7 @@
   "longues": 16
  },
  "mobile/src/i18n/messages/community.ts": {
-  "bannies": 27,
-  "longues": 51
+  "longues": 16
  },
  "mobile/src/i18n/messages/home.ts": {
   "bannies": 4,
@@ -340,10 +302,6 @@
   "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "bannies": 1,
   "longues": 90
- },
- "social.html": {
-  "volets": 5
  }
 }

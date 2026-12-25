@@ -8,6 +8,7 @@ import { discardDraft, draftCleanup, loadDrafts, saveDraft, setStopwatch } from 
 import { ownerKey } from "../src/lib/storage";
 import { discard, enqueue, loadQueue } from "../src/data/queue";
 import * as network from "../src/lib/network";
+import { Alone } from "../test-fixtures/stack";
 import { REFERENCE_NOW, adventure, archived, atelier, goals, logs, profile, social } from "../test-fixtures/data";
 
 jest.setTimeout(60000); // the CI runner is slow when every suite runs in parallel: a screen test took 43 s there against ~20 s locally
@@ -70,6 +71,7 @@ const S = {
   Atelier: require("../src/screens/profile/AtelierScreen").AtelierScreen,
   Card: require("../src/screens/profile/PublicCardScreen").PublicCardScreen,
   Community: require("../src/screens/community/CommunityScreen").CommunityScreen,
+  Friends: require("../src/screens/community/FriendsScreen").FriendsScreen,
   Settings: require("../src/screens/settings/SettingsScreen").SettingsScreen,
   Sports: require("../src/screens/settings/SportsScreen").SportsScreen,
   Account: require("../src/screens/settings/AccountScreen").AccountScreen,
@@ -384,16 +386,19 @@ describe("with account data", () => {
     show(<S.Card />);
     expect(screen.getByTestId("card-preview")).toBeTruthy();
   });
-  test("Communauté : amis, moments, défis, guilde", () => {
-    show(<S.Community />);
-    expect(screen.getByText("Sam")).toBeTruthy();
-    fireEvent.press(screen.getByText("Moments"));
+  test("Communauté : le Fil d’abord, puis Défis et Clubs ; Amis a sa page", () => {
+    const { unmount } = show(<S.Community {...props()} />);
     expect(screen.getByText("Squat 100 kg")).toBeTruthy();
-    fireEvent.press(screen.getByText("Défis"));
-    expect(screen.getByText("Semaine active")).toBeTruthy();
-    expect(screen.getByText("La traversée")).toBeTruthy();
-    fireEvent.press(screen.getByText("Guilde"));
-    expect(screen.getByText("Membres")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("community-view-defis"));
+    expect(screen.getByTestId("challenge-open-c1")).toBeTruthy();
+    expect(screen.getByText("Avec tout TITAN")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("community-view-clubs"));
+    expect(screen.getByText("Ton équipe")).toBeTruthy();
+    expect(screen.getByTestId("team")).toBeTruthy();
+    unmount();
+    show(<S.Friends {...props()} />);
+    expect(screen.getByText("Sam")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Léa, 3 jours" })).toBeTruthy();
   });
   test("Réglages, compte, confidentialité, aide, légal, TITAN+, suppression", () => {
     for (const C of [S.Settings, S.Sports, S.Account, S.Privacy, S.Help, S.Legal, S.Plus, S.Delete]) show(<C />);
@@ -497,8 +502,12 @@ describe("new account (no data)", () => {
     expect(screen.getByTestId("seances-noter")).toBeTruthy();
     show(<S.World {...props({ id: "aube" })} />);
     expect(screen.getByTestId("mission-preparation")).toBeTruthy(); // nothing to begin by hand (AVE-02)
-    show(<S.Community />);
-    expect(screen.getByText("Pas encore d’amis")).toBeTruthy();
+    const community = show(<S.Community {...props()} />);
+    expect(screen.getByText("Invite un ami : vous verrez vos séances partagées.")).toBeTruthy();
+    community.unmount();
+    show(<S.Friends {...props()} />);
+    expect(screen.getByText("Invite un ami : vous verrez vos séances partagées.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Inviter quelqu’un" })).toBeTruthy();
   });
 });
 
@@ -506,6 +515,7 @@ describe("loading", () => {
   test("screens show placeholders instead of crashing", () => {
     mockState.loading = true;
     for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Goals, S.Privacy]) show(<C />);
+    show(<S.Friends {...props()} />);
     show(<S.World {...props({ id: "aube" })} />);
   });
 });
@@ -560,9 +570,14 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
     expect(screen.getByText(/Sans invitation acceptée de ta part, aucun coach ne voit rien/)).toBeTruthy();
     expect(screen.getByTestId("privacy-coaching")).toBeTruthy();
   });
-  test("Communauté : qui voit mes Moments", () => {
-    show(<S.Community />);
-    expect(screen.getByText(/Tes Moments ne sont vus que par les amis que tu as acceptés/)).toBeTruthy();
+  test("Communauté : qui voit mes partages, dit une seule fois, avec le lien vers Confidentialité", async () => {
+    const go = jest.fn();
+    show(<Alone screen={S.Friends} navigate={go} />);
+    expect(screen.queryByText(/Seuls tes amis/)).toBeNull(); // no paragraph in the list of friends (COM-08)
+    fireEvent.press(screen.getByTestId("friends-options"));
+    expect(await screen.findByText(/Seuls tes amis voient tes partages. Ni note, ni santé, ni GPS./)).toBeTruthy();
+    fireEvent.press(screen.getByTestId("friends-privacy"));
+    await waitFor(() => expect(go).toHaveBeenCalledWith("Privacy", undefined));
   });
 });
 
