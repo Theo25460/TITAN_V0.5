@@ -6,6 +6,7 @@ import { createServer } from "node:net";
 import { mkdirSync, readFileSync } from "node:fs";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
+import { audit, chezLeCoach, choisir, feuilleAvec as sheetWith, fermees, lu, tient as noHorizontalScroll } from "./_coaching.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FX = JSON.parse(readFileSync(ROOT + "tests/fixtures/coach-feedback.json", "utf8"));
@@ -43,7 +44,7 @@ async function fixture({ width = 390, role = "coach", stage = "before", flag = t
   const me = role === "coach" ? COACH : INES;
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/js/app/coaching.js?*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/coaching" + hash);
+  await page.goto(BASE + (role === "coach" && !hash ? chezLeCoach(LINK) : "/coaching") + hash);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
   await page.evaluate(({ me, flag }) => {
     window.state.user.id = me;
@@ -102,38 +103,40 @@ async function fixture({ width = 390, role = "coach", stage = "before", flag = t
   await page.route("**/rest/v1/rpc/titan_coach_checkins_v1", (route) => json(route, { rows: [] }));
   await page.route("**/rest/v1/rpc/titan_coach_templates_v1", (route) => json(route, []));
   await page.addScriptTag({ path: ROOT + "/js/app/coaching.js" });
-  // A direct link opens its feedback on arrival, whichever tab is shown: the modal sheet then covers the tabs.
-  if (role === "coach" && !hash) await page.locator('[data-mode="coach"]').click();
   return { page, context, calls, errors, state };
 }
 
-async function audit(page, selector) {
-  await page.addScriptTag({ content: readFileSync(ROOT + "/node_modules/axe-core/axe.min.js", "utf8") });
-  const v = await page.evaluate(async (selector) => (await axe.run(document.querySelector(selector), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(", ")}`), selector);
-  assert.deepEqual(v, []);
+/** Une séance proposée s'ouvre dans sa feuille : c'est là que se lisent et s'écrivent les retours. */
+async function openTask(page, id) {
+  await fermees(page);
+  await page.locator(`[data-tache="${id}"]`).click();
+  const sheet = page.locator("dialog[open]").last();
+  await sheet.waitFor();
+  return sheet;
 }
-const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-const card = (page, title) => page.locator(".co-task").filter({ has: page.locator("h3", { hasText: title }) });
 
 test("the coach comments the session linked to the proposal, on its shared measures, and suggests an adjustment of the next proposal", async () => {
   for (const width of [390, 1280]) {
     const f = await fixture({ width, scale: width === 390 ? 2 : 1, failFirstGive: true }), { page } = f;
     try {
-      const done = card(page, "Force · Squat 4 × 6");
+      const notDone = await openTask(page, NEXT);
+      assert.equal(await notDone.locator("[data-fb-compose]").count(), 0, "only a linked session can be commented");
+      await notDone.getByRole("button", { name: "Fermer", exact: true }).click();
+      const done = await openTask(page, DONE);
       await done.locator("[data-fb-preview]").first().waitFor();
-      assert.equal(await card(page, "Force · Squat 5 × 5").locator("[data-fb-compose]").count(), 0, "only a linked session can be commented");
       await done.getByRole("button", { name: "Laisser un retour" }).click();
-      const dialog = page.locator("dialog[open]");
+      const dialog = sheetWith(page, "[name=observation]");
       const session = dialog.locator("[data-fb-session]");
       await session.waitFor();
       assert.equal(await session.getAttribute("data-fb-session"), "shared");
-      assert.match(await session.innerText(), /Squat · 4 × 6 à 80 kg[\s\S]*80 kg × 5 \(RIR 0\)/);
-      assert.match(await session.locator("[data-fb-checkin]").innerText(), /Fatigue 4\/5 · Sommeil 2\/5/);
-      assert.equal((await session.locator("[data-fb-hidden]").innerText()).trim(), "Non partagé par le sportif : la note.");
+      assert.match(await lu(session), /Squat, 4 × 6 à 80 kg[\s\S]*80 kg × 5 \(RIR 0\)/);
+      assert.match(await lu(session.locator("[data-fb-checkin]")), /Fatigue 4\/5 · Sommeil 2\/5/);
+      assert.equal((await lu(session.locator("[data-fb-hidden]"))).trim(), "Non partagé par le sportif : la note.");
       assert.equal(await dialog.getByText("Épaule").count(), 0, "the private note is nowhere");
-      await dialog.getByLabel("Observation : ce que tu as remarqué").fill("La dernière série est descendue à RIR 0 : on garde la charge mais on vise RIR 2 partout.");
-      await dialog.getByLabel("Ajuster une séance prévue").check();
-      await dialog.getByLabel("Séance à ajuster").selectOption(NEXT);
+      await dialog.getByLabel("Ce que tu as remarqué").fill("La dernière série est descendue à RIR 0 : on garde la charge mais on vise RIR 2 partout.");
+      await dialog.getByRole("radio", { name: "Changer une séance prévue" }).click();
+      await choisir(page, dialog.locator("form"), "target_id", MOB);
+      await choisir(page, dialog.locator("form"), "target_id", NEXT);
       await dialog.getByLabel("Consignes").fill("5 séries de 5 à 80 kg, RIR 2 sur chaque série");
       await dialog.getByLabel("Un mot pour le sportif (facultatif)").fill("On consolide avant de monter");
       if (width === 390) await dialog.screenshot({ path: SHOTS + "coach-compose-shared-measures.png" });
@@ -141,7 +144,7 @@ test("the coach comments the session linked to the proposal, on its shared measu
       // The athlete corrected the session while the coach was writing: refused, the text is kept, the measures are read again.
       await dialog.getByRole("button", { name: "Envoyer le retour" }).click();
       await dialog.getByText("La séance ou son partage a changé pendant ta rédaction").waitFor();
-      assert.match(await dialog.getByLabel("Observation : ce que tu as remarqué").inputValue(), /^La dernière série/);
+      assert.match(await dialog.getByLabel("Ce que tu as remarqué").inputValue(), /^La dernière série/);
       assert.equal(f.calls.filter((c) => c.action === "compose").length, 2, "the composer read the session again");
       await dialog.getByRole("button", { name: "Envoyer le retour" }).click();
       await page.waitForFunction(() => !document.querySelector("dialog[open]"));
@@ -159,15 +162,16 @@ test("the coach comments the session linked to the proposal, on its shared measu
 test("observation and proposal are separate in the feedback, which the thread opens too", async () => {
   const f = await fixture({ scale: 2 }), { page } = f;
   try {
-    const msg = page.locator(`[data-ct-feedback-msg="${FX.given.id}"]`);
+    const msg = page.locator(`[data-ct-feedback="${FX.given.id}"]`);
     await msg.waitFor();
-    await msg.getByRole("button", { name: "Voir la séance et la proposition" }).click();
+    assert.equal(await msg.innerText(), "Voir le retour");
+    await msg.click();
     const sheet = page.locator("dialog[open] [data-co-feedback]");
     await sheet.waitFor();
-    assert.match(await sheet.locator("[data-fb-observation]").innerText(), /Observation du coach[\s\S]*La dernière série/);
-    const adj = sheet.locator(".co-fb-adj");
+    assert.match(await lu(sheet.locator("[data-fb-observation]")), /Ce que le coach a remarqué[\s\S]*La dernière série/);
+    const adj = sheet.locator("[data-fb-adj-state]");
     assert.equal(await adj.getAttribute("data-fb-adj-state"), "accepted");
-    assert.match(await adj.innerText(), /Proposition pour la suite[\s\S]*Acceptée[\s\S]*Ajuster « Force · Squat 5 × 5 »[\s\S]*82,5 kg[\s\S]*RIR 2 sur chaque série/);
+    assert.match(await lu(adj), /Pour la suite[\s\S]*Acceptée[\s\S]*Ajuster « Force · Squat 5 × 5 »[\s\S]*82,5 kg[\s\S]*RIR 2 sur chaque série/);
     assert.equal(await sheet.locator("[data-fb-observation]").getByText("RIR 2 sur chaque série").count(), 0, "the proposal is not inside the observation");
     await audit(page, "dialog[open]");
     await page.locator("dialog[open]").screenshot({ path: SHOTS + "coach-feedback-observation-proposal.png" });
@@ -178,18 +182,18 @@ test("observation and proposal are separate in the feedback, which the thread op
 test("the athlete withdraws the details: previews and the feedback lose the exercises and the check-in at the next read", async () => {
   const f = await fixture({ stage: "withdrawn", width: 1280 }), { page } = f;
   try {
-    const previews = page.locator("[data-fb-preview]");
+    const task = await openTask(page, DONE), previews = page.locator("[data-fb-preview]");
     await previews.first().waitFor();
     for (const t of await previews.allInnerTexts()) assert.doesNotMatch(t, /exercice/, t);
-    await page.locator(`[data-fb-open="${FX.given.id}"]`).click();
+    await task.locator(`[data-fb-open="${FX.given.id}"]`).click();
     const sheet = page.locator("dialog[open] [data-co-feedback]");
     await sheet.waitFor();
     const s = sheet.locator("[data-fb-session]");
     assert.equal(await s.locator("[data-fb-exercises]").count(), 0);
     assert.equal(await s.locator("[data-fb-checkin]").count(), 0);
-    assert.equal((await s.locator("[data-fb-hidden]").innerText()).trim(), "Non partagé par le sportif : le détail des exercices et la note.");
+    assert.equal((await lu(s.locator("[data-fb-hidden]"))).trim(), "Non partagé par le sportif : le détail des exercices et la note.");
     assert.equal(await page.getByText("80 kg × 5").count(), 0, "no copy of a withdrawn measure anywhere on the page");
-    assert.match(await sheet.locator("[data-fb-observation]").innerText(), /La dernière série/, "the context stays");
+    assert.match(await lu(sheet.locator("[data-fb-observation]")), /La dernière série/, "the context stays");
     await page.locator("dialog[open]").screenshot({ path: SHOTS + "coach-after-details-withdrawn.png" });
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
@@ -203,7 +207,7 @@ test("a direct link opens the feedback; after revocation the same link shows not
   } finally { await ok.context.close(); }
   const f = await fixture({ hash: `#retour=${FX.given.id}`, stage: "revoked" }), { page } = f;
   try {
-    await page.waitForFunction(() => document.querySelector(".asc-toasts")?.textContent.includes("ce retour ne peut plus être ouvert"));
+    await page.waitForFunction(() => document.body.textContent.includes("ce retour ne peut plus être ouvert"));
     assert.ok(f.calls.some((c) => c.action === "detail" && c.data.id === FX.given.id), "the direct link asked the server, which re-checked access");
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.getByText("La dernière série").count(), 0, "nothing of the feedback is shown");
@@ -216,18 +220,22 @@ test("the athlete reads the feedback from the proposal and accepts the adjustmen
   const f = await fixture({ role: "athlete", scale: 2 }), { page } = f;
   try {
     const pending = FX.athlete_inbox.rows.find((r) => r.can_answer);
-    const row = page.locator(`[data-fb-row="${pending.id}"]`);
+    const task = await openTask(page, pending.assignment.id);
+    const row = task.locator(`[data-fb-row="${pending.id}"]`);
     await row.waitFor();
-    assert.match(await row.innerText(), /proposition à confirmer/);
-    await row.getByRole("button", { name: "Ouvrir le retour" }).click();
+    assert.match(await lu(row), /proposition à confirmer/);
+    await row.getByRole("button", { name: "Voir", exact: true }).click();
     const sheet = page.locator("dialog[open] [data-co-feedback]");
     await sheet.waitFor();
-    assert.match(await sheet.locator(".co-fb-adj").innerText(), /À confirmer[\s\S]*Ajouter « Décharge »[\s\S]*Rien ne change tant que tu n’as pas répondu. Accepter l’ajoute à tes séances proposées/);
-    assert.equal((await sheet.locator("[data-fb-hidden]").innerText()).trim(), "Tu ne partages pas : la note.");
+    assert.match(await lu(sheet.locator("[data-fb-adj-state]")), /À confirmer[\s\S]*Ajouter « Décharge »[\s\S]*Rien ne change tant que tu n’as pas répondu. Accepter l’ajoute à tes séances proposées/);
+    assert.equal((await lu(sheet.locator("[data-fb-hidden]"))).trim(), "Tu ne partages pas : la note.");
     await audit(page, "dialog[open]");
     await page.locator("dialog[open]").screenshot({ path: SHOTS + "athlete-feedback-decide.png" });
-    await sheet.getByRole("button", { name: "Accepter l’ajustement" }).click();
-    await page.getByRole("button", { name: "Accepter l’ajustement", exact: true }).last().click();
+    await sheet.getByRole("button", { name: "Accepter", exact: true }).click();
+    // La question se ferme d'abord, la réponse part ensuite : c'est l'envoi que l'essai attend.
+    const envoi = page.waitForResponse((r) => r.url().includes("titan_coach_feedback_v1") && r.request().postDataJSON()?.p_action === "answer");
+    await page.getByRole("dialog", { name: "Accepter ce changement ?" }).getByRole("button", { name: "Accepter", exact: true }).click();
+    await envoi;
     await page.waitForFunction(() => !document.querySelector("dialog[open]"));
     const answer = f.calls.find((c) => c.action === "answer");
     assert.deepEqual(answer.data, { id: pending.id, revision: pending.revision, accept: true });
@@ -238,7 +246,7 @@ test("the athlete reads the feedback from the proposal and accepts the adjustmen
 test("closed flag: no feedback request and nothing new on the proposals", async () => {
   const f = await fixture({ flag: false }), { page } = f;
   try {
-    await page.locator(".co-task").first().waitFor();
+    await page.locator("[data-tache]").first().waitFor();
     await page.evaluate(() => new Promise((r) => setTimeout(r, 200)));
     assert.equal(await page.locator("[data-co-fb], [data-fb-compose]").count(), 0);
     assert.equal(f.calls.filter((c) => c.fn === "feedback").length, 0);

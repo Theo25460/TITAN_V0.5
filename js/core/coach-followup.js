@@ -39,7 +39,7 @@
   };
   const NEXT = {
     wait: { label: "Attendre une réponse", short: "Attendre" },
-    gap: { label: "Traiter un écart", short: "Écart" },
+    gap: { label: "Voir ce qui a changé", short: "À revoir" },
     suggest: { label: "Suggérer un changement", short: "Suggérer" },
     none: { label: "", short: "" },
   };
@@ -106,7 +106,7 @@
     let text = "";
     switch (row?.state) {
       case "awaiting": text = "Proposée, pas encore de réponse du sportif."; break;
-      case "to_discuss": text = `Le sportif souhaite en discuter${row.discuss_note ? ` : « ${row.discuss_note} »` : ""}. Tu peux la modifier ; il peut toujours l’accepter ou la décliner.`; break;
+      case "to_discuss": text = `Le sportif souhaite en discuter${row.discuss_note ? ` : « ${row.discuss_note} »` : ""}. Tu peux la modifier ; l’accepter ou la décliner reste possible.`; break;
       case "reproposed": text = "Changement proposé : la version acceptée reste en vigueur jusqu’à la réponse du sportif."; break;
       case "declined": text = "Déclinée par le sportif. Tu peux proposer à nouveau, avec une autre date ou d’autres consignes."; break;
       case "planned": text = "Acceptée et prévue."; break;
@@ -121,7 +121,7 @@
       if (["proposed", "accepted"].includes(row?.status)) can.push("cancel");
     }
     const advice = { wait: "Rien à faire pour l’instant : la décision appartient au sportif.",
-      gap: row?.state === "linked" ? "Prends acte de l’écart, ou adapte la suite." : "Prends acte, propose une autre date ou d’autres consignes, ou écris-lui.",
+      gap: row?.state === "linked" ? "Dis que tu l’as vu, ou adapte la suite." : "Dis que tu l’as vu, propose autre chose, ou écris-lui.",
       suggest: "Tu peux suggérer un changement ; il ne s’applique qu’avec l’accord du sportif.", none: "" }[row?.coach_next || "none"];
     return { label: st.label, tone: st.tone, text, next: row?.coach_next || "none", nextLabel: next.label, advice, dates: dates(row), changes: diff(row), can };
   }
@@ -173,7 +173,7 @@
         change_proposed: "Changement proposé par le coach", change_replaced: "Changement remplacé par un autre", change_withdrawn: "Changement retiré par le coach",
         change_accepted: "Changement accepté : nouvelle version en vigueur", change_declined: "Changement décliné : version acceptée gardée",
         link_refused: e.code === "SESSION_ALREADY_LINKED" ? "Tentative de lien refusée : séance déjà liée à une autre proposition" : "Seconde tentative de lien refusée : le lien en place est gardé",
-        seen: "Écart traité par le coach",
+        seen: "Vu par le coach",
         adjusted: "Ajustée après un retour du coach, accepté par le sportif", from_feedback: "Ajoutée depuis un retour du coach, acceptée par le sportif",
         from_plan: e.plan ? `Fait partie du programme « ${e.plan} »${e.week ? `, semaine ${e.week}${e.weeks ? ` sur ${e.weeks}` : ""}` : ""}` : "Fait partie d’un programme du coach",
         plan_revised: e.scope === "occurrence" ? "Modifiée par le coach avant ta réponse" : "Décalée avec le programme avant ta réponse",

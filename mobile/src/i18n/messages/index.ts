@@ -2,6 +2,7 @@
 import accueil from "./accueil";
 import adventure from "./adventure";
 import auth from "./auth";
+import coach from "./coach";
 import common from "./common";
 import comparer from "./comparer";
 import entry from "./entry";
@@ -19,9 +20,9 @@ import settings from "./settings";
 import ui from "./ui";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil };
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil, coach };
 
-type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr;
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr & typeof coach.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

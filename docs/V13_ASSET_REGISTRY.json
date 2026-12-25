@@ -15859,7 +15859,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97465,
-      "version": "sha256:b0d0a5be3ab55cee68b9fc0baadcd85d3435543002f2250dbade9ee769a4ad54",
+      "version": "sha256:275a9dc63ba673ff3ad43bc46637e1f51e4f61949c6f9e2c0e40570caa8659cd",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15965,8 +15965,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 24903,
-      "version": "sha256:5bc591e5ec1314510ceac08de96982ad37b4a366f1df01e33359518ec936442c",
+      "bytes": 25173,
+      "version": "sha256:96730f374bcea57425abd4552ad6c59e2db40b1265757a2d6350f1d418a17397",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -20860,7 +20860,17 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-bilan.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-cycle.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-espace.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20870,12 +20880,42 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-lectures.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-memoire.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-mon-coach.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-programs.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
+      "source": "js/app/coach-suivi.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-tableau.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-tools.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-ui.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -21360,6 +21400,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/CoachAthlete.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CoachCycles.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -21370,7 +21415,12 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/community/CoachFollows.tsx",
+      "source": "mobile/src/screens/community/CoachJoin.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachParts.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -21386,6 +21436,31 @@
     },
     {
       "source": "mobile/src/screens/community/CoachScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachShare.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachTalk.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachTalkScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachTasks.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachWeek.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

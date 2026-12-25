@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { mkdirSync, readFileSync } from "node:fs";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
+import { audit, chezLeCoach, choisir, feuilleAvec as sheetWith, fermees, lu, tient as noHorizontalScroll } from "./_coaching.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FX = JSON.parse(readFileSync(ROOT + "tests/fixtures/coach-cycle.json", "utf8"));
@@ -29,7 +30,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 // stage: which recorded state of the server answers — none, draft, proposed, published, retracted, next, withdrawn, v2, revalidate, paused, revoked.
-async function fixture({ width = 1280, as = "coach", stage = "none", flag = true, scale = 1, drop = [] } = {}) {
+// chemin : où le coach arrive. Par défaut, les programmes et les bilans d'Inès.
+async function fixture({ width = 1280, as = "coach", stage = "none", flag = true, scale = 1, drop = [], chemin = as === "coach" ? chezLeCoach(LINK["Inès"], "programmes") : "/coaching" } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 1100 }, deviceScaleFactor: scale, serviceWorkers: "block", acceptDownloads: true });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const page = await context.newPage();
@@ -38,7 +40,7 @@ async function fixture({ width = 1280, as = "coach", stage = "none", flag = true
   const state = { stage, dropped: new Set(), proposed: 0, validated: new Map(), next: 0 };
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/js/app/coaching.js?*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/coaching");
+  await page.goto(BASE + chemin);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
   await page.evaluate(({ me, flag }) => {
     window.state.user.id = me;
@@ -135,20 +137,20 @@ async function fixture({ width = 1280, as = "coach", stage = "none", flag = true
   return { page, context, calls, errors, state };
 }
 
-async function audit(page, selector) {
-  await page.addScriptTag({ content: readFileSync(ROOT + "/node_modules/axe-core/axe.min.js", "utf8") });
-  const v = await page.evaluate(async (selector) => (await axe.run(document.querySelector(selector), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(", ")}`), selector);
-  assert.deepEqual(v, []);
+const openIness = (page) => page.locator("[data-cy]").waitFor();
+/** Le même refus partout : rien n'est confirmé, ou pas de réseau. */
+const refusal = (dialog) => dialog.locator("[data-erreur]").filter({ hasText: /Rien n’est confirmé|Pas de réseau/ }).waitFor();
+const figureValues = (loc) => loc.locator("[data-cy-figure]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.cyFigure + (e.dataset.unit ? ":" + e.dataset.unit : ""), e.querySelector("[data-cy-value]").textContent.replace(/[\u00a0\u202f]/g, " ")])));
+const weeks = (loc) => loc.locator("[data-cy-weeks] tbody tr").evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll("td")].map((td) => Number(td.textContent.trim()))));
+/** Les séances d'un constat se choisissent dans une feuille ; elle les garde à chaque touche. */
+async function tieTo(page, obs, keys) {
+  await obs.locator("[data-cy-pick-sources]").click();
+  const picks = sheetWith(page, "[data-cy-picks]");
+  for (const k of keys) await picks.locator(`[name=source][value="${k}"]`).check();
+  await picks.getByRole("button", { name: "Garder ces séances" }).click();
+  await picks.waitFor({ state: "detached" });
+  assert.equal(await lu(obs.locator("[data-cy-pick-sources] [data-dit]")), `${keys.length} séances`);
 }
-const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-const openIness = async (page) => {
-  await page.locator('[data-mode="coach"]').click();
-  await page.locator(`[data-link="${LINK["Inès"]}"]`).click();
-  await page.locator("[data-cy]").waitFor();
-};
-const sheetWith = (page, sel) => page.locator("dialog[open]").filter({ has: page.locator(sel) });
-const figureValues = (loc) => loc.locator("[data-cy-figure]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.dataset.cyFigure + (e.dataset.unit ? ":" + e.dataset.unit : ""), e.querySelector("[data-cy-value]").textContent])));
-const weeks = (loc) => loc.locator("[data-cy-weeks] tbody tr").evaluateAll((rows) => rows.map((r) => [...r.querySelectorAll("td")].map((td) => Number(td.textContent))));
 // The reference report of the lot (sql/tests/300_coach_cycle_reports.sql, tests/coach-cycle.test.mjs).
 const REFERENCE = { proposed: "18", accepted: "16", done: "8", moved: "3", declared: "1", open: "6", declined: "1", cancelled: "1", archived: "1", "duration:min": "6 h 54", "volume:km": "70 km" };
 const REFERENCE_WEEKS = [[3, 3, 0], [3, 2, 1], [2, 0, 0], [3, 2, 1], [3, 2, 1], [2, 0, 0]];
@@ -161,36 +163,38 @@ test("the coach prepares the report: sourced figures, observations tied to sessi
       const section = page.locator("[data-cy]");
       const card = section.locator(`[data-cy-cycle="${FX.link_none.cycles[0].plan_id}"]`);
       await card.waitFor();
-      assert.match(await card.innerText(), /Course et renforcement — 6 semaines[\s\S]*Aucun bilan pour ce cycle/);
+      assert.match(await lu(card), /Course et renforcement — 6 semaines[\s\S]*Pas encore de bilan/);
       await card.getByRole("button", { name: "Préparer le bilan" }).click();
       const dialog = sheetWith(page, "[data-cy-editor]");
       await dialog.waitFor();
       // Every figure with its period and its source; the moved sessions named.
       const figs = await figureValues(dialog);
       assert.deepEqual({ done: figs.done, moved: figs.moved, archived: figs.archived, km: figs["volume:km"], min: figs["duration:min"] }, { done: "8", moved: "3", archived: "1", km: "70 km", min: "7 h 24" });
-      assert.match(await dialog.locator("[data-cy-period]").innerText(), /^Période : du lundi \d+ \S+ au dimanche \d+ \S+ · 6 semaine\(s\)\./);
+      assert.match(await lu(dialog.locator("[data-cy-period]")), /^Du lundi \d+ \S+ au dimanche \d+ \S+$/);
       assert.equal(await dialog.locator("[data-cy-figure] [data-cy-source]").count(), await dialog.locator("[data-cy-figure]").count(), "a source for every figure");
       const moved = dialog.locator('[data-cy-figure="moved"]');
-      await moved.locator("summary").click();
-      assert.deepEqual(await moved.locator("li").evaluateAll((l) => l.map((x) => x.dataset.key)), ["w2-sat", "w3-tue", "w5-tue"]);
+      await moved.locator("[data-cy-sources]").click();
+      const named = sheetWith(page, "[data-cy-source-list]");
+      await named.waitFor();
+      assert.deepEqual(await named.locator("li").evaluateAll((l) => l.map((x) => x.dataset.key)), ["w2-sat", "w3-tue", "w5-tue"]);
+      await named.getByRole("button", { name: "Fermer", exact: true }).click();
+      await named.waitFor({ state: "detached" });
       assert.deepEqual(await weeks(dialog), REFERENCE_WEEKS);
-      assert.doesNotMatch(await dialog.innerText(), /Genou|Bonnes jambes|Semaine chargée/, "no private note, no check-in in the coach's working copy");
+      assert.doesNotMatch(await lu(dialog), /Genou|Bonnes jambes|Semaine chargée/, "no private note, no check-in in the coach's working copy");
       // Two observations tied to source sessions, three decisions.
       await dialog.getByRole("button", { name: "Ajouter un constat" }).click();
       let obs = dialog.locator("[data-cy-obs]").last();
       await obs.locator("[name=text]").fill("Les sorties longues passent mieux le dimanche");
-      await obs.locator("summary").click();
-      for (const k of ["w2-sat", "w5-sat"]) await obs.locator(`[name=source][value="${k}"]`).check();
+      await tieTo(page, obs, ["w2-sat", "w5-sat"]);
       await dialog.getByRole("button", { name: "Ajouter un constat" }).click();
       obs = dialog.locator("[data-cy-obs]").last();
       await obs.locator("[name=text]").fill("Le renforcement du jeudi reste souvent sans séance liée");
-      await obs.locator("summary").click();
-      for (const k of ["w2-thu", "w3-thu", "w5-thu"]) await obs.locator(`[name=source][value="${k}"]`).check();
+      await tieTo(page, obs, ["w2-thu", "w3-thu", "w5-thu"]);
       const goals = [["goal", "Courir 12 km en aisance"], ["goal", "Un renforcement par semaine, le jeudi ou le vendredi"], ["session", "Test 10 km"]];
       for (const [kind, text] of goals) {
         await dialog.getByRole("button", { name: "Ajouter une décision" }).click();
         const dec = dialog.locator("[data-cy-dec]").last();
-        await dec.locator("[name=kind]").selectOption(kind);
+        await dec.locator(`[data-note="kind"] [data-choix="${kind}"]`).click();
         await dec.locator("[name=text]").fill(text);
       }
       assert.equal(await dialog.locator("[data-cy-dec]").last().locator("[data-cy-sport]").isVisible(), true, "a session to propose has a sport");
@@ -198,9 +202,9 @@ test("the coach prepares the report: sourced figures, observations tied to sessi
       await audit(page, "dialog[open]");
       // The first proposal reaches the server, its answer is lost; the retry is answered « déjà proposé » and does not save again.
       await dialog.getByRole("button", { name: "Proposer à Inès" }).click();
-      await dialog.locator("[data-cy-error]").filter({ hasText: /La demande n’a pas été confirmée|Hors ligne/ }).waitFor();
+      await refusal(dialog);
       await dialog.getByRole("button", { name: "Proposer à Inès" }).click();
-      await page.getByText("Déjà proposé", { exact: true }).waitFor();
+      await page.getByText("Déjà proposé.", { exact: true }).waitFor();
       const saves = calls.filter((c) => c.fn === "cycle" && c.action === "save");
       assert.equal(saves.length, 1, "saved once");
       assert.deepEqual(saves[0].data.observations.map((o) => o.sources), [["w2-sat", "w5-sat"], ["w2-thu", "w3-thu", "w5-thu"]]);
@@ -228,7 +232,7 @@ test("Inès validates item by item: no note nor check-in ticked for her; validat
       assert.equal((await picks("measures")).length, 8, "eight measures offered (the archived run is not)");
       assert.ok((await picks("notes")).every(([, c]) => !c), "no note ticked for her");
       assert.ok((await picks("checkins")).every(([, c]) => !c), "no check-in ticked for her, even the one already shared with the check-in tool");
-      assert.match(await dialog.locator("[data-cy-share-summary]").innerText(), /^Ton coach verra : 8 mesure\(s\) sur 8, aucune note, aucun check-in\./);
+      assert.match(await lu(dialog.locator("[data-cy-share-summary]")), /^Ton coach verra : 8 mesures sur 8, aucune note, aucun point de la semaine\./);
       // Her choices: the strength session's measure stays private; two notes; the week-2 check-in.
       await dialog.locator('[data-cy-pick="measures"][value="w1-thu"]').uncheck();
       await dialog.locator('[data-cy-pick="notes"][value="w1-sat"]').check();
@@ -238,18 +242,18 @@ test("Inès validates item by item: no note nor check-in ticked for her; validat
       await dialog.locator('[data-cy-pick="measures"][value="w1-tue"]').uncheck();
       assert.equal(await dialog.locator('[data-cy-pick="notes"][value="w1-tue"]').isDisabled(), true);
       await dialog.locator('[data-cy-pick="measures"][value="w1-tue"]').check();
-      assert.match(await dialog.locator("[data-cy-share-summary]").innerText(), /^Ton coach verra : 7 mesure\(s\) sur 8, 2 notes, 1 check-in\./);
-      for (const [k, v] of [["d1", "approve"], ["d2", "decline"], ["d3", "approve"]]) await dialog.locator(`[name="d-${k}"][value="${v}"]`).check();
+      assert.match(await lu(dialog.locator("[data-cy-share-summary]")), /^Ton coach verra : 7 mesures sur 8, 2 notes, 1 point de la semaine\./);
+      for (const [k, v] of [["d1", "approve"], ["d2", "decline"], ["d3", "approve"]]) await dialog.locator(`[data-note="d-${k}"] [data-choix="${v}"]`).click();
       await dialog.getByLabel(/Autoriser Coach Lou à télécharger un fichier/).check();
       await dialog.getByLabel(/Mon mot sur ce cycle/).fill("Bon cycle, le dimanche me va mieux");
-      await dialog.getByLabel("Oui, c’est clair").check();
-      assert.match(await dialog.locator("[data-cy-share-notice]").innerText(), /Un fichier déjà téléchargé ne peut pas être repris/);
+      await dialog.getByRole("radio", { name: "Oui, c’est clair" }).click();
+      assert.match(await lu(dialog.locator("[data-cy-share-notice]")), /Un fichier déjà téléchargé ne peut pas être repris/);
       if (width === 390) await dialog.screenshot({ path: SHOTS + "athlete-validation.png" });
       await audit(page, "dialog[open]");
       await dialog.getByRole("button", { name: "Valider et publier" }).click();
-      await dialog.locator("[data-cy-error]").filter({ hasText: /La demande n’a pas été confirmée|Hors ligne/ }).waitFor();
+      await refusal(dialog);
       await dialog.getByRole("button", { name: "Valider et publier" }).click();
-      await page.getByText("Déjà validé", { exact: true }).waitFor();
+      await page.getByText("Déjà validé.", { exact: true }).waitFor();
       const v = calls.filter((c) => c.fn === "cycle" && c.action === "validate").map((c) => c.data);
       assert.equal(v.length, 2);
       assert.equal(v[0].op_id, v[1].op_id, "the retry replays the same validation");
@@ -284,15 +288,15 @@ test("the coach reads the published version (= reference), downloads the authori
     assert.deepEqual(await figureValues(pub), REFERENCE, "displayed = reference report");
     assert.deepEqual(await weeks(pub), REFERENCE_WEEKS);
     assert.equal(await pub.locator('[data-cy-session="w1-thu"] [data-cy-measure]').count(), 0, "the measure she kept private is not shown");
-    assert.match(await pub.locator('[data-cy-session="w1-sat"] [data-cy-note]').innerText(), /Genou sensible à la fin/);
-    assert.match(await pub.locator("[data-cy-checkins]").innerText(), /Semaine chargée au travail/);
+    assert.match(await lu(pub.locator('[data-cy-session="w1-sat"] [data-cy-note]')), /Genou sensible à la fin/);
+    assert.match(await lu(pub.locator("[data-cy-checkins]")), /Semaine chargée au travail/);
     assert.deepEqual(await pub.locator("[data-cy-observation]").evaluateAll((l) => l.map((o) => o.querySelectorAll("[data-key]").length)), [2, 3], "observations with their source sessions");
     assert.deepEqual(await pub.locator("[data-cy-decision]").evaluateAll((l) => l.map((d) => d.dataset.state)), ["approved", "declined", "approved"]);
     assert.equal(await pub.locator("[data-cy-retract]").count(), 0, "the coach cannot retract");
     await page.screenshot({ path: SHOTS + "coach-published.png", fullPage: false });
     await audit(page, "dialog[open]");
     // A file of the authorised fields; the notice says it does not follow later retractions.
-    assert.match(await dialog.locator("[data-cy-export-notice]").innerText(), /Il ne se met pas à jour/);
+    assert.match(await lu(dialog.locator("[data-cy-export-notice]")), /Il ne se met pas à jour/);
     const [download] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: "Télécharger un fichier" }).click()]);
     assert.equal(download.suggestedFilename(), "bilan-course-et-renforcement-6-semaines-v1.txt");
     const text = readFileSync(await download.path(), "utf8");
@@ -304,11 +308,11 @@ test("the coach reads the published version (= reference), downloads the authori
     await dialog.getByRole("button", { name: "Préparer le cycle suivant" }).click();
     const next = sheetWith(page, "[data-cy-approved]");
     await next.waitFor();
-    assert.deepEqual(await next.locator("[data-cy-approved] li").evaluateAll((l) => l.map((x) => x.innerText.trim().replace(/\s+/g, " "))), ["Objectif Courir 12 km en aisance", "Séance à proposer Test 10 km"]);
+    assert.deepEqual(await next.locator("[data-cy-approved] > div").evaluateAll((l) => l.map((x) => x.innerText.trim().replace(/\s+/g, " "))), ["Objectif Courir 12 km en aisance", "Séance à proposer Test 10 km"]);
     await next.getByRole("button", { name: "Créer le brouillon" }).click();
-    await next.locator("[data-cy-error]").filter({ hasText: /La demande n’a pas été confirmée|Hors ligne/ }).waitFor();
+    await refusal(next);
     await next.getByRole("button", { name: "Créer le brouillon" }).click();
-    await page.getByText("Brouillon déjà créé", { exact: true }).waitFor();
+    await page.getByText("Brouillon déjà créé.", { exact: true }).waitFor();
     assert.equal(calls.filter((c) => c.fn === "cycle" && c.action === "next").length, 2);
     await page.locator(`[data-cp-plan="${FX.next.plan.id}"][data-state="draft"]`).waitFor();
     assert.deepEqual(errors, []);
@@ -321,12 +325,12 @@ test("Inès retracts a note (gone from what her coach sees and from the next fil
     await f.page.locator("[data-cy]").getByRole("button", { name: "Ouvrir le bilan" }).click();
     const dialog = sheetWith(f.page, "[data-cy-published]");
     await dialog.waitFor();
-    assert.match(await dialog.locator("[data-cy-exports]").innerText(), /^Ton coach · .* · version 1 · 7 mesure\(s\), 2 note\(s\), 1 check-in\(s\)$/, "she sees the file her coach downloaded");
+    assert.match(await lu(dialog.locator("[data-cy-exports]")), /^Ton coach · .* · version 1 · 7 mesures, 2 notes, 1 point de la semaine$/, "she sees the file her coach downloaded");
     await dialog.locator('[data-cy-session="w1-sat"]').getByRole("button", { name: "Retirer cette note" }).click();
-    await f.page.getByText("Retiré de la version en ligne").waitFor();
+    await f.page.getByText("Retiré. Un fichier déjà téléchargé le garde.").waitFor();
     assert.deepEqual(f.state.retracted, { id: RID, items: [{ kind: "note", key: "w1-sat" }] });
-    assert.doesNotMatch(await dialog.innerText(), /Genou/);
-    assert.match(await dialog.locator("[data-cy-retracted]").innerText(), /une note · retiré le/);
+    assert.doesNotMatch(await lu(dialog), /Genou/);
+    assert.match(await lu(dialog.locator("[data-cy-retracted]")), /une note · retiré le/);
     assert.equal(await dialog.locator('[data-cy-session="w1-sat"] [data-cy-measure]').count(), 1, "only the note is retracted");
     await dialog.screenshot({ path: SHOTS + "athlete-retracted.png" });
     await audit(f.page, "dialog[open]");
@@ -339,7 +343,7 @@ test("Inès retracts a note (gone from what her coach sees and from the next fil
     // Withdraw the access.
     await dialog.getByRole("button", { name: "Retirer l’accès de mon coach" }).click();
     const confirm = f.page.locator("dialog[open]").filter({ hasText: "Retirer l’accès de ton coach ?" });
-    assert.match(await confirm.innerText(), /même avec un lien direct[\s\S]*Un fichier déjà téléchargé ne peut pas être repris/);
+    assert.match(await lu(confirm), /ne lira plus ce bilan, même avec son lien\. Un fichier déjà téléchargé ne se reprend pas/);
     await confirm.getByRole("button", { name: "Retirer l’accès" }).click();
     await dialog.locator("[data-cy-state]").filter({ hasText: "Accès retiré" }).waitFor();
     assert.equal(await dialog.getByRole("button", { name: "Retirer l’accès de mon coach" }).count(), 0);
@@ -359,7 +363,7 @@ test("Inès retracts a note (gone from what her coach sees and from the next fil
     await dialog.locator(`[data-cy-pick="checkins"][value="${FX.report_ines_withdrawn.proposal.checkins[0].week}"]`).uncheck();
     await dialog.getByLabel(/Autoriser Coach Lou à télécharger un fichier/).check();
     await dialog.getByRole("button", { name: "Valider et publier" }).click();
-    await f.page.getByText("Bilan publié · version 2", { exact: true }).waitFor();
+    await f.page.getByText("Bilan publié, version 2.", { exact: true }).waitFor();
     const v = [...f.state.validated.values()][0];
     assert.deepEqual(v.share, { measures: ["w1-tue", "w1-sat", "w2-tue", "w2-sat", "w3-tue", "w5-tue", "w5-sat"], notes: ["w2-sat"], checkins: [] }, "the validation the fixtures replayed for version 2");
     assert.deepEqual(f.errors, []);
@@ -374,7 +378,7 @@ test("after a withdrawal, a revision of the sharing scope, a pause or a revocati
       await page.locator("[data-cy]").getByRole("button", { name: "Ouvrir le bilan" }).click();
       const dialog = sheetWith(page, `[data-cy-hosted="${stage}"]`);
       await dialog.waitFor();
-      const text = await dialog.innerText();
+      const text = await lu(dialog);
       assert.match(text, stage === "withdrawn" ? /Le sportif a retiré l’accès à la version en ligne/ : /Le périmètre du partage a changé depuis la validation/);
       assert.doesNotMatch(text, /Sortie décalée|Semaine chargée|Bon cycle|Genou/, `${stage}: no shared content`);
       assert.equal(await dialog.locator("[data-cy-published]").count(), 0);
@@ -390,7 +394,7 @@ test("after a withdrawal, a revision of the sharing scope, a pause or a revocati
   for (const stage of ["paused", "revoked"]) {
     const { page, context, errors } = await fixture({ width: 390, stage });
     try {
-      await page.locator('[data-mode="coach"]').click();
+      await page.locator("#coaching:not([aria-busy=true])").waitFor();
       const direct = await page.evaluate((id) => window.titanClient.rpc("titan_coach_cycle_v1", { p_action: "report", p_data: { id } }), RID);
       assert.equal(direct.error?.message, stage === "paused" ? "COACH_CAPACITY_PAUSED" : "SHARING_UNAVAILABLE");
       assert.equal(direct.data, null);
@@ -405,21 +409,19 @@ test("Inès keeps a read-only view while paused and after revoking; a closed fla
     try {
       // Paused: the link is still listed. Revoked: it is not any more; her reports are under « Bilans de suivis arrêtés ».
       const section = page.locator(stage === "paused" ? "[data-cy]" : "[data-cy-ended]");
-      await section.waitFor().catch(async (e) => { console.log(await page.locator("#co-panel-athlete").innerHTML().catch(() => "")); throw e; });
+      await section.waitFor();
       await section.getByRole("button", { name: "Ouvrir le bilan" }).click();
       const dialog = sheetWith(page, "[data-cy-published]");
       await dialog.waitFor();
-      assert.match(await dialog.locator("[data-cy-readonly]").innerText(), stage === "paused" ? /Suivi en pause : lecture seule/ : /Partage arrêté : lecture seule/);
-      assert.equal(await dialog.getByRole("button", { name: /valider|Modifier ce que je partage/i }).count(), 0, "nothing new is published");
+      assert.match(await lu(dialog.locator("[data-cy-readonly]")), stage === "paused" ? /Suivi en pause : lecture seule/ : /Partage arrêté : lecture seule/);
+      assert.equal(await dialog.getByRole("button", { name: /valider|Changer ce que je partage/i }).count(), 0, "nothing new is published");
       assert.equal(await dialog.getByRole("button", { name: "Télécharger mon fichier" }).count(), 1, "her own file stays");
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
   const { page, context, calls, errors } = await fixture({ width: 1280, flag: false });
   try {
-    await page.locator('[data-mode="coach"]').click();
-    await page.locator(`[data-link="${LINK["Inès"]}"]`).click();
-    await page.locator("[data-co-cycle-slot]").waitFor({ state: "attached" });
+    await page.locator("[data-cp]").waitFor();
     await page.waitForTimeout(400);
     assert.equal(await page.locator("[data-cy]").count(), 0);
     assert.equal(calls.filter((c) => c.fn === "cycle").length, 0, "no call to the server with the flag closed");

@@ -7,6 +7,7 @@ import { createServer } from "node:net";
 import { mkdirSync, readFileSync } from "node:fs";
 import { before, after, test } from "node:test";
 import { chromium } from "playwright";
+import { audit, chezLeCoach, choisir, feuilleAvec as sheetWith, lu, tient as noHorizontalScroll } from "./_coaching.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FX = JSON.parse(readFileSync(ROOT + "tests/fixtures/coach-program.json", "utf8"));
@@ -28,7 +29,8 @@ before(async () => {
 after(async () => { await browser?.close(); server?.kill(); });
 
 // stage: which recorded state of the server answers (start, sent, answered, aged, changes, paused).
-async function fixture({ width = 1280, as = "coach", stage = "start", flag = true, scale = 1, drop = [] } = {}) {
+// chemin : où le coach arrive. Par défaut, les programmes d'Inès.
+async function fixture({ width = 1280, as = "coach", stage = "start", flag = true, scale = 1, drop = [], chemin = as === "coach" ? chezLeCoach(LINK["Inès"], "programmes") : "/coaching" } = {}) {
   const context = await browser.newContext({ viewport: { width, height: 1100 }, deviceScaleFactor: scale, serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
   const page = await context.newPage();
@@ -40,7 +42,7 @@ async function fixture({ width = 1280, as = "coach", stage = "start", flag = tru
   const state = { stage, created: 0, applied: 0, dropped: new Set() };
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/js/app/coaching.js?*", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
-  await page.goto(BASE + "/coaching");
+  await page.goto(BASE + chemin);
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
   await page.evaluate(({ me, flag }) => {
     window.state.user.id = me;
@@ -115,18 +117,10 @@ async function fixture({ width = 1280, as = "coach", stage = "start", flag = tru
   return { page, context, calls, errors, state };
 }
 
-async function audit(page, selector) {
-  await page.addScriptTag({ content: readFileSync(ROOT + "/node_modules/axe-core/axe.min.js", "utf8") });
-  const v = await page.evaluate(async (selector) => (await axe.run(document.querySelector(selector), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] } })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(", ")}`), selector);
-  assert.deepEqual(v, []);
-}
-const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
-const openIness = async (page) => {
-  await page.locator('[data-mode="coach"]').click();
-  await page.locator(`[data-link="${LINK["Inès"]}"]`).click();
-  await page.locator("[data-cp]").waitFor();
-};
-const sheetWith = (page, sel) => page.locator("dialog[open]").filter({ has: page.locator(sel) });
+const openIness = (page) => page.locator("[data-cp]").waitFor();
+/** Le même refus partout : rien n'est confirmé, ou pas de réseau. */
+const LOST = /Rien n’est confirmé|Pas de réseau/;
+const refusal = (dialog) => dialog.locator("[data-erreur]").filter({ hasText: LOST }).waitFor();
 
 test("the coach prepares four weeks from a template, adapts them for Inès, previews what differs, sends once even when the answer is lost", async () => {
   for (const width of [390, 1280]) {
@@ -135,12 +129,11 @@ test("the coach prepares four weeks from a template, adapts them for Inès, prev
       await openIness(page);
       const section = page.locator("[data-cp]");
       await section.locator("[data-cp-empty]").waitFor();
-      // Les modèles arrivent par un autre appel que les programmes : le compte se lit une fois la réponse là.
-      await section.locator("[data-cp-library] summary", { hasText: "Mes modèles multi-semaines (1)" }).waitFor();
+      await section.locator('[data-cp-library="1"] [data-cp-program]').waitFor();
       await section.getByRole("button", { name: "Préparer un programme" }).click();
-      let dialog = page.locator("dialog[open]");
-      assert.equal(await dialog.getByLabel("Partir du modèle").inputValue(), FX.library.programs[0].id);
-      await dialog.getByLabel("Premier lundi du cycle").selectOption(FX.adapt.plan.start_date);
+      let dialog = sheetWith(page, "[name=program]");
+      assert.equal(await dialog.locator("[name=program]").inputValue(), FX.library.programs[0].id);
+      await choisir(page, dialog.locator("form"), "start", FX.adapt.plan.start_date);
       await dialog.getByRole("button", { name: "Créer le brouillon" }).click();
       dialog = sheetWith(page, "[data-cp-rows]");
       await dialog.waitFor();
@@ -149,12 +142,12 @@ test("the coach prepares four weeks from a template, adapts them for Inès, prev
       // Adapted for Inès: no Thursday in week 1; week 2 on Monday and Sunday, core work instead of the Thursday.
       await dialog.getByLabel("Nom du programme").fill("Course et renforcement — Inès");
       await dialog.locator('[data-cp-row][data-key="w1-thu"] [data-cp-remove]').click();
-      await dialog.locator('[data-cp-row][data-key="w2-tue"] [name=day]').selectOption("1");
+      await choisir(page, dialog.locator('[data-cp-row][data-key="w2-tue"]'), "day", "1");
       const thu = dialog.locator('[data-cp-row][data-key="w2-thu"]');
-      await thu.locator("[name=day]").selectOption("7");
+      await choisir(page, thu, "day", "7");
       await thu.locator("[name=title]").fill("Gainage 20 min");
       await thu.locator("[name=instructions]").fill("Planche, gainage latéral");
-      await dialog.locator('[data-cp-row][data-key="w2-sat"] [name=day]').selectOption("7");
+      await choisir(page, dialog.locator('[data-cp-row][data-key="w2-sat"]'), "day", "7");
       await dialog.getByRole("button", { name: "Voir l’aperçu" }).click();
       dialog = sheetWith(page, "[data-cp-preview]");
       await dialog.waitFor();
@@ -169,14 +162,14 @@ test("the coach prepares four weeks from a template, adapts them for Inès, prev
       await audit(page, "dialog[open]");
       // The first send reaches the server but its answer is lost: the sheet keeps an error; the retry is answered « déjà envoyé ».
       await dialog.getByRole("button", { name: "Envoyer à Inès" }).click();
-      await dialog.locator("[data-cp-error]").filter({ hasText: /La demande n’a pas été confirmée|Hors ligne/ }).waitFor();
+      await refusal(dialog);
       await dialog.getByRole("button", { name: "Envoyer à Inès" }).click();
-      await page.getByText("Déjà envoyé", { exact: true }).waitFor();
+      await page.getByText("Déjà envoyé.", { exact: true }).waitFor();
       const sends = calls.filter((c) => c.fn === "program" && c.action === "send").map((c) => c.data);
       assert.deepEqual(sends, [{ id: FX.edit.plan.id, revision: 2 }, { id: FX.edit.plan.id, revision: 2 }], "the retry sends the same draft and revision");
       assert.equal(state.created, 1, "one set of proposals");
       await section.locator(`[data-cp-plan="${FX.send.plan.id}"][data-state="sent"]`).waitFor();
-      assert.equal(await section.locator("[data-cp-summary]").innerText(), "11 en attente de réponse");
+      assert.equal(await lu(section.locator("[data-cp-summary]")), "11 en attente de réponse");
       assert.ok(await noHorizontalScroll(page), "no horizontal scroll at " + width);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
@@ -184,39 +177,41 @@ test("the coach prepares four weeks from a template, adapts them for Inès, prev
 });
 
 test("the coach sees which sessions were accepted; the case to discuss is in the queue and the review; one occurrence is replaced", async () => {
-  const { page, context, calls, errors } = await fixture({ width: 1280, stage: "answered" });
+  const { page, context, calls, errors } = await fixture({ width: 1280, stage: "answered", chemin: chezLeCoach() });
   try {
-    await openIness(page);
-    const section = page.locator("[data-cp]");
-    await section.locator("[data-cp-summary]").filter({ hasText: "9 acceptées · 1 à discuter · 1 déclinée" }).waitFor();
     const q = page.locator('[data-co-queue] [data-queue-row]').filter({ has: page.locator('[data-state="to_discuss"]') });
     await q.waitFor();
-    assert.equal(await q.locator("[data-plan-line]").innerText(), "Programme « Course et renforcement — Inès » · semaine 3 sur 4");
-    const card = page.locator("[data-rv-card]").filter({ has: page.locator("strong", { hasText: /^Inès$/ }) });
-    assert.match(await card.locator("[data-rv-dossier]").innerText(), /^Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là »/);
-    assert.equal(await card.locator("[data-rv-plan]").innerText(), "Programme « Course et renforcement — Inès » · semaine 3 sur 4");
-    await section.getByRole("button", { name: "Ouvrir le programme" }).click();
+    assert.equal(await lu(q.locator("[data-plan-line]")), "Programme « Course et renforcement — Inès » · semaine 3 sur 4");
+    const card = page.locator("[data-rv-card]").filter({ has: page.locator("[data-rv-name]", { hasText: /^Inès$/ }) });
+    assert.match(await lu(card.locator("[data-rv-dossier]")), /^Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là »/);
+    assert.equal(await lu(card.locator("[data-rv-plan]")), "Programme « Course et renforcement — Inès » · semaine 3 sur 4");
+    // Les programmes d'Inès sont dans leur onglet, à deux touchers de la liste.
+    await page.getByRole("link", { name: "Programmes", exact: true }).click();
+    await page.locator(`[data-programme-de="${LINK["Inès"]}"]`).click();
+    const section = page.locator("[data-cp]");
+    await section.locator("[data-cp-summary]").filter({ hasText: "9 acceptées · 1 à discuter · 1 déclinée" }).waitFor();
+    await section.getByRole("button", { name: "Ouvrir", exact: true }).click();
     let dialog = sheetWith(page, "[data-cp-detail]");
     await dialog.waitFor();
     const w3 = dialog.locator('[data-cp-session="w3-sat"]');
     assert.equal(await w3.getAttribute("data-state"), "to_discuss");
     assert.match(await w3.innerText(), /À discuter/);
-    assert.equal(await dialog.locator('[data-cp-session="w4-thu"] .asc-chip').innerText(), "Déclinée");
+    assert.equal(await lu(dialog.locator('[data-cp-session="w4-thu"] .co-etat')), "Déclinée");
     assert.equal(await dialog.locator("[data-cp-versions] li").count(), 1);
     await dialog.screenshot({ path: SHOTS + "plan-answered.png" });
     await audit(page, "dialog[open]");
-    await w3.getByRole("button", { name: "Réviser cette séance" }).click();
+    await w3.getByRole("button", { name: "Changer cette séance" }).click();
     dialog = page.locator("dialog[open]").filter({ has: page.getByLabel("Consignes") });
-    await dialog.getByLabel("Séance").fill("Sortie 10 km avec côtes");
+    await dialog.getByLabel("Nom de la séance").fill("Sortie 10 km avec côtes");
     await dialog.getByLabel("Consignes").fill("6 côtes de 200 m au milieu");
-    await dialog.getByLabel("Un mot pour Inès (facultatif)").fill("Côtes comme demandé");
+    await dialog.getByLabel("Un mot pour le sportif (facultatif)").fill("Côtes comme demandé");
     await dialog.getByRole("button", { name: "Voir l’aperçu" }).click();
     dialog = sheetWith(page, "[data-cp-revision]");
     await dialog.waitFor();
-    assert.equal(await dialog.locator('[data-cp-effect="updated"] .asc-chip').innerText(), "Mise à jour");
+    assert.equal(await lu(dialog.locator('[data-cp-effect="updated"] .co-etat')), "Mise à jour");
     assert.equal(calls.filter((c) => c.action === "revise" && !c.data.dry_run).length, 0, "the preview writes nothing");
     await dialog.getByRole("button", { name: "Appliquer" }).click();
-    await page.getByText("Programme révisé · version 2").waitFor();
+    await page.getByText("Programme changé, version 2.").waitFor();
     const applied = calls.filter((c) => c.action === "revise" && !c.data.dry_run)[0].data;
     assert.equal(applied.preview_key, FX.dry_occurrence.preview_key);
     assert.match(applied.op_id, /^[0-9a-f-]{36}$/);
@@ -229,30 +224,31 @@ test("two weeks later: week 1 is played, week 2 is shifted without replacing the
   const { page, context, calls, state, errors } = await fixture({ width: 390, scale: 2, stage: "aged", drop: ["revise"] });
   try {
     await openIness(page);
-    await page.locator("[data-cp]").getByRole("button", { name: "Ouvrir le programme" }).click();
+    await page.locator("[data-cp]").getByRole("button", { name: "Ouvrir", exact: true }).click();
     let dialog = sheetWith(page, "[data-cp-detail]");
     await dialog.waitFor();
     assert.equal(await dialog.locator('[data-cp-week="1"]').getAttribute("data-week-state"), "played");
     assert.equal(await dialog.locator('[data-cp-week="1"] [data-cp-shift]').count(), 0, "a played week is not revised");
     assert.equal(await dialog.locator('[data-cp-week="2"]').getAttribute("data-week-state"), "current");
-    assert.equal(await dialog.locator('[data-cp-session="w1-tue"] .asc-chip').innerText(), "Liée");
+    assert.equal(await lu(dialog.locator('[data-cp-session="w1-tue"] .co-etat')), "Liée");
     assert.equal(await dialog.locator('[data-cp-session="w2-tue"] [data-cp-revise-one]').count(), 0, "a session done is never revised");
     await dialog.locator('[data-cp-week="2"] [data-cp-shift="week"]').click();
-    dialog = page.locator("dialog[open]").filter({ has: page.getByLabel("Décaler de") });
-    await dialog.getByLabel("Décaler de").selectOption("2");
-    await dialog.getByLabel("Un mot pour Inès (facultatif)").fill("Déplacement pro dimanche");
+    dialog = sheetWith(page, "[name=shift]");
+    await choisir(page, dialog.locator("form"), "shift", "3");
+    await choisir(page, dialog.locator("form"), "shift", "2");
+    await dialog.getByLabel("Un mot pour le sportif (facultatif)").fill("Déplacement pro dimanche");
     await dialog.getByRole("button", { name: "Voir l’aperçu" }).click();
     dialog = sheetWith(page, "[data-cp-revision]");
     await dialog.waitFor();
-    assert.equal(await dialog.locator("h2").innerText(), "La semaine 2 est décalée de 2 jours plus tard");
+    assert.equal(await lu(dialog.locator("h2")), "La semaine 2 est décalée de 2 jours plus tard");
     assert.deepEqual(await dialog.locator("[data-cp-effect]").evaluateAll((n) => n.map((x) => `${x.dataset.key}:${x.dataset.cpEffect}`)), ["w2-tue:kept_done", "w2-sat:change_proposed", "w2-thu:change_proposed"]);
-    assert.equal(await dialog.locator('[data-cp-effect="kept_done"] p').innerText(), "Faite et liée à une séance : conservée telle quelle.");
+    assert.equal(await lu(dialog.locator('[data-cp-effect="kept_done"] .t-secondaire')), "Faite et liée à une séance : conservée telle quelle.");
     await dialog.screenshot({ path: SHOTS + "shift-week-preview.png" });
     await audit(page, "dialog[open]");
     await dialog.getByRole("button", { name: "Appliquer" }).click();
-    await dialog.locator("[data-cp-error]").filter({ hasText: /La demande n’a pas été confirmée|Hors ligne/ }).waitFor();
+    await refusal(dialog);
     await dialog.getByRole("button", { name: "Appliquer" }).click();
-    await page.getByText("Déjà appliquée").waitFor();
+    await page.getByText("Déjà appliqué.").waitFor();
     const applied = calls.filter((c) => c.action === "revise" && !c.data.dry_run).map((c) => c.data);
     assert.equal(applied.length, 2);
     assert.equal(applied[0].op_id, applied[1].op_id, "the retry carries the same op_id");
@@ -266,14 +262,16 @@ test("Inès answers session by session (accept, decline, to discuss), then accep
   let f = await fixture({ width: 390, scale: 2, as: "athlete", stage: "sent" });
   try {
     const section = f.page.locator("[data-cp]");
-    await section.locator("[data-cp-todo]").filter({ hasText: "11 séance(s) à décider" }).waitFor();
-    await section.getByRole("button", { name: "Ouvrir le programme" }).click();
+    await section.locator("[data-cp-todo]").filter({ hasText: "11 séances à décider" }).waitFor();
+    await section.getByRole("button", { name: "Répondre", exact: true }).click();
     const dialog = sheetWith(f.page, "[data-cp-answers]");
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('[data-cp-answer] [aria-checked="true"]').count(), 0, "nothing is answered for her");
     await dialog.waitFor();
     assert.equal(await dialog.locator("[data-cp-answer]").count(), 11);
     for (const key of FX.athlete_sent.plans[0].sessions.map((s) => s.key)) {
       const v = key === "w3-sat" ? "discuss" : key === "w4-thu" ? "decline" : "accept";
-      await dialog.locator(`[data-cp-answer="${key}"] input[value="${v}"]`).check();
+      await dialog.locator(`[data-cp-answer="${key}"] [data-choix="${v}"]`).click();
     }
     await dialog.locator('[data-cp-answer="w3-sat"] [data-cp-note] input').fill("Je préfère des côtes ce samedi-là");
     await dialog.screenshot({ path: SHOTS + "athlete-answers.png" });
@@ -289,13 +287,13 @@ test("Inès answers session by session (accept, decline, to discuss), then accep
   } finally { await f.context.close(); }
   f = await fixture({ width: 1280, as: "athlete", stage: "changes" });
   try {
-    await f.page.locator("[data-cp]").getByRole("button", { name: "Ouvrir le programme" }).click();
+    await f.page.locator("[data-cp]").getByRole("button", { name: "Répondre", exact: true }).click();
     const dialog = sheetWith(f.page, "[data-cp-answers]");
     await dialog.waitFor();
     assert.equal(await dialog.locator("[data-cp-answer]").count(), 2, "the two changes waiting");
-    assert.match(await dialog.locator('[data-cp-session="w2-thu"] [data-cp-change]').innerText(), /Changement en attente de ta réponse[\s\S]*Date/);
-    await dialog.locator('[data-cp-answer="w2-thu"] input[value="accept_change"]').check();
-    await dialog.locator('[data-cp-answer="w2-sat"] input[value="keep_version"]').check();
+    assert.match(await lu(dialog.locator('[data-cp-session="w2-thu"] [data-cp-change]')), /Changement en attente de ta réponse[\s\S]*Date/);
+    await dialog.locator('[data-cp-answer="w2-thu"] [data-choix="accept_change"]').click();
+    await dialog.locator('[data-cp-answer="w2-sat"] [data-choix="keep_version"]').click();
     await dialog.getByRole("button", { name: "Envoyer mes réponses" }).click();
     await f.page.getByText("Réponses envoyées").waitFor();
     assert.deepEqual(f.state.answered.decisions.map((x) => `${x.key}:${x.answer}`).sort(), ["w2-sat:keep_version", "w2-thu:accept_change"]);
@@ -308,30 +306,28 @@ test("paused by the places of the offer: the athlete reads her programme and her
   try {
     const section = f.page.locator("[data-cp]");
     await section.locator("[data-cp-readonly]").filter({ hasText: "Suivi en pause : lecture seule, rien n’est supprimé." }).waitFor();
-    await section.getByRole("button", { name: "Ouvrir le programme" }).click();
+    await section.getByRole("button", { name: "Ouvrir", exact: true }).click();
     const dialog = sheetWith(f.page, "[data-cp-detail]");
     await dialog.waitFor();
     assert.equal(await dialog.locator("[data-cp-answers]").count(), 0, "nothing to answer while paused");
     assert.equal(await dialog.locator('[data-cp-session="w1-tue"]').getAttribute("data-state"), "linked");
-    assert.match(await dialog.locator('[data-cp-session="w1-tue"]').innerText(), /Reliée à ta séance du/);
+    assert.match(await lu(dialog.locator('[data-cp-session="w1-tue"]')), /Reliée à ta séance du/);
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
   f = await fixture({ width: 1280, stage: "paused" });
   try {
-    await f.page.locator('[data-mode="coach"]').click();
-    await f.page.locator(`[data-link="${LINK["Inès"]}"]`).click();
     const section = f.page.locator("[data-cp]");
-    await section.locator(".asc-note.err").filter({ hasText: "Ce suivi est en pause faute de place dans l’offre du coach" }).waitFor();
+    await section.locator("[data-cp-pause]").filter({ hasText: "Ce suivi est en pause faute de place dans l’offre du coach" }).waitFor();
     assert.equal(await section.getByRole("button", { name: "Préparer un programme" }).count(), 0);
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
   f = await fixture({ width: 1280, flag: false, stage: "sent" });
   try {
-    await f.page.locator('[data-mode="coach"]').click();
-    await f.page.locator(`[data-link="${LINK["Inès"]}"]`).click();
-    await f.page.locator("[data-co-card]").waitFor();
+    // Drapeau fermé : l'onglet n'existe pas, et son adresse mène à la page du sportif, sans place vide.
+    await f.page.getByRole("heading", { name: "Inès", level: 1 }).waitFor();
     await f.page.waitForTimeout(400);
-    assert.equal(await f.page.locator("[data-cp]").count(), 0);
+    assert.equal(await f.page.getByRole("link", { name: "Programmes", exact: true }).count(), 0);
+    assert.equal(await f.page.locator("[data-cp], [data-co-place]").count(), 0);
     assert.equal(f.calls.filter((c) => c.fn === "program").length, 0, "flag closed: no call");
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }

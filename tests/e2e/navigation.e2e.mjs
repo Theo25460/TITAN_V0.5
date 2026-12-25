@@ -82,17 +82,20 @@ test("la colonne : le bouton, cinq entrées, puis Espace coach pour un coach, R�
   }
 });
 
-test("« Mon coach » d'un côté, « Espace coach » de l'autre : le lien, l'onglet, le titre et l'adresse disent la même chose", async () => {
-  const { page, context, aller } = await ouvrir({ nom: "coach" });
+test("« Mon coach » d'un côté, « Espace coach » de l'autre : le lien, le titre et l'adresse disent la même chose, et le retour les relie", async () => {
+  const { page, context, aller } = await ouvrir({ nom: "regulier" });
   try {
     await aller("/profile");
     await page.getByRole("link", { name: "Mon coach" }).click();
     await page.waitForURL(/\/coaching$/);
-    await page.getByRole("tab", { name: "Espace coach", exact: true }).click();
+    // L8 : deux pages, plus deux onglets. Mon coach mène à l'espace coach par une rangée, et le retour revient.
+    await page.locator("[data-co-card]").waitFor();
+    assert.equal(await page.locator("main h1").innerText(), "Mon coach");
+    await page.locator("main").getByRole("link", { name: "Espace coach", exact: true }).click();
     assert.equal(await page.locator("main h1").innerText(), "Espace coach");
     assert.equal(await adresse(page), "/coaching?vue=coach");
-    await page.getByRole("tab", { name: "Mon coach", exact: true }).click();
-    assert.equal(await page.locator("main h1").innerText(), "Mon coach");
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector("main h1").textContent === "Mon coach");
     assert.equal(await adresse(page), "/coaching");
   } finally { await context.close(); }
 });

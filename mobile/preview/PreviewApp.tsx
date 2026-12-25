@@ -24,6 +24,8 @@ import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { aventure } from "./aventure";
+import { memoryKey } from "../src/data/coachMemory";
+import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
 import { traceInventee } from "./trace";
 import { previewState } from "./state";
@@ -53,19 +55,20 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || coaching } } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.
   client.setQueryData(keys.profile("owner-a"), typeof window !== "undefined" && window.location.hash.includes("state=noname") ? { ...profile, username: NOM_PROVISOIRE } : profile);
   client.setQueryData(keys.adventure("owner-a"), adventure);
   client.setQueryData(keys.social("owner-a"), social);
+  if (memoire) client.setQueryData(memoryKey("owner-a"), memoire);
   const course = logs.find((l) => l.sport === "running");
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], { id: "apercu", track: traceInventee(course) });
 }

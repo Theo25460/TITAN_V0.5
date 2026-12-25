@@ -106,11 +106,13 @@
 .titan .choix button { min-height: var(--m-bouton); border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-20); font-weight: 750; font-stretch: 84%; text-align: center; }
 .titan .choix button[aria-checked="true"] { background: var(--espace); color: var(--sur-espace); }
 .choix.liste { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); gap: 0; }
-.titan .choix.liste button { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); border-radius: 0; background: none; color: var(--encre); text-align: start; font-stretch: 100%; }
+.titan .choix.liste button { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); padding-block: 8px; border-radius: 0; background: none; color: var(--encre); text-align: start; font-stretch: 100%; }
 .titan .choix.liste button + button { border-top: 1px solid var(--trait); }
-.choix.liste .t-ligne { flex: 1; min-width: 0; }
+.choix.liste .c { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .choix.liste button > .t-icon:last-child { color: var(--espace); visibility: hidden; }
 .choix.liste button[aria-checked="true"] > .t-icon:last-child { visibility: visible; }
+.choix.cercles button[aria-checked="false"] > .t-icon:last-child { display: none; }
+.choix.cercles button[aria-checked="false"]::after { content: ""; box-sizing: border-box; flex: none; width: 22px; height: 22px; margin-inline: calc((1.25em - 22px) / 2); border: 2px solid var(--encre-2); border-radius: 50%; } /* au milieu de la place de la coche */
 
 /* Champ mesure */
 .champ-mesure { display: grid; align-content: start; gap: 2px; }

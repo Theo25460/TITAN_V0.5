@@ -40,6 +40,9 @@
 @media (max-width: 22.4em) { div.pl-seance.prevue { flex-wrap: wrap; padding-block-end: 12px; } div.pl-seance.prevue > .pl-quoi { flex-basis: 100%; } div.pl-seance.prevue > .bt { margin-inline-start: auto; } }
 .pl-seance.faite > .fin { color: var(--espace); }
 .pl-seance.manquee { color: var(--encre-2); }
+/* Le portrait d'un coach sur la séance qu'il a proposée : son initiale, comme dans l'espace coach. */
+.pl-coach { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--encre); font: 700 var(--t-14)/1 var(--police); }
+.pl-puce > .pl-coach { width: 22px; height: 22px; margin-inline-start: auto; }
 .pl-seance.manquee .sp { color: var(--encre-2); }
 .pl-repos { min-height: 52px; }
 .pl-pause { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }

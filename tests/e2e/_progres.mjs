@@ -38,7 +38,10 @@ export async function ouvrir(nom, chemin, { width = 390, height = 844, changer =
     const data = profil(nom, { flags: "production" });
     changer?.(data);
     const script = connectedScript(data);
-    await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+    await context.route(url => url.pathname === "/js/config.js", async route => {
+      // Une page fermée pendant que ce fichier part encore n'est pas un échec de l'essai qui vient de finir.
+      try { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); } catch (e) { if (!/has been closed/.test(e.message)) throw e; }
+    });
   }
   const page = await context.newPage(), erreurs = [];
   page.on("pageerror", e => erreurs.push(e.message));

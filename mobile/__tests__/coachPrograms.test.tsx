@@ -38,6 +38,9 @@ beforeEach(() => {
 const show = (owner = OWNER) => { mockUser = owner; return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><CoachPrograms owner={owner} online /></QueryClientProvider>); };
 const answers = () => mockRpc.mock.calls.filter(([n, p]) => n === "titan_coach_program_v1" && p.p_action === "answer");
 
+/** The words as they are read: the unbreakable spaces of the app are spaces. */
+const said = (node: { props: { children?: unknown } }) => String(node.props.children).replace(/[\u00a0\u202f]/g, " ");
+
 test("the module synchronised from the website is the website's, byte for byte", () => {
   const web = readFileSync(join(__dirname, "../../js/core/coach-program.js"), "utf8");
   expect(readFileSync(join(__dirname, "../src/core/web/coach-program.js"), "utf8")).toBe(web);
@@ -50,13 +53,13 @@ test("Inès reads the programme week by week and answers: accept, decline, to di
   const plan = FX.athlete_sent.plans[0];
   const card = await screen.findByTestId(`plan-${plan.id}`, undefined, slow);
   expect(within(card).getByText("Course et renforcement — Inès")).toBeTruthy();
-  expect(within(card).getByTestId(`plan-summary-${plan.id}`).props.children).toBe("11 en attente de réponse");
+  expect(said(within(card).getByTestId(`plan-summary-${plan.id}`))).toBe("11 en attente de réponse");
   expect(within(card).getByText(P.weeks(plan, "athlete")[1].label)).toBeTruthy();
   fireEvent.press(within(card).getByTestId("answer-w1-tue-accept"));
   fireEvent.press(within(card).getByTestId("answer-w4-thu-decline"));
   fireEvent.press(within(card).getByTestId("answer-w3-sat-discuss"));
   fireEvent.changeText(within(card).getByTestId("note-w3-sat"), "Je préfère des côtes ce samedi-là");
-  const sendBtn = within(card).getByText("Envoyer mes réponses (3)");
+  const sendBtn = within(card).getByText("Envoyer mes 3 réponses");
   fireEvent.press(sendBtn); fireEvent.press(sendBtn); fireEvent.press(sendBtn);
   await waitFor(() => expect(answers()).toHaveLength(1));
   await waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("Réponses envoyées", "Ton coach voit tes réponses. Ton journal ne change pas."));
@@ -76,7 +79,7 @@ test("after a revision: one change accepted, her version kept for another; the s
   expect(within(card).queryByTestId("answer-w2-tue-accept")).toBeNull();
   fireEvent.press(within(card).getByTestId("answer-w2-thu-accept_change"));
   fireEvent.press(within(card).getByTestId("answer-w2-sat-keep_version"));
-  fireEvent.press(within(card).getByText("Envoyer mes réponses (2)"));
+  fireEvent.press(within(card).getByText("Envoyer mes 2 réponses"));
   await waitFor(() => expect(answers()).toHaveLength(1));
   expect(answers()[0][1].p_data.decisions).toEqual([{ key: "w2-thu", answer: "accept_change" }, { key: "w2-sat", answer: "keep_version" }]);
 });
@@ -88,8 +91,8 @@ test("paused, then ended: read-only, her own linked session still there, nothing
     const view = show(data.owner);
     const plan = data.plans[0];
     const card = await screen.findByTestId(`plan-${plan.id}`, undefined, slow);
-    expect(within(card).getByTestId(`plan-readonly-${plan.id}`).props.children).toBe(stage === "paused" ? "Suivi en pause : lecture seule, rien n’est supprimé." : "Partage arrêté : lecture seule.");
-    expect(within(card).queryByText(/Envoyer mes réponses/)).toBeNull();
+    expect(said(within(card).getByTestId(`plan-readonly-${plan.id}`))).toBe(stage === "paused" ? "Suivi en pause : lecture seule, rien n’est supprimé." : "Partage arrêté : lecture seule.");
+    expect(within(card).queryByText(/Envoyer m/)).toBeNull();
     expect(within(card).queryByText("Tout accepter")).toBeNull();
     expect(within(card).getAllByText(/Reliée à ta séance du/).length).toBeGreaterThan(0);
     view.unmount();

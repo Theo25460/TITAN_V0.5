@@ -119,16 +119,23 @@ test("Séance avec les drapeaux de production : le choix du sport d'abord, l'imp
   }
 });
 
-test("Coaching of a signed-in account: messages are a thread, mine on the other side, and nothing reserved for screen readers is printed", async () => {
+test("Mon coach d'un compte réel : une conversation, mes messages de l'autre côté, et rien d'écrit pour les seuls lecteurs d'écran", async () => {
   const { page, context, errors } = await open("/coaching");
   try {
-    await page.locator(".co-thread .co-msg").first().waitFor();
-    const theirs = await page.locator(".co-msg:not(.is-mine)").first().boundingBox(), mine = await page.locator(".co-msg.is-mine").first().boundingBox();
-    assert.ok(mine.x > theirs.x + 20, "my messages sit on the right");
-    assert.notEqual(await page.locator(".co-msg").first().evaluate(e => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "a message is a bubble");
-    const label = await page.locator("[data-ct-send] .asc-sr").boundingBox();
-    assert.ok(!label || (label.width <= 1 && label.height <= 1), "the screen-reader label is not printed");
-    assert.equal(await page.locator(".co-checkins").evaluate(e => getComputedStyle(e).listStyleType), "none");
+    const fil = page.getByRole("log"), siens = fil.locator("li:not(.moi)").first(), miens = fil.locator("li.moi").first();
+    await siens.waitFor(); await miens.waitFor();
+    const [zone, a, b] = [await fil.boundingBox(), await siens.locator(".cm-bulle").boundingBox(), await miens.locator(".cm-bulle").boundingBox()];
+    assert.ok(zone.x + zone.width - (b.x + b.width) <= 1 && b.x - zone.x > 40, "mes messages sont à droite");
+    assert.ok(a.x - zone.x <= 40 && zone.x + zone.width - (a.x + a.width) > 40, "les siens sont à gauche");
+    assert.notEqual(await siens.locator(".cm-bulle").evaluate(e => getComputedStyle(e).backgroundColor), "rgba(0, 0, 0, 0)", "un message est une bulle");
+    for (const s of ['label[for="co-message"]', '[role="log"] .hors-ecran']) {
+      const mot = await page.locator(s).first().boundingBox();
+      assert.ok(!mot || (mot.width <= 1 && mot.height <= 1), `${s} ne s'écrit pas à l'écran`);
+    }
+    // Les points de la semaine d'avant sont une liste, sans puce, dans la feuille du point de la semaine.
+    await page.locator("[data-point]").click();
+    const feuille = page.locator("dialog[open]"); await feuille.waitFor();
+    assert.deepEqual(await feuille.locator("ul, ol").evaluateAll(l => l.map(e => getComputedStyle(e).listStyleType).filter(x => x !== "none")), []);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

@@ -2,31 +2,6 @@
  "js/app/assistance.js": {
   "longues": 4
  },
- "js/app/coach-cycle.js": {
-  "longues": 13,
-  "volets": 3,
-  "choix": 3
- },
- "js/app/coach-groups.js": {
-  "longues": 10,
-  "volets": 1,
-  "choix": 6
- },
- "js/app/coach-programs.js": {
-  "longues": 14,
-  "volets": 1,
-  "choix": 9
- },
- "js/app/coach-tools.js": {
-  "longues": 1,
-  "choix": 2
- },
- "js/app/coaching.js": {
-  "bannies": 6,
-  "longues": 39,
-  "volets": 2,
-  "choix": 11
- },
  "js/app/crest.js": {
   "longues": 2
  },
@@ -119,25 +94,22 @@
   "longues": 11
  },
  "js/core/coach-cycle.js": {
-  "longues": 17
+  "longues": 16
  },
  "js/core/coach-feedback.js": {
   "longues": 20
  },
  "js/core/coach-followup.js": {
-  "bannies": 4,
   "longues": 12
  },
  "js/core/coach-group.js": {
-  "bannies": 1,
   "longues": 6
  },
  "js/core/coach-program.js": {
   "longues": 7
  },
  "js/core/coach-review.js": {
-  "bannies": 4,
-  "longues": 4
+  "longues": 3
  },
  "js/core/cordee.js": {
   "longues": 42
@@ -236,7 +208,7 @@
   "longues": 16
  },
  "mobile/src/i18n/messages/community.ts": {
-  "longues": 16
+  "longues": 1
  },
  "mobile/src/i18n/messages/home.ts": {
   "longues": 5

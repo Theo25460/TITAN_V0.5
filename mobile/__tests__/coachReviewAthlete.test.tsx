@@ -41,7 +41,7 @@ test("the proposal sent from the review waits for Zoé in her own space, with it
 test("Zoé accepts it once, whatever the number of taps; nothing else is sent", async () => {
   show();
   const card = await screen.findByTestId(`proposal-${SENT}`, undefined, slow);
-  const accept = within(card).getByText("Accepter");
+  const accept = within(card).getByTestId(`proposal-accept-${SENT}`);
   fireEvent.press(accept); fireEvent.press(accept); fireEvent.press(accept);
   await waitFor(() => expect(mockRpc.mock.calls.filter(([n]) => n === "titan_coach_portal")).toHaveLength(1));
   expect(mockRpc.mock.calls.find(([n]) => n === "titan_coach_portal")![1]).toEqual({ p_action: "assignment_status", p_data: { id: SENT, revision: 1, status: "accepted" } });
