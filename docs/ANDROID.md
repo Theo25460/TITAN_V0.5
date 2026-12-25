@@ -24,7 +24,7 @@ Actions › **Android (TWA, essai sans secret)** › *Run workflow* : construit 
      -dname "CN=TITAN, OU=Android upload key, O=TITAN, C=FR"    # le mot de passe est demandé, jamais écrit en clair dans une commande partagée
    keytool -list -v -keystore titan-upload.keystore -alias titan | grep SHA256
    ```
-2. **Secrets GitHub** (Settings › Secrets and variables › Actions › New repository secret ; l'API des secrets n'est pas accessible depuis l'environnement cloud, ils se créent à la main) :
+2. **Secrets GitHub** de l'environnement `play-upload` (Settings › Environments, voir `docs/GITHUB_PROTECTIONS.md`) ; seul le travail de signature les lit, après l'accord du propriétaire (l'API des secrets n'est pas accessible depuis l'environnement cloud, ils se créent à la main) :
    - `ANDROID_KEYSTORE_BASE64` : le contenu de `base64 -w0 titan-upload.keystore` (une seule ligne)
    - `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_PASSWORD` : le même mot de passe
    - Ne jamais les écrire dans un commit, une issue, une PR, un journal ou une conversation. Le workflow masque les valeurs ; un secret mal collé se corrige en le recréant.

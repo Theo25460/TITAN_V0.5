@@ -24,7 +24,7 @@ test('every delivered browser suite is included once in the CI command',()=>{
 
 test('CI checks the whole git history for secrets: full clone, then pnpm run history-scan', () => {
   const verify = job('verify');
-  assert.match(verify, /actions\/checkout@v4\s*\n\s*with:\s*\n\s*fetch-depth:\s*0/, 'a shallow clone would make the scan refuse (and prove nothing)');
+  assert.match(verify, /actions\/checkout@[0-9a-f]{40} # v4\.\d+\.\d+\s*\n\s*with:\s*\n\s*fetch-depth:\s*0/, 'a shallow clone would make the scan refuse (and prove nothing)');
   assert.match(verify, /run:\s*pnpm run history-scan/, 'the scan runs in the verify job');
 });
 

@@ -2,15 +2,11 @@ name: Audit du site publié (lecture seule)
 
 # Audits the PUBLISHED site (titan-app.fr), not the repository: pages, SEO, sign-in surface, Google OAuth redirect allow-list, the six server
 # functions, and a real browser at three widths. Read-only: it never signs in and never writes anything.
-# Runs by hand, on every pull request that touches this audit, and once a day.
+# Runs by hand and once a day, never on a pull request: a change under review must not send requests to the published site (CLAUDE.md, D1).
 on:
   workflow_dispatch:
   schedule:
     - cron: "41 5 * * *"
-  pull_request:
-    paths:
-      - "tools/audit-live.mjs"
-      - ".github/workflows/audit-live.yml"
 
 permissions:
   contents: read
@@ -21,12 +17,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: 11.19.0
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -42,7 +38,7 @@ jobs:
       - name: Bouclier SEO — rendu navigateur et parcours
         if: ${{ !cancelled() }}
         run: node tools/seo-render.mjs --base https://titan-app.fr
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: audit-live
