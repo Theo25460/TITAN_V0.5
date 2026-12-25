@@ -161,6 +161,8 @@ function SessionForm({ navigation, route }: Props) {
   const setDraft = (patch: Partial<SessionDraft> | ((d: SessionDraft) => SessionDraft)) => {
     if (saving.current || saved.current) return;
     dirty.current = true;
+    // The journal may arrive after the first words: what is being written keeps its screen.
+    setMode((m) => m ?? mode);
     setErrors(null);
     const next = typeof patch === "function" ? patch(draftRef.current) : { ...draftRef.current, ...patch };
     draftRef.current = next;

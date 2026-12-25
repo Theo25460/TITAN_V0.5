@@ -30,6 +30,7 @@
   // The original file is available for export only while this local preview is open.
   let localGpxOriginal = null;
   let direct = false; // le segment ouvert : « Déjà faite » ou « En direct »
+  let aRelire = ""; // le sport ouvert avant l'arrivée du journal : son segment se relit une fois, avec sa vraie dernière séance
   let initialSport = new URLSearchParams(location.search).get("sport");
   let resumed = null; // { at } quand le formulaire vient d'un brouillon trouvé sur l'appareil
   const drapeau = (nom) => window.titanFlags?.enabled?.(nom, false) === true;
@@ -1076,14 +1077,23 @@
     return modes()[sport] ? modes()[sport] === "direct" : Boolean(l?.details?.live || l?.details?.gps);
   }
 
+  /** Le journal vient d'arriver. Rien ne bouge si quelqu'un a commencé à écrire ou a choisi un segment. */
+  function relireMode() {
+    if (!aRelire || !window.titanCloudHistoryLoadedAt) return;
+    const sport = aRelire;
+    aRelire = "";
+    if (S?.step === "form" && S.sport === sport && !saving && !commencee && vide() && !zone.querySelector("input:focus, textarea:focus")) direct = etaitEnDirect(sport);
+  }
+
   /* Le choix du sport puis la saisie font une étape de l'historique : le retour revient au choix. step false : la page s'est ouverte
      directement sur la saisie, seule l'adresse est corrigée. */
-  function choose(sport, prefill, { step = true, enDirect = false } = {}) {
+  function choose(sport, prefill, { step = true, enDirect = false, relire = false } = {}) {
     if (!window.SPORTS_CONFIG?.[sport]) return;
     invalidateGpx();
     localGpxOriginal = null;
     resumed = null;
     direct = enDirect;
+    aRelire = relire && !window.titanCloudHistoryLoadedAt ? sport : "";
     commencee = false;
     const { compteurs, ...reste } = prefill || {};
     S = { ...fresh(sport), ...reste };
@@ -1131,7 +1141,7 @@
   async function ouvrirSport(sport, options = {}) {
     const draft = window.TitanData.sessionDraft();
     if (draft?.sport === sport) return reprendre(draft, options);
-    if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport) });
+    if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport), relire: true });
   }
   /** « Refaire » reprend les mesures, à la date d'aujourd'hui. Ce qui se juge (l'effort, la réserve, la douleur et les autres
       auto-évaluations de js/core/sport-contracts.js) est du jour : cela se redit. « Corriger » garde tout. */
@@ -1206,7 +1216,7 @@
     if (!window.SPORTS_CONFIG?.[sport] || (S.step === "form" && S.sport === sport)) return;
     const draft = window.TitanData.sessionDraft();
     if (draft && draft.sport === sport) reprendre(draft, { step: false });
-    else if (!draft) choose(sport, null, { step: false, enDirect: etaitEnDirect(sport) });
+    else if (!draft) choose(sport, null, { step: false, enDirect: etaitEnDirect(sport), relire: true });
   }
 
   /* ---------- Les gestes ---------- */
@@ -1338,6 +1348,7 @@
     const vue = /** @type {CustomEvent} */ (e).detail?.vue;
     if (!S || saving || !["fait", "direct"].includes(vue)) return;
     direct = vue === "direct";
+    aRelire = "";
     render();
   }
 
@@ -1549,7 +1560,7 @@
     initialSport = null;
     terminer = null;
     D()?.quitterCompte();
-    S = null; direct = false; booted = false;
+    S = null; direct = false; aRelire = ""; booted = false;
     if (root) root.innerHTML = `<p class="t-secondaire" role="status">${ecrire(t("synchro"))}</p>`;
   });
   window.addEventListener("titan:account-changed", () => start());
@@ -1577,7 +1588,7 @@
     booted = true;
     boot().then(prechauffer);
   }
-  window.addEventListener("titan:history-updated", () => { if (!booted) start(); else reponseTardive(); });
+  window.addEventListener("titan:history-updated", () => { if (!booted) return start(); relireMode(); reponseTardive(); });
   window.addEventListener("titan:pending-changed", reponseTardive);
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
