@@ -1,6 +1,7 @@
 /* Le Planning sous essai (L4) : un compte inventé dont le planning, les objectifs et le journal changent comme avec le vrai serveur. Les
    écrans, les modules communs et les phrases sont les vrais ; seuls la lecture et l'enregistrement sont remplacés. */
 import { act, render, screen } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useSyncExternalStore, type ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
@@ -52,6 +53,9 @@ export const hooks = () => ({
   } }),
 });
 
+/** Ce que le téléphone garde des réponses du serveur : la courte mémoire du coach y est (L8). Neuf à chaque essai. */
+export const garde = { qc: new QueryClient() };
+
 /** Un jeudi à midi, comme les maquettes : le 24 décembre 2026. */
 export const JEUDI = new Date(2026, 11, 24, 12);
 let n = 0;
@@ -65,11 +69,12 @@ export async function partir(now: Date = JEUDI, plus: Partial<Monde> = {}) {
   ecrits.length = 0; objectifsEcrits.length = 0; n = 0;
   Object.assign(monde, DEPART, plus, { prefs: { ...DEPART.prefs, ...plus.prefs } });
   version++;
+  garde.qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 }
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 export const attendre = (ms = 700) => act(async () => { jest.advanceTimersByTime(ms); await Promise.resolve(); });
 export async function montrer(ecran: ReactElement) {
-  render(<SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ecran}</ToastProvider></SafeAreaProvider>);
+  render(<QueryClientProvider client={garde.qc}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ecran}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
   await attendre(50);
 }
 

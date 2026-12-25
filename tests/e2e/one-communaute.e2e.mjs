@@ -114,3 +114,160 @@ test("circle lists : le fil, les défis et les amis gardent tout ce qui existe, 
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
+
+/* ---------- ENT-02 : « Athlète » n'est montré à personne sans l'avoir demandé. ---------- */
+/** Le même compte, dont le nom est encore celui posé à l'inscription. */
+async function sansNom(chemin, plus = {}) {
+  let vue;
+  return servi(chemin, {
+    serveur, donnees: { get vue() { return vue; } }, drapeaux: { "screens.cordee": false, "screens.buddy": false },
+    changer: (d) => {
+      d.profile.username = d.profile.game_state.user.name = "Athlète";
+      vue = base(d.rpc.titan_social_overview, plus);
+    },
+  });
+}
+const FEUILLE = { name: "Choisir ton nom" };
+const appelsDe = (page) => page.evaluate(() => window.appels.map(([n]) => n).filter((n) => /save_profile_state|social_respond|social_request/.test(n)));
+
+test("ENT-02 : le premier geste vers les autres demande d'abord un nom, l'enregistre, puis repart tout seul, une seule fois", async () => {
+  const { page, context, erreurs } = await sansNom("/social?vue=amis");
+  try {
+    await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
+    const d = page.getByRole("dialog", FEUILLE);
+    await d.waitFor();
+    assert.deepEqual(await appelsDe(page), [], "rien n'est parti avant la réponse");
+    assert.equal(await d.getByRole("textbox").count(), 1, "un seul champ");
+    assert.equal(await d.getByRole("textbox").inputValue(), "", "le nom provisoire n'est pas proposé");
+    assert.deepEqual(await fautes(page), []);
+    await d.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    assert.match(await d.innerText(), /deux caractères/, "un nom vide se dit dans la feuille");
+    await d.getByRole("textbox").fill("  Inès <b>  ");
+    await d.getByRole("button", { name: "Enregistrer", exact: true }).dblclick();
+    assert.deepEqual(await envoye(page, "titan_social_respond"), { p_user: "u-zoe", p_accept: true });
+    assert.equal((await envoye(page, "titan_save_profile_state")).p_username, "Inès b", "le nom est passé par la règle des noms du site");
+    await fermee(page);
+    assert.deepEqual(await appelsDe(page), ["titan_save_profile_state", "titan_social_respond"], "le nom d'abord, le geste ensuite, une fois chacun");
+    assert.equal(await page.evaluate(() => window.state.user.name), "Inès b");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ENT-02 : « Plus tard » laisse partir le geste, et la question ne revient plus pour ce compte sur cet appareil", async () => {
+  const { page, context, erreurs } = await sansNom("/social?vue=amis", { requests_in: ["Zoé", "Noa"].map((name, i) => ({ id: `u-${i}`, name, avatar: "scout", at: new Date().toISOString() })) });
+  try {
+    await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
+    await page.getByRole("dialog", FEUILLE).getByRole("button", { name: "Plus tard", exact: true }).click();
+    assert.equal((await envoye(page, "titan_social_respond")).p_user, "u-0");
+    await fermee(page);
+    assert.equal(await nombre(page, "save_profile_state"), 0, "rien à enregistrer");
+    await page.reload({ waitUntil: "load" });
+    await page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
+    await page.getByRole("button", { name: "Accepter Noa", exact: true }).click();
+    assert.equal((await envoye(page, "titan_social_respond")).p_user, "u-1");
+    assert.equal(await page.getByRole("dialog", FEUILLE).count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ENT-02 : fermer la feuille ne fait rien ; le geste redemandé repose la question ; refuser une demande ne la pose jamais", async () => {
+  const { page, context, erreurs } = await sansNom("/social?vue=amis");
+  try {
+    for (const fermer of [(d) => d.getByRole("button", { name: "Fermer", exact: true }).click(), () => page.keyboard.press("Escape")]) {
+      await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
+      const d = page.getByRole("dialog", FEUILLE);
+      await d.waitFor();
+      await fermer(d);
+      await fermee(page);
+      assert.deepEqual(await appelsDe(page), []);
+      assert.equal(await page.locator('[data-demande="u-zoe"]').count(), 1, "la demande est toujours là");
+    }
+    await page.getByRole("button", { name: "Refuser Zoé", exact: true }).click();
+    assert.equal((await envoye(page, "titan_social_respond")).p_accept, false);
+    assert.equal(await page.getByRole("dialog", FEUILLE).count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ENT-02 : un nom refusé par le serveur ou un réseau coupé pendant l'envoi ne perd ni le geste ni ce qui est écrit", async () => {
+  const { page, context, erreurs } = await sansNom("/social?vue=amis");
+  try {
+    await page.evaluate(() => { window.reponses.titan_save_profile_state = () => { throw Object.assign(new Error("NAME_REFUSED"), { code: "22023" }); }; });
+    await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
+    const d = page.getByRole("dialog", FEUILLE);
+    await d.getByRole("textbox").fill("Inès");
+    await d.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    assert.equal((await envoye(page, "titan_social_respond")).p_user, "u-zoe", "le geste part quand même");
+    await fermee(page);
+    assert.equal(await page.evaluate(() => window.state.user.name), "Inès", "le nom reste sur l'appareil, l'envoi se refait tout seul");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  const b = await sansNom("/social?vue=amis");
+  try {
+    await b.page.locator('[data-geste="chercher"]').first().click();
+    const code = b.page.getByRole("dialog", { name: "Chercher quelqu’un" });
+    await code.getByRole("textbox").fill("TN-AB12");
+    await code.locator("[type=submit]").click();
+    const d = b.page.getByRole("dialog", FEUILLE);
+    await d.getByRole("textbox").fill("Inès");
+    await b.context.setOffline(true);
+    await d.getByRole("button", { name: "Enregistrer", exact: true }).click();
+    await d.waitFor({ state: "detached" });
+    assert.equal(await nombre(b.page, "social_request"), 0);
+    assert.equal(await code.getByRole("textbox").inputValue(), "TN-AB12", "le code écrit est toujours là");
+    await b.page.waitForFunction(() => /réseau|connexion/i.test([...document.querySelectorAll(".messages")].map((m) => m.textContent).join("")));
+    await b.context.setOffline(false);
+    await code.locator("[type=submit]").click();
+    assert.deepEqual(await envoye(b.page, "titan_social_request"), { p_code: "TN-AB12" });
+    assert.equal(await b.page.getByRole("dialog", FEUILLE).count(), 0, "une seule fois");
+    assert.deepEqual(b.erreurs, []);
+  } finally { await b.context.close(); }
+});
+
+test("ENT-02 : un nom déjà choisi : aucune feuille, aucun appel de plus", async () => {
+  const { page, context, erreurs } = await ouvre("/social?vue=amis");
+  try {
+    await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
+    await envoye(page, "titan_social_respond");
+    assert.equal(await page.getByRole("dialog", FEUILLE).count(), 0);
+    assert.deepEqual(await appelsDe(page), ["titan_social_respond"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("ENT-02 : la même question hors de la Communauté : cloche, lien de défi, partage, profil public", async () => {
+  const demain = new Date(Date.now() + 864e5).toISOString();
+  const { page, context, erreurs } = await sansNom("/notifications");
+  /** Fermer d'abord : rien ne part. Puis « Plus tard » : le geste part, une fois. La marque est ôtée pour l'endroit suivant. */
+  const eprouver = async (geste, nom, ferme = () => {}) => {
+    await page.evaluate(() => localStorage.removeItem(`titan_nom_v1:${window.state.user.id}`));
+    const d = page.getByRole("dialog", FEUILLE);
+    await geste();
+    await d.getByRole("button", { name: "Fermer", exact: true }).click();
+    await d.waitFor({ state: "detached" });
+    assert.equal(await nombre(page, nom), 0, `${nom} : fermer ne fait rien`);
+    await ferme();
+    await geste();
+    await d.getByRole("button", { name: "Plus tard", exact: true }).click();
+    await envoye(page, nom);
+    assert.equal(await nombre(page, nom), 1, nom);
+  };
+  try {
+    await eprouver(() => page.locator('[data-geste="ami"]').first().click(), "titan_social_respond");
+    await page.goto(`${etat.base}/defi?t=${"a".repeat(64)}`, { waitUntil: "load" });
+    await page.evaluate((demain) => { window.reponses.titan_challenge_link_preview_v1 = () => ({ valid: true, kind: "challenge", title: "Mille minutes", metric: "effort_minutes", target: 1000, endsAt: demain, host: { name: "Léa" } }); window.reponses.titan_challenge_link_accept_v1 = () => { throw new Error("CHALLENGE_FULL"); }; }, demain);
+    await page.evaluate(() => document.querySelector("[data-bandeau-action]")?.click());
+    await eprouver(() => page.locator("[data-defi-join]").click(), "titan_challenge_link_accept_v1");
+    await page.goto(`${etat.base}/records`, { waitUntil: "load" });
+    await page.waitForFunction(() => window.TitanShare?.available());
+    await page.evaluate(() => { void window.TitanShare.open({ kind: "session", title: "Course" }); });
+    await eprouver(() => page.locator("[data-partage-envoyer]").click(), "titan_moment_share", async () => assert.equal(await page.locator('[data-partage-fil] [name="title"]').inputValue(), "Course", "le texte écrit reste"));
+    await page.goto(`${etat.base}/profile#public`, { waitUntil: "load" });
+    await page.evaluate(() => { window.reponses.titan_public_card_save = ({ p_enabled, p_show }) => ({ enabled: p_enabled, show: p_show || {}, slug: "abcdefghij" }); });
+    const active = page.locator("[data-carte-active]");
+    if (await active.isChecked()) { await active.click(); await envoye(page, "titan_public_card_save"); await page.evaluate(() => { window.appels = window.appels.filter(([n]) => n !== "titan_public_card_save"); }); }
+    await page.waitForFunction(() => document.querySelector("[data-carte-active]")?.checked === false && !document.querySelector("[data-carte-active]").disabled);
+    await eprouver(() => active.click(), "titan_public_card_save", async () => assert.equal(await active.isChecked(), false, "l'interrupteur est revenu"));
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

@@ -1,4 +1,4 @@
-/* V1.9.1 — Une séance assignée, athlete side on Android. The payloads are the server's own answers (tests/fixtures/coach-followup.json,
+/* V1.9.1 — Une séance assignée, athlete side of the app. The payloads are the server's own answers (tests/fixtures/coach-followup.json,
    printed by tools/db/coach-followup/fixtures.sql on PostgreSQL 16). Wording and allowed actions come from the website's module. */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -60,7 +60,7 @@ test("confirming the match sends one link, whatever the number of taps", async (
   state.delay = 300;
   show();
   const hill = row(FX.athlete_before, "Côtes · 8 × 45 s");
-  const button = within(await screen.findByTestId(`proposal-${hill.id}`, undefined, slow)).getByText("Oui, c’est elle : relier");
+  const button = within(await screen.findByTestId(`proposal-${hill.id}`, undefined, slow)).getByText("C’est elle");
   fireEvent.press(button);
   fireEvent.press(button);
   await waitFor(() => expect(calls("link")).toHaveLength(1), slow);
@@ -71,7 +71,7 @@ test("a second link attempt is answered with the link in place, never applied", 
   state.answer = FX.link_refused;
   show();
   const hill = row(FX.athlete_before, "Côtes · 8 × 45 s");
-  fireEvent.press(within(await screen.findByTestId(`proposal-${hill.id}`, undefined, slow)).getByText("Oui, c’est elle : relier"));
+  fireEvent.press(within(await screen.findByTestId(`proposal-${hill.id}`, undefined, slow)).getByText("C’est elle"));
   await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Lien non ajouté", "Cette proposition est déjà liée à une séance : le lien en place est gardé."), slow);
 });
 
@@ -95,7 +95,7 @@ test("after the link: the athlete may remove it, after a confirmation that says 
   const hill = row(FX.athlete_after, "Côtes · 8 × 45 s");
   fireEvent.press(await screen.findByText("Retirer ce lien", undefined, slow));
   await waitFor(() => expect(calls("unlink")).toHaveLength(1), slow);
-  expect(mockAsk).toHaveBeenCalledWith("Retirer ce lien ?", "La proposition redevient « prévue ». Ta séance reste dans ton journal, inchangée.", { confirmLabel: "Retirer le lien" });
+  expect(mockAsk).toHaveBeenCalledWith("Retirer ce lien ?", "Ta séance reste dans ton journal. Ton coach voit le retrait.", { confirmLabel: "Retirer le lien" });
   expect(calls("unlink")[0][1].p_data).toEqual({ id: hill.id, revision: hill.revision });
 });
 
@@ -104,8 +104,8 @@ test("after a revocation: read-only, and the athlete still finds her own session
   show();
   expect((await screen.findAllByText("Partage arrêté : lecture seule. Ta séance reste dans ton journal.", undefined, slow)).length).toBe(3);
   const linked = FX.athlete_revoked.rows.find((r: { title: string }) => r.title === "Côtes · 8 × 45 s");
-  expect(screen.getByText(`Ta séance : ${F.day(linked.linked.day)} · 9,4 km · 52 min`)).toBeTruthy();
-  for (const label of ["Accepter", "Accepter le changement", "Retirer ce lien", "Déplacer", "Oui, c’est elle : relier"]) expect(screen.queryByText(label)).toBeNull();
+  expect(screen.getByText(`Ta séance : ${F.day(linked.linked.day)}, 9,4 km, 52 min`)).toBeTruthy();
+  for (const label of ["Accepter", "Ajouter au planning", "En discuter", "Refuser", "Accepter le changement", "Retirer ce lien", "Déplacer", "C’est elle"]) expect(screen.queryByText(label)).toBeNull();
   fireEvent.press(screen.getAllByText("Voir l’historique")[2]);
   expect(screen.getByText(/Seconde tentative de lien refusée : le lien en place est gardé$/)).toBeTruthy();
 });

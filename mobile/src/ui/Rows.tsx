@@ -20,11 +20,11 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
+export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, circle = false, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
   visual?: ReactNode; /** Its width, when it is wider than a mark or a face. */ visualWidth?: number; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
   value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
-  onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
+  onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; /** The list opens without an answer (an agreement): an empty circle shows where it goes. */ circle?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
   const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE;
@@ -44,7 +44,7 @@ export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, 
       </View>
       {large ? null : figure}
       {control}
-      {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
+      {selected ? <Icon name="check" size={22} color={space.accent} strokeWidth={2} /> : circle && selected === false ? <View style={styles.circle} testID="row-circle" /> : onPress && chevron ? <Icon name="chevron" size={20} color={colors.tx2} /> : null}
     </>
   );
   const box = [styles.row, dense && styles.dense, !last && styles.line];
@@ -150,6 +150,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8 },
   row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10, overflow: "hidden" },
   dense: { minHeight: 64, paddingVertical: 8 },
+  circle: { width: 22, height: 22, borderRadius: 22 / 2, borderWidth: 2, borderColor: colors.tx2 },
   line: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: "45%", gap: 2 },
   names: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 14, rowGap: 2 },

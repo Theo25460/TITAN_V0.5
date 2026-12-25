@@ -147,9 +147,12 @@
   const fermer = (el) => (el?.closest?.("dialog") || origines.get(el))?.close();
   /** Joue une action du serveur. b : ce qui a été touché ; tout ce qui agit autour attend la réponse. Rend { ok, valeur } ; l'erreur se
       dit dans la feuille si elle a une ligne [data-erreur], sinon dans un message. */
-  async function faire(b, action, { dit = "", relire = true, muet = false } = {}) {
+  async function faire(b, action, { dit = "", relire = true, muet = false, social = false } = {}) {
     const j = job;
     if (!courant(j) || occupe()) return { ok: false };
+    // social : ce geste montre ton nom à quelqu'un. S'il est encore provisoire, la feuille « Choisir ton nom » passe d'abord (js/app/nom.js).
+    const nomme = !social || root.TitanNom.avant();
+    if (nomme !== true && (!(await nomme) || !courant(j) || occupe())) return { ok: false, ferme: true };
     if (!navigator.onLine) { UI.message({ texte: dire("") }); return { ok: false }; }
     const tache = envoi = { job: j };
     const d = b?.closest?.("dialog") || null;

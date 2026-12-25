@@ -2,6 +2,7 @@
    shared. Its sheet says who did what, sends a bravo, ends it; another one chooses a friend. */
 import { StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Alert } from "../../components/Dialog";
 import * as api from "../../data/api";
 import { useSocial } from "../../data/hooks";
@@ -29,8 +30,8 @@ export const duoWords = (d: ActiveDuo) => ({
 export function duoActs(owner: string, act: Act) {
   const run = (id: string, fn: () => Promise<unknown>, options: Parameters<Act>[2] = {}) => act(id, fn, { social: false, read: [duoKey(owner)], ...options });
   return {
-    invite: (friend: string, options?: Parameters<Act>[2]) => run("duo", () => api.duoInvite(owner, friend), options),
-    respond: (id: string, yes: boolean) => run("duo", () => api.duoRespond(owner, id, yes)),
+    invite: (friend: string, options?: Parameters<Act>[2]) => run("duo", () => api.duoInvite(owner, friend), { ...options, named: true }),
+    respond: (id: string, yes: boolean) => run("duo", () => api.duoRespond(owner, id, yes), { named: yes }),
     nudge: (id: string) => run("duo", () => api.duoNudge(owner, id), { sheet: true }),
     end: (id: string, options?: Parameters<Act>[2]) => run("duo", () => api.duoEnd(owner, id), options),
   };
@@ -76,6 +77,7 @@ export function DuoSheet({ owner, duo, visible, onClose, onPerson }: { owner: st
         )}
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }
@@ -94,6 +96,7 @@ export function DuoInviteSheet({ owner, friends, visible, onClose }: { owner: st
         <Txt>{friends.length ? t("community.duo.rules") : t("community.duo.nobody")}</Txt>
         <View accessibilityRole="radiogroup">{friends.map((f, i) => <ListRow key={f.id} visual={<Face id={portraitOf(f.id, known)} name={f.name} />} title={f.name} selected={chosen === f.id} last={i === friends.length - 1} onPress={() => setWho(f.id)} testID={`duo-friend-${f.id}`} />)}</View>
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

@@ -255,9 +255,9 @@ They apply from the QG onwards. Keep public layouts, including the index, indepe
   Preserve larger touch targets during GPS and LIVE sessions. Put common app rules in `css/signature.css` and
   change feature rules in their owning sheet. Check the index independently after shared changes.
 
-The sheets of the spaces, each linked after `signature.css` on its own pages only: `one-entree.css` (QG, onboarding, sign-in),
+The sheets of the spaces, each linked after `signature.css` on its own pages only:
 `one-seance-progres.css` (Séance, Prévoir, Journal, Progrès, Records, Carrière, Objectifs), `one-aventure-live.css` (Aventure,
-TITAN LIVE), `one-communaute.css` (Communauté, défi, coaching, athlete page), `one-profil-atelier.css` (Atelier, Profil, TITAN+).
+TITAN LIVE), `one-profil-atelier.css` (Atelier, Profil, TITAN+).
 
 Illustrations (see `design/titan-visual-library/global-v2/registry/fusion-20261117.json` for each decision): the four approved
 crests are untouched; three true-alpha objects from the owner's Drive are in use (`assets/objects/`: the chest is the reserve

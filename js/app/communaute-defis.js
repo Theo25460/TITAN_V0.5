@@ -74,7 +74,7 @@
       const c = defi(id);
       return c && C.confirmer({ titre: T("quitterTitre", { titre: c.title }), phrase: T("quitterPhrase"), oui: T("quitterOui") }, (j) => rpc("titan_challenge_respond", { p_id: id, p_action: "leave" }, j), { dit: T("quitte") });
     }
-    return faire(b, (j) => rpc("titan_challenge_respond", { p_id: id, p_action: action }, j).then((r) => { if (action === "join" && C.courant(j)) root.TitanAnalytics?.track("challenge_joined"); return r; }), { dit: T(action === "join" ? "releve" : "refuse") });
+    return faire(b, (j) => rpc("titan_challenge_respond", { p_id: id, p_action: action }, j).then((r) => { if (action === "join" && C.courant(j)) root.TitanAnalytics?.track("challenge_joined"); return r; }), { dit: T(action === "join" ? "releve" : "refuse"), social: action === "join" });
   };
 
   /* ---------- Avec tout TITAN : la quête de la semaine, l'objectif collectif, le défi du moment ---------- */
@@ -246,7 +246,7 @@
     if (refus) return;
     const params = { p_title: titreDefi(but), p_metric: n.mesure, p_sport: n.mesure === "distance_km" ? n.sport : null, p_target: but, p_days: duree };
     const lien = n.sorte === "lien", j = C.job();
-    const { ok, valeur: r } = await faire(b, (k) => (lien ? rpc("titan_challenge_open_create_v1", params, k) : rpc("titan_challenge_create", { ...params, p_invitees: [...n.amis] }, k)), { dit: lien ? "" : N("lance") });
+    const { ok, valeur: r } = await faire(b, (k) => (lien ? rpc("titan_challenge_open_create_v1", params, k) : rpc("titan_challenge_create", { ...params, p_invitees: [...n.amis] }, k)), { dit: lien ? "" : N("lance"), social: true });
     if (!ok || !C.courant(j)) return;
     if (!lien || !r?.token) return d.close();
     // Le lien se montre une fois : la feuille reste ouverte avec lui, même si le partage est annulé.

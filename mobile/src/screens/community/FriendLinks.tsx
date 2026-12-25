@@ -39,7 +39,7 @@ export function InvitationCard({ owner, token, onDone, onSee }: { owner: string;
   const name = p.inviter?.name ?? t("community.invitation.somebody");
   if (p.friends) return <Said text={t("community.invitation.already", { name })} onDone={onDone} testID="invitation-friends" />;
   const accept = async () => {
-    const r = await act("accept", () => api.friendLinkAccept(owner, token), { read: [duoKey(owner)] });
+    const r = await act("accept", () => api.friendLinkAccept(owner, token), { read: [duoKey(owner)], named: true });
     if (!r.ok) return;
     onDone();
     say({ text: t("community.invitation.done", { name: r.value!.name }), action: { label: t("community.invitation.see"), onPress: onSee } });

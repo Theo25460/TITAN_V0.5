@@ -1,159 +1,145 @@
-/* B2 P0-4 (A-3), minimal native coach space: what the coach has to decide and the athletes followed, with the places of the offer, read
-   from the server's existing answers (titan_coach_portal snapshot; titan_coach_followup_v1 queue, behind screens.coach_followup, as on
-   the website). Read-only: every decision opens the website's coaching space (/coaching), where the full workspace lives. Reached from
-   « Mon coach » only when the account has a Coach offer or follows at least one athlete (active or paused, C2-09). Like the rest of the
-   coaching data, nothing here is stored on the phone. */
-import { useEffect, useState } from "react";
-import { Linking, Platform, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
-import { Sports } from "../../core";
-import { CoachFollowup } from "../../core/coachFollowup";
-import { coachFollowup, ownerRpc } from "../../data/api";
+/* Espace coach on the phone (L8, COA-05; B2 P0-4): the athletes this account follows, those who wait for an answer first, and the
+   conversation of each one behind a touch. The places and the paused follows keep their rules (C2-09); what is decided on a large screen,
+   suggesting a session, a code, a programme, opens the website. Offered only to an account with a Coach offer or that follows somebody. */
+import { useNavigation } from "@react-navigation/native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
+import { Screen } from "../../components/Screen";
+import { CoachFollowup } from "../../core/coachFollowup";
+import { coachFollowup } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
-import { t, useLocale } from "../../i18n";
+import { getLocale, t, useLocale } from "../../i18n";
+import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { useOnline } from "../../lib/network";
 import { webUrl } from "../../lib/webHub";
-import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
-import { space } from "../../theme/tokens";
+import type { RootParams } from "../../navigation/types";
+import { SpaceProvider } from "../../theme/space";
+import { colors, layout } from "../../theme/tokens";
+import { Button } from "../../ui/Button";
+import { SearchField } from "../../ui/Controls";
+import { ListRow, Section } from "../../ui/Rows";
+import { Skeleton } from "../../ui/Skeleton";
+import { LARGE, Txt } from "../../ui/Txt";
+import { VisuelSport } from "../planning/Commun";
+import { AthleteSheet } from "./CoachAthlete";
+import { Waiting, Words } from "./CoachParts";
+import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, pausedFollows, refresh, sportName, useFollows, useUnread } from "./coachReads";
+import { Face, Failed } from "./parts";
 
-export type CoachLink = { id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null };
-export type CoachSnapshot = { owner: string; capacity?: number; seatsUsed?: number; plan?: { plan: "coach" | "coach_pro"; seats?: number } | null; links: CoachLink[] };
-type QueueRow = { id: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
+type QueueRow = { id: string; link_id?: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
 type Queue = { owner: string; rows: QueueRow[]; paused?: number };
-type ForCoach = (row: QueueRow) => { label: string; text: string; next: string; nextLabel: string };
-const forCoach = (CoachFollowup as unknown as { forCoach: ForCoach }).forCoach;
+const forCoach = (CoachFollowup as unknown as { forCoach: (row: QueueRow) => { label: string; text: string; next: string; nextLabel: string } }).forCoach;
+type Go = { navigate: (name: "CoachTalk" | "TitanPlus", params?: RootParams["CoachTalk"]) => void };
 
 export const COACHING_URL = webUrl("/coaching");
-
-/** Who sees the coach space: an account with a Coach offer, or following at least one athlete whose share is active. */
-export const isCoach = (owner: string, s: CoachSnapshot | null | undefined) => !!s && (!!s.plan || s.links.some((l) => l.coach_id === owner && !l.paused));
-
-/** B2 C2-09: the follows of this coach that are paused (an offer that ended, places exceeded). Nothing is deleted; they resume on their own. */
-export const pausedFollows = (owner: string, s: CoachSnapshot | null | undefined) => (s ? s.links.filter((l) => l.coach_id === owner && l.paused).length : 0);
-
-/** B2 C2-09: the coach space is offered to a coach (isCoach) and also to one whose follows are all paused, who reads there that state and its
-    way out, as on the website (coaching.js coachAccessHtml), instead of « Aucun sportif suivi ». */
-export const hasCoachSpace = (owner: string, s: CoachSnapshot | null | undefined) => isCoach(owner, s) || pausedFollows(owner, s) > 0;
-
 export const COACH_OFFERS_URL = webUrl("/pour-les-coachs");
+const SEARCH_FROM = 9, FREE = 3;
 
-/** The website's paused-follows note (coachAccessHtml), in its words; the places are said only when the server gave them. */
-export function pausedNote(owner: string, s: CoachSnapshot) {
-  const paused = pausedFollows(owner, s);
-  if (!paused) return "";
-  const cap = Number(s.capacity);
-  const places = s.capacity != null && Number.isFinite(cap) && cap >= 0 ? t("community.coach.places", { count: cap }) : "";
-  const offer = !places ? t("community.coach.offerNone") : s.plan ? t("community.coach.offerPlan", { places }) : t("community.coach.offerFree", { places });
-  return t("community.coach.pausedNote", { paused: t("community.coach.pausedCount", { count: paused }), offer });
+/** The places of the offer, in the website's words (js/app/coach-espace.js); a place the server did not give is not invented. */
+export function placesLines(owner: string, s: CoachSnapshot): string[] {
+  const n = linksOf(owner, s, "coach").length, places = Number(s.capacity), known = s.capacity != null && Number.isFinite(places) && places > 0;
+  // Without a Coach offer: three free places. TITAN+ gives more, and TITAN+ is paid for.
+  if (!s.plan) return known ? [t(places > FREE ? "coach.places.simples" : "coach.places.gratuites", { count: n, de: places })] : [];
+  const over = Number(s.seatsUsed) - places;
+  return [
+    ...(known ? [t("coach.places.plan", { offre: t(s.plan.plan === "coach_pro" ? "coach.places.ultra" : "coach.places.coach"), count: n, de: places })] : []),
+    t("coach.places.inclus"), ...(known && over > 0 ? [t("coach.places.enTrop", { count: over })] : []),
+  ];
 }
-
-/** « 4 / 5 places · 1 en pause »: the athletes followed against the places of the offer, paused ones said apart. */
-export function placesLine(owner: string, s: CoachSnapshot) {
-  const mine = s.links.filter((l) => l.coach_id === owner);
-  const paused = mine.filter((l) => l.paused).length;
-  const cap = Number(s.capacity);
-  const head = Number.isFinite(cap) && cap > 0 ? t("community.coach.placesOf", { n: mine.length, count: cap }) : t("community.coach.athletesFollowed", { count: mine.length });
-  return paused ? t("community.coach.withPaused", { line: head, paused }) : head;
+/** The paused follows of an offer that ended: how many, why, and that nothing is deleted. */
+export function pausedLines(owner: string, s: CoachSnapshot): string[] {
+  const paused = pausedFollows(owner, s), places = Number(s.capacity);
+  if (!paused) return [];
+  return [t("coach.places.pauses", { count: paused }), ...(s.capacity != null && Number.isFinite(places) && places >= 0 ? [t(s.plan ? "coach.places.pauseOffre" : "coach.places.pauseSans", { count: places })] : []), t("coach.places.garde")];
 }
+/** « À voir d'abord »: who wrote, then who waits for a decision, then by name; a paused follow closes the list. */
+export const inOrder = (links: CoachLink[], unread: Record<string, number>, decisions: ReadonlySet<string>) => {
+  const rank = (l: CoachLink) => (l.paused ? 3 : unread[l.id] ? 0 : decisions.has(l.id) ? 1 : 2);
+  return [...links].sort((a, b) => rank(a) - rank(b) || nameOf(a, "coach").localeCompare(nameOf(b, "coach"), getLocale()) || a.id.localeCompare(b.id));
+};
 
-export function CoachScreen({ navigation }: { navigation?: { navigate: (screen: "TitanPlus") => void } } = {}) {
+export function CoachScreen() {
   useLocale();
   const owner = useOwner();
-  const online = useOnline();
-  const followOn = useServerFlag("screens.coach_followup");
-  const [snapshot, setSnapshot] = useState<CoachSnapshot | null>(null);
-  const [queue, setQueue] = useState<Queue | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setFailed(false);
-    if (!online || owner.startsWith("guest_")) return;
-    void ownerRpc<CoachSnapshot>(owner, "titan_coach_portal", { p_action: "snapshot", p_data: {} }, () => live)
-      .then((s) => { if (s.owner !== owner) throw new Error("AUTH_REQUIRED"); if (live) setSnapshot(s); })
-      .catch(() => { if (live) setFailed(true); });
-    return () => { live = false; };
-  }, [owner, online, attempt]);
-  useEffect(() => {
-    let live = true;
-    setQueue(null);
-    if (!online || !followOn || !snapshot) return;
-    void coachFollowup<Queue>(owner, "queue", {})
-      .then((q) => { if (live && q?.owner === owner && Array.isArray(q.rows)) setQueue(q); })
-      .catch(() => {});
-    return () => { live = false; };
-  }, [owner, online, followOn, snapshot]);
+  return <SpaceProvider space="cercle"><CoachSpace key={owner} owner={owner} /></SpaceProvider>;
+}
 
-  const site = <Button kind="secondary" icon="globe" label={t("community.coach.openSite")} onPress={() => Linking.openURL(COACHING_URL).catch(() => {})} testID="coach-site" />;
-  if (!online) return <Screen><T>{t("community.coach.offline")}</T>{site}</Screen>;
-  if (failed) return <Screen><T>{t("community.coach.unavailable")}</T><Button label={t("common.retry")} onPress={() => setAttempt((v) => v + 1)} />{site}</Screen>;
-  if (!snapshot) return <Screen><T accessibilityLiveRegion="polite">{t("community.coach.loading")}</T></Screen>;
-  if (!hasCoachSpace(owner, snapshot)) return <Screen><T testID="coach-none">{t("community.coach.none")}</T>{site}</Screen>;
-  const athletes = snapshot.links.filter((l) => l.coach_id === owner);
-  const rows = queue?.rows ?? [];
-  const paused = pausedNote(owner, snapshot);
-  return (
-    <Screen>
-      {paused ? (
-        <Card style={{ gap: space.s2 }} testID="coach-paused">
-          <T variant="small" accessibilityLiveRegion="polite" testID="coach-paused-note">{paused}</T>
-          {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
-          {Platform.OS !== "ios" ? <Button small kind="secondary" icon="globe" label={t("community.coach.seeOffers")} onPress={() => Linking.openURL(COACH_OFFERS_URL).catch(() => {})} testID="coach-offers" /> : null}
-          {/* E3 (decision A1, REPO-C2-05 / C3-16): an iPhone build that sells through the App Store points to its own in-app offers,
-              never to the website's. */}
-          {Platform.OS === "ios" && IOS_BILLING_BUILD && navigation ? <Button small kind="secondary" icon="crown" label={t("community.coach.seeOffersIos")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
-          <T variant="caption" tone="faint">{t("community.coach.stopFrees")}</T>
-        </Card>
-      ) : null}
-      <View style={{ gap: space.s1 }}>
-        <T variant="eyebrow">{t("community.coach.eyebrow")}</T>
-        <T variant="h2" testID="coach-places">{placesLine(owner, snapshot)}</T>
-        {snapshot.plan ? (
-          <T variant="small" tone="muted" testID="coach-plan">
-            {Number(snapshot.seatsUsed) > Number(snapshot.capacity)
-              ? t("community.coach.planOver", { plan: snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach", capacity: snapshot.capacity, over: Number(snapshot.seatsUsed) - Number(snapshot.capacity) })
-              : t("community.coach.plan", { plan: snapshot.plan.plan === "coach_pro" ? "Coach Ultra" : "Coach", capacity: snapshot.capacity })}
-          </T>
-        ) : null}
-      </View>
-      {followOn ? (
-        <Card style={{ gap: space.s2 }} testID="coach-queue">
-          <T variant="title">{t("community.coach.toDecide")}</T>
-          {!queue ? <T variant="small" tone="muted">{t("community.coach.decisionsLoading")}</T> : rows.length ? rows.slice(0, 8).map((r) => {
-            const v = forCoach(r);
-            return (
-              <View key={r.id} style={{ gap: 2 }} testID={`coach-queue-${r.id}`}>
-                <T variant="bodyStrong">{`${r.athlete_name || t("community.coach.titanAccount")} · ${r.title}`}</T>
-                <T variant="small" tone="muted">{`${Sports.label(r.sport)} · ${v.label}`}</T>
-                <T variant="small">{v.text}</T>
-                {v.nextLabel ? <T variant="caption" tone="faint">{v.nextLabel}</T> : null}
-              </View>
-            );
-          }) : <T variant="small" tone="muted" testID="coach-queue-empty">{t("community.coach.nothingToDecide")}</T>}
-          {queue?.paused ? <T variant="caption" tone="faint">{t("community.coach.queuePaused", { n: queue.paused })}</T> : null}
-          {rows.length > 8 ? <T variant="caption" tone="faint">{t("community.coach.more", { n: rows.length - 8 })}</T> : null}
-        </Card>
-      ) : null}
-      <Card style={{ gap: space.s2 }} testID="coach-athletes">
-        <T variant="title">{t("community.coach.athletes")}</T>
-        {athletes.length ? athletes.map((l) => (
-          <View key={l.id} style={{ gap: 2 }} testID={`coach-athlete-${l.id}`}>
-            {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too, as everywhere else a member is shown. */}
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-              <T variant="bodyStrong" style={{ flex: 1 }}>{l.athlete_name || t("community.coach.titanAccount")}</T>
-              <PlayerSafetyButton target={{ userId: l.athlete_id, name: l.athlete_name || t("community.coach.titanAccount"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
-            </View>
-            <T variant="small" tone="muted">{`${l.paused ? t("community.coach.pausedState") : t("community.coach.activeState")} · ${l.sport ? Sports.label(l.sport) : t("community.coach.allSports")}`}</T>
+function CoachSpace({ owner }: { owner: string }) {
+  const navigation = useNavigation<Go>(), online = useOnline(), qc = useQueryClient();
+  const follows = useFollows(owner), s = follows.data, isMine = hasCoachSpace(owner, s), athletes = useMemo(() => linksOf(owner, s, "coach"), [owner, s]);
+  // Large letters: the width of the chevron goes to the name, which would otherwise be cut in the middle of a word.
+  const large = useWindowDimensions().fontScale > LARGE;
+  const active = athletes.some((l) => !l.paused), tools = useServerFlag("screens.coachtools"), followup = useServerFlag("screens.coach_followup");
+  const unread = useUnread(owner, active);
+  const queue = useQuery({ queryKey: coachingKey(owner, "decisions"), queryFn: async () => { const q = await coachFollowup<Queue>(owner, "queue", {}); if (q?.owner !== owner || !Array.isArray(q.rows)) throw new Error("AUTH_REQUIRED"); return q; }, enabled: online && followup && isMine, retry: false, staleTime: 30_000, gcTime: 5 * 60_000 });
+  const [word, setWord] = useState(""), [seen, setSeen] = useState<CoachLink | null>(null);
+  const rows = queue.data?.rows ?? [];
+  const list = inOrder(athletes, unread.data ?? {}, new Set(rows.flatMap((r) => r.link_id ?? [])));
+  const wanted = word.trim().toLocaleLowerCase(), found = wanted ? list.filter((l) => nameOf(l, "coach").toLocaleLowerCase().includes(wanted)) : list;
+  const site = <Button kind="secondary" icon="globe" label={t("coach.app.site")} onPress={() => { Linking.openURL(COACHING_URL).catch(() => {}); }} testID="coach-site" />;
+  const paused = s ? pausedLines(owner, s) : [];
+  const waiting = (l: CoachLink) => { const n = l.paused ? 0 : unread.data?.[l.id] ?? 0; return n ? t("coach.messages.nouveaux", { count: n }) : undefined; };
+  const open = (l: CoachLink) => (tools && !l.paused ? navigation.navigate("CoachTalk", { suivi: l.id }) : setSeen(l));
+  const page = !owner || owner.startsWith("guest_") ? <Txt testID="coach-guest">{t("coach.app.visiteur")}</Txt> : !s ? (follows.failed ? <><Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} />{site}</> : online ? <Skeleton rows={5} /> : <><Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>{site}</>)
+    : !isMine ? <><Txt testID="coach-none">{t("coach.app.aucun")}</Txt><Words>{t("coach.app.grand")}</Words>{site}</>
+    : (
+      <>
+        {paused.length ? (
+          <View style={styles.block} testID="coach-paused">
+            <Txt as="row" testID="coach-paused-note">{paused[0]}</Txt>
+            {paused.slice(1).map((x) => <Words key={x}>{x}</Words>)}
+            {/* C2, iOS anomaly P1-2 (App Store rule 3.1.1): no button towards the website's offers on iOS. Android unchanged. */}
+            {Platform.OS !== "ios" ? <Button kind="secondary" icon="globe" label={t("coach.places.offres")} onPress={() => { Linking.openURL(COACH_OFFERS_URL).catch(() => {}); }} testID="coach-offers" /> : null}
+            {/* E3 (decision A1, REPO-C2-05 / C3-16): an iPhone build that sells through the App Store points to its own in-app offers,
+                never to the website's. */}
+            {Platform.OS === "ios" && IOS_BILLING_BUILD ? <Button kind="secondary" icon="crown" label={t("coach.places.offres")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
           </View>
-        )) : <T variant="small" tone="muted">{t("community.coach.noAthletes")}</T>}
-      </Card>
-      <T variant="caption" tone="faint">{t("community.coach.siteNote")}</T>
-      {site}
-    </Screen>
+        ) : null}
+        {list.length >= SEARCH_FROM ? <SearchField label={t("coach.tableau.chercher")} value={word} onChangeText={setWord} testID="coach-search" /> : null}
+        {list.length ? (
+          <View testID="coach-athletes">
+            {found.length ? found.map((l, i) => (
+              <View key={l.id} style={[styles.line, i < found.length - 1 && styles.under]} testID={`coach-athlete-${l.id}`}>
+                <View style={styles.main}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></View>
+                {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too. */}
+                <PlayerSafetyButton target={{ userId: l.athlete_id, name: nameOf(l, "coach"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
+              </View>
+            )) : <Words testID="coach-search-none">{t("coach.tableau.introuvable")}</Words>}
+          </View>
+        ) : <Txt testID="coach-no-athlete">{t("coach.app.aucun")}</Txt>}
+        {followup ? (
+          <Section title={t("coach.suivi.file")}>
+            <View testID="coach-queue">
+              {queue.isError && !queue.data ? <Failed text={t("coach.app.panne")} onRetry={() => { void queue.refetch(); }} /> : !queue.data ? <Waiting away={!online} rows={2} /> : rows.length ? rows.map((r, i) => {
+                const v = forCoach(r), link = athletes.find((l) => l.id === r.link_id);
+                return <ListRow key={r.id} visual={<VisuelSport sport={r.sport} />} title={t("coach.suivi.pour", { nom: r.athlete_name || t("coach.personne"), seance: r.title })} detail={[v.label, v.text].filter(Boolean).join(". ")} last={i === rows.length - 1} onPress={link ? () => open(link) : undefined} testID={`coach-queue-${r.id}`} />;
+              }) : <Words testID="coach-queue-empty">{t("coach.suivi.aucun")}</Words>}
+              {queue.data?.paused ? <Words testID="coach-queue-paused">{t("coach.suivi.pause", { count: queue.data.paused })}</Words> : null}
+            </View>
+          </Section>
+        ) : null}
+        <View style={styles.block}>
+          {paused.length ? null : <View testID="coach-places">{placesLines(owner, s).map((x) => <Words key={x}>{x}</Words>)}</View>}
+          <Words>{t("coach.app.grand")}</Words>
+          {site}
+        </View>
+      </>
+    );
+  return (
+    <>
+      <Screen padded={false} space="cercle" keyboard refreshing={false} onRefresh={() => { void refresh(qc, owner); }}><View style={styles.page}>{page}</View></Screen>
+      <AthleteSheet owner={owner} link={seen} visible={!!seen} onClose={() => setSeen(null)} />
+    </>
   );
 }
+
+const styles = StyleSheet.create({
+  page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 20 },
+  block: { gap: 8 },
+  line: { flexDirection: "row", alignItems: "center", gap: 4 },
+  under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
+  main: { flex: 1 },
+});

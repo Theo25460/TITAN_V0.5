@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./core";
 import { GpsAccountGuard } from "./components/GpsAccountGuard";
+import { ChoisirNom } from "./components/ChoisirNom";
 import { DialogHost, openRoute } from "./components/Dialog";
 import { OfflineVoice } from "./components/OfflineBanner";
 import { PickerHost } from "./components/Picker";
@@ -75,6 +76,7 @@ export default function App() {
               </NavigationContainer>
               <DialogHost here={() => spaceOfRoute(openRoute(navState.current))} />
               <PickerHost />
+              <ChoisirNom />
             </ToastProvider>
           </AuthProvider>
         </PersistQueryClientProvider>

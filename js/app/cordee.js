@@ -29,9 +29,9 @@
   /** Chaque route traverse un monde de l'Aventure : son paysage est la vue de la route. */
   const VUES = { aube: "valley", marees: "archipelago", forge: "forge", aurores: "aurora" };
   const paysage = (route) => VUES[route] || "valley";
-  const jouer = (b, action, dit = "") => { let recue = null; return faire(b, (j) => action(j).then((r) => { recue = r; return lu.demander(true).then(() => r); }), { relire: false, dit: typeof dit === "string" ? dit : "" }).then((r) => { if (r.ok && typeof dit === "function") { const m = dit(recue); if (m) UI.message({ texte: m.message ? `${m.title}. ${m.message}` : m.title }); }
+  const jouer = (b, action, dit = "", social = false) => { let recue = null; return faire(b, (j) => action(j).then((r) => { recue = r; return lu.demander(true).then(() => r); }), { relire: false, social, dit: typeof dit === "string" ? dit : "" }).then((r) => { if (r.ok && typeof dit === "function") { const m = dit(recue); if (m) UI.message({ texte: m.message ? `${m.title}. ${m.message}` : m.title }); }
     // Un refus veut souvent dire qu'un autre membre vient d'agir : on relit la cordée, l'écran montre où elle en est.
-    if (!r.ok && navigator.onLine) void lu.demander(true); C.dessiner(); return r; }); };
+    if (!r.ok && !r.ferme && navigator.onLine) void lu.demander(true); C.dessiner(); return r; }); };
 
   /* ---------- Dans la vue Défis ---------- */
   const adresse = (id) => `/social?vue=cordee&id=${encodeURIComponent(id)}`;
@@ -45,7 +45,7 @@
     boutons: (premier) => `${UI.bouton({ libelle: T("rejoindre"), genre: premier ? "principal" : "second", petit: true, attrs: { "data-geste": "cordee-repondre", "data-id": c.id, "data-action": "join" } })}${UI.bouton({ libelle: T("refuser"), genre: "second", petit: true, attrs: { "data-geste": "cordee-repondre", "data-id": c.id, "data-action": "decline" } })}` }));
   const rangees = () => (K() ? cordees().filter((c) => (c.status === "active" && c.myStatus === "joined") || repart(c)).map(rangee) : []);
   const finies = () => (K() ? cordees().filter((c) => c.status !== "active" && !repart(c)).map((c) => ({ le: c.endsAt, html: UI.rangee({ visuel: C.icone(c.status === "summited" ? "trophy" : "flag"), titre: K().explain(c).route.name, detail: c.status === "summited" ? T("sommet") : longueurs(c), href: adresse(c.id), attrs: { "data-cordee-lien": c.id } }) })) : []);
-  gestes["cordee-repondre"] = (b) => jouer(b, (j) => appeler("titan_challenge_respond", { p_id: b.dataset.id, p_action: b.dataset.action }, j), b.dataset.action === "join" ? T("encordee") : C.T("defis.refuse"));
+  gestes["cordee-repondre"] = (b) => jouer(b, (j) => appeler("titan_challenge_respond", { p_id: b.dataset.id, p_action: b.dataset.action }, j), b.dataset.action === "join" ? T("encordee") : C.T("defis.refuse"), b.dataset.action === "join");
 
   /* ---------- La page d'une cordée ---------- */
   function campsHtml(c, mots) {
@@ -128,10 +128,10 @@
   }
   gestes["cordee-suite"] = (b) => {
     const { id, suiteId, action } = b.dataset;
-    return ["accept", "decline", "withdraw"].includes(action) ? jouer(b, (j) => appeler("titan_cordee_suite_v1", { p_from: id, p_action: action, p_suite: suiteId }, j), (r) => K().suiteResult(r, action)) : null;
+    return ["accept", "decline", "withdraw"].includes(action) ? jouer(b, (j) => appeler("titan_cordee_suite_v1", { p_from: id, p_action: action, p_suite: suiteId }, j), (r) => K().suiteResult(r, action), action === "accept") : null;
   };
   gestes["cordee-lien"] = async (b) => {
-    const id = b.dataset.id, { ok, valeur } = await faire(b, (j) => appeler("titan_challenge_link_create_v1", { p_challenge: id }, j), { relire: false });
+    const id = b.dataset.id, { ok, valeur } = await faire(b, (j) => appeler("titan_challenge_link_create_v1", { p_challenge: id }, j), { relire: false, social: true });
     if (!ok || !valeur?.token) return;
     frais = { id, url: `${location.origin}/defi?t=${valeur.token}` };
     C.dessiner();
@@ -142,7 +142,7 @@
     const c = trouver(b.dataset.id);
     if (!c) return null;
     const ici = (c.members || []).filter((m) => m.status === "joined").length;
-    return faire(b, (j) => appeler("titan_moment_share", { p_kind: "challenge", p_title: T("partageTitre", { route: K().explain(c).route.name }), p_detail: T("partageDetail", { n: ici, longueurs: n(c.total) }), p_sport: null, p_log_id: null, p_visibility: "friends" }, j), { dit: T("partagee") });
+    return faire(b, (j) => appeler("titan_moment_share", { p_kind: "challenge", p_title: T("partageTitre", { route: K().explain(c).route.name }), p_detail: T("partageDetail", { n: ici, longueurs: n(c.total) }), p_sport: null, p_log_id: null, p_visibility: "friends" }, j), { dit: T("partagee"), social: true });
   };
   gestes["cordee-quitter"] = async (b) => {
     const id = b.dataset.id;
@@ -170,7 +170,7 @@
   gestes["cordee-creer"] = async (b) => {
     const d = b.closest("dialog");
     if (forme.amis.size > 7) { d.querySelector("[data-erreur]").textContent = CODES.CORDEE_INVITEES; return; }
-    const { ok } = await jouer(b, (j) => appeler("titan_cordee_create_v1", { p_route: forme.route, p_pace: forme.pace, p_days: forme.days, p_invitees: [...forme.amis] }, j), T("formee"));
+    const { ok } = await jouer(b, (j) => appeler("titan_cordee_create_v1", { p_route: forme.route, p_pace: forme.pace, p_days: forme.days, p_invitees: [...forme.amis] }, j), T("formee"), true);
     if (ok) d.close();
   };
   /** Une route différente et une allure tenue sont proposées ; chacun accepte ou refuse, et tout repart de zéro. */
@@ -182,7 +182,7 @@
   };
   gestes["cordee-envoyer-suite"] = async (b) => {
     const d = b.closest("dialog");
-    const { ok } = await jouer(b, (j) => appeler("titan_cordee_suite_v1", { p_from: forme.suite, p_action: "propose", p_suite: null, p_route: forme.route, p_pace: forme.pace, p_days: forme.days }, j), (r) => K().suiteResult(r, "propose"));
+    const { ok } = await jouer(b, (j) => appeler("titan_cordee_suite_v1", { p_from: forme.suite, p_action: "propose", p_suite: null, p_route: forme.route, p_pace: forme.pace, p_days: forme.days }, j), (r) => K().suiteResult(r, "propose"), true);
     if (ok) d.close();
   };
   C.relectures.cordee = () => lu.demander(true);

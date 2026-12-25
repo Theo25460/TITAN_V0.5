@@ -36,7 +36,7 @@
 
   const NEXT = {
     discuss: { label: "Répondre à une demande de discussion", short: "À discuter" },
-    feedback: { label: "Faire un retour sur un écart", short: "Retour à faire" },
+    feedback: { label: "Commenter une séance qui a changé", short: "Retour à faire" },
     report: { label: "Préparer le bilan du cycle", short: "Bilan à préparer" },
     wait_answer: { label: "Attendre ses réponses", short: "Réponses attendues" },
     plan: { label: "Proposer la suite", short: "Suite à proposer" },

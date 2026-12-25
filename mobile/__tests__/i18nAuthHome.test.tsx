@@ -1,4 +1,4 @@
-/* C2 — sign-in and first visit in English and German: Welcome, Login, Forgot and the guided visit render in the app language,
+/* C2 — sign-in and first visit in English and German: Welcome, Login and Forgot render in the app language,
    with no French left in what they show or read aloud; the tab labels follow too (« QG » is "HQ" / "Basis"). */
 import { render, screen } from "@testing-library/react-native";
 import type { ReactElement } from "react";
@@ -23,7 +23,6 @@ jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/netwo
 const { WelcomeScreen } = require("../src/screens/auth/WelcomeScreen");
 const { LoginScreen } = require("../src/screens/auth/LoginScreen");
 const { ForgotScreen } = require("../src/screens/auth/ForgotScreen");
-const { TourScreen } = require("../src/screens/auth/TourScreen");
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
@@ -44,8 +43,8 @@ const tree = () => JSON.stringify(screen.toJSON());
 
 /** French that must never be left on these screens once the app speaks English or German. */
 const FRENCH = [
-  /Tes efforts deviennent/, /Créer mon compte/, /J’ai déjà un compte/, /Gratuit/, /visite guidée/, /Le même compte/,
-  /Bon retour/, /Connecte-toi/, /Mot de passe/, /Se connecter/, /Créer un compte/, /Afficher le mot de passe/,
+  /Tous tes sports/, /Créer mon compte/, /J’ai déjà un compte/, /Gratuit/, /visite guidée/, /Le même compte/,
+  /Connexion/, /Connecte-toi/, /Mot de passe/, /Se connecter/, /Créer un compte/, /Afficher le mot de passe/,
   /Envoyer le lien/, /nous t’envoyons/, /Ta séance/, /Démonstration/, /Passer/, /Continuer/, /Étape/, /Éclaireur/, /Niveau/,
   /\bséance/i, /\bQG\b/,
 ];
@@ -57,23 +56,23 @@ const noFrench = () => {
 afterEach(() => setLocaleForTests("fr"));
 
 describe.each<[Locale, { welcome: string; signup: string; login: string; submit: string; password: string; forgot: string; send: string; home: string }]>([
-  ["en", { welcome: "Your efforts become an adventure.", signup: "Create my account", login: "Welcome back", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", home: "Home" }],
-  ["de", { welcome: "Deine Anstrengung wird zum Abenteuer.", signup: "Konto erstellen", login: "Willkommen zurück", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", home: "Start" }],
+  ["en", { welcome: "All your sports. One training log.", signup: "Create my account", login: "Sign in", submit: "Sign in", password: "Password", forgot: "Forgotten password", send: "Send the link", home: "Home" }],
+  ["de", { welcome: "Dein ganzer Sport. Ein Tagebuch.", signup: "Konto erstellen", login: "Anmelden", submit: "Anmelden", password: "Passwort", forgot: "Passwort vergessen", send: "Link senden", home: "Start" }],
 ])("auth screens in %s", (locale, want) => {
   beforeEach(() => setLocaleForTests(locale));
 
-  test("Welcome: title, pitch, actions in the app language", async () => {
+  test("Welcome: title and actions in the app language", async () => {
     show(<WelcomeScreen {...props("Welcome")} />);
     expect(await screen.findByText(want.welcome)).toBeTruthy();
     expect(screen.getByText(want.signup)).toBeTruthy();
     expect(screen.getByText(t("auth.action.haveAccount"))).toBeTruthy();
-    expect(screen.getByText(t("auth.welcome.loopSessionTitle"))).toBeTruthy();
     noFrench();
   });
 
+  // L9: the heading of the screen is the title of its header.
   test("Login: heading, fields, buttons and validation messages", () => {
     show(<LoginScreen {...props("Login")} />);
-    expect(screen.getByText(want.login)).toBeTruthy();
+    expect(t("auth.nav.login")).toBe(want.login);
     expect(screen.getByText(want.submit)).toBeTruthy();
     expect(screen.getByText(want.password)).toBeTruthy();
     expect(screen.getByText(t("auth.login.forgot"))).toBeTruthy();
@@ -85,14 +84,6 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
     expect(screen.getByText(want.forgot)).toBeTruthy();
     expect(screen.getByText(want.send)).toBeTruthy();
     expect(screen.getByText(t("auth.forgot.intro"))).toBeTruthy();
-    noFrench();
-  });
-
-  test("the guided visit: the first stop and the twin of the tab bar (Accueil is translated)", () => {
-    show(<TourScreen {...props("Tour", { replay: true })} />);
-    expect(screen.getAllByText(want.welcome).length).toBeGreaterThan(0);
-    expect(screen.getByText(want.home, { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText(t("common.tab.record"), { includeHiddenElements: true })).toBeTruthy();
     noFrench();
   });
 
@@ -108,10 +99,11 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
   });
 });
 
-test("French is unchanged: the same screens still read « Accueil », « Créer mon compte », « Bon retour »", () => {
+test("French is unchanged: the same screens still read « Accueil », « Créer mon compte », « Connexion »", () => {
   setLocaleForTests("fr");
   show(<LoginScreen {...props("Login")} />);
-  expect(screen.getByText("Bon retour")).toBeTruthy();
+  expect(t("auth.nav.login")).toBe("Connexion");
+  expect(screen.getByText("Se connecter")).toBeTruthy();
   expect(screen.getByText("Mot de passe oublié ?")).toBeTruthy();
   expect(t("common.tab.home")).toBe("Accueil");
 });

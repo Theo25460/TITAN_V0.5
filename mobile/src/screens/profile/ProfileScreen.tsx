@@ -13,6 +13,7 @@ import { TitanSwitch } from "../../components/Toggle";
 import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
 import type { AdventureSnapshot } from "../../core/types";
 import { useAuth } from "../../data/auth";
+import { useCoachMemory } from "../../data/coachMemory";
 import { useAdventure, useLogs, useProfile } from "../../data/hooks";
 import { useMontrer, usePionnier, usePorte, usePorter, useTitres, useVitrine } from "../../data/profil";
 import { formatDate, t, useLocale } from "../../i18n";
@@ -41,6 +42,7 @@ export function ProfileScreen() {
   useLocale();
   const navigation = useNavigation();
   const { owner } = useAuth();
+  const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
   const adventure = useAdventure();
   const logs = useLogs();
@@ -130,7 +132,9 @@ export function ProfileScreen() {
           ) : null}
 
           <View style={styles.rangees} testID="profile-rows">
-            <ListRow visual={visuel("shield")} title={t("common.nav.myCoach")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+            {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
+            <ListRow visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+            {coaching?.space ? <ListRow visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
             <ListRow visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
             <ListRow visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
             {offre ? <ListRow visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}

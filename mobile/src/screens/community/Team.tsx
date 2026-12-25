@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Platform, Share, StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Alert } from "../../components/Dialog";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Format } from "../../core";
@@ -109,7 +110,7 @@ export function TeamFormSheet({ owner, mode, code = "", onClose }: { owner: stri
   const joining = shownMode === "join", ready = joining ? !!text.trim() : text.trim().length >= 3;
   const submit = async () => {
     if (!ready) return;
-    const r = await act("team", () => (joining ? api.guildJoin(text.trim().toUpperCase()) : api.guildCreate(text.trim(), "")), { sheet: true, done: t(joining ? "community.team.welcome" : "community.team.created") });
+    const r = await act("team", () => (joining ? api.guildJoin(text.trim().toUpperCase()) : api.guildCreate(text.trim(), "")), { sheet: true, done: t(joining ? "community.team.welcome" : "community.team.created"), named: true });
     if (r.ok) onClose();
   };
   return (
@@ -120,6 +121,7 @@ export function TeamFormSheet({ owner, mode, code = "", onClose }: { owner: stri
         <TextField label={t(joining ? "community.team.codeField" : "community.team.nameField")} value={text} onChangeText={setText} maxLength={joining ? 16 : 28} autoCapitalize={joining ? "characters" : "sentences"} autoCorrect={!joining} placeholder={joining ? "G-AB12" : undefined} error={notice || undefined} testID="team-field" />
         <Txt as="secondary">{t("community.team.seen")}</Txt>
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

@@ -12,14 +12,14 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L1 Navigation et réglages | Terminé, fusionné dans `design/hd3` le 24/12/2026. Deux critères attendent un vrai iPhone et de vraies personnes | [177](https://github.com/Theo25460/TITAN_V0.5/pull/177) | `design/hd3-l1-navigation` |
 | L2 Séance | Terminé, fusionné dans `design/hd3` le 24/12/2026. Le GPS, la voix et le clavier attendent de vrais téléphones | [178](https://github.com/Theo25460/TITAN_V0.5/pull/178) | `design/hd3-l2-seance` |
 | L3 Progrès | Terminé, fusionné dans `design/hd3` le 24/12/2026 | [179](https://github.com/Theo25460/TITAN_V0.5/pull/179) | `design/hd3-l3-progres` |
-| L5 Aventure | Construit et relu ; journal : `lots/L5.md`. À fusionner après L7, qu'il contient | [181](https://github.com/Theo25460/TITAN_V0.5/pull/181) | `design/hd3-l5-aventure` |
-| L6 Communauté | Construit et relu ; journal : `lots/L6.md`. À fusionner après L5, qu'il contient | [182](https://github.com/Theo25460/TITAN_V0.5/pull/182) | `design/hd3-l6-communaute` |
+| L5 Aventure | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L5.md` | [181](https://github.com/Theo25460/TITAN_V0.5/pull/181) | `design/hd3-l5-aventure` |
+| L6 Communauté | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L6.md` | [182](https://github.com/Theo25460/TITAN_V0.5/pull/182) | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | Terminé, fusionné dans `design/hd3` le 24/12/2026 ; journal : `lots/L7.md` | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
-| L9, première partie : connexion, inscription, premier écran, gabarits publics | Construit et relu, onze reprises faites ; contient L4. Se fusionne après L4. Journal : `lots/L9.md` | | `design/hd3-l9-entree` |
-| L4 Accueil et planning | Construit et relu, réuni avec L3, L5, L6 et L7 ; journal : `lots/L4.md`. Se fusionne après eux | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
-| L8 Coaching | Site et application construits et relus deux fois ; douze reprises de l'application en cours. Contient L4 et se fusionne après lui. Journal : `lots/L8.md` | | `design/hd3-l8-coaching` |
-| L9, seconde partie : vraies captures du produit sur le site public | Après L8 | | |
-| L10, première partie : Planning allégé, cibles, voix, restes de l'ancienne interface | En cours, parti de L4 | | `design/hd3-l10-finitions` |
+| L9, première partie : connexion, inscription, premier écran, gabarits publics | Construit et relu ; se fusionne avant L8, qui le contient. Journal : `lots/L9.md` | [184](https://github.com/Theo25460/TITAN_V0.5/pull/184) | `design/hd3-l9-entree` |
+| L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
+| L8 Coaching | Construit et relu trois fois, réuni avec L4 et L9 ; se fusionne après L9. Journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
+| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | En cours ; les images finales attendent L8. Consignes : la section « À ajouter au périmètre » est reprise dans `lots/L9.md` | | `design/hd3-l9b-images` |
+| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construit ; relecture faite, huit défauts en correction (détail plus bas) | | `design/hd3-l10-finitions` |
 | L10, seconde partie : textes, aide, tableau de preuve, treize points de « Terminé » | En dernier, après L8 et L9 | | `design/hd3-l10-finitions` |
 
 ## Décisions du propriétaire
@@ -53,7 +53,7 @@ L3 se termine pendant que L5, L6 et L7 avancent, puis la première partie de L9 
 - Un seul lot se fusionne à la fois, quand tous ses contrôles sont verts sur sa version finale. Les autres branches reçoivent `design/hd3` après
   chaque fusion. Une seule suite navigateur complète à la fois sur la machine.
 
-Ordre des fusions : L3, L7, L5, L6, L4, puis L8, L9 et L10. Après L5, le bloc provisoire du Profil (« Lettres à moi-même », jalons) se retire :
+Ordre des fusions, suivi : L3, L7, L5, L6, L4. Puis L9 première partie, L8 (qui la contient), L9 seconde partie, et L10 en dernier. Après L5, le bloc provisoire du Profil (« Lettres à moi-même », jalons) se retire :
 l'ordre exact est à la fin de `lots/L7.md`. L6 garde pour la fin le retrait de `#consultations`, `#factions` et `#pantheon` de la Communauté,
 une fois L5 et L7 fusionnés.
 
@@ -471,8 +471,42 @@ Suites jouées sur la version réunie avec L3, L5, L6 et L7.
 
 Pas vérifié ici : l'Accueil sur un vrai téléphone, la montre, les rappels.
 
+## Preuves de L9, première partie
+
+| Vérification | Résultat |
+|---|---|
+| Tests de l'application | 2 399 sur 2 399 |
+| Tests du site | 1 820 sur 1 820 |
+| Référencement | P0 0, P1 0 sur 272 adresses. Titres, descriptions, adresses canoniques et données structurées inchangés, sauf la description de `/onboarding` |
+| Accueil public à 390 px | 5 559 px de haut avant, 2 917 après |
+| Liens internes | aucune page ne perd plus de 30 % de ses liens sortants, sauf la page introuvable (30 puis 9, voulu par NAV-26) |
+| Images avant et après | `captures/l9/` |
+
+Pas vérifié ici : une vraie inscription, un vrai compte Google, l'e-mail de confirmation.
+
+## Preuves de L8
+
+| Vérification | Résultat |
+|---|---|
+| Parcours dans le navigateur | 1 698 sur 1 700, puis les deux rouges expliqués et rejoués. TITAN n'était pas en cause : l'essai de la cloche notait la colonne avant l'arrivée du portrait ; l'essai des doublons demandait « Retour » avant que la feuille ait rendu son entrée d'historique. La protection commune des essais attend maintenant ce moment pour `page.goBack()` aussi (`reseau-coupe.e2e`). GitHub rejoue la suite entière sur la version finale |
+| Tests de l'application | 2 478 sur 2 478 |
+| Tests du site | 1 861 sur 1 861 |
+| Référencement | P0 0, P1 0 |
+| Lectures du coaching, site | Mon coach 9 puis 4 ; Espace coach 11 puis 7 ; personne sans coach 1 et 1 |
+| Images avant et après | `captures/l8/` |
+
+L'application lit plus qu'avant (Mon coach 1 puis 4, Espace coach 1 puis 2) : messages, séances proposées et point de la semaine n'étaient que
+sur le site. Pas vérifié ici : deux vrais comptes, coach et sportif, sur le vrai serveur.
+
+**Comment compter les mots.** Le plafond porte sur les mots visibles, comptés par la règle de l'audit (`/[\p{L}\p{N}]+/gu`). Avec les mots
+réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur le site : Accueil 71 à 81 mots visibles (108 à 122 en tout), pour
+120 permis ; Planning 100 à 115 (126 à 147 en tout), pour 90 permis. L10 ramène le Planning sous 90 mots visibles.
+
 ## Reste à faire
 
 - Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
 - Le test des trois secondes (DES-06) et le test avec cinq personnes demandent de vraies personnes : une session ne peut pas les faire.
+- À décider par le propriétaire : « Parcours », « Créer un parcours » et « Mes points » sont ouverts dans l'application sans fond de carte, car
+  aucun fournisseur de cartes n'est branché en production.
+- Une semaine du Planning changée dans un onglet ne se voit dans l'autre qu'après rechargement. Présent aussi dans `main`.
 - Vrais téléphones : aucun n'a été utilisé jusqu'ici, seulement des émulateurs et des simulateurs.

@@ -57,6 +57,7 @@
 
   async function rejoindre() {
     if (envoi) return;
+    if (!(await root.TitanNom.avant()) || envoi) return;
     envoi = true;
     const note = document.querySelector("[data-defi-notice]"), bouton = /** @type {HTMLButtonElement | null} */ (document.querySelector("[data-defi-join]")), libelle = bouton?.textContent || "";
     const dire = (cle) => { if (note) note.textContent = cle ? T(cle) : ""; if (bouton) { bouton.disabled = false; bouton.removeAttribute("aria-busy"); bouton.textContent = libelle; } };

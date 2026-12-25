@@ -31,10 +31,10 @@ export function Tile({ icon, family, title, detail, onPress, accessibilityLabel,
   );
 }
 
-/** Four sports a line; three, then two, with a large text. The name is under the mark: the colour of a family never speaks alone. */
-export function SportGrid({ sports, onPress }: { sports: { id: string; name: string; label: string; icon: IconName; family: string }[]; onPress: (id: string) => void }) {
+/** Four sports a line, or `line` of them; three, then two, with a large text. The name is under the mark: the colour of a family never speaks alone. */
+export function SportGrid({ sports, onPress, line = 4 }: { line?: 3 | 4; sports: { id: string; name: string; label: string; icon: IconName; family: string }[]; onPress: (id: string) => void }) {
   const { fontScale, width } = useWindowDimensions();
-  const columns = fontScale > 1.6 ? 2 : fontScale > LARGE ? 3 : 4;
+  const columns = fontScale > 1.6 ? 2 : fontScale > LARGE ? 3 : line;
   const room = (Math.min(width, 640) - 2 * layout.margin) / columns;
   return (
     <View style={styles.grid}>

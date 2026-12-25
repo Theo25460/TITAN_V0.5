@@ -1,10 +1,11 @@
 /* The list behind the bell (NAV-24): a portrait or a mark, one sentence, the day, and one action on the right. What needs more than a
-   touch (declining, reporting, answering a coach) opens the screen that already does it. The community and the credits of a held week are
-   read again on opening; the rest is what the phone already holds. */
+   touch (declining, reporting, answering a coach) opens the screen that already does it. The community, the credits of a held week and what
+   a known coach suggests are read again on opening; the rest is what the phone already holds. */
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
@@ -21,6 +22,7 @@ import { colors, layout } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { LARGE, Txt } from "../../ui/Txt";
+import { useCoachNews } from "../community/coachPlaces";
 import { cadenceKey, useHeldWeeks } from "../community/reads";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,15 +59,21 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   const [problem, setProblem] = useState<string | null>(null);
   // The community could not be read, or only an old answer is here: « nothing is waiting » would be a guess, and a short list a partial one.
   const unread = held.failed || (!social.isFetching && (social.isError || !social.data || (!online && social.isStale)));
-  const again = () => { void social.refetch(); void held.refetch(); };
+  // A phone that knows a coach asks what they changed; without one, no call is added (L8).
+  const coach = useCoachNews();
+  useEffect(coach, [coach]);
+  const again = () => { void social.refetch(); void held.refetch(); coach(); };
 
   const answering = useRef(false);
+  const nommer = useNomAvant(owner);
   /** One answer at a time; the line leaves when the server, read again, no longer has it. */
-  const answer = async (id: string, act: () => Promise<unknown>, queryKey: readonly unknown[], done: string) => {
+  const answer = async (id: string, act: () => Promise<unknown>, queryKey: readonly unknown[], done: string, named = false) => {
     if (answering.current) return;
     if (!online) return setProblem(t("common.inbox.offline"));
     setProblem(null);
     answering.current = true;
+    const nomme = named ? nommer() : true;
+    if (nomme !== true && !(await nomme)) { answering.current = false; return; }
     setBusy(id);
     try {
       await act();
@@ -79,7 +87,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
     }
   };
 
-  const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }));
+  const accept = (user: string, name: string) => answer(user, () => api.friendRespond(user, true), keys.social(owner), t("common.inbox.accepted", { name }), true);
   const collect = (week: string, reward: number) => answer(week, () => api.cadenceClaim(owner, week), cadenceKey(owner), t("community.events.creditsToast", { reward }));
 
   return (

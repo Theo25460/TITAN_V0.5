@@ -66,7 +66,7 @@
         <section class="cm-groupe">${UI.bouton({ libelle: T("creer"), genre: "second", attrs: { "data-geste": "club-creer", "aria-haspopup": "dialog" } })}<p class="t-secondaire">${ecrire(T("creerPhrase"))}</p></section>`;
     } });
   };
-  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint")).then(({ ok }) => { if (ok) { ouverts.oublier(); C.fermer(b); } });
+  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint"), { social: true }).then(({ ok }) => { if (ok) { ouverts.oublier(); C.fermer(b); } });
   formes["club-code"] = (f, champ) => (champ("code") ? entrer(f.querySelector("[type=submit]"), { p_code: champ("code"), p_club: null }) : f.elements.namedItem("code").focus());
   gestes["club-entrer"] = (b) => entrer(b, { p_code: null, p_club: b.dataset.id });
   gestes["club-creer"] = (b) => {
@@ -75,7 +75,7 @@
   };
   formes["club-creer"] = async (f, champ) => {
     if (champ("nom").length < 3) { f.querySelector("[data-erreur]").textContent = CODES.BAD_NAME; return f.elements.namedItem("nom").focus(); }
-    const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_create_v1", { p_name: champ("nom"), p_description: champ("description") || null, p_discoverable: f.elements.namedItem("liste").checked }, j), T("cree"));
+    const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_create_v1", { p_name: champ("nom"), p_description: champ("description") || null, p_discoverable: f.elements.namedItem("liste").checked }, j), T("cree"), { social: true });
     if (ok) C.fermer(f);
   };
 
@@ -179,7 +179,7 @@
   gestes["club-signaler"] = (b) => {
     const { id, annonce = "" } = b.dataset;
     let motif = "";
-    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase"))}</p>${UI.choix({ nom: T("motif"), liste: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
+    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase"))}</p>${UI.choix({ nom: T("motif"), liste: true, cercles: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
   };
   formes["club-signaler"] = async (f, champ) => {
     const motif = f.querySelector("[data-choix][aria-checked=true]")?.dataset.choix;

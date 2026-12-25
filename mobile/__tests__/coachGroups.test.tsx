@@ -50,7 +50,7 @@ test("Paul reads his own version, a week later, and answers it once", async () =
   expect(plan.start_date > FX.program_athlete_zoe.plans[0].start_date).toBe(true);
   const card = await screen.findByTestId(`plan-${plan.id}`, undefined, slow);
   fireEvent.press(within(card).getByTestId("answer-w1-tue-accept"));
-  const btn = within(card).getByText("Envoyer mes réponses (1)");
+  const btn = within(card).getByText("Envoyer ma réponse");
   fireEvent.press(btn); fireEvent.press(btn);
   await waitFor(() => expect(mockRpc.mock.calls.filter(([n, p]) => n === "titan_coach_program_v1" && p.p_action === "answer").length).toBe(1), slow);
 });

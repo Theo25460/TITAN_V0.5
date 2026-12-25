@@ -94,6 +94,7 @@ describe("PLA-05 : trois questions", () => {
     fireEvent.changeText(screen.getByTestId("pr-longue"), "20");
     await toucher("pr-valider");
     expect(dans("pr-longue-error")).toBe("Une durée entre 30 et 600 minutes.");
+    expect(screen.getAllByTestId("row-circle").length).toBeGreaterThan(1); // no goal yet: the list shows where the answer goes
     fireEvent.changeText(screen.getByTestId("pr-longue"), "120");
     await toucher("pr-mesure-distance");
     await toucher("pr-valider");

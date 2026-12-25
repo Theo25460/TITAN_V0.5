@@ -25,14 +25,16 @@ decaler(DECALAGE);
 
 // Une feuille fermée retire son entrée d'historique par un retour, une tâche plus tard (js/ui/retour.js). Un essai qui recharge ou change de page
 // dans la même milliseconde croise ce retour, et le navigateur abandonne la page demandée. Une personne ne va pas si vite : l'essai attend que
-// le retour soit arrivé, 700 ms au plus (son délai de secours est de 600 ms). Preuve : reseau-coupe.e2e.mjs.
-const retourEnCours = () => Boolean(history.state?.titanCouche) && !document.querySelector("dialog[open]");
+// le retour soit arrivé, 700 ms au plus (son délai de secours est de 600 ms). page.goBack() vise l'entrée d'avant celle qui est affichée : tant
+// que la feuille n'a pas rendu la sienne, il ramène à la page même. Un panneau qui a son adresse n'est pas une feuille fermée : aucune attente.
+// Preuve : reseau-coupe.e2e.mjs.
+const retourEnCours = (geste) => Boolean(history.state?.titanCouche) && !(geste === "goBack" && history.state.titanAdresse) && !document.querySelector("dialog[open]");
 const pause = (ms, v) => new Promise((f) => setTimeout(f, ms, v));
 const posee = (page) => {
-  for (const geste of ["reload", "goto"]) {
+  for (const geste of ["reload", "goto", "goBack"]) {
     const faire = page[geste].bind(page);
     page[geste] = async (...a) => {
-      for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([page.evaluate(retourEnCours).catch(() => false), pause(300, false)])) break;
+      for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([page.evaluate(retourEnCours, geste).catch(() => false), pause(300, false)])) break;
       return faire(...a);
     };
   }

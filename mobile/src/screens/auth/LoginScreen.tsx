@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
-import { type TextInput, View } from "react-native";
+import type { TextInput } from "react-native";
 import { Button } from "../../components/Button";
 import { GoogleButton } from "../../components/GoogleButton";
 import { Field } from "../../components/Field";
@@ -11,7 +11,6 @@ import { t } from "../../i18n";
 import { googleOffered } from "../../lib/googleAuth";
 import { useOnline } from "../../lib/network";
 import type { RootParams } from "../../navigation/types";
-import { space } from "../../theme/tokens";
 
 export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -48,12 +47,6 @@ export function LoginScreen({ navigation, route }: NativeStackScreenProps<RootPa
 
   return (
     <Screen keyboard>
-      <View style={{ gap: space.s2 }}>
-        <T variant="h1">{t("auth.login.title")}</T>
-        <T variant="body" tone="muted">
-          {t("auth.login.subtitle")}
-        </T>
-      </View>
       {notice ? <T tone="warn" variant="small">{notice}</T> : null}
       <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="login-email" />
       <Field ref={passwordRef} label={t("auth.field.password")} value={password} onChangeText={setPassword} error={errors.password} secure autoComplete="current-password" returnKeyType="go" onSubmitEditing={submit} testID="login-password" />

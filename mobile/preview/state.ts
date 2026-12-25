@@ -4,7 +4,7 @@ const [route, query = ""] = hash.split("?");
 const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
-export const AUTH_SCREENS = ["Tour", "Welcome", "Login", "Signup", "Forgot"];
+export const AUTH_SCREENS = ["Welcome", "Login", "Signup", "Forgot"];
 export const previewState = {
   route: (route.split("&")[0] || "QG") as string,
   /** C2: language of the capture (`&lang=en|de`), applied by preview/boot.ts before any screen loads. */

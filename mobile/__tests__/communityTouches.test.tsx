@@ -225,7 +225,7 @@ test("COM-14: without an account no tab and no part of Communauté can be reache
   expect(screen.getByTestId("welcome-login")).toBeTruthy();
   expect(screen.queryByTestId("tab-community")).toBeNull();
   expect(screen.queryByTestId("community-view-clubs")).toBeNull();
-  expect(nav.getRootState()!.routeNames).toEqual(["Tour", "Welcome", "Login", "Signup", "Forgot"]);
+  expect(nav.getRootState()!.routeNames).toEqual(["Welcome", "Login", "Signup", "Forgot"]);
   // Which ways of signing in are open is public; nothing else is asked.
   expect(names().filter((n) => n !== "titan_feature_flags_v1")).toEqual([]);
 });

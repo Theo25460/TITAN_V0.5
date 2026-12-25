@@ -23,8 +23,9 @@ test("chaque clé de texte écrite dans le code existe dans js/textes/fr.js", ()
 
 // PLT-07 : les textes d'un écran refait vivent dans js/textes/fr.js, un fichier par langue. Ce qui est encore écrit dans le code est compté ici,
 // fichier par fichier : le nombre ne peut que baisser, et un nouvel écran commence à zéro. Les noms de mesures (« Durée ») servent à la lecture
-// des données ; Assistance, Consultations et les feuilles anciennes des Réglages passent dans le fichier des textes avec la seconde partie de L10.
-const ENCORE = { "js/app/assistance.js": 40, "js/app/clubs.js": 13, "js/app/communaute.js": 29, "js/app/consultations.js": 18, "js/app/cordee.js": 5, "js/app/fiche.js": 4, "js/app/moment.js": 13,
+// des données, comme « Athlète », le nom d'attente du serveur (js/app/nom.js) ; la connexion (L9), Assistance, Consultations et les feuilles anciennes
+// des Réglages passent dans le fichier des textes avec la seconde partie de L10.
+const ENCORE = { "js/app/assistance.js": 40, "js/app/auth.js": 44, "js/app/clubs.js": 13, "js/app/communaute.js": 29, "js/app/consultations.js": 18, "js/app/cordee.js": 5, "js/app/fiche.js": 4, "js/app/moment.js": 13, "js/app/nom.js": 1,
   "js/app/notifications.js": 1, "js/app/prevoir-seance.js": 1, "js/app/reglages.js": 85, "js/app/seance-vues.js": 2, "js/app/shell-nav.js": 7, "js/app/statistiques.js": 2 };
 test("PLT-07 : aucun texte écrit en dur dans un écran refait, hors de ceux déjà comptés", () => {
   const trop = [];

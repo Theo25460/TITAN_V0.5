@@ -5,6 +5,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 type Send = { action: string; params: Record<string, unknown> };
 const mockState = {
+  auto: false,
   fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null as null | Record<string, unknown>, details: {} as Record<string, unknown>, ageDays: 0,
   claim: jest.fn(async (_: Send) => ({})), reduced: false,
 };
@@ -23,7 +24,10 @@ const mockToast = jest.fn();
 jest.mock("../src/components/Toast", () => ({ useToast: () => mockToast }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mockState.reduced, reducedMotion: () => mockState.reduced }));
-jest.mock("../src/lib/community", () => ({ readAutoShare: async () => false }));
+jest.mock("../src/lib/community", () => ({ readAutoShare: async () => mockState.auto }));
+/** ENT-02: what « Choisir ton nom » answers (its own tests: choisirNom). */
+const mockNommer = jest.fn((): boolean | Promise<boolean> => true);
+jest.mock("../src/components/ChoisirNom", () => ({ useNomAvant: () => mockNommer }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online }));
 jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }), useProfile: () => ({ data: { level: 1, xp: 0 } }),
@@ -45,7 +49,7 @@ const press = async (id: string) => { const target = await screen.findByTestId(i
 beforeEach(() => {
   jest.spyOn(Date, "now").mockImplementation(() => clock() + shift);
   Object.assign(mockAd, { shown: false, calls: [] });
-  Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, ageDays: 0, reduced: false });
+  Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, ageDays: 0, reduced: false, auto: false });
   mockState.claim = jest.fn(async (_: Send) => ({}));
   jest.clearAllMocks();
 });
@@ -76,6 +80,26 @@ test("showing the session to friends keeps its call, only once the server confir
   await press("result-share");
   await press("share-friends");
   expect(mockShare).toHaveBeenCalledWith(expect.objectContaining({ kind: "session", sport: "yoga", logId: "session-1", visibility: "friends" }));
+});
+
+test("ENT-02: the friends see my name, so it is asked for first; closed, nothing leaves; what leaves by itself asks nothing", async () => {
+  let answer: (yes: boolean) => void = () => {};
+  mockNommer.mockImplementation(() => new Promise((go) => { answer = go; }));
+  show();
+  for (const yes of [false, true]) {
+    await press("result-share");
+    await press("share-friends");
+    expect(mockShare).not.toHaveBeenCalled();
+    await act(async () => { answer(yes); });
+  }
+  expect(mockShare).toHaveBeenCalledTimes(1);
+  expect(mockNommer).toHaveBeenCalledTimes(2);
+  screen.unmount();
+  mockState.auto = true;
+  mockShare.mockClear();
+  show();
+  await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
+  expect(mockNommer).toHaveBeenCalledTimes(2);
 });
 
 test("a session not confirmed is shared as an image only", async () => {

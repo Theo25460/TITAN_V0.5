@@ -87,6 +87,9 @@ test("the cache policy that makes the digest necessary is the one this test assu
 });
 
 test("the review drawer Netlify adds to deploy previews cannot cover the navigation", () => {
-  for (const sheet of ["css/ascension.css", "css/design-system.css"]) assert.match(readFileSync(ROOT + sheet, "utf8"), /\[data-netlify-deploy-id\]\s*\{\s*display:\s*none\s*!important;?\s*\}/, sheet);
-  for (const page of pages.filter(p => !/^google/.test(p))) assert.match(readFileSync(ROOT + "dist/" + page, "utf8"), /css\/(ascension|design-system)\.css/, `${page} loads one of the two base sheets`);
+  // The public site and the entry have their own sheets since HUMAN DESIGN III (L9): every page loads one sheet that hides the drawer.
+  const sheets = ["css/ascension.css", "css/design-system.css", "css/titan/public.css", "css/titan/entree.css"];
+  for (const sheet of sheets) assert.match(readFileSync(ROOT + sheet, "utf8"), /\[data-netlify-deploy-id\]\s*\{\s*display:\s*none\s*!important;?\s*\}/, sheet);
+  const every = [...pages, ...["en", "de"].flatMap(l => readdirSync(ROOT + "dist/" + l).filter(f => f.endsWith(".html")).map(f => `${l}/${f}`))];
+  for (const page of every.filter(p => !/^google/.test(p))) { const html = readFileSync(ROOT + "dist/" + page, "utf8"); assert.ok(sheets.some(sheet => html.includes(sheet + "?")), `${page} loads one of the base sheets`); }
 });

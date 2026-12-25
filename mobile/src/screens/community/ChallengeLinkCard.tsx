@@ -44,7 +44,7 @@ export function ChallengeLinkCard({ owner, token, onDone }: { owner: string; tok
     ? t(pace ? "community.link.pitchesPace" : "community.link.pitches", { n: p.target ?? 0, day: date, pace: pace ? lower(pace.label) : "" })
     : t(p.sport ? "community.link.goalSport" : "community.link.goal", { value: amount(p.metric, p.target), sport: p.sport ? lower(Sports.label(p.sport)) : "", day: date });
   const join = async () => {
-    const r = await act("link", () => api.challengeLinkAccept(owner, token), { done: t(cordee ? "community.cordee.joined" : "community.challenge.accepted"), read: [cordeeKey(owner)] });
+    const r = await act("link", () => api.challengeLinkAccept(owner, token), { done: t(cordee ? "community.cordee.joined" : "community.challenge.accepted"), read: [cordeeKey(owner)], named: true });
     if (r.ok) onDone();
   };
   return (

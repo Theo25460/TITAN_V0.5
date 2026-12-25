@@ -149,10 +149,10 @@
     const what = s.scope === "occurrence" ? "Cette séance" : s.scope === "week" ? `La semaine ${s.week}` : `La suite du cycle, à partir de la semaine ${s.week}`;
     const how = s.shift_days ? ` est décalée de ${plural(Math.abs(s.shift_days), "jour", "jours")} ${s.shift_days > 0 ? "plus tard" : "plus tôt"}` : " est modifiée";
     const parts = [];
-    if (c.updated) parts.push(`${c.updated} mise(s) à jour`);
-    if (c.change_proposed) parts.push(`${c.change_proposed} changement(s) proposé(s) au sportif`);
+    if (c.updated) parts.push(plural(c.updated, "mise à jour", "mises à jour"));
+    if (c.change_proposed) parts.push(plural(c.change_proposed, "changement proposé au sportif", "changements proposés au sportif"));
     const kept = Object.entries(c).filter(([k]) => k.startsWith("kept_")).reduce((n, [, v]) => n + v, 0);
-    if (kept) parts.push(`${kept} conservée(s)`);
+    if (kept) parts.push(plural(kept, "conservée", "conservées"));
     return { title: what + how, counts: parts.join(" · "), effects, applies: effects.some((e) => e.applies), key: dry?.preview_key || null,
       note: s.note || "", plan: plan?.title || "" };
   }
@@ -162,12 +162,12 @@
     const s = v?.summary || {}, c = s.counts || {}, at = iso(v?.created_at) ? day(v.created_at) : "";
     let text = "";
     if (v?.kind === "sent") text = `Envoyé : ${plural(s.sessions || 0, "séance", "séances")}${s.changes ? `, ${plural(s.changes, "adaptation", "adaptations")} du modèle` : ""}`;
-    else if (v?.kind === "closed") text = `Cycle clos : ${[s.accepted ? `${s.accepted} acceptée(s)` : "", s.linked ? `${s.linked} liée(s)` : "", s.cancelled ? `${s.cancelled} sans réponse annulée(s)` : "", s.withdrawn ? `${s.withdrawn} changement(s) retiré(s)` : ""].filter(Boolean).join(", ") || "rien n’attendait"}`;
+    else if (v?.kind === "closed") text = `Cycle clos : ${[s.accepted ? plural(s.accepted, "acceptée", "acceptées") : "", s.linked ? plural(s.linked, "liée", "liées") : "", s.cancelled ? plural(s.cancelled, "annulée sans réponse", "annulées sans réponse") : "", s.withdrawn ? plural(s.withdrawn, "changement retiré", "changements retirés") : ""].filter(Boolean).join(", ") || "rien n’attendait"}`;
     else {
       const what = s.scope === "occurrence" ? "Une séance modifiée" : s.scope === "week" ? `Semaine ${s.week} décalée` : `Suite du cycle décalée à partir de la semaine ${s.week}`;
       const shift = s.shift_days ? ` de ${plural(Math.abs(s.shift_days), "jour", "jours")}` : "";
-      const r = [c.updated ? `${c.updated} mise(s) à jour` : "", c.change_proposed ? `${c.change_proposed} changement(s) proposé(s)` : "",
-        c.kept_done ? `${c.kept_done} faite(s) conservée(s)` : ""].filter(Boolean).join(", ");
+      const r = [c.updated ? plural(c.updated, "mise à jour", "mises à jour") : "", c.change_proposed ? plural(c.change_proposed, "changement proposé", "changements proposés") : "",
+        c.kept_done ? plural(c.kept_done, "faite conservée", "faites conservées") : ""].filter(Boolean).join(", ");
       text = `${what}${shift}${r ? ` : ${r}` : ""}${s.note ? ` (« ${s.note} »)` : ""}`;
     }
     return { version: v?.version, kind: v?.kind, at, text };

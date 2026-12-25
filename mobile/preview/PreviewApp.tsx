@@ -10,7 +10,9 @@ import "../src/core";
 import { Demonstration, readPlace } from "../demo/Demonstration";
 import { Gallery } from "./Gallery";
 import { STORY_CASES, StoryPreview } from "./StoryCases";
+import { ChoisirNom } from "../src/components/ChoisirNom";
 import { DialogHost } from "../src/components/Dialog";
+import { NOM_PROVISOIRE } from "../src/lib/nom";
 import { PickerHost } from "../src/components/Picker";
 import { ToastProvider } from "../src/components/Toast";
 import { RootNavigator } from "../src/navigation/RootNavigator";
@@ -22,6 +24,8 @@ import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { aventure } from "./aventure";
+import { memoryKey } from "../src/data/coachMemory";
+import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
 import { traceInventee } from "./trace";
@@ -52,7 +56,7 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 }
 
 // « En direct » is open in production (screens.live): the preview shows it open too, with the session this browser keeps, if any.
-queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true } });
+queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
 
@@ -60,7 +64,7 @@ const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
 // The routes and the points read this browser's storage; the account answers with the routes this browser keeps, nothing else.
 const parcours = ["Routes", "Places", "RoutePlanner"].includes(previewState.route);
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || parcours } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || parcours || coaching } } });
 if (parcours && typeof window !== "undefined") {
   const gardes = JSON.parse(window.localStorage.getItem("titan.route-offline-index.v1:owner-a") ?? "[]") as OfflineRouteMeta[];
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
@@ -68,9 +72,11 @@ if (parcours && typeof window !== "undefined") {
 }
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
-  client.setQueryData(keys.profile("owner-a"), profile);
+  // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.
+  client.setQueryData(keys.profile("owner-a"), typeof window !== "undefined" && window.location.hash.includes("state=noname") ? { ...profile, username: NOM_PROVISOIRE } : profile);
   client.setQueryData(keys.adventure("owner-a"), adventure);
   client.setQueryData(keys.social("owner-a"), social);
+  if (memoire) client.setQueryData(memoryKey("owner-a"), memoire);
   const course = logs.find((l) => l.sport === "running");
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], { id: "apercu", track: traceInventee(course) });
 }
@@ -127,6 +133,7 @@ export default function PreviewApp() {
             </NavigationContainer>
             <DialogHost />
             <PickerHost />
+            <ChoisirNom />
           </ToastProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
