@@ -65,3 +65,11 @@ test("FF-05 : leurs drapeaux fermés, la quête commune et le but partagé ne so
   expect(screen.queryByTestId("common-quest")).toBeNull();
   expect(un.lus.filter((n) => n === "titan_common_quest_v1")).toEqual([]);
 });
+
+test("COM-12 : un défi commun se dit en deux nombres au plus, sur sa rangée et dans la feuille", async () => {
+  const a = await defis(serveur());
+  const nombres = (id: string) => within(screen.getByTestId(id)).getAllByText(/\d/).flatMap((x) => [x.props.children].flat(3).join("").match(/\d[\d\s]*/gu) ?? []);
+  expect(nombres("together-row").length).toBeLessThanOrEqual(2);
+  await a.toucher("together-row");
+  for (const id of ["common-quest", "world-goal"]) expect([id, nombres(id).length <= 2, nombres(id)]).toEqual([id, true, nombres(id)]);
+});
