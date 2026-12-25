@@ -156,22 +156,22 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
   }
-  let m = /^Record · (.+) — (.+) \(avant (.+)\)$/.exec(text);
+  let m = /^Record, (.+?) : (.+) \(avant (.+)\)$/.exec(text);
   if (m) return t("session.story.recordLineBefore", { label: m[1]!, value: m[2]!, previous: m[3]! });
-  m = /^Record · (.+) — (.+)$/.exec(text);
+  m = /^Record, (.+?) : (.+)$/.exec(text);
   if (m) return t("session.story.recordLine", { label: m[1]!, value: m[2]! });
-  m = /^Record personnel · (.+)$/.exec(text);
+  m = /^Record personnel, (.+)$/.exec(text);
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
-  m = /^Record · (.+)$/.exec(text);
+  m = /^Record, (.+)$/.exec(text);
   if (m) return t("session.story.recordLabel", { label: m[1]! });
-  m = /^(.+) {2}· {2}avant (.+)$/.exec(text);
+  m = /^(.+), avant (.+)$/.exec(text);
   if (m) return t("session.story.valueBefore", { value: m[1]!, previous: m[2]! });
   m = /^avant : (.+)$/.exec(text);
   if (m) return t("session.story.beforeColon", { value: m[1]! });
   m = /^avant (.+)$/.exec(text);
   if (m) return t("session.story.before", { value: m[1]! });
-  const parts = text.split(" · ");
-  if (parts.length > 1 && STORY_WORDS[parts[0]!]) return [t(STORY_WORDS[parts[0]!]), ...parts.slice(1)].join(" · ");
+  const parts = text.split(", ");
+  if (parts.length > 1 && STORY_WORDS[parts[0]!]) return [t(STORY_WORDS[parts[0]!]), ...parts.slice(1)].join(", ");
   return text;
 }
 

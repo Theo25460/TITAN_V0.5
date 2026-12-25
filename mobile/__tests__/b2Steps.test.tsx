@@ -43,7 +43,7 @@ test("offline with nothing known: the reason is the connection", () => {
 test("a failed read with a number kept on this phone shows it as the last known value", () => {
   render(<StepsCardView quiet s={state([{ day: today, steps: 4200, updatedAt: new Date().toISOString() }], { readFailed: true })} />);
   expect(screen.getByText("4 200")).toBeTruthy();
-  expect(freshness()).toMatch(/ · dernière valeur connue$/);
+  expect(freshness()).toMatch(/, dernière valeur connue$/);
   expect(screen.getByTestId("steps-card").props.accessibilityLabel).toMatch(/dernière valeur connue/);
 });
 

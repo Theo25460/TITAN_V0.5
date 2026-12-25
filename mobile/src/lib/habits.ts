@@ -26,7 +26,7 @@ export function usualHour(logs: TrainingLog[]): number | null {
 export function plannedFor(schedule: Schedule, day: Date, label: (sport: string) => string, now = new Date()): string | null {
   const jour = dayKey(day), today = dayKey(now), vue = WeekPlan.week(schedule, [], { week: jour, today, zone: null });
   const p = Prevision.semaine(vue, [], { today, zone: null }).jours[WeekPlan.dayIndex(jour)].prevues.find((x) => x.etat === "avenir" || x.etat === "aujourdhui");
-  return p ? `${label(p.sport)}${p.minutes ? ` · ${p.minutes} min` : ""}` : null;
+  return p ? `${label(p.sport)}${p.minutes ? `, ${p.minutes} min` : ""}` : null;
 }
 
 /** H6: the gentle comeback dates — 5 and 10 days after the last session, at 18:00, only those still in the future. */

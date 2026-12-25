@@ -22,7 +22,7 @@ export function GoogleButton({ onError }: { onError: (message: string) => void }
   return (
     <View style={{ gap: 8 }}>
       <Button label={t("auth.google.continue")} kind="secondary" loading={busy} onPress={go} testID="google-signin" accessibilityHint={t("auth.google.hint")} />
-      <T variant="caption" tone="faint">{t("auth.google.disclosure")}</T>
+      <T variant="small" tone="faint">{t("auth.google.disclosure")}</T>
     </View>
   );
 }

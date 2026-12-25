@@ -248,7 +248,7 @@ test("« Terminer »: one screen; the detail has the breakdown, the splits, the 
   await waitFor(() => expect(label("gps-state")).toBe("En pause"));
   await more("gps-more-detail");
   expect((await screen.findByTestId("gps-row-paused")).props.accessibilityLabel).toMatch(/^En pause : 3:0\d$/);
-  expect(label("gps-row-stopped")).toMatch(/^À l’arrêt : (1:5\d|2:0\d)\. 1 arrêt · le plus long (1 min 5\d|2 min( 0\d)?)$/);
+  expect(label("gps-row-stopped")).toMatch(/^À l’arrêt : (1:5\d|2:0\d)\. 1 arrêt, le plus long (1 min 5\d|2 min( 0\d)?)$/);
   fireEvent.press(screen.getAllByLabelText("Fermer").at(-1)!);
 
   await stop();
@@ -442,13 +442,13 @@ test("a session in steps: the banner says the step, what is left and what comes 
   show();
   const banner = within(await screen.findByTestId("gps-step"));
   expect(banner.getByText(/^Échauffement, depuis 1:4\d$/)).toBeTruthy();
-  expect(banner.getByText(/^Ensuite\s: Effort 1\/2 · 0,40\skm$/)).toBeTruthy();
+  expect(banner.getByText(/^Ensuite\s: Effort 1\/2, 0,40\skm$/)).toBeTruthy();
   expect(label("gps-step-skip")).toBe("Étape suivante");
   fireEvent.press(screen.getByTestId("gps-step-skip"));
   await waitFor(() => expect(stored().plan!.cursor.index).toBe(1));
   expect(stored().plan!.cursor.laps[0]).toMatchObject({ kind: "warmup", manual: true, metres: 300 });
   expect(await within(screen.getByTestId("gps-step")).findByText(/^Effort 1\/2, reste 0,40\skm$/)).toBeTruthy();
-  expect(within(screen.getByTestId("gps-step")).getByText(/^Ensuite\s: Récupération 1\/1 · 1:30$/)).toBeTruthy();
+  expect(within(screen.getByTestId("gps-step")).getByText(/^Ensuite\s: Récupération 1\/1, 1:30$/)).toBeTruthy();
   // A batch from the background task ends the 400 m: the banner follows, and the vibration was asked for.
   const last = stored().track.segs.at(-1)!.at(-1)!;
   await act(async () => void (await require("../src/lib/gpsNative").recorder.append("owner-a", Array.from({ length: 25 }, (_, i) => ({ ...point(300 + (i + 1) * 17), alt: null, altAcc: null, acc: 5, t: last.t + (i + 1) * 2000 })))));
@@ -509,7 +509,7 @@ test("before the start: goal, steps and voice are chosen in « Réglages de la s
   fireEvent.press(screen.getByTestId("gps-plan-cooldown-manual"));
   const preview = within(screen.getByTestId("gps-plan-preview"));
   expect(preview.getByText("7 étapes")).toBeTruthy();
-  for (const line of [/^Échauffement · 10:00$/, /^Effort 1\/3 · 1,50\skm$/, /^Récupération 2\/2 · 1:30$/, /^Effort 3\/3 · 1,50\skm$/, /^Retour au calme · au signal$/]) expect(preview.getByText(line)).toBeTruthy();
+  for (const line of [/^Échauffement, 10:00$/, /^Effort 1\/3, 1,50\skm$/, /^Récupération 2\/2, 1:30$/, /^Effort 3\/3, 1,50\skm$/, /^Retour au calme, au signal$/]) expect(preview.getByText(line)).toBeTruthy();
   fireEvent.press(screen.getByTestId("gps-plan-alerts"));
   fireEvent.press(screen.getByTestId("gps-plan-apply"));
   expect(await screen.findByText("7 étapes")).toBeTruthy();

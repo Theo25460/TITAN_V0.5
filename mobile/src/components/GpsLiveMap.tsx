@@ -187,7 +187,7 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
       ) : null}
       {view && !following ? (
         <Tap onPress={() => setFree(null)} accessibilityLabel={mode === "live" ? t("live.map.recenterLive") : t("live.map.recenterOverview")} style={styles.recenter} testID="gps-map-recenter">
-          <T variant="caption" color={colors.cyInk}>{t("live.map.recenter")}</T>
+          <T variant="label" color={colors.cyInk}>{t("live.map.recenter")}</T>
         </Tap>
       ) : null}
       <View style={styles.bottomLeft} pointerEvents="none">
@@ -200,7 +200,7 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
 
 export const MapScale = ({ bar }: { bar: { px: number; label: string } }) => (
   <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
-    <T variant="caption" color={colors.tx}>{bar.label}</T>
+    <T variant="label" color={colors.tx}>{bar.label}</T>
     <View style={[styles.scale, { width: bar.px }]} />
   </View>
 );

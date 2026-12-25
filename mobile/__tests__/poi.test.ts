@@ -108,7 +108,7 @@ test("what is said about a point never goes beyond the source: quoted hours, the
   for (const p of [poi({ openingHours: "24/7", fee: "no", access: "yes" }), poi({ openingHours: "Mo-Su 00:00-24:00", fee: true })]) {
     expect(`${poiHours(p)} ${poiExtras(p)} ${poiFreshness(p)} ${poiTitle(p)}`).not.toMatch(/ouvert|fermé/i);
   }
-  expect(poiExtras(poi({ access: "customers", fee: "yes" }))).toBe("accès indiqué : customers · tarif indiqué : yes (non vérifié)");
+  expect(poiExtras(poi({ access: "customers", fee: "yes" }))).toBe("accès indiqué : customers, tarif indiqué : yes (non vérifié)");
   expect(poiExtras(poi())).toBeNull();
   expect(poiTitle(poi())).toBe("Point d’eau");
   expect(poiTitle(poi({ kind: "bike_repair", name: "Atelier du canal" }))).toBe("Atelier du canal");

@@ -14,7 +14,7 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, hint, 
   return (
     <View style={{ gap: 6, flex: compact ? 1 : undefined }}>
       {label ? (
-        <T variant="caption" tone="muted">
+        <T variant="label">
           {label}
         </T>
       ) : null}
@@ -39,7 +39,7 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, hint, 
           {...rest}
         />
         {suffix ? (
-          <T variant="caption" tone="faint" style={{ paddingRight: compact ? 10 : 14 }}>
+          <T variant="small" tone="faint" style={{ paddingRight: compact ? 10 : 14 }}>
             {suffix}
           </T>
         ) : null}
@@ -50,11 +50,11 @@ export const Field = forwardRef<TextInput, Props>(function Field({ label, hint, 
         ) : null}
       </View>
       {error ? (
-        <T variant="caption" tone="err" accessibilityLiveRegion="polite">
+        <T variant="small" tone="err" accessibilityLiveRegion="polite">
           {error}
         </T>
       ) : hint ? (
-        <T variant="caption" tone="faint">
+        <T variant="small" tone="faint">
           {hint}
         </T>
       ) : null}

@@ -616,15 +616,15 @@ test("loop: asked against obtained, the provider's time named as such, shares as
   expect(computations()).toEqual([{ profile: "bike", loop: { start: [48.58391, 7.74553], distanceM: 20000 }, prefer: { flat: true, quiet: true } }]);
   fireEvent.press(screen.getByTestId("draw-save"));
   expect(await screen.findByTestId("plan-result")).toBeTruthy();
-  expect(flat("plan-loop")).toBe("Distance demandée : 20,0 km · obtenue : 21,4 km (+7 %)");
-  expect(flat("plan-relief")).toBe("Tu as demandé plutôt plat · D+ obtenu : 240 m (préférence, pas garantie)");
+  expect(flat("plan-loop")).toBe("Distance demandée : 20,0 km, obtenue : 21,4 km (+7 %)");
+  expect(flat("plan-relief")).toBe("Tu as demandé plutôt plat. D+ obtenu : 240 m (préférence, pas garantie)");
   expect(flat("plan-duration")).toBe("Durée estimée par le fournisseur : 1 h 12. C’est son calcul, pas ton allure.");
   expect(screen.getByText(/^240/)).toBeTruthy();
-  expect(screen.getByText("D+ · D− 238 m")).toBeTruthy();
+  expect(screen.getByText("D+, D− 238 m")).toBeTruthy();
   expect(screen.getByLabelText("Revêtement : Asphalte 70 %, Non renseigné 30 %")).toBeTruthy();
   expect(screen.getByText("Type de voie : donnée non fournie")).toBeTruthy();
   expect(screen.getByText(/Préférence « voies calmes » non prise en charge/)).toBeTruthy();
-  expect(flat("plan-attribution")).toBe("Calculé par openrouteservice · © openrouteservice.org, © les contributeurs d’OpenStreetMap");
+  expect(flat("plan-attribution")).toBe("Calculé par openrouteservice, © openrouteservice.org, © les contributeurs d’OpenStreetMap");
   expect(screen.getByText(/Itinéraire indicatif : TITAN ne connaît ni l’état des chemins/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("plan-another"));
   await waitFor(() => expect(computations()).toHaveLength(2));
@@ -632,7 +632,7 @@ test("loop: asked against obtained, the provider's time named as such, shares as
   await waitFor(() => expect(screen.queryByTestId("plan-loop")).toBeNull());
   fireEvent.press(screen.getByTestId("draw-save"));
   await screen.findByTestId("plan-loop");
-  expect(flat("plan-loop")).toBe("Distance demandée : 20,0 km · obtenue : 21,5 km (+8 %)");
+  expect(flat("plan-loop")).toBe("Distance demandée : 20,0 km, obtenue : 21,5 km (+8 %)");
   // « Modifier » comes back to the form with what was typed.
   fireEvent.press(screen.getByTestId("plan-edit"));
   expect((await screen.findByTestId("loop-distance")).props.value).toBe("20");
@@ -678,7 +678,7 @@ test("the result is saved as a planned route (name, sport, origin) through the o
   fireEvent.press(screen.getByTestId("planner-compute"));
   await waitFor(() => expect(reading()).toMatch(/suit les chemins$/));
   fireEvent.press(screen.getByTestId("draw-save"));
-  expect((await screen.findByTestId("plan-name")).props.value).toMatch(/^Itinéraire 6[,.]2\s?km · Gravel$/);
+  expect((await screen.findByTestId("plan-name")).props.value).toMatch(/^Itinéraire 6[,.]2\s?km, Gravel$/);
   fireEvent.changeText(screen.getByTestId("plan-name"), "Boucle du canal");
   fireEvent.press(screen.getByTestId("plan-save"));
   await waitFor(() => expect(mockApi.routeSaveV2).toHaveBeenCalledWith("o1", expect.objectContaining({ name: "Boucle du canal", sport: "gravel", origin: "planned", durationS: 0, ascentM: 39, track: expect.objectContaining({ v: 1 }) })));

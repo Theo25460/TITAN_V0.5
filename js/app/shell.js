@@ -192,12 +192,12 @@
   }
 
   /* ---------- Sheets ---------- */
-  function sheet({ title = "", eyebrow = "", body = "", onClose, dock = null } = {}) {
+  function sheet({ title = "", body = "", onClose, dock = null } = {}) {
     const restoreFocus = NAV.garderFocus();
     const d = document.createElement("dialog");
     d.className = "asc-sheet";
     d.setAttribute("aria-label", title);
-    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><div class="asc-stack-sm">${eyebrow ? `<p class="asc-eyebrow">${esc(eyebrow)}</p>` : ""}<h2 class="asc-h2">${esc(title)}</h2></div><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close")}</button></div><div data-sheet-content></div></div>`;
+    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><h2 class="asc-h2">${esc(title)}</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close")}</button></div><div data-sheet-content></div></div>`;
     const content = d.querySelector("[data-sheet-content]");
     if (body instanceof Node) content.append(body);
     else content.innerHTML = body;

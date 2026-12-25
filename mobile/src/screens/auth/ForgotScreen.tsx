@@ -83,7 +83,6 @@ export function ForgotScreen({ navigation, route }: NativeStackScreenProps<RootP
         </>
       ) : (
         <>
-          <T variant="h1">{t("auth.forgot.title")}</T>
           <T tone="muted">{t("auth.forgot.intro")}</T>
           <Field label={t("auth.field.email")} value={email} onChangeText={setEmail} editable={!busy} error={error} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="emailAddress" onSubmitEditing={submit} />
           <Button label={t("auth.forgot.send")} loading={busy} onPress={submit} testID="forgot-send" />

@@ -274,7 +274,7 @@ test('Points utiles: nearest first around a position, in the order met along a r
     const route = N.makeRoute([Array.from({ length: 200 }, (_, i) => ({ lat: 48 + i * 0.0005, lon: 7 }))], {});
     const along = P.arrange([{ id: 'late', kind: 'toilets', lat: 48.08, lon: 7.001 }, { id: 'early', kind: 'water', lat: 48.01, lon: 7.0005 }, { id: 'off', kind: 'water', lat: 48.05, lon: 7.2 }], { mode: 'along', route, radiusM: 300 });
     assert.deepEqual(along.map(p => p.id), ['early', 'late'], 'ordered by kilometre, a point far from the line is left out');
-    assert.match(along[0].where, /^km 1,1 du parcours · à \d+ m du tracé$/);
+    assert.match(along[0].where, /^km 1,1 du parcours, à \d+ m du tracé$/);
 });
 
 test('the file sends no analytics event and talks only to its own function', async () => {

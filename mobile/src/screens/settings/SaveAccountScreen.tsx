@@ -73,7 +73,6 @@ export function DiscoveryBanner({ onPress }: { onPress: () => void }) {
   if (!isDiscovery) return null;
   return (
     <Card tone="amber" onPress={onPress} accessibilityLabel={t("settings.save.bannerLabel")} testID="discovery-banner">
-      <T variant="eyebrow" tone="amber">{t("settings.save.bannerEyebrow")}</T>
       <T variant="bodyStrong">{t("settings.save.bannerTitle")}</T>
       <T variant="small">{t("settings.save.bannerBody")}</T>
     </Card>

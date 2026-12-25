@@ -103,11 +103,12 @@ export const GpsText = {
   describeStep: (s: GpsStep) => {
     if (fr()) return GpsSession.describeStep(s);
     const what = s.by === "time" ? GpsSession.chrono(s.value) : s.by === "distance" ? `${GpsText.km(s.value)} km` : t("live.gps.atSignal");
-    return `${GpsText.stepLabel(s)} · ${what}`;
+    return `${GpsText.stepLabel(s)}, ${what}`;
   },
   lap: (l: GpsLap & { text: string }) => {
     if (fr()) return l.text;
-    return [GpsText.stepLabel(l), GpsSession.chrono(l.seconds), l.metres >= 50 ? `${GpsText.km(l.metres)} km` : null, l.manual ? t("live.gps.lapManual") : null].filter(Boolean).join(" · ");
+    const dit = { label: GpsText.stepLabel(l), time: GpsSession.chrono(l.seconds) };
+    return [l.metres >= 50 ? t("live.gps.lapLineKm", { ...dit, km: GpsText.km(l.metres) }) : t("live.gps.lapLine", dit), l.manual ? t("live.gps.lapManual") : null].filter(Boolean).join(", ");
   },
   planned: (p: { label: string; goal: GpsGoal }) => (fr() || p.goal.kind !== "time" ? p.label : t("live.gps.plannedToday", { span: GpsText.span(p.goal.minutes * 60) })),
   /** Where the outing stands against its goal: the engine's reading, its sentences rebuilt from the same figures. */

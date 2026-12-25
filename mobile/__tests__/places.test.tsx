@@ -248,7 +248,7 @@ test("screen: a point is added with typed coordinates, shown with its distance, 
   fireEvent.press(screen.getByTestId("place-kind-water"));
   fireEvent.press(screen.getByTestId("place-save"));
   expect(await screen.findByText("Fontaine du col")).toBeTruthy();
-  expect(await screen.findByText(/^Point d’eau · à 1,0 km de ta dernière position connue$/)).toBeTruthy();
+  expect(await screen.findByText(/^Point d’eau, à 1,0 km de ta dernière position connue$/)).toBeTruthy();
   expect(await listPlaces("o1")).toEqual([expect.objectContaining({ name: "Fontaine du col", lat: 48.5929, lon: 7.7455, dirty: true })]);
   expect(mockApi.placeSave).not.toHaveBeenCalled();
   expect(screen.getByText(PLACES_LOCAL_NOTE)).toBeTruthy();

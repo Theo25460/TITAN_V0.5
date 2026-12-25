@@ -16,7 +16,7 @@ export function Section({ title, action, onAction, children, rule = true }: { ti
         </T>
         {action && onAction ? (
           <Tap onPress={onAction} accessibilityLabel={action} style={styles.action} haptics={false}>
-            <T variant="caption" color={theme.accent}>
+            <T variant="label" color={theme.accent}>
               {action}
             </T>
           </Tap>

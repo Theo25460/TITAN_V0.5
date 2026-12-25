@@ -119,12 +119,12 @@
     const w = wish || {}, out = [];
     if (w.distanceM > 0) {
       const gap = Math.round(((plan.distanceM - w.distanceM) / w.distanceM) * 100);
-      out.push({ key: "distance", text: `Distance demandée : ${kmText(w.distanceM)} · obtenue : ${kmText(plan.distanceM)}${gap ? ` (${gap > 0 ? "+" : "−"}${Math.abs(gap)} %)` : ""}. La longueur d’une boucle est une préférence, pas une garantie.` });
+      out.push({ key: "distance", text: `Distance demandée : ${kmText(w.distanceM)}, obtenue : ${kmText(plan.distanceM)}${gap ? ` (${gap > 0 ? "+" : "−"}${Math.abs(gap)} %)` : ""}. La longueur d’une boucle est une préférence, pas une garantie.` });
     }
     if (w.ceilingM > 0) {
       out.push({ key: "climb", over: plan.ascentM !== null && plan.ascentM > w.ceilingM,
-        text: plan.ascentM === null ? `D+ souhaité : ${w.ceilingM} m au plus · le fournisseur ne donne pas le dénivelé de ce tracé, impossible de comparer.`
-          : `D+ souhaité : ${w.ceilingM} m au plus · obtenu : ${plan.ascentM} m${plan.ascentM > w.ceilingM ? " — au-dessus de ton souhait" : ""}. Préférence, pas garantie : le plafond n’est pas imposé au fournisseur.` });
+        text: plan.ascentM === null ? `D+ souhaité : ${w.ceilingM} m au plus. Le fournisseur ne donne pas le dénivelé de ce tracé, impossible de comparer.`
+          : `D+ souhaité : ${w.ceilingM} m au plus, obtenu : ${plan.ascentM} m${plan.ascentM > w.ceilingM ? " — au-dessus de ton souhait" : ""}. Préférence, pas garantie : le plafond n’est pas imposé au fournisseur.` });
     }
     const asked = [w.prefer && w.prefer.flat ? "plutôt plat" : "", w.prefer && w.prefer.quiet ? "voies calmes" : "", w.prefer && w.prefer.unpaved ? "chemins plutôt que bitume" : ""].filter(Boolean);
     if (asked.length) out.push({ key: "prefer", text: `Préférences transmises : ${asked.join(", ")}. Le fournisseur en tient compte s’il le peut : préférence, pas garantie.` });
@@ -165,7 +165,7 @@
     const { esc, icon } = ui, guest = ui.isGuest(ctx.owner);
     const body = document.createElement("div");
     body.className = "asc-stack pl-sheet";
-    const d = ui.sheet({ title: "Créer un parcours", eyebrow: "Planification", body });
+    const d = ui.sheet({ title: "Créer un parcours", body });
     ui.guardSheet(d, ctx);
     const ok = () => ui.alive(ctx) && d.open;
     const at = (v) => (Array.isArray(v) && Number.isFinite(v[0]) && Number.isFinite(v[1]) ? coordsText({ lat: v[0], lon: v[1] }) : "");
@@ -217,16 +217,16 @@
     }
     // « Non renseigné » and « Autres » are drawn in the neutral tone: they are not a kind of ground.
     const tone = (r, i) => (r.key === "unknown" || r.key === "others" ? 5 : i % 5);
-    const bars = (title, rows, missingText) => (rows ? `<section class="pl-shares" data-pl-shares="${esc(title)}"><p class="asc-eyebrow">${esc(title)}</p>
+    const bars = (title, rows, missingText) => (rows ? `<section class="pl-shares" data-pl-shares="${esc(title)}"><h4 class="asc-h3">${esc(title)}</h4>
         <div class="pl-bar" role="img" aria-label="${esc(`${title} : ${rows.map((r) => `${r.label} ${r.pct} %`).join(", ")}`)}">${rows.map((r, i) => `<span class="pl-bar-part pl-tone-${tone(r, i)}" style="flex-grow:${Math.max(1, Math.round(r.share * 1000))}"></span>`).join("")}</div>
-        <ul class="pl-legend">${rows.map((r, i) => `<li><span class="pl-swatch pl-tone-${tone(r, i)}" aria-hidden="true"></span>${esc(r.label)} · <span class="asc-num">${r.pct} %</span></li>`).join("")}</ul></section>`
+        <ul class="pl-legend">${rows.map((r, i) => `<li><span class="pl-swatch pl-tone-${tone(r, i)}" aria-hidden="true"></span>${esc(r.label)} <span class="asc-num">${r.pct} %</span></li>`).join("")}</ul></section>`
       : `<p class="asc-small asc-muted" data-pl-shares-missing>${esc(missingText)}</p>`);
     function resultHtml() {
       const plan = P.plan, facts = P.wish ? loopFacts(plan, P.wish) : [];
       const figures = [["Distance", ui.km(plan.distanceM)], ...(plan.durationS ? [[`Durée estimée par ${plan.provider}`, hoursMinutes(plan.durationS)]] : []),
         ...(plan.ascentM !== null ? [["Dénivelé positif", `${plan.ascentM} m`]] : []), ...(plan.descentM !== null ? [["Dénivelé négatif", `${plan.descentM} m`]] : [])];
       return `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm rt-tap rt-back" data-pl-edit>← Modifier</button>
-        <h3 class="asc-h3" tabindex="-1" data-pl-focus>Itinéraire proposé${P.mode === "loop" ? " · boucle" : ""}</h3>
+        <h3 class="asc-h3" tabindex="-1" data-pl-focus>${P.mode === "loop" ? "Boucle proposée" : "Itinéraire proposé"}</h3>
         ${ui.routeMap(P.route, `Itinéraire proposé de ${ui.km(plan.distanceM)}`)}
         <dl class="moment-metrics">${figures.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd class="asc-num">${esc(v)}</dd></div>`).join("")}</dl>
         <p class="asc-small asc-faint">${plan.durationS ? `La durée est l’estimation de ${esc(plan.provider)}, pas une prévision de TITAN : elle ignore ta forme, tes arrêts et la météo. ` : "Le fournisseur ne donne pas de durée pour ce tracé. "}${plan.ascentM === null ? "Dénivelé : donnée non fournie par le fournisseur." : "Dénivelé d’après les données du fournisseur."}</p>
@@ -235,7 +235,7 @@
         ${bars("Type de voie", plan.waytype, "Type de voie : donnée non fournie par le fournisseur")}
         ${plan.warnings.length ? `<div class="asc-note warn" data-pl-warnings>${icon("alert")}<ul class="pl-warnings">${plan.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
         ${plan.profileNote ? `<p class="asc-small asc-muted" data-pl-profile-note>${esc(plan.profileNote)}</p>` : ""}
-        <p class="asc-small asc-faint">Tracé indicatif : TITAN ne connaît ni l’état des chemins ni la circulation. Vérifie-le avant de partir.${plan.attribution ? ` <span data-pl-attribution>${esc(plan.attribution)}</span>` : ""}</p>
+        <p class="asc-small asc-faint">Tracé indicatif : TITAN ne connaît ni l’état des chemins ni la circulation. Vérifie-le avant de partir.${plan.attribution ? ` <span data-pl-attribution>${esc(plan.attribution.replaceAll(" · ", ", "))}</span>` : ""}</p>
         <label class="asc-field"><span>Nom du parcours</span><input type="text" class="asc-input" maxlength="80" data-pl-name value="${esc(P.name)}" autocomplete="off" /></label>
         <div class="asc-actions rt-actions">${P.savedId ? `<button type="button" class="asc-btn asc-btn-primary rt-tap" data-pl-saved disabled>${icon("check")} Enregistré</button>` : `<button type="button" class="asc-btn asc-btn-primary rt-tap" data-pl-save>${guest ? "Garder sur cet appareil" : "Enregistrer dans Mes parcours"}</button>`}
           <button type="button" class="asc-btn asc-btn-secondary rt-tap" data-pl-follow>${icon("play")} Suivre maintenant</button>
@@ -297,7 +297,7 @@
       if (!route) { P.phase = "form"; P.state = read.state === "ok" ? "unavailable" : read.state; P.message = ""; return draw("[data-pl-state]"); }
       P.plan = read.plan; P.route = route; P.savedId = null;
       P.wish = P.mode === "loop" ? { distanceM: req.body.loop.distanceM, ceilingM: Number.isFinite(ceiling) && ceiling > 0 ? Math.round(ceiling) : 0, prefer: P.prefer } : Object.values(P.prefer).some(Boolean) ? { prefer: P.prefer } : null;
-      if (!P.name || P.autoName) { P.name = `${P.mode === "loop" ? "Boucle" : "Itinéraire"} ${PROFILES[P.profile].toLowerCase()} · ${kmText(read.plan.distanceM)}`; P.autoName = true; }
+      if (!P.name || P.autoName) { P.name = `${P.mode === "loop" ? "Boucle" : "Itinéraire"} ${PROFILES[P.profile].toLowerCase()}, ${kmText(read.plan.distanceM)}`; P.autoName = true; }
       P.phase = "result"; P.message = "";
       draw(true);
     }
