@@ -5,8 +5,8 @@
 #
 #   sign-release.sh <candidate.apk> <candidate.aab> <signed.apk> <signed.aab>
 #
-# Environment: KEYSTORE_FILE (PKCS12), KEYSTORE_PASSWORD, KEY_PASSWORD (empty = the keystore's), KEY_ALIAS (default: titan),
-# EXPECTED_SHA256 (certificate the key must have, 64 lowercase hexadecimal characters). Passwords are only handed over by variable name.
+# Environment: KEYSTORE_FILE (PKCS12), KEYSTORE_PASSWORD, KEY_PASSWORD, KEY_ALIAS (default: titan) and EXPECTED_SHA256 (certificate the key
+# must have, 64 lowercase hexadecimal characters). Without KEY_PASSWORD, the keystore's is used. Passwords are only handed over by variable name.
 # Writes signature.txt and aab-signature.txt beside the signed APK.
 set -euo pipefail
 
