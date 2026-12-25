@@ -3,11 +3,13 @@
 // Reprend aussi les essais du coaching qui vivaient dans smoke.e2e.mjs (vues au clavier) et b2-aventure-communaute-atelier-coaching.e2e.mjs (retiré, il ne restait qu’eux).
 // Comptes de démonstration, drapeaux de la production, réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { demarrer, etat, ouvrir } from "./_progres.mjs";
 import { audit, chezLeCoach, feuilleAvec, fermees, lu, tient } from "./_coaching.mjs";
 demarrer();
 const CODE = "a1b2c3".repeat(8);
+const RETOURS = JSON.parse(readFileSync(new URL("../fixtures/coach-feedback.json", import.meta.url), "utf8"));
 const appels = (page, motif = /coach/) => page.evaluate((m) => window.__connected.rpcCalls.filter(([n]) => new RegExp(m).test(n)).map(([n, a]) => (a?.p_action ? `${n}:${a.p_action}` : n)), motif.source);
 const envois = (page, action) => page.evaluate((a) => window.__connected.rpcCalls.filter(([, x]) => x?.p_action === a).map(([, x]) => x.p_data), action);
 const adresse = (page) => page.evaluate(() => location.pathname + location.search + location.hash);
@@ -329,7 +331,7 @@ function seancesDuCoach(d) {
 }
 
 test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la personne ; sa ligne du Planning suit si elle est intacte, sinon elle reste, et la page le dit", async () => {
-  for (const touchee of [false, true]) {
+  for (const [geste, touchee] of [["changement", false], ["changement", true], ["retour", false], ["retour", true]]) {
     const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => {
       seancesDuCoach(d);
       const lien = d.rpc.titan_coach_portal.cases.snapshot.links.find((l) => l.athlete_id === d.owner), [t] = d.rpc.titan_coach_portal.cases.assignments.cases[lien.id].rows;
@@ -337,6 +339,13 @@ test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la per
         pending_change: { at: new Date().toISOString(), title: "Rameur plus long", sport: t.sport, planned_date: demain(3), instructions: "Consigne", from_status: "accepted" } };
       d.flags["screens.coach_followup"] = d.rpc.titan_feature_flags_v1.flags["screens.coach_followup"] = true;
       d.rpc.titan_coach_followup_v1 = { __by: "p_action", cases: { list: { link_id: lien.id, revision: 1, role: "athlete", total: 1, offset: 0, rows: [suivie] }, answer_change: { ok: true } } };
+      if (geste === "changement") return;
+      // La même proposition, faite dans un retour du coach.
+      const { rows: [vrai] } = RETOURS.athlete_session, de = { title: t.title, sport: t.sport, planned_date: t.planned_date, instructions: "Consigne" };
+      Object.assign(suivie, { state: "accepted", pending_change: null });
+      d.flags["screens.coach_feedback"] = d.rpc.titan_feature_flags_v1.flags["screens.coach_feedback"] = true;
+      const retour = { ...vrai, link_id: lien.id, assignment: { ...vrai.assignment, id: t.id, title: t.title }, adjustment: { ...vrai.adjustment, before: de, after: { ...de, title: "Rameur plus long", planned_date: demain(3) }, target: { id: t.id, title: t.title, status: "accepted", planned_date: t.planned_date } } };
+      d.rpc.titan_coach_feedback_v1 = { __by: "p_action", cases: { list: { link_id: lien.id, rows: [retour] }, detail: retour, answer: { ok: true } } };
     } });
     try {
       await page.locator("[data-tache]").first().waitFor();
@@ -346,10 +355,11 @@ test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la per
       await page.evaluate(({ jour, aujourdhui, minutes }) => { const r = window.TitanPrevision.prevoir(window.state.user.schedule || {}, { jour, sport: "rowing", minutes, note: "Rameur du coach" }, { today: aujourdhui }); window.TitanData.scenarioSave(r.schedule); }, { jour: demain(1), aujourdhui: demain(0), minutes: touchee ? 45 : null });
       assert.deepEqual(await jourDe(1), [["Rameur du coach", touchee ? 45 : null]]);
       await page.locator("[data-tache]").filter({ hasText: "Rameur du coach" }).first().click();
-      await page.locator('dialog[open] [data-fu-answer="accept_change"]').click();
+      if (geste === "changement") await page.locator('dialog[open] [data-fu-answer="accept_change"]').click();
+      else { await page.locator("dialog[open] [data-fb-row] button").click(); await page.locator('dialog[open] [data-fb-act="accept"]').click(); }
       await page.locator('dialog[open] [data-reponse="oui"]').click();
       await page.getByText(touchee ? "Cette séance garde sa place dans ton planning." : /^Ton planning suit/).waitFor();
-      assert.equal((await envois(page, "answer_change")).length, 1); assert.equal((await envois(page, "answer_change"))[0].accept, true);
+      const reponses = await envois(page, geste === "changement" ? "answer_change" : "answer"); assert.equal(reponses.length, 1); assert.equal(reponses[0].accept, true);
       assert.deepEqual([await jourDe(1), await jourDe(3)], touchee ? [[["Rameur du coach", 45]], []] : [[], [["Rameur plus long", null]]]);
       assert.equal((await lignes()).length, 1, "une seule ligne");
       assert.deepEqual(erreurs, []);

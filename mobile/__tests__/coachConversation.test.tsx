@@ -334,6 +334,25 @@ test.each([["untouched", false], ["with 50 minutes added by hand", true]] as con
   expect([0, 1, 2, 3, 4, 5, 6].flatMap(prevu)).toHaveLength(1); // one line, and only one
 });
 
+test("a change accepted from the coach's feedback follows the same rule; refused by the server, the line does not move", async () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const vrai = require("../../tests/fixtures/coach-feedback.json").athlete_session.rows[0];
+  const de = { title: "Séance t", sport: "running", planned_date: jour(1), instructions: "Souple" };
+  monde.prefs = { ...monde.prefs, schedule: Prevision.prevoir({}, { jour: jour(1), sport: "running", note: "Séance t" } as never, { today: jour(0) }).schedule };
+  ouvrirSuivi(suivie("t", { status: "accepted", state: "accepted", planned_date: jour(1) }));
+  serveur.flags["screens.coach_feedback"] = true;
+  serveur.retours = { owner: MOI, rows: [{ ...vrai, id: "r", link_id: "l1", adjustment: { ...vrai.adjustment, before: de, after: { ...de, planned_date: jour(3) }, target: { id: "t", title: "Séance t", status: "accepted", planned_date: jour(1) } } }] };
+  serveur.refus.answer = ["BAD_REVISION"];
+  monCoach();
+  const oui = async () => { fireEvent.press(within(await screen.findByTestId("feedback-r", undefined, slow)).getByText("Accepter")); fireEvent.press(await screen.findByTestId("dialog-default-0", undefined, slow)); };
+  await oui();
+  await waitFor(() => expect(envois("answer")).toHaveLength(1), slow); await attendre();
+  expect([prevu(1), prevu(3)]).toEqual([[["Séance t", null]], []]);
+  fireEvent.press(await screen.findByTestId(/^dialog-(default|cancel)-0$/, undefined, slow)); await attendre(); // the refusal is said
+  await oui();
+  await waitFor(() => expect([prevu(1), prevu(3)]).toEqual([[], [["Séance t", null]]]), slow);
+});
+
 test("offline, nothing of a coach is shown from the phone and it says why; an unread answer says how to try again", async () => {
   serveur.enLigne = false;
   const v = monCoach();

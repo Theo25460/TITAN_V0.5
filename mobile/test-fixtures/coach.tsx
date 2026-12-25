@@ -21,7 +21,7 @@ export const message = (id: string, plus: object = {}) => ({ id, body: `Message 
 type Lien = ReturnType<typeof suivi>;
 type Monde = {
   compte: string; enLigne: boolean; montre: boolean; flags: Record<string, boolean>; links: Lien[]; plus: object; taches: Record<string, ReturnType<typeof tache>[]>; messages: Record<string, { rows: ReturnType<typeof message>[]; more: boolean }>;
-  nonLus: Record<string, number>; points: object[]; apercu: object; file: object | null; /** What titan_coach_followup_v1 says to the athlete. */ propositions: object | null; /** The refusal of one call, by its name or its action; said once when it is in a list. */ refus: Record<string, string | string[]>; /** Called before the answer of one call leaves. */ avant: Record<string, () => unknown>;
+  nonLus: Record<string, number>; points: object[]; apercu: object; file: object | null; /** What titan_coach_followup_v1 says to the athlete. */ propositions: object | null; /** The same for titan_coach_feedback_v1. */ retours: object | null; /** The refusal of one call, by its name or its action; said once when it is in a list. */ refus: Record<string, string | string[]>; /** Called before the answer of one call leaves. */ avant: Record<string, () => unknown>;
 };
 /** The flags open in production; the others, closed, do not exist. */
 export const PRODUCTION = { "screens.coachtools": true, "screens.coachexport": true, "screens.coachanalysis": true, "screens.coachcalendar": true, "screens.coachworkspace": true };
@@ -42,7 +42,7 @@ export function repondre(name: string, params: { p_action?: string; p_data?: Rec
     if (code) return { data: null, error: { message: code, code: "P0001" } };
     const lien = String(donnees.link_id ?? donnees.p_link ?? "");
     return { data: { titan_feature_flags_v1: { flags: s.flags }, snapshot: { owner: s.compte, ...s.plus, links: s.links }, titan_coach_unread_v1: s.nonLus, titan_coach_messages_v1: s.messages[lien] ?? { rows: [], more: false }, titan_coach_checkins_v1: { rows: s.points },
-      assignments: { revision: s.links.find((l) => l.id === lien)?.revision, total: (s.taches[lien] ?? []).length, rows: s.taches[lien] ?? [] }, sessions: { revision: s.links.find((l) => l.id === lien)?.revision, total: 0, rows: [] }, preview: s.apercu, accept: { id: "neuf" }, queue: s.file, athlete: s.propositions }[nom] ?? { ok: true }, error: null };
+      assignments: { revision: s.links.find((l) => l.id === lien)?.revision, total: (s.taches[lien] ?? []).length, rows: s.taches[lien] ?? [] }, sessions: { revision: s.links.find((l) => l.id === lien)?.revision, total: 0, rows: [] }, preview: s.apercu, accept: { id: "neuf" }, queue: s.file, athlete: name === "titan_coach_feedback_v1" ? s.retours : s.propositions }[nom] ?? { ok: true }, error: null };
   };
   const p = reponse();
   return { setHeader: () => p, then: (oui: (v: unknown) => unknown, non?: (e: unknown) => unknown) => p.then(oui, non) };
@@ -51,7 +51,7 @@ export function partir(plus: Partial<Monde> = {}) {
   setLocaleForTests("fr");
   resetDialogs();
   appels.length = 0;
-  Object.assign(serveur, { compte: MOI, enLigne: true, montre: true, flags: { ...PRODUCTION }, links: [suivi()], plus: { capacity: 3, seatsUsed: 0, plan: null }, taches: {}, messages: {}, nonLus: {}, points: [], apercu: { coach_name: "Hélène Marchetti" }, file: null, propositions: null, refus: {}, avant: {} }, plus);
+  Object.assign(serveur, { compte: MOI, enLigne: true, montre: true, flags: { ...PRODUCTION }, links: [suivi()], plus: { capacity: 3, seatsUsed: 0, plan: null }, taches: {}, messages: {}, nonLus: {}, points: [], apercu: { coach_name: "Hélène Marchetti" }, file: null, propositions: null, retours: null, refus: {}, avant: {} }, plus);
   client.qc = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 }
 export const client = { qc: new QueryClient() };

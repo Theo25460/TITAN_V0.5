@@ -15,18 +15,22 @@ import { Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { Piece, Standing, Words } from "./CoachParts";
 import { coachRefusal } from "./coachReads";
+import { useAnswers } from "./CoachTasks";
 
 const key = (owner: string, session?: string) => ["coach-feedback", owner, session ?? "all"] as const;
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
 
-export function CoachFeedbackList({ owner, online, sessionId }: { owner: string; online: boolean; sessionId?: string }) {
+type Props = { owner: string; online: boolean; sessionId?: string };
+export function CoachFeedbackList(props: Props) {
+  return useServerFlag("screens.coach_feedback") && props.online ? <Feedbacks {...props} /> : null;
+}
+
+function Feedbacks({ owner, sessionId }: Props) {
   useLocale();
-  const enabled = useServerFlag("screens.coach_feedback");
-  const qc = useQueryClient();
-  const q = useQuery({ queryKey: key(owner, sessionId), queryFn: () => api.coachFeedback<FeedbackInbox>(owner, "athlete", sessionId ? { session_id: sessionId } : {}), enabled: enabled && online, retry: false, staleTime: 30_000 });
+  const qc = useQueryClient(), { follow } = useAnswers(owner);
+  const q = useQuery({ queryKey: key(owner, sessionId), queryFn: () => api.coachFeedback<FeedbackInbox>(owner, "athlete", sessionId ? { session_id: sessionId } : {}), retry: false, staleTime: 30_000 });
   const [busy, setBusy] = useState<string | null>(null);
   const lock = useRef(false);
-  if (!enabled || !online) return null;
   if (q.isError) return sessionId ? null : <Txt>{F.message(codeOf(q.error)) || t("community.feedback.unavailable")}</Txt>;
   if (!q.data || q.data.owner !== owner || !q.data.rows.length) return null;
 
@@ -47,6 +51,16 @@ export function CoachFeedbackList({ owner, online, sessionId }: { owner: string;
       await qc.invalidateQueries({ queryKey: ["coach-followup", owner] });
     }
   }
+
+  /** Accepted, a change of an accepted session takes its line of the Planning along when nobody touched it (useAnswers). */
+  const accept = (row: FeedbackRow) => run(row, "accept", async () => {
+    const said = await api.coachFeedback<{ ok?: boolean } | null>(owner, "answer", { id: row.id, revision: row.revision, accept: true }), { kind, target, before, after } = row.adjustment ?? {};
+    if (said?.ok !== false && kind === "change" && target?.status === "accepted" && before?.planned_date) {
+      const was = { id: target.id, link: row.link_id, revision: 0, title: before.title ?? "", sport: before.sport ?? "", planned_date: before.planned_date };
+      await follow(was, { ...was, ...after });
+    }
+    return said;
+  });
 
   function card(row: FeedbackRow, i: number, list: FeedbackRow[]) {
     const v = F.forAthlete(row);
@@ -84,7 +98,7 @@ export function CoachFeedbackList({ owner, online, sessionId }: { owner: string;
         {v.can.includes("accept") ? <ButtonRow buttons={[
           { label: t("community.feedback.acceptAdjustment"), kind: "secondary", loading: b("accept"), onPress: async () => {
             if (await ask(t("community.feedback.acceptTitle"), a?.kind === "new" ? t("community.feedback.acceptNew") : t("community.feedback.acceptChange"), { confirmLabel: t("coach.seances.accepter") }))
-              await run(row, "accept", () => api.coachFeedback(owner, "answer", { id: row.id, revision: row.revision, accept: true }));
+              await accept(row);
           } },
           { label: t("coach.seances.refuser"), kind: "secondary", loading: b("decline"), onPress: () => run(row, "decline", () => api.coachFeedback(owner, "answer", { id: row.id, revision: row.revision, accept: false })) },
         ]} /> : null}
