@@ -27,7 +27,9 @@ jest.mock("../src/lib/supabase", () => {
     const repond = name === "titan_feature_flags_v1" ? () => ({ data: { flags: mockDrapeaux } }) : mockServeur[name];
     return repond ? { setHeader: () => Promise.resolve({ data: null, error: null, ...repond(args) }) } : supabase.rpc(name, args);
   };
-  return { supabase: { ...supabase, rpc } };
+  // The answers given by a test are private ones: they need the invented account to be signed in.
+  const getSession = async () => (Object.keys(mockServeur).length ? { data: { session: { user: { id: "owner-a" }, access_token: "essai" } }, error: null } : supabase.auth.getSession());
+  return { supabase: { ...supabase, rpc, auth: { ...supabase.auth, getSession } } };
 });
 jest.mock("../src/lib/gpsNative", () => jest.requireActual("../preview/mocks/gpsNative"));
 jest.mock("../src/lib/network", () => {
