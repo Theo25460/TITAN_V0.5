@@ -163,6 +163,7 @@ test("chaque erreur va à son champ, avec ses mots, et rien ne s'écrit", async 
       await fermee(page);
       const rangs = await gardes(page);
       assert.deepEqual(rangs.map((g) => [g.title, g.target, g.revision]), [["Mon rythme", 12, 1]]);
+      await images(page); // le clavier arrive sur la rangée à l'image qui suit le dessin de la liste
       assert.equal(await focus(rangee(page, rangs[0].id)), true, "le clavier est sur l'objectif créé");
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
@@ -216,6 +217,7 @@ test("une écriture qui échoue se dit, le brouillon reste, et réessayer réuss
     await jusqua(zone(page), /Reprise/);
     assert.equal(await zone(page).getAttribute("data-vue"), "liste");
     const nee = (await gardes(page)).find((g) => g.title === "Reprise");
+    await images(page); // le clavier arrive sur la rangée à l'image qui suit le dessin de la liste
     assert.equal(await focus(rangee(page, nee.id)), true);
     await page.reload();
     await rangee(page, nee.id).waitFor();
