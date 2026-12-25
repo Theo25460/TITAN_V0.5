@@ -325,7 +325,8 @@ test("a route kept on the phone is named before the start, followed after it, an
   expect(banner.getByText(/^Reste 2,92\skm, arrivée dans 14–20 min$/)).toBeTruthy();
   expect(banner.getByText("Estimation hors arrêts ; le relief à venir n’est pas pris en compte.")).toBeTruthy();
   // The planned line is on the map, apart from the travelled trace: a route to follow always shows it.
-  expect(label("gps-map-surface")).toMatch(/parcours à suivre en pointillés/);
+  // The map reads its own copy of the route: it may come a moment after the banner.
+  await waitFor(() => expect(label("gps-map-surface")).toMatch(/parcours à suivre en pointillés/));
 });
 
 test("leaving the route shows « Hors parcours » with the distance; a route that is not on the phone is said as such", async () => {
