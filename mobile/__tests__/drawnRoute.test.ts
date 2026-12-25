@@ -42,6 +42,10 @@ test("annuler : rouvrir une boucle, un long glissé compte pour un seul geste, e
   const dragged = [1, 2, 3, 4].reduce((s, i) => draw(s, { type: "drag", index: 0, point: { lat: 48.5 + i / 100, lon: 7.7 }, first: i === 1 }), after(...abc));
   expect(dragged.points[0]).toEqual({ lat: 48.54, lon: 7.7 });
   expect(drawn(draw(dragged, { type: "undo" }))).toEqual(drawn(after(...abc)));
+  // Given up halfway (a second finger): the point is back, still chosen, and « Annuler » still speaks of the action before.
+  const putBack = draw(dragged, { type: "putBack" });
+  expect(putBack).toEqual({ ...after(...abc), selected: 0 });
+  expect(draw(emptyDrawing(), { type: "putBack" })).toEqual(emptyDrawing());
   expect(draw(emptyDrawing(), { type: "undo" })).toEqual(emptyDrawing());
   // Removing a point from a loop of three opens it: two points are a line.
   expect(draw(loop, { type: "remove", index: 0 })).toMatchObject({ closed: false, points: [B, C] });

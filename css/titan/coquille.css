@@ -284,7 +284,7 @@ button.coq-retour { cursor: pointer; }
 .coq-bandeau > a { flex: none; display: grid; place-items: center; min-height: var(--m-cible); padding-inline: 12px; color: var(--espace); font-weight: 700; }
 @media (min-width: 700px) { .coq-bandeau { margin-inline: 0; padding-inline-start: 16px; border-radius: var(--r-moyen); } }
 /* Une alerte posée avant l'en-tête ne passe pas sous la cloche. */
-.asc-main > :is(.asc-verify-alert, #titan-profile-recovery):first-child { margin-top: var(--topbar); }
+.asc-main > :is([data-verify-alert], #titan-profile-recovery):first-child { margin-top: var(--topbar); }
 
 .asc-toasts { left: calc(50% + var(--rail) / 2); }
 

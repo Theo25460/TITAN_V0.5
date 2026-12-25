@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
 import { GpsEngine, type GpsLive } from "../core";
-import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, zoomBy, type View as MapView } from "../lib/tiles";
+import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, worldPx, zoomBy, type View as MapView } from "../lib/tiles";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -29,18 +29,33 @@ export function scaleBar(lat: number, z: number, maxPx = 96): { metres: number; 
 }
 
 const MAX_DRAWN = 1800;
-/** The parts of a line that can be seen: points outside the box (with a margin) are dropped, the line is cut there, and a very
-    dense remainder is thinned evenly. Keeps a 12 000-point trace cheap to draw once per second. */
+/** Does the straight line from `a` to `b` pass through the box of half-sides `hw` and `hh` around the origin? */
+function crosses(a: { x: number; y: number }, b: { x: number; y: number }, hw: number, hh: number): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let enter = 0, leave = 1;
+  for (const [d, room] of [[-dx, a.x + hw], [dx, hw - a.x], [-dy, a.y + hh], [dy, hh - a.y]] as const) {
+    if (d === 0) { if (room < 0) return false; continue; }
+    if (d < 0) enter = Math.max(enter, room / d); else leave = Math.min(leave, room / d);
+  }
+  return enter <= leave;
+}
+/** The parts of a line that can be seen: the legs that miss the box (with a margin) are dropped, the line is cut there, and a very dense
+    remainder is thinned evenly. A leg is judged as a whole: a long one crosses the box with its two ends far away. Keeps a 12 000-point
+    trace cheap to draw once per second. */
 export function visibleRuns<P extends Pt>(segs: P[][], view: MapView, w: number, h: number): P[][] {
-  const k = 360 / (TILE * 2 ** view.z), margin = Math.max(w, h);
-  const dLon = (w / 2 + margin) * k, dLat = (h / 2 + margin) * k * Math.cos((view.lat * Math.PI) / 180);
+  const k = 360 / (TILE * 2 ** view.z), margin = Math.max(w, h), hw = w / 2 + margin, hh = h / 2 + margin;
+  const dLon = hw * k, dLat = hh * k * Math.cos((view.lat * Math.PI) / 180), c = worldPx(view.lat, view.lon, view.z);
   const inside = (p: Pt) => Math.abs(p.lat - view.lat) <= dLat && Math.abs(p.lon - view.lon) <= dLon;
+  const fromCentre = (p: Pt) => { const q = worldPx(p.lat, p.lon, view.z); return { x: q.x - c.x, y: q.y - c.y }; };
+  /** Both ends beyond the same side: most of a long trace, told without any projection. */
+  const beyond = (a: Pt, b: Pt) => Math.min(a.lat, b.lat) > view.lat + dLat || Math.max(a.lat, b.lat) < view.lat - dLat || Math.min(a.lon, b.lon) > view.lon + dLon || Math.max(a.lon, b.lon) < view.lon - dLon;
+  const seen = (a: Pt, b: Pt) => inside(a) || inside(b) || (!beyond(a, b) && crosses(fromCentre(a), fromCentre(b), hw, hh));
   const runs: P[][] = [];
   for (const s of segs) {
+    if (s.length === 1 && inside(s[0]!)) runs.push([s[0]!]);
     let run: P[] = [];
-    for (let i = 0; i < s.length; i++) {
-      const p = s[i]!;
-      if (inside(p) || (i > 0 && inside(s[i - 1]!)) || (i + 1 < s.length && inside(s[i + 1]!))) run.push(p);
+    for (let i = 1; i < s.length; i++) {
+      if (seen(s[i - 1]!, s[i]!)) { if (!run.length) run.push(s[i - 1]!); run.push(s[i]!); }
       else if (run.length) { runs.push(run); run = []; }
     }
     if (run.length) runs.push(run);

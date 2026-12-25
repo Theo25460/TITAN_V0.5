@@ -11,6 +11,8 @@ export type DrawAction =
   | { type: "replace"; index: number; point: DrawnPoint }
   /** The finger moves a point: the whole drag is one action (`first` when it begins). */
   | { type: "drag"; index: number; point: DrawnPoint; first: boolean }
+  /** That drag is given up: the point is back where it was, and nothing is left to undo. */
+  | { type: "putBack" }
   | { type: "remove"; index: number }
   | { type: "shift"; index: number; by: -1 | 1 }
   | { type: "close" } | { type: "open" } | { type: "clear" }
@@ -29,10 +31,10 @@ const exact = (p: DrawnPoint): DrawnPoint => ({ ...p, lat: Math.round(p.lat * 1e
 const same = (a: DrawnPoint | undefined, b: DrawnPoint) => !!a && a.lat === b.lat && a.lon === b.lon;
 
 export function draw(state: DrawState, action: DrawAction): DrawState {
-  const { points, closed, before } = state;
+  const { points, closed, selected, before } = state;
   /** A new drawing: the present one goes to the pile. A loop needs three points. */
-  const next = (list: DrawnPoint[], shut = closed, selected: number | null = null): DrawState =>
-    ({ points: list, closed: shut && list.length >= 3, selected, before: [...before, { points, closed }].slice(-MAX_UNDO) });
+  const next = (list: DrawnPoint[], shut = closed, held: number | null = null): DrawState =>
+    ({ points: list, closed: shut && list.length >= 3, selected: held, before: [...before, { points, closed }].slice(-MAX_UNDO) });
   switch (action.type) {
     case "add": {
       const p = exact(action.point);
@@ -58,9 +60,10 @@ export function draw(state: DrawState, action: DrawAction): DrawState {
     case "clear": return points.length ? next([], false) : state;
     case "select": return { ...state, selected: action.index !== null && points[action.index] ? action.index : null };
     case "reset": return emptyDrawing();
-    case "undo": {
+    case "undo":
+    case "putBack": {
       const last = before[before.length - 1];
-      return last ? { ...last, selected: null, before: before.slice(0, -1) } : state;
+      return last ? { ...last, selected: action.type === "putBack" ? selected : null, before: before.slice(0, -1) } : state;
     }
   }
 }
@@ -83,7 +86,11 @@ export function pointBeside(from: DrawnPoint, metres: number, direction: Directi
   return exact({ lat: to / RAD, lon: lon / RAD });
 }
 
-/** Leaving the screen by mistake loses nothing: the drawing waits in memory, for the same account, until it is saved. */
+/** Leaving the screen by mistake loses nothing: one drawing waits in memory, for the same account, until it is saved. Forgetting one's own
+    never takes away another account's. */
 let kept: { owner: string; state: DrawState } | null = null;
-export const keepDrawing = (owner: string, state: DrawState | null) => { kept = state && (state.points.length || state.before.length) ? { owner, state: { ...state, selected: null } } : null; };
+export const keepDrawing = (owner: string, state: DrawState | null): void => {
+  if (state && (state.points.length || state.before.length)) kept = { owner, state: { ...state, selected: null } };
+  else if (kept?.owner === owner) kept = null;
+};
 export const keptDrawing = (owner: string): DrawState => (kept?.owner === owner ? kept.state : emptyDrawing());

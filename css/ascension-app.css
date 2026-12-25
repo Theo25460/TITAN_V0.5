@@ -1020,11 +1020,6 @@
 /* The live line stays in the page for screen readers; empty, it draws nothing. */
 #recours :is([data-appeal-live], [data-appeal-form]):empty { margin-top: calc(-1 * var(--m-section)); }
 
-/* BOT06: alert shown while an administrator's verification request is open (informs and links, never blocks). */
-.asc-verify-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 16px; padding: 8px 12px; border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-14); }
-.asc-verify-alert > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
-.asc .asc-verify-alert > a { min-height: var(--m-cible); padding-inline: 0; border: 0; background: none; color: var(--espace); font-size: var(--t-14); }
-
 /* UX08: contextual hint, first visits only. */
 .asc-hint {
   align-items: center;

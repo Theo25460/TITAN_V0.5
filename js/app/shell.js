@@ -327,8 +327,10 @@
   });
 
   /* ---------- Verification request alert (BOT06) ----------
-     An administrator can ask a player to confirm something; the request stays readable on /recours. While one is open
-     this alert is shown on every app page. It informs and links; it never blocks or decides anything. */
+     An administrator can ask a player to confirm something; the request stays readable on /recours. While one is open, the
+     Accueil and Réglages say it in one line, as the app does (VerificationBanner.tsx). The other pages do not ask: a line
+     that arrives late would push down the fields of a session. It informs and links; it never blocks or decides anything. */
+  const PAGES_AVIS = () => document.body?.dataset?.territory === "qg" || document.body?.dataset?.entree === "reglages";
   const VERIFY_RECHECK_MS = 5 * 60 * 1000;
   let verifyCheckedAt = 0;
   let verifyOwner = null;
@@ -342,18 +344,17 @@
     }
     if (!el) {
       el = document.createElement("div");
-      el.className = "asc-verify-alert";
+      el.className = "coq-bandeau";
       el.setAttribute("role", "alert");
       el.setAttribute("data-verify-alert", "");
       sousEntete(el);
     }
-    const text = `${open > 1 ? "Des vérifications te sont demandées" : "Une vérification t’est demandée"} par l’équipe TITAN. Aucune sanction automatique : lis la demande et réponds.`;
-    el.innerHTML = `${icon("info")}<span>${esc(text)}</span><a class="asc-btn asc-btn-secondary" href="/recours#verification">Lire et répondre</a>`;
+    el.innerHTML = `<p>L’équipe attend ${open > 1 ? `${Number(open)} réponses` : "une réponse"} de ta part.</p><a href="/recours#verification">Répondre</a>`;
   }
   async function checkVerification(force) {
     const u = user();
     const client = window.titanClient;
-    if (u.guest || !u.id || !client || typeof client.rpc !== "function" || document.body?.dataset?.shell === "none") return;
+    if (u.guest || !u.id || !client || typeof client.rpc !== "function" || document.body?.dataset?.shell === "none" || !PAGES_AVIS()) return;
     if (verifyOwner !== u.id) { verifyOwner = u.id; verifyCheckedAt = 0; showVerifyAlert(0); }
     if (!force && Date.now() - verifyCheckedAt < VERIFY_RECHECK_MS) return;
     verifyCheckedAt = Date.now();

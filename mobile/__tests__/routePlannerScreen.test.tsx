@@ -3,19 +3,21 @@
    paths, every failure rendered with what to do next, a result saved as a planned route or followed at once. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { drag, surface, touch } from "../test-fixtures/carte";
+import { drag, fingers, surface, touch } from "../test-fixtures/carte";
 import { DrawMap } from "../src/components/DrawMap";
 import { GpsNav } from "../src/core";
-import { keepDrawing } from "../src/lib/drawnRoute";
+import { keepDrawing, keptDrawing } from "../src/lib/drawnRoute";
 import { addPlace } from "../src/lib/places";
 import { saveBasemap } from "../src/lib/gpsPrefs";
 import * as tiles from "../src/lib/tiles";
+import { toScreen, type View as MapView } from "../src/lib/tiles";
 import { listOfflineRoutes, loadRouteForFollow, pendingLibraryRoutes, saveRouteOffline, _resetLibraryForTests } from "../src/lib/routeLibrary";
 
 const mockApi = { siteFunction: jest.fn(), routeSaveV2: jest.fn(), routesLibrary: jest.fn(), routeGetV2: jest.fn(), routeRename: jest.fn() } as Record<string, jest.Mock>;
 jest.mock("../src/data/api", () => ({
   siteFunction: (...a: unknown[]) => mockApi.siteFunction(...a), routeSaveV2: (...a: unknown[]) => mockApi.routeSaveV2(...a), routesLibrary: (...a: unknown[]) => mockApi.routesLibrary(...a),
   routeGetV2: (...a: unknown[]) => mockApi.routeGetV2(...a), routeRename: (...a: unknown[]) => mockApi.routeRename(...a),
+  assertOwner: async (owner: string) => { if (owner !== mockOwner) throw new Error("AUTH_REQUIRED"); },
 }));
 let mockOwner = "o1";
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ owner: mockOwner }) }));
@@ -34,7 +36,7 @@ const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
 const { RoutePlannerScreen } = require("../src/screens/session/RoutePlannerScreen");
-const { RouteDetailScreen, RoutesScreen } = require("../src/screens/session/RoutesScreen");
+const { RouteDetailScreen, RoutesScreen, sendLibrary } = require("../src/screens/session/RoutesScreen");
 const { DialogHost, resetDialogs } = require("../src/components/Dialog");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -229,6 +231,69 @@ test("every gesture is undone: a point moved with the finger, one removed, the l
   expect(screen.getByTestId("draw-undo").props.accessibilityState.disabled).toBe(true);
 });
 
+describe("two fingers never draw", () => {
+  /** Three points, the second one chosen: under a finger it would follow it. */
+  const chosen = async () => {
+    await withRoute();
+    wrap();
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 380); touch(180, 200); touch(300, 380);
+    touch(180, 200);
+    expect(map().selected).toBe(1);
+    return map().vertices;
+  };
+  const undo = () => fireEvent.press(screen.getByTestId("draw-undo"));
+
+  test("a pinch that begins on the chosen point zooms and moves nothing; the finger that stays moves the map, not the point", async () => {
+    const was = await chosen(), z = map().view.z;
+    fingers([180, 200], [[[180, 200], [220, 200]], [[160, 200], [240, 200]], [[120, 200], [280, 200]], [[120, 200]], [[60, 260]], [[40, 300]]]);
+    expect(map().vertices).toEqual(was);
+    expect(map().view.z).toBe(z + 1);
+    // Nothing to undo in that gesture: « Annuler » takes back the last point placed.
+    undo();
+    expect(map().vertices).toEqual(was.slice(0, 2));
+  });
+
+  test("the second finger comes while the point is being moved: the point goes back to its place, still chosen", async () => {
+    const was = await chosen();
+    fingers([180, 200], [[[180, 230]], [[180, 260]], [[180, 260], [220, 260]], [[150, 260], [260, 260]], [[150, 260]], [[150, 330]]]);
+    expect(map().vertices).toEqual(was);
+    expect(map().selected).toBe(1);
+    undo();
+    expect(map().vertices).toEqual(was.slice(0, 2));
+  });
+
+  test("two fingers laid down and lifted without moving: no point is born, none is chosen", async () => {
+    const was = await chosen();
+    fingers([120, 100], [[[120, 100], [200, 100]]]);
+    fingers([120, 100], [[[120, 100], [200, 100]], [[120, 100]]]);
+    expect(map().vertices).toEqual(was);
+    fingers([80, 380], [[[80, 380], [200, 100]]]);
+    expect(map().selected).toBe(1);
+  });
+
+  test("one finger afterwards works as before, and « Annuler » puts the moved point back where it was", async () => {
+    const was = await chosen();
+    fingers([180, 200], [[[180, 200], [220, 200]]]);
+    drag(180, 200, [[0, 20], [0, 60]]);
+    expect(map().vertices[1]!.lat).toBeLessThan(was[1]!.lat);
+    undo();
+    expect(map().vertices).toEqual(was);
+  });
+});
+
+test("zooming in between two distant points never makes the line disappear", async () => {
+  await withRoute();
+  wrap();
+  await screen.findByTestId("draw-map-surface");
+  touch(40, 240); touch(320, 240);
+  const line = () => screen.UNSAFE_root.findAll((n) => (n.type as { displayName?: string })?.displayName === "Polyline" && n.props.strokeWidth === 5).length;
+  expect(line()).toBe(1);
+  const z = map().view.z;
+  while (!screen.getByTestId("draw-map-zoom-in").props.accessibilityState?.disabled) { fireEvent.press(screen.getByTestId("draw-map-zoom-in")); expect(line()).toBe(1); }
+  expect(map().view.z).toBeGreaterThanOrEqual(z + 3);
+});
+
 test("nothing to look at yet: « Où commence ton parcours ? » first, then the map around the answer; no position is asked before a touch", async () => {
   wrap();
   expect(await screen.findByText("Où commence ton parcours ?")).toBeTruthy();
@@ -291,7 +356,10 @@ test("another account while the screen is open: nothing of the first drawing sta
   expect(map().vertices).toEqual([]);
   expect(map().view.lat).toBeCloseTo(45, 1);
   expect(JSON.stringify(screen.UNSAFE_getByType(DrawMap).props.others)).toBe("[]");
-  // The drawing kept in memory belongs to one account at a time: the second one took its place, nothing of the first can reappear here.
+  // The second account drew nothing: the first one finds its two points again.
+  mockOwner = "o1";
+  view.rerender(el());
+  await waitFor(() => expect(map().vertices).toHaveLength(2));
   view.unmount();
 });
 
@@ -313,6 +381,98 @@ test("leaving by mistake loses nothing: the drawing is there when the screen ope
   wrap();
   await screen.findByTestId("draw-map-surface");
   expect(map().vertices).toEqual([]);
+});
+
+describe("left while the route is being sent", () => {
+  const ID = "22222222-2222-4222-8222-222222222222";
+  /** Three points, « Enregistrer », and the screen is closed before the server answers. */
+  const leaveWhileSending = async () => {
+    await withRoute();
+    const answer: { ok(): void; lost(): void } = { ok: () => {}, lost: () => {} };
+    mockApi.routeSaveV2.mockImplementationOnce(() => new Promise((resolve, reject) => {
+      answer.ok = () => resolve({ id: ID, created: true, legacy: false });
+      answer.lost = () => reject(new Error("Network request failed"));
+    }));
+    const app = (open: boolean) => page(open ? <RoutePlannerScreen navigation={nav} route={{}} /> : <></>);
+    const view = render(app(true));
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 300); touch(180, 120); touch(280, 300);
+    fireEvent.press(screen.getByTestId("draw-save"));
+    fireEvent.press(await screen.findByTestId("plan-save"));
+    await waitFor(() => expect(mockApi.routeSaveV2).toHaveBeenCalledTimes(1));
+    view.rerender(app(false));
+    return { answer, reopen: async () => { view.rerender(app(true)); await screen.findByTestId("draw-map-surface"); }, view };
+  };
+  const settle = (f: () => void) => act(async () => { f(); await new Promise((r) => setTimeout(r, 0)); });
+
+  test("the drawing is gone: coming back cannot save the same route twice, and what happened is said", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await settle(answer.ok);
+    expect(await screen.findByText(/Parcours enregistré/)).toBeTruthy();
+    expect(nav.navigate).not.toHaveBeenCalled();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    expect(await pendingLibraryRoutes("o1")).toEqual([]);
+  });
+
+  test("opened again before the answer, the screen is already empty, and what is drawn there is not taken away by the answer", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    touch(120, 200);
+    await settle(answer.ok);
+    expect(map().vertices).toHaveLength(1);
+    expect(keptDrawing("o1").points).toHaveLength(1);
+  });
+
+  test("the answer is lost: the route waits on the phone and leaves again under the same id", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await settle(answer.lost);
+    const [waiting] = await pendingLibraryRoutes("o1");
+    expect(waiting).toBeTruthy();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    mockApi.routeSaveV2.mockResolvedValue({ id: ID, created: false, legacy: false });
+    await act(async () => { await sendLibrary("o1"); });
+    expect(mockApi.routeSaveV2.mock.calls.map((c) => c[1].clientRouteId)).toEqual([waiting!.clientRouteId, waiting!.clientRouteId]);
+    expect(await pendingLibraryRoutes("o1")).toEqual([]);
+  });
+
+  test("another account is there when the answer comes: it reads nothing, and its own drawing stays", async () => {
+    const { answer } = await leaveWhileSending();
+    mockOwner = "o2";
+    keepDrawing("o2", { points: [{ lat: 45, lon: 5 }], closed: false, selected: null, before: [] });
+    await settle(answer.ok);
+    expect(screen.queryByText(/Parcours enregistré/)).toBeNull();
+    expect(keptDrawing("o2").points).toHaveLength(1);
+    expect(keptDrawing("o1").points).toEqual([]);
+    keepDrawing("o2", null);
+  });
+
+  test("the phone itself refuses the route: the drawing is kept, and the reason is said", async () => {
+    await withRoute();
+    const app = (open: boolean) => page(open ? <RoutePlannerScreen navigation={nav} route={{}} /> : <></>);
+    const view = render(app(true));
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 300); touch(180, 120);
+    fireEvent.press(screen.getByTestId("draw-save"));
+    await screen.findByTestId("plan-save");
+    let refuseWrite: () => void = () => {};
+    const real = AsyncStorage.setItem;
+    const write = jest.fn(() => new Promise<void>((_, reject) => { refuseWrite = () => reject(new Error("QuotaExceeded")); }));
+    AsyncStorage.setItem = write;
+    try {
+      fireEvent.press(screen.getByTestId("plan-save"));
+      await waitFor(() => expect(write).toHaveBeenCalled());
+      view.rerender(app(false));
+      await settle(refuseWrite);
+    } finally { AsyncStorage.setItem = real; }
+    expect(await screen.findByText("Parcours non enregistré")).toBeTruthy();
+    view.rerender(app(true));
+    await screen.findByTestId("draw-map-surface");
+    expect(map().vertices).toHaveLength(2);
+    expect(mockApi.routeSaveV2).not.toHaveBeenCalled();
+  });
 });
 
 /* ---- A server with a routing service ---- */
@@ -476,6 +636,21 @@ test("loop: asked against obtained, the provider's time named as such, shares as
   // « Modifier » comes back to the form with what was typed.
   fireEvent.press(screen.getByTestId("plan-edit"));
   expect((await screen.findByTestId("loop-distance")).props.value).toBe("20");
+});
+
+test("a drag given up by a second finger gives the proposal back too: its points did not change", async () => {
+  probe = () => refuse(400, "BAD_REQUEST");
+  wrap();
+  await openPaths("48.58, 7.74", "48.60, 7.76");
+  fireEvent.press(screen.getByTestId("planner-compute"));
+  await waitFor(() => expect(map().line[0]).toHaveLength(40));
+  const { x, y } = toScreen(map().vertices[1]!, map().view as MapView, W, 480), at: [number, number] = [Math.round(x), Math.round(y)];
+  touch(...at);
+  expect(map().selected).toBe(1);
+  fingers(at, [[[at[0], at[1] + 40]], [[at[0], at[1] + 40], [at[0] + 40, at[1]]]]);
+  expect(map().line[0]).toHaveLength(40);
+  drag(...at, [[0, 20], [0, 40]]);
+  expect(map().line[0]).toHaveLength(2);
 });
 
 test("a missing duration or surface is said as missing; the provider's note about the profile is shown", async () => {
