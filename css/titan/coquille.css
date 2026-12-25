@@ -21,9 +21,6 @@
   margin: 0 0 0 var(--rail);
   padding: calc(var(--safe-t) + var(--haut)) var(--pad) calc(var(--tabbar) + var(--safe-b) + 48px);
 }
-/* Un texte sans style propre hérite 15,5 px de l'ancienne feuille, en taille fixe. Ici il garde cette taille et suit le réglage du navigateur.
-   Le coaching (L8) et « Toutes les fonctions » (seconde partie de L10) attendent leur refonte. */
-.asc :is(.asc-main:not(.wk-main, .fn-main), .feuille) { font-size: calc(var(--t-16) * .96875); }
 /* Une ligne se lit : jamais plus de 75 caractères. « ch » est la largeur d'un zéro ; un texte français d'Archivo tient à peu près
    1,45 caractère dans cette largeur, d’où 51. Une feuille plus ancienne ne peut pas élargir la ligne. */
 .asc .asc-main :is(p, dd, li > span:not(:has(*)), li > span:has(> :is(strong, small, br)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
