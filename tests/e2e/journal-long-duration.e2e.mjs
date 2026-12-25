@@ -133,6 +133,8 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
     await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false }); });
     await page.reload();
     await page.locator("[data-liste] [data-open]").first().waitFor();
+    // Les séances récentes s'affichent d'abord ; la copie entière de l'appareil arrive juste après.
+    await page.waitForFunction((n) => window.state.history.length === n && window.titanHistoryCoverage?.complete === true, active);
     assert.match(await page.locator(".coq-bandeau").innerText(), /Hors ligne/);
     assert.equal(await page.locator("[data-coverage]").count(), 0, "la copie de l'appareil est entière : rien d'autre à dire");
     assert.equal(await page.evaluate(() => window.state.history.length), active);
