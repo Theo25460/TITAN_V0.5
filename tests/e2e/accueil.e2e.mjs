@@ -250,6 +250,7 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
     await chiffre.tap();
     const feuille = page.getByRole("dialog", { name: "Ta semaine" });
     await feuille.waitFor();
+    await feuille.getByText(/Un jour compte dès 10\s?minutes de pratique/).waitFor();
     await feuille.getByRole("radio", { name: "6", exact: true }).tap();
     await feuille.getByRole("radio", { name: "6", exact: true, checked: true }).waitFor();
     await page.goBack();

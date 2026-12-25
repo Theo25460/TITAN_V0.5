@@ -239,6 +239,30 @@ test("Corriger : seules les valeurs changées partent, la séance se met à jour
   } finally { await context.close(); }
 });
 
+test("R4 : corriger la durée d'une sortie : la fiche et le journal disent la durée corrigée, le message dit que l'XP ne change pas", async () => {
+  const { page, context, erreurs } = await connu("/journal");
+  try {
+    await serveurCorrige(page);
+    // Une sortie lue dans un fichier : 180 minutes, et l'effort que le compte avait calculé dessus.
+    await page.evaluate(() => {
+      window.state.history = [...window.state.history, { id: "fixture-sortie", client_event_id: "fixture-sortie", user_id: window.state.user.id, sport: "hiking", val: 12, unit: "km", xp: 1350, revision: 1, date: new Date(Date.now() - 5 * 3600000).toISOString(), syncStatus: "confirmed",
+        details: { client_event_id: "fixture-sortie", duration: 180, val2: 180, hasGpx: true, gpxStats: { movingMinutes: 180, elapsedMinutes: 200 }, effort: { minutes: 180, effort_minutes: 135, xp: 1350, estimated: false } } }];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    });
+    await page.locator('[data-open="fixture-sortie"]').click(); await pose(page); await corriger(page);
+    const f = page.locator("form[data-corriger]");
+    await f.locator('[data-k="durH"]').fill("2");
+    await page.locator("[data-enregistrer]").click();
+    await page.locator("form[data-corriger]").waitFor({ state: "detached" });
+    assert.deepEqual(await page.evaluate(() => window.recus), [{ duration: 120 }]);
+    assert.match(plat(await page.locator(".toast", { hasText: "Séance corrigée" }).innerText()), /Séance corrigée : 2 h au lieu de 3 h\. Ton XP ne change pas\./);
+    const lue = await page.evaluate(() => { const l = window.state.history.find((x) => x.id === "fixture-sortie"), e = window.TitanProgress.effortOf(l); return { xp: l.xp, fichier: l.details.gpxStats.movingMinutes, source: l.details.gpxStats.durationSource, minutes: e.minutes, effortXp: e.xp }; });
+    assert.deepEqual(lue, { xp: 1350, fichier: 180, source: "declared", minutes: 120, effortXp: 1350 });
+    assert.ok((await mesures(page)).some((m) => /2\s?h/.test(m)), "la fiche dit deux heures");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("Corriger : une ancienne séance garde toutes ses auto-évaluations", async () => {
   const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
   const { page, context, erreurs } = await connu("/journal");
