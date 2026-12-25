@@ -563,6 +563,10 @@ test("SEA-03 : la dernière séance de ce sport a été suivie en direct sur un 
   await essai(async page => { await page.locator('.saisie [data-k="durM"]').fill("45"); await page.locator('.saisie [data-k="durM"]').blur(); }, async page => {
     assert.deepEqual([await choisi(page), await page.locator('.saisie [data-k="durM"]').inputValue()], ["Déjà faite", "45"]);
   });
+  await essai(async page => {
+    await page.locator("#seance-status").waitFor({ state: "attached" });
+    await page.evaluate(() => { document.getElementById("seance-status").textContent = "Choisis un fichier GPX."; });
+  }, async page => assert.deepEqual([await choisi(page), await page.locator("#seance-status").textContent()], ["Déjà faite", "Choisis un fichier GPX."], "un message attend d'être lu"));
   await essai(page => page.locator('.saisie [data-k="durM"]').focus(), async page => assert.equal(await choisi(page), "Déjà faite", "quelqu'un allait écrire"));
   await essai(async page => { await page.getByRole("tab", { name: "En direct" }).click(); await page.getByRole("tab", { name: "Déjà faite" }).click(); }, async page => assert.equal(await choisi(page), "Déjà faite", "la personne a choisi"));
 });

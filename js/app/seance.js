@@ -1077,12 +1077,14 @@
     return modes()[sport] ? modes()[sport] === "direct" : Boolean(l?.details?.live || l?.details?.gps);
   }
 
+  /** Personne n'écrit, et aucun message n'attend d'être lu : un fichier refusé se dit dans le formulaire, qui reste alors en place. */
+  const auRepos = () => !zone.querySelector("input:focus, textarea:focus") && !document.getElementById("seance-status")?.textContent;
   /** Le journal vient d'arriver. Rien ne bouge si quelqu'un a commencé à écrire ou a choisi un segment. */
   function relireMode() {
     if (!aRelire || !window.titanCloudHistoryLoadedAt) return;
     const sport = aRelire;
     aRelire = "";
-    if (S?.step === "form" && S.sport === sport && !saving && !commencee && vide() && !zone.querySelector("input:focus, textarea:focus")) direct = etaitEnDirect(sport);
+    if (S?.step === "form" && S.sport === sport && !saving && !commencee && vide() && auRepos()) direct = etaitEnDirect(sport);
   }
 
   /* Le choix du sport puis la saisie font une étape de l'historique : le retour revient au choix. step false : la page s'est ouverte
@@ -1570,7 +1572,7 @@
     if (S.step === "pick") rafraichirChoix();
     // L'écran d'import : la rangée de la montre peut arriver après lui, jamais pendant la lecture d'un fichier.
     else if (S.step === "import" && !root.querySelector("[data-etat]")?.textContent) render();
-    else if (S.step === "form" && (vide() || !commencee) && !zone.querySelector("input:focus, textarea:focus")) render();
+    else if (S.step === "form" && (vide() || !commencee) && auRepos()) render();
   }
   /** Le moteur du direct se charge quand la page n'a plus rien à faire : « Démarrer » marche ensuite sans réseau. */
   function prechauffer() {
