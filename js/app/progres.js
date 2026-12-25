@@ -182,8 +182,8 @@
   const garderTotaux = (compte, xs) => { try { root.localStorage.setItem(cleTotaux(compte), JSON.stringify(totauxValides(xs) || [])); } catch { /* sans stockage, le choix vaut pour cette page */ } };
   /** Sans choix : les quatre premiers qui ont une valeur. Un zéro n'apparaît que si la personne l'a demandé. */
   const totauxChoisis = (f, choix) => (choix?.length ? choix : DE_BASE.filter((id) => (id !== "sports" || !f.sport) && TOTAUX[id](f.totaux)[0] > 0).slice(0, 4));
-  /** Des chiffres côte à côte, chacun avec son nom dessous : [identifiant, nom, valeur écrite], et parfois ce qu'il était avant. */
-  const chiffres = (liste) => `<dl class="totaux">${liste.map(([id, nom, ecrit, avant]) => { const [, n, unite] = /^(.*\d)(?: (\D+))?$/.exec(ecrit) || [null, ecrit, ""]; return `<div data-total="${esc(id)}"><dd>${UI.chiffre({ valeur: n, unite: unite || "", taille: "rangee" })}</dd><dt class="t-secondaire">${ecrire(nom)}</dt>${avant ? `<dd class="t-secondaire">${ecrire(T("avantValeur", { valeur: avant }))}</dd>` : ""}</div>`; }).join("")}</dl>`;
+  /** Des chiffres côte à côte, chacun avec son nom dessous : [identifiant ou rien, nom, valeur écrite], et parfois ce qu'il était avant. */
+  const chiffres = (liste) => `<dl class="totaux">${liste.map(([id, nom, ecrit, avant]) => { const [, n, unite] = /^(.*\d)(?: (\D+))?$/.exec(ecrit) || [null, ecrit, ""]; return `<div${id ? ` data-total="${esc(id)}"` : ""}><dd>${UI.chiffre({ valeur: n, unite: unite || "", taille: "rangee" })}</dd><dt class="t-secondaire">${ecrire(nom)}</dt>${avant ? `<dd class="t-secondaire">${ecrire(T("avantValeur", { valeur: avant }))}</dd>` : ""}</div>`; }).join("")}</dl>`;
   /** avant : les mêmes totaux sur la période d'avant (ABO-04). Chacun dit alors ce qu'il était. */
   const totaux = (f, ids, avant = null) => chiffres(ids.map((id) => { const [n, ecrit] = TOTAUX[id](f.totaux); return [id, T(`total.${id}`, { n }), ecrit, avant ? sansRepeter(TOTAUX[id](avant)[1], ecrit) : ""]; }));
 

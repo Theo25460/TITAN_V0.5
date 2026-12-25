@@ -281,6 +281,7 @@
   .feuille::before { display: none; }
   .feuille-tete { padding-top: 12px; }
   .messages { bottom: 24px; }
+  main .vide > .bt { width: auto; justify-self: start; }
   .serie { grid-template-columns: 24px minmax(0, 1fr) 96px 88px 44px; }
 }
 @media (hover: hover) {

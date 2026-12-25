@@ -46,7 +46,7 @@
   }
 
   /* ---------- Les mesures ---------- */
-  const DITES = ["max_done", "successful_routes", "climbing_discipline", "grade_system", "location"];
+  const DITES = ["max_done", "successful_routes", "climbing_discipline", "location"];
   /** Une mesure du sport : son nom, sa valeur, son unité. Une ancienne clé que le catalogue ne connaît plus garde son nom d'origine. */
   function ecrireChamp(f, v) {
     if (typeof v === "boolean") return { valeur: D(v ? "oui" : "non"), unite: "" };

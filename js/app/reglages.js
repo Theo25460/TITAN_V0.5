@@ -569,7 +569,7 @@
     envois: { titre: () => t("envois"), dessiner: envoisHtml },
     confidentialite: { titre: () => t("confidentialite"), dessiner: confidentialiteHtml },
     identite: { titre: () => t("identite"), fixe: true, dessiner: () => `<form class="rg-pile" data-form-nom novalidate><label class="asc-field"><span>${ecrire(t("identiteNom"))}</span><input class="asc-input" id="pf-name" maxlength="24" value="${esc(root.state?.user?.name || "")}" autocomplete="nickname" aria-describedby="pf-name-erreur"></label>
-      <p class="rg-erreur" id="pf-name-erreur" role="alert"></p>${email ? `<p class="t-secondaire">${ecrire(t("identiteEmail"))}<br><span class="t-texte" data-email>${esc(email)}</span></p>` : ""}<button type="submit" class="bt j" data-save-name>${ecrire(t("enregistrer"))}</button></form>` },
+      <p class="rg-erreur" id="pf-name-erreur" role="alert"></p>${email ? `<p class="t-secondaire">${ecrire(t("identiteEmail"))}<br><span class="t-texte" data-email>${esc(email).replace("@", "@<wbr>")}</span></p>` : ""}<button type="submit" class="bt j" data-save-name>${ecrire(t("enregistrer"))}</button></form>` },
     motdepasse: { titre: () => t("motDePasse"), dessiner: () => `<p class="t-texte">${ecrire(t("motDePasseAide"))}</p>${email ? `<p class="t-secondaire">${esc(email)}</p>` : ""}<div class="rg-pile">${bouton({ libelle: t("motDePasseBouton"), inactif: !email || Boolean(motDePasseTask), attrs: { "data-mot-de-passe": true } })}</div>` },
   };
   let motDePasseTask = null;

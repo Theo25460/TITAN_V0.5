@@ -95,7 +95,10 @@
 /* Une réponse attend : « Terminés » se resserre en une ligne. */
 .cm-encours ~ .cm-vues:has(> header:only-child) { margin-top: 20px; }
 .cm-part .c { gap: 8px; }
-.cm-part > :last-child:not(.c) { flex: none; color: var(--encre); }
+.cm-part > :last-child:not(.c) { flex: none; margin-inline-start: auto; color: var(--encre); }
+/* Texte agrandi : un nom garde ses mots entiers ; la valeur passe dessous quand elle ne tient plus à côté. */
+.cm-part { flex-wrap: wrap; }
+.cm-part > .c { flex: 1 1 0; min-width: min-content; max-width: 100%; overflow-wrap: break-word; }
 .cm-commun + .cm-commun { padding-top: 20px; border-top: 1px solid var(--trait); }
 
 /* ---------- Clubs ---------- */
