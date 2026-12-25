@@ -66,7 +66,7 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
       if (fr()) return core.weight(kg);
       if (!isNum(kg)) return "—";
       const v = Number(kg);
-      return v >= 1000 ? `${number(v / 1000, v >= 10000 ? 0 : 1)} t` : `${number(v, v % 1 ? 1 : 0)} kg`;
+      return v >= 1000 ? `${number(v / 1000, v >= 10000 ? 0 : 1)} t` : `${number(v, 2)} kg`;
     },
     relativeDay: (date: unknown, now: Date = new Date()) => {
       if (fr()) return core.relativeDay(date, now);
@@ -100,7 +100,7 @@ export function localizeFormat<F extends AnyFormat>(core: F): F {
         if (isNum(v) && v < 60 && sec > 0 && sec < 60) return `${Math.floor(v)} ${W.min} ${String(sec).padStart(2, "0")} ${W.s}`;
         return duration(value);
       }
-      if (unit === "kg") return `${number(value, 1)} kg`;
+      if (unit === "kg") return `${number(value, 2)} kg`;
       if (unit === "reps" || unit === "rép.") return `${number(value)} ${W.reps}`;
       if (unit === "s") return `${number(value)} s`;
       if (unit === "m") return `${number(value)} m`;

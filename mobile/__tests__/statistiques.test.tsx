@@ -233,20 +233,42 @@ test("ouvrir une feuille ne refait pas les calculs des autres mesures", async ()
 test("la charge se compare aux semaines du sport choisi ; une semaine sans séance n'annonce pas « 0 % »", async () => {
   // Seule la date est posée : les attentes de l'écran gardent leur horloge.
   const le = (quand: string) => jest.useFakeTimers({ now: new Date(quand), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
-  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = textes(); screen.unmount(); return /(\d+) % de ta charge habituelle/.exec(vu)?.[1] ?? (vu.includes("Pas encore de charge cette semaine") ? "attend" : "rien"); };
+  const phrase = async (sport: string) => { choisirFiltre("owner-a", { sport, periode: "3m" }); await ouvrir(MeasureScreen, { id: "charge" }); const vu = textes(); screen.unmount(); return /Jusqu’à [^.]*?habitude|Cette semaine : [\d ]+ points?/.exec(vu)?.[0] ?? (vu.includes("Pas encore de charge cette semaine") ? "attend" : "rien"); };
   try {
     // Un jeudi. La course continue, le trail s'est arrêté il y a dix jours.
     le("2026-12-24T12:00:00");
     const trail = [10, 11, 12, 13, 17, 18].map((r) => ({ ...course(r), sport: "trail" }) as TrainingLog);
     mockState.logs = [course(0), ...REGULIER(), ...trail];
     expect(await phrase("trail")).toBe("attend");
-    expect(await phrase("running")).toMatch(/^[1-9]/);
+    expect(await phrase("running")).toMatch(/^Jusqu’à jeudi, [1-9][\d ]* points, (comme|contre [1-9][\d ]*) d’habitude$/);
     // Le lundi suivant, à minuit vingt : la semaine vient de commencer, puis la première séance arrive.
     le("2026-12-28T00:20:00");
     expect(await phrase("running")).toBe("attend");
+    const avant = mockState.logs;
     mockState.logs = [{ ...course(0), date: new Date("2026-12-28T00:10:00").toISOString() } as TrainingLog, ...mockState.logs];
-    expect(await phrase("running")).toMatch(/^[1-9]/);
+    expect(await phrase("running")).toMatch(/^Jusqu’à lundi, [1-9][\d ]* points, (comme|contre [1-9][\d ]*) d’habitude$/);
+    expect(avant.length).toBe(mockState.logs.length - 1);
   } finally { jest.useRealTimers(); }
+});
+
+test("R3 : la charge se compare aux mêmes jours des semaines d'avant, sans conseil, dans les trois langues", async () => {
+  jest.useFakeTimers({ now: new Date("2026-12-23T21:00:00"), doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+  // Des semaines identiques, lundi, mercredi et samedi : 60 min à 6 sur 10. Un mercredi soir.
+  const semaines = (combien: number, minutes = 60) => Array.from({ length: combien }, (_, k) => [21, 23, 26].map((j) => new Date(2026, 11, j - 7 * k, 18)).filter((d) => d <= new Date())
+    .map((d, i) => ({ ...course(0), id: `c${k}-${i}`, client_event_id: `c${k}-${i}`, date: d.toISOString(), details: { duration: k ? 60 : minutes, bio: { rpe: 6 } } }) as TrainingLog)).flat();
+  const lire = async (logs: TrainingLog[], langue: "fr" | "en" | "de" = "fr") => {
+    setLocaleForTests(langue); choisirFiltre("owner-a", { sport: "running", periode: "3m" }); mockState.logs = logs;
+    await ouvrir(MeasureScreen, { id: "charge" }); const vu = textes(); screen.unmount();
+    expect(vu).not.toMatch(/repos|récup|allège|\brest\b|recover|erhol|Ruhe/i);
+    return vu;
+  };
+  try {
+    expect(await lire(semaines(5))).toContain("Jusqu’à mercredi, 720 points, comme d’habitude");
+    expect(await lire(semaines(5, 30))).toContain("Jusqu’à mercredi, 360 points, contre 720 d’habitude");
+    expect(await lire(semaines(3))).toContain("Cette semaine : 720 points");
+    expect(await lire(semaines(5), "en")).toContain("Up to Wednesday, 720 points, as usual");
+    expect(await lire(semaines(5, 30), "de")).toContain("Bis Mittwoch 360 Punkte, sonst 720");
+  } finally { setLocaleForTests("fr"); jest.useRealTimers(); }
 });
 
 test("Comparer sans rien à comparer le dit", async () => {

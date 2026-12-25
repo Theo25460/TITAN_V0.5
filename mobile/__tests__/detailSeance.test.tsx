@@ -305,6 +305,18 @@ test("escalade : l'échelle de la cotation reste dite, dans « Autres mesures »
   expect(mesuresDetail(course(1, "2026-11-08T10:00:00Z", 10, 50)).autres.some((m) => m.id === "grade_system")).toBe(false);
 });
 
+test("R3 : une durée tapée sur un fichier GPX est dite « notée à la main », dans la langue de la personne", () => {
+  const sortie = (gpxStats: object) => ({ ...course(1, "2026-11-08T10:00:00Z", 10, 50), details: { duration: 50, gpxStats } }) as never;
+  const dite = (gpxStats: object) => mesuresDetail(sortie(gpxStats)).autres.map((m) => `${m.nom} : ${m.valeur}`);
+  expect(dite({ movingMinutes: null, durationSource: "declared" })).toEqual(["Durée : Notée à la main"]);
+  expect(dite({ movingMinutes: 50 })).toEqual([]);
+  for (const [langue, attendu] of [["en", "Duration : Entered by hand"], ["de", "Dauer : Von Hand eingetragen"]] as const) {
+    act(() => setLocaleForTests(langue));
+    expect(dite({ movingMinutes: 40, durationSource: "declared" })).toEqual([attendu]);
+  }
+  act(() => setLocaleForTests("fr"));
+});
+
 test("une cotation s'écrit telle quelle partout où un record est nommé, jamais NaN", () => {
   expect(recordText({ unit: "", value: "6C" } as never)).toBe("6C");
   expect(plat(recordText({ unit: "km", value: 12 } as never))).toBe("12 km");

@@ -245,19 +245,20 @@
     });
   }
 
-  /** Records whose source session belongs to [from, to[ and beat a previous mark. */
+  /** Records set in [from, to[, read from the journal as it stood at `to`: a mark beaten since still belongs to its period. Each one is
+      either beaten (strictly better than the mark held before `from`, TitanInsights.beats) or a first mark (`first`): callers count
+      them apart, a first mark beats nothing. `to` = Infinity keeps only the marks that still stand. */
   function newRecords(logs, from, to, now = Date.now()) {
     if (!I()?.records) return [];
     const at = now instanceof Date ? now.getTime() : now;
-    const pool = activeLogs(logs, at);
-    const all = I().records(pool, "all", at);
-    const earlier = I().records(pool.filter((l) => new Date(l.date).getTime() < from), "all", at);
+    const when = (l) => new Date(l.date).getTime();
+    const known = activeLogs(logs, at).filter((l) => when(l) < to);
+    const held = new Map(I().records(known.filter((l) => when(l) < from), "all", at).map((r) => [r.id, r]));
     const out = [];
-    for (const r of all) {
-      const t = new Date(r.log.date).getTime();
-      if (t < from || t >= to) continue;
-      const before = earlier.find((p) => p.id === r.id);
-      out.push({ ...r, previous: before || null, first: !before });
+    for (const r of I().records(known, "all", at)) {
+      const before = held.get(r.id) || null;
+      if (when(r.log) < from || (before && !I().beats(r, before))) continue;
+      out.push({ ...r, previous: before, first: !before });
     }
     return out.filter((r) => !r.first || r.kind === "strength" || r.kind === "climbing" || r.kind === "time");
   }
@@ -474,9 +475,8 @@
     }
 
     // Recent records (last 7 days).
-    const recent = newRecords(logs, nowT - 7 * DAY, nowT + DAY, nowT).filter((r) => !r.first);
-    const fmtRecord = (r) =>
-      r.unit === "km" ? f.distance(r.value) : r.unit === "min" ? f.duration(r.value) : r.unit === "kg" ? f.weight(r.value) : `${r.value} ${r.unit}`.trim();
+    const recent = newRecords(logs, f.addDays(nowT, -7).getTime(), Infinity, nowT).filter((r) => !r.first);
+    const fmtRecord = (r) => f.recordValue(r.unit, r.value);
     const RECORD_WEIGHT = { time: 78, strength: 77, climbing: 77, distance: 74, duration: 55 };
     for (const r of recent.slice().sort((a, b) => (RECORD_WEIGHT[b.kind] || 60) - (RECORD_WEIGHT[a.kind] || 60)).slice(0, 2)) {
       const sport = sportMeta(r.sport).label;
