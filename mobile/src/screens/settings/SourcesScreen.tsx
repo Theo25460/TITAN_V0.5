@@ -169,7 +169,7 @@ export function SourcesScreen() {
     finally { if (current()) { setBusy(false); refresh(); } }
   };
 
-  const onAction = (d: SourceDiagnosis) => (a: SourceAction) => {
+  const onAction = (a: SourceAction) => {
     if (a.id === "replay" && a.window) {
       const w = a.window;
       return run(async (asked) => {
@@ -247,7 +247,7 @@ export function SourcesScreen() {
           <T variant="small" tone="muted">{t("settings.sources.centerIntro")}</T>
           {list.map((d) => (
             <SourceCard key={d.source} d={d} entry={entryOf(d.source)} busy={busy || !online} resume={resume?.source === d.source ? resume : null}
-              onAction={onAction(d)} onWithdraw={withdraw(d)} onArchive={archive(d)} />
+              onAction={onAction} onWithdraw={withdraw(d)} onArchive={archive(d)} />
           ))}
           {!online ? <T variant="caption" tone="warn">{t("settings.sources.offline")}</T> : null}
         </View>
