@@ -70,6 +70,10 @@ export const ENTREE = {
   depart: "/onboarding",
   motdepasse: "/update-password",
 };
+/** Ces trois pages ne chargent pas le carnet : elles sont prêtes quand plus rien n'est en attente. */
+const SANS_CARNET = new Set(["athlete", "titanplus", "aide"]);
+/** Attend que l'écran soit dessiné. Une page qui n'arrive jamais fait échouer l'essai, au lieu d'être jugée vide. */
+export const prete = (p, nom) => p.waitForFunction((carnet) => (!carnet || window.titanCloudHistoryLoadedAt) && !document.querySelector('main [aria-busy="true"], .sablier'), !SANS_CARNET.has(nom), { timeout: 15000 });
 /** Sert la copie construite et ouvre un navigateur dont aucun appel ne sort. instant : le jour et l'heure du compte inventé et de la page. */
 export async function ouvrir(copie, nom, { instant = "" } = {}) {
   const R = `${resolve(copie)}/`;

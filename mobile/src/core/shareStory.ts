@@ -145,6 +145,7 @@ const STORY_WORDS: Record<string, MessageKey> = {
 /** One line the shared layout draws, in the app language: known words and sentence shapes, the discipline's own field names and
     options, the date. Anything else (a sport's name, a measured value, a record's own name) is drawn as given. */
 function storyText(text: string, model: StoryCardModel, fields: Map<string, string>): string {
+  if (text === model.name) return text; // typed by the athlete: never read as one of the sentences below
   if (STORY_WORDS[text]) return t(STORY_WORDS[text]);
   const metric = (Object.keys(METRIC_FR) as MetricId[]).find((id) => METRIC_FR[id] === text);
   if (metric) return metricName(metric);

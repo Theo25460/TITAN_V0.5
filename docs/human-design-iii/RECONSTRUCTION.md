@@ -19,8 +19,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
 | L8 Coaching | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
 | L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; contient `main` du 24/12/2026 (textes sur la publicité Android). Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
-| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construite et relue ; réunie dans la branche de la seconde partie. Journal : `lots/L10.md` | | `design/hd3-l10-finitions` |
-| L10, seconde partie : annuaires retirés, parcours comptés, règles de dessin sur tous les écrans, tableau de preuve, treize points de « Terminé » | En cours sur `design/hd3-l10b-fin`, qui porte tout L10 et ouvrira une seule PR. À côté, `design/hd3-l10-fonctions` : table « Où va chaque fonction » et anciennes feuilles de style. Journal : `lots/L10-fin.md` | | `design/hd3-l10b-fin` |
+| L10 Finitions | Construit, relecture finale en cours. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
 
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
@@ -311,8 +310,11 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Essais : chaque soir de 22 h à minuit UTC, un essai du Carnet calculait la veille d'une date que la page affichait juste | L'essai et la page vivent à l'heure de Paris (`_no-consent-banner.mjs`), et `reseau-coupe.e2e.mjs` le prouve |
 | Ancienne page Communauté : quand le navigateur annonçait l'ancre en retard, elle reprenait le clavier à une personne déjà entrée dans la partie | Corrigé dans L5 ; L6 a remplacé la page |
 | Essais : le fil de la Communauté se redessine quand son propre portrait arrive ; un essai tenait l'ancien article | Lu en une fois (`communaute.e2e.mjs`) |
-| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente | Corrigés en **L10**, avec un essai chacun |
+| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente ; « Vider le cache » et « Se déconnecter » effaçaient un point ou un parcours jamais parti au serveur | Corrigés en **L10**, avec un essai chacun (`reglages.js`, `uniques()`) |
 | Présent aussi dans `main`, laissé tel quel : deux onglets ouverts sur la même séance en direct s'écrasent | À reprendre après la publication |
+| Présent aussi dans `main`, laissé tel quel : quand le serveur retire la connexion sans que la personne l'ait demandé, `titanEndLostSession` (`js/state.js`) efface un point ou un parcours jamais parti | La mission interdit de changer ce fichier. À reprendre après la publication |
+| L10, trouvé par la relecture finale : à 200 %, « Maintenant » couvrait « Hier » dans la feuille Quand, et « Arrêter » se coupait dans la séance en direct. Les essais ne touchaient ni la saisie ni une séance commencée | Corrigé (`seance.css`) ; les essais ouvrent maintenant les feuilles de 46 écrans et démarrent une séance |
+| L10, trouvé en relisant le retrait des « · » : le nom d'un groupe écrit par le coach perdait le sien, et le nom de l'athlète pouvait être traduit sur l'image partagée de l'application (ancien défaut) | Corrigés : seules les phrases de TITAN sont récrites, un nom s'affiche comme il a été tapé |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)
@@ -353,7 +355,10 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
    sur le simulateur d'iPhone.
 
 6. `coach-group.e2e.mjs` réécrit `docs/v196/*.png` : `git checkout -- docs/v196` avant de valider.
-7. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
+7. **Parcours sur émulateur (`mobile/e2e/*.yaml`)** : le composant de texte commun met une espace insécable devant « ? », « : » et entre un nombre et son
+   unité. Un parcours écrit `.{1,2}` à cet endroit ; `maestroFlows.test` le vérifie sans émulateur. Android et iPhone se lancent aussi seuls :
+   `gh api -X POST repos/<dépôt>/actions/workflows/android-native.yml/dispatches -f ref=<branche> -f 'inputs[signing]=throwaway' -f 'inputs[ads]=off'`.
+8. Photos natives : elles sont écrites dans le journal des contrôles « Android natif » et « iOS natif » (`mobile/e2e/captures-dans-le-journal.py`).
 
 ## Preuves de L0
 
@@ -530,18 +535,19 @@ Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, m
 | Page | Avant | Après |
 |---|---|---|
 | Accueil | 21 | 14 |
-| Séances | 13 | 13 |
-| Statistiques | 15 | 13 |
-| Records | 12 | 12 |
-| Nouvelle séance | 12 | 12 |
-| Aventure | 27 | 19 |
-| Communauté | 24 | 13 à 14 |
-| Profil | 21 | 17 |
-| Mon coach | 13 à 14 | 13 à 14 |
-| Planning | 12 | 14 |
+| Séances | 13 | 12 |
+| Statistiques | 15 | 12 |
+| Records | 12 | 11 |
+| Nouvelle séance | 12 | 11 |
+| Aventure | 27 | 18 |
+| Communauté | 24 | 12 |
+| Profil | 21 | 16 |
+| Mon coach | 13 à 14 | 13 |
+| Planning | 12 | 13, puis 12 |
 
-Le Planning est la seule page qui en fait plus : il lit les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un
-coach, pour montrer son portrait. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi.
+Le Planning lit en plus les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un coach, pour montrer son portrait :
+c'est l'appel de plus du premier passage. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi. La demande
+de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soit un appel de moins sur les autres pages.
 
 ## Reste à faire
 

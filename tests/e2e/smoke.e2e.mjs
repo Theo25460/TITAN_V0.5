@@ -1502,6 +1502,23 @@ test("cache confirmation: a live session, a GPS outing and an unsettled reward o
   for (const cle of ailleurs) assert.equal(s.local[cle], undefined, cle);
 });
 
+for (const [nom, attribut, fin] of [["emptying the cache", "[data-clear-cache]", "Cache reload fixture"], ["signing out", '[data-reglage="deconnexion"]', "Login fixture"]])
+  test(`${nom} keeps a point and a route the server never received`, async t => {
+    const f = await cacheConfirmationPage(t), { page } = f;
+    await page.route(BASE + "/login", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Login fixture</title>" }));
+    const cles = await page.evaluate(() => {
+      const id = window.state.user.id, parcours = `titan.routes.offline.v1:${id}`;
+      const tout = { [`titan.places.v1:${id}`]: '[{"id":"pl-1","name":"Fontaine","dirty":true}]', [parcours]: '{"v":1,"items":[{"id":"local-1","queued":true}],"declined":[]}', [`${parcours}:local-1`]: '{"v":1,"segs":[]}' };
+      for (const [cle, valeur] of Object.entries(tout)) localStorage.setItem(cle, valeur);
+      return tout;
+    });
+    if (attribut === "[data-clear-cache]") await f.open(); else await page.locator(attribut).click();
+    await f.confirm(); await page.waitForFunction(titre => document.title === titre, fin);
+    const { local } = await f.snapshot();
+    for (const [cle, valeur] of Object.entries(cles)) assert.equal(local[cle], valeur, cle);
+    assert.equal(local.cache_fixture_preference, undefined, "the rest is erased");
+  });
+
 for (const kind of ["owner", "silent-owner", "client", "epoch", "roundtrip", "active", "guest"]) test(`cache confirmation: stale ${kind} cannot erase another context`, async t => {
   const f = await cacheConfirmationPage(t); await f.open();
   if (kind === "active") await f.page.evaluate(() => { window.titanAccountTransition.active = true; });

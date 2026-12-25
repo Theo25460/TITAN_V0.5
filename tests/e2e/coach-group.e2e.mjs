@@ -11,7 +11,8 @@ import { chromium } from "playwright";
 import { audit, chezLeCoach, choisir, feuilleAvec as sheetWith, fermees, lu, tient as noHorizontalScroll } from "./_coaching.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
-const FX = JSON.parse(readFileSync(ROOT + "tests/fixtures/coach-group.json", "utf8"));
+// Un nom avec un « · », comme un coach peut l'écrire : la page le montre tel quel, alors qu'elle remplace ceux de ses propres phrases.
+const FX = JSON.parse(readFileSync(ROOT + "tests/fixtures/coach-group.json", "utf8").replaceAll("Groupe 10 km du mardi", "Mardi · 10 km"));
 const COACH = FX.ids.coach;
 const LINK = FX.ids.links;
 const GID = FX.create_group.id;
@@ -86,7 +87,7 @@ async function fixture({ width = 1280, scale = 1, flag = true, as = "coach", cre
     if (as !== "coach") return err(route, "COACH_ONLY");
     if (action === "groups") return json(route, state.deleted ? FX.groups_after_delete : state.created ? FX.groups : FX.groups_empty);
     if (action === "create_group") {
-      if (data.title !== "Groupe 10 km du mardi" || data.link_ids.length !== 8) return err(route, "INVALID_INPUT");
+      if (data.title !== "Mardi · 10 km" || data.link_ids.length !== 8) return err(route, "INVALID_INPUT");
       state.created = true; return json(route, FX.create_group);
     }
     if (action === "review") return json(route, state.review ? FX.review : FX.group);
@@ -136,11 +137,12 @@ test("the coach groups eight athletes, prepares one block, adapts it for three o
       assert.match(await lu(page.locator("[data-gr-empty]")), /Aucun groupe/);
       await page.locator("[data-gr-new]").click();
       let dialog = sheetWith(page, "[name=link]");
-      await dialog.locator("[name=title]").fill("Groupe 10 km du mardi");
+      await dialog.locator("[name=title]").fill("Mardi · 10 km");
       for (const box of await dialog.locator("[name=link]").all()) await box.check();
       await dialog.getByRole("button", { name: "Créer le groupe" }).click();
       await page.locator(`[data-gr-open="${GID}"]`).waitFor();
       assert.match(await lu(page.locator(`[data-gr-group="${GID}"]`)), /7 membres, 5 actifs, 2 en pause, 1 suivi arrêté/);
+      assert.match(await lu(page.locator(`[data-gr-group="${GID}"]`)), /Mardi · 10 km/, "le nom du groupe s'affiche comme le coach l'a écrit");
       // Prepare from the template, then adapt three versions.
       await page.locator("[data-gr-prepare]").click();
       dialog = sheetWith(page, "[name=program]");
@@ -266,7 +268,7 @@ test("the group review shows the next action per athlete and the load, never the
       await audit(page, "[data-gr]");
       assert.ok(await noHorizontalScroll(page));
       await page.locator("[data-gr-delete]").click();
-      const confirm = page.locator("dialog[open]").filter({ hasText: "Supprimer « Groupe 10 km du mardi » ?" });
+      const confirm = page.locator("dialog[open]").filter({ hasText: "Supprimer « Mardi · 10 km » ?" });
       assert.match(await lu(confirm), /Les programmes déjà reçus restent aux sportifs, avec leurs réponses/);
       await confirm.getByRole("button", { name: "Supprimer le groupe" }).click();
       await page.locator("[data-gr-empty]").waitFor();
@@ -312,7 +314,7 @@ test("flag closed: no group and no call; an athlete never sees a group", async (
       await page.waitForTimeout(400);
       assert.equal(await page.locator("[data-gr], [data-co-place=groupes]").count(), 0);
       assert.equal(calls.filter((c) => c.fn === "group").length, 0, "the athlete's space never asks for a group");
-      assert.doesNotMatch(await lu(page.locator("main")), /Groupe 10 km|Noé|Inès/);
+      assert.doesNotMatch(await lu(page.locator("main")), /Mardi · 10 km|Noé|Inès/);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }

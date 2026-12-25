@@ -5,9 +5,9 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI, P = root.TitanCoachUI;
-  const { esc } = UI;
-  /** Les phrases du groupe viennent du modèle avec « · » : à l'écran, une virgule (DES-10). */
-  const ecrire = (s) => UI.ecrire(String(s ?? "").replaceAll(" · ", ", "));
+  const { esc, ecrire } = UI;
+  /** Les phrases du modèle séparent par « · » : à l'écran, une virgule (DES-10). Un nom écrit par le coach passe par ecrire(), tel quel. */
+  const dire = (s) => ecrire(String(s ?? "").replaceAll(" · ", ", "));
   const T = (cle, v) => UI.texte(`coach.groupes.${cle}`, v);
   const PR = (cle, v) => UI.texte(`coach.programmes.${cle}`, v);
   const CG = () => root.TitanCoachGroup;
@@ -28,10 +28,10 @@
     const membres = (g) => [T("membres", { n: g.members }), g.active < g.members && T("actifs", { n: g.active }), g.members - g.active > 0 && T("pauses", { n: g.members - g.active }), g.ended && T("arretes", { n: g.ended })].filter(Boolean).join(", ");
     function revue(g) {
       const v = CG().review(g);
-      return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${ecrire(v.headline)}</strong>${v.places ? ecrire(`. ${v.places}`) : ""}</p>
+      return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${dire(v.headline)}</strong>${v.places ? dire(`. ${v.places}`) : ""}</p>
         <ul class="cm-liste">${v.rows.map((r) => {
           // Une ligne mène au sportif : ce groupe ne montre jamais ses séances. Un suivi arrêté ou en pause ne mène nulle part.
-          const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span>${[r.label, r.plan].filter(Boolean).map((x) => `<span class="t-secondaire">${ecrire(x)}</span>`).join("")}</span>${P.etat(r.short, r.cases ? "wait" : "")}`;
+          const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span>${[r.label, r.plan].filter(Boolean).map((x) => `<span class="t-secondaire">${dire(x)}</span>`).join("")}</span>${P.etat(r.short, r.cases ? "wait" : "")}`;
           return `<li data-gr-member="${esc(r.link_id)}" data-next="${esc(r.next || r.state)}">${r.ended || r.paused ? `<div class="lig">${dit}</div>` : `<a class="lig" href="${esc(C.adresse({ sportif: r.link_id }))}" data-link="${esc(r.link_id)}">${dit}${UI.icone("chevron", "fin")}</a>`}</li>`;
         }).join("")}</ul>
         ${P.phrase(T("revueAide"))}`, { attrs: { "data-gr-review": true }, niveau: 3 });
@@ -98,12 +98,12 @@
       if (!d) return;
       const corps = d.querySelector("[data-gr-dispatch-body]");
       const destinataire = (r) => `<li class="co-dossier" data-gr-recipient="${esc(r.link_id)}" data-outcome="${esc(r.code)}"><div class="cm-ligne-tete"><p class="t-ligne" data-gr-name>${ecrire(r.name)}</p>${P.etat(r.label, r.tone)}</div>
-        ${r.ended ? "" : `<p class="t-texte">${ecrire(r.variant)}</p>${P.phrase([r.start && T("du", { a: r.start, b: r.end }), r.session_count !== null && PR("seances", { n: r.session_count })].filter(Boolean).join(", "))}`}${r.text && !r.sent ? P.phrase(r.text) : ""}
+        ${r.ended ? "" : `<p class="t-texte">${dire(r.variant)}</p>${P.phrase([r.start && T("du", { a: r.start, b: r.end }), r.session_count !== null && PR("seances", { n: r.session_count })].filter(Boolean).join(", "))}`}${r.text && !r.sent ? P.phrase(r.text) : ""}
         ${P.boutons(!r.sent && !r.ended && !r.excluded && P.petit(T("adapter"), { "data-gr-adapt": r.link_id, "aria-label": T("adapterPour", { nom: r.name }) }), r.sessions.length > 0 && P.petit(T("version"), { "data-gr-version": r.link_id, "aria-label": T("versionNom", { nom: r.name }) }, "texte"), !r.sent && P.petit(T(r.excluded ? "remettre" : "laisser"), { "data-gr-exclude": r.link_id, "data-on": String(!r.excluded), "aria-label": T(r.excluded ? "remettreNom" : "laisserNom", { nom: r.name }) }, "texte"))}</li>`;
       function peindre() {
         const v = CG().preview(bloc), res = retour ? CG().results(retour) : null;
-        corps.innerHTML = `<div class="co-bloc">${P.phrase([T("des", { jour: CG().day(bloc.start_date) }), PR("semaines", { n: bloc.weeks }), PR("seances", { n: (bloc.sessions || []).length })].join(", "))}<p class="t-ligne" data-gr-headline>${ecrire(v.headline)}</p>${v.blocked.length ? P.phrase(T("bloques", { n: v.blocked.length }), { "data-gr-blocked": true }) : ""}</div>
-          ${res ? `<section class="co-bloc" data-gr-results tabindex="-1" aria-live="polite"><h3 class="t-ligne">${ecrire(T("resultat"))}</h3><p class="t-texte">${ecrire(res.headline)}</p>${res.note ? P.phrase(res.note) : ""}<ul class="co-dossiers">${res.rows.map((r) => `<li data-gr-result="${esc(r.link_id)}" data-sent="${r.sent}"><span class="t-ligne" data-gr-name>${ecrire(r.name)}</span><span class="t-secondaire"> ${ecrire([r.label, r.text].filter(Boolean).join(". "))}</span></li>`).join("")}</ul></section>` : ""}
+        corps.innerHTML = `<div class="co-bloc">${P.phrase([T("des", { jour: CG().day(bloc.start_date) }), PR("semaines", { n: bloc.weeks }), PR("seances", { n: (bloc.sessions || []).length })].join(", "))}<p class="t-ligne" data-gr-headline>${dire(v.headline)}</p>${v.blocked.length ? P.phrase(T("bloques", { n: v.blocked.length }), { "data-gr-blocked": true }) : ""}</div>
+          ${res ? `<section class="co-bloc" data-gr-results tabindex="-1" aria-live="polite"><h3 class="t-ligne">${ecrire(T("resultat"))}</h3><p class="t-texte">${dire(res.headline)}</p>${res.note ? P.phrase(res.note) : ""}<ul class="co-dossiers">${res.rows.map((r) => `<li data-gr-result="${esc(r.link_id)}" data-sent="${r.sent}"><span class="t-ligne" data-gr-name>${ecrire(r.name)}</span><span class="t-secondaire"> ${ecrire([r.label, r.text].filter(Boolean).join(". "))}</span></li>`).join("")}</ul></section>` : ""}
           <ul class="co-dossiers">${v.rows.map(destinataire).join("")}</ul>
           <div class="co-forme"><p class="t-secondaire e" role="alert" data-erreur></p><p class="t-secondaire" role="status" data-etat></p>
             ${v.can_send ? UI.bouton({ libelle: T(v.incomplete ? "reprendreEnvoi" : "envoyer", { n: v.counts.ready }), attrs: { "data-gr-send": true } }) : v.complete ? P.phrase(T("tousServis"), { "data-gr-complete": true }) : v.incomplete ? P.phrase(T("personnePret"), { "data-gr-wait": true }) : ""}

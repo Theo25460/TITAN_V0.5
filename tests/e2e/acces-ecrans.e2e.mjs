@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
+import { ouvrir, PAGES, prete } from "../../docs/human-design-iii/outils/ecrans.mjs";
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 const SUIVI = "00000000-0000-4000-8000-000000006100";
@@ -28,7 +28,7 @@ for (const [nom, profil, adresses] of [["un compte rempli", "regulier", PAGES], 
           while (file.length) {
             const [ecran, adresse] = file.shift(), p = await c.newPage();
             await p.goto(o.adresse + adresse, { waitUntil: "load" });
-            await p.waitForFunction((x) => window.state?.user?.id === x && window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), o.donnees.owner, { timeout: 5000 }).catch(() => {});
+            await prete(p, ecran);
             // Plus rien ne change depuis 400 ms : la page a fini de se dessiner.
             await p.evaluate(() => new Promise((fini) => { let t = setTimeout(fini, 400); const vu = new MutationObserver(() => { clearTimeout(t); t = setTimeout(fini, 400); }); vu.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true }); setTimeout(fini, 6000); }));
             for (const v of await juger(p)) fautes.push(`${ecran}, ${largeur} px : ${v}`);

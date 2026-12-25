@@ -3,7 +3,7 @@
 // node docs/human-design-iii/outils/deux-cents.mjs . regulier 320,390,834,1440 200
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { ENTREE, ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
+import { ENTREE, ouvrir, PAGES, prete } from "../../docs/human-design-iii/outils/ecrans.mjs";
 import { mesureGrand } from "../../docs/human-design-iii/outils/mesure-grand.mjs";
 
 let o;
@@ -36,7 +36,7 @@ for (const largeur of [320, 360, 390]) {
       while (file.length) {
         const n = file.shift(), p = await c.newPage();
         await p.goto(o.adresse + PAGES[n], { waitUntil: "load" });
-        await p.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
+        await prete(p, n);
         await agrandir(p, 200);
         const m = await p.evaluate(mesureGrand, largeur), cloche = await p.evaluate(sousLaCloche);
         if (m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length || cloche.length) fautes[n] = { ...m, cloche };
@@ -54,7 +54,7 @@ async function relire(c, adresse, pages, largeur, taille) {
   for (const [n, chemin] of Object.entries(pages)) {
     const p = await c.newPage();
     await p.goto(adresse + chemin, { waitUntil: "load" });
-    await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"], .sablier'), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"], .sablier'), null, { timeout: 15000 });
     await p.waitForTimeout(600);
     await agrandir(p, taille);
     const m = await p.evaluate(mesureGrand, largeur), cloche = await p.evaluate(sousLaCloche), table = await p.evaluate(() => { const t = document.querySelector(".co-table"); return t ? Math.max(0, t.offsetWidth - t.parentElement.clientWidth) : 0; });
@@ -153,7 +153,7 @@ test("de 100 à 200 %, les vues d'une même page gardent leur titre au même pix
       const lus = {};
       for (const n of vues) {
         await p.goto(o.adresse + PAGES[n], { waitUntil: "load" });
-        await p.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
+        await prete(p, n);
         lus[n] = [];
         for (const t of [100, 125, 150, 200]) {
           // Une feuille neuve à chaque taille : posée sur l'élément, la taille ne recalcule pas les jetons en « rem ».
@@ -175,7 +175,7 @@ test("au texte normal, la valeur reste sur la ligne du nom et les actions à la 
   const lire = async (largeur, nom, mesure) => {
     const c = await o.contexte(largeur), p = await c.newPage();
     await p.goto(o.adresse + PAGES[nom], { waitUntil: "load" });
-    await p.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
+    await prete(p, nom);
     const r = await p.evaluate(mesure);
     await c.close();
     return r;
@@ -187,4 +187,19 @@ test("au texte normal, la valeur reste sur la ligne du nom et les actions à la 
   }).map((e) => e.textContent.trim())), []);
   assert.deepEqual(await lire(320, "amis", () => [...document.querySelectorAll(".cm-ami")].filter((e) => e.children.length > 2 && e.lastElementChild.getBoundingClientRect().top > e.querySelector(".c").getBoundingClientRect().bottom).map((e) => e.textContent.trim())), []);
   assert.deepEqual(await lire(320, "records", () => ["[data-outils] button", ".coq-cloche"].map((s) => document.querySelector(s).getBoundingClientRect().top)), [6, 6]);
+});
+
+test("texte à 200 % : une séance en direct commencée garde ses trois boutons entiers, à 320, 360 et 390 px", async () => {
+  const fautes = {};
+  for (const largeur of [320, 360, 390]) {
+    const c = await o.contexte(largeur), p = await c.newPage();
+    await p.goto(o.adresse + "/seance-live?sport=running", { waitUntil: "load" });
+    await p.getByRole("button", { name: /^Démarrer/ }).first().click();
+    await p.locator('[data-direct="arreter"]').waitFor();
+    await agrandir(p, 200);
+    const m = await p.evaluate(mesureGrand, largeur);
+    if (m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length) fautes[largeur] = m;
+    await c.close();
+  }
+  assert.deepEqual(fautes, {});
 });

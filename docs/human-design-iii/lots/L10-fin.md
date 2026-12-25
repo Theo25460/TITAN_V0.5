@@ -27,7 +27,7 @@ L'essai part de l'Accueil, ne touche que ce qui se voit et compte. Site : `tests
 | Depuis le début (ancienne Carrière) | Statistiques, la période, Depuis le début | 3 | Progrès, Statistiques, la période, Depuis le début | 4 |
 | Objectifs | la semaine, « autres objectifs » | 2 | l'objectif de l'Accueil | 1 |
 | Bilan en images | portrait, Partager mon année | 2 | portrait, Partager mon année | 2 |
-| Mes pas | Statistiques, Autres mesures, Pas | 3 | Progrès, Statistiques, Pas | 3 |
+| Mes pas | Statistiques, Autres mesures, Pas | 3 | Progrès, Statistiques, Autres mesures, Pas | 4 |
 | Lettres à moi-même | n'existe pas sur le site | | Aventure, Carnet, Lettres | 3 |
 | Aventure | Aventure | 1 | Aventure | 1 |
 | Sentiers, lieux découverts | Aventure, Lieux découverts | 2 | Aventure, Carnet, Lieux | 3 |
@@ -277,7 +277,7 @@ La relecture a trouvé cinq lignes dont l'essai n'aurait pas échoué sans elles
 
 | Numéro | Ce que l'essai vérifie maintenant |
 |---|---|
-| NAV-22 | `feuilles-agrandies.e2e` aussi : chaque feuille, à 320 et 390 px, au texte normal et à 200 % |
+| NAV-22 | `feuilles-agrandies.e2e` aussi : chaque feuille ouverte par un bouton de 46 écrans, saisie et programme compris, à 320 et 390 px, au texte normal et à 200 % ; `grand-texte.e2e` : la séance en direct commencée |
 | SEA-22 | l'XP annoncée porte son nombre, « +300 XP » la remplace, aucune image |
 | COM-02 | les douze structures d'avant se lisent en entier ; les lire n'efface rien ; aucune migration sur la branche |
 | PRO-08 | toutes les phrases des trois langues, 4 300 appels du code, et chaque écran rendu par `screens.test` |
@@ -309,6 +309,20 @@ anglais et en allemand, par une machine : pas par une personne dont c'est la lan
 Essais ajoutés à `package.json` : `tests/regles-textes.test.mjs` à cette étape ; `portes`, `parcours` et `regles-ecrans` (e2e) à la première.
 Dans l'application : `mobile/__tests__/regles.test.ts` et `accolades.test.ts`, joués par la suite sans liste à tenir.
 
+Joués sur cette branche après la fusion du 25/12/2026 :
+
+| Suite | Résultat |
+|---|---|
+| Tests unitaires du site | 1 889 sur 1 889 |
+| Application (jest) | 2 575 sur 2 575, 252 fichiers |
+| Types du site et de l'application, contrôle i18n | aucune faute, 0 traduction manquante |
+| Parcours navigateur, 42 fichiers, dont `regles-ecrans`, `portes`, `parcours`, `progres` | 759 sur 759 |
+| Règles mesurées sur l'aperçu de l'application | 88 écrans, aucune faute à 390 ni à 320 px |
+| Débordement sur l'aperçu, français, anglais, allemand | 46 écrans, aucun à 320 ni à 390 px |
+| Bouclier SEO | P0 0, P1 0 |
+
+`accueil.e2e` a d'abord échoué huit fois : les tests unitaires reconstruisaient `dist/` au même moment. Rejoué seul : 27 sur 27.
+
 ## 7. Les treize points de « Terminé »
 
 État de cette branche, le 25/12/2026. « Non joué ici » : la session principale le joue sur la version finale.
@@ -317,14 +331,14 @@ Dans l'application : `mobile/__tests__/regles.test.ts` et `accolades.test.ts`, j
 |---|---|---|
 | 1. P0 et P1 fermés | en partie | P0 : 10 sur 11, P1 : 74 sur 78. Les cinq autres sont faits dans le code et demandent une personne ou un iPhone : AVE-01, NAV-07, SEA-23, DES-06, PLT-02 |
 | 2. Cinq entrées, mêmes noms, même ordre | vrai | `shell-nav.test`, `navigation.e2e`, `navigationWords.test` |
-| 3. « Où va chaque fonction » | en partie | `portes` : 44 portes sur le site, 40 dans l'application. La table cochée est sur `design/hd3-l10-fonctions` |
+| 3. « Où va chaque fonction » | vrai | `FONCTIONS.md` : 76 lignes, aucune fonction perdue, chaque ligne avec son essai et son image |
 | 4. Plafonds | vrai pour ce qui est mesuré | `plafonds.e2e` et les essais de chaque écran ; section 4 |
 | 5. Nombre de touchers | vrai | section 2 |
-| 6. Écrans regardés aux cinq largeurs | en partie | mesurés à 320, 390, 1440 et 1920 px. Le regard d'une personne reste |
+| 6. Écrans regardés aux cinq largeurs | vrai pour le site | les 55 écrans connectés photographiés et regardés un par un à 360, 390, 412, 834 et 1440 px, par une session. À 360 px, « Comparer » touchait « TITAN+ » : corrigé, `progres.e2e`. Application : 88 écrans mesurés sur l'aperçu, pas sur un téléphone |
 | 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e` et `feuilles-agrandies.e2e`. VoiceOver et TalkBack : à confirmer |
 | 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
-| 9. `pnpm run verify` et toute la suite | non joué ici en entier | les essais des écrans touchés sont dans le rapport |
-| 10. Calcul, base, sécurité | en partie | essais de calcul verts, aucune migration. `pnpm run test:db` non joué ici |
+| 9. `pnpm run verify` et toute la suite | non joué ici en entier | 42 fichiers de parcours sur la liste entière : section 6 |
+| 10. Calcul, base, sécurité | vrai | essais de calcul verts, aucune migration (`supabase` et `tools/db` identiques à `main`), `pnpm run test:db` vert le 25/12/2026 |
 | 11. Bouclier SEO | vrai | `node tools/seo-guard.mjs check --dist dist` |
-| 12. Appels au serveur | mesuré par la session principale | Planning : 13 appels, comme `main`, plus un seul (`titan_coach_portal`) la toute première fois sur un appareil neuf. À refaire sur la version finale |
+| 12. Appels au serveur | vrai, une réserve | dix pages mesurées, table dans `RECONSTRUCTION.md` : toutes égales ou en dessous de `main`. Le Planning fait un appel de plus la toute première fois sur un appareil neuf (`titan_coach_portal`), puis autant qu'avant |
 | 13. Cinq personnes | non vérifiable ici | le test n'a pas eu lieu ; aucun avis ne le remplace |
