@@ -41,7 +41,6 @@ export default defineMessages({
     "home.memory.oneMonth": "Il y a un mois",
     "home.journey.confirmUnavailable": "La confirmation est indisponible. Tes découvertes acquises sont conservées.",
     "home.journey.unavailable": "Les sentiers sont momentanément indisponibles.",
-    "home.pins.full": "Trois raccourcis au plus : retire-en un pour en épingler un autre.",
     // C2: the QG's main action and markers, rebuilt from the website module's ids (src/lib/actionText.ts).
     "home.action.toSave": "À enregistrer",
     "home.action.paused": "En pause",
@@ -149,7 +148,6 @@ export default defineMessages({
     "home.memory.oneMonth": "One month ago",
     "home.journey.confirmUnavailable": "Confirmation is unavailable. The discoveries you’ve earned are kept.",
     "home.journey.unavailable": "The trails are unavailable for the moment.",
-    "home.pins.full": "Three shortcuts at most: remove one to pin another.",
     // C2: the QG's main action and markers, rebuilt from the website module's ids (src/lib/actionText.ts).
     "home.action.toSave": "To save",
     "home.action.paused": "Paused",
@@ -257,7 +255,6 @@ export default defineMessages({
     "home.memory.oneMonth": "Vor einem Monat",
     "home.journey.confirmUnavailable": "Die Bestätigung ist nicht verfügbar. Deine erworbenen Entdeckungen bleiben erhalten.",
     "home.journey.unavailable": "Die Pfade sind gerade nicht verfügbar.",
-    "home.pins.full": "Höchstens drei Verknüpfungen: Entferne eine, um eine andere anzuheften.",
     // C2: the QG's main action and markers, rebuilt from the website module's ids (src/lib/actionText.ts).
     "home.action.toSave": "Zu speichern",
     "home.action.paused": "Pausiert",

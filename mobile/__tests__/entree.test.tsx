@@ -115,11 +115,12 @@ describe("NAV-12: no guided visit", () => {
     expect(mockAuth.startDiscovery).not.toHaveBeenCalled();
   });
 
-  test("no screen leads to a visit any more, and an old way to the guide opens Aide", () => {
+  test("no screen leads to a visit nor to a guide any more", () => {
     const src = path.join(__dirname, "../src");
     const files = (fs.readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, fs.readFileSync(path.join(src, f), "utf8")] as const);
     expect(files.filter(([, s]) => /navigate\("Tour"|<TourScreen|<GuideScreen|from "[^"]*(?:TourScreen|GuideScreen|firstVisit)"/.test(s)).map(([f]) => f)).toEqual([]);
-    expect(files.find(([f]) => f.endsWith("RootNavigator.tsx"))![1]).toMatch(/name="Guide" component=\{HelpScreen\}/);
+    // L10: the route kept for the old guide is gone too; its link opens Aide (portes.test.tsx).
+    expect(files.find(([f]) => f.endsWith("RootNavigator.tsx"))![1]).not.toMatch(/name="Guide"/);
   });
 });
 

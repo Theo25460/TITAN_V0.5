@@ -78,10 +78,10 @@ Légende iOS : **Compatible** (même code), **Adaptateur** (même logique, branc
 | Onglets | QG, Journal, Record, Adventure, Community, Progress, Profile | **Compatible** | encarts pub absents (Android seul) |
 | Séance | SessionForm, SessionEdit, SessionDetail, SessionResult, Pending, ShareStory | **Compatible** | clavier : P1-4 |
 | GPS | GpsRecord, LiveSession, Camp, Routes, Route, RoutePlanner, Places | **Adaptateur** | A3 (écran verrouillé) |
-| Progression | Journal, Records, Career, Goals, Plan, Retro, Capsules | **Compatible** | — |
+| Progression | Journal, Records, Goals, Plan, Retro, Capsules | **Compatible** | — |
 | Aventure | World, Sentiers, Atelier | **Compatible** | images WebP |
 | Communauté | Community, Events, Coach, PublicCard | **Adaptateur** | P1-1 (UGC : signalement), P1-2 (bouton « Voir les offres Coach ») |
-| Réglages | Settings, Account, Privacy, Notifications, Sports, Help, Guide, Legal, About, Fonctions, WebHub, Feedback, DeleteAccount, HistoryImport | **Compatible**, textes à adapter | Help/Feedback disent « TITAN Android » et « API » (P2-3) ; WebHub/Fonctions ouvrent le site (aucun achat) |
+| Réglages | Settings, Account, Privacy, Notifications, Sports, Help, Legal, About, Feedback, DeleteAccount, HistoryImport | **Compatible**, textes à adapter | Help/Feedback disent « TITAN Android » et « API » (P2-3) ; WebHub/Fonctions ouvrent le site (aucun achat) |
 | Sources | Sources, Steps, HealthConnect, Garmin | **Différé / Web de secours** | P1-5 |
 | Offres | TitanPlus | **Désactivé** (achat) | A1 |
 

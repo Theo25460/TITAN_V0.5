@@ -79,7 +79,9 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
       await qc.invalidateQueries({ queryKey });
       message({ text: done });
     } catch (e) {
-      setProblem(errorMessage(e));
+      // A refusal often means that another device moved first: the server is read again, and the line shows where things are now.
+      void qc.invalidateQueries({ queryKey });
+      setProblem(String((e as Error)?.message).includes("WEEK_ALREADY_CLAIMED") ? t("common.inbox.already") : errorMessage(e));
     } finally {
       answering.current = false;
       setBusy(null);

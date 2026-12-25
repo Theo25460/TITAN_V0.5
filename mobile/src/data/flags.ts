@@ -4,7 +4,7 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ownerRpc } from "./api";
 import { useOwner } from "./auth";
 
-/** B2 navigation A of B1 (Accueil, Journal, Séance, Aventure, Communauté; « Toutes les fonctions »). Closed by default: opening it
+/** B2 navigation A of B1 (Accueil, Journal, Séance, Aventure, Communauté). Closed by default: opening it
     is the owner's decision, on the server. */
 export const NAV_B1_FLAG = "screens.nav_b1";
 
