@@ -46,7 +46,9 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, j
   };
   return { page, context, aller, erreurs };
 }
-const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
+/** La page a ses données et plus rien n'y bouge. Quand les animations sont réduites, `ascension.css` donne 0,01 ms à toutes les transitions :
+    une marge ou une largeur garde encore une image son ancienne valeur, et un titre se mesurait 36 px trop à gauche. */
+const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]') && !document.getAnimations().some(a => a instanceof CSSTransition), null, { timeout: 8000 }).catch(() => {});
 const adresse = page => page.evaluate(() => location.pathname + location.search + location.hash);
 
 test("les cinq mêmes entrées, dans le même ordre, sur le téléphone, la tablette et l'ordinateur ; Planning ne s'ajoute que dans la colonne", async () => {
