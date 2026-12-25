@@ -78,11 +78,13 @@ button.coq-retour { cursor: pointer; }
   .asc .asc-page-head:not(:has(> [data-outils], > div > h1))::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; }
   .asc .asc-page-head > nav { order: -1; }
 }
+/* La ligne des actions a la hauteur de la cloche : le titre qui passe dessous ne la touche pas. */
+@media (min-width: 360px) and (max-width: 699.98px) { .asc .cm-main > .asc-page-head:not(.fille) > [data-outils] { min-height: var(--topbar); } }
 /* À 320 px, le titre et ces actions sont déjà sur deux lignes au texte normal : le titre garde la première, au même pixel que partout.
    Dès 125 %, il passerait sous la cloche : il laisse sa ligne aux actions. « 999 » fait de l'écart une marche, sans dépendre de @media. */
 @media (max-width: 359.98px) {
   .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) { --agrandi: calc((1rem - 20px) * 999); flex-wrap: wrap; }
-  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > h1 { margin-block-start: clamp(0px, var(--agrandi), 44px); }
+  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > h1 { margin-block-start: clamp(0px, var(--agrandi), 50px); }
   .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > [data-outils] { align-self: flex-start; margin-block-start: calc(-1 * clamp(0px, var(--agrandi), 100px)); }
   .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > nav { order: 0; }
 }

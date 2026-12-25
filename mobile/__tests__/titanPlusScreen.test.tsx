@@ -1,5 +1,6 @@
 /* The offers screen reads store prices and gates new purchases and replacements on the account and Play inventory. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type * as RN from "react-native";
 import { StyleSheet } from "react-native";
 
 process.env.EXPO_PUBLIC_TITAN_BILLING = "1";
@@ -260,4 +261,14 @@ test.each([
     expect(await screen.findByText(expected)).toBeTruthy();
     expect(screen.queryByText(/Merci ! Ton abonnement est actif/)).toBeNull();
   } finally { result.mockRestore(); }
+});
+
+test("deux noms côte à côte : au plus grand texte du téléphone, à 320 points, « dernières » reste d'un seul morceau", () => {
+  const taille = jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 3.1 });
+  fake([]);
+  show();
+  const borne = screen.getByText("26 dernières semaines").props.maxFontSizeMultiplier as number;
+  expect(borne).toBeGreaterThan(1.3);
+  expect(borne * 12 * 0.69 * "dernières".length).toBeLessThanOrEqual((320 - 2 * 20 - 6) / 2 + 0.1);
+  taille.mockRestore();
 });

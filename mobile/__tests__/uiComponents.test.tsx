@@ -95,6 +95,11 @@ describe("the largest text of the phone", () => {
     render(row);
     expect(biggest("Retours haptiques")).toBe(Infinity);
   });
+  it("a chip never pushes its words out of the screen: they go to the line inside it", () => {
+    render(<Chip label="Tous les sports" opens testID="c" />);
+    expect(flat(screen.getByText("Tous les sports")).flexShrink).toBe(1);
+    expect(flat(screen.getByTestId("c")).maxWidth).toBe("100%");
+  });
   it("the older texts stop growing before a word is cut, and stay at 200 % at most", () => {
     scale(2, 320);
     render(<><T variant="bodyStrong">Compétences et classements</T><T variant="body">Un mot court</T></>);

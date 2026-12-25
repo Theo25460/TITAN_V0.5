@@ -3,7 +3,7 @@
    lui donnent leurs prix et leurs gestes. Les offres pour les coachs tiennent dans une feuille. */
 import type { ReactNode } from "react";
 import { useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { SHOWS_ADS } from "../../ads/iosAdIds";
 import { Icon, type IconName } from "../../components/Icon";
@@ -20,7 +20,7 @@ import { ridge } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
-import { Txt } from "../../ui/Txt";
+import { fits, Txt } from "../../ui/Txt";
 
 export type Plan = {
   plan: (typeof PLANS)[number]["plan"]; name: string;
@@ -105,15 +105,17 @@ function Prix({ p, bloque }: { p: Plan; bloque: boolean }) {
 
 /** Une image : les deux moitiés de l'année, l'une à côté de l'autre. Les valeurs se lisent dans le Profil et les Statistiques. */
 function DeuxPeriodes() {
-  const { active } = useLogs(), espace = useSpace();
+  const { active } = useLogs(), espace = useSpace(), { width } = useWindowDimensions();
+  // Deux noms côte à côte : le texte grandit tant que le mot le plus long tient dans sa moitié.
+  const borne = (texte: string) => Math.max(1, fits("legend", texte, (Math.min(width, 720) - 2 * layout.margin - 6) / 2)), avant = t("profil.offre.avant"), recentes = t("profil.offre.recentes");
   const [large, setLarge] = useState(0);
   const an = useMemo(() => annee(active), [active]);
   const vraie = an.seances > 0;
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={vraie ? t("profil.offre.dessin") : t("profil.exemple")} testID="plus-dessin">
       <View style={styles.periodes}>
-        <View style={styles.periode}><Txt as="legend" center>{t("profil.offre.avant")}</Txt></View>
-        <View style={[styles.periode, { borderBottomColor: espace.accent }]}><Txt as="legend" center color={colors.tx}>{t("profil.offre.recentes")}</Txt></View>
+        <View style={styles.periode}><Txt as="legend" center maxFontSizeMultiplier={borne(avant)}>{avant}</Txt></View>
+        <View style={[styles.periode, { borderBottomColor: espace.accent }]}><Txt as="legend" center color={colors.tx} maxFontSizeMultiplier={borne(recentes)}>{recentes}</Txt></View>
       </View>
       <View style={{ height: HAUT }} onLayout={(e) => setLarge(e.nativeEvent.layout.width)}>
         <Svg width={large} height={HAUT}>

@@ -19,7 +19,7 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
   // Before that, equal shares would cut « Statistiques » in two on a small phone: each view is as wide as its word, on a second line if it must.
   const natural = !stacked && (fontScale > 1 || width < 360);
   return (
-    <View style={[styles.segments, stacked && { flexDirection: "column" }]} accessibilityRole="tablist" accessibilityLabel={label}>
+    <View style={[styles.segments, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -42,7 +42,7 @@ export function Chip({ label, icon, selected = false, opens = false, onPress, te
     <Tap testID={testID} onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected }} style={styles.chipTarget}>
       <View style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
         {icon ? <Icon name={icon} size={18} color={ink} /> : null}
-        <Txt as="label" color={ink}>{label}</Txt>
+        <Txt as="label" color={ink} style={styles.chipWord}>{label}</Txt>
         {opens ? <Icon name="chevronDown" size={18} color={ink} /> : null}
       </View>
     </Tap>
@@ -299,7 +299,9 @@ const styles = StyleSheet.create({
   segments: { flexDirection: "row", flexWrap: "wrap", padding: 4, gap: 4, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   natural: { flex: undefined, flexGrow: 1, flexShrink: 1, flexBasis: "auto" },
   segment: { flex: 1, minHeight: TARGET, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderRadius: radius.r1, borderBottomWidth: 2, borderBottomColor: "transparent", overflow: "hidden" },
-  chipTarget: { minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
+  /* Un grand texte passe à la ligne dans son étiquette, au lieu de la pousser hors de l'écran. */
+  chipWord: { flexShrink: 1 },
+  chipTarget: { maxWidth: "100%", minHeight: TARGET, paddingVertical: (TARGET - layout.chip) / 2, justifyContent: "center" },
   chip: { minHeight: layout.chip, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: radius.r2, borderWidth: 1, borderColor: colors.line4 },
   measure: { flexDirection: "row", alignItems: "baseline", gap: 8, borderBottomWidth: 2, paddingBottom: 6 },
   time: { flexDirection: "row", alignItems: "baseline", gap: 3, minWidth: TARGET },

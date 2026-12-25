@@ -17,6 +17,7 @@ function sousLaCloche() {
   const croise = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 3;
   const h1 = document.querySelector("main h1"), r = document.createRange(), vus = (l) => [...document.querySelectorAll(l)].filter((e) => e.checkVisibility({ checkVisibilityCSS: true }) && !e.closest(".hors-ecran"));
   if (!h1) return [];
+  h1.querySelectorAll(".hors-ecran").forEach((e) => e.remove()); // dit à l'oreille seulement : rien ne se touche
   r.selectNodeContents(h1);
   const titre = [...r.getClientRects()].filter((q) => q.width > 2), cloche = vus(".asc-topbar a"), commandes = vus("main > header :is(a, button)").filter((e) => !h1.contains(e)), nom = (e) => (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 30);
   return [

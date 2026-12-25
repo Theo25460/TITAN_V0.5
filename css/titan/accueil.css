@@ -30,7 +30,7 @@
 .ac-crete.vide .promis { stroke-dasharray: 6 5; }
 
 /* Texte agrandi : « 3 jours sur 4 » grandit jusqu'au bord du téléphone, pas au-delà. */
-@media (max-width: 699.98px) { .ac-jours .t-tres-grand-chiffre small { font-size: min(var(--t-28), 13vw - 6px); } }
+@media (max-width: 699.98px) { .ac-jours .t-tres-grand-chiffre small { font-size: min(var(--t-28), calc(13vw - 6px)); } }
 
 /* ---------- Aujourd'hui ---------- */
 .ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }

@@ -2,7 +2,7 @@
    PRO-30, PRO-37). Les nombres viennent du module commun (core/reponses.ts), les phrases de lib/progresPhrases.ts. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { Screen } from "../../components/Screen";
@@ -23,7 +23,7 @@ import { GhostRidge } from "../../ui/Charts";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
-import { Figure, Txt } from "../../ui/Txt";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { EtiquettePeriode, EtiquetteSport, RangeeFiltres } from "./Filtres";
 import { FeuilleValeurs, Reponse } from "./Reponse";
 
@@ -86,7 +86,7 @@ export function ProgressScreen() {
 /** face (ABO-04) : pour un abonné, chaque total dit aussi ce qu'il était sur autant de semaines d'avant. */
 function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner: string }) {
   const [choix, garder] = useTotauxChoisis(owner), [ouvert, setOuvert] = useState(false);
-  const montres = totauxMontres(f, face, choix);
+  const montres = totauxMontres(f, face, choix), grand = useWindowDimensions().fontScale > LARGE;
   useEffect(() => setOuvert(false), [owner]);
   // i18n-dynamic: "progres.nomTotal."
   const nom = (id: string) => t(`progres.nomTotal.${id}` as MessageKey);
@@ -99,7 +99,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
       {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}
       <View style={styles.grille}>
         {totaux(f, face, choix).map((x) => (
-          <View key={x.id} style={styles.total} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
+          <View key={x.id} style={[styles.total, grand && { flexBasis: "100%" }]} accessible accessibilityLabel={`${x.valeur}${x.unite ? ` ${x.unite}` : ""} ${x.nom}${x.avant ? `, ${x.avant}` : ""}`} testID={`total-${x.id}`}>
             <Figure value={x.valeur} unit={x.unite || undefined} />
             <Txt as="secondary">{x.nom}</Txt>
             {x.avant ? <Txt as="secondary">{x.avant}</Txt> : null}

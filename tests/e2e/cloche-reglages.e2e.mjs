@@ -271,14 +271,18 @@ test("à 320 px, aucune valeur des Réglages n'est coupée et chaque bouton de l
   } finally { await context.close(); }
 });
 
-test("PRF-04 : à 1440 × 900, les Réglages tiennent entiers à l'écran, en deux colonnes", async () => {
+test("PRF-04 : à 1440 × 900, les Réglages tiennent entiers à l'écran, les rubriques à gauche et leur contenu à droite", async () => {
   const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
   try {
     await aller("/reglages");
     await page.locator(".rg-groupes .lig").first().waitFor();
-    const m = await page.evaluate(() => ({ hauteur: document.documentElement.scrollHeight, colonnes: new Set([...document.querySelectorAll(".rg-groupes > *")].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().left))).size,
-      bas: Math.max(...[...document.querySelectorAll("main .lig, main button")].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().bottom)) }));
-    assert.equal(m.colonnes, 2);
-    assert.ok(m.hauteur <= 900 && m.bas <= 900, JSON.stringify(m));
+    const rubriques = page.locator(".rg-rubriques a"), noms = await rubriques.allInnerTexts();
+    assert.ok(noms.length >= 4, noms.join());
+    for (let k = 0; k < noms.length; k += 1) {
+      await rubriques.nth(k).click();
+      const m = await page.evaluate(() => { const vus = (l) => [...document.querySelectorAll(l)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect());
+        return { hauteur: document.documentElement.scrollHeight, lignes: vus(".rg-groupes .lig").length, ecart: Math.min(...vus(".rg-groupes .lig").map((r) => r.left)) - Math.max(...vus(".rg-rubriques a").map((r) => r.right)), bas: Math.max(...vus("main .lig, main button, .rg-rubriques a").map((r) => r.bottom)) }; });
+      assert.ok(m.lignes > 0 && m.ecart > 0 && m.hauteur <= 900 && m.bas <= 900, `${noms[k]} : ${JSON.stringify(m)}`);
+    }
   } finally { await context.close(); }
 });
