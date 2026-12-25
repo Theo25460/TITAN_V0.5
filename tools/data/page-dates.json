@@ -77,7 +77,7 @@
  },
  "/titan-plus": {
   "date": "2026-12-25",
-  "hash": "e6de5f0ee069fdb7"
+  "hash": "e94e6e2ad8e66b37"
  },
  "/niveaux-et-xp": {
   "date": "2026-12-25",
@@ -156,8 +156,8 @@
   "hash": "a9604795c2c883e5"
  },
  "/changelog": {
-  "date": "2026-12-24",
-  "hash": "fa9a77a74777aa34"
+  "date": "2026-12-25",
+  "hash": "ae1b4ab9f2594216"
  },
  "/service": {
   "date": "2026-12-25",
@@ -169,19 +169,19 @@
  },
  "/legal_privacy": {
   "date": "2026-12-25",
-  "hash": "98ce196eb33f6026"
+  "hash": "5cdcb9d3dfd7af9c"
  },
  "/legal_cgu": {
   "date": "2026-12-25",
-  "hash": "d2fe7c1877fcc8e6"
+  "hash": "f7bb9a0dac2bc24b"
  },
  "/legal_mentions": {
   "date": "2026-12-25",
-  "hash": "4599e08dfa4fb159"
+  "hash": "b5fee65c83c2237f"
  },
  "/legal_hub": {
   "date": "2026-12-25",
-  "hash": "e8db82c6656453e4"
+  "hash": "24875763c6e0ceba"
  },
  "/regles-communaute": {
   "date": "2026-12-25",
@@ -189,11 +189,11 @@
  },
  "/supprimer-mon-compte": {
   "date": "2026-12-25",
-  "hash": "d62099b43b13b701"
+  "hash": "86cee64fcf5b851e"
  },
  "/en/": {
   "date": "2026-12-25",
-  "hash": "c4d902a6a84358d1"
+  "hash": "9546fa3a3c3ab03e"
  },
  "/en/getting-started": {
   "date": "2026-12-25",
@@ -205,15 +205,15 @@
  },
  "/en/delete-account": {
   "date": "2026-12-25",
-  "hash": "04f158dfa6b64690"
+  "hash": "54db8d75f32748e9"
  },
  "/en/privacy": {
   "date": "2026-12-25",
-  "hash": "02f7bd9226316485"
+  "hash": "55be405f8f3cbbe8"
  },
  "/de/": {
   "date": "2026-12-25",
-  "hash": "5a31cc507e9cf1d0"
+  "hash": "79584c9a282a39f3"
  },
  "/de/erste-schritte": {
   "date": "2026-12-25",
@@ -225,10 +225,10 @@
  },
  "/de/konto-loeschen": {
   "date": "2026-12-25",
-  "hash": "366ff24d972c2bde"
+  "hash": "12354c387b847dbf"
  },
  "/de/datenschutz": {
   "date": "2026-12-25",
-  "hash": "0a5c56285f9358b9"
+  "hash": "d476df23ecfe7c6d"
  }
 }

@@ -85,8 +85,8 @@ Lancement iOS **gratuit** : aucun achat ni abonnement sur iOS, aucune publicité
 pas de HealthKit, pas de Health Connect sur iOS. E5 : l'iPhone compte les pas avec son podomètre (Core Motion, rien ne quitte le téléphone),
 mais les fiches n'en font pas un argument (le contrôle refuse toujours « compteur de pas » dans une fiche App Store). Les fiches
 Play (EN, DE) ne parlent pas non plus des pas ni des offres : elles traduisent la fiche française telle quelle. « Gratuit » reste vrai
-sur Play même si les offres TITAN+ existent (facultatives, Play affiche « Achats intégrés ») ; « sans publicité » n'est vrai qu'avec
-`ads=off` (sinon reprendre les textes de `docs/play-store/README.md` et les faire traduire).
+sur Play même si les offres TITAN+ existent (facultatives, Play affiche « Achats intégrés ») ; « sans publicité » n'y figure plus :
+la version 2.0.0 est construite avec `ads=live`.
 
 ## À vérifier avant de soumettre
 
