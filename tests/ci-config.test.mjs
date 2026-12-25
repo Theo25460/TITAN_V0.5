@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { fichiersDe, repartir } from '../tools/run-tests.mjs';
 
 const ci = readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8');
 const job = (name) => {
@@ -16,10 +17,28 @@ const job = (name) => {
 };
 
 test('every delivered browser suite is included once in the CI command',()=>{
+ // pnpm run test:e2e names no file: the lots of the ci.yml matrix, together, must be the folder, read here without the tool's own search.
  const command=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8')).scripts['test:e2e'];
- const registered=command.match(/tests\/e2e\/[\w.-]+\.e2e\.mjs/g)||[];
+ assert.match(command,/ && node tools\/run-tests\.mjs parcours$/,'the CI adds --lot at the end of this command');
+ assert.match(job('e2e'),/run: pnpm run test:e2e --lot \$\{\{ matrix\.lot \}\}\/\$\{\{ strategy\.job-total \}\} /);
+ const lots=/^\s+lot: \[([\d, ]+)\]$/m.exec(job('e2e'))[1].split(',').map(Number);
+ assert.deepEqual(lots,lots.map((_,i)=>i+1),'lots 1 to n, none missing');
+ const durees=JSON.parse(readFileSync(new URL('../tools/parcours-durees.json',import.meta.url),'utf8'));
+ const registered=repartir(fichiersDe('parcours'),durees,lots.length).flat();
  const delivered=readdirSync(new URL('./e2e/',import.meta.url)).filter(name=>name.endsWith('.e2e.mjs')).map(name=>'tests/e2e/'+name);
  assert.deepEqual(registered.slice().sort(),delivered.sort(),'no delivered suite may silently be absent or duplicated');
+});
+
+test('one final job gives the verdict of the browser suite, under the name GitHub is told to require', () => {
+  const bilan = job('e2e-bilan');
+  assert.match(bilan, /\n    name: Parcours navigateur \(Playwright\)\n/);
+  assert.match(readFileSync(new URL('../docs/GITHUB_PROTECTIONS.md', import.meta.url), 'utf8'), /`Parcours navigateur \(Playwright\)`/);
+  assert.match(bilan, /\n    needs: \[changes, e2e\]\n/);
+  assert.match(bilan, /\n    if: \$\{\{ !cancelled\(\) && needs\.changes\.outputs\.docs_only != 'true' \}\}\n/, 'a failed lot must not turn the verdict into « skipped », which GitHub counts as passed');
+  assert.match(bilan, /run-tests\.mjs bilan parcours /);
+  assert.match(bilan, /LOTS: \$\{\{ needs\.e2e\.result \}\}\n\s+run: test "\$LOTS" = success/);
+  assert.match(job('e2e'), /fail-fast: false/, 'one red lot does not hide the others');
+  assert.doesNotMatch(ci, /continue-on-error/);
 });
 
 test('CI checks the whole git history for secrets: full clone, then pnpm run history-scan', () => {
@@ -28,12 +47,12 @@ test('CI checks the whole git history for secrets: full clone, then pnpm run his
   assert.match(verify, /run:\s*pnpm run history-scan/, 'the scan runs in the verify job');
 });
 
-test('the integration branch design/hd3 gets the same checks as main, on push and as a pull request target', () => {
+test('main and design/hd3 are both checked, each commit once', () => {
   const branches = (event) => new RegExp(`\\n  ${event}:\\s*\\n\\s*branches:\\s*\\[([^\\]]*)\\]`).exec(ci)?.[1].split(',').map((name) => name.trim().replace(/^["']|["']$/g, '')) || [];
-  for (const event of ['push', 'pull_request']) {
-    assert.ok(branches(event).includes('main'), `${event}: main stays checked`);
-    assert.ok(branches(event).includes('design/hd3'), `${event}: design/hd3 is checked`);
-  }
+  // A push to design/hd3 is a new commit of pull request 175 (design/hd3 to main): « pull_request » checks it. Listed under « push » as well,
+  // the same commit ran the whole suite twice.
+  assert.deepEqual(branches('push'), ['main']);
+  assert.deepEqual(branches('pull_request'), ['main', 'design/hd3'], 'pull requests to main (175 included) and to design/hd3; no finished branch');
 });
 
 test('the browser job has room for the whole suite', () => {

@@ -57,13 +57,14 @@ Chercher avec `git grep -n`, puis lire la plage utile.
 - Un essai : `node --test tests/progression.test.mjs`.
 - `pnpm test` : contrôles et tests unitaires, moins d'une minute. `pnpm run typecheck`, `pnpm run audit`, `pnpm run release-check`.
 - Avant chaque demande de fusion : `pnpm run verify`, qui réunit tout cela et construit `dist/`.
-- Un parcours : `pnpm run build`, puis
-  `node --test --import ./tests/e2e/_no-consent-banner.mjs tests/e2e/planning.e2e.mjs`. Ce fichier importé coupe le réseau : ne pas l'oublier.
+- Un parcours : `pnpm run build`, puis `node tools/run-tests.mjs parcours tests/e2e/planning.e2e.mjs`. L'outil coupe le réseau : ne pas lancer un
+  parcours avec `node --test` seul.
   Si Chromium manque, ajouter devant `PW_CHROMIUM=/opt/pw-browsers/chromium`, sans rien installer.
 - Mobile, dans `mobile/` après `npm ci` : `npm run typecheck` et `npx jest --ci --forceExit __tests__/nom.test.tsx`.
 - SQL, avec un Postgres local : `pnpm run test:db` et `bash tools/db/test-proposed.sh`.
 - `pnpm run test:e2e` : construit `dist/` puis rejoue tous les parcours navigateur (Chromium de Playwright, serveur simulé). Compter 45 minutes à
-  1 heure : la laisser à GitHub, sauf besoin. Ne pas reconstruire `dist/` pendant qu'elle tourne.
+  1 heure ici. La laisser à GitHub, qui la partage en huit lots : moins de dix minutes. `--lot 3/8` rejoue ici un lot de
+  GitHub. Ne pas reconstruire `dist/` pendant qu'elle tourne.
 
 ## Règles qui évitent les régressions
 
@@ -71,7 +72,7 @@ Chercher avec `git grep -n`, puis lire la plage utile.
 - Un module partagé modifié (`MODULES` dans `mobile/scripts/sync-web-core.mjs`) : le recopier avec
   `cd mobile && node scripts/sync-web-core.mjs .. $(git rev-parse HEAD)`, puis lancer les essais du site et de `mobile/`, dans la même demande.
   `tests/parite-web-mobile.test.mjs` refuse un écart.
-- Un nouvel essai s'ajoute à la liste `test` ou `test:e2e` de `package.json`. En conflit sur cette ligne, garder les ajouts des deux côtés.
+- Un nouvel essai se range dans `tests/nom.test.mjs` ou `tests/e2e/nom.e2e.mjs` : il est trouvé tout seul, `package.json` ne change pas.
 - Pas d'attente fixe `waitForTimeout` dans un nouveau parcours : attendre un état visible.
 - Une migration : un fichier daté dans la plage de la mission, inscrit dans `tools/db/v2-canonical.mjs`, avec son test dans `sql/tests/`. Un fichier
   déjà appliqué ne change jamais. Un nouveau droit s'ajoute à `sql/tests/300_zz_granted_rights.sql`. Le code marche avec et sans la migration.
