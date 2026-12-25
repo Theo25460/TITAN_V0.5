@@ -1,7 +1,8 @@
-# Journal de L10, seconde partie (« L10 fin ») · étape 1
+# Journal de L10, seconde partie (« L10 fin »), étapes 1 et 2
 
 Branche `design/hd3-l10b-fin`, partie de `5217a8af`. Mission : retirer les annuaires quand chaque fonction a sa porte (NAV-08, NAV-09,
-NAV-10), compter les treize parcours, mesurer les règles d'écran, compter les mots, réunir les preuves.
+NAV-10), compter les treize parcours, mesurer les règles d'écran, compter les mots, réunir les preuves. L'étape 2 mesure et corrige
+l'application, retire les dernières étiquettes et les derniers « · », relit l'anglais et l'allemand.
 
 ## 1. Chaque fonction a sa porte
 
@@ -155,7 +156,7 @@ direct a été lancée sur ce même navigateur. Si elle l'a été ailleurs, la p
 | Aventure, quêtes | NAV-20 | la largeur | la carte va d'un bord à l'autre |
 | Une séance (trois sports) | NAV-20 | le titre | au téléphone, le nom du sport est le titre |
 
-« Le haut de TITAN+ » est à confirmer : la correction de DES-03 nomme trois places, l'Aventure, le haut de l'Accueil et l'entrée.
+Le haut de TITAN+ est une exception gardée, décidée par la session principale : une phrase et un bouton, ni formulaire, ni mesure, ni record.
 
 ### Les fautes corrigées
 
@@ -172,13 +173,53 @@ direct a été lancée sur ce même navigateur. Si elle l'a été ailleurs, la p
 
 Les fautes du Planning et de l'en-tête venaient de fichiers de L10 première partie : corrigées dans `8fbb6cae` et `a809e597`.
 
+### L'application, mesurée sur l'aperçu, pas sur un téléphone
+
+`docs/human-design-iii/outils/regles-app.mjs` ouvre 88 écrans du banc d'aperçu et relit leurs styles calculés, à 390 et à 320 px. L'écran
+donne lui-même la couleur de son espace. L'état choisi se lit dans React : l'aperçu ne l'écrit pas dans la page. Règles : DES-01, 03, 04, 07,
+08, 09, 10, 14, NAV-22, TXT-02, TXT-03. L'outil n'entre pas dans la suite : il demande un export.
+
+`TITAN_PREVIEW=1 npx expo export --platform web --output-dir <dossier>`, puis `node docs/human-design-iii/outils/regles-app.mjs <dossier>`.
+`LARGEURS=320` change la largeur, `TABLEAU=1` écrit les exceptions. `EPREUVE=1` pose 13 fautes, au moins une par règle : chacune est vue, puis
+part avec elle. Une « faute » qui n'en est pas une est bien signalée comme non vue. Dernier relevé, 25/12/2026 : 88 écrans, aucune faute à
+390 ni à 320 px, 29 choix lus.
+
+| Écran | Règle | Exception, avec sa raison |
+|---|---|---|
+| Accueil, trois états | DES-03 | le tableau du monde, en haut : l'une des trois places |
+| Aventure, ses trois mondes, Sentiers | DES-03 | l'écran est le tableau du monde |
+| Camp de base | DES-03 | écran de l'Aventure, même image que le site |
+| Bienvenue | DES-03 | l'entrée : l'une des trois places |
+| Personnaliser | DES-03 | l'aperçu montre le décor choisi |
+| Personnaliser | DES-07 | les anneaux du cadre autour du portrait |
+| Personnaliser | DES-14 | l'objet est une image, avec « Choisi » |
+| Nouveau programme | DES-14 | le rond d'un sport a déjà la couleur de sa famille |
+| À propos, Bienvenue | DES-04 | le mot TITAN à côté de sa marque : un logo |
+
+Les images à partager (rétrospective, image d'une séance) sortent de DES-01 et DES-04 : ce sont des affiches, pas des écrans.
+
+| Avant, dans l'application | Maintenant |
+|---|---|
+| tailles hors de l'échelle : 12,5, 13,5, 15,5, 19 et 38 px dans les anciennes pièces | une taille de l'échelle partout ; `regles.test.ts` refuse les autres |
+| « · » dans Parcours, Points, Import, Santé Connect, En attente, la sortie GPS, la rétrospective | une virgule ou une ligne ; `regles.test.ts` le refuse |
+| rangée d'une séance reliée : jour, durée et lien sur une ligne | le lien passe à la ligne (`deuxParLigne`) |
+| Quêtes du Carnet : plusieurs boutons pleins | un seul, celui de la rencontre |
+| Parcours, Planifier, Lieux, Partager : cyan de l'Accueil | citron, la couleur de Séance |
+| Notifications, Points, Mes sports : trois styles de choix | le style commun |
+| Mot de passe oublié, Supprimer mon compte : le titre deux fois | une fois, dans la barre |
+| « Mon ADN sportif » | « Mes sports », « My sports », « Meine Sportarten » |
+
+Pièces mortes retirées : `ProgramGrid`, `Segmented`, `SportFamilyPicker`, `SessionRow` (la rangée).
+
 ### Ce que la mesure ne voit pas
 
-- L'application : DES-10 y est tenu par ses propres essais, écran par écran.
-- Les feuilles ouvertes par un toucher, sauf la carte des quêtes.
-- « · » reste écrit dans quatre outils, ouverts depuis une feuille ou une page fille : Parcours, Planifier un itinéraire, Lieux, Import
-  d'historique. Sur le site : `parcours.js`, `planifier.js`, `lieux.js`, `migration.js`. Dans l'application : `RoutesScreen`, `Points`,
-  `HistoryImportScreen`, `HealthConnectScreen`, `PendingScreen`, `SessionRow`, `ProgramGrid`, `StepsCard`, `GpsDashboard`, `retro.ts`.
+- Un vrai téléphone : ses polices, son moteur de texte, ses pièces natives.
+- Les feuilles ouvertes par un toucher, sauf la carte des quêtes. Dans l'aperçu : Club, Équipe et Cordée montrent leur état de panne.
+- DES-09 et DES-10 dans les écrans secondaires du site : `tests/regles-textes.test.mjs` lit le code de dix fichiers, 21 essais.
+- Les anciennes feuilles de style gardent des tailles hors de l'échelle dans Parcours et la rétrospective du site : 13, 15,5, 17 et 19 px
+  dans `css/ascension.css` (`.asc-h3`, `.asc-small`, `.rt-row-name`, `.rt-cmp-date`). Elles vont à la branche `design/hd3-l10-fonctions`.
+- La charte dit qu'un filtre choisi est « plein ». Le site et l'application le teintent, avec un trait de couleur. Les deux sont pareils ;
+  rien n'est changé, la charte ne se touche pas.
 - DES-06 et le test des trois secondes demandent des personnes.
 
 Une mesure fausse, expliquée : une fois sur trente environ, un titre était lu à 20 px au lieu de 56. En mouvement réduit, chaque changement
@@ -198,42 +239,80 @@ Site : même compte régulier des deux côtés. Application : banc d'aperçu, `A
 | Saisie d'une course | 134 | 25 | 19 % | 118 | 32 | 27 % |
 | Séances | 1 503 | 754 | **50 %** | 534 | 471 | **88 %** |
 | Une séance | 129 | 51 | **40 %** | 141 | 27 | 19 % |
-| Statistiques | 771 | 77 | 10 % | 268 | 119 | **44 %** |
+| Statistiques | 771 | 77 | 10 % | 268 | 73 | 27 % |
 | Records | 383 | 51 | 13 % | 220 | 51 | 23 % |
 | Aventure | 304 | 33 | 11 % | 223 | 67 | 30 % |
 | Communauté | 488 | 69 | 14 % | 69 | 39 | **57 %** |
 | Profil | 176 | 45 | 26 % | 123 | 28 | 23 % |
-| Les dix | 4 611 | 1 275 | 28 % | 2 276 | 1 026 | **45 %** |
-| Sans la liste des séances | 3 108 | 521 | 17 % | 1 742 | 555 | 32 % |
+| Les dix | 4 611 | 1 275 | 28 % | 2 276 | 980 | **43 %** |
+| Sans la liste des séances | 3 108 | 521 | 17 % | 1 742 | 509 | 29 % |
 
 Les dix écrans sont mon choix : la mission ne les nomme pas. En gras, ce qui dépasse le tiers.
 
-- Séances : une liste de mesures. Le site montre 100 rangées de 14 mots dans `main`, 60 rangées de 11 mots ici. L'application montre les
-  mêmes 37 séances. Il n'y reste aucune phrase d'explication.
-- Une séance, sur le site : 51 mots, dont la note écrite par la personne et le nom de chaque mesure.
-- Accueil, Statistiques et Communauté de l'application partaient de peu de mots. Ce qui reste : des séances, des chiffres, des partages.
+- Séances et Une séance : rien à couper. Ce sont les mesures et la note de la personne. Séances est une liste : le site montre 100 rangées de
+  14 mots dans `main`, 60 rangées de 11 mots ici ; l'application montre les mêmes 37 séances.
+- Accueil et Communauté de l'application : sous leur plafond (120 et 90 mots), rien à couper.
+- Statistiques de l'application : 119 mots à l'étape 1, 73 maintenant, pour un plafond de 80. Les autres mesures sont derrière un toucher,
+  « Autres mesures », dans l'ordre du site.
 
-Aucune coupe n'est faite ici.
+TXT-01 est fait, avec ces phrases et ce tableau.
 
 ## 5. Les preuves, numéro par numéro
 
 [PREUVES.md](../PREUVES.md) donne une ligne à chacun des 238 problèmes. `outils/preuves.mjs` l'écrit ; `donnees/preuves.json` porte les 112
-lignes corrigées à la main. 213 sont faits, 9 à confirmer par une personne ou un appareil, 13 faits en partie, 3 restent.
+lignes corrigées à la main. 226 sont faits, 8 à confirmer par une personne ou un appareil, 2 faits en partie, 2 restent.
 
 | État | Numéros |
 |---|---|
-| à confirmer | NAV-07, ACC-11, SEA-23, AVE-01, DES-06, ACS-03, ACS-04, PLT-01, PLT-02 |
-| en partie | PRO-32, DES-01, 03, 04, 05, 07, 08, 09, 10, 14, PLT-07, TXT-01, TXT-02 |
-| reste | PUB-10, PLT-03 (décision écrite), PLT-06 |
+| à confirmer | NAV-07, ACC-11, SEA-23, AVE-01, DES-06, ACS-03, ACS-04, PLT-02 |
+| en partie | DES-05 (suite sur `design/hd3-l10-fonctions`), PLT-07 |
+| reste | PUB-10 (images prêtes, à refaire sur la version finale), PLT-03 (décision écrite) |
 
-« En partie » veut souvent dire que l'application n'a pas de mesure écran par écran, comme le site (DES-01, 03, 04, 07, 08, 14, TXT-02).
+PLT-07 : 265 textes restent dans le code de quinze fichiers du site. Les déplacer ne changerait rien à l'écran et risquerait une erreur en fin
+de chantier. `textes-cles.test` refuse d'en ajouter un seul.
 
 Trouvé en relisant :
 
 - Trois critères n'avaient pas d'essai. Ils en ont un, vu rouge sur une faute posée exprès : PRO-07 (`uiCharts.test`), ACC-13
   (`accueil-vues.test`), COM-12 dans l'application (`ensembleTitan.test`).
-- DES-09 n'est pas tenu partout. Une étiquette reste au-dessus du titre dans Parcours, Planifier, Lieux, Import d'historique, Sortie GPS et
-  l'image d'une séance.
-- PRO-32 : une image à partager de l'année dit « Mon ADN sportif ». « TITAN DNA » a bien disparu.
 - `mobile/src/components/LiveTrail.tsx` n'est plus employé que par son essai.
 - `accueil.test.tsx` numérote ses essais autrement que le registre (ACC-04, 05, 08, 09) : le tableau ne les cite pas pour ces numéros.
+
+## 6. Étape 2 : les textes et les essais
+
+PLT-06 : la phrase « en cours de relecture » est retirée, avec sa clé. Les 2 659 textes nouveaux ou changés depuis `main` sont relus en
+anglais et en allemand, par une machine : pas par une personne dont c'est la langue. Corrigé :
+
+- le titre de TITAN+ pouvait se lire « prends tes distances avec ton entraînement » en allemand, « entraîne-toi moins » en anglais ;
+- « 20 sportifs suivis » se lisait « à suivre » ; « compte suspendu » se disait « bloqué » en allemand ;
+- le même « effort » avait deux noms en allemand (`Belastung`, `Anstrengung`), le téléphone aussi (`Telefon`, `Handy`, comme les pages publiques) ;
+- « Bravo à Un ami », lu par le lecteur d'écran, dans les trois langues.
+
+| Essai retiré ou réduit | Pourquoi | Rejoué dans |
+|---|---|---|
+| `sportFamilyPicker.test.tsx` | la pièce ne servait plus | `newSession.test.tsx` : les 260 sports trouvés, le catalogue par famille |
+| `i18nAuthHome`, `i18nSettings` : le titre dans la page | il est dans la barre, une fois | les mêmes essais lisent le titre de la barre dans les deux langues |
+| `sortie-gps.e2e` : les quatre champs nommés sur la rangée « Réglages » | trois informations sur une ligne | le même essai relit le quatrième choix dans la feuille, après rechargement |
+
+Essais ajoutés à `package.json` : `tests/regles-textes.test.mjs` à cette étape ; `portes`, `parcours` et `regles-ecrans` (e2e) à la première.
+Dans l'application : `mobile/__tests__/regles.test.ts`.
+
+## 7. Les treize points de « Terminé »
+
+État de cette branche, le 25/12/2026. « Non joué ici » : la session principale le joue sur la version finale.
+
+| Point | État | Preuve, ou ce qui manque |
+|---|---|---|
+| 1. P0 et P1 fermés | en partie | P0 : 10 sur 11, P1 : 74 sur 78. Les cinq autres sont faits dans le code et demandent une personne ou un iPhone : AVE-01, NAV-07, SEA-23, DES-06, PLT-02 |
+| 2. Cinq entrées, mêmes noms, même ordre | vrai | `shell-nav.test`, `navigation.e2e`, `navigationWords.test` |
+| 3. « Où va chaque fonction » | en partie | `portes` : 44 portes sur le site, 40 dans l'application. La table cochée est sur `design/hd3-l10-fonctions` |
+| 4. Plafonds | vrai pour ce qui est mesuré | `plafonds.e2e` et les essais de chaque écran ; section 4 |
+| 5. Nombre de touchers | vrai | section 2 |
+| 6. Écrans regardés aux cinq largeurs | en partie | mesurés à 320, 390, 1440 et 1920 px. Le regard d'une personne reste |
+| 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e`. VoiceOver et TalkBack : à confirmer |
+| 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
+| 9. `pnpm run verify` et toute la suite | non joué ici en entier | les essais des écrans touchés sont dans le rapport |
+| 10. Calcul, base, sécurité | en partie | essais de calcul verts, aucune migration. `pnpm run test:db` non joué ici |
+| 11. Bouclier SEO | vrai | `node tools/seo-guard.mjs check --dist dist` |
+| 12. Appels au serveur | mesuré par la session principale | Planning : 13 appels, comme `main`, plus un seul (`titan_coach_portal`) la toute première fois sur un appareil neuf. À refaire sur la version finale |
+| 13. Cinq personnes | non vérifiable ici | le test n'a pas eu lieu ; aucun avis ne le remplace |
