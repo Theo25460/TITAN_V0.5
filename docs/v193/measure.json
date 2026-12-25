@@ -4,48 +4,48 @@
  "runs": {
   "before": [
    {
-    "ms": 3635,
-    "actions": 10,
-    "calls": 59
+    "ms": 3393,
+    "actions": 17,
+    "calls": 41
    },
    {
-    "ms": 4010,
-    "actions": 10,
-    "calls": 59
+    "ms": 3359,
+    "actions": 17,
+    "calls": 41
    },
    {
-    "ms": 3313,
-    "actions": 10,
-    "calls": 59
+    "ms": 3481,
+    "actions": 17,
+    "calls": 41
    }
   ],
   "after": [
    {
-    "ms": 2274,
+    "ms": 2053,
     "actions": 7,
-    "calls": 27
+    "calls": 14
    },
    {
-    "ms": 2261,
+    "ms": 2043,
     "actions": 7,
-    "calls": 27
+    "calls": 14
    },
    {
-    "ms": 2305,
+    "ms": 2072,
     "actions": 7,
-    "calls": 27
+    "calls": 14
    }
   ]
  },
  "before": {
-  "median_ms": 3635,
-  "actions": 10,
-  "server_calls": 59
+  "median_ms": 3393,
+  "actions": 17,
+  "server_calls": 41
  },
  "after": {
-  "median_ms": 2274,
+  "median_ms": 2053,
   "actions": 7,
-  "server_calls": 27
+  "server_calls": 14
  },
- "reduction_percent": 37
+ "reduction_percent": 39
 }

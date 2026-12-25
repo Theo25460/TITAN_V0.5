@@ -120,7 +120,7 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
       <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={[styles.quoi, grand && { flex: undefined }]}>
         <Image source={avatarImages[m.author?.avatar ?? "scout"] ?? avatarImages.scout} style={styles.portrait} accessible={false} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt as="row" beside={grand ? 56 : 160}>{[nom, m.title].filter(Boolean).join(", ")}</Txt>
+          <Txt as="row" beside={grand ? 56 : 160}>{[nom, String(m.title ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
           <Txt as="secondary" beside={grand ? 56 : 160}>{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
         </View>
       </Tap>

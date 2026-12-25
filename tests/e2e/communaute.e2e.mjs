@@ -202,6 +202,7 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
   const { page, context, erreurs } = await ouvrir("regulier", "/social", { changer: (d) => {
     const m = d.rpc.titan_social_overview.moments;
     Object.assign(m[1], { sport: "running" });
+    m[0].title = "Course à pied · 10 km"; // un titre d'avant la refonte, tel que la base le garde
     m.push(m.shift()); // Le premier partage est celui d'un ami.
     d.rpc.titan_moment_cheer = { cheered: true, count: 4 };
   } });
@@ -213,6 +214,7 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
     assert.equal(await premier.locator("img.av").count(), 1); assert.equal(await premier.locator(".sp svg").count(), 1);
     assert.equal(plat(await premier.locator("h2").textContent()), "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin");
     assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 km, 2 h 04/, "deux mesures, une virgule (DES-10)");
+    assert.doesNotMatch(await page.locator("#communaute").innerText(), /·/, "aucun point médian dans le fil, même dans un ancien titre");
     for (const b of await page.locator('[data-geste="bravo"]').all()) assert.match(plat(await b.textContent()), /^Bravo(, \d+)?/);
     const autre = page.locator('[data-geste="bravo"][aria-pressed="false"]').first(), id = await autre.getAttribute("data-id");
     await autre.click();

@@ -127,3 +127,90 @@ Le site connecté est en français ; ses pages publiques ont trois langues. L'ap
 
 Une limite, à corriger dans `js/app/seance.js` (chez L10 première partie) : sur le site, « trois touchers » vaut quand la dernière séance en
 direct a été lancée sur ce même navigateur. Si elle l'a été ailleurs, la page choisit « Déjà faite » avant de recevoir le journal.
+
+## 3. Les règles de dessin et d'écriture, mesurées
+
+`tests/e2e/regles-ecrans.e2e.mjs`, 15 essais. La mesure est dans `docs/human-design-iii/outils/regles.mjs` ; elle se joue aussi à la main :
+`node docs/human-design-iii/outils/regles.mjs <copie construite> regulier accueil records`.
+
+- Écrans : les 55 de `ecrans.mjs`. `/fonctions` n'y est plus, l'adresse part vers l'Aide.
+- Compte régulier à 320, 390, 1440 et 1920 px ; coach à 390 et 1440 px.
+- Une faute nomme l'écran, le compte, la largeur et l'élément.
+- Une faute posée exprès par règle est vue, puis part avec elle : 13 fautes posées, et 4 pour NAV-20.
+- Une exception qui ne sert plus fait échouer l'essai.
+
+### Les exceptions
+
+| Écran | Règle | Élément | Raison |
+|---|---|---|---|
+| Accueil | DES-03 | le tableau du monde, en haut | l'une de ses trois places |
+| Aventure, quêtes | DES-03 | la carte | elle est le tableau du monde |
+| Personnaliser | DES-03 | l'aperçu | il montre le décor choisi |
+| TITAN+ | DES-03 | le haut de la page | page publique, sans formulaire ni mesure |
+| TITAN+ | DES-03 | les vignettes des quatre campagnes | elles mènent à leur page |
+| Nouveau programme | DES-14 | le rond d'un sport | il a déjà la couleur de sa famille |
+| Personnaliser | DES-14 | les portraits | l'objet est une image, avec « Choisi » |
+| Fil | DES-14 | « Bravo » | un geste envoyé, pas un choix |
+| Carte publique, TITAN+, Aide | NAV-20 | la page | pages publiques, sans la navigation du compte |
+| Aventure, quêtes | NAV-20 | la largeur | la carte va d'un bord à l'autre |
+| Une séance (trois sports) | NAV-20 | le titre | au téléphone, le nom du sport est le titre |
+
+« Le haut de TITAN+ » est à confirmer : la correction de DES-03 nomme trois places, l'Aventure, le haut de l'Accueil et l'entrée.
+
+### Les fautes corrigées
+
+| Écran | Avant | Maintenant |
+|---|---|---|
+| Recours | boutons du navigateur, 12 fautes | pièces communes ; mêmes textes, mêmes appels, mêmes conditions |
+| Une séance d'escalade | trois informations | la discipline et le lieu |
+| Fiche d'un sportif, « Bilan » | trois informations | « Les séances d'une période » |
+| Fil, Accueil | « 21,3 km · 2 h 04 » | une virgule, même dans un ancien titre |
+| Analyse par discipline | « Course à pied · ≈ 78 km · Chemin roulant » | « ≈ 78 km, Chemin roulant » |
+| Point de la semaine | quatre notes sur une ligne | une case par note |
+| Profil | médaille de la couleur de son monde | encre, comme les autres |
+| TITAN+ | deux boutons pleins | « Commencer », en bas, devient discret |
+
+Les fautes du Planning et de l'en-tête venaient de fichiers de L10 première partie : corrigées dans `8fbb6cae` et `a809e597`.
+
+### Ce que la mesure ne voit pas
+
+- L'application : DES-10 y est tenu par ses propres essais, écran par écran.
+- Les feuilles ouvertes par un toucher, sauf la carte des quêtes.
+- « · » reste écrit dans quatre outils, ouverts depuis une feuille ou une page fille : Parcours, Planifier un itinéraire, Lieux, Import
+  d'historique. Sur le site : `parcours.js`, `planifier.js`, `lieux.js`, `migration.js`. Dans l'application : `RoutesScreen`, `Points`,
+  `HistoryImportScreen`, `HealthConnectScreen`, `PendingScreen`, `SessionRow`, `ProgramGrid`, `StepsCard`, `GpsDashboard`, `retro.ts`.
+- DES-06 et le test des trois secondes demandent des personnes.
+
+Une mesure fausse, expliquée : une fois sur trente environ, un titre était lu à 20 px au lieu de 56. En mouvement réduit, chaque changement
+passe par une transition de 0,01 ms ; avant l'image suivante, le navigateur rend l'ancienne valeur. La mesure attend la fin de ces
+transitions : 558 lectures, aucune fausse.
+
+## 4. TXT-01 : le texte affiché
+
+`node docs/human-design-iii/outils/mots.mjs <main construit> <cette copie construite>`, à 390 px, le 25/12/2026. Un mot : une suite de lettres
+ou de chiffres. Ce qui est replié ou dit au seul lecteur d'écran ne compte pas, la barre non plus.
+Site : même compte régulier des deux côtés. Application : banc d'aperçu, `APERCU=1` ; son compte inventé a un peu changé entre les deux.
+
+| Écran | Site, `main` | Site, ici | Reste | Application, `main` | Application, ici | Reste |
+|---|---|---|---|---|---|---|
+| Accueil | 315 | 83 | 26 % | 162 | 105 | **65 %** |
+| Planning | 408 | 87 | 21 % | 418 | 87 | 21 % |
+| Saisie d'une course | 134 | 25 | 19 % | 118 | 32 | 27 % |
+| Séances | 1 503 | 754 | **50 %** | 534 | 471 | **88 %** |
+| Une séance | 129 | 51 | **40 %** | 141 | 27 | 19 % |
+| Statistiques | 771 | 77 | 10 % | 268 | 119 | **44 %** |
+| Records | 383 | 51 | 13 % | 220 | 51 | 23 % |
+| Aventure | 304 | 33 | 11 % | 223 | 67 | 30 % |
+| Communauté | 488 | 69 | 14 % | 69 | 39 | **57 %** |
+| Profil | 176 | 45 | 26 % | 123 | 28 | 23 % |
+| Les dix | 4 611 | 1 275 | 28 % | 2 276 | 1 026 | **45 %** |
+| Sans la liste des séances | 3 108 | 521 | 17 % | 1 742 | 555 | 32 % |
+
+Les dix écrans sont mon choix : la mission ne les nomme pas. En gras, ce qui dépasse le tiers.
+
+- Séances : une liste de mesures. Le site montre 100 rangées de 14 mots dans `main`, 60 rangées de 11 mots ici. L'application montre les
+  mêmes 37 séances. Il n'y reste aucune phrase d'explication.
+- Une séance, sur le site : 51 mots, dont la note écrite par la personne et le nom de chaque mesure.
+- Accueil, Statistiques et Communauté de l'application partaient de peu de mots. Ce qui reste : des séances, des chiffres, des partages.
+
+Aucune coupe n'est faite ici.
