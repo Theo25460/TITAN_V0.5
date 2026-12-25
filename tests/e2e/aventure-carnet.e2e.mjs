@@ -194,7 +194,7 @@ test("changement de compte sur le Carnet : la feuille se ferme et rien du premie
   try {
     await page.locator('dialog[open][data-feuille="faction"]').waitFor();
     await changerDeCompte(page, "33333333-3333-4333-8333-333333333333");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !document.querySelector("[data-ligne]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !document.querySelector("[data-ligne]"));
     assert.doesNotMatch(await page.locator("main").innerText(), /Arpenteurs|Gardien|Champion/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }

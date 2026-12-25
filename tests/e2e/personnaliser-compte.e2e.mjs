@@ -89,7 +89,7 @@ const mention = async (page, id) => (await objet(page, id).evaluate((e) => e.las
 const categorie = (page, id) => page.locator(`[data-categories] [data-choix="${id}"]`).click();
 const geste = (page, nom) => page.locator(`[data-geste="${nom}"]`);
 const oui = (page) => page.locator('dialog[open] [data-reponse="oui"]');
-const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 const ecritures = (page) => page.evaluate(() => window.atelierCalls.filter((c) => ["titan_purchase_shop_item", "titan_set_appearance"].includes(c.name)));
 const pose = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 const credits = (page) => page.evaluate(() => window.state.user.credits);

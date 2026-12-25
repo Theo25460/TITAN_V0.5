@@ -147,7 +147,7 @@ test("the coach comments the session linked to the proposal, on its shared measu
       assert.match(await dialog.getByLabel("Ce que tu as remarqué").inputValue(), /^La dernière série/);
       assert.equal(f.calls.filter((c) => c.action === "compose").length, 2, "the composer read the session again");
       await dialog.getByRole("button", { name: "Envoyer le retour" }).click();
-      await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+      await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
       const give = f.calls.filter((c) => c.action === "give").at(-1).data;
       assert.equal(give.id, DONE, "the feedback is sent on the commented proposal");
       assert.equal(give.session_key, FX.compose.session_key, "with the key of the session the coach read");
@@ -236,7 +236,7 @@ test("the athlete reads the feedback from the proposal and accepts the adjustmen
     const envoi = page.waitForResponse((r) => r.url().includes("titan_coach_feedback_v1") && r.request().postDataJSON()?.p_action === "answer");
     await page.getByRole("dialog", { name: "Accepter ce changement ?" }).getByRole("button", { name: "Accepter", exact: true }).click();
     await envoi;
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     const answer = f.calls.find((c) => c.action === "answer");
     assert.deepEqual(answer.data, { id: pending.id, revision: pending.revision, accept: true });
     assert.deepEqual(f.errors, []);

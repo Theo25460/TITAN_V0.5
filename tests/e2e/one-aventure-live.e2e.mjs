@@ -114,7 +114,7 @@ test("aventure: a world walked to its end seals its notebook, and its last beaco
     assert.match(await recit.locator(".cr-sceau").innerText(), /tu as construit un rythme qui t’appartient/);
     assert.equal(await recit.locator("[data-histoire]").count(), 9);
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 
     // The ninth beacon closes the world: its ending, its badge, no « next beacon ». Reduced motion: the final frame at once.
     const moment = page.locator('[data-test="balise"][open]');

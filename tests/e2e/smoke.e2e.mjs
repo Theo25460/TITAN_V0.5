@@ -421,7 +421,7 @@ test("journal: correction closes on account change and a retained form cannot sa
     window.state.user.id = "guest_new";
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
   await page.evaluate(() => window.retainedCorrection.dispatchEvent(new Event("submit", { cancelable: true })));
   assert.equal(await page.evaluate(() => window.sourceSaves), 0);
   await context.close();
@@ -463,7 +463,7 @@ test("journal: an old correction reply cannot replace a newer revision after ret
     window.finishCorrection({ data: { ...row, revision: 2, details: { note: "Première correction" } } });
     return new Promise(requestAnimationFrame);
   });
-  await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
   assert.deepEqual(await page.evaluate(() => window.state.history.map(log => [log.revision, log.details.note])), [[3, "Correction plus récente"]]);
   assert.deepEqual(await page.evaluate(() => window.correctionWrites), []);
   assert.equal(await page.evaluate(() => window.correctionRequest.Authorization), "Bearer correction-owner-token");
@@ -481,7 +481,7 @@ test("journal: detail and its correction close before a new account is adopted",
       await window.setupTitanAuthListener();
       window.authCallback("SIGNED_IN", { user: { id: "00000000-0000-4000-8000-000000000456" } });
     });
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !document.querySelector("[data-fiche]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !document.querySelector("[data-fiche]"));
     assert.doesNotMatch(await page.locator("main").innerText(), /Note privée/);
     await context.close();
   }
@@ -618,7 +618,7 @@ test("journal: changing account drops a pending archive: no page, no message, no
     window.state.user.id = "guest_new";
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+  await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
   await page.evaluate(() => { window.finishArchive({ id: "x" }); return new Promise((fin) => setTimeout(fin, 100)); });
   assert.deepEqual(await page.locator("dialog[open], .toast").allInnerTexts(), []);
   assert.doesNotMatch(await page.locator("main").innerText(), /Note privée/);
@@ -1364,7 +1364,7 @@ test("records : 200 sports, chacun s'atteint depuis le filtre, et une marque ram
   assert.equal(await choix.count(), 200);
   const sport = await choix.last().getAttribute("data-choix");
   await choix.last().click();
-  await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+  await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
   assert.match(await page.locator("[data-record]").first().getAttribute("data-record"), new RegExp(`${sport}$`));
   const lien = await page.locator("[data-marque] [data-battu]").first().getAttribute("href");
   assert.equal(lien, "/journal?session=" + await page.evaluate((id) => window.state.history.find((l) => l.sport === id).id, sport));
@@ -1989,7 +1989,7 @@ test("records : un petit compte ne voit que ses sports ; un sport sans séance n
   await page.locator("[data-filtre]").first().click();
   assert.equal(await page.locator("dialog[open] [data-choix]").count(), 2);
   await page.locator(`dialog[open] [data-choix="${first.id}"]`).click();
-  await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+  await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
   await page.evaluate((id) => { window.state.history = window.state.history.filter((l) => l.sport !== id); window.dispatchEvent(new Event("titan:history-updated")); }, first.id);
   await page.waitForFunction((nom) => !document.querySelector("main").innerText.includes(nom) || !document.querySelector("[data-record]"), first.label);
   assert.equal(await page.locator("#records img").count(), 0);

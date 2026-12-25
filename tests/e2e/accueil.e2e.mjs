@@ -254,7 +254,7 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
     await feuille.getByRole("radio", { name: "6", exact: true }).tap();
     await feuille.getByRole("radio", { name: "6", exact: true, checked: true }).waitFor();
     await page.goBack();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     assert.match(page.url(), /\/aujourdhui$/);
     const t = await texte(page, '[data-partie="tete"]');
     assert.match(t, /sur 6|Objectif : 6 jours/);
@@ -262,7 +262,7 @@ test("ACC-11 : toucher le chiffre règle les jours visés ; une semaine en pause
     await chiffre.tap();
     await feuille.getByRole("switch", { name: /Semaine en pause/ }).tap();
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.equal(await page.evaluate(() => window.TitanData.cadenceSettings().pauses.length), 1);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -277,7 +277,7 @@ test("Une saisie commencée se reprend, ou s'efface après une question", async 
     await page.getByRole("button", { name: "Effacer" }).tap();
     const d = page.getByRole("dialog", { name: "Effacer cette séance ?" });
     await d.getByRole("button", { name: "Annuler" }).tap();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     assert.equal(await page.getByRole("link", { name: "Reprendre" }).count(), 1);
     await page.getByRole("button", { name: "Effacer" }).tap();
     await d.getByRole("button", { name: "Effacer" }).tap();

@@ -16,7 +16,7 @@ export async function choisir(page, ou, nom, valeur) {
   assert.equal(await ou.locator(`input[name="${nom}"]`).inputValue(), valeur);
 }
 /** Aucune feuille ouverte, et l'historique remis : le geste suivant part de la page. */
-export const fermees = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+export const fermees = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 /** Les fautes d'accessibilité de ce qui est posé à l'écran. Un message peut apparaître pendant la mesure : à mi-fondu, son contraste ne
     veut rien dire. Le temps de la mesure, tout se lit donc à son état final. */
 export async function audit(page, selecteur) {

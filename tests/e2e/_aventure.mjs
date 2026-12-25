@@ -186,7 +186,7 @@ export async function noter(page, { distance = "8,2", minutes = "44", hier = fal
     await page.locator('[data-act="quand"]').click();
     await feuille(page).getByRole("radio", { name: "Hier" }).click();
     await feuille(page).locator("[data-valider]").click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
   }
   await page.locator('[data-act="save"]').click();
   if (encore) await feuille(page).getByRole("button", { name: "Garder les deux" }).click();
@@ -198,7 +198,7 @@ export { releve } from "./_progres.mjs";
 /** L'aventure est lue et dessinée. */
 export const posee = (page) => page.waitForFunction(() => document.querySelector("#aventure")?.getAttribute("aria-busy") === "false" && !["attente"].includes(document.querySelector("[data-mission]")?.dataset.mission));
 /** Une feuille est fermée et l'historique est revenu à la page. */
-export const refermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+export const refermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 export const changerDeCompte = (page, id) => page.evaluate((id) => {
   window.titanAccountTransition = { active: true, owner: id, epoch: (window.titanAccountTransition?.epoch || 0) + 1 };
   window.dispatchEvent(new CustomEvent("titan:account-changing"));

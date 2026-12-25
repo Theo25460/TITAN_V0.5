@@ -52,7 +52,8 @@ test("L10 : une semaine de neuf séances dont une du coach, trois objectifs : 90
   const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
   try {
     await page.locator('[data-partie="bas"] [data-objectif]').waitFor();
-    await page.locator("[data-du-coach]").first().waitFor(); // lue après le premier affichage de la semaine
+    // Un appareil neuf demande une fois s'il y a un coach, après l'affichage de la semaine : sa séance arrive juste après le reste.
+    await page.locator("[data-du-coach]").waitFor();
     assert.deepEqual([await page.locator(".pl-seance:not([data-du-coach])").count(), await page.locator("[data-du-coach]").count()], [8, 1]);
     const r = await releve(page);
     assert.ok(r.vus <= 90, `${r.vus} mots`);

@@ -45,7 +45,7 @@ async function choisir(page, quoi, id) {
   await page.locator(`[data-reglage="${quoi}"]`).click();
   const option = page.locator(`dialog[open] [data-choix="${id}"]`), nom = await option.locator(".t-ligne").innerText();
   await option.click();
-  await page.waitForFunction(({ q, n }) => !document.querySelector("dialog[open]") && document.activeElement?.dataset.reglage === q && document.activeElement.innerText.trim() === n, { q: quoi, n: nom });
+  await page.waitForFunction(({ q, n }) => !document.querySelector("dialog[open], dialog.feuille") && document.activeElement?.dataset.reglage === q && document.activeElement.innerText.trim() === n, { q: quoi, n: nom });
 }
 const ligne = async (page, id) => plat(await page.locator(`[data-mesure="${id}"]`).innerText()).replace(/\s+/g, " ").trim();
 const vue = (i) => EXPECTED.cases[i].view;
@@ -73,7 +73,7 @@ test("endurance : la période d'avant, un bloc, une sortie ; un trou reste « no
     await page.locator('[data-reglage="reference"]').click();
     assert.match(plat(await page.locator('dialog[open] [data-choix="session:g-r2"]').innerText()), /\d+,\d km\/h/);
     await page.locator("dialog[open] [data-fermer]").click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     await choisir(page, "reference", "block:blk-base");
     assert.ok((await ligne(page, "speed")).includes(`avant ${attendu(1, "speed", "reference")}`));
     await choisir(page, "reference", "period");
@@ -114,7 +114,7 @@ test("force et escalade : variantes et échelles restent à part, niveaux en Fon
     await page.locator('[data-reglage="groupe"]').click();
     assert.equal(await page.locator('dialog[open] [data-choix="strength:muscu_gym|squat|front|"]').count(), 1, "le squat avant est une autre variante");
     await page.locator("dialog[open] [data-fermer]").click();
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     await choisir(page, "discipline", "climbing");
     assert.deepEqual(await page.locator("[data-niveau]").evaluateAll((els) => els.map((e) => e.dataset.niveau)), vue(10).levels.current.map((l) => l.grade));
     assert.match(plat(await page.locator('[data-niveau="7A"]').innerText()), /0 réussie, 1 tentée/);

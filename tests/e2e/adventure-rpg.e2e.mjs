@@ -51,7 +51,7 @@ test('changing world by keyboard: one press, one choice, the focus and the addre
   assert.deepEqual(await feuille.locator('[data-monde]').evaluateAll(l=>l.map(e=>e.dataset.monde)),['aube','marees','forge','aurores']);
   assert.equal(await feuille.locator('[aria-current="true"]').getAttribute('data-monde'),'aube');
   await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);
+  await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);
   assert.equal(await page.evaluate(()=>document.activeElement.dataset.ouvrir),'mondes');
   // Une réponse qui arrive pendant l'appui ne redonne pas le bouton sous un autre doigt : un seul choix part.
   await page.keyboard.press('Enter');
@@ -105,7 +105,7 @@ test('18 real milestones, narrative choice, confirmed bestiary and narrow layout
   await page.locator('[data-rpg-action="claim"]').waitFor();
   const chemin=page.locator('dialog[open][data-feuille="chemin"]');
   const voir=async()=>{await page.locator('[data-rpg-chemin]').click();await chemin.waitFor();};
-  const fermer=async()=>{await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);};
+  const fermer=async()=>{await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);};
   assert.equal(await page.locator('[data-rpg-action="claim"]').count(),1);
   await voir();assert.equal(await chemin.locator('[data-jalon]').count(),18);assert.equal(await chemin.locator('[data-jalon][aria-current="step"]').count(),1);await fermer();
   await page.locator('[data-rpg-action="claim"]').click();

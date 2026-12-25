@@ -308,7 +308,7 @@ test("changement de compte : la feuille se ferme, la carte se vide, une réponse
     await page.locator('[data-balise="2"]').click();
     await feuille(page).waitFor();
     await changerDeCompte(page, "22222222-2222-4222-8222-222222222222");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]"));
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
     assert.equal(await page.locator("[data-balise]").count(), 0);
     assert.doesNotMatch(await page.locator("main").innerText(), /Marées|balise/);
     await page.evaluate(() => window.dispatchEvent(new Event("titan:adventure-updated")));

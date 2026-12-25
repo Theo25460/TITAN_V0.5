@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
-import { fenetreEtrangere } from "./releve.mjs";
+import { borner, demarrer, fenetreEtrangere } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
@@ -19,8 +19,10 @@ const serveur = await servir();
 let telephone, contexteOuvert;
 try {
   execFileSync("adb", ["reverse", `tcp:${PORT}`, `tcp:${PORT}`]);
-  [telephone] = await _android.devices();
+  [telephone] = await borner("un téléphone est branché", () => _android.devices(), 60000);
   if (!telephone) throw new Error("aucun émulateur");
+  // Aucune commande n'est attendue sans limite : un téléphone figé doit se dire, et non consommer les trente minutes du contrôle.
+  for (const geste of ["shell", "screenshot"]) { const faire = telephone[geste].bind(telephone); telephone[geste] = (x) => borner(geste === "shell" ? `le téléphone exécute « ${x.slice(0, 60)} »` : "le téléphone rend une capture", () => faire(x), 60000); }
   console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
   // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
@@ -28,15 +30,18 @@ try {
   await telephone.shell("settings put global hide_error_dialogs 1");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
-  const ouvrirChrome = async () => {
-    contexteOuvert = contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
-    await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
-    page = contexte.pages()[0] ?? await contexte.newPage();
-    page.setDefaultTimeout(15000);
-    await contexte.addInitScript(etapes);
+  const lancer = async () => {
+    const c = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
+    await c.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+    const p = c.pages()[0] ?? await c.newPage();
+    p.setDefaultTimeout(15000);
+    await c.addInitScript(etapes);
+    return [c, p];
   };
+  const muet = async (erreur) => console.log(`${erreur.message} : son journal, puis un seul nouveau départ\n${await telephone.shell(`ps -A | grep chrome; grep devtools /proc/net/unix; ${JOURNAL_CHROME}`).catch((e) => e.message)}`);
+  const ouvrirChrome = async () => { [contexte, page] = await demarrer(lancer, muet); contexteOuvert = contexte; };
   await ouvrirChrome();
-  const etat = () => page.evaluate(ETAT).catch(() => ({}));
+  const etat = () => borner("la page répond", () => page.evaluate(ETAT), 5000).catch(() => ({}));
   const retour = () => telephone.shell("input keyevent KEYCODE_BACK");
   const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
 
@@ -81,7 +86,7 @@ try {
     await aller(page, NUE);
     await page.getByRole("button", { name: "Ouvrir" }).click();
     await pause(700);
-    const recent = await page.evaluate(() => "CloseWatcher" in window);
+    const recent = await borner("la page nue répond", () => page.evaluate(() => "CloseWatcher" in window), 15000);
     const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
     return page.isClosed() ? null : { recent, appuis };
   };
@@ -90,7 +95,7 @@ try {
     // La page à l'écran ne contient pas une ligne de TITAN. Une seule reprise, dans un Chrome neuf ; plus loin, un Chrome qui s'arrête est un échec.
     console.log("Chrome s'est arrêté devant la page nue : son journal, puis une seule reprise");
     console.log(String(await telephone.shell(JOURNAL_CHROME)));
-    await contexte.close().catch(() => {});
+    await borner("Chrome se ferme", () => contexte.close(), 15000).catch(() => {});
     await ouvrirChrome();
     await mettreEnPlace();
     mesure = await mesurer();
@@ -122,13 +127,13 @@ try {
 
   await retour();
   await attendre("le retour suivant quitte vraiment la page", etat, (e) => e.adresse === DEPART);
-  await contexte.close();
+  await borner("Chrome se ferme", () => contexte.close(), 15000);
   console.log("PLT-01, Chrome Android : réussi");
 } catch (erreur) {
   await telephone?.screenshot({ path: `${dossier}/echec.png` }).catch(() => {});
   // Ce que la page et le téléphone ont reçu : un échec doit dire d'où il vient, sans rejouer dix fois l'émulateur.
   const page = telephone && contexteOuvert?.pages().at(-1);
-  const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
+  const dire = async (quand) => console.log(quand, page && await borner("la page répond", () => page.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })), 15000).catch((e) => e.message));
   await dire("dans la page :");
   console.log("onglets :", JSON.stringify(contexteOuvert?.pages().map((p) => p.url()) ?? []));
   for (const commande of [JOURNAL_CHROME, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
@@ -137,6 +142,8 @@ try {
   await dire("après un second appui sur retour :");
   throw erreur;
 } finally {
-  await telephone?.close().catch(() => {});
+  if (telephone) await borner("le téléphone est rendu", () => telephone.close(), 15000).catch(() => {});
   serveur.kill();
 }
+// Un démarrage muet de Chrome est encore attendu par Playwright, sans fin : l'essai réussi s'arrête ici.
+process.exit();
