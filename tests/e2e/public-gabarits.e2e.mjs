@@ -1,6 +1,7 @@
 // TITAN · Les pages publiques (L9 : PUB-02, PUB-03, PUB-04, PUB-08, PUB-09, NAV-25, NAV-26). Site construit, Chromium, réseau coupé.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
@@ -40,6 +41,8 @@ for (const taille of [[390, 844], [1440, 900]]) {
     assert.deepEqual(await page.locator("main > section").evaluateAll((s) => s.map((x) => x.id)), ["produit", "essayer", "aventure", "questions"]);
     const ecrans = (await hauteur(page)) / taille[1];
     assert.ok(ecrans <= 3.5, `${ecrans.toFixed(2)} écrans`);
+    // Une version de Chrome à l'autre, un texte peut prendre une ligne de plus : il reste de la marge.
+    if (taille[0] === 390) assert.ok(await hauteur(page) <= 2920, `${await hauteur(page)} px`);
     assert.equal((await page.getByRole("heading", { level: 1 }).innerText()).replace(/\s+/g, " "), "Ton sport. Ton ascension.", "le titre ne change pas sans l'accord du propriétaire (D5)");
     assert.deepEqual(errors, []);
   });
@@ -96,6 +99,32 @@ for (const taille of [[320, 640], [360, 640], [390, 844]]) {
     }
   });
 }
+
+test("PUB-04 : à 320 px et 200 %, chaque mot de chaque page publique passe à la ligne, en allemand et en anglais aussi, réponses dépliées", async (t) => {
+  const publiques = (dossier) => readdirSync(ROOT + "dist/" + dossier).filter((f) => f.endsWith(".html") && readFileSync(ROOT + "dist/" + dossier + f, "utf8").includes("css/titan/public.css")).map((f) => "/" + dossier + f.replace(/(index)?\.html$/, ""));
+  const pages = [...publiques("de/"), ...publiques("en/"), ...publiques("")], trop = [];
+  assert.ok(pages.length > 50 && pages.includes("/de/") && pages.includes("/de/datenschutz"), `${pages.length} pages`);
+  for (const chemin of pages) {
+    const { page, context } = await ouvrir(chemin, [320, 640]);
+    t.after(() => context.close());
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    trop.push(...await page.evaluate((chemin) => {
+      for (const d of document.querySelectorAll("details")) d.open = true;
+      const sortis = [], textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let x = textes.nextNode(); x; x = textes.nextNode()) {
+        const e = x.parentElement;
+        if (!x.data.trim() || !e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region], .sr-only, .asc-skip")) continue;
+        const plage = document.createRange(); plage.selectNodeContents(x);
+        const droite = Math.max(...[...plage.getClientRects()].map((r) => r.right), 0);
+        if (droite > 321) sortis.push(`${chemin} « ${x.data.trim().slice(0, 40)} » ${Math.round(droite)}`);
+      }
+      if (document.documentElement.scrollWidth > 320) sortis.push(`${chemin} : page de ${document.documentElement.scrollWidth} px`);
+      return sortis;
+    }, chemin));
+    await context.close();
+  }
+  assert.deepEqual(trop, []);
+});
 
 test("PUB-02 : « Noter ma première séance » est citron et mène au premier écran, Google Play vient en second", async (t) => {
   const { page, context } = await ouvrir("/");

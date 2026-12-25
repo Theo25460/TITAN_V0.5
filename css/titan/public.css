@@ -77,7 +77,10 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 @media (hover: hover) and (min-width: 980px) { .pub-footer nav:not(.pub-langues) a { min-height: 30px; } }
 
 /* ---------- Textes et boutons ---------- */
-.pub :is(h1, h2, h3) { font-family: var(--police); font-weight: 800; font-stretch: 84%; text-wrap: balance; overflow-wrap: break-word; }
+/* Un mot plus large que l'écran (l'allemand, le texte à 200 %) passe à la ligne sans pousser la colonne qui le porte, dans tout texte à lire.
+   La marque, les boutons, les champs et les tableaux gardent leurs mots entiers. */
+.pub :is(h1, h2, h3, p, li, figcaption, summary, .pub-toc a, .pub-footer a) { overflow-wrap: anywhere; }
+.pub :is(h1, h2, h3) { font-family: var(--police); font-weight: 800; font-stretch: 84%; text-wrap: balance; }
 /* Le grand texte (200 %) grandit jusqu'à ce que le mot le plus long tienne encore sur la ligne d'un téléphone. */
 .pub h1 { font-size: min(var(--t-44), 17vw); line-height: 1.023; }
 :is(.pub-guide, .pub-legal) h1 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
@@ -178,7 +181,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-final .pub-ecran { max-width: 440px; margin-bottom: 8px; aspect-ratio: 39 / 24; object-fit: cover; object-position: top; }
 
 /* ---------- Gabarit 1 · Vitrine ---------- */
-.pub-accueil .pub-footer { margin-top: 12px; }
+.pub-accueil .pub-footer { margin-top: 0; }
 .pub-accueil .pub-header { position: absolute; inset: 0 0 auto; background: none; }
 .pub-hero { position: relative; overflow: hidden; }
 .pub-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
@@ -189,10 +192,11 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-hero .pub-fine { margin-top: 4px; }
 .pub-hero .pub-fine a { display: inline-flex; align-items: center; min-height: var(--m-cible); }
 /* Deux écrans du produit, le premier entier devant l'autre. Sur un téléphone on en voit le haut. */
-.pub-ecrans { width: 100%; max-width: 480px; height: clamp(240px, calc(100svh - 560px), 360px); margin-inline: auto; object-fit: cover; object-position: top; }
-.pub-atouts { display: flex; flex-wrap: wrap; gap: 4px 16px; padding-top: 16px; color: var(--encre-2); font-size: var(--t-14); }
-.pub-atouts > :nth-child(odd) { flex: 1 1 38%; }
-.pub-atouts > :nth-child(even) { flex: 1 1 52%; }
+.pub-ecrans { width: 100%; max-width: 480px; height: clamp(240px, calc(100svh - 568px), 360px); margin-inline: auto; object-fit: cover; object-position: top; }
+.pub-accueil main > .pub-wrap { container-type: inline-size; }
+.pub-atouts { display: grid; gap: 4px 16px; padding-top: 16px; color: var(--encre-2); font-size: var(--t-14); }
+/* En grand texte (200 %), une colonne : la mesure en em suit la taille du texte. */
+@container (min-width: 17em) { .pub-atouts { grid-template-columns: fit-content(42%) minmax(0, 1fr); } }
 .pub-monde { display: grid; gap: 16px; }
 .pub-monde > div { display: grid; justify-items: start; gap: 8px; }
 .pub-monde p { max-width: 52ch; color: var(--encre-2); }
@@ -206,8 +210,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
   .pub-hero-copy { gap: 24px; }
   .pub-hero .pub-lead { font-size: var(--t-20); line-height: 1.45; }
   .pub-ecrans { max-width: none; height: min(600px, calc(100svh - 140px)); align-self: end; }
-  .pub-atouts { gap: 32px; }
-  .pub-atouts > :nth-child(n) { flex: none; }
+  .pub-atouts { display: flex; gap: 32px; }
   .pub-monde { grid-template-columns: 1fr 1.2fr; align-items: center; gap: 56px; }
   .pub-questions .pub-wrap { display: grid; grid-template-columns: 1fr 2fr; gap: 56px; }
   .pub-chapitre .pub-head { order: 0; }
