@@ -5,7 +5,7 @@ import { test, beforeEach } from "node:test";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 globalThis.TitanFormat = require("../js/core/format.js");
-globalThis.TitanTraining = { duration: (l) => l.details?.duration ?? (l.unit === "min" ? l.val : null) };
+require("../js/training-store.js"); // la vraie durée et le vrai jour d’une séance
 const boite = new Map();
 globalThis.localStorage = new Proxy({ getItem: (k) => (boite.has(k) ? boite.get(k) : null), setItem: (k, v) => boite.set(k, String(v)), removeItem: (k) => boite.delete(k) },
   { ownKeys: () => [...boite.keys()], getOwnPropertyDescriptor: (_c, k) => (boite.has(k) ? { enumerable: true, configurable: true, value: boite.get(k) } : undefined) });

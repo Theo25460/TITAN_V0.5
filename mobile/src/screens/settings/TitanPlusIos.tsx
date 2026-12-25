@@ -1,16 +1,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
+import { Alert } from "../../components/Dialog";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
-import { appleMessageFor, buyApple, IOS_PLANS, loadAppleOffers, loadCurrentAppleProduct, manageInAppStore, restoreApple, type AppleOffer } from "../../lib/appleBilling";
+import { appleMessageFor, appleRead, buyApple, IOS_PLANS, loadAppleOffers, loadCurrentAppleProduct, manageInAppStore, restoreApple, type AppleOffer } from "../../lib/appleBilling";
 import { SITE_URL } from "../../lib/config";
 import { BillingError } from "../../lib/playBilling";
 import { supabase } from "../../lib/supabase";
 import { localizedWebUrl } from "../../lib/webHub";
 import { Button } from "../../ui/Button";
+import { sheetsClosed } from "../../ui/modalTurn";
 import { Txt } from "../../ui/Txt";
 import { Offre, type Plan } from "./Offre";
 
@@ -25,13 +27,17 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
   // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
   const discovery = useAuth().isDiscovery;
   const qc = useQueryClient();
-  const profile = useProfile().data;
+  const read = useProfile(), profile = read.data;
   const [offers, setOffers] = useState<AppleOffer[] | null>(null);
   /** undefined = not known yet or unreadable; null = this Apple account holds no TITAN subscription. */
   const [current, setCurrent] = useState<string | null>();
   const [busy, setBusy] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [note, setNote] = useState<string | null>(null);
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean } | null>(null);
+  /** The product or action the note answers; null = the note is about the store itself. */
+  const [noteFor, setNoteFor] = useState<string | null>(null);
+  /** undefined = being read; null = unreadable, or nothing to read for an account without TITAN+. */
+  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean } | null>();
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -42,7 +48,7 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
 
   const refresh = useCallback(() => qc.invalidateQueries({ queryKey: keys.profile(owner) }), [qc, owner]);
   const accessToken = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await appleRead(supabase.auth.getSession(), "AUTH");
     return alive.current && session?.user.id === owner ? session.access_token : null;
   };
 
@@ -53,32 +59,48 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
     } catch (e) {
       if (!alive.current) return;
       setCurrent(undefined);
-      if (e instanceof BillingError && e.code === "OTHER_ACCOUNT") setNote(appleMessageFor(e));
+      // What a purchase or a restoration has just answered matters more than this second reading.
+      setNote((said) => (said && !(e instanceof BillingError && e.code === "OTHER_ACCOUNT") ? said : appleMessageFor(e)));
     }
   }, [owner]);
 
   useEffect(() => {
     if (!profile?.is_elite) { setPlan(null); return; }
     let live = true;
+    setPlan((known) => known ?? undefined);
     fetchMyPlan(owner)
       .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach }))
       .catch(() => live && alive.current && setPlan(null));
     return () => { live = false; };
-  }, [owner, profile?.is_elite]);
+  }, [owner, profile?.is_elite, attempt]);
 
   useEffect(() => {
+    let live = true;
+    setOffers(null);
+    setCurrent(undefined);
     loadAppleOffers()
       .then(async (o) => {
-        if (!alive.current) return;
-        await refreshStorePlan();
-        if (alive.current) setOffers(o);
+        if (!live) return;
+        if (o.length) await refreshStorePlan();
+        if (live) setOffers(o);
       })
-      .catch(() => alive.current && (setOffers([]), setNote(t("settings.ios.storeUnreachable"))));
-  }, [refreshStorePlan]);
+      .catch(() => {
+        if (live) { setOffers([]); setNote(t("settings.ios.storeUnreachable")); }
+      });
+    return () => { live = false; };
+  }, [refreshStorePlan, attempt]);
+
+  function retryStore() {
+    setNoteFor(null);
+    setNote(null);
+    setAttempt((n) => n + 1);
+    void refresh();
+  }
 
   function start(action: string) {
     if (actionRunning.current) return false;
     actionRunning.current = true;
+    setNoteFor(action);
     setBusy(action);
     setNote(null);
     return true;
@@ -88,9 +110,20 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
     if (alive.current) setBusy(null);
   }
 
+  /** Under the tapped button, and in a dialog: the button may be at the bottom edge of the iPad compatibility window. */
+  async function showPurchaseError(o: AppleOffer, error: unknown) {
+    if (!alive.current) return;
+    const message = appleMessageFor(error);
+    setNote(message);
+    // A coach offer was tapped in a sheet: iOS refuses a dialog while it is still closing.
+    await sheetsClosed();
+    if (alive.current) Alert.alert(o.name, message);
+  }
+
   async function subscribe(o: AppleOffer) {
-    if (current === undefined || !profile || !start(o.id)) return;
+    if (!start(o.id)) return;
     try {
+      if (current === undefined || !profile) throw new BillingError("CHECKOUT_UNAVAILABLE");
       if (current === null) {
         if (!(await accessToken())) throw new BillingError("AUTH");
         const fresh = await fetchProfile(owner);
@@ -102,7 +135,7 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
         }
       }
       const r = await buyApple(o, owner, accessToken);
-      if (!(await accessToken())) return;
+      if (!(await accessToken())) throw new BillingError("AUTH");
       if (r.kind === "active" && r.verdict.active) {
         const changed = r.verdict.product_id && r.verdict.product_id !== o.id;
         setNote(r.verdict.access_kind === "test" ? t("settings.ios.testActive") : changed ? t("settings.ios.changeScheduled", { plan: o.name }) : t("settings.ios.activeNow", { plan: o.name }));
@@ -112,13 +145,14 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
         refresh();
       } else if (r.kind === "pending") setNote(t("settings.ios.paymentPending"));
       else if (r.kind === "error") {
-        setNote(appleMessageFor(r.error));
+        void showPurchaseError(o, r.error);
         // The server may have granted the access although its answer was lost or late: read the profile and the store again.
         refresh();
       }
-      if (r.kind !== "cancelled") await refreshStorePlan();
+      if (r.kind === "cancelled") setNote(t("settings.ios.cancelled"));
+      else await refreshStorePlan();
     } catch (e) {
-      if (alive.current) setNote(appleMessageFor(e));
+      void showPurchaseError(o, e);
     } finally { stop(); }
   }
 
@@ -140,14 +174,21 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
   const elsewhere = profile?.is_elite === true && plan?.own === true && current === null;
   const canSubscribe = !discovery && !!profile && !profile.is_suspended && current === null && (profile.is_elite === false || plan?.own === false);
   const canChange = !!profile && !profile.is_suspended && typeof current === "string";
-  const manage = () => manageInAppStore().catch(() => setNote(t("settings.ios.manageFallback")));
+  const manage = () => manageInAppStore().catch(() => {
+    setNoteFor(null);
+    setNote(t("settings.ios.manageFallback"));
+  });
+  // The offers, the subscription of this Apple account or the TITAN account could not be read: nothing can be bought until they are read again.
+  const unread = !discovery && offers !== null && (current === undefined || (!profile && !read.isLoading) || (profile?.is_elite === true && plan === null && current === null));
   const actif = profile?.is_elite === true;
   const plans = IOS_PLANS.map((p): Plan => {
     const o = offerOf(p.id), change = canChange && p.id !== current;
     return {
       // Name, price and billed period of each subscription, exactly as the App Store formats them for this storefront.
-      plan: p.plan, name: p.name, prix: o ? o.price : t("settings.plus.notOffered"), detecte: p.id === current ? t("settings.ios.detected") : undefined,
+      plan: p.plan, name: p.name, prix: offers === null ? t("common.loading") : o ? o.price : unread ? undefined : t("settings.plus.notOffered"), detecte: p.id === current ? t("settings.ios.detected") : undefined,
       geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id, onPress: () => void subscribe(o) } : null,
+      // Apple returned the other offers but not this one.
+      relire: !o && offers?.length && !unread && !discovery ? { id: `retry-${p.id}`, onPress: retryStore } : null,
     };
   });
   const achetable = plans[0]?.geste;
@@ -155,7 +196,8 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
     <Offre
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
-      plans={plans} attente={offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
+      plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}
+      onStats={actif && !achetable ? onStats : undefined}
       haut={discovery ? (
         <View style={{ gap: 8 }} testID="plus-ios-discovery">
           <Txt>{t("settings.ios.discovery")}</Txt>

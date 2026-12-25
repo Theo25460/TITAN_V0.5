@@ -345,7 +345,7 @@ function titanBuildPostSessionSummary(log, rewardResult, analysis = {}, titanRes
     const weekStart = new Date();
     weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
     weekStart.setHours(0, 0, 0, 0);
-    const weekSessions = history.filter(item => new Date(item.date) >= weekStart).length;
+    const weekSessions = history.filter(item => (window.TitanTraining?.at ? window.TitanTraining.at(item) : new Date(item.date)) >= weekStart).length;
     const remainingWeek = Math.max(0, weekGoal - weekSessions);
     const records = (titanResult.records || []).map(item => item.label).slice(0, 3);
     const badges = (titanResult.badges || []).map(item => item.label).slice(0, 3);

@@ -8,7 +8,8 @@
   const JOUR = 86400000, HABITUDE = 8 * 7;
   /** Dix jours sans séance : une reprise courte. Même seuil que js/core/progress.js (insights, « return »). */
   const ABSENCE = 10, REPRISE = 20;
-  const heure = (l) => Date.parse(l.date);
+  /** L'heure de la séance là où elle a été faite (js/training-store.js) : elle se compare aux jours et aux semaines du calendrier. */
+  const heure = (l) => root.TitanTraining.at(l).getTime();
   /** Les séances qui comptent, la plus récente d'abord. */
   const carnet = (logs, now) => P().activeLogs(logs || [], now).filter((l) => Number.isFinite(heure(l)) && (!root.SPORTS_CONFIG || root.SPORTS_CONFIG[l.sport])).sort((a, b) => heure(b) - heure(a));
 
@@ -33,10 +34,10 @@
     if (prevue) return { etat: "prevue", prevue };
     if (!siennes.length) return { etat: "premiere" };
     const cle = F().dateKey(now);
-    if (F().dateKey(siennes[0].date) === cle) return null;
+    if (root.TitanTraining.dayOf(siennes[0]) === cle) return null;
     const recentes = siennes.filter((l) => new Date(now).getTime() - heure(l) <= HABITUDE * JOUR);
-    if (F().daysSince(siennes[0].date, now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
-    const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((l) => new Date(l.date).getDay() === quantieme));
+    if (F().daysSince(heure(siennes[0]), now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
+    const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((l) => new Date(heure(l)).getDay() === quantieme));
     return { etat: "refaire", log: (memeJour?.n >= 2 ? memeJour : habituelle(recentes)).log };
   }
 
@@ -47,9 +48,9 @@
       @returns {{ etat: "vide" | "attente" | "cible" | "pause" | "jours", jours: number, cible: number | null, minutes: number }} */
   function tete(logs, { cible = 3, pauses = [], now = new Date() } = {}) {
     const siennes = carnet(logs, now), debut = F().weekStart(now).getTime(), semaine = siennes.filter((l) => heure(l) >= debut);
-    const jours = new Set(semaine.map((l) => F().dateKey(l.date))).size, minutes = Math.round(minutesDe(semaine));
+    const jours = P().activeDays(semaine).size, minutes = Math.round(minutesDe(semaine));
     if (!siennes.length) return { etat: "vide", jours: 0, cible: null, minutes: 0 };
-    const jeune = F().daysSince(siennes[siennes.length - 1].date, now) < JEUNE, pause = pauses.includes(F().dateKey(F().weekStart(now)));
+    const jeune = F().daysSince(heure(siennes[siennes.length - 1]), now) < JEUNE, pause = pauses.includes(F().dateKey(F().weekStart(now)));
     if (jours) return { etat: "jours", jours, cible: jeune || pause ? null : cible, minutes };
     return { etat: pause ? "pause" : jeune ? "attente" : "cible", jours: 0, cible: pause || jeune ? null : cible, minutes: 0 };
   }
@@ -70,7 +71,7 @@
   /** Les sommets de la crête : une somme de minutes par semaine, la dernière est celle en cours. */
   function sommets(logs, { now = new Date(), semaines = 12 } = {}) {
     const lundi = F().weekStart(now), sommes = new Map();
-    for (const l of carnet(logs, now)) { const k = F().dateKey(F().weekStart(l.date)); sommes.set(k, (sommes.get(k) || 0) + (P().minutesOf(l).minutes || 0)); }
+    for (const l of carnet(logs, now)) { const k = F().dateKey(F().weekStart(heure(l))); sommes.set(k, (sommes.get(k) || 0) + (P().minutesOf(l).minutes || 0)); }
     return Array.from({ length: semaines }, (_, i) => { const cle = F().dateKey(F().addDays(lundi, (i - semaines + 1) * 7)); return { lundi: cle, minutes: Math.round(sommes.get(cle) || 0) }; });
   }
 
@@ -94,9 +95,11 @@
   function cumul(goal, logs, { now = new Date() } = {}) {
     const p = root.TitanInsights.goalProgress(goal, logs || [], new Date(now)), cible = Number(goal.target) || 1;
     const debut = new Date(`${goal.start_date}T12:00:00`), fin = new Date(`${goal.end_date}T12:00:00`), total = Math.round((fin.getTime() - debut.getTime()) / JOUR) + 1, ici = cle(new Date(now));
-    const parJour = new Map();
+    const parJour = new Map(), actifs = goal.metric === "days" ? P().activeDays(p.contributors) : null;
     for (const l of p.contributors) {
-      const k = cle(new Date(l.date)), plus = goal.metric === "distance" ? Number(l.val) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
+      const k = root.TitanTraining.dayOf(l);
+      if (actifs && !actifs.has(k)) continue;
+      const plus = goal.metric === "distance" ? Number(l.val) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
       parJour.set(k, goal.metric === "days" ? 1 : (parJour.get(k) || 0) + plus);
     }
     const pas = total > 62 ? Math.max(7, Math.ceil(total / 62)) : 1, jours = [], valeurs = [], attendu = [];
@@ -118,7 +121,7 @@
   function avecPrevues(goal, e, prevues, logs = []) {
     if (e.etat !== "encours") return null;
     const siennes = (prevues || []).filter((p) => ["aujourdhui", "avenir"].includes(p.etat) && p.jour <= goal.end_date && (!goal.sport || p.sport === goal.sport));
-    const faits = new Set(e.mesure === "days" ? root.TitanInsights.goalProgress(goal, logs || []).contributors.map((l) => cle(new Date(l.date))) : []);
+    const faits = e.mesure === "days" ? P().activeDays(root.TitanInsights.goalProgress(goal, logs || []).contributors) : new Set();
     const comptees = e.mesure === "days" ? siennes.filter((p) => !faits.has(p.jour)) : e.mesure === "distance" ? siennes.filter((p) => p.km) : e.mesure === "minutes" ? siennes.filter((p) => p.minutes) : siennes;
     if (!comptees.length) return null;
     const plus = e.mesure === "distance" ? comptees.reduce((n, p) => n + p.km, 0) : e.mesure === "minutes" ? comptees.reduce((n, p) => n + p.minutes, 0) : e.mesure === "days" ? new Set(comptees.map((p) => p.jour)).size : comptees.length;

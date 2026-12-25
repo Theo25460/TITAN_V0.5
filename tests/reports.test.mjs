@@ -65,3 +65,17 @@ test('E4.1 (E1-R-07): reports: the « ; » CSV writes decimal numbers with a com
   const j=fixture();j.minutes=37.5;
   assert.match(R.csv(j,id=>id).split('\r\n')[1],/;"37,5";/);
 });
+test('R4: the answer with the own day of each session is read, the former one still is',()=>{
+  const own=(edit)=>{const j=fixture('month',1);j.day_rule=2;for(const s of j.sources)s.day=j.from;edit?.(j);return R.valid(j,options(j),owner);};
+  assert.equal(own(),true);
+  // The last evening there, already the next month for the reader in Paris.
+  const soir=(j)=>{j.sources[0]={...j.sources[0],date:'2024-03-01T01:30:00Z',day:'2024-02-29'};j.series[0]={...j.series[0],sessions:1,minutes:30};j.series[28]={...j.series[28],sessions:1,active_days:1,minutes:20};j.active_days=2;};
+  assert.equal(own(soir),true);
+  assert.equal(own(j=>{soir(j);delete j.day_rule;}),false,'without the rule, that same evening is out of the period');
+  // Two short sessions, or one of nine minutes: sessions without an active day.
+  const court=(j)=>{Object.assign(j,{active_days:0,minutes:9,sessions:1,estimated_sessions:0,sports:[{sport:'yoga',sessions:1,active_days:0,minutes:9,estimated_sessions:0}]});
+    j.series[0]={...j.series[0],sessions:1,active_days:0,minutes:9,estimated_sessions:0};j.sources=[{...j.sources[0],minutes:9}];};
+  assert.equal(own(court),true);
+  assert.equal(own(j=>{court(j);delete j.day_rule;}),false,'the former answer never had one');
+  for(const edit of [j=>j.sources[0].day='2024-02-30',j=>j.sources[0].day='2024-02-05',j=>delete j.sources[0].day,j=>j.active_days=2,j=>j.sports[0].active_days=2,j=>j.series[0].active_days=3])assert.equal(own(edit),false,edit.toString());
+});

@@ -11,7 +11,7 @@ confidentialité de 3 de l’objectif de la semaine (`20261120100000`), les séa
 
 | Élément | Règle | Pourquoi |
 |---|---|---|
-| **Jour actif** | Un jour de Paris avec au moins **12 minutes d’effort comptées** (90 par jour au plus) issues des **séances confirmées** (validées, non suspectes, estampillées par le serveur, sans récompense retenue), datées et enregistrées pendant la participation | Un jour de natation vaut un jour de vélo : les disciplines sont égales |
+| **Jour actif** | Un jour, dans le fuseau de la séance, avec au moins **10 minutes de pratique** (12 minutes d’effort jusqu’à la migration `20261226040100`, mission R4) issues des **séances confirmées** (validées, non suspectes, estampillées par le serveur, sans récompense retenue), datées et enregistrées pendant la participation | Un jour de natation vaut un jour de vélo : les disciplines sont égales |
 | **Part** | Jours de l’allure (douce 2, régulière 3, soutenue 4 par semaine) × semaines de participation, **au prorata du temps passé, arrondie au-dessus** | Partir tôt pèse peu ; partir à la fin sans rien avoir fait ne relève pas le taux |
 | **Plafond individuel** | Chacun compte **au plus sa propre part** | Un membre très actif ne fait jamais plus que 1 ÷ effectif du taux : il ne porte pas son club seul (simulation B) |
 | **Taux d’un club** | Jours comptés ÷ somme des parts, **en pour cent arrondi en dessous**, seulement **à partir de 3 participants encore là** | Un taux ne dépend pas de la taille du club (simulation A) |

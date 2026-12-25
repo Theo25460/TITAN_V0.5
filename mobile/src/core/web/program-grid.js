@@ -10,6 +10,8 @@
   const NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
   const pad = (n) => (n < 10 ? "0" + n : "" + n);
+  /** The session's own clock (js/training-store.js): its day is the one of the place where it was done. */
+  const at = (l) => (root.TitanTraining?.at ? root.TitanTraining.at(l) : new Date(l.date));
   const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   function monday(date) {
     const d = new Date(date);
@@ -73,7 +75,7 @@
     const totals = { minutes: 0, sessions: 0, activeDays: 0, cells: Array.from({ length: 7 }, () => 0) };
     for (const l of logs || []) {
       if (!l || !l.sport || !l.date) continue;
-      const i = index[keyOf(new Date(l.date))];
+      const i = index[keyOf(at(l))];
       if (i === undefined) continue;
       const m = Math.max(0, Number(a.minutesOf(l)) || 0);
       const row = bySport[l.sport] || (bySport[l.sport] = { sport: l.sport, minutes: 0, sessions: 0, cells: Array.from({ length: 7 }, () => null) });
@@ -83,7 +85,7 @@
       totals.minutes += m; totals.sessions += 1; totals.cells[i] += m;
     }
     totals.minutes = Math.round(totals.minutes);
-    totals.activeDays = totals.cells.filter((m, i) => m > 0 || Object.keys(bySport).some((s) => bySport[s].cells[i])).length;
+    totals.activeDays = totals.cells.filter((m) => Math.round(m * 10) / 10 >= (root.TitanTraining?.ACTIVE_MINUTES || 10)).length;
     const folded = fold(bySport, 7, Math.max(1, o.maxRows || 4), a);
     // The usual week: a planned day that has no session yet and is not in the past shows as an empty frame on its sport's line.
     const plan = Array.isArray(o.plan) ? o.plan : null;
@@ -112,7 +114,7 @@
     const seenDay = {};
     for (const l of logs || []) {
       if (!l || !l.sport || !l.date) continue;
-      const d = new Date(l.date);
+      const d = at(l);
       const i = Math.round((monday(d).getTime() - first.getTime()) / (7 * DAY));
       if (i < 0 || i >= count) continue;
       const m = Math.max(0, Number(a.minutesOf(l)) || 0);

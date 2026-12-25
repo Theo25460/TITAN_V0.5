@@ -1,4 +1,4 @@
--- E4.1 (V183-07) — proposed migration 20261209180000_e4_cordee_suite_respond.sql, replayed on the V1.8.3 scenario of
+-- E4.1 (V183-07) — migration 20261209180000_e4_cordee_suite_respond.sql, replayed on the V1.8.3 scenario of
 -- sql/tests/300_cordee_suite.sql (copied unchanged except the assertions marked E4.1).
 -- V1.8.3 — Un groupe qui se retrouve (migration 20261130104300). Synthetic accounts only, full rollback.
 -- Cordée 1 (the scenario): a summited « Les crêtes de l'Aube » with b, c, d and e (e by a's link). b proposes another route at a softer

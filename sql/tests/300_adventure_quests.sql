@@ -104,10 +104,16 @@ begin
   perform set_config('request.jwt.claims','{"role":"service_role"}',true);
   delete from public.training_logs where user_id=a;
   insert into public.training_logs(user_id,sport,category,val,unit,date,details,created_at)
-  values(a,'yoga','training',20,'min',date_trunc('day',t)-interval '2 days'+interval '30 minutes','{"serverReward":true}',t-interval '1 day'),
-    (a,'yoga','training',20,'min',date_trunc('day',t)-interval '2 days'+interval '23 hours 30 minutes','{"serverReward":true}',t-interval '1 day');
+  values(a,'yoga','training',20,'min',date_trunc('day',t)-interval '2 days'+interval '30 minutes','{"serverReward":true,"timezone":"UTC"}',t-interval '1 day'),
+    (a,'yoga','training',20,'min',date_trunc('day',t)-interval '2 days'+interval '23 hours 30 minutes','{"serverReward":true,"timezone":"UTC"}',t-interval '1 day');
   perform set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
-  assert private.titan_adventure_quest_profile(t,'UTC')->>'days'='1','UTC daily grouping';
-  assert private.titan_adventure_quest_profile(t,'America/Los_Angeles')->>'days'='2','campaign timezone daily grouping';
+  -- R4: the day is the one of the session's own zone, whatever the zone the campaign was opened in.
+  assert private.titan_adventure_quest_profile(t,'UTC')->>'days'='1','two sessions of one day, on their own clock';
+  assert private.titan_adventure_quest_profile(t,'America/Los_Angeles')->>'days'='1','the zone of the campaign moves no day';
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  update public.training_logs set details=details||'{"timezone":"America/Los_Angeles"}' where user_id=a;
+  perform set_config('request.jwt.claims',json_build_object('sub',a,'role','authenticated')::text,true);
+  assert private.titan_adventure_quest_profile(t,'UTC')->>'days'='2','the same instants recorded in Los Angeles are two days';
+  assert private.titan_adventure_quest_profile(t,'America/Los_Angeles')->>'days'='2','and the campaign still moves nothing';
 end $$;
 rollback;

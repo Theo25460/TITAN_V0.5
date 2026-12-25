@@ -50,7 +50,7 @@
       return bloc(r.sport, texte(`nouvelle.attente.${r.quoi === "brouillon" ? "brouillon" : r.statut}`), SP().label(r.sport), [{ libelle: T("reprendre"), seance: true, href: adresse, attrs: { "data-reprendre": r.quoi } }, ...(r.quoi === "brouillon" ? [{ libelle: T("ecarter"), genre: "second", attrs: { "data-ecarter": true } }] : [])]);
     }
     if (r.etat === "refaire") {
-      const j = F().relativeDay(r.log.date), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log), court = V().liens({ sport: r.log.sport, minutes: COURT }).demarrer;
+      const j = F().relativeDay(root.TitanTraining.at(r.log)), jour = /^\d/.test(j) ? T("le", { jour: j }) : j, id = K().idOf(r.log), court = V().liens({ sport: r.log.sport, minutes: COURT }).demarrer;
       return bloc(r.log.sport, SP().label(r.log.sport), T("comme", { jour, mesures: N().resume(r.log) }), [{ libelle: texte("nouvelle.refaire"), seance: true, href: `/training?sport=${encodeURIComponent(r.log.sport)}`, attrs: { "data-refaire": id } },
         // Peu de temps : le même sport, dix minutes pour but.
         { libelle: F().duration(COURT), genre: "second", href: court.href, attrs: { ...court.attrs, "aria-label": T("courtNom", { sport: SP().label(r.log.sport).toLocaleLowerCase("fr-FR") }) } }]);
@@ -86,7 +86,7 @@
     const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(texte("commun.toutVoir"))}</a></header>`;
     if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${liste.slice(0, 2).map((l) => K().rangee(l)).join("")}</div></section>`;
     const c = (cle) => `<th scope="col">${ecrire(T(`colonnes.${cle}`))}</th>`;
-    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(l.date)))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
+    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
     return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 
@@ -260,7 +260,7 @@
     const c = adopter();
     if (!c || cadence?.open) return;
     const semaine = F().dateKey(F().weekStart(new Date()));
-    const contenu = () => { const r = D().cadenceSettings(); return `<p class="t-texte">${ecrire(T("cadence.question"))}</p>${UI.choix({ nom: T("cadence.question"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: r.target, attrs: { "data-jours-vises": true } })}${UI.interrupteur({ libelle: T("cadence.pause"), detail: T("cadence.pausePhrase"), coche: r.pauses.includes(semaine), attrs: { "data-semaine-pause": true } })}`; };
+    const contenu = () => { const r = D().cadenceSettings(); return `<p class="t-texte">${ecrire(T("cadence.question"))}</p><p class="t-secondaire">${ecrire(T("cadence.compte"))}</p>${UI.choix({ nom: T("cadence.question"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: r.target, attrs: { "data-jours-vises": true } })}${UI.interrupteur({ libelle: T("cadence.pause"), detail: T("cadence.pausePhrase"), coche: r.pauses.includes(semaine), attrs: { "data-semaine-pause": true } })}`; };
     const d = UI.feuille({ titre: T("cadence.titre"), contenu: `<div class="ac-cadence">${contenu()}</div>`, surFermeture: () => {
       if (cadence === d) cadence = null;
       // Le chiffre a pu être redessiné sous la feuille : le clavier revient sur lui, pas en haut de la page.

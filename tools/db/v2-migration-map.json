@@ -21,9 +21,14 @@
     "20261205090000",
     "20261206090000"
   ],
+  "registry": {
+    "migrations": 177,
+    "head": "20261209180000"
+  },
   "bundles": [
     {
       "name": "v2-01",
+      "applied": "09/12/2026",
       "title": "Journal et imports (V1.6.2, V1.6.3, V1.6.4, V1.6.6)",
       "requires": "production head 20261122090000 (v20)",
       "out": "supabase/release-v2-01",
@@ -36,6 +41,7 @@
     },
     {
       "name": "v2-02",
+      "applied": "09/12/2026",
       "title": "Centre des sources connectées (V1.6.5)",
       "requires": "private.titan_import_batches (V1.6.4); applied after V1.6.6 so that the two forks of the journal end in one state",
       "out": "supabase/release-v2-02",
@@ -45,6 +51,7 @@
     },
     {
       "name": "v2-03",
+      "applied": "09/12/2026",
       "title": "Coaching (V1.9.1 à V1.9.6)",
       "requires": "main only; placed BEFORE every wrapper of private.titan_export_extras_v1 because each V1.9 migration rewrites its top layer in full",
       "out": "supabase/release-v2-03",
@@ -59,6 +66,7 @@
     },
     {
       "name": "v2-04",
+      "applied": "09/12/2026",
       "title": "GPS et navigation sportive (V1.7.7)",
       "requires": "the journal (v2-01); wraps private.titan_export_extras_v1 left by the coaching (v2-03) instead of rewriting it",
       "out": "supabase/release-v2-04",
@@ -68,6 +76,7 @@
     },
     {
       "name": "v2-05",
+      "applied": "09/12/2026",
       "title": "Refonte RPG (V1.5.0 à V1.5.5)",
       "requires": "wraps private.titan_export_extras_v1 after every rewrite (v2-03) and the GPS wrapper (v2-04)",
       "out": "supabase/release-v2-05",
@@ -82,6 +91,7 @@
     },
     {
       "name": "v2-06",
+      "applied": "09/12/2026",
       "title": "Coopération (V1.8.1 à V1.8.6)",
       "requires": "main only (private.titan_social_export_v1, public.titan_cordees_v1, public.titan_social_digest_v1 are V1.8-only)",
       "out": "supabase/release-v2-06",
@@ -96,6 +106,7 @@
     },
     {
       "name": "v2-07",
+      "applied": "09/12/2026",
       "title": "Partage en image (Avant V2 — partage et communauté)",
       "requires": "main only (private.titan_analytics_payload_valid_v300)",
       "out": "supabase/release-v2-07",
@@ -105,6 +116,7 @@
     },
     {
       "name": "v2-08",
+      "applied": "09/12/2026",
       "title": "Consolidation V2.0 (export complet, hygiène des droits, garde finale)",
       "requires": "every package above: it wraps the final export chain and checks that no section was lost",
       "out": "supabase/release-v2-08",
@@ -114,6 +126,7 @@
     },
     {
       "name": "v2-09",
+      "applied": "09/12/2026",
       "title": "Recette A3 : chaque lecture du coach suit le contrat de partage V1.9.1",
       "requires": "v2-08: it wraps the final export chain once more and keeps every section",
       "out": "supabase/release-v2-09",
@@ -123,12 +136,42 @@
       ]
     },
     {
+      "name": "v2-09b",
+      "applied": "09/12/2026",
+      "title": "Signalements, catalogue, App Store, publicité récompensée et pas groupés (C2, D1, E3, E4.1)",
+      "requires": "v2-09. Ces huit fichiers gardent le numéro sous lequel la production les a inscrits, y compris ceux dont les minutes sont à zéro",
+      "out": "supabase/release-v2-09b",
+      "versions": [
+        "20261207110100",
+        "20261208090000",
+        "20261208150000",
+        "20261208210000",
+        "20261208220000",
+        "20261208230000",
+        "20261209140000",
+        "20261209180000"
+      ]
+    },
+    {
       "name": "v2-10",
+      "applied": null,
       "title": "Moindre privilège sur les tables de réception (mission R1)",
-      "requires": "v2-09. En production, les huit migrations de `supabase/proposed` sont déjà passées après v2-09 : les empreintes « avant » et « après » ci-dessous sont celles d'une base sans elles, à remesurer quand elles rejoindront cette suite (mission R4). Ne pas appliquer ce paquet avant",
+      "requires": "v2-09b, c'est-à-dire l'état de la production depuis le 09/12/2026",
       "out": "supabase/release-v2-10",
       "versions": [
         "20261226010100"
+      ]
+    },
+    {
+      "name": "v2-11",
+      "applied": null,
+      "title": "Calculs justes sur le serveur (mission R4)",
+      "requires": "v2-10. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-11",
+      "versions": [
+        "20261226040100",
+        "20261226040200",
+        "20261226040300"
       ]
     }
   ],
@@ -778,6 +821,190 @@
       "edit": null
     },
     {
+      "lot": "C2",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261207110100_guild_message_report.sql",
+        "version": "20261207110100",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "fa72e01331183ac02367544f751c74b87831d3e416bb6426fa1563278c7029bf"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Report of a guild message (Apple rule 1.2) and its team queue. The file does not create the flag `guild_report_v1`: absent = closed.",
+      "edit": null
+    },
+    {
+      "lot": "D1",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261208090000_d1_index_housekeeping.sql",
+        "version": "20261208090000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "66e76bc93e2affac09532d2466217a7587ea0c363aef192e9deac69fd78445bf"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Five duplicate indexes dropped, fifteen foreign-key indexes for the erasure paths, weekly purge of the cron log. Check: `tools/perf/test-d1-housekeeping.sh`.",
+      "edit": null
+    },
+    {
+      "lot": "D1",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261208150000_d1_sports_catalog_version.sql",
+        "version": "20261208150000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "f79f44e0ed3fc8205d87a44895547ad2703b0fcdb5c836329cf92bbb0face7db"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Version of the sports catalogue (`titan_catalog_version_v1`). Applied alone on 08/12/2026 outside the registry, then replayed without effect and registered on 09/12/2026. Check: `tools/perf/test-d1-catalog-version.sh`.",
+      "edit": null
+    },
+    {
+      "lot": "E3",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261208210000_e3_app_store_billing.sql",
+        "version": "20261208210000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "8617b661c919bb5050ac4910a02ac03f2e2995bc571975131a8cf8596760426c"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "App Store source of the entitlement ledger, Apple notification inbox, subscriptions to re-read. Closed by the server variables `APPLE_BILLING_ENABLED` and `APPLE_CHECKOUT_ENABLED`.",
+      "edit": null
+    },
+    {
+      "lot": "E3",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261208220000_e3_content_moderation.sql",
+        "version": "20261208220000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "bdcfcf1318ceed7bbd2bf584adaa88fa59d3b1e9cd0d82e34b7423c9fae1bc46"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Word mask on names, Moments, challenges, guilds and messages; report of a player or a content. The file does not create the flag `content_report_v1`: absent = closed.",
+      "edit": null
+    },
+    {
+      "lot": "E3",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261208230000_e3_ad_reward.sql",
+        "version": "20261208230000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "d1ff1a0d279ff7f3c0581e752dda9542182e5695f57f58e0cc9db3dab7129eab"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Rewarded advertising granted by the server only (25 credits, 3 a day, no XP). Closed by `ADMOB_SSV_ENABLED` and the flag `ads.ios.rewarded`.",
+      "edit": null
+    },
+    {
+      "lot": "E4.1",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261209140000_e4_daily_activity_batch.sql",
+        "version": "20261209140000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "ecd9f1e85679bf7d796f8a1275f26ccc59de6cd8be96d735c485239c8490ed7e"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "The days of steps read on the phone in one call, same checks as the function by day, all or nothing.",
+      "edit": null
+    },
+    {
+      "lot": "E4.1",
+      "bundle": "v2-09b",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261209180000_e4_cordee_suite_respond.sql",
+        "version": "20261209180000",
+        "package": "supabase/release-v2-09b",
+        "present": true,
+        "sha256": "6d1d00e489fde20a678f0332c0df9dd40e9643f6642d711ab4fc46eb371d60c2"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "The ordinary invitation refuses a second suite of the same cordée (`SUITE_ALREADY_IN`).",
+      "edit": null
+    },
+    {
       "lot": "R1",
       "bundle": "v2-10",
       "old": {
@@ -798,6 +1025,75 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040100_session_day.sql",
+        "version": "20261226040100",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "26aa0e87b9d4e66cafa3963801c4dc31921131d75974f68399f4aebe8815df14"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040200_reports_like_the_journal.sql",
+        "version": "20261226040200",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "d53cf7a4470348fd844a98e7f54cfe4dd50d99062458767f0d824b2b0b0ffcad"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040300_corrected_effort.sql",
+        "version": "20261226040300",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "698bb288aa79f1cbee418e3d9220e69bacc8116365b18749709bc1ca9a1440f8"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten.",
       "edit": null
     }
   ]

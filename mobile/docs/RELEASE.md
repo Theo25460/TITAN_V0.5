@@ -24,7 +24,7 @@ Secrets GitHub de l'environnement **`play-upload`** (Settings › Environments, 
 Actions › **Android natif (React Native)** › *Run workflow* :
 
 - `signing` = **upload**, depuis `main` ;
-- `version_code` = un entier supérieur au dernier code signé (`docs/last-version-code.txt` : 1304 au 18/11/2026) ; **obligatoire** avec `signing=upload` (vide = `1000 + numéro d'exécution`, réservé aux essais) ;
+- `version_code` = un entier supérieur au dernier code signé (`docs/last-version-code.txt` : 2000 au 10/12/2026) ; **obligatoire** avec `signing=upload` (vide = `1000 + numéro d'exécution`, réservé aux essais) ;
 - `version_name` = x.y.z explicite (`1.0.0` refusé avec `signing=upload`).
 
 Le job vérifie l'identifiant, le `versionCode`, la cible SDK (≥ 35, actuellement 36), les permissions (liste fermée),

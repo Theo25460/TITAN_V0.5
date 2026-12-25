@@ -85,7 +85,7 @@
     return W().select(indexer(source()), { q: liste.q }).filter((l) => {
       if (sport && l.sport !== sport) return false;
       if (!p) return true;
-      const jour = F().dateKey(l.date);
+      const jour = root.TitanTraining.dayOf(l);
       return jour >= p.du && jour <= p.au;
     });
   }
@@ -153,7 +153,7 @@
   function parMois(toutes) {
     const mois = new Map(), cetteAnnee = new Date().getFullYear();
     toutes.forEach((l, k) => {
-      const d = new Date(l.date), cle = `${d.getFullYear()}-${d.getMonth() + 1}`;
+      const d = root.TitanTraining.at(l), cle = `${d.getFullYear()}-${d.getMonth() + 1}`;
       if (!mois.has(cle)) mois.set(cle, { cle, nom: majuscule(d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })), n: 0, minutes: 0, rangs: [] });
       const m = mois.get(cle);
       m.n += 1; m.minutes += Number(root.TitanTraining.duration(l)) || 0;

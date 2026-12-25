@@ -119,7 +119,8 @@ export const BUNDLES = {
   // V2.0 (mission A2, 26 November 2026): the lot packages release-v21 to v26, release-v191 to v196 and release-partage reused
   // the same versions and names and were each frozen on the v20 state. They are replaced by the canonical packages
   // release-v2-01 to release-v2-NN of tools/db/v2-canonical.mjs, whose fingerprints are measured on a clean replica by
-  // tools/db/measure-v2-fingerprints.sh (tools/db/v2-fingerprints.json). NOT APPLIED: owner's approval required.
+  // tools/db/measure-v2-fingerprints.sh (tools/db/v2-fingerprints.json). v2-01 to v2-09b were applied on 9 December 2026; the next ones
+  // are NOT: owner's approval required (`applied` in v2-canonical.mjs, first line of each README).
   ...v2Bundles(),
 };
 const NAME = opt("--bundle", "v131");

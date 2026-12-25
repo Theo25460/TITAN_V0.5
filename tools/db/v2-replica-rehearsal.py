@@ -266,10 +266,26 @@ new_keys = sorted(set(export_after['A']) - set(export_before['A']))
 print('  ·    new export keys:', ', '.join(new_keys))
 
 funcs_after = qjson(FUNCS_SQL)
-broken = [f for f, v in funcs_before.items() if funcs_after.get(f) != v]
+# Changes decided and documented, one function and one exact difference each. Anything else is still a failure.
+INTENDED = {
+    # R1 (v2-10): no client ever calls it, its rights were left over from a former combat. Arguments, result and security do not move.
+    'titan_submit_combat_victory': {'anon': False, 'auth': False},
+}
+def intended(f, before, after):
+    allowed = INTENDED.get(f.split('(')[0].split('.')[-1])
+    if allowed is None or after is None:
+        return False
+    changed = {k for k in before if after.get(k) != before[k]}
+    return bool(changed) and all(k in allowed and after[k] == allowed[k] for k in changed)
+kept = [f for f, v in funcs_before.items() if funcs_after.get(f) != v and intended(f, v, funcs_after.get(f))]
+if kept:
+    print('  ·    changes decided, see INTENDED:', ', '.join(sorted(kept)))
+broken = [f for f, v in funcs_before.items() if funcs_after.get(f) != v and f not in kept]
 check('old client / new server: every public function keeps its arguments, result, security and grants', not broken, ', '.join(broken)[:800])
 new_funcs = sorted(set(funcs_after) - set(funcs_before))
-anon_new = [f for f in new_funcs if funcs_after[f]['anon']]
+# D1 (v2-09b): the version of the public sports catalogue, read before signing in. No argument, no personal data.
+ANON_ON_PURPOSE = {'titan_catalog_version_v1()'}
+anon_new = [f for f in new_funcs if funcs_after[f]['anon'] and f.split('.')[-1] not in ANON_ON_PURPOSE]
 check('new public functions are closed to anon', not anon_new, ', '.join(anon_new))
 nosp = q(r"""select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public','private') and p.prosecdef and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search_path=%')""")
@@ -282,7 +298,10 @@ PRIV_SQL = r"""select coalesce(jsonb_object_agg(p.oid::regprocedure::text, jsonb
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private'"""
 priv_after = qjson(PRIV_SQL)
 new_priv = {f: v for f, v in priv_after.items() if f not in priv_before}
-bad = [f for f, v in new_priv.items() if not v['trigger'] and (v['anon'] or (v['auth'] and not v['secdef']))]
+# R4 (v2-11): the rule of the day and of the effort, computed from the arguments alone. The reports run with the rights of the player and
+# call them: security definer would give them rights they do not need.
+RULES_OF_R4 = {'titan_session_zone', 'titan_session_day', 'titan_declared_minutes', 'titan_session_effort', 'titan_session_minutes', 'titan_day_is_active'}
+bad = [f for f, v in new_priv.items() if not v['trigger'] and (v['anon'] or (v['auth'] and not v['secdef'] and f.split('(')[0].split('.')[-1] not in RULES_OF_R4))]
 check(f'{len(new_priv)} new private functions: none open to anon, those open to authenticated are security definer', not bad, ', '.join(bad))
 open_trig = [f for f, v in new_priv.items() if v['trigger'] and (v['anon'] or v['auth'])]
 check('new private trigger functions carry no EXECUTE grant to API roles', not open_trig, ', '.join(open_trig))

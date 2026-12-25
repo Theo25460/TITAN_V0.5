@@ -8,11 +8,15 @@
       : Number.isFinite(Number(v))
         ? Number(v)
         : null;
+  /** The duration the player gave or corrected: it always comes before the one of a file. */
+  function declared(log) {
+    const d = log?.details || {};
+    return [d.duration, d.val2].map(number).find((n) => n !== null && n > 0) ?? null;
+  }
   function duration(log) {
     const d = log?.details || {};
     for (const v of [
-      d.duration,
-      d.val2,
+      declared(log),
       d.gpxStats?.movingMinutes,
       log?.unit === "min" ? log.val : null,
       log?.unit === "h" ? number(log.val) * 60 : null,
@@ -31,6 +35,74 @@
     const t = new Date(d);
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   };
+  /* The day of a session (mission R4). One rule for the website, the applications and the server
+     (supabase/migrations/20261226040100_session_day.sql): the calendar of the zone the session was recorded in (details.timezone), Paris
+     when that zone is missing or unknown. Both sides replay the same cases: sql/tests/300_session_day.sql, tests/jour-actif.test.mjs. */
+  const HOME_ZONE = "Europe/Paris";
+  /** An active day: ten minutes of practice in the day, all sports together, in one or several times. */
+  const ACTIVE_MINUTES = 10;
+  /** The names the server accepts too: never a hand-written offset (« UTC+5 »), which PostgreSQL would read as a zone. */
+  const ZONE_NAME = /^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z_-]+){1,2}|Etc\/GMT(?:\+(?:\d|1[0-2])|-(?:\d|1[0-4])))$/;
+  const QUARTER = 900000;
+  const clocks = new Map(); // zone → its clock, null when the device does not know it
+  const offsets = new Map(); // zone + quarter of an hour → minutes ahead of UTC (a five-year journal asks for the same instants on every screen)
+  function clockOf(zone) {
+    if (!clocks.has(zone)) {
+      let clock = null;
+      try {
+        if (ZONE_NAME.test(zone)) clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+      } catch (_) { /* unknown zone */ }
+      clocks.set(zone, clock);
+    }
+    return clocks.get(zone);
+  }
+  const recordedZone = (log) => {
+    const zone = log?.details?.timezone;
+    return typeof zone === "string" && clockOf(zone) ? zone : null;
+  };
+  const zoneOf = (log) => recordedZone(log) || HOME_ZONE;
+  /** Minutes ahead of UTC in the session's zone at that instant; the device's own offset when it knows no zone at all. */
+  function offsetOf(log, t) {
+    const zone = zoneOf(log), quarter = Math.floor(t / QUARTER), key = `${zone}|${quarter}`;
+    let offset = offsets.get(key);
+    if (offset === undefined) {
+      const clock = clockOf(zone);
+      if (!clock) return -new Date(t).getTimezoneOffset();
+      const part = {};
+      for (const p of clock.formatToParts(new Date(quarter * QUARTER))) part[p.type] = Number(p.value);
+      offset = (Date.UTC(part.year, part.month - 1, part.day, part.hour % 24, part.minute) - quarter * QUARTER) / 60000;
+      if (!Number.isFinite(offset)) return -new Date(t).getTimezoneOffset();
+      if (offsets.size > 20000) offsets.clear();
+      offsets.set(key, offset);
+    }
+    return offset;
+  }
+  /** The session's own clock, as a Date to read with local getters (getHours, getDate, TitanFormat.dateKey…): a run at 21:30 in
+      Martinique stays a run at 21:30 that day on a device back in Paris. For days and weeks only: its instant is log.date. */
+  function at(log) {
+    const date = new Date(log?.date), t = date.getTime();
+    if (!Number.isFinite(t)) return date;
+    const offset = offsetOf(log, t);
+    if (offset === -date.getTimezoneOffset()) return date;
+    const wall = new Date(t + offset * 60000);
+    return new Date(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds(), wall.getUTCMilliseconds());
+  }
+  /** The hour a screen prints: the session's own clock; the device's when no zone was recorded (a session imported from a watch). */
+  const shown = (log) => (recordedZone(log) ? at(log) : new Date(log?.date));
+  /** YYYY-MM-DD, "" when the session has no readable date. */
+  function dayOf(log) {
+    const t = new Date(log?.date).getTime();
+    return Number.isFinite(t) ? new Date(t + offsetOf(log, t) * 60000).toISOString().slice(0, 10) : "";
+  }
+  /** The active days of a list of sessions. minutesOf(log): the minutes of practice, declared or estimated (TitanProgress.minutesOf). */
+  function activeDays(logs, minutesOf) {
+    const days = new Map();
+    for (const log of logs || []) {
+      const day = dayOf(log);
+      if (day) days.set(day, (days.get(day) || 0) + (Number(minutesOf(log)) || 0));
+    }
+    return new Set([...days].filter(([, minutes]) => Math.round(minutes * 10) / 10 >= ACTIVE_MINUTES).map(([day]) => day));
+  }
   function summarize(logs, days = 30, sport = "all", now = new Date()) {
     const start = new Date(now);
     start.setHours(0, 0, 0, 0);
@@ -38,7 +110,7 @@
     const selected = logs.filter(
       (l) =>
         !l.archived_at &&
-        new Date(l.date) >= start &&
+        at(l) >= start &&
         new Date(l.date) <= now &&
         (sport === "all" || l.sport === sport),
     );
@@ -61,7 +133,7 @@
         distance += number(l.val);
         distanceMeasured++;
       }
-      const b = buckets.get(dateKey(l.date));
+      const b = buckets.get(dayOf(l));
       if (b) {
         b.sessions++;
         b.minutes += m || 0;
@@ -170,9 +242,16 @@
     counted,
     plausible,
     number,
+    declared,
     duration,
     load,
     dateKey,
+    ACTIVE_MINUTES,
+    zoneOf,
+    at,
+    shown,
+    dayOf,
+    activeDays,
     summarize,
     paginate,
     chartBuckets,

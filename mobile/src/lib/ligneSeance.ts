@@ -10,7 +10,7 @@ import { ecrireValeur } from "./progresPhrases";
 const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
 /** « Aujourd’hui », « Hier », puis « Mardi 3 » : le mois est déjà le titre de la liste. */
-export function jourSeance(iso: string, maintenant = new Date()): string {
+export function jourSeance(iso: string | Date, maintenant = new Date()): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return t("progres.sansDate");
   const recul = Math.round((Format.startOfDay(maintenant).getTime() - Format.startOfDay(d).getTime()) / 86_400_000);

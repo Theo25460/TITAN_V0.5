@@ -1,5 +1,5 @@
 -- E3: word filter, reporting a player or their content, the team's queue and decisions
--- (supabase/proposed/20261208220000_e3_content_moderation.sql). Synthetic identities, full rollback. Never run on production.
+-- (supabase/migrations/20261208220000_e3_content_moderation.sql). Synthetic identities, full rollback. Never run on production.
 begin;
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); adm uuid := gen_random_uuid();

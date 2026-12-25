@@ -1,7 +1,7 @@
 /* Story cards (« Partager », before V2): the website's rules and layout (src/core/web/share-story.js, an unchanged copy) with their
    types, and the inputs the app builds from what its own screens already show. Nothing here writes: a card is a picture of known
    values, and the route is loaded separately (lib/storyRoute.ts) as a shape without coordinates. */
-import { Format, Sports, type RecordEntry } from ".";
+import { Format, Sports, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { METRIC_FR, metricName, recordText, sessionMetrics, sessionRecords, type MetricId } from "./moment";
@@ -213,8 +213,8 @@ export function storyWeek(log: TrainingLog, logs: TrainingLog[]): WeekInput | nu
   try {
     const pool = logs.filter((l) => !l.archived_at && (l.syncStatus === "confirmed" || !l.syncStatus));
     if (!pool.some((l) => l.id === log.id)) pool.push(log);
-    const grid = Program.week(pool, { start: new Date(log.date), maxRows: 3 });
-    const d = new Date(log.date);
+    const grid = Program.week(pool, { start: Training.at(log), maxRows: 3 });
+    const d = Training.at(log);
     return { rows: grid.rows.map((r) => ({ label: r.label, family: r.family, cells: r.cells })), mark: (d.getDay() + 6) % 7, markRow: grid.rows.findIndex((r) => r.sport === log.sport) };
   } catch {
     return null;

@@ -16,7 +16,7 @@
     const rang = new Map(debuts.map((d, k) => [F().dateKey(d), k])), minutes = debuts.map(() => 0), pleines = new Set();
     let seances = 0;
     for (const l of P().activeLogs(logs, now)) {
-      const k = rang.get(F().dateKey(F().weekStart(l.date)));
+      const k = rang.get(F().dateKey(F().weekStart(root.TitanTraining.at(l))));
       if (k === undefined) continue;
       seances++; pleines.add(k);
       minutes[k] += P().minutesOf(l).minutes || 0;

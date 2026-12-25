@@ -550,12 +550,12 @@
     const end = now instanceof Date ? now.getTime() : Number(now);
     const cur = { from: end - days * DAY, to: end }, prev = { from: end - 2 * days * DAY, to: end - days * DAY };
     const slice = (p) => {
-      const s = { sessions: 0, activeDays: new Set(), minutes: 0, unmeasured: 0, estimatedMinutes: 0, bySport: new Map(), byFamily: new Map() };
+      const kept = [], s = { sessions: 0, minutes: 0, unmeasured: 0, estimatedMinutes: 0, bySport: new Map(), byFamily: new Map() };
       for (const l of logs || []) {
         const t = time(l);
         if (!usable(l) || t <= p.from || t > p.to) continue;
         s.sessions++;
-        s.activeDays.add(T()?.dateKey ? T().dateKey(l.date) : new Date(t).toDateString());
+        kept.push(l);
         const m = declared(l);
         const fam = S()?.familyOf(l.sport) || "endurance";
         const sp = s.bySport.get(l.sport) || { sport: l.sport, label: S()?.label(l.sport) || l.sport, family: fam, sessions: 0, minutes: 0, distanceKm: 0 };
@@ -572,7 +572,7 @@
       }
       const total = s.minutes;
       return {
-        sessions: s.sessions, activeDays: s.activeDays.size, minutes: round(s.minutes, 1), unmeasuredSessions: s.unmeasured, estimatedMinutes: round(s.estimatedMinutes, 0),
+        sessions: s.sessions, activeDays: root.TitanProgress.activeDays(kept).size, minutes: round(s.minutes, 1), unmeasuredSessions: s.unmeasured, estimatedMinutes: round(s.estimatedMinutes, 0),
         sports: [...s.bySport.values()].map((x) => ({ ...x, minutes: round(x.minutes, 1), distanceKm: round(x.distanceKm, 2) })).sort((a, b) => b.minutes - a.minutes || b.sessions - a.sessions),
         families: [...s.byFamily.values()].map((x) => ({ ...x, minutes: round(x.minutes, 1), share: total > 0 ? round(x.minutes / total, 3) : null })).sort((a, b) => b.minutes - a.minutes),
       };
