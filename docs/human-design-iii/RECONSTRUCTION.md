@@ -17,10 +17,10 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L7 Profil, TITAN+ et aide | Terminé, fusionné dans `design/hd3` le 24/12/2026 ; journal : `lots/L7.md` | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
 | L9, première partie : connexion, inscription, premier écran, gabarits publics | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L9.md` | [184](https://github.com/Theo25460/TITAN_V0.5/pull/184) | `design/hd3-l9-entree` |
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
-| L8 Coaching | Construit et relu trois fois ; sa fusion attend les derniers contrôles iPhone de GitHub. Journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
-| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | En cours : réunie avec L8 et avec `main` (textes sur la publicité Android) ; il reste les images du produit. Journal : `lots/L9.md` | | `design/hd3-l9b-images` |
-| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construit ; les huit défauts de la relecture se corrigent un par un (détail plus bas). Journal : `lots/L10.md` | | `design/hd3-l10-finitions` |
-| L10, seconde partie : annuaires retirés, parcours comptés, règles de dessin sur tous les écrans, tableau de preuve, treize points de « Terminé » | Commencée le 25/12/2026, en parallèle ; se fusionne en dernier. Journal : `lots/L10-fin.md` | | `design/hd3-l10b-fin` |
+| L8 Coaching | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
+| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Construite et relue, contient `main` (textes sur la publicité Android) ; sa fusion attend le dernier contrôle iPhone. Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
+| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construite et relue ; réunie dans la branche de la seconde partie. Journal : `lots/L10.md` | | `design/hd3-l10-finitions` |
+| L10, seconde partie : annuaires retirés, parcours comptés, règles de dessin sur tous les écrans, tableau de preuve, treize points de « Terminé » | En cours sur `design/hd3-l10b-fin`, qui porte tout L10 et ouvrira une seule PR. À côté, `design/hd3-l10-fonctions` : table « Où va chaque fonction » et anciennes feuilles de style. Journal : `lots/L10-fin.md` | | `design/hd3-l10b-fin` |
 
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
@@ -311,7 +311,8 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Essais : chaque soir de 22 h à minuit UTC, un essai du Carnet calculait la veille d'une date que la page affichait juste | L'essai et la page vivent à l'heure de Paris (`_no-consent-banner.mjs`), et `reseau-coupe.e2e.mjs` le prouve |
 | Ancienne page Communauté : quand le navigateur annonçait l'ancre en retard, elle reprenait le clavier à une personne déjà entrée dans la partie | Corrigé dans L5 ; L6 a remplacé la page |
 | Essais : le fil de la Communauté se redessine quand son propre portrait arrive ; un essai tenait l'ancien article | Lu en une fois (`communaute.e2e.mjs`) |
-| Présents aussi dans `main`, laissés tels quels : « Refaire » recopie l'ancien ressenti ; deux onglets ouverts sur la même séance en direct s'écrasent ; « Vider le cache » efface aussi une séance en direct en cours sur cet appareil | À reprendre en **L10** |
+| Présents aussi dans `main` : « Refaire » recopiait l'ancien ressenti ; « Vider le cache » effaçait une séance en direct en cours, une sortie GPS et une récompense en attente | Corrigés en **L10**, avec un essai chacun |
+| Présent aussi dans `main`, laissé tel quel : deux onglets ouverts sur la même séance en direct s'écrasent | À reprendre après la publication |
 | Mots allemands trop longs pour leur place : « Ausstehend » (Communauté, 320 px), « Obsidianschmieden » (Aventure, 360 et 390 px) | À reprendre avec leurs écrans, en **L4** et **L5** |
 
 ## Ce que font les navigateurs seuls (mesuré sur une page nue, sans TITAN)

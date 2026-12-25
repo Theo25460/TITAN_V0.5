@@ -1488,6 +1488,20 @@ for (const guest of [false, true]) test(`cache confirmation: ${guest ? "discover
   for (const key of ["titan_training_draft_fixture", "titan_seance_draft_fixture", "titan_pending_training_logs_v1", "titan_guest_device_id_v1", "titan_guest_imported_v1"]) assert.equal(s.local[key], "synthetic-preserved");
 });
 
+test("cache confirmation: a live session, a GPS outing and an unsettled reward of this account survive; another account's do not", async t => {
+  const f = await cacheConfirmationPage(t);
+  const [ici, ailleurs] = await f.page.evaluate(() => {
+    const cles = (id) => [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, window.TitanData.outingKey(id)];
+    const deux = [cles(window.state.user.id), cles("quelqu-un-d-autre")];
+    for (const cle of deux.flat()) localStorage.setItem(cle, '{"en":"cours"}');
+    return deux;
+  });
+  await f.open(); await f.confirm(); assert.equal(f.reloads, 1);
+  const s = await f.snapshot();
+  for (const cle of ici) assert.equal(s.local[cle], '{"en":"cours"}', cle);
+  for (const cle of ailleurs) assert.equal(s.local[cle], undefined, cle);
+});
+
 for (const kind of ["owner", "silent-owner", "client", "epoch", "roundtrip", "active", "guest"]) test(`cache confirmation: stale ${kind} cannot erase another context`, async t => {
   const f = await cacheConfirmationPage(t); await f.open();
   if (kind === "active") await f.page.evaluate(() => { window.titanAccountTransition.active = true; });

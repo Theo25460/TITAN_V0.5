@@ -449,6 +449,13 @@
   let cacheConfirmation = null;
   const cacheContextCurrent = (c) => c && cacheConfirmation === c && c.context === bitsContext && sameBitsContext(c.context, serverBitsContext())
     && c.guest === guest() && !root.titanAccountTransition?.active;
+  /** Vider le cache n'arrête rien : la séance en direct, la sortie GPS et la récompense qui attend le réseau restent à ce compte. */
+  function viderSansPerdre() {
+    const id = root.state?.user?.id;
+    const enCours = [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, root.TitanData?.outingKey?.(id)].filter(Boolean).map((cle) => [cle, localStorage.getItem(cle)]).filter(([, dit]) => dit !== null);
+    root.titanSafeClearCache();
+    for (const [cle, dit] of enCours) localStorage.setItem(cle, dit);
+  }
   function clearCache() {
     if (!bitsContext || root.titanAccountTransition?.active || cacheContextCurrent(cacheConfirmation)) return;
     const confirmation = { context: bitsContext, guest: guest() };
@@ -461,7 +468,7 @@
         if (!cacheContextCurrent(confirmation)) throw new Error("Le compte a changé. Ferme cette fenêtre, puis réessaie.");
         try {
           if (typeof root.titanSafeClearCache !== "function") throw new Error("CACHE_UNAVAILABLE");
-          root.titanSafeClearCache();
+          viderSansPerdre();
         } catch {
           throw new Error("Le nettoyage du cache n’a pas pu être terminé. Réessaie ou recharge la page.");
         }
