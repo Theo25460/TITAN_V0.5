@@ -15,7 +15,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 5 | 350839 | 350839 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 9 | 5041605 | 0 |
+| store-listing | 9 | 5039884 | 0 |
 | subscription | 6 | 214604 | 214604 |
 | typography | 12 | 604239 | 604239 |
 | world-map-decoration | 1 | 28400 | 28400 |
@@ -344,11 +344,11 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | retain |
 | `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
 | `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80585 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 134689 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80919 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 132566 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-04-records.png` | store-listing | 117701 | 1080×2160 | fix |
 | `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 3093621 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 192369 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 192437 | 1080×2160 | fix |
 
 ## Contrôles de rendu restant ouverts
 

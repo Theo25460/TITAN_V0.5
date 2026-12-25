@@ -24,16 +24,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/signature.css",
-          "lines": [
-            6
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/titan/progres.css",
           "lines": [
-            162
+            163
           ],
           "evidence": "literal"
         },
@@ -62,7 +55,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/signature.css",
           "css/titan/progres.css",
           "js/app/story.js"
         ]
@@ -4283,13 +4275,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/ascension-app.css",
-          "lines": [
-            552
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -4364,7 +4349,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aujourdhui.html",
-          "css/ascension-app.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -17011,13 +16995,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/ascension-app.css",
-          "lines": [
-            552
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             4
@@ -17042,7 +17019,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aujourdhui.html",
-          "css/ascension-app.css",
           "mobile/src/core/images.ts"
         ]
       },
@@ -17130,9 +17106,9 @@
     {
       "path": "mobile/docs/play-store/phone-02-seance.png",
       "family": "store-listing",
-      "bytes": 80585,
-      "sha256": "714e5abe8df3af7c5419def9fac8a3b759e9e075b670f93d7b368b0e591f2862",
-      "version": "sha256:714e5abe8df3af7c5419def9fac8a3b759e9e075b670f93d7b368b0e591f2862",
+      "bytes": 80919,
+      "sha256": "7f026351d2bb829e0fd0c773f1e56b0786193de2938212a3f2b6ec21d2284515",
+      "version": "sha256:7f026351d2bb829e0fd0c773f1e56b0786193de2938212a3f2b6ec21d2284515",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17167,9 +17143,9 @@
     {
       "path": "mobile/docs/play-store/phone-03-statistiques.png",
       "family": "store-listing",
-      "bytes": 134689,
-      "sha256": "92b275323e3e9b0920f7786ca5483ee7ebe9a6c085b6f70cb083bb097bbc2d56",
-      "version": "sha256:92b275323e3e9b0920f7786ca5483ee7ebe9a6c085b6f70cb083bb097bbc2d56",
+      "bytes": 132566,
+      "sha256": "06d0877b5e699b67b217a4b63a1b9ee4092fb1205f85de68a904c57c457c2c96",
+      "version": "sha256:06d0877b5e699b67b217a4b63a1b9ee4092fb1205f85de68a904c57c457c2c96",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17278,9 +17254,9 @@
     {
       "path": "mobile/docs/play-store/phone-06-communaute.png",
       "family": "store-listing",
-      "bytes": 192369,
-      "sha256": "a1c6dfc8da69601b19082ed862c7d80373b902dc8bb0d18b6e5cd25e8d6cb7f4",
-      "version": "sha256:a1c6dfc8da69601b19082ed862c7d80373b902dc8bb0d18b6e5cd25e8d6cb7f4",
+      "bytes": 192437,
+      "sha256": "2ca2f6e724826807562a4b7ae139faad0b0f5509209f4f5012ca2c7aa1655916",
+      "version": "sha256:2ca2f6e724826807562a4b7ae139faad0b0f5509209f4f5012ca2c7aa1655916",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17438,8 +17414,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 24481,
-      "version": "sha256:87e573d5c0a6ed8256fcd97843c94acddb9265098fbf66bbbe10367fada3defd",
+      "bytes": 24581,
+      "version": "sha256:381e35fb6ddd335d057b94faa5784b96aa4d7a2e1599d36562971abdad79872e",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

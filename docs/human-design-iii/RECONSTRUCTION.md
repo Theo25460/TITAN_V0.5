@@ -19,7 +19,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
 | L8 Coaching | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
 | L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; contient `main` du 24/12/2026 (textes sur la publicité Android). Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
-| L10 Finitions | Construit, relecture finale en cours. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
+| L10 Finitions | Construit, relu par un second agent, seize points repris. Se fusionne en dernier, quand tous les contrôles de la PR sont verts. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
 
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
@@ -252,6 +252,7 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 | Points sur les courbes | Demandés par le texte de la mission |
 | L2 : pas d'image d'insigne sur la balise allumée, le mot « Insigne gagné » seul | Les insignes se dessinent en L6 |
 | L2 : l'icône du sport à la place du tracé quand la séance n'a pas de parcours | La maquette montre une course avec tracé |
+| iPhone : la barre d'onglets est pleine au lieu d'être translucide, et le titre garde sa taille au défilement | Les deux demandent un module natif de plus et se jugent à l'œil sur un vrai iPhone, qu'aucune session n'a eu. À reprendre avec la recette sur iPhone (PLT-02) |
 | Aucun autre écart connu sur la page de démonstration | Comparée à saisie, muscu, accueil-long et stats-long |
 
 ## Défauts trouvés en chemin
@@ -395,7 +396,7 @@ Images avant et après : `captures/l1/`. Celles de l'application viennent d'un r
 - PLT-02 : la recette sur un iPhone réel (glissé retour, feuille, clavier, zones sûres). Seul le simulateur a été utilisé.
 - NAV-07 : une personne à qui l'on demande « tes statistiques de course » y arrive en deux touchers, sans hésiter.
 
-La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`), à décider en L10.
+La barre iOS translucide et le grand titre qui se réduit ne sont pas faits : ils demandent un module de plus (`expo-blur`). Décidé en L10 : pas ajoutés, voir « Écarts avec les maquettes ».
 
 ## Preuves de L2
 
@@ -528,6 +529,23 @@ réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur
 | Page TITAN+ à 390 px | 8 738 px de haut, puis environ 8 000 |
 | Images avant et après | `captures/l9/` |
 
+## Preuves de L10
+
+| Vérification | Résultat |
+|---|---|
+| Tests du site | 1 895 sur 1 895 (`pnpm run verify`, dans une vraie copie git) |
+| Tests de l'application | 2 640 sur 2 640 |
+| Parcours complet sur l'émulateur Android | vert sur GitHub, sur `96c88dc8` |
+| Référencement | P0 0, P1 0 |
+| Accessibilité | aucune faute axe sur 55 écrans, trois comptes, 390 et 1440 px |
+| Texte à 200 % | 46 pages et leurs feuilles, à 320, 360 et 390 px |
+| Fonctions | 76 lignes vérifiées, aucune perdue (`FONCTIONS.md`) |
+| Registre | 226 points faits sur 238 (`PREUVES.md`) : 8 demandent une personne ou un vrai téléphone, 2 en partie (DES-05, PLT-07), 2 restent |
+| Retrait des anciens styles | 3 078 vues comparées avant et après, aucun écart de style |
+| Images du chantier | `captures/l10/` : téléphone, ordinateur, application |
+
+La suite complète des parcours du navigateur et les simulateurs jouent sur la version finale de la PR 187 : leur résultat est dans la PR.
+
 ## Appels au serveur : `main`, puis la nouvelle interface
 
 Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, médiane de trois passages, le 25/12/2026.
@@ -551,7 +569,8 @@ de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soi
 
 ## Reste à faire
 
-- Les critères DES sont prouvés sur la page de démonstration. Ils se vérifient de nouveau sur chaque écran en L10.
+- `icons.css`, `design-system.css` et `tracking.css` : 134 Ko de règles sans usage visible. `/dynamic-page` affiche du HTML écrit en base, que le dépôt
+  ne montre pas : une lecture par le propriétaire dit si elles peuvent partir (fin de `lots/L10.md`).
 - Le test des trois secondes (DES-06) et le test avec cinq personnes demandent de vraies personnes : une session ne peut pas les faire.
 - À décider par le propriétaire : « Parcours », « Créer un parcours » et « Mes points » sont ouverts dans l'application sans fond de carte, car
   aucun fournisseur de cartes n'est branché en production.
