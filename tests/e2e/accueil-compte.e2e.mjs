@@ -45,7 +45,10 @@ async function fixture({width=360,held=false,adventureHeld=false}={}){
    guestCandidates:async()=>adventureHeld&&!window.qgAdventureReady?[]:[{},{}],
    importGuestSessions:()=>new Promise((resolve,reject)=>window.qgImports.push({id:window.state.user.id,release:()=>resolve(2),fail:()=>reject(Error('Unavailable'))})),
    setCadenceTarget:n=>window.qgSettings.push({id:window.state.user.id,n}),togglePause:week=>{window.qgSettings.push({id:window.state.user.id,week});return true;}};
-  window.TitanAdventure.refresh=()=>adventureHeld?new Promise(resolve=>{window.qgAdventureRelease=()=>{window.qgAdventureReady=true;resolve();};}):Promise.resolve();window.TitanUI.message=notice=>window.qgNotices.push(notice);
+  // La page relit aussi l'aventure d'elle-même, 150 ms après l'ouverture : chaque demande en attente reçoit sa réponse, pas seulement la dernière.
+  const attentes=[];
+  window.TitanAdventure.refresh=()=>!adventureHeld||window.qgAdventureReady?Promise.resolve():new Promise(resolve=>{attentes.push(resolve);window.qgAdventureRelease=()=>{window.qgAdventureReady=true;attentes.splice(0).forEach(repondre=>repondre());};});
+  window.TitanUI.message=notice=>window.qgNotices.push(notice);
   window.qgSwitch=(id=B)=>{window.titanAccountTransition={active:true,owner:id,epoch:(window.titanAccountTransition?.epoch||0)+1};window.dispatchEvent(new Event('titan:account-changing'));window.state.user.id=id;window.state.user.name=id===A?'Compte A':'Compte B';window.titanAccountTransition.active=false;window.dispatchEvent(new Event('titan:account-changed'));};
  },{A,B,held,adventureHeld});
  await page.addScriptTag({path:ROOT+'/js/app/accueil.js'});

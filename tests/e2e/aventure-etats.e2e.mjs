@@ -22,8 +22,21 @@ test("première visite à 1440 × 900 : le monde, la mission et son bouton se vo
     assert.deepEqual(await feuille(page).locator(".cr-monde .t-etiquette").allInnerTexts(), ["0 sur 9", "À découvrir", "À découvrir", "À découvrir"]);
     await page.keyboard.press("Escape");
     await refermee(page);
-    // Un monde terminé le dit.
-    await page.evaluate(() => { window.TitanAdventure.snapshot.campaigns.find((c) => c.id === "marees").chapter = 10; dispatchEvent(new Event("titan:adventure-updated")); });
+    // Un monde terminé le dit. Sans compte, l'appareil fait foi : la page le relit 150 ms après l'ouverture ou une mise à jour du journal.
+    // Le monde fini y est donc écrit, comme le fait la dernière balise ; changé en mémoire seulement, il serait effacé par cette relecture.
+    await page.evaluate(() => {
+      const cle = `titan_adventure_v1:${window.state.user.id}`, garde = JSON.parse(localStorage.getItem(cle));
+      Object.assign(garde.campaigns.find((c) => c.id === "marees"), { chapter: 10, completed_at: new Date().toISOString() });
+      localStorage.setItem(cle, JSON.stringify(garde));
+      void window.TitanAdventure.refresh();
+    });
+    await page.locator('[data-ouvrir="mondes"]').click();
+    assert.match(await texte(feuille(page).locator('[data-monde="marees"]')), /Terminé/);
+    // Une relecture de plus, feuille ouverte puis rouverte : il reste terminé.
+    await page.evaluate(() => new Promise((ok) => { addEventListener("titan:adventure-updated", ok, { once: true }); dispatchEvent(new Event("titan:history-updated")); }));
+    assert.match(await texte(feuille(page).locator('[data-monde="marees"]')), /Terminé/);
+    await page.keyboard.press("Escape");
+    await refermee(page);
     await page.locator('[data-ouvrir="mondes"]').click();
     assert.match(await texte(feuille(page).locator('[data-monde="marees"]')), /Terminé/);
     assert.equal(await large(page), true);
