@@ -77,7 +77,6 @@ const S = {
   Account: require("../src/screens/settings/AccountScreen").AccountScreen,
   Privacy: require("../src/screens/settings/PrivacyScreen").PrivacyScreen,
   Help: require("../src/screens/settings/HelpScreen").HelpScreen,
-  Guide: require("../src/screens/settings/GuideScreen").GuideScreen,
   Feedback: require("../src/screens/settings/FeedbackScreen").FeedbackScreen,
   Legal: require("../src/screens/settings/LegalScreen").LegalScreen,
   Plus: require("../src/screens/settings/TitanPlusScreen").TitanPlusScreen,
@@ -371,44 +370,6 @@ describe("with account data", () => {
     for (const C of [S.Settings, S.Sports, S.Account, S.Privacy, S.Help, S.Legal, S.Plus, S.Delete]) show(<C />);
     expect(screen.getByText("Supprimer définitivement ton compte")).toBeTruthy();
   });
-  test("Visite guidée : douze étapes facultatives sur les vrais écrans, progression gardée par compte, reprise, relance, passage", async () => {
-    nav.navigate.mockClear(); nav.goBack.mockClear();
-    const { TOUR_STEPS, loadTour } = require("../src/lib/tour");
-    expect(TOUR_STEPS).toHaveLength(12);
-    const view = show(<S.Guide navigation={nav} />);
-    expect(await screen.findByText("Bienvenue dans TITAN")).toBeTruthy();
-    expect(screen.getByText("Étape 1 sur 12")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-next"));
-    expect(screen.getByText("Tes sports favoris")).toBeTruthy();
-    expect(screen.getByTestId("guide-goal-favorites")).toBeTruthy(); // optional mini-goal, ticked from the real preferences
-    fireEvent.press(screen.getByTestId("guide-open"));
-    expect(nav.navigate).toHaveBeenLastCalledWith("Sports");
-    fireEvent.press(screen.getByTestId("guide-next"));
-    fireEvent.press(screen.getByTestId("guide-next"));
-    expect(screen.getByText("Enregistrer une séance")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-open"));
-    expect(nav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Record" }, { pop: false }); // the visit stays open underneath
-    fireEvent.press(screen.getByTestId("guide-next"));
-    expect(screen.getByText("Le suivi GPS")).toBeTruthy();
-    expect(screen.getByText(/Il ne demande ta position qu’au moment où tu démarres/)).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-next"));
-    expect(screen.getByText("Tes pas")).toBeTruthy();
-    expect(screen.getByText("Facultatif")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-open"));
-    expect(nav.navigate).toHaveBeenLastCalledWith("Steps");
-    fireEvent.press(screen.getByTestId("guide-prev"));
-    expect(screen.getByText("Le suivi GPS")).toBeTruthy();
-    // leaving keeps the step for this account; reopening resumes there
-    await waitFor(async () => expect((await loadTour("owner-a")).step).toBe(4));
-    view.unmount();
-    show(<S.Guide navigation={nav} />);
-    expect(await screen.findByText("Le suivi GPS")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-restart"));
-    expect(screen.getByText("Bienvenue dans TITAN")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("guide-skip"));
-    expect(nav.goBack).toHaveBeenCalledTimes(1);
-    await waitFor(async () => expect((await loadTour("owner-a")).dismissed).toBe(true));
-  });
   test("Retour : message vérifié, informations techniques facultatives, e-mail ouvert par l'utilisateur", async () => {
     const { Linking } = require("react-native");
     const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
@@ -444,11 +405,10 @@ describe("with account data", () => {
     show(<S.Signup {...props()} />);
     fireEvent.press(screen.getByTestId("signup-submit"));
     expect(screen.getByText("Accepte les conditions pour créer ton compte.")).toBeTruthy();
-    // B2 SIM-03 (changed on purpose): onboarding opens on the first useful action; the sports step is one touch away.
+    // L9 (changed on purpose): the first useful action and nothing before it.
     show(<S.Onboarding />);
     expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("onboarding-customize"));
-    expect(screen.getByText("Qu’est-ce que tu pratiques ?")).toBeTruthy();
+    expect(screen.queryByTestId("onboarding-customize")).toBeNull();
   });
 });
 

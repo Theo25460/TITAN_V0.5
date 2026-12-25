@@ -45,9 +45,9 @@ test("the shortcuts of the launcher use the names of the tabs", () => {
   }
 });
 
-test("DES-13: the crest of a rank is drawn in Profil, in the Carnet and its ladder of ranks (L5), and in the visit where it shows Profil", () => {
+test("DES-13: the crest of a rank is drawn in Profil, in the Carnet and its ladder of ranks (L5)", () => {
   const root = path.join(__dirname, "../src");
   const files = (fs.readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".tsx"));
   const uses = files.flatMap((f) => (fs.readFileSync(path.join(root, f), "utf8").match(/<RankCrest\b/g) ?? []).map(() => f.replace(/\\/g, "/")));
-  expect(uses.sort()).toEqual(["screens/adventure/CarnetScreen.tsx", "screens/adventure/notebook.tsx", "screens/auth/TourScreen.tsx", "screens/profile/ProfileScreen.tsx"]);
+  expect(uses.sort()).toEqual(["screens/adventure/CarnetScreen.tsx", "screens/adventure/notebook.tsx", "screens/profile/ProfileScreen.tsx"]);
 });

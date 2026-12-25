@@ -83,6 +83,8 @@
         refus("");
         if (!texte) { refus("sansTitre"); titleField.focus(); return; }
         if (!navigator.onLine) { refus("horsLigne"); return; }
+        const nomme = root.TitanNom.avant();
+        if (nomme !== true && (!(await nomme) || pending || !live())) return;
         const params = {
           p_kind: kind, p_title: texte,
           p_detail: body.querySelector("[name=detail]").value.trim() || null,

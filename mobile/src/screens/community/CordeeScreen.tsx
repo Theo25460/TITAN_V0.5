@@ -61,13 +61,13 @@ function Page({ c, owner, onLeft }: { c: CordeeState; owner: string; onLeft: () 
   const words = Cordee.explain(c), active = c.status === "active", inside = c.myStatus === "joined", relay = Cordee.relay(c), suite = active ? null : Cordee.suite(c);
   const close = () => setSheet(null);
   /** The gesture, then what the server's answer means, in the module's words. */
-  const run = async (id: string, fn: () => Promise<unknown>, options: { done?: string; words?: (r: never) => Say; sheet?: boolean } = {}) => {
-    const r = await act(id, fn, { done: options.done, social: false, read: [cordeeKey(owner)], sheet: options.sheet });
+  const run = async (id: string, fn: () => Promise<unknown>, options: { done?: string; words?: (r: never) => Say; sheet?: boolean; named?: boolean } = {}) => {
+    const r = await act(id, fn, { done: options.done, social: false, read: [cordeeKey(owner)], sheet: options.sheet, named: options.named });
     const said = r.ok ? options.words?.(r.value as never) : null;
     if (said) say({ text: [said.title, said.message].filter(Boolean).join(". ") });
     return r;
   };
-  const respond = (action: "join" | "decline", done: string) => run("respond", () => api.challengeRespond(c.id, action), { done });
+  const respond = (action: "join" | "decline", done: string) => run("respond", () => api.challengeRespond(c.id, action), { done, named: action === "join" });
   const turn = (action: CordeeTurn, to: string | null = null) => run("relay", () => api.cordeeRelayTurn(owner, c.id, action, to), { words: (r) => Cordee.turnResult(r, action), sheet: action === "handover" });
   const leave = () => Alert.alert(t("community.cordee.leaveTitle"), Cordee.LEAVE, [
     { text: t("common.cancel"), style: "cancel" },
@@ -76,14 +76,14 @@ function Page({ c, owner, onLeft }: { c: CordeeState; owner: string; onLeft: () 
   const link = () => run("link", async () => {
     const r = await api.challengeLinkCreate(c.id);
     await Share.share({ message: t("community.share.cordee", { url: challengeInviteUrl(r.token) }) }).catch(() => {});
-  });
-  const share = () => run("share", () => api.momentShare({ kind: "challenge", title: t("community.cordee.shareTitle", { route: words.route.name }), detail: t("community.cordee.shareDetail", { n: c.joined, total: c.total }), visibility: "friends" }), { done: t("community.cordee.shared") });
+  }, { named: true });
+  const share = () => run("share", () => api.momentShare({ kind: "challenge", title: t("community.cordee.shareTitle", { route: words.route.name }), detail: t("community.cordee.shareDetail", { n: c.joined, total: c.total }), visibility: "friends" }), { done: t("community.cordee.shared"), named: true });
 
   // The flag closed: only my own open proposal can still be taken back.
   const proposals = !suite ? [] : suiteOn ? suite.proposals : suite.proposals.filter((p) => p.actions.some((a) => a.action === "withdraw"));
   const firstYes = proposals.find((p) => p.actions.some((a) => a.action === "accept"));
   const suiteShown = !!suite && (suiteOn || proposals.length > 0);
-  const answer = (id: string, action: CordeeSuiteAction) => run("suite", () => api.cordeeSuite(owner, c.id, action, { suite: id }), { words: (r) => Cordee.suiteResult(r, action) });
+  const answer = (id: string, action: CordeeSuiteAction) => run("suite", () => api.cordeeSuite(owner, c.id, action, { suite: id }), { words: (r) => Cordee.suiteResult(r, action), named: action === "accept" });
   const full = suiteShown && (!!firstYes || (suiteOn && suite!.can));
   return (
     <>

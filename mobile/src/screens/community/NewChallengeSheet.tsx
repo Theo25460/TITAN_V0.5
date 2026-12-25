@@ -3,6 +3,7 @@
    follows the choices until it is written by hand. */
 import { useEffect, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Sports } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
@@ -76,12 +77,12 @@ function Form({ kind, visible, friend, onClose, onInvite, onDuo, onCordee, onKin
     if (wrong) return;
     const p = { title: challengeName(kind, metric, target, sport), metric, sport: metric === "distance_km" ? sport : null, target, days: length };
     if (byLink) {
-      const r = await act("launch", () => api.challengeOpenCreate(p), { sheet: true });
+      const r = await act("launch", () => api.challengeOpenCreate(p), { sheet: true, named: true });
       // The link is shown once by the server: the sheet keeps it, even when the sharing is given up.
       if (r.ok && r.value?.token) { setLink({ title: p.title, token: r.value.token }); send(p.title, r.value.token); } else if (r.ok) onClose();
       return;
     }
-    const r = await act("launch", () => api.challengeCreate({ ...p, invitees: who }), { sheet: true, done: t("community.new.launched") });
+    const r = await act("launch", () => api.challengeCreate({ ...p, invitees: who }), { sheet: true, done: t("community.new.launched"), named: true });
     if (r.ok) onClose();
   }
   const send = (title: string, token: string) => { Share.share({ message: challengeInviteMessage(title, token) }).catch(() => {}); };
@@ -145,6 +146,7 @@ function Form({ kind, visible, friend, onClose, onInvite, onDuo, onCordee, onKin
           </Group>
         ) : null}
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

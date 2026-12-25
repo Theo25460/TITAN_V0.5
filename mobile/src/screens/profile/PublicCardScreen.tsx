@@ -5,6 +5,7 @@ import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { useNomAvant } from "../../components/ChoisirNom";
 import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
@@ -45,6 +46,7 @@ export function PublicCardScreen() {
   const online = useOnline();
   const [envoi, setEnvoi] = useState(false);
   const [partage, setPartage] = useState(false);
+  const nommer = useNomAvant(owner);
   const qui = useRef(owner);
   qui.current = owner;
   useEffect(() => { setEnvoi(false); setPartage(false); }, [owner]);
@@ -58,6 +60,8 @@ export function PublicCardScreen() {
     if (envoi) return;
     if (!online) return dire({ text: t("profil.reseau") });
     const pour = owner;
+    // A public profile shows my name: a name nobody chose is asked for first (ENT-02).
+    if (enabled && !c?.enabled && (!(await nommer()) || qui.current !== pour)) return;
     setEnvoi(true);
     try {
       const suite = await saveCard(pour, enabled, show, nouveau);

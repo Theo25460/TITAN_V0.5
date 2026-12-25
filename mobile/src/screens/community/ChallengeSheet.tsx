@@ -2,6 +2,7 @@
    to themselves, their friends and the other player of an invitation link: anybody else is « Participant », without a figure. */
 import { useEffect } from "react";
 import { Share, StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Alert } from "../../components/Dialog";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import * as api from "../../data/api";
@@ -34,7 +35,7 @@ export function ChallengeSheet({ owner, friends, challenge, onClose }: { owner: 
   useEffect(() => { if (id) forget(); }, [id, forget]);
   if (!c) return null;
   const running = c.status === "active", list = [...c.members].sort((a, b) => Number(b.id === owner) - Number(a.id === owner) || (Number(b.progress) || 0) - (Number(a.progress) || 0));
-  const respond = (action: "join" | "decline" | "leave", done: string) => act(c.id, () => api.challengeRespond(c.id, action), { sheet: action !== "leave", done });
+  const respond = (action: "join" | "decline" | "leave", done: string) => act(c.id, () => api.challengeRespond(c.id, action), { sheet: action !== "leave", done, named: action === "join" });
   const answer = (action: "join" | "decline", done: string) => async () => { const r = await respond(action, done); if (r.ok) onClose(); };
   const leave = async () => {
     onClose();
@@ -48,7 +49,7 @@ export function ChallengeSheet({ owner, friends, challenge, onClose }: { owner: 
   const link = () => act(`link-${c.id}`, async () => {
     const r = await api.challengeLinkCreate(c.id);
     await Share.share({ message: challengeInviteMessage(c.title, r.token) }).catch(() => {});
-  }, { sheet: true, social: false });
+  }, { sheet: true, social: false, named: true });
   return (
     <LocalSheet visible={!!challenge} onClose={onClose} title={c.title}>
       <View style={styles.body} testID={`challenge-${c.id}`}>
@@ -74,6 +75,7 @@ export function ChallengeSheet({ owner, friends, challenge, onClose }: { owner: 
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
         {running && c.my_status === "joined" && me(c, owner) ? <Button kind="text" label={t("community.challenge.leave")} disabled={!!busy} onPress={() => { void leave(); }} testID={`leave-${c.id}`} /> : null}
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

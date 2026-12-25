@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Share, StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
@@ -30,7 +31,7 @@ function AddByCode({ code: given = "", primary, onDone }: { code?: string; prima
   async function ask() {
     if (!isFriendCode(code)) return setError(t("common.error.invalidFriendCode"));
     setError("");
-    const r = await act("add", () => api.friendRequest(code.trim().toUpperCase()), { sheet: true });
+    const r = await act("add", () => api.friendRequest(code.trim().toUpperCase()), { sheet: true, named: true });
     if (!r.ok) return;
     onDone();
     say({ text: r.value?.status === "friends" ? t("community.code.friends") : t("community.code.sent") });
@@ -56,7 +57,7 @@ export function InviteSheet({ visible, onClose, code }: { visible: boolean; onCl
   const link = () => act("link", async () => {
     const r = await api.friendLinkCreate(owner);
     await Share.share({ message: friendLinkMessage(r.token) }).catch(() => {});
-  }, { sheet: true, social: false });
+  }, { sheet: true, social: false, named: true });
   const shareCode = () => { if (me) Share.share({ message: friendInviteMessage(me.friend_code) }).catch(() => {}); };
   const findable = () => act("findable", async () => {
     const privacy = { publicProfile: false, showStats: false, socialPresence: false, friendRankings: false, ...(qc.getQueryData<{ privacy?: Record<string, boolean> } | null>(keys.profile(owner))?.privacy || {}) };
@@ -93,6 +94,7 @@ export function InviteSheet({ visible, onClose, code }: { visible: boolean; onCl
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" testID="invite-notice">{notice}</Txt> : null}
         {typing ? null : <ListRow title={t("community.invite.haveCode")} onPress={() => setTyping(true)} last testID="invite-have-code" />}
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }
@@ -119,6 +121,7 @@ export function SearchSheet({ visible, onClose }: { visible: boolean; onClose: (
         ) : null}
         {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
       </View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

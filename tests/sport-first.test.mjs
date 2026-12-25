@@ -59,8 +59,8 @@ test('public discovery pages are indexable, canonical and content-rich', async (
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
     assert.match(html, /class="pub-faq"/);
     assert.match(html, /"@type":"FAQPage"/);
-    assert.match(html, /ascension\.css\?v=300\.\d+/);
-    assert.match(html, /<link rel="stylesheet" href="\/css\/public\.css\?v=300\.\d+">/);
+    // L9 (PUB-04): the public pages load the design tokens, then their own sheet.
+    assert.match(html, /<link rel="stylesheet" href="\/css\/titan\/jetons\.css\?v=\d+"><link rel="stylesheet" href="\/css\/titan\/public\.css\?v=\d+">/);
     assert.match(sitemap, new RegExp(`<loc>https://titan-app\\.fr${route}</loc>`));
   }
 });

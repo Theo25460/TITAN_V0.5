@@ -775,7 +775,8 @@ test("assistance: all nine existing FAQ answers remain accessible and match stru
     await summary.click();
     const detail = summary.locator('..');
     assert.equal(await detail.getAttribute('open'), "");
-    assert.equal(await detail.locator('p').first().textContent(), acceptedAnswer.text);
+    // L9: inside « », the page writes a space that does not break the line; the words and the punctuation stay the same.
+    assert.equal((await detail.locator('p').first().textContent()).replace(/«\u00a0/g, '« ').replace(/\u00a0»/g, ' »'), acceptedAnswer.text);
   }
   assert.deepEqual(errors, []);
 });

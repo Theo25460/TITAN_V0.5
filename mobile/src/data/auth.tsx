@@ -8,6 +8,7 @@ import { toAppError } from "../lib/errors";
 import { t } from "../i18n";
 import { createReturnWatch, exchange, googleNoReturn, googleOffered, parseCallback, startGoogle, watchAppState } from "../lib/googleAuth";
 import { isOnline } from "../lib/network";
+import { NOM_PROVISOIRE } from "../lib/nom";
 import { forgetAccountCache } from "../lib/storage";
 import { supabase } from "../lib/supabase";
 import { createProfile, fetchProfile } from "./api";
@@ -200,7 +201,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { needsConfirmation: !data.session };
       },
       async startDiscovery() {
-        const { error } = await supabase.auth.signInAnonymously({ options: { data: { username: "Athlète" } } });
+        const { error } = await supabase.auth.signInAnonymously({ options: { data: { username: NOM_PROVISOIRE } } });
         if (error) throw new Error(/disabled/i.test(error.message) ? t("auth.notice.discoveryClosed") : toAppError(error).message);
       },
       async saveDiscovery(name, email, password) {

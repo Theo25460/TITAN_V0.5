@@ -25,7 +25,7 @@ const question = (n: number) => t(`settings.help.q${n}` as MessageKey);
 const reponse = (n: number) => t(`settings.help.a${n}` as MessageKey);
 const visuel = (name: IconName) => <Icon name={name} size={24} color={colors.tx2} />;
 
-export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "Help">) {
+export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "Help" | "Guide">) {
   useLocale();
   const [cherche, setCherche] = useState("");
   const [ouverte, setOuverte] = useState<number | null>(null);
@@ -43,8 +43,6 @@ export function HelpScreen({ navigation }: NativeStackScreenProps<RootParams, "H
         <Button icon="send" label={t("settings.help.write")} onPress={() => navigation.navigate("Feedback")} testID="help-write" />
         {mots.length ? null : (
           <Section first>
-            <ListRow dense visual={visuel("compass")} title={t("settings.help.tour")} onPress={() => navigation.navigate("Tour", { replay: true })} testID="help-tour" />
-            <ListRow dense visual={visuel("play")} title={t("common.nav.guide")} onPress={() => navigation.navigate("Guide")} testID="help-guide" />
             <ListRow dense visual={visuel("help")} title={t("settings.help.center")} detail={t("settings.help.centerHint")} onPress={() => ouvrir("/service")} testID="help-center" />
             <ListRow dense visual={visuel("shield")} title={t("settings.help.contest")} detail={t("settings.help.contestHint")} onPress={() => ouvrir("/recours")} testID="help-contest" />
             <ListRow dense visual={visuel("globe")} title={t("common.nav.webHub")} onPress={() => navigation.navigate("WebHub")} testID="help-web" />

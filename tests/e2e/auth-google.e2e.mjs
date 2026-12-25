@@ -196,7 +196,10 @@ test("google sign-in: not shown when the flag is off, absent or unreadable", asy
     try {
       await page.waitForTimeout(400);
       assert.equal(await page.locator("[data-google]").count(), 0, JSON.stringify(options));
-      assert.equal(await page.locator("[data-guest]").count(), 1, "the other ways in stay");
+      assert.equal(await page.locator("#auth-form [name=email]").isVisible(), true, "the other ways in stay");
+      await page.locator("[data-mode=signup]").click();
+      assert.equal(await page.locator("[data-guest]").count(), 1, "trying without an account is on the account screen (L9)");
+      assert.equal(await page.locator("[data-google], .auth-google").count(), 0);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -207,7 +210,7 @@ test("google sign-in: shown with the flag on, says what TITAN receives, starts O
   try {
     const button = page.locator("[data-google]");
     await button.waitFor();
-    assert.match(await page.locator(".auth-google-note").innerText(), /conditions d’utilisation[\s\S]*politique de confidentialité[\s\S]*ton nom et ton adresse e-mail, rien d’autre/);
+    assert.match(await page.locator(".auth-google-note").innerText(), /conditions[\s\S]*politique de confidentialité[\s\S]*seulement ton nom et ton e-mail/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await button.click();
     await page.waitForFunction(() => window.oauthCalls.length === 1);

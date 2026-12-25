@@ -150,6 +150,8 @@
   async function repondre(b) {
     const job = contexte(), { geste, cible, nom } = b.dataset;
     if (reponse || !actuel(job)) return;
+    const nomme = root.TitanNom.avant();
+    if (nomme !== true && (!(await nomme) || reponse || !actuel(job))) return;
     reponse = { cible };
     dessiner();
     try {
