@@ -31,11 +31,14 @@ check(["", "test", "live"].includes(process.env.EXPO_PUBLIC_TITAN_IOS_ADS ?? "")
 const UNIT = /^ca-app-pub-\d{16}\/\d{10}$/;
 const TEST_PUBLISHER = "ca-app-pub-3940256099942544";
 const ANDROID_PUBLISHER_APP = "ca-app-pub-8126986266950187~1902494129";
+// E5: same source as the app (app.config.ts, src/ads/iosAdIds.ts): a variable wins when it is set, otherwise config/ios-admob.json.
+const admobFile = JSON.parse(fs.readFileSync(path.join(root, "config/ios-admob.json"), "utf8"));
+const FILE_UNIT = { BANNER_DASHBOARD: "TITAN_iOS_Banner_Dashboard", BANNER_STATISTICS: "TITAN_iOS_Banner_Statistics", NATIVE_FEED: "TITAN_iOS_Native_Feed", NATIVE_DASHBOARD: "TITAN_iOS_Native_Dashboard", REWARDED_RPG: "TITAN_iOS_Rewarded_RPG" };
 if (iosAds === "live") {
-  const appId = process.env.TITAN_IOS_ADMOB_APP_ID ?? "";
+  const appId = (process.env.TITAN_IOS_ADMOB_APP_ID || admobFile.appId || "").trim();
   check(/^ca-app-pub-\d{16}~\d{10}$/.test(appId) && appId !== ANDROID_PUBLISHER_APP && !appId.startsWith(TEST_PUBLISHER), "live ads: TITAN_IOS_ADMOB_APP_ID is the owner's iOS app id", "missing, malformed, the Android app id or Google's sample id");
   for (const name of ["BANNER_DASHBOARD", "BANNER_STATISTICS", "NATIVE_FEED", "NATIVE_DASHBOARD", "REWARDED_RPG"]) {
-    const value = process.env[`EXPO_PUBLIC_TITAN_IOS_AD_${name}`] ?? "";
+    const value = (process.env[`EXPO_PUBLIC_TITAN_IOS_AD_${name}`] || admobFile.units?.[FILE_UNIT[name]] || "").trim();
     check(UNIT.test(value) && !value.startsWith(TEST_PUBLISHER), `live ads: EXPO_PUBLIC_TITAN_IOS_AD_${name} is a real unit id`, value ? "malformed or a Google test unit" : "missing: this placement would never be requested");
   }
 }

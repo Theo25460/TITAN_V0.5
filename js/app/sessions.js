@@ -97,7 +97,14 @@
       if (patch.duration === null && row.details.gpxStats) {
         row.details.gpxStats = { ...row.details.gpxStats };
         delete row.details.gpxStats.movingMinutes;
+        delete row.details.gpxStats.durationSource;
       }
+    }
+    // The file keeps its measure; the duration that counts is the one just written.
+    const file = row.details.gpxStats;
+    if (patch.duration > 0 && file) {
+      row.details.gpxStats = { ...file, durationSource: "declared" };
+      if (Number(file.movingMinutes) === Number(patch.duration)) delete row.details.gpxStats.durationSource;
     }
     if ("archived" in patch) row.archived_at = patch.archived ? new Date().toISOString() : null;
     delete row.details.summary;

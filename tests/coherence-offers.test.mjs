@@ -332,6 +332,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
      player's data must add its line here, in the policy (tools/build-public-docs.mjs) and on the deletion page: the test fails until then. */
   const KNOWN = {
     titan_cadence_claims: ["Semaines tenues réclamées : la semaine, tes jours actifs, ta cadence et les crédits reçus", "semaines tenues réclamées"],
+    // E3 (R4): the optional ad of the iPhone Atelier; its table came to supabase/migrations with the files applied on 9 December 2026.
+    titan_ad_rewards: ["Publicité facultative de l’Atelier (application iPhone, si la fonction est activée)", "tes publicités facultatives regardées"],
     titan_time_capsules: ["Lettres à toi-même : le message", "lettres à toi-même"],
     titan_life_chapters: ["Chapitres de vie : le titre", "chapitres de vie"],
     titan_live_settlements: ["Séance en direct (TITAN LIVE", "monde TITAN LIVE"],

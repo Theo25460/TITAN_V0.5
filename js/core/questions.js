@@ -30,7 +30,7 @@
       const from = monday.getTime();
       const to = F().addDays(monday, 7).getTime();
       const inWeek = list.filter((l) => {
-        const t = new Date(l.date).getTime();
+        const t = T().at(l).getTime();
         return t >= from && t < to;
       });
       const s = P().summarize(inWeek);
@@ -87,7 +87,7 @@
     for (const l of mine) {
       const pace = (T().duration(l) * 60) / Number(l.val);
       if (pace < fastest || pace > slowest) continue; // outside these bounds: a typo
-      const k = monthKey(l.date);
+      const k = monthKey(T().at(l));
       if (!byMonth.has(k)) byMonth.set(k, []);
       byMonth.get(k).push(pace);
     }
@@ -117,7 +117,7 @@
       const ex = (s.log.details?.exercises || []).filter((e) => e.name && (g.key ? I().exerciseKey(e) === g.key : e.name.trim().toLocaleLowerCase("fr-FR") === g.name.trim().toLocaleLowerCase("fr-FR")));
       const best = Math.max(0, ...ex.flatMap((e) => I().sets(e).map((r) => r.weight)));
       if (!(best > 0)) continue;
-      const k = monthKey(s.log.date);
+      const k = monthKey(T().at(s.log));
       byMonth.set(k, Math.max(byMonth.get(k) || 0, best));
     }
     const points = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ month: k, label: monthLabel(k), weight: v }));
@@ -139,7 +139,7 @@
     for (const l of list.filter((x) => x.details.extras.grade_system === system && new Date(x.date) >= since)) {
       const g = I().grade(l.details.extras.max_done, system);
       if (!g) continue;
-      const k = monthKey(l.date);
+      const k = monthKey(T().at(l));
       const prev = byMonth.get(k);
       if (!prev || g.score > prev.score) byMonth.set(k, g);
     }
@@ -154,16 +154,16 @@
       `usual` and `ratio` are null when there is nothing to compare; `base` is a usual full week. */
   function load(logs, { now = new Date() } = {}) {
     const f = F(), list = P().activeLogs(logs, now), monday = f.weekStart(now);
-    const between = (from, to) => list.filter((l) => new Date(l.date) >= from && new Date(l.date) < to);
+    const between = (from, to) => list.filter((l) => T().at(l) >= from && T().at(l) < to);
     const total = (rows) => rows.reduce((n, l) => n + (T().load(l) || 0), 0);
     const mondays = [0, 1, 2, 3, 4].map((k) => f.addDays(monday, -7 * k));
     const weeks = mondays.map((from) => between(from, f.addDays(from, 7)));
     const sessions = weeks.flat(), rated = sessions.filter((l) => T().load(l) !== null).length;
     if (!sessions.length || rated / sessions.length < 0.6) return { enough: false, coverage: sessions.length ? rated / sessions.length : 0 };
     // E4.1 (E1-R-04): only the weeks the journal really covers count, a journal two weeks old is not divided by four.
-    const firstWeek = f.weekStart(new Date(Math.min(...list.map((l) => new Date(l.date).getTime()))));
+    const firstWeek = f.weekStart(new Date(Math.min(...list.map((l) => T().at(l).getTime()))));
     const covered = [1, 2, 3, 4].filter((k) => mondays[k] >= firstWeek), average = (sum) => (covered.length ? covered.reduce((n, k) => n + sum(k), 0) / covered.length : 0);
-    const week = total(weeks[0]), today = f.startOfDay(now), until = weeks[0].some((l) => new Date(l.date) >= today && T().load(l) !== null) ? today : f.addDays(today, -1);
+    const week = total(weeks[0]), today = f.startOfDay(now), until = weeks[0].some((l) => T().at(l) >= today && T().load(l) !== null) ? today : f.addDays(today, -1);
     const day = until < monday ? -1 : (until.getDay() + 6) % 7; // Monday = 0, -1 while the week has nothing to compare
     const comparable = covered.length >= COMPARABLE_WEEKS && sessions.length >= 4 && day >= 0;
     const usual = comparable ? average((k) => total(between(mondays[k], f.addDays(mondays[k], day + 1)))) : null;

@@ -21,7 +21,8 @@ const W = load();
 const P = W.TitanProgress;
 const NOW = new Date("2026-10-07T18:00:00"); // Wednesday
 let n = 0;
-const log = (date, fields = {}) => ({ id: `l${++n}`, sport: "running", unit: "km", val: 5, date, details: { duration: 30 }, xp: 300, ...fields });
+// The zone is recorded with each session, as the website and the applications do: here, this machine's.
+const log = (date, fields = {}) => ({ id: `l${++n}`, sport: "running", unit: "km", val: 5, date, details: { duration: 30, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, xp: 300, ...fields });
 
 test("cadence holds a week by active days, ignores rest and pause weeks", () => {
   const logs = [
@@ -374,4 +375,24 @@ test("E4.1 (E1-R-07): on a Sunday already active, one more active day is out of 
   assert.equal(c.reachable, false);
   const saturday = P.cadence([log("2026-10-07T08:00:00"), log("2026-10-10T08:00:00")], { target: 3, now: new Date("2026-10-10T18:00:00") });
   assert.deepEqual([saturday.daysLeftInWeek, saturday.reachable], [1, true], "Saturday active: Sunday is still free");
+});
+
+test("R4 : une correction recalcule l'effort, garde l'XP reçue, et passe avant la durée du fichier", () => {
+  const T = W.TitanTraining, E = W.TitanEffort;
+  const donnee = (details, minutes, plus = {}) => ({ id: "x", sport: "hiking", unit: "km", val: 12, xp: 900, date: "2026-12-20T10:00:00Z", revision: 1, ...plus,
+    details: { ...details, effort: { minutes, estimated: false, effort_minutes: 135, xp: 1350 } } });
+  // Sortie de 180 minutes lue dans un fichier, corrigée à 120 : le compte qui n'a pas encore la migration garde l'ancien effort.
+  const corrigee = donnee({ duration: 120, val2: 120, gpxStats: { movingMinutes: 180 } }, 180, { revision: 2 });
+  const juste = E.effort({ sport: "hiking", profile: "hiking", unit: "km", val: 12, details: { duration: 120 } });
+  assert.equal(T.duration(corrigee), 120);
+  assert.equal(P.minutesOf(corrigee).minutes, 120);
+  assert.deepEqual([P.effortOf(corrigee).minutes, P.effortOf(corrigee).effortMinutes, P.effortOf(corrigee).xp], [120, juste.effortMinutes, 1350]);
+  // Une séance jamais corrigée : ce que le compte a écrit, tel quel.
+  assert.deepEqual({ ...P.effortOf(donnee({ duration: 180 }, 180)) }, { minutes: 180, estimated: false, effortMinutes: 135, xp: 1350 });
+  // Pas encore envoyée : les minutes disent la durée notée, l'XP annoncée reste celle de la formule du compte.
+  const locale = { sport: "hiking", unit: "km", val: 12, date: "2026-12-20T10:00:00Z", details: { duration: 120, gpxStats: { movingMinutes: 180 } } };
+  assert.equal(P.effortOf(locale).minutes, 120);
+  assert.equal(P.effortOf(locale).xp, E.effort({ sport: "hiking", profile: "hiking", unit: "km", val: 12, details: locale.details }).xp);
+  assert.equal(T.declared({ details: { duration: 0, val2: "45" } }), 45);
+  assert.equal(T.declared({ details: { gpxStats: { movingMinutes: 30 } } }), null);
 });

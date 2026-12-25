@@ -34,7 +34,8 @@ test("the ink of a cell follows the minutes; a session without a duration still 
   assert.deepEqual([0, 5, 20, 44, 45, 74, 75, 300].map(P.level), [0, 1, 2, 2, 3, 3, 4, 4]);
   const g = P.week([{ sport: "running", date: at(2026, 10, 16), min: 0 }], opts);
   assert.equal(g.rows[0].cells[0].level, 1);
-  assert.equal(g.totals.activeDays, 1);
+  assert.equal(g.totals.sessions, 1);
+  assert.equal(g.totals.activeDays, 0, "an active day needs ten minutes of practice (R4)");
 });
 
 test("beyond the row limit the smallest sports fold into one line and nothing is lost", () => {

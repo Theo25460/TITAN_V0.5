@@ -229,7 +229,7 @@
       seances : celles de la semaine qui ne sont reliées à rien. */
   function deplacee(prevue, seances = [], { surFin = null } = {}) {
     if (ouverte?.open || !D()?.owner()) return null;
-    const c = contexte(), rang = (l) => { const id = root.TitanWeekPlan.sessionId(l); return UI.rangee({ visuel: visuel(l.sport), titre: S().label(l.sport), detail: [majuscule(date(F().dateKey(l.date)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })), N().resume(l)].filter(Boolean).join(", "), action: true, chevron: false, attrs: { "data-relier": id } }); };
+    const c = contexte(), rang = (l) => { const id = root.TitanWeekPlan.sessionId(l); return UI.rangee({ visuel: visuel(l.sport), titre: S().label(l.sport), detail: [majuscule(date(root.TitanTraining.dayOf(l)).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" })), N().resume(l)].filter(Boolean).join(", "), action: true, chevron: false, attrs: { "data-relier": id } }); };
     const d = UI.feuille({
       titre: T("deplaceeTitre"), espace: "planning", surFermeture: () => { if (ouverte === d) ouverte = null; surFin?.(); },
       contenu: `<div class="lig pv-quoi">${visuel(prevue.sport)}<span class="c"><span class="t-ligne">${ecrire(nom(prevue))}</span><span class="t-secondaire">${ecrire([jourLong(prevue.jour), detail(prevue)].filter(Boolean).join(", "))}</span></span></div>${seances.length ? `<section class="pv-relier" aria-labelledby="pv-relier"><h3 class="t-ligne" id="pv-relier">${ecrire(T("cetait"))}</h3>${seances.map(rang).join("")}</section>` : ""}`,

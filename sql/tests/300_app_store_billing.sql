@@ -1,5 +1,5 @@
--- E3: App Store source of the entitlement ledger (supabase/proposed/20261208210000_e3_app_store_billing.sql).
--- Real functions, synthetic identities, full rollback. Run by tools/db/test-proposed.sh on a disposable replica, never on production.
+-- E3: App Store source of the entitlement ledger (supabase/migrations/20261208210000_e3_app_store_billing.sql).
+-- Real functions, synthetic identities, full rollback. Run by tools/db/test-migrations.sh on a disposable replica, never on production.
 begin;
 do $$
 declare

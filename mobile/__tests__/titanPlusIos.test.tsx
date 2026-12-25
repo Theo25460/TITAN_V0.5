@@ -1,7 +1,9 @@
 /* E3 — the offers page of an iPhone build that sells through the App Store (EXPO_PUBLIC_TITAN_IOS_BILLING=1). */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react-native";
 import { Linking, Platform } from "react-native";
+import { Alert } from "../src/components/Dialog";
 import { setLocaleForTests } from "../src/i18n";
+import { timing } from "../src/ui/modalTurn";
 
 process.env.EXPO_PUBLIC_TITAN_IOS_BILLING = "1";
 const OWNER = "00000000-0000-4000-8000-0000000000a1";
@@ -143,4 +145,125 @@ test("E3 review: a discovery account sees why it cannot subscribe yet and where 
   } finally {
     mockDiscovery = false;
   }
+});
+
+test("empty catalog can be reloaded and a partial catalog offers a retry without inventing a price", async () => {
+  const fetchProducts = jest.fn().mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "titan01", displayPrice: "5 €" }]).mockResolvedValue(["titan01", "titan02", "titan03"].map((id) => ({ id, displayPrice: "5 €" })));
+  fake({ fetchProducts });
+  show();
+  expect(await screen.findByText(/^Impossible de charger les offres/)).toBeTruthy();
+  fireEvent.press(screen.getByTestId("retry-store"));
+  expect(await screen.findByTestId("subscribe-titan_plus")).toBeTruthy();
+  expect(screen.queryByTestId("retry-store")).toBeNull();
+  expect(screen.queryByTestId("retry-titan01")).toBeNull();
+  fireEvent.press(screen.getByTestId("plus-coachs"));
+  expect(screen.getByTestId("price-coach_pro").props.children).toBe("Pas encore proposé");
+  expect(fetchProducts).toHaveBeenCalledTimes(2);
+  // Read again from the sheet, which stays open: it says that it loads, then shows the offer Apple returns this time.
+  fireEvent.press(screen.getByTestId("retry-titan03"));
+  expect(screen.getByTestId("price-coach_pro").props.children).toBe("Chargement…");
+  expect(await screen.findByTestId("subscribe-coach_pro")).toBeTruthy();
+  expect(fetchProducts).toHaveBeenCalledTimes(3);
+});
+
+test("an App Store that never answers ends the wait: the reason and a retry, no purchase button", async () => {
+  jest.useFakeTimers();
+  try {
+    fake({ initConnection: () => new Promise<boolean>(() => {}) });
+    show();
+    expect(screen.queryByTestId("retry-store")).toBeNull();
+    await act(async () => { await jest.advanceTimersByTimeAsync(20_000); });
+    expect(screen.getByTestId("plus-note").props.children).toBe("L’App Store n’est pas joignable pour le moment.");
+    expect(screen.getByTestId("retry-store")).toBeTruthy();
+    expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
+    // Nothing was read: the page does not claim that the offer is not sold.
+    expect(screen.queryByText("Pas encore proposé")).toBeNull();
+  } finally { jest.useRealTimers(); }
+});
+
+test("a discovery account is told to save itself first, never to try the store again", async () => {
+  fake({ fetchProducts: async () => [] });
+  mockDiscovery = true;
+  try {
+    show();
+    expect(await screen.findByTestId("price-titan_plus")).toBeTruthy();
+    expect(screen.getByTestId("plus-ios-discovery")).toBeTruthy();
+    expect(screen.queryByTestId("retry-store")).toBeNull();
+    expect(screen.queryByTestId("retry-titan01")).toBeNull();
+  } finally { mockDiscovery = false; }
+});
+
+/** The coach offers are in a sheet, which closes before the App Store opens its own. */
+const tap = async (plan: string) => {
+  if (plan !== "titan_plus") fireEvent.press(await screen.findByTestId("plus-coachs"));
+  fireEvent.press(await screen.findByTestId("subscribe-" + plan));
+};
+const three = async () => ["titan01", "titan02", "titan03"].map((id) => ({ id, displayPrice: "5 €" }));
+
+test.each(["titan_plus", "coach", "coach_pro"])("%s shows a failed checkout where it was tapped and in a dialog, and lets the user retry", async (plan) => {
+  const store = fake({ fetchProducts: three });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  const check = jest.fn().mockResolvedValueOnce({ status: 503 }).mockResolvedValueOnce({ status: 204 });
+  global.fetch = check;
+  show();
+  await tap(plan);
+  // TITAN+: right under its own button. A coach offer: on the page, once its sheet is closed.
+  const place = () => (plan === "titan_plus" ? within(screen.getByTestId("plan-titan_plus")) : screen);
+  expect((await place().findByTestId("plus-note")).props.children).toMatch(/indisponible/);
+  expect(screen.getAllByTestId("plus-note")).toHaveLength(1);
+  if (plan !== "titan_plus") expect(screen.queryByTestId("plan-" + plan)).toBeNull();
+  await waitFor(() => expect(alert).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/indisponible/)));
+  expect(alert).toHaveBeenCalledTimes(1);
+  alert.mockRestore();
+  expect(store.requests).toHaveLength(0);
+  await waitFor(() => expect(screen.getByTestId("subscribe-titan_plus").props.accessibilityState.disabled).toBe(false));
+  await tap(plan);
+  await waitFor(() => expect(store.requests).toHaveLength(1));
+  await act(async () => { store.updated.at(-1)!({ productId: ({ titan_plus: "titan01", coach: "titan02", coach_pro: "titan03" } as Record<string, string>)[plan]!, purchaseState: "pending" }); });
+  expect((await place().findByTestId("plus-note")).props.children).toMatch(/attente/);
+});
+
+test("the dialog of a refused coach offer waits until its sheet has left: iOS shows one modal at a time", async () => {
+  fake({ fetchProducts: three });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  global.fetch = jest.fn().mockResolvedValue({ status: 503 });
+  show();
+  await screen.findByTestId("subscribe-titan_plus");
+  timing.closingMs = 300;
+  try {
+    await tap("coach");
+    expect((await screen.findByTestId("plus-note")).props.children).toMatch(/indisponible/);
+    expect(alert).not.toHaveBeenCalled();
+    await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
+  } finally { timing.closingMs = 0; alert.mockRestore(); }
+});
+
+test("a purchase closed by the user says so and leaves the button ready", async () => {
+  const errored: ((e: { code?: string }) => void)[] = [];
+  const store = fake({ purchaseErrorListener: (l: (e: { code?: string }) => void) => (errored.push(l), { remove: () => undefined }) });
+  const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+  global.fetch = jest.fn().mockResolvedValue({ status: 204 });
+  show();
+  await tap("titan_plus");
+  await waitFor(() => expect(store.requests).toHaveLength(1));
+  await act(async () => { errored.at(-1)!({ code: "user-cancelled" }); });
+  expect((await screen.findByTestId("plus-note")).props.children).toBe("Achat annulé. Tu peux réessayer.");
+  expect(alert).not.toHaveBeenCalled();
+  expect(screen.getByTestId("subscribe-titan_plus").props.accessibilityState.disabled).toBe(false);
+  alert.mockRestore();
+});
+
+test("a confirmed purchase stays announced when the App Store cannot be read again right after it", async () => {
+  let reads = 0;
+  const store = fake({ getAvailablePurchases: async () => { if (++reads > 1) throw new Error("store gone"); return []; } });
+  global.fetch = (async (_url: string, init?: RequestInit) => (init?.method === "GET"
+    ? { ok: true, status: 204, json: async () => null }
+    : { ok: true, status: 200, json: async () => ({ active: true, status: "active", ends_at: null, acknowledged: true, product_id: "titan01", access_kind: "verified_purchase" }) })) as unknown as typeof fetch;
+  show();
+  await tap("titan_plus");
+  await waitFor(() => expect(store.requests).toHaveLength(1));
+  await act(async () => { store.updated.at(-1)!({ productId: "titan01", purchaseToken: "jws.signed.transaction", purchaseState: "purchased", appAccountToken: OWNER }); });
+  await waitFor(() => expect(reads).toBe(2));
+  expect((await screen.findByTestId("plus-note")).props.children).toBe("Ton offre TITAN+ est active.");
+  expect(screen.getByTestId("retry-store")).toBeTruthy();
 });

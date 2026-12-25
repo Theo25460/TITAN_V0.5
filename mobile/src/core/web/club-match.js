@@ -9,7 +9,7 @@
 
   /* ------------------------------------------------------------------ rule (mirror of 20261130104500_club_match.sql) */
   const RULE = Object.freeze({
-    activeMinutes: 12, // counted effort-minutes in a Paris day for an active day (the Cordée longueur rule, as in the club season)
+    activeMinutes: 10, // minutes of practice in a day for an active day, the single rule of TITAN (mission R4, js/training-store.js)
     dailyCap: 90,      // counted minutes per day, as everywhere in TITAN
     shareCap: 1,       // a participant counts up to their own share: nobody carries their club alone
     threshold: 3,      // a club's rate exists only with 3 participants still in the meeting
@@ -70,7 +70,7 @@
   const has = (v) => v !== null && v !== undefined;
 
   /* ------------------------------------------------------------------ the score model (same arithmetic as the server) */
-  /** An active day: counted minutes of the day (capped at 90) reach 12. */
+  /** An active day: ten minutes of practice, all sports together. */
   function isActiveDay(minutes) { return Math.min(RULE.dailyCap, Number(minutes) || 0) >= RULE.activeMinutes; }
   /** A participant's share: active days per week of the pace × the weeks they took part (prorated, rounded up: arriving late or leaving
       early never lowers what is asked below what the time spent asks). */
@@ -115,7 +115,7 @@
     const p = pace(m.pace);
     const fmt = FORMATS[m.format] || FORMATS.cooperation;
     return `${fmt.label} · ${plural(m.weeks, "semaine", "semaines")} · allure ${p.label.toLowerCase()} (${p.perWeek} jours actifs par semaine chacun). ${fmt.text} `
-      + `Le taux d’un club est la part de son objectif d’équipe atteinte : chaque participant compte ses jours actifs (12 minutes d’effort confirmées dans la journée, tous les sports pareil) jusqu’à sa propre part, jamais au-delà. `
+      + `Le taux d’un club est la part de son objectif d’équipe atteinte : chaque participant compte ses jours actifs (une dizaine de minutes de pratique confirmées dans la journée, tous les sports pareil) jusqu’à sa propre part, jamais au-delà. `
       + `Il faut ${RULE.threshold} participants dans un club pour que son taux existe.`;
   }
   function header(m) {

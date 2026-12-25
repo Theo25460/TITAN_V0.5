@@ -1,7 +1,7 @@
 /* What the result of a session says (L2, SEA-21 to SEA-25), by the same rules and in the same words as the website (js/app/moment.js):
    the measure that tells the session, three others at most, one useful sentence or nothing, the XP, the beacon if it moved.
    Nothing here decides anything: records, comparisons, the week and the beacon come from the shared modules, the XP from the server. */
-import { AdventureRules, EffortRules, Format, Progress, Progression, Sports, type ProgressionItem, type RecordEntry } from "../core";
+import { AdventureRules, EffortRules, Format, Progress, Progression, Sports, Training, type ProgressionItem, type RecordEntry } from "../core";
 import { measuresOf, metricName, recordText, sessionRecords, type MetricId } from "../core/moment";
 import type { AdventureSnapshot, TrainingLog } from "../core/types";
 import type { SubmitReceipt } from "../data/api";
@@ -74,9 +74,9 @@ export type Week = { target: number; pauses: string[] };
 function ofWeek(log: TrainingLog, logs: TrainingLog[], week: Week | null | undefined, now: Date): Sentence | null {
   if (!week) return null;
   const c = Progress.cadence(logs, { target: week.target, pauses: week.pauses, now });
-  if (c.currentPaused || c.currentDays !== c.target || Format.weekStart(new Date(log.date)).getTime() !== Format.weekStart(now).getTime()) return null;
-  const key = Format.dateKey(log.date);
-  if (Progress.activeLogs(logs, now).some((l) => idOf(l) !== idOf(log) && Format.dateKey(l.date) >= key)) return null;
+  if (c.currentPaused || c.currentDays !== c.target || Format.weekStart(Training.at(log)).getTime() !== Format.weekStart(now).getTime()) return null;
+  const key = Training.dayOf(log);
+  if (Progress.activeLogs(logs, now).some((l) => idOf(l) !== idOf(log) && Training.dayOf(l) >= key)) return null;
   return { strong: t("entry.result.week"), rest: t("entry.result.weekRest", { n: c.currentDays, goal: c.target }) };
 }
 

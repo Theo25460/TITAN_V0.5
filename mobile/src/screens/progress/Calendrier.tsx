@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
-import { Format, Sports } from "../../core";
+import { Format, Sports, Training } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import { formatDate, t } from "../../i18n";
 import { mesureSeance } from "../../lib/ligneSeance";
@@ -26,7 +26,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
     const m = new Map<string, TrainingLog[]>();
     for (const l of logs) {
       if (Number.isNaN(Date.parse(l.date))) continue;
-      const cle = Format.dateKey(l.date);
+      const cle = Training.dayOf(l);
       m.set(cle, [...(m.get(cle) ?? []), l]);
     }
     return m;
@@ -65,7 +65,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
       </View>
       {choisi ? (parJour.get(choisi) ?? []).map((l, k, tous) => {
         const m = mesureSeance(l);
-        return <ListRow key={l.id} visual={<Sport icon={Sports.iconOf(l.sport)} family={Sports.familyOf(l.sport)} />} title={Sports.label(l.sport)} detail={[Format.time(l.date), m.duree].filter(Boolean).join(", ")} value={m.valeur} onPress={() => onOpen(l.id)} last={k === tous.length - 1} testID={`jour-seance-${l.id}`} />;
+        return <ListRow key={l.id} visual={<Sport icon={Sports.iconOf(l.sport)} family={Sports.familyOf(l.sport)} />} title={Sports.label(l.sport)} detail={[Format.time(Training.shown(l)), m.duree].filter(Boolean).join(", ")} value={m.valeur} onPress={() => onOpen(l.id)} last={k === tous.length - 1} testID={`jour-seance-${l.id}`} />;
       }) : null}
     </LocalSheet>
   );

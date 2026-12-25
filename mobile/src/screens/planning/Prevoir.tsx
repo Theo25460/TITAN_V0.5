@@ -3,7 +3,7 @@
    s'écrit ; un programme utilise la même feuille et garde lui-même la réponse. */
 import { useState } from "react";
 import { View } from "react-native";
-import { Format, Sports, WeekPlan, type Schedule } from "../../core";
+import { Format, Sports, Training, WeekPlan, type Schedule } from "../../core";
 import { Prevision, type Demande, type Mesure, type Prevue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
 import { formatDate, t } from "../../i18n";
@@ -173,7 +173,7 @@ export function Deplacee({ demande, plan, onReporter, onClose }: { demande: Dema
           {seances.map((l, i) => {
             const id = WeekPlan.sessionId(l), m = mesureSeance(l);
             return <ListRow key={id} visual={<VisuelSport sport={l.sport} />} title={Sports.label(l.sport)} chevron={false} last={i === seances.length - 1} testID={`relier-${id}`}
-              detail={[majuscule(formatDate(dateDe(Format.dateKey(l.date)), { weekday: "long", day: "numeric" })), m.valeur, m.duree].filter(Boolean).join(", ")}
+              detail={[majuscule(formatDate(dateDe(Training.dayOf(l)), { weekday: "long", day: "numeric" })), m.valeur, m.duree].filter(Boolean).join(", ")}
               onPress={() => envoyer(() => WeekPlan.decide(schedule, prevue.id, { kind: "link", session: id }, { today }), t("planning.reliee"))} />;
           })}
         </View>

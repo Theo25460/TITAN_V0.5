@@ -1,6 +1,6 @@
 /* Lot 8 « habitudes » — pure, local helpers behind the habit features (H1–H10). Nothing here is sent; nothing grants anything.
    They read the journal (and the player's own preferences) to make the habit visible, planned, easy to start and easy to resume. */
-import { Progress, WeekPlan, type Schedule } from "../core";
+import { Progress, Training, WeekPlan, type Schedule } from "../core";
 import { Prevision } from "../core/planning";
 import type { TrainingLog } from "../core/types";
 
@@ -13,7 +13,7 @@ export function usualHour(logs: TrainingLog[]): number | null {
   const hours = logs
     .filter((l) => l?.date && !/^\d{4}-\d{2}-\d{2}$/.test(l.date))
     .slice(0, 60)
-    .map((l) => new Date(l.date).getHours())
+    .map((l) => Training.shown(l).getHours())
     .filter((h) => h >= 5 && h <= 22);
   if (hours.length < 5) return null;
   const count = new Map<number, number>();
@@ -40,7 +40,7 @@ export function comebackDates(logs: TrainingLog[], now = new Date()): Date[] {
 /** H10: hours of effort this calendar year and the projection at the current pace to 31 December. */
 export function yearProjection(logs: TrainingLog[], now = new Date()): { hours: number; projected: number; year: number } | null {
   const start = new Date(now.getFullYear(), 0, 1).getTime();
-  const minutes = logs.filter((l) => new Date(l.date).getTime() >= start && new Date(l.date).getTime() <= now.getTime()).reduce((n, l) => n + Progress.minutesOf(l).minutes, 0);
+  const minutes = logs.filter((l) => Training.at(l).getTime() >= start && new Date(l.date).getTime() <= now.getTime()).reduce((n, l) => n + Progress.minutesOf(l).minutes, 0);
   if (minutes <= 0) return null;
   const elapsed = Math.max(14, (now.getTime() - start) / DAY);
   const total = (new Date(now.getFullYear() + 1, 0, 1).getTime() - start) / DAY;

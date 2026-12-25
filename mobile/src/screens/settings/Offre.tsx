@@ -24,11 +24,13 @@ import { fits, Txt } from "../../ui/Txt";
 
 export type Plan = {
   plan: (typeof PLANS)[number]["plan"]; name: string;
-  /** Le prix du magasin, ou la phrase qui dit pourquoi il n'y en a pas. */
-  prix: string;
+  /** Le prix du magasin, ou la phrase qui dit pourquoi il n'y en a pas. Rien quand le magasin n'a pas pu être lu : `panne` le dit. */
+  prix?: string;
   /** L'offre que cette personne a déjà dans ce magasin. */
   detecte?: string;
   geste?: { libelle: string; id: string; occupe: boolean; onPress: () => void } | null;
+  /** Le magasin a rendu les autres offres, pas celle-ci : on peut les relire. */
+  relire?: { id: string; onPress: () => void } | null;
 };
 type Avantage = "comparer" | "bilans" | "routines" | "pub";
 const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
@@ -41,13 +43,20 @@ const HAUT = 104;
 /** Sans séance : un dessin d'exemple, et il le dit. */
 const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
 
-export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, haut, pied, legal, onStats }: {
+export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats }: {
   titre: string; phrase?: string; phraseId?: string;
-  plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode; pied?: ReactNode; legal?: ReactNode; onStats?: () => void;
+  plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode;
+  /** L'offre dont la note parle : celle de TITAN+ s'écrit sous son bouton. */
+  noteSous?: Plan["plan"];
+  /** Une lecture a échoué : la note, ou cette phrase, puis « Réessayer ». */
+  panne?: { phrase: string; onPress: () => void } | null;
+  pied?: ReactNode; legal?: ReactNode; onStats?: () => void;
 }) {
   useLocale();
   const [coachs, setCoachs] = useState(false);
   const plus = plans.find((p) => p.plan === "titan_plus"), pourCoachs = plans.filter((p) => p.plan !== "titan_plus");
+  const dit = note ? <Txt as="secondary" accessibilityRole="alert" testID="plus-note">{note}</Txt> : null;
+  const prix = !attente && !onStats ? plus : undefined, sousLePrix = prix && noteSous === "titan_plus" ? dit : null;
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen>
@@ -63,11 +72,17 @@ export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, h
         </View>
         <Txt as="secondary">{t("profil.offre.aussi")}</Txt>
         <View style={{ gap: 4 }}>
-          {attente ? <Skeleton rows={1} /> : plus && !onStats ? <Prix p={plus} bloque={bloque} /> : null}
+          {attente ? <Skeleton rows={1} /> : prix ? <Prix p={prix} bloque={bloque} dit={sousLePrix} /> : null}
+          {panne ? (
+            <View style={{ gap: 8 }}>
+              {dit ? sousLePrix ? null : dit : <Txt as="secondary" accessibilityRole="alert">{panne.phrase}</Txt>}
+              <Button kind="secondary" label={t("common.retry")} disabled={bloque} onPress={panne.onPress} testID="retry-store" />
+            </View>
+          ) : null}
           {onStats ? <Button label={t("profil.offre.ouvrirStats")} onPress={onStats} testID="plus-stats" /> : null}
           {pied}
           {pourCoachs.length && !attente ? <Button kind="text" label={t("profil.offre.coachs")} onPress={() => setCoachs(true)} testID="plus-coachs" /> : null}
-          {note ? <Txt as="secondary" accessibilityRole="alert" testID="plus-note">{note}</Txt> : null}
+          {panne || sousLePrix ? null : dit}
         </View>
         <Txt as="secondary" testID="plus-fairplay">{t("profil.offre.equite")}</Txt>
         {legal}
@@ -92,13 +107,15 @@ export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, h
 const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey);
 const detail = (id: Avantage) => (id === "pub" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey));
 
-function Prix({ p, bloque }: { p: Plan; bloque: boolean }) {
+function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode }) {
   return (
     <View style={{ gap: 8 }} testID={p.plan === "titan_plus" ? "plan-titan_plus" : undefined}>
       {/* Un prix se lit comme un chiffre ; la phrase qui le remplace reste une phrase. */}
-      <Txt as={/\d/.test(p.prix) ? "figureMid" : "secondary"} testID={`price-${p.plan}`}>{p.prix}</Txt>
+      {p.prix ? <Txt as={/\d/.test(p.prix) ? "figureMid" : "secondary"} testID={`price-${p.plan}`}>{p.prix}</Txt> : null}
       {p.detecte ? <Txt as="secondary">{p.detecte}</Txt> : null}
       {p.geste ? <Button label={p.geste.libelle} loading={p.geste.occupe} disabled={bloque && !p.geste.occupe} onPress={p.geste.onPress} testID={p.geste.id} /> : null}
+      {p.relire ? <Button kind="secondary" label={t("common.retry")} disabled={bloque} onPress={p.relire.onPress} testID={p.relire.id} /> : null}
+      {dit}
     </View>
   );
 }

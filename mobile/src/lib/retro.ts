@@ -1,7 +1,7 @@
 /* AUD-26 / AUD-37: « TITAN Rétro » — a year or a month in story cards, computed on the phone from the journal (CareerRules,
    Questions). Nothing is sent, nothing is invented: a card without data is simply left out. Each Rétro compares itself with the
    period before: that comparison only exists where the history lives, which is what makes TITAN hard to replace. */
-import { CareerRules, EffortRules, Format, Questions, Sports, type Cadence } from "../core";
+import { CareerRules, EffortRules, Format, Questions, Sports, Training, type Cadence } from "../core";
 import { rankName } from "./adventureAccess";
 import type { TrainingLog } from "../core/types";
 import type { ShareCardData } from "../components/ShareCard";
@@ -54,7 +54,7 @@ export function periodBounds(p: RetroPeriod): { from: Date; to: Date; label: str
 const inPeriod = (logs: TrainingLog[], p: RetroPeriod) => {
   const { from, to } = periodBounds(p);
   return logs.filter((l) => {
-    const t = new Date(l.date).getTime();
+    const t = Training.at(l).getTime();
     return t >= from.getTime() && t < to.getTime();
   });
 };

@@ -25,12 +25,12 @@
       const pool = confirmedLogs();
       if (!pool.some((l) => l === log || (l.id && l.id === log.id))) pool.push(log);
       const grid = P.week(pool, {
-        start: log.date, now: new Date(), maxRows: 3,
+        start: root.TitanTraining.at(log), now: new Date(), maxRows: 3,
         minutesOf: (l) => (Pr?.minutesOf ? Pr.minutesOf(l).minutes || 0 : Number(l?.details?.duration) || 0),
         familyOf: (s) => (Sp?.familyOf ? Sp.familyOf(s) : "endurance"),
         labelOf: (s) => (Sp?.label ? Sp.label(s) : String(s)),
       });
-      const d = new Date(log.date);
+      const d = root.TitanTraining.at(log);
       return { rows: grid.rows, mark: (d.getDay() + 6) % 7, markRow: grid.rows.findIndex((r) => r.sport === log.sport) };
     } catch { return null; }
   }

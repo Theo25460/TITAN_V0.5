@@ -706,6 +706,7 @@ direct: {
         gains: "Ton XP reste celle du premier envoi.",
         enregistrer: "Enregistrer",
         fait: "Séance corrigée",
+        faitTemps: "Séance corrigée : {apres} au lieu de {avant}. Ton XP ne change pas.",
         rien: "Rien n’a changé.",
         dateFausse: "Choisis une date passée.",
         nombreFaux: "Il faut un nombre, sans lettre ni signe.",
@@ -837,7 +838,7 @@ direct: {
       reunir: { titre: { un: "Reprendre ta séance ?", plusieurs: "Reprendre tes {n} séances ?" }, phrase: "Notées sur cet appareil, sans compte.", oui: "Reprendre", fait: { un: "{n} séance rejoint ton compte", plusieurs: "{n} séances rejoignent ton compte" }, non: "Import impossible. Réessaie avec du réseau." },
       visiteur: "Garde tes séances",
       visiteurPhrase: "Crée un compte pour les retrouver partout.",
-      cadence: { titre: "Ta semaine", question: "Combien de jours de sport vises-tu ?", pause: "Semaine en pause", pausePhrase: "Vacances ou blessure : elle ne compte pas." },
+      cadence: { titre: "Ta semaine", question: "Combien de jours de sport vises-tu ?", compte: "Un jour compte dès 10 minutes de pratique, même en plusieurs fois.", pause: "Semaine en pause", pausePhrase: "Vacances ou blessure : elle ne compte pas." },
     },
     objectifs: {
       reste: "{fait}, encore {reste} en {jours}",

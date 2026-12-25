@@ -4,7 +4,7 @@ begin;
 do $$
 declare a uuid:=gen_random_uuid(); m uuid:=gen_random_uuid(); x uuid:=gen_random_uuid(); y uuid:=gen_random_uuid();
   z uuid:=gen_random_uuid(); w uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); i int; base timestamptz:=(date_trunc('day', (now() - interval '8 days') at time zone 'utc') + interval '10 hours') at time zone 'utc';
-  day5 timestamptz:=date_trunc('day', (now() - interval '5 days') at time zone 'utc') at time zone 'utc';
+  day5 timestamptz:=date_trunc('day', (now() - interval '5 days') at time zone 'Europe/Paris') at time zone 'Europe/Paris';
   u1 uuid:=gen_random_uuid(); u2 uuid:=gen_random_uuid(); u3 uuid:=gen_random_uuid(); u4 uuid:=gen_random_uuid(); u5 uuid:=gen_random_uuid();
   t text;
 begin
@@ -43,7 +43,7 @@ begin
   insert into public.training_logs(user_id,sport,category,val,unit,xp,date,details)
   values (y,'cycling','cardio',30,'min',0,base,'{"duration":60,"historical":true}'),
          (w,'cycling','cardio',30,'min',5,base,'{"duration":60}');
-  -- z: four 240-minute sessions in one UTC day = 960 minutes (the high boundary), spaced 6h apart; one flagged for exclusion.
+  -- z: four 240-minute sessions in one day of Paris (R4) = 960 minutes (the high boundary), spaced 6h apart; one flagged for exclusion.
   for i in 0..3 loop
     insert into public.training_logs(id,user_id,sport,category,val,unit,xp,date,details,is_suspicious)
     values (gen_random_uuid(),z,'padel','team',240,'min',5,day5 + interval '5 hours' + i * interval '6 hours','{"duration":240}', i = 0);
@@ -149,7 +149,7 @@ begin
   r:=public.titan_session_risk_v1(current_setting('titan.sr_z')::uuid, 50);
   sess:=r->'sessions';
   assert jsonb_array_length(sess)=4 and (select count(*) from jsonb_array_elements(sess) s where s#>>'{signals,0,code}'='day_volume' and s#>>'{signals,0,severity}'='high')=4,
-    '960 minutes in a UTC day is flagged on each of its sessions';
+    '960 minutes in a day of Paris is flagged on each of its sessions';
   assert (select count(*) from jsonb_array_elements(sess) s where (s->>'excludedFromRankings')::boolean)=1,'existing exclusion reported';
 
   -- limits are clamped.

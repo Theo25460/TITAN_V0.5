@@ -10,7 +10,7 @@ import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon } from "../../components/Icon";
 import { RouteTrace } from "../../components/RouteTrace";
 import { useToast } from "../../components/Toast";
-import { Format, Sports, SyncState } from "../../core";
+import { Format, Sports, SyncState, Training } from "../../core";
 import { recordText, sessionMetrics, sessionRecords } from "../../core/moment";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
@@ -219,7 +219,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
   const [lead, ...others] = measures;
   const named = lead && !["distance", "duration"].includes(lead.id);
-  const when = Format.dateKey(new Date(log.date)) === Format.dateKey(new Date()) ? Format.time(new Date(log.date)) : Format.relativeDay(log.date);
+  const when = Format.dateKey(Training.shown(log)) === Format.dateKey(new Date()) ? Format.time(Training.shown(log)) : Format.relativeDay(Training.shown(log));
   const xp = status === "error" ? null : resultXp({ log, status, online, visitor: isDiscovery, receipt });
   const drawn = traced && track !== "none" && !(isDiscovery && height < 700);
   const beacon = claim ? { title: claim.state === "lit" ? t("entry.result.lit", { number: claim.step.number }) : claim.step.title, note: claim.state === "lit" ? t("entry.result.see") : claim.state === "failed" ? t("entry.result.toLight") : claim.step.note } : step?.ready ? { title: step.title, note: t("entry.result.toLight") } : step;

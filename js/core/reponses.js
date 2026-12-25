@@ -23,7 +23,8 @@
   const FENETRE = 26; // semaines que TitanProgram sait dessiner
   const JOUR = 86400000;
 
-  const quand = (l) => new Date(l.date).getTime();
+  /** L'heure de la séance là où elle a été faite (js/training-store.js) : elle se compare aux jours et aux semaines du calendrier. */
+  const quand = (l) => root.TitanTraining.at(l).getTime();
   const nombre = (v) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
   const arrondi = (v, d = 1) => (v === null || v === undefined ? null : Math.round(v * 10 ** d) / 10 ** d);
   const somme = (xs) => xs.reduce((a, b) => a + b, 0);
