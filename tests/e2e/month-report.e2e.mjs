@@ -64,13 +64,15 @@ test("le mois : ses chiffres, chaque sport avec son unité, ses records, et le m
     assert.match(texte, /2 ?séances 2 ?jours actifs/);
     assert.match(texte, /Course[^0-9]*1 séance ?12 km/);
     assert.match(texte, /Yoga ?1 séance ?30 min/, "le yoga garde des minutes, jamais des kilomètres");
-    assert.match(texte, /Records/i, "12 km dépassent les 10 km de septembre");
+    assert.match(texte, /1 record battu ?Plus longue distance ?Course à pied ?12 km/, "12 km dépassent les 10 km de septembre");
     assert.equal(await f.getByRole("button", { name: "Période suivante" }).count(), 0, "rien après le mois en cours");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await f.getByRole("button", { name: "Période précédente" }).click();
     texte = await dit(f);
     assert.match(texte, /septembre 2026/i);
     assert.match(texte, /Course[^0-9]*1 séance ?10 km/);
+    assert.match(texte, /\d premiers? repères?/, "les premières séances du carnet posent des repères");
+    assert.doesNotMatch(texte, /records? battus?/, "un premier repère n'a rien battu");
     assert.equal(await focus(page), "Période précédente", "le clavier peut continuer à remonter");
     assert.equal(await f.getByRole("link", { name: "Voir les 2 séances" }).getAttribute("href"), "/journal?du=2026-09-01&au=2026-09-30");
     // Le retour au mois en cours enlève la flèche : le focus va à celle qui reste.
