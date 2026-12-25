@@ -343,7 +343,7 @@ writeFileSync(
           ["XP, crédits, plafonds", "Identiques", "Identiques", "Identiques"],
         ]],
       ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : b.length > 30 ? ' class="tp-long"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
-      ${tarifsFaq.html}${finalCta()}`,
+      ${tarifsFaq.html}${finalCta({ discret: true })}`,
   }),
 );
 

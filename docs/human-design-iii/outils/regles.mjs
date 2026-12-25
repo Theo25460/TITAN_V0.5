@@ -56,7 +56,7 @@ export function mesurer({ echelle }) {
   /* Un paysage derrière un formulaire, une mesure, une statistique ou un record. */
   const paysage = /\/(archipelago|aurora|forge|valley)(?:-small|-xs)?\.webp/;
   for (const e of tous) {
-    const u = e.matches("img") ? e.currentSrc : (getComputedStyle(e).backgroundImage.match(/url\("([^"]+)"/) || [])[1];
+    const u = e.matches("img") ? e.currentSrc : [null, "::before", "::after"].map((x) => (getComputedStyle(e, x).backgroundImage.match(/url\("([^"]+)"/) || [])[1]).find((x) => paysage.test(x || ""));
     const r = e.getBoundingClientRect();
     if (u && r.width >= 120 && r.height >= 60 && paysage.test(u)) {
       const zone = e.closest("[data-zone],[data-carte],section,header,[id]");
@@ -113,13 +113,14 @@ export function mesurer({ echelle }) {
   if (document.documentElement.scrollWidth > innerWidth) dire("NAV-22", `la page déborde de ${document.documentElement.scrollWidth - innerWidth} px`);
 
   /* Un sous-titre qui répète son titre ; un slogan. */
-  const mots = (t) => (t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{3,}|\d+/g) || []).filter((m) => !/^(les|des|une|ton|tes|ta|tu|est|pour|dans|avec|sur|par|que|qui|aux|son|ses|mon|mes|pas|plus)$/.test(m)).map((m) => m.replace(/(?:es|s|e)$/, ""));
+  const mots = (t) => (t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").match(/[a-z]{3,}|\d+/g) || []).filter((m) => !/^(les|des|une|ton|tes|ta|tu|est|pour|dans|avec|sur|par|que|qui|aux|son|ses|mon|mes|pas|plus|tous|toutes|cette|ces)$/.test(m)).map((m) => m.replace(/(?:es|s|e)$/, ""));
   const lignes = tous.filter((e) => propre(e) && !e.closest("svg,button,[role=tab]"));
   for (const h of tous.filter((e) => e.matches("h1,h2,h3,[role=heading]"))) {
     const i = lignes.findIndex((e) => e === h || h.contains(e)), suite = lignes.slice(i + 1).find((e) => !h.contains(e));
     if (i < 0 || !suite || !suite.matches("p") || suite.closest("a,button,li,figure,[role=row]") || /\d/.test(dit(suite))) continue;
     const a = new Set(mots(dit(h))), b = mots(dit(suite));
-    if (b.length && b.length <= 12 && b.filter((m) => a.has(m)).length / b.length > 0.5) dire("TXT-02", `« ${dit(h).slice(0, 50)} » puis « ${dit(suite).slice(0, 70)} »`);
+    // Un seul mot est une étiquette (« Classique », au-dessus d'une colonne), pas un sous-titre.
+    if (b.length > 1 && b.length <= 12 && b.filter((m) => a.has(m)).length / b.length > 0.5) dire("TXT-02", `« ${dit(h).slice(0, 50)} » puis « ${dit(suite).slice(0, 70)} »`);
   }
   for (const e of lignes) {
     const t = dit(e);
@@ -172,6 +173,9 @@ export async function relever(o, largeur, adresses) {
         await p.waitForFunction((x) => window.state?.user?.id === x && window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), o.donnees.owner, { timeout: 5000 }).catch(() => {});
         // Plus rien ne change depuis 400 ms : la page a fini de se dessiner.
         await p.evaluate(() => new Promise((fini) => { let t = setTimeout(fini, 400); const o = new MutationObserver(() => { clearTimeout(t); t = setTimeout(fini, 400); }); o.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }); setTimeout(fini, 4000); }));
+        // En mouvement réduit, chaque changement de style passe par une transition de 0,01 ms : tant qu'elle attend son image, le navigateur
+        // rend les mesures d'avant le changement (un titre à 20 px au lieu de 56). On attend qu'il n'en reste aucune.
+        await p.evaluate(async () => { for (const fin = Date.now() + 4000; Date.now() < fin && document.getAnimations().some((a) => a instanceof CSSTransition);) await new Promise((r) => setTimeout(r, 30)); });
         res[n] = { ...(await p.evaluate(mesurer, { echelle: ECHELLE })), adresse: new URL(p.url()).pathname, ...(rates.length ? { rates } : {}) };
       } catch (e) { res[n] = { fautes: [["erreur", String(e.message).slice(0, 160)]] }; }
       await p.close();
