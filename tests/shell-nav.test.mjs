@@ -45,7 +45,7 @@ test("every application page reads icons and the navigation before its content, 
 test("NAV-01, NAV-02 : la barre du téléphone a cinq entrées, dans l'ordre, et aucun bouton de menu n'existe", () => {
   const { barre, haut, colonne } = boot(COMPTE);
   assert.deepEqual(liens(barre).map(l => [l.nom, l.href]), [["Accueil", "/aujourdhui"], ["Progrès", "/journal"], ["Séance", "/training"], ["Aventure", "/adventure"], ["Communauté", "/social"]]);
-  assert.match(barre, /<span>Commu<wbr>nauté<\/span>/, "le mot le plus long se coupe proprement quand le texte est agrandi");
+  assert.match(barre, /<span>Communauté<\/span>/, "le mot le plus long reste entier, à toute taille de texte (tests/e2e/grand-texte.e2e.mjs)");
   for (const html of [barre, haut, colonne]) assert.doesNotMatch(html, /<button|data-shell-more|Plus de destinations|\/fonctions/);
   assert.doesNotMatch(readFileSync(ROOT + "js/app/shell.js", "utf8"), /data-shell-more|openMore/);
 });

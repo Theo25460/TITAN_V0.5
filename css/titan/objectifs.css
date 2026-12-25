@@ -12,7 +12,10 @@
 /* ---------- La page d'un objectif ---------- */
 .oj-page { display: grid; gap: var(--m-section); }
 .oj-page > .bar { margin-top: -20px; }
-.oj-page > .t-corps { margin-top: -16px; }
+.oj-page > .t-texte { margin-top: -16px; }
+/* Texte agrandi : « km sur 100 » passe sous le chiffre, d'un bloc. */
+.oj-chiffre > .n { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 12px; }
+.oj-chiffre > .n > small { font-size: min(var(--t-28), 14vw); }
 .oj-comptees { display: grid; gap: 4px; }
 .oj-comptees > .bt { justify-self: start; }
 .oj-pied { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 1; margin: 0 calc(-1 * var(--marge)) -48px; padding: 12px var(--marge); border-top: 1px solid var(--trait); background: var(--fond); }

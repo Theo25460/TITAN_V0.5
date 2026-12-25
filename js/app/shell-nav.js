@@ -178,7 +178,7 @@
 
     const page = ici() === "planning" ? "accueil" : ici();
     put(zone("asc-tabbar", "nav", "Navigation principale", (el) => root.append(el)), ENTREES.map((t) =>
-      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label.replace("nauté", "<wbr>nauté")}</span></a>`).join(""));
+      `<a class="asc-tab${t === SEANCE ? " asc-tab-record" : ""}" href="${t.href}"${marque(t, page)}>${icon(t.icon)}<span>${t.label}</span></a>`).join(""));
   }
 
   /* Un nouveau dessin garde le clavier où il était : si le lien qui a le focus est remplacé, la même destination le reprend. */

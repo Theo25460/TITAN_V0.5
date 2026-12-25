@@ -8,7 +8,7 @@
 .rg-groupes .lig { min-height: 56px; padding-block: 8px; }
 .rg-groupes .lig > .i { color: var(--encre-2); }
 /* La valeur se range à droite : le nom du réglage reste entier. */
-.titan .rg-groupes .lig:has(> .d) > .c { flex: 0 1 auto; min-inline-size: 0; max-width: 62%; }
+.titan .rg-groupes .lig:has(> .d) > .c { flex: 0 1 auto; min-inline-size: 0; max-width: calc((100% + 34px) * .62); }
 .rg-groupes .lig .d { flex: 1 1 0; text-align: end; }
 .rg-groupes .lig .d > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Sur le plus petit téléphone, ou avec un texte agrandi, la valeur se lit entière sous le nom du réglage. */
@@ -16,7 +16,7 @@
 @container (max-width: 19.95rem) {
   .rg-groupes .lig:has(.d) { display: grid; grid-template-columns: auto 1fr auto; row-gap: 2px; }
   .rg-groupes .lig:has(.d) > * { grid-row: 1 / 3; }
-  .titan .rg-groupes .lig:has(> .d) > .c { grid-area: 1 / 2; max-width: none; }
+  .titan .rg-groupes .lig:has(> .d) > .c { grid-area: 1 / 2; min-inline-size: auto; max-width: none; }
   .titan .rg-groupes .lig > .d { grid-area: 2 / 2; align-items: flex-start; margin-inline-start: 0; text-align: start; }
   .rg-groupes .lig .d > * { white-space: normal; }
 }

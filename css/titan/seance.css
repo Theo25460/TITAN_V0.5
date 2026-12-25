@@ -18,10 +18,11 @@
 .refaire a > span:last-child { display: grid; }
 .refaire .t-ligne { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refaire + h3 + .grille4 { margin-top: 26px; }
-.grille4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; }
+/* Quatre par ligne ; dès que le texte est agrandi, trois ou deux, pour que chaque nom se lise en un morceau. */
+.grille4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 18.5px) / 4), min(4.6rem, calc((100% - 6.5px) / 2), (1rem - 16.5px) * 999)), 1fr)); gap: 18px 6px; }
 .titan .grille4 a { display: grid; justify-items: center; align-content: start; gap: 7px; text-align: center; overflow-wrap: anywhere; }
 .grille4 .sp.cadre { width: 64px; height: 56px; }
-.grille4 .t-etiquette { line-height: 1.2; }
+.grille4 .t-etiquette { font-size: min(var(--t-14), 8vw); line-height: 1.2; }
 .grille4 + .duo { margin-top: 24px; }
 label.bt { cursor: pointer; position: relative; }
 label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }

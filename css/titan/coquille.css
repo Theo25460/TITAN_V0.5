@@ -6,8 +6,8 @@
    Ordinateur (1 100 px et plus) : colonne de 232 px, cloche en haut à droite.
    Un seul cadre de 1 160 px, centré dans la zone utile. Le titre commence toujours à son bord gauche, à la même hauteur ; une page de
    lecture garde ses lignes dans 720 px à partir de ce même bord. */
-:root { --rail: 0px; --topbar: 56px; --tabbar: max(64px, 2.8rem); --cadre: 1160px; --lecture: 720px; --marge: var(--m-marge); --haut: 0px; --outils: 84px; }
-@media (min-width: 700px) { :root { --rail: 88px; --tabbar: 0px; --marge: var(--m-marge-large); --haut: 24px; --outils: 56px; } }
+:root { --rail: 0px; --topbar: 56px; --tabbar: 64px; --cadre: 1160px; --lecture: 720px; --marge: var(--m-marge); --haut: 0px; --outils: 84px; }
+@media (min-width: 700px) { :root { --rail: clamp(88px, 5.5rem, 132px); --tabbar: 0px; --marge: var(--m-marge-large); --haut: 24px; --outils: 56px; } }
 @media (min-width: 1100px) { :root { --rail: 232px; --marge: 48px; --haut: 32px; } }
 @media (max-width: 1099.98px) { .coq-large { display: none !important; } }
 @media (min-width: 1100px) { .coq-etroit { display: none !important; } }
@@ -21,6 +21,9 @@
   margin: 0 0 0 var(--rail);
   padding: calc(var(--safe-t) + var(--haut)) var(--pad) calc(var(--tabbar) + var(--safe-b) + 48px);
 }
+/* Un texte sans style propre hérite 15,5 px de l'ancienne feuille, en taille fixe. Ici il garde cette taille et suit le réglage du navigateur.
+   Le coaching (L8) et « Toutes les fonctions » (seconde partie de L10) attendent leur refonte. */
+.asc :is(.asc-main:not(.wk-main, .fn-main), .feuille) { font-size: calc(var(--t-16) * .96875); }
 /* Une ligne se lit : jamais plus de 75 caractères. « ch » est la largeur d'un zéro ; un texte français d'Archivo tient à peu près
    1,45 caractère dans cette largeur, d’où 51. Une feuille plus ancienne ne peut pas élargir la ligne. */
 .asc .asc-main :is(p, dd, li > span:not(:has(*)), li > span:has(> :is(strong, small, br)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
@@ -77,16 +80,22 @@ button.coq-retour { cursor: pointer; }
   .asc .asc-page-head.fille > :is(.coq-retour, [data-retour], [data-geste="revenir"]) { position: absolute; inset: 6px auto auto -12px; margin: 0; }
   .asc .asc-page-head:not(:has(> [data-outils], > div > h1))::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; }
   .asc .asc-page-head > nav { order: -1; }
+  /* Un titre sur plusieurs lignes ne touche pas le haut de l'écran. */
+  .asc .asc-page-head > h1 { padding-block: clamp(0px, (1rem - 17px) * 999, 8px); }
 }
 /* La ligne des actions a la hauteur de la cloche : le titre qui passe dessous ne la touche pas. */
 @media (min-width: 360px) and (max-width: 699.98px) { .asc .cm-main > .asc-page-head:not(.fille) > [data-outils] { min-height: var(--topbar); } }
-/* À 320 px, le titre et ces actions sont déjà sur deux lignes au texte normal : le titre garde la première, au même pixel que partout.
+/* Les vues d'une même page gardent leur titre au même pixel, à toute taille de texte : Statistiques et Records réservent la place des trois
+   actions de Séances, même avant d'être chargées. */
+@media (min-width: 360px) and (max-width: 699.98px) { .asc .pg-main > .asc-page-head:not(.fille) > [data-outils] { min-width: calc(3 * var(--m-cible)); min-height: var(--topbar); justify-content: flex-end; } }
+/* À 320 px, le titre et trois actions sont déjà sur deux lignes au texte normal : le titre garde la première, au même pixel que partout.
    Dès 125 %, il passerait sous la cloche : il laisse sa ligne aux actions. « 999 » fait de l'écart une marche, sans dépendre de @media. */
 @media (max-width: 359.98px) {
-  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) { --agrandi: calc((1rem - 20px) * 999); flex-wrap: wrap; }
-  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > h1 { margin-block-start: clamp(0px, var(--agrandi), 50px); }
-  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > [data-outils] { align-self: flex-start; margin-block-start: calc(-1 * clamp(0px, var(--agrandi), 100px)); }
-  .asc :is(.cm-main > .asc-page-head:not(.fille), .pg-main > .asc-page-head:has(> .pg-outils > :nth-child(3))) > nav { order: 0; }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) { --agrandi: calc((1rem - 20px) * 999); flex-wrap: wrap; }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > h1 { margin-block-start: clamp(0px, var(--agrandi), 50px); }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > [data-outils] { align-self: flex-start; min-width: clamp(0px, var(--agrandi), 3 * var(--m-cible)); justify-content: flex-end; margin-block-start: calc(-1 * clamp(0px, var(--agrandi), 100px)); }
+  .asc .pg-main > .asc-page-head:not(.fille) > [data-outils]:not(:has(> :nth-child(3))) { position: relative; top: clamp(0px, (20px - 1rem) * 999, 6px); }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > nav { order: 0; }
 }
 @media (min-width: 700px) {
   .asc-page-head { padding-inline-end: var(--outils); }
@@ -159,7 +168,7 @@ button.coq-retour { cursor: pointer; }
   z-index: 40;
   inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
   height: calc(var(--tabbar) + var(--safe-b));
   padding: 0 4px var(--safe-b);
   background: var(--fond);
@@ -180,13 +189,14 @@ button.coq-retour { cursor: pointer; }
   -webkit-tap-highlight-color: transparent;
 }
 .asc-tab .t-icon, .asc-rail-link .t-icon { width: 24px; height: 24px; }
-/* Texte agrandi par la personne : le nom grandit jusqu'à la largeur de sa case, « Communauté » passe sur deux lignes, la barre prend la hauteur. */
-.asc-tab { justify-content: flex-start; padding-top: 10px; font-size: min(var(--t-12), 4.8vw); line-height: 1.2; }
+/* Texte agrandi par la personne : les cinq noms grandissent tant qu'ils tiennent côte à côte, entiers, sur une ligne. « Communauté » prend
+   alors la place que les autres n'utilisent pas. */
+.asc-tab { justify-content: flex-start; padding: 10px clamp(0px, (1rem - 17px) * 999, 4px) 0; font-size: min(var(--t-12), 4.1vw); line-height: 1.2; white-space: nowrap; }
 :is(.asc-tab, .asc-rail-link)[aria-current] { color: var(--espace); font-weight: 700; }
 /* Le citron dit « j'enregistre », dans tous les espaces. */
 :is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-moyen); background: var(--citron); color: var(--sur-citron); stroke-width: 2.4; }
 @media (max-width: 1099.98px) { .asc-tab, .asc-rail-link { font-stretch: 88%; } }
-@media (max-width: 379px) { .asc-tab { font-stretch: 78%; } }
+@media (max-width: 379px) { .asc-tab { font-size: min(var(--t-12), 4.4vw); font-stretch: 78%; } }
 /* À 320 px, « Communauté » remplit sa case au demi-pixel près : selon le navigateur, le mot passait à la ligne et sortait de la barre. */
 @media (max-width: 340px) { .asc-tabbar { padding-inline: 0; } .asc-tab { letter-spacing: -.02em; } }
 @media (min-width: 700px) { .asc-tabbar { display: none; } }
@@ -211,6 +221,8 @@ button.coq-retour { cursor: pointer; }
   .asc-rail-nav, .asc-rail-sub { display: grid; gap: 4px; }
   .asc-rail-sub { margin-top: auto; padding-top: 16px; }
   .asc-rail-link[aria-current] { background: var(--espace-doux); }
+  /* Texte agrandi : le rail s'élargit, et le nom grandit jusqu'à son bord, en entier. */
+  .asc-rail-link { font-size: min(var(--t-12), var(--rail) * .145); white-space: nowrap; }
   .coq-seance[aria-current] { background: none; }
   .asc-rail-foot { display: grid; place-items: center; min-height: 56px; border-radius: var(--r-moyen); color: var(--encre); }
   .asc-rail-foot[aria-current] { background: var(--espace-doux); color: var(--espace); }
@@ -245,7 +257,7 @@ button.coq-retour { cursor: pointer; }
     text-align: start;
   }
   /* Texte agrandi : « Communauté » grandit jusqu'au bord de la colonne. */
-  .asc-rail-link { font-size: min(var(--t-16), var(--rail) * .11); }
+  .asc-rail-link { font-size: min(var(--t-16), var(--rail) * .095); white-space: normal; }
   .asc-rail-link .t-icon { width: 20px; height: 20px; }
   .asc-rail-foot { min-height: 52px; padding-inline: 8px 12px; }
   .coq-nom { display: block; min-width: 0; overflow-wrap: anywhere; }

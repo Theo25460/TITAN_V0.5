@@ -109,7 +109,7 @@
 .cm-equipe-bloc { container-type: inline-size; }
 @container (max-width: 14.9rem) {
   .cm-equipe-bloc > ul { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .cm-equipe-bloc .cm-part-equipe > .t-texte { overflow-wrap: anywhere; white-space: normal; }
+  .cm-equipe-bloc .cm-part-equipe > .t-texte { overflow-wrap: break-word; white-space: normal; }
   .cm-equipe-bloc .cm-part-equipe > .bar { grid-area: 2 / 2 / auto / -1; }
   .cm-equipe-bloc .cm-part-equipe > .t-secondaire { grid-area: 1 / 3; }
 }
@@ -118,6 +118,9 @@
 .cm-parts .cm-part-equipe > .bar { grid-area: 2 / 2 / auto / -1; }
 .cm-parts .cm-part-equipe > .t-secondaire { grid-area: 1 / 3; }
 .cm-part-equipe > :last-child { text-align: end; }
+/* Plus grand encore : les minutes passent à leur tour sous le nom. */
+.cm-parts { container-type: inline-size; }
+@container (max-width: 11.5rem) { :is(.cm-equipe-bloc, .cm-parts) .cm-part-equipe > .t-secondaire { grid-area: 3 / 2 / auto / -1; text-align: start; } :is(.cm-equipe-bloc, .cm-parts) .cm-part-equipe > .t-texte { grid-column: 2 / -1; } }
 :is([data-dernier], [data-club-lien]) .t-secondaire { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 :is([data-dernier], [data-club-lien]) { container-type: inline-size; }
 /* Le début d'un message fait 48 signes au plus : en grand texte il se lit jusqu'au bout. */
@@ -128,13 +131,13 @@
 /* ---------- La discussion : des messages, et de quoi écrire en bas ---------- */
 .cm-discussion ol { display: grid; gap: 12px; }
 .cm-jour { text-align: center; padding-block: 8px; }
-.cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: 86%; }
+.cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: max(86%, min(100%, (1rem - 18px) * 999)); }
 .cm-message.suite { margin-top: -6px; }
 .cm-message:not(.moi).suite { padding-inline-start: 36px; }
 .cm-message.moi { justify-self: end; text-align: end; }
 .cm-message > div { display: grid; gap: 4px; justify-items: start; }
 .cm-message.moi > div { justify-items: end; }
-.cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; text-align: start; }
+.cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; font-size: min(var(--t-16), 8.7vw); text-align: start; }
 .cm-message.moi .cm-bulle { background: var(--espace-doux); }
 .cm-main[data-vue="equipe"] { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
 .cm-ecrire { position: fixed; inset-inline: var(--rail) 0; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 10px max(var(--marge), calc((100vw - var(--rail) - var(--cadre)) / 2)); background: var(--fond); border-top: 1px solid var(--trait); }
@@ -145,7 +148,8 @@
 /* ---------- Amis ---------- */
 .titan .cm-ami .c { gap: 6px; }
 .cm-ami > :last-child:not(.c) { flex: none; }
-.cm-semaine { display: flex; gap: 4px; }
+/* Les sept barres prennent la largeur du nom, elles ne la commandent pas. */
+.cm-semaine { display: flex; gap: 4px; inline-size: 0; min-inline-size: min(100%, 164px); }
 .cm-semaine > i { width: 20px; height: 8px; border-radius: var(--r-petit); background: var(--creux-2); }
 .cm-semaine > i.on { background: var(--encre); }
 .cm-ami.moi .cm-semaine > i.on { background: var(--espace); }

@@ -17,7 +17,7 @@ await Promise.all(largeurs.split(",").map(Number).map(async (W) => {
       await p.close();
     }
   }));
-  for (const n of noms) { const m = res[n]; if (m.erreur || m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length) console.log(W, n, m.erreur || JSON.stringify(m)); }
+  for (const n of noms) { const m = res[n]; if (m.erreur || m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length) console.log(W, n, m.erreur || JSON.stringify(m)); }
   console.log(W, "fait", noms.length); await c.close();
 }));
 await o.fermer();

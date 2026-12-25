@@ -37,7 +37,7 @@
     const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
     const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
     const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
-    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-corps">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
+    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
   }
 
   /* ---------- La liste ---------- */
