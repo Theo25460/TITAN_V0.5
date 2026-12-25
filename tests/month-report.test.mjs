@@ -70,7 +70,7 @@ test("records and adventure highlights of the month come from the caller, capped
   assert.ok(describe(r).notes.some((n) => /7 records battus/.test(n)), "R3: seven records are seven, five are listed");
   const mixed = build([log(new Date(2026, 9, 2, 8))], { ...opts, recordsOf: () => [...recs.map((x) => ({ ...x, first: true })), { sport: "running", label: "battu", first: false }] });
   assert.deepEqual([mixed.records.map((x) => x.label), mixed.recordCount, mixed.firsts.length, mixed.firstCount], [["battu"], 1, 5, 7], "R3: a first mark is not a beaten record");
-  assert.deepEqual(describe(mixed).notes.filter((n) => /record|marque/.test(n)), ["1 record battu ce mois-ci.", "7 premières marques ce mois-ci."]);
+  assert.deepEqual(describe(mixed).notes.filter((n) => /record|repère/.test(n)), ["1 record battu ce mois-ci.", "7 premiers repères ce mois-ci."]);
   assert.deepEqual(build([log(new Date(2026, 9, 2, 8))], opts).records, []);
 });
 

@@ -112,7 +112,7 @@
     const notes = [];
     const during = week ? "cette semaine" : r.period === "year" ? "cette année" : "ce mois-ci";
     if (r.recordCount) notes.push(`${s(r.recordCount, "record battu", "records battus")} ${during}.`);
-    if (r.firstCount) notes.push(`${s(r.firstCount, "première marque", "premières marques")} ${during}.`);
+    if (r.firstCount) notes.push(`${s(r.firstCount, "premier repère", "premiers repères")} ${during}.`);
     if (r.estimatedMinutes > 0) notes.push(`Dont ${duration(r.estimatedMinutes)} estimées pour des séances sans durée.`);
     if (r.current) notes.push(`${week ? "Semaine" : r.period === "year" ? "Année" : "Mois"} en cours : le bilan évolue avec tes séances.`);
     return { title, text, notes };

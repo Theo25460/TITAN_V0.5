@@ -103,7 +103,7 @@ test("sept charges vraiment battues dans le mois comptent pour sept, cinq sont m
   assert.deepEqual([r.recordCount, r.records.length, r.firstCount, r.firsts.length], [7, 5, 1, 1]);
   const notes = M.describe(r).notes.join(" ");
   assert.match(notes, /7 records battus ce mois-ci\./);
-  assert.match(notes, /1 première marque ce mois-ci\./);
+  assert.match(notes, /1 premier repère ce mois-ci\./);
 });
 
 test("un mois de premières marques n'annonce aucun record battu", () => {
@@ -111,7 +111,7 @@ test("un mois de premières marques n'annonce aucun record battu", () => {
   assert.deepEqual([r.recordCount, r.records.length, r.firstCount], [0, 0, 5]);
   const notes = M.describe(r).notes.join(" ");
   assert.doesNotMatch(notes, /battu/);
-  assert.match(notes, /5 premières marques ce mois-ci\./);
+  assert.match(notes, /5 premiers repères ce mois-ci\./);
 });
 
 test("le 29 février, le bilan de l'année se compare au 28 février de l'année d'avant, pas au 1er mars", () => {
