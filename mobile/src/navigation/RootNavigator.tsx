@@ -4,7 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useContext, useEffect, useRef } from "react";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
-import { colors, fonts } from "../theme/tokens";
+import { colors, fonts, textStyles } from "../theme/tokens";
 import { ForgotScreen } from "../screens/auth/ForgotScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
 import { OnboardingScreen } from "../screens/auth/OnboardingScreen";
@@ -89,7 +89,7 @@ const Stack = createNativeStackNavigator<RootParams>();
 export const stackOptions: NativeStackNavigationOptions = {
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors.tx,
-  headerTitleStyle: { fontFamily: fonts.display, fontSize: 19 },
+  headerTitleStyle: { fontFamily: fonts.display, fontSize: textStyles.section.fontSize },
   headerShadowVisible: false,
   contentStyle: { backgroundColor: colors.bg },
   animation: "default",
