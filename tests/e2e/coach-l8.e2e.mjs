@@ -350,7 +350,6 @@ test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la per
     try {
       await page.locator("[data-tache]").first().waitFor();
       // La ligne posée quand la séance a été acceptée ; la personne y a peut-être ajouté 45 minutes.
-      const lignes = () => page.evaluate(() => Object.values(window.state.user.schedule?.weeks || {}).flatMap((w) => Object.values(w.poses || {})).filter((p) => /Rameur/.test(p.note || "")).map((p) => p.note));
       const jourDe = (n) => page.evaluate((j) => window.TitanPrevision.semaine(window.TitanData.weekPlan(new Date(j + "T12:00:00")), [], { today: j, zone: null }).jours.find((x) => x.jour === j).prevues.filter((p) => /Rameur/.test(p.note || "")).map((p) => [p.note, p.minutes]), demain(n));
       await page.evaluate(({ jour, aujourdhui, minutes }) => { const r = window.TitanPrevision.prevoir(window.state.user.schedule || {}, { jour, sport: "rowing", minutes, note: "Rameur du coach" }, { today: aujourdhui }); window.TitanData.scenarioSave(r.schedule); }, { jour: demain(1), aujourdhui: demain(0), minutes: touchee ? 45 : null });
       assert.deepEqual(await jourDe(1), [["Rameur du coach", touchee ? 45 : null]]);
@@ -361,7 +360,9 @@ test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la per
       await page.getByText(touchee ? "Cette séance garde sa place dans ton planning." : /^Ton planning suit/).waitFor();
       const reponses = await envois(page, geste === "changement" ? "answer_change" : "answer"); assert.equal(reponses.length, 1); assert.equal(reponses[0].accept, true);
       assert.deepEqual([await jourDe(1), await jourDe(3)], touchee ? [[["Rameur du coach", 45]], []] : [[], [["Rameur plus long", null]]]);
-      assert.equal((await lignes()).length, 1, "une seule ligne");
+      // Ce que le Planning montre sur deux semaines : partie dans une autre semaine, la ligne laisse dans la sienne une trace que rien ne montre.
+      const partout = []; for (let n = 0; n < 14; n++) partout.push(...await jourDe(n));
+      assert.equal(partout.length, 1, "une seule ligne");
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
