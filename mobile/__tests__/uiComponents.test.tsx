@@ -221,6 +221,13 @@ describe("controls", () => {
       list.unmount();
     }
   });
+  // At 360 points a quarter of the row is 63 points wide: « Ambiance » needs 67, « Übersprungen » 95. Equal shares cut them in two.
+  it("segments: from four choices on, each is as wide as its word", () => {
+    scale(1, 390);
+    render(<Segmented label="Vue" value="a" onChange={() => {}} options={["Portrait", "Cadre", "Ambiance", "Carte"].map((label) => ({ value: label, label }))} />);
+    const one = flat(screen.getByRole("tab", { name: "Ambiance" }));
+    expect([one.flex, one.flexGrow, one.flexBasis]).toEqual([undefined, 1, "auto"]);
+  });
   it("a filter says that it is active", () => {
     render(<Chip label="Course" selected opens />);
     expect(screen.getByLabelText("Course").props.accessibilityState.selected).toBe(true);

@@ -170,3 +170,10 @@ test("French stays the website text, byte for byte", () => {
   expect(textIn("adventure-main")).toMatch(/Tout est réuni pour la balise 3\./);
   expect(access.rankName(1, "Éclaireur")).toBe("Éclaireur");
 });
+
+// Three portraits a row on a 360-point phone: a tile is 107 points wide, twelve letters of the name's type. A longer word leaves its tile.
+test("a portrait's name keeps words that fit its tile, in the three languages", () => {
+  const adventure = require("../src/i18n/messages/adventure").default; // eslint-disable-line @typescript-eslint/no-require-imports
+  const longs = (["fr", "en", "de"] as const).flatMap((l) => Object.entries(adventure[l] as Record<string, string>).filter(([k]) => /^adventure\.avatar\.\w+\.name$/.test(k)).flatMap(([k, v]) => v.split(/\s/).filter((mot) => mot.length > 12).map((mot) => `${l} ${k} ${mot}`)));
+  expect(longs).toEqual([]);
+});

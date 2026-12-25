@@ -16,8 +16,9 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
   // With a very large text three words no longer fit side by side: they go one under the other instead of being cut.
   const { fontScale, width } = useWindowDimensions();
   const stacked = fontScale > 1.6;
-  // Before that, equal shares would cut « Statistiques » in two on a small phone: each view is as wide as its word, on a second line if it must.
-  const natural = !stacked && (fontScale > 1 || width < 360);
+  // Before that, equal shares would cut « Statistiques » in two on a small phone, and one of four choices on any phone:
+  // each view is as wide as its word, on a second line if it must.
+  const natural = !stacked && (fontScale > 1 || width < 360 || options.length > 3);
   return (
     <View style={[styles.segments, stacked && { flexDirection: "column", flexWrap: "nowrap" }]} accessibilityRole="tablist" accessibilityLabel={label}>
       {options.map((o) => {
