@@ -3,11 +3,11 @@
 // node docs/human-design-iii/outils/deux-cents.mjs . regulier 320,390,834,1440 200
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
+import { ENTREE, ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
 import { mesureGrand } from "../../docs/human-design-iii/outils/mesure-grand.mjs";
 
-// « Toutes les fonctions » disparaît quand chacune a sa porte (seconde partie de L10).
-const ATTEND = ["fonctions"];
+// Avec la seconde partie de L10 : « Toutes les fonctions » disparaît quand chacune a sa porte ; TITAN+ passe avec les pages publiques, dont elle a les titres.
+const ATTEND = ["fonctions", "titanplus"];
 let o;
 /** Pose la taille du texte (une feuille neuve : posée sur l'élément, elle ne recalcule pas les jetons en « rem ») et laisse la page se redessiner : lue trop tôt, elle a encore l'ancienne. */
 async function agrandir(p, taille) {
@@ -49,6 +49,45 @@ for (const largeur of [320, 360, 390]) {
     assert.deepEqual(fautes, {});
   });
 }
+
+/** Les pages mesurées qui ont une faute, avec cette faute. */
+async function relire(c, adresse, pages, largeur, taille) {
+  const fautes = {};
+  for (const [n, chemin] of Object.entries(pages)) {
+    const p = await c.newPage();
+    await p.goto(adresse + chemin, { waitUntil: "load" });
+    await p.waitForFunction(() => !document.querySelector('main [aria-busy="true"], .sablier'), null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(600);
+    await agrandir(p, taille);
+    const m = await p.evaluate(mesureGrand, largeur), cloche = await p.evaluate(sousLaCloche), table = await p.evaluate(() => { const t = document.querySelector(".co-table"); return t ? Math.max(0, t.offsetWidth - t.parentElement.clientWidth) : 0; });
+    if (m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length || cloche.length || table) fautes[`${n}, ${largeur} px, ${taille} %`] = { ...m, cloche, table };
+    await p.close();
+  }
+  return fautes;
+}
+
+test("texte agrandi : les écrans d'entrée, sans compte, se lisent en entier", async () => {
+  const fautes = {};
+  for (const largeur of [320, 360, 390, 834]) for (const taille of [150, 200]) {
+    const c = await o.contexte(largeur, 844, { visiteur: true });
+    Object.assign(fautes, await relire(c, o.adresse, ENTREE, largeur, taille));
+    await c.close();
+  }
+  assert.deepEqual(fautes, {});
+});
+
+test("texte agrandi : l'Espace coach et ses huit sportifs se lisent en entier ; à l'ordinateur, la liste remplace le tableau quand il ne tient plus", async () => {
+  const k = await ouvrir(new URL("../..", import.meta.url).pathname, "coach"), fautes = {};
+  try {
+    const pages = { sportifs: PAGES.espacecoach, messages: PAGES.coachmessages };
+    for (const [largeur, tailles] of [[320, [200]], [360, [200]], [834, [200]], [1100, [100, 125, 150, 200]], [1440, [100, 200]]]) for (const taille of tailles) {
+      const c = await k.contexte(largeur);
+      Object.assign(fautes, await relire(c, k.adresse, pages, largeur, taille));
+      await c.close();
+    }
+  } finally { await k.fermer(); }
+  assert.deepEqual(fautes, {});
+});
 
 test("de 100 à 200 %, les cinq noms de la navigation se lisent en entier, sur une ligne, dans la barre comme dans le rail", async () => {
   const fautes = [];

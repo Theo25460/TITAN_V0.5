@@ -3,7 +3,7 @@
 
 .cm-main > header { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 /* NAV-20 : une page ouverte depuis une autre a son titre au même endroit que partout, retour compris. */
-.cm-main > header.fille > h1 { flex: 1 1 0; overflow-wrap: anywhere; }
+.cm-main > header.fille > h1 { flex: 1 1 0; min-inline-size: min-content; max-inline-size: 100%; overflow-wrap: break-word; }
 .cm-main > header.fille > .ib { margin-inline: -12px -4px; }
 @media (min-width: 1100px) { .cm-main > header.fille > .ib { position: absolute; inset: 6px auto auto -44px; margin: 0; } }
 .cm-main > header > .cm-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; margin-inline-start: auto; }
@@ -35,7 +35,7 @@
 .cm-club, .cm-cordee { gap: var(--m-section); }
 .cm-club > p + p { margin-top: calc(12px - var(--m-section)); }
 .cm-accueil { gap: 16px; }
-.cm-ligne-tete, .cm-equipe-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cm-ligne-tete, .cm-equipe-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
 .cm-ligne-tete > .bt, .cm-equipe-tete > .ib { flex: none; margin-block: -8px; }
 .cm-ligne-tete > .bt { margin-inline-end: -16px; }
 .cm-vues > .bt, .cm-groupe > .bt, .cm-encours > .bt, .cm-suite > .bt.t { justify-self: start; width: auto; }

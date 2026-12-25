@@ -9,6 +9,7 @@ import { StyleSheet, Text } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CATALOGS } from "../src/i18n/messages";
 import { setLocaleForTests, t } from "../src/i18n";
+import { familyOf, wordWidth } from "../src/ui/letters";
 
 const mockServer = jest.fn();
 const mockFlags = jest.fn(async () => ({}) as Record<string, boolean>);
@@ -87,12 +88,11 @@ describe("ENT-06: no word is cut at the largest text size", () => {
     await screen.findByTestId("welcome-discovery");
     for (const { said, props } of texts()) {
       if (said === "TITAN") continue; // the logotype: one word of 5 letters beside its mark
-      const { fontSize } = StyleSheet.flatten(props.style) as { fontSize: number };
+      const { fontSize, fontFamily } = StyleSheet.flatten(props.style) as { fontSize: number; fontFamily: string };
       const grown = Math.min(3.1, props.maxFontSizeMultiplier ?? Infinity);
-      const longest = Math.max(...said.split(/[ \n-]+/).map((w) => w.length));
       const title = props.testID === "welcome-title";
-      // The widest letter on average, in em, measured in the fonts of the application (ui/Txt.tsx).
-      const wide = longest * fontSize * grown * (title ? 0.62 : 0.69);
+      // The width of each letter, read in the font files of the application (ui/letters.ts).
+      const wide = Math.max(...said.split(/[ \n]+|(?<=-)/).map((w) => wordWidth(w, familyOf(fontFamily)))) * fontSize * grown;
       const room = width - 2 * 20 - (title ? 0 : 2 * 12);
       expect({ said, cut: wide > room + 0.5 }).toEqual({ said, cut: false });
       expect(props.numberOfLines).toBeUndefined();

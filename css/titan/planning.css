@@ -51,6 +51,8 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-seance.manquee { color: var(--encre-2); }
 /* Le portrait d'un coach sur la séance qu'il a proposée : son initiale, comme dans l'espace coach. */
 .pl-coach { display: grid; flex: none; place-items: center; width: 32px; height: 32px; color: var(--encre); font: 700 var(--t-14)/1 var(--police); }
+/* Texte agrandi : le portrait prend la place de la flèche, comme dans l'application ; le titre garde la sienne. */
+.pl-seance > .pl-coach ~ .fin { width: clamp(0px, (18px - 1rem) * 999, 20px); margin-inline-start: clamp(-14px, (18px - 1rem) * 999, 0px); }
 .pl-puce > .pl-coach { width: 22px; height: 22px; margin-inline-start: auto; }
 .pl-seance.manquee .sp { color: var(--encre-2); }
 .pl-repos { min-height: 52px; }

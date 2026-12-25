@@ -54,11 +54,22 @@ export const PAGES = {
   notifications: "/notifications",
   titanplus: "/titan-plus",
   coaching: "/coaching",
+  espacecoach: "/coaching?vue=coach",
+  coachmessages: "/coaching?vue=coach&onglet=messages",
+  coachsportif: "/coaching?vue=coach&sportif=00000000-0000-4000-8000-000000000612",
+  coachconversation: "/coaching?vue=coach&onglet=messages&sportif=00000000-0000-4000-8000-000000000612",
   aide: "/service",
   recours: "/recours",
   fonctions: "/fonctions",
   direct: "/seance-live",
   sortie: "/sortie"
+};
+/** Les écrans d'entrée : ouverts sans compte, donc avec « visiteur » dans contexte(). */
+export const ENTREE = {
+  connexion: "/login",
+  inscription: "/login?mode=signup",
+  depart: "/onboarding",
+  motdepasse: "/update-password",
 };
 /** Sert la copie construite et ouvre un navigateur dont aucun appel ne sort. instant : le jour et l'heure du compte inventé et de la page. */
 export async function ouvrir(copie, nom, { instant = "" } = {}) {
@@ -70,12 +81,12 @@ export async function ouvrir(copie, nom, { instant = "" } = {}) {
   const navigateur = await chromium.launch({ executablePath: chrome, args: HORS_LIGNE }), donnees = profil(nom, { flags: "production", ...(instant ? { now: new Date(instant) } : {}) });
   return {
     donnees, adresse: `http://127.0.0.1:${port}`,
-    async contexte(largeur, hauteur = 844) {
+    async contexte(largeur, hauteur = 844, { visiteur = false } = {}) {
       const c = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: largeur < 900, isMobile: largeur < 900 });
       await c.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
       await c.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch { /* sans mémoire */ } });
       if (instant) await c.clock.setFixedTime(new Date(instant));
-      await c.route((u) => u.pathname.endsWith("/js/config.js"), async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()) + connectedScript(donnees) }); });
+      if (!visiteur) await c.route((u) => u.pathname.endsWith("/js/config.js"), async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()) + connectedScript(donnees) }); });
       return c;
     },
     async fermer() { await navigateur.close(); serveur.kill(); },
