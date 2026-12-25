@@ -57,11 +57,14 @@ async function fixture(width = 360) {
         return new Response(JSON.stringify(window.shareMode==="wrong-owner"?{...window.shareResponse(call.params),user_id:B}:window.shareResponse(call.params)),{status:200});
       }}
     });
+    // L'aventure relit aussi la session, quand elle veut : ce qui compte est ce qui se passe après la demande de partage, pas le rang de la lecture.
+    const attentes=[],rpc=client.rpc.bind(client);
+    client.rpc=(nom,...reste)=>{if(nom==="titan_moment_share")window.shareAsked=window.shareAuthCalls;return rpc(nom,...reste);};
     client.auth.getSession=async()=>{
       window.shareAuthCalls++;
       const receipt={data:{session:{user:{id:window.shareAuthOwner},access_token:"fixture-token-"+window.shareAuthOwner}}};
-      if(window.shareAuthMode==="hold")return new Promise(resolve=>{window.releaseShareAuth=()=>resolve(receipt);});
-      if(window.shareAuthMode==="sdk-switch" && window.shareAuthCalls>1)return {data:{session:{user:{id:B},access_token:"fixture-token-"+B}}};
+      if(window.shareAuthMode==="hold")return new Promise(resolve=>{attentes.push(()=>resolve(receipt));window.releaseShareAuth=()=>attentes.splice(0).forEach(rendre=>rendre());});
+      if(window.shareAuthMode==="sdk-switch" && window.shareAsked!==undefined)return {data:{session:{user:{id:B},access_token:"fixture-token-"+B}}};
       return receipt;
     };
     window.titanClient=client;
@@ -164,7 +167,7 @@ test("Moment share: the SDK's later session lookup cannot replace the pinned tok
   const {page,context,errors}=await fixture();
   try{
     await page.evaluate(()=>window.shareAuthMode="sdk-switch");await submit(page).click();await success(page);
-    assert.ok(await page.evaluate(()=>window.shareAuthCalls>=2));
+    assert.ok(await page.evaluate(()=>window.shareAuthCalls>window.shareAsked),"the SDK looks the session up again after the request is built");
     assert.equal(await page.evaluate(()=>window.shareCalls[0].headers.authorization),"Bearer fixture-token-"+A);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
