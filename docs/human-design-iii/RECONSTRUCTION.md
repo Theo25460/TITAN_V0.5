@@ -530,18 +530,19 @@ Première ouverture sur un appareil neuf, `tools/perf/web-request-budget.mjs`, m
 | Page | Avant | Après |
 |---|---|---|
 | Accueil | 21 | 14 |
-| Séances | 13 | 13 |
-| Statistiques | 15 | 13 |
-| Records | 12 | 12 |
-| Nouvelle séance | 12 | 12 |
-| Aventure | 27 | 19 |
-| Communauté | 24 | 13 à 14 |
-| Profil | 21 | 17 |
-| Mon coach | 13 à 14 | 13 à 14 |
-| Planning | 12 | 14 |
+| Séances | 13 | 12 |
+| Statistiques | 15 | 12 |
+| Records | 12 | 11 |
+| Nouvelle séance | 12 | 11 |
+| Aventure | 27 | 18 |
+| Communauté | 24 | 12 |
+| Profil | 21 | 16 |
+| Mon coach | 13 à 14 | 13 |
+| Planning | 12 | 13, puis 12 |
 
-Le Planning est la seule page qui en fait plus : il lit les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un
-coach, pour montrer son portrait. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi.
+Le Planning lit en plus les objectifs, affichés sous la semaine, et cherche une fois par appareil s'il y a un coach, pour montrer son portrait :
+c'est l'appel de plus du premier passage. Ailleurs, un passage peut compter un `titan_adventure_snapshot` de plus, dans `main` aussi. La demande
+de vérification de l'équipe n'est plus lue que par l'Accueil et Réglages, soit un appel de moins sur les autres pages.
 
 ## Reste à faire
 
