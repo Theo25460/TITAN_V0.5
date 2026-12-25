@@ -133,16 +133,31 @@ test("PRO-15 : une seule icône Partager, qui propose la semaine, le mois ou l'a
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Retro", { year: new Date().getFullYear() });
 });
 
-test("PRO-37 et les autres mesures : une rangée vers une page chacune, les pas compris", async () => {
+test("PRO-37 et les autres mesures : à un toucher, une rangée vers une page chacune, les pas compris", async () => {
   await ouvrir(ProgressScreen);
-  fireEvent.press(screen.getByTestId("mesure-pas"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
-  fireEvent.press(screen.getByTestId("mesure-charge"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Measure", { id: "charge" });
   fireEvent.press(screen.getByTestId("mesure-comparer"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Compare");
-  fireEvent.press(screen.getByTestId("mesure-moments"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Moments");
+  expect(screen.queryByTestId("mesure-pas")).toBeNull();
+  for (const [rangee, ...ou] of [["mesure-pas", "Steps"], ["mesure-charge", "Measure", { id: "charge" }], ["mesure-discipline", "Discipline"], ["mesure-moments", "Moments"]] as const) {
+    fireEvent.press(screen.getByTestId("progres-autres"));
+    expect(plat(String(screen.getByTestId("mesure-charge").props.accessibilityLabel))).toMatch(/^Charge d’entraînement, [\d ]+ points$/);
+    fireEvent.press(screen.getByTestId(rangee));
+    expect(mockNav.navigate).toHaveBeenLastCalledWith(...ou);
+    expect(screen.queryByTestId(rangee)).toBeNull();
+  }
+});
+
+test("TXT-01 : tous les sports ensemble, l'écran dit 80 mots au plus, titre et vues compris ; les noms longs s'écrivent court", async () => {
+  const autre = (sport: string, recul: number, min: number) => log({ id: `${sport}${++n}`, sport, unit: "min", val: min, date: jour(recul), details: { duration: min } });
+  mockState.logs = [...REGULIER(), ...Array.from({ length: 6 }, (_, k) => [autre("bouldering", k * 14 + 4, 90), autre("hiking", k * 14 + 6, 40), autre("swimming", k * 14 + 5, 20)]).flat()];
+  await ouvrir(ProgressScreen);
+  expect(screen.getAllByTestId(/^reponse-/)).toHaveLength(3);
+  // « Progrès », puis « Séances », « Statistiques » et « Records » sont au-dessus, dans l'onglet.
+  const dits = textes();
+  expect({ mots: mots(dits) + 4 <= 80, dits: mots(dits) + 4 <= 80 ? "" : `${mots(dits) + 4} : ${dits}` }).toEqual({ mots: true, dits: "" });
+  expect(dits).toMatch(/Course en tête/);
+  expect(dits).toMatch(/Muscu/);
+  expect(dits).not.toMatch(/Musculation en salle|Course à pied/);
 });
 
 test("la page d'une mesure : sa courbe, son tableau, le même filtre", async () => {
@@ -175,7 +190,9 @@ test("trop peu de séances : un exemple marqué, ce qu'il manque, un bouton", as
   expect(screen.queryAllByTestId(/^total-/)).toHaveLength(0);
   expect(screen.queryByTestId("progres-partager")).toBeNull();
   // Le reste de Progrès s'ouvre dès la première séance.
-  for (const x of ["mesure-pas", "mesure-comparer", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
+  expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("progres-autres"));
+  for (const x of ["mesure-pas", "mesure-discipline", "mesure-moments"]) expect(screen.getByTestId(x)).toBeTruthy();
 });
 
 test("une durée estimée se dit, comme sur le site", async () => {
@@ -202,6 +219,7 @@ test("un filtre trop étroit ne ferme pas les autres mesures", async () => {
   await ouvrir(ProgressScreen);
   expect(screen.getByTestId("progres-vide")).toBeTruthy();
   expect(screen.getByTestId("mesure-comparer")).toBeTruthy();
+  expect(screen.getByTestId("progres-autres")).toBeTruthy();
 });
 
 test("ouvrir une feuille ne refait pas les calculs des autres mesures", async () => {

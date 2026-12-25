@@ -44,7 +44,7 @@ const PORTES: Porte[] = [
   ["Objectifs", ["accueil-objectif"], "Goals"],
   ["TITAN Rétro", ["tab-profile-button", "profile-share"], "Retro"],
   ["Lettres à moi-même", ["tab-adventure", "map-carnet", "carnet-letters"], "Capsules", undefined, "Adventure"],
-  ["Mes pas", ["tab-progress", "progress-view-stats", "mesure-pas"], "Steps"],
+  ["Mes pas", ["tab-progress", "progress-view-stats", "progres-autres", "mesure-pas"], "Steps"],
   // Aventure et communauté
   ["Aventure", ["tab-adventure"], "Adventure", undefined, "Adventure"],
   ["Sentiers", ["tab-adventure", "map-carnet", "carnet-places"], "Carnet", "places-sheet", "Adventure"],

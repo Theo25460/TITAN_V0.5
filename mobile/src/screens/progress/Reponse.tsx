@@ -1,9 +1,8 @@
 /* Une réponse de Statistiques : sa phrase, sa courbe, et le bouton qui ouvre ses valeurs en tableau (PRO-13, PRO-14, ACS-02). */
 import { View } from "react-native";
-import { Sports } from "../../core";
 import type { Faits, Reponse as Donnees } from "../../core/reponses";
 import { t } from "../../i18n";
-import { ecrireValeur, libelles, phrase, reperes, reperesSemaines, sansUnite, tableau, traits, type LigneDeTableau } from "../../lib/progresPhrases";
+import { ecrireValeur, libelles, nomsCourts, phrase, reperes, reperesSemaines, sansUnite, tableau, traits, type LigneDeTableau } from "../../lib/progresPhrases";
 import { IconButton } from "../../ui/Button";
 import { Bars, LineChart, Parts, Programme, Ridge } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
@@ -15,10 +14,12 @@ export function Reponse({ r, f, onValeurs }: { r: Donnees; f: Faits; onValeurs: 
   const famille = f.famille ?? undefined;
   if (r.forme === "barres") return <Bars {...commun} values={r.valeurs} labels={libelles(f)} marks={reperes(f)} average={r.moyenne ?? undefined} family={famille} format={(v) => ecrireValeur(r.mesure, v)} />;
   if (r.forme === "crete") return <Ridge {...commun} minutes={r.valeurs} labels={libelles(f)} marks={reperes(f)} />;
-  if (r.forme === "parts") return <Parts {...commun} rows={r.parts.slice(0, 4).map((p) => ({ name: Sports.label(p.sport), family: p.famille, value: p.minutes, text: ecrireValeur("min", p.minutes) }))} />;
+  // Les mêmes noms que dans la phrase ; le tableau de la feuille garde les noms entiers.
+  const courts = nomsCourts((r.forme === "parts" ? r.parts : r.forme === "programme" ? r.lignes : []).map((x) => x.sport));
+  if (r.forme === "parts") return <Parts {...commun} rows={r.parts.slice(0, 4).map((p, k) => ({ name: courts[k]!, family: p.famille, value: p.minutes, text: ecrireValeur("min", p.minutes) }))} />;
   if (r.forme === "programme") {
     const debuts = r.debuts.map((k) => new Date(`${k}T12:00:00`));
-    return <Programme {...commun} rows={r.lignes.map((l) => ({ name: Sports.label(l.sport), family: l.famille, strengths: l.forces }))} labels={tableau(r, f).map((l) => l.nom)} marks={reperesSemaines(debuts)} />;
+    return <Programme {...commun} rows={r.lignes.map((l, k) => ({ name: courts[k]!, family: l.famille, strengths: l.forces }))} labels={tableau(r, f).map((l) => l.nom)} marks={reperesSemaines(debuts)} />;
   }
   const { marks, labels, texts } = traits(r);
   const ecrire = (v: number) => texts[r.valeurs.indexOf(v)] ?? ecrireValeur(r.mesure, v);

@@ -239,6 +239,7 @@ describe("with account data", () => {
     expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
     expect(dit()).toMatch(/Tu as bougé 4 semaines sur 7/);
     expect(dit()).not.toMatch(/Tendances|Maîtrise|chapitre|semaine tenue/i);
+    fireEvent.press(screen.getByTestId("progres-autres"));
     fireEvent.press(screen.getByTestId("mesure-pas"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
   });

@@ -1,4 +1,4 @@
-/* Progrès, Statistiques : le sport, la période, trois réponses au plus, quatre totaux, puis une rangée par autre mesure (PRO-09 à PRO-15,
+/* Progrès, Statistiques : le sport, la période, trois réponses au plus, quatre totaux, puis Comparer et les autres mesures (PRO-09 à PRO-15,
    PRO-30, PRO-37). Les nombres viennent du module commun (core/reponses.ts), les phrases de lib/progresPhrases.ts. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useMemo, useState } from "react";
@@ -10,6 +10,7 @@ import { ErrorState } from "../../components/States";
 import { TitanSwitch } from "../../components/Toggle";
 import { Format, HistoryWindow } from "../../core";
 import { Reponses, type Comparaison, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
+import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
 import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -69,7 +70,7 @@ export function ProgressScreen() {
                 <Totaux f={faits} face={avant} owner={owner} />
               </>
             ) : <Vide faits={faits} onNoter={() => (faits.sport ? navigation.navigate("SessionForm", { sport: faits.sport }) : navigation.navigate("NewSession"))} onTout={() => choisir({ periode: "tout" })} />}
-            {q.active.length ? <AutresMesures faits={faits} logs={q.active} /> : null}
+            {q.active.length ? <Suite faits={faits} logs={q.active} /> : null}
             {pleine ? <View style={styles.pub}><AdBanner placement="stats" /></View> : null}
           </View>
         </>}
@@ -119,9 +120,21 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   );
 }
 
-function AutresMesures({ faits, logs }: { faits: Faits; logs: Parameters<typeof Reponses.mesures>[0] }) {
+/** Comparer, puis tout le reste dans une feuille : l'écran garde ses 80 mots (TXT-01). */
+function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
+  const navigation = useNavigation(), owner = useOwner(), [ouvert, setOuvert] = useState(false);
+  useEffect(() => setOuvert(false), [owner]);
+  return (
+    <View style={styles.suite}>
+      <Button kind="secondary" label={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
+      <Button kind="secondary" label={t("progres.autres")} onPress={() => setOuvert(true)} testID="progres-autres" />
+      <LocalSheet visible={ouvert} onClose={() => setOuvert(false)} tall title={t("progres.autres")}>{ouvert ? <AutresMesures faits={faits} logs={logs} onFermer={() => setOuvert(false)} /> : null}</LocalSheet>
+    </View>
+  );
+}
+
+function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: TrainingLog[]; onFermer: () => void }) {
   const navigation = useNavigation();
-  // Une somme par mesure et par tranche : calculée une fois, pas à chaque feuille qui s'ouvre.
   const mesures = useMemo(() => {
     const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
     return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
@@ -129,15 +142,12 @@ function AutresMesures({ faits, logs }: { faits: Faits; logs: Parameters<typeof 
   // i18n-dynamic: "progres.mesure."
   const nom = (id: string) => t(`progres.mesure.${id}` as MessageKey);
   return (
-    <Section title={t("progres.autres")}>
-      <View>
-        {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => navigation.navigate("Measure", { id })} testID={`mesure-${id}`} />)}
-        <ListRow title={nom("pas")} onPress={() => navigation.navigate("Steps")} testID="mesure-pas" />
-        <ListRow title={t("progres.comparer")} onPress={() => navigation.navigate("Compare")} testID="mesure-comparer" />
-        <ListRow title={nom("discipline")} onPress={() => navigation.navigate("Discipline")} testID="mesure-discipline" />
-        <ListRow title={nom("moments")} onPress={() => navigation.navigate("Moments")} last testID="mesure-moments" />
-      </View>
-    </Section>
+    <>
+      {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => { onFermer(); navigation.navigate("Measure", { id }); }} testID={`mesure-${id}`} />)}
+      <ListRow title={nom("pas")} onPress={() => { onFermer(); navigation.navigate("Steps"); }} testID="mesure-pas" />
+      <ListRow title={nom("discipline")} onPress={() => { onFermer(); navigation.navigate("Discipline"); }} testID="mesure-discipline" />
+      <ListRow title={nom("moments")} onPress={() => { onFermer(); navigation.navigate("Moments"); }} last testID="mesure-moments" />
+    </>
   );
 }
 
@@ -162,6 +172,7 @@ const styles = StyleSheet.create({
   titre: { flex: 1 },
   grille: { flexDirection: "row", flexWrap: "wrap", rowGap: 16 },
   total: { flexBasis: "50%", flexGrow: 1, minWidth: 140 },
+  suite: { marginTop: layout.section, gap: 12 },
   pub: { marginTop: layout.section },
   vide: { gap: 16, paddingTop: 8 },
 });
