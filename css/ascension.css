@@ -818,14 +818,15 @@ button.asc-row:hover .asc-row-title {
   }
 }
 
-/* ---------- Motion ---------- */
+/* ---------- Motion ----------
+   Une transition dure 0 s, jamais « presque rien » : même 0,01 ms, sur toutes les propriétés, garde l'ancienne valeur une image de plus. */
 @media (prefers-reduced-motion: reduce) {
   .asc *,
   .asc *::before,
   .asc *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
 }
@@ -835,7 +836,7 @@ html[data-motion="reduced"] *::before,
 html[data-motion="reduced"] *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
-  transition-duration: 0.01ms !important;
+  transition-duration: 0s !important;
   scroll-behavior: auto !important;
 }
 

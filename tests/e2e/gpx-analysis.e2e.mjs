@@ -31,6 +31,20 @@ const fermer=async page=>{await page.keyboard.press('Escape');await page.locator
 const retirer=async page=>{if(!await page.locator(FEUILLE).count())await details(page);await page.locator(`${FEUILLE} [data-act="clear-gpx"]`).click();await page.locator('[data-gpx]').waitFor({state:'attached'});await page.locator(FEUILLE).waitFor({state:'detached'});};
 const upload=(page,text)=>page.locator('[data-gpx]').setInputFiles({name:'sortie.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(text)});
 
+test('le journal arrive pendant que le téléphone montre ses fichiers : le fichier choisi n’est pas perdu',async()=>{
+ const {page,context}=await fixture();
+ try{
+  const ouvert=page.waitForEvent('filechooser');
+  await page.locator('label:has([data-gpx])').click();
+  const choix=await ouvert;
+  // Chrome donne le clavier au champ touché, et le formulaire attend ; un navigateur qui ne le donne pas laisse le formulaire vide se redessiner.
+  await page.evaluate(()=>{const champ=document.querySelector('.saisie');document.activeElement.blur();for(const nom of ['titan:flags-updated','titan:history-updated'])window.dispatchEvent(new CustomEvent(nom));document.dispatchEvent(new Event('visibilitychange'));window.redessine=!champ.isConnected;});
+  assert.equal(await page.evaluate(()=>window.redessine),true,'le formulaire s’est bien redessiné');
+  await choix.setFiles({name:'sortie.gpx',mimeType:'application/gpx+xml',buffer:Buffer.from(file())});
+  await page.locator('[data-act="details-gpx"]').waitFor();
+ }finally{await context.close();}
+});
+
 test('GPX preview runs the parser outside the page thread',async()=>{
  const {page,context}=await fixture();
  try{

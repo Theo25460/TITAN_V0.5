@@ -46,9 +46,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, j
   };
   return { page, context, aller, erreurs };
 }
-/** La page a ses données et plus rien n'y bouge. Quand les animations sont réduites, `ascension.css` donne 0,01 ms à toutes les transitions :
-    une marge ou une largeur garde encore une image son ancienne valeur, et un titre se mesurait 36 px trop à gauche. */
-const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]') && !document.getAnimations().some(a => a instanceof CSSTransition), null, { timeout: 8000 }).catch(() => {});
+const calme = page => page.waitForFunction(() => !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
 const adresse = page => page.evaluate(() => location.pathname + location.search + location.hash);
 
 test("les cinq mêmes entrées, dans le même ordre, sur le téléphone, la tablette et l'ordinateur ; Planning ne s'ajoute que dans la colonne", async () => {
@@ -178,6 +176,28 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
+});
+
+test("mouvement réduit : un changement se voit tout de suite, sans garder l'ancienne place une image de trop", async () => {
+  // Une transition « presque nulle » sur toutes les propriétés gardait l'ancienne valeur jusqu'à l'image suivante : la flèche de retour arrivait, le titre bougeait après.
+  const { page, context, aller, erreurs } = await ouvrir({ width: 390, height: 900 });
+  try {
+    const titre = () => page.evaluate(async () => {
+      const contenu = document.getElementById("contenu"), h1 = contenu.querySelector("h1"), x = () => { const r = document.createRange(); r.selectNodeContents(h1); return Math.round(r.getClientRects()[0].left); };
+      const fille = { vue: "mesure", titre: "Discipline", retour: "/stats" }, vu = [];
+      for (const vue of [null, fille]) { window.TitanProgres.entete(contenu, vue); await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f))); vu.push(x()); }
+      window.TitanProgres.entete(contenu, null); vu.push(x());
+      return vu;
+    });
+    await aller("/stats"); await calme(page);
+    const [simple, avecRetour, aussitot] = await titre();
+    assert.equal(avecRetour, simple + 36, "la flèche prend sa place");
+    assert.equal(aussitot, simple, "réglage de l'appareil");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => { document.documentElement.dataset.motion = "reduced"; });
+    assert.equal((await titre())[2], simple, "réglage de TITAN");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });
 
 test("la cloche et le portrait ne recouvrent jamais un titre, un lien ou un bouton de la page", async () => {

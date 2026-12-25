@@ -160,6 +160,20 @@ test("screens.gps off: the library is the one from before — a list, a map, two
   } finally { await f.context.close(); }
 });
 
+test("import: the list is read again while the phone shows its files: the chosen file is not lost", async () => {
+  const f = await fixture(), { page } = f;
+  try {
+    await f.openLibrary();
+    const opened = page.waitForEvent("filechooser");
+    await page.locator("[data-rt-import]").click();
+    const chooser = await opened;
+    await page.locator("[data-rt-open='r1']").evaluate((row) => { window.oldRow = row; window.dispatchEvent(new CustomEvent("titan:routes-updated")); });
+    await page.waitForFunction(() => !window.oldRow.isConnected && document.querySelector("[data-rt-open='r1']"));
+    await chooser.setFiles(gpxFile());
+    await page.locator("[data-rt-view='import'] svg.rt-map polyline").waitFor();
+  } finally { await f.context.close(); }
+});
+
 test("import: a valid GPX is previewed, saved once even on a double tap, and listed as « Importé »; an invalid file gives the parser's reason", async () => {
   const f = await fixture(), { page } = f;
   try {
