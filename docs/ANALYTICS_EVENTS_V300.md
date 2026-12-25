@@ -88,6 +88,10 @@ Ce contrôle valide une déclaration et son format ; il ne prouve pas la préfé
 
 Les anciennes lignes ne sont ni scannées, ni réécrites, ni supprimées ou revalidées ; aucune contrainte CHECK rétroactive n’est créée. La lecture admin existante reste identique. Réapplication de la migration, préservation des lignes historiques/transaction du caller, résistance à une policy permissive supplémentaire et retour arrière sont testés sur réplique. Le retour arrière retire seulement la nouvelle policy et le prédicat, dans une transaction ; il rétablit l’ancien niveau de validation et conserve les lignes, l’ownership permissif et la lecture admin. Il ne faut pas appliquer cette migration avant le collecteur actuel : les vieux payloads CMS bruts et les anciens envois anonymes avec JWT de compte seront refusés. Sauvegarde et restauration réelles à vérifier avant un futur déploiement ; aucune production modifiée ici.
 
+### Plafond de la table (R1, 25 décembre 2026)
+
+La migration `20261226010100_least_privilege_intake.sql` (préparée, non appliquée) refuse toute nouvelle ligne avec `INTAKE_FULL` (HTTP 429) quand `public.analytics_events` dépasse 50 Mo sur le disque, index compris. La mesure s’arrête alors ; le reste du site et de l’application continue. Le collecteur traite ce refus comme un envoi non fait et ne réessaie pas. Pour rouvrir : supprimer les lignes en cause, puis `vacuum full public.analytics_events;` (une suppression seule ne réduit pas le fichier). La purge à 13 mois reste celle de `docs/DATA_RETENTION.md`.
+
 ## Attribution du checkout dans l’Atelier
 
 `premium_checkout_started` garde son unité historique : clic sur la souscription, y compris si le SDK ne peut pas ouvrir le paiement. Il ne signifie ni écran effectivement chargé ni paiement réussi. Le helper retourne `true` après l’appel à `Paddle.Checkout.open()` ; juste avant cet appel, compte, client et époque de transition doivent encore correspondre au contexte capturé, sans transition active. Un aller-retour A→B→A invalide aussi une attente du SDK.
