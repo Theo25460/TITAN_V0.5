@@ -248,7 +248,7 @@
     if (form === "distance") {
       // Un fichier sans aucune heure est un itinéraire, pas une séance. Un fichier daté qui ne dit pas le temps en mouvement laisse l'écrire.
       if (S.gpx?.kind === "route") fail(t("erreurs.gpx"), "distance");
-      else if (S.gpx && !mesuree(S.gpx) && dur === null) fail(t("erreurs.gpxDuree"), "durH");
+      else if (S.gpx && !mesuree(S.gpx) && dur === null) fail(t("erreurs.gpxDuree"), "durM");
       const km = num(S.distance);
       if (km === null && dur !== null) {
         // V11-11: a distance that is not known is not 0 km. The session is recorded by its duration alone.
@@ -540,7 +540,8 @@
     p.id = "erreur-saisie";
     p.setAttribute("role", "alert");
     p.textContent = UI.insecables(message);
-    (champ.closest(".champ-mesure, .series, .cotations, .lig") || champ).insertAdjacentElement("afterend", p);
+    // La durée partage sa rangée avec l'allure : l'erreur passe dessous, pas entre les deux.
+    (champ.closest(".temps") || champ.closest(".champ-mesure, .series, .cotations, .lig") || champ).insertAdjacentElement("afterend", p);
     champ.setAttribute("aria-invalid", "true");
     champ.setAttribute("aria-describedby", [champ.getAttribute("aria-describedby"), "erreur-saisie"].filter(Boolean).join(" "));
     champ.closest(".champ")?.classList.add("e");

@@ -307,8 +307,12 @@ test('R3: when a timed file cannot tell the moving time, the form asks for it an
   assert.match(resume,/durée à écrire/i);assert.doesNotMatch(resume,/n’a pas de durée/);
   assert.match(resume,/Coupure de 1 h : ton temps en mouvement est inconnu\. Écris la durée\./);
   await page.locator('[data-act="save"]').click();
-  await page.getByRole('alert').filter({hasText:/Écris la durée/}).waitFor();
+  const alerte=page.getByRole('alert').filter({hasText:/Écris la durée/});await alerte.waitFor();
   assert.equal(await page.evaluate(()=>window.state.history.length),0);
+  const [champ,erreur]=[await page.locator('.champ-mesure:has([data-k="durM"])').boundingBox(),await alerte.boundingBox()];
+  assert.ok(erreur.y>=champ.y+champ.height,'the error sits under the duration, never over it');
+  assert.ok(erreur.width>250&&champ.width>150,`${Math.round(erreur.width)} and ${Math.round(champ.width)} px wide`);
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.k),'durM');
   await page.locator('[data-k="durH"]').fill('1');await page.locator('[data-k="durM"]').fill('45');
   await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
   const log=await dernier(page);
