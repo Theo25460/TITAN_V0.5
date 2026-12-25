@@ -149,7 +149,7 @@
 
   const COMPARABLE_WEEKS = 3; // below that, « usual » says nothing: the value is shown alone
   /** Training load (minutes × RPE) of the week, next to the load the previous weeks (four at most) had reached on the same day: two
-      identical weeks read 100 % every day. The comparison stops at yesterday until today has a session (`until`): the one usually done
+      identical weeks read 100 % every day. The comparison stops at yesterday until today has a rated session (`until`): the one usually done
       tonight is not missing this morning. A number and its usual value, never advice. Needs RPE on most sessions.
       `usual` and `ratio` are null when there is nothing to compare; `base` is a usual full week. */
   function load(logs, { now = new Date() } = {}) {
@@ -163,7 +163,7 @@
     // E4.1 (E1-R-04): only the weeks the journal really covers count, a journal two weeks old is not divided by four.
     const firstWeek = f.weekStart(new Date(Math.min(...list.map((l) => new Date(l.date).getTime()))));
     const covered = [1, 2, 3, 4].filter((k) => mondays[k] >= firstWeek), average = (sum) => (covered.length ? covered.reduce((n, k) => n + sum(k), 0) / covered.length : 0);
-    const week = total(weeks[0]), today = f.startOfDay(now), until = weeks[0].some((l) => new Date(l.date) >= today) ? today : f.addDays(today, -1);
+    const week = total(weeks[0]), today = f.startOfDay(now), until = weeks[0].some((l) => new Date(l.date) >= today && T().load(l) !== null) ? today : f.addDays(today, -1);
     const day = until < monday ? -1 : (until.getDay() + 6) % 7; // Monday = 0, -1 while the week has nothing to compare
     const comparable = covered.length >= COMPARABLE_WEEKS && sessions.length >= 4 && day >= 0;
     const usual = comparable ? average((k) => total(between(mondays[k], f.addDays(mondays[k], day + 1)))) : null;
