@@ -68,7 +68,7 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 
 L0 à L10 sont fusionnés dans `design/hd3`. Les 20 points sont appliqués dans le Google Docs, avec ces choix :
 
-- **Points 1, 2, 5 à 18 et 19** : la colonne « Raccord proposé » est appliquée telle quelle.
+- **Points 1, 2, 5 à 19** : la colonne « Raccord proposé » est appliquée. Pour le point 19, ce qui sert de base est écrit dans les fiches 10.3 à 10.9 (« Réutiliser »), pas dans une colonne.
 - **Point 3** : « Élan » est gardé dans le dossier. Le nom reste à confirmer (T7), et N5 devra modifier `tests/ecriture.test.mjs`.
 - **Point 4** : « Cordée » est gardé dans le dossier et prend la place de « Ton équipe » dans Clubs. Nom à confirmer (T7).
 - **Point 5** : l'ouvrage commun tient sur une ligne en tête du Fil. La page du groupe s'ouvre depuis Clubs.
