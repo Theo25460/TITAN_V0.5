@@ -17,10 +17,13 @@ export async function choisir(page, ou, nom, valeur) {
 }
 /** Aucune feuille ouverte, et l'historique remis : le geste suivant part de la page. */
 export const fermees = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+/** Les fautes d'accessibilité de ce qui est posé à l'écran. Un message peut apparaître pendant la mesure : à mi-fondu, son contraste ne
+    veut rien dire. Le temps de la mesure, tout se lit donc à son état final. */
 export async function audit(page, selecteur) {
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  await page.evaluate(() => { const fixe = new CSSStyleSheet(); fixe.replaceSync("*, *::before, *::after { animation: none !important; transition: none !important; }"); document.adoptedStyleSheets = [...document.adoptedStyleSheets, fixe]; });
   await page.addScriptTag({ content: readFileSync(`${ROOT}node_modules/axe-core/axe.min.js`, "utf8") });
   const fautes = await page.evaluate(async (s) => (await axe.run([...document.querySelectorAll(s)].at(-1), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"] } })).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.target).join(", ")}`), selecteur);
+  await page.evaluate(() => { document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1); });
   assert.deepEqual(fautes, []);
 }
 /** Rien ne dépasse, ni dans la page ni dans la feuille ouverte. */

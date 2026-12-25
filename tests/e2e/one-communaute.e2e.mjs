@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, envoye, etat, fautes, fermee, feuille, MECHANT, nombre, plat, servi } from "./_communaute.mjs";
+import { retiree } from "./_progres.mjs";
 demarrer();
 const serveur = ({ vue }) => {
   window.vue = vue;
@@ -212,7 +213,7 @@ test("ENT-02 : un nom refusé par le serveur ou un réseau coupé pendant l'envo
     await d.getByRole("textbox").fill("Inès");
     await b.context.setOffline(true);
     await d.getByRole("button", { name: "Enregistrer", exact: true }).click();
-    await d.waitFor({ state: "detached" });
+    await d.waitFor({ state: "detached" }); await retiree(b.page);
     assert.equal(await nombre(b.page, "social_request"), 0);
     assert.equal(await code.getByRole("textbox").inputValue(), "TN-AB12", "le code écrit est toujours là");
     await b.page.waitForFunction(() => /réseau|connexion/i.test([...document.querySelectorAll(".messages")].map((m) => m.textContent).join("")));
@@ -244,7 +245,7 @@ test("ENT-02 : la même question hors de la Communauté : cloche, lien de défi,
     const d = page.getByRole("dialog", FEUILLE);
     await geste();
     await d.getByRole("button", { name: "Fermer", exact: true }).click();
-    await d.waitFor({ state: "detached" });
+    await d.waitFor({ state: "detached" }); await retiree(page);
     assert.equal(await nombre(page, nom), 0, `${nom} : fermer ne fait rien`);
     await ferme();
     await geste();
