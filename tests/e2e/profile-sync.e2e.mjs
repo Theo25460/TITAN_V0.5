@@ -83,7 +83,8 @@ test('page left before the reply: the next page has nothing to check and the nex
  try{
   await s.ouvrir(page,'/reglages');s.attente=new Promise(r=>repondre=r);await viser(page,5);await s.ecrit(1);
   await s.ouvrir(page,'/aujourdhui');s.attente=null;
-  assert.equal(await page.evaluate(()=>window.state.user.weeklyGoalSessions),5);await page.waitForTimeout(300);assert.equal(await s.bandeau(page),0,'the server already has this setting');
+  assert.equal(await page.evaluate(()=>window.state.user.weeklyGoalSessions),5);await page.evaluate(()=>window.syncWithSupabase()); // une lecture menée au bout, bandeau redessiné
+  assert.equal(await s.bandeau(page),0,'the server already has this setting');
   await viser(page,4);await s.ecrit(2);assert.equal(s.ecrits[1],4,'later settings still leave this device');
  }finally{repondre?.();await s.context.close();}
 });
@@ -92,7 +93,8 @@ test('another tab wiped the receipt of the last read: an unchanged account has n
  try{
   await s.ouvrir(page,'/aujourdhui');
   await page.evaluate(o=>localStorage.setItem('titan_profile_control_v2_'+o,JSON.stringify({attempts:0,nextAt:0,blocked:true})),OWNER);
-  await s.ouvrir(page,'/prevoir?vue=semaine');await page.waitForTimeout(300);assert.equal(await s.bandeau(page),0);assert.equal(s.ecrits.length,0);
+  await s.ouvrir(page,'/prevoir?vue=semaine');await page.evaluate(()=>window.syncWithSupabase()); // une lecture menée au bout, bandeau redessiné
+  assert.equal(await s.bandeau(page),0);assert.equal(s.ecrits.length,0);
   await viser(page,6);await s.ecrit(1);
  }finally{await s.context.close();}
 });
