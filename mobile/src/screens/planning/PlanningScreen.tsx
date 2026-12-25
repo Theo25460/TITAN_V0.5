@@ -113,7 +113,7 @@ export function PlanningScreen({ navigation, route }: Props) {
             {derniere?.faites && aujourdhui ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
             <View style={styles.barre}>
               <View style={{ flex: 1 }}>
-                <Txt as="section" accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={titre.dit} testID="planning-titre">{titre.vu}</Txt>
+                <Txt as="section" beside={2 * TARGET + 12} accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={titre.dit} testID="planning-titre">{titre.vu}</Txt>
                 {sous.vu ? <Txt as="secondary" accessibilityLabel={sous.dit} testID="planning-compte">{sous.vu}</Txt> : null}
                 {enLarge && retour ? <View style={{ alignSelf: "flex-start", marginLeft: -12 }}>{retour}</View> : null}
               </View>

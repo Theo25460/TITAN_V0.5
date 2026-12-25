@@ -34,9 +34,9 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
   return (
     <Tap onPress={() => navigation.navigate("Goals", { objectif: objectif.id })} accessibilityLabel={`${objectif.title}, ${phrase}`} testID="accueil-objectif" style={styles.objectif}>
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-        <Txt as="row">{objectif.title}</Txt>
+        <Txt as="row" beside={34}>{objectif.title}</Txt>
         <Barre value={etat.valeur} max={etat.cible} label={objectif.title} />
-        <Txt as="secondary">{phrase}</Txt>
+        <Txt as="secondary" beside={34}>{phrase}</Txt>
       </View>
       <Icon name="chevron" size={18} color={colors.tx3} />
     </Tap>
@@ -54,7 +54,7 @@ export function RangeeAventure() {
   const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), dit = a && missionDite(a);
   if (!a || !dit) return null;
   return (
-    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />}
+    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
       title={dit.titre} detail={dit.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
   );
 }
@@ -120,8 +120,8 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
       <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={[styles.quoi, grand && { flex: undefined }]}>
         <Image source={avatarImages[m.author?.avatar ?? "scout"] ?? avatarImages.scout} style={styles.portrait} accessible={false} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt as="row">{[nom, m.title].filter(Boolean).join(", ")}</Txt>
-          <Txt as="secondary">{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
+          <Txt as="row" beside={grand ? 56 : 160}>{[nom, m.title].filter(Boolean).join(", ")}</Txt>
+          <Txt as="secondary" beside={grand ? 56 : 160}>{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
         </View>
       </Tap>
       <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={t("accueil.bravoPour", { nom: nom || t("accueil.ami") })} onPress={() => void feliciter()} testID="accueil-bravo" />

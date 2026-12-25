@@ -93,7 +93,7 @@ function Totaux({ f, face, owner }: { f: Faits; face: Comparaison | null; owner:
   return (
     <Section>
       <View style={styles.tete}>
-        <View style={styles.titre}><Txt as="section">{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
+        <View style={styles.titre}><Txt as="section" beside={48}>{face ? t("progres.avantTitre", { n: face.semaines }) : t("progres.totaux")}</Txt></View>
         <IconButton icon="settings" label={t("progres.choisirTotaux")} onPress={() => setOuvert(true)} testID="choisir-totaux" />
       </View>
       {face ? <Txt as="legend" testID="progres-avant">TITAN+</Txt> : null}

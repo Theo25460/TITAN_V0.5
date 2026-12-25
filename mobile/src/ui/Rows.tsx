@@ -20,8 +20,8 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
-  visual?: ReactNode; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
+export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; /** Its width, when it is wider than a mark or a face. */ visualWidth?: number; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
   value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
@@ -29,7 +29,7 @@ export function ListRow({ visual, title, mark, detail, alert, value, unit, under
   const space = useSpace();
   const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE;
   // What the mark, the switch, the tick or the chevron take on the line: the rest is for the name, whose words stay whole.
-  const beside = (visual ? 46 : 0) + (mark ? 26 : 0) + (control ? (isValidElement(control) && control.type === Button ? 120 : 66) : selected || (onPress && chevron) ? 32 : 0);
+  const beside = (visual ? visualWidth + 14 : 0) + (mark ? 26 : 0) + (control ? (isValidElement(control) && control.type === Button ? 120 : 66) : selected || (onPress && chevron) ? 32 : 0);
   const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
   const word = <Txt as="row" beside={beside} tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
   const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;

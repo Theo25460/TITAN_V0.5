@@ -47,10 +47,12 @@ function Marque({ sport, etat }: { sport: string; etat: "faite" | Prevue["etat"]
 /** Ce qui se passe un jour : un signe, un nom, un détail, et un petit signe à droite. */
 function Evenement({ sport, etat, titre, detail, dit, fin, serre = false, onPress, testID }: { sport: string; etat: "faite" | Prevue["etat"]; titre: string; detail: string; dit: string; fin?: ReactNode; serre?: boolean; onPress: () => void; testID: string }) {
   const gris = etat === "manquee" ? colors.tx2 : undefined;
+  // Ce qui partage la ligne : l'icône, la coche ou la flèche, « Démarrer », et la date tant qu'elle reste à gauche.
+  const beside = 40 + 14 + (serre ? 126 : fin ? 36 : 0) + (useWindowDimensions().fontScale > LARGE ? 0 : DATE);
   return (
     <Tap onPress={onPress} accessibilityLabel={dit} style={[styles.evenement, serre && { flex: 1 }]} testID={testID}>
       <Marque sport={sport} etat={etat} />
-      <View style={styles.mots}><Txt as="row" color={gris}>{titre}</Txt>{detail ? <Txt as="secondary">{detail}</Txt> : null}</View>
+      <View style={styles.mots}><Txt as="row" beside={beside} color={gris}>{titre}</Txt>{detail ? <Txt as="secondary" beside={beside}>{detail}</Txt> : null}</View>
       {fin}
     </Tap>
   );

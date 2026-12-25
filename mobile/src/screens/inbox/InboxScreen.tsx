@@ -96,8 +96,8 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
               <>
                 {item.kind === "friend" ? <Avatar id={item.avatar} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
                 <View style={styles.words}>
-                  <Txt as="row">{line.text}</Txt>
-                  {line.detail ? <Txt as="secondary">{line.detail}</Txt> : null}
+                  <Txt as="row" beside={54}>{line.text}</Txt>
+                  {line.detail ? <Txt as="secondary" beside={54}>{line.detail}</Txt> : null}
                 </View>
               </>
             );

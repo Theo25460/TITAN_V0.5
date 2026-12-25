@@ -24,6 +24,7 @@ import { STEPS_SYNC_SCOPE } from "../../lib/steps";
 import { ownerKey, readJSON } from "../../lib/storage";
 import { colors, radius } from "../../theme/tokens";
 import { ListRow, Section } from "../../ui/Rows";
+import { InsetContext } from "../../ui/Txt";
 
 type OnPhone = { reminders: boolean; counter: boolean; health: boolean; sessions: number | null };
 
@@ -48,7 +49,7 @@ function useOnPhone(owner: string): OnPhone | null {
 }
 
 function Group({ id, title, first, children }: { id: string; title: string; first?: boolean; children: ReactNode }) {
-  return <Section title={title} first={first}><View style={styles.group} testID={`settings-${id}`}>{children}</View></Section>;
+  return <Section title={title} first={first}><InsetContext.Provider value={2 * styles.group.paddingHorizontal}><View style={styles.group} testID={`settings-${id}`}>{children}</View></InsetContext.Provider></Section>;
 }
 const mark = (icon: IconName, danger = false) => <Icon name={icon} size={22} color={danger ? colors.err : colors.tx2} />;
 
