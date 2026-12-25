@@ -1,6 +1,7 @@
 // D1 : aucun essai ne touche la vraie base. Un essai qui oublie de couper le réseau, ou dont la page se ferme avant la coupure, ne
 // doit rien laisser sortir : la règle est posée au lancement du navigateur (_no-consent-banner.mjs), pour tous les essais.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import http from "node:http";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
@@ -52,4 +53,18 @@ test("l'essai et la page partent du même instant, le 24 décembre 2026 à midi,
     // Le 27 juillet 2026 à 22 h 30 UTC, il est minuit et demi à Paris : le 28.
     assert.equal(new Date("2026-07-27T22:30:00Z").getDate(), 28);
   } finally { await browser.close(); }
+});
+
+test("recharger juste après avoir fermé une feuille : le retour en cours dans l'historique ne fait pas perdre le rechargement", async () => {
+  // Une feuille fermée retire son entrée par un retour (js/ui/retour.js), une tâche plus tard. Un essai recharge dans la même milliseconde,
+  // ce qu'une personne ne peut pas faire : le navigateur abandonnait alors le rechargement, et l'essai attendait pour rien.
+  const retour = readFileSync(new URL("../../js/ui/retour.js", import.meta.url), "utf8"), page = await navigateur.newPage();
+  await page.route("**/feuille", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><title>Feuille</title><script>${retour}</script><script>sessionStorage.n = 1 + Number(sessionStorage.n || 0)</script>` }));
+  await page.goto("http://127.0.0.1:9/feuille");
+  for (let k = 0; k < 40; k++) {
+    await page.evaluate(() => { document.body.innerHTML = "<dialog>Feuille</dialog>"; const d = document.querySelector("dialog"); d.showModal(); const fermee = window.TitanUI.empiler({ fermer: () => d.close(), vivante: () => d.open }); d.close(); fermee(); });
+    await page.reload({ timeout: 4000 });
+    assert.equal(await page.evaluate(() => Number(sessionStorage.n)), k + 2, "la page a bien été rechargée");
+  }
+  await page.close();
 });

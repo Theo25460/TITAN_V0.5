@@ -23,6 +23,22 @@ const decaler = (ms) => {
 };
 decaler(DECALAGE);
 
+// Une feuille fermée retire son entrée d'historique par un retour, une tâche plus tard (js/ui/retour.js). Un essai qui recharge ou change de page
+// dans la même milliseconde croise ce retour, et le navigateur abandonne la page demandée. Une personne ne va pas si vite : l'essai attend que
+// le retour soit arrivé, 700 ms au plus (son délai de secours est de 600 ms). Preuve : reseau-coupe.e2e.mjs.
+const retourEnCours = () => Boolean(history.state?.titanCouche) && !document.querySelector("dialog[open]");
+const pause = (ms, v) => new Promise((f) => setTimeout(f, ms, v));
+const posee = (page) => {
+  for (const geste of ["reload", "goto"]) {
+    const faire = page[geste].bind(page);
+    page[geste] = async (...a) => {
+      for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([page.evaluate(retourEnCours).catch(() => false), pause(300, false)])) break;
+      return faire(...a);
+    };
+  }
+  return page;
+};
+
 const decide = () => { try { if (localStorage.getItem("titan_ga4_consent_v1") === null) localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch (_) { /* storage may be blocked by the test itself */ } };
 
 const launch = chromium.launch.bind(chromium);
@@ -30,8 +46,8 @@ const launch = chromium.launch.bind(chromium);
 chromium.launch = async (options = {}, ...rest) => {
   const browser = await launch({ ...(process.env.PW_CHROMIUM && !options.executablePath ? { executablePath: process.env.PW_CHROMIUM } : {}), ...options, args: [...HORS_LIGNE, ...(options.args ?? [])] }, ...rest);
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...a) => { const context = await newContext(...a); await context.addInitScript(decaler, DECALAGE); await context.addInitScript(decide); return context; };
+  browser.newContext = async (...a) => { const context = await newContext(...a); await context.addInitScript(decaler, DECALAGE); await context.addInitScript(decide); const ouvrir = context.newPage.bind(context); context.newPage = async (...x) => posee(await ouvrir(...x)); return context; };
   const newPage = browser.newPage.bind(browser);
-  browser.newPage = async (...a) => { const page = await newPage(...a); await page.context().addInitScript(decaler, DECALAGE); await page.context().addInitScript(decide); return page; };
+  browser.newPage = async (...a) => { const page = await newPage(...a); await page.context().addInitScript(decaler, DECALAGE); await page.context().addInitScript(decide); return posee(page); };
   return browser;
 };
