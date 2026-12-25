@@ -8,7 +8,7 @@ import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
-import { Format } from "../../core";
+import { Format, Progress, Training } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
@@ -59,7 +59,7 @@ function WeekRow({ id, name, days, mine = false, last, onPress }: { id?: string 
 function Week({ owner, friends, shown, onPerson, onAll }: { owner: string; friends: api.Friend[]; shown: number; onPerson: (p: Person) => void; onAll: () => void }) {
   const logs = useLogs();
   const face = useMyFace(owner);
-  const mine = useMemo(() => new Set(logs.active.filter((l) => new Date(l.date) >= Format.weekStart()).map((l) => Format.dateKey(l.date))).size, [logs.active]);
+  const mine = useMemo(() => Progress.activeDays(Progress.activeLogs(logs.active).filter((l) => Training.at(l) >= Format.weekStart())).size, [logs.active]);
   const list = inOrder(friends).slice(0, shown);
   const at = list.filter((f) => shared(f.week_days) && f.week_days > mine).length;
   const row = (f: api.Friend, last: boolean) => <WeekRow key={f.id} id={f.avatar} name={f.name} days={f.week_days ?? null} last={last} onPress={() => onPerson(f)} />;

@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-const { build, describe } = createRequire(import.meta.url)("../js/core/month-report.js");
+const require = createRequire(import.meta.url);
+require("../js/training-store.js"); // the day of a session and the active days
+const { build, describe } = require("../js/core/month-report.js");
+const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone; // the zone a session is recorded in: this machine's, as the applications do
 
 const minutesOf = (l) => ({ minutes: l.details?.duration ?? 30, estimated: l.details?.duration === undefined });
-const log = (date, sport = "running", extra = {}) => ({ date, sport, unit: "km", val: 10, details: { duration: 60 }, ...extra });
+const log = (date, sport = "running", extra = {}) => ({ date, sport, unit: "km", val: 10, details: { duration: 60, timezone: HERE }, ...extra });
 const NOW = new Date(2026, 9, 15, 12);
 const opts = { now: NOW, minutesOf, label: (s) => s.toUpperCase() };
 

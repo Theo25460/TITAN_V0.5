@@ -1,6 +1,6 @@
 /* « Mon année » du Profil (L7) : une somme de minutes par semaine, 52 semaines, celle en cours comprise. Les mêmes règles que js/app/profil.js
    sur le site : __tests__/profil.test.tsx compare les deux. */
-import { Format, Progress } from "../core";
+import { Format, Progress, Training } from "../core";
 import type { TrainingLog } from "../core/types";
 
 export const SEMAINES = 52;
@@ -11,7 +11,7 @@ export function annee(logs: TrainingLog[], now: Date = new Date()): Annee {
   const rang = new Map(debuts.map((d, k) => [Format.dateKey(d), k])), minutes = debuts.map(() => 0), pleines = new Set<number>();
   let seances = 0;
   for (const l of Progress.activeLogs(logs, now)) {
-    const k = rang.get(Format.dateKey(Format.weekStart(l.date)));
+    const k = rang.get(Format.dateKey(Format.weekStart(Training.at(l))));
     if (k === undefined) continue;
     seances++;
     pleines.add(k);

@@ -111,7 +111,7 @@
     const W = WP();
     const list = (logs || [])
       .filter((l) => l && W.counted(l) && (!def.sport || l.sport === def.sport))
-      .map((l) => ({ l, day: W.sessionDay(l, zone), id: W.sessionId(l), t: new Date(l.date).getTime() }))
+      .map((l) => ({ l, day: W.sessionDay(l), id: W.sessionId(l), t: new Date(l.date).getTime() }))
       .filter((x) => x.id && x.day && x.day >= from && x.day <= to)
       .sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     if (def.metric === "sessions") {

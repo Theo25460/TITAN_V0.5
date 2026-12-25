@@ -128,7 +128,7 @@
     else if (quoi === "anomalie") signaler(l);
   }
   function semblables(v) {
-    const d = feuille(v, { titre: D("comparables"), large: true, contenu: `<div>${comparables(v.log).map((c) => K.rangee(c.log, { dite: V.marque.jourLong(new Date(c.date)) })).join("")}</div>` });
+    const d = feuille(v, { titre: D("comparables"), large: true, contenu: `<div>${comparables(v.log).map((c) => K.rangee(c.log, { dite: V.marque.jourLong(root.TitanTraining.at(c.log)) })).join("")}</div>` });
     d.addEventListener("click", (e) => {
       const a = e.target instanceof Element ? e.target.closest("[data-open]") : null;
       if (!(a instanceof HTMLElement) || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -189,7 +189,7 @@
   const partager = (v) => root.TitanStory.open({ kind: "session", input: root.TitanStory.sessionInput(v.log) }, { isCurrent: () => la(v), route: root.TitanStory.routeOf(v.log) });
   /** L'assistance reçoit la séance déjà nommée, pour cette fois seulement (js/app/assistance.js la lit et l'efface). */
   function signaler(l) {
-    try { sessionStorage.setItem("titan_signaler_seance", JSON.stringify({ compte: root.state.user.id, seance: `${root.TitanSports.label(l.sport)}, ${new Date(l.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`, reference: K.idOf(l) })); } catch { /* sans stockage, la personne la nommera */ }
+    try { sessionStorage.setItem("titan_signaler_seance", JSON.stringify({ compte: root.state.user.id, seance: `${root.TitanSports.label(l.sport)}, ${root.TitanTraining.at(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`, reference: K.idOf(l) })); } catch { /* sans stockage, la personne la nommera */ }
     UI.quitter(() => location.assign("/service#help-contact"));
   }
 

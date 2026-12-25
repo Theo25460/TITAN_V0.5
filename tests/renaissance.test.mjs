@@ -161,7 +161,7 @@ test("dated goals count only measured sources and recompute after an archive", (
   };
   const rows = [
     log("a"),
-    log("b", { date: "2026-01-11T23:00:00", details: { duration: 45 } }),
+    log("b", { date: "2026-01-11T23:00:00", details: { duration: 45, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } }),
     log("missing", { details: {} }),
     log("wrong-sport", { sport: "cycling" }),
     log("outside", { date: "2026-01-12T12:00:00" }),

@@ -18,7 +18,7 @@
     return {
       name: montre("name") ? root.state.user.name || T("anonyme") : T("anonyme"), avatar: u.avatar, appearance: { frame: u.frame },
       level: montre("level") ? root.TitanData.progression().level : null,
-      totals: montre("totals") ? { sessions: liste.length, minutes: sports.reduce((n, s) => n + s.minutes, 0), weeks: new Set(liste.map((l) => F().dateKey(F().weekStart(l.date)))).size } : null,
+      totals: montre("totals") ? { sessions: liste.length, minutes: sports.reduce((n, s) => n + s.minutes, 0), weeks: new Set(liste.map((l) => F().dateKey(F().weekStart(root.TitanTraining.at(l))))).size } : null,
       sports: montre("sports") ? sports.slice(0, 6) : [], titles: montre("titles") ? titres || [] : [],
       titre: montre("titles") ? porte : null, vitrine: montre("titles") ? vitrine || [] : [],
     };

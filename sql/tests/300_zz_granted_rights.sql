@@ -14,7 +14,7 @@ do $$ begin
   assert current_database() like 'titan\_test\_%' escape '\', 'disposable database required';
 end $$;
 
-create temporary table qa_rights_approved(line text primary key, proposed boolean not null default false) on commit drop;
+create temporary table qa_rights_approved(line text primary key) on commit drop;
 insert into qa_rights_approved(line) select trim(l) from unnest(string_to_array($approved$
 table anon INSERT public.analytics_events
 table authenticated DELETE public.analytics_events
@@ -84,6 +84,7 @@ table authenticated UPDATE public.training_logs
 function anon private.titan_admin_role_for(uuid)
 function anon private.titan_is_admin(uuid)
 function anon private.titan_is_moderator_or_admin(uuid)
+function anon public.titan_catalog_version_v1()
 function anon public.titan_challenge_link_preview_v1(text)
 function anon public.titan_feature_flags_v1()
 function anon public.titan_friend_link_preview_v1(text)
@@ -119,6 +120,7 @@ function authenticated private.titan_update_session_elevation_v1(uuid, integer, 
 function authenticated private.titan_update_training_session(uuid, integer, jsonb)
 function authenticated public.delete_own_account()
 function authenticated public.export_own_data()
+function authenticated public.titan_ad_reward_status_v1()
 function authenticated public.titan_admin_feature_flag_set_v1(text, boolean, integer, text, timestamp with time zone, boolean)
 function authenticated public.titan_admin_feature_flags_v1()
 function authenticated public.titan_adventure_branch_action_v1(text, text, integer, integer, text)
@@ -153,6 +155,7 @@ function authenticated public.titan_cadence_week_status_v1()
 function authenticated public.titan_capsule_create_v1(text, integer)
 function authenticated public.titan_capsule_open_v1(uuid)
 function authenticated public.titan_capsules_v1()
+function authenticated public.titan_catalog_version_v1()
 function authenticated public.titan_challenge_create(text, text, text, numeric, integer, uuid[])
 function authenticated public.titan_challenge_link_accept_v1(text)
 function authenticated public.titan_challenge_link_create_v1(uuid)
@@ -215,6 +218,9 @@ function authenticated public.titan_common_quest_admin_list_v1()
 function authenticated public.titan_common_quest_admin_save_v1(uuid, date, text, text, integer)
 function authenticated public.titan_common_quest_join_v1(uuid, boolean)
 function authenticated public.titan_common_quest_v1()
+function authenticated public.titan_content_report_resolve_v1(uuid, text, text)
+function authenticated public.titan_content_report_v1(text, uuid, uuid, text, text)
+function authenticated public.titan_content_reports_admin_list_v1()
 function authenticated public.titan_cordee_create_v1(text, text, integer, uuid[])
 function authenticated public.titan_cordee_relay_turn_v1(uuid, text, uuid)
 function authenticated public.titan_cordee_relay_v1(uuid, text)
@@ -241,6 +247,9 @@ function authenticated public.titan_garmin_status_v1()
 function authenticated public.titan_garmin_unlink_v1()
 function authenticated public.titan_get_my_guild()
 function authenticated public.titan_guild_history_v1(integer)
+function authenticated public.titan_guild_message_report_resolve_v1(uuid, text, text)
+function authenticated public.titan_guild_message_report_v1(uuid, text, text)
+function authenticated public.titan_guild_message_reports_admin_list_v1()
 function authenticated public.titan_guild_set_effort_target(integer)
 function authenticated public.titan_guild_week()
 function authenticated public.titan_import_activity_v1(text, text, text, timestamp with time zone, numeric, numeric)
@@ -249,6 +258,7 @@ function authenticated public.titan_import_batch_rows_v1(uuid, jsonb)
 function authenticated public.titan_import_batch_v1(uuid, text, integer, integer)
 function authenticated public.titan_import_batch_withdraw_v1(uuid, boolean)
 function authenticated public.titan_import_batches_v1()
+function authenticated public.titan_import_daily_activity_batch_v1(text, jsonb)
 function authenticated public.titan_import_daily_activity_v1(text, date, integer)
 function authenticated public.titan_import_history_v1(jsonb)
 function authenticated public.titan_intent_cheer_v1(uuid, date, boolean)
@@ -358,20 +368,6 @@ function authenticated public.titan_world_goal_admin_save_v1(uuid, date, date, t
 function authenticated public.titan_world_goal_join_v1(uuid, boolean)
 function authenticated public.titan_world_goal_v1()
 $approved$, chr(10))) l where trim(l) <> '';
--- Rights brought by supabase/proposed (already applied by the owner, not yet in supabase/migrations): approved when the function is
--- there, and not required while it is not. tools/db/test-proposed.sh replays this file with them.
-insert into qa_rights_approved(line, proposed) select trim(l), true from unnest(string_to_array($approved$
-function anon public.titan_catalog_version_v1()
-function authenticated public.titan_ad_reward_status_v1()
-function authenticated public.titan_catalog_version_v1()
-function authenticated public.titan_content_report_resolve_v1(uuid, text, text)
-function authenticated public.titan_content_report_v1(text, uuid, uuid, text, text)
-function authenticated public.titan_content_reports_admin_list_v1()
-function authenticated public.titan_guild_message_report_resolve_v1(uuid, text, text)
-function authenticated public.titan_guild_message_report_v1(uuid, text, text)
-function authenticated public.titan_guild_message_reports_admin_list_v1()
-function authenticated public.titan_import_daily_activity_batch_v1(text, jsonb)
-$approved$, chr(10))) l where trim(l) <> '';
 
 create function pg_temp.qa_rights_held() returns setof text language sql stable set search_path = '' as $f$
   with relation as (
@@ -404,7 +400,7 @@ begin
   select string_agg(l, E'\n  ') into unexpected from pg_temp.qa_rights_new() l;
   assert unexpected is null, E'rights nobody approved (see the top of this file):\n  ' || unexpected;
   select string_agg(a.line, E'\n  ' order by a.line) into gone from qa_rights_approved a
-    where not a.proposed and not exists (select 1 from pg_temp.qa_rights_held() h where h = a.line);
+    where not exists (select 1 from pg_temp.qa_rights_held() h where h = a.line);
   assert gone is null, E'approved rights that no longer exist, remove their lines:\n  ' || gone;
 end $$;
 

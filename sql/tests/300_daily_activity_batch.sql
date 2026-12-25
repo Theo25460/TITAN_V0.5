@@ -1,4 +1,4 @@
--- E4.1: grouped import of the phone's daily steps (supabase/proposed/20261209140000_e4_daily_activity_batch.sql). Synthetic, full rollback.
+-- E4.1: grouped import of the phone's daily steps (supabase/migrations/20261209140000_e4_daily_activity_batch.sql). Synthetic, full rollback.
 begin;
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid();

@@ -1,4 +1,4 @@
--- E3: rewarded advertising, granted by the server only (supabase/proposed/20261208230000_e3_ad_reward.sql). Synthetic, full rollback.
+-- E3: rewarded advertising, granted by the server only (supabase/migrations/20261208230000_e3_ad_reward.sql). Synthetic, full rollback.
 begin;
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); r text; c0 integer; x0 integer; l0 integer; used0 integer; ok boolean; s jsonb;

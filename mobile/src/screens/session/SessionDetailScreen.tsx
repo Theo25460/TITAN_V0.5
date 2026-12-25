@@ -13,7 +13,7 @@ import { RouteTrace } from "../../components/RouteTrace";
 import { ErrorState } from "../../components/States";
 import { SyncCard, useSyncView } from "../../components/SyncCard";
 import { useToast } from "../../components/Toast";
-import { Format, Progression, Sports } from "../../core";
+import { Format, Progression, Sports, Training } from "../../core";
 import { Reponses } from "../../core/reponses";
 import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
@@ -173,7 +173,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
         {dessine ? null : <View testID="detail-sport" style={{ marginBottom: 12 }}><Sport icon={Sports.iconOf(log.sport)} family={famille} framed /></View>}
         <View style={{ gap: 4 }} testID="detail-titre">
           <Txt as="screen" accessibilityRole="header">{Sports.label(log.sport)}</Txt>
-          <Txt as="secondary">{`${dateDite(log.date)}, ${Format.time(log.date)}`}</Txt>
+          <Txt as="secondary">{`${dateDite(Training.shown(log))}, ${Format.time(Training.shown(log))}`}</Txt>
           {lieu ? <Txt as="secondary">{lieu}</Txt> : null}
           {archivee ? <Txt as="secondary" color={colors.warn}>{t("progres.fiche.archivee")}</Txt> : null}
           <Xp log={log} confirmed={confirmed} refusee={envoi === "refused"} online={online} visiteur={isDiscovery} />
@@ -227,7 +227,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
       </LocalSheet>
       <LocalSheet visible={feuille === "km"} onClose={() => setFeuille(null)} tall title={t("live.sum.splits")}><Kilometres rows={km} family={famille} /></LocalSheet>
       <LocalSheet visible={feuille === "comparables"} onClose={() => setFeuille(null)} tall title={t("progres.fiche.comparables")}>
-        {comparables.map((c, k) => { const m = mesureSeance(c.log); return <ListRow key={c.id} title={jourLong(new Date(c.date))} detail={m.duree || undefined} value={m.valeur} under={m.sous} last={k === comparables.length - 1} onPress={aller(() => navigation.push("SessionDetail", { id: c.log.id }))} testID={`comparable-${k + 1}`} />; })}
+        {comparables.map((c, k) => { const m = mesureSeance(c.log); return <ListRow key={c.id} title={jourLong(Training.at(c.log))} detail={m.duree || undefined} value={m.valeur} under={m.sous} last={k === comparables.length - 1} onPress={aller(() => navigation.push("SessionDetail", { id: c.log.id }))} testID={`comparable-${k + 1}`} />; })}
       </LocalSheet>
       <LocalSheet visible={feuille === "sources"} onClose={() => setFeuille(null)} tall title={t("community.match.title")}><MatchCard log={log} logs={logs} onAsk={() => setFeuille(null)} /></LocalSheet>
       <LocalSheet visible={feuille === "modifications"} onClose={() => setFeuille(null)} tall title={t("common.changes.title")}><ChangesCard log={log} /></LocalSheet>
@@ -235,8 +235,8 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   );
 }
 
-function dateDite(iso: string): string {
-  const d = new Date(iso), an = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
+function dateDite(d: Date): string {
+  const an = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
   return majuscule(formatDate(d, { weekday: "long", day: "numeric", month: "long", ...an }));
 }
 

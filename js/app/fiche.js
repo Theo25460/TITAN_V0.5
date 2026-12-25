@@ -41,7 +41,7 @@
     const m = mesure(log), [, valeur, unite] = couper(m.valeur), id = idOf(log);
     return UI.rangee({
       visuel: UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) }), titre: SP().label(log.sport), signe: record ? { icone: "trophy", dit: T("record") } : null,
-      detail: [dite || jour(log.date, now), m.duree, sources].filter(Boolean).join(", "), alerte, valeur, unite, complement: m.sous, href: adresse(id), chevron: false, attrs: { "data-open": id, "aria-current": actif ? "true" : null },
+      detail: [dite || jour(root.TitanTraining.at(log), now), m.duree, sources].filter(Boolean).join(", "), alerte, valeur, unite, complement: m.sous, href: adresse(id), chevron: false, attrs: { "data-open": id, "aria-current": actif ? "true" : null },
     });
   }
 
@@ -99,7 +99,7 @@
     if (p.id === "charge") return { fort: R("plusLourd", { nom: p.nom, n: F().number(p.ecart, 2) }), suite: R("que", { jour: leJour(p.depuis, now) }) };
     if (p.id === "repetitions") return { fort: R("plusDeFois", { nom: p.nom, n: p.ecart }), suite: R("que", { jour: leJour(p.depuis, now) }) };
     if (p.id === "meilleure") {
-      const d = p.depuis, ici = new Date(log.date), memeMois = d.getFullYear() === ici.getFullYear() && d.getMonth() === ici.getMonth();
+      const d = p.depuis, ici = root.TitanTraining.at(log), memeMois = d.getFullYear() === ici.getFullYear() && d.getMonth() === ici.getMonth();
       const quand = memeMois ? leJour(d, now) : d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
       return { fort: D(p.mesure === "swimPace" ? "rapideNage" : "rapide"), suite: D(memeMois ? "depuisJour" : "depuisMois", { quand }) };
     }
@@ -174,7 +174,7 @@
 
   /* ---------- La page ---------- */
   const section = (titre, corps, attrs = "") => `<section class="pg-bloc"${attrs}><h3 class="t-section">${ecrire(titre)}</h3>${corps}</section>`;
-  const dateDite = (log, now) => { const d = new Date(log.date), an = d.getFullYear() === now.getFullYear() ? {} : /** @type {const} */ ({ year: "numeric" }); return `${majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...an })).replace(/ 1 (?=\p{L})/u, " 1er ")}, ${F().time(d)}`; };
+  const dateDite = (log, now) => { const d = root.TitanTraining.shown(log), an = d.getFullYear() === now.getFullYear() ? {} : /** @type {const} */ ({ year: "numeric" }); return `${majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...an })).replace(/ 1 (?=\p{L})/u, " 1er ")}, ${F().time(d)}`; };
   /** trace : null (aucune), "attend" (sa place est gardée) ou le dessin. envoi : ce qui empêche la séance d'être dans le compte.
       records : [{ nom, detail, valeur, href }]. @param {any} log @param {any} [o] */
   function corps(log, { logs = [], trace = null, points = null, parcours = false, envoi = "", verifier = false, records = [], now = new Date() } = {}) {

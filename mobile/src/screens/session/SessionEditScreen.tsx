@@ -8,7 +8,7 @@ import { Screen } from "../../components/Screen";
 import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Sports, Training } from "../../core";
+import { Format, Progress, Sports, Training } from "../../core";
 import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
 import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import { t } from "../../i18n";
@@ -35,7 +35,9 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
   const log = [...logs, ...archived].find((l) => l.id === route.params.id);
   const d = log?.details || {};
   const hasExercises = !!d.exercises?.length;
-  const [date, setDate] = useState(log ? new Date(log.date) : new Date());
+  // The date is corrected on the clock of the place of the session, the one the screens show (Training.shown).
+  const shift = log ? Training.shown(log).getTime() - new Date(log.date).getTime() || 0 : 0;
+  const [date, setDate] = useState(log ? new Date(new Date(log.date).getTime() + shift) : new Date());
   const [value, setValue] = useState(log && !hasExercises ? String(log.val).replace(".", ",") : "");
   const initialDur = Number(d.duration || d.val2) || 0;
   const [durM, setDurM] = useState(initialDur ? String(initialDur) : log?.unit === "min" && !hasExercises ? String(log.val) : "");
@@ -74,9 +76,10 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     if (!online) return setError(t("session.edit.needsConnection"));
     setError(null);
     const patch: SessionPatch = {};
-    if (Math.abs(date.getTime() - new Date(log.date).getTime()) > 30000) {
-      if (date.getTime() > Date.now() + 60000) return setError(t("session.error.future"));
-      patch.date = date.toISOString();
+    const instant = date.getTime() - shift;
+    if (Math.abs(instant - new Date(log.date).getTime()) > 30000) {
+      if (instant > Date.now() + 60000) return setError(t("session.error.future"));
+      patch.date = new Date(instant).toISOString();
     }
     if (!hasExercises && unit !== "min") {
       const v = num(value);
@@ -118,9 +121,11 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (issue) return setError(issue.message);
     }
     try {
-      await update.mutateAsync({ log, patch });
+      const row = await update.mutateAsync({ log, patch });
       if (currentOwner.current !== owner) return;
-      toast({ kind: "ok", title: t("session.edit.done") });
+      // What the correction changed: the time counted before and after, and the XP that does not move (same sentence as the website).
+      const [before, after] = [log, row?.id ? { ...log, ...row } : log].map((l) => Math.round(Progress.minutesOf(l).minutes || 0)) as [number, number];
+      toast({ kind: "ok", title: before && after && before !== after ? t("session.edit.doneTime", { after: Format.duration(after), before: Format.duration(before) }) : t("session.edit.done") });
       navigation.goBack();
     } catch (e) {
       if (currentOwner.current !== owner) return;

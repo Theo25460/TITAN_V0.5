@@ -78,3 +78,13 @@ test("late correction after account change produces no success in the new accoun
   expect(mockToast).not.toHaveBeenCalled();
   expect(navigation.goBack).not.toHaveBeenCalled();
 });
+test("R4: a corrected duration says what counts now, and that the XP does not move", async () => {
+  mockLog = { ...mockLog, sport: "hiking", val: 12, unit: "km", details: { duration: 180, val2: 180, gpxStats: { movingMinutes: 180 }, effort: { minutes: 180, effort_minutes: 135, xp: 1350, estimated: false } } } as TrainingLog;
+  mockSave.mockResolvedValue({ ...mockLog, revision: 2, details: { ...mockLog.details, duration: 120, val2: 120 } });
+  render(<SessionEditScreen {...props} />);
+  fireEvent.changeText(screen.getByLabelText("Durée en minutes (facultatif)"), "120");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(mockToast).toHaveBeenCalled());
+  expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { duration: 120 } });
+  expect(mockToast.mock.calls[0]![0].title.replace(/\s/g, " ")).toBe("Séance corrigée : 2 h au lieu de 3 h. Ton XP ne change pas.");
+});

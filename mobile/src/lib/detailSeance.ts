@@ -1,6 +1,6 @@
 /* Ce que dit la page d'une séance (L3) : six mesures au plus, une phrase ou rien, les kilomètres, les séries. Les nombres viennent des
    modules partagés avec le site ; ici on ne fait que les choisir et les écrire. */
-import { Format, GpsEngine, GpsSession } from "../core";
+import { Format, GpsEngine, GpsSession, Training } from "../core";
 import type { PhraseSeance } from "../core/reponses";
 import { climbLabel, exerciseLabel, rpeText } from "../core/session";
 import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel, type MetricField } from "../core/sportMetrics";
@@ -65,7 +65,7 @@ export function phraseSeance(p: PhraseSeance, log: TrainingLog, now = new Date()
     return { strong: p.id === "charge" ? t("entry.result.heavier", { name: nom, n: Format.number(p.ecart, 2) }) : t("entry.result.moreReps", { name: nom, count: p.ecart }), rest: que };
   }
   if (p.id === "meilleure") {
-    const { cle, quand } = depuis(p.depuis, new Date(log.date), now);
+    const { cle, quand } = depuis(p.depuis, Training.at(log), now);
     return { strong: t(p.mesure === "swimPace" ? "progres.fiche.rapideNage" : "progres.fiche.rapide"), rest: t(cle, { quand }) };
   }
   if (p.id === "pareil") return { strong: t(p.mesure === "speed" ? "progres.fiche.memeVitesse" : "progres.fiche.memeAllure"), rest: t("progres.fiche.commeDernieres", { n: p.sur }) };

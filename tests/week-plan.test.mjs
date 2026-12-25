@@ -144,14 +144,19 @@ test("the website's three-way preference merge (js/state.js) keeps both devices'
   assert.deepEqual(Object.keys(merged.weeks["2026-11-16"].occ).sort(), ["2026-11-16/1", "2026-11-16/5"]);
 });
 
-test("time zone: without a recorded zone, the reading zone decides the day; with one, the session keeps its own day", () => {
+test("time zone: the session keeps the day of the zone it was recorded in, Paris when that zone is missing or unknown, wherever it is read (R4)", () => {
   const late = FIXTURE.logs.find((l) => l.id === "run-tue-late");
   const bare = { ...late, details: { ...late.details, timezone: undefined } };
-  assert.equal(W.sessionDay(late, "America/New_York"), "2026-11-17");
-  assert.equal(W.sessionDay(bare, "Europe/Paris"), "2026-11-17");
-  assert.equal(W.sessionDay(bare, "UTC"), "2026-11-17");
-  assert.equal(W.sessionDay(bare, "Asia/Tokyo"), "2026-11-18");
-  assert.equal(W.sessionDay({ ...late, details: { timezone: "Not/AZone" } }, "Asia/Tokyo"), "2026-11-18");
+  const before = process.env.TZ;
+  try {
+    for (const device of ["Europe/Paris", "UTC", "Asia/Tokyo", "America/New_York"]) {
+      process.env.TZ = device;
+      assert.equal(W.sessionDay(late), "2026-11-17", device);
+      assert.equal(W.sessionDay(bare), "2026-11-17", device);
+      assert.equal(W.sessionDay({ ...late, details: { timezone: "Not/AZone" } }), "2026-11-17", device);
+      assert.equal(W.sessionDay({ ...late, details: { timezone: "Asia/Tokyo" } }), "2026-11-18", device);
+    }
+  } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
 });
 
 test("weeks across a daylight-saving change keep seven calendar days", () => {

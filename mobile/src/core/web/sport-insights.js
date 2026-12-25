@@ -19,9 +19,10 @@
         Number.isFinite(new Date(l.date).getTime()) &&
         new Date(l.date).getTime() <= now,
     );
-  const day = (value) =>
-    root.TitanTraining?.dateKey(value) ||
-    new Date(value).toLocaleDateString("sv-SE");
+  // The day of a session and the active days follow the one rule of js/training-store.js.
+  const clock = (l) => (root.TitanTraining?.at ? root.TitanTraining.at(l) : new Date(l.date));
+  const activeDays = (list) =>
+    root.TitanTraining.activeDays(list, (l) => (root.TitanProgress?.minutesOf ? root.TitanProgress.minutesOf(l).minutes : root.TitanTraining.duration(l) ?? 15)); // 15 minutes: the estimate of js/core/effort.js
   function sets(ex) {
     if (Array.isArray(ex.setRows) && ex.setRows.length)
       return ex.setRows
@@ -350,8 +351,8 @@
       to = new Date(`${goal.end_date}T23:59:59.999`);
     const sources = active(logs, now.getTime()).filter(
       (l) =>
-        new Date(l.date) >= from &&
-        new Date(l.date) <= to &&
+        clock(l) >= from &&
+        clock(l) <= to &&
         (!goal.sport || goal.sport === "all" || l.sport === goal.sport),
     );
     let value = 0,
@@ -360,7 +361,7 @@
       value = sources.length;
       measured = sources.length;
     } else if (goal.metric === "days") {
-      value = new Set(sources.map((l) => day(l.date))).size;
+      value = activeDays(sources).size;
       measured = sources.length;
     } else if (goal.metric === "minutes") {
       const values = sources

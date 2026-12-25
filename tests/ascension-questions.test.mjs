@@ -35,7 +35,8 @@ test("weekly series ends with the current week and counts minutes", () => {
 
 test("question weeks include a late Sunday but never the following Monday", () => {
   for (const [now, sunday, next] of [["2026-10-26T12:00:00", "2026-10-25", "2026-10-26"], ["2026-11-02T12:00:00", "2026-11-01", "2026-11-02"]]) {
-    const logs = [{ ...run(1, 5, 30), date: `${sunday}T23:30:00` }, { ...run(1, 5, 40), date: `${next}T00:00:00` }];
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; // recorded with each session by the website and the applications
+    const logs = [{ ...run(1, 5, 30), date: `${sunday}T23:30:00`, details: { duration: 30, timezone } }, { ...run(1, 5, 40), date: `${next}T00:00:00`, details: { duration: 40, timezone } }];
     const s = Q.weeklySeries(logs, { weeks: 2, now: new Date(now) });
     assert.deepEqual(Array.from(s, (w) => w.minutes), [30, 40]);
   }

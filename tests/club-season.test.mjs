@@ -11,8 +11,13 @@ const sql = readFileSync(new URL("../supabase/migrations/20261130104400_club_sea
 test("the rule of the module is the rule of the migration", () => {
   assert.match(sql, /when 'douce' then 2 when 'soutenue' then 4 else 3/);
   assert.deepEqual(Object.values(S.PACES).map((p) => [p.id, p.perWeek]), [["douce", 2], ["reguliere", 3], ["soutenue", 4]]);
-  assert.match(sql, /having least\(90, sum\(x\.effort_minutes\)\) >= 12/);
-  assert.equal(S.RULE.activeMinutes, 12);
+  // R4: the active day of the clubs is the one of the whole product, ten minutes of practice (migration 20261226040100).
+  const day = readFileSync(new URL("../supabase/migrations/20261226040100_session_day.sql", import.meta.url), "utf8");
+  const days = day.slice(day.search(/function private\.titan_club_season_days\(/i));
+  assert.match(days.slice(0, days.indexOf("$function$;")), /titan_active_day_count\(/);
+  assert.match(day.slice(day.search(/function private\.titan_active_day_count\(/)), /having private\.titan_day_is_active\(/);
+  assert.match(day, /function private\.titan_day_is_active[\s\S]*?round\([^;]*\) >= 10/);
+  assert.equal(S.RULE.activeMinutes, 10);
   assert.equal(S.RULE.dailyCap, 90);
   assert.match(sql, /ceil\(round\(1\.5 \* private\.titan_club_season_per_week/);
   assert.equal(S.RULE.capShare, 1.5);
@@ -31,7 +36,7 @@ test("the rule of the module is the rule of the migration", () => {
   assert.equal(S.share("reguliere", 4), 12);
   assert.equal(S.cap("reguliere", 4), 18);
   assert.deepEqual(S.thresholds(44), [15, 30, 44]);
-  assert.ok(S.isActiveDay(12) && !S.isActiveDay(11.5) && S.isActiveDay(400));
+  assert.ok(S.isActiveDay(10) && !S.isActiveDay(9.5) && S.isActiveDay(400));
 });
 
 const running = {

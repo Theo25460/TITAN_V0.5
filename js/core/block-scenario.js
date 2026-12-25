@@ -220,7 +220,7 @@
     const out = { from, to, weeks: WINDOW, sports: {}, sessions: 0, minutes: 0, unknown: 0 };
     for (const l of logs || []) {
       if (!l || !W.counted(l)) continue;
-      const day = W.sessionDay(l, zone);
+      const day = W.sessionDay(l);
       if (!day || day < from || day > to) continue;
       const s = (out.sports[l.sport] = out.sports[l.sport] || { sessions: 0, minutes: 0, unknown: 0 });
       const m = minutesOf(l);
@@ -359,7 +359,7 @@
       const t = (dec.kind === "move" || dec.kind === "replace") && isKey(dec.day) ? W.dayIndex(dec.day) : null;
       exceptions.push({ week: m, occurrence: occ, kind: dec.kind, state: !y ? "gone" : x && x.sport === y.sport ? "kept" : "changed", overlap: !!(y && t !== null && t !== o && after[i][t]) });
     }
-    const inPeriod = (logs || []).filter((l) => l && W.counted(l)).filter((l) => { const d = W.sessionDay(l, zone); return d && d >= sc.start && d <= W.addDays(lastMonday(sc), 6); });
+    const inPeriod = (logs || []).filter((l) => l && W.counted(l)).filter((l) => { const d = W.sessionDay(l); return d && d >= sc.start && d <= W.addDays(lastMonday(sc), 6); });
     return {
       kind, scenario: sc.id, variant: variant || null, name: name || null, from, weeks, occurrences, exceptions,
       kept: weeks.filter((w) => !w.applies).length,
@@ -509,7 +509,7 @@
       for (const o of v.occurrences) { const s = (planned[o.planned.sport] = planned[o.planned.sport] || { sessions: 0, minutes: 0, unknown: 0 }); s.sessions++; if (o.planned.minutes) s.minutes += o.planned.minutes; else s.unknown++; }
       for (const l of logs || []) {
         if (!l || !W.counted(l)) continue;
-        const d = W.sessionDay(l, zone);
+        const d = W.sessionDay(l);
         if (!d || d < w || d > W.addDays(w, 6)) continue;
         const s = (done[l.sport] = done[l.sport] || { sessions: 0, minutes: 0, unknown: 0, ids: [] });
         const m = minutesOf(l);

@@ -3,7 +3,7 @@
 Généré par `node tools/simulate-club-match.mjs --write` (graine fixe, 20000 tirages par ligne, données synthétiques uniquement). Le calcul
 est celui du module partagé `js/core/club-match.js`, miroir de la migration `20261130104500_club_match.sql`.
 
-**Barème testé.** Jour actif = 12 minutes d’effort confirmées dans un jour de Paris (90 par jour au plus). Part de chacun = jours de
+**Barème testé.** Jour actif = 10 minutes de pratique confirmées dans la journée (règle unique, mission R4). Part de chacun = jours de
 l’allure × semaines de participation (arrondie au-dessus). Chacun compte au plus sa part. Taux d’un club = jours comptés ÷ somme des
 parts, en pour cent arrondi en dessous, seulement à partir de 3 participants encore là. Coopération : score commun = moyenne des deux
 taux, seuil 60 %. Rencontre comparative (fermée pendant le pilote, deux semaines seulement) : le meilleur taux l’emporte, égalité à moins de 5 points.

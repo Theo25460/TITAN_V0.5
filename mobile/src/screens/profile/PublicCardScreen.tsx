@@ -10,7 +10,7 @@ import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
 import { TitanSwitch } from "../../components/Toggle";
-import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
+import { EffortRules, Format, Progress as Regles, Sports, Training } from "../../core";
 import { saveCard, type CardSettings } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useCardSettings, useLogs, useProfile } from "../../data/hooks";
@@ -112,7 +112,7 @@ function Apercu({ c }: { c: CardSettings }) {
   const porte = usePorte().data, vitrine = useVitrine().data;
   const montre = (k: (typeof BLOCS)[number]) => c.show[k] !== false;
   const sports = useMemo(() => Regles.mastery(active).slice().sort((x, y) => y.minutes - x.minutes), [active]);
-  const semaines = useMemo(() => new Set(Regles.activeLogs(active).map((l) => Format.dateKey(Format.weekStart(l.date)))).size, [active]);
+  const semaines = useMemo(() => new Set(Regles.activeLogs(active).map((l) => Format.dateKey(Format.weekStart(Training.at(l))))).size, [active]);
   const level = adventure?.level ?? profile?.level, rang = level === undefined ? null : EffortRules.rank(level);
   const titre = montre("titles") && porte?.key ? dessiner({ key: porte.key, label: porte.label }).nom : "";
   const minutes = sports.reduce((n, s) => n + s.minutes, 0), [heures = "0", unite = ""] = Format.hours(minutes).split(/\s/);
