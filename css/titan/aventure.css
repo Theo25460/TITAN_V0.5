@@ -17,8 +17,9 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
   padding: calc(var(--safe-t) + var(--haut) + 6px) var(--pad) 0;
   pointer-events: none;
 }
-/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. */
-.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 136px); background: linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
+/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. Texte agrandi : il descend et
+   devient plein jusqu'au bas du nom ; les balises passent dessous, comme sous une barre. */
+.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 8.5rem); background: linear-gradient(var(--fond), var(--fond)) top / 100% clamp(0px, (1rem - 17px) * 999, var(--tete-h, 0px)) no-repeat, linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
 /* Texte agrandi : les icônes gardent la première ligne, le nom du monde prend la suivante ; la mission commence après lui. */
 .cr-main[data-vue="carte"] > .asc-page-head > .cr-nom { display: block; flex: 1 0 0; min-width: min-content; }
 .cr-main[data-vue="carte"] .cr-nom > h1 { hyphens: manual; overflow-wrap: normal; }
@@ -41,9 +42,11 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
 .asc .cr-carte::-webkit-scrollbar { display: none; }
 .cr-carte.tire { cursor: grabbing; user-select: none; }
 .cr-carte.tire * { pointer-events: none; }
-.cr-plan { --ex: 1; --ey: 1; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + var(--mission-h, 224px) + 64px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+.cr-plan { --ex: 1; --ey: 1; --h: calc(max(100cqh, 56.25cqw, 520px * var(--ey) + var(--mission-h, 224px) + 64px) + var(--sous-tete, 0px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+/* « Animations réduites » donne un instant de transition à tout : la carte se mesure aussitôt après avoir changé de taille, elle n'en a aucune. */
+:is(.cr-plan, .cr-sentier, .cr-mission) { transition-property: none; }
 .cr-fond { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
-.cr-sentier { position: absolute; top: 0; left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
+.cr-sentier { position: absolute; top: var(--sous-tete, 0px); left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
 [data-monde="aube"] .cr-sentier { --centre: 60%; }
 [data-monde="forge"] .cr-sentier { --centre: 60%; }
 [data-monde="aurores"] .cr-sentier { --centre: 62%; }

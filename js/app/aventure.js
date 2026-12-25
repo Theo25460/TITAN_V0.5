@@ -68,6 +68,8 @@
 
   /** La carte s'ouvre sur la balise en cours, dans la bande laissée libre par le titre et la mission. */
   let centree = "", touchee = false;
+  /** Le bas du titre du monde, ou du bandeau « Hors ligne » quand il est là, compté depuis le haut de la carte. */
+  const basDuTitre = (carte) => Math.max(...[entete, document.querySelector(".coq-bandeau")].map((e) => (e ? e.getBoundingClientRect().bottom - carte.getBoundingClientRect().top : 0)));
   function centrer(carte) {
     const plan = carte.querySelector(".cr-plan"), sentier = carte.querySelector(".cr-sentier"), mission = page.querySelector("[data-mission]");
     if (!plan || !sentier || !carte.clientHeight) return;
@@ -75,8 +77,7 @@
     carte.scrollLeft = boite.left - sol.left + boite.width / 2 - carte.clientWidth * (large ? 0.45 : 0.5);
     const ici = carte.querySelector('[data-etat="ici"]') || [...carte.querySelectorAll('[data-etat="allumee"]')].pop();
     const bas = carte.clientHeight - (large || !mission ? 0 : mission.offsetHeight + 12);
-    // Le titre du monde, puis le bandeau « Hors ligne » quand il est là : la balise en cours reste entre eux et la mission.
-    const haut = Math.max(...[entete, document.querySelector(".coq-bandeau")].map((e) => (e ? e.getBoundingClientRect().bottom - carte.getBoundingClientRect().top : 0)));
+    const haut = basDuTitre(carte); // la balise en cours reste entre le titre et la mission
     let y = large ? plan.offsetHeight - carte.clientHeight : 0;
     if (ici) {
       const r = ici.getBoundingClientRect(), marge = r.height / 2 + 20, milieu = r.top - sol.top + r.height / 2;
@@ -88,6 +89,13 @@
   /** La place de la mission change la hauteur du monde : on recadre, sauf si la personne a déjà déplacé la carte. */
   function ajuster(carte, mission) {
     if (!mission.offsetHeight) return;
+    // Texte agrandi : la mission s'arrête sous le titre et le bandeau, et défile s'il le faut.
+    const tete = Math.round(basDuTitre(carte)), plan = carte.querySelector(".cr-plan"), fin = carte.querySelector(".cr-balise.fin");
+    document.body.style.setProperty("--tete-h", `${tete}px`);
+    // Au téléphone, si le titre agrandi ou le bandeau couvre la dernière balise, le sentier descend d'autant.
+    const deja = parseFloat(document.body.style.getPropertyValue("--sous-tete")) || 0;
+    const couvert = plan && fin && window.innerWidth < 700 ? tete - (fin.getBoundingClientRect().top - plan.getBoundingClientRect().top - deja) : 0;
+    document.body.style.setProperty("--sous-tete", `${Math.max(0, Math.round(couvert))}px`);
     document.body.style.setProperty("--mission-h", `${mission.offsetHeight}px`);
     if (!touchee) centrer(carte);
   }

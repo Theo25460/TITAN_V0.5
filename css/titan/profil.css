@@ -9,6 +9,8 @@
 .pf-main > header > .pg-outils { display: flex; align-items: center; margin-inline-start: auto; }
 .pf-main > header:has(> .pg-outils) > h1 { padding-inline-end: 0; }
 @media (max-width: 999.98px) { .pf-main > header > .pg-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
+/* Le Profil a deux outils, la cloche et la roue, jusqu'à la colonne de 1100 px. */
+@media (min-width: 1000px) and (max-width: 1099.98px) { [data-territory="profil"] > .pf-main > header > .pg-outils { margin-inline-end: var(--m-cible); } }
 @media (max-width: 699.98px) {
   body[data-fille] .asc-topbar { display: none; }
   body[data-fille] .pf-main > header > .pg-outils { margin-inline-end: -8px; }
@@ -36,7 +38,6 @@
 .titan .pf-lien { display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; }
 .pf-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 6px; }
 .pf-chiffres > li { white-space: nowrap; }
-.pf-carte.bloc .pf-chiffres { display: grid; grid-template-columns: repeat(3, auto); }
 .pf-carte.bloc .pf-chiffres > li > span { display: block; }
 .pf-sec .gr-cadre { margin-top: 4px; }
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
