@@ -19,6 +19,8 @@ before(async () => {
   browser = await chromium.launch();
 });
 after(async () => { await browser?.close(); server?.kill(); });
+/** La page apprend qu'une feuille s'est fermée une image après qu'elle a quitté l'écran : attendre qu'elle soit retirée. */
+const retiree = page => page.waitForFunction(() => !document.querySelector("dialog"));
 
 const MIDI = new Date("2026-10-29T12:00:00Z");
 const ligne = (day, steps, updatedAt = "2026-10-29T09:30:00Z") => ({ day, steps, sources: ["health_connect"], updatedAt });
@@ -107,14 +109,14 @@ test("L'objectif de pas est facultatif : gardé sur l'appareil, vérifié sous s
     assert.equal(await garde(page), null);
     await champ.fill("8 000");
     await champ.press("Enter");
-    await d.waitFor({ state: "detached" });
+    await d.waitFor({ state: "detached" }); await retiree(page);
     assert.equal(await garde(page), "8000");
     assert.equal(await texte(page, "[data-pas-objectif]"), "Objectif, 8 000 pas par jour 50 % aujourd’hui");
     assert.equal(await page.evaluate(() => document.activeElement?.hasAttribute("data-pas-objectif")), true, "le clavier revient sur la rangée");
     await page.locator("[data-pas-objectif]").click();
     assert.equal(plat(await champ.inputValue()), "8000");
     await d.getByRole("button", { name: "Retirer" }).click();
-    await d.waitFor({ state: "detached" });
+    await d.waitFor({ state: "detached" }); await retiree(page);
     assert.equal(await garde(page), null);
     assert.equal(await texte(page, "[data-pas-objectif]"), "Choisir un objectif de pas");
     assert.deepEqual(erreurs, []);
@@ -131,7 +133,7 @@ test("Une feuille d'objectif ouverte ne suit pas un changement de compte", async
       window.titanAccountTransition = { active: true, epoch: (window.titanAccountTransition?.epoch || 0) + 1 };
       window.dispatchEvent(new Event("titan:account-changing"));
     });
-    await d.waitFor({ state: "detached" });
+    await d.waitFor({ state: "detached" }); await retiree(page);
     await page.evaluate(() => { window.state.user.id = "00000000-0000-4000-8000-0000000000ff"; window.titanAccountTransition = { ...window.titanAccountTransition, active: false }; window.dispatchEvent(new CustomEvent("titan:account-changed")); });
     await page.locator("[data-pas-jour]").waitFor();
     assert.deepEqual(await page.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith("titan_steps_goal_"))), []);
