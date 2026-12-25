@@ -101,7 +101,7 @@ const FOOTER = [
   ["Produit", [["/fonctionnalites", "Fonctionnalités"], ["/titan-plus", "TITAN+"], ["/pour-les-coachs", "Pour les coachs"], ["/changelog", "Nouveautés"]]],
   ["Par sport", [["/journal-course-a-pied", "Course à pied"], ["/carnet-musculation", "Musculation"], ["/suivi-escalade", "Escalade"], ["/suivi-velo", "Vélo et gravel"]]],
   ["Comprendre", [["/debuter-titan", "Bien démarrer"], ["/niveaux-et-xp", "Niveaux et XP"], ["/aventures-sportives", "L’aventure"], ["/comprendre-mes-donnees", "Mes données"]]],
-  ["Confiance", [["/service", "Assistance"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
+  ["Confiance", [["/service", "Aide"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
 ];
 const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small>`);
 

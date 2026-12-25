@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { ECRANS, PLACES, ecran } from "../tools/lib/public-images.mjs";
+import { ECRANS, PLACES, SUITE, USAGES, ecran } from "../tools/lib/public-images.mjs";
+import { PROFILS } from "../tools/visual/profils.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const lire = (f) => readFileSync(ROOT + f, "utf8");
@@ -34,7 +35,7 @@ test("chaque page publique suit un des trois gabarits, avec une image réelle du
     if (["404.html", "service.html", "titan-plus.html", "en/support.html", "de/hilfe.html"].includes(f)) { if (f === "404.html") assert.deepEqual(classes, ["pub-perdu"]); continue; }
     assert.equal(gabarits.length, 1, `${f} : ${classes}`);
     compte[gabarits[0]] = (compte[gabarits[0]] || 0) + 1;
-    const images = [...contenu(html).matchAll(/src="\/image\/produit\/([a-z]+)\.webp"[^>]* alt="([^"]*)"/g)];
+    const images = [...contenu(html).matchAll(/src="\/image\/produit\/([a-zA-Z]+)\.webp"[^>]* alt="([^"]*)"/g)];
     assert.ok(images.length, `${f} : une image du produit`);
     for (const [, nom, alt] of images) { assert.ok(ECRANS[nom], `${f} : ${nom}`); assert.ok(alt, `${f} : ${nom} sans description`); }
   }
@@ -66,4 +67,62 @@ test("PUB-08 : le pied de page ne porte plus que seize liens ; les pages qu'il n
     const depuis = pages.filter(([f, s]) => `/${f}` !== `${chemin}.html` && new RegExp(`href="${chemin}[#"]`).test(contenu(s))).map(([f]) => f);
     assert.ok(depuis.length >= minimum, `${chemin} : ${depuis.length} page(s), ${depuis.join(", ")}`);
   }
+});
+
+/* ---------- Seconde partie du lot : les mots, l'échelle, les coupures ---------- */
+/** Le texte affiché d'une page, sans balise : ce que le visiteur lit entre l'en-tête et le pied de page. */
+const lisible = (html) => html.replace(/<script[^]*?<\/script>|<style[^]*?<\/style>/g, " ").replace(/&shy;|<wbr>/g, "").replace(/<\/(?:p|h\d|li|td|th|div|summary|strong|span|a)>/g, " ¶ ").replace(/<[^>]+>/g, "").replace(/&nbsp;|[\u00a0\u202f]/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
+/** Hors de ce contrôle : les textes à version suivie (tools/data/legal-versions.json), l'historique des versions, et les réponses reprises
+    mot pour mot dans les données structurées, qui ne changent qu'ensemble. */
+const VERSIONS = [...Object.keys(JSON.parse(lire("tools/data/legal-versions.json"))).map((f) => `${f}.html`), "changelog.html", "en/privacy.html", "en/delete-account.html", "de/datenschutz.html", "de/konto-loeschen.html"];
+const sansReponses = (html) => html.replace(/<div class="pub-faq">(?:\s*<details[^>]*>[^]*?<\/details>)*\s*<\/div>/g, " ");
+const PERIMES = {
+  fr: /(?<![\p{L}])(?:[Aa]teliers?|[Gg]uildes?|QG|[Ee]xpéditions?|(?<!\d\. )[Mm]aîtrises?|Moments?|Prévoir|[Ss]emaine type|Assistance|(?:[TtSsLl]a|[Uu]ne) cadence|cadence choisie|[Pp]remiers? repères?|repères sportifs|(?:[Ss]ept|[Ll]es?|[Tt]on|[Cc]adres? de) rangs?)(?![\p{L}])/gu,
+  en: /\b(?:workshop|guilds?|HQ|expeditions?|mastery|Moments|your cadence|recent cadence|typical week)\b/gi,
+  de: /(?<![\p{L}])(?:Werkstatt|Gilden?|Expeditionen?|Expeditionstitel|Meisterschaft|Basis|Momente|(?:deinen|meinen|jüngsten|gewählter|Der) Rhythmus)(?![\p{L}])/gu,
+};
+// Restent : la cadence d'un vélo, comptée en tours de pédale, et « 8. Maîtrise », le nom d'un palier dans l'application.
+test("PUB-04 : les pages publiques nomment les fonctions comme l'application, dans les trois langues", () => {
+  const fautes = [];
+  for (const [f, html] of pages) {
+    if (VERSIONS.includes(f)) continue;
+    const texte = lisible(sansReponses(html.split("<body")[1])), langue = f.startsWith("en/") ? "en" : f.startsWith("de/") ? "de" : "fr";
+    for (const m of texte.matchAll(PERIMES[langue])) if (!(/cadence/i.test(m[0]) && /velo|braquet|ftp/.test(f))) fautes.push(`${f} : …${texte.slice(Math.max(0, m.index - 30), m.index + m[0].length + 20)}…`);
+  }
+  assert.deepEqual(fautes, [], `${fautes.length} mot(s)`);
+});
+
+test("PUB-04 : en français, aucun signe double ne peut passer seul à la ligne ; les coupures n'entrent ni dans le titre, ni dans la description, ni dans les données structurées", () => {
+  const fautes = [];
+  for (const [f, html] of pages) {
+    const [tete, corps] = html.split("<body");
+    if (/&shy;|\u00ad|<wbr>/.test(tete)) fautes.push(`${f} : coupure dans la tête`);
+    for (const m of corps.matchAll(/(?:alt|aria-label|placeholder|title|content|href)="[^"]*(?:&shy;|\u00ad)[^"]*"/g)) fautes.push(`${f} : coupure dans ${m[0].slice(0, 60)}`);
+    if (f.includes("/")) continue;
+    const texte = corps.replace(/<(script|style|pre|code)[^]*?<\/\1>/g, "").replace(/<[^>]+>/g, "\n");
+    for (const m of texte.matchAll(/[^\n]{0,24} [?!:;»](?=[\s<]|$)|« [^\n]{0,24}/gm)) fautes.push(`${f} : ${m[0]}`);
+  }
+  assert.deepEqual(fautes.slice(0, 40), [], `${fautes.length} faute(s)`);
+});
+
+test("PUB-01, PUB-05, PUB-07 : la suite des images est prête ; six usages, six captures différentes, et le tableau des sportifs pour les coachs", () => {
+  const ecrans = { ...ECRANS, ...SUITE.ecrans }, places = { ...PLACES, ...SUITE.places };
+  for (const [nom, e] of Object.entries(ecrans)) {
+    assert.ok(e.alt.length > 20 && /TITAN/.test(e.alt), `${nom} : une description`);
+    if (e.montage) { for (const n of e.montage) assert.ok(ecrans[n]?.chemin, `${nom} : ${n}`); continue; }
+    assert.ok(PROFILS.includes(e.profil), `${nom} : profil ${e.profil}`);
+    assert.ok(existsSync(`${ROOT}${e.chemin.split(/[?#]/)[0].slice(1)}.html`), `${nom} : ${e.chemin}`);
+  }
+  assert.equal(new Set(Object.values(ecrans).map((e) => e.alt)).size, Object.keys(ecrans).length, "une description par écran");
+  const captures = USAGES.map((u) => places[u]);
+  assert.equal(captures.length, 6);
+  for (const [i, c] of captures.entries()) assert.ok(typeof c === "string" && ecrans[c], `${USAGES[i]} : une capture, pas un paysage`);
+  assert.equal(new Set(captures).size, 6, `six captures différentes : ${captures}`);
+  assert.equal(places["/pour-les-coachs"], "coach");
+  assert.equal(ecrans.coach.profil, "coach");
+  assert.equal(ecrans.accueil.montage[0], "accueilConnecte", "l'Accueil devant");
+  // Une image ne montre jamais une fonction dont le drapeau est fermé : l'outil lit les drapeaux relevés en production, réseau coupé.
+  const outil = lire("tools/visual/public-images.mjs");
+  assert.match(outil, /flags: "production"/);
+  assert.match(outil, /r\.abort\("internetdisconnected"\)/);
 });

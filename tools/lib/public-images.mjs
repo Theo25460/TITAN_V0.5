@@ -53,6 +53,28 @@ export const PLACES = {
   "/changelog": "statistiques",
   "/partenariats": "seances",
 };
+/** La suite, prête mais pas encore montrée : elle attend le tableau du coach (lot L8). Pour la poser : verser ces lignes dans ECRANS et
+    PLACES, lancer tools/visual/public-images.mjs sur les noms nouveaux et sur « accueil », puis ouvrir les deux usages de plus dans le
+    gabarit de /fonctionnalites. L'outil sait déjà photographier ces écrans par leur nom, avec --sortie pour un essai. */
+export const SUITE = {
+  ecrans: {
+    accueilConnecte: { profil: "regulier", chemin: "/aujourdhui", alt: "L’accueil de TITAN : les jours de sport de la semaine, la courbe des douze dernières et la séance du jour." },
+    planning: { profil: "regulier", chemin: "/prevoir", alt: "Le planning dans TITAN : la semaine, jour par jour, avec les séances prévues." },
+    aventure: { profil: "regulier", chemin: "/adventure", alt: "L’aventure dans TITAN : la carte d’un monde et la prochaine balise à allumer." },
+    communaute: { profil: "regulier", chemin: "/social", alt: "Le fil des amis dans TITAN : une séance partagée et les bravos reçus." },
+    coach: { profil: "coach", chemin: "/coaching", alt: "L’espace coach de TITAN : le tableau des sportifs suivis et ce qui attend une réponse." },
+    accueil: { montage: ["accueilConnecte", "statistiques"], alt: "Deux écrans de TITAN : l’accueil avec la semaine en cours, devant les statistiques tous sports." },
+  },
+  places: {
+    "/fonctionnalites#prevoir": "planning",
+    "/fonctionnalites#aventure": "aventure",
+    "/fonctionnalites#ensemble": "communaute",
+    "/fonctionnalites#coach": "coach",
+    "/pour-les-coachs": "coach",
+  },
+};
+/** Les six usages de /fonctionnalites, dans l'ordre : noter, comprendre, prévoir, partir à l'aventure, partager, être coaché. */
+export const USAGES = ["noter", "comprendre", "prevoir", "aventure", "ensemble", "coach"].map((u) => `/fonctionnalites#${u}`);
 const PAR_DEFAUT = { guide: "seances", legal: "reglages" };
 const PAR_SPORT = { running: "course", treadmill: "course", cycling: "velo", muscu_gym: "muscu", bouldering: "escalade" };
 

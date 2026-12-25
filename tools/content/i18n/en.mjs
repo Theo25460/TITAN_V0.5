@@ -49,10 +49,10 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const FREE = [
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
-    "Rank, mastery per sport, chosen cadence, collection",
+    "Ranks, level by sport, active days to aim for, collection",
     "Four complete campaigns: 36 chapters, 4 guardians",
-    "Community: friends by consent, Moments, no-stakes challenges, expeditions, guild",
-    "Workshop: frames, card themes and cards earned with your credits",
+    "Community: friends by consent, feed, no-stakes challenges, shared challenges, team",
+    "Customisation: frames, card themes and cards earned with your credits",
     "5 routines, coaching for up to 3 athletes, public profile (optional)",
   ];
   const PLUS = [
@@ -76,7 +76,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   <article class="pub-card"><p class="pub-eyebrow">Classic</p><h3>Everything that helps you progress.</h3><p class="pub-price">€0 <small>with no time limit</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Start for free</a></article>
   <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
 </div>
-<div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or expeditions. We don’t sell progression.</p></div>`;
+<div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or shared challenges. We don’t sell progression.</p></div>`;
   const home = {
     title: "TITAN — Free multisport training log and sports tracker",
     description: "A free sports tracking app: a log for 260 sports, your stats, your records and an RPG-style progression. Private by default.",
@@ -92,36 +92,36 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["weight", "Strength training", "Exercises, sets, loads, reps, RIR. Reusable routines, progression per exercise and per variant."],
       ["run", "Running", "Distance, duration to the second, pace and GPX import. Records over 1, 5, 10, 21.1 and 42.2 km with the source session."],
       ["mountain", "Climbing", "Bouldering or routes, French grades, Fontainebleau and V-scale kept separate. Attempts and sends."],
-      ["wave", "And 250 more", "Swimming, padel, yoga, combat sports, skiing… Each sport has its family, its fields and its markers."],
+      ["wave", "And 250 more", "Swimming, padel, yoga, combat sports, skiing… Each sport has its family, its fields and its measures."],
     ], 4) },
-      adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent cadence. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
+      adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent active days. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
       faq: homeFaq,
       details: [
         { id: "offers", summary: "Free and TITAN+: compare the plans", body: `<h3>The core is free. For good.</h3><p>TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p>${offers}` },
-        { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol>
+        { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>Your week, sport by sport. Home tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Ranks, level by sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, a shared challenge moves forward with the others.</span></div></li></ol>
     <h3>Not charts. Answers.</h3><p>Every week, TITAN answers the questions you actually ask yourself, and says what the answer is based on.</p><div class="pub-grid cols-2">${[
       ["Am I making progress?", "“5 h 20 over the last 4 weeks, 40 min more than the 4 before.”"],
       ["Where does my time go?", "“Endurance takes 62% of your time over 12 weeks, then strength (24%).”"],
       ["Is my week heavy?", "“Load comparable to your average: nothing unusual.”"],
       ["Is my pace improving?", "“On your 8 to 12 km runs, 5:02 /km against 5:14 two months ago.”"],
       ["Is my strength improving?", "“Barbell squat: best set at 85 kg × 5, against 80 kg × 5 in August.”"],
-      ["Am I keeping my cadence?", "“3 active days out of 3 aimed for, 6 weeks kept out of the last 8.”"],
+      ["Am I keeping my sport days?", "“3 active days out of 3 aimed for, 6 weeks kept out of the last 8.”"],
     ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine">Examples of wording, with fictitious values.</p>
     <h3>Five layers. None can be bought.</h3>${cards([
-      ["crown", "Rank", `Seven ranks, from ${RANKS["Éclaireur"]} to ${RANKS["Légende"]}. At three 45-minute sessions a week: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
-      ["target", "Mastery", "Ten tiers per sport, which take hours <strong>and</strong> weeks of practice. Reference: 160 hours over 90 weeks."],
-      ["calendar", "Cadence", "You choose how many active days to aim for. A paused week counts neither for nor against you. No toxic streak."],
+      ["crown", "Ranks", `Seven ranks, from ${RANKS["Éclaireur"]} to ${RANKS["Légende"]}. At three 45-minute sessions a week: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
+      ["target", "Level by sport", "Ten tiers per sport, which take hours <strong>and</strong> weeks of practice. Reference: 160 hours over 90 weeks."],
+      ["calendar", "Active days", "You choose how many active days to aim for. A paused week counts neither for nor against you. No toxic streak."],
       ["compass", "Adventure", "Four worlds, thirty-six beacons, four guardians who ask for consistency rather than a feat."],
-      ["star", "Collection", "Badges, milestones, records, expedition titles, rank frames: your journey, told without inflating anything."],
+      ["star", "Collection", "Badges, milestones, records, season titles, rank frames: your journey, told without inflating anything."],
       ["shield", "Fairness", "The same caps for everyone, subscribers included. A session logged more than 30 days after its date enters the log without XP."],
     ], 2)}
     <h3>The adventure</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div>
     <h3>Move forward with others. Without showing everything.</h3>${cards([
-      ["send", "Moments", "A record, a beacon, a great week: you choose what your friends see, one Moment at a time. They can cheer you on."],
+      ["send", "Feed", "A record, a beacon, a great week: you choose what your friends see, one post at a time. They can cheer you on."],
       ["flag", "No-stakes challenges", "Between friends, in minutes of effort or in active days. No credits at stake, 90 minutes counted at most per day."],
-      ["mountain", "Expeditions", "One season, one guardian, the whole community. Every minute of effort counts the same, whatever the sport."],
-      ["group", "Guild", "A shared weekly effort goal and a discussion thread, with no entry cost."],
-      ["shield", "Coaching with consent", "The athlete chooses the period, the sport and the details shared. The coach suggests, and never edits the log."],
+      ["mountain", "Shared challenges", "One season, one guardian, the whole community. Every minute of effort counts the same, whatever the sport."],
+      ["group", "Team", "A shared weekly effort goal and a discussion thread, with no entry cost."],
+      ["shield", "My coach", "The athlete chooses the period, the sport and the details shared. The coach suggests, and never edits the log."],
       ["lock", "Private by default", "Friends on accepted request, public profile off, usage statistics linked to your account only with your consent."],
     ], 2)}` },
       ],
@@ -132,11 +132,11 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const start = guideLayout("/debuter-titan", {
     h1: "Your first day,<br>in two minutes",
     lead: "No need to set everything up. One sport, one session, and TITAN can already help you.",
-    note: `<p class="pub-note">${inFrench} On titan-app.fr, HQ is called “QG”, Progress “Progrès” and Profile “Profil”.</p>`,
+    note: `<p class="pub-note">${inFrench} On titan-app.fr, Home is called “Accueil”, Progress “Progrès” and Profile “Profil”.</p>`,
     sections: [
       ["welcome", "1. Two steps", "<p>Your sport, then your first session. That is all TITAN asks for at the start. Your other sports, your sport days per week and your privacy are set later, whenever you like, in the settings. You can try without an account: everything stays on your device, clearly marked as a discovery.</p>"],
       ["session", "2. Log what you really did", `<p>Choose the sport, the date, then the useful fields: distance and duration for a run, exercises and sets for strength training, grades for climbing. A real duration is worth more than an invented distance.</p><p class="pub-note">No network? Save anyway: the session is sent on its own when the connection returns.</p>`],
-      ["hq", "3. Read your HQ", "<p>HQ shows one important thing at a time: the next useful action, your week compared with your cadence, and what has changed since your last visit. Each recommendation says why it is suggested to you.</p>"],
+      ["hq", "3. Read your Home", "<p>Home shows one important thing at a time: the next useful action, your week compared with the days you aim for, and what has changed since your last visit. Each recommendation says why it is suggested to you.</p>"],
       ["week", "4. Understand your week", "<p>In Progress, the recap answers concrete questions: am I making progress, where does my time go, is my week heavy. Each answer cites the sessions it is based on.</p>"],
       ["account", "5. Keep your sessions", "<p>Create an account whenever you like: your discovery sessions can join it. The account syncs your devices and makes your progression official. You can export or delete your data at any time from Profile.</p>"],
     ],

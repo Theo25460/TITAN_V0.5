@@ -70,13 +70,13 @@ function card(list) {
       <p>${list.length === 1 && list[0].id === "bouldering" ? "Un bloc peut demander plusieurs essais. Garde la cotation de la salle et distingue les passages tentés des blocs réussis." : list.length === 1 && list[0].id === "muscu_gym" ? "Quatre séries pour chacun des quatre exercices donnent seize séries. Note la charge et les répétitions de chacune pour retrouver ta dernière séance." : "La vitesse divise la distance par la durée. L’allure indique le temps par kilomètre ou par 100 m en natation. Une mesure absente reste absente."}</p>
       <ul class="m1-gets">
         <li>${icon("journal")}<span><strong>Ton journal la garde</strong> avec ses vraies mesures : ${each((ex, i) => `<span ${attrs(ex, i)}>${esc(measures(ex))}</span>`)}.</span></li>
-        <li>${icon("star")}<span><strong>Premier repère :</strong> la prochaine séance comparable dira si tu le bats. Chaque record garde sa séance source.</span></li>
+        <li>${icon("star")}<span><strong>Première mesure :</strong> la prochaine séance comparable dira si tu le bats. Chaque record garde sa séance source.</span></li>
         <li>${icon("calendar")}<span><strong>Ta semaine avance d’un jour actif</strong> sur le rythme que tu choisis (1 à 7 jours).</span></li>
       </ul></details>
       <div class="m1-rpg-layer" data-m1-rpg>
         <p><strong>Couche aventure, facultative</strong></p>
         <p data-m1-xp>${each((ex, i) => EFFORTS.map((e) => { const x = exampleXp(ex, e.rpe); return `<span ${attrs(ex, i)} data-effort="${e.rpe}"><strong>≈ ${nb(x.xp)} XP</strong> estimés pour ${ex.minutes} min d’effort ${e.label.toLowerCase()}${x.capped ? `, plafonnés à ${nb(E.DAILY_XP_CAP)} XP par jour` : ""}.</span>`; }).join(""))} L’XP suit la durée et le ressenti, pas le nombre de séances. Le calcul officiel est fait par le serveur, avec les mêmes plafonds pour tous ; un exemple ne rapporte rien.</p>
-        <p>Ta maîtrise de ce sport grandit séance après séance, et tes jours actifs font avancer la campagne que tu as choisie, si tu en as démarré une.</p>
+        <p>Ton niveau dans ce sport grandit séance après séance, et tes jours actifs font avancer la campagne que tu as choisie, si tu en as démarré une.</p>
       </div>
     </article>
     <div class="m1-next">

@@ -21,7 +21,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     images: { home: "Zwei TITAN-Bildschirme auf Französisch: Statistiken über alle Sportarten und die Liste der Einheiten.", entry: "Einen Lauf in TITAN eintragen, auf Französisch: Distanz, Dauer und Anstrengung.", settings: "Die Datenschutz-Einstellungen in TITAN, auf Französisch.", settingsLink: "Meine Datenschutz-Einstellungen (auf Französisch)" },
     onThisPage: "Auf dieser Seite",
     inFrench: "auf Französisch",
-    final: { h2: "Deine nächste Einheit<br>zählt schon.", lead: "Wähle deine Sportarten und deinen Rhythmus, trag deine erste Einheit ein. Ohne Konto zum Ausprobieren, ohne Kreditkarte zum Bleiben.", start: "Loslegen", login: "Ich habe ein Konto" },
+    final: { h2: "Deine nächste Einheit<br>zählt schon.", lead: "Wähle deine Sportarten und trag deine erste Einheit ein. Ohne Konto zum Ausprobieren, ohne Kreditkarte zum Bleiben.", start: "Loslegen", login: "Ich habe ein Konto" },
   };
   const t = { ...chrome, chrome };
   const { docLayout, guideLayout, homeLayout } = layouts(t);
@@ -49,10 +49,10 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const FREE = [
     "Vollständiges Multisport-Trainingstagebuch: 260 Sportarten, Liste, Kalender, Bearbeitung, Export als CSV und JSON",
     "Rekorde mit ihrer Quelleinheit, datierte Ziele, Wochenrückblick",
-    "Rang, Meisterschaft pro Sportart, gewählter Rhythmus, Sammlung",
+    "Ränge, Level je Sportart, angepeilte aktive Tage, Sammlung",
     "Vier vollständige Kampagnen: 36 Kapitel, 4 Wächter",
-    "Community: Freunde mit Einwilligung, Momente, Herausforderungen ohne Einsatz, Expeditionen, Gilde",
-    "Werkstatt: Rahmen, Kartenstile und Karten, verdient mit deinen Credits",
+    "Community: Freunde mit Einwilligung, Feed, Herausforderungen ohne Einsatz, gemeinsame Herausforderungen, Team",
+    "Personalisierung: Rahmen, Kartenstile und Karten, verdient mit deinen Credits",
     "5 Routinen, Coaching für bis zu 3 Sportler, öffentliches Profil (optional)",
   ];
   const PLUS = [
@@ -76,7 +76,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   <article class="pub-card"><p class="pub-eyebrow">Klassisch</p><h3>Alles, was dich weiterbringt.</h3><p class="pub-price">0 € <small>ohne zeitliche Begrenzung</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Kostenlos loslegen</a></article>
   <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Mehr Überblick über dein Training.</h3><p class="pub-price">Preis wird von Google Play angezeigt</p>${check(PLUS)}<p class="pub-fine">Das Abo wird nur in der Android-App über Google Play abgeschlossen, das den Preis vor jedem Kauf anzeigt.</p></article>
 </div>
-<div class="pub-card"><p class="pub-eyebrow">Was TITAN+ nie ändert</p><p>Keine zusätzlichen XP, keine zusätzlichen Credits, keine angehobene Obergrenze, kein Vorsprung bei Wächtern, Ranglisten oder Expeditionen. Wir verkaufen keinen Fortschritt.</p></div>`;
+<div class="pub-card"><p class="pub-eyebrow">Was TITAN+ nie ändert</p><p>Keine zusätzlichen XP, keine zusätzlichen Credits, keine angehobene Obergrenze, kein Vorsprung bei Wächtern, Ranglisten oder gemeinsamen Herausforderungen. Wir verkaufen keinen Fortschritt.</p></div>`;
   const home = {
     title: "TITAN — Kostenloses Trainingstagebuch für alle Sportarten",
     description: "Kostenlose Sport-App: ein Trainingstagebuch für 260 Sportarten, deine Statistiken, deine Rekorde und Fortschritt wie in einem Rollenspiel. Standardmäßig privat.",
@@ -92,36 +92,36 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["weight", "Krafttraining", "Übungen, Sätze, Gewichte, Wiederholungen, RIR. Wiederverwendbare Routinen, Fortschritt pro Übung und pro Variante."],
       ["run", "Laufen", "Distanz, Dauer auf die Sekunde, Pace und GPX-Import. Rekorde über 1, 5, 10, 21,1 und 42,2 km mit der Quelleinheit."],
       ["mountain", "Klettern", "Bouldern oder Route, französische Grade, Fontainebleau und V-Skala getrennt geführt. Versuche und Durchstiege."],
-      ["wave", "Und 250 weitere", "Schwimmen, Padel, Yoga, Kampfsport, Ski… Jede Sportart hat ihre Familie, ihre Felder und ihre Orientierungspunkte."],
+      ["wave", "Und 250 weitere", "Schwimmen, Padel, Yoga, Kampfsport, Ski… Jede Sportart hat ihre Familie, ihre Felder und ihre Messwerte."],
     ], 4) },
-      adventure: { h2: "Vier Welten.<br>Dein Sport bringt sie wieder zum Leuchten.", lead: "Starte eine Kampagne vor deiner nächsten Einheit: Deine aktiven Tage können dann ihre Leuchtfeuer voranbringen. Neue Kapitel folgen deinem jüngsten Rhythmus. Der Wächter verlangt mindestens zwei verschiedene Tage und die zu Beginn festgelegte Anstrengung, höchstens 90 Minuten pro Tag." },
+      adventure: { h2: "Vier Welten.<br>Dein Sport bringt sie wieder zum Leuchten.", lead: "Starte eine Kampagne vor deiner nächsten Einheit: Deine aktiven Tage können dann ihre Leuchtfeuer voranbringen. Neue Kapitel folgen deinen letzten aktiven Tagen. Der Wächter verlangt mindestens zwei verschiedene Tage und die zu Beginn festgelegte Anstrengung, höchstens 90 Minuten pro Tag." },
       faq: homeFaq,
       details: [
         { id: "angebote", summary: "Kostenlos und TITAN+: Angebote vergleichen", body: `<h3>Der Kern ist kostenlos. Für immer.</h3><p>TITAN+ unterstützt das Projekt mit mehr Routinen, mehr Kapazität für Coaches und mehr Personalisierung. Die vier Welten gehören zum kostenlosen Angebot; kein Abo kauft Fortschritt.</p>${offers}` },
-        { id: "kreislauf", summary: "Alles, was TITAN kann", body: `<h3>Planen. Bewegen. Verstehen. Und mit Lust wiederkommen.</h3><p>Jede Einheit dreht denselben Kreislauf, ohne überflüssigen Bildschirm zwischen dir und deinem Training.</p><ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Eine typische Woche, Sportart für Sportart. Die Basis zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Rang, Meisterschaft pro Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine Expedition kommt mit den anderen voran.</span></div></li></ol>
+        { id: "kreislauf", summary: "Alles, was TITAN kann", body: `<h3>Planen. Bewegen. Verstehen. Und mit Lust wiederkommen.</h3><p>Jede Einheit dreht denselben Kreislauf, ohne überflüssigen Bildschirm zwischen dir und deinem Training.</p><ol class="pub-loop"><li><div><strong>Ich plane</strong><span>Deine Woche, Sportart für Sportart. Der Start zeigt dir, was heute geplant ist.</span></div></li><li><div><strong>Ich bewege mich</strong><span>Der Sport, den du liebst, in deinem Rhythmus. TITAN schreibt dir weder Pace noch Belastung vor.</span></div></li><li><div><strong>Ich trage ein</strong><span>In wenigen Sekunden, auch ohne Netz. Die Felder passen sich der Sportart an.</span></div></li><li><div><strong>Ich verstehe</strong><span>Der Wochenrückblick beantwortet echte Fragen, mit den Quelleinheiten.</span></div></li><li><div><strong>Ich komme voran</strong><span>Ränge, Level je Sportart, datierte Rekorde. Ein langer Fortschritt, nie gekauft.</span></div></li><li><div><strong>Die Welt reagiert</strong><span>Ein Leuchtfeuer geht an, ein Wächter weicht zurück, eine gemeinsame Herausforderung kommt voran.</span></div></li></ol>
     <h3>Keine Diagramme. Antworten.</h3><p>Jede Woche beantwortet TITAN die Fragen, die du dir wirklich stellst, und sagt, worauf die Antwort beruht.</p><div class="pub-grid cols-2">${[
       ["Komme ich voran?", "„5 h 20 in den letzten 4 Wochen, 40 Min. mehr als in den 4 davor.“"],
       ["Wohin geht meine Zeit?", "„Ausdauer macht über 12 Wochen 62 % deiner Zeit aus, danach Kraft (24 %).“"],
       ["Ist meine Woche anstrengend?", "„Belastung vergleichbar mit deinem Durchschnitt: nichts Ungewöhnliches.“"],
       ["Wird meine Pace besser?", "„Bei deinen Läufen von 8 bis 12 km 5:02 /km gegenüber 5:14 vor zwei Monaten.“"],
       ["Wird meine Kraft besser?", "„Kniebeuge mit Langhantel: bester Satz mit 85 kg × 5, gegenüber 80 kg × 5 im August.“"],
-      ["Halte ich meinen Rhythmus?", "„3 aktive Tage von 3 geplanten, 6 gehaltene Wochen von den letzten 8.“"],
+      ["Halte ich meine Sporttage ein?", "„3 aktive Tage von 3 geplanten, 6 gehaltene Wochen von den letzten 8.“"],
     ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine">Beispielformulierungen mit erfundenen Werten.</p>
     <h3>Fünf Ebenen. Keine ist käuflich.</h3>${cards([
-      ["crown", "Der Rang", `Sieben Ränge, vom ${RANKS["Éclaireur"]} bis zur ${RANKS["Légende"]}. Mit drei Einheiten von 45 Minuten pro Woche: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
-      ["target", "Die Meisterschaft", "Zehn Stufen pro Sportart, die Stunden <strong>und</strong> Wochen an Übung verlangen. Referenz: 160 Stunden über 90 Wochen."],
-      ["calendar", "Der Rhythmus", "Du wählst, wie viele aktive Tage du anpeilst. Eine Pausenwoche zählt weder für noch gegen dich. Keine toxische Serie."],
+      ["crown", "Die Ränge", `Sieben Ränge, vom ${RANKS["Éclaireur"]} bis zur ${RANKS["Légende"]}. Mit drei Einheiten von 45 Minuten pro Woche: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
+      ["target", "Das Level je Sportart", "Zehn Stufen pro Sportart, die Stunden <strong>und</strong> Wochen an Übung verlangen. Referenz: 160 Stunden über 90 Wochen."],
+      ["calendar", "Die aktiven Tage", "Du wählst, wie viele aktive Tage du anpeilst. Eine Pausenwoche zählt weder für noch gegen dich. Keine toxische Serie."],
       ["compass", "Das Abenteuer", "Vier Welten, sechsunddreißig Leuchtfeuer, vier Wächter, die eher Beständigkeit als eine Heldentat verlangen."],
-      ["star", "Die Sammlung", "Abzeichen, Meilensteine, Rekorde, Expeditionstitel, Rangrahmen: dein Weg, erzählt, ohne etwas aufzublasen."],
+      ["star", "Die Sammlung", "Abzeichen, Meilensteine, Rekorde, Saisontitel, Rangrahmen: dein Weg, erzählt, ohne etwas aufzublasen."],
       ["shield", "Die Fairness", "Dieselben Obergrenzen für alle, Abonnenten eingeschlossen. Eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP ins Trainingstagebuch."],
     ], 2)}
     <h3>Das Abenteuer</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Kostenlos"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div>
     <h3>Mit anderen vorankommen. Ohne alles zu zeigen.</h3>${cards([
-      ["send", "Momente", "Ein Rekord, ein Leuchtfeuer, eine starke Woche: Du entscheidest, was deine Freunde sehen, Moment für Moment. Sie können dich anfeuern."],
+      ["send", "Der Feed", "Ein Rekord, ein Leuchtfeuer, eine starke Woche: Du entscheidest, was deine Freunde sehen, Beitrag für Beitrag. Sie können dich anfeuern."],
       ["flag", "Herausforderungen ohne Einsatz", "Unter Freunden, in Minuten Anstrengung oder in aktiven Tagen. Keine Credits im Spiel, höchstens 90 Minuten pro Tag gezählt."],
-      ["mountain", "Expeditionen", "Eine Saison, ein Wächter, die ganze Community. Jede Minute Anstrengung zählt gleich, egal bei welcher Sportart."],
-      ["group", "Gilde", "Ein gemeinsames wöchentliches Ziel an Anstrengung und ein Gesprächsfaden, ohne Eintrittskosten."],
-      ["shield", "Coaching mit Einwilligung", "Der Sportler wählt den Zeitraum, die Sportart und die geteilten Details. Der Coach schlägt vor, er ändert nie das Trainingstagebuch."],
+      ["mountain", "Gemeinsame Herausforderungen", "Eine Saison, ein Wächter, die ganze Community. Jede Minute Anstrengung zählt gleich, egal bei welcher Sportart."],
+      ["group", "Team", "Ein gemeinsames wöchentliches Ziel an Anstrengung und ein Gesprächsfaden, ohne Eintrittskosten."],
+      ["shield", "Mein Coach", "Der Sportler wählt den Zeitraum, die Sportart und die geteilten Details. Der Coach schlägt vor, er ändert nie das Trainingstagebuch."],
       ["lock", "Standardmäßig privat", "Freunde nur auf angenommene Anfrage, öffentliches Profil aus, Nutzungsstatistiken nur mit deiner Einwilligung mit deinem Konto verknüpft."],
     ], 2)}` },
       ],
@@ -132,11 +132,11 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const start = guideLayout("/debuter-titan", {
     h1: "Dein erster Tag,<br>in zwei Minuten",
     lead: "Du musst nicht alles einstellen. Eine Sportart, eine Einheit, und TITAN kann dir schon helfen.",
-    note: `<p class="pub-note">${inFrench} Auf titan-app.fr heißt die Basis „QG“, Fortschritt „Progrès“ und Profil „Profil“.</p>`,
+    note: `<p class="pub-note">${inFrench} Auf titan-app.fr heißt der Start „Accueil“, Fortschritt „Progrès“ und Profil „Profil“.</p>`,
     sections: [
       ["willkommen", "1. Zwei Schritte", "<p>Deine Sportart, dann deine erste Einheit. Mehr fragt TITAN am Anfang nicht. Deine anderen Sportarten, deine Sporttage pro Woche und deinen Datenschutz stellst du später ein, wann du willst, in den Einstellungen. Du kannst ohne Konto ausprobieren: Alles bleibt auf deinem Gerät, klar als Entdeckung gekennzeichnet.</p>"],
       ["einheit", "2. Eintragen, was du wirklich gemacht hast", `<p>Wähle die Sportart, das Datum, dann die nützlichen Felder: Distanz und Dauer für einen Lauf, Übungen und Sätze beim Krafttraining, Grade beim Klettern. Eine echte Dauer ist mehr wert als eine erfundene Distanz.</p><p class="pub-note">Kein Netz? Speichere trotzdem: Die Einheit wird von selbst gesendet, sobald die Verbindung zurück ist.</p>`],
-      ["basis", "3. Deine Basis lesen", "<p>Die Basis zeigt immer nur eine wichtige Sache: die nächste sinnvolle Aktion, deine Woche im Vergleich zu deinem Rhythmus und was sich seit deinem letzten Besuch verändert hat. Jede Empfehlung sagt, warum sie dir vorgeschlagen wird.</p>"],
+      ["basis", "3. Deinen Start lesen", "<p>Der Start zeigt immer nur eine wichtige Sache: die nächste sinnvolle Aktion, deine Woche im Vergleich zu deinen angepeilten Tagen und was sich seit deinem letzten Besuch verändert hat. Jede Empfehlung sagt, warum sie dir vorgeschlagen wird.</p>"],
       ["woche", "4. Deine Woche verstehen", "<p>Unter Fortschritt beantwortet der Rückblick konkrete Fragen: Komme ich voran, wohin geht meine Zeit, ist meine Woche anstrengend. Jede Antwort nennt die Einheiten, auf denen sie beruht.</p>"],
       ["konto", "5. Deine Einheiten behalten", "<p>Leg ein Konto an, wann du willst: Deine Entdeckungs-Einheiten können übernommen werden. Das Konto synchronisiert deine Geräte und macht deinen Fortschritt offiziell. Du kannst deine Daten jederzeit unter Profil exportieren oder löschen.</p>"],
     ],

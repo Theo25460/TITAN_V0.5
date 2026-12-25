@@ -32,8 +32,8 @@ const int = (text, re, what) => {
   return Number(m[1]);
 };
 const NBSP = /[  ]/g;
-/** Visible text of a page: no scripts, styles or tags; entities and non-breaking spaces normalised. */
-const visible = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
+/** Visible text of a page: no scripts, styles or tags; entities, non-breaking spaces and break points (L9: &shy;, <wbr>, never seen) normalised. */
+const visible = (html) => html.replace(/&shy;|<wbr>/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(NBSP, " ").replace(/\s+/g, " ");
 
 /* ---------- The generated public pages, rebuilt from their generators (the committed copies equal them: public-generators.test.mjs). ---------- */

@@ -8,13 +8,15 @@ import { createServer } from "node:net";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
-import { ECRANS, HAUTEUR, JOUR, LARGEUR, MONTAGE } from "../lib/public-images.mjs";
+import { ECRANS as POSES, HAUTEUR, JOUR, LARGEUR, MONTAGE, SUITE } from "../lib/public-images.mjs";
 import { connectedScript } from "./fixture-connected.mjs";
 import { profil } from "./profils.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const args = process.argv.slice(2), s = args.indexOf("--sortie");
 const sortie = s >= 0 ? args.splice(s, 2)[1] : join(ROOT, "image/produit");
+// Un écran de la suite ne se photographie que nommé, et seulement dans un dossier d'essai : image/produit/ ne porte que la liste posée.
+const ECRANS = args.length && s >= 0 ? { ...POSES, ...SUITE.ecrans } : POSES;
 const noms = args.length ? args : Object.keys(ECRANS);
 const port = await new Promise((ok) => { const libre = createServer().listen(0, () => { const { port: p } = libre.address(); libre.close(() => ok(p)); }); });
 const base = `http://127.0.0.1:${port}`;

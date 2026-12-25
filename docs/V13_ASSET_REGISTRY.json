@@ -24,13 +24,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/public.css",
-          "lines": [
-            52
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/signature.css",
           "lines": [
             6
@@ -69,7 +62,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/public.css",
           "css/signature.css",
           "css/titan/progres.css",
           "js/app/story.js"
@@ -1764,9 +1756,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/one-profil-atelier.css",
+          "source": "css/titan/offre.css",
           "lines": [
-            25
+            65
           ],
           "evidence": "literal"
         },
@@ -1851,7 +1843,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/one-profil-atelier.css",
+          "css/titan/offre.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -1894,9 +1886,9 @@
           "evidence": "literal"
         },
         {
-          "source": "css/one-profil-atelier.css",
+          "source": "css/titan/offre.css",
           "lines": [
-            41
+            4
           ],
           "evidence": "literal"
         },
@@ -1975,7 +1967,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/one-profil-atelier.css",
+          "css/titan/offre.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -14897,9 +14889,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/one-profil-atelier.css",
+          "source": "css/titan/offre.css",
           "lines": [
-            25
+            65
           ],
           "evidence": "literal"
         },
@@ -14934,7 +14926,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/one-profil-atelier.css",
+          "css/titan/offre.css",
           "js/app/camp.js",
           "mobile/src/core/images.ts"
         ]
@@ -15805,8 +15797,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 45507,
-      "version": "sha256:f63a5f79a3cd351d6b4c566003b6d833f7873c4a5ac094c56cae38e9d4b13459",
+      "bytes": 45558,
+      "version": "sha256:b610aaf63d3c598ea9aa5ab37670ac8988c40504ad1f4232e7a132f3965f8171",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
