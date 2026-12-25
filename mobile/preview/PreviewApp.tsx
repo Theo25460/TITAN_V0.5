@@ -15,7 +15,7 @@ import { DialogHost } from "../src/components/Dialog";
 import { NOM_PROVISOIRE } from "../src/lib/nom";
 import { PickerHost } from "../src/components/Picker";
 import { ToastProvider } from "../src/components/Toast";
-import { RootNavigator } from "../src/navigation/RootNavigator";
+import { RootNavigator, stackOptions } from "../src/navigation/RootNavigator";
 import { colors, fonts } from "../src/theme/tokens";
 import { _setPedometerForTests, createPedometer } from "../src/lib/pedometer";
 import { localDay } from "../src/lib/steps";
@@ -29,6 +29,9 @@ import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
 import { traceInventee } from "./trace";
 import { previewState } from "./state";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
+import { TitanPlusIos } from "../src/screens/settings/TitanPlusIos";
 
 // #QG&state=steps: TITAN's own step counter switched on, with a simulated sensor that keeps walking, so the live card and the steps screen can be reviewed.
 if (typeof window !== "undefined" && window.location.hash.includes("state=steps")) {
@@ -58,6 +61,23 @@ if (typeof window !== "undefined" && window.location.hash.includes("state=steps"
 queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.live": true, "screens.seasons": true, ...drapeauxCoach } });
 void refreshLiveFlag("owner-a");
 void loadLive("owner-a");
+
+// #TitanPlusIos: the App Store purchase page of the iPhone build (App Review screenshot of the subscriptions), with a fake StoreKit
+// returning the three monthly subscriptions at the prices set in App Store Connect. Nothing is bought, nothing leaves the page.
+const IOS_PLUS = previewState.route === "TitanPlusIos";
+const IOS_PRICES = ["4,99 €", "19,99 €", "39,99 €"];
+if (IOS_PLUS) {
+  const none = async () => undefined;
+  _setAppleIapForTests({
+    initConnection: async () => true,
+    fetchProducts: async () => IOS_PLANS.map((p, i) => ({ id: p.id, displayPrice: IOS_PRICES[i]!, subscriptionPeriodUnitIOS: "month" as const, subscriptionPeriodNumberIOS: "1" })),
+    getAvailablePurchases: async () => [],
+    requestPurchase: none, finishTransaction: none, deepLinkToSubscriptions: none,
+    purchaseUpdatedListener: () => ({ remove() {} }), purchaseErrorListener: () => ({ remove() {} }),
+  });
+}
+const IosStack = createNativeStackNavigator();
+const IosPlus = () => <TitanPlusIos />;
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
@@ -121,7 +141,11 @@ export default function PreviewApp() {
         <QueryClientProvider client={client}>
           <ToastProvider>
             <NavigationContainer ref={ref} theme={theme} onReady={open}>
-              <RootNavigator />
+              {IOS_PLUS ? (
+                <IosStack.Navigator screenOptions={stackOptions}>
+                  <IosStack.Screen name="TitanPlusIos" component={IosPlus} options={{ title: "TITAN+" }} />
+                </IosStack.Navigator>
+              ) : <RootNavigator />}
             </NavigationContainer>
             <DialogHost />
             <PickerHost />
