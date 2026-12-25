@@ -221,8 +221,8 @@ test("coaching context: an older draft invalidates a silently changed refreshed 
     const node=await (await reglages(f)).elementHandle();
     const before=network.calls.filter(c=>c.action==="snapshot").length;
     await page.evaluate(()=>window.dispatchEvent(new Event("online")));await f.calls("snapshot",before+1);await settle(page);
-    await page.evaluate(()=>window.titanAccountTransition.epoch++);
-    await page.getByRole("dialog").getByRole("button",{name:"Enregistrer",exact:true}).click();await closed(page,node);
+    // D'un seul geste : une réponse en route peut fermer la feuille toute seule dès que le compte a changé, avant un clic séparé.
+    await page.evaluate(()=>{const b=[...document.querySelectorAll("dialog[open] button")].find(x=>x.textContent.trim()==="Enregistrer");window.titanAccountTransition.epoch++;b.click();});await closed(page,node);
     assert.equal(mutations(network).length,0);await rienDe(page,"A");assert.deepEqual(f.errors,[]);
   }finally{await f.close();}
 });
