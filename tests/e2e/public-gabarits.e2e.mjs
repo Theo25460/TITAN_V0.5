@@ -33,6 +33,11 @@ async function ouvrir(chemin, [width, height] = [390, 844], { reponse = "denied"
 // La largeur demandée, pas innerWidth : un téléphone élargit sa page quand elle déborde, et l'écart serait alors nul.
 const debord = (page) => page.evaluate((w) => document.documentElement.scrollWidth - w, page.viewportSize().width);
 const hauteur = (page) => page.evaluate(() => document.documentElement.scrollHeight);
+/** Les pages du site construit qui chargent une des feuilles données : une page ajoutée demain est vérifiée sans toucher aux essais. */
+const pagesDe = (dossier, feuilles = ["public"]) => readdirSync(`${ROOT}dist/${dossier}`)
+  .filter((f) => f.endsWith(".html") && feuilles.some((n) => readFileSync(`${ROOT}dist/${dossier}${f}`, "utf8").includes(`css/titan/${n}.css`)))
+  .map((f) => "/" + dossier + f.replace(/(index)?\.html$/, ""));
+const publiques = (feuilles) => ["de/", "en/", ""].flatMap((dossier) => pagesDe(dossier, feuilles));
 
 for (const taille of [[390, 844], [1440, 900]]) {
   test(`PUB-03 : l'accueil a quatre sections et tient en trois écrans et demi à ${taille.join(" × ")}`, async (t) => {
@@ -87,7 +92,7 @@ for (const taille of [[320, 640], [360, 640], [390, 844]]) {
       const coupes = await page.evaluate((w) => {
         const trop = [];
         for (const e of document.querySelectorAll(".pub-header a, .pub-header summary, main :is(h1, h2, h3, a, button, summary, label, p, li), .pub-footer a")) {
-          if (!e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region]")) continue;
+          if (!e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region], .sr-only")) continue;
           const plage = document.createRange(); plage.selectNodeContents(e);
           const droite = Math.max(...[...plage.getClientRects()].map((r) => r.right), 0);
           if (droite > w + 1) trop.push(`${e.tagName} « ${e.textContent.trim().slice(0, 40)} » ${Math.round(droite)}`);
@@ -101,8 +106,7 @@ for (const taille of [[320, 640], [360, 640], [390, 844]]) {
 }
 
 test("PUB-04 : à 320 px et 200 %, chaque mot de chaque page publique passe à la ligne, en allemand et en anglais aussi, réponses dépliées", async (t) => {
-  const publiques = (dossier) => readdirSync(ROOT + "dist/" + dossier).filter((f) => f.endsWith(".html") && readFileSync(ROOT + "dist/" + dossier + f, "utf8").includes("css/titan/public.css")).map((f) => "/" + dossier + f.replace(/(index)?\.html$/, ""));
-  const pages = [...publiques("de/"), ...publiques("en/"), ...publiques("")], trop = [];
+  const pages = publiques(), trop = [];
   assert.ok(pages.length > 50 && pages.includes("/de/") && pages.includes("/de/datenschutz"), `${pages.length} pages`);
   for (const chemin of pages) {
     const { page, context } = await ouvrir(chemin, [320, 640]);
@@ -155,6 +159,57 @@ test("PUB-04 : trois gabarits distincts, chacun avec une vraie image du produit"
   const [texte, cote] = [await page.locator(".pub-doc").boundingBox(), await page.locator(".pub-doc-cote").boundingBox()];
   assert.ok(cote.x > texte.x + texte.width, "les documents et l'écran sont à côté du texte");
   assert.equal(await page.locator('.pub-doc-cote a[href="/reglages#confidentialite"]').count(), 1);
+});
+
+for (const [taille, assez] of [[[390, 844], 180], [[1440, 900], 500]]) {
+  test(`PUB-01 : l'écran du produit se voit sans défiler, net et léger, dans la langue de la page, à ${taille[0]} px`, async (t) => {
+    for (const [chemin, nom] of [["/", "accueil"], ["/en/", "accueilEn"], ["/de/", "accueilDe"]]) {
+      const { page, context } = await ouvrir(chemin, taille);
+      t.after(() => context.close());
+      const image = page.locator('#produit img[src^="/image/produit/"], .pub-hero img[src^="/image/produit/"]').first();
+      await page.waitForFunction(() => document.querySelector('.pub-hero img[src^="/image/produit/"]').naturalWidth > 0);
+      const boite = await image.boundingBox(), vue = await image.evaluate(async (i) => { const b = await (await fetch(i.currentSrc)).blob(); return { src: new URL(i.currentSrc).pathname, large: (await createImageBitmap(b)).width, poids: b.size }; });
+      assert.match(vue.src, new RegExp(`^/image/produit/${nom}(-petite)?\\.webp$`), chemin);
+      assert.ok(Math.min(taille[1], boite.y + boite.height) - boite.y >= assez, `${chemin} : ${Math.round(taille[1] - boite.y)} px visibles`);
+      assert.ok(vue.large >= boite.width, `${chemin} : ${vue.large} px pour ${boite.width}`);
+      assert.ok(vue.poids > 0 && vue.poids <= 60 * 1024, `${chemin} : ${vue.poids} octets`);
+      await context.close();
+    }
+  });
+}
+
+test("PUB-05, PUB-07 : six usages, chacun avec sa capture ; les coachs voient leur espace", async (t) => {
+  for (const taille of [[390, 844], [1440, 900]]) {
+    const { page, context } = await ouvrir("/fonctionnalites", taille);
+    t.after(() => context.close());
+    const chapitres = page.locator(".pub-chapitre"), vus = [];
+    assert.equal(await chapitres.count(), 7, "six usages, puis la confidentialité");
+    for (const c of await chapitres.all()) {
+      const image = c.locator("img");
+      assert.equal(await image.count(), 1);
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((i) => i.decode());
+      vus.push(await image.evaluate((i) => new URL(i.currentSrc).pathname.replace("-petite", "")));
+      const [i, h] = [await image.boundingBox(), await c.locator("h2").boundingBox()];
+      assert.ok(taille[0] < 980 ? h.y + h.height <= i.y : i.x + i.width <= h.x, "le titre au-dessus de son écran, ou à côté");
+    }
+    assert.equal(new Set(vus).size, 7, vus.join(" "));
+    await page.goto(BASE + "/pour-les-coachs", { waitUntil: "load" });
+    const coach = page.locator(".pub-page-head img");
+    await coach.evaluate((i) => i.decode());
+    assert.match(await coach.evaluate((i) => i.currentSrc), /\/coach(-petite)?\.webp$/);
+    await context.close();
+  }
+});
+
+test("AID-01 : dans l'Aide, la recherche, les questions et le bouton vont du même bord au même bord", async (t) => {
+  for (const taille of [[390, 844], [834, 1112], [1440, 900]]) {
+    const { page, context } = await ouvrir("/service", taille);
+    t.after(() => context.close());
+    const bords = await page.evaluate(() => ["#aide-q", "[data-questions]", ".aide-liens", ".aide-contact [data-ecrire]"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    for (const b of bords) assert.deepEqual(b, bords[0], `${taille[0]} px : ${JSON.stringify(bords)}`);
+    await context.close();
+  }
 });
 
 test("PUB-08 : le pied de page a quatre groupes de quatre liens, et rien d'autre à parcourir", async (t) => {
@@ -251,4 +306,114 @@ test("L'accueil public ne demande ni plus de fichiers ni plus d'octets qu'avant 
     assert.ok(await total() <= 564, `${await total()} Ko jusqu'en bas à ${taille[0]} px`);
     await context.close();
   }
+});
+
+/* ---------- Seconde partie du lot : une seule échelle, aucune majuscule forcée, le grand texte, les mots entiers ---------- */
+// Lu dans la page : chaque texte affiché (balises, champs, contenus ajoutés par la feuille), sa taille et sa casse. Le rang identifie l'élément.
+const lireTextes = () => {
+  const vus = [];
+  let rang = 0;
+  for (const e of document.querySelectorAll("body *")) {
+    rang++;
+    const champ = e.matches("input:not([type=checkbox], [type=radio], [type=hidden]), select, textarea");
+    if (!champ && ![...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim())) continue;
+    const r = e.getBoundingClientRect();
+    if (!e.checkVisibility() || r.width < 2 || r.height < 2 || e.closest("svg, option, .sr-only")) continue;
+    const nom = `${e.tagName.toLowerCase()}${e.classList.length ? "." + [...e.classList].slice(0, 2).join(".") : ""} « ${(e.textContent || e.placeholder || "").trim().replace(/\s+/g, " ").slice(0, 30)} »`;
+    // Ce qui a son propre plafond : la marque et le bouton de l'en-tête, les titres, les boutons.
+    const genre = e.closest(".pub-header") ? "en-tête" : e.closest("h1") ? "h1" : e.closest("h2, h3") ? "titre" : e.closest(".asc-btn") ? "bouton" : "texte";
+    for (const p of ["", "::before", "::after"]) {
+      const s = getComputedStyle(e, p || null);
+      if (p && !/[\p{L}\p{N}]/u.test(s.content.replace(/^(none|normal|counter.*)$/, ""))) continue;
+      vus.push({ rang: rang + p, comparaison: Boolean(e.closest(".tp-compare")), nom: nom + p, genre, taille: Math.round(parseFloat(s.fontSize) * 100) / 100, casse: s.textTransform });
+    }
+  }
+  return vus;
+};
+const ouvrirTout = () => { for (const d of document.querySelectorAll("details:not(.pub-menu)")) d.open = true; };
+// Une page lue une fois sert aux deux essais : à 100 %, puis à 200 %.
+const lus = new Map();
+async function relever(taille) {
+  if (lus.has(taille[0])) return lus.get(taille[0]);
+  const pages = [...publiques(["public", "entree"]), "/reglages"], releve = [];
+  assert.ok(pages.length > 55 && ["/titan-plus", "/service", "/outils-sport", "/onboarding", "/login", "/de/hilfe"].every((p) => pages.includes(p)), `${pages.length} pages`);
+  for (const chemin of pages) {
+    const { page, context } = await ouvrir(chemin, taille);
+    await page.evaluate(ouvrirTout);
+    await page.waitForTimeout(200);
+    const avant = await page.evaluate(lireTextes);
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const apres = new Map((await page.evaluate(lireTextes)).map((x) => [x.rang, x.taille]));
+    releve.push([chemin, avant, apres]);
+    await context.close();
+  }
+  lus.set(taille[0], releve);
+  return releve;
+}
+for (const taille of [[390, 844], [1440, 900]]) {
+  test(`DES-05 : sur chaque page publique, chaque texte a une taille de l'échelle et garde sa casse, à ${taille[0]} px`, async () => {
+    const { tailles } = JSON.parse(readFileSync(ROOT + "design/jetons.json", "utf8")), fautes = [];
+    for (const [chemin, textes] of await relever(taille)) for (const x of textes) {
+      if (!tailles.includes(x.taille)) fautes.push(`${chemin} : ${x.taille} px, ${x.nom}`);
+      if (x.casse !== "none") fautes.push(`${chemin} : ${x.casse}, ${x.nom}`);
+    }
+    assert.deepEqual(fautes.slice(0, 12), [], `${fautes.length} faute(s)`);
+  });
+  test(`DES-05 : sur chaque page publique, tout texte à lire double entre 100 et 200 %, à ${taille[0]} px`, async () => {
+    // Un titre, un bouton et l'en-tête grandissent aussi, jusqu'à ce que leur mot le plus long tienne encore sur la ligne (PUB-04).
+    const minimum = taille[0] < 980 ? { texte: 1.9, bouton: 1.7, titre: 1.6, h1: 1.5, "en-tête": 1.25 } : { texte: 1.9, bouton: 1.9, titre: 1.9, h1: 1.3, "en-tête": 1.9 };
+    const fautes = [];
+    for (const [chemin, textes, apres] of await relever(taille)) if (chemin !== "/reglages") for (const x of textes) {
+      // En grand texte, le tableau des offres devient une liste : son en-tête et les réponses répétées laissent la place au nom de l'offre.
+      if (x.comparaison && !apres.has(x.rang)) continue;
+      const fois = apres.get(x.rang) / x.taille;
+      if (!(fois >= minimum[x.genre] - 0.005)) fautes.push(`${chemin} : ${x.taille} px × ${fois.toFixed(2)}, ${x.nom}`);
+    }
+    assert.deepEqual(fautes.slice(0, 12), [], `${fautes.length} faute(s)`);
+  });
+}
+
+// Un mot coupé l'est avec un trait d'union ; « ? », « ! », « : », « ; » et « » » restent avec le mot qui les précède.
+for (const [largeur, zoom] of [[390, 100], [320, 100], [320, 200]]) {
+  test(`PUB-04 : aucun mot coupé sans trait d'union, aucun signe seul en début de ligne, aucun bloc sur son voisin, à ${largeur} px et ${zoom} %`, async () => {
+    const fautes = [];
+    for (const chemin of publiques()) {
+      const { page, context } = await ouvrir(chemin, [largeur, 800]);
+      await page.evaluate(ouvrirTout);
+      if (zoom > 100) await page.addStyleTag({ content: `html { font-size: ${zoom}% !important; }` });
+      await page.waitForTimeout(100);
+      fautes.push(...await page.evaluate((chemin) => {
+        const vues = [], plage = document.createRange(), textes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const lignes = (n, debut, fin) => { plage.setStart(n, debut); plage.setEnd(n, fin); return new Set([...plage.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top))).size; };
+        for (let n = textes.nextNode(); n; n = textes.nextNode()) {
+          if (!n.data.trim() || !n.parentElement.checkVisibility() || n.parentElement.closest("script, option, .sr-only, .asc-skip")) continue;
+          // Après un trait d'union conditionnel, la première lettre porte aussi le trait dessiné à la fin de la ligne d'avant.
+          for (const m of n.data.matchAll(/[\p{L}\p{N}’']{2,}/gu)) if (lignes(n, m.index + (n.data[m.index - 1] === "\u00ad" ? 1 : 0), m.index + m[0].length) > 1) vues.push(`${chemin} : « ${m[0]} » coupé`);
+          for (const m of n.data.matchAll(/\S\s+[?!:;»]/g)) if (lignes(n, m.index, m.index + m[0].length) > 1) vues.push(`${chemin} : signe seul après « ${n.data.slice(Math.max(0, m.index - 20), m.index + 1).trim()} »`);
+        }
+        // Un bloc plus large que sa colonne passerait sur le voisin sans élargir la page.
+        for (const e of document.querySelectorAll("main *, .pub-footer *")) if (e.clientWidth > 1 && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === "visible" && e.checkVisibility()) vues.push(`${chemin} : ${e.tagName.toLowerCase()}.${e.className} de ${e.scrollWidth} px dans ${e.clientWidth} px`);
+        return vues;
+      }, chemin));
+      await context.close();
+    }
+    assert.deepEqual([...new Set(fautes)].slice(0, 12), [], `${fautes.length} faute(s)`);
+  });
+}
+
+test("PUB-04 : le tableau des offres se lit ligne par ligne à 320 px et 200 %, chaque réponse sous le nom de son offre", async (t) => {
+  const { page, context, errors } = await ouvrir("/titan-plus", [320, 640]);
+  t.after(() => context.close());
+  await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+  const ligne = page.locator("#comparer tr", { hasText: "Sportifs suivis dans l’espace coach" }), reponses = ligne.locator("td");
+  assert.deepEqual(await reponses.allInnerTexts().then((l) => l.map((x) => x.trim())), ["3", "20", "5 avec Coach, 15 avec Coach Ultra"]);
+  const boites = await reponses.evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(), nom = getComputedStyle(x, "::before"); return { x: r.x, largeur: r.width, haut: r.top, bas: r.bottom, nom: nom.content, taille: parseFloat(nom.fontSize) }; }));
+  assert.deepEqual(boites.map((b) => b.nom), ['"Classique"', '"TITAN+"', '"Coach"']);
+  for (const [i, b] of boites.entries()) {
+    assert.ok(b.largeur >= 260, `une réponse a toute la largeur : ${b.largeur} px`);
+    assert.ok(b.taille >= 24, `le nom de l'offre grandit : ${b.taille} px`);
+    if (i) assert.ok(b.haut >= boites[i - 1].bas, "les réponses se suivent");
+  }
+  assert.equal(await page.locator("#comparer .pub-table").evaluate((e) => e.scrollWidth <= e.clientWidth + 1), true, "aucun défilement de côté");
+  assert.deepEqual(errors, []);
 });

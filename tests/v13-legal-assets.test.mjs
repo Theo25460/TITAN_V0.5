@@ -41,7 +41,8 @@ function legalFingerprint(html) {
   // L9 (PUB-04): the neighbouring documents and the picture of the product are beside the text, in <aside class="pub-doc-cote">.
   const body = html.match(/<div class="pub-doc">([\s\S]*)<\/div><aside class="pub-doc-cote">/)?.[1];
   assert.ok(body, 'the document body is no longer found');
-  const content = body.replace(/<nav class="pub-toc"[\s\S]*?<\/nav>/, '');
+  // L9 : un point de coupure (&shy;, <wbr>) ne s'affiche ni ne se lit ; l'empreinte suit les mots et les liens.
+  const content = body.replace(/<nav class="pub-toc"[\s\S]*?<\/nav>/, '').replace(/&shy;|<wbr>/g, '');
   const text = content.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|[  ]/g, ' ').replace(/\s+/g, ' ').trim();
   const links = [...content.matchAll(/href="([^"]+)"/g)].map(m => m[1]);
   return createHash('sha256').update(`${text}\n${links.join('\n')}`).digest('hex');

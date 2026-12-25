@@ -26,7 +26,7 @@
       count += Number(r);
       centiKg += Number(r) * Math.round(Number(w) * 100);
     }
-    output.textContent = error || (count ? kg.format(centiKg / 100) + " kg · " + count +
+    output.textContent = error || (count ? kg.format(centiKg / 100) + " kg, " + count +
       (count === 1 ? " répétition" : " répétitions") : "Renseigne au moins une série.");
   }
   function refresh() {

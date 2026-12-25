@@ -17,11 +17,11 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     foot: { help: "Help", trust: "Trust", terms: "Terms of use (in French)", notice: "Legal notice (in French)", rules: "Community rules (in French)", hub: "Trust centre (in French)", french: "In French", features: "Features", levels: "Levels and XP", changelog: "What’s new" },
     play: "Get it on Google Play",
     machine: "The English pages of this website are a machine translation of the French pages, not yet reviewed by a person. The French version prevails.",
-    copyright: "© 2026 TITAN · Ad-free website",
-    images: { home: "Two TITAN screens, in French: statistics across all sports, and the list of sessions.", entry: "Logging a run in TITAN, in French: distance, duration and effort.", settings: "The privacy settings in TITAN, in French.", settingsLink: "My privacy settings (in French)" },
+    copyright: "© 2026 TITAN. Ad-free website. Screenshots with sample data.",
+    settingsLink: "My privacy settings (in French)",
     onThisPage: "On this page",
     inFrench: "in French",
-    final: { h2: "Your next session<br>already counts.", lead: "Choose your sports and your pace, log your first session. No account needed to try, no credit card to stay.", start: "Get started", login: "I have an account" },
+    final: { h2: "Try it without an account.", lead: "Choose your sport and log your first session. No credit card needed.", start: "Get started", login: "I have an account" },
   };
   const t = { ...chrome, chrome };
   const { docLayout, guideLayout, homeLayout } = layouts(t);
@@ -49,10 +49,10 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const FREE = [
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
-    "Rank, mastery per sport, chosen cadence, collection",
+    "Ranks, level by sport, active days to aim for, collection",
     "Four complete campaigns: 36 chapters, 4 guardians",
-    "Community: friends by consent, Moments, no-stakes challenges, expeditions, guild",
-    "Workshop: frames, card themes and cards earned with your credits",
+    "Community: friends by consent, feed, no-stakes challenges, shared challenges, team",
+    "Customisation: frames, card themes and cards earned with your credits",
     "5 routines, coaching for up to 3 athletes, public profile (optional)",
   ];
   const PLUS = [
@@ -63,7 +63,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "20 named routines instead of 5",
     "Up to 20 athletes in the coach space",
     "Temporary access to Aegis, Givre, Aurores and Obsidienne, which can also be earned for free with activity credits",
-    "Never any ads, even if a free version of the Android app with ads ever comes out",
+    "No ads in the Android app",
   ];
   const check = (items) => `<ul>${items.map((x) => `<li>${icon("check")}<span>${x}</span></li>`).join("")}</ul>`;
   const offers = `<div class="pub-grid cols-2">
@@ -76,7 +76,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   <article class="pub-card"><p class="pub-eyebrow">Classic</p><h3>Everything that helps you progress.</h3><p class="pub-price">€0 <small>with no time limit</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Start for free</a></article>
   <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
 </div>
-<div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or expeditions. We don’t sell progression.</p></div>`;
+<div class="pub-card"><p class="pub-eyebrow">What TITAN+ never changes</p><p>No extra XP, no extra credits, no raised cap, no head start on guardians, rankings or shared challenges. We don’t sell progression.</p></div>`;
   const home = {
     title: "TITAN — Free multisport training log and sports tracker",
     description: "A free sports tracking app: a log for 260 sports, your stats, your records and an RPG-style progression. Private by default.",
@@ -92,36 +92,36 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["weight", "Strength training", "Exercises, sets, loads, reps, RIR. Reusable routines, progression per exercise and per variant."],
       ["run", "Running", "Distance, duration to the second, pace and GPX import. Records over 1, 5, 10, 21.1 and 42.2 km with the source session."],
       ["mountain", "Climbing", "Bouldering or routes, French grades, Fontainebleau and V-scale kept separate. Attempts and sends."],
-      ["wave", "And 250 more", "Swimming, padel, yoga, combat sports, skiing… Each sport has its family, its fields and its markers."],
+      ["wave", "And 250 more", "Swimming, padel, yoga, combat sports, skiing… Each sport has its family, its fields and its measures."],
     ], 4) },
-      adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent cadence. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
+      adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent active days. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
       faq: homeFaq,
       details: [
         { id: "offers", summary: "Free and TITAN+: compare the plans", body: `<h3>The core is free. For good.</h3><p>TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p>${offers}` },
-        { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>A typical week, sport by sport. HQ tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Rank, mastery per sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, an expedition moves forward with the others.</span></div></li></ol>
+        { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>Your week, sport by sport. Home tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Ranks, level by sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, a shared challenge moves forward with the others.</span></div></li></ol>
     <h3>Not charts. Answers.</h3><p>Every week, TITAN answers the questions you actually ask yourself, and says what the answer is based on.</p><div class="pub-grid cols-2">${[
       ["Am I making progress?", "“5 h 20 over the last 4 weeks, 40 min more than the 4 before.”"],
       ["Where does my time go?", "“Endurance takes 62% of your time over 12 weeks, then strength (24%).”"],
       ["Is my week heavy?", "“Load comparable to your average: nothing unusual.”"],
       ["Is my pace improving?", "“On your 8 to 12 km runs, 5:02 /km against 5:14 two months ago.”"],
       ["Is my strength improving?", "“Barbell squat: best set at 85 kg × 5, against 80 kg × 5 in August.”"],
-      ["Am I keeping my cadence?", "“3 active days out of 3 aimed for, 6 weeks kept out of the last 8.”"],
+      ["Am I keeping my sport days?", "“3 active days out of 3 aimed for, 6 weeks kept out of the last 8.”"],
     ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine">Examples of wording, with fictitious values.</p>
     <h3>Five layers. None can be bought.</h3>${cards([
-      ["crown", "Rank", `Seven ranks, from ${RANKS["Éclaireur"]} to ${RANKS["Légende"]}. At three 45-minute sessions a week: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
-      ["target", "Mastery", "Ten tiers per sport, which take hours <strong>and</strong> weeks of practice. Reference: 160 hours over 90 weeks."],
-      ["calendar", "Cadence", "You choose how many active days to aim for. A paused week counts neither for nor against you. No toxic streak."],
+      ["crown", "Ranks", `Seven ranks, from ${RANKS["Éclaireur"]} to ${RANKS["Légende"]}. At three 45-minute sessions a week: ${RANKS.Sentinelle} in ${months(monthsTo(6))}, ${RANKS.Gardien} in ${months(monthsTo(10))}, ${RANKS.Titan} in ${months(monthsTo(25))}.`],
+      ["target", "Level by sport", "Ten tiers per sport, which take hours <strong>and</strong> weeks of practice. Reference: 160 hours over 90 weeks."],
+      ["calendar", "Active days", "You choose how many active days to aim for. A paused week counts neither for nor against you. No toxic streak."],
       ["compass", "Adventure", "Four worlds, thirty-six beacons, four guardians who ask for consistency rather than a feat."],
-      ["star", "Collection", "Badges, milestones, records, expedition titles, rank frames: your journey, told without inflating anything."],
+      ["star", "Collection", "Badges, milestones, records, season titles, rank frames: your journey, told without inflating anything."],
       ["shield", "Fairness", "The same caps for everyone, subscribers included. A session logged more than 30 days after its date enters the log without XP."],
     ], 2)}
-    <h3>The adventure</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div>
+    <h3>The adventure</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Free"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div>
     <h3>Move forward with others. Without showing everything.</h3>${cards([
-      ["send", "Moments", "A record, a beacon, a great week: you choose what your friends see, one Moment at a time. They can cheer you on."],
+      ["send", "Feed", "A record, a beacon, a great week: you choose what your friends see, one post at a time. They can cheer you on."],
       ["flag", "No-stakes challenges", "Between friends, in minutes of effort or in active days. No credits at stake, 90 minutes counted at most per day."],
-      ["mountain", "Expeditions", "One season, one guardian, the whole community. Every minute of effort counts the same, whatever the sport."],
-      ["group", "Guild", "A shared weekly effort goal and a discussion thread, with no entry cost."],
-      ["shield", "Coaching with consent", "The athlete chooses the period, the sport and the details shared. The coach suggests, and never edits the log."],
+      ["mountain", "Shared challenges", "One season, one guardian, the whole community. Every minute of effort counts the same, whatever the sport."],
+      ["group", "Team", "A shared weekly effort goal and a discussion thread, with no entry cost."],
+      ["shield", "My coach", "The athlete chooses the period, the sport and the details shared. The coach suggests, and never edits the log."],
       ["lock", "Private by default", "Friends on accepted request, public profile off, usage statistics linked to your account only with your consent."],
     ], 2)}` },
       ],
@@ -132,11 +132,11 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const start = guideLayout("/debuter-titan", {
     h1: "Your first day,<br>in two minutes",
     lead: "No need to set everything up. One sport, one session, and TITAN can already help you.",
-    note: `<p class="pub-note">${inFrench} On titan-app.fr, HQ is called “QG”, Progress “Progrès” and Profile “Profil”.</p>`,
+    note: `<p class="pub-note">${inFrench} On titan-app.fr, Home is called “Accueil”, Progress “Progrès” and Profile “Profil”.</p>`,
     sections: [
       ["welcome", "1. Two steps", "<p>Your sport, then your first session. That is all TITAN asks for at the start. Your other sports, your sport days per week and your privacy are set later, whenever you like, in the settings. You can try without an account: everything stays on your device, clearly marked as a discovery.</p>"],
       ["session", "2. Log what you really did", `<p>Choose the sport, the date, then the useful fields: distance and duration for a run, exercises and sets for strength training, grades for climbing. A real duration is worth more than an invented distance.</p><p class="pub-note">No network? Save anyway: the session is sent on its own when the connection returns.</p>`],
-      ["hq", "3. Read your HQ", "<p>HQ shows one important thing at a time: the next useful action, your week compared with your cadence, and what has changed since your last visit. Each recommendation says why it is suggested to you.</p>"],
+      ["hq", "3. Read your Home", "<p>Home shows one important thing at a time: the next useful action, your week compared with the days you aim for, and what has changed since your last visit. Each recommendation says why it is suggested to you.</p>"],
       ["week", "4. Understand your week", "<p>In Progress, the recap answers concrete questions: am I making progress, where does my time go, is my week heavy. Each answer cites the sessions it is based on.</p>"],
       ["account", "5. Keep your sessions", "<p>Create an account whenever you like: your discovery sessions can join it. The account syncs your devices and makes your progression official. You can export or delete your data at any time from Profile.</p>"],
     ],
@@ -207,7 +207,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     body: docLayout("/supprimer-mon-compte", {
       nav: legalNav,
       h1: "Delete your TITAN account",
-      ref: "Version 5 of the French text · updated on 26 November 2026",
+      ref: "Version 6 of the French text · updated on 24 December 2026",
       body: `${legalNotice("/supprimer-mon-compte")}
 <h2>From the app or the website</h2>
 <ol><li>Sign in to TITAN (Android app or <a href="/login" hreflang="fr">titan-app.fr</a>).</li><li>Open <strong>Profile</strong>, then the <strong>Account and data</strong> section (“Profil”, “Compte et données” in French).</li><li>If you want to keep a copy, first choose <strong>Export all my data</strong>.</li><li>Choose <strong>Delete my account</strong>, type the confirmation word shown on screen (<strong>SUPPRIMER</strong> in the French version) to confirm, then validate.</li></ol>
@@ -226,7 +226,7 @@ ${table("Table", ["Data", "What remains", "Period"], [
   ["Administration logs, anti-cheat signals, processed reports", "traces without identity", "12 months"],
   ["Game balance ledger (amounts, types of operation)", "without identity or text", "kept: it guarantees the fairness of the game for the other players"],
 ])}
-<p>These periods are applied automatically every day. The technical backups of the database provider expire on its own schedule. Payment for a subscription is handled by Google Play (or, for an older subscription, by the provider named on your receipt), which keeps its data according to its own legal obligations. The Android app shows no ads today; if a free version with ads is released, your advertising choice and the advertising ID will be handled there by Google and the Android settings: deleting your TITAN account will not erase them.</p>
+<p>These periods are applied automatically every day. The technical backups of the database provider expire on its own schedule. Payment for a subscription is handled by Google Play (or, for an older subscription, by the provider named on your receipt), which keeps its data according to its own legal obligations. In the free version of the Android app, your advertising choice and the advertising ID are handled by Google and the Android settings: deleting your TITAN account does not erase them. You can reset or delete this ID in the Android settings.</p>
 <h2>Your other rights</h2>
 <p>Access, export, rectification, objection: see the <a href="${R["/legal_privacy"]}">privacy policy</a>. You can also lodge a complaint with the CNIL (cnil.fr), the French data protection authority.</p>`,
     }),
@@ -240,10 +240,10 @@ ${table("Table", ["Data", "What remains", "Period"], [
     body: docLayout("/legal_privacy", {
       nav: legalNav,
       h1: "Privacy policy",
-      ref: "Version 20 of the French text · updated on 24 December 2026",
+      ref: "Version 21 of the French text · updated on 25 December 2026",
       body: `${legalNotice("/legal_privacy")}
 <h2>1. In short</h2>
-<ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, and the Android app shows no ads today. If a free version with Google AdMob ads is released, they will only appear after your consent, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>
+<ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, but the free version of the Android app shows Google AdMob ads: only after you have answered Google’s consent form, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>
 <h2>2. Data controller</h2>
 <p>The TITAN team, an independent project run by Théo and his co-founder. Contact for any question or request about your data: ${mail}.</p>
 <h2>3. Data processed and purposes</h2>
@@ -264,7 +264,7 @@ ${table("Table", ["Category", "Data", "Why", "Legal basis"], [
   ["Public profile", "Only the blocks you turn on (name, level, totals, sports, distinctions)", "Athlete card reachable through a link", "Consent (off by default)"],
   ["TITAN+", "Subscription identifiers and purchase token (Google Play; historical provider for existing rights), product, status, test or verified purchase, renewal or end dates", "Verify the purchase on the server side, activate, restore and manage access rights", "Performance of the contract"],
   ["Support", "Category, message, reply email address and, if you attach them, technical information (system, browser, type of device, network state)", "Answer your request and follow up on it", "Performance of the service; legal obligation for the exercise of your rights"],
-  ["Advertising (Android app, only if a free version with ads is released)", "The Android app shows no ads today. If a version with ads is released: your choice in Google’s consent form and, depending on that choice, the phone’s advertising ID, the IP address and technical data about the device, processed by Google AdMob. TITAN does not read this identifier", "Show the ads of the free offer and limit their number", "Consent, collected through Google’s form"],
+  ["Advertising (Android app, free version, since version 2.0)", "Your choice in Google’s consent form and, depending on that choice, the phone’s advertising ID, the IP address (from which Google can infer an approximate location), technical data about the device and your interactions with the ads, processed by Google AdMob. TITAN does not read this identifier", "Show the ads of the free offer and limit their number", "Consent, collected through Google’s form"],
   ["Usage statistics", "Product events (list in §6), page, date", "Improve TITAN", "Consent, or anonymous measurement without an identifier"],
   ["Security", "Technical logs, IP address at our providers, reports", "Protect accounts, prevent fraud", "Legitimate interest"],
 ])}
@@ -289,8 +289,8 @@ ${table("Table", ["Data", "You", "Your accepted friends", "Coach (if you allow i
 <p>Possible events: sign-up, onboarding completed, first and second session, goal created, record broken, campaign started or advanced, challenge joined, weekly recap viewed, TITAN+ payment opened, TITAN+ activated, search or filter in the sports catalogue, comparison or review viewed, review exported, analysis view created, renamed, opened or deleted, information page opened, support opened, support category chosen and result of sending. The only properties accepted are categories (sport family, sport identifier, step, source, offer, world, chapter, type of view, number, category and result of a support request). Never health, weight, GPS, notes or free text. Retention: 13 months at most.</p>
 <p><strong>Google Analytics 4 (GA4)</strong>: optional audience measurement, separate from TITAN’s internal statistics, only after explicit consent through the banner or the “Gérer la mesure d’audience” (manage audience measurement) button. Public measurement ID: G-WYXQPP00H2. Before consent or in case of refusal, no Google Analytics tag is loaded. With consent, public pages can report referrals from Google, Bing or DuckDuckGo using just the search engine domain, without search terms or the full referring address. If you accept, Google receives a visit and the page address without URL parameters or fragment; we do not send your TITAN identifier, your training, your Garmin data, your health condition or your notes to GA4. You can withdraw your consent at any time with “Gérer la mesure d’audience”; the browser erases the identifiable GA cookies and reloads the page to stop the tag. With consent, we also measure clicks to start or sign up, the start of registration form entry and interactions with examples and calculators, without sending entered values. A local account creation marker is used for up to 24 hours to recognise confirmation. Three events with no associated data may also be sent, only once per browser: sign-up, first confirmed session, second confirmed session. Google may process the data outside the EU under its own terms. Data linked to a cookie identifier is kept there for the period set in Google Analytics 4 by the publisher, then erased by Google; aggregated reports do not contain this identifier.</p>
 <h2>7. Providers and transfers</h2>
-<ul><li><strong>Supabase</strong>: database, authentication and server functions.</li><li><strong>Netlify</strong>: hosting of the website and the functions.</li><li><strong>Resend</strong>: sending support reply emails.</li><li><strong>Google (sign in with Google)</strong>: only if you choose this way of signing in; Google passes your name and email address to TITAN.</li><li><strong>Google Analytics 4</strong>: optional visit measurement after separate consent; Google scripts loaded only after acceptance, cookies managed through the “Gérer la mesure d’audience” button.</li><li><strong>Google Play</strong>: payment for TITAN+ in the Android app; TITAN never sees your bank details. A test, gifted or manual access does not prove a payment.</li><li><strong>Historical payment provider</strong>: processing of events and rights of former subscriptions; no new web purchase is currently offered.</li><li><strong>Route calculation</strong> (if the feature is turned on): the start, finish and waypoints you enter, or the start and length of a loop, are passed on by our servers to the route calculation provider named on screen, without your identity: neither your account, nor your email address, nor your device’s address. TITAN does not keep these points; you then choose whether or not to save the route obtained.</li><li><strong>Useful places</strong> (if the feature is turned on): the requested area (a place and a radius, or the surroundings of a route) is passed on by our servers to the OpenStreetMap data service named on screen, without your identity. The places shown (water, toilets, shelters, bike repair…) come from OpenStreetMap, with the date of their last change; TITAN does not keep your search.</li><li><strong>Google AdMob</strong> (Android app, free version, only if a version with ads is released: the app shows none today): would then show the ads. After your consent (Google’s European form), Google may use your phone’s advertising ID and technical data (IP address, device model). TITAN sends Google neither your log, nor your sessions, nor your location. You could then change your choice in Profile &gt; Privacy, or reset or delete the advertising ID in the Android settings.</li></ul>
-<p>Some providers may process data outside the European Union, under their contractual commitments (standard contractual clauses) and their security guarantees. No data is passed on to brokers or social networks. No advertising network is used today; the only one planned is Google AdMob, in a free version of the Android app with ads, as described above.</p>
+<ul><li><strong>Supabase</strong>: database, authentication and server functions.</li><li><strong>Netlify</strong>: hosting of the website and the functions.</li><li><strong>Resend</strong>: sending support reply emails.</li><li><strong>Google (sign in with Google)</strong>: only if you choose this way of signing in; Google passes your name and email address to TITAN.</li><li><strong>Google Analytics 4</strong>: optional visit measurement after separate consent; Google scripts loaded only after acceptance, cookies managed through the “Gérer la mesure d’audience” button.</li><li><strong>Google Play</strong>: payment for TITAN+ in the Android app; TITAN never sees your bank details. A test, gifted or manual access does not prove a payment.</li><li><strong>Historical payment provider</strong>: processing of events and rights of former subscriptions; no new web purchase is currently offered.</li><li><strong>Route calculation</strong> (if the feature is turned on): the start, finish and waypoints you enter, or the start and length of a loop, are passed on by our servers to the route calculation provider named on screen, without your identity: neither your account, nor your email address, nor your device’s address. TITAN does not keep these points; you then choose whether or not to save the route obtained.</li><li><strong>Useful places</strong> (if the feature is turned on): the requested area (a place and a radius, or the surroundings of a route) is passed on by our servers to the OpenStreetMap data service named on screen, without your identity. The places shown (water, toilets, shelters, bike repair…) come from OpenStreetMap, with the date of their last change; TITAN does not keep your search.</li><li><strong>Google AdMob</strong> (Android app, free version): shows the ads. With your consent (Google’s European form), Google and the advertising partners named in that form may use your phone’s advertising ID and technical data (IP address, device model). If you refuse, the app works in the same way and the ads shown, if any, are not personalised. TITAN sends Google neither your log, nor your sessions, nor your location. You can change your choice at any time in Profile &gt; Privacy, or reset or delete the advertising ID in the Android settings.</li></ul>
+<p>Some providers may process data outside the European Union, under their contractual commitments (standard contractual clauses) and their security guarantees. No data is passed on to brokers or social networks. The only advertising network used is Google AdMob, in the free version of the Android app, as described above.</p>
 <p>Health Connect and Garmin are not TITAN providers: they are sources you choose to connect. TITAN reads there what you have allowed and sends them no data from your log. If the Android app offers you a base map under your routes (off by default), turning it on sends the area displayed and your IP address to the map provider named on screen.</p>
 <h2>8. Retention periods</h2>
 ${table("Table", ["Data", "Period"], [
@@ -315,9 +315,9 @@ ${table("Table", ["Data", "Period"], [
 ])}
 <p>These periods are applied automatically every day. When you delete your account, what you produced (sessions, goals, messages, bug reports, requests) is erased and what must remain for security no longer keeps your identity. Details and steps: <a href="${R["/supprimer-mon-compte"]}">Delete your account</a>.</p>
 <h2>9. Storage on your device</h2>
-<p>TITAN keeps on your device: your session (sign-in), the sessions waiting to be sent (for offline mode), your drafts, your preferences, your privacy choices and, if you turn on the TITAN step counter, your step history. In the Android app, voice announcements (GPS outing, live session) use the phone’s text-to-speech, without recording anything; the image of a session to share is created on your phone and TITAN sends it nowhere, you choose the app that receives it; a history import in progress keeps the sessions that remain to be sent on the phone. The website and the web app use no advertising tracker; with your consent, Google Analytics sets its measurement cookies (§6). The Android app shows no ads today; if a free version with ads is released, the Google AdMob kit will store your consent choice there and may, depending on that choice, use the phone’s advertising ID (§7). Clearing the website’s data deletes this local copy, not your account data; sessions not yet sent would be lost.</p>
+<p>TITAN keeps on your device: your session (sign-in), the sessions waiting to be sent (for offline mode), your drafts, your preferences, your privacy choices and, if you turn on the TITAN step counter, your step history. In the Android app, voice announcements (GPS outing, live session) use the phone’s text-to-speech, without recording anything; the image of a session to share is created on your phone and TITAN sends it nowhere, you choose the app that receives it; a history import in progress keeps the sessions that remain to be sent on the phone. The website and the web app use no advertising tracker; with your consent, Google Analytics sets its measurement cookies (§6). In the free version of the Android app, the Google AdMob kit stores your consent choice and may, depending on that choice, use the phone’s advertising ID (§7). Clearing the website’s data deletes this local copy, not your account data; sessions not yet sent would be lost.</p>
 <h2>10. Your rights</h2>
-<ul><li><strong>Access and portability</strong>: Profile &gt; Export all my data (JSON) and Export my log (CSV).</li><li><strong>Rectification</strong>: edit a session, your name or your settings in the app.</li><li><strong>Erasure</strong>: Profile &gt; Delete my account. Permanent deletion of the account data.</li><li><strong>Objection, restriction, withdrawal of consent</strong>: in the settings (usage statistics, “Gérer la mesure d’audience” button for Google Analytics, “Manage my advertising choices” in a version of the Android app with ads, disconnecting Health Connect or Garmin), or by writing to ${mail}.</li></ul>
+<ul><li><strong>Access and portability</strong>: Profile &gt; Export all my data (JSON) and Export my log (CSV).</li><li><strong>Rectification</strong>: edit a session, your name or your settings in the app.</li><li><strong>Erasure</strong>: Profile &gt; Delete my account. Permanent deletion of the account data.</li><li><strong>Objection, restriction, withdrawal of consent</strong>: in the settings (usage statistics, “Gérer la mesure d’audience” button for Google Analytics, “Manage my advertising choices” in Profile &gt; Privacy of the Android app, disconnecting Health Connect or Garmin), or by writing to ${mail}.</li></ul>
 <p>We answer within one month. You can lodge a complaint with the CNIL (cnil.fr), the French data protection authority.</p>
 <h2>11. Minors</h2>
 <p>TITAN is open from the age of 13. Minors use it with the agreement of an adult who is their legal representative, in particular for the social features. Profiles stay private by default for everyone.</p>

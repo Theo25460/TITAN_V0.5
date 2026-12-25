@@ -15,10 +15,10 @@ const CADENCE_WEEK_CREDITS = 50;
 const FREE = [
   "Journal multisport complet : 260 sports, liste, calendrier, édition, export CSV et JSON",
   "Records avec leur séance source, objectifs datés, récap de la semaine",
-  "Rang, maîtrise par sport, cadence choisie, collection",
+  "Grades, niveau par sport, jours visés par semaine, collection",
   "Quatre campagnes complètes : 36 chapitres, 4 gardiens",
-  "Communauté : amis par consentement, Moments, défis sans mise, expéditions, guilde",
-  "Atelier : cadres, ambiances et cartes gagnés avec tes crédits",
+  "Communauté : amis par consentement, fil, défis sans mise, défis communs, équipe",
+  "Personnaliser : cadres, ambiances et cartes gagnés avec tes crédits",
   "5 routines, coaching jusqu’à 3 sportifs, profil public (optionnel)",
 ];
 const PLUS = [
@@ -29,11 +29,11 @@ const PLUS = [
   "20 routines nommées au lieu de 5",
   "Jusqu’à 20 sportifs dans l’espace coach",
   "Accès temporaire à Aegis, Givre, Aurores et Obsidienne, aussi gagnables gratuitement avec les crédits d’activité",
-  // The Android app shows no ad today (the shipped build has ads off): this is a promise for the day a free build with ads exists, not a current perk.
+  // The free Android app shows Google AdMob ads since 2.0; TITAN+ and the coach offers remove them (mobile/src/ads/policy.ts).
   "Aucune publicité avec TITAN+",
 ];
 /* The pieces of the offer, written once: the landing and /titan-plus lay the same sentences out differently. */
-const availNow = `<article class="pub-card" data-availability="now"><h3>Pour commencer maintenant</h3><p>Essaie sans compte : ton journal multisport et tes premiers repères restent sur cet appareil. Crée ensuite un compte gratuitement pour retrouver tes séances ailleurs. Le journal et ses exports ne demandent pas TITAN+.</p></article>`;
+const availNow = `<article class="pub-card" data-availability="now"><h3>Pour commencer maintenant</h3><p>Essaie sans compte : ton journal multisport et tes premiers chiffres restent sur cet appareil. Crée ensuite un compte gratuitement pour retrouver tes séances ailleurs. Le journal et ses exports ne demandent pas TITAN+.</p></article>`;
 const listing = playStoreUrl();
 // Google Play vient en second, et seulement hors de l'application Android (js/play-store.js le montre).
 const playSecond = listing ? `<a data-play-store hidden class="asc-btn asc-btn-secondary" href="${listing}" rel="noopener">Google Play</a>` : "";
@@ -47,8 +47,8 @@ const planContents = (benefits, label, compact) => {
   return compact ? `<details class="pub-expand"><summary>${label}</summary>${list}</details>` : list;
 };
 const planFree = (compact = false) => `<article class="pub-card"><p class="pub-eyebrow">Classique</p><h3>${compact ? "260 sports et 5 routines" : "Tout ce qui fait progresser."}</h3><p class="pub-price">0 € <small>sans limite de durée</small></p>${planContents(FREE, "Tout ce qui est gratuit", compact)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Commencer gratuitement</a></article>`;
-const planPlus = (compact = false) => `<article class="pub-card is-plus"><p class="pub-eyebrow" style="color:var(--am)">TITAN+</p><h3>${compact ? "Analyses détaillées et 20 routines" : "Du recul sur ta pratique."}</h3><p class="pub-price">Tarif affiché par Google Play</p>${planContents(PLUS, "Ce que TITAN+ ajoute", compact)}${compact ? '<a class="pub-link" href="#concret">Voir les exemples</a>' : ""}<p class="pub-fine">L’abonnement se souscrit uniquement dans l’application Android, avec Google Play, qui affiche le prix avant tout achat.</p></article>`;
-const neverChanges = "Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé, pas d’avance sur les gardiens, les classements ou les expéditions. On ne vend pas de progression.";
+const planPlus = (compact = false) => `<article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>${compact ? "Analyses détaillées et 20 routines" : "Du recul sur ta pratique."}</h3><p class="pub-price">Tarif affiché par Google Play</p>${planContents(PLUS, "Ce que TITAN+ ajoute", compact)}${compact ? '<a class="pub-link" href="#concret">Voir les exemples</a>' : ""}<p class="pub-fine">L’abonnement se souscrit uniquement dans l’application Android, avec Google Play, qui affiche le prix avant tout achat.</p></article>`;
+const neverChanges = "Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé, pas d’avance sur les gardiens, les classements ou les défis communs. On ne vend pas de progression.";
 const offersHtml = `<details class="pub-expand" id="offres"><summary>Ce qui est gratuit, ce que TITAN+ ajoute</summary><p data-availability="now">Journal complet, records, 5 routines et quatre mondes : gratuits. Tes séances restent sur cet appareil jusqu’à la création de ton compte.</p><p data-availability="android">TITAN+ : abonnement disponible sur Android avec Google Play. Aucun paiement sur le site. <a class="pub-link" href="/titan-plus">Comparer les offres</a></p>
   <div class="pub-grid cols-2">${planFree()}${planPlus()}</div><p>${neverChanges}</p>
   <h3>J’accompagne des sportifs</h3><div class="pub-grid cols-2">${planCoach}${planUltra}</div><p>${seatRule}</p></details>`;
@@ -98,7 +98,7 @@ const home = page({
       ["weight", "Musculation", "Exercices, séries, charges, répétitions, RIR. Routines réutilisables, progression par exercice et par variante.", "/carnet-musculation"],
       ["run", "Course à pied", "Distance, durée à la seconde, allure et import GPX. Records sur 1, 5, 10, 21,1 et 42,2 km avec la séance source.", "/journal-course-a-pied"],
       ["mountain", "Escalade", "Bloc ou voie, cotations françaises, Fontainebleau et V-scale tenues séparées. Essais et réussites.", "/suivi-escalade"],
-      ["wave", "Et 250 autres", "Natation, padel, yoga, sports de combat, ski… Chaque sport a sa famille, ses champs et ses repères.", "/sports"],
+      ["wave", "Et 250 autres", "Natation, padel, yoga, sports de combat, ski… Chaque sport a sa famille, ses champs et ses mesures.", "/sports"],
     ], 2)}<p><a class="pub-link" href="/suivi-velo">Vélo, gravel et VTT : le journal vélo ${icon("arrow")}</a><br><a class="pub-link" href="${hub}">Allure, FTP, charges… Découvrir les outils sportifs gratuits ${icon("arrow")}</a></p>
     <h3>Les statistiques et les records</h3><div class="pub-grid cols-2">${[
       ["Est-ce que je progresse ?", "« 5 h 20 sur les 4 dernières semaines, 40 min de plus que les 4 précédentes. »"],
@@ -106,22 +106,22 @@ const home = page({
       ["Ma semaine est-elle chargée ?", "« Charge comparable à ta moyenne : rien d’inhabituel. »"],
       ["Mon allure s’améliore-t-elle ?", "« Sur tes sorties de 8 à 12 km, 5:02 /km contre 5:14 il y a deux mois. »"],
       ["Ma force progresse-t-elle ?", "« Squat barre : meilleure série à 85 kg × 5, contre 80 kg × 5 en août. »"],
-      ["Je tiens ma cadence ?", "« 3 jours actifs sur 3 visés, 6 semaines tenues sur les 8 dernières. »"],
+      ["Je tiens mes jours de sport ?", "« 3 jours actifs sur 3 visés, 6 semaines tenues sur les 8 dernières. »"],
     ].map(([q, a]) => `<div class="pub-q"><strong>${q}</strong><span>${a}</span></div>`).join("")}</div><p class="pub-fine">Exemples de formulations, avec des valeurs fictives. <a href="/progression-sportive">Lire ta progression sportive</a></p>
-    <h3>Les grades, les XP et la maîtrise</h3>${cards([
-      ["crown", "Le rang", `Sept rangs, de l’Éclaireur à la Légende. À trois séances de 45 minutes par semaine : Sentinelle en ${fmtMonths(monthsTo(6))}, Gardien en ${fmtMonths(monthsTo(10))}, Titan en ${fmtMonths(monthsTo(25))}.`],
-      ["target", "La maîtrise", "Dix paliers par sport, qui demandent des heures <strong>et</strong> des semaines de pratique. Référence : 160 heures sur 90 semaines."],
-      ["calendar", "La cadence", "Tu choisis combien de jours actifs viser. Une semaine en pause ne compte ni pour ni contre toi. Pas de série toxique.", "/motivation-sport"],
+    <h3>Les grades, l’XP et le niveau par sport</h3>${cards([
+      ["crown", "Les grades", `Sept grades, de l’Éclaireur à la Légende. À trois séances de 45 minutes par semaine : Sentinelle en ${fmtMonths(monthsTo(6))}, Gardien en ${fmtMonths(monthsTo(10))}, Titan en ${fmtMonths(monthsTo(25))}.`],
+      ["target", "Le niveau par sport", "Dix paliers par sport, qui demandent des heures <strong>et</strong> des semaines de pratique. Référence : 160 heures sur 90 semaines."],
+      ["calendar", "Les jours visés", "Tu choisis combien de jours actifs viser. Une semaine en pause ne compte ni pour ni contre toi. Pas de série toxique.", "/motivation-sport"],
       ["compass", "L’aventure", "Quatre mondes, trente-six balises, quatre gardiens qui demandent de la constance plutôt qu’un exploit."],
-      ["star", "La collection", "Insignes, jalons, records, titres d’expédition, cadres de rang : ton parcours, raconté sans rien gonfler."],
+      ["star", "La collection", "Insignes, jalons, records, titres de saison, cadres de grade : ton parcours, raconté sans rien gonfler."],
       ["shield", "L’équité", "Les mêmes plafonds pour tous, abonnés compris. Une séance saisie plus de 30 jours après sa date entre au journal sans XP."],
     ], 2)}<p><a class="pub-link" href="/niveaux-et-xp">Toutes les règles de progression ${icon("arrow")}</a></p>
     <h3>Les amis, les défis et les coachs</h3>${cards([
-      ["send", "Moments", "Un record, une balise, une belle semaine : tu choisis ce que tes amis voient, un Moment à la fois. Ils peuvent t’encourager."],
+      ["send", "Le fil", "Un record, une balise, une belle semaine : tu choisis ce que tes amis voient, un partage à la fois. Ils peuvent t’encourager."],
       ["flag", "Défis sans mise", "Entre amis, en minutes d’effort ou en jours actifs. Aucun crédit en jeu, 90 minutes comptées au plus par jour.", "/defis-sportifs"],
-      ["mountain", "Expéditions", "Une saison, un gardien, toute la communauté. Chaque minute d’effort compte pareil, quel que soit le sport."],
-      ["group", "Guilde", "Un objectif d’effort hebdomadaire commun, un fil de discussion, sans coût d’entrée."],
-      ["shield", "Coaching consenti", "Le sportif choisit la période, le sport et les détails partagés. Le coach propose, il ne modifie jamais le journal.", "/pour-les-coachs"],
+      ["mountain", "Défis communs", "Une saison, un gardien, toute la communauté. Chaque minute d’effort compte pareil, quel que soit le sport."],
+      ["group", "Équipe", "Un objectif d’effort hebdomadaire commun, un fil de discussion, sans coût d’entrée."],
+      ["shield", "Mon coach", "Le sportif choisit la période, le sport et les détails partagés. Le coach propose, il ne modifie jamais le journal.", "/pour-les-coachs"],
       ["lock", "Privé par défaut", "Amis sur demande acceptée, profil public désactivé, statistiques d’usage liées à ton compte seulement avec ton accord."],
     ], 2)}</details>
   </div></div></section>`,
@@ -164,14 +164,14 @@ guide({
       <p>Le sport ne change pas la formule : 45 minutes de yoga intense et 45 minutes de course au même ressenti pèsent pareil. C’est ton effort qui compte, pas la discipline. Un <a href="/defis-sportifs">défi entre amis</a> peut compter ce même effort, sans donner d’XP en plus.</p>`],
     ["plafonds", "Des plafonds identiques pour tous", `<div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Règle</th><th>Valeur</th></tr></thead><tbody>
       <tr><td>XP maximale par jour</td><td class="num">${E.DAILY_XP_CAP.toLocaleString("fr-FR")}</td></tr><tr><td>XP maximale par semaine</td><td class="num">${E.WEEKLY_XP_CAP.toLocaleString("fr-FR")}</td></tr>
-      <tr><td>Crédits</td><td>10 % de l’XP de la séance, plafonnés de la même façon</td></tr><tr><td>Semaine tenue</td><td>${CADENCE_WEEK_CREDITS} crédits, une fois par semaine, à réclamer dans l’application Android lorsqu’elle le propose ; aucune XP</td></tr><tr><td>Séance saisie plus de ${E.HISTORY_DAYS} jours après sa date</td><td>Historique : journal, records et maîtrise, sans XP</td></tr><tr><td>Abonnés TITAN+</td><td>Exactement les mêmes plafonds</td></tr></tbody></table></div>
+      <tr><td>Crédits</td><td>10 % de l’XP de la séance, plafonnés de la même façon</td></tr><tr><td>Semaine tenue</td><td>${CADENCE_WEEK_CREDITS} crédits, une fois par semaine, à réclamer dans l’application Android lorsqu’elle le propose ; aucune XP</td></tr><tr><td>Séance saisie plus de ${E.HISTORY_DAYS} jours après sa date</td><td>Historique : journal, records et niveau par sport, sans XP</td></tr><tr><td>Abonnés TITAN+</td><td>Exactement les mêmes plafonds</td></tr></tbody></table></div>
       <p>Les récompenses sont calculées par le serveur. Le même envoi répété ne crée pas une seconde récompense. Une séance corrigée met à jour tes analyses ; elle ne redonne pas d’XP.</p>`],
-    ["niveaux", "Niveaux et rangs", `<p>Le niveau suivant demande <strong>500 × niveau<sup>1,3</sup></strong> XP. Les premiers niveaux arrivent vite pour te mettre en route, les suivants demandent des mois. C’est voulu : un rang doit raconter une histoire.</p>
-      <div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Rang</th><th>Niveau</th><th>À 3 séances de 45 min par semaine</th></tr></thead><tbody>${C.ranks.map((r) => `<tr><td>${r.name}</td><td class="num">${r.level}</td><td>${r.level === 1 ? "Dès le départ" : monthsTo(r.level) < 1.5 ? "Quelques semaines" : `Environ ${fmtMonths(monthsTo(r.level))}`}</td></tr>`).join("")}</tbody></table></div>
-      <p>Les personnages se débloquent avec les niveaux (2 au départ, puis aux niveaux 3, 6, 10 et 15). Les cadres de rang de l’Atelier aussi. Rien de tout cela ne s’achète.</p>`],
-    ["maitrise", "La maîtrise, sport par sport", `<p>La maîtrise mesure ton expérience dans <strong>un</strong> sport. Chaque palier demande à la fois des heures de pratique et des semaines différentes : impossible de l’obtenir en un week-end. Toutes les séances comptent, y compris l’historique, parce que la maîtrise décrit ton expérience ; elle ne rapporte rien.</p>
+    ["niveaux", "Niveaux et grades", `<p>Le niveau suivant demande <strong>500 × niveau<sup>1,3</sup></strong> XP. Les premiers niveaux arrivent vite pour te mettre en route, les suivants demandent des mois. C’est voulu : un grade doit raconter une histoire.</p>
+      <div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Grade</th><th>Niveau</th><th>À 3 séances de 45 min par semaine</th></tr></thead><tbody>${C.ranks.map((r) => `<tr><td>${r.name}</td><td class="num">${r.level}</td><td>${r.level === 1 ? "Dès le départ" : monthsTo(r.level) < 1.5 ? "Quelques semaines" : `Environ ${fmtMonths(monthsTo(r.level))}`}</td></tr>`).join("")}</tbody></table></div>
+      <p>Les personnages se débloquent avec les niveaux (2 au départ, puis aux niveaux 3, 6, 10 et 15). Les cadres de grade aussi. Rien de tout cela ne s’achète.</p>`],
+    ["maitrise", "Le niveau, sport par sport", `<p>Le niveau par sport mesure ton expérience dans <strong>un</strong> sport. Chaque palier demande à la fois des heures de pratique et des semaines différentes : impossible de l’obtenir en un week-end. Toutes les séances comptent, y compris l’historique, parce que ce niveau décrit ton expérience ; il ne rapporte rien.</p>
       <div class="pub-table" tabindex="0" role="region" aria-label="Tableau"><table><thead><tr><th>Palier</th><th>Heures</th><th>Semaines</th></tr></thead><tbody>${MASTERY.map(([n, h, w], i) => `<tr><td>${i + 1}. ${n}</td><td class="num">${h}</td><td class="num">${w}</td></tr>`).join("")}</tbody></table></div><p>Un palier dit ton expérience, pas ta forme du moment. Pour elle, <a href="/progression-sportive">compare des séances qui se ressemblent</a>.</p>`],
-    ["cadence", "La cadence, sans série toxique", `<p>Tu choisis combien de <strong>jours actifs</strong> viser chaque semaine, de 1 à 7. Une semaine tenue s’ajoute à ton parcours ; une semaine manquée ne détruit rien. Tu peux déclarer une semaine en pause (vacances, blessure, examens) : elle ne compte ni pour ni contre toi.</p><p>Il n’y a pas de flamme qui s’éteint, pas de compteur remis à zéro, pas de notification culpabilisante. <a href="/motivation-sport">Trouver une cadence qui te motive</a>.</p>`],
+    ["cadence", "Tes jours visés, sans série toxique", `<p>Tu choisis combien de <strong>jours actifs</strong> viser chaque semaine, de 1 à 7. Une semaine tenue s’ajoute à ton parcours ; une semaine manquée ne détruit rien. Tu peux déclarer une semaine en pause (vacances, blessure, examens) : elle ne compte ni pour ni contre toi.</p><p>Il n’y a pas de flamme qui s’éteint, pas de compteur remis à zéro, pas de notification culpabilisante. <a href="/motivation-sport">Trouver un rythme qui te motive</a>.</p>`],
     ["decouverte", "Le mode découverte", `<p>Sans compte, TITAN fonctionne sur ton appareil avec les mêmes règles, à titre d’estimation : la progression officielle n’existe que sur un compte. Les séances de découverte peuvent rejoindre un compte créé ensuite. Rien n’est envoyé tant que tu n’as pas de compte.</p>`],
   ],
   faqItems: [
@@ -196,8 +196,8 @@ guide({
       <p>Les quatre campagnes sont gratuites : la vallée de l’Aube, l’archipel des Marées, les forges d’Obsidienne et la citadelle des Aurores, avec exactement les mêmes règles.</p>`],
     ["balises", "Comment une balise s’allume", `<ol><li>Démarre une campagne, choisis ton chemin : <strong>Rythme</strong> (jours actifs) ou <strong>Journal</strong> (jours avec une note de séance d’au moins 10 caractères).</li><li>Chaque chapitre demande un, deux ou trois jours actifs, enregistrés après son départ.</li><li>Un jour compte une fois, quel que soit le volume : trois séances le même jour valent un jour.</li><li>Quand la mission est remplie, allume la balise : l’insigne rejoint ta collection et le chapitre suivant commence.</li></ol>
       <p>Les chapitres n’expirent pas. Les séances archivées, signalées ou ajoutées plus de 30 jours après leur date ne comptent pas.</p>`],
-    ["gardiens", "Les gardiens récompensent la constance", `<p>La cible des nouveaux chapitres est figée au départ selon les 28 derniers jours admissibles. Au neuvième chapitre, le gardien attend <strong>deux à trois jours actifs et 30 à 135 minutes d’effort</strong>, avec <strong>90 minutes au plus par jour</strong>. Les insignes sont les mêmes pour tous, sans record à battre ni échéance. Les chapitres déjà commencés gardent leurs conditions. En mode découverte, le gardien demande toujours trois jours et 150 minutes.</p><p>Tu avances à ton rythme, sans échéance. <a href="/motivation-sport">Trouver une cadence qui tient</a>.</p>`],
-    ["expeditions", "Les expéditions de saison", `<p>Plusieurs fois par an, une expédition rassemble toute la communauté face à un gardien de saison. Chaque minute d’effort compte pareil, quel que soit ton sport, 90 au plus par jour. Un objectif personnel (par exemple 4 jours et 300 minutes sur la période) donne un titre à garder dans ta collection.</p><p>Tu préfères te mesurer à quelques amis ? <a href="/defis-sportifs">Lance un défi d’une semaine</a>.</p>`],
+    ["gardiens", "Les gardiens récompensent la constance", `<p>La cible des nouveaux chapitres est figée au départ selon les 28 derniers jours admissibles. Au neuvième chapitre, le gardien attend <strong>deux à trois jours actifs et 30 à 135 minutes d’effort</strong>, avec <strong>90 minutes au plus par jour</strong>. Les insignes sont les mêmes pour tous, sans record à battre ni échéance. Les chapitres déjà commencés gardent leurs conditions. En mode découverte, le gardien demande toujours trois jours et 150 minutes.</p><p>Tu avances à ton rythme, sans échéance. <a href="/motivation-sport">Trouver un rythme qui tient</a>.</p>`],
+    ["expeditions", "Les défis de saison", `<p>Plusieurs fois par an, un défi commun rassemble toute la communauté face à un gardien de saison. Chaque minute d’effort compte pareil, quel que soit ton sport, 90 au plus par jour. Un objectif personnel (par exemple 4 jours et 300 minutes sur la période) donne un titre à garder dans ta collection.</p><p>Tu préfères te mesurer à quelques amis ? <a href="/defis-sportifs">Lance un défi d’une semaine</a>.</p>`],
     ["recompenses", "Des récompenses qui racontent", `<p>Insignes, titres et cadres sont cosmétiques. Ils ne donnent ni XP ni crédits, et ne se perdent pas après une correction de journal ou la fin d’un abonnement.</p>`],
   ],
   faqItems: [
@@ -223,7 +223,7 @@ guide({
     ["escalade", "Des cotations qui gardent leur contexte", `<p>Cotations françaises, Fontainebleau et V-scale restent séparées, ainsi que la discipline et le mode d’assurage. Une cotation inconnue reste dans la séance sans recevoir de valeur inventée.</p>`],
     ["courbes", "Courbes, totaux et records", `<p>Une courbe se dessine à partir de trois séances du même sport. Pour dire si tu en fais plus, TITAN compare tes quatre dernières semaines complètes aux quatre d’avant. Une séance ne compte qu’une fois, qu’elle vienne de toi, du GPS, de Santé Connect ou de Garmin. Une séance sans durée ne compte pas dans le temps. Une séance en cours de vérification ne compte pas dans les totaux.</p><p>Un record tombe quand ta séance fait mieux que ta meilleure marque, dans le même sport et pour la même mesure. L’égaler ne suffit pas. <a href="/progression-sportive">Comment savoir si tu progresses</a>.</p>`],
     ["pas", "Pas et calories", `<p>Les pas sont une estimation : un seul nombre par jour, jamais additionné entre deux capteurs. Les kilomètres déduits des pas ne s’ajoutent jamais aux distances de tes séances. TITAN n’affiche pas de calories tant qu’une source fiable ne les fournit pas.</p>`],
-    ["effort", "Minutes d’effort", `<p>Les minutes d’effort servent à l’XP, aux défis, à la guilde et aux expéditions : durée comptée (90 minutes pleines, puis à moitié) × intensité ressentie. Elles rendent comparables des sports très différents sans prétendre mesurer ta physiologie.</p>`],
+    ["effort", "Minutes d’effort", `<p>Les minutes d’effort servent à l’XP, aux défis et à l’équipe : durée comptée (90 minutes pleines, puis à moitié) × intensité ressentie. Elles rendent comparables des sports très différents sans prétendre mesurer ta physiologie.</p>`],
     // La règle dite jusque-là sous le classement (js/app/classement.js) : mêmes parts, mêmes nombres.
     ["classement", "Le classement entre amis", `<p>Le score vaut 100 au plus : la <strong>régularité</strong> compte pour 60 %, le <strong>progrès</strong> pour 40 %. Le volume ne compte pas.</p><p>Régularité : tes jours actifs sur 28 jours, divisés par 12. Douze jours actifs donnent le maximum ; en faire plus ne rapporte rien.</p><p>Progrès : ton effort des 14 derniers jours, comparé aux 14 jours d’avant. Une quinzaine plus calme compte pour zéro, jamais en négatif.</p><p>Les séances suspectes, archivées ou importées de l’historique ne comptent pas. Deux scores égaux partagent le même rang.</p>`],
   ],
@@ -244,7 +244,7 @@ guide({
   sections: [
     ["accueil", "1. Deux gestes", `<p>Ton sport, puis ta première séance. TITAN ne demande rien d’autre au début. Tes autres sports, tes jours de sport par semaine et ta confidentialité se règlent plus tard, quand tu veux, dans Réglages. Tu peux essayer sans compte : tout reste sur ton appareil, clairement signalé comme découverte.</p>`],
     ["seance", "2. Enregistrer ce que tu as vraiment fait", `<p>Choisis le sport, la date, puis les champs utiles : distance et durée pour une course, exercices et séries en musculation, cotations en escalade. Une durée réelle vaut mieux qu’une distance inventée. Tu laisses ton téléphone au vestiaire ? Note sur une <a href="/modele-carnet-entrainement">feuille à imprimer</a>, puis recopie.</p><p class="pub-note">Sans réseau ? Enregistre quand même : la séance part toute seule au retour de la connexion.</p>`],
-    ["qg", "3. Lire ton accueil", `<p>L’accueil montre une seule chose importante à la fois : la prochaine action utile, ta semaine par rapport à ta cadence, et ce qui a bougé depuis ta dernière visite. Chaque recommandation dit pourquoi elle t’est proposée.</p>`],
+    ["qg", "3. Lire ton accueil", `<p>L’accueil montre une seule chose importante à la fois : la prochaine action utile, ta semaine par rapport à tes jours visés, et ce qui a bougé depuis ta dernière visite. Chaque recommandation dit pourquoi elle t’est proposée.</p>`],
     ["semaine", "4. Comprendre ta semaine", `<p>Dans Progrès, le récap répond à des questions concrètes : est-ce que je progresse, où va mon temps, ma semaine est-elle chargée. Chaque réponse cite les séances sur lesquelles elle repose. Une semaine vide n’efface rien : <a href="/motivation-sport">comment garder le rythme</a>.</p>`],
     ["compte", "5. Garder tes séances", `<p>Crée un compte quand tu veux : tes séances de découverte peuvent le rejoindre. Le compte synchronise tes appareils et rend ta progression officielle. Tu peux exporter ou supprimer tes données à tout moment depuis Profil.</p>`],
   ],
@@ -278,26 +278,26 @@ guide({
 
 /* ---------- Tarifs ---------- */
 const tarifsFaq = faq([
-  ["Que se passe-t-il à la fin de TITAN+ ?", "Ton journal, tes analyses de base, ta progression, tes insignes et tes crédits restent. L’accès aux comparaisons de périodes, aux bilans détaillés et à leur CSV agrégé prend fin. Les pièces acquises avec tes crédits restent à toi ; seul l’accès temporaire aux pièces non acquises prend fin, et la capacité coach revient à 3 : les suivis au-delà sont mis en pause, sans rien supprimer, jusqu’à ce qu’une place se libère. L’application Android n’affiche aujourd’hui aucune publicité ; si une version gratuite avec publicités est publiée, elles s’afficheront alors aussi pour toi."],
+  ["Que se passe-t-il à la fin de TITAN+ ?", "Ton journal, tes analyses de base, ta progression, tes insignes et tes crédits restent. L’accès aux comparaisons de périodes, aux bilans détaillés et à leur CSV agrégé prend fin. Les pièces acquises avec tes crédits restent à toi ; seul l’accès temporaire aux pièces non acquises prend fin, et la capacité coach revient à 3 : les suivis au-delà sont mis en pause, sans rien supprimer, jusqu’à ce qu’une place se libère. Dans l’application Android, les publicités de la version gratuite s’affichent de nouveau, selon ton choix de consentement."],
   ["TITAN+ ajoute-t-il des analyses sportives ?", "Oui : les comparaisons de 4, 12 ou 26 semaines complètes avec la période précédente, tous sports ou un sport, ajoutent une lecture de ta pratique. Séances, jours actifs et minutes sont calculés depuis ton historique synchronisé. Le récap, les records et les tendances de base restent gratuits."],
   ["Que contiennent les bilans TITAN+ ?", "Un bilan mensuel ou annuel réunit tes séances, tes jours actifs, tes minutes, leur répartition par sport et leur calendrier, avec un CSV agrégé. La période courante est provisoire, arrêtée à l’instant du calcul ; la précédente est complète. Les durées estimées sont signalées. Le journal et ses exports CSV et JSON restent gratuits, comme le bilan simple du mois et de l’année dans Progrès. Chaque téléchargement recalcule les données avec ton accès actuel."],
   ["Que sont les vues sauvegardées TITAN+ ?", "Retrouve 10 vues privées de comparaison ou de bilan par compte : seuls le nom et les paramètres sont sauvegardés, puis les données sont recalculées à l’ouverture avec ton accès actuel. À expiration, les vues sont conservées et peuvent être supprimées ; TITAN+ permet de les ouvrir et de les modifier. Tes favoris, ton historique et tes exports de base restent gratuits."],
   ["Les routines au-delà de 5 sont-elles supprimées ?", "Non. Elles restent utilisables. Au-delà de cinq, la création d’une nouvelle routine demande TITAN+ ; tu peux toujours remplacer une routine existante."],
   ["Comment résilier ?", "L’abonnement se souscrit et se résilie dans Google Play, depuis l’application Android ; l’accès reste actif jusqu’à la fin de la période payée. Supprimer ton compte TITAN ne résilie pas l’abonnement."],
-  ["Y a-t-il de la publicité ?", "Le site et l’application Web n’affichent aucune publicité. Sur Android, TITAN+ est sans publicité."],
+  ["Y a-t-il de la publicité ?", "Le site et l’application Web n’affichent aucune publicité. La version gratuite de l’application Android en affiche, après ton choix de consentement et jamais pendant une séance. TITAN+ et les offres Coach n’en affichent aucune."],
 ]);
 // Capacity diagrams describe existing limits, not a fictional application screen.
 const capacityMeter = (free, label) => `<div class="pub-benefit-meter" role="img" aria-label="${free} ${label} en Classique, 20 avec TITAN+">${Array.from({ length: 20 }, (_, i) => `<span${i < free ? ' class="is-free"' : ""}></span>`).join("")}</div>`;
-const concreteBenefits = `<section class="pub-section" id="concret"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">TITAN+, concrètement</p><h2>Ton entraînement sur la durée</h2></div>
-  <article class="pub-card" data-benefit="comparisons"><h3>Qu’est-ce qui change entre deux périodes ?</h3><p class="pub-price">4 · 12 · 26 <small>semaines complètes</small></p><p>Compare tes séances, tes jours actifs et ton temps de pratique à la période précédente. Choisis tous tes sports ou un seul, puis consulte les semaines et les séances sources.</p><p class="pub-fine">Historique synchronisé, durées estimées signalées. Plus de volume ne signifie pas meilleure performance.</p><a class="asc-btn asc-btn-secondary" href="/stats#analyses">Ouvrir les comparaisons</a></article>
-  <article class="pub-card" data-benefit="reports"><h3>Garde une vue de ton mois ou de ton année.</h3><p>Consulte tes séances, tes jours actifs et ton temps de pratique, par sport et dans le calendrier. Télécharge le même bilan en CSV agrégé, recalculé au moment de l’export.</p><p class="pub-fine">Période courante provisoire ou période précédente complète, durées estimées signalées. Le journal, ses exports CSV/JSON et le bilan simple du mois et de l’année restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/stats#bilans">Ouvrir mon bilan</a></article>
-  <article class="pub-card" data-benefit="views"><h3>Retrouve tes analyses habituelles.</h3><p>Nomme jusqu’à 10 vues de comparaison ou de bilan. Retrouve leurs filtres ; les données sont recalculées à chaque ouverture.</p><p class="pub-fine">Paramètres privés, conservés et supprimables à expiration. Favoris, historique et exports de base restent gratuits.</p><a class="asc-btn asc-btn-secondary" href="/stats#vues">Retrouver mes vues</a></article>
+const concreteBenefits = `<section class="pub-section" id="concret"><div class="pub-wrap"><div class="pub-head"><h2>Ton entraînement sur la durée</h2></div>
+  <article class="pub-card" data-benefit="comparisons"><h3>Qu’est-ce qui change entre deux périodes ?</h3><p class="pub-price">4, 12 ou 26 <small>semaines complètes</small></p><p>Compare tes séances, tes jours actifs et ton temps de pratique à la période précédente. Choisis tous tes sports ou un seul, puis consulte les semaines et les séances sources.</p><p class="pub-fine">Historique synchronisé, durées estimées signalées. Plus de volume ne signifie pas meilleure performance.</p><a class="pub-link" href="/stats#analyses">Ouvrir les comparaisons</a></article>
+  <article class="pub-card" data-benefit="reports"><h3>Garde une vue de ton mois ou de ton année.</h3><p>Consulte tes séances, tes jours actifs et ton temps de pratique, par sport et dans le calendrier. Télécharge le même bilan en CSV agrégé, recalculé au moment de l’export.</p><p class="pub-fine">Période courante provisoire ou période précédente complète, durées estimées signalées. Le journal, ses exports CSV/JSON et le bilan simple du mois et de l’année restent gratuits.</p><a class="pub-link" href="/stats#bilans">Ouvrir mon bilan</a></article>
+  <article class="pub-card" data-benefit="views"><h3>Retrouve tes analyses habituelles.</h3><p>Nomme jusqu’à 10 vues de comparaison ou de bilan. Retrouve leurs filtres ; les données sont recalculées à chaque ouverture.</p><p class="pub-fine">Paramètres privés, conservés et supprimables à expiration. Favoris, historique et exports de base restent gratuits.</p><a class="pub-link" href="/stats#vues">Retrouver mes vues</a></article>
   <div class="tp-limits">
-    <article class="pub-card" data-benefit="routines">${icon("layers")}<h3>Garde plusieurs cycles de musculation.</h3><p class="pub-price">5 → 20 <small>routines nommées</small></p>${capacityMeter(5, "routines")}<p>Retrouve tes exercices, séries, charges et répétitions sans reconstruire la séance. Pratique si tu alternes plusieurs programmes.</p><p class="pub-fine">5 emplacements en Classique ; 15 de plus avec TITAN+.</p><a href="/carnet-musculation" class="asc-btn asc-btn-secondary">Voir le carnet musculation</a></article>
-    <article class="pub-card" data-benefit="coach">${icon("group")}<h3>Accompagne un groupe plus large.</h3><p class="pub-price">3 → 20 <small>sportifs suivis</small></p>${capacityMeter(3, "sportifs suivis")}<p>Consulte le périmètre autorisé et propose des séances. Chaque sportif choisit ce qu’il partage et peut retirer son accord.</p><p class="pub-fine">L’abonnement concerne le coach. Le sportif suivi peut rester en Classique.</p><a href="/pour-les-coachs" class="asc-btn asc-btn-secondary">Voir le fonctionnement coach</a></article>
-    <article class="pub-card" data-benefit="worlds">${icon("compass")}<h3>Les quatre campagnes restent gratuites.</h3><div class="pub-benefit-worlds">${C.worlds.map((w) => `<a href="/aventures-sportives#${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span>${w.name}</span></a>`).join("")}</div><p>36 chapitres et 4 gardiens accessibles sans abonnement. Même effort, mêmes règles de progression.</p></article>
+    <article class="pub-card" data-benefit="routines"><h3>Garde plusieurs cycles de musculation.</h3><p class="pub-price">5 → 20 <small>routines nommées</small></p>${capacityMeter(5, "routines")}<p>Retrouve tes exercices, séries, charges et répétitions sans reconstruire la séance. Pratique si tu alternes plusieurs programmes.</p><p class="pub-fine">5 emplacements en Classique ; 15 de plus avec TITAN+.</p><a href="/carnet-musculation" class="pub-link">Voir le carnet musculation</a></article>
+    <article class="pub-card" data-benefit="coach"><h3>Accompagne un groupe plus large.</h3><p class="pub-price">3 → 20 <small>sportifs suivis</small></p>${capacityMeter(3, "sportifs suivis")}<p>Consulte le périmètre autorisé et propose des séances. Chaque sportif choisit ce qu’il partage et peut retirer son accord.</p><p class="pub-fine">L’abonnement concerne le coach. Le sportif suivi peut rester en Classique.</p><a href="/pour-les-coachs" class="pub-link">Voir le fonctionnement coach</a></article>
+    <article class="pub-card" data-benefit="worlds"><h3>Les quatre campagnes restent gratuites.</h3><div class="pub-benefit-worlds">${C.worlds.map((w) => `<a href="/aventures-sportives#${w.id}"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span>${w.name}</span></a>`).join("")}</div><p>36 chapitres et 4 gardiens accessibles sans abonnement. Même effort, mêmes règles de progression.</p></article>
   </div>
-  <aside class="pub-card" id="stats-free"><h3>Tes repères sportifs restent gratuits.</h3><p>Récap hebdomadaire, historique, records et tendances de volume, d’allure, de force ou d’escalade : les analyses déjà disponibles restent gratuites, avec ou sans TITAN+.</p><a class="asc-btn asc-btn-secondary" href="/comprendre-mes-donnees">Comprendre les analyses</a></aside>
+  <aside class="pub-card" id="stats-free"><h3>Tes statistiques restent gratuites.</h3><p>Récap hebdomadaire, historique, records et tendances de volume, d’allure, de force ou d’escalade : les analyses déjà disponibles restent gratuites, avec ou sans TITAN+.</p><a class="pub-link" href="/comprendre-mes-donnees">Comprendre les analyses</a></aside>
 </div></section>`;
 writeFileSync(
   "titan-plus.html",
@@ -307,20 +307,20 @@ writeFileSync(
     title: "TITAN+ : abonnement, avantages et comparatif des offres",
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines, capacité coach et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
-    styles: ["/css/one-profil-atelier.css?v=1"],
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, consulte tes bilans et garde 20 routines. Le journal et les records restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="asc-btn asc-btn-ghost" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
+    styles: ["/css/titan/offre.css?v=1"],
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, consulte tes bilans et garde 20 routines. Le journal et les records restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
-        <div class="pub-head"><p class="pub-eyebrow">Pour toi</p><h2>Classique ou TITAN+</h2></div>
+        <div class="pub-head"><h2>Classique ou TITAN+</h2></div>
         <div class="tp-plans">${planFree(true)}${planPlus(true)}</div>
-        <aside class="tp-never" aria-label="Ce que TITAN+ ne change jamais">${icon("shield")}<div><p class="pub-eyebrow">Ce que TITAN+ ne change jamais</p><p>${neverChanges}</p></div></aside>
-        <div class="pub-head tp-sub"><p class="pub-eyebrow">Pour accompagner</p><h2>Coach ou Coach Ultra</h2><p class="pub-lead">La même suite d’outils : seule la capacité change.</p></div>
+        <aside class="tp-never" aria-label="Ce que TITAN+ ne change jamais">${icon("shield")}<div><h3>Ce que TITAN+ ne change jamais</h3><p>${neverChanges}</p></div></aside>
+        <div class="pub-head tp-sub"><h2>Coach ou Coach Ultra</h2><p class="pub-lead">La même suite d’outils : seule la capacité change.</p></div>
         <div class="tp-plans is-coach">${planCoach}${planUltra}</div>
         <p class="pub-fine tp-seat">${seatRule}</p>
-        <div class="pub-head tp-sub"><p class="pub-eyebrow">Disponibilité</p><h2>Accès sur le Web</h2></div>
+        <div class="pub-head tp-sub"><h2>Accès sur le Web</h2></div>
         <div class="tp-avail">${availNow}${availAndroid}</div>
       </div></section>
       ${concreteBenefits}
-      <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">Comparer</p><h2>Les offres en détail</h2><p class="pub-lead">D’abord ce qu’un abonnement ajoute, ensuite tout ce qui reste identique.</p></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach · Coach Ultra</th></tr></thead>${[
+      <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><h2>Les offres en détail</h2><p class="pub-lead">D’abord ce qu’un abonnement ajoute, ensuite tout ce qui reste identique.</p></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach, Coach Ultra</th></tr></thead>${[
         ["Ce qu’un abonnement ajoute", "is-added", [
           ["Comparaisons de 4, 12 ou 26 semaines complètes, avec filtre sport", "—", "Inclus", "Inclus"],
           ["Bilans mensuels et annuels détaillés (tous les sports, calendrier) et CSV agrégé", "—", "Inclus", "Inclus"],
@@ -328,21 +328,21 @@ writeFileSync(
           ["Routines nommées", "5", "20", "20"],
           ["Sportifs suivis dans l’espace coach", "3", "20", "5 avec Coach, 15 avec Coach Ultra"],
           ["TITAN+ pour les sportifs suivis", "Non", "Non", "Inclus tant qu’ils sont rattachés"],
-          ["Atelier (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
-          ["Publicité", "Aucune aujourd’hui ; Google AdMob seulement si une version gratuite de l’application Android avec publicités voit le jour", "Jamais", "Jamais"],
+          ["Personnaliser (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
+          ["Publicité", "Aucune sur le site. Google AdMob dans l’application Android, après ton choix de consentement", "Jamais", "Jamais"],
         ]],
         ["Ce qui reste identique, avec ou sans abonnement", "is-same", [
           ["Journal, 260 sports, export CSV et JSON", "Inclus", "Inclus", "Inclus"],
           ["Records, objectifs, récap hebdomadaire", "Inclus", "Inclus", "Inclus"],
           ["Analyses de base, tendances et historique", "Inclus", "Inclus", "Inclus"],
           ["Bilan simple du mois et de l’année, avec image à partager", "Inclus", "Inclus", "Inclus"],
-          ["Rang, maîtrise, cadence, collection", "Inclus", "Inclus", "Inclus"],
-          ["Campagnes d’aventure", "4 mondes · 36 chapitres", "4 mondes · 36 chapitres", "4 mondes · 36 chapitres"],
-          ["Communauté, défis, expéditions, guilde", "Inclus", "Inclus", "Inclus"],
+          ["Grades, niveau par sport, jours visés, collection", "Inclus", "Inclus", "Inclus"],
+          ["Campagnes d’aventure", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres"],
+          ["Communauté, défis entre amis et défis communs, équipe", "Inclus", "Inclus", "Inclus"],
           ["Profil public et images à partager", "Inclus", "Inclus", "Inclus"],
           ["XP, crédits, plafonds", "Identiques", "Identiques", "Identiques"],
         ]],
-      ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
+      ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : b.length > 30 ? ' class="tp-long"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
       ${tarifsFaq.html}${finalCta()}`,
   }),
 );
@@ -361,33 +361,38 @@ writeFileSync(
     title: "Fonctionnalités : journal, statistiques, progression | TITAN",
     description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
     schema: [featFaq.schema],
-    body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans le Journal la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Enregistrer et préparer</h2></div>${cards([
+    body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans Progrès la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Noter une séance</h2></div>${cards([
         ["plus", "Séance", "260 sports, champs adaptés à chacun, durée à la seconde, séries détaillées, import GPX, brouillon conservé.", "/suivi-sportif"],
-        ["calendar", "Prévoir", "Ta semaine type sport par sport ; l’accueil te rappelle ce qui est prévu aujourd’hui."],
         ["layers", "Routines", "Mémorise tes séances de musculation et recharge-les en un geste."],
         ["offline", "Hors ligne", "Une séance sans réseau reste sur l’appareil et se synchronise toute seule."],
-      ], 4)}</div></section>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#comprendre")}<div class="pub-head"><h2>Progrès</h2></div>${cards([
-        ["chart", "Semaine et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
-        ["journal", "Journal", "Recherche, familles, calendrier, détail, comparaison avec la séance précédente, correction, archive, export.", "/journal-entrainement"],
-        ["star", "Records", "Par sport, avec la séance source, le contexte et l’historique des améliorations."],
-        ["flag", "Objectifs", "Séances, jours, minutes ou kilomètres sur une période, avec projection de rythme."],
-      ], 4)}<a class="pub-link" href="/progression-sportive" style="margin-top:20px">Comment lire ta progression sportive ${icon("arrow")}</a></div></section>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#aventure")}<div class="pub-head"><h2>Rang, maîtrise, aventure</h2></div>${cards([
-        ["crown", "Rang et niveau", "Sept rangs, une progression longue et identique pour tous.", "/niveaux-et-xp"],
-        ["target", "Maîtrise", "Dix paliers par sport, en heures et en semaines.", "/niveaux-et-xp#maitrise"],
-        ["compass", "Aventure", "Quatre mondes, gardiens, expéditions de saison.", "/aventures-sportives"],
-        ["sparkle", "Mon Atelier", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
-      ], 4)}</div></section>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#ensemble")}<div class="pub-head"><h2>Communauté et coaching</h2></div>${cards([
-        ["send", "Moments", "Partage un record ou une belle semaine avec tes amis, un Moment à la fois."],
-        ["flag", "Défis", "Sans mise, en minutes d’effort ou en jours actifs.", "/defis-sportifs"],
-        ["group", "Guilde", "Objectif d’effort commun et discussion."],
-        ["shield", "Coaching", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
-        ["qr", "Profil public", "Une carte d’athlète optionnelle, avec lien privé et QR code."],
-        ["share", "Images", "Record, semaine ou ADN sportif en image, créée sur ton appareil."],
       ])}</div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#comprendre")}<div class="pub-head"><h2>Progrès</h2></div>${cards([
+        ["chart", "Statistiques et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
+        ["journal", "Séances", "Recherche, familles, calendrier, détail, comparaison avec la séance précédente, correction, archive, export.", "/journal-entrainement"],
+        ["star", "Records", "Par sport, avec la séance source, le contexte et l’historique des améliorations."],
+      ])}<a class="pub-link" href="/progression-sportive" style="margin-top:20px">Comment lire ta progression sportive ${icon("arrow")}</a></div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#prevoir")}<div class="pub-head"><h2>Planifier ta semaine</h2></div>${cards([
+        ["calendar", "Planning", "Ta semaine sport par sport ; l’accueil te rappelle ce qui est prévu aujourd’hui."],
+        ["flag", "Objectifs", "Séances, jours, minutes ou kilomètres sur une période, avec projection de rythme."],
+      ], 2)}</div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#aventure")}<div class="pub-head"><h2>Grades, niveaux, aventure</h2></div>${cards([
+        ["crown", "Niveau et grades", "Sept grades, une progression longue et identique pour tous.", "/niveaux-et-xp"],
+        ["target", "Niveau par sport", "Dix paliers, en heures et en semaines.", "/niveaux-et-xp#maitrise"],
+        ["compass", "Aventure", "Quatre mondes, gardiens, défis de saison.", "/aventures-sportives"],
+        ["sparkle", "Personnaliser", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
+      ], 4)}</div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#ensemble")}<div class="pub-head"><h2>Communauté</h2></div>${cards([
+        ["send", "Fil", "Partage un record ou une belle semaine avec tes amis, une chose à la fois."],
+        ["flag", "Défis", "Sans mise, en minutes d’effort ou en jours actifs.", "/defis-sportifs"],
+        ["group", "Équipe", "Objectif d’effort commun et discussion."],
+        ["qr", "Profil public", "Une carte d’athlète optionnelle, avec lien privé et QR code."],
+        ["share", "Images", "Record, semaine ou séance en image, créée sur ton appareil."],
+      ])}</div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#coach")}<div class="pub-head"><h2>Mon coach</h2></div>${cards([
+        ["shield", "Suivi par un coach", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
+        ["group", "Coach à ton tour", "Trois sportifs suivis gratuitement ; ton espace montre qui attend une réponse.", "/pour-les-coachs#capacite"],
+      ], 2)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#confiance")}<div class="pub-head"><h2>Tes données t’appartiennent</h2></div>${cards([
         ["lock", "Privé par défaut", "Profil privé, amis sur demande acceptée, profil public désactivé."],
         ["eye", "Statistiques d’usage", "Liées à ton compte seulement avec ton accord, sans santé, poids, GPS ni notes."],

@@ -178,7 +178,7 @@ body.asc {
   color: var(--tx);
   font-family: var(--font);
   font-stretch: var(--w-text);
-  font-size: 15.5px;
+  font-size: 1rem;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

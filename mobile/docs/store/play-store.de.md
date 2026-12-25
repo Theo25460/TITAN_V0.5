@@ -1,8 +1,8 @@
 # Google-Play-Eintrag — Deutsch (de-DE)
 
 > **Maschinelle Übersetzung, von keinem Menschen geprüft.** Übersetzt aus dem französischen Eintrag in
-> `mobile/docs/PUBLIER_PLAY_CONSOLE.md` §3 (Französisch ist die Referenz), Variante `ads=off` („ohne Werbung“ stimmt nur mit
-> `ads=off`). Vor der Veröffentlichung von einer Muttersprachlerin oder einem Muttersprachler prüfen lassen.
+> `mobile/docs/PUBLIER_PLAY_CONSOLE.md` §3 (Französisch ist die Referenz), für die Version 2.0.0 mit Werbung (`ads=live`): hier nie „ohne
+> Werbung“ schreiben. Vor der Veröffentlichung von einer Muttersprachlerin oder einem Muttersprachler prüfen lassen.
 
 Jedes Feld ist der `text`-Block unter seiner Überschrift; `node mobile/docs/store/check-store-limits.mjs` prüft die Grenzen. Die
 URL der Datenschutzerklärung gilt in der Play Console für die ganze App: `https://titan-app.fr/legal_privacy` bleibt (die deutsche
@@ -17,7 +17,7 @@ TITAN — Dein echter Sport
 ## Kurzbeschreibung — `short_description` (max. 80 Zeichen)
 
 ```text
-Dein echter Sport wird zu Fortschritt, der bleibt. Kostenlos, ohne Werbung.
+Dein echter Sport wird zu Fortschritt, der bleibt. Kostenlos für jeden Sport.
 ```
 
 ## Ausführliche Beschreibung — `full_description` (max. 4000 Zeichen)
@@ -32,5 +32,5 @@ TITAN macht aus deinem echten Sport einen Fortschritt. Du treibst Sport, TITAN v
 • Gestalte deine Figur mit kosmetischen Gegenständen, die du mit deinen Einheiten verdienst. Nichts davon lässt sich mit Geld kaufen.
 • Fordere deine Freunde heraus, tritt einer Gilde bei, teile einen Moment, wenn du willst. Du entscheidest, was sichtbar ist.
 
-Kostenlos, ohne Werbung. Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
+Kostenlos. Die kostenlose Version zeigt Werbung, nie während einer Einheit; das freiwillige Abo TITAN+ entfernt sie. Dasselbe Konto wie auf titan-app.fr: Deine Einheiten und dein Fortschritt kommen mit. Du kannst deine Daten exportieren und dein Konto in der App löschen.
 ```

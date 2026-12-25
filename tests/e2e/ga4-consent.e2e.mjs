@@ -299,18 +299,18 @@ test("Ascension: variable loads, decimals, invalid input and reset stay in the b
   const { page, context, errors } = await visit("/calcul-volume-musculation", { choice: "granted", width: 320 });
   try {
     const value = async () => (await page.locator("output").textContent()).replace(/\s/g, "");
-    assert.equal(await value(), "1350kg·27répétitions");
+    assert.equal(await value(), "1350kg,27répétitions");
     await page.locator("[data-clear]").click();
     await page.getByLabel("Répétitions, série 1").fill("8");
     await page.getByLabel("Charge totale en kg, série 1").fill("42,75");
-    assert.equal(await value(), "342kg·8répétitions");
+    assert.equal(await value(), "342kg,8répétitions");
     await page.locator("[data-add]").click();
     await page.getByLabel("Répétitions, série 2").fill("1");
     assert.match(await value(), /Série2/);
     await page.getByLabel("Charge totale en kg, série 2").fill("25");
-    assert.equal(await value(), "367kg·9répétitions");
+    assert.equal(await value(), "367kg,9répétitions");
     await page.getByLabel("Retirer la série 1").click();
-    assert.equal(await value(), "25kg·1répétition");
+    assert.equal(await value(), "25kg,1répétition");
     await page.getByLabel("Charge totale en kg, série 1").fill("-23");
     assert.match(await value(), /positive/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -329,7 +329,7 @@ test("Ascension: grade lookup works in both directions and keeps every row witho
   const { page, context, google, errors } = await visit("/suivi-escalade", { choice: "denied", width: 320 });
   try {
     await page.selectOption("#grade-choice", "V5");
-    assert.equal(await page.locator(".quick-grade strong").textContent(), "V5 ≈ 6C · 6C+");
+    assert.equal(await page.locator(".quick-grade strong").textContent(), "V5 ≈ 6C ou 6C+");
     await page.selectOption("#grade-choice", "6A+");
     assert.equal(await page.locator(".quick-grade strong").textContent(), "6A+ ≈ V3");
     assert.deepEqual(asksGoogle(google), []);

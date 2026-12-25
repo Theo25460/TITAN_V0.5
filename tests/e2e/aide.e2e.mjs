@@ -128,13 +128,15 @@ test("Aide : la recherche trouve sans accent, dans la réponse aussi, et dit qua
   await champ.fill("comment"); assert.ok((await visibles(page).count()) >= 4, "a word alone is searched as it is");
   assert.deepEqual(errors, []);
 });
+// L9 : la page écrit des espaces qui ne passent pas à la ligne et des points de coupure invisibles ; les mots et la ponctuation, eux, se comparent un à un.
+const lu = texte => texte.replace(/\u00ad/g, '').replace(/[\u00a0\u202f]/g, ' ');
 test("Aide : les anciennes adresses mènent à la réponse, ouverte, sous l’en-tête", async t => {
   const { page, context, errors } = await newPage(360); t.after(() => context.close());
   for (const [ancre, question] of [["help-bug", "Ma séance indique"], ["help-compte", "J’ai oublié mon mot de passe."], ["help-titanplus", "Comment arrêter TITAN+ ?"], ["help-donnees", "Comment exporter"], ["help-communaute", "Quelqu’un me harcèle."]]) {
     await page.goto(BASE + "/aujourdhui", { waitUntil: "load" });
     await page.goto(BASE + "/service#" + ancre, { waitUntil: "load" });
     const d = page.locator("#" + ancre);
-    assert.equal(await d.getAttribute("open"), "", ancre); assert.ok((await d.innerText()).includes(question));
+    assert.equal(await d.getAttribute("open"), "", ancre); assert.ok(lu(await d.innerText()).includes(question));
     const y = await d.boundingBox(), tete = await page.locator(".pub-header").boundingBox();
     assert.ok(y.y >= tete.y + tete.height - 1 && y.y < 844, `${ancre} ${y.y}`);
     await page.keyboard.press("Tab");
@@ -689,14 +691,14 @@ test("assistance labels: public footers and authentication links share the desti
     await page.goto(BASE + '/' + filename.replace(/\.html$/, ''), { waitUntil: 'load' });
     const links = page.locator('footer a[href="/service"]');
     assert.ok(await links.count() > 0, filename);
-    for (const link of await links.all()) assert.equal((await link.textContent()).trim(), 'Assistance', filename);
+    for (const link of await links.all()) assert.equal((await link.textContent()).trim(), 'Aide', filename);
   }
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: width === 360 ? 844 : 900 });
     for (const path of ['/login', '/update-password', '/']) {
       await page.goto(BASE + path, { waitUntil: 'load' });
       const navigation = page.locator(path === '/' ? '.pub-footer' : '.auth-legal');
-      const link = navigation.getByRole('link', { name: 'Assistance', exact: true });
+      const link = navigation.getByRole('link', { name: 'Aide', exact: true });
       assert.equal(await link.getAttribute('href'), '/service');
       await link.focus(); await page.keyboard.press('Enter');
       await page.waitForURL(BASE + '/service');
@@ -775,8 +777,7 @@ test("assistance: all nine existing FAQ answers remain accessible and match stru
     await summary.click();
     const detail = summary.locator('..');
     assert.equal(await detail.getAttribute('open'), "");
-    // L9: inside « », the page writes a space that does not break the line; the words and the punctuation stay the same.
-    assert.equal((await detail.locator('p').first().textContent()).replace(/«\u00a0/g, '« ').replace(/\u00a0»/g, ' »'), acceptedAnswer.text);
+    assert.equal(lu(await detail.locator('p').first().textContent()), lu(acceptedAnswer.text));
   }
   assert.deepEqual(errors, []);
 });
@@ -815,8 +816,8 @@ test("assistance: a refund request is explicit and email delivery is never claim
   const topic = page.locator('#help-titanplus');
   await topic.locator('summary').click();
   // A refund is never promised: Google Play's procedure first, then each request is examined.
-  assert.match(await topic.innerText(), /Un remboursement n’est pas automatique/);
-  assert.match(await topic.innerText(), /procédure de Google Play/);
+  assert.match(lu(await topic.innerText()), /Un remboursement n’est pas automatique/);
+  assert.match(lu(await topic.innerText()), /procédure de Google Play/);
   assert.match(await page.locator('.aide-contact').innerText(), /Ta messagerie s’ouvre/);
   assert.match(await page.locator('.aide-contact').innerText(), /Rien n’est envoyé/);
   assert.equal(await page.getByText('titanteam.app@gmail.com', { exact: true }).count(), 1, "address can be copied when no mail app opens");
