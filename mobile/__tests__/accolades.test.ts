@@ -5,7 +5,7 @@ import { readFileSync, readdirSync, statSync } from "fs";
 import { join, relative } from "path";
 import ts from "typescript";
 import { CATALOGS } from "../src/i18n/messages";
-import type { Message } from "../src/i18n/types";
+import type { Message } from "../src/i18n/define";
 
 const SRC = join(__dirname, "../src");
 const formes = (m: Message): string[] => (typeof m === "string" ? [m] : Object.values(m).filter((x): x is string => typeof x === "string"));
