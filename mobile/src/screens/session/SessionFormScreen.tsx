@@ -39,7 +39,7 @@ import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
 import { ClimbingEditor } from "./ClimbingEditor";
 import { ExerciseEditor, isFilled } from "./ExerciseEditor";
-import { GpxPreview } from "./GpxPreview";
+import { GpxPreview, gpxGapText } from "./GpxPreview";
 import { RestBar, useRest } from "./RestBar";
 import { MetricControl } from "./SportMetricsEditor";
 import { WhenRow } from "./WhenRow";
@@ -528,7 +528,7 @@ function SessionForm({ navigation, route }: Props) {
                 {draft.gpx ? (
                   <>
                     <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
-                    {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
+                    {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
                     {original ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}
                     <ButtonRow buttons={[
                       ...(original ? [{ kind: "text" as const, label: t("session.form.exportGpx"), loading: exportingGpx, onPress: exportGpx }] : []),

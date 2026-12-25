@@ -362,7 +362,7 @@ export const Questions = g.TitanQuestions as {
   paceTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { sport: string; mode?: "pace" | "speed"; basis?: { rule: string; version: string; km: number } | null; points: (MonthPoint & { pace: number; sessions: number })[]; enough: boolean; first?: MonthPoint & { pace: number }; last?: MonthPoint & { pace: number }; delta?: number } | null;
   strengthTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { name: string; variant?: string; sessions: number; points: (MonthPoint & { weight: number })[]; enough: boolean; delta: number | null } | null;
   climbingTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { system: string; points: (MonthPoint & { grade: string; score: number })[]; enough: boolean; up: boolean } | null;
-  load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; base: number; ratio: number; level: "high" | "low" | "usual" };
+  load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; usual: number | null; base: number; ratio: number | null; until: Date | null; partial: boolean; weeks: number; level: "high" | "low" | "usual" | null };
   median(values: number[]): number | null;
   familyShare(logs: TrainingLog[], opts?: { now?: Date; days?: number }): { total: number; sessions: number; families: { id: Family; minutes: number; share: number }[]; sports: { sport: string; label: string; minutes: number; sessions: number }[] };
 };
@@ -382,7 +382,9 @@ export type EncounterPhase = { id: string; name: string; value: number; target: 
 export type Encounter = { kind: "obstacle" | "guardian"; name: string; text: string; phases: EncounterPhase[]; percent: number; ready: boolean; state: "ready" | "active" };
 export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unknown, progress: CampaignProgress): Encounter | null };
 
-export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null } | { ok: false; error: string; points: number };
+/** The silences of 5 minutes or more of a timed file; `missed` are those that hide a real displacement. */
+export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
+export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
 
 export type CareerRange = "7d" | "30d" | "year" | "all";

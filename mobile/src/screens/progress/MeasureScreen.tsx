@@ -3,11 +3,11 @@ import { useNavigation, type RouteProp } from "@react-navigation/native";
 import { useLayoutEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Screen } from "../../components/Screen";
-import { Questions, Sports } from "../../core";
+import { Format, Questions, Sports } from "../../core";
 import { Reponses, type MesureId } from "../../core/reponses";
 import { useOwner } from "../../data/auth";
 import { useLogs } from "../../data/hooks";
-import { t, useLocale } from "../../i18n";
+import { formatDate, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { useFiltre } from "../../lib/progresFiltre";
 import { ecrireValeur, libelles, phraseEstimees, phraseMesure, reperes, tableau } from "../../lib/progresPhrases";
@@ -52,11 +52,16 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
   );
 }
 
-/** Ta semaine à côté de tes semaines habituelles : un nombre, sans conseil. Le lundi matin, « 0 % » n'apprend rien : la phrase attend la première. */
+/** Ta semaine à côté des mêmes jours des semaines d'avant : deux nombres, sans conseil. Le lundi matin, il n'y a rien à dire : la phrase
+    attend la première séance. Sous trois semaines d'historique, la valeur seule. */
 function habitude(logs: Parameters<typeof Questions.load>[0]): string {
   const l = Questions.load(logs);
   if (!l.enough) return t("progres.chargeManque");
-  return l.week > 0 ? t("progres.chargeHabitude", { pct: Math.round(l.ratio * 100) }) : t("progres.chargeAttend");
+  if (!(l.week > 0)) return t("progres.chargeAttend");
+  const n = Format.number(l.week);
+  if (!l.usual || l.ratio === null || !l.until) return t("progres.chargeSeule", { n });
+  const jour = formatDate(l.until, { weekday: "long" });
+  return Math.abs(l.ratio - 1) <= 0.1 ? t("progres.chargeComme", { jour, n }) : t("progres.chargeContre", { jour, n, avant: Format.number(l.usual) });
 }
 
 const styles = StyleSheet.create({ corps: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 } });

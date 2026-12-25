@@ -243,18 +243,14 @@
      Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
   const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
   const RANG = { time: 0, distance: 1, strength: 0, climbing: 0, duration: 9 };
-  const points = (r) => (r.kind === "climbing" ? I().grade(r.value, r.log?.details?.extras?.grade_system)?.score ?? -Infinity : Number(r.value));
 
-  /** Ce qui s'écrit pareil n'est pas battu : un temps se lit à la seconde, le reste comme TitanFormat l'écrit. */
-  const ecrit = (r, v) => (r.kind === "time" ? Math.round(v * 60) : r.kind === "climbing" ? v : root.TitanFormat.recordValue(r.unit, v));
-
-  /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant. */
+  /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant (TitanInsights.beats). */
   function suites(logs, sport, now) {
     const par = new Map();
     for (const l of logs.slice().sort((a, b) => quand(a) - quand(b))) for (const r of I().records([l], sport, now.getTime())) {
-      const suite = par.get(r.id) || [], meilleur = suite.at(-1), v = points(r);
-      if (meilleur && (!(r.kind === "time" ? v < meilleur.points : v > meilleur.points) || ecrit(r, r.value) === ecrit(r, meilleur.valeur))) continue;
-      suite.push({ valeur: r.value, points: v, date: new Date(l.date), log: l });
+      const suite = par.get(r.id) || [], meilleur = suite.at(-1);
+      if (meilleur && !I().beats(r, { ...r, value: meilleur.valeur, log: meilleur.log })) continue;
+      suite.push({ valeur: r.value, points: I().points(r), date: new Date(l.date), log: l });
       par.set(r.id, suite);
     }
     return par;

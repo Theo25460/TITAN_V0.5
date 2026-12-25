@@ -193,10 +193,12 @@
       const distance = m.distanceKm ? [["distance", F().distance(m.distanceKm)]] : [];
       const chiffres = [["", T("total.seances", { n: m.sessions }), F().number(m.sessions)], ["", T("total.jours", { n: m.activeDays }), F().number(m.activeDays)], ["", T("total.temps"), V.valeur("min", m.minutes)], ...distance.map(([k, v]) => ["", T(`total.${k}`), v])];
       const sports = m.sports.slice(0, 5).map((s) => UI.rangee({ visuel: UI.sport({ icone: SP().iconOf(s.sport), famille: SP().familyOf(s.sport) }), titre: s.label, detail: T("seances", { n: s.sessions }), complement: s.distanceKm ? F().distance(s.distanceKm) : V.valeur("min", s.minutes) })).join("");
-      const records = m.records.map((r) => UI.rangee({ visuel: UI.icone("star"), titre: r.label, detail: SP().label(r.sport), complement: F().recordValue(r.unit, r.value) })).join("");
+      // Cinq lignes au plus, sous le vrai compte. Une première marque n'a rien battu : elle a son propre titre.
+      const marques = (qui, liste, n) => (n ? `<h4 class="t-ligne" data-records="${qui}">${ecrire(T(qui, { n }))}</h4>${liste.map((r) => UI.rangee({ visuel: UI.icone("star"), titre: r.label, detail: SP().label(r.sport), complement: F().recordValue(r.unit, r.value), attrs: { "data-record": qui } })).join("")}` : "");
+      const records = marques("battus", m.records, m.recordCount) + marques("premieres", m.firsts, m.firstCount);
       return `${UI.segments({ nom: T("partager"), vues: PERIODES.map(([id, cle]) => ({ id, libelle: T(cle) })), actif: etat.periode })}
         <div class="pg-periode">${UI.boutonIcone({ icone: "chevron", nom: T("avant"), attrs: { "data-recul": 1 } })}<h3 class="t-section">${ecrire(nom(m))}</h3>${etat.recul ? UI.boutonIcone({ icone: "chevron", nom: T("apres"), attrs: { "data-recul": -1 } }) : '<span class="ib" aria-hidden="true"></span>'}</div>
-        ${m.sessions ? `${V.chiffres(chiffres)}${V.estimees(m.estimatedMinutes)}${sports}${records ? `<h4 class="t-ligne">${ecrire(T("records"))}</h4>${records}` : ""}
+        ${m.sessions ? `${V.chiffres(chiffres)}${V.estimees(m.estimatedMinutes)}${sports}${records}
         ${V.versListe(liste)}` : `<p class="t-texte">${ecrire(T("sansSeance"))}</p>`}`;
     };
     const fin = new AbortController();
