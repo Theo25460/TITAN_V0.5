@@ -1,371 +1,308 @@
+/* SEA-30: « Créer un parcours » is a map over the whole screen. A touch places a point, linked to the one before by a straight line; three
+   points and a touch on the first one close a loop. One big figure, three commands: undo, the points, save. No service is needed, nothing is
+   sent, no position is asked. The list behind « Points » does everything the finger does on the map, for who does not see it or cannot touch
+   it. A server that has a routing service adds « Suivre les chemins » (RoutePaths.tsx). */
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
-import { ask } from "../../components/Dialog";
-import { Field } from "../../components/Field";
-import { Screen } from "../../components/Screen";
-import { Segmented } from "../../components/Segmented";
-import { Sheet } from "../../components/Sheet";
-import { T } from "../../components/Text";
-import { ToggleRow } from "../../components/Toggle";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DrawMap, openingView, viewOf } from "../../components/DrawMap";
+import { OfflineBanner } from "../../components/OfflineBanner";
+import { Screen, SHORT_WINDOW } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { Format, GpsNav, Sports, type NavEncoded, type NavRoute } from "../../core";
-import * as api from "../../data/api";
+import { Format, GpsEngine, GpsNav, Sports, type NavRoute } from "../../core";
 import { useOwner } from "../../data/auth";
-import { getLocale, t } from "../../i18n";
+import { t } from "../../i18n";
+import { DIRECTIONS, draw, keepDrawing, keptDrawing, lineOf, pointBeside, routeOf, type Direction, type DrawAction, type DrawnPoint } from "../../lib/drawnRoute";
 import { useOnline } from "../../lib/network";
-import { listPlaces, LOCATE_FAILURES, locateOnce, parseCoordinates, PLACE_KINDS, type Place } from "../../lib/places";
-import { addToLibrary, listOfflineRoutes, loadRouteForFollow, routeToTrack, saveRouteOffline } from "../../lib/routeLibrary";
-import {
-  buildPlanRequest, loopReading, MAX_PLAN_POINTS, NO_ADDRESS_SEARCH, PLAN_INDICATIVE, PLAN_NOT_CONFIGURED, PLAN_PROFILE_IDS, PLAN_PROFILES, PLAN_STATES, planDuration, planRoute, probePlanner, profileOf, sportForProfile,
-  type PlanBody, type PlanFailure, type PlanPoint, type PlanProfile, type PlanResult, type PlanShare,
-} from "../../lib/routePlanner";
+import { coordsOf, distanceBetween, distanceLabel, lastKnownPosition, listPlaces, type Place } from "../../lib/places";
+import { addToLibrary, listOfflineRoutes, loadRouteForFollow, saveRouteOffline } from "../../lib/routeLibrary";
+import { PLAN_PROFILES, planRoute, probePlanner, profileOf, sportForProfile, type PlanBody, type PlanResult } from "../../lib/routePlanner";
 import { newRouteId } from "../../lib/routeSync";
+import { readJSON } from "../../lib/storage";
+import { tilesConfigured, type View as MapView } from "../../lib/tiles";
 import type { RootParams } from "../../navigation/types";
-import { colors, radius, space } from "../../theme/tokens";
-import { libraryKey, loadLibrary, RouteMap, savedToast, sendLibrary } from "./RoutesScreen";
+import { SpaceProvider } from "../../theme/space";
+import { colors, layout } from "../../theme/tokens";
+import { Button, ButtonRow, IconButton } from "../../ui/Button";
+import { Chip, MeasureField, TextField } from "../../ui/Controls";
+import { ListRow, Section } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { PointChooser } from "./PointChooser";
+import { lowerSport, PathsForm, PlanDetails, type PathsStatus, type PathsWish } from "./RoutePaths";
+import { GpsSportPicker, saveFailure, savedToast, sendLibrary } from "./RoutesScreen";
 
-/* Before the system asks: what is read, once, and where it goes (the same pattern as the other permissions, lib/permissionCopy.ts).
-   The last sentence names the system that asks (Android, or iOS). */
-const locateCopy = () => ({
-  title: t("live.planner.locateTitle"),
-  message: t(Platform.OS === "ios" ? "live.planner.locateMessageIos" : "live.planner.locateMessage"),
-  confirmLabel: t("live.rec.noticeConfirm"),
-});
+type Props = NativeStackScreenProps<RootParams, "RoutePlanner">;
+type Panel = { name: "list" | "add" | "paths" | "save" } | { name: "point" | "change"; index: number } | null;
+type Planned = { plan: PlanResult; route: NavRoute; body: PlanBody };
+/** My routes behind the drawing: the ones this phone already holds, the latest first. */
+const KNOWN_ROUTES = 12;
 const km = (m: number) => Format.distance(m / 1000);
-const coords = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
-/** A sport's name inside a sentence: French and English lower it; German nouns keep their capital. */
-const lowerSport = (name: string) => (getLocale() === "de" ? name : name.toLowerCase());
-type Status = { kind: "form" } | { kind: "loading" } | { kind: "failed"; code: PlanFailure } | { kind: "done"; plan: PlanResult; route: NavRoute; body: PlanBody };
-type RouteChoice = { id: string; title: string; distanceM: number };
 
-/** Shares of the route as plain bars; the label of each bar is its legend. */
-function ShareBars({ title, rows, missing }: { title: string; rows: PlanShare[] | null; missing: string }) {
-  if (!rows) return <T variant="small" tone="muted">{missing}</T>;
-  return (
-    <View style={{ gap: 6 }} accessibilityLabel={t("live.gps.cellA11y", { label: title, value: rows.map((r) => t("live.planner.share", { label: r.label, pct: Math.round(r.share * 100) })).join(", ") })}>
-      <T variant="caption" tone="muted">{title}</T>
-      {rows.map((r) => (
-        <View key={r.key} style={{ gap: 2 }}>
-          <View style={{ flexDirection: "row" }}>
-            <T variant="small" style={{ flex: 1 }}>{r.label}</T>
-            <T variant="small" tone="muted">{r.share < 0.01 ? t("live.planner.shareTiny") : t("live.planner.sharePct", { pct: Math.round(r.share * 100) })}</T>
-          </View>
-          <View style={{ height: 6, borderRadius: radius.r1, backgroundColor: colors.bg4, overflow: "hidden" }}>
-            <View style={{ height: 6, width: `${Math.max(1, Math.round(r.share * 100))}%`, backgroundColor: r.key === "unknown" ? colors.tx3 : colors.cy }} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
+/** Another account on the same phone: another drawing, nothing of the first one stays or arrives late. */
+export function RoutePlannerScreen(props: Props) {
+  const owner = useOwner();
+  return <SpaceProvider space="seance"><Planner key={owner} owner={owner} {...props} /></SpaceProvider>;
 }
 
-/** Planning a route: the form, the answer of the routing service, and — first of all — an honest word when no service can answer. */
-export function RoutePlannerScreen({ navigation, route: nav }: NativeStackScreenProps<RootParams, "RoutePlanner">) {
-  const owner = useOwner();
-  const qc = useQueryClient();
-  const toast = useToast();
-  const online = useOnline();
-  const chosenSport = nav?.params?.sport ?? null;
-  const first = profileOf(chosenSport ?? "running");
-  const [profile, setProfile] = useState<PlanProfile>(first.profile);
-  const [mode, setMode] = useState<"ab" | "loop">("ab");
-  const [points, setPoints] = useState<(PlanPoint | null)[]>([null, null]);
-  const [loopStart, setLoopStart] = useState<PlanPoint | null>(null);
-  const [distanceKm, setDistanceKm] = useState("10");
-  const [flat, setFlat] = useState(false);
-  const [quiet, setQuiet] = useState(false);
-  const [seed, setSeed] = useState(0);
-  const [status, setStatus] = useState<Status>({ kind: "form" });
-  const [formError, setFormError] = useState<string | null>(null);
-  const [name, setName] = useState("");
+function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
+  const qc = useQueryClient(), toast = useToast(), online = useOnline(), insets = useSafeAreaInsets();
+  const { width, height, fontScale } = useWindowDimensions();
+  const chosenSport = nav?.params?.sport ?? null, first = profileOf(chosenSport ?? "running");
+  const [drawing, act] = useReducer(draw, owner, keptDrawing);
+  const [view, setView] = useState<MapView | null>(null);
+  const [known, setKnown] = useState<{ routes: { lat: number; lon: number }[][]; places: Place[]; here: { lat: number; lon: number } | null; basemap: boolean } | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [name, setName] = useState<string | null>(null);
+  const [sport, setSport] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // What is known before any form is filled: "unavailable" = the server has no routing service (nothing here can work yet).
   const [service, setService] = useState<"checking" | "unknown" | "unavailable" | "offline">("checking");
+  const [wish, setWish] = useState<PathsWish>({ profile: first.profile, mode: "ab", km: "10", flat: false, quiet: false });
+  const [seed, setSeed] = useState(0);
+  const [paths, setPaths] = useState<PathsStatus>({ kind: "form" });
+  const [planned, setPlanned] = useState<Planned | null>(null);
   const mounted = useRef(true);
-  useEffect(() => () => { mounted.current = false; }, []);
-  const probe = useCallback(async () => {
-    setService("checking");
-    const answer = await probePlanner(owner).catch(() => "unknown" as const);
-    if (mounted.current) setService(answer);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { keepDrawing(owner, drawing); }, [owner, drawing]);
+
+  // What the phone already knows, and nothing else: no request, no question about the position.
+  useEffect(() => {
+    void (async () => {
+      const [copies, places, here, basemap] = await Promise.all([listOfflineRoutes(owner).catch(() => []), listPlaces(owner).catch(() => []), lastKnownPosition(), readJSON<boolean>("titan.basemap.v1", false)]);
+      const routes = (await Promise.all(copies.slice(0, KNOWN_ROUTES).map((c) => loadRouteForFollow(owner, c.id).catch(() => null)))).flatMap((r) => r?.segs ?? []).filter((s) => s.length > 1);
+      if (!mounted.current) return;
+      setKnown({ routes, places, here, basemap });
+      setView(viewOf(keptDrawing(owner).points) ?? (here && basemap && tilesConfigured() ? { ...here, z: 14 } : openingView(routes, places, here)));
+    })();
   }, [owner]);
-  useEffect(() => { void probe(); }, [probe]);
 
-  /* ---- Choosing one point: my position, one of my points, an end of a route, or typed coordinates ---- */
-  const [picker, setPicker] = useState<number | "loop" | null>(null);
-  const [places, setPlaces] = useState<Place[]>([]);
-  const [routes, setRoutes] = useState<RouteChoice[]>([]);
-  const [typed, setTyped] = useState("");
-  const [pickError, setPickError] = useState<string | null>(null);
-  const [locating, setLocating] = useState(false);
-  const openPicker = (target: number | "loop") => {
-    setPicker(target);
-    setTyped("");
-    setPickError(null);
-    listPlaces(owner).then((list) => { if (mounted.current) setPlaces(list); }).catch(() => {});
-    // The library when it answers; otherwise the routes copied on this phone.
-    qc.fetchQuery({ queryKey: libraryKey(owner), queryFn: () => loadLibrary(owner), staleTime: 60_000 })
-      .then((lib) => lib.routes.map((r) => ({ id: r.id, title: r.title, distanceM: r.distanceM })))
-      .catch(async () => (await listOfflineRoutes(owner)).map((c) => ({ id: c.id, title: c.name || (c.sport ? Sports.label(c.sport) : t("live.gps.follow.route")), distanceM: c.distanceM })))
-      .then((list) => { if (mounted.current) setRoutes(list.slice(0, 40)); })
-      .catch(() => {});
-  };
-  const place = (p: PlanPoint) => {
-    if (picker === "loop") setLoopStart(p);
-    else if (picker !== null) setPoints((cur) => cur.map((x, i) => (i === picker ? p : x)));
-    setPicker(null);
-    setFormError(null);
-  };
-  const pickHere = async () => {
-    setLocating(true);
-    const copy = locateCopy();
-    const got = await locateOnce(() => ask(copy.title, copy.message, { confirmLabel: copy.confirmLabel }));
-    if (!mounted.current) return;
-    setLocating(false);
-    if (!got.ok) return setPickError(LOCATE_FAILURES[got.reason]);
-    place({ lat: got.lat, lon: got.lon, label: t("live.planner.myPosition") });
-  };
-  const pickTyped = () => {
-    const at = parseCoordinates(typed);
-    if (!at) return setPickError(t("live.planner.coordsBad"));
-    place({ ...at, label: coords(at) });
-  };
-  const pickRouteEnd = async (choice: RouteChoice, end: "start" | "end") => {
-    setPickError(null);
-    try {
-      let r = await loadRouteForFollow(owner, choice.id);
-      if (!r) {
-        const full = await api.routeGetV2(owner, choice.id);
-        r = GpsNav.decode(full.track as NavEncoded, { sport: full.sport });
-      }
-      const flatPoints = r?.segs.flat() ?? [];
-      const p = end === "start" ? flatPoints[0] : flatPoints[flatPoints.length - 1];
-      if (!p) throw new Error("EMPTY");
-      place({ lat: p.lat, lon: p.lon, label: t(end === "start" ? "live.planner.startOf" : "live.planner.endOf", { name: choice.title }) });
-    } catch {
-      setPickError(t("live.planner.routeUnreadable"));
-    }
-  };
+  // One question without any position when the screen opens: does this server have a routing service? Offline, it waits for the network.
+  const asked = service === "unknown" || service === "unavailable";
+  useEffect(() => {
+    if (asked) return;
+    void probePlanner(owner).then((answer) => { if (mounted.current) setService(answer); }).catch(() => { if (mounted.current) setService("unknown"); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner, online]);
 
-  const compute = async (withSeed = seed) => {
-    if (busy) return;
-    const built = buildPlanRequest(mode === "ab" ? { mode, profile, points } : { mode, profile, start: loopStart, distanceKm, seed: withSeed, prefs: { flat, quiet } });
-    if (!built.ok) return setFormError(built.error);
-    setFormError(null);
-    setBusy(true);
-    setStatus({ kind: "loading" });
-    const answer = await planRoute(owner, built.body);
+  const { points, closed, selected } = drawing;
+  const route = useMemo(() => planned?.route ?? routeOf({ points, closed }), [planned, points, closed]);
+  const last = points[points.length - 1];
+  const canClose = points.length >= 3 && !closed && !planned;
+  /** Every change of the points drops the line that followed the paths: it was calculated for the old ones. */
+  const change = (a: DrawAction) => { if (a.type !== "select") setPlanned(null); act(a); };
+  const undo = () => (planned ? setPlanned(null) : change({ type: "undo" }));
+  /** A point that comes from the list is brought into sight. */
+  const show = (p: DrawnPoint, all: DrawnPoint[]) => setView((v) => {
+    if (!v) return viewOf([p]);
+    const fit = viewOf([...all, p]);
+    return fit && fit.z < v.z ? fit : { ...p, z: v.z };
+  });
+  const add = (p: DrawnPoint) => { change({ type: "add", point: p }); show(p, points); setPanel((x) => (x ? { name: "list" } : null)); };
+  const replace = (index: number, p: DrawnPoint) => { change({ type: "replace", index, point: p }); show(p, points.filter((_, i) => i !== index)); setPanel({ name: "list" }); };
+  const touchPoint = (i: number) => (i === 0 && canClose ? change({ type: "close" }) : act({ type: "select", index: selected === i ? null : i }));
+  const nameOf = (i: number) => (i === 0 ? t("live.planner.start") : i === points.length - 1 && !closed ? t("live.planner.end") : t("live.draw.pointN", { n: i + 1 }));
+
+  const compute = async (body: PlanBody) => {
+    setPaths({ kind: "loading" });
+    const answer = await planRoute(owner, body);
     if (!mounted.current) return;
-    setBusy(false);
     if (!answer.ok) {
       if (answer.code === "ROUTING_NOT_CONFIGURED") setService("unavailable");
-      return setStatus({ kind: "failed", code: answer.code });
+      return setPaths({ kind: "failed", code: answer.code });
     }
-    setName(t(built.body.loop ? "live.planner.nameLoop" : "live.planner.nameRoute", { km: km(answer.plan.distanceM), profile: PLAN_PROFILES[answer.plan.profile] }));
-    setStatus({ kind: "done", plan: answer.plan, route: answer.route, body: built.body });
+    setPaths({ kind: "form" });
+    setPlanned({ plan: answer.plan, route: answer.route, body });
+    setView(viewOf(answer.route.segs.flat()));
+    setName(null);
+    setPanel(null);
   };
+  /** Another loop from the same wish: the server answers a different one for each number. */
   const another = () => {
+    if (!planned?.body.loop) return;
     const next = (seed + 1) % 100;
     setSeed(next);
-    void compute(next);
+    const { seed: _old, ...loop } = planned.body.loop;
+    return compute({ ...planned.body, loop: next ? { ...loop, seed: next } : loop });
   };
-  const sport = sportForProfile(profile, chosenSport);
+
+  const distance = planned ? km(planned.plan.distanceM) : route ? km(route.distanceM) : null;
+  const plannedSport = planned ? sportForProfile(planned.plan.profile, chosenSport) : chosenSport;
+  const chosen = sport ?? (plannedSport && GpsEngine.GPS_SPORTS.includes(plannedSport) ? plannedSport : "running");
+  const proposed = !distance ? "" : planned ? t(planned.body.loop ? "live.planner.nameLoop" : "live.planner.nameRoute", { km: distance, profile: PLAN_PROFILES[planned.plan.profile] })
+    : t(closed ? "live.draw.nameLoop" : "live.planner.nameDefault", { km: distance });
   const save = async () => {
-    if (status.kind !== "done" || busy) return;
+    if (!route || busy) return;
     setBusy(true);
     try {
-      await addToLibrary(owner, status.route, { name: name.trim() || t("live.planner.nameDefault", { km: km(status.plan.distanceM) }), sport, origin: "planned" });
-      toast(savedToast(await sendLibrary(owner, qc)));
+      await addToLibrary(owner, route, { name: (name ?? proposed).trim() || proposed, sport: chosen, origin: "planned" });
+      const said = savedToast(await sendLibrary(owner, qc));
+      if (!mounted.current) return;
+      keepDrawing(owner, null);
+      setPanel(null);
+      toast(said);
       navigation.navigate("Routes");
+      act({ type: "reset" });
     } catch (e) {
-      const code = String((e as Error)?.message);
-      toast({ kind: "err", title: t("live.planner.saveFailed"), message: code === "ROUTE_OUTBOX_FULL" ? t("live.planner.saveOutbox") : t("live.planner.saveRetry") });
+      if (mounted.current) toast({ kind: "err", title: t("live.planner.saveFailed"), message: saveFailure(e) });
     } finally {
       if (mounted.current) setBusy(false);
     }
   };
   const follow = async () => {
-    if (status.kind !== "done" || busy) return;
+    if (!route || busy) return;
     setBusy(true);
     try {
       // Followed without entering the library: the outing reads this copy from the phone.
       const id = newRouteId();
-      await saveRouteOffline(owner, id, { ...GpsNav.fit(status.route), name: name.trim() || t("live.planner.namePlanned"), sport, origin: "planned" });
-      navigation.navigate("GpsRecord", { sport, follow: id });
+      await saveRouteOffline(owner, id, { ...GpsNav.fit(route), name: (name ?? proposed).trim() || t("live.planner.namePlanned"), sport: chosen, origin: "planned" });
+      if (!mounted.current) return;
+      setPanel(null);
+      navigation.navigate("GpsRecord", { sport: chosen, follow: id });
     } catch {
-      toast({ kind: "err", title: t("live.planner.copyFailed"), message: t("live.planner.copyFailedMessage") });
+      if (mounted.current) toast({ kind: "err", title: t("live.planner.copyFailed"), message: t("live.planner.copyFailedMessage") });
     } finally {
       if (mounted.current) setBusy(false);
     }
   };
 
-  const slot = (label: string, value: PlanPoint | null, target: number | "loop", extra?: React.ReactNode) => (
-    <Card key={`${target}`} tone="flat" style={{ gap: space.s2 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-        <View style={{ flex: 1 }}>
-          <T variant="caption" tone="muted">{label}</T>
-          <T variant="bodyStrong" tone={value ? "default" : "faint"} testID={`point-value-${target}`}>{value ? value.label ?? coords(value) : t("live.planner.toChoose")}</T>
-          {value?.label && value.label !== coords(value) ? <T variant="caption" tone="faint">{coords(value)}</T> : null}
-        </View>
-        <Button small kind="secondary" icon="pin" label={value ? t("live.planner.change") : t("live.planner.choose")} onPress={() => openPicker(target)} testID={`point-pick-${target}`} />
-      </View>
-      {extra}
-    </Card>
-  );
-  const move = (i: number, by: -1 | 1) => setPoints((cur) => {
-    const next = [...cur], j = i + by;
-    if (j < 0 || j >= next.length) return cur;
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    return next;
-  });
-
-  const notConfigured = (
-    <Card tone="amber" style={{ gap: space.s3 }} testID="planner-not-configured" accessibilityRole="alert">
-      <T variant="h3">{PLAN_STATES.ROUTING_NOT_CONFIGURED.title}</T>
-      <View style={{ gap: 4 }}>
-        <T variant="bodyStrong">{t("live.planner.needs")}</T>
-        {PLAN_NOT_CONFIGURED.needs.map((line) => <T key={line} variant="small" tone="muted">{line}</T>)}
-      </View>
-      <View style={{ gap: 4 }}>
-        <T variant="bodyStrong">{t("live.planner.meanwhile")}</T>
-        {PLAN_NOT_CONFIGURED.meanwhile.map((line) => <T key={line} variant="small" tone="muted">• {line}</T>)}
-      </View>
-      <Button icon="upload" label={t("live.planner.importGpx")} onPress={() => navigation.navigate("Routes", { importGpx: true })} testID="planner-import" />
-      <Button kind="secondary" icon="route" label={t("live.planner.openLibrary")} onPress={() => navigation.navigate("Routes")} testID="planner-library" />
-      <Button kind="ghost" icon="restore" label={t("live.planner.recheck")} onPress={probe} testID="planner-recheck" />
-    </Card>
-  );
-
-  if (service === "unavailable") return (
+  if (!known) return <View style={styles.page} />;
+  // Nothing to look at yet: the first question, not an empty map.
+  if (!view || !(points.length || known.routes.length || known.places.length || (known.basemap && tilesConfigured()))) return (
     <Screen space="seance">
-      <T variant="eyebrow" tone="accent">{t("live.planner.title")}</T>
-      {notConfigured}
+      <Txt as="screen" style={{ paddingVertical: 8 }} testID="planner-question">{t("live.draw.question")}</Txt>
+      <PointChooser owner={owner} read={false} onPick={add} />
+      <Button kind="text" icon="upload" label={t("live.planner.importGpx")} onPress={() => navigation.navigate("Routes", { importGpx: true })} testID="planner-import" />
     </Screen>
   );
 
-  if (status.kind === "done") {
-    const { plan, route: line, body } = status;
-    const loop = loopReading(plan, body);
-    return (
-      <Screen space="seance" keyboard>
-        <T variant="eyebrow" tone="accent">{t(body.loop ? "live.planner.loopProposed" : "live.planner.routeProposed", { profile: PLAN_PROFILES[plan.profile] })}</T>
-        <RouteMap track={routeToTrack(line)} height={220} accessibilityLabel={t("live.planner.previewA11y", { km: km(plan.distanceM) })} />
-        <Card style={{ gap: 6 }} testID="plan-result">
-          <View style={{ flexDirection: "row", gap: space.s4 }}>
-            <View style={{ flex: 1 }}><T variant="h2">{km(plan.distanceM)}</T><T variant="caption" tone="faint">{t("live.session.goalDistance")}</T></View>
-            <View style={{ flex: 1 }}>
-              <T variant="h2">{plan.ascentM === null ? "–" : `${Math.round(plan.ascentM)} m`}</T>
-              <T variant="caption" tone="faint">{plan.ascentM === null ? t("live.planner.ascentNone") : plan.descentM === null ? t("live.planner.ascent") : t("live.planner.ascentDescent", { m: Math.round(plan.descentM) })}</T>
-            </View>
-          </View>
-          <T variant="small" tone="muted" testID="plan-duration">{plan.durationS === null ? t("live.planner.durationNone") : t("live.planner.duration", { time: planDuration(plan.durationS) })}</T>
-          {loop ? <T variant="small" testID="plan-loop">{loop.distance}</T> : null}
-          {loop?.relief ? <T variant="small" tone="muted" testID="plan-relief">{loop.relief}</T> : null}
-        </Card>
-        {plan.profileNote ? <T variant="small" tone="warn" testID="plan-profile-note">{plan.profileNote}</T> : null}
-        {plan.warnings.length ? (
-          <Card tone="amber" style={{ gap: 4 }} testID="plan-warnings">
-            {plan.warnings.map((w) => <T key={w} variant="small" tone="muted">{w}</T>)}
-          </Card>
-        ) : null}
-        <Card tone="flat" style={{ gap: space.s3 }}>
-          <ShareBars title={t("live.planner.surface")} rows={plan.surface} missing={t("live.planner.surfaceNone")} />
-          <ShareBars title={t("live.planner.waytype")} rows={plan.waytype} missing={t("live.planner.waytypeNone")} />
-        </Card>
-        <T variant="caption" tone="faint">{PLAN_INDICATIVE()}</T>
-        <Field label={t("live.planner.name")} value={name} onChangeText={setName} maxLength={80} testID="plan-name" />
-        <Button icon="check" label={t("live.planner.save")} loading={busy} onPress={save} testID="plan-save" />
-        <Button kind="secondary" icon="play" label={t("live.planner.followNow", { sport: lowerSport(Sports.label(sport)) })} disabled={busy} onPress={follow} testID="plan-follow" />
-        {body.loop ? <Button kind="secondary" icon="swap" label={t("live.planner.another")} disabled={busy} onPress={another} testID="plan-another" /> : null}
-        <Button kind="ghost" icon="edit" label={t("live.planner.edit")} disabled={busy} onPress={() => setStatus({ kind: "form" })} testID="plan-edit" />
-        <T variant="caption" tone="faint" testID="plan-attribution">{/* an array, as before: the line is read joined */ [plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution }) : t("live.planner.by", { provider: plan.provider })]}</T>
-      </Screen>
-    );
-  }
-
-  const failed = status.kind === "failed" ? PLAN_STATES[status.code] : null;
+  const large = fontScale > LARGE, beside = height < SHORT_WINDOW && width > height;
+  const panelTitle = !panel ? "" : panel.name === "point" ? nameOf(panel.index) : { list: t("live.draw.points"), add: t("live.draw.add"), change: t("live.planner.change"), paths: t("live.draw.followPaths"), save: t("live.draw.saveTitle") }[panel.name];
+  const close = () => setPanel((p) => (p && p.name !== "list" && p.name !== "save" ? { name: "list" } : null));
   return (
-    <Screen space="seance" keyboard>
-      <T variant="eyebrow" tone="accent">{t("live.planner.title")}</T>
-      <T tone="muted">{t("live.planner.intro")}</T>
-      {!online || service === "offline" ? (
-        <Card tone="amber" style={{ gap: 4 }} testID="planner-offline" accessibilityRole="alert">
-          <T variant="bodyStrong">{PLAN_STATES.OFFLINE.title}</T>
-          <T variant="small" tone="muted">{PLAN_STATES.OFFLINE.text}</T>
-          <Button small kind="secondary" icon="route" label={t("live.planner.openLibrary")} onPress={() => navigation.navigate("Routes")} />
-        </Card>
-      ) : null}
-      {failed && status.kind === "failed" ? (
-        <Card tone="amber" style={{ gap: 4 }} testID={`planner-state-${status.code}`} accessibilityRole="alert">
-          <T variant="bodyStrong">{failed.title}</T>
-          <T variant="small" tone="muted">{failed.text}</T>
-          {failed.retry ? <Button small kind="secondary" icon="restore" label={t("live.rec.retry")} onPress={() => compute()} testID="planner-retry" /> : null}
-        </Card>
-      ) : null}
-
-      <View style={{ gap: space.s2 }}>
-        <T variant="caption" tone="muted">{chosenSport ? t("live.planner.profileFor", { sport: lowerSport(Sports.label(chosenSport)) }) : t("live.planner.profile")}</T>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-          {PLAN_PROFILE_IDS.map((id) => <Chip key={id} label={PLAN_PROFILES[id]} selected={profile === id} onPress={() => setProfile(id)} testID={`profile-${id}`} />)}
+    <View style={styles.page}>
+      <OfflineBanner />
+      <View style={{ flex: 1, flexDirection: beside ? "row" : "column" }}>
+        <View style={{ flex: 1 }}>
+          <DrawMap
+            view={view} onView={setView} line={route ? (planned ? planned.route.segs : [lineOf(drawing)]) : []} vertices={points} selected={selected} others={known.routes} places={known.places} here={known.here} basemap={known.basemap}
+            onTouch={(p) => change({ type: "add", point: p })} onVertex={touchPoint} onDrag={(index, point, start) => change({ type: "drag", index, point, first: start })}
+            onPlace={(id) => { const p = known.places.find((x) => x.id === id); if (p) change({ type: "add", point: { lat: p.lat, lon: p.lon, label: p.name } }); }}
+            accessibilityLabel={points.length ? t("live.draw.mapA11y", { count: points.length, distance: distance ?? "0 m" }) : t("live.draw.mapEmptyA11y")} accessibilityHint={t("live.draw.mapHint")}
+          >
+            {selected !== null || canClose ? (
+              <View style={styles.context} pointerEvents="box-none">
+                {selected !== null ? <Button kind="secondary" icon="trash" label={t("live.planner.remove")} accessibilityLabel={`${t("live.planner.remove")}, ${nameOf(selected)}`} onPress={() => change({ type: "remove", index: selected })} testID="draw-remove" />
+                  : <Button kind="secondary" label={t("live.draw.close")} onPress={() => change({ type: "close" })} testID="draw-close" />}
+              </View>
+            ) : null}
+          </DrawMap>
         </View>
-        {chosenSport && !first.fits ? <T variant="small" tone="warn">{t("live.planner.noProfile")}</T> : null}
+        <View style={[styles.foot, beside && styles.beside, { paddingBottom: Math.max(12, insets.bottom) }]}>
+          <View style={styles.reading} accessibilityLiveRegion="polite" testID="draw-reading">
+            {route && distance ? (
+              <>
+                <Figure value={distance.replace(/\s\S+$/, "")} unit={distance.match(/\S+$/)![0]} size="big" />
+                <Txt as="secondary">{t(planned ? "live.draw.paths" : "live.draw.straight")}</Txt>
+              </>
+            ) : <Txt>{t(points.length ? "live.draw.second" : "live.draw.first")}</Txt>}
+          </View>
+          {planned || (known.basemap && tilesConfigured()) ? null : <Txt as="secondary" testID="draw-no-ground">{t("live.draw.noGround")}</Txt>}
+          <View style={{ flexDirection: large ? "column" : "row", gap: large ? 8 : 12, alignItems: large ? "stretch" : "center" }}>
+            <View style={{ flexDirection: "row", gap: 12, alignItems: "center", flex: large ? undefined : 1 }}>
+              <IconButton icon="restore" label={t("live.draw.undo")} disabled={!planned && !drawing.before.length} onPress={undo} testID="draw-undo" />
+              <Button kind="secondary" label={t("live.draw.points")} onPress={() => setPanel({ name: "list" })} style={{ flex: 1 }} testID="draw-points" />
+            </View>
+            <Button session label={t("live.draw.save")} disabled={!route} onPress={() => setPanel({ name: "save" })} style={large ? undefined : { flex: 1 }} testID="draw-save" />
+          </View>
+        </View>
       </View>
-      <Segmented value={mode} onChange={(v) => { setMode(v); setFormError(null); }} options={[{ value: "ab", label: t("live.planner.ab") }, { value: "loop", label: t("live.planner.loop") }]} accessibilityLabel={t("live.planner.modeA11y")} />
 
-      {mode === "ab" ? (
-        <View style={{ gap: space.s2 }}>
-          {points.map((p, i) => slot(i === 0 ? t("live.planner.start") : i === points.length - 1 ? t("live.planner.end") : t("live.planner.via", { i }), p, i, (
-            <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <Button small kind="ghost" icon="up" label={t("live.planner.up")} disabled={i === 0} onPress={() => move(i, -1)} testID={`point-up-${i}`} />
-              <Button small kind="ghost" icon="down" label={t("live.planner.down")} disabled={i === points.length - 1} onPress={() => move(i, 1)} testID={`point-down-${i}`} />
-              {points.length > 2 ? <Button small kind="ghost" icon="trash" label={t("live.planner.remove")} onPress={() => setPoints((cur) => cur.filter((_, j) => j !== i))} testID={`point-remove-${i}`} /> : null}
-            </View>
-          )))}
-          {points.length < MAX_PLAN_POINTS
-            ? <Button small kind="secondary" icon="plus" label={t("live.planner.addVia")} onPress={() => setPoints((cur) => [...cur.slice(0, -1), null, cur[cur.length - 1] ?? null])} testID="point-add" />
-            : <T variant="small" tone="muted">{t("live.plan.err.tooMany", { n: MAX_PLAN_POINTS })}</T>}
-        </View>
-      ) : (
-        <View style={{ gap: space.s2 }}>
-          {slot(t("live.planner.loopStart"), loopStart, "loop")}
-          <Field label={t("live.planner.loopKm")} value={distanceKm} onChangeText={(v) => { setDistanceKm(v); setFormError(null); }} keyboardType="decimal-pad" suffix="km" testID="loop-distance" />
-          <ToggleRow label={t("live.planner.flat")} hint={t("live.planner.flatHint")} value={flat} onChange={setFlat} testID="loop-flat" />
-          <ToggleRow label={t("live.planner.quiet")} hint={t("live.planner.quietHint")} value={quiet} onChange={setQuiet} last testID="loop-quiet" />
-        </View>
-      )}
-      {formError ? <T variant="small" tone="err" accessibilityRole="alert" testID="planner-form-error">{formError}</T> : null}
-      <Button icon="route" label={status.kind === "loading" ? t("live.planner.computing") : t("live.planner.compute")} loading={status.kind === "loading"} onPress={() => compute()} testID="planner-compute" />
-      {status.kind === "loading" ? <T variant="caption" tone="faint" accessibilityLiveRegion="polite">{t("live.planner.computingNote")}</T> : null}
-      <T variant="caption" tone="faint">{t("live.planner.sentNote", { noAddress: NO_ADDRESS_SEARCH() })}</T>
-
-      <Sheet visible={picker !== null} onClose={() => setPicker(null)} title={t("live.planner.pickTitle")}>
-        <T variant="small" tone="muted" testID="no-address">{NO_ADDRESS_SEARCH()}</T>
-        <Button kind="secondary" icon="pin" label={locating ? t("live.planner.locating") : t("live.planner.myPosition")} loading={locating} onPress={pickHere} testID="point-here" />
-        <Field label={t("live.planner.coords")} value={typed} onChangeText={(v) => { setTyped(v); setPickError(null); }} placeholder="48.5839, 7.7455" autoCapitalize="none" autoCorrect={false} testID="point-coords" />
-        <Button small kind="secondary" label={t("live.planner.coordsUse")} onPress={pickTyped} testID="point-coords-use" />
-        {pickError ? <T variant="small" tone="err" accessibilityRole="alert" testID="point-error">{pickError}</T> : null}
-        <T variant="eyebrow">{t("live.planner.myPlaces")}</T>
-        {places.length === 0 ? <T variant="small" tone="muted">{t("live.planner.noPlaces")}</T> : places.map((p) => (
-          <Card key={p.id} tone="flat" onPress={() => place({ lat: p.lat, lon: p.lon, label: p.name })} accessibilityLabel={t("live.planner.placeA11y", { name: p.name, kind: PLACE_KINDS[p.kind] })} testID={`point-place-${p.id}`} style={{ gap: 2 }}>
-            <T variant="bodyStrong">{p.name}</T>
-            <T variant="small" tone="muted">{PLACE_KINDS[p.kind]}</T>
-          </Card>
-        ))}
-        <T variant="eyebrow">{t("live.planner.routeEnds")}</T>
-        {routes.length === 0 ? <T variant="small" tone="muted">{t("live.planner.noRoutes")}</T> : routes.map((r) => (
-          <Card key={r.id} tone="flat" style={{ gap: space.s2 }}>
-            <T variant="bodyStrong">{r.title}</T>
-            <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <Button small kind="secondary" label={t("live.planner.itsStart")} onPress={() => pickRouteEnd(r, "start")} testID={`point-route-start-${r.id}`} />
-              <Button small kind="secondary" label={t("live.planner.itsEnd")} onPress={() => pickRouteEnd(r, "end")} testID={`point-route-end-${r.id}`} />
-            </View>
-          </Card>
-        ))}
-      </Sheet>
-    </Screen>
+      <LocalSheet visible={!!panel} onClose={close} title={panelTitle} tall={panel?.name !== "point"}
+        footer={panel?.name === "save" ? <Button session label={t("live.draw.save")} loading={busy} onPress={save} testID="plan-save" /> : panel?.name === "list" ? <Button label={t("live.draw.add")} onPress={() => setPanel({ name: "add" })} testID="point-add" /> : undefined}>
+        {panel?.name === "list" ? (
+          <View style={{ gap: 16 }}>
+            {points.length ? (
+              <View>
+                {points.map((p, i) => {
+                  const leg = i ? distanceLabel(distanceBetween(points[i - 1]!, p)) : undefined, where = p.label ?? coordsOf(p);
+                  return <ListRow key={i} title={nameOf(i)} detail={where} note={leg} accessibilityLabel={[nameOf(i), where, leg ? t("live.draw.fromPrevious", { distance: leg }) : null].filter(Boolean).join(", ")}
+                    onPress={() => setPanel({ name: "point", index: i })} last={i === points.length - 1} testID={`draw-point-${i}`} />;
+                })}
+              </View>
+            ) : <Txt tone="secondary">{t("live.draw.noPoints")}</Txt>}
+            {route && distance ? <Txt as="secondary" testID="draw-total">{distance}, {t(planned ? "live.draw.paths" : "live.draw.straight")}</Txt> : null}
+            {points.length ? (
+              <View style={{ gap: 8 }}>
+                {points.length >= 3 ? <Button kind="secondary" label={t(closed ? "live.draw.open" : "live.draw.close")} onPress={() => change({ type: closed ? "open" : "close" })} testID="list-close" /> : null}
+                {service === "unknown" ? <Button kind="secondary" icon="route" label={t("live.draw.followPaths")} onPress={() => { setPaths({ kind: "form" }); setPanel({ name: "paths" }); }} testID="draw-paths" /> : null}
+                <Button kind="text" label={t("live.draw.clear")} onPress={() => change({ type: "clear" })} testID="draw-clear" />
+              </View>
+            ) : null}
+          </View>
+        ) : panel?.name === "point" && points[panel.index] ? (
+          <View>
+            <Txt as="secondary" testID="draw-point-where">{points[panel.index]!.label ? `${points[panel.index]!.label}, ${coordsOf(points[panel.index]!)}` : coordsOf(points[panel.index]!)}</Txt>
+            <ListRow title={t("live.planner.change")} onPress={() => setPanel({ name: "change", index: panel.index })} testID="point-change" />
+            {panel.index > 0 ? <ListRow title={t("live.planner.up")} chevron={false} onPress={() => { change({ type: "shift", index: panel.index, by: -1 }); setPanel({ name: "point", index: panel.index - 1 }); }} testID="point-up" /> : null}
+            {panel.index < points.length - 1 ? <ListRow title={t("live.planner.down")} chevron={false} onPress={() => { change({ type: "shift", index: panel.index, by: 1 }); setPanel({ name: "point", index: panel.index + 1 }); }} testID="point-down" /> : null}
+            <ListRow title={t("live.planner.remove")} danger chevron={false} last onPress={() => { change({ type: "remove", index: panel.index }); setPanel({ name: "list" }); }} testID="point-remove" />
+          </View>
+        ) : panel?.name === "add" || panel?.name === "change" ? (
+          <View>
+            <PointChooser owner={owner} onPick={(p) => (panel.name === "change" ? replace(panel.index, p) : add(p))} />
+            {panel.name === "add" && last ? <Beside from={last} onPick={add} /> : null}
+          </View>
+        ) : panel?.name === "paths" ? (
+          <PathsForm line={lineOf(drawing)} wish={wish} onWish={(w) => { setWish(w); setSeed(0); }} sport={chosenSport} fits={first.fits} status={paths} onCompute={compute} />
+        ) : panel?.name === "save" && route ? (
+          <View style={{ gap: 16 }}>
+            <TextField label={t("live.planner.name")} value={name ?? proposed} onChangeText={setName} maxLength={80} testID="plan-name" />
+            <GpsSportPicker value={chosen} onChange={setSport} />
+            {planned ? <PlanDetails plan={planned.plan} body={planned.body} /> : <Txt as="secondary" testID="draw-straight">{t("live.draw.straightNote")}</Txt>}
+            {planned ? (
+              <ButtonRow buttons={[
+                ...(planned.body.loop ? [{ label: t("live.planner.another"), kind: "secondary" as const, disabled: paths.kind === "loading", onPress: another, testID: "plan-another" }] : []),
+                { label: t("live.planner.edit"), kind: "secondary" as const, onPress: () => setPanel({ name: "paths" }), testID: "plan-edit" },
+              ]} />
+            ) : null}
+            <Button kind="secondary" icon="play" label={t("live.planner.followNow", { sport: lowerSport(Sports.label(chosen)) })} disabled={busy} onPress={follow} testID="plan-follow" />
+          </View>
+        ) : null}
+      </LocalSheet>
+    </View>
   );
 }
+
+/** « À 500 m au nord du dernier point »: a way to go on for who does not touch the map. */
+function Beside({ from, onPick }: { from: DrawnPoint; onPick: (p: DrawnPoint) => void }) {
+  const [metres, setMetres] = useState("500");
+  const [direction, setDirection] = useState<Direction>("n");
+  const [wrong, setWrong] = useState(false);
+  const use = () => {
+    const m = Number(metres.trim().replace(",", "."));
+    if (!(m >= 10 && m <= 50_000)) return setWrong(true);
+    onPick(pointBeside(from, m, direction));
+  };
+  return (
+    <Section title={t("live.draw.beside")}>
+      <View style={{ gap: 12 }}>
+        <MeasureField label={t("live.session.goalDistance")} unit="m" value={metres} onChangeText={(v) => { setMetres(v); setWrong(false); }} keyboardType="decimal-pad" error={wrong ? t("live.draw.besideError") : undefined} testID="beside-distance" />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }} accessibilityRole="radiogroup" accessibilityLabel={t("live.draw.direction")}>
+          {/* i18n-dynamic: "live.draw.to." */ DIRECTIONS.map((d) => <Chip key={d} label={t(`live.draw.to.${d}`)} selected={direction === d} onPress={() => setDirection(d)} testID={`beside-${d}`} />)}
+        </View>
+        <Button kind="secondary" label={t("live.draw.besideAdd")} onPress={use} testID="beside-add" />
+      </View>
+    </Section>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.bg },
+  context: { position: "absolute", right: layout.margin, bottom: 12, maxWidth: "60%" },
+  foot: { paddingHorizontal: layout.margin, paddingTop: 12, gap: 12, backgroundColor: colors.bg },
+  beside: { width: 320, justifyContent: "center" },
+  // One height whatever it says, so that the map never moves under the finger.
+  reading: { minHeight: 64, justifyContent: "center" },
+});

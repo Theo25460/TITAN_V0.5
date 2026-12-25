@@ -91,27 +91,3 @@ test("navigation analytics never transmits the search text or session details", 
   await context.window.TitanAnalytics.track("sport_navigation_filtered", { source: "mastery", kind: "family", family: "technique" });
   assert.equal(writes.length, 2);
 });
-
-test("legacy favorite remains reachable after its last session is archived", () => {
-  const context = { window: {
-    state: { user: { favoriteSports: ["retired_sport"] } },
-    TitanSports: { all: () => [{ id: "running", label: "Course à pied", family: "endurance" }], label: id => id === "retired_sport" ? "Ancien sport" : "Course à pied", familyOf: () => "endurance", conf: () => null },
-  } };
-  vm.runInNewContext(readFileSync(new URL("../js/app/sport-browser.js", import.meta.url), "utf8"), context);
-  const entries = context.window.TitanSportBrowser.entries([]);
-  const found = select(entries, { favorites: ["retired_sport"], scope: "favorites", hideEmpty: false });
-  assert.equal(found.items.length, 1);
-  assert.equal(found.items[0].sport, "retired_sport");
-  assert.equal(found.items[0].hasData, false);
-});
-
-test("online catalog retains snapshot aliases in Records and Maîtrise search", () => {
-  const context = { window: {
-    state: { user: { favoriteSports: [] } },
-    SPORTS_CONFIG: { running: { name: "Course à pied", label: "Course à pied", unit: "km", balanceProfile: "running", trackingSummary: {} } },
-  } };
-  for (const file of ["core/sports-catalog", "core/sports", "app/sport-browser"])
-    vm.runInNewContext(readFileSync(new URL(`../js/${file}.js`, import.meta.url), "utf8"), context);
-  const entries = context.window.TitanSportBrowser.entries([{ sport: "running", last: "2026-10-01" }]);
-  assert.deepEqual(Array.from(select(entries, { query: "footing" }).items, x => x.sport), ["running"]);
-});

@@ -18,10 +18,11 @@
 .refaire a > span:last-child { display: grid; }
 .refaire .t-ligne { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .refaire + h3 + .grille4 { margin-top: 26px; }
-.grille4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 6px; }
+/* Quatre par ligne ; dès que le texte est agrandi, trois ou deux, pour que chaque nom se lise en un morceau. */
+.grille4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(calc((100% - 18.5px) / 4), min(4.6rem, calc((100% - 6.5px) / 2), (1rem - 16.5px) * 999)), 1fr)); gap: 18px 6px; }
 .titan .grille4 a { display: grid; justify-items: center; align-content: start; gap: 7px; text-align: center; overflow-wrap: anywhere; }
 .grille4 .sp.cadre { width: 64px; height: 56px; }
-.grille4 .t-etiquette { line-height: 1.2; }
+.grille4 .t-etiquette { font-size: min(var(--t-14), 8vw); line-height: 1.2; }
 .grille4 + .duo { margin-top: 24px; }
 label.bt { cursor: pointer; position: relative; }
 label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
@@ -47,10 +48,11 @@ label.bt:focus-within { outline: 3px solid var(--espace); outline-offset: 2px; }
 .nouvelle-page > * + :is(p, label, .lig) { margin-top: 16px; }
 body[data-en-seance] { --outils: 0px; }
 body[data-en-seance] .asc-topbar { display: none; }
-body[data-en-seance] .asc-page-head.fille { flex-wrap: nowrap; max-width: 560px; margin-bottom: 8px; }
-body[data-en-seance] .asc-page-head.fille > h1 { flex: 1; min-width: 0; }
+body[data-en-seance] .asc-page-head.fille { max-width: 560px; margin-bottom: 8px; }
+body[data-en-seance] .asc-page-head.fille > h1 { flex: 1 0 0; }
+@media (min-width: 700px) { body[data-en-seance] .asc-page-head.fille { flex-wrap: nowrap; } }
 /* Le mot « Changer » s'arrête au bord de la colonne, comme les chevrons ; la cible garde sa largeur. */
-body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline-end: -16px; }
+body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline: auto -16px; }
 .saisie { display: flex; flex-direction: column; gap: 24px; max-width: 560px; }
 .saisie > .quand { margin-block: -12px; }
 .titan .saisie .lig { min-height: 56px; padding-block: 6px; }
@@ -58,7 +60,9 @@ body[data-en-seance] .asc-page-head.fille > [data-act="changer"] { margin-inline
 .principales { display: grid; gap: 20px; }
 .titan .champ input::placeholder { color: var(--encre-2); opacity: .55; }
 .duree { gap: 12px; }
-.duree label { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+/* La marge reprise ne se voit pas : « 1 h » se touche sur 48 px de large. */
+.duree label { display: flex; align-items: baseline; gap: 4px; min-width: 0; margin-inline: -6px; padding-inline: 6px; }
+.duree label:first-child { margin-inline-start: -12px; padding-inline-start: 12px; }
 .titan .duree input { flex: none; width: 2.4ch; min-width: 1ch; field-sizing: content; }
 @supports (field-sizing: content) { .titan .duree input { width: auto; } }
 .titan .duree label[hidden] { display: flex; visibility: hidden; }

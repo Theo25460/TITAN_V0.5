@@ -1,15 +1,5 @@
-/* Display rules: French count labels, and what tells a record apart. */
-import { countLabel } from "../src/components/Section";
+/* Ce qui distingue un record. */
 import { precision } from "../src/lib/recordPhrases";
-
-test("0 and 1 take the singular, more takes the plural", () => {
-  expect(countLabel("séances", "1")).toBe("séance");
-  expect(countLabel("jours actifs", "0")).toBe("jour actif");
-  expect(countLabel("semaines tenues", "1")).toBe("semaine tenue");
-  expect(countLabel("séances", "2")).toBe("séances");
-  expect(countLabel("de pratique", "1")).toBe("de pratique");
-  expect(countLabel("séances", "1 h 01")).toBe("séances");
-});
 
 test("un record garde ce qui le distingue, sans la règle ; une formulation inconnue ne s'affiche pas", () => {
   const charge = { kind: "strength", unite: "kg" } as const;

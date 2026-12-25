@@ -32,6 +32,9 @@ import { colors, space } from "../../theme/tokens";
 import { CompteurPas } from "./CompteurPas";
 
 /** Title and status on one line, the explanation under them: a long name never gets squeezed by the status. */
+/** The two margins, the mark, the chevron and what separates them. */
+const BESIDE = 2 * space.s4 + 36 + 18 + 2 * space.s3;
+
 function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconName; title: string; status: SourceStatus; onPress: () => void; testID: string; last?: boolean }) {
   return (
     <Tap onPress={onPress} testID={testID} accessibilityLabel={`${title}, ${status.label}. ${status.detail}`}>
@@ -41,12 +44,12 @@ function SourceRow({ icon, title, status, onPress, testID, last }: { icon: IconN
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <View style={styles.titleLine}>
-            <T variant="bodyStrong" style={{ flexShrink: 1 }}>
+            <T variant="bodyStrong" beside={BESIDE} style={{ flexShrink: 1 }}>
               {title}
             </T>
             <Chip label={status.label} tone={status.tone} />
           </View>
-          <T variant="small">{status.detail}</T>
+          <T variant="small" beside={BESIDE}>{status.detail}</T>
         </View>
         <Icon name="chevron" size={18} color={colors.tx4} />
       </View>
@@ -169,7 +172,7 @@ export function SourcesScreen() {
     finally { if (current()) { setBusy(false); refresh(); } }
   };
 
-  const onAction = (d: SourceDiagnosis) => (a: SourceAction) => {
+  const onAction = (a: SourceAction) => {
     if (a.id === "replay" && a.window) {
       const w = a.window;
       return run(async (asked) => {
@@ -247,7 +250,7 @@ export function SourcesScreen() {
           <T variant="small" tone="muted">{t("settings.sources.centerIntro")}</T>
           {list.map((d) => (
             <SourceCard key={d.source} d={d} entry={entryOf(d.source)} busy={busy || !online} resume={resume?.source === d.source ? resume : null}
-              onAction={onAction(d)} onWithdraw={withdraw(d)} onArchive={archive(d)} />
+              onAction={onAction} onWithdraw={withdraw(d)} onArchive={archive(d)} />
           ))}
           {!online ? <T variant="caption" tone="warn">{t("settings.sources.offline")}</T> : null}
         </View>

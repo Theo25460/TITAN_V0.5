@@ -42,11 +42,12 @@ export function TitanSwitch({ value, onValueChange, disabled, label, hint, testI
 
 /** A labelled row with TITAN's switch. */
 export function ToggleRow({ label, hint, value, onChange, disabled, last, testID }: { label: string; hint?: string; value: boolean; onChange: (v: boolean) => void; disabled?: boolean; last?: boolean; testID?: string }) {
+  const beside = 2 * space.s4 + space.s3 + TOUCH + 8; // the edges of the row, its gap and the switch
   return (
     <View style={[styles.row, !last && styles.border]}>
       <View style={{ flex: 1, gap: 2 }}>
-        <T variant="bodyStrong">{label}</T>
-        {hint ? <T variant="small">{hint}</T> : null}
+        <T variant="bodyStrong" beside={beside}>{label}</T>
+        {hint ? <T variant="small" beside={beside}>{hint}</T> : null}
       </View>
       <TitanSwitch value={value} onValueChange={onChange} disabled={disabled} label={label} hint={hint} testID={testID} />
     </View>

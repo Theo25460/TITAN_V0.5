@@ -14,7 +14,7 @@ const mockNav = { navigate: mockNavigate, goBack: mockGoBack };
 const mockAlert = jest.fn();
 const mockSignOut = jest.fn(async () => undefined);
 const mockSave = jest.fn(async (_v: unknown) => ({}));
-let mockPrefs: { cadencePauses?: string[] } = {};
+let mockPrefs: { cadencePauses?: string[]; favoriteSports?: string[] } = {};
 let mockAuth: Record<string, unknown> = {};
 let mockItems: unknown[] = [];
 let mockOnline = true;
@@ -24,6 +24,8 @@ let mockStored: Record<string, unknown> = {};
 let mockProfile: Record<string, unknown> | undefined;
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/components/Dialog", () => ({ Alert: { alert: (...a: unknown[]) => mockAlert(...a) } }));
+const mockToast = jest.fn();
+jest.mock("../src/components/Toast", () => ({ useToast: () => mockToast }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "a", useAuth: () => ({ owner: "a", email: "camille@example.test", isDiscovery: false, signOut: mockSignOut, ...mockAuth }) }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "a", items: mockItems }) }));
@@ -40,6 +42,7 @@ jest.mock("../src/data/hooks", () => ({
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SettingsScreen } = require("../src/screens/settings/SettingsScreen");
 const { LanguageSheet, WeekGoalSheet } = require("../src/screens/settings/ChoiceSheets");
+const { SportsScreen } = require("../src/screens/settings/SportsScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -218,6 +221,28 @@ test("Jours visés, offline or refused: the sheet stays open and says why", asyn
   await act(async () => { fireEvent.press(screen.getByTestId("week-goal-5")); });
   expect(screen.getByText("Choix non enregistré.")).toBeTruthy();
   expect(mockGoBack).not.toHaveBeenCalled();
+});
+
+/* Ce que gardait l'offre « Un cap pour la suite ? » après une séance (retirée en L2) : un sport, des jours, un refus dit. */
+test("Mes sports, Jours visés : rien ne s'enregistre sans un choix ; les sports partent dans l'ordre choisi ; un refus se dit et le choix reste", async () => {
+  await show(<WeekGoalSheet navigation={mockNav} />);
+  screen.unmount();
+  mockPrefs = { favoriteSports: ["yoga"] };
+  await show(<SportsScreen />);
+  const garder = () => screen.getByLabelText("Enregistrer mes sports");
+  expect(garder().props.accessibilityState.disabled).toBe(true);
+  expect(mockSave).not.toHaveBeenCalled();
+  await act(async () => { fireEvent.press(screen.getByTestId("sport-yoga")); });
+  await act(async () => { fireEvent.press(screen.getByTestId("sport-running")); });
+  await act(async () => { fireEvent.press(screen.getByTestId("sport-yoga")); });
+  mockSave.mockRejectedValueOnce(new Error("Network offline"));
+  await act(async () => { fireEvent.press(garder()); });
+  expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: ["running", "yoga"] } });
+  expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "err", title: "Non enregistré" }));
+  expect(garder().props.accessibilityState.disabled).toBe(false);
+  await act(async () => { fireEvent.press(garder()); });
+  expect(mockSave).toHaveBeenCalledTimes(2);
+  expect(mockToast).toHaveBeenLastCalledWith(expect.objectContaining({ kind: "ok" }));
 });
 
 test("NAV-14: a row and the screen it opens carry the same words", async () => {

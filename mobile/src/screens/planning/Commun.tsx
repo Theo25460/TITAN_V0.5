@@ -78,6 +78,7 @@ function Confirmation({ visible, d, occupe, onClose }: { visible: boolean; d: De
   return (
     <LocalSheet visible={visible} onClose={onClose} title={d.titre} footer={
       <View style={{ gap: 4 }}>
+        <Erreur testID="confirmer-erreur">{refus}</Erreur>
         <Button label={d.oui} kind={d.danger ? "danger" : "primary"} loading={occupe} onPress={oui} testID="confirmer-oui" />
         <Button label={t("common.cancel")} kind="text" onPress={onClose} testID="confirmer-non" />
       </View>
@@ -85,7 +86,6 @@ function Confirmation({ visible, d, occupe, onClose }: { visible: boolean; d: De
       <View style={{ gap: 8 }} testID="confirmer">
         {d.phrase ? <Txt>{d.phrase}</Txt> : null}
         {d.lignes?.map((x) => <Txt key={x}>{x}</Txt>)}
-        <Erreur testID="confirmer-erreur">{refus}</Erreur>
       </View>
     </LocalSheet>
   );

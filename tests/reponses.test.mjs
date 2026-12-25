@@ -169,6 +169,11 @@ test("les sports proposés : ceux du carnet, le plus pratiqué d'abord ; une sé
   assert.deepEqual(R.sports(logs, MAINTENANT).map((s) => s.sport), ["running", "muscu_gym"]);
 });
 
+test("un sport sorti du catalogue reste dans le filtre de Progrès, avec son nom, tant que le carnet le connaît", () => {
+  const logs = [course(1, 8, 44), { ...muscu(2, 100), sport: "vieux_sport" }, { ...muscu(3, 100), sport: "vieux_sport" }];
+  assert.deepEqual(R.sports(logs, MAINTENANT).map((s) => [s.sport, s.nom, s.seances]), [["vieux_sport", "vieux sport", 2], ["running", "Course à pied", 1]]);
+});
+
 test("le module ne modifie pas le carnet et rend le même résultat deux fois", () => {
   const logs = semaines(12, (r) => [course(r, 8, 44), muscu(r + 1, 100)]), avant = JSON.stringify(logs);
   assert.deepEqual(lire(logs), lire(logs));

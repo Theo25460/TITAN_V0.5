@@ -2,6 +2,7 @@
    ligne du lundi, l'objectif et le programme en bas. Les vrais écrans et les vraies règles, sur des données inventées. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import * as RN from "react-native";
 import { Prevision, Programmes } from "../src/core/planning";
 import { TrainingBlock, WeekPlan, type Schedule } from "../src/core";
 import type { Goal } from "../src/core/types";
@@ -35,13 +36,15 @@ afterEach(() => jest.useRealTimers());
 
 test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou libre", async () => {
   await ouvrir();
-  expect(dans("planning-titre")).toBe("21 au 27 décembre");
-  expect(dans("planning-compte")).toBe("2 sur 5 faites");
+  expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["21–27 décembre", "du 21 au 27 décembre"]);
+  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5", "2 sur 5 faites"]);
   for (let i = 0; i < 7; i++) expect(screen.getByTestId(`planning-jour-${WeekPlan.addDays(LUNDI, i)}`)).toBeTruthy();
   expect(dit("faite-s1")).toBe("lundi 21 décembre, Musculation en salle, 1 h 05, faite");
-  expect(dit("faite-s2")).toMatch(/^mardi 22 décembre, Course à pied, 11,3 km.*, faite$/);
+  // Une seule mesure, la première de son sport : la durée est sur la fiche de la séance.
+  expect([dit("faite-s2"), dans("faite-s2")]).toEqual(["mardi 22 décembre, Course à pied, 11,3 km, faite", "Course à pied 11,3 km"]);
   expect(dit("prevue-2026-12-21/2")).toBe("mercredi 23 décembre, Vélo, 1 h, non faite");
   expect(dit("prevue-2026-12-21/3")).toBe("jeudi 24 décembre, Fractionné, 45 min, course à pied, prévue");
+  expect(dans("prevue-2026-12-21/3")).toBe("Fractionné 45 min"); // l'icône montre le sport : il ne se lit pas deux fois
   expect(dit("prevue-2026-12-21/5")).toBe("samedi 26 décembre, Trail, 14 km, prévue");
   expect(dit("repos-2026-12-25")).toBe("Prévoir une séance vendredi 25 décembre");
   fireEvent.press(screen.getByTestId("faite-s2"));
@@ -54,6 +57,15 @@ test("PLA-02 : la séance d'aujourd'hui part d'un toucher, avec sa durée pour b
   expect(dit("demarrer-2026-12-21/3")).toBe("Démarrer Fractionné");
   fireEvent.press(screen.getByTestId("demarrer-2026-12-21/3"));
   expect(mockNav.navigate).toHaveBeenCalledWith("LiveSession", { sport: "running", start: expect.objectContaining({ goal: { kind: "time", value: 45 } }) });
+});
+
+test("un jour passé sans séance tient sur une ligne fine : sa date à l'écran, « Repos » pour le lecteur d'écran", async () => {
+  const taille = jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  poser({ logs: [FAITS()[0]!] });
+  await ouvrir();
+  expect(dans("planning-jour-2026-12-22").replace(/\s+/g, " ")).toBe("Mar 22");
+  expect(screen.getByLabelText("mardi 22 décembre, Repos")).toBeTruthy();
+  taille.mockRestore();
 });
 
 test("un jour libre propose de prévoir ; un jour passé sans séance dit seulement « Repos »", async () => {
@@ -115,14 +127,14 @@ test("les flèches changent de semaine, « Aujourd'hui » y revient", async () =
   expect(screen.queryByTestId("planning-ici")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-apres"));
   await attendre();
-  expect(dans("planning-titre")).toBe("28 décembre au 3 janvier");
+  expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["28 décembre – 3 janvier", "du 28 décembre au 3 janvier"]);
   expect(screen.queryByTestId("planning-compte")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-ici"));
   await attendre();
-  expect(dans("planning-titre")).toBe("21 au 27 décembre");
+  expect(dans("planning-titre")).toBe("21–27 décembre");
   fireEvent.press(screen.getByTestId("planning-avant"));
   await attendre();
-  expect(dans("planning-titre")).toBe("14 au 20 décembre");
+  expect(dans("planning-titre")).toBe("14–20 décembre");
   expect(screen.queryByTestId("planning-programme")).toBeNull();
   expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
 });
@@ -141,7 +153,7 @@ test("le mois : chaque jour montre ses sports et ouvre sa semaine", async () => 
   expect(dans("planning-titre")).toBe("Janvier 2027");
   fireEvent.press(screen.getByTestId("mois-2027-01-06"));
   await attendre();
-  expect(dans("planning-titre")).toBe("4 au 10 janvier");
+  expect(dans("planning-titre")).toBe("4–10 janvier");
 });
 
 test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts", async () => {
@@ -152,7 +164,9 @@ test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts", asy
   const modeles = Programmes.modeles({ logs: [], favoris: [], schedule: {}, today: JEU });
   expect(modeles).toHaveLength(3);
   for (const m of modeles) expect(screen.getByTestId(`modele-${m.rythme}`)).toBeTruthy();
-  expect(screen.queryByTestId("planning-nouvel-objectif")).toBeNull();
+  // Le bouton « + » ne propose plus d'objectif : la rangée est là aussi sur une semaine vide, sans second « Nouveau programme ».
+  expect(screen.getByTestId("planning-nouvel-objectif")).toBeTruthy();
+  expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
   fireEvent.press(screen.getByTestId(`modele-${modeles[0]!.rythme}`));
   expect(mockNav.navigate).toHaveBeenCalledWith("ProgrammeNouveau", { modele: modeles[0]!.rythme });
 });
@@ -162,15 +176,24 @@ test("en bas : l'objectif et ce qu'il devient avec les séances prévues, puis l
   const { schedule, block } = TrainingBlock.create({}, p.input, { today: JEU });
   poser({ goals: [but(), but({ id: "g2", title: "8 séances", metric: "sessions", sport: null, target: 8, end_date: "2027-01-10" })], prefs: { ...monde.prefs, schedule } });
   await ouvrir();
-  expect(dit("planning-objectif")).toMatch(/^100 km en décembre, 11,3 km, encore 89 en 8 jours$/);
-  expect(dit("planning-objectifs")).toBe("1 autre objectif");
+  // Deux objectifs : une seule rangée, qui ouvre la liste.
+  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours, 1 autre objectif");
+  expect(screen.queryByText("1 autre objectif")).toBeNull();
   expect(dit("planning-programme")).toBe("Course, 20 km, Commence lundi 28 décembre");
   fireEvent.press(screen.getByTestId("planning-objectif"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
-  fireEvent.press(screen.getByTestId("planning-objectifs"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", undefined);
+  // Un programme est posé : on n'en propose pas un second ici, la page du programme le fait.
+  expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-programme"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Programme", { id: block.id });
+});
+
+test("un seul objectif : sa rangée l'ouvre", async () => {
+  poser({ goals: [but()] });
+  await ouvrir();
+  expect(dit("planning-objectif")).toBe("100 km en décembre, 11,3 km, encore 89 en 8 jours");
+  fireEvent.press(screen.getByTestId("planning-objectif"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
 });
 
 test("une séance prévue qui compte pour l'objectif dit où il en sera", async () => {
@@ -179,19 +202,19 @@ test("une séance prévue qui compte pour l'objectif dit où il en sera", async 
   expect(dit("planning-objectif")).toBe("100 km en décembre, Cette séance te mène à 25,3 km");
 });
 
-test("« + » : une séance, un objectif ou un programme", async () => {
+test("« + » ouvre tout de suite « Prévoir une séance » ; un objectif et un programme se créent en bas, d'un toucher", async () => {
   await ouvrir();
+  expect(dit("planning-ajouter")).toBe("Prévoir une séance");
   fireEvent.press(screen.getByTestId("planning-ajouter"));
-  await attendre();
-  fireEvent.press(screen.getByTestId("ajouter-objectif"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { nouveau: true });
-  await attendre(1500);
-  fireEvent.press(screen.getByTestId("planning-ajouter"));
-  await attendre();
-  fireEvent.press(screen.getByTestId("ajouter-seance"));
   await attendre(1500);
   // Le premier jour libre : aujourd'hui a déjà une séance prévue.
   expect(dans("sheet")).toMatch(/^Vendredi 25 décembre/);
+  expect(dans("planning-nouvel-objectif")).toBe("Nouvel objectif");
+  fireEvent.press(screen.getByTestId("planning-nouvel-objectif"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { nouveau: true });
+  expect(dans("planning-nouveau-programme")).toBe("Nouveau programme");
+  fireEvent.press(screen.getByTestId("planning-nouveau-programme"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("ProgrammeNouveau", undefined);
 });
 
 test("l'Accueil ouvre directement la feuille, une seule fois", async () => {
@@ -260,7 +283,7 @@ test.each([["refusé par le serveur", new Error("panne")], ["sans réseau ni cop
   poser({ panne: { journal: panne } });
   await ouvrir();
   expect(textes()).toMatch(/Impossible de charger tes séances\./);
-  expect(textes()).not.toMatch(/Repos|Créer un programme/);
+  expect(textes()).not.toMatch(/Repos|Nouveau programme/);
   fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
   expect(mockRelire).toHaveBeenCalledTimes(1);
 });

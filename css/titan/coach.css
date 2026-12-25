@@ -3,6 +3,8 @@
 
 /* L'en-tête : le titre, les actions, puis les vues sur toute la largeur du téléphone ; à côté du titre dès la tablette. */
 .cm-main > header > .co-vues { display: block; order: 3; flex: 1 0 100%; }
+/* L'en-tête se replie à l'envers (coquille.css) : la première ligne écrite est en bas. */
+@media (min-width: 360px) and (max-width: 699.98px) { .cm-main > header > .co-vues { order: -1; } }
 .cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
 @media (min-width: 700px) {
   .cm-main > header > .co-vues { order: 1; flex: 1 1 200px; max-width: 348px; margin-inline: 18px 0; }
@@ -10,7 +12,8 @@
 @media (min-width: 1100px) { .cm-main > header > .co-vues { max-width: 400px; } }
 /* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
 .cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
-/* À 320 px, le titre baisse d'un cran : « Inviter » reste à côté de lui. */
+/* À 320 px, le titre baisse d'un cran : « Inviter » reste à côté de lui, à la hauteur de la cloche. */
+@media (max-width: 359.98px) { .cm-main > header:has(> .co-vues) > .cm-outils { position: relative; top: clamp(0px, (20px - 1rem) * 999, 6px); } }
 @media (max-width: 340px) { .cm-main > header:has(> .co-vues) > h1 { flex: 1 1 0; font-size: var(--t-20); } }
 #coaching { outline: none; }
 #coaching > * + *, #co-cote > * + *, .co-suite > * + * { margin-top: var(--m-section); }
@@ -72,8 +75,8 @@
 .co-rang > .bt.t.p44 { justify-self: start; margin-inline-start: -16px; }
 
 /* ---------- Le tableau des sportifs ---------- */
-.co-recherche { display: flex; align-items: center; gap: 8px; }
-.co-recherche > .recherche { position: static; flex: 1; max-width: 400px; }
+.co-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.co-recherche > .recherche { position: static; flex: 1 1 9rem; max-width: 400px; }
 .co-recherche > .filtre { flex: none; }
 .titan .co-table { width: 100%; border-collapse: collapse; }
 .titan .co-table :is(th, td) { height: 76px; padding: 0 24px 0 0; border-bottom: 1px solid var(--trait); text-align: start; vertical-align: middle; font-weight: 400; }
@@ -82,11 +85,15 @@
 .co-table td.t-texte { font-weight: 650; }
 .titan .co-table :is(th, td):last-child { padding-inline-end: 0; }
 .titan .co-table th > a { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); color: var(--encre); text-decoration: none; }
-.co-table th > a > .c { display: grid; }
+.co-table th > a > .c { display: grid; grid-template-columns: minmax(min-content, 1fr); overflow-wrap: break-word; }
 .co-table .gr-crete { display: block; width: 162px; }
 .co-table .gr-dessin { display: block; height: 36px; }
 .co-table .bt { width: auto; white-space: nowrap; }
 .titan .co-table :is(th, td):nth-child(2) { width: 186px; }
+/* Texte agrandi : les douze semaines cèdent leur place aux noms ; elles restent sur la page du sportif. */
+[data-roster-results] { container-type: inline-size; }
+@container (max-width: 55rem) { .titan .co-table .bt { min-width: 9.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } }
+@container (max-width: 44rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
 .titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
@@ -115,6 +122,8 @@
 .titan .co-conversations .ici { background: var(--creux); }
 .co-conversations a.lig { padding-inline: 12px; }
 .co-conversations li + li > .lig { border-top: 1px solid var(--trait); }
+/* Texte agrandi : le nom prend la place de la flèche ; toute la rangée reste le lien. */
+[data-conversations] .lig > .fin { width: clamp(0px, (18px - 1rem) * 999, 20px); margin-inline-start: clamp(-14px, (18px - 1rem) * 999, 0px); }
 .cm-main[data-vue="conversation"] { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
 @media (min-width: 1100px) {
   .cm-page:not(:has(> aside:not([hidden]))) > #coaching { max-width: 640px; }

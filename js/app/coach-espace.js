@@ -78,10 +78,14 @@
     const trop = Number(s.seatsUsed) - a.places;
     return `<div data-co-plan>${P.phrase(T("places.plan", { offre: T(a.offre.plan === "coach_pro" ? "places.ultra" : "places.coach"), n, de: a.places }))}${P.phrase(T("places.inclus"))}${trop > 0 ? P.phrase(T("places.enTrop", { n: trop })) : ""}</div>`;
   }
+  /** Texte agrandi : quand les colonnes ne tiennent plus, l'ordinateur montre la liste du téléphone. Les deux n'ont pas la même hauteur, donc
+      la barre de défilement peut paraître ou disparaître : la liste ne rend la place au tableau qu'avec 24 px de plus. */
+  let enListe = false;
+  const enTableau = () => { enListe = (document.getElementById("coaching")?.clientWidth || Infinity) < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize) + (enListe ? 24 : 0); return C.grand.matches && !enListe; };
   function resultatsHtml(liens) {
     if (!tab.pret) return P.sablier(Math.min(5, liens.length));
     const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
-    return `${rows.length ? (C.grand.matches ? tableauHtml(rows) : listeHtml(rows)) : P.phrase(T("tableau.introuvable"))}${reste > 0 ? UI.bouton({ libelle: T("tableau.autres", { n: reste }), genre: "texte", petit: true, attrs: { "data-suite-sportifs": true } }) : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}${L.ensemble().prevus === false ? P.phrase(T("tableau.prevuPanne"), { "data-prevu-panne": true }) : ""}`;
+    return `${rows.length ? (enTableau() ? tableauHtml(rows) : listeHtml(rows)) : P.phrase(T("tableau.introuvable"))}${reste > 0 ? UI.bouton({ libelle: T("tableau.autres", { n: reste }), genre: "texte", petit: true, attrs: { "data-suite-sportifs": true } }) : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}${L.ensemble().prevus === false ? P.phrase(T("tableau.prevuPanne"), { "data-prevu-panne": true }) : ""}`;
   }
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
@@ -251,6 +255,7 @@
     return `<div class="co-deux"><div class="co-conversations">${conversationsHtml()}</div><div class="co-conversation">${l ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(C.autre(l))}</h2>${UI.bouton({ libelle: T("sportif.voir"), genre: "texte", petit: true, href: pageDe(l) })}</div>${C.outils.messagesHtml(l, { tout: true, fixe: true })}` : P.phrase(T("messages.choisis"))}</div></div>`;
   }
 
+  let taille = null;
   /* ---------- L'onglet Programmes ---------- */
   const programmes = () => C.drapeau("screens.coach_programs") && !!root.TitanCoachPrograms && !!root.TitanCoachProgram;
   function programmesHtml() {
@@ -321,7 +326,12 @@
       tab.pret = true;
       requestAnimationFrame(guetter);
     },
-    monter() { if (ongletVu() === "programmes") C.monterProgrammes(C.lien()); },
+    monter() {
+      if (ongletVu() === "programmes") C.monterProgrammes(C.lien());
+      if (taille || !root.ResizeObserver) return;
+      taille = new ResizeObserver(() => { const vu = document.querySelector("[data-co-tableau]"); if (vu && C.vivante() && (vu.tagName === "TABLE") !== enTableau()) C.dessiner(); });
+      taille.observe(document.getElementById("coaching"));
+    },
     veiller() { if (!C.drapeau("screens.coachexport")) C.bilan.annuler(); },
   };
 }))(window);

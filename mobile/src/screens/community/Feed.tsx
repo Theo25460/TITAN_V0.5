@@ -57,11 +57,11 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const share = (m: api.Moment) => {
     const name = m.mine ? t("community.common.you") : m.author.name;
     const date = m.visibility === "private" ? t("community.shares.private", { when: when(m.created_at) }) : when(m.created_at);
-    const known = m.mine || !!m.author.id;
+    const known = m.mine || !!m.author.id, beside = m.sport ? 58 + 46 : 58;
     const who = (
       <>
         <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} name={m.author.name} />
-        <View style={styles.main}><Txt as="row">{name}</Txt><Txt as="secondary">{date}</Txt></View>
+        <View style={styles.main}><Txt as="row" beside={beside}>{name}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View>
         {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
       </>
     );

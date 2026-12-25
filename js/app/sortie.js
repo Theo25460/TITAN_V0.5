@@ -370,7 +370,7 @@
     root.setAttribute("aria-busy", screen === "loading" ? "true" : "false");
     if (screen !== "live" && screen !== "bilan") { map?.destroy(); map = null; }
     if (screen === "loading") root.innerHTML = '<div class="asc-skeleton gps-skeleton"></div>';
-    else if (screen === "gate") root.innerHTML = gateHtml();
+    else if (screen === "gate") { document.body.classList.add("titan"); root.innerHTML = gateHtml(); }
     else if (screen === "othertab") root.innerHTML = otherTabHtml();
     else if (screen === "resume") root.innerHTML = resumeHtml();
     else if (screen === "prepare") root.innerHTML = prepareHtml();
@@ -379,9 +379,9 @@
   }
 
   const gateHtml = () => `<section class="gps-gate" data-gps-state="gate">
-      <p class="asc-lead">Sortie GPS : bientôt disponible sur le Web. L’application Android enregistre déjà tes sorties.</p>
-      <p class="asc-small asc-muted">En attendant, enregistre ta séance à la main ou importe la trace GPX de ta montre.</p>
-      <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training">${icon("plus")} Enregistrer une séance</a></div>
+      <p class="t-texte">L’application Android enregistre déjà tes sorties GPS. Le site, bientôt.</p>
+      <p class="t-secondaire">En attendant, note ta séance ou importe la trace de ta montre.</p>
+      ${window.TitanUI.bouton({ libelle: "Nouvelle séance", icone: "plus", href: "/training", attrs: { style: "width:auto" } })}
     </section>`;
   const otherTabHtml = () => `<section class="gps-gate" data-gps-state="othertab">
       <h2 class="asc-h2">Une sortie s’enregistre dans un autre onglet</h2>

@@ -163,8 +163,8 @@
     forme = { route: "aube", pace: allure, days: 14, amis: new Set(), suite: "" };
     ecouter(C.feuille({ titre: T("former"), attrs: { "data-cordee-former": "" }, html: () => {
       const amis = C.amis();
-      return `<div class="cm-forme">${amis.length ? groupe(T("inviter"), `<div class="puces" role="group" aria-label="${esc(T("inviter"))}">${amis.map((f) => UI.filtre({ libelle: f.name, actif: forme.amis.has(f.id), attrs: { "data-geste": "cordee-ami", "data-id": f.id } })).join("")}</div><p class="t-secondaire">${ecrire(T("septAmis"))}</p>`) : ""}${groupe(T("route"), routes())}${groupe(T("allure"), allures(root.TitanCordeeView.suggestedPace))}${groupe(T("duree"), durees())}<p class="t-secondaire" data-cordee-preview>${ecrire(T("chacun", { n: K().share(forme.pace, forme.days) }))}</p><p class="t-secondaire e" role="alert" data-erreur></p></div>`;
-    }, pied: () => UI.bouton({ libelle: T("former"), attrs: { "data-geste": "cordee-creer" } }) }));
+      return `<div class="cm-forme">${amis.length ? groupe(T("inviter"), `<div class="puces" role="group" aria-label="${esc(T("inviter"))}">${amis.map((f) => UI.filtre({ libelle: f.name, actif: forme.amis.has(f.id), attrs: { "data-geste": "cordee-ami", "data-id": f.id } })).join("")}</div><p class="t-secondaire">${ecrire(T("septAmis"))}</p>`) : ""}${groupe(T("route"), routes())}${groupe(T("allure"), allures(root.TitanCordeeView.suggestedPace))}${groupe(T("duree"), durees())}<p class="t-secondaire" data-cordee-preview>${ecrire(T("chacun", { n: K().share(forme.pace, forme.days) }))}</p></div>`;
+    }, pied: () => `${C.REFUS}${UI.bouton({ libelle: T("former"), attrs: { "data-geste": "cordee-creer" } })}` }));
   };
   gestes["cordee-ami"] = (b) => { if (forme.amis.has(b.dataset.id)) forme.amis.delete(b.dataset.id); else forme.amis.add(b.dataset.id); C.redessinerFeuilles(); };
   gestes["cordee-creer"] = async (b) => {
@@ -178,7 +178,7 @@
     const c = trouver(b.dataset.id), s = c && K().suite(c), avant = s?.previous || {};
     if (!s) return;
     forme = { route: c.route === "aube" ? "marees" : "aube", pace: s.pace, days: Number(avant.days) || 14, amis: new Set(), suite: c.id };
-    ecouter(C.feuille({ titre: T("suite"), attrs: { "data-cordee-proposer": "" }, html: () => `<div class="cm-forme"><p class="t-texte">${ecrire(T("suitePhrase"))}</p><p class="t-secondaire" data-derniere>${ecrire(T("derniere", { route: K().ROUTES[c.route]?.name || c.title, allure: (K().PACES[avant.pace]?.label || "").toLowerCase() }))}</p>${groupe(T("route"), routes())}${groupe(T("allure"), allures(s.pace))}${groupe(T("duree"), durees())}<p class="t-secondaire e" role="alert" data-erreur></p></div>`, pied: () => UI.bouton({ libelle: T("proposer"), attrs: { "data-geste": "cordee-envoyer-suite" } }) }));
+    ecouter(C.feuille({ titre: T("suite"), attrs: { "data-cordee-proposer": "" }, html: () => `<div class="cm-forme"><p class="t-texte">${ecrire(T("suitePhrase"))}</p><p class="t-secondaire" data-derniere>${ecrire(T("derniere", { route: K().ROUTES[c.route]?.name || c.title, allure: (K().PACES[avant.pace]?.label || "").toLowerCase() }))}</p>${groupe(T("route"), routes())}${groupe(T("allure"), allures(s.pace))}${groupe(T("duree"), durees())}</div>`, pied: () => `${C.REFUS}${UI.bouton({ libelle: T("proposer"), attrs: { "data-geste": "cordee-envoyer-suite" } })}` }));
   };
   gestes["cordee-envoyer-suite"] = async (b) => {
     const d = b.closest("dialog");

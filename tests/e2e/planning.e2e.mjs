@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { carnetLocal, feuille, fermee, focus, images, jusqua, plat, poser, texte } from "./_carnet.mjs";
+import { demarrer, ouvrir as ouvrirCompte, releve } from "./_progres.mjs";
 const require = createRequire(import.meta.url);
 for (const m of ["format.js", "../training-store.js", "sports-catalog.js", "sports.js"]) require(`../../js/core/${m}`);
 globalThis.TitanSports.ensure();
@@ -14,10 +15,13 @@ const W = require("../../js/core/week-plan.js"), B = require("../../js/core/trai
 const lire = (nom) => JSON.parse(readFileSync(new URL(`../fixtures/${nom}`, import.meta.url), "utf8"));
 const SEMAINE = lire("week-plan-v172.json"), BILAN = lire("week-review-v173.json");
 const { ouvrir } = carnetLocal();
+demarrer();
 const seances = (...ids) => SEMAINE.logs.filter((l) => ids.includes(l.id));
 const jour = (page, k) => page.locator(`.pl-jour[data-jour="${k}"]`);
 const carnet = (page) => page.evaluate(() => JSON.stringify(window.state.history));
 const planning = (page) => page.evaluate(() => window.state.user.schedule);
+/** La semaine : ce qui se voit (« 16–22 novembre »), puis ce que le lecteur d'écran entend (« du 16 au 22 novembre »). */
+const titres = (page) => page.locator("#pl-titre").evaluate((e) => { const mots = (x) => (x?.textContent || "").replace(/\s+/g, " ").trim(); return [mots(e.querySelector("[aria-hidden]")), mots(e.querySelector("[aria-hidden] + .hors-ecran"))]; });
 /** Samedi 21 novembre 2026, 11 h à Paris. */
 const semaine = (logs, plus = {}) => ouvrir("/prevoir", { logs, schedule: SEMAINE.type, ...plus });
 
@@ -27,8 +31,9 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
     assert.equal(await page.locator(".pl-jour").count(), 7);
     const dernier = await jour(page, "2026-11-22").boundingBox(), barre = await page.locator(".asc-tabbar").boundingBox();
     assert.ok(dernier.y + dernier.height <= barre.y, "dimanche tient au-dessus de la barre");
-    assert.equal(await texte(page.locator("#pl-titre")), "16 au 22 novembre");
-    assert.match(await texte(page.locator(".pl-barre")), /1 sur 3 faites/);
+    assert.deepEqual(await titres(page), ["16–22 novembre", "du 16 au 22 novembre"]);
+    assert.equal(await page.getByRole("heading", { name: "du 16 au 22 novembre", exact: true }).count(), 1);
+    assert.match(await texte(page.locator(".pl-barre")), /1 sur 3 1 sur 3 faites/);
     // Mardi : prévu, pas fait. Il est gris et ne dit aucun reproche ; jeudi : fait, avec ses mesures ; samedi : aujourd'hui, avec « Démarrer ».
     assert.equal(await texte(jour(page, "2026-11-17").locator("[data-manquee] .t-ligne")), "Footing");
     assert.doesNotMatch(await texte(page.locator("#prevoir")), /écart|manqué|raté|retard|0 séance/i);
@@ -43,6 +48,45 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
   } finally { await context.close(); }
 });
 
+test("L10 : une semaine de neuf séances dont une du coach, trois objectifs : 90 mots au plus ; le sport ne se lit pas deux fois", async () => {
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
+  try {
+    await page.locator('[data-partie="bas"] [data-objectif]').waitFor();
+    assert.deepEqual([await page.locator(".pl-seance:not([data-du-coach])").count(), await page.locator("[data-du-coach]").count()], [8, 1]);
+    const r = await releve(page);
+    assert.ok(r.vus <= 90, `${r.vus} mots`);
+    // Écarts acceptés, avec neuf lignes pour sept jours : 1,24 écran pour 1,2, et 18 commandes pour 14. Chaque séance s'ouvre, chaque jour
+    // libre garde son « + », et « Nouvel objectif » et « Nouveau programme » se touchent sans passer par un menu.
+    assert.ok(r.ecrans <= 1.25, `${r.ecrans} écrans`);
+    assert.ok(r.commandes <= 18, `${r.commandes} commandes`);
+    assert.deepEqual([r.petites, r.large], [[], 0]);
+    // « Sortie longue » : l'icône montre la course, la ligne donne la durée ; le lecteur d'écran entend toujours le sport.
+    const longue = page.locator("[data-seance]").filter({ hasText: "Sortie longue" });
+    assert.equal(await texte(longue.locator(".t-secondaire")), "1 h 20");
+    assert.match(plat(await longue.textContent()), /, course à pied, prévue$/);
+    // La rangée de l'objectif ouvre la liste quand il y en a plusieurs, et le dit.
+    const but = page.locator('[data-partie="bas"] [data-objectif]');
+    assert.match(await but.getAttribute("aria-label"), /, 2 autres objectifs$/);
+    await but.tap();
+    await page.waitForURL(/\/objectifs$/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("L10 : une séance faite montre une seule mesure ; un toucher ouvre sa fiche, qui garde la durée", async () => {
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
+  try {
+    const course = page.locator("a.pl-seance.faite").filter({ hasText: "Course à pied" }).first();
+    assert.match(await texte(course.locator(".t-secondaire")), /^[\d,]+ km$/);
+    const duree = await page.evaluate((id) => { const l = window.state.history.find((x) => window.TitanWeekPlan.sessionId(x) === id); return window.TitanFormat.duration(window.TitanProgress.minutesOf(l).minutes); }, await course.getAttribute("data-open"));
+    await course.tap();
+    await page.waitForURL(/\/journal\?session=/);
+    await page.locator("main").getByText("Durée", { exact: true }).first().waitFor();
+    assert.ok(plat(await page.locator("main").innerText()).includes(plat(duree)), `la fiche montre ${duree}`);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » tiennent sans défiler de côté", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu", "run-prev"), { width: 320 });
   try {
@@ -52,8 +96,10 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     assert.equal(await large(), 0);
     const nom = await page.locator(".pl-jour[aria-current=date] .pl-quoi").boundingBox(), bouton = await page.locator(".pl-jour[aria-current=date]").getByRole("link", { name: /Démarrer/ }).boundingBox();
     assert.ok(bouton.y >= nom.y + nom.height, "« Démarrer » passe sous le nom, qui garde ses mots entiers");
+    await page.evaluate(() => { window.state.user.favoriteSports = ["yoga"]; });
     await page.locator("[data-prevoir]").first().tap();
     await feuille(page).waitFor();
+    assert.match(await texte(feuille(page).getByRole("radio").first()), /Yoga/, "le favori choisi dans « Mes sports » vient en premier");
     assert.equal(await large(), 0);
     await page.keyboard.press("Escape");
     await fermee(page);
@@ -61,7 +107,7 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     for (const vue of ["semaine", "mois"]) {
       if (vue === "mois") await page.locator('[data-vers="mois"]').first().tap();
       await page.locator('.pl-fleches [data-sens="1"]').tap();
-      const libre = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#pl-titre")); const d = [...r.getClientRects()]; return [...document.querySelectorAll(".pl-barre button")].every((b) => { const x = b.getBoundingClientRect(); return d.every((l) => l.right <= x.left || l.left >= x.right || l.bottom <= x.top || l.top >= x.bottom); }); });
+      const libre = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector("#pl-titre [aria-hidden]") || document.querySelector("#pl-titre")); const d = [...r.getClientRects()]; return [...document.querySelectorAll(".pl-barre button")].every((b) => { const x = b.getBoundingClientRect(); return d.every((l) => l.right <= x.left || l.left >= x.right || l.bottom <= x.top || l.top >= x.bottom); }); });
       assert.equal(await page.locator("[data-ici]").count(), 1);
       assert.equal(libre, true, `${vue} : la date et les boutons ne se touchent pas`);
       assert.equal(await large(), 0);
@@ -75,9 +121,23 @@ test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts, sur 
   try {
     assert.equal(await page.locator(".pl-jour").count(), 7);
     assert.equal(await page.locator("#prevoir .bt:not(.discret):not(.txt)").filter({ hasText: "Prévoir une séance" }).count(), 1);
-    assert.deepEqual(await page.locator('[data-partie="bas"] .lig .t-ligne').allInnerTexts().then((x) => x.map(plat)), ["Préparer une sortie longue", "Tenir un rythme", "Reprendre en douceur"]);
+    assert.deepEqual(await page.locator('[data-partie="bas"] .lig .t-ligne').allInnerTexts().then((x) => x.map(plat)), ["Préparer une sortie longue", "Tenir un rythme", "Reprendre en douceur", "Nouvel objectif"]);
     const dernier = await page.locator('[data-partie="bas"] .lig').last().boundingBox(), barre = await page.locator(".asc-tabbar").boundingBox();
     assert.ok(dernier.y + dernier.height <= barre.y, "tout tient sans défiler");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("le bouton + du haut ouvre tout de suite « Prévoir une séance », sur le premier jour libre ; fermer lui rend le clavier", async () => {
+  const { page, context, erreurs } = await semaine(seances("gym-thu"));
+  try {
+    const plus = page.locator(".pl-tete").getByRole("button", { name: "Prévoir une séance", exact: true });
+    await plus.tap();
+    assert.match(await texte(feuille(page).getByRole("heading").first()), /^Dimanche 22 novembre$/);
+    assert.equal(await page.locator("dialog[open]").count(), 1);
+    await page.keyboard.press("Escape");
+    await fermee(page);
+    assert.equal(await focus(plus), true);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -321,10 +381,11 @@ test("changer de semaine : l'adresse suit, vingt-cinq semaines au plus, une sema
   const { page, context, erreurs } = await semaine(seances("gym-thu", "run-prev", "swim-prev"));
   try {
     await page.locator('.pl-fleches [data-sens="-1"]').press("Enter");
-    assert.equal(await jusqua(page.locator("#pl-titre"), /^9 au 15/), "9 au 15 novembre");
+    await jusqua(page.locator("#pl-titre"), /^9–15/);
+    assert.deepEqual(await titres(page), ["9–15 novembre", "du 9 au 15 novembre"]);
     assert.equal(new URL(page.url()).search, "?semaine=1");
     assert.equal(await focus(page.locator('.pl-fleches [data-sens="-1"]')), true, "le clavier reste sur la flèche");
-    assert.equal(await page.locator("[data-annonce]").textContent().then(plat), "9 au 15 novembre", "le lecteur d'écran entend la semaine");
+    assert.equal(await page.locator("[data-annonce]").textContent().then(plat), "du 9 au 15 novembre", "le lecteur d'écran entend la semaine");
     assert.equal(await page.locator('[data-open="run-prev"]').count(), 1);
     assert.equal(await page.locator('[data-open="swim-prev"]').count(), 1);
     // Copie partielle : les jours vides ne sont pas des jours de repos.
@@ -332,7 +393,8 @@ test("changer de semaine : l'adresse suit, vingt-cinq semaines au plus, une sema
     await page.evaluate(() => { window.titanHistoryCoverageOf = () => ({ complete: false, oldest: "2026-11-13T00:00:00.000Z", count: 3, total: 9 }); window.dispatchEvent(new Event("titan:history-updated")); });
     await page.locator("[data-partielle]").waitFor();
     await page.locator("[data-ici]").press("Enter");
-    assert.equal(await jusqua(page.locator("#pl-titre"), /^16 au 22/), "16 au 22 novembre");
+    await jusqua(page.locator("#pl-titre"), /^16–22/);
+    assert.deepEqual(await titres(page), ["16–22 novembre", "du 16 au 22 novembre"]);
     assert.equal(await focus(page.locator("#pl-titre")), true);
     assert.equal(new URL(page.url()).search, "");
     // Une semaine en pause le dit, et se reprend d'ici.
@@ -537,7 +599,7 @@ const bureau = { width: 1440, height: 900, contexte: { hasTouch: false } };
 test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glisser et le clavier déplacent une séance", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu"), bureau);
   try {
-    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.equal(await texte(page.locator("h1#pl-titre")), "Planning, Novembre");
     const mois = await page.locator(".pl-mois").boundingBox();
     assert.ok(mois.y + mois.height <= 900, "le mois tient sans défiler");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -571,7 +633,7 @@ test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glis
 test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi la ligne du lundi, le choix, la pause, la comparaison suivie et les séances qui arrivent", async () => {
   const { page, context, erreurs } = await ouvrir("/prevoir", { logs: bilans(...S4), schedule: SUIVI, now: LUNDI, ...bureau });
   try {
-    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.equal(await texte(page.locator("h1#pl-titre")), "Planning, Novembre");
     assert.match(await texte(page.locator("[data-lundi]")), /^Semaine dernière : 3 faites, 3 h 20/);
     await page.locator("[data-lundi]").click();
     await feuille(page).getByRole("radio", { name: /déplace/ }).click();
@@ -583,7 +645,7 @@ test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi l
     assert.equal(await page.locator("[data-choix-de]").count(), 1, "ce qui a été décidé se voit et s'annule d'ici");
     // Ces lignes parlent de cette semaine : un autre mois ne les montre pas.
     await page.locator('.pl-fleches [data-sens="1"]').click();
-    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Décembre");
+    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Planning, Décembre");
     assert.equal(await page.locator(".pl-pause, [data-choix-de]").count(), 0);
     await page.locator("[data-ici]").click();
     await page.locator(".pl-pause [data-pause]").click();
@@ -600,6 +662,77 @@ test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi l
   } finally { await context.close(); }
 });
 
+test("DES-01, DES-08, NAV-22 : à l'ordinateur, le jour en cours a la couleur de Progrès, un seul bouton est plein et aucun nom n'est coupé", async () => {
+  const pleins = page => page.locator("main .bt:is(.j, .s):visible").evaluateAll(l => l.map(e => e.textContent.trim()));
+  const espace = page => page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--espace)"; document.querySelector("main").append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  const noms = page => page.locator(".pl-puce > span:nth-of-type(2)").evaluateAll(l => l.filter(e => { const p = e.parentElement; return p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX); }).map(e => e.textContent));
+  // Une séance est prévue aujourd'hui : « Démarrer » est plein, « Prévoir » passe en second.
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir?vue=semaine", { now: new Date("2026-12-24T12:00:00+01:00"), width: 1440, height: 900 });
+  try {
+    await page.locator(".pl-jour.auj").getByRole("link", { name: /Démarrer/ }).waitFor();
+    const couleur = await espace(page);
+    assert.deepEqual(await pleins(page), ["Démarrer"]);
+    assert.equal(await page.locator("[data-outils]").getByRole("button", { name: "Prévoir" }).count(), 1);
+    assert.equal(await page.locator(".pl-jour.auj .pl-date b").evaluate(e => getComputedStyle(e).color), couleur);
+    // Le mois montre la séance du jour en plein : « Prévoir » y reste en second. Le nom d'une séance passe à la ligne.
+    await page.locator('[data-vers="mois"]').click();
+    await page.locator(".pl-puce").first().waitFor();
+    assert.deepEqual(await pleins(page), []);
+    const remplies = () => page.locator(".pl-puce").evaluateAll((l, c) => l.filter(e => getComputedStyle(e).backgroundColor === c).length, couleur);
+    assert.equal(await remplies(), 1);
+    assert.equal(await page.locator(".pl-mois .auj .pl-num > span").first().evaluate(e => getComputedStyle(e).backgroundColor), couleur);
+    assert.ok(await page.locator(".pl-puce").filter({ hasText: "Sortie longue" }).count(), "un nom de plusieurs mots");
+    for (const width of [1440, 1280, 1100]) { await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(150); assert.deepEqual(await noms(page), [], `${width} px`); }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Le mois suivant n'a pas de séance du jour : « Prévoir » est plein.
+    await page.locator('[data-sens="1"]').click();
+    await page.waitForFunction(() => !document.querySelector(".pl-mois td.auj"));
+    assert.deepEqual(await pleins(page), ["Prévoir"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  // Une semaine vide : le grand bouton du milieu, seul.
+  const vide = await ouvrir("/prevoir?vue=semaine", { logs: [], schedule: {}, ...bureau });
+  try {
+    await vide.page.locator(".pl-jours.rien").waitFor();
+    assert.deepEqual(await pleins(vide.page), ["Prévoir une séance"]);
+  } finally { await vide.context.close(); }
+});
+
+test("PLA-12, NAV-20 : à partir de 1000 px, une seule ligne en tête : le mois ou la semaine est le titre de la page, ses commandes sont en face", async () => {
+  for (const width of [390, 834, 1000, 1100, 1440]) {
+    const { page, context, erreurs } = await semaine(seances("gym-thu"), { width, height: 900, contexte: { hasTouch: false } });
+    try {
+      const tete = () => page.evaluate(() => {
+        const milieu = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }, h1 = document.querySelector("main h1"), mots = (garde) => [...h1.childNodes].filter((n) => n.nodeType === 3 || garde(n)).map((n) => n.textContent).join("").replace(/\s+/g, " ").trim();
+        const vu = mots((n) => !n.matches(".hors-ecran"));
+        return { vu, dit: mots((n) => !n.matches("[aria-hidden]")), h1: document.querySelectorAll("h1").length, h2: [...document.querySelectorAll("main h2")].filter((h) => h.textContent.replace(/\s+/g, " ").trim() === vu).length,
+          ligne: [...document.querySelectorAll('[data-sens], [data-outils] [data-vers], [data-outils] [data-prevoir]')].every((b) => Math.abs(milieu(b) - milieu(h1)) <= 2), dehors: document.documentElement.scrollWidth > innerWidth };
+      });
+      const large = width >= 1000;
+      if (large && await page.locator(".pl-jour").count()) await page.locator('[data-vers="mois"]').click();
+      if (!large) {
+        assert.deepEqual(await tete(), { vu: "Planning", dit: "Planning", h1: 1, h2: 0, ligne: false, dehors: false }, `${width}`);
+        assert.deepEqual(await titres(page), ["16–22 novembre", "du 16 au 22 novembre"], `${width} : la semaine sous le titre`);
+        continue;
+      }
+      await page.locator(".pl-mois").waitFor();
+      assert.deepEqual(await tete(), { vu: "Novembre", dit: "Planning, Novembre", h1: 1, h2: 0, ligne: true, dehors: false }, `${width}`);
+      await page.locator('[data-vers="semaine"]').click();
+      await page.locator(".pl-jour").first().waitFor();
+      assert.deepEqual(await tete(), { vu: "16–22 novembre", dit: "Planning, du 16 au 22 novembre", h1: 1, h2: 0, ligne: true, dehors: false }, `${width}`);
+      await page.locator('[data-sens="1"]').click();
+      assert.equal(await jusqua(page.locator("[data-annonce]"), /23 au 29/), "du 23 au 29 novembre", "la période choisie s'annonce sans redire le nom de l'écran");
+      await page.locator("[data-ici]").click();
+      assert.equal(await focus(page.locator("h1")), true, "« Aujourd'hui » rend le clavier au titre");
+      // Une fenêtre qui rétrécit retrouve le titre du téléphone, et l'inverse.
+      await page.setViewportSize({ width: 820, height: 900 });
+      await page.locator("h2#pl-titre").waitFor();
+      assert.equal(await texte(page.locator("h1")), "Planning");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("PLA-12 : au téléphone, « Mois » montre les sports de chaque jour et ouvre la semaine touchée", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu", "run-prev"));
   try {
@@ -608,7 +741,7 @@ test("PLA-12 : au téléphone, « Mois » montre les sports de chaque jour et ou
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.locator('[data-jour="2026-11-12"] a').tap();
     await page.locator(".pl-jour").first().waitFor();
-    assert.equal(await texte(page.locator("#pl-titre")), "9 au 15 novembre");
+    assert.deepEqual(await titres(page), ["9–15 novembre", "du 9 au 15 novembre"]);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

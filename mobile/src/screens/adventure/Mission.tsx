@@ -36,8 +36,8 @@ const Said = ({ title, sentence, guardian }: { title: string; sentence?: string;
   <View style={styles.said}>
     {guardian ? <Image source={guardianImages[guardian]} style={styles.portrait} resizeMode="cover" accessible={false} accessibilityIgnoresInvertColors testID="mission-guardian" /> : null}
     <View style={{ flex: 1, gap: 4 }}>
-      <Txt as="section">{title}</Txt>
-      {sentence ? <Txt as="secondary">{sentence}</Txt> : null}
+      <Txt as="section" beside={guardian ? 78 : 0}>{title}</Txt>
+      {sentence ? <Txt as="secondary" beside={guardian ? 78 : 0}>{sentence}</Txt> : null}
     </View>
   </View>
 );

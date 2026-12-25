@@ -1,11 +1,11 @@
-import { Children, useContext, type ReactNode } from "react";
+import { Children, isValidElement, useContext, type ReactNode } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "../components/Icon";
 import { Tap } from "../components/Pressable";
 import { useSpace } from "../theme/space";
 import { colors, familyColors, layout, radius } from "../theme/tokens";
 import { Button, FillContext, TARGET } from "./Button";
-import { Figure, fits, InkContext, LARGE, Txt } from "./Txt";
+import { Figure, fits, InkContext, InsetContext, LARGE, Txt } from "./Txt";
 
 /** The mark of a sport in the colour of its family. The colour never speaks alone: the name of the sport is always beside it.
     `framed`: the hollow square used when a sport is being chosen. */
@@ -20,24 +20,26 @@ export function Sport({ icon, family, framed = false }: { icon: IconName; family
 
 /** A row: a mark, a name, one detail, a value or a chevron. The whole row is the target. With a large text the value goes under the
     name instead of being cut; a short text (`note`) does so as soon as it no longer fits beside the name. */
-export function ListRow({ visual, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, circle = false, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
-  visual?: ReactNode; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
+export function ListRow({ visual, visualWidth = 44, title, mark, detail, alert, value, unit, under, note, control, danger = false, onPress, selected, circle = false, chevron = selected === undefined, last = false, dense = false, accessibilityLabel, testID }: {
+  visual?: ReactNode; /** Its width, when it is wider than a mark or a face. */ visualWidth?: number; title: string; /** Un petit signe à côté du nom, et son mot pour l'oreille. */ mark?: { icon: IconName; label: string }; detail?: string; /** Ce qui attend la personne, sous le détail. */ alert?: string;
   value?: string; unit?: string; /** La seconde mesure, sous la première. */ under?: string; /** A short text at the end, instead of a figure. */ note?: string;
   /** A switch at the end: it is the target, not the row. */ control?: ReactNode; /** What cannot be undone. */ danger?: boolean;
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; /** The list opens without an answer (an agreement): an empty circle shows where it goes. */ circle?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
-  const large = useWindowDimensions().fontScale > LARGE;
+  const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE;
+  // What the mark, the switch, the tick or the chevron take on the line: the rest is for the name, whose words stay whole.
+  const beside = (visual ? visualWidth + 14 : 0) + (mark ? 26 : 0) + (control ? (isValidElement(control) && control.type === Button ? 120 : 66) : selected || (onPress && chevron) ? 32 : 0);
   const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
-  const word = <Txt as="row" tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
+  const word = <Txt as="row" beside={beside} tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
   const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;
   const body = (
     <>
       {visual}
       <View style={styles.main}>
-        {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary">{note}</Txt></View> : name}
-        {detail ? <Txt as="secondary">{detail}</Txt> : null}
-        {alert ? <Txt as="secondary" tone="attention">{alert}</Txt> : null}
+        {note && !value ? <View style={styles.names} testID="row-names">{name}<Txt as="secondary" beside={beside}>{note}</Txt></View> : name}
+        {detail ? <Txt as="secondary" beside={beside}>{detail}</Txt> : null}
+        {alert ? <Txt as="secondary" beside={beside} tone="attention">{alert}</Txt> : null}
         {large ? figure : null}
       </View>
       {large ? null : figure}
@@ -82,11 +84,13 @@ export function Section({ title, first = false, children }: { title?: string; fi
 
 /** A tinted block says « this is the priority », and two at most on a screen. Amber is kept for a record. */
 export function Block({ tone = "quiet", children }: { tone?: "quiet" | "record"; children: ReactNode }) {
-  const record = tone === "record";
+  const record = tone === "record", inset = useContext(InsetContext);
   return (
     <InkContext.Provider value={record ? colors.bg : null}>
       <FillContext.Provider value={colors.bg}>
-        <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+        <InsetContext.Provider value={inset + 2 * styles.block.padding}>
+          <View style={[styles.block, { backgroundColor: record ? colors.am : colors.bg2 }]}>{children}</View>
+        </InsetContext.Provider>
       </FillContext.Provider>
     </InkContext.Provider>
   );
@@ -123,7 +127,7 @@ export function Banner({ text, action, onAction }: { text: string; action?: stri
   return (
     <View style={styles.banner} accessibilityLiveRegion="polite">
       <View style={styles.pin} />
-      <Txt as="secondary" color={colors.tx} style={{ flex: 1, paddingVertical: 8 }}>{text}</Txt>
+      <Txt as="secondary" beside={18} color={colors.tx} style={{ flex: 1, paddingVertical: 8 }}>{text}</Txt>
       {action ? <Button kind="text" label={action} onPress={onAction} /> : null}
     </View>
   );

@@ -33,7 +33,7 @@ export function CoverageNote({ coverage, loading = false }: { coverage: HistoryC
   return (
     <View style={[styles.note, d.tone === "warn" ? styles.warn : null]} accessibilityRole="text" accessibilityLiveRegion="polite" testID={`coverage-${d.state}`}>
       <Icon name={online ? "cloud" : "offline"} size={16} color={tone} />
-      <T variant="caption" color={tone} style={{ flex: 1 }}>
+      <T variant="caption" beside={44} color={tone} style={{ flex: 1 }}>
         {coverage ? localText(coverage, d, online, loading) : d.text}
       </T>
     </View>

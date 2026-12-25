@@ -140,3 +140,9 @@ test("PLA-09 : un objectif qui commence dit « 0 km » ou « 0 min », jamais un
   }
   assert.match(plat(V.listeHtml([goal({ target: 100 })], [], { now: NOW })), /0 km, encore 100/);
 });
+
+test("les favoris ne changent que ce qui est proposé : un objectif enregistré se lit à l'identique", () => {
+  const liste = (favoris) => V.listeHtml([goal()], LOGS, { now: NOW, favoris });
+  assert.equal(liste(["yoga", "padel"]), liste([]));
+  assert.notEqual(V.listeHtml([], [], { now: NOW, favoris: ["yoga"] }), V.listeHtml([], [], { now: NOW, favoris: [] }), "sans objectif, les propositions suivent les favoris");
+});

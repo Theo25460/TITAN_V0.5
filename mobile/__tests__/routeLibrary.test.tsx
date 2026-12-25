@@ -2,7 +2,7 @@
    the phone while the server cannot, deletion after a confirmation (server row and phone copy), following a route from the copy
    kept on the phone, and the offline list. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { GpsNav, type NavRoute } from "../src/core";
 import {
   addToLibrary, currentRouteId, flushLibraryRoutes, listOfflineRoutes, loadRouteForFollow, MAX_OFFLINE_ROUTES, pendingLibraryRoutes, routeNotes, saveRouteOffline, _resetLibraryForTests, type LibrarySaver,
@@ -224,7 +224,9 @@ test("list: name or sport and date, origin, search by name; a full library says 
   expect(await screen.findByText("Tour du lac")).toBeTruthy();
   expect(screen.getByText("Importé")).toBeTruthy();
   expect(screen.getByText("Enregistré")).toBeTruthy();
-  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied · .*2026, Enregistré, 5[,.]3\s?km$/);
+  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied · .*2026, Enregistré, 5[,.]3\s?km, D\+ 42\s?m$/);
+  // DES-10 : deux informations au plus sous le nom ; l'icône dit le sport, la page du parcours la date et la durée.
+  expect(within(screen.getByTestId(`route-${R2}`)).getByText(/^5,3\s?km, D\+ 42\s?m$/)).toBeTruthy();
   fireEvent.changeText(screen.getByTestId("routes-search"), "LAC");
   expect(screen.queryByTestId(`route-${R2}`)).toBeNull();
   expect(screen.getByTestId(`route-${R1}`)).toBeTruthy();
@@ -242,8 +244,10 @@ test("list: empty state names the three ways in; an error offers to retry; offli
   expect(await screen.findByText("Enregistre une sortie GPS, importe un GPX ou crée un parcours")).toBeTruthy();
   fireEvent.press(screen.getByTestId("routes-plan"));
   expect(nav.navigate).toHaveBeenCalledWith("RoutePlanner");
-  fireEvent.press(screen.getByTestId("routes-places"));
-  expect(nav.navigate).toHaveBeenCalledWith("Places");
+  // My points are a layer of the same screen (SEA-31): one touch, no other screen.
+  fireEvent.press(screen.getByTestId("routes-view-points"));
+  expect(await screen.findByTestId("place-add")).toBeTruthy();
+  expect(nav.navigate).toHaveBeenCalledTimes(1);
   empty.unmount();
 
   mockApi.routesLibrary.mockRejectedValue(Object.assign(new Error("boom"), { code: "XX000" }));
@@ -314,7 +318,7 @@ test("a name kept on the phone leaves for the account the first time the server 
   const legacy = wrap(<RoutesScreen navigation={nav} />);
   expect(await screen.findByText("Boucle des crêtes")).toBeTruthy();
   expect(screen.getByText("Planifié")).toBeTruthy();
-  expect(screen.getByText(NAME_KEPT_ON_PHONE)).toBeTruthy();
+  expect(screen.getByText(new RegExp(NAME_KEPT_ON_PHONE))).toBeTruthy();
   expect(mockApi.routeRename).not.toHaveBeenCalled();
   legacy.unmount();
 
@@ -323,7 +327,7 @@ test("a name kept on the phone leaves for the account the first time the server 
   wrap(<RoutesScreen navigation={nav} />);
   expect(await screen.findByText("Boucle des crêtes")).toBeTruthy();
   expect(mockApi.routeRename).toHaveBeenCalledWith("o1", R1, "Boucle des crêtes");
-  expect(screen.queryByText(NAME_KEPT_ON_PHONE)).toBeNull();
+  expect(screen.queryByText(new RegExp(NAME_KEPT_ON_PHONE))).toBeNull();
   // The origin is still only known here (the server has no way to change it): the phone keeps saying « Planifié ».
   expect(screen.getByText("Planifié")).toBeTruthy();
   expect((await routeNotes("o1"))[R1]).toEqual({ origin: "planned" });

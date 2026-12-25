@@ -35,6 +35,9 @@ async function faux(page, nom, dit) {
   const alerte = feuille(page).locator("#oj-erreur");
   assert.equal(await champ(page, nom).getAttribute("aria-errormessage"), await alerte.getAttribute("id"));
   assert.match(await texte(alerte), dit || /\S/);
+  // La phrase se lit sans défiler : elle est au-dessus du bouton, jamais sous lui.
+  const r = await alerte.boundingBox(), b = await valider(page).boundingBox();
+  assert.ok(r.y >= 0 && r.y + r.height <= b.y && b.y + b.height <= page.viewportSize().height, JSON.stringify([r, b]));
 }
 async function juste(page, nom) { assert.equal(await champ(page, nom).getAttribute("aria-invalid"), null); assert.equal(await texte(feuille(page).locator("#oj-erreur")), ""); }
 const dates = async (page, debut, fin) => assert.deepEqual([await champ(page, "start_date").inputValue(), await champ(page, "end_date").inputValue()], [debut, fin]);

@@ -51,6 +51,14 @@ export function visibleRuns<P extends Pt>(segs: P[][], view: MapView, w: number,
   return runs.map((r) => r.filter((_, i) => i === 0 || i === r.length - 1 || i % step === 0));
 }
 
+/** A subtle grid that moves with the map, so a drag is visible even on an empty ground. */
+export function groundGrid(view: MapView, w: number, h: number) {
+  const origin = toScreen({ lat: 0, lon: 0 }, view, w, h), step = 64, out: { key: string; x1: number; y1: number; x2: number; y2: number }[] = [];
+  for (let x = ((origin.x % step) + step) % step; x < w; x += step) out.push({ key: `v${Math.round(x)}`, x1: x, y1: 0, x2: x, y2: h });
+  for (let y = ((origin.y % step) + step) % step; y < h; y += step) out.push({ key: `h${Math.round(y)}`, x1: 0, y1: y, x2: w, y2: y });
+  return out;
+}
+
 export function GpsLiveMap({ segs, planned = null, position = null, moving = false, places = [], sport, basemap, mode = "live", height, accessibilityLabel }: {
   segs: Pt[][];
   /** The line to follow (a route, or the way back): amber, thinner, dashed. */
@@ -130,14 +138,7 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
     const l = { x: c.x + Math.sin(a - 0.5) * 12, y: c.y - Math.cos(a - 0.5) * 12 }, r = { x: c.x + Math.sin(a + 0.5) * 12, y: c.y - Math.cos(a + 0.5) * 12 };
     return `${tip.x.toFixed(1)},${tip.y.toFixed(1)} ${l.x.toFixed(1)},${l.y.toFixed(1)} ${r.x.toFixed(1)},${r.y.toFixed(1)}`;
   };
-  // A subtle grid that moves with the map, so a drag is visible even on an empty ground.
-  const grid = useMemo(() => {
-    if (tiles || !view) return [] as { key: string; x1: number; y1: number; x2: number; y2: number }[];
-    const origin = toScreen({ lat: 0, lon: 0 }, view, w, h), step = 64, out = [];
-    for (let x = ((origin.x % step) + step) % step; x < w; x += step) out.push({ key: `v${Math.round(x)}`, x1: x, y1: 0, x2: x, y2: h });
-    for (let y = ((origin.y % step) + step) % step; y < h; y += step) out.push({ key: `h${Math.round(y)}`, x1: 0, y1: y, x2: w, y2: y });
-    return out;
-  }, [tiles, view, w, h]);
+  const grid = useMemo(() => (tiles || !view ? [] : groundGrid(view, w, h)), [tiles, view, w, h]);
 
   return (
     <View style={[styles.box, height ? { height } : { flex: 1, minHeight: 160 }]} onLayout={(e) => setSize({ w: Math.max(120, Math.round(e.nativeEvent.layout.width)), h: Math.max(120, Math.round(e.nativeEvent.layout.height)) })} testID="gps-map">
@@ -175,19 +176,21 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
         </Tap>
       ) : null}
       <View style={styles.bottomLeft} pointerEvents="none">
-        {bar ? (
-          <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
-            <T variant="caption" color={colors.tx}>{bar.label}</T>
-            <View style={[styles.scale, { width: bar.px }]} />
-          </View>
-        ) : null}
+        {bar ? <MapScale bar={bar} /> : null}
         <T variant="caption" tone="faint" style={styles.note}>{tiles ? TILES_ATTRIBUTION : t("live.map.neutral")}</T>
       </View>
     </View>
   );
 }
 
-function MapButton({ label, hint, onPress, disabled, testID }: { label: string; hint: string; onPress: () => void; disabled?: boolean; testID: string }) {
+export const MapScale = ({ bar }: { bar: { px: number; label: string } }) => (
+  <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
+    <T variant="caption" color={colors.tx}>{bar.label}</T>
+    <View style={[styles.scale, { width: bar.px }]} />
+  </View>
+);
+
+export function MapButton({ label, hint, onPress, disabled, testID }: { label: string; hint: string; onPress: () => void; disabled?: boolean; testID: string }) {
   return (
     <Tap onPress={onPress} disabled={disabled} accessibilityLabel={hint} style={styles.button} testID={testID}>
       <T variant="h3" color={colors.tx} accessibilityRole="none">{label}</T>

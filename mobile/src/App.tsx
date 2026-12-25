@@ -9,7 +9,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./core";
 import { GpsAccountGuard } from "./components/GpsAccountGuard";
 import { ChoisirNom } from "./components/ChoisirNom";
-import { DialogHost } from "./components/Dialog";
+import { DialogHost, openRoute } from "./components/Dialog";
+import { OfflineVoice } from "./components/OfflineBanner";
 import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { ToastProvider } from "./components/Toast";
@@ -22,6 +23,7 @@ import "./lib/network";
 import "./lib/prefsLocal";
 import { linking } from "./navigation/linking";
 import { RootNavigator } from "./navigation/RootNavigator";
+import { spaceOfRoute } from "./theme/space";
 import { colors, fonts } from "./theme/tokens";
 import { LiveSync } from "./data/live";
 import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
@@ -67,11 +69,12 @@ export default function App() {
                 <IosAdsClock />
                 <GpsAccountGuard />
                 <LiveSync />
+                <OfflineVoice />
                 <ErrorBoundary>
                   <RootNavigator />
                 </ErrorBoundary>
               </NavigationContainer>
-              <DialogHost />
+              <DialogHost here={() => spaceOfRoute(openRoute(navState.current))} />
               <PickerHost />
               <ChoisirNom />
             </ToastProvider>

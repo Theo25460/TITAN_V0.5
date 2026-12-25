@@ -173,7 +173,7 @@ export function GpsGoalSheet({ visible, onClose, goal, onChange, planned }: Shee
     onClose();
   };
   return (
-    <Sheet visible={visible} onClose={onClose} title={t("live.rec.goal")} footer={<Button label={kind === "none" ? t("live.sheet.goalNoneApply") : t("live.sheet.goalApply")} icon="check" onPress={apply} testID="gps-goal-apply" />}>
+    <Sheet visible={visible} onClose={onClose} title={t("live.rec.goal")} footer={<View style={{ gap: 8 }}>{tried && parsed.error ? <Txt as="secondary" tone="error" accessibilityRole="alert">{parsed.error}</Txt> : null}<Button label={kind === "none" ? t("live.sheet.goalNoneApply") : t("live.sheet.goalApply")} icon="check" onPress={apply} testID="gps-goal-apply" /></View>}>
       <Txt as="secondary">{t("live.sheet.goalIntro")}</Txt>
       {planned ? (
         <View style={block}>
@@ -202,7 +202,6 @@ export function GpsGoalSheet({ visible, onClose, goal, onChange, planned }: Shee
           <Txt as="secondary">{parsed.goal?.kind === "return" ? t(new Date(parsed.goal.at).toDateString() === new Date().toDateString() ? "live.sheet.returnToday" : "live.sheet.returnTomorrow", { time: GpsText.hhmm(parsed.goal.at) }) : t("live.sheet.returnNote")}</Txt>
         </>
       ) : null}
-      {tried && parsed.error ? <Txt as="secondary" tone="error" accessibilityRole="alert">{parsed.error}</Txt> : null}
     </Sheet>
   );
 }

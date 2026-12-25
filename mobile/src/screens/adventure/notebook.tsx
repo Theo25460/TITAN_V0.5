@@ -32,7 +32,7 @@ export function RanksSheet({ level, xp, total, milestones, onClose }: Shut & { l
             const won = milestones.filter((m) => EffortRules.rank(m.level).id === r.id), last = i === EffortRules.RANKS.length - 1;
             return (
               <View key={r.id} style={!last && won.length ? styles.line : null} testID={`ranks-group-${r.id}`}>
-                <ListRow last={last || won.length > 0} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
+                <ListRow last={last || won.length > 0} visualWidth={52} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
                   detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`ranks-row-${r.id}`} />
                 {won.map((m) => (
                   <View key={m.id} style={styles.milestone} testID={`milestone-${m.level}`}>

@@ -9,6 +9,7 @@ import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, ...widths] = process.argv.slice(2);
 if (!dist) throw new Error("usage: preview-audit.mjs <exportDir> [largeur ...]");
@@ -70,7 +71,7 @@ const inPage = (atTop) => {
   return out;
 };
 
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const problems = [];
 for (const width of WIDTHS)
   for (const screen of SCREENS) {

@@ -41,7 +41,8 @@
     if (!values || typeof values !== "object") return null;
     const catalog = window.SPORTS_CONFIG?.[log.sport]?.extraFields || [];
     const fields = window.TitanSportContracts?.entryFields ? window.TitanSportContracts.entryFields(log.sport, catalog, { values }) : catalog;
-    return { fields, values };
+    // Le nom qui part sur l'image a ses accents ; le champ, lui, garde son nom dans le catalogue.
+    return { fields: fields.map((f) => ({ ...f, label: window.TITAN_TEXTES?.accents[f.label] || f.label })), values };
   }
 
   /** A session as the moment and the journal sheet show it: the client's own measures and a record it set. */

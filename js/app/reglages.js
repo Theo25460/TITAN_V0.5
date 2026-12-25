@@ -49,7 +49,15 @@
       ] },
     ];
   }
-  if (typeof module !== "undefined") module.exports = { groupes, valeurSources };
+  /** « Mes sports » : les siens d'abord, ceux du carnet, ou ce que la recherche trouve. Un favori sorti du catalogue garde sa place et son
+      nom : il se voit et se retire. */
+  function sportsHtml({ favoris = [], logs = [], cherche = "" } = {}) {
+    const S = root.TitanSports, miens = favoris.filter((id) => id && typeof id === "string"), pratiques = logs.map((l) => l.sport).filter((id) => root.SPORTS_CONFIG?.[id]);
+    const trouves = cherche.trim() ? S.search(cherche, { limit: 8 }).map((s) => s.id) : [...new Set([...miens, ...pratiques])].slice(0, 12);
+    return trouves.map((id) => interrupteur({ libelle: S.label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
+  }
+
+  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml };
   if (typeof document === "undefined") return;
 
   /* ---------- Ce que la page sait ---------- */
@@ -499,14 +507,9 @@
   }
 
   /* ---------- Les feuilles ---------- */
-  const mesSports = () => (Array.isArray(root.state?.user?.favoriteSports) ? root.state.user.favoriteSports : []).filter((id) => root.SPORTS_CONFIG?.[id]);
+  const mesSports = () => (Array.isArray(root.state?.user?.favoriteSports) ? root.state.user.favoriteSports : []);
   let cherche = "";
-  function sportsHtml() {
-    const miens = mesSports();
-    const pratiques = [...new Set((root.state?.history || []).map((l) => l.sport))].filter((id) => root.SPORTS_CONFIG?.[id]);
-    const trouves = cherche.trim() ? SP().search(cherche, { limit: 8 }).map((s) => s.id) : [...new Set([...miens, ...pratiques])].slice(0, 12);
-    return trouves.map((id) => interrupteur({ libelle: SP().label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
-  }
+  const sportsAffiches = () => sportsHtml({ favoris: mesSports(), logs: root.state?.history || [], cherche });
   function envoisHtml() {
     const items = envois(), refusees = items.filter((i) => i.status === "error"), enCours = Boolean(envoiTask);
     const etat = enCours ? "Envoi en cours…" : refusees.length ? `${refusees.length} refusée${refusees.length > 1 ? "s" : ""} : ${refusees[0].reason || "données invalides"}.`
@@ -548,7 +551,7 @@
   }
   const FEUILLES = {
     sports: { titre: () => t("sports"), fixe: true, dessiner: () => `<p class="t-secondaire">${ecrire(t("sportsAide"))}</p>
-      <label class="rg-cherche"><span class="t-etiquette">${ecrire(t("sportsCherche"))}</span><input type="search" class="asc-input" data-sport-recherche autocomplete="off" autocapitalize="off" spellcheck="false" value=""></label><div data-sports-liste>${sportsHtml()}</div>`, ouvrir: () => { cherche = ""; SP().ensure(); } },
+      <label class="rg-cherche"><span class="t-etiquette">${ecrire(t("sportsCherche"))}</span><input type="search" class="asc-input" data-sport-recherche autocomplete="off" autocapitalize="off" spellcheck="false" value=""></label><div data-sports-liste>${sportsAffiches()}</div>`, ouvrir: () => { cherche = ""; SP().ensure(); } },
     cadence: { titre: () => t("jours"), fixe: true, dessiner: () => `${choix({ nom: t("jours"), options: [1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, libelle: n })), actif: D().cadenceSettings().target, attrs: { "data-cadence-choix": true } })}<p class="t-secondaire rg-aide">${ecrire(t("joursAide"))}</p>` },
     sources: { titre: () => t("sources"), dessiner: sourcesHtml },
     importer: { titre: () => t("importer"), dessiner: () => `${rangee({ visuel: icone("route"), titre: t("importerSortie"), detail: t("importerSortieDetail"), href: "/training?mode=import", attrs: { "data-import-sortie": true } })}${guest() ? "" : rangee({ visuel: icone("journal"), titre: t("importerHistorique"), detail: t("importerHistoriqueDetail"), action: true, attrs: { "data-source-import": true } })}` },
@@ -714,7 +717,7 @@
   function onInput(e) {
     if (!e.target.matches("[data-sport-recherche]")) return;
     cherche = e.target.value;
-    poser(feuille.corps.querySelector("[data-sports-liste]"), sportsHtml());
+    poser(feuille.corps.querySelector("[data-sports-liste]"), sportsAffiches());
   }
   function onSubmit(e) {
     if (!e.target.matches("[data-form-nom]")) return;

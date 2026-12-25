@@ -3,32 +3,37 @@ import { Text, useWindowDimensions, type TextProps } from "react-native";
 import { useSpace } from "../theme/space";
 import { colors, layout, textStyles } from "../theme/tokens";
 import { textChildren } from "./keepTogether";
+import { familyOf, wordWidth } from "./letters";
 
 export type TxtStyle = keyof typeof textStyles;
 export type Tone = "default" | "secondary" | "space" | "error" | "attention" | "ink";
 /** The ink of a coloured block: every text laid on it takes this colour. */
 export const InkContext = createContext<string | null>(null);
+/** The points a block keeps on its two sides: its texts have that much less room to grow. */
+export const InsetContext = createContext(0);
 const HEADERS: readonly TxtStyle[] = ["screen", "opening", "section"];
 
 /** Above this setting of the phone, what stood side by side goes one under the other. */
 export const LARGE = 1.3;
-/** Widest letter on average in a word of the app, in em, measured in its fonts for the three languages. */
-const LETTER = { title: 0.62, figure: 0.49, text: 0.69 };
+type Face = { fontFamily: string; fontSize: number };
 /** How far a text may grow before its longest word no longer fits in `room` points: beyond, the phone would cut the word in two. */
-export function fits(as: TxtStyle, children: ReactNode, room: number) {
-  const pieces = Array.isArray(children) ? children : [children];
-  const longest = Math.max(1, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => w.length) : [])));
-  return room / (longest * textStyles[as].fontSize * LETTER[HEADERS.includes(as) ? "title" : as.startsWith("figure") ? "figure" : "text"]);
+export function growth(children: ReactNode, { fontFamily, fontSize }: Face, room: number) {
+  const pieces = Array.isArray(children) ? children : [children], family = familyOf(fontFamily);
+  const longest = Math.max(0.3, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => wordWidth(w, family)) : [])));
+  return room / (longest * fontSize);
 }
-/** The same for a text on its own line. Except for the title of a screen, a mark, a cross or a chevron often shares the line. */
-const widest = (as: TxtStyle, children: ReactNode, width: number) =>
-  Math.max(1, fits(as, children, width - 2 * layout.margin - (as === "screen" || as === "opening" || as.startsWith("figure") ? 0 : 72)));
+export const fits = (as: TxtStyle, children: ReactNode, room: number) => growth(children, textStyles[as], room);
+/** The largest scale of a text: its longest word keeps to its line, so it may stop growing there. It is the same at every setting of the
+    phone: a person who asks for more never receives less. `beside`: the points a mark, a switch or a chevron takes on the same line, said
+    by the row that puts it there. */
+export const cap = (children: ReactNode, face: Face, width: number, beside = 0) => Math.max(1, growth(children, face, width - 2 * layout.margin - beside));
+export const capOf = (as: TxtStyle, children: ReactNode, width: number, beside = 0) => cap(children, textStyles[as], width, beside);
 
 /** One of the text styles of the charter (design/jetons.json) and nothing else: a screen never writes a size or a weight.
     The text follows the phone's setting up to its largest size, as long as no word is cut; the very large figures stop at +30 %. */
-export function Txt({ as = "text", tone, color, center, style, children, ...rest }: TextProps & { as?: TxtStyle; tone?: Tone; color?: string; center?: boolean }) {
+export function Txt({ as = "text", tone, color, center, beside = 0, style, children, ...rest }: TextProps & { as?: TxtStyle; tone?: Tone; color?: string; center?: boolean; /** What shares its line, in points. */ beside?: number }) {
   const space = useSpace();
-  const block = useContext(InkContext);
+  const block = useContext(InkContext), inset = useContext(InsetContext);
   const { maxScale, ...face } = textStyles[as] as (typeof textStyles)[TxtStyle] & { maxScale?: number };
   const { width, fontScale } = useWindowDimensions();
   const said = textChildren(children);
@@ -37,7 +42,7 @@ export function Txt({ as = "text", tone, color, center, style, children, ...rest
   return (
     <Text
       accessibilityRole={HEADERS.includes(as) ? "header" : undefined}
-      maxFontSizeMultiplier={maxScale ?? (fontScale > LARGE ? widest(as, said, width) : undefined)}
+      maxFontSizeMultiplier={maxScale ?? (fontScale > 1 ? capOf(as, said, width, inset + beside) : undefined)}
       {...rest}
       style={[face, as.startsWith("figure") && { fontVariant: ["tabular-nums"] }, { color: color ?? block ?? ink }, center && { textAlign: "center" }, style]}
     >
@@ -46,14 +51,14 @@ export function Txt({ as = "text", tone, color, center, style, children, ...rest
   );
 }
 
-/** A figure and its unit, half its size: « 11,3 km ». Read as one text. */
+/** A figure and its unit, half its size: « 11,3 km ». Read as one text. A long unit (« Schritte ») may go under the figure, whole. */
 export function Figure({ value, unit, size = "row", color }: { value: string; unit?: string; size?: "row" | "mid" | "big" | "huge"; color?: string }) {
   const as = ({ row: "figureRow", mid: "figureMid", big: "figureBig", huge: "figureHuge" } as const)[size];
   const small = ({ row: "secondary", mid: "section", big: "section", huge: "screen" } as const)[size];
   return (
     <Txt as={as} color={color}>
       {value}
-      {unit ? <Txt as={small} color={color} tone="default" accessibilityRole="text">{`\u00a0${unit}`}</Txt> : null}
+      {unit ? <Txt as={small} color={color} tone="default" accessibilityRole="text">{`${unit.length > 5 ? " " : "\u00a0"}${unit}`}</Txt> : null}
     </Txt>
   );
 }

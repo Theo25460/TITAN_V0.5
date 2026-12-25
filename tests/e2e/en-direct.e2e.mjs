@@ -21,8 +21,8 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
-/** `tardifs` : les fonctions ouvertes répondent après ce délai, sans copie gardée sur l'appareil. `horloge` : le temps de la page se règle, pour une séance de quarante minutes en une seconde. */
-async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = {}, horloge = false, tardifs = 0 } = {}) {
+/** `tardifs` : les fonctions ouvertes répondent après ce délai, sans copie gardée sur l'appareil. `journal` : l'historique arrive après ce délai ; sa dernière séance de badminton a été suivie en direct ailleurs. `horloge` : le temps de la page se règle, pour une séance de quarante minutes en une seconde. */
+async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = {}, horloge = false, tardifs = 0, journal = 0 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700 });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
@@ -31,7 +31,9 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = 
   const jour = new Date().toDateString();
   data.history = data.history.filter(l => new Date(l.performed_at || l.created_at || l.date).toDateString() !== jour);
   Object.assign(data.flags, drapeaux);
-  const script = connectedScript(data) + (tardifs ? `;(() => { const c = window.titanClient, rpc = c.rpc, pose = Storage.prototype.setItem;
+  if (journal) data.history.unshift({ ...data.history.find(l => l.unit === "min"), id: "ailleurs", client_event_id: "ailleurs", sport: "badminton", category: "racket", val: 50, date: new Date(Date.now() - 2 * 86400000).toISOString(), created_at: new Date(Date.now() - 2 * 86400000).toISOString(), details: { client_event_id: "ailleurs", duration: 50, live: true } });
+  const script = connectedScript(data) + (journal ? `;(() => { const c = window.titanClient, from = c.from;
+    c.from = table => { const q = from(table), puis = q.then; if (table === "training_logs") q.then = (oui, non) => { setTimeout(() => puis.call(q, oui, non), ${journal}); }; return q; }; })()` : "") + (tardifs ? `;(() => { const c = window.titanClient, rpc = c.rpc, pose = Storage.prototype.setItem;
     Object.keys(localStorage).filter(k => k.startsWith("titan_flags_v1")).forEach(k => localStorage.removeItem(k));
     c.rpc = (nom, ...a) => nom === "titan_feature_flags_v1" ? new Promise(r => setTimeout(r, ${tardifs})).then(() => rpc(nom, ...a)) : rpc(nom, ...a);
     Storage.prototype.setItem = function (k, v) { if (!String(k).startsWith("titan_flags_v1")) pose.call(this, k, v); }; })()` : "");
@@ -531,6 +533,42 @@ test("sur un appareil neuf, les fonctions ouvertes arrivent après la page : rie
     await page.waitForTimeout(300);
     assert.equal(await page.locator('.saisie [data-k="durM"]').inputValue(), "45", "ce qui est écrit reste à l'écran");
   });
+});
+
+test("SEA-03 : la dernière séance de ce sport a été suivie en direct sur un autre appareil ; le journal arrive après la page, et « En direct » s'ouvre si personne n'a rien commencé", async () => {
+  const choisi = page => page.locator('main [role="tab"][aria-selected="true"]').textContent().then(t => t.trim());
+  const essai = async (geste, fin) => {
+    const { page, context, erreurs } = await ouvrir({ drapeaux: { "screens.live": true }, journal: 2500 });
+    try {
+      await page.goto(BASE + "/training?sport=badminton", { waitUntil: "load" });
+      await page.locator('.saisie [data-k="durM"]').waitFor();
+      await page.getByRole("tab", { name: "En direct" }).waitFor();
+      assert.equal(await page.evaluate(() => Boolean(window.titanCloudHistoryLoadedAt)), false, "le journal n'est pas encore là");
+      assert.equal(await choisi(page), "Déjà faite");
+      await geste(page);
+      await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 12000 });
+      await page.waitForTimeout(400);
+      await fin(page);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  };
+  await essai(async () => {}, async page => {
+    assert.equal(await choisi(page), "En direct");
+    await page.locator('[data-direct="demarrer"]').waitFor();
+    // Une seule fois : une autre arrivée du journal ne revient pas sur le choix de la personne.
+    await page.getByRole("tab", { name: "Déjà faite" }).click();
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("titan:history-updated")));
+    assert.equal(await choisi(page), "Déjà faite");
+  });
+  await essai(async page => { await page.locator('.saisie [data-k="durM"]').fill("45"); await page.locator('.saisie [data-k="durM"]').blur(); }, async page => {
+    assert.deepEqual([await choisi(page), await page.locator('.saisie [data-k="durM"]').inputValue()], ["Déjà faite", "45"]);
+  });
+  await essai(async page => {
+    await page.locator("#seance-status").waitFor({ state: "attached" });
+    await page.evaluate(() => { document.getElementById("seance-status").textContent = "Choisis un fichier GPX."; });
+  }, async page => assert.deepEqual([await choisi(page), await page.locator("#seance-status").textContent()], ["Déjà faite", "Choisis un fichier GPX."], "un message attend d'être lu"));
+  await essai(page => page.locator('.saisie [data-k="durM"]').focus(), async page => assert.equal(await choisi(page), "Déjà faite", "quelqu'un allait écrire"));
+  await essai(async page => { await page.getByRole("tab", { name: "En direct" }).click(); await page.getByRole("tab", { name: "Déjà faite" }).click(); }, async page => assert.equal(await choisi(page), "Déjà faite", "la personne a choisi"));
 });
 
 /** Une position inventée, qui avance de quelques mètres à chaque appel. */

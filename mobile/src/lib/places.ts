@@ -270,4 +270,6 @@ export function distanceBetween(a: { lat: number; lon: number }, b: { lat: numbe
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 /** « 240 m », « 1,2 km », « 14 km ». */
+/** « 48.58391, 7.74552 »: what a person can copy, and type again. */
+export const coordsOf = (p: { lat: number; lon: number }) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
 export const distanceLabel = (m: number) => (m < 995 ? `${Math.round(m / 10) * 10} m` : m < 9950 ? `${fixedDecimal(m / 1000, 1)} km` : `${Math.round(m / 1000)} km`);

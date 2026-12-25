@@ -498,17 +498,6 @@ Pas vérifié ici : une vraie inscription, un vrai compte Google, l'e-mail de co
 L'application lit plus qu'avant (Mon coach 1 puis 4, Espace coach 1 puis 2) : messages, séances proposées et point de la semaine n'étaient que
 sur le site. Pas vérifié ici : deux vrais comptes, coach et sportif, sur le vrai serveur.
 
-## Relecture de L10, première partie : à corriger avant sa fusion
-
-1. Application, texte à 200 % : un paragraphe peut être plus petit qu'à 130 % (`mobile/src/components/Text.tsx`).
-2. « Refaire » ramène d'anciennes auto-évaluations (`SELF_RATED`), site et application. Présent aussi avant.
-3. À 150 et 200 %, le titre de Progrès saute de 44 px entre deux vues.
-4. Planning à 320 px et 200 % : des mots coupés.
-5. Créer un parcours sans fond de carte : rien ne le dit.
-6. Rail de 700 à 1 099 px à 200 % : « Communauté » coupé.
-7. Barre du bas à 125 et 150 % : « Communauté » sur deux lignes, la seconde hors de l'écran.
-8. Détail d'une séance et page d'un objectif à 200 % : chiffres qui se chevauchent, page qui déborde.
-
 **Comment compter les mots.** Le plafond porte sur les mots visibles, comptés par la règle de l'audit (`/[\p{L}\p{N}]+/gu`). Avec les mots
 réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur le site : Accueil 71 à 81 mots visibles (108 à 122 en tout), pour
 120 permis ; Planning 100 à 115 (126 à 147 en tout), pour 90 permis. L10 ramène le Planning sous 90 mots visibles.

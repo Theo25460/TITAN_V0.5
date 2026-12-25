@@ -78,6 +78,7 @@ const S = {
   Privacy: require("../src/screens/settings/PrivacyScreen").PrivacyScreen,
   Help: require("../src/screens/settings/HelpScreen").HelpScreen,
   Feedback: require("../src/screens/settings/FeedbackScreen").FeedbackScreen,
+  About: require("../src/screens/settings/AboutScreen").AboutScreen,
   Legal: require("../src/screens/settings/LegalScreen").LegalScreen,
   Plus: require("../src/screens/settings/TitanPlusScreen").TitanPlusScreen,
   Delete: require("../src/screens/settings/DeleteAccountScreen").DeleteAccountScreen,
@@ -243,7 +244,7 @@ describe("with account data", () => {
   });
   test("Planning : les séances faites de la semaine s'ouvrent d'ici, et le journal d'une semaine ne montre qu'elle", () => {
     show(<S.Plan {...props()} />);
-    expect(dit()).toMatch(/Planning 26 octobre au 1er novembre 2 sur 3 faites/);
+    expect(dit()).toMatch(/Planning 26 octobre – 1er novembre 2 sur 3/);
     const faites = screen.getAllByTestId(/^faite-/);
     expect(faites).toHaveLength(2);
     fireEvent.press(faites[0]!);
@@ -394,6 +395,26 @@ describe("with account data", () => {
     open.mockRejectedValueOnce(new Error("no mail app"));
     fireEvent.press(screen.getByTestId("feedback-send"));
     await screen.findByTestId("feedback-failed");
+    open.mockRestore();
+  });
+  test("PRF-12, AID-03 : « À propos » dit la version seule ; « Signaler » ne dit qu'une phrase à la fois", async () => {
+    const about = show(<S.About />);
+    expect(screen.getAllByText(/\d+\.\d+|\? \(\?\)/)).toHaveLength(1);
+    expect(screen.queryByText(/[Rr]ègles métier|SDK/)).toBeNull();
+    about.unmount();
+    const { Linking } = require("react-native");
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const said = () => screen.queryAllByTestId(/^feedback-(note|opened|failed)$/).map((n) => n.props.testID);
+    show(<S.Feedback />);
+    expect(said()).toEqual(["feedback-note"]);
+    fireEvent.changeText(screen.getByTestId("feedback-text"), "Le chronomètre s’arrête quand je verrouille l’écran.");
+    fireEvent.press(screen.getByTestId("feedback-send"));
+    await screen.findByTestId("feedback-opened");
+    expect(said()).toEqual(["feedback-opened"]);
+    open.mockRejectedValueOnce(new Error("no mail app"));
+    fireEvent.press(screen.getByTestId("feedback-send"));
+    await screen.findByTestId("feedback-failed");
+    expect(said()).toEqual(["feedback-failed"]);
     open.mockRestore();
   });
   test("Accès : accueil, connexion, inscription, onboarding", () => {

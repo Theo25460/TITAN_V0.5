@@ -46,7 +46,8 @@ function Feuille({ visible, d, logs, occupe, onEnregistrer, onClose }: Props & {
     if (phrase) setRefus({ champ: "", phrase }); else onClose();
   };
   return (
-    <LocalSheet visible={visible} onClose={onClose} title={t(ancien ? "objectifs.modifier" : "objectifs.nouvel")} footer={<Button label={t(ancien ? "objectifs.enregistrer" : "objectifs.creer")} loading={occupe} onPress={enregistrer} testID="oj-enregistrer" />}>
+    <LocalSheet visible={visible} onClose={onClose} title={t(ancien ? "objectifs.modifier" : "objectifs.nouvel")} 
+      footer={<View style={{ gap: 8 }}>{/* Un refus se lit au-dessus du bouton : au bas de la forme, il fallait défiler pour le voir. */}<Erreur testID="oj-erreur">{refus && !refus.champ ? refus.phrase : ""}</Erreur><Button label={t(ancien ? "objectifs.enregistrer" : "objectifs.creer")} loading={occupe} onPress={enregistrer} testID="oj-enregistrer" /></View>}>
       <View style={{ gap: 24 }}>
         <Segmented label={t("objectifs.mesure")} value={v.metric} options={MESURES.map((id) => ({ value: id, label: T(`mesures.${id}`) }))} onChange={(metric) => changer({ metric })} testID="oj-mesure" />
         <MeasureField label={t("objectifs.combien")} unit={T(`unites.${v.metric}`)} size="big" value={cible} maxLength={9} error={faute("target") || undefined} onChangeText={(s) => { setCible(s); changer({ target: nombre(s) ?? NaN }); }} testID="oj-target" />
@@ -61,7 +62,6 @@ function Feuille({ visible, d, logs, occupe, onEnregistrer, onClose }: Props & {
           <RangeeJour libelle={t("objectifs.fin")} jour={v.end_date} erreur={faute("end_date")} last onChange={(end_date) => changer({ end_date })} testID="oj-fin" />
         </View>
         <TextField label={t("objectifs.nom")} value={nom} maxLength={100} error={faute("title") || undefined} onChangeText={(s) => { setRefus(null); setNomEcrit(s.trim() ? s : null); }} testID="oj-nom" />
-        <Erreur testID="oj-erreur">{refus && !refus.champ ? refus.phrase : ""}</Erreur>
       </View>
       <Choisir visible={choix === "sport"} titre={t("objectifs.sport")} actif={v.sport || "tous"} onClose={() => setChoix("")} testID="oj-sport"
         options={[{ id: "tous", libelle: t("objectifs.tousSports") }, ...sports.map((id) => ({ id, libelle: Sports.label(id) })), { id: "autre", libelle: t("objectifs.autreSport") }]}

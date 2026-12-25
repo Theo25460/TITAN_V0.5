@@ -66,13 +66,13 @@
       ${grimpe ? `<div class="mesures">${champ("best", { libelle: C("meilleure"), valeur: avant.max_done || "", clavier: "text" })}${champ("successes", { libelle: C("reussites"), valeur: avant.successful_routes ?? "", clavier: "numeric" })}${champ("attempts", { libelle: C("essais"), valeur: avant.attempts ?? "", clavier: "numeric" })}</div>` : ""}
       <div class="corriger-mesures" data-mesures></div>
       ${champ("date", { libelle: C("jour"), taille: "texte", type: "datetime-local", valeur: locale(l.date), attrs: { max: locale(Date.now()) } })}
-      <p class="t-secondaire">${ecrire(C("gains"))}</p><p class="erreur-saisie" role="alert" data-panne></p><button type="submit" hidden></button>`;
-    const zoneMesures = form.querySelector("[data-mesures]"), panne = form.querySelector("[data-panne]");
+      <p class="t-secondaire">${ecrire(C("gains"))}</p><button type="submit" hidden></button>`;
+    const zoneMesures = form.querySelector("[data-mesures]");
     const dessiner = () => { zoneMesures.innerHTML = Saisie().mesures({ optionnelles: optionnelles(), S }); };
     dessiner();
-    const d = UI.feuille({ titre: C("titre"), contenu: form, large: true, pied: UI.bouton({ libelle: C("enregistrer"), genre: "principal", attrs: { "data-enregistrer": true } }) });
+    const d = UI.feuille({ titre: C("titre"), contenu: form, large: true, pied: `<p class="erreur-saisie" role="alert" data-panne></p>${UI.bouton({ libelle: C("enregistrer"), genre: "principal", attrs: { "data-enregistrer": true } })}` });
     d.classList.add("titan");
-    const envoyer = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
+    const envoyer = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]")), panne = d.querySelector("[data-panne]");
 
     /* ---------- L'erreur, sous le champ à corriger ---------- */
     const juste = () => {
@@ -83,7 +83,7 @@
     /** Une erreur s'écrit une tâche après être posée : un lecteur d'écran l'annonce. */
     function fautif(champ_, phrase) {
       juste();
-      if (!champ_) { panne.textContent = UI.insecables(phrase); panne.scrollIntoView({ block: "nearest" }); return; }
+      if (!champ_) { panne.textContent = UI.insecables(phrase); return; }
       const p = document.createElement("p");
       p.id = "corriger-erreur"; p.className = "erreur-saisie"; p.setAttribute("role", "alert");
       (champ_.closest(".champ-mesure, .series, [data-mesure]") || champ_).insertAdjacentElement("afterend", p);

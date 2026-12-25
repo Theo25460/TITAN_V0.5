@@ -199,7 +199,7 @@
   const sports = () => SPORTS.filter((s) => root.SPORTS_CONFIG?.[s]);
   function nouveau(sorte, choisi = "") {
     n = { sorte, amis: new Set(choisi ? [choisi] : []), mesure: "effort_minutes", sport: "running", duree: "7", libre: "10", ecrit: null, tous: Boolean(choisi) && C.amis().findIndex((f) => f.id === choisi) > 7 };
-    const d = C.feuille({ titre: N(sorte), attrs: { "data-nouveau": sorte }, html: () => nouveauHtml(), pied: () => (sorte === "lien" || C.amis().length ? UI.bouton({ libelle: N(sorte === "lien" ? "creer" : "lancer"), attrs: { "data-geste": "defi-lancer" } }) : "") });
+    const d = C.feuille({ titre: N(sorte), attrs: { "data-nouveau": sorte }, html: () => nouveauHtml(), pied: () => (sorte === "lien" || C.amis().length ? `${C.REFUS}${UI.bouton({ libelle: N(sorte === "lien" ? "creer" : "lancer"), attrs: { "data-geste": "defi-lancer" } })}` : "") });
     d?.addEventListener("titan:choix", (e) => {
       const g = e.target.dataset.groupe, v = e.detail.choix;
       if (g === "mesure") { n.mesure = v; n.ecrit = null; } else if (g === "duree") n.duree = v;
@@ -220,7 +220,7 @@
     const sport = n.mesure === "distance_km" ? groupe(N("sport"), `<div class="puces" role="group" aria-label="${esc(N("sport"))}">${sports().map((s) => UI.filtre({ libelle: SP().label(s), actif: s === n.sport, attrs: { "data-geste": "defi-sport", "data-id": s } })).join("")}</div>`) : "";
     const but = UI.champ({ id: "cm-objectif", libelle: N("objectif"), valeur: objectif(), unite: N(UNITES[n.mesure]), clavier: n.mesure === "distance_km" ? "decimal" : "numeric" });
     const pendant = groupe(N("duree"), `${UI.choix({ nom: N("duree"), actif: n.duree, options: [...["7", "14", "30"].map((x) => ({ id: x, libelle: N("jour", { n: x }) })), { id: "autre", libelle: N("autre") }], attrs: { "data-groupe": "duree", "data-moyen": true } })}${n.duree === "autre" ? UI.champ({ id: "cm-jours", libelle: N("nombreJours"), valeur: n.libre, unite: N("jours"), clavier: "numeric" }) : ""}`);
-    return `<div class="cm-forme">${qui}${quoi}${sport}${but}${pendant}${n.mesure === "effort_minutes" ? `<p class="t-secondaire">${ecrire(N("limite"))}</p>` : ""}<p class="t-secondaire e" role="alert" data-erreur></p></div>${n.sorte === "ensemble" ? rythmes() : ""}`;
+    return `<div class="cm-forme">${qui}${quoi}${sport}${but}${pendant}${n.mesure === "effort_minutes" ? `<p class="t-secondaire">${ecrire(N("limite"))}</p>` : ""}</div>${n.sorte === "ensemble" ? rythmes() : ""}`;
   }
   /** Les deux autres façons d'avancer ensemble : le duo de quatorze jours et la cordée. */
   function rythmes() {

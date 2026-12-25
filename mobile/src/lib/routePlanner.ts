@@ -170,11 +170,6 @@ const RETRY: Record<PlanFailure, boolean> = {
 export const PLAN_STATES: Record<PlanFailure, { title: string; text: string; retry: boolean }> = lazy(Object.keys(RETRY) as PlanFailure[], (k) => ({
   title: t(`live.plan.state.${k}.title`), text: t(`live.plan.state.${k}.text`), retry: RETRY[k],
 }));
-/** The full explanation shown while no routing provider exists: what is needed, and what works without it. */
-export const PLAN_NOT_CONFIGURED = {
-  get needs() { return [t("live.plan.needs1"), t("live.plan.needs2")] as const; },
-  get meanwhile() { return [t("live.plan.meanwhile1"), t("live.plan.meanwhile2"), t("live.plan.meanwhile3")] as const; },
-};
 
 const fixed = (v: number, digits: number) => (getLocale() === "fr" ? v.toFixed(digits).replace(".", ",") : new Intl.NumberFormat(getLocaleTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v));
 const km = (m: number) => `${fixed(m / 1000, m < 100000 ? 1 : 0)} km`;

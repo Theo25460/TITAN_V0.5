@@ -1,5 +1,7 @@
+import { useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import { colors, TOUCH } from "../theme/tokens";
+import { InsetContext } from "../ui/Txt";
 import { Icon } from "./Icon";
 import { Tap } from "./Pressable";
 
@@ -7,7 +9,8 @@ export function Checkbox({ checked, onChange, children, accessibilityLabel, erro
   return (
     <Tap onPress={() => onChange(!checked)} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={accessibilityLabel} style={styles.row} haptics>
       <View style={[styles.box, checked && styles.on, error && !checked && { borderColor: colors.err }]}>{checked ? <Icon name="check" size={16} color={colors.bg} strokeWidth={2.6} /> : null}</View>
-      <View style={{ flex: 1 }}>{children}</View>
+      {/* The box (24 points) and the gap (12) share the line of the text. */}
+      <InsetContext.Provider value={useContext(InsetContext) + 36}><View style={{ flex: 1 }}>{children}</View></InsetContext.Provider>
     </Tap>
   );
 }

@@ -177,8 +177,8 @@ for (const entry of readdirSync(root)) {
   if (!entry.endsWith('.html') || excludedHtml.has(basename(entry))) continue;
   const target = join(dist, entry);
   let html = readFileSync(target, 'utf8');
-  // The deferred manager only contacts Google after explicit consent.
-  if (html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
+  // The deferred manager only contacts Google after explicit consent. The offline page has no network to ask for: no banner there (AID-04).
+  if (entry !== 'network-error.html' && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
   }
   writeFileSync(target, versionScripts(html));
@@ -203,8 +203,9 @@ const withReferences = (url, into = new Set()) => {
   return into;
 };
 for (const url of withReferences(versionScriptUrl('/js/core/gpx-worker.js'))) precache.add(url);
-for (const page of APP_PAGES) {
-  precache.add(`/${page}`);
+// The offline page is the one shown when nothing else is there: everything it names must be there too.
+for (const page of [...APP_PAGES, 'network-error']) {
+  if (page !== 'network-error') precache.add(`/${page}`);
   const html = readFileSync(join(dist, `${page}.html`), 'utf8');
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }

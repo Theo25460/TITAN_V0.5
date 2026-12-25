@@ -75,6 +75,7 @@ function Feuille({ visible, d, plan, onVoir, onClose }: { visible: boolean; d: D
       visible={visible} onClose={onClose} title={t("planning.bilan.titre")}
       footer={
         <View style={{ gap: 4 }}>
+          <Erreur testID="bilan-erreur">{refus}</Erreur>
           {libre ? <Button label={t("planning.enregistrer")} disabled={!dit} loading={plan.occupe} onPress={enregistrer} testID="bilan-enregistrer" /> : null}
           <Button kind="text" label={t("planning.bilan.voir")} onPress={() => { onClose(); onVoir(); }} testID="bilan-voir" />
         </View>
@@ -107,7 +108,6 @@ function Feuille({ visible, d, plan, onVoir, onClose }: { visible: boolean; d: D
           </View>
         ) : null}
         {choix.kind ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="bilan-apercu">{dit || t("planning.bilan.impossible")}</Txt> : null}
-        <Erreur testID="bilan-erreur">{refus}</Erreur>
       </View>
     </LocalSheet>
   );
