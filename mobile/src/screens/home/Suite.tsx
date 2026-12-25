@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { avatarImages, worldImages } from "../../core/images";
 import { Format, Sports } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
@@ -23,7 +23,7 @@ import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
 
 const signe = (nom: IconName) => <View style={styles.signe}><Icon name={nom} size={24} color={colors.tx2} /></View>;
@@ -94,7 +94,7 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
   const message = useMessage(), garde = useQueryClient();
   const { data } = useSocial(lire);
   const [felicites, setFelicites] = useState<string[]>([]);
-  const parti = useRef("");
+  const parti = useRef(""), grand = useWindowDimensions().fontScale > LARGE;
   const m = useMemo(() => Accueil.ami((data?.moments ?? []).filter((x) => !felicites.includes(`${owner}:${x.id}`)), {}), [data, felicites, owner]);
   if (!m) return null;
   const nom = m.author?.name ?? "", qui = `${owner}:${m.id}`;
@@ -116,8 +116,8 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
     }
   };
   return (
-    <View style={styles.ami} testID="accueil-ami">
-      <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={styles.quoi}>
+    <View style={[styles.ami, grand && styles.dessous]} testID="accueil-ami">
+      <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={[styles.quoi, grand && { flex: undefined }]}>
         <Image source={avatarImages[m.author?.avatar ?? "scout"] ?? avatarImages.scout} style={styles.portrait} accessible={false} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt as="row">{[nom, m.title].filter(Boolean).join(", ")}</Txt>
@@ -142,5 +142,7 @@ const styles = StyleSheet.create({
   quoi: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, minHeight: 48 },
   titre: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginRight: -12 },
   bravo: { minHeight: 48, paddingHorizontal: 14 },
+  // Un grand texte : le bouton passe sous le nom, qui n'est jamais coupé.
+  dessous: { flexDirection: "column", alignItems: "stretch", paddingBottom: 12 },
   portrait: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg3 },
 });

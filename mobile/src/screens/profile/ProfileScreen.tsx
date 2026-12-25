@@ -48,6 +48,7 @@ export function ProfileScreen() {
   const [feuille, setFeuille] = useState<Feuille>(null);
   useEffect(() => setFeuille(null), [owner]);
 
+  const large = useWindowDimensions().fontScale > LARGE;
   const p = profile.data, a = adventure.data, level = a?.level ?? p?.level;
   const recompenses = a?.rewards ?? [];
   const titres = useTitres(feuille === "titre" || feuille === "vitrine");
@@ -74,9 +75,9 @@ export function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
         <View style={styles.corps}>
-          <View style={styles.moi} testID="profile-identity">
+          <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
             <Avatar id={a?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
-            <View style={{ flex: 1 }}>
+            <View style={large ? undefined : { flex: 1 }}>
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (
                 <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
@@ -257,6 +258,8 @@ const styles = StyleSheet.create({
   outils: { flexDirection: "row" },
   corps: { paddingHorizontal: layout.margin, paddingTop: 12 },
   moi: { flexDirection: "row", alignItems: "center", gap: 18 },
+  // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
+  dessous: { flexDirection: "column", alignItems: "flex-start" },
   porte: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, alignSelf: "flex-start" },
   niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, marginTop: 8 },
   annee: { marginTop: 16, gap: 4 },

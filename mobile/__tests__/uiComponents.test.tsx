@@ -6,6 +6,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContext } from "@react-navigation/native";
 import { Path } from "react-native-svg";
 import { Icon } from "../src/components/Icon";
+import { T } from "../src/components/Text";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
@@ -83,6 +84,23 @@ describe("the largest text of the phone", () => {
     expect(28 * biggest("Composants")).toBeGreaterThan(50);
     expect(20 * biggest("Confidentialité et données") * 15 * 0.53).toBeLessThanOrEqual(412 - 40);
     expect(biggest("Aide")).toBeGreaterThanOrEqual(LARGEST);
+  });
+  it("beside a mark and a switch, a name keeps its words whole; at the normal size nothing changes", () => {
+    // « haptiques » : 0.6 em a letter; margins of the screen and of the block, the mark, the switch and their gaps take 178 points.
+    const row = <ListRow visual={<RN.View />} title="Retours haptiques" control={<RN.View />} testID="r" />;
+    scale(2, 320);
+    const big = render(row);
+    expect(16 * Math.min(2, biggest("Retours haptiques")) * 9 * 0.6).toBeLessThanOrEqual(320 - 178);
+    big.unmount(); scale(1, 320);
+    render(row);
+    expect(biggest("Retours haptiques")).toBe(Infinity);
+  });
+  it("the older texts stop growing before a word is cut, and stay at 200 % at most", () => {
+    scale(2, 320);
+    render(<><T variant="bodyStrong">Compétences et classements</T><T variant="body">Un mot court</T></>);
+    expect(biggest("Compétences et classements")).toBeLessThan(2);
+    expect(biggest("Compétences et classements")).toBeGreaterThanOrEqual(1);
+    expect(biggest("Un mot court")).toBe(2);
   });
   it("no text is ever held below its normal size", () => {
     scale(LARGEST);

@@ -1,6 +1,7 @@
-import { Text as RNText, type TextProps, type TextStyle, StyleSheet } from "react-native";
+import { Text as RNText, type TextProps, type TextStyle, StyleSheet, useWindowDimensions } from "react-native";
 import { useSpace } from "../theme/space";
-import { colors, fonts } from "../theme/tokens";
+import { colors, fonts, layout } from "../theme/tokens";
+import { growth, LARGE } from "../ui/Txt";
 
 type Variant = "display" | "h1" | "h2" | "h3" | "title" | "body" | "bodyStrong" | "small" | "caption" | "eyebrow" | "num" | "numLarge" | "figure" | "figureXL";
 type Tone = "default" | "muted" | "faint" | "accent" | "amber" | "ok" | "warn" | "err" | "ink";
@@ -38,7 +39,8 @@ const variants = StyleSheet.create<Record<Variant, TextStyle>>({
 });
 
 const defaultTone: Partial<Record<Variant, Tone>> = { eyebrow: "muted", caption: "muted", small: "muted" };
-// Layouts accommodate the complete system text scale through 200%.
+/* The text follows the phone up to 200 %, as long as no word is cut in two: these lines share their row with a mark, a switch or a chevron. */
+const BESIDE = 104;
 
 export type TProps = TextProps & { variant?: Variant; tone?: Tone; center?: boolean; color?: string };
 
@@ -46,10 +48,13 @@ export function T({ variant = "body", tone, center, color, style, ...rest }: TPr
   const space = useSpace();
   const resolved = tone ?? defaultTone[variant] ?? "default";
   const isHeading = variant === "display" || variant === "h1" || variant === "h2" || variant === "h3";
+  const { width, fontScale } = useWindowDimensions();
+  const room = width - 2 * layout.margin - (isHeading ? 0 : BESIDE);
+  const limit = fontScale > LARGE ? Math.min(2, Math.max(1, growth(rest.children, variants[variant].fontSize as number, room, isHeading ? "title" : "text"))) : 2;
   return (
     <RNText
       accessibilityRole={isHeading ? "header" : undefined}
-      maxFontSizeMultiplier={2}
+      maxFontSizeMultiplier={limit}
       {...rest}
       style={[variants[variant], { color: color ?? (resolved === "accent" ? space.accent : resolved === "ink" ? space.ink : tones[resolved]) }, center && { textAlign: "center" }, style]}
     />

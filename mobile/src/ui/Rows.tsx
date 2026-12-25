@@ -27,9 +27,11 @@ export function ListRow({ visual, title, mark, detail, alert, value, unit, under
   onPress?: () => void; /** true or false: one choice of a list. */ selected?: boolean; chevron?: boolean; last?: boolean; /** Une longue liste de deux lignes par rangée, sans icône. */ dense?: boolean; accessibilityLabel?: string; testID?: string;
 }) {
   const space = useSpace();
-  const large = useWindowDimensions().fontScale > LARGE;
+  const { width, fontScale } = useWindowDimensions(), large = fontScale > LARGE;
+  // A mark and a switch on the same line, inside a block: what is left is for the name, whose words stay whole.
+  const beside = large && control ? { maxFontSizeMultiplier: Math.max(1, fits("row", title, width - 2 * layout.margin - 140)) } : null;
   const figure = !value ? null : under ? <View style={large ? undefined : styles.figures}><Figure value={value} unit={unit} /><Txt as="secondary">{under}</Txt></View> : <Figure value={value} unit={unit} />;
-  const word = <Txt as="row" tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
+  const word = <Txt as="row" {...beside} tone={danger ? "error" : undefined} style={mark ? styles.shrink : note && !value ? styles.name : undefined}>{title}</Txt>;
   const name = mark ? <View style={styles.marked}>{word}<View testID="row-mark"><Icon name={mark.icon} size={18} color={colors.am} /></View></View> : word;
   const body = (
     <>

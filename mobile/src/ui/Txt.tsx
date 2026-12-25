@@ -15,11 +15,13 @@ export const LARGE = 1.3;
 /** Widest letter on average in a word of the app, in em, measured in its fonts for the three languages. */
 const LETTER = { title: 0.62, figure: 0.49, text: 0.69 };
 /** How far a text may grow before its longest word no longer fits in `room` points: beyond, the phone would cut the word in two. */
-export function fits(as: TxtStyle, children: ReactNode, room: number) {
+export function growth(children: ReactNode, fontSize: number, room: number, face: keyof typeof LETTER = "text") {
   const pieces = Array.isArray(children) ? children : [children];
   const longest = Math.max(1, ...pieces.flatMap((p) => (typeof p === "string" ? p.split(/[ \n-]+/).map((w) => w.length) : [])));
-  return room / (longest * textStyles[as].fontSize * LETTER[HEADERS.includes(as) ? "title" : as.startsWith("figure") ? "figure" : "text"]);
+  return room / (longest * fontSize * LETTER[face]);
 }
+export const fits = (as: TxtStyle, children: ReactNode, room: number) =>
+  growth(children, textStyles[as].fontSize, room, HEADERS.includes(as) ? "title" : as.startsWith("figure") ? "figure" : "text");
 /** The same for a text on its own line. Except for the title of a screen, a mark, a cross or a chevron often shares the line. */
 const widest = (as: TxtStyle, children: ReactNode, width: number) =>
   Math.max(1, fits(as, children, width - 2 * layout.margin - (as === "screen" || as === "opening" || as.startsWith("figure") ? 0 : 72)));
