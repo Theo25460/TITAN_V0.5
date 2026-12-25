@@ -89,6 +89,7 @@ html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust
 .pub-lead { max-width: 60ch; color: var(--encre-2); line-height: 1.5; }
 .pub-fine { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
 .pub-fine a { text-decoration: underline; text-underline-offset: 3px; }
+.pub :is(sup, sub) { font-size: var(--t-12); line-height: 0; }
 .pub-eyebrow { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; font-weight: 650; }
 .pub-eyebrow .t-icon { display: none; }
 .pub a.pub-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-cible); color: var(--cyan); font-weight: 650; }
@@ -147,6 +148,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-q strong { font-weight: 650; }
 .pub-world { display: grid; align-content: start; gap: 6px; padding-block: 12px; }
 .pub-world img { width: 100%; height: auto; border-radius: var(--r-grand); }
+.is-plus .pub-eyebrow { color: var(--ambre); }
 .pub-tier { color: var(--cyan); font-size: var(--t-14); font-weight: 650; }
 .pub-table { overflow-x: auto; }
 .pub-table table { width: 100%; border-collapse: collapse; font-size: var(--t-14); line-height: 1.43; }
@@ -169,7 +171,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 /* Questions et textes longs : une ligne qui s'ouvre. */
 .pub-faq { max-width: 760px; }
 .pub-faq details, .pub-expand { border-top: 1px solid var(--trait); }
-.pub :is(.pub-faq details, .pub-expand, .m1-info) > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; list-style: none; font-size: min(var(--t-16), 8vw); font-weight: 650; line-height: 1.375; cursor: pointer; }
+.pub :is(.pub-faq details, .pub-expand, .m1-info) > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; list-style: none; font-size: min(var(--t-16), 8vw); font-weight: 650; line-height: 1.375; text-wrap: balance; cursor: pointer; }
 .pub :is(.pub-faq details, .pub-expand, .m1-info) > summary::-webkit-details-marker { display: none; }
 .pub :is(.pub-faq details, .pub-expand, .m1-info) > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--encre-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .pub :is(.pub-faq details, .pub-expand, .m1-info)[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
@@ -297,7 +299,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-article section { display: grid; gap: 12px; }
 .pub-prose { display: grid; gap: 14px; max-width: 68ch; color: var(--encre-2); line-height: 1.6; }
 .pub-prose strong { color: var(--encre); font-weight: 650; }
-.pub-prose :is(ul, ol) { display: grid; gap: 8px; margin: 0; padding-inline-start: 1.2em; }
+.pub-prose :is(ul, ol) { display: grid; gap: 8px; margin: 0; padding-inline-start: min(1.2em, 24px); }
 .pub-prose a:not(.asc-btn, .pub-link), .pub-doc a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
 .help-topics .pub-card h3 { font-size: var(--t-16); font-weight: 650; font-stretch: 100%; }
 .help-topic .pub-cta { margin-top: 12px; }
@@ -313,7 +315,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-doc { max-width: 68ch; color: var(--encre-2); line-height: 1.6; overflow-wrap: break-word; }
 .pub-doc :is(h2, h3) { color: var(--encre); }
 .pub-doc :is(p, ul, ol, .pub-table, .pub-grid) { margin: 0 0 14px; }
-.pub-doc :is(ul, ol) { padding-inline-start: 1.2em; }
+.pub-doc :is(ul, ol) { padding-inline-start: min(1.2em, 24px); }
 .pub-doc li { margin-bottom: 6px; }
 .pub-doc strong { color: var(--encre); font-weight: 650; }
 .pub-doc h2 { margin: 28px 0 8px; font-size: var(--t-20); line-height: 1.2; }

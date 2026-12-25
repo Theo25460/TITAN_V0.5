@@ -76,8 +76,8 @@
   "hash": "7f329af234f4703c"
  },
  "/titan-plus": {
-  "date": "2026-12-24",
-  "hash": "420c8e9309aacdb3"
+  "date": "2026-12-25",
+  "hash": "1ffa3c169e949260"
  },
  "/niveaux-et-xp": {
   "date": "2026-12-24",
@@ -160,36 +160,36 @@
   "hash": "fa9a77a74777aa34"
  },
  "/service": {
-  "date": "2026-12-24",
-  "hash": "c08afb9c8f2ba251"
+  "date": "2026-12-25",
+  "hash": "101e43ea55e6f6b4"
  },
  "/partenariats": {
-  "date": "2026-12-24",
-  "hash": "7fafa95c0fe27d3c"
+  "date": "2026-12-25",
+  "hash": "15115ede768aefb4"
  },
  "/legal_privacy": {
-  "date": "2026-12-24",
-  "hash": "c23cdada68101257"
+  "date": "2026-12-25",
+  "hash": "98ce196eb33f6026"
  },
  "/legal_cgu": {
-  "date": "2026-12-18",
-  "hash": "4387eb854b781878"
+  "date": "2026-12-25",
+  "hash": "d2fe7c1877fcc8e6"
  },
  "/legal_mentions": {
-  "date": null,
-  "hash": "dd42e2d0f4183dcd"
+  "date": "2026-12-25",
+  "hash": "4599e08dfa4fb159"
  },
  "/legal_hub": {
-  "date": "2026-12-24",
-  "hash": "58dad8c17910cd6d"
+  "date": "2026-12-25",
+  "hash": "e8db82c6656453e4"
  },
  "/regles-communaute": {
-  "date": null,
-  "hash": "c3c7bdd653ced52f"
+  "date": "2026-12-25",
+  "hash": "70b945f6cd1c0847"
  },
  "/supprimer-mon-compte": {
-  "date": null,
-  "hash": "11c44d1cf224aac5"
+  "date": "2026-12-25",
+  "hash": "d62099b43b13b701"
  },
  "/en/": {
   "date": "2026-12-24",
@@ -200,35 +200,35 @@
   "hash": "d4e987448cc960ab"
  },
  "/en/support": {
-  "date": "2026-12-24",
-  "hash": "4f637e02594aa7f0"
+  "date": "2026-12-25",
+  "hash": "87656a944cd18f8b"
  },
  "/en/delete-account": {
-  "date": null,
-  "hash": "b46ab3a0f468dc2a"
+  "date": "2026-12-25",
+  "hash": "04f158dfa6b64690"
  },
  "/en/privacy": {
-  "date": "2026-12-24",
-  "hash": "5b3abd078e4012f4"
+  "date": "2026-12-25",
+  "hash": "02f7bd9226316485"
  },
  "/de/": {
-  "date": "2026-12-24",
-  "hash": "d868cdca93b98a11"
+  "date": "2026-12-25",
+  "hash": "86b984cd23fb6b8b"
  },
  "/de/erste-schritte": {
-  "date": "2026-12-24",
-  "hash": "13ee97aea18f647b"
+  "date": "2026-12-25",
+  "hash": "ffec5f32d957f43e"
  },
  "/de/hilfe": {
-  "date": "2026-12-24",
-  "hash": "d81a3ff2a2b23966"
+  "date": "2026-12-25",
+  "hash": "377b51dd7222fa01"
  },
  "/de/konto-loeschen": {
-  "date": null,
-  "hash": "f30c315a70b04cb6"
+  "date": "2026-12-25",
+  "hash": "366ff24d972c2bde"
  },
  "/de/datenschutz": {
-  "date": "2026-12-24",
-  "hash": "5b0caa1d89ac5d45"
+  "date": "2026-12-25",
+  "hash": "68aac43b71b51728"
  }
 }

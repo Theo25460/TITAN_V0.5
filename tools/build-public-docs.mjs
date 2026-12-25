@@ -244,7 +244,7 @@ writeFileSync(
     title: "Assistance et contact pour l’application sportive TITAN",
     description: "Assistance de TITAN, l’application de suivi sportif : connexion, séance en attente, XP, TITAN+, données, signalement. Trouve ta réponse ou écris à l’équipe.",
     schema: [help.schema],
-    styles: ["/css/assistance.css?v=303.0"],
+    styles: ["/css/titan/aide.css?v=1"],
     scripts: ["/js/app/analytics.js?v=300.5", "/js/app/assistance.js?v=301.0"],
     body: readFileSync(new URL("./content/service-main.tpl", import.meta.url), "utf8"),
   }),

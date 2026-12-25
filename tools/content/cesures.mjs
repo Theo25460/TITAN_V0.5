@@ -1,0 +1,14 @@
+// Les mots plus longs que la ligne d'un petit téléphone en grand texte (320 px, 200 %), et la place de leur trait d'union : « | ».
+// tools/lib/public-template.mjs y pose un trait d'union conditionnel (&shy;) dans le texte affiché, jamais dans le titre, la description
+// ni les données structurées. Une forme plus longue du même mot en profite. tests/e2e/public-gabarits.e2e.mjs refuse un mot coupé sans trait d'union.
+export const CESURES = {
+  fr: ["rembour|sement", "synchro|nisation"],
+  de: [
+    "Analyse|ansichten", "Aufbewahrungs|fristen", "Beispiel|formulierungen", "Besuchs|messung", "Datenbank|anbieter", "Datenschutz|behörde",
+    "Datenschutz|entscheidungen", "Datenschutz|erklärung", "Daten|übertrag|barkeit", "Einwilligungs|entscheidung", "Fehler|meldungen",
+    "Gesundheits|daten", "Gesundheits|zustand", "Heraus|forderungen", "Kontakt|nachrichten", "Nutzungs|bedingungen", "Nutzungs|statistiken",
+    "Orientierungs|punkte", "Reichweiten|messung", "Routen|berechnung", "Selbst|einschätzung", "Server|funktionen", "Sicherheits|garantien",
+    "Standard|vertrags|klauseln", "Synchro|nisierungen", "Trainings|tagebuch", "Verant|wortlicher", "Werbe|einstellungen", "Werbe|entscheidung",
+    "Wieder|verwendbar", "Zahlungs|anbieter", "zusammen|gefasst",
+  ],
+};
