@@ -100,6 +100,14 @@
     return true;
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette, poser });
+  /** Redessine el, et garde ses champs de fichier : pendant que le téléphone montre ses fichiers, la page peut changer, et un fichier choisi
+      dans un champ remplacé serait perdu sans message. Un champ se reconnaît à sa première donnée. */
+  function redessiner(el, html) {
+    const fichiers = [...el.querySelectorAll('input[type="file"]')], donnee = (f) => [...f.attributes].find((a) => a.name.startsWith("data-"))?.name;
+    el.innerHTML = html;
+    for (const f of fichiers) if (donnee(f)) el.querySelector(`input[type="file"][${donnee(f)}]`)?.replaceWith(f);
+  }
+
+  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette, poser, redessiner });
   if (typeof module !== "undefined") module.exports = root.TitanUI;
 })(typeof window === "undefined" ? globalThis : window);
