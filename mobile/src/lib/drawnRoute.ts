@@ -83,7 +83,11 @@ export function pointBeside(from: DrawnPoint, metres: number, direction: Directi
   return exact({ lat: to / RAD, lon: lon / RAD });
 }
 
-/** Leaving the screen by mistake loses nothing: the drawing waits in memory, for the same account, until it is saved. */
+/** Leaving the screen by mistake loses nothing: one drawing waits in memory, for the same account, until it is saved. Forgetting one's own
+    never takes away another account's. */
 let kept: { owner: string; state: DrawState } | null = null;
-export const keepDrawing = (owner: string, state: DrawState | null) => { kept = state && (state.points.length || state.before.length) ? { owner, state: { ...state, selected: null } } : null; };
+export const keepDrawing = (owner: string, state: DrawState | null): void => {
+  if (state && (state.points.length || state.before.length)) kept = { owner, state: { ...state, selected: null } };
+  else if (kept?.owner === owner) kept = null;
+};
 export const keptDrawing = (owner: string): DrawState => (kept?.owner === owner ? kept.state : emptyDrawing());

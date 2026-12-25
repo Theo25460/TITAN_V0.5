@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { drag, surface, touch } from "../test-fixtures/carte";
 import { DrawMap } from "../src/components/DrawMap";
 import { GpsNav } from "../src/core";
-import { keepDrawing } from "../src/lib/drawnRoute";
+import { keepDrawing, keptDrawing } from "../src/lib/drawnRoute";
 import { addPlace } from "../src/lib/places";
 import { saveBasemap } from "../src/lib/gpsPrefs";
 import * as tiles from "../src/lib/tiles";
@@ -16,6 +16,7 @@ const mockApi = { siteFunction: jest.fn(), routeSaveV2: jest.fn(), routesLibrary
 jest.mock("../src/data/api", () => ({
   siteFunction: (...a: unknown[]) => mockApi.siteFunction(...a), routeSaveV2: (...a: unknown[]) => mockApi.routeSaveV2(...a), routesLibrary: (...a: unknown[]) => mockApi.routesLibrary(...a),
   routeGetV2: (...a: unknown[]) => mockApi.routeGetV2(...a), routeRename: (...a: unknown[]) => mockApi.routeRename(...a),
+  assertOwner: async (owner: string) => { if (owner !== mockOwner) throw new Error("AUTH_REQUIRED"); },
 }));
 let mockOwner = "o1";
 jest.mock("../src/data/auth", () => ({ useOwner: () => mockOwner, useAuth: () => ({ owner: mockOwner }) }));
@@ -34,7 +35,7 @@ const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { QueryClient, QueryClientProvider } = require("@tanstack/react-query");
 const { RoutePlannerScreen } = require("../src/screens/session/RoutePlannerScreen");
-const { RouteDetailScreen, RoutesScreen } = require("../src/screens/session/RoutesScreen");
+const { RouteDetailScreen, RoutesScreen, sendLibrary } = require("../src/screens/session/RoutesScreen");
 const { DialogHost, resetDialogs } = require("../src/components/Dialog");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -291,7 +292,10 @@ test("another account while the screen is open: nothing of the first drawing sta
   expect(map().vertices).toEqual([]);
   expect(map().view.lat).toBeCloseTo(45, 1);
   expect(JSON.stringify(screen.UNSAFE_getByType(DrawMap).props.others)).toBe("[]");
-  // The drawing kept in memory belongs to one account at a time: the second one took its place, nothing of the first can reappear here.
+  // The second account drew nothing: the first one finds its two points again.
+  mockOwner = "o1";
+  view.rerender(el());
+  await waitFor(() => expect(map().vertices).toHaveLength(2));
   view.unmount();
 });
 
@@ -313,6 +317,98 @@ test("leaving by mistake loses nothing: the drawing is there when the screen ope
   wrap();
   await screen.findByTestId("draw-map-surface");
   expect(map().vertices).toEqual([]);
+});
+
+describe("left while the route is being sent", () => {
+  const ID = "22222222-2222-4222-8222-222222222222";
+  /** Three points, « Enregistrer », and the screen is closed before the server answers. */
+  const leaveWhileSending = async () => {
+    await withRoute();
+    const answer: { ok(): void; lost(): void } = { ok: () => {}, lost: () => {} };
+    mockApi.routeSaveV2.mockImplementationOnce(() => new Promise((resolve, reject) => {
+      answer.ok = () => resolve({ id: ID, created: true, legacy: false });
+      answer.lost = () => reject(new Error("Network request failed"));
+    }));
+    const app = (open: boolean) => page(open ? <RoutePlannerScreen navigation={nav} route={{}} /> : <></>);
+    const view = render(app(true));
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 300); touch(180, 120); touch(280, 300);
+    fireEvent.press(screen.getByTestId("draw-save"));
+    fireEvent.press(await screen.findByTestId("plan-save"));
+    await waitFor(() => expect(mockApi.routeSaveV2).toHaveBeenCalledTimes(1));
+    view.rerender(app(false));
+    return { answer, reopen: async () => { view.rerender(app(true)); await screen.findByTestId("draw-map-surface"); }, view };
+  };
+  const settle = (f: () => void) => act(async () => { f(); await new Promise((r) => setTimeout(r, 0)); });
+
+  test("the drawing is gone: coming back cannot save the same route twice, and what happened is said", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await settle(answer.ok);
+    expect(await screen.findByText(/Parcours enregistré/)).toBeTruthy();
+    expect(nav.navigate).not.toHaveBeenCalled();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    expect(await pendingLibraryRoutes("o1")).toEqual([]);
+  });
+
+  test("opened again before the answer, the screen is already empty, and what is drawn there is not taken away by the answer", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    touch(120, 200);
+    await settle(answer.ok);
+    expect(map().vertices).toHaveLength(1);
+    expect(keptDrawing("o1").points).toHaveLength(1);
+  });
+
+  test("the answer is lost: the route waits on the phone and leaves again under the same id", async () => {
+    const { answer, reopen } = await leaveWhileSending();
+    await settle(answer.lost);
+    const [waiting] = await pendingLibraryRoutes("o1");
+    expect(waiting).toBeTruthy();
+    await reopen();
+    expect(map().vertices).toEqual([]);
+    mockApi.routeSaveV2.mockResolvedValue({ id: ID, created: false, legacy: false });
+    await act(async () => { await sendLibrary("o1"); });
+    expect(mockApi.routeSaveV2.mock.calls.map((c) => c[1].clientRouteId)).toEqual([waiting!.clientRouteId, waiting!.clientRouteId]);
+    expect(await pendingLibraryRoutes("o1")).toEqual([]);
+  });
+
+  test("another account is there when the answer comes: it reads nothing, and its own drawing stays", async () => {
+    const { answer } = await leaveWhileSending();
+    mockOwner = "o2";
+    keepDrawing("o2", { points: [{ lat: 45, lon: 5 }], closed: false, selected: null, before: [] });
+    await settle(answer.ok);
+    expect(screen.queryByText(/Parcours enregistré/)).toBeNull();
+    expect(keptDrawing("o2").points).toHaveLength(1);
+    expect(keptDrawing("o1").points).toEqual([]);
+    keepDrawing("o2", null);
+  });
+
+  test("the phone itself refuses the route: the drawing is kept, and the reason is said", async () => {
+    await withRoute();
+    const app = (open: boolean) => page(open ? <RoutePlannerScreen navigation={nav} route={{}} /> : <></>);
+    const view = render(app(true));
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 300); touch(180, 120);
+    fireEvent.press(screen.getByTestId("draw-save"));
+    await screen.findByTestId("plan-save");
+    let refuseWrite: () => void = () => {};
+    const real = AsyncStorage.setItem;
+    const write = jest.fn(() => new Promise<void>((_, reject) => { refuseWrite = () => reject(new Error("QuotaExceeded")); }));
+    AsyncStorage.setItem = write;
+    try {
+      fireEvent.press(screen.getByTestId("plan-save"));
+      await waitFor(() => expect(write).toHaveBeenCalled());
+      view.rerender(app(false));
+      await settle(refuseWrite);
+    } finally { AsyncStorage.setItem = real; }
+    expect(await screen.findByText("Parcours non enregistré")).toBeTruthy();
+    view.rerender(app(true));
+    await screen.findByTestId("draw-map-surface");
+    expect(map().vertices).toHaveLength(2);
+    expect(mockApi.routeSaveV2).not.toHaveBeenCalled();
+  });
 });
 
 /* ---- A server with a routing service ---- */

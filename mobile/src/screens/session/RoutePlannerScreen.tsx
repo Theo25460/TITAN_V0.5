@@ -12,9 +12,10 @@ import { OfflineBanner } from "../../components/OfflineBanner";
 import { Screen, SHORT_WINDOW } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
 import { Format, GpsEngine, GpsNav, Sports, type NavRoute } from "../../core";
+import { assertOwner } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { t } from "../../i18n";
-import { DIRECTIONS, draw, keepDrawing, keptDrawing, lineOf, pointBeside, routeOf, type Direction, type DrawAction, type DrawnPoint } from "../../lib/drawnRoute";
+import { DIRECTIONS, draw, keepDrawing, keptDrawing, lineOf, pointBeside, routeOf, type Direction, type DrawAction, type Drawing, type DrawnPoint } from "../../lib/drawnRoute";
 import { useOnline } from "../../lib/network";
 import { coordsOf, distanceBetween, distanceLabel, lastKnownPosition, listPlaces, type Place } from "../../lib/places";
 import { addToLibrary, listOfflineRoutes, loadRouteForFollow, saveRouteOffline } from "../../lib/routeLibrary";
@@ -65,7 +66,9 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
   const [planned, setPlanned] = useState<Planned | null>(null);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  useEffect(() => { keepDrawing(owner, drawing); }, [owner, drawing]);
+  /** What « Enregistrer » has taken is not kept a second time: left and opened again meanwhile, the screen would save the same route twice. */
+  const taken = useRef<Drawing | null>(null);
+  useEffect(() => { keepDrawing(owner, taken.current?.points === drawing.points && taken.current.closed === drawing.closed ? null : drawing); }, [owner, drawing]);
 
   // What the phone already knows, and nothing else: no request, no question about the position.
   useEffect(() => {
@@ -135,17 +138,24 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
   const save = async () => {
     if (!route || busy) return;
     setBusy(true);
+    taken.current = drawing;
+    keepDrawing(owner, null);
+    /** The screen may be closed before the answer: it is said all the same, unless another account is there. */
+    const say = async (message: Parameters<typeof toast>[0]) => { if (mounted.current || (await assertOwner(owner).then(() => true, () => false))) toast(message); };
     try {
+      // Written on the phone first, under an id of its own: a lost answer sends the same route again, never a second one.
       await addToLibrary(owner, route, { name: (name ?? proposed).trim() || proposed, sport: chosen, origin: "planned" });
       const said = savedToast(await sendLibrary(owner, qc));
-      if (!mounted.current) return;
-      keepDrawing(owner, null);
+      if (!mounted.current) return void say(said);
       setPanel(null);
       toast(said);
       navigation.navigate("Routes");
       act({ type: "reset" });
     } catch (e) {
-      if (mounted.current) toast({ kind: "err", title: t("live.planner.saveFailed"), message: saveFailure(e) });
+      // Not even on the phone: the drawing is kept again, unless another one was begun.
+      taken.current = null;
+      if (!keptDrawing(owner).points.length) keepDrawing(owner, drawing);
+      void say({ kind: "err", title: t("live.planner.saveFailed"), message: saveFailure(e) });
     } finally {
       if (mounted.current) setBusy(false);
     }
