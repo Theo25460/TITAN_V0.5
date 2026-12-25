@@ -214,3 +214,26 @@ Les dix écrans sont mon choix : la mission ne les nomme pas. En gras, ce qui d�
 - Accueil, Statistiques et Communauté de l'application partaient de peu de mots. Ce qui reste : des séances, des chiffres, des partages.
 
 Aucune coupe n'est faite ici.
+
+## 5. Les preuves, numéro par numéro
+
+[PREUVES.md](../PREUVES.md) donne une ligne à chacun des 238 problèmes. `outils/preuves.mjs` l'écrit ; `donnees/preuves.json` porte les 112
+lignes corrigées à la main. 213 sont faits, 9 à confirmer par une personne ou un appareil, 13 faits en partie, 3 restent.
+
+| État | Numéros |
+|---|---|
+| à confirmer | NAV-07, ACC-11, SEA-23, AVE-01, DES-06, ACS-03, ACS-04, PLT-01, PLT-02 |
+| en partie | PRO-32, DES-01, 03, 04, 05, 07, 08, 09, 10, 14, PLT-07, TXT-01, TXT-02 |
+| reste | PUB-10, PLT-03 (décision écrite), PLT-06 |
+
+« En partie » veut souvent dire que l'application n'a pas de mesure écran par écran, comme le site (DES-01, 03, 04, 07, 08, 14, TXT-02).
+
+Trouvé en relisant :
+
+- Trois critères n'avaient pas d'essai. Ils en ont un, vu rouge sur une faute posée exprès : PRO-07 (`uiCharts.test`), ACC-13
+  (`accueil-vues.test`), COM-12 dans l'application (`ensembleTitan.test`).
+- DES-09 n'est pas tenu partout. Une étiquette reste au-dessus du titre dans Parcours, Planifier, Lieux, Import d'historique, Sortie GPS et
+  l'image d'une séance.
+- PRO-32 : une image à partager de l'année dit « Mon ADN sportif ». « TITAN DNA » a bien disparu.
+- `mobile/src/components/LiveTrail.tsx` n'est plus employé que par son essai.
+- `accueil.test.tsx` numérote ses essais autrement que le registre (ACC-04, 05, 08, 09) : le tableau ne les cite pas pour ces numéros.

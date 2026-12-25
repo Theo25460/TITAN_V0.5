@@ -18,5 +18,6 @@ Audit complet de TITAN Ascent et préparation de sa reconstruction. Aucune inter
 | 10 | [Registre de couverture](10-registre-de-couverture.md) | Ce qui a été vu, ce qui ne l’a pas été |
 | | [Références](annexe-benchmark.md) | Ce que font les meilleures applications |
 | | [Avancement](AVANCEMENT.md) | Où en est la mission |
+| | [Preuves](PREUVES.md) | Pour chaque problème du registre, l’essai qui le prouve ou la raison |
 
 Dossiers : [captures](captures/) (aujourd’hui), [maquettes](maquettes/) (demain), [donnees](donnees/) (mesures et registre en JSON et CSV), [outils](outils/) (refaire les relevés).
