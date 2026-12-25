@@ -103,15 +103,18 @@
 
   /* ---------- Les feuilles : elles se redessinent avec les données et se ferment au changement de compte ---------- */
   const feuilles = new Set();
+  /** La phrase d'un refus, à mettre dans le pied : au bas du contenu, le bouton collé la couvrait. */
+  const REFUS = `<p class="t-secondaire e" role="alert" data-erreur></p>`;
   /** html : une fonction. Elle rend null quand son objet n'existe plus : la feuille se ferme. pied : de même, ou rien. */
   function feuille({ titre, html, pied = null, attrs = {}, surFermeture = null }) {
     const contenu = html();
     if (contenu === null) return null;
-    const f = { html, pied, d: null };
-    f.d = UI.feuille({ titre, contenu, pied: pied?.() || "", surFermeture: () => { feuilles.delete(f); surFermeture?.(); } });
+    const f = { html, pied, d: null }, bas = pied?.() || "";
+    f.d = UI.feuille({ titre, contenu, pied: bas, surFermeture: () => { feuilles.delete(f); surFermeture?.(); } });
     f.d.classList.add("titan");
     // Le premier dessin est connu : une lecture qui n'apprend rien ne réécrit pas la feuille.
     f.d.querySelector(".feuille-corps").__html = contenu;
+    if (bas) f.d.querySelector(".feuille-pied").__html = bas;
     for (const [nom, valeur] of Object.entries(attrs)) f.d.setAttribute(nom, valeur);
     feuilles.add(f);
     return f.d;
@@ -123,12 +126,12 @@
       if (!f.d.open || f.d.getAttribute("aria-busy") === "true") continue;
       const contenu = f.html();
       if (contenu === null) { f.d.close(); continue; }
-      const corps = f.d.querySelector(".feuille-corps"), refus = lecture ? corps.querySelector("[data-erreur]")?.textContent : "";
-      poser(corps, contenu);
-      const ligne = refus ? corps.querySelector("[data-erreur]") : null;
-      if (ligne && !ligne.textContent) ligne.textContent = refus;
+      const dit = () => f.d.querySelector("[data-erreur]"), change = f.d.querySelector(".feuille-corps").__html !== contenu, refus = lecture || !change ? dit()?.textContent || "" : "";
+      poser(f.d.querySelector(".feuille-corps"), contenu);
       const pied = f.d.querySelector(".feuille-pied");
       if (pied && f.pied) poser(pied, f.pied() || "");
+      const ligne = dit();
+      if (ligne && ligne.textContent !== refus) ligne.textContent = refus;
     }
   }
   function fermerTout() {
@@ -443,7 +446,7 @@
     const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "";
     const bravo = m.mine ? (n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : "")
       : `<button type="button" class="bt c p44 cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${bravoTexte(n, m.title)}</button>`;
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(m.title)}</h2>${m.detail ? `<p class="t-texte">${ecrire(m.detail)}</p>` : ""}</div>${bravo}</article>`;
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(String(m.title).replaceAll(" · ", ", "))}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
   }
   const bravoTexte = (n, titre) => `<span>${ecrire(n ? T("fil.bravos", { n: F().number(n) }) : T("fil.bravo"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`;
   function filHtml() {
@@ -582,7 +585,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null });
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,

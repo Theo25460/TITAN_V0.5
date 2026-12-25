@@ -8,6 +8,8 @@ import { T } from "./Text";
 /** `selected` (true/false) turns the row into one choice of a list: a check mark instead of the chevron, read as « selected » by VoiceOver and TalkBack. */
 export function ListRow({ icon, title, subtitle, value, onPress, danger, right, testID, last, selected }: { icon?: IconName; title: string; subtitle?: string; value?: string; onPress?: () => void; danger?: boolean; right?: React.ReactNode; testID?: string; last?: boolean; selected?: boolean }) {
   const theme = useSpace();
+  // What the icon, the end of the row and its own edges take on the line.
+  const beside = 2 * space.s4 + (icon ? 28 + space.s3 : 0) + (right || value ? 60 + space.s3 : 0) + (selected !== undefined || onPress ? 20 + space.s3 : 0);
   const content = (
     <View style={[styles.row, !last && styles.border]}>
       {icon ? (
@@ -16,10 +18,10 @@ export function ListRow({ icon, title, subtitle, value, onPress, danger, right, 
         </View>
       ) : null}
       <View style={{ flex: 1, gap: 2 }}>
-        <T variant="bodyStrong" color={danger ? colors.err : undefined}>
+        <T variant="bodyStrong" beside={beside} color={danger ? colors.err : undefined}>
           {title}
         </T>
-        {subtitle ? <T variant="small">{subtitle}</T> : null}
+        {subtitle ? <T variant="small" beside={beside}>{subtitle}</T> : null}
       </View>
       {value ? (
         <T variant="small" tone="faint" numberOfLines={1} style={{ maxWidth: "40%" }}>

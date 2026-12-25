@@ -22,6 +22,8 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
+/** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
+const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/seance-live?vue=camp"];
 
 /** Un contexte où le serveur est le compte de démonstration `nom` (null : visiteur). `rpc` : réponses ajoutées ou remplacées. */
 async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, js = true } = {}) {
@@ -129,39 +131,46 @@ test("l'onglet, la barre et le titre disent « Progrès » ; la vue est nommée 
   } finally { await context.close(); }
 });
 
-test("les titres de toutes les pages commencent au même pixel, à chaque largeur ; aucune ligne de texte au-delà de 75 caractères", async () => {
+test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaque largeur et à la même hauteur ; aucune ligne de texte au-delà de 75 caractères", async () => {
   for (const width of [390, 820, 1440]) {
     const { page, context, aller, erreurs } = await ouvrir({ width, height: 900 });
     try {
-      const gauche = new Map(), longues = [];
-      for (const chemin of PAGES) {
+      const gauche = new Map(), longues = [], hauts = new Map();
+      for (const chemin of [...PAGES, ...FILLES]) {
         await aller(chemin);
         await calme(page);
         assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1, `${chemin} à ${width} : un titre principal, un seul`);
         const m = await page.evaluate(() => {
-          // Le titre que l'on voit : sur un ordinateur, le Planning est titré par son mois ; son h1 reste pour le lecteur d'écran.
-          const h1 = [...document.querySelectorAll("main :is(h1, h2)")].find(n => n.checkVisibility() && n.getBoundingClientRect().width > 1), r = h1.getBoundingClientRect(), t = document.createRange();
+          const h1 = [...document.querySelectorAll("main h1")].find(h => h.offsetParent), t = document.createRange(); // le Camp cache le titre de la page qui le porte
           t.selectNodeContents(h1);
+          const dit = h1.querySelector(":scope > .hors-ecran:first-child"); // « Planning, » dit à l'oreille, devant le mois que l'on voit
+          if (dit) t.setStartAfter(dit);
           // Une ligne : les mots d'un même paragraphe posés à la même hauteur.
           const longues = [];
           for (const el of document.querySelectorAll("main p, main li, main .t-secondaire")) {
             if (!el.offsetParent || el.children.length > 3) continue;
             const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), lignes = new Map();
-            for (let n = w.nextNode(); n; n = w.nextNode()) for (const mot of n.data.matchAll(/\S+/g)) {
+            // Les mots dits seulement au lecteur d'écran n'allongent aucune ligne.
+            for (let n = w.nextNode(); n; n = w.nextNode()) if (!n.parentElement.closest(".hors-ecran")) for (const mot of n.data.matchAll(/\S+/g)) {
               const plage = document.createRange(); plage.setStart(n, mot.index); plage.setEnd(n, mot.index + mot[0].length);
               const b = plage.getClientRects()[0]; if (!b || !b.width) continue;
               const y = Math.round(b.bottom / 6); lignes.set(y, (lignes.get(y) || 0) + mot[0].length + 1);
             }
             for (const [, c] of lignes) if (c > 76) longues.push(`${c} « ${el.textContent.trim().slice(0, 40)} »`);
           }
-          return { x: Math.round(t.getBoundingClientRect().left), haut: Math.round(r.top), retour: Boolean(document.querySelector(".coq-retour")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          const r = t.getClientRects()[0];
+          return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean(h1.closest("header")?.querySelector(".coq-retour, [data-retour], [data-geste=revenir]")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         assert.ok(m.deborde <= 0, `${chemin} à ${width} déborde de ${m.deborde} px`);
+        assert.ok(m.vu, `${chemin} à ${width} : le titre se voit`);
+        hauts.set(chemin, m.milieu);
         const cle = width < 1100 && m.retour ? "avec retour" : "sans retour"; // sous 1 100 px, la flèche de retour précède le titre d'une page fille
         if (!gauche.has(cle)) gauche.set(cle, [m.x, chemin]);
         assert.equal(m.x, gauche.get(cle)[0], `${chemin} à ${width} : le titre commence à ${m.x}, ${gauche.get(cle)[1]} à ${gauche.get(cle)[0]}`);
         longues.push(...m.longues.map(l => `${chemin} ${width} : ${l}`));
       }
+      const milieu = [...hauts.values()].sort((a, b) => a - b)[hauts.size >> 1];
+      assert.deepEqual([...hauts].filter(([, y]) => Math.abs(y - milieu) > 1).map(([c, y]) => `${c} à ${width} : ${y}, les autres à ${milieu}`), []);
       assert.deepEqual(longues, []);
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
@@ -299,6 +308,19 @@ test("le retour ramène là d'où l'on vient", async () => {
       if (await fleche.isVisible()) await fleche.tap(); else await page.goBack();
       await page.waitForURL(url => url.pathname === depart, { timeout: 5000 });
     }
+  } finally { await context.close(); }
+});
+
+test("sur ordinateur, une page ouverte depuis une autre montre son retour ; une page de la colonne n'en a pas", async () => {
+  const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
+  try {
+    for (const [chemin, parent] of [["/prevoir?programme=nouveau", "/prevoir"], ["/prevoir?programmes", "/prevoir"], ["/prevoir?comparer=nouveau", "/prevoir"], ["/objectifs", "/prevoir"], ["/boutique", "/profile"], ["/profile#public", "/profile"]]) {
+      await aller(chemin); await calme(page);
+      const fleche = page.locator(".asc-page-head [data-retour]");
+      assert.equal(await fleche.isVisible(), true, chemin);
+      assert.equal(await fleche.getAttribute("href"), parent, chemin);
+    }
+    for (const chemin of ["/prevoir", "/profile", "/reglages"]) { await aller(chemin); await calme(page); assert.equal(await page.locator(".asc-page-head [data-retour]").isVisible(), false, chemin); }
   } finally { await context.close(); }
 });
 

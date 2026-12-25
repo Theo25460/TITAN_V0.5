@@ -78,6 +78,7 @@ const S = {
   Privacy: require("../src/screens/settings/PrivacyScreen").PrivacyScreen,
   Help: require("../src/screens/settings/HelpScreen").HelpScreen,
   Feedback: require("../src/screens/settings/FeedbackScreen").FeedbackScreen,
+  About: require("../src/screens/settings/AboutScreen").AboutScreen,
   Legal: require("../src/screens/settings/LegalScreen").LegalScreen,
   Plus: require("../src/screens/settings/TitanPlusScreen").TitanPlusScreen,
   Delete: require("../src/screens/settings/DeleteAccountScreen").DeleteAccountScreen,
@@ -104,6 +105,15 @@ const show = (el: ReactElement) =>
 /** Tout ce qui est écrit à l'écran, sans les espaces insécables. */
 const lire = (n: unknown): string => (typeof n === "string" ? n : Array.isArray(n) ? n.map(lire).join(" ") : n && typeof n === "object" ? lire((n as { children?: unknown }).children) : "");
 const dit = () => lire(screen.toJSON()).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "").replace(/ +/g, " ");
+/** PRO-08 : après chaque essai, aucun texte de l'écran, lu ou dit, ne porte une accolade. */
+const dits = (n: unknown): string[] => {
+  if (typeof n === "string") return [n];
+  if (Array.isArray(n)) return n.flatMap(dits);
+  if (!n || typeof n !== "object") return [];
+  const { props: p, children } = n as { props?: Record<string, unknown>; children?: unknown };
+  return [...["accessibilityLabel", "accessibilityHint", "placeholder"].map((k) => p?.[k]).filter((x): x is string => typeof x === "string"), ...dits(children)];
+};
+const sansAccolade = () => { let vu: unknown = null; try { vu = screen.toJSON(); } catch { /* rien n'est affiché */ } expect(dits(vu).filter((x) => /[{}]/.test(x))).toEqual([]); };
 const props = (params: object = {}) => ({ navigation: nav, route: { key: "k", name: "x", params } });
 
 beforeAll(() => {
@@ -118,6 +128,7 @@ beforeEach(() => {
 });
 
 describe("with account data", () => {
+  afterEach(sansAccolade);
   test("Accueil : la semaine, une proposition, les dernières séances ; aucune demande d'autorisation (ACC-01 à ACC-08)", () => {
     show(<S.Home />);
     for (const id of ["accueil-jours", "accueil-crete", "accueil-semaine", "accueil-aventure", "accueil-dernieres"]) expect(screen.getByTestId(id)).toBeTruthy();
@@ -238,12 +249,13 @@ describe("with account data", () => {
     expect(screen.getAllByTestId(/^total-/)).toHaveLength(4);
     expect(dit()).toMatch(/Tu as bougé 4 semaines sur 7/);
     expect(dit()).not.toMatch(/Tendances|Maîtrise|chapitre|semaine tenue/i);
+    fireEvent.press(screen.getByTestId("progres-autres"));
     fireEvent.press(screen.getByTestId("mesure-pas"));
     expect(mockNav.navigate).toHaveBeenLastCalledWith("Steps");
   });
   test("Planning : les séances faites de la semaine s'ouvrent d'ici, et le journal d'une semaine ne montre qu'elle", () => {
     show(<S.Plan {...props()} />);
-    expect(dit()).toMatch(/Planning 26 octobre au 1er novembre 2 sur 3 faites/);
+    expect(dit()).toMatch(/Planning 26 octobre – 1er novembre 2 sur 3/);
     const faites = screen.getAllByTestId(/^faite-/);
     expect(faites).toHaveLength(2);
     fireEvent.press(faites[0]!);
@@ -368,7 +380,9 @@ describe("with account data", () => {
   });
   test("Réglages, compte, confidentialité, aide, légal, TITAN+, suppression", () => {
     for (const C of [S.Settings, S.Sports, S.Account, S.Privacy, S.Help, S.Legal, S.Plus, S.Delete]) show(<C />);
-    expect(screen.getByText("Supprimer définitivement ton compte")).toBeTruthy();
+    // Le titre de l'écran dit déjà « Supprimer mon compte » : aucun second titre ne le répète (TXT-02).
+    expect(screen.getByText("Cette action efface ton compte TITAN sur l’application et sur titan-app.fr :")).toBeTruthy();
+    expect(screen.queryByText(/^Supprimer définitivement/)).toBeNull();
   });
   test("Retour : message vérifié, informations techniques facultatives, e-mail ouvert par l'utilisateur", async () => {
     const { Linking } = require("react-native");
@@ -396,6 +410,26 @@ describe("with account data", () => {
     await screen.findByTestId("feedback-failed");
     open.mockRestore();
   });
+  test("PRF-12, AID-03 : « À propos » dit la version seule ; « Signaler » ne dit qu'une phrase à la fois", async () => {
+    const about = show(<S.About />);
+    expect(screen.getAllByText(/\d+\.\d+|\? \(\?\)/)).toHaveLength(1);
+    expect(screen.queryByText(/[Rr]ègles métier|SDK/)).toBeNull();
+    about.unmount();
+    const { Linking } = require("react-native");
+    const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    const said = () => screen.queryAllByTestId(/^feedback-(note|opened|failed)$/).map((n) => n.props.testID);
+    show(<S.Feedback />);
+    expect(said()).toEqual(["feedback-note"]);
+    fireEvent.changeText(screen.getByTestId("feedback-text"), "Le chronomètre s’arrête quand je verrouille l’écran.");
+    fireEvent.press(screen.getByTestId("feedback-send"));
+    await screen.findByTestId("feedback-opened");
+    expect(said()).toEqual(["feedback-opened"]);
+    open.mockRejectedValueOnce(new Error("no mail app"));
+    fireEvent.press(screen.getByTestId("feedback-send"));
+    await screen.findByTestId("feedback-failed");
+    expect(said()).toEqual(["feedback-failed"]);
+    open.mockRestore();
+  });
   test("Accès : accueil, connexion, inscription, onboarding", () => {
     show(<S.Welcome {...props()} />);
     expect(screen.getByText("Créer mon compte")).toBeTruthy();
@@ -413,6 +447,7 @@ describe("with account data", () => {
 });
 
 describe("new account (no data)", () => {
+  afterEach(sansAccolade);
   beforeEach(() => {
     mockState.empty = true;
   });
@@ -440,6 +475,7 @@ describe("new account (no data)", () => {
 });
 
 describe("loading", () => {
+  afterEach(sansAccolade);
   test("screens show placeholders instead of crashing", () => {
     mockState.loading = true;
     for (const C of [S.Home, S.Progress, S.Adventure, S.Atelier, S.Community, S.Privacy]) show(<C />);
@@ -450,6 +486,7 @@ describe("loading", () => {
 });
 
 describe("discipline-specific native entry", () => {
+  afterEach(sansAccolade);
   test("cycling exposes cadence and watts, and optional fields expand", () => {
     show(<S.Form {...props({ sport: "cycling" })} />);
     // The measures of the sport are buttons; the rest of them is behind « Autre » (SEA-05).
@@ -461,6 +498,7 @@ describe("discipline-specific native entry", () => {
 });
 
 describe("V1.3.1 · unités, confidentialité et coaching", () => {
+  afterEach(sansAccolade);
   test("les kilomètres ne sont jamais un total anonyme entre sports : au Planning, chaque distance est celle d'une séance et de son sport", () => {
     const velo = { ...logs[0], id: "velo", client_event_id: "velo", sport: "cycling", val: 42 };
     mockState.logs = [...logs, velo];
@@ -504,6 +542,7 @@ describe("V1.3.1 · unités, confidentialité et coaching", () => {
 });
 
 describe("V1.3.1 · grand texte et petit écran", () => {
+  afterEach(sansAccolade);
   test.each([[320, 1], [412, 2]])("Accueil et Aventure gardent leurs accès à %i dp, texte × %i", (width, fontScale) => {
     const dimensions = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width, height: 740, scale: 2, fontScale });
     try {
@@ -529,6 +568,7 @@ describe("V1.3.1 · grand texte et petit écran", () => {
 });
 
 describe("V1.3.1 · import GPX", () => {
+  afterEach(sansAccolade);
   test("un fichier dont la taille n’est pas donnée est mesuré avant d’être lu, et refusé s’il est trop lourd", async () => {
     const picker = require("expo-document-picker");
     const files = require("expo-file-system/legacy");
@@ -549,6 +589,7 @@ describe("V1.3.1 · import GPX", () => {
 });
 
 describe("V1.3.1 · textes sensibles", () => {
+  afterEach(sansAccolade);
   test.each(["android", "ios"] as const)("Supprimer mon compte (%s) : l’abonnement n’est pas résilié, dit avant la confirmation", (os) => {
     const RN = require("react-native");
     const before = RN.Platform.OS;
@@ -571,6 +612,7 @@ describe("V1.3.1 · textes sensibles", () => {
 });
 
 describe("audit · séance GPS en attente", () => {
+  afterEach(sansAccolade);
   test("« Refaire cette séance » du même sport annonce la séance GPS en attente sans la remplacer ; son propre formulaire la reprend", async () => {
     const stored = async () => JSON.parse((await AsyncStorage.getItem(ownerKey("draft", "owner-a")))!);
     await loadDrafts("owner-a");
@@ -595,6 +637,7 @@ describe("audit · séance GPS en attente", () => {
 });
 
 describe("V1.6.1 · état de synchronisation", () => {
+  afterEach(sansAccolade);
   test("fiche refusée : l’état, le motif et « Corriger et renvoyer » ouvrent le formulaire prérempli qui remplace la séance refusée", async () => {
     const { provisionalLogs } = jest.requireActual("../src/data/queue");
     const payload = { sport: "gravel", category: "cardio", val: 4200, unit: "km", date: "2026-11-22T07:30:00.000Z", details: { client_event_id: "refused-1", schemaVersion: 2, duration: 150, note: "Sortie sans réseau" } };

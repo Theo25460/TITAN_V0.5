@@ -64,7 +64,7 @@ appId: fr.titanapp.app
 - tapOn:
     id: "live-finish"
 - extendedWaitUntil:
-    visible: "Arrêter la séance ?"
+    visible: "Arrêter la séance.{1,2}\\?"
     timeout: 20000
 - tapOn: "Continuer"
 - extendedWaitUntil:
@@ -93,7 +93,7 @@ appId: fr.titanapp.app
 - tapOn:
     id: "end-abandon"
 - extendedWaitUntil:
-    visible: "Abandonner cette séance de course à pied ?"
+    visible: "Abandonner cette séance de course à pied.{1,2}\\?"
     timeout: 20000
 - tapOn: "Oui, abandonner"
 - extendedWaitUntil:

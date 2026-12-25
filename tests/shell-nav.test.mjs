@@ -1,7 +1,7 @@
 // La navigation de TITAN (HUMAN DESIGN III, lot L1). Elle est dessinée dès la première image de chaque page de l'application : cinq
 // entrées identiques partout, « Planning » en plus dans la colonne d'un ordinateur, une cloche et un portrait en haut, aucun menu.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import test from "node:test";
 import vm from "node:vm";
@@ -45,7 +45,7 @@ test("every application page reads icons and the navigation before its content, 
 test("NAV-01, NAV-02 : la barre du téléphone a cinq entrées, dans l'ordre, et aucun bouton de menu n'existe", () => {
   const { barre, haut, colonne } = boot(COMPTE);
   assert.deepEqual(liens(barre).map(l => [l.nom, l.href]), [["Accueil", "/aujourdhui"], ["Progrès", "/journal"], ["Séance", "/training"], ["Aventure", "/adventure"], ["Communauté", "/social"]]);
-  assert.match(barre, /<span>Commu<wbr>nauté<\/span>/, "le mot le plus long se coupe proprement quand le texte est agrandi");
+  assert.match(barre, /<span>Communauté<\/span>/, "le mot le plus long reste entier, à toute taille de texte (tests/e2e/grand-texte.e2e.mjs)");
   for (const html of [barre, haut, colonne]) assert.doesNotMatch(html, /<button|data-shell-more|Plus de destinations|\/fonctions/);
   assert.doesNotMatch(readFileSync(ROOT + "js/app/shell.js", "utf8"), /data-shell-more|openMore/);
 });
@@ -172,4 +172,18 @@ test("every page that opts in to page transitions reads passage.js in its head, 
   const passage = readFileSync(ROOT + "js/passage.js", "utf8");
   assert.match(passage, /pagereveal/);
   assert.match(passage, /\^Transition was \(aborted\|skipped\)/, "only the browser's own abandoned transition is answered");
+});
+
+test("NAV-08 : l'annuaire « Toutes les fonctions » n'existe plus, et rien de publié n'y mène", () => {
+  for (const f of ["fonctions.html", "js/app/fonctions.js", "js/core/directory.js"]) assert.equal(existsSync(ROOT + f), false, f);
+  const fichiers = (dossier) => readdirSync(ROOT + dossier, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? fichiers(`${dossier}${e.name}/`) : [dossier + e.name]));
+  const publies = [...readdirSync(ROOT).filter(f => /\.(html|js|json|xml|txt|webmanifest)$/.test(f)), ...["js/", "en/", "de/", "netlify/", "supabase/", "tools/content/", "tools/lib/"].filter(d => existsSync(ROOT + d)).flatMap(fichiers)];
+  assert.ok(publies.length > 200);
+  assert.deepEqual(publies.filter(f => /\.(html|m?js|ts|json|xml|txt|webmanifest|sql)$/.test(f) && /["'`(=/]fonctions(?:\.html)?["'`#?)<\s]|TitanDirectory|Toutes les fonctions/.test(readFileSync(ROOT + f, "utf8"))), []);
+  // L'ancienne adresse mène à l'Aide, dans les deux registres.
+  const netlify = readFileSync(ROOT + "netlify.toml", "utf8"), routes = JSON.parse(readFileSync(ROOT + "tools/seo/manifest.json", "utf8")).routes;
+  for (const de of ["/fonctions", "/fonctions.html"]) {
+    assert.ok(netlify.includes(`from = "${de}"\nto = "/service"\nstatus = 301\nforce = true`), de);
+    assert.deepEqual(routes.filter(r => r.path === de).map(r => [r.group, r.location]), [["redirect", "/service"]]);
+  }
 });

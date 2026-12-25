@@ -121,6 +121,12 @@ test("a community that could not be read says so and offers to try again: never 
   expect(await screen.findByTestId("community-feed", undefined, slow)).toBeTruthy();
 });
 
+test("DES-10: an old share keeps its « · » in the database, never on the screen", async () => {
+  community();
+  expect(within(await screen.findByTestId("moment-m1", undefined, slow)).getByText(/^Course à pied, 10.km$/)).toBeTruthy();
+  expect(screen.queryByText(/ · /)).toBeNull();
+});
+
 test("while it is being read, no sentence of an empty community; a later failure keeps what was shown", async () => {
   overview = () => new Promise<never>(() => {});
   const view = community();

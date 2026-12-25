@@ -66,6 +66,8 @@ test("SEA-21: the first figure read is a measure of the sport, before any XP", (
 test("SEA-23, SEA-24: one filled button, « Terminer », and the share as an icon with a name", async () => {
   show();
   expect(screen.getByTestId("result-done")).toBeTruthy();
+  // Rien ne se demande après une séance, à personne : ni sport, ni jours visés (l'offre « Un cap pour la suite ? » est partie en L2).
+  expect(screen.queryAllByRole("radio")).toEqual([]);
   expect(screen.getByLabelText("Partager")).toBe(screen.getByTestId("result-share"));
   await press("result-share");
   expect(await screen.findByTestId("share-friends")).toBeTruthy();

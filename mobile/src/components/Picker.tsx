@@ -23,17 +23,14 @@ function dayLabel(day: Date, isToday: boolean): string {
 export type PickerEvent = { type: "set" | "dismissed" };
 export type PickerRequest = { value: Date; mode: "date" | "time"; maximumDate?: Date; minimumDate?: Date; is24Hour?: boolean; onChange: (event: PickerEvent, date?: Date) => void };
 
-let current: PickerRequest | null = null;
 let listener: ((r: PickerRequest | null) => void) | null = null;
 let hosted = 0;
 
 export const DateTimePickerAndroid = {
   open(request: PickerRequest) {
-    current = request;
     if (hosted) listener?.(request);
     else {
       // No host mounted (isolated tests): answer "dismissed" rather than hang, the form keeps its previous value.
-      current = null;
       request.onChange({ type: "dismissed" });
     }
   },
@@ -51,7 +48,6 @@ export function PickerHost() {
   }, []);
   const finish = (date?: Date) => {
     const r = req;
-    current = null;
     setReq(null);
     if (r) r.onChange(date ? { type: "set" } : { type: "dismissed" }, date);
   };

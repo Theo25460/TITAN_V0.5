@@ -38,13 +38,19 @@
     return { now, sports, sport, groupes, groupe, references, reference, v: A().view(logs(), { ...options, reference: referenceDe(reference, connus) }) };
   }
 
+  /** « ≈ 78 km, Chemin roulant » : deux informations au plus. Le sport se choisit déjà à côté, ou il est le seul. @param {{ label: string, sport: string }} g */
+  function nomGroupe(g) {
+    const dits = g.label.split(" · ");
+    return (dits.length > 2 ? dits.filter((x) => x !== root.TitanSports.label(g.sport)) : dits).join(", ");
+  }
+
   /** Les réglages de la page : son étiquette, la question de sa feuille, ses choix. */
   function reglages(p) {
     const seances = (n) => P("seances", { n });
     return [
       { id: "discipline", titre: T("choisir"), actif: reglage.discipline, options: DISCIPLINES.map((id) => ({ id, libelle: T(`noms.${id}`) })) },
       ...(p.sports.length > 1 ? [{ id: "sport", titre: P("choisirSport"), actif: p.sport, options: p.sports.map((s) => ({ id: s.sport, libelle: V.nomSport(s.sport), note: seances(s.sessions) })) }] : []),
-      ...(p.groupe ? [{ id: "groupe", titre: T("choisirGroupe"), actif: p.groupe, options: p.groupes.map((g) => ({ id: g.id, libelle: g.label, note: seances(g.sessions) })) }] : []),
+      ...(p.groupe ? [{ id: "groupe", titre: T("choisirGroupe"), actif: p.groupe, options: p.groupes.map((g) => ({ id: g.id, libelle: nomGroupe(g), note: seances(g.sessions) })) }] : []),
       { id: "semaines", titre: P("choisirPeriode"), actif: reglage.semaines, options: SEMAINES.map((n) => ({ id: n, libelle: T("semaines", { n }) })) },
       ...(p.v?.group ? [{ id: "reference", titre: T("choisirReference"), actif: p.reference, options: p.references }] : []),
     ];
@@ -69,10 +75,10 @@
     const niveau = (l) => UI.rangee({ titre: l.grade, complement: `${P("reussies", { n: l.done })}, ${T("tentees", { n: l.tried })}`, attrs: { "data-niveau": l.grade } });
     return `<div data-analyse data-discipline="${UI.esc(v.discipline)}" data-signature="${UI.esc(v.signature)}">${puces}
       ${v.reference && !comparee ? `<p class="t-secondaire">${ecrire(T("rienAComparer"))}</p>` : ""}
-      <section class="reponse" aria-label="${UI.esc(v.group.label)}">${v.rows.map((r) => mesure(r, comparee)).join("")}</section>
+      <section class="reponse" aria-label="${UI.esc(nomGroupe(v.group))}">${v.rows.map((r) => mesure(r, comparee)).join("")}</section>
       ${partie(T("parNiveau"), (v.levels?.current || []).map(niveau))}
-      ${partie(P("mesure.seances"), v.series.filter((s) => s.side !== "reference").map(seance))}
-      ${partie(T("seancesAvant"), v.series.filter((s) => s.side === "reference").map(seance))}</div>`;
+      ${partie(P("mesure.seances"), v.series.filter((s) => s.side !== "reference").reverse().map(seance))}
+      ${partie(T("seancesAvant"), v.series.filter((s) => s.side === "reference").reverse().map(seance))}</div>`;
   }
 
   /** Un choix redessine la page ; le focus revient à son étiquette. Changer de séances repart des semaines d'avant. */

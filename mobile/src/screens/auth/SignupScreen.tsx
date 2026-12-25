@@ -104,7 +104,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
           })}
         </T>
       </Checkbox>
-      {errors.terms ? <T variant="caption" tone="err">{errors.terms}</T> : null}
+      {errors.terms ? <T variant="small" tone="err">{errors.terms}</T> : null}
       {errors.form ? (
         <T variant="small" tone="err" accessibilityRole="alert">
           {errors.form}

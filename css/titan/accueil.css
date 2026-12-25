@@ -13,10 +13,11 @@
 .ac-cote { display: grid; gap: 20px; }
 
 /* ---------- La semaine ---------- */
-.ac-chiffres { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.ac-chiffres { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .ac-jours { min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
 .ac-temps { display: flex; flex-direction: column; margin: 0 0 6px; text-align: end; }
 .ac-premier { margin: 0 0 8px; text-align: end; }
+@media (max-width: 999.98px) { .ac-chiffres > :is(.ac-temps, .ac-premier) { flex: 1 1 min-content; } }
 .ac-habitude { margin: 8px 0 0; }
 .ac-crete { display: block; margin-inline: calc(-1 * var(--pad)); padding-inline: 2px; color: inherit; }
 .ac-crete > .gr { display: block; }
@@ -27,6 +28,9 @@
 .ac-crete.vide svg { width: 100%; height: 100%; }
 .ac-crete.vide path { fill: none; stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .ac-crete.vide .promis { stroke-dasharray: 6 5; }
+
+/* Texte agrandi : « 3 jours sur 4 » grandit jusqu'au bord du téléphone, pas au-delà. */
+@media (max-width: 699.98px) { .ac-jours .t-tres-grand-chiffre small { font-size: min(var(--t-28), calc(13vw - 6px)); } }
 
 /* ---------- Aujourd'hui ---------- */
 .ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
@@ -67,11 +71,12 @@
   .ac-crete { margin-inline: 0; padding-inline: 0; }
   .ac-chiffres { justify-content: flex-start; gap: 32px; }
   .ac-temps { text-align: start; }
+  .ac-dernieres { container-type: inline-size; }
   .ac-dernieres table { width: 100%; border-collapse: collapse; }
-  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-weight: 500; white-space: nowrap; }
+  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-size: min(var(--t-16), 4cqi); font-weight: 500; white-space: nowrap; }
   .ac-dernieres :is(th, td):is(:first-child, :nth-child(2)) { text-align: start; }
   .ac-dernieres :is(th, td):last-child { padding-inline-end: 0; }
-  .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: var(--t-14); }
+  .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: min(var(--t-14), 3.5cqi); }
   .ac-dernieres tbody a { display: flex; align-items: center; gap: 14px; min-height: 24px; color: inherit; white-space: normal; }
 }
 

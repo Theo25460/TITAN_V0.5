@@ -98,7 +98,7 @@ test("a record set by the session, and success cards", () => {
   assert.equal(card.tone, "amber");
   assert.deepEqual(card.record, { label: "10 km", value: "52:10", previous: "54:02" });
   const record = S.achievement({ type: "record", title: "Charge maximale", value: "120 kg", sport: "Musculation", previous: "115 kg" });
-  assert.equal(record.eyebrow, "Record personnel · Musculation");
+  assert.equal(record.eyebrow, "Record personnel, Musculation");
   assert.equal(record.progress, "avant : 115 kg");
   assert.equal(S.achievement({ type: "record", title: "5 km", value: "24:10", previous: null }).progress, "Premier repère");
   assert.equal(S.achievement({ type: "milestone", title: "Ma 100e séance", value: "100" }).tone, "cyan");

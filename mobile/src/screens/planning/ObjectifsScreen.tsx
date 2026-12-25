@@ -134,7 +134,7 @@ function Rangee({ x, last, onPress }: { x: Lu; last: boolean; onPress: () => voi
   const phrase = e.etat === "encours" ? reste(e) : e.etat === "avenir" ? t("objectifs.avenir", { jour: jourMois(g.start_date) }) : t("objectifs.compte", { fait, cible });
   return (
     <Tap onPress={onPress} accessibilityLabel={`${g.title}, ${phrase}`} style={[styles.rangee, !last && styles.trait]} testID={`objectif-${g.id}`}>
-      <View style={{ flex: 1, gap: 6 }}><Txt as="row">{g.title}</Txt><Progress value={e.valeur} max={e.cible} label={g.title} /><Txt as="secondary">{phrase}</Txt></View>
+      <View style={{ flex: 1, gap: 6 }}><Txt as="row" beside={34}>{g.title}</Txt><Progress value={e.valeur} max={e.cible} label={g.title} /><Txt as="secondary" beside={34}>{phrase}</Txt></View>
       <Icon name="chevron" size={20} color={colors.tx2} />
     </Tap>
   );

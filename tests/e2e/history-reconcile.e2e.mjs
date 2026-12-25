@@ -146,7 +146,8 @@ test("correct, archive the duplicate, export, restore: the journal, its totals, 
     // An unchanged form sends nothing.
     await menu(page, "corriger");
     await envoyer.click();
-    await form.locator('[role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
+    // Le refus se lit au-dessus du bouton, dans le pied de la feuille (L10).
+    await sheet(page).locator('.feuille-pied [role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
     await fermer(page);
     assert.equal(cloud.patches.length, 1);
 

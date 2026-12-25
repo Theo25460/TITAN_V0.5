@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
+import { blankDraft, prefillFrom, redoFrom } from "../src/lib/entry";
 import { ownerKey } from "../src/lib/storage";
+import { EffortSlider } from "../src/ui/Controls";
 
 jest.setTimeout(60000);
 type Bag = { logs: TrainingLog[]; routines: unknown[]; live: { sport: string; status: string } | null; liveFlag: boolean; outing: { sport: string; status: string } | null };
@@ -35,9 +37,8 @@ const { SessionFormScreen } = require("../src/screens/session/SessionFormScreen"
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
 const nav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), dispatch: jest.fn() };
-const show = (params: object) => render(
-  <SafeAreaProvider initialMetrics={metrics}><ToastProvider><SessionFormScreen navigation={nav} route={{ key: "k", name: "SessionForm", params }} /></ToastProvider></SafeAreaProvider>,
-);
+const tree = (params: object) => <SafeAreaProvider initialMetrics={metrics}><ToastProvider><SessionFormScreen navigation={nav} route={{ key: "k", name: "SessionForm", params }} /></ToastProvider></SafeAreaProvider>;
+const show = (params: object) => render(tree(params));
 let n = 0;
 const log = (sport: string, val: number, unit: string, minutes: number, details: object = {}, daysAgo = 3): TrainingLog => {
   n += 1;
@@ -89,6 +90,24 @@ describe("the last time, in grey", () => {
     show({ sport: "running", duplicateOf: bag.logs[0]!.id });
     expect(screen.getByTestId("distance").props.value).toBe("8,2");
     expect(screen.getByTestId("duration-m").props.value).toBe("45");
+  });
+  test("« Refaire » does not say again how that day felt ; a correction keeps it", () => {
+    const passee = { ...run(), details: { duration: 45, bio: { rpe: 8 } } } as TrainingLog;
+    const muscu = log("muscu_gym", 60, "kg", 50, { bio: { rpe: 9 }, exercises: [{ name: "Squat", kind: "weighted", setRows: [{ weight: 60, reps: 5, rir: 2 }] }] });
+    const [avant, encore] = [prefillFrom(muscu, blankDraft("muscu_gym")), redoFrom(muscu, blankDraft("muscu_gym"))];
+    expect([avant.rpe, avant.exercises[0]!.sets[0]!.rir, encore.rpe, encore.exercises[0]!.sets[0]]).toEqual([9, "2", null, expect.objectContaining({ weight: "60", reps: "5", rir: "" })]);
+    // What is judged, not measured (the shared list of js/core/sport-contracts.js): said again too, and kept by a correction.
+    const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+    const boxe = log("boxing", 60, "min", 60, { extras: { rounds: 6, ...JUGEES } });
+    expect(redoFrom(boxe, blankDraft("boxing")).extras).toEqual({ rounds: 6 });
+    expect(prefillFrom(boxe, blankDraft("boxing")).extras).toEqual({ rounds: 6, ...JUGEES });
+    bag.logs = [passee];
+    show({ sport: "running", duplicateOf: passee.id });
+    const ressenti = () => screen.UNSAFE_getByType(EffortSlider).props.value;
+    expect(ressenti()).toBeNull();
+    screen.unmount();
+    show({ sport: "running", duplicateOf: passee.id, replaces: "owner-a:x" });
+    expect(ressenti()).toBe(8);
   });
 });
 
@@ -254,6 +273,21 @@ describe("live (SEA-19, SEA-20)", () => {
     show({ sport: "running" });
     expect(screen.queryByTestId("distance")).toBeNull();
     expect(screen.getByTestId("direct-measures")).toBeTruthy();
+  });
+  test("the journal arrives after the form: it opens on « En direct » when nobody has begun; what is being written never leaves the screen", async () => {
+    const late = [log("running", 8, "km", 45, { live: true })];
+    const untouched = show({ sport: "running" });
+    expect(screen.getByTestId("distance")).toBeTruthy();
+    bag.logs = late;
+    untouched.rerender(tree({ sport: "running" }));
+    expect(screen.getByTestId("direct-measures")).toBeTruthy();
+    untouched.unmount();
+    bag.logs = [];
+    const begun = show({ sport: "running" });
+    await act(async () => { fireEvent.changeText(screen.getByTestId("distance"), "7"); });
+    bag.logs = late;
+    begun.rerender(tree({ sport: "running" }));
+    expect(screen.getByTestId("distance").props.value).toBe("7");
   });
   test("« Démarrer » starts at once, with the settings of always: reach, no goal", async () => {
     show({ sport: "running", mode: "live" });

@@ -9,6 +9,7 @@ import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, out] = process.argv.slice(2);
 if (!dist || !out) throw new Error("usage: i18n-shots.mjs <exportDir> <outDir>");
@@ -46,7 +47,7 @@ const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
 // PW_CHROMIUM: a Chromium binary to use instead of the one this Playwright version downloads (same switch as tests/e2e).
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const errors = [];
 const layout = [];
 // SHOTS_ONLY=<text>: retake only the screens whose spec contains it (index.json then lists only those).

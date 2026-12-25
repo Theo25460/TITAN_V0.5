@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { Modal } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Alert, DialogHost, resetDialogs } from "../src/components/Dialog";
+import { Alert, DialogHost, openRoute, resetDialogs } from "../src/components/Dialog";
+import { spaceOfRoute } from "../src/theme/space";
+import { spaces } from "../src/theme/tokens";
 
 const metrics = { frame: { x: 0, y: 0, width: 320, height: 640 }, insets: { top: 24, bottom: 16, left: 0, right: 0 } };
 const mount = () =>
@@ -22,6 +24,18 @@ describe("TITAN dialogs replace the system alert (V12-08)", () => {
     expect(screen.getByText("Elle quitte ton journal.")).toBeTruthy();
     const labels = screen.getAllByRole("button").map((b) => b.props.accessibilityLabel);
     expect(labels.slice(-2)).toEqual(["Archiver", "Annuler"]);
+  });
+
+  test("the main button takes the colour of the screen that is open", () => {
+    const etat = { index: 1, routes: [{ name: "Tabs", state: { index: 1, routes: [{ name: "QG" }, { name: "Progress" }] } }, { name: "Routes" }] };
+    expect([openRoute(etat), openRoute({ ...etat, index: 0 }), openRoute(undefined)]).toEqual(["Routes", "Progress", undefined]);
+    for (const [route, espace] of [["Progress", spaces.progres], ["Routes", spaces.seance], [undefined, spaces.qg]] as const) {
+      const vu = render(<SafeAreaProvider initialMetrics={metrics}><DialogHost here={() => spaceOfRoute(route)} /></SafeAreaProvider>);
+      act(() => Alert.alert("Garder ?", undefined, [{ text: "Annuler", style: "cancel" }, { text: "Garder" }]));
+      expect(screen.getByRole("button", { name: "Garder" })).toHaveStyle({ backgroundColor: espace.accent });
+      act(() => resetDialogs());
+      vu.unmount();
+    }
   });
 
   test("runs the chosen action exactly once, even when tapped twice", async () => {

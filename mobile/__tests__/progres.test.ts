@@ -30,11 +30,11 @@ test("PRO-13 : le titre d'une courbe est la réponse, comme sur le site", () => 
   const t = phrases(faits(REGULIER, { sport: "running", periode: "3m" }));
   expect(t[0]).toBe("Tu cours plus : 18 km par semaine, contre 13 avant");
   expect(t[1]).toMatch(/^Et plus vite : 5:\d\d \/km, contre 5:\d\d avant$/);
-  expect(t[2]).toBe("Musculation en salle aussi : 11 semaines sur 12");
+  expect(t[2]).toBe("Muscu aussi : 11 semaines sur 12");
   const tous = phrases(faits([...REGULIER, ...semaines(6, (r) => yoga(r + 3))]));
   expect(tous[0]).toBe("Tu as bougé 12 semaines sur 12");
   expect(tous[1]).toMatch(/^\S.* en tête : \d+ % de ton temps$/);
-  expect(tous[2]).toBe("Le plus régulier : Course à pied, 12 semaines sur 12");
+  expect(tous[2]).toBe("Le plus régulier : Course, 12 semaines sur 12");
 });
 
 test("PRO-08 et PRO-13 : douze mots au plus dans les trois langues, et jamais une accolade", () => {
@@ -219,7 +219,7 @@ test("un exercice connu porte le nom de la langue, à l'écran comme dans la rec
 
 test("une période plus longue que la grille nomme ses vingt-six semaines, dans les trois langues", () => {
   const f = Reponses.construire(semaines(60, (r) => course(r, 8, 44)), { now: NOW, periode: "1a" });
-  expect(phrases(f).at(-1)).toBe("Le plus régulier : Course à pied, 26 semaines sur les 26 dernières");
+  expect(phrases(f).at(-1)).toBe("Le plus régulier : Course, 26 semaines sur les 26 dernières");
   setLocaleForTests("en"); expect(phrases(f).at(-1)).toMatch(/26 weeks out of the last 26$/);
   setLocaleForTests("de"); expect(phrases(f).at(-1)).toMatch(/26 Wochen von den letzten 26$/);
 });

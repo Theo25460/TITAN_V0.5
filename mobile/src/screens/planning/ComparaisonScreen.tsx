@@ -232,12 +232,11 @@ function Pris({ visible, i, c, occupe, onClose, onGarder }: PropsPris & { visibl
   const [libres, setLibres] = useState<boolean[]>(() => (avant?.days ? [...avant.days] : Array<boolean>(7).fill(true))), [pause, setPause] = useState(Boolean(avant?.pause)), [refus, setRefus] = useState("");
   const finir = async () => { const phrase = await onGarder(i, libres, pause); if (phrase) setRefus(phrase); else onClose(); };
   return (
-    <LocalSheet visible={visible} onClose={onClose} title={t("comparer.disponibles")} footer={<Button label={t("programme.enregistrer")} loading={occupe} onPress={finir} testID="pris-valider" />}>
+    <LocalSheet visible={visible} onClose={onClose} title={t("comparer.disponibles")} footer={<View style={{ gap: 8 }}><Erreur testID="pris-erreur">{refus}</Erreur><Button label={t("programme.enregistrer")} loading={occupe} onPress={finir} testID="pris-valider" /></View>}>
       <View style={{ gap: 12 }}>
         <Txt as="secondary">{t("comparer.disponiblesAide")}</Txt>
         <View style={styles.puces}>{libres.map((libre, j) => <Chip key={j} label={majuscule(formatDate(dateDe(WeekPlan.addDays("2026-01-05", j)), { weekday: "short" }).replace(".", ""))} selected={!libre} onPress={() => setLibres(libres.map((x, k) => (k === j ? !x : x)))} testID={`pris-${j}`} />)}</View>
         <Bascule label={t("comparer.semainePause")} value={pause} onChange={setPause} last testID="pris-pause" />
-        <Erreur testID="pris-erreur">{refus}</Erreur>
       </View>
     </LocalSheet>
   );

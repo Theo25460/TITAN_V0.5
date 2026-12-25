@@ -1,4 +1,4 @@
-/* B2 lot Android — doors to the website (FF-06, FF-11, FF-12) and the functions one platform alone has (FF-14). */
+/* B2 lot Android — doors to the website (FF-06, FF-11, FF-12). */
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { Linking } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -10,9 +10,9 @@ import { FriendsScreen } from "../src/screens/community/FriendsScreen";
 import { PrivacyScreen } from "../src/screens/settings/PrivacyScreen";
 import { readFileSync } from "fs";
 import { join } from "path";
-import { COMMUNITY_RULES_URL, RECOURS_URL, siteUrl, WEB_FEATURES, webUrl } from "../src/lib/webHub";
+import { COMMUNITY_RULES_URL, RECOURS_URL, siteUrl, webUrl } from "../src/lib/webHub";
 import { LegalScreen } from "../src/screens/settings/LegalScreen";
-import { WebHubScreen } from "../src/screens/settings/WebHubScreen";
+import { SUR_LE_SITE } from "../src/screens/settings/HelpScreen";
 import { Alone } from "../test-fixtures/stack";
 
 const metrics = { frame: { x: 0, y: 0, width: 360, height: 740 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -50,36 +50,15 @@ let open: jest.SpyInstance;
 beforeEach(() => { open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined); });
 afterEach(() => open.mockRestore());
 
-test("FF-11: the export and analysis doors land on the section they name", () => {
-  render(<SafeAreaProvider initialMetrics={metrics}><WebHubScreen /></SafeAreaProvider>);
-  fireEvent.press(screen.getByTestId("web-export"));
-  expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/profile#compte");
-  fireEvent.press(screen.getByTestId("web-stats"));
-  expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/stats#analyses");
-});
-
-test("FF-06: « Communauté sur le site » opens the website's Communauté by an address the app does not claim", () => {
+test("FF-06, FF-11: a website page opened from the app is never an address the app claims, or Android would send it back here", () => {
   expect(claimed).toEqual(expect.arrayContaining(["/social", "/defi"]));
-  render(<SafeAreaProvider initialMetrics={metrics}><WebHubScreen /></SafeAreaProvider>);
-  // The votes and the ideas moved to the Help centre (L7): aide.test.tsx opens them from the Aide.
-  expect(screen.getByText(/Créer un club, proposer un rendez-vous, résultats des défis par lien/)).toBeTruthy();
-  fireEvent.press(screen.getByTestId("web-communaute"));
-  const url = open.mock.calls.at(-1)![0] as string;
-  expect(url).toBe("https://titan-app.fr/chat");
-  expect(isClaimed(url)).toBe(false);
-  // The factions and the distinctions moved to the notebook of the Aventure (L5): their door follows them.
-  expect(screen.getByText("Factions et Distinctions")).toBeTruthy();
-  fireEvent.press(screen.getByTestId("web-aventure"));
-  expect(open).toHaveBeenLastCalledWith("https://titan-app.fr/adventure#carnet");
-  // Every door of the hub stays on the website.
-  for (const f of WEB_FEATURES) expect(isClaimed(webUrl(f.path))).toBe(false);
-  // The same rule for any website page opened from the app: /social is opened by its other address, the anchor kept.
-  expect(siteUrl("/social#factions")).toBe("https://titan-app.fr/chat#factions");
+  // /social is opened by its other address, the anchor kept.
+  expect(siteUrl("/social#clubs")).toBe("https://titan-app.fr/chat#clubs");
   expect(siteUrl("/social.html?x=1")).toBe("https://titan-app.fr/chat?x=1");
   expect(siteUrl("/recours")).toBe("https://titan-app.fr/recours");
   expect(siteUrl("/socialisation")).toBe("https://titan-app.fr/socialisation");
-  expect(isClaimed(RECOURS_URL)).toBe(false);
-  expect(isClaimed(COMMUNITY_RULES_URL)).toBe(false);
+  expect(webUrl("stats")).toBe("https://titan-app.fr/stats");
+  for (const url of [RECOURS_URL, COMMUNITY_RULES_URL, ...Object.values(SUR_LE_SITE).map(siteUrl)]) expect({ url, claimed: isClaimed(url) }).toEqual({ url, claimed: false });
 });
 
 test("FF-12: the community rules are one tap from the legal screen", () => {

@@ -31,14 +31,16 @@ export function mesuresDetail(log: TrainingLog): { grille: Case[]; autres: Ligne
     if (f.type === "number" && grille.length < (effort ? 5 : 6)) grille.push({ id: f.id, nom, valeur, unite: f.id === "avg_hr" ? "" : unite });
     else autres.push({ id: f.id, nom, valeur: unite ? `${valeur} ${unite}` : valeur });
   }
+  // « 6b » se lit autrement selon l'échelle : elle n'est dite nulle part ailleurs.
+  if (rempli(extras.grade_system)) autres.push({ id: "grade_system", nom: t("progres.fiche.echelle"), valeur: climbLabel(String(extras.grade_system)) });
   if (effort) grille.push({ id: "rpe", nom: t("session.detail.rpe"), valeur: String(rpe), unite: t("progres.fiche.sur10"), dit: rpeText(rpe) });
   return { grille, autres };
 }
 
-/** « Bloc, en salle, Fontainebleau » : ce que la cotation ne dit pas seule. */
+/** « Bloc, en salle » : ce que la cotation ne dit pas seule, en deux informations (DES-10). */
 export function lieuEscalade(log: TrainingLog): string {
   const x = (log.details?.extras ?? {}) as Record<string, unknown>;
-  return x.climbing_discipline ? [x.climbing_discipline, x.location, x.grade_system].filter(Boolean).map((v) => climbLabel(String(v))).join(", ") : "";
+  return x.climbing_discipline ? [x.climbing_discipline, x.location].filter(Boolean).map((v) => climbLabel(String(v))).join(", ") : "";
 }
 
 /** « septembre », « septembre 2025 », ou « 3 décembre » quand c'est le mois de la séance. */

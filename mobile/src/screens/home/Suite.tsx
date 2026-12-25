@@ -3,7 +3,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
 import { avatarImages, worldImages } from "../../core/images";
 import { Format, Sports } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
@@ -23,7 +23,7 @@ import { colors, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
 
 const signe = (nom: IconName) => <View style={styles.signe}><Icon name={nom} size={24} color={colors.tx2} /></View>;
@@ -34,9 +34,9 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
   return (
     <Tap onPress={() => navigation.navigate("Goals", { objectif: objectif.id })} accessibilityLabel={`${objectif.title}, ${phrase}`} testID="accueil-objectif" style={styles.objectif}>
       <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-        <Txt as="row">{objectif.title}</Txt>
+        <Txt as="row" beside={34}>{objectif.title}</Txt>
         <Barre value={etat.valeur} max={etat.cible} label={objectif.title} />
-        <Txt as="secondary">{phrase}</Txt>
+        <Txt as="secondary" beside={34}>{phrase}</Txt>
       </View>
       <Icon name="chevron" size={18} color={colors.tx3} />
     </Tap>
@@ -54,7 +54,7 @@ export function RangeeAventure() {
   const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), dit = a && missionDite(a);
   if (!a || !dit) return null;
   return (
-    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />}
+    <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
       title={dit.titre} detail={dit.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
   );
 }
@@ -94,7 +94,7 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
   const message = useMessage(), garde = useQueryClient();
   const { data } = useSocial(lire);
   const [felicites, setFelicites] = useState<string[]>([]);
-  const parti = useRef("");
+  const parti = useRef(""), grand = useWindowDimensions().fontScale > LARGE;
   const m = useMemo(() => Accueil.ami((data?.moments ?? []).filter((x) => !felicites.includes(`${owner}:${x.id}`)), {}), [data, felicites, owner]);
   if (!m) return null;
   const nom = m.author?.name ?? "", qui = `${owner}:${m.id}`;
@@ -116,15 +116,15 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
     }
   };
   return (
-    <View style={styles.ami} testID="accueil-ami">
-      <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={styles.quoi}>
+    <View style={[styles.ami, grand && styles.dessous]} testID="accueil-ami">
+      <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={[styles.quoi, grand && { flex: undefined }]}>
         <Image source={avatarImages[m.author?.avatar ?? "scout"] ?? avatarImages.scout} style={styles.portrait} accessible={false} accessibilityIgnoresInvertColors />
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Txt as="row">{[nom, m.title].filter(Boolean).join(", ")}</Txt>
-          <Txt as="secondary">{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
+          <Txt as="row" beside={grand ? 56 : 160}>{[nom, String(m.title ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
+          <Txt as="secondary" beside={grand ? 56 : 160}>{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
         </View>
       </Tap>
-      <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={t("accueil.bravoPour", { nom: nom || t("accueil.ami") })} onPress={() => void feliciter()} testID="accueil-bravo" />
+      <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={nom ? t("accueil.bravoPour", { nom }) : undefined} onPress={() => void feliciter()} testID="accueil-bravo" />
     </View>
   );
 }
@@ -142,5 +142,7 @@ const styles = StyleSheet.create({
   quoi: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, minHeight: 48 },
   titre: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginRight: -12 },
   bravo: { minHeight: 48, paddingHorizontal: 14 },
+  // Un grand texte : le bouton passe sous le nom, qui n'est jamais coupé.
+  dessous: { flexDirection: "column", alignItems: "stretch", paddingBottom: 12 },
   portrait: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg3 },
 });

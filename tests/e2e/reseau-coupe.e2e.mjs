@@ -42,6 +42,11 @@ test("l'essai et la page partent du même instant, le 24 décembre 2026 à midi,
     const [jour, heure] = (process.env.INSTANT_ESSAI || "2026-12-24T12:00").split("T"), d = new Date(ici);
     assert.deepEqual([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()], [...jour.split("-"), heure.slice(0, 2)].map(Number));
     assert.equal(await page.evaluate(() => new Date(2026, 0, 2) instanceof Date && new Date("2026-01-02T00:00:00Z").toISOString()), "2026-01-02T00:00:00.000Z");
+    // Un essai qui remplace Date.now est obéi, par « new Date() » et « Date() » aussi, dans l'essai comme dans la page.
+    const pose = () => { const avant = Date.now, fixe = Date.UTC(2026, 9, 29, 12); Date.now = () => fixe; const vu = [Date.now(), new Date().getTime(), Date.parse(Date())]; Date.now = avant; return [vu, Math.abs(new Date().getTime() - Date.now()) < 1000]; };
+    const attendu = [Array(3).fill(Date.UTC(2026, 9, 29, 12)), true];
+    assert.deepEqual(pose(), attendu);
+    assert.deepEqual(await page.evaluate(pose), attendu);
     // Une horloge posée par un essai reste la sienne.
     await page.clock.setFixedTime(new Date("2026-10-29T12:00:00Z"));
     assert.equal(await page.evaluate(() => new Date().toISOString()), "2026-10-29T12:00:00.000Z");

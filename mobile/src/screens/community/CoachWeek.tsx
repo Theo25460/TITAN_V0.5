@@ -25,7 +25,7 @@ const SCORES = ["fatigue", "energy", "sleep", "motivation"] as const;
 type Read = ReturnType<typeof useCheckins>;
 const monday = () => Format.dateKey(Format.weekStart());
 /** « Fatigue 3 sur 5, Sommeil 4 sur 5 » */
-export const scoresOf = (c: Checkin) => SCORES.filter((k) => c.scores?.[k]).map((k) => t("coach.point.note", { nom: t(`coach.point.${k}`), n: Number(c.scores![k]) })).join(", ");
+export const scoresOf = (c: Checkin) => SCORES.filter((k) => c.scores?.[k]).map((k) => t("coach.point.note", { nom: t(`coach.point.${k}`), n: Number(c.scores![k]) })).reduce((dit, x, i) => dit + (i ? (i % 2 ? ", " : "\n") : "") + x, "");
 export const weekOf = (c: Checkin) => t("coach.point.semaine", { jour: dayOf(c.week) });
 
 /** Where this week stands, on one row. */
@@ -70,7 +70,7 @@ export function WeekSheet({ owner, link, read, visible, onClose }: { owner: stri
         <Bascule label={t("coach.point.partager", { nom: nameOf(link, "athlete") })} hint={t("coach.point.partagerDetail")} value={shared} onChange={setShared} last testID="coach-week-share" />
         {before.length ? (
           <Section title={t("coach.point.avant")}>
-            <View>{before.map((c, i) => <Bascule key={c.week} label={weekOf(c)} hint={[scoresOf(c), c.note].filter(Boolean).join(". ")} value={c.shared === true} disabled={!!busy} onChange={(on) => { void show(c, on); }} last={i === before.length - 1} testID={`coach-week-${c.week}`} />)}</View>
+            <View>{before.map((c, i) => <Bascule key={c.week} label={weekOf(c)} hint={[scoresOf(c), c.note].filter(Boolean).join("\n")} value={c.shared === true} disabled={!!busy} onChange={(on) => { void show(c, on); }} last={i === before.length - 1} testID={`coach-week-${c.week}`} />)}</View>
           </Section>
         ) : null}
       </View>

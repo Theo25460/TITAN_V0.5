@@ -10,16 +10,19 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
 .cr-main[data-vue="carte"] > #aventure { position: absolute; inset: 0; }
 .cr-main[data-vue="carte"] > :is(.asc-page-head, .coq-bandeau) { position: relative; z-index: 2; }
 .cr-main[data-vue="carte"] > .asc-page-head {
-  flex-wrap: nowrap;
-  align-items: flex-start;
+  flex-wrap: wrap-reverse;
+  align-items: flex-end;
   gap: 0;
   margin: 0;
   padding: calc(var(--safe-t) + var(--haut) + 6px) var(--pad) 0;
   pointer-events: none;
 }
-/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. */
-.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 136px); background: linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
-.cr-main[data-vue="carte"] > .asc-page-head > .cr-nom { display: block; flex: 1; min-width: 0; }
+/* Le voile tient le titre lisible et s'arrête avec lui : la balise 9, juste dessous, garde sa lumière. Texte agrandi : il descend et
+   devient plein jusqu'au bas du nom ; les balises passent dessous, comme sous une barre. */
+.cr-main[data-vue="carte"]::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(var(--safe-t) + var(--haut) + 8.5rem); background: linear-gradient(var(--fond), var(--fond)) top / 100% clamp(0px, (1rem - 17px) * 999, var(--tete-h, 0px)) no-repeat, linear-gradient(var(--voile) 30%, transparent); pointer-events: none; }
+/* Texte agrandi : les icônes gardent la première ligne, le nom du monde prend la suivante ; la mission commence après lui. */
+.cr-main[data-vue="carte"] > .asc-page-head > .cr-nom { display: block; flex: 1 0 0; min-width: min-content; }
+.cr-main[data-vue="carte"] .cr-nom > h1 { hyphens: manual; overflow-wrap: normal; }
 .cr-main .cr-nom > h1 { display: block; min-height: 0; padding: 6px 0 2px; text-wrap: balance; color: var(--encre); font: 800 var(--t-28)/1.107 var(--police); font-stretch: 84%; }
 .cr-main .cr-nom > h1:focus { outline: none; }
 .cr-main .cr-nom > p { color: var(--encre); }
@@ -39,9 +42,11 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(100px + env(sa
 .asc .cr-carte::-webkit-scrollbar { display: none; }
 .cr-carte.tire { cursor: grabbing; user-select: none; }
 .cr-carte.tire * { pointer-events: none; }
-.cr-plan { --ex: 1; --ey: 1; --h: max(100cqh, 56.25cqw, calc(520px * var(--ey) + var(--mission-h, 224px) + 64px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+.cr-plan { --ex: 1; --ey: 1; --h: calc(max(100cqh, 56.25cqw, 520px * var(--ey) + var(--mission-h, 224px) + 64px) + var(--sous-tete, 0px)); position: relative; width: calc(var(--h) * 16 / 9); height: var(--h); overflow: hidden; }
+/* « Animations réduites » donne un instant de transition à tout : la carte se mesure aussitôt après avoir changé de taille, elle n'en a aucune. */
+:is(.cr-plan, .cr-sentier, .cr-mission) { transition-property: none; }
 .cr-fond { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
-.cr-sentier { position: absolute; top: 0; left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
+.cr-sentier { position: absolute; top: var(--sous-tete, 0px); left: var(--centre, 56%); width: min(100cqw, 460px); height: calc(760px * var(--ey)); translate: -50% 0; }
 [data-monde="aube"] .cr-sentier { --centre: 60%; }
 [data-monde="forge"] .cr-sentier { --centre: 60%; }
 [data-monde="aurores"] .cr-sentier { --centre: 62%; }
@@ -97,7 +102,7 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 [data-ambiance="map-aurora"] .cr-plan::after { background: linear-gradient(200deg, var(--espace), transparent 40%, transparent 70%, var(--technique)); opacity: .28; }
 
 /* ---------- La mission ---------- */
-.cr-mission { position: absolute; z-index: 1; inset: auto 12px 12px; max-height: calc(100% - 24px); padding: 20px 20px 12px; overflow: auto; border-radius: var(--r-grand); background: var(--fond); }
+.cr-mission { position: absolute; z-index: 1; inset: auto 12px 12px; max-height: calc(100% - max(0px, var(--tete-h, 0px)) - 24px); padding: 20px 20px 12px; overflow: auto; border-radius: var(--r-grand); background: var(--fond); }
 .cr-mission > .bt { margin-top: 16px; }
 .cr-mission > .bt.t { margin-top: 4px; }
 .cr-mission > .cr-dit + :is(.cr-segments, .bar) { margin-top: 16px; }
@@ -124,6 +129,9 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 .cr-monde > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cr-monde::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, var(--voile)); }
 .cr-monde > span { position: relative; z-index: 1; }
+/* Texte agrandi : le nom garde ses mots entiers, l'état passe dessous. */
+.titan .cr-monde { flex-wrap: wrap; align-content: flex-end; }
+.cr-monde > .t-section { flex: 1 1 0; min-width: min-content; }
 .cr-monde > .t-etiquette { flex: none; }
 /* Un monde à découvrir n'est encore qu'une silhouette. */
 .cr-monde[data-etat="avenir"] > img, .cr-monde[data-etat="ferme"] > img { filter: grayscale(1) brightness(.4) contrast(1.3); }
@@ -141,9 +149,12 @@ button.cr-lieu > .i { position: relative; width: 16px; height: 16px; }
 /* ---------- Le Carnet et les Rencontres : deux pages qui défilent ---------- */
 @media (max-width: 699.98px) { body[data-fille] .asc-topbar { display: none; } }
 .cr-main > .asc-page-head.fille { flex-wrap: nowrap; gap: 4px; }
-.cr-main > .asc-page-head.fille > [data-retour] { flex: none; margin-inline-start: -10px; }
+.cr-main > .asc-page-head.fille > [data-retour] { flex: none; }
+@media (min-width: 700px) { .cr-main > .asc-page-head.fille > [data-retour] { margin-inline-start: -12px; } }
 .cr-main > .asc-page-head.fille > .cr-nom { display: block; }
-.cr-main > .asc-page-head.fille .cr-nom > h1 { padding: 0; font-size: var(--t-20); line-height: 1.3; }
+.cr-main > .asc-page-head.fille .cr-nom > h1 { display: flex; min-height: var(--topbar); padding: 0; font-size: var(--t-20); line-height: 1.3; }
+@media (min-width: 700px) { .cr-main > .asc-page-head.fille .cr-nom > h1 { font-size: var(--t-28); } }
+@media (min-width: 1100px) { .cr-main > .asc-page-head.fille > [data-retour] { position: absolute; inset: 6px auto auto -44px; margin: 0; } }
 .cr-carnet { display: grid; gap: 28px; margin-top: 12px; }
 .cr-carnet > div:empty { display: none; }
 .titan .cr-grade { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; width: 100%; }

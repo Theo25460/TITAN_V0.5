@@ -140,6 +140,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
           </View>
           {duo.failed ? <Failed text={t("community.duo.error")} onRetry={() => { void duo.refetch(); }} /> : null}
           {cordees.failed ? <Failed text={t("community.cordee.error")} onRetry={() => { void cordees.refetch(); }} /> : null}
+          {shared.failed && !all.length ? <Failed text={t("community.together.error")} onRetry={() => { void shared.refetch(); }} /> : null}
           {rows.length > seen.length ? <Button kind="text" label={t("community.challenge.all", { count: rows.length })} onPress={() => setSheet("all")} testID="challenges-all" /> : null}
         </View>
 

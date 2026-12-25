@@ -1,6 +1,6 @@
 /* « Par quoi commences-tu ? » (L9 : ENT-03, NAV-12), le même écran que /onboarding sur le site : neuf sports, une recherche, Importer.
    Choisir un sport ouvre sa saisie, où « En direct » se choisit aussi. Aucun réglage avant la première séance : les sports favoris et
-   la semaine se règlent dans le Profil, et l'objectif se propose après la première séance (components/CapCard.tsx). */
+   la semaine se règlent dans le Profil. */
 import { useNavigation } from "@react-navigation/native";
 import { useRef } from "react";
 import { View } from "react-native";

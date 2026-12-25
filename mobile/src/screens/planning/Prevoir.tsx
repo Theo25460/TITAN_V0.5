@@ -98,6 +98,7 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
       visible={visible} onClose={onClose} title={jourDe?.titre ?? majuscule(jourLong(v.jour))}
       footer={
         <View style={{ gap: 4 }}>
+          <Erreur>{refus && !refus.champ ? refus.phrase : ""}</Erreur>
           <Button label={aChanger || jourDe ? t("planning.enregistrer") : phrasePoser(v)} loading={plan.occupe} onPress={poser} testID="pv-poser" />
           {aChanger ? <Button kind="text" label={t("planning.retirer")} disabled={plan.occupe} onPress={demanderRetrait} testID="pv-retirer" /> : null}
         </View>
@@ -133,7 +134,6 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
           </View>
         )}
         <TextField label={t("planning.nom")} placeholder={t("planning.nomExemple")} value={v.note} onChangeText={(note) => changer({ note })} maxLength={80} testID="pv-note" />
-        <Erreur>{refus && !refus.champ ? refus.phrase : ""}</Erreur>
       </View>
       <Choisir visible={question} titre={t("planning.retirerTitre")} onClose={() => setQuestion(false)} testID="pv-retirer"
         options={[{ id: "une", libelle: t("planning.cetteFois") }, { id: "toutes", libelle: t("planning.chaqueFois", { jour: jourNom(prevue?.jour ?? v.jour) }) }]} onChoisir={(id) => { void retirer(id === "toutes"); }} />
@@ -161,10 +161,10 @@ export function Deplacee({ demande, plan, onReporter, onClose }: { demande: Dema
   return (
     <LocalSheet
       visible={Boolean(demande)} onClose={fermer} title={t("planning.deplaceeTitre")}
-      footer={<ButtonRow buttons={[
+      footer={<View style={{ gap: 8 }}><Erreur testID="dp-erreur">{refus}</Erreur><ButtonRow buttons={[
         { label: t("planning.reporter"), onPress: () => { fermer(); onReporter(prevue); }, disabled: plan.occupe, testID: "dp-reporter" },
         { label: t("planning.ignorer"), kind: "secondary", onPress: () => envoyer(() => Prevision.retirer(schedule, prevue.id, { today }).schedule, t("planning.retiree")), loading: plan.occupe, testID: "dp-ignorer" },
-      ]} />}
+      ]} /></View>}
     >
       <ListRow visual={<VisuelSport sport={prevue.sport} />} title={nomPrevue(prevue)} detail={[jourLong(prevue.jour), detailPrevue(prevue)].filter(Boolean).join(", ")} last />
       {seances.length ? (
@@ -178,7 +178,6 @@ export function Deplacee({ demande, plan, onReporter, onClose }: { demande: Dema
           })}
         </View>
       ) : null}
-      <Erreur testID="dp-erreur">{refus}</Erreur>
     </LocalSheet>
   );
 }

@@ -19,6 +19,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { CircleDigestCard } from "./CircleDigestCard";
 import { Face, Mark, useLast, useMyFace } from "./parts";
+import { plain } from "./CordeeSheets";
 import type { Person } from "./PersonSheet";
 import { sharedLine, sharedOnes, useShareds, type Expedition } from "./TogetherSheet";
 import { useAct } from "./useAct";
@@ -56,11 +57,11 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
   const share = (m: api.Moment) => {
     const name = m.mine ? t("community.common.you") : m.author.name;
     const date = m.visibility === "private" ? t("community.shares.private", { when: when(m.created_at) }) : when(m.created_at);
-    const known = m.mine || !!m.author.id;
+    const known = m.mine || !!m.author.id, beside = m.sport ? 58 + 46 : 58;
     const who = (
       <>
         <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} name={m.author.name} />
-        <View style={styles.main}><Txt as="row">{name}</Txt><Txt as="secondary">{date}</Txt></View>
+        <View style={styles.main}><Txt as="row" beside={beside}>{name}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View>
         {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
       </>
     );
@@ -70,7 +71,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
           <Tap style={styles.who} accessibilityLabel={`${name}, ${date}`} testID={`moment-who-${m.id}`}
             onPress={() => (m.mine ? setMine(m.id) : onPerson({ id: m.author.id, name: m.author.name, avatar: m.author.avatar, about: { kind: "moment", targetId: m.id, where: "moment" } }))}>{who}</Tap>
         ) : <View style={styles.who}>{who}</View>}
-        <View style={styles.said}><Txt as="section">{m.title}</Txt>{m.detail ? <Txt>{m.detail}</Txt> : null}</View>
+        <View style={styles.said}><Txt as="section">{plain(m.title)}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
         {m.mine ? (m.cheers ? <Txt as="secondary" testID={`moment-cheers-${m.id}`}>{t("community.shares.received", { count: m.cheers })}</Txt> : null)
           : <View style={styles.cheer}><Chip label={m.cheers ? t("community.shares.bravos", { n: Format.number(m.cheers) }) : t("community.shares.bravo")} selected={m.cheered} onPress={busy === m.id ? undefined : () => { void cheer(m); }} testID={`cheer-${m.id}`} /></View>}
       </View>
@@ -132,7 +133,7 @@ function MySheet({ owner, moment, onClose }: { owner: string; moment: api.Moment
   return (
     <LocalSheet visible={!!moment} onClose={onClose} title={t("community.shares.mine")}>
       <View style={styles.sheet} testID="my-share">
-        <View style={styles.said}><Txt as="section">{m.title}</Txt>{m.detail ? <Txt>{m.detail}</Txt> : null}</View>
+        <View style={styles.said}><Txt as="section">{plain(m.title)}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
         <Txt as="secondary">{[when(m.created_at), m.cheers ? t("community.shares.received", { count: m.cheers }) : ""].filter(Boolean).join(", ")}</Txt>
         <Txt as="secondary">{t("community.shares.who")}</Txt>
         <ListRow title={t("community.shares.remove")} danger chevron={false} last onPress={() => { void remove(); }} testID="remove-share" />

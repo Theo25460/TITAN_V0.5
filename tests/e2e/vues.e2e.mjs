@@ -196,5 +196,7 @@ test("sans TITAN+ ni vue gardée, l'écran montre l'offre, pas un conseil imposs
   try {
     await feuille(page).getByRole("link", { name: "Voir TITAN+" }).waitFor();
     assert.doesNotMatch(plat(await feuille(page).innerText()), /Garde un réglage/);
+    const ecart = await feuille(page).evaluate((d) => d.querySelector("[data-liste] a").getBoundingClientRect().top - d.querySelector("[data-liste] p").getBoundingClientRect().bottom);
+    assert.ok(ecart >= 16, `la phrase et le bouton ne se touchent pas (${ecart} px)`);
   } finally { await context.close(); }
 });

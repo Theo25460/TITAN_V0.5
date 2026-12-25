@@ -120,9 +120,9 @@ test('a loop is shown as asked beside obtained, and every line says it is a pref
     const plan = P.readResponse(200, answer()).plan;
     const facts = P.loopFacts(plan, { distanceM: 20000, ceilingM: 300, prefer: { flat: true, quiet: false, unpaved: true } });
     assert.deepEqual(facts.map(f => f.key), ['distance', 'climb', 'prefer']);
-    assert.equal(facts[0].text, 'Distance demandée : 20,0 km · obtenue : 21,4 km (+7 %). La longueur d’une boucle est une préférence, pas une garantie.');
+    assert.equal(facts[0].text, 'Distance demandée : 20,0 km, obtenue : 21,4 km (+7 %). La longueur d’une boucle est une préférence, pas une garantie.');
     assert.equal(facts[1].over, true);
-    assert.match(facts[1].text, /D\+ souhaité : 300 m au plus · obtenu : 420 m — au-dessus de ton souhait\. Préférence, pas garantie/);
+    assert.match(facts[1].text, /D\+ souhaité : 300 m au plus, obtenu : 420 m — au-dessus de ton souhait\. Préférence, pas garantie/);
     assert.match(facts[2].text, /plutôt plat, chemins plutôt que bitume.*préférence, pas garantie/);
     assert.ok(facts.every(f => /préférence, pas (une )?garantie/i.test(f.text)));
     const under = P.loopFacts({ ...plan, distanceM: 19000, ascentM: 250 }, { distanceM: 20000, ceilingM: 300 });

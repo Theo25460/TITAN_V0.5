@@ -59,6 +59,8 @@ test("Statistiques, mesure Pas : une moyenne sur les seuls jours comptés, un to
     assert.match(dit, /5 800 pas par jour en moyenne/);
     assert.match(dit, /Environ 17 400 pas, sur 3 jours comptés/, "une estimation, et des jours sans chiffre qui ne valent pas zéro");
     assert.equal(await page.locator('a[href="/reglages#sources"]').count(), 1, "les sources sont dans les Réglages");
+    const ecart = await page.evaluate(() => document.querySelector('a[href="/reglages#sources"]').getBoundingClientRect().top - document.querySelector(".reponse").getBoundingClientRect().bottom);
+    assert.ok(ecart >= 16, `le bouton ne touche pas la dernière semaine : ${ecart} px`);
     assert.deepEqual(await page.evaluate(() => [window.appels.length, window.appels[0].p_to]), [1, "2026-10-29"], "une seule lecture");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });

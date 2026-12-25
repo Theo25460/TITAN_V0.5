@@ -7,7 +7,7 @@ import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, StyleSheet, View } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
 import { GpsEngine, type GpsLive } from "../core";
-import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, zoomBy, type View as MapView } from "../lib/tiles";
+import { fitView, MAX_ZOOM, MIN_ZOOM, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, tileUrl, toScreen, worldPx, zoomBy, type View as MapView } from "../lib/tiles";
 import { colors, radius, space, TOUCH } from "../theme/tokens";
 import { Tap } from "./Pressable";
 import { T } from "./Text";
@@ -29,18 +29,33 @@ export function scaleBar(lat: number, z: number, maxPx = 96): { metres: number; 
 }
 
 const MAX_DRAWN = 1800;
-/** The parts of a line that can be seen: points outside the box (with a margin) are dropped, the line is cut there, and a very
-    dense remainder is thinned evenly. Keeps a 12 000-point trace cheap to draw once per second. */
+/** Does the straight line from `a` to `b` pass through the box of half-sides `hw` and `hh` around the origin? */
+function crosses(a: { x: number; y: number }, b: { x: number; y: number }, hw: number, hh: number): boolean {
+  const dx = b.x - a.x, dy = b.y - a.y;
+  let enter = 0, leave = 1;
+  for (const [d, room] of [[-dx, a.x + hw], [dx, hw - a.x], [-dy, a.y + hh], [dy, hh - a.y]] as const) {
+    if (d === 0) { if (room < 0) return false; continue; }
+    if (d < 0) enter = Math.max(enter, room / d); else leave = Math.min(leave, room / d);
+  }
+  return enter <= leave;
+}
+/** The parts of a line that can be seen: the legs that miss the box (with a margin) are dropped, the line is cut there, and a very dense
+    remainder is thinned evenly. A leg is judged as a whole: a long one crosses the box with its two ends far away. Keeps a 12 000-point
+    trace cheap to draw once per second. */
 export function visibleRuns<P extends Pt>(segs: P[][], view: MapView, w: number, h: number): P[][] {
-  const k = 360 / (TILE * 2 ** view.z), margin = Math.max(w, h);
-  const dLon = (w / 2 + margin) * k, dLat = (h / 2 + margin) * k * Math.cos((view.lat * Math.PI) / 180);
+  const k = 360 / (TILE * 2 ** view.z), margin = Math.max(w, h), hw = w / 2 + margin, hh = h / 2 + margin;
+  const dLon = hw * k, dLat = hh * k * Math.cos((view.lat * Math.PI) / 180), c = worldPx(view.lat, view.lon, view.z);
   const inside = (p: Pt) => Math.abs(p.lat - view.lat) <= dLat && Math.abs(p.lon - view.lon) <= dLon;
+  const fromCentre = (p: Pt) => { const q = worldPx(p.lat, p.lon, view.z); return { x: q.x - c.x, y: q.y - c.y }; };
+  /** Both ends beyond the same side: most of a long trace, told without any projection. */
+  const beyond = (a: Pt, b: Pt) => Math.min(a.lat, b.lat) > view.lat + dLat || Math.max(a.lat, b.lat) < view.lat - dLat || Math.min(a.lon, b.lon) > view.lon + dLon || Math.max(a.lon, b.lon) < view.lon - dLon;
+  const seen = (a: Pt, b: Pt) => inside(a) || inside(b) || (!beyond(a, b) && crosses(fromCentre(a), fromCentre(b), hw, hh));
   const runs: P[][] = [];
   for (const s of segs) {
+    if (s.length === 1 && inside(s[0]!)) runs.push([s[0]!]);
     let run: P[] = [];
-    for (let i = 0; i < s.length; i++) {
-      const p = s[i]!;
-      if (inside(p) || (i > 0 && inside(s[i - 1]!)) || (i + 1 < s.length && inside(s[i + 1]!))) run.push(p);
+    for (let i = 1; i < s.length; i++) {
+      if (seen(s[i - 1]!, s[i]!)) { if (!run.length) run.push(s[i - 1]!); run.push(s[i]!); }
       else if (run.length) { runs.push(run); run = []; }
     }
     if (run.length) runs.push(run);
@@ -49,6 +64,14 @@ export function visibleRuns<P extends Pt>(segs: P[][], view: MapView, w: number,
   if (total <= MAX_DRAWN) return runs;
   const step = Math.ceil(total / MAX_DRAWN);
   return runs.map((r) => r.filter((_, i) => i === 0 || i === r.length - 1 || i % step === 0));
+}
+
+/** A subtle grid that moves with the map, so a drag is visible even on an empty ground. */
+export function groundGrid(view: MapView, w: number, h: number) {
+  const origin = toScreen({ lat: 0, lon: 0 }, view, w, h), step = 64, out: { key: string; x1: number; y1: number; x2: number; y2: number }[] = [];
+  for (let x = ((origin.x % step) + step) % step; x < w; x += step) out.push({ key: `v${Math.round(x)}`, x1: x, y1: 0, x2: x, y2: h });
+  for (let y = ((origin.y % step) + step) % step; y < h; y += step) out.push({ key: `h${Math.round(y)}`, x1: 0, y1: y, x2: w, y2: y });
+  return out;
 }
 
 export function GpsLiveMap({ segs, planned = null, position = null, moving = false, places = [], sport, basemap, mode = "live", height, accessibilityLabel }: {
@@ -130,14 +153,7 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
     const l = { x: c.x + Math.sin(a - 0.5) * 12, y: c.y - Math.cos(a - 0.5) * 12 }, r = { x: c.x + Math.sin(a + 0.5) * 12, y: c.y - Math.cos(a + 0.5) * 12 };
     return `${tip.x.toFixed(1)},${tip.y.toFixed(1)} ${l.x.toFixed(1)},${l.y.toFixed(1)} ${r.x.toFixed(1)},${r.y.toFixed(1)}`;
   };
-  // A subtle grid that moves with the map, so a drag is visible even on an empty ground.
-  const grid = useMemo(() => {
-    if (tiles || !view) return [] as { key: string; x1: number; y1: number; x2: number; y2: number }[];
-    const origin = toScreen({ lat: 0, lon: 0 }, view, w, h), step = 64, out = [];
-    for (let x = ((origin.x % step) + step) % step; x < w; x += step) out.push({ key: `v${Math.round(x)}`, x1: x, y1: 0, x2: x, y2: h });
-    for (let y = ((origin.y % step) + step) % step; y < h; y += step) out.push({ key: `h${Math.round(y)}`, x1: 0, y1: y, x2: w, y2: y });
-    return out;
-  }, [tiles, view, w, h]);
+  const grid = useMemo(() => (tiles || !view ? [] : groundGrid(view, w, h)), [tiles, view, w, h]);
 
   return (
     <View style={[styles.box, height ? { height } : { flex: 1, minHeight: 160 }]} onLayout={(e) => setSize({ w: Math.max(120, Math.round(e.nativeEvent.layout.width)), h: Math.max(120, Math.round(e.nativeEvent.layout.height)) })} testID="gps-map">
@@ -171,23 +187,25 @@ export function GpsLiveMap({ segs, planned = null, position = null, moving = fal
       ) : null}
       {view && !following ? (
         <Tap onPress={() => setFree(null)} accessibilityLabel={mode === "live" ? t("live.map.recenterLive") : t("live.map.recenterOverview")} style={styles.recenter} testID="gps-map-recenter">
-          <T variant="caption" color={colors.cyInk}>{t("live.map.recenter")}</T>
+          <T variant="label" color={colors.cyInk}>{t("live.map.recenter")}</T>
         </Tap>
       ) : null}
       <View style={styles.bottomLeft} pointerEvents="none">
-        {bar ? (
-          <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
-            <T variant="caption" color={colors.tx}>{bar.label}</T>
-            <View style={[styles.scale, { width: bar.px }]} />
-          </View>
-        ) : null}
+        {bar ? <MapScale bar={bar} /> : null}
         <T variant="caption" tone="faint" style={styles.note}>{tiles ? TILES_ATTRIBUTION : t("live.map.neutral")}</T>
       </View>
     </View>
   );
 }
 
-function MapButton({ label, hint, onPress, disabled, testID }: { label: string; hint: string; onPress: () => void; disabled?: boolean; testID: string }) {
+export const MapScale = ({ bar }: { bar: { px: number; label: string } }) => (
+  <View accessible accessibilityRole="text" accessibilityLabel={t("live.map.scale", { label: bar.label })} testID="gps-map-scale">
+    <T variant="label" color={colors.tx}>{bar.label}</T>
+    <View style={[styles.scale, { width: bar.px }]} />
+  </View>
+);
+
+export function MapButton({ label, hint, onPress, disabled, testID }: { label: string; hint: string; onPress: () => void; disabled?: boolean; testID: string }) {
   return (
     <Tap onPress={onPress} disabled={disabled} accessibilityLabel={hint} style={styles.button} testID={testID}>
       <T variant="h3" color={colors.tx} accessibilityRole="none">{label}</T>

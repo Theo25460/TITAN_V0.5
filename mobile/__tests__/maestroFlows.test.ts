@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Codex, Sports } from "../src/core";
 import { CATALOGS } from "../src/i18n/messages";
+import { keepTogether } from "../src/ui/keepTogether";
 
 const files = (dir: string, ext: RegExp): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name), ext) : ext.test(e.name) ? [join(dir, e.name)] : []));
 const E2E = join(__dirname, "../e2e"), SRC = join(__dirname, "../src");
@@ -18,8 +19,9 @@ const templates = [...new Set([...code.matchAll(/`([A-Za-z][\w-]*\$\{[^`\n]*)`/g
   .map((s) => new RegExp(`^${s.split(/\$\{[^}]*\}/).map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+)")}$`));
 const dynamic = (id: string) => templates.some((t) => id.match(t)?.slice(1).every((x) => VARIES.has(x) || Sports.conf(x) !== null));
 const steps = files(E2E, /\.yaml$/).flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((line, i) => {
-  const m = line.match(/^\s*(?:- )?(id|text|element|visible|notVisible|assertVisible|assertNotVisible|tapOn): *"(.*)"\s*$/);
-  return m ? [{ where: `${f.slice(E2E.length + 1)}:${i + 1}`, kind: m[1]!, value: m[2]!.replace(/\\\\/g, "\\") }] : [];
+  const m = line.match(/^\s*(?:- )?(id|text|element|visible|notVisible|assertVisible|assertNotVisible|tapOn|longPressOn): *(["'])(.*)\2\s*$/);
+  // Entre guillemets, YAML double les barres obliques ; entre apostrophes, il les laisse.
+  return m ? [{ where: `${f.slice(E2E.length + 1)}:${i + 1}`, kind: m[1]!, value: m[2] === "'" ? m[3]! : m[3]!.replace(/\\\\/g, "\\") }] : [];
 }));
 /** Maestro compare la phrase entière, sans tenir compte des majuscules. */
 const whole = (pattern: string) => new RegExp(`^(?:${pattern.replace(/^\(\?i\)/, "")})$`, "is");
@@ -49,4 +51,11 @@ test("chaque phrase attendue par un parcours sur émulateur s'écrit encore ains
     return !written.some((w) => wanted.test(w.sample) || (w.words && said.some((s) => w.form.test(s))));
   });
   expect(missing.map((s) => `${s.where} ${s.value}`)).toEqual([]);
+});
+
+/* L'écran garde « séance ? » ou « 10 km » d'un seul tenant, avec une espace insécable. Maestro compare les espaces à la lettre : une espace
+   simple à cet endroit ne trouve plus la phrase, et le parcours s'arrête sur l'émulateur seulement. Il écrit « .{1,2} ». */
+test("un parcours n'attend jamais une espace simple là où l'écran en met une insécable", () => {
+  const plain = steps.filter((s) => s.kind !== "id").map((s) => ({ ...s, read: s.value.replace(/\.\{1,2\}/g, "\u00a0").replace(/\\/g, "") }));
+  expect(plain.filter(({ read }) => keepTogether(read) !== read).map((s) => `${s.where} ${s.value}`)).toEqual([]);
 });

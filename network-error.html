@@ -3,25 +3,36 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Hors ligne — TITAN</title>
+    <title>Hors ligne | TITAN</title>
     <meta name="description" content="Pas de réseau : tes séances restent sur ton appareil et partiront au retour de la connexion." />
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#090c10" />
     <link rel="icon" href="/favicon.ico" />
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
-    <link rel="stylesheet" href="/css/signature.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc ob-page" data-shell="none">
-    <main class="ob-main" id="contenu">
-      <section class="asc-hero" style="display:grid;gap:16px;margin-top:12vh">
-        <p class="asc-eyebrow cy">Hors ligne</p>
-        <h1 class="cm-exp-title">Pas de réseau pour l’instant.</h1>
-        <p class="asc-lead">Cette page n’a pas encore été ouverte sur cet appareil. Les séances que tu enregistres restent sur ton téléphone et partiront toutes seules au retour de la connexion.</p>
-        <div class="asc-row-flex"><a class="asc-btn asc-btn-primary" href="/training">Enregistrer une séance</a><a class="asc-btn asc-btn-secondary" href="/aujourdhui">Accueil</a><a class="asc-btn asc-btn-ghost" href="">Réessayer</a></div>
-        <p><a class="asc-btn asc-btn-ghost" href="/service">Assistance</a></p>
-      </section>
+  <!-- AID-04 : la page que le service worker montre quand une adresse n'a jamais été ouverte ici. Elle garde la navigation, le bandeau
+       et un seul bouton ; elle ne parle à aucun serveur et ne charge ni le compte ni la mesure d'audience. -->
+  <body class="asc titan" data-territory="qg" data-gabarit="lecture">
+    <a class="asc-skip" href="#contenu">Aller au contenu</a>
+    <script src="/js/app/icons.js?v=300.1-eq2"></script>
+    <script src="/js/app/sport-icons.js?v=1"></script>
+    <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/app/shell-nav.js?v=1"></script>
+    <main class="asc-main" id="contenu">
+      <header class="asc-page-head"><h1>Pas de réseau</h1></header>
+      <div class="coq-bandeau" data-bandeau data-etat="offline"><p>Hors ligne, tes séances seront envoyées plus tard.</p></div>
+      <div class="vide">
+        <p class="t-texte">Cette page s’ouvrira avec le réseau. Une séance se note déjà.</p>
+        <a class="bt j s" href="/training"><span>Noter une séance</span></a>
+        <a class="bt t" href="" data-reessayer><span>Réessayer</span></a>
+        <a class="bt t" href="/service"><span>Aide</span></a>
+      </div>
     </main>
+    <script src="/js/app/hors-ligne.js?v=1"></script>
   </body>
 </html>

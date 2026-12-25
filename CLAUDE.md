@@ -40,7 +40,7 @@ venaient de sessions d'agents).
 | Composants, textes, charte | `js/ui/`, `js/textes/fr.js`, `css/titan/`. Couleurs et tailles : `design/jetons.json`, puis `node tools/build-jetons.mjs` |
 | Règles sans interface | `js/core/` (XP : `effort.js` ; sports : `sports.js`). Copie exacte dans `mobile/src/core/web/` |
 | Compte, synchronisation, file hors ligne | `js/state.js`, `js/training-store.js` |
-| Ancienne interface, à ne pas étendre | `js/main.js`, `js/ui.js`, `js/titan_features.js`, `css/style.css` |
+| Ancienne interface, à ne pas étendre | `js/main.js`, `js/ui.js`, `js/titan_features.js`, `css/ascension*.css` |
 | Paiements, itinéraires, assistance | `functions/` |
 | Application Android et iPhone | `mobile/`. Lire d'abord `mobile/AGENTS.md` |
 | Base | `supabase/migrations/`, puis `supabase/proposed/`, dont les huit fichiers sont en service malgré le titre de son README. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
@@ -48,7 +48,7 @@ venaient de sessions d'agents).
 
 `README.md`, `docs/ARCHITECTURE.md` et `TITAN_REPRISE_CONTEXTE.md` décrivent en partie une ancienne version.
 
-**Ne pas lire en entier** : `js/core/sports-catalog.js` et sa copie mobile (400 Ko), `js/titan_features.js`, `js/textes/fr.js`, `css/style.css`,
+**Ne pas lire en entier** : `js/core/sports-catalog.js` et sa copie mobile (400 Ko), `js/titan_features.js`, `js/textes/fr.js`,
 `css/icons.css`, `mobile/src/i18n/messages/*.ts`, `mobile/src/**/*.generated.ts`, `supabase/release-*`, `TODO_PUBLIC_RELEASE.md`, `docs/v2/`.
 Chercher avec `git grep -n`, puis lire la plage utile.
 

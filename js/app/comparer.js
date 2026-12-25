@@ -16,7 +16,7 @@
 
   /* ---------- Les vues ---------- */
   function nouvelleHtml(v, { faute: dit = "" } = {}) {
-    return `<form class="pr-nouveau" novalidate><p class="t-corps">${ecrire(T("phrase"))}</p>
+    return `<form class="pr-nouveau" novalidate><p class="t-texte">${ecrire(T("phrase"))}</p>
       <section class="pr-question" aria-labelledby="cp-q1"><h2 class="t-ligne" id="cp-q1">${ecrire(T("duree"))}</h2><div data-duree>${UI.choix({ nom: T("duree"), actif: String(v.count), options: DUREES.map((n) => ({ id: String(n), libelle: String(n) })) })}</div></section>
       ${UI.champ({ id: "cp-debut", libelle: T("debut"), valeur: v.start, type: "date", taille: "texte", clavier: "" })}
       ${UI.champ({ id: "cp-a", libelle: T("nomA"), valeur: v.a, gris: T("noms.a"), taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}${UI.champ({ id: "cp-b", libelle: T("nomB"), valeur: v.b, gris: T("noms.b"), taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}
@@ -209,8 +209,8 @@
     }
     const k = r.slice(-1), finir = (d) => { const nom = G.valeur(d, "cp-nom"); if (!nom) return G.marquer(d, "cp-nom", T("erreurs.NOM")); d.close(); garder((s) => BS().rename(s, id, { variant: k, name: nom }, o()), T("gardee")); };
     ouvrir({
-      titre: T("renommer", { nom: x.plans[k].name }), contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "cp-nom", libelle: texte("programme.nom"), valeur: x.plans[k].name, taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}<p class="pv-erreur" data-erreur role="alert"></p></form>`,
-      pied: UI.bouton({ libelle: texte("programme.enregistrer"), attrs: { "data-valider": true } }), surClic: (e, d) => { if (e.hasAttribute("data-valider")) finir(d); }, surEnvoi: finir,
+      titre: T("renommer", { nom: x.plans[k].name }), contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "cp-nom", libelle: texte("programme.nom"), valeur: x.plans[k].name, taille: "texte", clavier: "", attrs: { maxlength: 40, autocomplete: "off" } })}</form>`,
+      pied: `${G.LIGNE_REFUS}${UI.bouton({ libelle: texte("programme.enregistrer"), attrs: { "data-valider": true } })}`, surClic: (e, d) => { if (e.hasAttribute("data-valider")) finir(d); }, surEnvoi: finir,
     });
   }
 

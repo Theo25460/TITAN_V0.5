@@ -5,6 +5,7 @@ import { exerciseLabel } from "../core/session";
 import type { Barres, Comparaison, Faits, Ligne, Pas, Reponse, Tendance } from "../core/reponses";
 import { formatDate, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
+import { shortSport } from "./repeat";
 import type { Mark } from "../ui/Charts";
 import { effortName } from "../ui/Controls";
 
@@ -44,6 +45,8 @@ export function deNom(nom: string): string {
 }
 /** La même suite, précédée d'une espace ; vide sans sport. */
 export const deSport = (sport: string | null): string => (sport ? ` ${deNom(Sports.label(sport))}` : "");
+/** « Course », « Muscu » : le nom court d'une rangée ou d'une phrase, comme sur le site. Deux sports au même nom court gardent leur nom entier. */
+export const nomsCourts = (sports: string[]): string[] => { const noms = sports.map(shortSport); return noms.map((nom, k) => (noms.indexOf(nom) === noms.lastIndexOf(nom) ? nom : Sports.label(sports[k]!))); };
 export const nomSport = (sport: string | null) => (sport ? Sports.label(sport) : t("progres.tousSports"));
 
 /* ---------- La phrase d'une courbe ---------- */
@@ -75,10 +78,10 @@ export function phrase(r: Reponse, f: Faits): { titre: string; detail: string } 
     return { titre: moyenneOuTotal(r, f.pas), detail: "" };
   }
   if (r.forme === "crete") return { titre: T("regularite", { actives: r.actives, unites: unite(r.pas, getLocale() === "de" ? r.sur : r.actives), sur: r.sur }), detail: "" };
-  if (r.forme === "parts") return { titre: T("tempsParSport", { nom: Sports.label(r.parts[0].sport), part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
+  if (r.forme === "parts") return { titre: T("tempsParSport", { nom: nomsCourts(r.parts.map((p) => p.sport))[0]!, part: Math.round((r.parts[0].minutes / r.total) * 100) }), detail: "" };
   if (r.forme === "programme") {
     const l = f.sport ? r.autre ?? r.lignes[0] : r.lignes.reduce((a, b) => (b.actives > a.actives ? b : a));
-    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: Sports.label(l.sport), actives: l.actives, semaines: T("unites.semaine", { count: l.actives }), sur: r.dernieres ? T("dernieres", { n: l.sur }) : l.sur }), detail: T("detailProgramme") };
+    return { titre: T(!f.sport ? "programmeTous" : r.autre ? "programmeAussi" : "programmeSeul", { nom: nomsCourts(r.lignes.map((x) => x.sport))[r.lignes.findIndex((x) => x.sport === l.sport)] ?? shortSport(l.sport), actives: l.actives, semaines: T("unites.semaine", { count: l.actives }), sur: r.dernieres ? T("dernieres", { n: l.sur }) : l.sur }), detail: "" };
   }
   return phraseLigne(r);
 }

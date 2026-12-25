@@ -76,7 +76,7 @@
   function etatEnvois() {
     const liste = window.TitanQueue?.list?.() || [], n = liste.length, refusees = liste.filter((x) => x.status === "error" && !x.deferred).length;
     const compte = (k) => `${k} séance${k > 1 ? "s" : ""}`, attente = n ? `${compte(n)} en attente` : "";
-    if (!navigator.onLine) return { etat: "offline", texte: attente ? `Hors ligne, ${attente}` : "Hors ligne. Tu peux continuer, tout reste sur ton appareil." };
+    if (!navigator.onLine) return { etat: "offline", texte: user().guest ? "Hors ligne, tes séances restent sur cet appareil." : attente ? `Hors ligne, ${attente}` : "Hors ligne, tes séances seront envoyées plus tard." };
     // Une valeur refusée ne partira pas seule : elle passe avant ce qui attend le réseau.
     if (refusees && !user().guest) return { etat: "error", texte: `${compte(refusees)} à corriger` };
     if (explicitSync) return { etat: "error", texte: attente || explicitSync };
@@ -88,15 +88,25 @@
     const tete = main?.querySelector(":scope > header, :scope > * > header:first-child, .asc-page-head");
     if (tete) { if (tete.nextElementSibling !== el) tete.after(el); } else if (main && main.firstElementChild !== el) main.prepend(el);
   }
+  /* Ce que le lecteur d'écran entend quand l'état change. Une région n'est lue que si elle est dans la page avant ses mots : celle-ci y est
+     toujours, vide ; le bandeau, lui, se voit. À l'ouverture d'une page, le bandeau se lit à sa place et rien ne s'annonce. */
+  let entendu = null;
+  function direEtat(v) {
+    const avant = entendu, dit = v?.texte || "", revenu = avant?.etat === "offline" && v?.etat !== "offline";
+    entendu = { etat: v?.etat || "", dit };
+    if (!avant || (avant.etat === entendu.etat && avant.dit === dit)) return;
+    const region = document.querySelector("[data-etat-dit]");
+    if (region) region.textContent = revenu ? `De nouveau en ligne${dit ? `, ${dit}` : ""}.` : dit;
+  }
   function bandeau() {
     let el = document.querySelector("[data-bandeau]");
     const v = etatEnvois();
+    direEtat(v);
     if (!v) { el?.remove(); return; }
     if (!el) {
       el = document.createElement("div");
       el.className = "coq-bandeau";
       el.setAttribute("data-bandeau", "");
-      el.setAttribute("role", "status");
     }
     el.dataset.etat = v.etat;
     const detail = v.etat !== "offline" && document.body.dataset.entree !== "reglages";
@@ -121,6 +131,13 @@
     const restoreFocus = NAV.garderFocus();
     const u = user();
     NAV.mount(u);
+    if (!document.querySelector("[data-etat-dit]")) {
+      const dit = document.createElement("p");
+      dit.className = "hors-ecran";
+      dit.setAttribute("role", "status");
+      dit.setAttribute("data-etat-dit", "");
+      root.append(dit);
+    }
     bandeau();
     // The account the next page will draw before its scripts are read. A profile still loading keeps what the device remembers.
     if (window.state?.user?.id) NAV.remember(u);
@@ -175,12 +192,12 @@
   }
 
   /* ---------- Sheets ---------- */
-  function sheet({ title = "", eyebrow = "", body = "", onClose, dock = null } = {}) {
+  function sheet({ title = "", body = "", onClose, dock = null } = {}) {
     const restoreFocus = NAV.garderFocus();
     const d = document.createElement("dialog");
     d.className = "asc-sheet";
     d.setAttribute("aria-label", title);
-    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><div class="asc-stack-sm">${eyebrow ? `<p class="asc-eyebrow">${esc(eyebrow)}</p>` : ""}<h2 class="asc-h2">${esc(title)}</h2></div><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close")}</button></div><div data-sheet-content></div></div>`;
+    d.innerHTML = `<div class="asc-sheet-body"><div class="asc-sheet-head"><h2 class="asc-h2">${esc(title)}</h2><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-close aria-label="Fermer">${icon("close")}</button></div><div data-sheet-content></div></div>`;
     const content = d.querySelector("[data-sheet-content]");
     if (body instanceof Node) content.append(body);
     else content.innerHTML = body;
@@ -310,8 +327,10 @@
   });
 
   /* ---------- Verification request alert (BOT06) ----------
-     An administrator can ask a player to confirm something; the request stays readable on /recours. While one is open
-     this alert is shown on every app page. It informs and links; it never blocks or decides anything. */
+     An administrator can ask a player to confirm something; the request stays readable on /recours. While one is open, the
+     Accueil and Réglages say it in one line, as the app does (VerificationBanner.tsx). The other pages do not ask: a line
+     that arrives late would push down the fields of a session. It informs and links; it never blocks or decides anything. */
+  const PAGES_AVIS = () => document.body?.dataset?.territory === "qg" || document.body?.dataset?.entree === "reglages";
   const VERIFY_RECHECK_MS = 5 * 60 * 1000;
   let verifyCheckedAt = 0;
   let verifyOwner = null;
@@ -325,18 +344,17 @@
     }
     if (!el) {
       el = document.createElement("div");
-      el.className = "asc-verify-alert";
+      el.className = "coq-bandeau";
       el.setAttribute("role", "alert");
       el.setAttribute("data-verify-alert", "");
       sousEntete(el);
     }
-    const text = `${open > 1 ? "Des vérifications te sont demandées" : "Une vérification t’est demandée"} par l’équipe TITAN. Aucune sanction automatique : lis la demande et réponds.`;
-    el.innerHTML = `${icon("info")}<span>${esc(text)}</span><a class="asc-btn asc-btn-secondary" href="/recours#verification">Lire et répondre</a>`;
+    el.innerHTML = `<p>L’équipe attend ${open > 1 ? `${Number(open)} réponses` : "une réponse"} de ta part.</p><a href="/recours#verification">Répondre</a>`;
   }
   async function checkVerification(force) {
     const u = user();
     const client = window.titanClient;
-    if (u.guest || !u.id || !client || typeof client.rpc !== "function" || document.body?.dataset?.shell === "none") return;
+    if (u.guest || !u.id || !client || typeof client.rpc !== "function" || document.body?.dataset?.shell === "none" || !PAGES_AVIS()) return;
     if (verifyOwner !== u.id) { verifyOwner = u.id; verifyCheckedAt = 0; showVerifyAlert(0); }
     if (!force && Date.now() - verifyCheckedAt < VERIFY_RECHECK_MS) return;
     verifyCheckedAt = Date.now();
@@ -461,9 +479,6 @@
       if (ev === "online") explicitSync = null;
       refresh();
     }),
-  );
-  window.addEventListener("offline", () =>
-    toast({ type: "warn", title: "Hors ligne", message: "Tu peux continuer : tes séances restent sur cet appareil et partiront au retour du réseau." }),
   );
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();

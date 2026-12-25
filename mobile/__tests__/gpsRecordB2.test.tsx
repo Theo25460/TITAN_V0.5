@@ -77,6 +77,9 @@ test("before the start: one large button, no explanation block (SEA-32), and eve
   fireEvent.press(screen.getByTestId("direct-settings"));
   // The route, the goal, the steps, the voice and the intention: what the setup screen offered, none of it required.
   for (const id of ["direct-follow-pick", "direct-goal-time", "direct-plan", "direct-voice", "direct-intent-atteindre"]) expect(screen.getByTestId(id)).toBeTruthy();
+  // « Parcours » is masculine, « Séance par étapes » is not.
+  expect(within(screen.getByTestId("direct-follow-pick")).getByText("Aucun")).toBeTruthy();
+  expect(within(screen.getByTestId("direct-plan")).getByText("Aucune")).toBeTruthy();
   fireEvent.press(screen.getByTestId("direct-follow-pick"));
   expect(onRoutes).toHaveBeenCalledTimes(1);
   fireEvent.press(screen.getByTestId("live-start"));

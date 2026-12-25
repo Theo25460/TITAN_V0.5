@@ -53,6 +53,12 @@ function Mesure({ r, comparee, last }: { r: AnalysisRow; comparee: boolean; last
   return <ListRow title={nomMesure(r.label)} note={localDisplay(r.current.display)} detail={detail || undefined} last={last} testID={`analysis-row-${r.id}`} />;
 }
 
+/** « ≈ 78 km, Chemin roulant » : deux informations au plus. Le sport se choisit déjà à côté, ou il est le seul. */
+const nomGroupe = (g: { label: string; sport: string }) => {
+  const dits = g.label.split(" · ");
+  return (dits.length > 2 ? dits.filter((x) => x !== Sports.label(g.sport)) : dits).join(", ");
+};
+
 const SEMAINES = ["6", "12", "26"] as const;
 export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { logs: TrainingLog[]; blocs?: Bloc[]; now?: Date; onOpen: (id: string) => void }) {
   useLocale();
@@ -82,7 +88,7 @@ export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { log
     ...avant.map((p) => ({ id: `session:${p.id}`, nom: jour(p.date), note: localDisplay(p.display) })), { id: "none", nom: t("progres.sansComparer") },
   ];
   const seances = (titre: string, liste: typeof v.series) => (liste.length ? (
-    <Section title={titre}><View>{liste.map((p, k) => <ListRow key={p.id} title={jour(p.date)} note={localDisplay(p.display)} onPress={() => onOpen(p.id)} last={k === liste.length - 1} testID={`analysis-point-${p.id}`} />)}</View></Section>
+    <Section title={titre}><View>{[...liste].reverse().map((p, k) => <ListRow key={p.id} title={jour(p.date)} note={localDisplay(p.display)} onPress={() => onOpen(p.id)} last={k === liste.length - 1} testID={`analysis-point-${p.id}`} />)}</View></Section>
   ) : null);
 
   return (
@@ -90,7 +96,7 @@ export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { log
       <View style={styles.etiquettes}>
         <Etiquette titre={t("progres.choisir.discipline")} active options={[{ id: "endurance", nom: t("progress.analysis.endurance") }, { id: "strength", nom: t("progress.records.kind.strength") }, { id: "climbing", nom: t("progress.records.kind.climbing") }]} valeur={discipline} onChange={(d) => depart(() => { setDiscipline(d); setGroupe(null); })} testID="analysis-discipline" />
         {sports.length > 1 && leSport ? <Etiquette titre={t("progres.choisirSport")} options={sports.map((s) => ({ id: s.sport, nom: Sports.label(s.sport), note: t("common.sessions", { count: s.sessions }) }))} valeur={leSport} onChange={(s) => depart(() => { setSport(s); setGroupe(null); })} testID="analysis-sport" /> : null}
-        {leGroupe ? <Etiquette titre={t("progres.choisir.groupe")} options={groupes.map((g) => ({ id: g.id, nom: g.label, note: t("common.sessions", { count: g.sessions }) }))} valeur={leGroupe} onChange={(g) => depart(() => setGroupe(g))} testID="analysis-group" /> : null}
+        {leGroupe ? <Etiquette titre={t("progres.choisir.groupe")} options={groupes.map((g) => ({ id: g.id, nom: nomGroupe(g), note: t("common.sessions", { count: g.sessions }) }))} valeur={leGroupe} onChange={(g) => depart(() => setGroupe(g))} testID="analysis-group" /> : null}
         <Etiquette titre={t("progres.choisirPeriode")} options={SEMAINES.map((n) => ({ id: n, nom: t("progres.nSemaines", { n }) }))} valeur={semaines} onChange={setSemaines} testID="analysis-weeks" />
         {v.group ? <Etiquette titre={t("progres.choisir.reference")} options={references} valeur={ref} onChange={setRef} testID="analysis-ref" /> : null}
       </View>

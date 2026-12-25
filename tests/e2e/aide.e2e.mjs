@@ -182,7 +182,7 @@ test("Aide, votes : rien n’est demandé avant le toucher ; un vote ouvert cach
   await page.getByRole("button", { name: "Changer mon vote" }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.srv.appels.filter(a => a[0] === "titan_poll_vote_v1")), [["titan_poll_vote_v1", { p_poll: "p-open", p_option: 2 }]]);
   assert.equal(await page.getByRole("button", { name: "Changer mon vote" }).evaluate(el => el === document.activeElement), true, "the keyboard keeps its place");
-  assert.match((await page.locator("[data-poll=p-closed]").innerText()).replace(/\s+/g, " "), /Forêt 3 Montagne · ton vote 9 Terminé le 10 octobre 2026, 12 voix au total/);
+  assert.match((await page.locator("[data-poll=p-closed]").innerText()).replace(/\s+/g, " "), /Forêt 3 Montagne, ton vote 9 Terminé le 10 octobre 2026, 12 voix au total/);
   assert.match(await page.locator("#voter").innerText(), /L’équipe décide ensuite/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.deepEqual(await axe(page), []);
@@ -726,7 +726,7 @@ test("assistance labels: every shell consumer bypasses the previous cached label
     for (const version of ['300.0', '300.2', '300.3', '300.10']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
-  assert.equal(consumers.length, 21, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions; HD3 L1: reglages, notifications; HD3 L3: carriere removed)');
+  assert.equal(consumers.length, 20, 'all current shell consumers are exercised (V1.7.7: sortie; HD3 L1: reglages, notifications; HD3 L3: carriere removed; HD3 L10: fonctions removed)');
   for (const filename of consumers) {
     const path = '/' + filename.replace(/\.html$/, '') + (filename === 'onboarding.html' ? '?again=1' : '');
     await page.goto(BASE + path, { waitUntil: 'load' });
@@ -863,8 +863,8 @@ test("assistance: installed PWA can reach help offline before its first visit", 
   own.kill(); await stopped;
   await context.setOffline(true);
   await page.goto(origin + '/uncached-assistance-fixture', { waitUntil: 'load' });
-  assert.equal(await page.getByRole('heading', { name: 'Pas de réseau pour l’instant.' }).count(), 1);
-  await page.getByRole('link', { name: 'Assistance', exact: true }).click();
+  assert.equal(await page.getByRole('heading', { name: 'Pas de réseau', exact: true }).count(), 1);
+  await page.getByRole('main').getByRole('link', { name: 'Aide', exact: true }).click();
   // La page est lue depuis la copie gardée : on compte ses questions quand elle est arrivée en entier.
   await page.waitForLoadState('load');
   assert.equal(new URL(page.url()).pathname, '/service');

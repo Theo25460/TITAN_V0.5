@@ -128,6 +128,11 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/brand/adaptive-monochrome.png",
       backgroundColor: BG,
     },
+    // PLT-03 — predictive back stays off with React Native 0.86.3, on purpose. ReactActivity registers its back callback on Android 16
+    // only (AndroidVersion.isAtLeastTargetSdk36): with the gesture on, Android 13 to 15 would leave the app from any screen instead of
+    // going back one, and on Android 16 the callback is always enabled, so no preview is drawn either. __tests__/retourPredictif.test.ts
+    // reads the installed version and fails the day this is no longer true: turn it on then, and check it on a phone.
+    predictiveBackGestureEnabled: false,
     // Session tokens and the pending-session queue must not be restored onto another device by Android backups.
     allowBackup: false,
     // AUD-12: invitation links (https://titan-app.fr/social?ami=… / ?guilde=…) open the app's Community screen once

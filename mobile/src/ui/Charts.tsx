@@ -44,8 +44,8 @@ function Heading({ sentence, detail, action }: Title) {
   return (
     <View style={styles.heading}>
       <View style={{ flex: 1, gap: 4 }}>
-        <Txt as="section">{sentence}</Txt>
-        {detail ? <Txt as="secondary">{detail}</Txt> : null}
+        <Txt as="section" beside={action ? 56 : 0}>{sentence}</Txt>
+        {detail ? <Txt as="secondary" beside={action ? 56 : 0}>{detail}</Txt> : null}
       </View>
       {action ? <View testID="bouton-valeurs" style={styles.action}>{action}</View> : null}
     </View>

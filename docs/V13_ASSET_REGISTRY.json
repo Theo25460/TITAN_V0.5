@@ -24,24 +24,17 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "css/signature.css",
-          "lines": [
-            6
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/titan/progres.css",
           "lines": [
-            154
+            163
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/story.js",
           "lines": [
-            162,
-            164
+            163,
+            165
           ],
           "evidence": "literal"
         }
@@ -62,7 +55,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "css/signature.css",
           "css/titan/progres.css",
           "js/app/story.js"
         ]
@@ -4283,13 +4275,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/ascension-app.css",
-          "lines": [
-            552
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -4364,7 +4349,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aujourdhui.html",
-          "css/ascension-app.css",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -4862,13 +4846,6 @@
           "evidence": "literal"
         },
         {
-          "source": "fonctions.html",
-          "lines": [
-            13
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "index.html",
           "lines": [
             16
@@ -5232,7 +5209,6 @@
           "defis-sportifs.html",
           "distance-tapis-course.html",
           "fonctionnalites.html",
-          "fonctions.html",
           "index.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
@@ -5337,9 +5313,9 @@
     {
       "path": "docs/play-store/README.md",
       "family": "store-listing",
-      "bytes": 4879,
-      "sha256": "beffab4294ddf7bae872e9ff68f881d8f69c22a29c104d9911ff458bf760bf70",
-      "version": "sha256:beffab4294ddf7bae872e9ff68f881d8f69c22a29c104d9911ff458bf760bf70",
+      "bytes": 3827,
+      "sha256": "5b7225fe0f2907056fff73011c26a18a9a38d44aaddf90a95e5089e179cdbec4",
+      "version": "sha256:5b7225fe0f2907056fff73011c26a18a9a38d44aaddf90a95e5089e179cdbec4",
       "format": "md",
       "width": null,
       "height": null,
@@ -5381,228 +5357,6 @@
       "width": 1024,
       "height": 500,
       "ratio": 2.048,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-01-qg.png",
-      "family": "store-listing",
-      "bytes": 171459,
-      "sha256": "bdf4495bd34be4f1c1501eb77fb768ecea27b2c5b0bec0bba67d154f4de23c05",
-      "version": "sha256:bdf4495bd34be4f1c1501eb77fb768ecea27b2c5b0bec0bba67d154f4de23c05",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-02-seance.png",
-      "family": "store-listing",
-      "bytes": 185815,
-      "sha256": "7aca3cd807479ed972215992c99ced106d45c97a7cc49840608ab7bbe0673a74",
-      "version": "sha256:7aca3cd807479ed972215992c99ced106d45c97a7cc49840608ab7bbe0673a74",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-03-stats.png",
-      "family": "store-listing",
-      "bytes": 205243,
-      "sha256": "96f86ec419f97745e8625545fdfbc85d2de432ef43ce2ae720b0be3f3452fcd7",
-      "version": "sha256:96f86ec419f97745e8625545fdfbc85d2de432ef43ce2ae720b0be3f3452fcd7",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-04-aventure.png",
-      "family": "store-listing",
-      "bytes": 1215228,
-      "sha256": "ed94bc7d860da18d1e22c0809ade074c17fc34455d6acfce7040431f41651fd6",
-      "version": "sha256:ed94bc7d860da18d1e22c0809ade074c17fc34455d6acfce7040431f41651fd6",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-05-journal.png",
-      "family": "store-listing",
-      "bytes": 234860,
-      "sha256": "bea29613fec0da7537881cf47a339607f54042f24b81ad04cb5cea111c6e489d",
-      "version": "sha256:bea29613fec0da7537881cf47a339607f54042f24b81ad04cb5cea111c6e489d",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
-      "source": "existing repository asset",
-      "visualOwner": "not established",
-      "usage": [],
-      "platform": "web",
-      "distribution": "store-marketing-reference",
-      "expectedDeliveredBytes": 0,
-      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
-      "crop": "contain, preserve glyph and proportions",
-      "safeArea": "focal bounds to measure on rendered surfaces",
-      "background": "dark #05070A and card surface",
-      "colorMode": "dark intended, system/light contrast pending",
-      "density": {
-        "oneX": "rendered size pending",
-        "twoX": "rendered size pending",
-        "threeX": "rendered size pending"
-      },
-      "accessibleAlternative": {
-        "status": "check surrounding label or decorative role",
-        "sourceEvidence": []
-      },
-      "rpgUsage": false,
-      "decision": "fix",
-      "reason": "compare store artwork with current native build before reuse",
-      "technicalValidation": "dimensions-read",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "path": "docs/play-store/phone-06-records.png",
-      "family": "store-listing",
-      "bytes": 169892,
-      "sha256": "5633acc7539955f4d8ff80340c96a041dffc5185aef87327f4bcd095ca1a0176",
-      "version": "sha256:5633acc7539955f4d8ff80340c96a041dffc5185aef87327f4bcd095ca1a0176",
-      "format": "png",
-      "width": 1080,
-      "height": 1920,
-      "ratio": 0.5625,
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [],
@@ -5850,13 +5604,6 @@
           "source": "fonctionnalites.html",
           "lines": [
             14
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "fonctions.html",
-          "lines": [
-            11
           ],
           "evidence": "literal"
         },
@@ -6222,7 +5969,6 @@
           "distance-tapis-course.html",
           "dynamic-page.html",
           "fonctionnalites.html",
-          "fonctions.html",
           "index.html",
           "journal-course-a-pied.html",
           "journal-entrainement.html",
@@ -15239,7 +14985,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            236
+            241
           ],
           "evidence": "literal"
         },
@@ -15302,8 +15048,8 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            219,
-            260
+            224,
+            265
           ],
           "evidence": "literal"
         }
@@ -15405,7 +15151,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            236
+            241
           ],
           "evidence": "literal"
         }
@@ -15452,7 +15198,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            246
+            251
           ],
           "evidence": "literal"
         }
@@ -15499,7 +15245,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            245
+            250
           ],
           "evidence": "literal"
         }
@@ -15546,7 +15292,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            253
+            258
           ],
           "evidence": "literal"
         }
@@ -15593,7 +15339,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            252
+            257
           ],
           "evidence": "literal"
         }
@@ -15640,7 +15386,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            250
+            255
           ],
           "evidence": "literal"
         }
@@ -15687,7 +15433,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            251
+            256
           ],
           "evidence": "literal"
         }
@@ -15734,7 +15480,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            248
+            253
           ],
           "evidence": "literal"
         }
@@ -15781,7 +15527,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            247
+            252
           ],
           "evidence": "literal"
         }
@@ -15828,7 +15574,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            249
+            254
           ],
           "evidence": "literal"
         }
@@ -17249,13 +16995,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/ascension-app.css",
-          "lines": [
-            552
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             4
@@ -17280,7 +17019,6 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aujourdhui.html",
-          "css/ascension-app.css",
           "mobile/src/core/images.ts"
         ]
       },
@@ -17294,9 +17032,9 @@
     {
       "path": "mobile/docs/play-store/README.md",
       "family": "store-listing",
-      "bytes": 1174,
-      "sha256": "c9d800e2064e0bfdaa960505a53e5d3eabeac39c9123b24ad90ee4d5da6ffc2a",
-      "version": "sha256:c9d800e2064e0bfdaa960505a53e5d3eabeac39c9123b24ad90ee4d5da6ffc2a",
+      "bytes": 1593,
+      "sha256": "94c1e83a6b28d4809f1d94c8264c67bdd4b6de407778d029e4198ef1bf79c273",
+      "version": "sha256:94c1e83a6b28d4809f1d94c8264c67bdd4b6de407778d029e4198ef1bf79c273",
       "format": "md",
       "width": null,
       "height": null,
@@ -17329,11 +17067,11 @@
       "capture": null
     },
     {
-      "path": "mobile/docs/play-store/phone-01-qg.png",
+      "path": "mobile/docs/play-store/phone-01-accueil.png",
       "family": "store-listing",
-      "bytes": 767035,
-      "sha256": "b71816ca339aa91a773fff40a6da51194cb20f1c9d2addb7c904dd65f7dfc965",
-      "version": "sha256:b71816ca339aa91a773fff40a6da51194cb20f1c9d2addb7c904dd65f7dfc965",
+      "bytes": 1063337,
+      "sha256": "748fc556ce557404b74fc4992e1284945ca79fb39504e94acf3fdae78783605a",
+      "version": "sha256:748fc556ce557404b74fc4992e1284945ca79fb39504e94acf3fdae78783605a",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17366,11 +17104,11 @@
       "capture": null
     },
     {
-      "path": "mobile/docs/play-store/phone-02-apres-seance.png",
+      "path": "mobile/docs/play-store/phone-02-seance.png",
       "family": "store-listing",
-      "bytes": 136127,
-      "sha256": "a89e22cb0d930b9020332d587ec6cd4bdefe6840c1f85273696dcbf266ca8ff6",
-      "version": "sha256:a89e22cb0d930b9020332d587ec6cd4bdefe6840c1f85273696dcbf266ca8ff6",
+      "bytes": 80919,
+      "sha256": "7f026351d2bb829e0fd0c773f1e56b0786193de2938212a3f2b6ec21d2284515",
+      "version": "sha256:7f026351d2bb829e0fd0c773f1e56b0786193de2938212a3f2b6ec21d2284515",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17403,11 +17141,11 @@
       "capture": null
     },
     {
-      "path": "mobile/docs/play-store/phone-03-tes-questions.png",
+      "path": "mobile/docs/play-store/phone-03-statistiques.png",
       "family": "store-listing",
-      "bytes": 195028,
-      "sha256": "f42196ea34c4cf41b1357a7187d795e9eb8a847bfbd1ab9aaac189673fde4fb4",
-      "version": "sha256:f42196ea34c4cf41b1357a7187d795e9eb8a847bfbd1ab9aaac189673fde4fb4",
+      "bytes": 132566,
+      "sha256": "06d0877b5e699b67b217a4b63a1b9ee4092fb1205f85de68a904c57c457c2c96",
+      "version": "sha256:06d0877b5e699b67b217a4b63a1b9ee4092fb1205f85de68a904c57c457c2c96",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17440,11 +17178,11 @@
       "capture": null
     },
     {
-      "path": "mobile/docs/play-store/phone-04-monde.png",
+      "path": "mobile/docs/play-store/phone-04-records.png",
       "family": "store-listing",
-      "bytes": 856811,
-      "sha256": "d1cf1d74d6a277f07e40188cf7cc9a1b1755f985af8004b1e980566020f3aa9c",
-      "version": "sha256:d1cf1d74d6a277f07e40188cf7cc9a1b1755f985af8004b1e980566020f3aa9c",
+      "bytes": 117701,
+      "sha256": "b45575cd3873c0e6cf6d3eae69eefb600de95c89377437755b544a27631e23b8",
+      "version": "sha256:b45575cd3873c0e6cf6d3eae69eefb600de95c89377437755b544a27631e23b8",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17479,9 +17217,9 @@
     {
       "path": "mobile/docs/play-store/phone-05-aventure.png",
       "family": "store-listing",
-      "bytes": 1570677,
-      "sha256": "f6b25415c9cbd406a3ba7966fbc16d47672a1a628ada6e3a5167e7275b225f86",
-      "version": "sha256:f6b25415c9cbd406a3ba7966fbc16d47672a1a628ada6e3a5167e7275b225f86",
+      "bytes": 3093621,
+      "sha256": "c6c5cfb92f0e2418a2da5ecd175831768d85f7fb02ff369783881518d2d93013",
+      "version": "sha256:c6c5cfb92f0e2418a2da5ecd175831768d85f7fb02ff369783881518d2d93013",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17514,11 +17252,11 @@
       "capture": null
     },
     {
-      "path": "mobile/docs/play-store/phone-06-records.png",
+      "path": "mobile/docs/play-store/phone-06-communaute.png",
       "family": "store-listing",
-      "bytes": 189616,
-      "sha256": "4fbbe8ff5cd50855c5009e92354341a6e0389f6064eb1a3979d2fe94cc1d40a0",
-      "version": "sha256:4fbbe8ff5cd50855c5009e92354341a6e0389f6064eb1a3979d2fe94cc1d40a0",
+      "bytes": 192437,
+      "sha256": "2ca2f6e724826807562a4b7ae139faad0b0f5509209f4f5012ca2c7aa1655916",
+      "version": "sha256:2ca2f6e724826807562a4b7ae139faad0b0f5509209f4f5012ca2c7aa1655916",
       "format": "png",
       "width": 1080,
       "height": 2160,
@@ -17624,7 +17362,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97465,
-      "version": "sha256:275a9dc63ba673ff3ad43bc46637e1f51e4f61949c6f9e2c0e40570caa8659cd",
+      "version": "sha256:7fcac1fb76544d0aef1431932169e81b999da316ab5b657f4e10ea46ad392981",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -17676,8 +17414,8 @@
       ],
       "source": "js/app/shell.js",
       "description": "Navigation, avatar and menu",
-      "bytes": 23780,
-      "version": "sha256:015dc99d107d49eb229483b3c44cf0575daeafc9ead1c97832af72080dcaab5a",
+      "bytes": 24581,
+      "version": "sha256:381e35fb6ddd335d057b94faa5784b96aa4d7a2e1599d36562971abdad79872e",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -17749,8 +17487,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 33841,
-      "version": "sha256:3550fe5ff939ed1571e409a434141c491b3195523c0c21bf367f7698d29a4dbb",
+      "bytes": 35090,
+      "version": "sha256:a3434185d58d40fceee99ece33f6e033acbf4b230f6eb1345298d6b311fbf089",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -22460,11 +22198,6 @@
       "capture": null
     },
     {
-      "source": "fonctions.html",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "googleb8fedd43e28cf7d4.html",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22775,7 +22508,7 @@
       "capture": null
     },
     {
-      "source": "js/app/fonctions.js",
+      "source": "js/app/hors-ligne.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -22981,11 +22714,6 @@
     },
     {
       "source": "js/app/sortie.js",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "source": "js/app/sport-browser.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23250,11 +22978,6 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/community/EventsScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/community/Feed.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23495,11 +23218,6 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/progress/CareerScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/progress/CompareScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23605,12 +23323,27 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/session/PointChooser.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/Points.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/session/RecordScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "mobile/src/screens/session/RestBar.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/RoutePaths.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23690,11 +23423,6 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/settings/FonctionsScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/settings/GarminScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23766,11 +23494,6 @@
     },
     {
       "source": "mobile/src/screens/settings/TitanPlusScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "source": "mobile/src/screens/settings/WebHubScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

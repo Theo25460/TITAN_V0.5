@@ -230,7 +230,7 @@
     return {
       kind: "achievement",
       tone: type === "record" ? "amber" : "cyan",
-      eyebrow: type === "record" ? (sport ? `Record personnel · ${sport}` : "Record personnel") : "Jalon atteint",
+      eyebrow: type === "record" ? (sport ? `Record personnel, ${sport}` : "Record personnel") : "Jalon atteint",
       title: clip(o.title, LIMITS.title) || (type === "record" ? "Record personnel" : "Jalon"),
       sportId: typeof o.sportId === "string" ? o.sportId : null,
       hero: value ? { value, label: clip(o.label, LIMITS.label) || "", ...splitUnit(value) } : null,
@@ -405,9 +405,9 @@
         const r = model.record;
         ground.push({ h: 64, draw: (y) => {
           ops.push({ t: "line", x1: L, y1: y, x2: R, y2: y, color: C.line, width: 2 });
-          const label = text({ x: L, y: y + 18, w: W * 0.5, text: `Record · ${r.label}`, font: "bold", size: 32, lh: 40, color: C.amber, min: 24 });
+          const label = text({ x: L, y: y + 18, w: W * 0.5, text: `Record, ${r.label}`, font: "bold", size: 32, lh: 40, color: C.amber, min: 24 });
           const lw = measure(label.text, "bold", label.size) + 24;
-          text({ x: L + lw, y: y + 14, w: W - lw, text: r.previous ? `${r.value}  ·  avant ${r.previous}` : r.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
+          text({ x: L + lw, y: y + 14, w: W - lw, text: r.previous ? `${r.value}, avant ${r.previous}` : r.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
         } });
       }
       if (model.kind === "achievement" && model.progress) {
@@ -477,7 +477,7 @@
       const accent = model.tone === "amber" ? C.amber : model.tone === "cyan" ? C.cyan : C.lime;
       ops.push({ t: "fill", color: C.ground });
       brand(L, TOP, C.tx, "#05070a", C.cyan);
-      text({ x: L + 380, y: TOP + 14, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(" · "), font: "semi", size: 28, lh: 36, color: C.tx2, align: "right", min: 22 });
+      text({ x: L + 380, y: TOP + 14, w: W - 380, text: [model.kind === "achievement" ? (model.tone === "amber" ? "Feuille de record" : "Jalon") : "Feuille de séance", model.dateShort].filter(Boolean).join(", "), font: "semi", size: 28, lh: 36, color: C.tx2, align: "right", min: 22 });
       ops.push({ t: "rect", x: L, y: TOP + 92, w: W, h: 3, color: C.tx });
       let y = TOP + 128;
       if (model.kind === "achievement") { text({ x: L, y, w: W, text: model.eyebrow, font: "bold", size: 30, lh: 38, color: accent, min: 22 }); y += 52; }
@@ -491,7 +491,7 @@
       const rows = [];
       if (model.hero) rows.push({ label: model.hero.label || (model.kind === "achievement" ? (model.tone === "amber" ? "Record" : "Atteint") : "Mesure"), value: model.hero.value, size: 104, font: "figure", color: model.kind === "achievement" ? accent : C.tx });
       for (const [k, v] of model.facts) rows.push({ label: k, value: v, size: 58, font: "figureBold", color: C.tx });
-      if (model.record) rows.push({ label: `Record · ${model.record.label}`, value: model.record.value, size: 58, font: "figureBold", color: C.amber, detail: model.record.previous ? `avant ${model.record.previous}` : null });
+      if (model.record) rows.push({ label: `Record, ${model.record.label}`, value: model.record.value, size: 58, font: "figureBold", color: C.amber, detail: model.record.previous ? `avant ${model.record.previous}` : null });
       const rowH = (/** @type {any} */ r) => Math.round(r.size * 1.05) + 28 + (r.detail ? 44 : 0);
       const footer = BOTTOM - 40;
       const tableH = rows.reduce((n, r) => n + rowH(r), 0);
@@ -563,7 +563,7 @@
       }
       if (model.record && rule <= lastRule - 1) {
         const r = model.record;
-        const line = `Record · ${r.label} — ${r.value}${r.previous ? ` (avant ${r.previous})` : ""}`;
+        const line = `Record, ${r.label} : ${r.value}${r.previous ? ` (avant ${r.previous})` : ""}`;
         const size = fit(line, "semi", 40, room - 32, 26);
         ops.push({ t: "rect", x: left - 14, y: rule * pitch - 50, w: Math.min(room + 14, measure(line, "semi", size) + 32), h: 60, color: C.amber, radius: 4 });
         text({ x: left, y: on(rule, size) - 2, w: room - 16, text: line, font: "semi", size, lh: Math.round(size * 1.02), color: C.amberInk, fit: false });

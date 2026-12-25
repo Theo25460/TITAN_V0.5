@@ -68,7 +68,9 @@ test("PRO-16 : sans tracé, l'icône du sport et les chiffres ; une séance qui 
     assert.equal(await fiche(page).locator("[data-trace]").count(), 0);
     assert.equal(await fiche(page).locator(".sp").count(), 1);
     assert.deepEqual(await mesures(page), serre(["6C Cotation", "1 h 30 Durée", "11/20 Réussites"]));
-    assert.match(plat(await fiche(page).innerText()), /Bloc, en salle, Fontainebleau/i);
+    const lu = plat(await fiche(page).innerText());
+    assert.match(lu, /Bloc, en salle(?!,)/i, "deux informations au plus sur la ligne (DES-10)");
+    assert.match(lu, /Échelle Fontaine/, "l'échelle de la cotation reste dite, dans « Autres mesures »");
   } finally { await context.close(); }
 });
 
@@ -220,7 +222,7 @@ test("Corriger : seules les valeurs changées partent, la séance se met à jour
     assert.equal(await f.locator('[data-k="elevation"]').inputValue(), "96");
     assert.equal(await f.locator('[data-k="note"]').inputValue(), "Bonnes jambes.");
     await page.locator("[data-enregistrer]").click();
-    await f.locator('[role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
+    await feuille(page).locator('[role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
     assert.deepEqual(await page.evaluate(() => window.recus), []);
     await f.locator('[data-k="distance"]').fill("12,4");
     await f.locator('[data-k="note"]').fill("Encore meilleures jambes.");
@@ -233,6 +235,29 @@ test("Corriger : seules les valeurs changées partent, la séance se met à jour
     await page.goBack();
     await page.waitForFunction(() => !location.search);
     assert.match(plat(await page.locator(`[data-open="${COURSE}"]`).innerText()), /12,4\s?km/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("Corriger : une ancienne séance garde toutes ses auto-évaluations", async () => {
+  const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+  const { page, context, erreurs } = await connu("/journal");
+  try {
+    await serveurCorrige(page);
+    await page.evaluate((extras) => {
+      window.state.history = [...window.state.history, { id: "fixture-boxe", client_event_id: "fixture-boxe", user_id: window.state.user.id, sport: "boxing", val: 60, unit: "min", xp: 200, date: new Date(Date.now() - 3600000).toISOString(),
+        details: { client_event_id: "fixture-boxe", duration: 60, bio: { rpe: 7 }, extras: { rounds: 6, ...extras } } }];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    }, JUGEES);
+    await page.locator('[data-open="fixture-boxe"]').click(); await pose(page); await corriger(page);
+    const f = page.locator("form[data-corriger]");
+    assert.equal(await f.locator('[data-k="extras.sparring_intensity"]').inputValue(), "8", "ce que le sport connaît encore se lit et se corrige");
+    await f.locator('[data-k="extras.rounds"]').fill("7");
+    await page.locator("[data-enregistrer]").click();
+    await page.waitForFunction(() => window.recus.length === 1);
+    await page.locator("form[data-corriger]").waitFor({ state: "detached" });
+    const extras = await page.evaluate(() => window.state.history.find((x) => x.id === "fixture-boxe").details.extras);
+    for (const [k, v] of Object.entries({ ...JUGEES, rounds: 7 })) assert.equal(Number(extras[k]), v, k);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -255,7 +280,7 @@ test("Corriger : une valeur impossible se dit à sa place, rien ne part", async 
     // Un refus du compte garde la saisie.
     await page.evaluate(() => { window.refuser = "CONFLICT"; });
     await f.locator('[data-k="distance"]').fill("12"); await envoyer.click();
-    await f.locator('[role="alert"]', { hasText: /autre appareil/ }).waitFor();
+    await feuille(page).locator('[role="alert"]', { hasText: /autre appareil/ }).waitFor();
     assert.equal(await f.locator('[data-k="distance"]').inputValue(), "12");
     assert.equal(await envoyer.isDisabled(), false);
   } finally { await context.close(); }
@@ -456,6 +481,7 @@ test("Refaire reprend la séance dans la saisie", async () => {
     await page.waitForURL(/\/training/);
     await page.locator('[data-k="distance"]').waitFor();
     assert.equal(await page.locator('[data-k="distance"]').inputValue(), "11,3");
+    assert.equal(await page.locator("[data-rpe]").getAttribute("data-vide"), "", "l'effort de ce jour-là ne se recopie pas");
   } finally { await context.close(); }
 });
 

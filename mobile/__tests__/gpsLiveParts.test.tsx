@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { GpsEngine, type GpsAnalysis, type GpsFix } from "../src/core";
 import { gpsStateLine } from "../src/components/GpsDashboard";
+import { fromScreen } from "../src/components/DrawMap";
 import { GpsLiveMap, liveZoom, metresPerPixel, scaleBar, visibleRuns } from "../src/components/GpsLiveMap";
 import { EMPTY_PLAN_FORM, goalFromInput, parsePart, stepsOfForm } from "../src/components/GpsSheets";
 import { timeSlices } from "../src/components/GpsSummary";
@@ -43,6 +44,27 @@ test("map: zoom by sport, a round scale bar, and only what can be seen is drawn"
   expect(thinned[0]!.length).toBeLessThanOrEqual(1802);
   expect(thinned[0]![0]).toBe(dense[0]![0]);
   expect(thinned[0]!.at(-1)).toBe(dense[0]!.at(-1));
+});
+
+test.each([13, 14, 15, 16, 17])("map, zoom %i: a long straight leg is drawn as soon as it crosses the frame, wherever its two ends are", (z) => {
+  const W = 360, H = 500, view = { lat: 48.58, lon: 7.75, z };
+  const from = (x: number, y: number) => fromScreen(x, y, view, W, H);
+  // Legs of 40 000 px around the middle of the frame: their ends are always far outside; every angle, passing nearer and farther.
+  let crossing = 0, away = 0;
+  for (let angle = 0; angle < 180; angle += 15) for (const beside of [0, 120, 240, 700, 1500, 6000]) {
+    const a = (angle * Math.PI) / 180, ux = Math.cos(a), uy = Math.sin(a), cx = W / 2 - uy * beside, cy = H / 2 + ux * beside;
+    const leg = [from(cx - ux * 20000, cy - uy * 20000), from(cx + ux * 20000, cy + uy * 20000)];
+    const seen = Array.from({ length: 4001 }, (_, i) => (i - 2000) * 0.5).some((d) => { const x = cx + ux * d, y = cy + uy * d; return x >= 0 && x <= W && y >= 0 && y <= H; });
+    const runs = visibleRuns([leg], view, W, H);
+    if (seen) { crossing++; expect(runs).toEqual([leg]); }
+    if (beside > 1600) { away++; expect(runs).toEqual([]); }
+  }
+  expect(crossing).toBeGreaterThan(20);
+  expect(away).toBe(12);
+  // A square around the frame, corners outside: nothing of it crosses the frame at this distance, one side does when the view moves there.
+  const far = 5000, square = [from(-far, -far), from(far, -far), from(far, far), from(-far, far), from(-far, -far)];
+  expect(visibleRuns([square], view, W, H)).toEqual([]);
+  expect(visibleRuns([square], { ...from(0, -far), z }, W, H)).toEqual([[square[0], square[1]]]);
 });
 
 test("map: neutral ground without a base map, an honest empty state, zoom limits, and a drag frees the map until « Recentrer »", () => {

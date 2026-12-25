@@ -67,3 +67,12 @@ test("une mesure écrite à la main se vérifie ; une mesure vide est permise", 
   for (const minutes of [4, 601, NaN]) assert.equal(V.verifier({ sport: "running", jour: "2026-12-25", autre: true, minutes }, "2026-12-24").champ, "minutes");
   for (const km of [-1, 1000, NaN]) assert.equal(V.verifier({ sport: "running", jour: "2026-12-25", autre: true, km }, "2026-12-24").champ, "km");
 });
+
+test("les favoris ne changent que l'ordre des sports : une séance déjà prévue garde le sien, sa durée et sa note", () => {
+  const v = { jour: "2026-12-25", sport: "running", minutes: 45, km: null, note: "Footing", chaque: false, autre: false }, o = { logs: [], today: "2026-12-24" };
+  const lire = (favoris) => { const h = V.contenu(v, { ...o, favoris }); return { choisi: h.match(/data-choix="(\w+)" aria-checked="true"/)?.[1], minutes: h.match(/aria-pressed="true"[^>]*data-minutes="(\d+)"/)?.[1], note: /Footing/.test(h), ordre: [...h.matchAll(/data-choix="(\w+)"/g)].map((m) => m[1]) }; };
+  const sans = lire([]), avec = lire(["yoga", "padel"]);
+  for (const x of [sans, avec]) assert.deepEqual([x.choisi, x.minutes, x.note], ["running", "45", true]);
+  assert.notDeepEqual(avec.ordre, sans.ordre);
+  assert.ok(avec.ordre.indexOf("yoga") >= 0 && avec.ordre.indexOf("yoga") < 3);
+});

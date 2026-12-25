@@ -58,13 +58,14 @@ test("acceptée sans ligne prévue : elle a la sienne, qui mène à Mon coach", 
   const h = semaine(jour());
   assert.equal(lignes(h), 1); assert.equal(portraits(h), 1);
   assert.match(h, /href="\/coaching" data-du-coach="accepted"[\s\S]*Côtes courtes[\s\S]*Acceptée/);
+  assert.doesNotMatch(h.replace(/<span class="hors-ecran">.*?<\/span>/g, ""), /Acceptée/, "rien à faire : le portrait suffit à l'œil, l'état se dit au lecteur d'écran");
   assert.doesNotMatch(h, /Repos/);
 });
 test("proposée : « À accepter » sur sa propre ligne, même un jour où ce sport est prévu", () => {
   retenir(du({ status: "proposed" }));
   const h = semaine(jour({ prevues: [prevue()] }));
   assert.equal(lignes(h), 2); assert.equal(portraits(h), 1);
-  assert.match(h, /data-du-coach="proposed"[\s\S]*À accepter/);
+  assert.match(h.replace(/<span class="hors-ecran">.*?<\/span>/g, ""), /data-du-coach="proposed"[\s\S]*À accepter/, "un geste est attendu : il se voit");
 });
 test("acceptée et le sport est fait : la ligne faite suffit", () => {
   retenir(du());

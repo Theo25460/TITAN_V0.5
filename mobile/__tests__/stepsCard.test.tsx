@@ -33,7 +33,7 @@ describe("QG steps card", () => {
     mockSteps.value = base([{ day: today, steps: 6500, updatedAt: "2026-11-02T09:00:00Z" }], 10000);
     render(<StepsCard />);
     expect(screen.getByText("6 500")).toBeTruthy();
-    expect(screen.getByText(/sur 10 000 · ≈ 4,9 km/)).toBeTruthy();
+    expect(screen.getByText(/sur 10 000, ≈ 4,9 km/)).toBeTruthy();
     fireEvent.press(screen.getByTestId("steps-card"));
     expect(mockNavigate).toHaveBeenCalledWith("Steps");
   });
@@ -50,7 +50,7 @@ describe("QG steps card", () => {
     mockSteps.value = base([{ day: today, steps: 900, updatedAt: "2020-01-01T10:00:00Z" }], null);
     render(<StepsCard />);
     expect(screen.queryByTestId("steps-live")).toBeNull();
-    expect(screen.getByTestId("steps-freshness").props.children.join("")).toMatch(/Santé Connect · Données anciennes/);
+    expect(screen.getByTestId("steps-freshness").props.children.join("")).toMatch(/Santé Connect, Données anciennes/);
   });
 
   test("no number today is said plainly and is never shown as zero", () => {

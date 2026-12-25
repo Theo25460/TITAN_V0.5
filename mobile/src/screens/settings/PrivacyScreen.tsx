@@ -63,7 +63,7 @@ export function PrivacyScreen() {
           />
         ))}
       </Group>
-      {!online ? <T variant="caption" tone="warn">{t("settings.privacy.offline")}</T> : null}
+      {!online ? <T variant="small" tone="warn">{t("settings.privacy.offline")}</T> : null}
       {/* FF-12: what the Communauté accepts, and how reporting and blocking work (the website's official text). */}
       <Button small kind="ghost" icon="globe" label={t("settings.legal.communityRules")} testID="privacy-community-rules" onPress={() => Linking.openURL(localizedWebUrl(COMMUNITY_RULES_URL)).catch(() => {})} />
 
@@ -80,7 +80,7 @@ export function PrivacyScreen() {
         {coaching?.coaches.map((c) => <ListRow key={c.id} icon="eye" title={t("coach.partage.titre")} subtitle={c.name} onPress={() => navigation.navigate("MyCoach", { partage: c.id })} testID={`privacy-coach-${c.id}`} />)}
         <ListRow icon="shield" title={t("coach.mien")} onPress={() => navigation.navigate("MyCoach")} last testID="privacy-coaching" />
       </Group>
-      <T variant="caption" tone="faint">
+      <T variant="small" tone="faint">
         {Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>
       {adsRemote.banners && !p.is_elite ? (
@@ -99,7 +99,7 @@ export function PrivacyScreen() {
               await adsManager.openPrivacyOptions();
             }}
           />
-          {ads.phase === "denied" ? <T variant="caption" tone="faint">{t("settings.privacy.adsDenied")}</T> : null}
+          {ads.phase === "denied" ? <T variant="small" tone="faint">{t("settings.privacy.adsDenied")}</T> : null}
         </Card>
       ) : null}
     </Screen>

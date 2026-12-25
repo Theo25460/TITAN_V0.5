@@ -4,7 +4,7 @@ import { Sports, type GpsAnalysis } from "../core";
 import { LiveEngine, LiveVoies, type LiveState } from "../core/live";
 import { GRADE_LADDER, type SessionDraft } from "../core/session";
 import type { TrainingLog } from "../core/types";
-import { blankDraft, lastDraft, typed } from "./entry";
+import { blankDraft, typed } from "./entry";
 import { draftFromRecording } from "./gpsDraft";
 import type { Recording } from "./gpsRecorder";
 import { countGrade, countsOf } from "./grades";

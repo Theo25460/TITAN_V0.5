@@ -9,6 +9,8 @@ import { ToastProvider } from "../src/components/Toast";
 import type { TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import { recordText } from "../src/core/moment";
+import { climbLabel } from "../src/core/session";
+import { lieuEscalade, mesuresDetail } from "../src/lib/detailSeance";
 import { encodeTrack, type Track } from "../src/lib/gpsTrack";
 
 const mockApi = { routeForEvent: jest.fn(), routeGet: jest.fn(), sessionMatches: jest.fn(), sessionChanges: jest.fn() };
@@ -288,6 +290,19 @@ test("un record de la séance : sa valeur, son gain, sa page ; une marque égal�
   screen.unmount();
   await show(course(1, "2026-11-08T10:00:00Z", 10, 50), [course(2, "2026-11-01T10:00:00Z", 10, 51)]);
   expect(dits(/^detail-record-time/)).toEqual(["10 km, −1 min depuis novembre, 50:00"]);
+});
+
+test("escalade : la discipline et le lieu, deux informations au plus (DES-10)", () => {
+  expect(lieuEscalade({ ...bloc(1, "2026-11-08T10:00:00Z", "6C"), details: { extras: { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc" } } } as never)).toBe("Bloc, Salle");
+});
+
+test("escalade : l'échelle de la cotation reste dite, dans « Autres mesures », dans la langue de la personne", () => {
+  const echelle = () => mesuresDetail(bloc(1, "2026-11-08T10:00:00Z", "6C")).autres.map((m) => `${m.nom} : ${m.valeur}`);
+  expect(echelle()).toEqual(["Échelle : Fontainebleau bloc"]);
+  act(() => setLocaleForTests("en"));
+  expect(echelle()).toEqual([`Grading scale : ${climbLabel("Fontainebleau bloc")}`]);
+  act(() => setLocaleForTests("fr"));
+  expect(mesuresDetail(course(1, "2026-11-08T10:00:00Z", 10, 50)).autres.some((m) => m.id === "grade_system")).toBe(false);
 });
 
 test("une cotation s'écrit telle quelle partout où un record est nommé, jamais NaN", () => {

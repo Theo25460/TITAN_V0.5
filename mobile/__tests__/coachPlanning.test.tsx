@@ -6,7 +6,7 @@ import { RefreshControl } from "react-native";
 import { type Schedule, WeekPlan } from "../src/core";
 import { Prevision } from "../src/core/planning";
 import { type CoachMemory, followLine, intactLine, linkLine, memoryKey, placeCoach, proposedTo, rememberCoach, takenLines, tidyCoach } from "../src/data/coachMemory";
-import { attendre, dit, ecrits, garde, mockNav, monde, montrer, partir, poser, seance, textes } from "../test-fixtures/planning";
+import { attendre, dans, dit, ecrits, garde, mockNav, monde, montrer, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 const mockPortal = jest.fn(async (_owner: string, _name: string, _params: { p_action?: string }): Promise<unknown> => { throw new Error("AUTH_REQUIRED"); });
 const mockProfil = { data: { id: "owner-a", username: "Alex", privacy: {} }, isFetching: false, isLoading: false, error: null, refetch: jest.fn() };
@@ -196,6 +196,13 @@ test("the Planning: a session to accept has the portrait of the coach and opens 
   fireEvent.press(screen.getByTestId("coach-t2"));
   expect(mockNav.navigate).toHaveBeenCalledWith("MyCoach");
   expect(lus()).toEqual([]); // the phone knew: not one call
+});
+test("the Planning: an accepted session shows its name and the portrait, its state is only said; one to accept shows it", async () => {
+  retenir(du(), du({ id: "t2", title: "Rameur", sport: "rowing", status: "proposed", planned_date: "2026-12-26" }));
+  await ouvrir();
+  expect(dit("coach-t1")).toMatch(/Côtes courtes, Acceptée, proposée par Hélène Marchetti/);
+  expect(dans("coach-t1")).not.toMatch(/Acceptée/);
+  expect(dans("coach-t2")).toMatch(/À accepter/);
 });
 test("a phone that does not know asks once, after the first display; « no coach » is an answer it keeps", async () => {
   mockPortal.mockResolvedValue({ owner: O, links: [] });

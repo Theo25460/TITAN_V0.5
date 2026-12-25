@@ -28,7 +28,7 @@ export const FIXED: Record<string, Pair> = {
   "Pas par jour": p("Steps per day", "Schritte pro Tag"),
   // contracts
   "Lue sur ton téléphone quand tu ouvres TITAN ou que tu le demandes. Rien en arrière-plan.":
-    p("Read on your phone when you open TITAN or ask for it. Nothing in the background.", "Wird auf deinem Telefon gelesen, wenn du TITAN öffnest oder es anforderst. Nichts im Hintergrund."),
+    p("Read on your phone when you open TITAN or ask for it. Nothing in the background.", "Wird auf deinem Handy gelesen, wenn du TITAN öffnest oder es anforderst. Nichts im Hintergrund."),
   "Une reprise relit au plus les 30 derniers jours, et Santé Connect ne donne pas les séances de plus de 30 jours avant ta première autorisation.":
     p("A resume reads at most the last 30 days, and Health Connect does not give sessions from more than 30 days before your first authorisation.", "Eine Wiederaufnahme liest höchstens die letzten 30 Tage, und Health Connect liefert keine Einheiten, die mehr als 30 Tage vor deiner ersten Erlaubnis liegen."),
   "Santé Connect ne transmet pas encore de distance à TITAN.": p("Health Connect does not send distance to TITAN yet.", "Health Connect übermittelt TITAN noch keine Distanz."),
@@ -115,7 +115,7 @@ export const FIXED: Record<string, Pair> = {
   // fixed details
   "Aucun fichier d’historique importé pour l’instant.": p("No history file imported yet.", "Bisher wurde keine Verlaufsdatei importiert."),
   "Santé Connect n’est pas disponible sur ce téléphone (Android 9 ou plus avec l’application Santé Connect).":
-    p("Health Connect is not available on this phone (Android 9 or later with the Health Connect app).", "Health Connect ist auf diesem Telefon nicht verfügbar (Android 9 oder neuer mit der Health-Connect-App)."),
+    p("Health Connect is not available on this phone (Android 9 or later with the Health Connect app).", "Health Connect ist auf diesem Handy nicht verfügbar (Android 9 oder neuer mit der Health-Connect-App)."),
   "TITAN a besoin d’une version plus récente de Santé Connect.": p("TITAN needs a more recent version of Health Connect.", "TITAN braucht eine neuere Version von Health Connect."),
   "Tes activités Garmin peuvent rejoindre ton journal après ton autorisation.": p("Your Garmin activities can join your journal once you authorise it.", "Deine Garmin-Aktivitäten können nach deiner Erlaubnis in dein Journal kommen."),
   "Facultatif : tes séances et tes pas enregistrés par ta montre ou une autre application.":

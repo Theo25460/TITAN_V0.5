@@ -1,11 +1,12 @@
 /* HUMAN DESIGN III, lot L0 — the shared components: what a person touches, what a screen reader says, in the three languages. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { useState, type ReactNode } from "react";
 import * as RN from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { NavigationContext } from "@react-navigation/native";
 import { Path } from "react-native-svg";
 import { Icon } from "../src/components/Icon";
+import { T } from "../src/components/Text";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
 import { Button, ButtonRow, IconButton } from "../src/ui/Button";
@@ -78,11 +79,35 @@ describe("the largest text of the phone", () => {
   it("a title stops growing when its longest word fills the line, and a short one follows the setting", () => {
     scale(LARGEST);
     render(<><Txt as="screen">Composants</Txt><Txt as="section">Confidentialité et données</Txt><Txt as="screen">Aide</Txt></>);
-    // Widths of the longest words, measured in the fonts of the app: 0.55 em a letter in a screen title, 0.53 in a section title.
+    // Widths of the longest words, read in the font files: « Composants » 0.55 em a letter in a screen title, « Confidentialité » 0.43 in a section title.
     expect(28 * biggest("Composants") * 10 * 0.55).toBeLessThanOrEqual(412 - 40);
     expect(28 * biggest("Composants")).toBeGreaterThan(50);
-    expect(20 * biggest("Confidentialité et données") * 15 * 0.53).toBeLessThanOrEqual(412 - 40);
+    expect(20 * biggest("Confidentialité et données") * 15 * 0.43).toBeLessThanOrEqual(412 - 40);
     expect(biggest("Aide")).toBeGreaterThanOrEqual(LARGEST);
+  });
+  it("beside a mark and a switch, a name keeps its words whole; at the normal size nothing changes", () => {
+    // « haptiques » : 0.56 em a letter; margins of the screen and of the block, the mark, the switch and their gaps take 178 points.
+    const row = <Block><ListRow visual={<RN.View />} title="Retours haptiques" control={<RN.View />} testID="r" /></Block>;
+    scale(2, 320);
+    const big = render(row);
+    expect(16 * Math.min(2, biggest("Retours haptiques")) * 9 * 0.56).toBeLessThanOrEqual(320 - 178);
+    big.unmount(); scale(1, 320);
+    render(row);
+    expect(biggest("Retours haptiques")).toBe(Infinity);
+  });
+  it("a chip never pushes its words out of the screen: they go to the line inside it", () => {
+    render(<Chip label="Tous les sports" opens testID="c" />);
+    expect(flat(screen.getByText("Tous les sports")).flexShrink).toBe(1);
+    expect(flat(screen.getByTestId("c")).maxWidth).toBe("100%");
+  });
+  it("the older texts stop growing before a word is cut, and stay at 200 % at most", () => {
+    scale(2, 320);
+    render(<><T variant="bodyStrong">Datenschutzeinstellungen öffnen</T><T variant="bodyStrong" beside={104}>Compétences et classements</T><T variant="body">Un mot court</T></>);
+    // « Datenschutzeinstellungen » : 0.55 em a letter; it does not fit at 200 %. « classements » does, alone on its line, and not beside a mark and a chevron.
+    expect(15.5 * biggest("Datenschutzeinstellungen öffnen") * 24 * 0.55).toBeLessThanOrEqual(280);
+    expect(biggest("Compétences et classements")).toBeLessThan(2);
+    for (const text of ["Datenschutzeinstellungen öffnen", "Compétences et classements"]) expect(biggest(text)).toBeGreaterThanOrEqual(1.3);
+    expect(biggest("Un mot court")).toBe(2);
   });
   it("no text is ever held below its normal size", () => {
     scale(LARGEST);
@@ -133,6 +158,33 @@ describe("rows", () => {
     expect(screen.getByRole("button", { name: "Course à pied, record, Mardi 22, 1 h 02, 11,3 km, 5:29 /km, À vérifier" })).toBeTruthy();
     expect([screen.getByText("5:29 /km"), screen.getByText("À vérifier")]).toHaveLength(2);
     expect(screen.getByTestId("row-mark")).toBeTruthy();
+  });
+  it("a long figure is never cut by the edge: the name gives way down to its longest word, then the figure goes under it", () => {
+    // Comparer en allemand : « 8 Std. 36 Min. » fait 122 points, « vorher 3 Std. 10 Min. » 123 ; le signe et les écarts en prennent 72.
+    const rang = (largeur: number, reglage = 1, title = "Laufen", value = "8\u00a0Std.\u00a036\u00a0Min.", under = "vorher 3\u00a0Std. 10\u00a0Min.") => {
+      scale(reglage, largeur);
+      const vue = render(<ListRow visual={<RN.View />} title={title} detail="8 Einheiten" value={value} under={under} />);
+      const nom = screen.getByTestId("row-main"), dessous = within(nom).queryByText(value) !== null, mini = flat(nom).minWidth;
+      vue.unmount();
+      return { dessous, mini };
+    };
+    // 390 points : la place suffit, rien ne change. 360 : le nom cède ce que son mot le plus long n'occupe pas. 320 : le chiffre passe dessous.
+    expect(rang(412)).toEqual({ dessous: false, mini: "45%" });
+    for (const nom of ["Laufen", "Krafttraining (Studio)"]) {
+      const { dessous, mini } = rang(360, 1, nom);
+      expect([nom, dessous, typeof mini]).toEqual([nom, false, "number"]);
+      expect(Number(mini)).toBeLessThanOrEqual(320 - 72 - 123);
+    }
+    expect(rang(320, 1, "Krafttraining (Studio)")).toEqual({ dessous: true, mini: "45%" });
+    // Sans signe devant, « 15 Std. 34 Min. » a sa place à 320 points : aucune borne ne le coupe en deux lignes.
+    scale(1, 320);
+    const seul = render(<ListRow title="Trainingszeit" value={"15 Std. 34 Min."} under="vorher 9 Std. 56 Min." />);
+    expect(flat(screen.getByTestId("row-figure")).maxWidth).toBeUndefined();
+    seul.unmount();
+    // Un texte un peu agrandi prend plus de place, sans attendre les 130 % où tout passe dessous.
+    expect(rang(360, 1.3, "Krafttraining (Studio)").dessous).toBe(true);
+    // Un chiffre court reste à droite, même sur le plus petit téléphone.
+    expect(rang(320, 1, "Course à pied", "8\u202fh\u202f36", "avant 3\u202fh\u202f10")).toEqual({ dessous: false, mini: "45%" });
   });
   it("a short text at the end goes under the name when both do not fit, instead of being squeezed", () => {
     render(<ListRow title="Notifications" note="Désactivées" onPress={() => {}} />);
@@ -195,6 +247,13 @@ describe("controls", () => {
       expect(flat(screen.getByLabelText("Vue")).flexWrap).toBe("wrap");
       list.unmount();
     }
+  });
+  // At 360 points a quarter of the row is 63 points wide: « Ambiance » needs 67, « Übersprungen » 95. Equal shares cut them in two.
+  it("segments: from four choices on, each is as wide as its word", () => {
+    scale(1, 390);
+    render(<Segmented label="Vue" value="a" onChange={() => {}} options={["Portrait", "Cadre", "Ambiance", "Carte"].map((label) => ({ value: label, label }))} />);
+    const one = flat(screen.getByRole("tab", { name: "Ambiance" }));
+    expect([one.flex, one.flexGrow, one.flexBasis]).toEqual([undefined, 1, "auto"]);
   });
   it("a filter says that it is active", () => {
     render(<Chip label="Course" selected opens />);

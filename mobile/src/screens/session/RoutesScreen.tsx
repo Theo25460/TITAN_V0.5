@@ -4,7 +4,8 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Image, PanResponder, View } from "react-native";
+import { BackHandler, Image, PanResponder, useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Polyline, Rect } from "react-native-svg";
 import { Button } from "../../components/Button";
 import { Chip } from "../../components/Chip";
@@ -12,9 +13,10 @@ import { Alert } from "../../components/Dialog";
 import { Field } from "../../components/Field";
 import { Tap } from "../../components/Pressable";
 import { Sheet } from "../../components/Sheet";
-import { SportChip } from "../../components/SportPicker";
 import { ToggleRow } from "../../components/Toggle";
 import { Card } from "../../components/Card";
+import { DrawMap, openingView } from "../../components/DrawMap";
+import { OfflineBanner } from "../../components/OfflineBanner";
 import { Screen } from "../../components/Screen";
 import { ErrorState, LoadingCards } from "../../components/States";
 import { T } from "../../components/Text";
@@ -27,6 +29,7 @@ import { useOwner } from "../../data/auth";
 import { errorMessage, isNetworkError } from "../../lib/errors";
 import { shareTextFile } from "../../lib/exportFile";
 import { decodeTrack, projectTrack, toGpx, trimEnds, type Track } from "../../lib/gpsTrack";
+import { deuxParLigne } from "../../lib/lignes";
 import { isOnline, useOnline } from "../../lib/network";
 import { addPlace, fixedDecimal } from "../../lib/places";
 import { fetchPois, POI_ALONG_M, POI_KINDS, POI_STATES, poiAsPlace, poisAlong, poiSourceLine, readPoiCache, thinRoute, writePoiCache, type Poi, type PoiAnswer, type PoiFailure } from "../../lib/poi";
@@ -39,8 +42,13 @@ import { fitView, panBy, TILE, TILES_ATTRIBUTION, tilesConfigured, tilesFor, til
 import { readJSON, writeJSON } from "../../lib/storage";
 import { discardPendingRoute, newRouteId, pendingRoutes } from "../../lib/routeSync";
 import type { RootParams } from "../../navigation/types";
-import { colors, familyColors, radius, space } from "../../theme/tokens";
-import { PoiRows } from "./PlacesScreen";
+import { colors, layout, radius, space } from "../../theme/tokens";
+import { SpaceProvider } from "../../theme/space";
+import { Button as MainButton } from "../../ui/Button";
+import { Chip as Choice, SearchField, Segmented } from "../../ui/Controls";
+import { ListRow, Section, Sport } from "../../ui/Rows";
+import { Txt } from "../../ui/Txt";
+import { PoiRows, PointsList, usePoints } from "./Points";
 
 const fr = () => getLocale() === "fr";
 /** A whole number as French has always shown it (no separator), in the current language elsewhere. */
@@ -107,9 +115,9 @@ export function RouteMap({ track, height = 240, basemap = false, accessibilityLa
         ) : null}
       </View>
       <View style={{ flexDirection: "row", gap: space.s3, padding: space.s2 }}>
-        <T variant="caption" tone="faint">{t("live.routes.start")}</T>
-        <T variant="caption" tone="amber">{t("live.routes.finish")}</T>
-        {useTiles ? <T variant="caption" tone="faint" style={{ flex: 1, textAlign: "right" }}>{TILES_ATTRIBUTION}</T> : null}
+        <T variant="small" tone="faint">{t("live.routes.start")}</T>
+        <T variant="small" tone="amber">{t("live.routes.finish")}</T>
+        {useTiles ? <T variant="small" tone="faint" style={{ flex: 1, textAlign: "right" }}>{TILES_ATTRIBUTION}</T> : null}
       </View>
     </View>
   );
@@ -137,8 +145,10 @@ const originOf = (o: string | null | undefined): Origin => (o === "imported" || 
 /** A library route as the screens read it: the phone's notes (a name or an origin the server cannot keep yet) already applied. */
 export type LibraryRow = Omit<api.LibraryRoute, "origin"> & { origin: Origin; title: string; /** the name lives on this phone only, for now */ nameOnPhone: boolean };
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-const titleOf = (r: { name?: string | null; sport: string; startedAt?: string | null }) => r.name?.trim() || `${Sports.label(r.sport)}${r.startedAt ? ` · ${when(r.startedAt)}` : ""}`;
+const titleOf = (r: { name?: string | null; sport: string; startedAt?: string | null }) => r.name?.trim() || `${Sports.label(r.sport)}${r.startedAt ? `, ${when(r.startedAt)}` : ""}`;
 const km = (m: number) => Format.distance(m / 1000);
+/** Two facts at most on the line of a route (DES-10): its length, then its climb, or its time when it has none. The mark says the sport, the page of the route the rest. */
+const mesures = (r: { distanceM: number; ascentM: number | null; durationS?: number }) => [km(r.distanceM), r.ascentM ? `D+ ${int(r.ascentM)} m` : r.durationS ? dur(r.durationS) : null].filter(Boolean).join(", ");
 export const libraryKey = (o: string) => [...routeKey(o), "library"] as const;
 const localKey = (o: string) => ["routes-local", o] as const;
 
@@ -181,7 +191,7 @@ export function savedToast(sent: { sent: number; legacy: boolean } | null): { ki
   if (sent?.sent) return { kind: "ok", title: t("live.routes.savedInLibrary") };
   return { kind: "info", title: t("live.routes.savedOnPhone"), message: t("live.routes.savedOnPhoneText") };
 }
-const saveFailure = (e: unknown) => {
+export const saveFailure = (e: unknown) => {
   const code = String((e as Error)?.message ?? "");
   return code === "ROUTE_OUTBOX_FULL" ? t("live.routes.errOutbox")
     : code === "ROUTE_TOO_LONG" ? t("live.routes.errTooLong")
@@ -196,8 +206,8 @@ export function GpsSportPicker({ value, onChange }: { value: string | null; onCh
   const wide = all || (!!value && !COMMON_GPS_SPORTS.includes(value));
   return (
     <View style={{ gap: space.s2 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-        {(wide ? GpsEngine.GPS_SPORTS : COMMON_GPS_SPORTS).map((id) => <SportChip key={id} id={id} selected={value === id} onPress={() => onChange(id)} testID={`gps-sport-${id}`} />)}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.s2 }}>
+        {(wide ? GpsEngine.GPS_SPORTS : COMMON_GPS_SPORTS).map((id) => <Choice key={id} label={Sports.label(id)} icon={Sports.iconOf(id)} selected={value === id} onPress={() => onChange(id)} testID={`gps-sport-${id}`} />)}
       </View>
       {wide ? null : <Button small kind="ghost" label={t("live.routes.moreSports")} onPress={() => setAll(true)} testID="gps-sport-more" />}
     </View>
@@ -226,15 +236,30 @@ async function pickGpxFile(): Promise<Picked> {
 type GpxFacts = { points: number; ignoredPoints: number; segments: number; hasAltitude: boolean; cut: number };
 type ImportState = null | { step: "reading" } | { step: "error"; reason: string } | { step: "preview"; route: NavRoute; facts: GpxFacts };
 
-/** The athlete's private route library. Nothing here is shared with anyone. */
-export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Routes">) {
+type NavLine = { lat: number; lon: number }[];
+const NO_LINES: NavLine[] = [];
+const sportMark = (id: string) => <Sport icon={Sports.iconOf(id)} family={Sports.familyOf(id)} />;
+/** The latest routes kept on this phone are drawn behind the list: no request, the lines are already here. */
+const MAP_ROUTES = 12;
+type RoutesProps = { navigation: NativeStackScreenProps<RootParams, "Routes">["navigation"] | NativeStackScreenProps<RootParams, "Places">["navigation"]; route?: { params?: { importGpx?: boolean } }; /** « Mes points » first. */ points?: boolean };
+/** The athlete's private routes and points on one map, then their list. Nothing here is shared with anyone. Another account: another screen. */
+export function RoutesScreen(props: RoutesProps) {
   const owner = useOwner();
+  return <SpaceProvider space="seance"><Library key={owner} owner={owner} {...props} /></SpaceProvider>;
+}
+
+function Library({ owner, navigation: nav, route, points: onPoints = false }: RoutesProps & { owner: string }) {
+  const navigation = nav as NativeStackScreenProps<RootParams, "Routes">["navigation"];
+  const [tab, setTab] = useState<"routes" | "points">(onPoints ? "points" : "routes");
+  // The library is asked for when its list is shown: opening « Mes points » alone asks the server for the points alone.
+  const [asked, setAsked] = useState(!onPoints);
   const toast = useToast();
   const qc = useQueryClient();
   const online = useOnline();
+  const insets = useSafeAreaInsets();
   const [exporting, setExporting] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const q = useQuery({ queryKey: libraryKey(owner), queryFn: () => loadLibrary(owner) });
+  const q = useQuery({ queryKey: libraryKey(owner), queryFn: () => loadLibrary(owner), enabled: asked });
   const waiting = useQuery({ queryKey: ["routes-outbox", owner], queryFn: () => pendingRoutes(owner) });
   const local = useQuery({ queryKey: localKey(owner), queryFn: async () => ({ pending: await pendingLibraryRoutes(owner), copies: await listOfflineRoutes(owner) }) });
   const mounted = useRef(true);
@@ -244,6 +269,7 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
   const refetchAll = useRef(() => {});
   refetchAll.current = () => { q.refetch(); waiting.refetch(); local.refetch(); };
   useEffect(() => {
+    if (!asked) return;
     let last = Date.now();
     void sendLibrary(owner, qc);
     return navigation?.addListener?.("focus", () => {
@@ -252,7 +278,35 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
       refetchAll.current();
       void sendLibrary(owner, qc);
     });
-  }, [navigation, owner, qc]);
+  }, [navigation, owner, qc, asked]);
+
+  /* ---- The map: my routes of this phone, my points. Nothing to draw, no map ---- */
+  const points = usePoints(owner);
+  const { height } = useWindowDimensions();
+  const kept = (local.data?.copies ?? []).slice(0, MAP_ROUTES).map((c) => c.id);
+  const lines = useQuery({ queryKey: [...localKey(owner), "lines", kept.join()], enabled: kept.length > 0, placeholderData: (old: NavLine[] | undefined) => old,
+    queryFn: async () => (await Promise.all(kept.map((id) => loadRouteForFollow(owner, id).catch(() => null)))).flatMap((r) => r?.segs ?? []).filter((x) => x.length > 1) as NavLine[] });
+  const basemap = useQuery({ queryKey: ["basemap"], queryFn: () => readJSON<boolean>("titan.basemap.v1", false), staleTime: 0 }).data ?? false;
+  const [wide, setWide] = useState(false);
+  const [view, setView] = useState<MapViewState | null>(null);
+  const mapHeight = Math.min(320, Math.max(176, Math.round(height / 3)));
+  const drawn = kept.length ? lines.data ?? NO_LINES : NO_LINES;
+  const opening = useMemo(() => openingView(drawn, points.list, points.here, 350, mapHeight, 40), [drawn, points.list, points.here, mapHeight]);
+  const seen = view ?? opening;
+  useEffect(() => {
+    if (!wide) return;
+    const back = BackHandler.addEventListener("hardwareBackPress", () => { setWide(false); return true; });
+    return () => back.remove();
+  }, [wide]);
+  const map = seen ? (
+    <DrawMap view={seen} onView={setView} others={drawn} places={points.list} here={points.here} basemap={basemap} still={!wide}
+      onPlace={(id) => { const p = points.list.find((x) => x.id === id); if (p) points.edit(p); }} onTouch={wide ? points.create : undefined}
+      accessibilityLabel={t("live.routes.mapA11y")} accessibilityHint={t("live.routes.mapHint")}>
+      <View style={{ position: "absolute", right: 12, bottom: 12 }}>
+        <MainButton kind="secondary" label={t(wide ? "live.routes.mapReduce" : "live.routes.mapEnlarge")} onPress={() => { setView(wide ? null : opening); setWide(!wide); }} testID="routes-map-size" />
+      </View>
+    </DrawMap>
+  ) : null;
 
   /* ---- Import of a GPX file: read, previewed, then an explicit choice ---- */
   const [imp, setImp] = useState<ImportState>(null);
@@ -327,8 +381,14 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
   // No answer from the library and nothing read before: the phone shows what it holds itself.
   const offlineMode = !!q.error && !q.data;
   const network = offlineMode && (!online || isNetworkError(q.error));
-  if (q.isLoading && !q.data && !hasLocal) return <Screen><LoadingCards count={2} /></Screen>;
-  if (offlineMode && !network && !hasLocal) return <Screen><ErrorState error={q.error} onRetry={() => refetchAll.current()} /></Screen>;
+  if (wide && map) return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <OfflineBanner />
+      {map}
+      <Txt style={{ paddingHorizontal: layout.margin, paddingTop: 12, paddingBottom: Math.max(12, insets.bottom) }}>{t("live.routes.mapTouch")}</Txt>
+      {points.sheet}
+    </View>
+  );
   const list = q.data?.routes ?? [];
   const needle = fold(search.trim());
   const shown = needle ? list.filter((r) => fold(r.title).includes(needle) || fold(Sports.label(r.sport)).includes(needle)) : list;
@@ -337,35 +397,28 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
   // The server keeps at most 200 routes per account (migration 20261102120000_routes.sql): a full library is said as such, with the way out.
   const libraryFull = list.length >= ROUTE_LIMIT;
   const nothing = !offlineMode && list.length === 0 && !hasLocal;
-  const copyCard = (c: OfflineRouteMeta) => (
-    <Card key={c.id} onPress={() => navigation.navigate("Route", { id: c.id })} accessibilityLabel={`${titleOf({ name: c.name, sport: c.sport ?? "running" })}, ${km(c.distanceM)}`} testID={`copy-${c.id}`} style={{ gap: 4 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-        <T variant="bodyStrong" style={{ flex: 1 }}>{c.name || (c.sport ? Sports.label(c.sport) : t("live.routes.route"))}</T>
-        <Chip label={originLabel(originOf(c.origin))} />
-      </View>
-      <T variant="small" tone="muted">{km(c.distanceM)}{c.ascentM !== null ? ` · D+ ${int(c.ascentM)} m` : ""}{c.sport ? ` · ${Sports.label(c.sport)}` : ""}</T>
-    </Card>
+  const copyRow = (c: OfflineRouteMeta, last: boolean) => (
+    <ListRow key={c.id} visual={sportMark(c.sport ?? "running")} title={c.name || (c.sport ? Sports.label(c.sport) : t("live.routes.route"))} note={originLabel(originOf(c.origin))} last={last}
+      detail={mesures(c)}
+      onPress={() => navigation.navigate("Route", { id: c.id })} accessibilityLabel={[titleOf({ name: c.name, sport: c.sport ?? "running" }), c.sport ? Sports.label(c.sport) : null, mesures(c)].filter(Boolean).join(", ")} testID={`copy-${c.id}`} />
   );
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => { refetchAll.current(); void sendLibrary(owner, qc); }}>
-      <T variant="eyebrow" tone="accent">{t("live.routes.title")}</T>
-      <T tone="muted">{t("live.routes.intro")}</T>
-      <View style={{ gap: space.s2 }}>
-        <Button icon="upload" label={t("live.routes.import")} loading={imp?.step === "reading"} onPress={importGpx} testID="routes-import" />
-        <View style={{ flexDirection: "row", gap: space.s2 }}>
-          <Button small kind="secondary" icon="route" label={t("live.routes.plan")} onPress={() => navigation.navigate("RoutePlanner")} style={{ flex: 1 }} testID="routes-plan" />
-          <Button small kind="secondary" icon="pin" label={t("live.routes.places")} onPress={() => navigation.navigate("Places")} style={{ flex: 1 }} testID="routes-places" />
-        </View>
-      </View>
+    <Screen space="seance" refreshing={tab === "points" ? points.refreshing : q.isRefetching} onRefresh={() => { if (tab === "points") return void points.runSync(); refetchAll.current(); void sendLibrary(owner, qc); }}>
+      {map ? <View style={{ height: mapHeight, borderRadius: radius.r3, overflow: "hidden" }}>{map}</View> : null}
+      <Segmented value={tab} onChange={(v) => { setTab(v); if (v === "routes") setAsked(true); }} options={[{ value: "routes", label: t("live.routes.tab") }, { value: "points", label: t("live.routes.tabPoints") }]} label={t("live.routes.title")} testID="routes-view" />
+      {tab === "points" ? <PointsList owner={owner} navigation={navigation} points={points} /> : <>
+      <MainButton session label={t("live.routes.plan")} onPress={() => navigation.navigate("RoutePlanner")} testID="routes-plan" />
+      <MainButton kind="secondary" icon="upload" label={t("live.routes.import")} loading={imp?.step === "reading"} onPress={importGpx} testID="routes-import" />
+      {q.isLoading && !q.data && !hasLocal ? <LoadingCards count={2} /> : offlineMode && !network && !hasLocal ? <ErrorState error={q.error} onRetry={() => refetchAll.current()} /> : <>
       {network ? <T tone="warn" accessibilityRole="alert" testID="routes-offline">{t("live.routes.offline")}</T>
         : q.error ? <T tone="warn">{t("live.routes.libraryDown")}</T> : null}
       {offlineMode ? <Button small kind="secondary" icon="restore" label={t("common.retry")} onPress={() => refetchAll.current()} testID="routes-retry" /> : null}
       {libraryFull ? <T variant="small" tone="warn" accessibilityRole="alert" testID="routes-full">{fullLibrary()}</T> : null}
-      {list.length > 0 ? <Field value={search} onChangeText={setSearch} placeholder={t("live.routes.search")} accessibilityLabel={t("live.routes.search")} autoCorrect={false} returnKeyType="search" testID="routes-search" /> : null}
+      {list.length > 0 ? <SearchField label={t("live.routes.search")} value={search} onChangeText={setSearch} autoCorrect={false} returnKeyType="search" testID="routes-search" /> : null}
       {waiting.data?.length ? <T variant="small" tone="warn">{t("live.routes.waiting", { count: waiting.data.length, n: int(waiting.data.length) })}</T> : null}
       {waiting.data?.map((r) => (
         <Card key={r.clientRouteId}>
-          <T variant="bodyStrong">{Sports.label(r.sport)} · {when(r.startedAt)}</T>
+          <T variant="bodyStrong">{Sports.label(r.sport)}, {when(r.startedAt)}</T>
           <T variant="small" tone={r.rejected ? "warn" : "muted"}>{r.rejected && libraryFull ? t("live.routes.rejectedFull", { limit: ROUTE_LIMIT }) : r.rejected ? t("live.routes.rejected") : t("live.routes.retryLater")}</T>
           <Button small kind="secondary" label={t("live.routes.exportPending")} testID={`pending-export-${r.clientRouteId}`} loading={exporting === r.clientRouteId} onPress={async () => {
             if (exporting) return;
@@ -394,50 +447,41 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
           )} />
         </Card>
       ))}
-      {pendingLib.map((p: PendingLibraryRoute) => (
-        <Card key={p.clientRouteId} onPress={() => navigation.navigate("Route", { id: p.clientRouteId })} accessibilityLabel={t("live.routes.pendingA11y", { name: p.name, distance: km(p.distanceM) })} testID={`waiting-${p.clientRouteId}`} style={{ gap: 4 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-            <T variant="bodyStrong" style={{ flex: 1 }}>{p.name}</T>
-            <Chip label={originLabel(p.origin)} />
-          </View>
-          <T variant="small" tone="muted">{km(p.distanceM)}{p.ascentM !== null ? ` · D+ ${int(p.ascentM)} m` : ""} · {Sports.label(p.sport)}</T>
-          <T variant="small" tone="warn">{p.rejected && p.reason === "ROUTE_LIMIT" ? t("live.routes.pendingFull", { limit: ROUTE_LIMIT })
-            : p.rejected ? t("live.routes.pendingRejected")
-            : t("live.routes.pendingText")}</T>
-        </Card>
-      ))}
-      {nothing ? (
-        <Card>
-          <T variant="bodyStrong">{t("live.routes.empty")}</T>
-          <T variant="small" tone="muted">{t("live.routes.emptyText")}</T>
-        </Card>
-      ) : (
-        shown.map((r) => (
-          <Card key={r.id} onPress={() => navigation.navigate("Route", { id: r.id })} accessibilityLabel={`${r.title}, ${originLabel(r.origin)}, ${km(r.distanceM)}`} testID={`route-${r.id}`} style={{ gap: 4 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: familyColors[Sports.familyOf(r.sport)] ?? colors.cy }} />
-              <T variant="bodyStrong" style={{ flex: 1 }}>{r.title}</T>
-              <Chip label={originLabel(r.origin)} />
-            </View>
-            <T variant="small" tone="muted">
-              {km(r.distanceM)}
-              {r.origin === "recorded" && r.durationS > 0 ? ` · ${dur(r.durationS)}` : ""}
-              {r.ascentM ? ` · D+ ${int(r.ascentM)} m` : ""}
-              {` · ${Sports.label(r.sport)}`}
-              {r.name ? ` · ${when(r.startedAt)}` : ""}
-            </T>
-            {r.nameOnPhone ? <T variant="caption" tone="faint">{nameKeptOnPhone()}</T> : null}
-          </Card>
-        ))
-      )}
-      {needle && list.length > 0 && shown.length === 0 ? <T variant="small" tone="muted" testID="routes-no-match">{t("live.routes.noMatch")}</T> : null}
-      {phoneCopies.length ? (
-        <View style={{ gap: space.s3 }}>
-          <T variant="eyebrow">{offlineMode ? t("live.routes.copiesKept") : t("live.routes.phoneOnly")}</T>
-          {offlineMode ? null : <T variant="small" tone="muted">{t("live.routes.phoneOnlyText")}</T>}
-          {phoneCopies.map(copyCard)}
+      {pendingLib.length ? (
+        <View>
+          {pendingLib.map((p: PendingLibraryRoute, i) => (
+            <ListRow key={p.clientRouteId} visual={sportMark(p.sport)} title={p.name} note={originLabel(p.origin)} last={i === pendingLib.length - 1}
+              detail={mesures(p)}
+              alert={p.rejected && p.reason === "ROUTE_LIMIT" ? t("live.routes.pendingFull", { limit: ROUTE_LIMIT }) : p.rejected ? t("live.routes.pendingRejected") : t("live.routes.pendingText")}
+              onPress={() => navigation.navigate("Route", { id: p.clientRouteId })} accessibilityLabel={t("live.routes.pendingA11y", { name: p.name, distance: km(p.distanceM) })} testID={`waiting-${p.clientRouteId}`} />
+          ))}
         </View>
-      ) : offlineMode && !hasLocal ? <T variant="small" tone="muted">{t("live.routes.noCopies")}</T> : null}
+      ) : null}
+      {nothing ? (
+        <View style={{ gap: 4 }}>
+          <Txt as="row">{t("live.routes.empty")}</Txt>
+          <Txt as="secondary">{t("live.routes.emptyText")}</Txt>
+        </View>
+      ) : (
+        <View>
+          {shown.map((r, i) => (
+            <ListRow key={r.id} visual={sportMark(r.sport)} title={r.title} note={originLabel(r.origin)} last={i === shown.length - 1} onPress={() => navigation.navigate("Route", { id: r.id })}
+              detail={mesures(r.origin === "recorded" ? r : { ...r, durationS: 0 }) + (r.nameOnPhone ? `\n${nameKeptOnPhone()}` : "")}
+              accessibilityLabel={[r.title, r.name ? Sports.label(r.sport) : null, originLabel(r.origin), mesures(r)].filter(Boolean).join(", ")} testID={`route-${r.id}`} />
+          ))}
+        </View>
+      )}
+      {needle && list.length > 0 && shown.length === 0 ? <Txt as="secondary" testID="routes-no-match">{t("live.routes.noMatch")}</Txt> : null}
+      {phoneCopies.length ? (
+        <Section title={offlineMode ? t("live.routes.copiesKept") : t("live.routes.phoneOnly")}>
+          {offlineMode ? null : <Txt as="secondary">{t("live.routes.phoneOnlyText")}</Txt>}
+          {phoneCopies.map((c, i) => copyRow(c, i === phoneCopies.length - 1))}
+        </Section>
+      ) : offlineMode && !hasLocal ? <Txt as="secondary">{t("live.routes.noCopies")}</Txt> : null}
+      <Txt as="secondary">{t("live.routes.intro")}</Txt>
+      </>}
+      </>}
+      {points.sheet}
 
       <Sheet visible={imp?.step === "error" || imp?.step === "preview"} onClose={() => { if (!impBusy) setImp(null); }} title={imp?.step === "error" ? t("live.routes.gpxUnreadable") : t("live.routes.gpxPreview")}>
         {imp?.step === "error" ? (
@@ -453,11 +497,11 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
             <View style={{ gap: 2 }} testID="import-facts">
               <T variant="bodyStrong">{t("live.routes.distanceIs", { distance: km(imp.route.distanceM) })}</T>
               <T variant="small" tone="muted">{imp.facts.hasAltitude && imp.route.ascentM !== null ? t("live.routes.ascentIs", { m: int(imp.route.ascentM) }) : t("live.routes.ascentUnknown")}</T>
-              <T variant="small" tone="muted">{t("live.routes.pointsRead", { count: imp.facts.points, n: int(imp.facts.points) })}, {t("live.routes.pointsIgnored", { count: imp.facts.ignoredPoints, n: int(imp.facts.ignoredPoints) })}{imp.route.points < imp.facts.points ? ` · ${t("live.routes.thinned", { n: int(imp.route.points) })}` : ""}</T>
-              <T variant="small" tone="muted">{t("live.routes.segments", { count: imp.facts.segments, n: int(imp.facts.segments) })}{imp.facts.cut > 0 ? ` · ${t("live.routes.cuts", { count: imp.facts.cut, n: int(imp.facts.cut) })}` : ""}</T>
+              <T variant="small" tone="muted">{t("live.routes.pointsRead", { count: imp.facts.points, n: int(imp.facts.points) })}, {t("live.routes.pointsIgnored", { count: imp.facts.ignoredPoints, n: int(imp.facts.ignoredPoints) })}{imp.route.points < imp.facts.points ? `\n${t("live.routes.thinned", { n: int(imp.route.points) })}` : ""}</T>
+              <T variant="small" tone="muted">{t("live.routes.segments", { count: imp.facts.segments, n: int(imp.facts.segments) })}{imp.facts.cut > 0 ? `, ${t("live.routes.cuts", { count: imp.facts.cut, n: int(imp.facts.cut) })}` : ""}</T>
             </View>
             <Field label={t("live.routes.nameLabel")} value={impName} onChangeText={(v) => { setImpName(v); setImpError(null); }} maxLength={80} placeholder={t("live.routes.nameHint")} testID="import-name" />
-            <T variant="caption" tone="muted">{t("live.routes.sport")}</T>
+            <T variant="small" tone="muted">{t("live.routes.sport")}</T>
             <GpsSportPicker value={impSport} onChange={(id) => { setImpSport(id); setImpError(null); }} />
             {impError ? <T variant="small" tone="err" accessibilityRole="alert" testID="import-problem">{impError}</T> : null}
             {libraryFull
@@ -465,7 +509,7 @@ export function RoutesScreen({ navigation, route }: NativeStackScreenProps<RootP
               : <Button icon="check" label={t("live.routes.saveToLibrary")} loading={impBusy} onPress={() => finishImport(false)} testID="import-save" />}
             <Button kind="secondary" icon="play" label={t("live.routes.followNow")} disabled={impBusy} onPress={() => finishImport(true)} testID="import-follow" />
             <Button kind="ghost" label={t("common.cancel")} disabled={impBusy} onPress={() => setImp(null)} testID="import-cancel" />
-            <T variant="caption" tone="faint">{t("live.routes.importNote")}</T>
+            <T variant="small" tone="faint">{t("live.routes.importNote")}</T>
           </>
         ) : null}
       </Sheet>
@@ -779,13 +823,13 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
   return (
     <Screen>
       <View style={{ gap: space.s2 }}>
-        <T variant="eyebrow" tone="accent">{Sports.label(d.sport)}{d.startedAt ? ` · ${when(d.startedAt)}` : ""}</T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
           <T variant="h2" style={{ flex: 1 }} testID="route-title">{title}</T>
           <Chip label={originLabel(d.origin)} />
         </View>
+        {d.name?.trim() ? <T variant="small" testID="route-sport">{titleOf({ sport: d.sport, startedAt: d.startedAt })}</T> : null}
         <Button small kind="ghost" icon="edit" label={t("live.routes.rename")} disabled={busy} onPress={() => { setRenameError(null); setRenaming(d.name); }} style={{ alignSelf: "flex-start" }} testID="route-rename" />
-        {d.nameOnPhone ? <T variant="caption" tone="faint" testID="route-name-local">{nameKeptOnPhone()}</T> : null}
+        {d.nameOnPhone ? <T variant="small" tone="faint" testID="route-name-local">{nameKeptOnPhone()}</T> : null}
         {d.stale ? <T variant="small" tone="warn" accessibilityRole="alert" testID="route-stale">{t("live.routes.stale")}</T>
           : d.pending ? <T variant="small" tone="warn" testID="route-pending">{t("live.routes.pendingDetail")}</T>
           : !onServer ? <T variant="small" tone="warn" testID="route-phone-only">{t("live.routes.phoneOnlyDetail")}</T> : null}
@@ -794,28 +838,28 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
       <RouteMap track={d.track} basemap={basemap} accessibilityLabel={t("live.routes.trackOf", { distance: km(d.distanceM) })} />
       <Card style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", gap: space.s4 }}>
-          <View style={{ flex: 1 }}><T variant="h2">{km(d.distanceM)}</T><T variant="caption" tone="faint">{t("live.routes.figDistance")}</T></View>
+          <View style={{ flex: 1 }}><T variant="h2">{km(d.distanceM)}</T><T variant="small" tone="faint">{t("live.routes.figDistance")}</T></View>
           {recorded
-            ? <View style={{ flex: 1 }}><T variant="h2">{dur(d.durationS)}</T><T variant="caption" tone="faint">{t("live.routes.activeTime")}</T></View>
-            : <View style={{ flex: 1 }}><T variant="h2">{d.ascentM === null ? "–" : `${int(d.ascentM)} m`}</T><T variant="caption" tone="faint">{d.ascentM === null ? t("live.routes.ascentNoAlt") : t("live.routes.figAscent")}</T></View>}
+            ? <View style={{ flex: 1 }}><T variant="h2">{dur(d.durationS)}</T><T variant="small" tone="faint">{t("live.routes.activeTime")}</T></View>
+            : <View style={{ flex: 1 }}><T variant="h2">{d.ascentM === null ? "–" : `${int(d.ascentM)} m`}</T><T variant="small" tone="faint">{d.ascentM === null ? t("live.routes.ascentNoAlt") : t("live.routes.figAscent")}</T></View>}
         </View>
         {recorded ? (
           <View style={{ flexDirection: "row", gap: space.s4 }}>
-            <View style={{ flex: 1 }}><T variant="h3">{d.durationS > 30 && d.distanceM > 50 ? speedText(d.sport, d.distanceM, d.durationS) : "–"}</T><T variant="caption" tone="faint">{Sports.paceMode(d.sport) === "pace" ? t("live.routes.avgPace") : t("live.routes.avgSpeed")}</T></View>
-            <View style={{ flex: 1 }}><T variant="h3">{d.ascentM === null ? "–" : `${int(d.ascentM)} m`}</T><T variant="caption" tone="faint">{d.ascentM === null ? t("live.routes.ascentUnreliable") : t("live.routes.figAscent")}</T></View>
+            <View style={{ flex: 1 }}><T variant="h3">{d.durationS > 30 && d.distanceM > 50 ? speedText(d.sport, d.distanceM, d.durationS) : "–"}</T><T variant="small" tone="faint">{Sports.paceMode(d.sport) === "pace" ? t("live.routes.avgPace") : t("live.routes.avgSpeed")}</T></View>
+            <View style={{ flex: 1 }}><T variant="h3">{d.ascentM === null ? "–" : `${int(d.ascentM)} m`}</T><T variant="small" tone="faint">{d.ascentM === null ? t("live.routes.ascentUnreliable") : t("live.routes.figAscent")}</T></View>
           </View>
-        ) : <T variant="caption" tone="faint">{d.origin === "planned" ? t("live.routes.noChronoPlanned") : t("live.routes.noChronoImported")}</T>}
+        ) : <T variant="small" tone="faint">{d.origin === "planned" ? t("live.routes.noChronoPlanned") : t("live.routes.noChronoImported")}</T>}
         {recorded && Number(d.summary?.movingS) > 0 ? (
           <T variant="small" tone="muted" testID="route-summary">
             {t("live.routes.moving", { time: GpsSession.chrono(Number(d.summary!.movingS)) })}
-            {Number(d.summary!.elapsedS) > 0 ? ` · ${t("live.routes.totalTime", { time: GpsSession.chrono(Number(d.summary!.elapsedS)) })}` : ""}
-            {Number.isFinite(Number(d.summary!.stoppedS)) && d.summary!.stoppedS !== undefined ? ` · ${t("live.routes.stopped", { time: GpsSession.chrono(Number(d.summary!.stoppedS)) })}` : ""}
+            {Number(d.summary!.elapsedS) > 0 ? `\n${t("live.routes.totalTime", { time: GpsSession.chrono(Number(d.summary!.elapsedS)) })}` : ""}
+            {Number.isFinite(Number(d.summary!.stoppedS)) && d.summary!.stoppedS !== undefined ? `\n${t("live.routes.stopped", { time: GpsSession.chrono(Number(d.summary!.stoppedS)) })}` : ""}
           </T>
         ) : null}
       </Card>
 
       <Button icon="play" label={t("live.routes.follow")} disabled={busy} onPress={() => setFollowSport(GpsEngine.isGpsSport(d.sport) ? d.sport : null)} testID="route-follow" />
-      <T variant="caption" tone="faint">{t("live.routes.followNote")}</T>
+      <T variant="small" tone="faint">{t("live.routes.followNote")}</T>
       {copy ? (
         <View style={{ gap: space.s2 }} testID="route-copy">
           <T variant="small" tone="muted">{t("live.routes.copyKept", { n: int(Math.max(1, Math.round(copy.bytes / 1024))) })}</T>
@@ -827,7 +871,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
 
       <Button kind="secondary" icon="route" label={t("live.routes.exportGpx")} loading={busy} onPress={exportGpx} testID="route-export" />
       <Button kind="secondary" icon="share" label={t("live.routes.shareTrimmed")} disabled={busy} onPress={share} testID="route-share" />
-      <T variant="caption" tone="faint">{t("live.routes.shareNote")}</T>
+      <T variant="small" tone="faint">{t("live.routes.shareNote")}</T>
       {tilesConfigured() ? (
         <ToggleRow
           label={t("live.routes.basemap")}
@@ -839,7 +883,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
       ) : null}
 
       <View style={{ gap: space.s3 }}>
-        <T variant="eyebrow">{t("live.routes.compareTitle")}</T>
+        <T variant="h3">{t("live.routes.compareTitle")}</T>
         {cmp.state === "idle" ? (
           <>
             <T variant="small" tone="muted">{t("live.routes.compareIntro")}</T>
@@ -857,20 +901,20 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
           </>
         ) : result ? (
           <View style={{ gap: space.s2 }} testID="compare-result">
-            <T variant="caption" tone="faint">{gpsWebLine(result.criteria)}</T>
+            <T variant="small" tone="faint">{gpsWebLine(result.criteria)}</T>
             {found === 0 ? <T variant="bodyStrong" testID="compare-none">{t("live.routes.compareNone")}</T> : null}
             {found > 0 && result.comparable.length ? (
               <Card tone="flat" style={{ gap: 4 }}>
                 <T variant="bodyStrong">{t("live.routes.comparable")}</T>
                 {result.comparable.map((e, i) => (
                   <T key={e.id} variant="small" tone="muted" testID={`compare-row-${e.id}`}>
-                    {i + 1}. {e.self ? t("live.routes.thisOuting") : e.date ? when(e.date) : t("live.routes.outing")} · {GpsSession.chrono(e.movingS)} · {speedText(d.sport, e.distanceM, e.movingS)}{e.approx ? ` · ${approxTimeNote()}` : ""}
+                    {i + 1}. {e.self ? t("live.routes.thisOuting") : e.date ? when(e.date) : t("live.routes.outing")}, {GpsSession.chrono(e.movingS)}{"\n"}{speedText(d.sport, e.distanceM, e.movingS)}{e.approx ? `, ${approxTimeNote()}` : ""}
                   </T>
                 ))}
                 {result.best
                   ? <T variant="small" tone="ok" testID="compare-best">{t("live.routes.best", { time: GpsSession.chrono(result.best.movingS) })}{result.best.self ? ` ${t("live.routes.bestSelf")}` : result.best.date ? `, ${when(result.best.date)}` : ""}</T>
                   : <T variant="small" tone="muted" testID="compare-no-best">{result.comparable.some((e) => e.approx) ? t("live.routes.noBest", { note: approxTimeNote() }) : gpsWebLine(result.note)}</T>}
-                {result.best ? <T variant="caption" tone="faint">{gpsWebLine(result.note)}</T> : null}
+                {result.best ? <T variant="small" tone="faint">{gpsWebLine(result.note)}</T> : null}
               </Card>
             ) : null}
             {result.excluded.length ? (
@@ -879,10 +923,10 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
                 {result.excluded.map((e) => <T key={e.id} variant="small" tone="muted" testID={`compare-out-${e.id}`}>{[t("live.routes.excludedRow", { who: e.self ? t("live.routes.thisOuting") : e.date ? when(e.date) : t("live.routes.outing"), reason: gpsWebLine(e.reason) })]}</T>)}
               </Card>
             ) : null}
-            <T variant="caption" tone="faint">
+            <T variant="small" tone="faint">
               {t(result.stopped ? "live.routes.examinedStopped" : "live.routes.examined", { count: result.examined, n: int(result.examined), total: int(result.total) })}
-              {result.different.length ? ` · ${t("live.routes.different", { count: result.different.length, n: int(result.different.length) })}` : ""}
-              {result.unreadable ? ` · ${t("live.routes.unreadable", { count: result.unreadable, n: int(result.unreadable) })}` : ""}
+              {result.different.length ? `\n${t("live.routes.different", { count: result.different.length, n: int(result.different.length) })}` : ""}
+              {result.unreadable ? `\n${t("live.routes.unreadable", { count: result.unreadable, n: int(result.unreadable) })}` : ""}
             </T>
             <Button small kind="ghost" icon="restore" label={t("live.routes.rerun")} onPress={compare} style={{ alignSelf: "flex-start" }} />
             {found === 0 ? <Button small kind="secondary" icon="swap" label={t("live.routes.compareWith")} onPress={async () => { await openVersus(); setPicking(true); }} testID="compare-manual" /> : null}
@@ -892,9 +936,9 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
           <Card tone="amber" style={{ gap: 6 }} testID="compare-versus">
             <T variant="bodyStrong" tone="warn">{t("live.routes.versusTitle")}</T>
             <View style={{ flexDirection: "row", gap: space.s2 }}>
-              <T variant="caption" tone="faint" style={{ flex: 1.2 }}> </T>
-              <T variant="caption" style={{ flex: 1 }} numberOfLines={2}>{title}</T>
-              <T variant="caption" style={{ flex: 1 }} numberOfLines={2}>{versus.title}</T>
+              <T variant="small" tone="faint" style={{ flex: 1.2 }}> </T>
+              <T variant="small" style={{ flex: 1 }} numberOfLines={2}>{title}</T>
+              <T variant="small" style={{ flex: 1 }} numberOfLines={2}>{versus.title}</T>
             </View>
             {figureRows.map((r) => (
               <View key={r.label} style={{ flexDirection: "row", gap: space.s2 }}>
@@ -903,14 +947,14 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
                 <T variant="small" style={{ flex: 1 }}>{r.b}</T>
               </View>
             ))}
-            {mine.approx || theirs.approx ? <T variant="caption" tone="faint">* {approxTimeNote()}</T> : null}
-            <T variant="caption" tone="faint">{t("live.routes.versusNote")}</T>
+            {mine.approx || theirs.approx ? <T variant="small" tone="faint">* {approxTimeNote()}</T> : null}
+            <T variant="small" tone="faint">{t("live.routes.versusNote")}</T>
           </Card>
         ) : null}
       </View>
 
       <View style={{ gap: space.s3 }}>
-        <T variant="eyebrow">{t("live.routes.alongTitle")}</T>
+        <T variant="h3">{t("live.routes.alongTitle")}</T>
         <T variant="small" tone="muted">{t("live.routes.alongIntro", { m: int(POI_ALONG_M) })}</T>
         <Button kind="secondary" icon="search" label={poiBusy ? t("live.placesScreen.searching") : poi ? t("live.routes.alongAgain") : t("live.routes.alongSearch")} loading={poiBusy} onPress={searchPoi} testID="along-search" />
         {poiFailure ? (
@@ -922,18 +966,18 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
         {poi ? (
           <>
             {poi.cached ? <T variant="small" tone="warn" testID="along-cached">{t("live.routes.alongCached")}</T> : null}
-            <T variant="caption" tone="faint" testID="along-source">{poiSourceLine(poi.answer)}</T>
+            <T variant="small" tone="faint" testID="along-source">{poiSourceLine(poi.answer)}</T>
             {along.length === 0
               ? <T variant="small" tone="muted" testID="along-empty">{t("live.routes.alongEmpty")}</T>
               : <PoiRows rows={along} fetchedAt={poi.answer.fetchedAt} saved={savedPois} onSave={savePoi} />}
             {poi.answer.truncated ? <T variant="small" tone="warn">{t("live.routes.alongTruncated")}</T> : null}
-            <T variant="caption" tone="faint">{t("live.placesScreen.attribution", { attribution: poi.answer.attribution })}</T>
+            <T variant="small" tone="faint">{t("live.placesScreen.attribution", { attribution: poi.answer.attribution })}</T>
           </>
         ) : null}
       </View>
 
       <Button kind="ghost" label={t("live.routes.delete")} disabled={busy} onPress={confirmRemove} testID="route-delete" />
-      <T variant="caption" tone="faint">{t("live.routes.privacy")}</T>
+      <T variant="small" tone="faint">{t("live.routes.privacy")}</T>
 
       <Sheet visible={renaming !== null} onClose={() => { if (!busy) setRenaming(null); }} title={t("live.routes.renameTitle")}>
         <Field label={t("live.routes.renameLabel")} value={renaming ?? ""} onChangeText={(v) => { setRenaming(v); setRenameError(null); }} maxLength={80} autoFocus error={renameError} testID="rename-field" />
@@ -949,7 +993,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
         {(others ?? []).length === 0 ? <T variant="small" tone="muted">{t("live.routes.noOthers")}</T> : (others ?? []).map((r) => (
           <Card key={r.id} tone="flat" onPress={() => { setVersus(r); setPicking(false); }} accessibilityLabel={`${r.title}, ${km(r.distanceM)}`} testID={`versus-${r.id}`} style={{ gap: 2 }}>
             <T variant="bodyStrong">{r.title}</T>
-            <T variant="small" tone="muted">{km(r.distanceM)} · {Sports.label(r.sport)} · {originLabel(r.origin)}</T>
+            <T variant="small" tone="muted">{deuxParLigne([km(r.distanceM), Sports.label(r.sport), originLabel(r.origin)])}</T>
           </Card>
         ))}
       </Sheet>

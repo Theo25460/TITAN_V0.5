@@ -35,9 +35,9 @@ test("offered in December for this year and in January for the year before, not 
 
 test("the cards tell the real year: total effort, DNA, biggest week, regularity", () => {
   const cards = buildRetro(Progress.activeLogs(mockLogs), { year, cadence: null, rank: { name: "Sentinelle", level: 7 } });
-  expect(cards[0]).toMatchObject({ eyebrow: `TITAN Rétro · ${year}`, value: "4 h" });
+  expect(cards[0]).toMatchObject({ eyebrow: `TITAN Rétro, ${year}`, value: "4 h" });
   expect(cards[0].caption).toContain("4 séances");
-  expect(cards.map((c) => c.eyebrow)).toEqual(expect.arrayContaining(["Mon ADN sportif", "Ma plus grosse semaine", "Ma régularité"]));
+  expect(cards.map((c) => c.eyebrow)).toEqual(expect.arrayContaining(["Mes sports", "Ma plus grosse semaine", "Ma régularité"]));
 });
 
 test("an empty year gives no card at all", () => {
@@ -48,7 +48,7 @@ test("each card can be shared as a picture", async () => {
   render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><RetroScreen route={{ params: { year } }} /></SafeAreaProvider>);
   expect(screen.getByText(`Mon année ${year}`)).toBeTruthy();
   fireEvent.press(screen.getByTestId("retro-share-0"));
-  await waitFor(() => expect(mockShare).toHaveBeenCalledWith(expect.anything(), `TITAN Rétro ${year}`));
+  await waitFor(() => expect(mockShare).toHaveBeenCalledWith(expect.anything(), `TITAN Rétro, ${year}`));
 });
 
 test("the monthly Rétro is offered the first week of a month, for the month before (AUD-37)", () => {
@@ -60,7 +60,7 @@ test("the monthly Rétro is offered the first week of a month, for the month bef
 
 test("a month tells its own sessions and compares itself with the month before (AUD-37)", () => {
   const jan = buildRetro(Progress.activeLogs(mockLogs), { year, month: 0 });
-  expect(jan[0]).toMatchObject({ eyebrow: `TITAN Rétro · janvier ${year}` });
+  expect(jan[0]).toMatchObject({ eyebrow: `TITAN Rétro, janvier ${year}` });
   expect(jan[0].caption).toContain("3 séances");
   const feb = compareWithPrevious(Progress.activeLogs(mockLogs), { year, month: 1 });
   expect(feb).toMatch(/% d’effort qu’en janvier/);
@@ -71,7 +71,7 @@ test("L3, PRO-15 : la semaine se partage avec les mêmes cartes, comparée à ce
   const logs = Progress.activeLogs(mockLogs), lundi = Format.weekStart(new Date(year, 0, 12)).getTime();
   const cartes = buildRetro(logs, { week: lundi });
   const dedans = logs.filter((l) => new Date(l.date).getTime() >= lundi && new Date(l.date).getTime() < Format.addDays(new Date(lundi), 7).getTime());
-  expect(cartes[0].eyebrow).toMatch(/^TITAN Rétro · semaine du \d/);
+  expect(cartes[0].eyebrow).toMatch(/^TITAN Rétro, semaine du \d/);
   expect(cartes[0].caption).toContain(`${dedans.length} séance`);
   expect(cartes.map((c) => c.eyebrow)).not.toContain("Ma plus grosse semaine");
   expect(buildRetro(logs, { week: new Date(year, 5, 1).getTime() })).toEqual([]);

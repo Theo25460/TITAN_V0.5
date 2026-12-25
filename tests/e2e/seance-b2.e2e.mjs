@@ -264,7 +264,28 @@ test("SIM-06 : une virgule se lit comme elle est tapée ; une valeur illisible e
   } finally { await gym.context.close(); }
 });
 
-test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans identifiant, tracé, note ni heure de la séance passée", async () => {
+test("SIM-07 : « Refaire » ne renvoie aucune auto-évaluation d'un autre jour", async () => {
+  const { page, context, errors } = await open("/training");
+  const JUGEES = { sparring_intensity: 8, pain_before: 2, pain_after: 5, technical_difficulty: 7 };
+  try {
+    await page.evaluate((extras) => {
+      const log = { id: "fixture-boxe", client_event_id: "fixture-boxe", user_id: window.state.user.id, sport: "boxing", val: 60, unit: "min", xp: 200, date: new Date(Date.now() - 2 * 86400000).toISOString(),
+        details: { client_event_id: "fixture-boxe", duration: 60, bio: { rpe: 7 }, extras: { rounds: 6, ...extras } } };
+      window.state.history = [...(window.state.history || []), log];
+      window.dispatchEvent(new Event("titan:history-updated"));
+    }, JUGEES);
+    await page.locator('[data-refaire="fixture-boxe"]').click();
+    await page.locator("[data-form-title]").waitFor();
+    await page.locator('[data-act="save"]').click();
+    await page.locator(RESULTAT).waitFor();
+    const { extras } = (await lastLog(page)).details;
+    assert.equal(Number(extras.rounds), 6, "une mesure se reprend");
+    assert.deepEqual(Object.keys(extras).filter((k) => k in JUGEES), [], "ce qui se juge ne se redit pas tout seul");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans identifiant, tracé, effort, note ni heure de la séance passée", async () => {
   const { page, context, errors } = await open("/training");
   try {
     const past = await page.evaluate(() => {
@@ -284,6 +305,7 @@ test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans 
     assert.match(plat(await page.locator('[data-act="quand"]').innerText()), /^Maintenant/, "maintenant, pas 06:40 il y a trois jours");
     assert.equal(await page.locator('[data-k="note"]').count(), 0);
     assert.ok(!(await page.locator("main").innerText()).includes("Note privée"));
+    assert.equal(await page.locator("[data-rpe]").getAttribute("data-vide"), "", "l'effort de ce jour-là n'est pas celui d'aujourd'hui");
     assert.equal(await page.locator("[data-gpx-summary]").count(), 0, "aucun tracé repris");
     await page.locator('[data-k="distance"]').fill("9");
     await page.locator('[data-act="save"]').click();
@@ -294,6 +316,7 @@ test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans 
     assert.ok(Math.abs(new Date(log.date).getTime() - (Date.now() - 45 * 60000)) < 10 * 60000, "faite aujourd'hui, terminée maintenant");
     assert.ok(!log.details.hasGpx && !log.details.gpxStats && !log.details.gps && !log.details.gpxFingerprint, "ni tracé GPS, ni empreinte");
     assert.ok(!log.details.note, "la note n'est pas copiée");
+    assert.ok(!log.details.bio?.rpe, "l'effort non plus");
     assert.ok(!("repeatOf" in log.details), "la référence n'est pas envoyée");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

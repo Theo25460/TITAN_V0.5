@@ -112,6 +112,8 @@
   /* ---------- Les feuilles du programme et de la comparaison ---------- */
   const valeur = (d, id) => /** @type {HTMLInputElement | null} */ (d.querySelector(`#${id}`))?.value.trim() || "";
   const nombre = (s) => { const n = Number(String(s).replace(/\s/g, "").replace(",", ".")); return Number.isFinite(n) ? n : NaN; };
+  /** La phrase d'un refus, à mettre au-dessus du bouton collé en bas : dans la forme, il la couvrait. */
+  const LIGNE_REFUS = `<p class="pv-erreur" data-erreur role="alert"></p>`;
   /** Le champ refusé est marqué, relié à sa phrase, et l'écran va jusqu'à lui. */
   function marquer(d, id, phrase) {
     const p = d.querySelector("[data-erreur]"), el = /** @type {HTMLElement | null} */ (d.querySelector(`#${id}`));
@@ -135,7 +137,7 @@
     return { ouvrir, fermer: () => { if (feuille?.open) feuille.close(); } };
   }
 
-  const api = { nouveauHtml, propositionHtml, pageHtml, listeHtml, modelesHtml, apercu, but, cible, nomPropose, faute, jourMois, intervalle, ouvert, atelier, valeur, nombre, marquer, visuel, signe, section };
+  const api = { nouveauHtml, propositionHtml, pageHtml, listeHtml, modelesHtml, apercu, but, cible, nomPropose, faute, jourMois, intervalle, ouvert, atelier, valeur, nombre, marquer, LIGNE_REFUS, visuel, signe, section };
   root.TitanProgramme = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -172,7 +174,7 @@
   function depuisAdresse() {
     // Un événement peut dessiner avant le départ de la page : sans le catalogue des sports, celui qu'on fait serait inconnu.
     S()?.ensure?.();
-    const o = { logs: D().logs(), favoris: root.state?.user?.favorites, schedule: prevu(), today: aujourdhui() }, m = P().modeles(o).find((x) => x.rythme === q.get("modele"));
+    const o = { logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: prevu(), today: aujourdhui() }, m = P().modeles(o).find((x) => x.rythme === q.get("modele"));
     const sport = m?.sport || V().sports("", o)[0] || "running", libres = Math.max(1, P().foisPossibles(o.schedule, sport));
     return { sport, date: m?.date || W().addDays(lundiSuivant(o.today), 41), fois: m?.fois || Math.min(3, libres), rythme: m?.rythme || "", longue: 0, but: null, nom: "" };
   }
@@ -195,7 +197,7 @@
       r = r || depuisAdresse();
       const { p, faute: code } = calculer(), garde = zone.contains(document.activeElement) ? document.activeElement : null;
       if (garde?.id === "pr-date" && zone.querySelector("[data-proposition]")) majProposition(p, code);
-      else UI.poser(zone, nouveauHtml(r, { p, faute: code, logs: D().logs(), favoris: root.state?.user?.favorites, schedule: prevu(), today }));
+      else UI.poser(zone, nouveauHtml(r, { p, faute: code, logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: prevu(), today }));
     } else if (ou.vue === "liste") {
       titre = T("tous");
       outil = UI.boutonIcone({ icone: "plus", nom: texte("planning.nouveauProgramme"), href: NOUVEAU });
@@ -274,8 +276,8 @@
       titre: T("reglages"),
       contenu: `<form class="pr-forme" novalidate><section aria-labelledby="pr-r1"><h3 class="t-ligne" id="pr-r1">${ecrire(T("rythme"))}</h3><div data-champ="rythme">${UI.choix({ nom: T("rythme"), liste: true, actif: rythme, options: P().rythmes(r.sport).map((id) => ({ id, libelle: T(`rythmes.${id}`) })) })}</div><div data-longue>${longue()}</div></section>
         <section aria-labelledby="pr-r2"><h3 class="t-ligne" id="pr-r2">${ecrire(T("but"))}</h3>${mesureHtml(m, false)}<div data-cible>${cibleHtml(m)}</div></section>
-        ${UI.champ({ id: "pr-nom", libelle: T("nom"), valeur: r.nom, gris: nomPropose(r), taille: "texte", clavier: "", attrs: { maxlength: 80, autocomplete: "off" } })}<p class="pv-erreur" data-erreur role="alert"></p></form>`,
-      pied: UI.bouton({ libelle: T("valider"), attrs: { "data-valider": true } }),
+        ${UI.champ({ id: "pr-nom", libelle: T("nom"), valeur: r.nom, gris: nomPropose(r), taille: "texte", clavier: "", attrs: { maxlength: 80, autocomplete: "off" } })}</form>`,
+      pied: `${LIGNE_REFUS}${UI.bouton({ libelle: T("valider"), attrs: { "data-valider": true } })}`,
       surChoix: (nom, id, d) => {
         if (nom === "rythme") { rythme = id; d.querySelector("[data-longue]").innerHTML = longue(); }
         else { m.metric = m.metric === id ? "" : id; m.target = 0; d.querySelector("[data-cible]").innerHTML = cibleHtml(m); }
@@ -332,8 +334,8 @@
       titre: T(e ? "etapeModifier" : "etapeNouvelle"),
       contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "pr-etape-nom", libelle: T("etapeNom"), valeur: e?.title || "", gris: T("etapeExemple"), taille: "texte", clavier: "", attrs: { maxlength: 80, autocomplete: "off" } })}
         <section aria-labelledby="pr-e1"><h3 class="t-ligne" id="pr-e1">${ecrire(T("mesure"))}</h3>${mesureHtml(m, true)}<div data-cible>${cibleHtml(m)}</div></section>
-        <section aria-labelledby="pr-e2"><h3 class="t-ligne" id="pr-e2">${ecrire(T("etapeSemaine"))}</h3><div data-champ="semaine">${UI.choix({ nom: T("etapeSemaine"), liste: libres.length > 7, actif: String(quand), options: libres.map((w) => ({ id: String(w.index), libelle: libres.length > 7 ? T("semaine", { n: w.index + 1 }) : String(w.index + 1) })) })}</div></section><p class="pv-erreur" data-erreur role="alert"></p></form>`,
-      pied: `${UI.bouton({ libelle: T("enregistrer"), attrs: { "data-valider": true } })}${e ? UI.bouton({ libelle: T("retirerEtape"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`,
+        <section aria-labelledby="pr-e2"><h3 class="t-ligne" id="pr-e2">${ecrire(T("etapeSemaine"))}</h3><div data-champ="semaine">${UI.choix({ nom: T("etapeSemaine"), liste: libres.length > 7, actif: String(quand), options: libres.map((w) => ({ id: String(w.index), libelle: libres.length > 7 ? T("semaine", { n: w.index + 1 }) : String(w.index + 1) })) })}</div></section></form>`,
+      pied: `${LIGNE_REFUS}${UI.bouton({ libelle: T("enregistrer"), attrs: { "data-valider": true } })}${e ? UI.bouton({ libelle: T("retirerEtape"), genre: "texte", attrs: { "data-retirer": true } }) : ""}`,
       surChoix: (nom, id, d) => { if (nom === "semaine") quand = Number(id); else { m.metric = id; m.target = 0; d.querySelector("[data-cible]").innerHTML = cibleHtml(m); } },
       surClic: (b, d) => { if (b.hasAttribute("data-retirer")) { d.close(); garder("milestone", v.id, { id: e.id, remove: true }, T("etapeRetiree")); } else if (b.hasAttribute("data-valider")) finir(d); },
       surEnvoi: (d) => finir(d),
@@ -369,8 +371,8 @@
     const premier = TB().firstOpen(prevu(), aujourdhui());
     ouvrir({
       titre: T("refaire"),
-      contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "pr-debut", libelle: T("refaireDebut"), valeur: premier, type: "date", taille: "texte", clavier: "", attrs: { min: aujourdhui() } })}${UI.champ({ id: "pr-nom", libelle: T("nom"), valeur: T("refaireNom", { nom: v.title }), taille: "texte", clavier: "", attrs: { maxlength: 80, autocomplete: "off" } })}<p class="pv-erreur" data-erreur role="alert"></p></form>`,
-      pied: UI.bouton({ libelle: T("creer"), attrs: { "data-valider": true } }), surClic: (b, d) => { if (b.hasAttribute("data-valider")) finir(d); }, surEnvoi: (d) => finir(d),
+      contenu: `<form class="pr-forme" novalidate>${UI.champ({ id: "pr-debut", libelle: T("refaireDebut"), valeur: premier, type: "date", taille: "texte", clavier: "", attrs: { min: aujourdhui() } })}${UI.champ({ id: "pr-nom", libelle: T("nom"), valeur: T("refaireNom", { nom: v.title }), taille: "texte", clavier: "", attrs: { maxlength: 80, autocomplete: "off" } })}</form>`,
+      pied: `${LIGNE_REFUS}${UI.bouton({ libelle: T("creer"), attrs: { "data-valider": true } })}`, surClic: (b, d) => { if (b.hasAttribute("data-valider")) finir(d); }, surEnvoi: (d) => finir(d),
     });
     function finir(d) {
       const jour = valeur(d, "pr-debut");
