@@ -862,8 +862,8 @@ test("assistance: installed PWA can reach help offline before its first visit", 
   own.kill(); await stopped;
   await context.setOffline(true);
   await page.goto(origin + '/uncached-assistance-fixture', { waitUntil: 'load' });
-  assert.equal(await page.getByRole('heading', { name: 'Pas de réseau pour l’instant.' }).count(), 1);
-  await page.getByRole('link', { name: 'Assistance', exact: true }).click();
+  assert.equal(await page.getByRole('heading', { name: 'Pas de réseau', exact: true }).count(), 1);
+  await page.getByRole('main').getByRole('link', { name: 'Aide', exact: true }).click();
   // La page est lue depuis la copie gardée : on compte ses questions quand elle est arrivée en entier.
   await page.waitForLoadState('load');
   assert.equal(new URL(page.url()).pathname, '/service');

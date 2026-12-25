@@ -124,7 +124,7 @@ test("flag off: an honest « bientôt » state, no position asked, and the entry
   const f = await fixture({ flag: false }), { page } = f;
   try {
     assert.equal(await page.locator("[data-gps-state]").getAttribute("data-gps-state"), "gate");
-    assert.match(await page.locator("#sortie").innerText(), /Sortie GPS : bientôt disponible sur le Web\. L’application Android enregistre déjà tes sorties\./);
+    assert.match(await page.locator("#sortie").innerText(), /^L’application Android enregistre déjà tes sorties GPS\. Le site, bientôt\.\s+En attendant, note ta séance ou importe la trace de ta montre\./);
     assert.equal(await page.locator('[data-act="start"]').count(), 0);
     assert.equal(await page.evaluate(() => window.__gps.watches), 0);
     assert.equal(await page.locator("main h1").innerText(), "Sortie GPS", "the page names itself");
