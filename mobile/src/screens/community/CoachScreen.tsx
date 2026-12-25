@@ -4,7 +4,7 @@
 import { useNavigation } from "@react-navigation/native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Linking, Platform, StyleSheet, View } from "react-native";
+import { Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Screen } from "../../components/Screen";
 import { CoachFollowup } from "../../core/coachFollowup";
@@ -22,7 +22,7 @@ import { Button } from "../../ui/Button";
 import { SearchField } from "../../ui/Controls";
 import { ListRow, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { AthleteSheet } from "./CoachAthlete";
 import { Words } from "./CoachParts";
@@ -70,6 +70,8 @@ export function CoachScreen() {
 function CoachSpace({ owner }: { owner: string }) {
   const navigation = useNavigation<Go>(), online = useOnline(), qc = useQueryClient();
   const follows = useFollows(owner), s = follows.data, isMine = hasCoachSpace(owner, s), athletes = useMemo(() => linksOf(owner, s, "coach"), [owner, s]);
+  // Large letters: the width of the chevron goes to the name, which would otherwise be cut in the middle of a word.
+  const large = useWindowDimensions().fontScale > LARGE;
   const active = athletes.some((l) => !l.paused), tools = useServerFlag("screens.coachtools"), followup = useServerFlag("screens.coach_followup");
   const unread = useUnread(owner, active);
   const queue = useQuery({ queryKey: coachingKey(owner, "decisions"), queryFn: async () => { const q = await coachFollowup<Queue>(owner, "queue", {}); if (q?.owner !== owner || !Array.isArray(q.rows)) throw new Error("AUTH_REQUIRED"); return q; }, enabled: online && followup && isMine, retry: false, staleTime: 30_000, gcTime: 5 * 60_000 });
@@ -101,7 +103,7 @@ function CoachSpace({ owner }: { owner: string }) {
           <View testID="coach-athletes">
             {found.length ? found.map((l, i) => (
               <View key={l.id} style={[styles.line, i < found.length - 1 && styles.under]} testID={`coach-athlete-${l.id}`}>
-                <View style={styles.main}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></View>
+                <View style={styles.main}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></View>
                 {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too. */}
                 <PlayerSafetyButton target={{ userId: l.athlete_id, name: nameOf(l, "coach"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
               </View>

@@ -100,7 +100,7 @@ function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space
         <>
           {talk.open ? (
             <View style={styles.talk}>
-              <View style={styles.head}><Txt as="section" style={styles.name}>{t("coach.messages.titre")}</Txt>{more ? <Button kind="text" label={t("coach.messages.tout")} onPress={() => navigation.navigate("CoachTalk", { suivi: link.id })} testID="coach-talk-open" /> : null}</View>
+              <View style={styles.head}><Txt as="section" style={styles.title}>{t("coach.messages.titre")}</Txt>{more ? <Button kind="text" label={t("coach.messages.tout")} onPress={() => navigation.navigate("CoachTalk", { suivi: link.id })} style={styles.edge} testID="coach-talk-open" /> : null}</View>
               <Talk owner={owner} link={link} side="athlete" read={talk} />
               <Reply owner={owner} link={link} side="athlete" text={text} onChange={setText} inputRef={field} />
             </View>
@@ -130,6 +130,10 @@ const styles = StyleSheet.create({
   who: { flexDirection: "row", alignItems: "center", gap: 14 },
   name: { flex: 1, gap: 2 },
   talk: { gap: 12 },
-  head: { flexDirection: "row", alignItems: "center", gap: 12 },
+  // Large letters: « Tout lire » goes under the title instead of leaving the screen.
+  head: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 12 },
+  title: { flexGrow: 1, flexShrink: 1 },
+  // Its word ends where the page ends: the padding of a text button is out of the line.
+  edge: { marginHorizontal: -12 },
   rows: { marginTop: 8 },
 });

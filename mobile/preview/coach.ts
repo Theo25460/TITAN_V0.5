@@ -38,12 +38,15 @@ const messages: Record<string, object[]> = {
 };
 const seance = (id: string, sport: string, days: number, minutes: number, unit = "min", val = minutes) => ({ id, sport, date: at(days, 18), val, unit, details: { duration: minutes } });
 const seances = [seance("a", "running", -1, 46, "km", 8.4), seance("b", "muscu_gym", -3, 60), seance("c", "trail", -5, 105, "km", 14.2), seance("d", "running", -8, 38, "km", 7), seance("e", "bouldering", -11, 90)];
+/** `coach=1` on any other screen: what this phone remembers of the coach (Planning, Profil, bell, Confidentialité). */
+export const memoire = p.coach ? { coaches: [{ id: "helene", name: "Hélène Marchetti" }], space: false, sessions: taches.slice(0, 2).map((x) => ({ id: x.id, link: "helene", title: x.title, sport: x.sport, day: x.planned_date, state: x.status as "proposed" | "accepted" })) } : null;
 const suite = (r: { id: string }, over: object = {}) => ({ ...r, link_id: "helene", coach_name: "Hélène Marchetti", state: "awaiting", moved_date: null, effective_date: day(5), done_date: null, gap_days: null, done_declared_at: null, accepted_version: null, pending_change: null, linked: null, history: [{ k: "proposed", at: at(-1) }], candidates: null, link_state: "active", can_act: true, state_key: "x", ...over });
 
 export function reponseCoach(name: string, args: { p_action?: string; p_data?: { link_id?: string }; p_link?: string }): unknown {
   const moi = previewState.route === "Coach" || (previewState.route === "CoachTalk" && String(p.suivi).startsWith("s"));
   const links = moi ? suivis : p.qui === "personne" ? [] : p.qui === "deux" ? [mien, second] : [mien];
   switch (name) {
+    case "titan_feature_flags_v1": return { flags: { "screens.live": true, "screens.seasons": true, ...drapeauxCoach } };
     case "titan_coach_portal":
       if (args.p_action === "snapshot") return { owner: ME, capacity: moi ? (pause ? 3 : 15) : 3, seatsUsed: moi ? 8 : 0, plan: moi && !pause ? { plan: "coach_pro", seats: 15 } : null, invites: [], links };
       if (args.p_action === "assignments") return args.p_data?.link_id === "helene" ? { revision: 4, total: taches.length, rows: taches } : { revision: 4, total: 0, rows: [] };

@@ -22,7 +22,8 @@ import { keys } from "../src/data/hooks";
 import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { aventure } from "./aventure";
-import { coaching, drapeauxCoach } from "./coach";
+import { memoryKey } from "../src/data/coachMemory";
+import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
 import { traceInventee } from "./trace";
 import { previewState } from "./state";
@@ -64,6 +65,7 @@ if (!previewState.empty) {
   client.setQueryData(keys.profile("owner-a"), profile);
   client.setQueryData(keys.adventure("owner-a"), adventure);
   client.setQueryData(keys.social("owner-a"), social);
+  if (memoire) client.setQueryData(memoryKey("owner-a"), memoire);
   const course = logs.find((l) => l.sport === "running");
   if (course) client.setQueryData(["routes", "owner-a", "event", course.client_event_id], { id: "apercu", track: traceInventee(course) });
 }
