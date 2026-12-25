@@ -86,10 +86,10 @@ const JOURNEE = 86400000;
 /** Des séances d'exemple pour deux images : la force et l'escalade y progressent, et la phrase dit la même chose que sa courbe. Les profils
     partagés (tools/visual/profils.mjs) servent aussi aux essais et ne changent pas : chaque fonction rend une nouvelle liste. */
 export const EXEMPLES = {
-  /** Le développé couché, à la place des fentes bulgares, de 57,5 à 67,5 kg en douze semaines. */
+  /** Le développé couché, à la place des fentes bulgares, de 60 à 65 kg sur les trois mois montrés. */
   force: (histoire, now) => histoire.map((l) => {
     if (l.sport !== "muscu_gym") return l;
-    const jours = (now - new Date(l.date)) / JOURNEE, kg = [[70, 57.5], [49, 60], [28, 62.5], [10, 65]].find(([j]) => jours > j)?.[1] ?? 67.5;
+    const jours = (now - new Date(l.date)) / JOURNEE, kg = [[70, 57.5], [49, 60], [28, 62.5]].find(([j]) => jours > j)?.[1] ?? 65;
     const deja = l.details.exercises.some((e) => e.name === "Développé couché"), exercises = l.details.exercises.map((e) => {
       const couche = e.name === "Développé couché" || (!deja && e.name === "Fentes bulgares");
       return couche ? { ...e, name: "Développé couché", variant: "barre", weight: kg, volume: kg * e.totalReps, setRows: e.setRows.map((s) => ({ ...s, weight: kg })) } : e;

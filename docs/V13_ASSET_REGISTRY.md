@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 68 | 1852037 | 1852037 |
+| brand | 68 | 1851839 | 1851839 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -273,8 +273,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
 | `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
 | `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
-| `image/produit/muscu-petite.webp` | brand | 15544 | 440×722 | retain |
-| `image/produit/muscu.webp` | brand | 30480 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 15510 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
 | `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
 | `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
 | `image/produit/profil-petite.webp` | brand | 18092 | 440×722 | retain |

@@ -92,7 +92,7 @@ for (const taille of [[320, 640], [360, 640], [390, 844]]) {
       const coupes = await page.evaluate((w) => {
         const trop = [];
         for (const e of document.querySelectorAll(".pub-header a, .pub-header summary, main :is(h1, h2, h3, a, button, summary, label, p, li), .pub-footer a")) {
-          if (!e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region]")) continue;
+          if (!e.checkVisibility() || e.closest(".pub-table, .pub-table-wrap, [role=region], .sr-only")) continue;
           const plage = document.createRange(); plage.selectNodeContents(e);
           const droite = Math.max(...[...plage.getClientRects()].map((r) => r.right), 0);
           if (droite > w + 1) trop.push(`${e.tagName} « ${e.textContent.trim().slice(0, 40)} » ${Math.round(droite)}`);

@@ -43,7 +43,7 @@ test("la première image du produit se charge sans attendre, les autres à l'app
       assert.deepEqual([...langues], [f.includes("/") ? f.slice(0, 2) : "fr"], `${f} : ${m[1]}`);
     }
     // Les captures viennent de profils inventés : la page le dit.
-    if (images.length) assert.match(html.split("</main>")[1], /Captures avec des données d’exemple|Screenshots with sample data|Screenshots mit Beispieldaten/, f);
+    if (images.length) assert.match(html.split("</main>")[1], /Captures\s: données fictives|Screenshots with sample data|Screenshots mit Beispieldaten/, f);
   }
 });
 
@@ -169,6 +169,7 @@ test("les images de statistiques montrent un progrès, et la courbe dit la même
     const vues = r.valeurs.map((v) => v?.v ?? v).filter((v) => typeof v === "number");
     assert.equal(r.tendance.sens, "mieux", `${nom} : la phrase`);
     assert.ok(vues.at(-1) > vues[0] && vues.at(-1) === Math.max(...vues), `${nom} : la courbe ${vues}`);
+    assert.equal(r.tendance.recent, vues.at(-1), `${nom} : la phrase finit où finit la courbe`);
   }
   assert.equal(JSON.stringify(profil("regulier", { now }).history), avant, "les profils partagés ne changent pas");
 });
