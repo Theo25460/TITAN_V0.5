@@ -40,7 +40,8 @@ test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou 
   expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5", "2 sur 5 faites"]);
   for (let i = 0; i < 7; i++) expect(screen.getByTestId(`planning-jour-${WeekPlan.addDays(LUNDI, i)}`)).toBeTruthy();
   expect(dit("faite-s1")).toBe("lundi 21 décembre, Musculation en salle, 1 h 05, faite");
-  expect(dit("faite-s2")).toMatch(/^mardi 22 décembre, Course à pied, 11,3 km.*, faite$/);
+  // Une seule mesure, la première de son sport : la durée est sur la fiche de la séance.
+  expect([dit("faite-s2"), dans("faite-s2")]).toEqual(["mardi 22 décembre, Course à pied, 11,3 km, faite", "Course à pied 11,3 km"]);
   expect(dit("prevue-2026-12-21/2")).toBe("mercredi 23 décembre, Vélo, 1 h, non faite");
   expect(dit("prevue-2026-12-21/3")).toBe("jeudi 24 décembre, Fractionné, 45 min, course à pied, prévue");
   expect(dans("prevue-2026-12-21/3")).toBe("Fractionné 45 min"); // l'icône montre le sport : il ne se lit pas deux fois

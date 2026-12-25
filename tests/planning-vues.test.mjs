@@ -34,7 +34,7 @@ test("PLA-01, PLA-03 : sept lignes, le fait et le prévu au même endroit, un se
   assert.equal([...h.matchAll(/<li class="pl-jour/g)].length, 7);
   const lignes = h.split("<li ").slice(1).map(plat);
   assert.match(lignes[0], /Lun 21 , lundi 21 décembre Musculation en salle 1 h 05 , faite/i);
-  assert.match(lignes[1], /Course à pied 11,3 km, 1 h 02 , faite/);
+  assert.match(lignes[1], /Course à pied 11,3 km , faite/, "une séance faite montre une mesure, la première de son sport ; sa durée est sur sa fiche");
   assert.match(lignes[2], /Repos$/, "un jour passé sans séance n'appelle rien");
   assert.match(lignes[3], /Footing 45 min , course à pied, prévue Démarrer/, "l'icône montre le sport, le lecteur d'écran l'entend");
   assert.match(lignes[4], /Repos/);

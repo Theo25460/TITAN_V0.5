@@ -41,8 +41,11 @@
 
   /* ---------- Les sept jours ---------- */
   const texteDe = (titre, detail, plus = "") => `<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}${plus}</span>`;
-  const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), N().resume(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
-  const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}">${visuel(s.sport, true)}${texteDe(s.titre, T(s.etat === "proposed" ? "aAccepter" : "acceptee"))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
+  /** Une séance faite montre une seule mesure, la première de son sport, et sa durée quand elle n'en a pas d'autre. Tout le reste est sur sa fiche. */
+  const mesureDe = (log) => N().resume(log).split(/,\s/)[0];
+  const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
+  /** « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, le lecteur d'écran l'entend. */
+  const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
   function prevue(p, coach = "") {
     // Une séance qui a un nom montre son sport par l'icône ; le lecteur d'écran l'entend en toutes lettres.
     const sport = p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : "";
@@ -68,7 +71,7 @@
   const puceCoach = (s) => `<a class="pl-puce prevue" href="/coaching" data-du-coach="${esc(s.etat)}" draggable="false">${visuel(s.sport)}<span>${ecrire(s.titre)}</span>${visage(s.coach)}</a>`;
   function puce(x, coach = "") {
     if (x.log) {
-      const m = N().resume(x.log).split(/,\s/)[0];
+      const m = mesureDe(x.log);
       return `<a class="pl-puce faite" href="/journal?session=${encodeURIComponent(W().sessionId(x.log))}" data-open="${esc(W().sessionId(x.log))}" draggable="false">${visuel(x.log.sport)}<span>${ecrire(m || S().label(x.log.sport))}</span>${cache(`${S().label(x.log.sport)}, ${T("faite")}`)}</a>`;
     }
     const manquee = x.etat === "manquee", dit = `${visuel(x.sport)}<span>${ecrire(x.note || V().mesure(x) || N().nomCourt(x.sport))}</span>${cache([S().label(x.sport), T(x.etat === "manquee" ? "manquee" : "prevue")].join(", "))}${visage(coach)}`;

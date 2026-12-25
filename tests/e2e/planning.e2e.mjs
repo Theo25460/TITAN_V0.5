@@ -48,11 +48,11 @@ test("PLA-01, PLA-03 : sept jours sur le premier écran, prévu et fait sur la m
   } finally { await context.close(); }
 });
 
-test("L10 : une semaine de huit séances, trois objectifs : 90 mots au plus ; le sport ne se lit pas deux fois", async () => {
+test("L10 : une semaine de neuf séances dont une du coach, trois objectifs : 90 mots au plus ; le sport ne se lit pas deux fois", async () => {
   const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
   try {
     await page.locator('[data-partie="bas"] [data-objectif]').waitFor();
-    assert.equal(await page.locator(".pl-seance").count(), 8);
+    assert.deepEqual([await page.locator(".pl-seance:not([data-du-coach])").count(), await page.locator("[data-du-coach]").count()], [8, 1]);
     const r = await releve(page);
     assert.ok(r.vus <= 90, `${r.vus} mots`);
     // Écarts acceptés, avec neuf lignes pour sept jours : 1,24 écran pour 1,2, et 18 commandes pour 14. Chaque séance s'ouvre, chaque jour
@@ -69,6 +69,20 @@ test("L10 : une semaine de huit séances, trois objectifs : 90 mots au plus ; le
     assert.match(await but.getAttribute("aria-label"), /, 2 autres objectifs$/);
     await but.tap();
     await page.waitForURL(/\/objectifs$/);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("L10 : une séance faite montre une seule mesure ; un toucher ouvre sa fiche, qui garde la durée", async () => {
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir", { now: new Date("2026-12-24T12:00:00+01:00") });
+  try {
+    const course = page.locator("a.pl-seance.faite").filter({ hasText: "Course à pied" }).first();
+    assert.match(await texte(course.locator(".t-secondaire")), /^[\d,]+ km$/);
+    const duree = await page.evaluate((id) => { const l = window.state.history.find((x) => window.TitanWeekPlan.sessionId(x) === id); return window.TitanFormat.duration(window.TitanProgress.minutesOf(l).minutes); }, await course.getAttribute("data-open"));
+    await course.tap();
+    await page.waitForURL(/\/journal\?session=/);
+    await page.locator("main").getByText("Durée", { exact: true }).first().waitFor();
+    assert.ok(plat(await page.locator("main").innerText()).includes(plat(duree)), `la fiche montre ${duree}`);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

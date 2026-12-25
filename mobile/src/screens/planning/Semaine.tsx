@@ -35,7 +35,8 @@ export function compte(s: SemaineLue): { vu: string; dit: string } {
   return { vu: phrase, dit: phrase };
 }
 export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { count: m.faites }) : "", m.prevues ? t("planning.prevues", { count: m.prevues }) : ""].filter(Boolean).join(", ");
-export const resume = (log: TrainingLog) => { const m = mesureSeance(log); return [m.valeur, m.duree].filter(Boolean).join(", "); };
+/** Une séance faite montre une seule mesure, la première de son sport, et sa durée quand elle n'en a pas d'autre. Tout le reste est sur sa fiche. */
+const mesureDe = (log: TrainingLog) => mesureSeance(log).valeur;
 
 /* ---------- Les sept jours ---------- */
 export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void; ouvrirCoach: () => void };
@@ -86,8 +87,9 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
   // Une séance du coach sans ligne à elle : elle ouvre Mon coach, où on y répond.
   const seules = coachs?.alone.get(j.jour) ?? [];
   const seule = (s: FromCoach) => {
-    const detail = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee");
-    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={detail} dit={dit(s.title, detail, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={gestes.ouvrirCoach} testID={`coach-${s.id}`} />;
+    // « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, TalkBack et VoiceOver l'entendent.
+    const etat = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee");
+    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={s.state === "proposed" ? etat : ""} dit={dit(s.title, etat, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={gestes.ouvrirCoach} testID={`coach-${s.id}`} />;
   };
   const rien = !j.faites.length && !j.prevues.length && !seules.length;
   // Un jour passé où rien n'était prévu ne porte aucun geste : une ligne fine, sa date ; « Repos » est dit au lecteur d'écran.
@@ -101,7 +103,7 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
         </View>
       </View>
       <View style={dessous ? undefined : { flex: 1 }}>
-        {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={resume(log)} dit={dit(Sports.label(log.sport), resume(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
+        {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={mesureDe(log)} dit={dit(Sports.label(log.sport), mesureDe(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
         {j.prevues.map(prevue)}
         {seules.map(seule)}
         {!rien || fine ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
