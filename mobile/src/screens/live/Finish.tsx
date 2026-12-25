@@ -16,7 +16,7 @@ import { storedUnitLabel } from "../../core/sportMetrics";
 import { routeLink, routeSave } from "../../data/api";
 import { saveDraft } from "../../data/drafts";
 import { useLogs, useRecordSession } from "../../data/hooks";
-import { formatDate, getLocale, t } from "../../i18n";
+import { formatDate, t } from "../../i18n";
 import { directDraft, effortSeconds, measured, missingOf, noEnd, type DirectEnd, type Missing } from "../../lib/directDraft";
 import { forgetEnd, keepEnd, loadEnd } from "../../lib/directEnd";
 import { duplicateText, twinOf } from "../../lib/duplicate";

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useReducedMotion } from "../lib/motion";
-import { colors, radius, space } from "../theme/tokens";
-import { Button } from "./Button";
+import { SpaceProvider } from "../theme/space";
+import { colors, radius, space, type SpaceTheme } from "../theme/tokens";
+import { Button } from "../ui/Button";
+import { Txt } from "../ui/Txt";
 import { Icon } from "./Icon";
-import { T } from "./Text";
 import { t } from "../i18n";
 
 /* TITAN dialogs (V12-08). One drop-in replacement for the system alert so every confirmation looks and behaves like TITAN:
-   dark card, cyan primary action, red only for what is really destructive, 48 dp buttons that wrap on large fonts, the Android back
+   dark card, primary action in the colour of the open screen, red only for what is really destructive, 48 dp buttons that wrap on large fonts, the Android back
    gesture and a tap outside both mean "cancel". The signature is the one of Alert.alert on purpose: `Alert.alert(title, message, buttons)`.
    Dialogs queue instead of replacing each other; a button runs once even if it is tapped twice. */
 
@@ -54,8 +55,15 @@ function settle(id: number) {
   return true;
 }
 
-/** Mount once near the root (inside the safe area provider). */
-export function DialogHost() {
+type Etape = { index?: number; routes: { name: string; state?: unknown }[] };
+/** The name of the screen in front, from the state the navigation gives: the last one of the last stack. */
+export function openRoute(state: unknown): string | undefined {
+  const s = state as Etape | undefined, route = s?.routes?.[s.index ?? s.routes.length - 1];
+  return route ? openRoute(route.state) ?? route.name : undefined;
+}
+
+/** Mount once near the root (inside the safe area provider), outside any screen: `here` tells the space of the one that is open. */
+export function DialogHost({ here }: { here?: () => SpaceTheme }) {
   const [current, setCurrent] = useState<Entry | null>(queue[0] ?? null);
   useEffect(() => {
     listener = setCurrent;
@@ -64,7 +72,7 @@ export function DialogHost() {
       if (listener === setCurrent) listener = null;
     };
   }, []);
-  return current ? <DialogView key={current.id} entry={current} /> : null;
+  return current ? <SpaceProvider space={here?.() ?? "qg"}><DialogView key={current.id} entry={current} /></SpaceProvider> : null;
 }
 
 function DialogView({ entry }: { entry: Entry }) {
@@ -101,21 +109,17 @@ function DialogView({ entry }: { entry: Entry }) {
         </Pressable>
         <View style={[styles.card, destructive && styles.cardDanger]} accessibilityViewIsModal accessibilityRole="alert">
           <View style={[styles.badge, destructive && { backgroundColor: colors.errSoft }]}>
-            <Icon name={destructive ? "alert" : "info"} size={22} color={destructive ? colors.err : colors.cy} />
+            <Icon name={destructive ? "alert" : "info"} size={22} color={destructive ? colors.err : colors.tx2} />
           </View>
-          <T variant="h3" center>
-            {entry.title}
-          </T>
+          <Txt as="section" center>{entry.title}</Txt>
           {entry.message ? (
             <ScrollView style={styles.body} contentContainerStyle={{ paddingVertical: 2 }}>
-              <T variant="small" center>
-                {entry.message}
-              </T>
+              <Txt as="secondary" center>{entry.message}</Txt>
             </ScrollView>
           ) : null}
           <View style={styles.actions}>
             {ordered.map((b, i) => {
-              const kind = b.style === "cancel" ? (ordered.length === 1 ? "primary" : "ghost") : b.style === "destructive" ? "danger" : i === 0 ? "primary" : "secondary";
+              const kind = b.style === "cancel" ? (ordered.length === 1 ? "primary" : "text") : b.style === "destructive" ? "danger" : i === 0 ? "primary" : "secondary";
               return (
                 <Button
                   key={`${b.text}-${i}`}
@@ -138,7 +142,7 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim },
   card: { width: "100%", maxWidth: 420, maxHeight: "92%", gap: space.s3, padding: space.s5, borderRadius: radius.r3, backgroundColor: colors.bg2, borderWidth: 1, borderColor: colors.line2, elevation: 12, shadowColor: "#000", shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 6 } },
   cardDanger: { borderColor: "rgba(242,102,95,0.4)" },
-  badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.cySoft },
+  badge: { alignSelf: "center", width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: colors.bg3 },
   body: { flexGrow: 0 },
   actions: { gap: space.s2, marginTop: space.s2 },
 });

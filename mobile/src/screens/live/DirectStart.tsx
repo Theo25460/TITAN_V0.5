@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { EMPTY_PLAN_FORM, GpsPlanSheet, type PlanForm } from "../../components/GpsSheets";
 import { GpsText } from "../../components/GpsDashboard";
 import { TitanSwitch } from "../../components/Toggle";
-import { GpsEngine, Sports, type NavRoute } from "../../core";
+import { Sports, type NavRoute } from "../../core";
 import { LiveText, LiveVoies, type Intent } from "../../core/live";
 import { useOwner } from "../../data/auth";
 import { formatNumber, t } from "../../i18n";

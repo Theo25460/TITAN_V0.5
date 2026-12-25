@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
 import { useOwner } from "../data/auth";
 import { useDrafts } from "../data/drafts";
