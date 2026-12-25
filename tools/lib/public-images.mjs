@@ -11,11 +11,11 @@ export const MONTAGE = { largeur: 620, hauteur: 680, bord: 6, devant: { x: 254, 
 export const GRANDE = 2;
 export const PETITE = { ecran: 440, montage: 760 };
 /** Le poids à ne pas dépasser, en kilo-octets : l'outil baisse la qualité jusque-là, jamais sous 0,4. */
-export const POIDS = 58;
+export const POIDS = { ecran: 48, montage: 58 };
 
 // Site connecté (en français) : profil de démonstration et adresse. Application (anglais, allemand) : écran de l'aperçu et langue.
 // haut : où commence la photo, en pixels, quand le haut de l'écran n'est pas le sujet. attente : le temps qu'un message s'efface.
-// ferme : la confidentialité d'un compte neuf (js/state.js), rien n'est partagé. masquer : ce qui passerait pour un vrai chiffre de TITAN (le nombre de personnes d'un défi commun). interne : l'écran ne sert qu'à un montage, il ne sort pas seul.
+// exemple : des séances d'exemple à la place de celles du profil (EXEMPLES). ferme : la confidentialité d'un compte neuf (js/state.js), rien n'est partagé. masquer : ce qui passerait pour un vrai chiffre de TITAN (le nombre de personnes d'un défi commun). interne : l'écran ne sert qu'à un montage, il ne sort pas seul.
 export const ECRANS = {
   accueilConnecte: { profil: "regulier", chemin: "/aujourdhui", alt: "L’accueil de TITAN : les jours de sport de la semaine, les douze dernières semaines et la mission en cours." },
   planning: { profil: "regulier", chemin: "/prevoir", alt: "Le planning dans TITAN : la semaine jour par jour, avec les séances faites et prévues." },
@@ -27,8 +27,8 @@ export const ECRANS = {
   statistiques: { profil: "regulier", chemin: "/stats", alt: "Les statistiques de TITAN, tous sports réunis : semaines actives et temps par sport." },
   course: { profil: "regulier", chemin: "/stats?sport=running", alt: "Les statistiques de course à pied dans TITAN." },
   velo: { profil: "regulier", chemin: "/stats?sport=cycling", alt: "Les statistiques de vélo dans TITAN." },
-  muscu: { profil: "regulier", chemin: "/stats?sport=muscu_gym", alt: "Les statistiques de musculation dans TITAN, charge par exercice." },
-  escalade: { profil: "regulier", chemin: "/stats?sport=bouldering", alt: "Les statistiques de bloc dans TITAN." },
+  muscu: { profil: "regulier", chemin: "/stats?sport=muscu_gym", exemple: "force", alt: "Les statistiques de musculation dans TITAN : la charge au développé couché monte." },
+  escalade: { profil: "regulier", chemin: "/stats?sport=bouldering", exemple: "bloc", alt: "Les statistiques de bloc dans TITAN : la meilleure cotation monte." },
   seances: { profil: "regulier", chemin: "/journal", alt: "La liste des séances dans TITAN, tous sports mêlés." },
   saisie: { profil: "regulier", chemin: "/training?sport=running", alt: "La saisie d’une course dans TITAN : distance, durée et ressenti." },
   profil: { profil: "regulier", chemin: "/profile", alt: "Le profil dans TITAN : niveau, année et insignes." },
@@ -38,19 +38,19 @@ export const ECRANS = {
   progressEn: { application: "Progress?tab=stats&sport=running", langue: "en", interne: true, alt: "Running statistics in the TITAN app." },
   accueilEn: { montage: ["homeEn", "progressEn"], alt: "Two screens of the TITAN app: Home with the week in progress, in front of the running statistics." },
   saisieEn: { application: "SessionForm?sport=running", langue: "en", alt: "Logging a run in the TITAN app: distance, duration and effort." },
-  reglagesEn: { application: "Privacy", langue: "en", alt: "The privacy settings in the TITAN app." },
+  reglagesEn: { application: "Privacy", langue: "en", ferme: true, alt: "The privacy settings in the TITAN app, as a new account finds them: nothing is shared." },
   startDe: { application: "QG", langue: "de", interne: true, alt: "Der Start in der TITAN-App: die Sporttage der Woche und die letzten zwölf Wochen." },
   fortschrittDe: { application: "Progress?tab=stats&sport=running", langue: "de", interne: true, alt: "Laufstatistiken in der TITAN-App." },
   accueilDe: { montage: ["startDe", "fortschrittDe"], alt: "Zwei Bildschirme der TITAN-App: der Start mit der laufenden Woche vor den Laufstatistiken." },
   saisieDe: { application: "SessionForm?sport=running", langue: "de", alt: "Einen Lauf in der TITAN-App eintragen: Distanz, Dauer und Gefühl." },
-  reglagesDe: { application: "Privacy", langue: "de", alt: "Die Datenschutz-Einstellungen in der TITAN-App." },
+  reglagesDe: { application: "Privacy", langue: "de", ferme: true, alt: "Die Datenschutz-Einstellungen in der TITAN-App, wie ein neues Konto sie vorfindet: Nichts wird geteilt." },
 };
 
 export const PLACES = {
   "/": "accueil",
   "/en/": "accueilEn",
   "/de/": "accueilDe",
-  "/fonctionnalites": "accueilConnecte",
+  "/fonctionnalites": "seances",
   "/fonctionnalites#noter": "saisie",
   "/fonctionnalites#comprendre": "statistiques",
   "/fonctionnalites#prevoir": "planning",
@@ -81,6 +81,30 @@ export const PLACES = {
   "/defis-sportifs": "defis",
   "/changelog": "statistiques",
   "/partenariats": "coach",
+};
+const JOURNEE = 86400000;
+/** Des séances d'exemple pour deux images : la force et l'escalade y progressent, et la phrase dit la même chose que sa courbe. Les profils
+    partagés (tools/visual/profils.mjs) servent aussi aux essais et ne changent pas : chaque fonction rend une nouvelle liste. */
+export const EXEMPLES = {
+  /** Le développé couché, à la place des fentes bulgares, de 57,5 à 67,5 kg en douze semaines. */
+  force: (histoire, now) => histoire.map((l) => {
+    if (l.sport !== "muscu_gym") return l;
+    const jours = (now - new Date(l.date)) / JOURNEE, kg = [[70, 57.5], [49, 60], [28, 62.5], [10, 65]].find(([j]) => jours > j)?.[1] ?? 67.5;
+    const deja = l.details.exercises.some((e) => e.name === "Développé couché"), exercises = l.details.exercises.map((e) => {
+      const couche = e.name === "Développé couché" || (!deja && e.name === "Fentes bulgares");
+      return couche ? { ...e, name: "Développé couché", variant: "barre", weight: kg, volume: kg * e.totalReps, setRows: e.setRows.map((s) => ({ ...s, weight: kg })) } : e;
+    });
+    return { ...l, val: exercises.reduce((n, e) => n + e.volume, 0), details: { ...l.details, exercises } };
+  }),
+  /** Une séance de bloc par semaine, du 6a au 6c. [jours avant la capture, cotation, minutes] */
+  bloc(histoire, now) {
+    const modele = histoire.find((l) => l.sport === "bouldering");
+    const seances = [[2, "6c", 105], [9, "6b+", 95], [16, "6b+", 90], [23, "6b", 100], [30, "6b+", 90], [37, "6b", 80], [44, "6b", 75], [51, "6a+", 80], [58, "6b", 70], [65, "6a+", 75], [72, "6a", 60], [79, "6a", 70]].map(([jours, cotation, minutes], k) => {
+      const date = new Date(now - jours * JOURNEE).toISOString(), id = `00000000-0000-4000-8000-0000001100${String(k).padStart(2, "0")}`;
+      return { ...modele, id, client_event_id: id, date, created_at: date, val: minutes, details: { ...modele.details, extras: { ...modele.details.extras, max_done: cotation }, performedAt: date, client_event_id: id, val1: minutes, val2: minutes, duration: minutes } };
+    });
+    return [...histoire.filter((l) => l.sport !== "bouldering"), ...seances].sort((a, b) => new Date(b.date) - new Date(a.date));
+  },
 };
 /** Les six usages de /fonctionnalites, dans l'ordre : noter, comprendre, prévoir, partir à l'aventure, partager, être coaché. */
 export const USAGES = ["noter", "comprendre", "prevoir", "aventure", "ensemble", "coach"].map((u) => `/fonctionnalites#${u}`);

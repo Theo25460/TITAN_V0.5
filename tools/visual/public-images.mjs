@@ -12,7 +12,7 @@ import { createServer } from "node:net";
 import { extname, join, resolve, sep } from "node:path";
 import { chromium } from "playwright";
 import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
-import { ECRANS, GRANDE, HAUTEUR, JOUR, LARGEUR, MONTAGE, PETITE, POIDS } from "../lib/public-images.mjs";
+import { ECRANS, EXEMPLES, GRANDE, HAUTEUR, JOUR, LARGEUR, MONTAGE, PETITE, POIDS } from "../lib/public-images.mjs";
 import { connectedScript } from "./fixture-connected.mjs";
 import { profil } from "./profils.mjs";
 
@@ -58,13 +58,18 @@ try {
     page.on("pageerror", (e) => erreurs.push(e.message));
     await page.clock.setFixedTime(new Date(JOUR));
     if (ecran.application) {
-      await contexte.route((u) => u.pathname.endsWith(".js"), async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: retoucher(await reponse.text(), langue) }); });
+      // Le compte de l'aperçu s'est rendu trouvable ; un compte neuf ne l'est pas (mobile/src/data/api.ts).
+      let ferme = !ecran.ferme;
+      const fermer = (js) => (ecran.ferme ? js.replace(/privacy:\{publicProfile:!0,showStats:!1,socialPresence:!1,friendRankings:!1\}/g, (m) => { ferme = true; return m.replace("!0", "!1"); }) : js);
+      await contexte.route((u) => u.pathname.endsWith(".js"), async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: fermer(retoucher(await reponse.text(), langue)) }); });
       await page.goto(`http://127.0.0.1:${apercu.address().port}/#${ecran.application}&lang=${langue}`);
       await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 });
+      if (!ferme) throw new Error(`${nom} : la confidentialité de l'aperçu a changé de forme`);
     } else {
       await contexte.addInitScript(() => localStorage.setItem("titan_ga4_consent_v1", "denied"));
       const compte = profil(ecran.profil, { now: new Date(JOUR), flags: "production" });
       if (ecran.ferme) compte.profile.privacy = { publicProfile: false, showStats: false, socialPresence: false, friendRankings: false };
+      if (ecran.exemple) compte.history = EXEMPLES[ecran.exemple](compte.history, new Date(JOUR));
       const donnees = retoucher(connectedScript(compte), langue);
       await contexte.route((u) => u.pathname === "/js/config.js", async (r) => { const reponse = await r.fetch(); await r.fulfill({ response: reponse, body: (await reponse.text()) + donnees }); });
       await page.goto(base + ecran.chemin, { waitUntil: "load" });
@@ -101,7 +106,7 @@ try {
       return [toile, reduite].map((t) => {
         for (let q = 0.74; ; q -= 0.04) { const u = t.toDataURL("image/webp", q).split(",")[1]; if (u.length * 0.75 <= poids * 1024 || q < 0.4) return u; }
       });
-    }, { images, montage: MONTAGE, largeur: LARGEUR, hauteur: HAUTEUR, haut: ecran.haut || 0, D: GRANDE, petite, poids: POIDS });
+    }, { images, montage: MONTAGE, largeur: LARGEUR, hauteur: HAUTEUR, haut: ecran.haut || 0, D: GRANDE, petite, poids: ecran.montage ? POIDS.montage : POIDS.ecran });
     for (const [i, suffixe] of ["", "-petite"].entries()) writeFileSync(join(sortie, `${nom}${suffixe}.webp`), Buffer.from(faites[i], "base64"));
     console.log(`${nom} : ${faites.map((f) => Math.round(f.length * 0.75 / 1024)).join(" et ")} Ko`);
   }

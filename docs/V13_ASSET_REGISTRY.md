@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 68 | 1853717 | 1853717 |
+| brand | 68 | 1852037 | 1852037 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -254,13 +254,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/accueil-petite.webp` | brand | 40890 | 760×834 | retain |
 | `image/produit/accueil.webp` | brand | 58434 | 1240×1360 | retain |
 | `image/produit/accueilConnecte-petite.webp` | brand | 27396 | 440×722 | retain |
-| `image/produit/accueilConnecte.webp` | brand | 57982 | 780×1280 | retain |
+| `image/produit/accueilConnecte.webp` | brand | 48730 | 780×1280 | retain |
 | `image/produit/accueilDe-petite.webp` | brand | 38724 | 760×834 | fix |
 | `image/produit/accueilDe.webp` | brand | 59258 | 1240×1360 | fix |
 | `image/produit/accueilEn-petite.webp` | brand | 36788 | 760×834 | fix |
 | `image/produit/accueilEn.webp` | brand | 59022 | 1240×1360 | fix |
 | `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
-| `image/produit/aventure.webp` | brand | 57746 | 780×1280 | retain |
+| `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
 | `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
 | `image/produit/coach.webp` | subscription | 39954 | 780×1280 | retain |
 | `image/produit/communaute-petite.webp` | brand | 19538 | 440×722 | retain |
@@ -269,22 +269,22 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/course.webp` | brand | 29378 | 780×1280 | retain |
 | `image/produit/defis-petite.webp` | brand | 19530 | 440×722 | retain |
 | `image/produit/defis.webp` | brand | 39034 | 780×1280 | retain |
-| `image/produit/escalade-petite.webp` | brand | 11392 | 440×722 | retain |
-| `image/produit/escalade.webp` | brand | 22522 | 780×1280 | retain |
+| `image/produit/escalade-petite.webp` | brand | 15430 | 440×722 | retain |
+| `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
 | `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
 | `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
-| `image/produit/muscu-petite.webp` | brand | 15810 | 440×722 | retain |
-| `image/produit/muscu.webp` | brand | 30510 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 15544 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 30480 | 780×1280 | retain |
 | `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
 | `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
 | `image/produit/profil-petite.webp` | brand | 18092 | 440×722 | retain |
 | `image/produit/profil.webp` | brand | 38368 | 780×1280 | retain |
 | `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
 | `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
-| `image/produit/reglagesDe-petite.webp` | brand | 20540 | 440×722 | fix |
-| `image/produit/reglagesDe.webp` | brand | 42300 | 780×1280 | fix |
-| `image/produit/reglagesEn-petite.webp` | brand | 18928 | 440×722 | fix |
-| `image/produit/reglagesEn.webp` | brand | 39296 | 780×1280 | fix |
+| `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
+| `image/produit/reglagesDe.webp` | brand | 42022 | 780×1280 | fix |
+| `image/produit/reglagesEn-petite.webp` | brand | 18820 | 440×722 | fix |
+| `image/produit/reglagesEn.webp` | brand | 39014 | 780×1280 | fix |
 | `image/produit/saisie-petite.webp` | brand | 10086 | 440×722 | retain |
 | `image/produit/saisie.webp` | brand | 19296 | 780×1280 | retain |
 | `image/produit/saisieDe-petite.webp` | brand | 9960 | 440×722 | fix |

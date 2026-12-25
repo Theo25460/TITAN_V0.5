@@ -202,6 +202,16 @@ test("PUB-05, PUB-07 : six usages, chacun avec sa capture ; les coachs voient le
   }
 });
 
+test("AID-01 : dans l'Aide, la recherche, les questions et le bouton vont du même bord au même bord", async (t) => {
+  for (const taille of [[390, 844], [834, 1112], [1440, 900]]) {
+    const { page, context } = await ouvrir("/service", taille);
+    t.after(() => context.close());
+    const bords = await page.evaluate(() => ["#aide-q", "[data-questions]", ".aide-liens", ".aide-contact [data-ecrire]"].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; }));
+    for (const b of bords) assert.deepEqual(b, bords[0], `${taille[0]} px : ${JSON.stringify(bords)}`);
+    await context.close();
+  }
+});
+
 test("PUB-08 : le pied de page a quatre groupes de quatre liens, et rien d'autre à parcourir", async (t) => {
   for (const chemin of ["/", "/fonctionnalites", "/journal-course-a-pied", "/legal_cgu", "/service", "/titan-plus"]) {
     const { page, context } = await ouvrir(chemin);

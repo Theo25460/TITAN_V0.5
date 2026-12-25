@@ -1,9 +1,10 @@
 // L9 (PUB-04, PUB-08, NAV-26) — les gabarits du site public : une liste unique d'images, trois mises en page, un pied de page de seize liens.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
-import { ECRANS, GRANDE, LARGEUR, MONTAGE, PETITE, PLACES, USAGES, ecran } from "../tools/lib/public-images.mjs";
-import { PROFILS } from "../tools/visual/profils.mjs";
+import { ECRANS, EXEMPLES, GRANDE, JOUR, LARGEUR, MONTAGE, PETITE, PLACES, USAGES, ecran } from "../tools/lib/public-images.mjs";
+import { PROFILS, profil } from "../tools/visual/profils.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const lire = (f) => readFileSync(ROOT + f, "utf8");
@@ -149,4 +150,32 @@ test("PUB-01, PUB-05, PUB-07 : l'Accueil devant, six usages et leurs six capture
   assert.match(outil, /flags: "production"/);
   assert.match(outil, /r\.abort\("internetdisconnected"\)/);
   assert.doesNotMatch(outil, /drapeaux=tous/);
+});
+
+test("les images de statistiques montrent un progrès, et la courbe dit la même chose que sa phrase", () => {
+  const require = createRequire(import.meta.url), monde = globalThis;
+  monde.window = monde;
+  for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/questions", "core/program-grid", "core/career", "core/reponses"]) require(`../js/${f}.js`);
+  monde.TitanSports.ensure();
+  const now = new Date(JOUR), avant = JSON.stringify(profil("regulier", { now }).history);
+  const reponses = (nom) => {
+    const e = ECRANS[nom], { history } = profil(e.profil, { now, flags: "production" });
+    return monde.TitanReponses.construire(e.exemple ? EXEMPLES[e.exemple](history, now) : history, { now, sport: new URLSearchParams(e.chemin.split("?")[1]).get("sport") }).reponses;
+  };
+  for (const nom of ["course", "velo", "muscu", "escalade"]) for (const r of reponses(nom).slice(0, 2)) assert.notEqual(r.tendance?.sens, "moins", `${nom} : ${r.id}`);
+  const charge = reponses("muscu").find((r) => r.id === "charge"), cotation = reponses("escalade").find((r) => r.id === "cotation");
+  assert.equal(charge.nom, "Développé couché");
+  for (const [nom, r] of [["musculation", charge], ["escalade", cotation]]) {
+    const vues = r.valeurs.map((v) => v?.v ?? v).filter((v) => typeof v === "number");
+    assert.equal(r.tendance.sens, "mieux", `${nom} : la phrase`);
+    assert.ok(vues.at(-1) > vues[0] && vues.at(-1) === Math.max(...vues), `${nom} : la courbe ${vues}`);
+  }
+  assert.equal(JSON.stringify(profil("regulier", { now }).history), avant, "les profils partagés ne changent pas");
+});
+
+test("les réglages de confidentialité se montrent comme un compte neuf les trouve, dans les trois langues", () => {
+  for (const nom of ["reglages", "reglagesEn", "reglagesDe"]) assert.equal(ECRANS[nom].ferme, true, nom);
+  // Le site, l'application et la base ouvrent un compte avec les quatre choix éteints.
+  const eteints = /publicProfile"?: ?false, "?showStats"?: ?false, "?socialPresence"?: ?false, "?friendRankings"?: ?false/;
+  for (const f of ["js/state.js", "mobile/src/data/api.ts", "supabase/migrations/20261005180000_ascension_private_by_default.sql"]) assert.match(lire(f), eteints, f);
 });
