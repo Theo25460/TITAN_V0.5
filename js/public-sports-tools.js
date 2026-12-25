@@ -28,7 +28,7 @@
       if(step>=d) throw Error("Choisis un intervalle plus court que la course.");
       const rows = [pace(t/d)];
       for(let i=1;i*step<d;i++)rows.push([km(i*step),time(i*step*t/d)]);
-      return [...rows,["Arrivée · "+km(d),time(t)]];
+      return [...rows,["Arrivée, "+km(d),time(t)]];
     },
     fractionne: ([n,d,t,r]) => [time(n*t+(n-1)*r),["Distance rapide",km(n*d/1000)],["Effort cumulé",time(n*t)],["Récupérations",time((n-1)*r)],["Allure des fractions",pace(t*1000/d)]],
     piste: ([d,t,l]) => {

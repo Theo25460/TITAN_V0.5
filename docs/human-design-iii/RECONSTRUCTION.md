@@ -15,12 +15,20 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L5 Aventure | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L5.md` | [181](https://github.com/Theo25460/TITAN_V0.5/pull/181) | `design/hd3-l5-aventure` |
 | L6 Communauté | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L6.md` | [182](https://github.com/Theo25460/TITAN_V0.5/pull/182) | `design/hd3-l6-communaute` |
 | L7 Profil, TITAN+ et aide | Terminé, fusionné dans `design/hd3` le 24/12/2026 ; journal : `lots/L7.md` | [180](https://github.com/Theo25460/TITAN_V0.5/pull/180) | `design/hd3-l7-profil` |
-| L9, première partie : connexion, inscription, premier écran, gabarits publics | Construit et relu ; se fusionne avant L8, qui le contient. Journal : `lots/L9.md` | [184](https://github.com/Theo25460/TITAN_V0.5/pull/184) | `design/hd3-l9-entree` |
+| L9, première partie : connexion, inscription, premier écran, gabarits publics | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L9.md` | [184](https://github.com/Theo25460/TITAN_V0.5/pull/184) | `design/hd3-l9-entree` |
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
-| L8 Coaching | Construit et relu trois fois, réuni avec L4 et L9 ; se fusionne après L9. Journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
-| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | En cours ; les images finales attendent L8. Consignes : la section « À ajouter au périmètre » est reprise dans `lots/L9.md` | | `design/hd3-l9b-images` |
-| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construit ; relecture faite, huit défauts en correction (détail plus bas) | | `design/hd3-l10-finitions` |
-| L10, seconde partie : textes, aide, tableau de preuve, treize points de « Terminé » | En dernier, après L8 et L9 | | `design/hd3-l10-finitions` |
+| L8 Coaching | Construit et relu trois fois ; sa fusion attend les derniers contrôles iPhone de GitHub. Journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
+| L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | En cours : réunie avec L8 et avec `main` (textes sur la publicité Android) ; il reste les images du produit. Journal : `lots/L9.md` | | `design/hd3-l9b-images` |
+| L10, première partie : Planning allégé, cibles, voix, texte à 200 %, restes de l'ancienne interface | Construit ; les huit défauts de la relecture se corrigent un par un (détail plus bas). Journal : `lots/L10.md` | | `design/hd3-l10-finitions` |
+| L10, seconde partie : annuaires retirés, parcours comptés, règles de dessin sur tous les écrans, tableau de preuve, treize points de « Terminé » | Commencée le 25/12/2026, en parallèle ; se fusionne en dernier. Journal : `lots/L10-fin.md` | | `design/hd3-l10b-fin` |
+
+**`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
+propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
+politique devient la version 21, pour le seul nom du bouton « Gérer la mesure d'audience ». **Avant chaque fusion d'un lot, et avant la
+publication** : `git fetch origin main && git log origin/design/hd3..origin/main`. S'il y a du nouveau, `main` se réunit dans le lot suivant.
+Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
+
+**Publication** : le guide du propriétaire est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
 ## Décisions du propriétaire
 
@@ -251,6 +259,7 @@ Essais : `progres`, `seances`, `fiche-seance`, `records`, `analyses`, `vues`, `d
 
 | Défaut | Suite |
 |---|---|
+| Essai Chrome Android 34 : le 25/12, ce Chrome 113 s'est arrêté devant la page nue (sans TITAN), et l'essai a compté l'arrêt comme un appui réussi. Vert à la relance | L'essai dit maintenant que Chrome s'est arrêté, montre le journal du téléphone et reprend la mesure une seule fois. Un arrêt devant une feuille de TITAN reste un échec |
 | Sur Safari, la page sautait à son ancienne position quand une feuille se fermait après un changement de la page | Corrigé dans `retour.js`, avec deux essais |
 | `coaching-forms.e2e.mjs` tentait de joindre la vraie base, six fois par passage. Dans les sessions d'agents, le réseau l'a refusé ; sur GitHub, il a pu aboutir | Chromium est maintenant lancé hors ligne pour tous les essais (`tools/lib/hors-ligne.mjs`), preuve dans `reseau-coupe.e2e.mjs`. WebKit n'a pas cette option : `retour.e2e.mjs` y passe par un proxy mort |
 | Trouvé par la relecture du lot : le retour fermait une feuille pendant un envoi (suppression du compte, défi, partage, coaching) | Corrigé : le retour pose à la feuille la même question qu'Échap |

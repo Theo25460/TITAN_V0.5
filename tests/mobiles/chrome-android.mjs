@@ -10,6 +10,8 @@ import { _android } from "playwright";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
+/** Pourquoi un Chrome s'arrête : ses erreurs fatales, et ce que le système a fermé. */
+const JOURNAL_CHROME = "logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25";
 const dossier = process.argv[2] || "test-results/chrome-android";
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
@@ -21,51 +23,75 @@ try {
   console.log(`${telephone.model()}, Android ${String(await telephone.shell("getprop ro.build.version.release")).trim()}, ${/versionName=(\S+)/.exec(String(await telephone.shell("dumpsys package com.android.chrome")))?.[1]}`);
   // Chrome propose ses propres notifications au premier lancement : cette fenêtre du navigateur prendrait le premier retour.
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
-  const contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
-  contexteOuvert = contexte;
-  await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
-  const page = contexte.pages()[0] ?? await contexte.newPage();
-  page.setDefaultTimeout(15000);
+  let contexte, page;
+  const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
+  const ouvrirChrome = async () => {
+    contexteOuvert = contexte = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
+    await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+    page = contexte.pages()[0] ?? await contexte.newPage();
+    page.setDefaultTimeout(15000);
+    await contexte.addInitScript(etapes);
+  };
+  await ouvrirChrome();
   const etat = () => page.evaluate(ETAT).catch(() => ({}));
   const retour = () => telephone.shell("input keyevent KEYCODE_BACK");
   const photo = (nom) => telephone.screenshot({ path: `${dossier}/${nom}.png` });
 
-  await contexte.addInitScript(() => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); });
   const demonstration = async (quoi) => { await aller(page, DEPART); await aller(page, DEMONSTRATION); await attendre(quoi, etat, (e) => e.pret); };
-  await demonstration("la démonstration est prête");
-  // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
   const barre = "com.android.chrome:id/url_bar";
   const adresseMontree = (releve) => /text="([^"]*)"/.exec((releve.match(/<node[^>]*>/g) ?? []).find((n) => n.includes(barre)) ?? "")?.[1] ?? "";
-  let vu = "", affichee = "";
-  for (let essai = 0; essai < 8; essai++) {
-    vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
-    const fenetre = /No thanks|notifications make things/.test(vu);
-    if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) {
-      affichee = adresseMontree(vu);
-      if (affichee.includes(`127.0.0.1:${PORT}`)) break;
-      // Un autre onglet est devant (celui du premier lancement) : il n'a pas d'historique, et le retour quitterait Chrome au lieu de la page.
-      console.log(`Chrome montre « ${affichee} » : l'onglet de l'essai passe devant`);
-      await page.bringToFront(); await pause(1000);
-      continue;
+  /** La démonstration est chargée, et son onglet est vraiment à l'écran. */
+  const mettreEnPlace = async () => {
+    await demonstration("la démonstration est prête");
+    // Au premier lancement, Chrome montre parfois sa propre fenêtre ou sa grille d'onglets : le retour fermerait cela, et non la page.
+    let vu = "", affichee = "";
+    for (let essai = 0; essai < 8; essai++) {
+      vu = String(await telephone.shell("uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml"));
+      const fenetre = /No thanks|notifications make things/.test(vu);
+      if (vu.includes(barre) && !fenetre && !/:id\/(tab_list_recycler_view|hub_toolbar|hub_pane)/.test(vu)) {
+        affichee = adresseMontree(vu);
+        if (affichee.includes(`127.0.0.1:${PORT}`)) break;
+        // Un autre onglet est devant (celui du premier lancement) : il n'a pas d'historique, et le retour quitterait Chrome au lieu de la page.
+        console.log(`Chrome montre « ${affichee} » : l'onglet de l'essai passe devant`);
+        await page.bringToFront(); await pause(1000);
+        continue;
+      }
+      // Un relevé vide ou pris trop tôt ne dit rien : on n'appuie que devant un écran de Chrome sans barre d'adresse.
+      if (fenetre || vu.includes('package="com.android.chrome"')) { console.log(fenetre ? "fenêtre de Chrome écartée" : "grille d'onglets de Chrome fermée"); await retour(); }
+      await pause(1000);
     }
-    // Un relevé vide ou pris trop tôt ne dit rien : on n'appuie que devant un écran de Chrome sans barre d'adresse.
-    if (fenetre || vu.includes('package="com.android.chrome"')) { console.log(fenetre ? "fenêtre de Chrome écartée" : "grille d'onglets de Chrome fermée"); await retour(); }
-    await pause(1000);
-  }
-  assert.ok(vu.includes(barre), "Chrome montre la page, avec sa barre d'adresse");
-  assert.ok(affichee.includes(`127.0.0.1:${PORT}`), `Chrome montre l'onglet de l'essai (barre d'adresse : « ${affichee} »)`);
+    assert.ok(vu.includes(barre), "Chrome montre la page, avec sa barre d'adresse");
+    assert.ok(affichee.includes(`127.0.0.1:${PORT}`), `Chrome montre l'onglet de l'essai (barre d'adresse : « ${affichee} »)`);
+  };
+  await mettreEnPlace();
   await demonstration("la démonstration est à l'écran");
   await photo("1-page");
   /** Appuie sur le retour du téléphone jusqu'à l'effet attendu, et dit combien d'appuis il a fallu. */
   const appuyer = async (max, fini) => { let n = 0; do { await retour(); n++; await pause(2500); } while (n < max && !fini(await etat())); return n; };
   await retour();
   await attendre("sans aucune feuille, un appui sur retour quitte la page", etat, (e) => e.adresse === DEPART);
-  await contexte.route(NUE, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE_NUE }));
-  await aller(page, NUE);
-  await page.getByRole("button", { name: "Ouvrir" }).click();
-  await pause(700);
-  const recent = await page.evaluate(() => "CloseWatcher" in window);
-  const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
+  /** Combien d'appuis ce Chrome demande devant une boîte ouverte, sur une page nue ; `null` s'il s'est arrêté : ce n'est pas une mesure. */
+  const mesurer = async () => {
+    await contexte.route(NUE, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: PAGE_NUE }));
+    await aller(page, NUE);
+    await page.getByRole("button", { name: "Ouvrir" }).click();
+    await pause(700);
+    const recent = await page.evaluate(() => "CloseWatcher" in window);
+    const appuis = await appuyer(3, (e) => e.feuilles === 0 || e.adresse !== NUE);
+    return page.isClosed() ? null : { recent, appuis };
+  };
+  let mesure = await mesurer();
+  if (!mesure) {
+    // La page à l'écran ne contient pas une ligne de TITAN. Une seule reprise, dans un Chrome neuf ; plus loin, un Chrome qui s'arrête est un échec.
+    console.log("Chrome s'est arrêté devant la page nue : son journal, puis une seule reprise");
+    console.log(String(await telephone.shell(JOURNAL_CHROME)));
+    await contexte.close().catch(() => {});
+    await ouvrirChrome();
+    await mettreEnPlace();
+    mesure = await mesurer();
+  }
+  assert.ok(mesure, "Chrome s'est arrêté deux fois devant une page nue");
+  const { recent, appuis } = mesure;
   console.log(`devant une boîte ouverte, sans TITAN, ce Chrome demande ${appuis} appui(s) ; CloseWatcher ${recent}`);
   assert.ok(recent ? appuis === 1 : appuis <= 2, "le bouton retour du téléphone fonctionne sur une page nue");
   await demonstration("la démonstration est de nouveau prête");
@@ -100,7 +126,7 @@ try {
   const dire = async (quand) => console.log(quand, await page?.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })).catch((e) => e.message));
   await dire("dans la page :");
   console.log("onglets :", JSON.stringify(contexteOuvert?.pages().map((p) => p.url()) ?? []));
-  for (const commande of ["dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
+  for (const commande of [JOURNAL_CHROME, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
   await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});
   await pause(2500);
   await dire("après un second appui sur retour :");

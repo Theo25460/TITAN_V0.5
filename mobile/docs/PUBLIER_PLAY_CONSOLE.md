@@ -42,10 +42,10 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 ## 3. Fiche de l'application
 
-Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'application). **« Sans publicité » n'est vrai qu'avec `ads=off`** ; avec `ads=live`, prendre les textes de `docs/play-store/README.md`. « Gratuit » reste vrai : les offres TITAN+, Coach et Coach Ultra sont facultatives et Play affiche « Achats intégrés » :
+Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'application). **La version 2.0.0 est construite avec `ads=live` : ne jamais écrire « sans publicité » dans la fiche** (la phrase n'était vraie que pour la version 1.4.0, `ads=off`). « Gratuit » reste vrai : les offres TITAN+, Coach et Coach Ultra sont facultatives et Play affiche « Achats intégrés » :
 
 - **Nom** (30 max) : `TITAN — Ton sport réel` (22)
-- **Description courte** (80 max) : `Ton sport réel devient une progression qui dure. Gratuit, sans publicité.` (73)
+- **Description courte** (80 max) : `Ton sport réel devient une progression qui dure. Journal multisport gratuit.` (76)
 - **Description longue** :
 
   > TITAN transforme ton sport réel en progression. Tu fais du sport, TITAN le comprend et le met en valeur.
@@ -57,7 +57,7 @@ Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'applicati
   > • Personnalise ton personnage avec des cosmétiques gagnés avec tes séances. Rien ne s'achète avec de l'argent.
   > • Défie tes amis, rejoins une guilde, partage un moment si tu le veux. Tu choisis ce qui est visible.
   >
-  > Gratuit, sans publicité. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
+  > Gratuit. La version gratuite affiche des publicités, jamais pendant une séance ; l'abonnement facultatif TITAN+ les retire. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
 
 - **Catégorie** : Santé et remise en forme.
 - **E-mail de contact public** : celui de ton choix (le site utilise `titanteam.app@gmail.com`). Site : `https://titan-app.fr`.
@@ -104,8 +104,8 @@ précis tant qu'elle n'est pas prise.
 
 | Options | « Contient des annonces » | Identifiant publicitaire | Achats intégrés | Sécurité des données en plus |
 |---|---|---|---|---|
-| `ads=off`, `billing=true`, `partial_release=true` (**release 1.4.0**) | Non | **Non** (permission absente) | Oui | historique d'achats |
-| `ads=live`, `billing=true` | **Oui** | Oui, publicité | Oui | lignes AdMob (identifiant, interactions, diagnostics, position approximative) partagées avec Google |
+| `ads=off`, `billing=true`, `partial_release=true` (ancienne version 1.4.0) | Non | **Non** (permission absente) | Oui | historique d'achats |
+| `ads=live`, `billing=true` (**release 2.0.0**) | **Oui** | Oui, publicité | Oui | lignes AdMob (identifiant, interactions, diagnostics, position approximative) partagées avec Google |
 | `ads=off`, `billing=false`, `partial_release=true` | Non | Non | Non | — |
 | `ads=test` | **interdit** pour un build `upload` (bannières « Test Ad » chez de vrais utilisateurs) | | | |
 

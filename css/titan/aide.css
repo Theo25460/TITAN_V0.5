@@ -1,0 +1,60 @@
+/* TITAN · L'Aide (/service, AID-01) : une recherche, dix questions, un seul bouton « Nous écrire ». js/app/assistance.js filtre et ouvre les
+   questions, js/app/consultations.js écrit les votes. Le cadre, les boutons et les questions qui s'ouvrent sont dans public.css. */
+.pub-aide h1 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
+.pub-aide .pub-page-head { padding-block: 12px 8px; }
+.pub-aide .pub-page-head .pub-wrap { justify-items: stretch; gap: 12px; }
+.pub-aide .aide-recherche { display: grid; gap: 8px; max-width: 44rem; }
+.aide-recherche label { font-weight: 650; }
+.aide-recherche [role="status"] { color: var(--encre-2); }
+.aide-recherche [role="status"]:empty { display: none; }
+@media (scripting: none) { .pub-aide .aide-recherche { display: none; } }
+.pub-aide .pub-section { padding-block: 12px; }
+.aide-questions .pub-faq, .aide-liens, .aide-contact > .pub-wrap > *, .cs-corps > * { max-width: 44rem; }
+.aide-questions .pub-faq details { scroll-margin-top: 12px; }
+.aide-questions [data-hors], .aide-liens [hidden] { display: none; }
+/* « n’a-t-elle », « l’e-mail » : un mot ne se coupe pas à son trait d’union. */
+.aide-questions .tenu { white-space: nowrap; }
+.aide-questions details p a:not([href="/legal_cgu"]) { display: inline-flex; align-items: center; min-height: var(--m-cible); margin-inline-end: 24px; font-weight: 650; text-decoration: none; }
+.aide-liens { margin: 0; padding: 0; list-style: none; }
+.aide-liens a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 52px; padding-block: 8px; border-top: 1px solid var(--trait); font-weight: 650; line-height: 1.375; }
+.aide-liens a::after { content: ""; flex: none; width: 8px; height: 8px; margin-inline-end: 6px; border: solid var(--encre-2); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.aide-liens small { display: block; margin-top: 2px; color: var(--encre-2); font-size: var(--t-14); font-weight: 400; line-height: 1.43; }
+.aide-liens a:hover { color: var(--cyan); }
+.aide-contact [data-ecrire] { width: 100%; }
+.aide-contact .help-contact-copy { gap: 4px; margin-top: 12px; color: var(--encre-2); }
+/* Une personne qui a un compte vient de TITAN : son retour remplace l'inscription, et les listes du site public s'effacent (le choix des statistiques reste en bas). */
+[data-compte] :is(.pub-nav, .pub-menu, .pub-actions .asc-btn:not([data-retour]), .pub-footer-cols) { display: none; }
+[data-compte] .pub-footer { margin-top: 0; }
+
+/* ---------- Voter pour la suite ---------- */
+.cs-corps { display: grid; gap: 16px; }
+.cs-corps > :is(p, a, button) { justify-self: start; }
+.cs-polls { display: grid; gap: 32px; }
+.cs-poll { display: grid; justify-items: start; gap: 12px; }
+.cs-options { display: grid; width: 100%; margin: 0; padding: 0; border: 0; }
+.cs-option { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.cs-option input { flex: none; width: 20px; height: 20px; accent-color: var(--cyan); }
+.cs-result { display: grid; gap: 4px; padding-block: 8px; }
+.cs-result p { display: flex; justify-content: space-between; gap: 12px; }
+.cs-part { height: var(--m-barre); border-radius: var(--r-petit); background: var(--creux-2); overflow: hidden; }
+.cs-part > span { display: block; width: var(--p); height: 100%; background: var(--cyan); }
+.cs-note { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
+.cs-items { margin: 0; padding: 0; list-style: none; }
+.cs-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding-block: 12px; border-bottom: 1px solid var(--trait); }
+.cs-item > div { flex: 1 1 14rem; display: grid; gap: 2px; min-width: 0; }
+.cs-corps [aria-disabled="true"] { opacity: .6; cursor: wait; }
+
+/* ---------- Le formulaire, quand le serveur l'ouvre ---------- */
+#help-form { margin-bottom: 20px; }
+:is(#help-form, .help-form-card, .help-preview, #support-fields) { display: grid; gap: 12px; min-width: 0; }
+#help-form > .asc-btn { justify-self: start; }
+#support-fields, .help-sujets { margin: 0; padding: 0; border: 0; }
+.help-sujets { display: grid; }
+#support-fields legend, .help-preview h3 { margin-bottom: 8px; font-size: var(--t-16); font-weight: 650; }
+#support-fields textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); resize: vertical; }
+.help-choice { display: flex; align-items: center; gap: 12px; min-height: var(--m-cible); }
+.help-choice input { flex: none; width: 20px; height: 20px; accent-color: var(--cyan); }
+.help-message { max-height: 30rem; overflow-y: auto; white-space: pre-wrap; }
+:is(.help-message, .help-notice, .help-preview code) { overflow-wrap: anywhere; }
+.help-preview code { white-space: normal; user-select: all; }
+#help-form button:disabled { opacity: .6; cursor: wait; }

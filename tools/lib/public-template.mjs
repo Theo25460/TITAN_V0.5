@@ -2,6 +2,7 @@
 // (css/titan/public.css). Les images du produit viennent de tools/lib/public-images.mjs.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { CESURES } from "../content/cesures.mjs";
 
 const sandbox = { window: {}, globalThis: {} };
 sandbox.globalThis = sandbox;
@@ -64,8 +65,19 @@ const NAV = [
 ];
 // Where the language links go: page() fills it, in the menu and in the footer, never in the first screen (PUB-09).
 const LANGUES = "<!--langues-->";
-// Un guillemet ne reste jamais seul en fin ou en début de ligne : l'espace qui le suit ou le précède ne se coupe pas.
-const guillemets = (html) => html.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
+// Un signe ne reste jamais seul en fin ou en début de ligne : l'espace qui suit « ou qui précède » ? ! : ; ne se coupe pas.
+const insecables = (html) => html.replace(/« /g, "«\u00a0").replace(/ ([»?!:;])/g, "\u00a0$1");
+/** Un mot plus long que la ligne se coupe à sa place, avec un trait d'union, et une adresse e-mail avant son « @ ». Seul le texte affiché
+    change : ni balise, ni attribut. */
+const cesurer = (html, lang) => {
+  const places = new Map((CESURES[lang] || []).map((mot) => [mot.replaceAll("|", "").toLowerCase(), mot.split("|").map((x) => x.length)]));
+  const mots = places.size ? new RegExp([...places.keys()].join("|"), "gi") : null;
+  const couper = (mot) => { let debut = 0; return places.get(mot.toLowerCase()).map((n) => mot.slice(debut, debut += n)).join("&shy;"); };
+  return html.replace(/<[^>]*>|[^<]+/g, (part) => {
+    if (part[0] === "<") return part;
+    return (mots ? part.replace(mots, couper) : part).replace(/(\w)@(\w+\.\w)/g, "$1<wbr>@$2");
+  });
+};
 /** The header of every language: brand, links, the way in. On a phone the links are in the menu. */
 const headerHtml = ({ route, nav, more = nav, home = "/", brand, skip, main, menu, login, start, attrs = "" }) => `<a class="asc-skip" href="#contenu">${skip}</a><header class="pub-header"><div class="pub-wrap">
   <a class="pub-brand" href="${home}" aria-label="${brand}">${mark()}TITAN</a>
@@ -89,9 +101,9 @@ const FOOTER = [
   ["Produit", [["/fonctionnalites", "Fonctionnalités"], ["/titan-plus", "TITAN+"], ["/pour-les-coachs", "Pour les coachs"], ["/changelog", "Nouveautés"]]],
   ["Par sport", [["/journal-course-a-pied", "Course à pied"], ["/carnet-musculation", "Musculation"], ["/suivi-escalade", "Escalade"], ["/suivi-velo", "Vélo et gravel"]]],
   ["Comprendre", [["/debuter-titan", "Bien démarrer"], ["/niveaux-et-xp", "Niveaux et XP"], ["/aventures-sportives", "L’aventure"], ["/comprendre-mes-donnees", "Mes données"]]],
-  ["Confiance", [["/service", "Assistance"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
+  ["Confiance", [["/service", "Aide"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
 ];
-const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small>`);
+const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN. Site sans publicité. Captures : données fictives.</small>`);
 
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {
@@ -136,8 +148,6 @@ export function breadcrumbTrail(route, label, parent) {
 // lang/source: a translated page names its language and the French page it translates (TRANSLATIONS); header/footer/ogImageAlt replace the
 // French layout on those pages. gabarit: the classes of the layout (« vitrine », « guide », « legal »); « perdu » has no footer (NAV-26).
 const footer = makeFooter("");
-// These two pages keep the sheets of lot L7 under the shared frame: their content was not redrawn here.
-const ANCIENNES = new Set(["/service", "/titan-plus"]);
 
 function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
   // Only install and subscription entry points need the store script.
@@ -171,12 +181,12 @@ function page({ route, title, description, body, schema = [], indexable = true, 
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE}/image/og-titan.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/titan/jetons.css?v=1"><link rel="stylesheet" href="/css/titan/public.css?v=1">${ANCIENNES.has(route) ? '<link rel="stylesheet" href="/css/ascension.css?v=300.12"><link rel="stylesheet" href="/css/public.css?v=301.0">' : ""}${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
+<link rel="stylesheet" href="/css/titan/jetons.css?v=1"><link rel="stylesheet" href="/css/titan/public.css?v=1">${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
 <script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
 <script src="/js/passage.js?v=1"></script>
 </head>
-<body class="asc pub ${gabarit.split(" ").map((g) => `pub-${g}`).join(" ")}">${cadre(entete)}<main id="contenu">${numberTables(lang === "fr" ? guillemets(body) : body)}</main>${gabarit === "perdu" ? "" : cadre(pied ?? (showStore ? makeFooter(PLAY) : footer))}</body>
+<body class="asc pub ${gabarit.split(" ").map((g) => `pub-${g}`).join(" ")}">${cesurer(`${cadre(entete)}<main id="contenu">${numberTables(lang === "fr" ? insecables(body) : body)}</main>${gabarit === "perdu" ? "" : cadre(pied ?? (showStore ? makeFooter(PLAY) : footer))}`, lang)}</body>
 </html>
 `;
 }
@@ -188,7 +198,7 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><h2>${title}</h2></div><div class="pub-faq">${faqRows(items)}</div></div></section>`,
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
-const finalCta = ({ sport = null, visuel = "" } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis ton sport et note ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
+const finalCta = ({ sport = null, visuel = "" } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
   <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer</a><a class="asc-btn asc-btn-ghost" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;

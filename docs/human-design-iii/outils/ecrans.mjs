@@ -60,7 +60,6 @@ export const PAGES = {
   coachconversation: "/coaching?vue=coach&onglet=messages&sportif=00000000-0000-4000-8000-000000000612",
   aide: "/service",
   recours: "/recours",
-  fonctions: "/fonctions",
   direct: "/seance-live",
   sortie: "/sortie"
 };

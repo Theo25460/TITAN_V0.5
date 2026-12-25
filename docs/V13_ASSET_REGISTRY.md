@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 249 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 333 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 284 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 327 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,14 +9,14 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 35 | 918573 | 918573 |
+| brand | 68 | 1851839 | 1851839 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 5 | 350839 | 350839 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 15 | 6257727 | 0 |
-| subscription | 4 | 154842 | 154842 |
+| subscription | 6 | 214604 | 214604 |
 | typography | 12 | 604239 | 604239 |
 | world-map-decoration | 1 | 28400 | 28400 |
 | worlds | 18 | 2480758 | 2480758 |
@@ -251,17 +251,52 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
 | `image/og-titan.jpg` | public-auth-hero | 96943 | 1200×630 | retain |
-| `image/produit/accueil.webp` | brand | 59530 | 1240×1360 | retain |
-| `image/produit/course.webp` | brand | 28822 | 780×1280 | retain |
-| `image/produit/escalade.webp` | brand | 22184 | 780×1280 | retain |
-| `image/produit/muscu.webp` | brand | 30090 | 780×1280 | retain |
-| `image/produit/profil.webp` | brand | 37702 | 780×1280 | retain |
-| `image/produit/records.webp` | brand | 31064 | 780×1280 | retain |
-| `image/produit/reglages.webp` | brand | 42708 | 780×1280 | retain |
-| `image/produit/saisie.webp` | brand | 19340 | 780×1280 | retain |
-| `image/produit/seances.webp` | brand | 38602 | 780×1280 | retain |
-| `image/produit/statistiques.webp` | brand | 34966 | 780×1280 | retain |
-| `image/produit/velo.webp` | brand | 27722 | 780×1280 | retain |
+| `image/produit/accueil-petite.webp` | brand | 40890 | 760×834 | retain |
+| `image/produit/accueil.webp` | brand | 58434 | 1240×1360 | retain |
+| `image/produit/accueilConnecte-petite.webp` | brand | 27396 | 440×722 | retain |
+| `image/produit/accueilConnecte.webp` | brand | 48730 | 780×1280 | retain |
+| `image/produit/accueilDe-petite.webp` | brand | 38724 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 59258 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 36788 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 59022 | 1240×1360 | fix |
+| `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
+| `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
+| `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
+| `image/produit/coach.webp` | subscription | 39954 | 780×1280 | retain |
+| `image/produit/communaute-petite.webp` | brand | 19538 | 440×722 | retain |
+| `image/produit/communaute.webp` | brand | 39080 | 780×1280 | retain |
+| `image/produit/course-petite.webp` | brand | 15454 | 440×722 | retain |
+| `image/produit/course.webp` | brand | 29378 | 780×1280 | retain |
+| `image/produit/defis-petite.webp` | brand | 19530 | 440×722 | retain |
+| `image/produit/defis.webp` | brand | 39034 | 780×1280 | retain |
+| `image/produit/escalade-petite.webp` | brand | 15430 | 440×722 | retain |
+| `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
+| `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
+| `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 15510 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
+| `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
+| `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
+| `image/produit/profil-petite.webp` | brand | 18092 | 440×722 | retain |
+| `image/produit/profil.webp` | brand | 38368 | 780×1280 | retain |
+| `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
+| `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
+| `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
+| `image/produit/reglagesDe.webp` | brand | 42022 | 780×1280 | fix |
+| `image/produit/reglagesEn-petite.webp` | brand | 18820 | 440×722 | fix |
+| `image/produit/reglagesEn.webp` | brand | 39014 | 780×1280 | fix |
+| `image/produit/saisie-petite.webp` | brand | 10086 | 440×722 | retain |
+| `image/produit/saisie.webp` | brand | 19296 | 780×1280 | retain |
+| `image/produit/saisieDe-petite.webp` | brand | 9960 | 440×722 | fix |
+| `image/produit/saisieDe.webp` | brand | 19656 | 780×1280 | fix |
+| `image/produit/saisieEn-petite.webp` | brand | 9798 | 440×722 | fix |
+| `image/produit/saisieEn.webp` | brand | 19168 | 780×1280 | fix |
+| `image/produit/seances-petite.webp` | brand | 19734 | 440×722 | retain |
+| `image/produit/seances.webp` | brand | 38928 | 780×1280 | retain |
+| `image/produit/statistiques-petite.webp` | brand | 18574 | 440×722 | retain |
+| `image/produit/statistiques.webp` | brand | 35142 | 780×1280 | retain |
+| `image/produit/velo-petite.webp` | brand | 14596 | 440×722 | retain |
+| `image/produit/velo.webp` | brand | 28332 | 780×1280 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |

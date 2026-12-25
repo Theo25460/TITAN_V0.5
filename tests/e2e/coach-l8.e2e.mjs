@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { demarrer, etat, ouvrir } from "./_progres.mjs";
+import { demarrer, etat, ouvrir, retiree } from "./_progres.mjs";
 import { audit, chezLeCoach, feuilleAvec, fermees, lu, tient } from "./_coaching.mjs";
 demarrer();
 const CODE = "a1b2c3".repeat(8);
@@ -97,7 +97,7 @@ test("COA-02 au téléphone : une liste, le nom, une phrase, un geste ; « Répo
       await rangs.first().getByRole("button", { name: /Répondre/ }).click();
       await page.locator("#co-message").waitFor();
       assert.equal(await titre(page), "Inès Belkacem"); assert.match(await adresse(page), /onglet=messages&sportif=/);
-      assert.match(await lu(page.locator("[data-ct-messages]")), /Oui, jambes légères/);
+      await page.locator("[data-ct-messages] [role=log]").getByText(/Oui, jambes légères/).waitFor(); // la conversation arrive après le champ
       await page.goBack();
       await rangs.first().waitFor(); assert.equal(await adresse(page), "/coaching?vue=coach");
       assert.deepEqual(erreurs, []);
@@ -155,23 +155,23 @@ for (const refuse of [false, true]) test(`un envoi en route pendant que le coach
 
 test("COA-03 : ni « (s) », ni « UTC », ni « sRPE », ni mots techniques, sur chaque écran et dans chaque feuille", async () => {
   const INTERDITS = /\((?:s|e|es)\)|\bUTC\b|sRPE|\bRPE\b|Suivi sportif|\bCap\b|\bcheck-in\b|UTC/;
-  const propre = async (page, ou) => { const t = await page.evaluate(() => [document.querySelector("main"), ...document.querySelectorAll("dialog[open]")].map((x) => x.innerText).join("\n")); assert.doesNotMatch(t.replace(/« [^»]*»/g, ""), INTERDITS, ou); };
+  // Les messages sont de vraies phrases de la personne et de son coach : elles ne sont pas relues ici, même arrivées en retard.
+  const sansMessages = (page) => page.evaluate(() => document.querySelectorAll('[role="log"], [data-conversation] .t-secondaire').forEach((x) => { x.textContent = ""; }));
+  const propre = async (page, ou) => { await sansMessages(page); const t = await page.evaluate(() => [document.querySelector("main"), ...document.querySelectorAll("dialog[open]")].map((x) => x.innerText).join("\n")); assert.doesNotMatch(t.replace(/« [^»]*»/g, ""), INTERDITS, ou); };
   const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching");
   try {
-    // Les messages sont de vraies phrases de la personne et de son coach : elles ne sont pas relues ici.
-    const sansMessages = () => page.evaluate(() => document.querySelectorAll('[role="log"], [data-conversation] .t-secondaire').forEach((x) => { x.textContent = ""; }));
-    await page.locator("[data-voir-partage]").first().waitFor(); await sansMessages(); await propre(page, "Mon coach");
+    await page.locator("[data-voir-partage]").first().waitFor(); await propre(page, "Mon coach");
     for (const s of ["[data-voir-partage]", "[data-point]", "[data-tache]", "[data-join-autre]"]) {
       await page.locator(s).first().click(); await page.locator("dialog[open]").waitFor(); await page.waitForTimeout(500); await propre(page, s);
       await page.keyboard.press("Escape"); await fermees(page);
     }
     await aller("/coaching?vue=coach"); await page.locator("[data-sportif]").first().waitFor(); await propre(page, "Espace coach");
-    await page.locator("[data-sportif] a").first().click(); await page.locator("[data-propose]").waitFor(); await sansMessages(); await propre(page, "un sportif");
+    await page.locator("[data-sportif] a").first().click(); await page.locator("[data-propose]").waitFor(); await propre(page, "un sportif");
     for (const s of ["[data-propose]", "[data-bilan-ouvrir]", "[data-calendrier]", "[data-voir-etendue]"]) {
       await page.locator(s).first().click(); await page.locator("dialog[open]").waitFor(); await page.waitForTimeout(600); await propre(page, s);
       await page.keyboard.press("Escape"); await fermees(page);
     }
-    await aller("/coaching?vue=coach&onglet=messages"); await page.waitForTimeout(500); await sansMessages(); await propre(page, "Messages");
+    await aller("/coaching?vue=coach&onglet=messages"); await page.waitForTimeout(500); await propre(page, "Messages");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -243,7 +243,7 @@ test("ENT-02, COA-04 : sans nom choisi, accepter un coach le demande d'abord ; r
     await accord.locator('[data-choix="ressenti"]').click();
     for (const fermer of [() => question.getByRole("button", { name: "Fermer", exact: true }).click(), () => page.keyboard.press("Escape")]) {
       await partager.click(); await question.waitFor();
-      await fermer(); await question.waitFor({ state: "detached" });
+      await fermer(); await question.waitFor({ state: "detached" }); await retiree(page);
       assert.deepEqual(await partis(page, "accept", "titan_save_profile_state"), [], "refermée, la question n'envoie rien");
       assert.equal(await accord.getByRole("radio", { checked: true }).getAttribute("data-choix"), "ressenti", "l'accord attend, sa réponse aussi");
       assert.equal(await partager.isEnabled(), true);
@@ -263,7 +263,7 @@ test("ENT-02 : un coach sans nom choisi le choisit avant de créer un code ; dem
   const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { changer: sansNom((c) => { c.invite = { id: "i-neuf", token: CODE, expires_at: new Date(Date.now() + 6048e5).toISOString() }; }) });
   try {
     const inviter = page.locator("[data-invite]").filter({ visible: true }).first(), question = page.getByRole("dialog", NOM); await inviter.waitFor();
-    await inviter.click(); await question.waitFor(); await page.keyboard.press("Escape"); await question.waitFor({ state: "detached" });
+    await inviter.click(); await question.waitFor(); await page.keyboard.press("Escape"); await question.waitFor({ state: "detached" }); await retiree(page);
     assert.deepEqual(await partis(page, "invite", "titan_save_profile_state"), [], "refermée, aucun code n'est créé");
     await inviter.click(); await question.getByRole("button", { name: "Plus tard", exact: true }).click();
     await page.locator("#co-token").waitFor();
@@ -505,7 +505,7 @@ test("une offre finie met en pause les suivis au-delà des places, dit que rien 
     assert.match(await lu(note), /1 suivi en pause[\s\S]*Sans offre Coach, tu as 3 places[\s\S]*Rien n’est supprimé/);
     assert.equal(await note.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
     assert.equal(await page.locator("[data-co-limited]").count(), 0, "trois suivis actifs : l'espace est ouvert");
-    assert.equal(await page.locator("[data-sportif]").count(), 4);
+    await page.locator("[data-sportif]").nth(3).waitFor(); assert.equal(await page.locator("[data-sportif]").count(), 4);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

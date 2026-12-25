@@ -56,6 +56,8 @@ export const feuille = (page) => page.locator("dialog[open]").last();
 /** La feuille est partie et la page a reçu la réponse. « [open] » ne suffit pas : l'attribut tombe un instant avant l'événement « close »,
     et c'est lui qui retire la feuille puis redessine l'écran, d'un seul coup. */
 export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: "detached" });
+/** La même attente quand une autre feuille reste ouverte dessous : celle qui se ferme n'est plus dans la page, qui a donc appris sa fermeture. */
+export const retiree = (page) => page.waitForFunction(() => !document.querySelector("dialog:not([open])"));
 
 /** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal.
     mots : la règle de l'audit, avec les mots dits seulement au lecteur d'écran. vus : la même règle, sans eux ; c'est ce qu'une personne a sous

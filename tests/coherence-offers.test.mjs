@@ -32,8 +32,8 @@ const int = (text, re, what) => {
   return Number(m[1]);
 };
 const NBSP = /[  ]/g;
-/** Visible text of a page: no scripts, styles or tags; entities and non-breaking spaces normalised. */
-const visible = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
+/** Visible text of a page: no scripts, styles or tags; entities, non-breaking spaces and break points (L9: &shy;, <wbr>, never seen) normalised. */
+const visible = (html) => html.replace(/&shy;|<wbr>/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(NBSP, " ").replace(/\s+/g, " ");
 
 /* ---------- The generated public pages, rebuilt from their generators (the committed copies equal them: public-generators.test.mjs). ---------- */
@@ -202,7 +202,7 @@ test("advertising: the texts describe what the Android ad code and the website r
   const mobileSources = (dir) => readdirSync(join(root, dir), { recursive: true }).filter((f) => /\.tsx$/.test(f)).map((f) => [f, read(`${dir}/${f}`)]);
   const hosts = mobileSources("mobile/src/screens").filter(([, text]) => /<AdBanner placement="/.test(text)).map(([f, text]) => `${f.split("/").at(-1)}:${text.match(/<AdBanner placement="([a-z]+)"/)[1]}`).sort();
   assert.deepEqual(hosts, ["HomeScreen.tsx:hq", "JournalScreen.tsx:journal", "ProgressScreen.tsx:stats"], "a banner moved or was added: the terms (article 3) must say so");
-  // The terms describe the placements and rules of a free build with ads as a condition (see the next test: the release shipped has none).
+  // The terms describe the placements and rules of the free build with ads (see the next test: the release shipped shows them).
   const terms = page("legal_cgu.html");
   assert.ok(terms.includes("une bannière sur le QG, le Journal et Progrès, et parfois un écran après l’enregistrement d’une séance"));
   // Never during a session, never for a premium right (own TITAN+, coach plan or a seat received from a coach).
@@ -210,19 +210,19 @@ test("advertising: the texts describe what the Android ad code and the website r
   assert.match(policy, /if \(c\.premium\) return no\("premium"\);/);
   assert.match(policy, /if \(c\.sessionActive\) return no\("session-active"\);/);
   assert.match(policy, /if \(!c\.consent\) return no\("no-consent"\);/);
-  assert.ok(terms.includes("elles n’apparaîtront qu’après le formulaire de consentement de Google"));
+  assert.ok(terms.includes("Elles n’apparaissent qu’après le formulaire de consentement de Google"));
   assert.ok(terms.includes("jamais pendant une séance, et jamais avec TITAN+, y compris une place reçue d’un coach, ni avec une offre Coach"));
   for (const plan of ANDROID_PLANS) assert.ok(plan.perks.includes("Aucune publicité"), `${plan.name}: the paid offer says it has no ads`);
 
-  // The website loads no advertising script, and no page may promise an ad-free TITAN without saying « site »: a free Android build with ads
-  // can ship one day (the code is ready, behind the build option), and « sans publicité » for the whole product would then be false.
+  // The website loads no advertising script, and no page may promise an ad-free TITAN without saying « site »: the free Android
+  // application shows ads since 2.0, and « sans publicité » for the whole product is false.
   for (const file of readdirSync(root).filter((f) => f.endsWith(".html"))) {
     assert.doesNotMatch(read(file), /<script[^>]+(?:googlesyndication|doubleclick|adservice|googletagservices|imasdk)/i, `${file} loads an advertising script`);
   }
   const wholeProduct = /Gratuit, sans publicité|TITAN est gratuit et sans publicité|sans aucune publicité/;
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, wholeProduct, `${name}: « sans publicité » is true of the website only`);
   for (const file of readdirSync(join(root, "js/app")).filter((f) => f.endsWith(".js"))) assert.doesNotMatch(read(`js/app/${file}`), wholeProduct, `js/app/${file}: « sans publicité » is true of the website only`);
-  assert.ok(page("index.html").includes("Site sans publicité") && page("titan-plus.html").includes("Google AdMob seulement si une version gratuite de l’application Android avec publicités voit le jour"));
+  assert.ok(page("index.html").includes("Site sans publicité") && page("titan-plus.html").includes("Aucune sur le site. Google AdMob dans l’application Android"));
 
   // Android: a sentence that promises or announces ads is always chosen by the build (a build without ads never sells « no ads », AUD-03).
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
@@ -235,24 +235,44 @@ test("advertising: the texts describe what the Android ad code and the website r
   assert.match(billing, /visiblePerks = \(perks: readonly string\[\], adsBuild: boolean\) => perks\.filter\(\(p\) => adsBuild \|\| !mentionsAds\(p\)\)/);
 });
 
-test("advertising: the Android release being shipped shows no ad, and no public text says that it does", () => {
-  // The Play Console guide names the build options of the release being shipped (§ 4 bis). With ads=off, ADS_BUILD is false: no ad is ever
-  // requested, and the app's own Privacy screen says so (L9, ABO-05: the Legal screen promises nothing any more). The public terms, policy and offers may then describe
-  // AdMob only as what a future free build with ads would do; a TITAN+ « no ads » perk is a promise for that day, not a current benefit.
+test("advertising: the Android release being shipped shows ads, and every public text says so", () => {
+  // Owner's decision (24 December 2026): ads stay open on Android. The Play Console guide names the build options of the release being
+  // shipped (§ 4 bis): with ads=live the free Android app shows Google AdMob ads, so the terms, the policy, the legal notice, the offers and
+  // the trust centre state them as a present fact, in the three languages. Going back to ads=off means changing the texts AND this test.
   const releaseRow = read("mobile/docs/PUBLIER_PLAY_CONSOLE.md").split("\n").find((line) => /\(\*\*release [\d.]+\*\*\)/.test(line));
   assert.ok(releaseRow, "the Play Console guide no longer names the build options of the release being shipped");
-  assert.equal(releaseRow.match(/`ads=([a-z]+)`/)?.[1], "off", "the release shipped now shows ads: state them as a present fact in CGU § 3, the privacy policy and the offers, then update this test");
-  assert.match(read("mobile/src/ads/adIds.ts"), /export const ADS_BUILD = process\.env\.EXPO_PUBLIC_TITAN_ADS === "1";/, "ads=off really means no ad build");
-  assert.match(read("mobile/src/screens/settings/PrivacyScreen.tsx"), /"L’application Android ne collecte aucune statistique d’usage et n’affiche aucune publicité dans cette version\."/, "the ads-off app says it has no ads");
-  assert.match(read("mobile/src/screens/settings/LegalScreen.tsx"), /: "TITAN est gratuit\. Tes données/, "the ads-off summary neither announces ads nor sells their absence");
+  assert.equal(releaseRow.match(/`ads=([a-z]+)`/)?.[1], "live", "the release shipped now shows no ads: say so in CGU § 3, the privacy policy and the offers, then update this test");
+  assert.match(read("mobile/src/ads/adIds.ts"), /export const ADS_BUILD = process\.env\.EXPO_PUBLIC_TITAN_ADS === "1";/, "the build option really decides whether the app has ads");
+  // The code still has the sentences of a build without ads, for the day one is made again (L9, ABO-05): they never sell that absence.
+  assert.match(read("mobile/src/screens/settings/PrivacyScreen.tsx"), /"L’application Android ne collecte aucune statistique d’usage et n’affiche aucune publicité dans cette version\."/, "a build without ads says it has none");
+  assert.match(read("mobile/src/screens/settings/LegalScreen.tsx"), /: "TITAN est gratuit\. Tes données/, "the summary of a build without ads neither announces ads nor sells their absence");
 
+  // Present fact, with the three limits the code enforces (mobile/src/ads/policy.ts): after the consent form, never during a session, never for a paid right.
   const terms = page("legal_cgu.html");
-  assert.ok(terms.includes("L’application Android n’affiche aujourd’hui aucune publicité. Si une version gratuite avec publicités Google AdMob est publiée"), "CGU § 3 says the Android app shows no ad today, and AdMob only conditionally");
-  assert.ok(page("legal_privacy.html").includes("l’application Android n’affiche aujourd’hui aucune publicité"), "the privacy policy says so in its summary");
-  assert.ok(page("legal_privacy.html").includes("Publicité (application Android, seulement si une version gratuite avec publicités est publiée)"), "the AdMob processing stays described, as a condition");
-  // A sentence stating that the Android application shows ads now, or that TITAN+ removes them now, is refused on every generated page.
-  const presentAds = /(?:application Android|version gratuite)[^.;]{0,40}\baffich(?:e|ent) (?:des|quelques) publicités|Dans l’application Android gratuite,|retire (?:aussi )?(?:la|les) publicités? de l’application|Aucune publicité dans l’application Android|publicités de l’offre gratuite reviennent|Google AdMob dans l’application Android|Google AdMob \(application Android gratuite\)/i;
-  for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, presentAds, `${name} says the Android application shows ads today`);
+  assert.ok(terms.includes("Depuis la version 2.0, la version gratuite de l’application Android affiche des publicités Google AdMob. Elles n’apparaissent qu’après le formulaire de consentement de Google"), "CGU § 3 states the ads and their consent form");
+  assert.match(terms, /jamais pendant une séance, et jamais avec TITAN\+/);
+  const privacy = page("legal_privacy.html");
+  assert.ok(privacy.includes("la version gratuite de l’application Android affiche des publicités Google AdMob : seulement après ta réponse au formulaire de consentement de Google"), "the privacy policy says so in its summary");
+  for (const fact of ["Publicité (application Android, version gratuite, depuis la version 2.0)", "l’identifiant publicitaire du téléphone", "position approximative", "les partenaires publicitaires nommés dans ce formulaire", "Si tu refuses, l’application fonctionne de la même façon", "Tu peux changer ton choix à tout moment", "Gérer mes choix publicitaires"]) {
+    assert.ok(privacy.includes(fact), `the privacy policy no longer says: ${fact}`);
+  }
+  assert.ok(page("legal_mentions.html").includes("Google AdMob (version gratuite de l’application Android"), "the legal notice names the ad network");
+  assert.ok(page("legal_hub.html").includes("La version gratuite de l’application Android affiche des publicités Google AdMob"), "the trust centre says so");
+  assert.ok(page("titan-plus.html").includes("Google AdMob dans l’application Android, après ton choix de consentement"), "the offers table says so");
+
+  // No page of any language denies the ads any more, or describes them as a mere possibility. The changelog keeps its dated history.
+  const denied = /aujourd’hui aucune|aucune publicité aujourd’hui|Aucune régie publicitaire|si une version (?:gratuite )?(?:de l’application Android )?avec publicités|shows? no ads today|shows none today|No advertising network is used|if a (?:free )?version (?:of the Android app )?with ads|heute keine Werbung|zeigt heute keine|Heute wird kein Werbenetzwerk|falls (?:einmal )?eine (?:kostenlose )?Version (?:der Android-App )?mit Werbung/i;
+  const translated = Object.fromEntries(["en", "de"].flatMap((lang) => readdirSync(join(root, lang)).filter((f) => f.endsWith(".html")).map((f) => [`${lang}/${f}`, visible(read(`${lang}/${f}`))])));
+  for (const [name, text] of Object.entries({ ...PAGES, ...translated })) if (name !== "changelog.html") assert.doesNotMatch(text, denied, `${name} denies or doubts the ads that the Android application shows`);
+  assert.match(translated["en/privacy.html"], /the free version of the Android app shows Google AdMob ads/);
+  assert.match(translated["de/datenschutz.html"], /die kostenlose Version der Android-App zeigt Werbung von Google AdMob/);
+
+  // The Play listing of a build with ads never says « no ads » (Google Play: the listing must match the app).
+  const listing = read("mobile/docs/PUBLIER_PLAY_CONSOLE.md").split("## 3.")[1].split("## 4.")[0].split("\n").filter((line) => /^- \*\*Description courte|^ {2}>/.test(line)).join("\n");
+  assert.match(listing, /La version gratuite affiche des publicités/);
+  for (const [name, text] of [["PUBLIER_PLAY_CONSOLE.md", listing], ...["en", "de"].map((lang) => [`play-store.${lang}.md`, [...read(`mobile/docs/store/play-store.${lang}.md`).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]).join("\n")])]) {
+    assert.doesNotMatch(text, /sans pub|no ads|ad-free|ohne Werbung|werbefrei/i, `${name}: the Play listing promises an application without ads`);
+  }
 });
 
 test("TITAN LIVE is off by default and never presented as available to everyone", () => {

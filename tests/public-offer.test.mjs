@@ -13,6 +13,8 @@ after(() => rmSync(output, { recursive: true, force: true }));
 symlinkSync(join(root, "js"), join(output, "js"), "dir");
 execFileSync(process.execPath, [join(root, "tools/build-public-site.mjs")], { cwd: output });
 const generated = (name) => readFileSync(join(output, name), "utf8");
+// L9: on the page, the space before « ? ! : ; » does not break; in the structured data it is a plain space. The words are the same.
+const shows = (html, answer) => html.replace(/\u00a0/g, " ").includes(`<p>${answer.replace(/\u00a0/g, " ")}</p>`);
 
 test("regeneration preserves the permanent inventory policy in visible and structured answers", () => {
   const html = generated("titan-plus.html");
@@ -21,7 +23,7 @@ test("regeneration preserves the permanent inventory policy in visible and struc
   const expiry = faq.mainEntity.find((x) => /fin de TITAN\+/.test(x.name)).acceptedAnswer.text;
   assert.match(expiry, /pièces acquises avec tes crédits restent à toi/);
   assert.match(expiry, /seul l’accès temporaire aux pièces non acquises prend fin/);
-  assert.ok(html.includes(`<p>${expiry}</p>`), "visible FAQ and structured FAQ agree");
+  assert.ok(shows(html, expiry), "visible FAQ and structured FAQ agree");
   assert.doesNotMatch(expiry, /pièces TITAN\+ reviennent au style d’origine/);
 });
 
@@ -79,7 +81,7 @@ test("generated report offer explains aggregated CSV, provisional periods and fr
   assert.match(answer, /CSV agrégé/);
   assert.match(answer, /CSV et JSON.*gratuit/);
   assert.doesNotMatch(answer, /mise à jour/i, "no obsolete server-update caveat once the migrations are live");
-  assert.ok(html.includes(`<p>${answer}</p>`));
+  assert.ok(shows(html, answer));
   assert.match(html, /href="\/stats#bilans"/);
   assert.match(generated("index.html"), /Bilans mensuels et annuels avec CSV agrégé/);
   assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/InStock");
@@ -91,7 +93,7 @@ test("saved views offer describes private parameters, retention, free favorites 
   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])['@graph'];
   const answer=graph.find(x=>x['@type']==='FAQPage').mainEntity.find(x=>/vues sauvegardées/.test(x.name))?.acceptedAnswer.text;
   assert.ok(answer,'saved views FAQ');assert.match(answer,/10 vues/);assert.match(answer,/paramètres/);assert.match(answer,/conservées.*supprimées/);
-  assert.match(answer,/favoris.*gratuits/);assert.doesNotMatch(answer,/mise à jour/i);assert.ok(html.includes(`<p>${answer}</p>`));
+  assert.match(answer,/favoris.*gratuits/);assert.doesNotMatch(answer,/mise à jour/i);assert.ok(shows(html, answer));
   assert.match(html,/href="\/stats#vues"/);assert.match(generated('index.html'),/10 vues d’analyse privées pour retrouver tes filtres/);
   assert.equal(graph.find(x=>x['@type']==='Product').offers.availability,'https://schema.org/InStock');
   assert.ok(!('price' in graph.find(x=>x['@type']==='Product').offers));

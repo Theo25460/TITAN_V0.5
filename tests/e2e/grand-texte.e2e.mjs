@@ -6,10 +6,6 @@ import { after, before, test } from "node:test";
 import { ENTREE, ouvrir, PAGES } from "../../docs/human-design-iii/outils/ecrans.mjs";
 import { mesureGrand } from "../../docs/human-design-iii/outils/mesure-grand.mjs";
 
-// Avec la seconde partie de L10 : « Toutes les fonctions » disparaît quand chacune a sa porte ; TITAN+ passe avec les pages publiques, dont elle a les titres.
-const ATTEND = ["fonctions", "titanplus"];
-// L'adresse e-mail de l'Aide se coupe devant « @ » avec la suite de L9, à qui appartient le gabarit de cette page. Jusque-là, seul ce mot est connu ; à retirer à la réunion.
-const CONNU = { aide: /gmail/ };
 let o;
 /** Pose la taille du texte (une feuille neuve : posée sur l'élément, elle ne recalcule pas les jetons en « rem ») et laisse la page se redessiner : lue trop tôt, elle a encore l'ancienne. */
 async function agrandir(p, taille) {
@@ -35,7 +31,7 @@ function sousLaCloche() {
 
 for (const largeur of [320, 360, 390]) {
   test(`texte à 200 %, ${largeur} px : chaque écran se lit en entier`, async () => {
-    const c = await o.contexte(largeur), file = Object.keys(PAGES).filter((n) => !ATTEND.includes(n)), fautes = {};
+    const c = await o.contexte(largeur), file = Object.keys(PAGES), fautes = {};
     await Promise.all([0, 1].map(async () => {
       while (file.length) {
         const n = file.shift(), p = await c.newPage();
@@ -43,7 +39,6 @@ for (const largeur of [320, 360, 390]) {
         await p.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 }).catch(() => {});
         await agrandir(p, 200);
         const m = await p.evaluate(mesureGrand, largeur), cloche = await p.evaluate(sousLaCloche);
-        m.casses = m.casses.filter((mot) => !CONNU[n]?.test(mot));
         if (m.large > 0 || m.touche.length || m.coupes.length || m.colonnes.length || m.casses.length || cloche.length) fautes[n] = { ...m, cloche };
         await p.close();
       }
