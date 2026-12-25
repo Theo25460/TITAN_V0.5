@@ -20,3 +20,24 @@ test("chaque clé de texte écrite dans le code existe dans js/textes/fr.js", ()
   assert.ok(lues > 300, `${lues} clés lues`);
   assert.deepEqual([...new Set(manque)], []);
 });
+
+// PLT-07 : les textes d'un écran refait vivent dans js/textes/fr.js, un fichier par langue. Ce qui est encore écrit dans le code est compté ici,
+// fichier par fichier : le nombre ne peut que baisser, et un nouvel écran commence à zéro. Les noms de mesures (« Durée ») servent à la lecture
+// des données ; Assistance, Consultations et les feuilles anciennes des Réglages passent dans le fichier des textes avec la seconde partie de L10.
+const ENCORE = { "js/app/assistance.js": 40, "js/app/clubs.js": 13, "js/app/communaute.js": 29, "js/app/consultations.js": 18, "js/app/cordee.js": 5, "js/app/fiche.js": 4, "js/app/moment.js": 13,
+  "js/app/notifications.js": 1, "js/app/prevoir-seance.js": 1, "js/app/reglages.js": 85, "js/app/seance-vues.js": 2, "js/app/shell-nav.js": 7, "js/app/statistiques.js": 2 };
+test("PLT-07 : aucun texte écrit en dur dans un écran refait, hors de ceux déjà comptés", () => {
+  const trop = [];
+  let refaits = 0;
+  for (const f of FICHIERS) {
+    const brut = readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
+    if (!/HUMAN DESIGN III|\bL\d\b|HD3|lot L/.test(brut.slice(0, 700))) continue;
+    refaits += 1;
+    const code = brut.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[\s;{}(),])\/\/[^\n]*/g, "$1");
+    const textes = [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map((m) => (m[1] ?? m[2] ?? m[3]).replace(/\$\{[^}]*\}/g, " "))
+      .filter((s) => /[àâçéèêëîïôûùœÀÉÈÊ’]/.test(s) || />[^<]*[A-Za-zÀ-ÿ]{3,} [a-zà-ÿ]{2,}[^<]*</.test(s) || /^[A-Z][a-z]+ [a-z]+ .*[.?!]$/.test(s));
+    if (textes.length > (ENCORE[f] ?? 0)) trop.push(`${f} : ${textes.length} pour ${ENCORE[f] ?? 0} (${textes.slice(-2).map((s) => s.slice(0, 60)).join(" | ")})`);
+  }
+  assert.ok(refaits > 35, `${refaits} écrans refaits lus`);
+  assert.deepEqual(trop, []);
+});

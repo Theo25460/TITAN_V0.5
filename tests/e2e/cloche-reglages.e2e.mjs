@@ -270,3 +270,15 @@ test("à 320 px, aucune valeur des Réglages n'est coupée et chaque bouton de l
     }
   } finally { await context.close(); }
 });
+
+test("PRF-04 : à 1440 × 900, les Réglages tiennent entiers à l'écran, en deux colonnes", async () => {
+  const { page, context, aller } = await ouvrir({ width: 1440, height: 900 });
+  try {
+    await aller("/reglages");
+    await page.locator(".rg-groupes .lig").first().waitFor();
+    const m = await page.evaluate(() => ({ hauteur: document.documentElement.scrollHeight, colonnes: new Set([...document.querySelectorAll(".rg-groupes > *")].filter((e) => e.getClientRects().length).map((e) => Math.round(e.getBoundingClientRect().left))).size,
+      bas: Math.max(...[...document.querySelectorAll("main .lig, main button")].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect().bottom)) }));
+    assert.equal(m.colonnes, 2);
+    assert.ok(m.hauteur <= 900 && m.bas <= 900, JSON.stringify(m));
+  } finally { await context.close(); }
+});
