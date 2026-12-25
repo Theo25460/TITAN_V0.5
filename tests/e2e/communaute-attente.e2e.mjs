@@ -51,6 +51,8 @@ test("NAV-13 : la cloche porte un point, jamais un nombre à courir après, et l
     const cloche = page.locator(".asc-topbar .coq-cloche");
     await page.waitForFunction(() => /4 en attente/.test(document.querySelector(".asc-topbar .coq-cloche")?.getAttribute("aria-label") || ""));
     assert.equal(await cloche.locator(".pt").count(), 1); assert.equal((await cloche.innerText()).trim(), "");
+    // La colonne se dessine une dernière fois quand le portrait du compte arrive : les repères se prennent après lui.
+    await page.waitForFunction(() => /\/keeper-s\./.test(document.querySelector(".asc-rail .asc-avatar img").src));
     await page.evaluate(() => { window.liens = { seance: document.querySelector('.asc-tabbar a[href="/training"]'), rail: document.querySelector('.asc-rail a[href="/social"]') }; });
     await page.getByRole("button", { name: "Accepter Zoé", exact: true }).click();
     await page.waitForFunction(() => /3 en attente/.test(document.querySelector(".asc-topbar .coq-cloche").getAttribute("aria-label")));

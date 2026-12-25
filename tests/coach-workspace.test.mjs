@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {readFileSync,readdirSync} from 'node:fs';
 const req=createRequire(import.meta.url);
 let W={};try{W=req('../js/core/coach-workspace.js');}catch(e){if(e.code!=='MODULE_NOT_FOUND')throw e;}
 const link=(id,name,sport=null,extra={})=>({id,coach_id:'coach',athlete_id:'athlete-'+id,athlete_name:name,sport,since_date:'2026-10-01',revision:1,...extra});
@@ -46,4 +47,21 @@ test('CSV refuses foreign or incomplete envelopes, inconsistent scope, duplicate
 test('CSV neutralizes formulas including leading whitespace and quotes separators without losing cells',()=>{
  const r=csv([row('a',{}, {sport:' =HYPERLINK("x")',unit:'@evil;"\n'})]);assert.equal(r.available,true);
  assert.ok(r.text.includes('"\' =HYPERLINK(""x"")"'));assert.ok(r.text.includes('"\'@evil;""\n"'));
+});
+
+/* Relecture du 25 décembre : chaque refus que le serveur peut écrire pour le coaching a sa phrase. La liste est lue dans les migrations, la
+   dernière version de chaque fonction, et les règles communes d'envoi. Une partie derrière son drapeau a ses propres phrases d'abord. */
+test('every refusal the server can raise for coaching has its French sentence, and a full conversation does not say « Réessaie »',()=>{
+ const DIR=new URL('../supabase/migrations/',import.meta.url),corps=new Map();
+ for(const f of readdirSync(DIR).filter(f=>f.endsWith('.sql')).sort())for(const m of readFileSync(new URL(f,DIR),'utf8').matchAll(/create (?:or replace )?function\s+(?:public|private)\.(titan_coach_\w+|titan_rate_limit)\s*\([\s\S]*?\$(\w*)\$([\s\S]*?)\$\2\$/gi))
+  corps.set(m[1],[...(m[1]==='titan_coach_portal'?corps.get(m[1])||[]:[]),...[...m[3].matchAll(/raise exception '([A-Z][A-Z_]+)'/g)].map(x=>x[1])]);
+ assert.ok(corps.size>25,'les fonctions du coaching sont lues');assert.ok(corps.get('titan_coach_message_send_v1').includes('THREAD_FULL'));assert.ok(corps.get('titan_coach_portal').includes('COACH_CONFLICT'));
+ req('../js/textes/fr.js');globalThis.TitanFormat??=req('../js/core/format.js');
+ const refus=globalThis.TITAN_TEXTES.coach.refus,PARTIES=['followup','feedback','review','program','cycle','group'];for(const n of PARTIES)req(`../js/core/coach-${n}.js`);
+ // Un groupe envoie des programmes : js/app/coach-groups.js prend aussi leurs phrases.
+ const dit=(n,c)=>[n,...(n==='group'?['program']:[])].some(k=>globalThis['TitanCoach'+k[0].toUpperCase()+k.slice(1)].message(c));
+ const sans=[];
+ for(const [fonction,codes] of corps){if(/admin/.test(fonction))continue;const n=PARTIES.find(k=>fonction.startsWith('titan_coach_'+k));for(const c of new Set(codes))if(!refus[c]&&!(n&&dit(n,c)))sans.push(`${fonction} : ${c}`);}
+ assert.deepEqual(sans,[]);
+ assert.doesNotMatch(refus.THREAD_FULL,/[Rr]éessaie/);assert.match(refus.THREAD_FULL,/500 messages/);
 });

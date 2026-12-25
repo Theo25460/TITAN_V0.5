@@ -124,4 +124,9 @@ test("peu de recul : ni constat ni proposition ; garder sa semaine reste possibl
   await toucher("planning-lundi");
   expect(screen.queryByTestId("bilan-constat")).toBeNull();
   expect(screen.getByTestId("bilan-keep")).toBeTruthy();
+  // No answer in advance: every choice shows its empty circle; the chosen one takes the check.
+  const cercles = screen.getAllByTestId("row-circle").length;
+  expect(cercles).toBeGreaterThan(1);
+  await toucher("bilan-keep");
+  expect(screen.getAllByTestId("row-circle")).toHaveLength(cercles - 1);
 });

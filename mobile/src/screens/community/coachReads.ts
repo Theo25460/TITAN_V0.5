@@ -1,0 +1,219 @@
+/* What « Mon coach » and « Espace coach » read, and the words of a date, a measure or a refusal (L8). A follow can be stopped from the
+   other side at any moment: nothing read here is written on the phone (data/queryClient.ts), only the short memory of
+   data/coachMemory.ts. Rights, sharing and limits are the server's; the same calls as the website (js/app/coach-lectures.js). */
+import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Format, Sports, Training } from "../../core";
+import type { AthleteInbox } from "../../core/coachFollowup";
+import type { TrainingLog } from "../../core/types";
+import { coachFollowup, ownerRpc } from "../../data/api";
+import { rememberCoach } from "../../data/coachMemory";
+import { useServerFlag } from "../../data/flags";
+import { formatDate, getLocale, hasMessage, t } from "../../i18n";
+import { useOnline } from "../../lib/network";
+import { dateDe, jourLong, majuscule } from "../../lib/prevoir";
+import { useMessage } from "../../ui/Message";
+
+export type CoachLink = {
+  id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null;
+  since_date?: string; accepted_at?: string; share_details?: boolean; share_notes?: boolean; revision?: number;
+};
+export type CoachSnapshot = { owner: string; capacity?: number; seatsUsed?: number; plan?: { plan: "coach" | "coach_pro"; seats?: number } | null; links: CoachLink[] };
+export type Task = { id: string; status: "proposed" | "accepted" | "completed" | "declined" | "cancelled"; sport: string; title: string; planned_date: string; moved_date?: string | null; instructions?: string | null; revision: number; created_at: string };
+export type CoachMessage = { id: string; body: string; at: string; mine: boolean; read?: boolean; feedback_id?: string | null };
+export type Checkin = { week: string; scores?: Record<string, number> | null; note?: string | null; shared?: boolean };
+export type SharedSession = Pick<TrainingLog, "id" | "sport" | "date" | "val" | "unit"> & { details?: Partial<TrainingLog["details"]> | null };
+export type Side = "athlete" | "coach";
+type Page<R> = { revision?: number; total: number; rows: R[] };
+
+/* ---------- Words ---------- */
+/* i18n-dynamic: "coach.refus." (the refusals of the server, listed by __tests__/coachTextes.test.ts from the migrations, and autre) */
+export function coachRefusal(e: unknown): string {
+  const code = String((e as { message?: unknown } | null)?.message ?? "");
+  return /^[A-Z_]+$/.test(code) && hasMessage(`coach.refus.${code}`) ? t(`coach.refus.${code as "AUTH_REQUIRED"}`) : t("coach.refus.autre");
+}
+/** Never the name of a place kept for nobody: an account without a name is « Compte TITAN ». */
+export const nameOf = (link: CoachLink, side: Side) => (side === "coach" ? link.athlete_name : link.coach_name) || t("coach.personne");
+const first = (s: string) => (getLocale() === "fr" ? s.replace(/^1 /, "1er ") : s);
+/** « 24 décembre », with the year when it is another one. */
+export function dayOf(v?: string | null): string {
+  if (!v) return "";
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateDe(v) : new Date(v);
+  return Number.isNaN(d.getTime()) ? "" : first(formatDate(d, { day: "numeric", month: "long", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }));
+}
+/** « demain », « samedi 26 décembre »: a session to come. */
+export function planned(day: string, now = new Date()): string {
+  if (day === Format.dateKey(now)) return t("coach.aujourdhui");
+  return day === Format.dateKey(Format.addDays(now, 1)) ? t("coach.demain") : jourLong(day);
+}
+/** « Hier à 18:42 »: the time of a message. */
+export const momentOf = (iso: string) => t("coach.le", { jour: majuscule(Format.relativeDay(iso)), heure: Format.time(iso).replace(/^0/, "") });
+/** « 8 km, 45 min »: what a shared session says of itself, nothing guessed. */
+export function measureOf(s: SharedSession): string {
+  const minutes = Training.duration(s as TrainingLog);
+  const said = s.unit === "km" ? Format.distance(s.val) : s.unit === "min" ? Format.duration(s.val) : `${Format.number(s.val)} ${s.unit || ""}`.trim();
+  return [said === "—" ? "" : said, minutes && s.unit !== "min" ? Format.duration(minutes) : ""].filter(Boolean).join(", ");
+}
+export const sportName = (sport?: string | null) => (sport ? Sports.label(sport) : t("coach.tousSports"));
+/** The server counts its days in universal time: the bounds sent to it are written the same way (the website's borne()). */
+export const serverDay = (d: number | Date = Date.now()) => new Date(d).toISOString().slice(0, 10);
+
+/* ---------- Who follows whom ---------- */
+/** Who sees the coach space: an account with a Coach offer, or following at least one athlete whose share is active. */
+export const isCoach = (owner: string, s: CoachSnapshot | null | undefined) => !!s && (!!s.plan || s.links.some((l) => l.coach_id === owner && !l.paused));
+/** B2 C2-09: the follows of this coach that are paused (an offer that ended, places exceeded). Nothing is deleted; they resume on their own. */
+export const pausedFollows = (owner: string, s: CoachSnapshot | null | undefined) => (s ? s.links.filter((l) => l.coach_id === owner && l.paused).length : 0);
+/** B2 C2-09: also offered to a coach whose follows are all paused, who reads there that state and its way out. */
+export const hasCoachSpace = (owner: string, s: CoachSnapshot | null | undefined) => isCoach(owner, s) || pausedFollows(owner, s) > 0;
+export const linksOf = (owner: string, s: CoachSnapshot | null | undefined, side: Side) => (s?.links ?? []).filter((l) => (side === "coach" ? l.coach_id : l.athlete_id) === owner);
+
+/* ---------- Reads ---------- */
+/** Kept a few minutes in memory, never on the phone; signing out or changing account empties it by its second word (data/auth.tsx). */
+export const coachingKey = (owner: string, ...rest: string[]) => ["coaching", owner, ...rest] as const;
+const HELD = { retry: false, staleTime: 30_000, gcTime: 5 * 60_000 } as const;
+export const portal = <T,>(owner: string, action: string, data: Record<string, unknown> = {}) => ownerRpc<T>(owner, "titan_coach_portal", { p_action: action, p_data: data });
+const signedIn = (owner: string) => !!owner && !owner.startsWith("guest_");
+/** Read again: the follows of this account, or one part of one follow. */
+export const refresh = (qc: QueryClient, owner: string, ...rest: string[]) => qc.invalidateQueries({ queryKey: coachingKey(owner, ...rest) });
+
+export const followsQuery = (qc: QueryClient, owner: string) => queryOptions({
+  queryKey: coachingKey(owner, "suivis"), ...HELD,
+  queryFn: async () => {
+    const s = await portal<CoachSnapshot>(owner, "snapshot");
+    if (s?.owner !== owner || !Array.isArray(s.links)) throw new Error("AUTH_REQUIRED");
+    // Signed out meanwhile, this read left the cache with everything of the account: nothing is written again after it.
+    if (qc.getQueryState(coachingKey(owner, "suivis"))) rememberCoach(qc, owner, { links: linksOf(owner, s, "athlete"), space: hasCoachSpace(owner, s) });
+    return s;
+  },
+});
+export function useFollows(owner: string) {
+  const online = useOnline(), qc = useQueryClient();
+  const q = useQuery({ ...followsQuery(qc, owner), enabled: online && signedIn(owner) });
+  return { data: q.data, failed: q.isError && !q.data, error: q.error, reading: q.isFetching, refetch: q.refetch };
+}
+
+/** { link id: how many messages wait }. false: it could not be read. */
+export function useUnread(owner: string, enabled = true) {
+  const online = useOnline(), open = useServerFlag("screens.coachtools");
+  const q = useQuery({ queryKey: coachingKey(owner, "nonlus"), queryFn: async () => (await ownerRpc<Record<string, number> | null>(owner, "titan_coach_unread_v1", {})) ?? {}, enabled: online && open && enabled && signedIn(owner), ...HELD });
+  return { data: q.data, failed: q.isError && !q.data };
+}
+
+const unique = <R extends { id: string }>(rows: R[]) => [...new Map(rows.map((r) => [r.id, r])).values()];
+
+/** The sharing changed since the follow was read: the follow, then the parts read with the old one, are read again, once. */
+function useSameRevision(owner: string, link: CoachLink | null, revision: number | undefined) {
+  const qc = useQueryClient(), asked = useRef("");
+  useEffect(() => {
+    if (!link || revision === undefined || link.revision === undefined || revision === link.revision) return;
+    const pair = `${link.id}:${link.revision}:${revision}`;
+    if (asked.current === pair) return;
+    asked.current = pair;
+    void refresh(qc, owner, "suivis");
+    void refresh(qc, owner, link.id);
+  }, [qc, owner, link, revision]);
+}
+
+/** Pages of a hundred at most, asked one after the other with « offset ». */
+const pagesQuery = <R extends { id: string }>(owner: string, id: string, part: string, action: "assignments" | "sessions", data: Record<string, unknown>) => infiniteQueryOptions({
+  queryKey: coachingKey(owner, id, part), initialPageParam: 0, ...HELD,
+  queryFn: async ({ pageParam }): Promise<Page<R>> => {
+    const r = await portal<Page<R> | null>(owner, action, { link_id: id, ...data, offset: pageParam });
+    return { revision: r?.revision, total: Number(r?.total) || 0, rows: r?.rows ?? [] };
+  },
+  getNextPageParam: (last, all) => { const read = all.reduce((n, p) => n + p.rows.length, 0); return last.rows.length && read < last.total ? read : undefined; },
+});
+/** away: no network, and this part was never read. The screen says so; bars that move would wait for nothing. */
+function usePages<R extends { id: string }>(owner: string, link: CoachLink | null, part: string, action: "assignments" | "sessions", data: Record<string, unknown>, enabled: boolean) {
+  const online = useOnline();
+  const q = useInfiniteQuery({ ...pagesQuery<R>(owner, link?.id ?? "", part, action, data), enabled: enabled && online && !!link && !link.paused });
+  const rows = useMemo(() => (q.data ? unique(q.data.pages.flatMap((p) => p.rows)) : undefined), [q.data]);
+  useSameRevision(owner, link, q.data?.pages.at(-1)?.revision);
+  return { rows, total: q.data?.pages.at(-1)?.total ?? 0, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
+}
+export const tasksQuery = (owner: string, link: string) => pagesQuery<Task>(owner, link, "seances", "assignments", {});
+/** The proposals of every follow at once, behind screens.coach_followup. The bell (data/inbox.ts) looks at its last answer without asking. */
+export const proposalsQuery = (owner: string) => queryOptions({ queryKey: ["coach-followup", owner] as const, queryFn: () => coachFollowup<AthleteInbox>(owner, "athlete"), retry: false, staleTime: 30_000 });
+export const useTasks = (owner: string, link: CoachLink | null, enabled = true) => usePages<Task>(owner, link, "seances", "assignments", {}, enabled);
+/** The exact list of a period: asked for only once somebody opens it. */
+export const useShared = (owner: string, link: CoachLink | null, from: string, to: string, enabled: boolean) => usePages<SharedSession>(owner, link, `partage:${from}:${to}`, "sessions", { from_date: from, to_date: to }, enabled);
+
+type Talk = { rows: CoachMessage[]; more: boolean };
+/** whole: the screen shows every message it reads, and the way to the ones before. */
+export function useMessages(owner: string, link: CoachLink | null, { whole = false, focused = true }: { whole?: boolean; focused?: boolean } = {}) {
+  const online = useOnline(), open = useServerFlag("screens.coachtools"), id = link?.id ?? "", qc = useQueryClient();
+  const q = useInfiniteQuery({
+    queryKey: coachingKey(owner, id, "messages"), initialPageParam: null as string | null, enabled: open && online && !!link && !link.paused, ...HELD,
+    queryFn: async ({ pageParam }): Promise<Talk> => { const r = await ownerRpc<Partial<Talk> | null>(owner, "titan_coach_messages_v1", { p_link: id, p_before: pageParam }); return { rows: r?.rows ?? [], more: !!r?.more }; },
+    getNextPageParam: (last) => (last.more && last.rows[0] ? last.rows[0].at : undefined),
+  });
+  const rows = useMemo(() => (q.data ? unique([...q.data.pages].reverse().flatMap((p) => p.rows)) : undefined), [q.data]);
+  // The oldest message that was new on arrival: the conversation shows everything from there, even once it is read.
+  const fresh = rows?.find((m) => !m.mine && !m.read), from = useRef<CoachMessage | null>(null);
+  if (from.current && !rows?.some((m) => m.id === from.current?.id)) from.current = null;
+  if (fresh && (!from.current || fresh.at < from.current.at)) from.current = fresh;
+  // Shown, therefore read: the server is told once per message, only when one of the other side was still new. It marks the whole follow:
+  // when new messages may remain before the page received, it waits until the whole conversation is open.
+  const siens = rows?.filter((m) => !m.mine) ?? [], newest = siens.filter((m) => !m.read).at(-1)?.id, told = useRef("");
+  const hidden = !whole && !!q.hasNextPage && !siens.some((m) => m.read);
+  useEffect(() => {
+    if (!newest || !online || !focused || hidden || told.current === newest) return;
+    told.current = newest;
+    ownerRpc(owner, "titan_coach_messages_read_v1", { p_link: id }).then(() => {
+      qc.setQueryData<Record<string, number>>(coachingKey(owner, "nonlus"), (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
+    }).catch(() => {});
+  }, [newest, online, focused, hidden, owner, id, qc]);
+  return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
+}
+
+export function useCheckins(owner: string, link: CoachLink | null, enabled = true) {
+  const online = useOnline(), open = useServerFlag("screens.coachtools"), id = link?.id ?? "";
+  const q = useQuery({ queryKey: coachingKey(owner, id, "points"), queryFn: async () => (await ownerRpc<{ rows?: Checkin[] } | null>(owner, "titan_coach_checkins_v1", { p_link: id }))?.rows ?? [], enabled: enabled && open && online && !!link && !link.paused, ...HELD });
+  return { open, rows: q.data, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
+}
+
+/* ---------- The agreement ---------- */
+/** What each answer opens, and nothing more; the detail (day, sport, loads) is then set in « Ce que mon coach voit ». */
+export const SHARES = { seances: { share_details: false, share_notes: false }, ressenti: { share_details: false, share_notes: true } } as const;
+export type Share = keyof typeof SHARES;
+/** The one place where this account accepts a coach: the code, the day it starts, the choice, the explicit consent. */
+export const acceptCoach = (owner: string, token: string, choice: Share, since = serverDay()) =>
+  portal<{ id?: string } | null>(owner, "accept", { token, since_date: since, sport: null, ...SHARES[choice], consent: true });
+
+/** This follow as it was read last. The server refuses what starts from an older version; a follow that is gone says so. */
+export function freshLink(qc: QueryClient, owner: string, id: string): CoachLink {
+  const link = qc.getQueryData<CoachSnapshot>(coachingKey(owner, "suivis"))?.links.find((l) => l.id === id);
+  if (!link) throw new Error("SHARING_UNAVAILABLE");
+  return link;
+}
+
+/* ---------- One gesture ---------- */
+const MOVED = ["COACH_CONFLICT", "INVALID_TRANSITION"];
+/** Sends one thing: it needs the network, a second tap while it runs is the same gesture, another gesture waits for its turn, and what the
+    server changed is read again.
+    Gives back the sentence of a refusal, empty when it is done: a sheet shows it itself, a screen says it. */
+export function useGesture(owner: string) {
+  const qc = useQueryClient(), online = useOnline(), say = useMessage();
+  const running = useRef<{ id: string; end: Promise<string> } | null>(null), [busy, setBusy] = useState("");
+  // The other side moved first: the screen is read again before the button answers, so that the next try starts from the right version.
+  const run = useCallback((id: string, send: () => Promise<unknown>, { done = "", read = [["suivis"]] }: { /** Said when it is done. */ done?: string; /** The parts read again. */ read?: string[][] } = {}): Promise<string> => {
+    const before = running.current;
+    if (before) return before.id === id ? before.end : before.end.then(() => run(id, send, { done, read }));
+    if (!online) return Promise.resolve(t("community.offline"));
+    setBusy(id);
+    const again = () => Promise.all(read.map((part) => refresh(qc, owner, ...part))).catch(() => {});
+    const going = (async () => {
+      try {
+        await send();
+        if (done) say({ text: done });
+        return "";
+      } catch (e) {
+        if (MOVED.includes(String((e as { message?: unknown } | null)?.message))) await again();
+        return coachRefusal(e);
+      } finally { running.current = null; setBusy(""); void again(); }
+    })();
+    running.current = { id, end: going };
+    return going;
+  }, [online, owner, qc, say]);
+  return { run, busy, online, say };
+}

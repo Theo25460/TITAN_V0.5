@@ -63,3 +63,17 @@ test("recharger juste après avoir fermé une feuille : le retour en cours dans 
   }
   await page.close();
 });
+
+test("revenir juste après avoir fermé une feuille : le retour de l'essai n'est pas confondu avec celui de la feuille", async () => {
+  // page.goBack() vise une entrée précise, celle d'avant l'entrée affichée. Tant que la feuille n'a pas rendu la sienne, c'est la page même : le
+  // geste de l'essai se perd. Le bouton du navigateur recule d'un cran depuis l'endroit réel, et TITAN le traite (retour.e2e, « un seul appui »).
+  const retour = readFileSync(new URL("../../js/ui/retour.js", import.meta.url), "utf8"), page = await navigateur.newPage();
+  await page.route("**/feuille*", (r) => r.fulfill({ contentType: "text/html", body: `<!doctype html><title>Feuille</title><script>${retour}</script>` }));
+  await page.goto("http://127.0.0.1:9/feuille");
+  for (let k = 0; k < 40; k++) {
+    await page.evaluate((n) => { history.pushState({ etape: n }, "", `?etape=${n}`); document.body.innerHTML = "<dialog>Feuille</dialog>"; const d = document.querySelector("dialog"); d.showModal(); const fermee = window.TitanUI.empiler({ fermer: () => d.close(), vivante: () => d.open }); d.close(); fermee(); }, k + 1);
+    await page.goBack({ timeout: 4000 }); await page.waitForTimeout(60);
+    assert.equal(await page.evaluate(() => location.search), "", `l'étape ${k + 1} est quittée`);
+  }
+  await page.close();
+});

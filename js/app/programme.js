@@ -259,7 +259,7 @@
   /* ---------- Les feuilles ---------- */
   const mesureHtml = (m, avecCocher) => {
     const permises = MESURES.filter((x) => x !== "distance" || root.SPORTS_CONFIG?.[m.sport]?.unit === "km" || root.SPORTS_CONFIG?.[m.sport]?.unit === "m").filter((x) => x !== "elevation" || root.SPORTS_CONFIG?.[m.sport]?.unit === "km");
-    return `<div data-champ="mesure">${UI.choix({ nom: T("mesure"), liste: true, actif: m.metric, options: [...(avecCocher ? [{ id: "declared", libelle: T("mesures.declared") }] : []), ...permises.map((id) => ({ id, libelle: T(`mesures.${id}`) }))] })}</div>`;
+    return `<div data-champ="mesure">${UI.choix({ nom: T("mesure"), liste: true, cercles: !m.metric, actif: m.metric, options: [...(avecCocher ? [{ id: "declared", libelle: T("mesures.declared") }] : []), ...permises.map((id) => ({ id, libelle: T(`mesures.${id}`) }))] })}</div>`;
   };
   const cibleHtml = (m) => (m.metric && m.metric !== "declared" ? UI.champ({ id: "pr-valeur", libelle: T("valeur"), valeur: m.target ? String(m.target).replace(".", ",") : "", unite: T(`unites.${m.metric}`), clavier: m.metric === "distance" ? "decimal" : "numeric" }) : "");
 

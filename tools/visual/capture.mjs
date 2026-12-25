@@ -43,14 +43,14 @@ export const PAGES = {
   introuvable: "/cette-page-n-existe-pas", horsligne: "/network-error",
   // states of a page that a signed-in account reaches by a link or a tab (not in the default list: ask for them with --pages)
   profilIdentite: "/profile#identite", profilSport: "/profile#maitrise", reglagesSources: "/reglages#sources", reglagesCompte: "/reglages#compte",
-  coachingCoach: "/coaching",
+  coachingCoach: "/coaching?vue=coach",
   // the session form itself: an endurance sport (distance, time), strength (exercises and sets) and climbing (attempts)
   seanceCourse: "/training?sport=running", seanceMuscu: "/training?sport=muscu_gym", seanceBloc: "/training?sport=bouldering",
   journalCalendrier: "/journal", aventureAube: "/adventure?world=aube"
 };
 const VARIANTS = new Set(["profilIdentite", "profilSport", "reglagesSources", "reglagesCompte", "coachingCoach", "seanceCourse", "seanceMuscu", "seanceBloc", "journalCalendrier", "aventureAube"]);
 // A control pressed once the page is ready, for the states no address leads to.
-const PRESS = { coachingCoach: "#co-tab-coach" };
+const PRESS = {};
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) { const key = process.argv[i]; if (!key.startsWith("--")) continue; const next = process.argv[i + 1]; args[key.slice(2)] = next && !next.startsWith("--") ? (i++, next) : "1"; }

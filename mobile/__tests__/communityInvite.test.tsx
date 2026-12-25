@@ -24,6 +24,7 @@ const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => true }));
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }), useIsFocused: () => true }));
 jest.mock("../src/data/hooks", () => ({
   keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
   useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }),
@@ -175,7 +176,7 @@ test("« Mon coach » charge le compte à l’ouverture et filtre les liens étr
   await screen.findByTestId("community-feed", undefined, slow);
   expect(mockRpc).not.toHaveBeenCalledWith("titan_coach_portal", expect.anything());
   community.unmount();
-  show(undefined, <MyCoachScreen navigation={{ navigate: jest.fn() }} />);
+  show(undefined, <Alone screen={MyCoachScreen} />);
   expect(await screen.findByText("Lina", undefined, slow)).toBeTruthy();
   expect(screen.queryByText("Ne pas afficher")).toBeNull();
   expect(screen.getByText(/Suivi en pause/)).toBeTruthy();

@@ -18,6 +18,7 @@ import { ListRow } from "../../ui/Rows";
 import { Attente, enPanne } from "../../ui/Panne";
 import { LARGE, Txt } from "../../ui/Txt";
 import { Bilan, ChoixDuLundi, type DemandeBilan } from "./Bilan";
+import { useCoachNews, useCoachPlaces } from "../community/coachPlaces";
 import { Choisir, Page, Signe, Tete } from "./Commun";
 import { usePlanning, useVuLundi } from "./donnees";
 import { Deplacee, Prevoir, type DemandeDeplacee, type DemandePrevoir } from "./Prevoir";
@@ -49,7 +50,9 @@ export function PlanningScreen({ navigation, route }: Props) {
     return (buts ?? []).filter((g) => !g.archived_at).map((g) => { const etat = Accueil.objectif(g, logs); return { objectif: g, etat, mene: Accueil.avecPrevues(g, etat, prevues, logs) }; }).filter((x) => x.etat.etat === "encours")
       .sort((a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date)) || b.etat.part - a.etat.part);
   }, [buts, logs, cette]);
-  const { vue, s } = lue, rien = ici && !s.prevues && !s.faites && !programme;
+  // Où vont les séances du coach dans ce qui est montré (L8).
+  const duCoach = useCoachNews(), placer = useCoachPlaces(plan), coachs = useMemo(() => placer(tableau ? tableau.semaines.flat() : lue.s.jours), [placer, tableau, lue]);
+  const { vue, s } = lue, rien = ici && !s.prevues && !s.faites && !programme && !coachs.alone.size;
   // « Semaine dernière : 3 sur 4, 3 h 10 » : le lundi seulement, jusqu'à ce que la ligne soit ouverte.
   const derniere = useMemo(() => {
     if (vu || WeekPlan.dayIndex(today) !== 0) return null;
@@ -105,7 +108,7 @@ export function PlanningScreen({ navigation, route }: Props) {
         {pret ? <Button kind="secondary" label={t(enMois ? "planning.vueSemaine" : "planning.vueMois")} onPress={() => { setEnMois(!enMois); setSemaine(""); setMois(""); }} style={styles.vue} testID="planning-vue" /> : null}
         {pret ? <IconButton icon="plus" label={t("planning.ajouter")} onPress={() => setAjout(true)} testID="planning-ajouter" /> : null}
       </Tete>
-      <Screen ref={defile} refreshing={journal.isRefetching} onRefresh={() => { void journal.refetch(); }} contentContainerStyle={{ paddingTop: 4 }}>
+      <Screen ref={defile} refreshing={journal.isRefetching} onRefresh={() => { void journal.refetch(); duCoach(); }} contentContainerStyle={{ paddingTop: 4 }}>
         {!pret ? <Attente q={journal} rows={7} phrase={t("accueil.panne")} /> : (
           <>
             {derniere?.faites && aujourdhui ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
@@ -127,9 +130,9 @@ export function PlanningScreen({ navigation, route }: Props) {
                 {lundi >= ceLundi ? <Button kind="text" label={t("planning.reprendre")} disabled={plan.occupe} onPress={reprendre} testID="planning-reprendre" /> : null}
               </View>
             ) : null}
-            {tableau ? <><Mois m={tableau} onSemaine={allerA} />{arrivent}</> : (
+            {tableau ? <><Mois m={tableau} onSemaine={allerA} coachs={coachs} />{arrivent}</> : (
               <>
-                <SeptJours s={s} vide={rien} gestes={{ ouvrirSeance: (id) => navigation.navigate("SessionDetail", { id }), ouvrirPrevue, demarrer: (p) => depart.demarrer(p), prevoir: (jour) => setPrevoir({ jour }) }} />
+                <SeptJours s={s} vide={rien} coachs={coachs} gestes={{ ouvrirSeance: (id) => navigation.navigate("SessionDetail", { id }), ouvrirPrevue, demarrer: (p) => depart.demarrer(p), prevoir: (jour) => setPrevoir({ jour }), ouvrirCoach: () => navigation.navigate("MyCoach") }} />
                 {arrivent}
                 {rien ? <Button label={t("planning.prevoirSeance")} onPress={() => setPrevoir({ jour: jourLibre() })} style={{ marginTop: 8 }} testID="planning-prevoir" /> : null}
               </>

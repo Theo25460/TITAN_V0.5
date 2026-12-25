@@ -1,398 +1,292 @@
-/* TITAN — V1.9.4 Programmation multi-semaines. Mounted by coaching.js into the selected link's slot when screens.coach_programs is
-   open; every call goes through public.titan_coach_program_v1, which re-checks the link (scope, pause, revocation) each time.
-   Coach: versioned multi-week templates, a programme adapted for this athlete (draft, preview of what differs from its starting point,
-   sent once), what the athlete accepted, revisions of one occurrence, one week or the rest of the cycle (preview first, applied with its
-   key and an op_id kept for retries), versions, duplication for another athlete, closing. Athlete: the programme received, answers
-   session by session (accept, decline, to discuss), changes accepted or the version kept. Nothing here writes the athlete's journal. */
-(function () {
+/* TITAN · Les programmes sur plusieurs semaines (HUMAN DESIGN III, lot L8), derrière screens.coach_programs : fermé, rien n'existe.
+   Chaque appel passe par titan_coach_program_v1, qui relit le partage à chaque fois. Le coach prépare un brouillon depuis un modèle,
+   relit ce qui change, envoie une fois, puis révise avec un aperçu. Le sportif répond séance par séance. js/core/coach-program.js
+   décide ; ici, on montre et on envoie. Rien n'écrit dans le journal du sportif. */
+(function (root) {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const CP = () => window.TitanCoachProgram;
-  const FU = () => window.TitanCoachFollowup;
+  const UI = root.TitanUI, P = root.TitanCoachUI;
+  const { esc, ecrire } = UI;
+  const T = (cle, v) => UI.texte(`coach.programmes.${cle}`, v);
+  const CP = () => root.TitanCoachProgram;
   const FN = "titan_coach_program_v1";
-  const human = (e) => CP()?.message?.(e?.message) || (navigator.onLine ? "La demande n’a pas été confirmée. Réessaie." : "Hors ligne : le programme revient avec le réseau.");
-  const sportOptions = (sel) => (window.TitanSports?.all?.() || []).map((sp) => ({ id: sp.id, label: window.TitanSports.label(sp.id) }))
-    .sort((a, b) => a.label.localeCompare(b.label, "fr"))
-    .map((sp) => `<option value="${esc(sp.id)}"${sp.id === sel ? " selected" : ""}>${esc(sp.label)}</option>`).join("")
-    || `<option value="running"${sel === "running" ? " selected" : ""}>Course à pied</option><option value="muscu_home"${sel === "muscu_home" ? " selected" : ""}>Muscu Maison</option>`;
-  const dayOptions = (sel) => CP().DAYS.slice(1).map((d, i) => `<option value="${i + 1}"${Number(sel) === i + 1 ? " selected" : ""}>${esc(d)}</option>`).join("");
-  const weekOptions = (n, sel) => Array.from({ length: n }, (_, i) => `<option value="${i + 1}"${Number(sel) === i + 1 ? " selected" : ""}>Semaine ${i + 1}</option>`).join("");
-  const isoDay = () => new Date().toISOString().slice(0, 10);
+  const chacun = (libelle, attrs, genre) => P.petit(libelle, attrs, genre);
 
-  async function call(ctx, action, data = {}) {
-    if (!ctx.ok()) throw Error("STALE");
-    const r = await ctx.client.rpc(FN, { p_action: action, p_data: data });
-    if (!ctx.ok()) throw Error("STALE");
-    if (r.error) throw Error(r.error.message || "UNAVAILABLE");
-    return r.data;
+  /* ---------- L'éditeur des séances, commun à un modèle et à un brouillon ---------- */
+  let rang = 0;
+  const borner = (v) => Math.max(1, Math.min(12, Number(v) || 1));
+  function seanceEcrite(s, n) {
+    const id = `cp-${++rang}`;
+    return `<fieldset class="co-rang" data-rang data-cp-row data-key="${esc(s.key || "")}"><legend class="hors-ecran">${ecrire(UI.texte("coach.seance.une"))}</legend>
+      ${P.champ({ id: `${id}-nom`, nom: "title", libelle: UI.texte("coach.seance.nom"), valeur: s.title || "", max: 100, requis: true, vide: UI.texte("coach.erreurs.nom") })}
+      <div class="co-paire">${P.selecteur({ nom: "week", libelle: T("semaine"), valeur: String(s.week || 1), options: P.semaines(n) })}${P.selecteur({ nom: "day", libelle: UI.texte("coach.seance.jour"), valeur: String(s.day || 1), options: P.jours() })}</div>
+      ${P.selecteur({ nom: "sport", libelle: UI.texte("coach.seance.sport"), valeur: s.sport || "running" })}
+      ${P.champ({ id: `${id}-consignes`, nom: "instructions", libelle: UI.texte("coach.seance.consignes"), valeur: s.instructions || "", max: 2000 })}
+      ${chacun(T("retirer"), { "data-cp-remove": true, "aria-label": T("retirerNom", { nom: s.title || UI.texte("coach.seance.une") }) }, "texte")}</fieldset>`;
   }
-
-  /* ---------- A sheet with one form, pending state and errors kept in the sheet ---------- */
-  function sheet(ctx, { title, eyebrow = "Coaching · programme", body, submit, onSubmit, wide = false }) {
-    const form = document.createElement("form");
-    form.className = "asc-stack";
-    form.innerHTML = `${body}<p class="asc-small asc-muted" role="status" data-cp-progress></p><p class="asc-small jr-edit-error" role="alert" data-cp-error></p>
-      <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cancel>${onSubmit ? "Annuler" : "Fermer"}</button>${onSubmit ? `<button type="submit" class="asc-btn asc-btn-primary">${esc(submit)}</button>` : ""}</div>`;
-    const d = window.titanShell.sheet({ title, eyebrow, body: form });
-    if (wide) d.classList.add("co-cp-wide");
-    ctx.sheets?.add(d);
-    d.addEventListener("close", () => ctx.sheets?.delete(d), { once: true });
-    let pending = false;
-    const progress = form.querySelector("[data-cp-progress]"), err = form.querySelector("[data-cp-error]");
-    d.addEventListener("cancel", (e) => { if (pending) e.preventDefault(); });
-    form.querySelector("[data-cancel]").addEventListener("click", () => { if (!pending) d.close(); });
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!onSubmit || pending || !d.open) return;
-      const data = new FormData(form);
-      pending = true; err.textContent = ""; progress.textContent = "Envoi en cours…"; form.setAttribute("aria-busy", "true");
-      const buttons = [...form.querySelectorAll("button")]; buttons.forEach((b) => { b.disabled = true; });
-      try {
-        const keep = await onSubmit(data, d, form);
-        if (keep !== true && d.open) d.close();
-      } catch (x) {
-        if (x.message === "STALE") { d.close(); return; }
-        err.textContent = human(x);
-      } finally {
-        pending = false; progress.textContent = ""; form.setAttribute("aria-busy", "false"); buttons.forEach((b) => { b.disabled = false; });
-      }
+  const editeur = (seances, n) => `<div class="co-rangs" data-cp-rows>${(seances || []).map((s) => seanceEcrite(s, n)).join("")}</div>${chacun(T("ajouter"), { "data-cp-add": true })}`;
+  const champSemaines = (n) => P.champ({ id: "cp-semaines", nom: "weeks", libelle: T("nombre"), valeur: n, type: "number", requis: true, vide: T("nombreFaux"), attrs: { min: 1, max: 12, step: 1, inputmode: "numeric" } });
+  const champObjectifs = (goals) => P.zone({ id: "cp-objectifs", nom: "goals", libelle: T("objectifs"), valeur: (goals || []).join("\n"), max: 800, lignes: 3 });
+  function brancherEditeur(d) {
+    if (!d) return;
+    const rangs = d.querySelector("[data-cp-rows]"), nombre = d.querySelector("[name=weeks]"), n = () => borner(nombre.value);
+    d.querySelector("[data-cp-add]").addEventListener("click", () => {
+      rangs.insertAdjacentHTML("beforeend", seanceEcrite({ week: n(), day: 1 }, n()));
+      rangs.lastElementChild.querySelector("[name=title]").focus();
     });
-    return d;
-  }
-
-  /* ---------- The sessions editor shared by a template and a draft ---------- */
-  function rowHtml(s, weeks) {
-    return `<fieldset class="co-cp-row" data-cp-row data-key="${esc(s.key || "")}"><legend class="asc-sr">Séance</legend>
-      <label class="asc-field"><span>Semaine</span><select name="week" data-cp-week-select>${weekOptions(weeks, s.week || 1)}</select></label>
-      <label class="asc-field"><span>Jour</span><select name="day">${dayOptions(s.day || 1)}</select></label>
-      <label class="asc-field co-cp-grow"><span>Séance</span><input class="asc-input" name="title" maxlength="100" required value="${esc(s.title || "")}"></label>
-      <label class="asc-field"><span>Sport</span><select name="sport">${sportOptions(s.sport || "running")}</select></label>
-      <label class="asc-field co-cp-wide-field"><span>Consignes</span><input class="asc-input" name="instructions" maxlength="2000" value="${esc(s.instructions || "")}"></label>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-remove aria-label="Retirer la séance ${esc(s.title || "")}">Retirer</button></fieldset>`;
-  }
-  function editorHtml(sessions, weeks) {
-    return `<div class="co-cp-rows" data-cp-rows>${(sessions || []).map((s) => rowHtml(s, weeks)).join("")}</div>
-      <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cp-add>${icon("plus")} Ajouter une séance</button>`;
-  }
-  function wireEditor(d) {
-    const rows = d.querySelector("[data-cp-rows]"), weeksInput = d.querySelector("[name=weeks]");
-    const weeks = () => Math.max(1, Math.min(12, Number(weeksInput?.value) || 1));
-    d.querySelector("[data-cp-add]")?.addEventListener("click", () => {
-      rows.insertAdjacentHTML("beforeend", rowHtml({ week: weeks(), day: 1 }, weeks()));
-      rows.lastElementChild.querySelector("[name=title]").focus();
+    rangs.addEventListener("click", (e) => {
+      const b = e.target instanceof Element ? e.target.closest("[data-cp-remove]") : null;
+      if (!b) return;
+      const ligne = b.closest("[data-cp-row]"), voisine = ligne.nextElementSibling || ligne.previousElementSibling;
+      ligne.remove();
+      (voisine?.querySelector("[name=title]") || d.querySelector("[data-cp-add]")).focus();
     });
-    rows.addEventListener("click", (e) => { const b = e.target.closest("[data-cp-remove]"); if (b) b.closest("[data-cp-row]").remove(); });
-    weeksInput?.addEventListener("change", () => rows.querySelectorAll("[data-cp-week-select]").forEach((s) => { const v = s.value; s.innerHTML = weekOptions(weeks(), Math.min(Number(v), weeks())); }));
+    // Moins de semaines : une séance au-delà revient dans la dernière.
+    nombre.addEventListener("change", () => rangs.querySelectorAll("[data-cp-row]").forEach((ligne) => {
+      const options = P.semaines(n()), v = String(Math.min(Number(ligne.querySelector("[name=week]").value), n()));
+      ligne.querySelector('[data-champ="week"]').dataset.options = JSON.stringify(options);
+      P.regler(ligne, "week", v, options.find((o) => o.id === v).libelle);
+    }));
   }
-  const collect = (form) => [...form.querySelectorAll("[data-cp-row]")].map((r) => ({
-    ...(r.dataset.key ? { key: r.dataset.key } : {}), week: Number(r.querySelector("[name=week]").value), day: Number(r.querySelector("[name=day]").value),
-    title: r.querySelector("[name=title]").value, sport: r.querySelector("[name=sport]").value, instructions: r.querySelector("[name=instructions]").value }));
-  const goalsOf = (f) => String(f.get("goals") || "").split("\n").map((g) => g.trim()).filter(Boolean).slice(0, 5);
+  const seancesDe = (f) => [...f.querySelectorAll("[data-cp-row]")].map((r) => {
+    const v = (nom) => r.querySelector(`[name=${nom}]`).value;
+    return { ...(r.dataset.key ? { key: r.dataset.key } : {}), week: Number(v("week")), day: Number(v("day")), title: v("title"), sport: v("sport"), instructions: v("instructions") };
+  });
+  const objectifsDe = (f) => String(f.get("goals") || "").split("\n").map((g) => g.trim()).filter(Boolean).slice(0, 5);
 
-  /* ---------- Rendering ---------- */
-  function sessionHtml(s, role, plan, actions) {
-    const can = actions && !s.readOnly && plan.state === "sent" && !["linked", "cancelled"].includes(s.state) && s.status !== "completed";
-    return `<li class="co-cp-session" data-cp-session="${esc(s.key)}" data-state="${esc(s.state)}" data-tone="${esc(s.tone)}">
-      <div class="asc-between"><span><strong>${esc(s.dayText)}</strong> · ${esc(s.title)} <span class="asc-small asc-muted">${esc(s.sport)}</span></span>${s.label ? `<span class="asc-chip" data-state="${esc(s.state)}">${esc(s.label)}</span>` : ""}</div>
-      ${s.instructions ? `<p class="asc-small co-instructions">${esc(s.instructions)}</p>` : ""}
-      ${s.text ? `<p class="asc-small">${esc(s.text)}</p>` : ""}
-      ${s.dates.length > 1 ? `<dl class="co-dates">${s.dates.map((x) => `<div data-date="${esc(x.key)}"><dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd></div>`).join("")}</dl>` : ""}
-      ${s.changePending && s.changes.length ? `<table class="co-diff" data-cp-change><caption>Changement en attente de ${role === "coach" ? "sa" : "ta"} réponse</caption><tbody>${s.changes.map((c) => `<tr><th scope="row">${esc(c.label)}</th><td>${esc(c.before)}</td><td>${esc(c.after)}</td></tr>`).join("")}</tbody></table>` : ""}
-      ${can ? `<div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-revise-one="${esc(s.key)}">${icon("edit")} Réviser cette séance</button></div>` : ""}</li>`;
+  /* ---------- Ce qui se lit ---------- */
+  const avantApres = (lignes, titre, attrs = {}) => P.tableau({ titre, colonnes: [UI.texte("coach.suivi.element"), T("avant"), T("apres")], attrs, lignes: lignes.map((c) => ({ cases: [c.label, c.before, c.after] })) });
+  function seanceLue(s, role, plan, agir) {
+    const peut = agir && !s.readOnly && plan.state === "sent" && !["linked", "cancelled"].includes(s.state) && s.status !== "completed";
+    return `<li class="co-dossier" data-cp-session="${esc(s.key)}" data-state="${esc(s.state)}" data-tone="${esc(s.tone)}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(s.title)}</p>${s.label ? P.etat(s.label, s.tone, { "data-state": s.state }) : ""}</div>
+      <p class="t-secondaire">${ecrire(`${P.majuscule(s.dayText)}, ${s.sport}`)}</p>${s.instructions ? P.texteLong(s.instructions) : ""}${s.text ? P.phrase(s.text) : ""}
+      ${s.dates.length > 1 ? P.valeurs(s.dates.map((x) => [x.label, x.text, { "data-date": x.key }])) : ""}
+      ${s.changePending && s.changes.length ? avantApres(s.changes, T(role === "coach" ? "attendSa" : "attendTa"), { "data-cp-change": true }) : ""}
+      ${peut ? chacun(T("changerSeance"), { "data-cp-revise-one": s.key }, "texte") : ""}</li>`;
   }
-  function weeksHtml(plan, role, actions) {
-    return CP().weeks(plan, role).map((w) => `<section class="co-cp-week" data-cp-week="${w.week}" data-week-state="${esc(w.state)}" aria-labelledby="cp-w-${esc(plan.id)}-${w.week}">
-      <div class="asc-between"><h4 id="cp-w-${esc(plan.id)}-${w.week}" class="co-cp-week-title">${esc(w.label)}${w.stateLabel ? ` <span class="asc-chip">${esc(w.stateLabel)}</span>` : ""}</h4>
-      ${actions && plan.state === "sent" && plan.can_act && w.state !== "played" ? `<span class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-shift="week" data-cp-week-n="${w.week}">Décaler la semaine</button>${w.week < plan.weeks ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-shift="rest" data-cp-week-n="${w.week}">Décaler la suite</button>` : ""}</span>` : ""}</div>
-      ${w.sessions.length ? `<ul class="co-cp-sessions">${w.sessions.map((s) => sessionHtml(s, role, plan, actions)).join("")}</ul>` : `<p class="asc-small asc-muted">Aucune séance cette semaine.</p>`}</section>`).join("");
-  }
-  function planCard(plan, ctx) {
-    const h = CP().head(plan), coach = ctx.mode === "coach";
-    const b = [];
-    if (coach && plan.state === "draft" && plan.can_act) b.push(`<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cp-edit="${esc(plan.id)}">${icon("edit")} Adapter</button>`,
-      `<button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-cp-preview="${esc(plan.id)}">${icon("eye")} Aperçu et envoi</button>`,
-      `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-discard="${esc(plan.id)}">Abandonner</button>`);
-    if (plan.state !== "draft") b.push(`<button type="button" class="asc-btn ${coach ? "asc-btn-primary" : "asc-btn-secondary"} asc-btn-sm" data-cp-open="${esc(plan.id)}">${icon("calendar")} Ouvrir le programme</button>`);
-    if (coach && plan.state !== "draft" && (ctx.links || []).some((l) => l.id !== ctx.link.id && !l.paused)) b.push(`<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-dup="${esc(plan.id)}">${icon("copy")} Dupliquer pour un autre sportif</button>`);
-    if (coach && plan.state === "sent" && plan.can_act) b.push(`<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-close="${esc(plan.id)}">Clore le cycle</button>`);
-    const todo = !coach ? CP().toAnswer(plan) : null;
-    return `<article class="co-task co-plan" data-cp-plan="${esc(plan.id)}" data-state="${esc(plan.state)}">
-      <div class="asc-between"><span class="asc-chip">${esc(h.stateLabel)}</span><span class="asc-small asc-muted">${esc(h.dates)}</span></div>
-      <h3>${esc(h.title)}</h3>${h.current ? `<p class="asc-small" data-cp-current>${esc(h.current)}</p>` : ""}
-      ${h.goals.length ? `<ul class="co-cp-goals">${h.goals.map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : ""}
-      <p class="asc-small" data-cp-summary>${esc(h.summary)}</p>
-      ${coach && h.origin ? `<p class="asc-small asc-muted" data-cp-origin>${esc(h.origin)}</p>` : ""}
-      ${h.link ? `<p class="asc-small" data-cp-readonly>${icon("info")} ${esc(h.link)}</p>` : ""}
-      ${todo && (todo.sessions || todo.changes) && plan.can_act ? `<p class="asc-small" data-cp-todo>${esc([todo.sessions ? `${todo.sessions} séance(s) à décider` : "", todo.changes ? `${todo.changes} changement(s) à décider` : ""].filter(Boolean).join(" · "))}</p>` : ""}
-      ${b.length ? `<div class="asc-row-flex">${b.join("")}</div>` : ""}</article>`;
+  const semainesLues = (plan, role, agir) => CP().weeks(plan, role).map((w) => {
+    const [nom, dates] = w.label.split(" · "), bouge = agir && plan.state === "sent" && plan.can_act && w.state !== "played";
+    return `<section class="co-bloc" data-cp-week="${w.week}" data-week-state="${esc(w.state)}"><div class="cm-ligne-tete"><h3 class="t-ligne">${ecrire(nom)}</h3>${w.stateLabel ? P.etat(w.stateLabel) : ""}</div>${dates ? P.phrase(P.majuscule(dates)) : ""}
+      ${w.sessions.length ? `<ul class="co-dossiers">${w.sessions.map((s) => seanceLue(s, role, plan, agir)).join("")}</ul>` : P.phrase(T("semaineVide"))}
+      ${bouge ? P.boutons(chacun(T("decaler"), { "data-cp-shift": "week", "data-cp-week-n": w.week }, "texte"), w.week < plan.weeks && chacun(T("decalerSuite"), { "data-cp-shift": "rest", "data-cp-week-n": w.week }, "texte")) : ""}</section>`;
+  }).join("");
+  function carte(plan, ctx) {
+    const h = CP().head(plan), coach = ctx.mode === "coach", brouillon = plan.state === "draft", autres = (ctx.links || []).some((l) => l.id !== ctx.link.id && !l.paused);
+    const reste = coach ? null : CP().toAnswer(plan), decider = reste && plan.can_act ? [reste.sessions && T("aDecider", { n: reste.sessions }), reste.changes && T("changements", { n: reste.changes })].filter(Boolean) : [];
+    return `<li class="co-dossier" data-cp-plan="${esc(plan.id)}" data-state="${esc(plan.state)}"><div class="cm-ligne-tete"><h3 class="t-ligne">${ecrire(h.title)}</h3>${P.etat(h.stateLabel)}</div>
+      ${h.dates ? P.phrase(P.majuscule(h.dates)) : ""}${h.current ? `<p class="t-texte" data-cp-current>${ecrire(h.current)}</p>` : ""}${h.goals.length ? `<ul class="cm-lignes">${h.goals.map((g) => `<li class="t-texte">${ecrire(g)}</li>`).join("")}</ul>` : ""}
+      ${P.phrase(h.summary, { "data-cp-summary": true })}${coach && h.origin ? P.phrase(h.origin, { "data-cp-origin": true }) : ""}${h.link ? P.phrase(h.link, { "data-cp-readonly": true }) : ""}${decider.length ? `<p class="t-texte" data-cp-todo>${ecrire(decider.join(", "))}</p>` : ""}
+      ${P.boutons(coach && brouillon && plan.can_act && chacun(T("relire"), { "data-cp-preview": plan.id }), coach && brouillon && plan.can_act && chacun(T("adapter"), { "data-cp-edit": plan.id }, "texte"), coach && brouillon && plan.can_act && chacun(T("abandonner"), { "data-cp-discard": plan.id }, "texte"),
+        !brouillon && chacun(T(decider.length ? "repondre" : "ouvrir"), { "data-cp-open": plan.id }), coach && !brouillon && autres && chacun(T("copier"), { "data-cp-dup": plan.id }, "texte"), coach && plan.state === "sent" && plan.can_act && chacun(T("clore"), { "data-cp-close": plan.id }, "texte"))}</li>`;
   }
 
-  function mount(slot, ctx) {
-    // ctx: { client, ok(), link: { id, athlete_name, coach_name, paused }, links: [...] (the coach's links, for duplication), mode, onChanged() }
-    if (!slot || !ctx?.link || !CP() || !FU()) return;
-    ctx.sheets = new Set();
-    const state = { plans: null, library: null, error: "" };
-    const coach = ctx.mode === "coach";
-    const name = (coach ? ctx.link.athlete_name : ctx.link.coach_name) || (coach ? "le sportif" : "ton coach");
-    const toast = (o) => window.titanShell?.toast?.(o);
-    const planOf = (id) => state.plans?.find((p) => p.id === id);
+  // ctx : { C, ok(), link, links, mode, onChanged() }
+  function mount(place, ctx) {
+    if (!place || !ctx?.link || !CP() || !root.TitanCoachFollowup) return null;
+    const { C } = ctx, coach = ctx.mode === "coach", nom = C.autre(ctx.link, ctx.mode);
+    let plans = null, modeles = null, erreur = "", pause = "", serie = 0;
+    const appeler = (action, donnees = {}, j = C.job()) => C.rpc(action, donnees, j, FN).catch((e) => { throw Object.assign(e, { dit: CP().message(e.message) || undefined }); });
+    const leur = (id) => plans?.find((p) => p.id === id);
 
-    function draw() {
+    function dessiner() {
       if (!ctx.ok()) return;
-      const plans = state.plans || [];
-      const lib = state.library?.programs || [];
-      slot.innerHTML = `<section class="asc-section co-cp" data-cp aria-labelledby="cp-title-${esc(ctx.link.id)}"><div class="asc-section-head"><h2 id="cp-title-${esc(ctx.link.id)}">${coach ? "Programmes sur plusieurs semaines" : "Programmes de mon coach"}</h2>
-        ${coach && !ctx.link.paused ? `<button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-cp-new>${icon("plus")} Préparer un programme</button>` : ""}</div>
-        <p class="asc-small asc-muted">${coach ? `Un cycle préparé depuis un modèle, adapté pour ${esc(name)}, envoyé quand tu le décides. ${esc(name)} accepte, décline ou demande à en discuter séance par séance ; une séance faite n’est jamais remplacée, une séance acceptée ne change qu’avec son accord.` : "Ton coach te propose un cycle de plusieurs semaines. Tu décides séance par séance ; rien n’est ajouté à ton journal."}</p>
-        ${state.error ? `<p class="asc-note err">${icon("alert")}<span>${esc(state.error)}</span></p>` : ""}
-        ${state.plans === null && !state.error ? '<div class="asc-skeleton" style="height:64px"></div>' : plans.length ? `<div class="co-tasks" data-cp-list>${plans.map((p) => planCard(p, ctx)).join("")}</div>` : `<p class="asc-small asc-muted" data-cp-empty>${coach ? "Aucun programme pour ce sportif. Prépare-en un depuis un de tes modèles." : "Aucun programme reçu."}</p>`}
-        ${coach ? `<details class="co-cp-library" data-cp-library><summary>Mes modèles multi-semaines (${lib.length})</summary>
-          <ul class="co-templates">${lib.map((g) => `<li data-cp-program="${esc(g.id)}"><strong>${esc(g.title)}</strong> <span class="asc-small asc-muted">${g.weeks} semaine(s) · ${g.sessions.length} séances · version ${g.version}${g.plans ? ` · ${g.plans} programme(s)` : ""}</span> <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cp-tpl-edit="${esc(g.id)}">Modifier</button></li>`).join("") || '<li class="asc-small asc-muted">Aucun modèle.</li>'}</ul>
-          <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cp-tpl-new>${icon("plus")} Nouveau modèle</button>
-          <p class="asc-small asc-faint">Modifier un modèle crée une nouvelle version : les programmes déjà préparés gardent la leur.</p></details>` : ""}
-        <p class="asc-small asc-faint">${coach ? "Le partage et les places de ton offre sont revérifiés à chaque lecture et à chaque envoi." : "Tu peux arrêter le partage à tout moment : tu gardes la lecture de tes programmes et de tes séances."}</p></section>`;
+      // Chez le sportif, un programme reçu se montre ; aucun programme ne prend pas de place.
+      if (!coach && !erreur && !pause && !plans?.length) return void C.poser(place, "");
+      const lib = modeles?.programs || [];
+      C.poser(place, `<div class="co-suite" data-cp>${P.section(T(coach ? "titre" : "recus"), `${P.phrase(coach ? T("aide", { nom }) : T("aideSportif"))}
+        ${pause ? P.phrase(pause, { "data-cp-pause": true }) : ""}${erreur ? P.panne(erreur, { "data-cp-relire": true }) : ""}${plans === null ? (erreur ? "" : P.sablier(1)) : plans.length ? `<ul class="co-dossiers" data-cp-list>${plans.map((p) => carte(p, ctx)).join("")}</ul>` : erreur || pause ? "" : P.phrase(T("aucun"), { "data-cp-empty": true })}
+        ${coach && !ctx.link.paused && plans !== null ? UI.bouton({ libelle: T("preparer"), attrs: { "data-cp-new": true } }) : ""}`)}
+        ${coach && modeles ? P.section(T("modeles"), `${lib.length ? P.liste(lib.map((g) => `<div class="lig" data-cp-program="${esc(g.id)}"><span class="c"><span class="t-ligne">${ecrire(g.title)}</span><span class="t-secondaire">${ecrire([T("semaines", { n: g.weeks }), T("seances", { n: g.sessions.length }), T("version", { n: g.version })].join(", "))}</span></span>${chacun(T("modifier"), { "data-cp-tpl-edit": g.id, "aria-label": T("modifierNom", { nom: g.title }) }, "texte")}</div>`)) : P.phrase(T("aucunModele"))}
+        ${chacun(T("nouveauModele"), { "data-cp-tpl-new": true })}`, { attrs: { "data-cp-library": lib.length } }) : ""}</div>`);
     }
-
-    async function load() {
+    async function lire() {
+      const n = ++serie;
       try {
-        const [r, lib] = await Promise.all([call(ctx, "link", { link_id: ctx.link.id }), coach ? call(ctx, "library") : Promise.resolve(null)]);
-        state.plans = r?.plans || []; state.library = lib; state.error = "";
+        const [r, lib] = await Promise.all([appeler("link", { link_id: ctx.link.id }), coach ? appeler("library") : null]);
+        if (n !== serie || !ctx.ok()) return;
+        plans = r?.plans || []; modeles = lib; erreur = pause = "";
       } catch (e) {
-        if (e.message === "STALE") return;
-        state.plans = []; state.error = e.message === "FEATURE_DISABLED" ? "" : human(e);
-        if (e.message === "FEATURE_DISABLED") { slot.innerHTML = ""; return; }
+        if (n !== serie || !ctx.ok()) return;
+        // Une lecture ratée ne vide pas ce qui était lu ; un drapeau fermé, si.
+        if (e.message === "FEATURE_DISABLED") { plans = modeles = null; erreur = ""; return void C.poser(place, ""); }
+        pause = e.message === "COACH_CAPACITY_PAUSED" ? C.dire(e) : "";
+        erreur = pause ? "" : C.dire(e);
+        if (pause) plans = [];
       }
-      draw();
+      dessiner();
     }
-    const changed = () => { load(); ctx.onChanged?.(); };
+    const change = () => { lire(); ctx.onChanged?.(); };
 
-    /* ----- Templates ----- */
-    function templateSheet(g) {
-      const weeks = g?.weeks || 4;
-      const d = sheet(ctx, {
-        title: g ? `Modifier « ${g.title} »` : "Nouveau modèle multi-semaines", wide: true,
-        body: `<label class="asc-field"><span>Nom du modèle</span><input class="asc-input" name="title" maxlength="100" required value="${esc(g?.title || "")}"></label>
-          <div class="asc-form-grid"><label class="asc-field"><span>Nombre de semaines</span><input class="asc-input" type="number" name="weeks" min="1" max="12" value="${weeks}" required></label></div>
-          <label class="asc-field"><span>Objectifs (un par ligne, cinq au plus)</span><textarea name="goals" maxlength="800">${esc((g?.goals || []).join("\n"))}</textarea></label>
-          ${editorHtml(g?.sessions || [{ week: 1, day: 2, sport: "running" }], weeks)}
-          ${g ? `<p class="asc-small asc-muted">Enregistrer crée la version ${g.version + 1} ; la version ${g.version} reste lisible et les programmes qui en viennent ne changent pas.</p>` : ""}`,
-        submit: g ? "Enregistrer une nouvelle version" : "Enregistrer le modèle",
-        onSubmit: async (f, _d, form) => {
-          const r = await call(ctx, "save_program", { ...(g ? { id: g.id, version: g.version } : {}), title: String(f.get("title") || ""), weeks: Number(f.get("weeks")), goals: goalsOf(f), sessions: collect(form) });
-          toast({ type: "ok", title: r?.unchanged ? "Rien n’a changé" : `Modèle enregistré · version ${r?.version}` });
-          load();
-        },
-      });
-      wireEditor(d);
+    /* ----- Les modèles ----- */
+    function ecrireModele(g) {
+      const n = g?.weeks || 4;
+      let r = null;
+      brancherEditeur(C.formulaire({
+        titre: g ? T("modifierNom", { nom: g.title }) : T("nouveauModele"), large: true, oui: T("enregistrerModele"), relit: false,
+        corps: `${P.champ({ id: "cp-nom", nom: "title", libelle: T("nomModele"), valeur: g?.title || "", max: 100, requis: true, vide: T("sansNom") })}${champSemaines(n)}${champObjectifs(g?.goals)}${editeur(g?.sessions || [{ week: 1, day: 2, sport: "running" }], n)}${g ? P.phrase(T("modelesAide")) : ""}`,
+        envoyer: async (f, d, j) => { r = await appeler("save_program", { ...(g ? { id: g.id, version: g.version } : {}), title: String(f.get("title") || ""), weeks: Number(f.get("weeks")), goals: objectifsDe(f), sessions: seancesDe(d) }, j); },
+        apres: () => { UI.message({ texte: r?.unchanged ? T("inchange") : T("modeleGarde", { n: r?.version }) }); lire(); },
+      }));
     }
 
-    /* ----- Prepare: a template (or another athlete's programme) for this athlete, from a Monday ----- */
-    function prepareSheet() {
-      const lib = state.library?.programs || [];
-      if (!lib.length) return templateSheet(null);
-      const mondays = CP().mondays(isoDay(), 9).slice(1);
-      sheet(ctx, {
-        title: `Préparer un programme pour ${name}`,
-        body: `<label class="asc-field"><span>Partir du modèle</span><select name="program">${lib.map((g) => `<option value="${esc(g.id)}">${esc(g.title)} · version ${g.version}</option>`).join("")}</select></label>
-          <label class="asc-field"><span>Premier lundi du cycle</span><select name="start">${mondays.map((m) => `<option value="${m}">${esc(FU().day(m))}</option>`).join("")}</select></label>
-          <p class="asc-small asc-muted">Un brouillon est créé pour ${esc(name)} : tu l’adaptes, tu vois ce qui change par rapport au modèle, puis tu l’envoies. Rien n’est visible pour ${esc(name)} avant l’envoi.</p>`,
-        submit: "Créer le brouillon",
-        onSubmit: async (f) => {
-          const r = await call(ctx, "adapt", { link_id: ctx.link.id, program_id: String(f.get("program")), start_date: String(f.get("start")) });
-          await load();
-          setTimeout(() => r?.plan && draftSheet(r.plan), 0);
-        },
+    /* ----- Préparer : un modèle pour ce sportif, à partir d'un lundi ----- */
+    const lundis = () => CP().mondays(C.borne(), 9);
+    function preparer() {
+      const lib = modeles?.programs || [], dates = lundis().slice(1);
+      if (!lib.length) return ecrireModele(null);
+      let r = null;
+      return C.formulaire({
+        titre: T("preparerPour", { nom }), oui: T("creer"), relit: false,
+        corps: `${P.selecteur({ nom: "program", libelle: T("modele"), valeur: lib[0].id, options: lib.map((g) => ({ id: g.id, libelle: g.title, note: T("version", { n: g.version }) })) })}${P.selecteur({ nom: "start", libelle: T("debut"), valeur: dates[0], options: P.lundis(dates) })}${P.phrase(T("brouillonAide", { nom }))}`,
+        envoyer: async (f, _d, j) => { r = await appeler("adapt", { link_id: ctx.link.id, program_id: String(f.get("program")), start_date: String(f.get("start")) }, j); },
+        apres: () => { lire(); if (r?.plan) adapter(r.plan); },
       });
     }
-    function draftSheet(plan) {
-      const mondays = CP().mondays(isoDay(), 9);
-      const d = sheet(ctx, {
-        title: `Adapter pour ${name}`, wide: true, eyebrow: CP().head(plan).origin || "Coaching · programme",
-        body: `<label class="asc-field"><span>Nom du programme</span><input class="asc-input" name="title" maxlength="100" required value="${esc(plan.title)}"></label>
-          <div class="asc-form-grid"><label class="asc-field"><span>Premier lundi</span><select name="start">${[...new Set([plan.start_date, ...mondays])].sort().map((m) => `<option value="${m}"${m === plan.start_date ? " selected" : ""}>${esc(FU().day(m))}</option>`).join("")}</select></label>
-          <label class="asc-field"><span>Nombre de semaines</span><input class="asc-input" type="number" name="weeks" min="1" max="12" value="${plan.weeks}" required></label></div>
-          <label class="asc-field"><span>Objectifs (un par ligne)</span><textarea name="goals" maxlength="800">${esc((plan.goals || []).join("\n"))}</textarea></label>
-          ${editorHtml(plan.sessions, plan.weeks)}
-          <p class="asc-small asc-muted">Rien n’est envoyé à cette étape : l’aperçu montre ce qui diffère du modèle avant l’envoi.</p>`,
-        submit: "Voir l’aperçu",
-        onSubmit: async (f, _d, form) => {
-          const r = await call(ctx, "edit", { id: plan.id, revision: plan.revision, title: String(f.get("title") || ""), start_date: String(f.get("start")), weeks: Number(f.get("weeks")), goals: goalsOf(f), sessions: collect(form) });
-          load();
-          setTimeout(() => r?.plan && previewSheet(r.plan), 0);
-        },
-      });
-      wireEditor(d);
+    function adapter(plan) {
+      const dates = [...new Set([plan.start_date, ...lundis()])].sort();
+      let r = null;
+      brancherEditeur(C.formulaire({
+        titre: T("adapterPour", { nom }), large: true, oui: T("voirApercu"), relit: false,
+        corps: `${CP().head(plan).origin ? P.phrase(CP().head(plan).origin) : ""}${P.champ({ id: "cp-nom", nom: "title", libelle: T("nomProgramme"), valeur: plan.title, max: 100, requis: true, vide: T("sansNom") })}${P.selecteur({ nom: "start", libelle: T("debut"), valeur: plan.start_date, options: P.lundis(dates) })}${champSemaines(plan.weeks)}${champObjectifs(plan.goals)}${editeur(plan.sessions, plan.weeks)}${P.phrase(T("rienEnvoye"))}`,
+        envoyer: async (f, d, j) => { r = await appeler("edit", { id: plan.id, revision: plan.revision, title: String(f.get("title") || ""), start_date: String(f.get("start")), weeks: Number(f.get("weeks")), goals: objectifsDe(f), sessions: seancesDe(d) }, j); },
+        apres: () => { lire(); if (r?.plan) relirePlan(r.plan); },
+      }));
     }
-    function previewSheet(plan) {
+    function relirePlan(plan) {
       const ch = CP().changes(plan), h = CP().head(plan);
-      sheet(ctx, {
-        title: `Aperçu pour ${name}`, wide: true, eyebrow: h.dates,
-        body: `<div class="asc-stack" data-cp-preview="${esc(plan.id)}"><p class="asc-small">${esc(h.origin)}</p>
-          <section><h3 class="asc-h3">Ce que ${esc(name)} recevra</h3><div data-cp-receive>${weeksHtml(plan, "coach", false)}</div></section>
-          ${ch.length ? `<table class="co-diff" data-cp-changes><caption>Ce qui diffère du point de départ</caption><thead><tr><th scope="col">Séance</th><th scope="col">Avant</th><th scope="col">Après</th></tr></thead><tbody>${ch.map((c) => c.rows.map((r, i) => `<tr data-kind="${esc(c.kind)}" data-key="${esc(c.key)}"><th scope="row">${i === 0 ? esc(c.label) + " · " : ""}${esc(r.label)}</th><td>${esc(r.before)}</td><td>${esc(r.after)}</td></tr>`).join("")).join("")}</tbody></table>` : `<p class="asc-small asc-muted" data-cp-changes>Identique au point de départ.</p>`}
-          <p class="asc-small asc-muted">${esc(name)} reçoit ${plan.sessions.length} propositions et décide séance par séance. Le partage et les places de ton offre sont revérifiés à l’envoi.</p></div>`,
-        submit: `Envoyer à ${name}`,
-        onSubmit: async () => {
-          // Retrying after a lost answer sends the same draft and revision: the server answers « already », never a second set of proposals.
-          const r = await call(ctx, "send", { id: plan.id, revision: plan.revision });
-          toast({ type: "ok", title: r?.already ? "Déjà envoyé" : "Programme envoyé", message: `${name} décide séance par séance ; tu vois ses réponses ici et dans ta revue.` });
-          changed();
-        },
+      let r = null;
+      C.formulaire({
+        titre: T("apercuPour", { nom }), large: true, oui: T("envoyer", { nom }), relit: false,
+        corps: `<div class="co-suite" data-cp-preview="${esc(plan.id)}">${P.phrase([P.majuscule(h.dates), h.origin].filter(Boolean).join(". "))}<div class="co-suite" data-cp-receive>${semainesLues(plan, "coach", false)}</div>
+          ${ch.length ? P.tableau({ titre: T("differe"), colonnes: [UI.texte("coach.seance.une"), T("avant"), T("apres")], attrs: { "data-cp-changes": true }, lignes: ch.flatMap((c) => c.rows.map((x, i) => ({ attrs: { "data-kind": c.kind, "data-key": c.key }, cases: [{ dit: i ? x.label : c.label, note: i ? "" : x.label }, x.before, x.after] }))) }) : P.phrase(T("identique"), { "data-cp-changes": true })}
+          ${P.phrase(T("recevra", { nom, n: plan.sessions.length }))}</div>`,
+        // Après une réponse perdue, le même brouillon repart avec la même révision : le serveur répond « déjà », jamais deux envois.
+        envoyer: async (_f, _d, j) => { r = await appeler("send", { id: plan.id, revision: plan.revision }, j); },
+        apres: () => { UI.message({ texte: r?.already ? T("dejaEnvoye") : T("envoye", { nom }) }); change(); },
       });
     }
 
-    /* ----- A sent programme, week by week, with its revisions and versions ----- */
-    async function openPlan(id) {
-      let plan;
-      try { plan = await call(ctx, "plan", { id }); } catch (e) { if (e.message !== "STALE") { state.error = human(e); draw(); } return; }
-      const h = CP().head(plan);
-      const d = sheet(ctx, {
-        title: plan.title, wide: true, eyebrow: `${h.stateLabel} · ${h.dates}`,
-        body: `<div class="asc-stack" data-cp-detail="${esc(plan.id)}"><p class="asc-small" data-cp-summary>${esc(h.summary)}</p>${h.link ? `<p class="asc-small" data-cp-readonly>${icon("info")} ${esc(h.link)}</p>` : ""}
-          ${coach && h.origin ? `<p class="asc-small asc-muted">${esc(h.origin)}</p>` : ""}
-          ${weeksHtml(plan, ctx.mode, coach)}
-          <section><h3 class="asc-h3">Versions</h3><ol class="co-history" data-cp-versions>${(plan.versions || []).map((v) => CP().version(v)).map((v) => `<li data-kind="${esc(v.kind)}">Version ${v.version} · ${esc(v.at)} · ${esc(v.text)}</li>`).join("")}</ol>
-          <p class="asc-small asc-faint">Chaque envoi, révision et clôture garde sa version ; les semaines déjà jouées ne sont jamais réécrites.</p></section>
-          ${!coach && plan.can_act ? answerHtml(plan) : ""}</div>`,
+    /* ----- Un programme envoyé : ses semaines, ses changements, ses versions ----- */
+    async function ouvrir(id, b) {
+      const { ok, valeur: plan } = await C.faire(b, (j) => appeler("plan", { id }, j), { relit: false });
+      if (!ok || !plan) return;
+      const h = CP().head(plan), d = C.feuille({
+        titre: plan.title, large: true,
+        contenu: `<div class="co-suite" data-cp-detail="${esc(plan.id)}"><div class="co-bloc"><p>${P.etat(h.stateLabel)}</p>${P.phrase(P.majuscule(h.dates))}${P.phrase(h.summary, { "data-cp-summary": true })}${h.link ? P.phrase(h.link, { "data-cp-readonly": true }) : ""}${coach && h.origin ? P.phrase(h.origin) : ""}</div>
+          ${!coach && plan.can_act ? reponses(plan) : ""}${semainesLues(plan, ctx.mode, coach)}
+          ${P.section(T("versions"), `<ol class="co-histoire" data-cp-versions>${(plan.versions || []).map((v) => CP().version(v)).map((v) => `<li data-kind="${esc(v.kind)}"><span class="t-secondaire">${ecrire([T("versionN", { n: v.version }), v.at].filter(Boolean).join(", "))}</span><span class="t-texte">${ecrire(v.text)}</span></li>`).join("")}</ol>${P.phrase(T("versionsAide"))}`, { niveau: 3 })}</div>`,
       });
+      if (!d) return;
       d.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b || !d.contains(b)) return;
-        if (b.dataset.cpReviseOne) { d.close(); reviseSheet(plan, { scope: "occurrence", key: b.dataset.cpReviseOne }); }
-        if (b.dataset.cpShift) { d.close(); reviseSheet(plan, { scope: b.dataset.cpShift, week: Number(b.dataset.cpWeekN) }); }
+        const x = e.target instanceof Element ? e.target.closest("button") : null;
+        if (!x || C.occupe()) return;
+        if (x.dataset.cpReviseOne) { d.close(); changer(plan, { scope: "occurrence", key: x.dataset.cpReviseOne }); }
+        else if (x.dataset.cpShift) { d.close(); changer(plan, { scope: x.dataset.cpShift, week: Number(x.dataset.cpWeekN) }); }
       });
-      if (!coach) wireAnswers(d, plan);
+      if (!coach) brancherReponses(d, plan);
     }
-    function reviseSheet(plan, target) {
-      const row = target.key ? plan.sessions.find((s) => s.key === target.key) : null;
-      const occ = target.scope === "occurrence";
-      sheet(ctx, {
-        title: occ ? `Réviser « ${row?.title || ""} »` : target.scope === "week" ? `Décaler la semaine ${target.week}` : `Décaler la suite à partir de la semaine ${target.week}`,
-        eyebrow: plan.title,
-        body: occ ? `<label class="asc-field"><span>Séance</span><input class="asc-input" name="title" maxlength="100" required value="${esc(row?.title || "")}"></label>
-            <div class="asc-form-grid"><label class="asc-field"><span>Date</span><input class="asc-input" type="date" name="planned_date" min="${isoDay()}" value="${esc(row?.planned_date || "")}" required></label></div>
-            <label class="asc-field"><span>Consignes</span><textarea name="instructions" maxlength="2000">${esc(row?.instructions || "")}</textarea></label>
-            <label class="asc-field"><span>Un mot pour ${esc(name)} (facultatif)</span><input class="asc-input" name="note" maxlength="300"></label>
-            <p class="asc-small asc-muted">Si ${esc(name)} l’a déjà acceptée, le changement attend sa réponse et sa version acceptée reste en vigueur.</p>`
-          : `<label class="asc-field"><span>Décaler de</span><select name="shift">${[-7, -3, -2, -1, 1, 2, 3, 7, 14].map((n) => `<option value="${n}"${n === 2 ? " selected" : ""}>${n > 0 ? "+" : ""}${n} jour(s)</option>`).join("")}</select></label>
-            <label class="asc-field"><span>Un mot pour ${esc(name)} (facultatif)</span><input class="asc-input" name="note" maxlength="300"></label>
-            <p class="asc-small asc-muted">Les séances faites et liées, déclinées ou déjà passées restent telles quelles. Tu verras l’aperçu avant d’appliquer.</p>`,
-        submit: "Voir l’aperçu",
-        onSubmit: async (f) => {
-          const data = { id: plan.id, scope: target.scope, note: String(f.get("note") || "") };
-          if (occ) Object.assign(data, { key: target.key, title: String(f.get("title") || ""), planned_date: String(f.get("planned_date") || ""), instructions: String(f.get("instructions") || "") });
-          else Object.assign(data, { week: target.week, shift_days: Number(f.get("shift")) });
-          const dry = await call(ctx, "revise", { ...data, dry_run: true });
-          setTimeout(() => revisionPreview(plan, data, dry), 0);
+    function changer(plan, cible) {
+      const seule = cible.scope === "occurrence", s = seule ? plan.sessions.find((x) => x.key === cible.key) : null;
+      const mot = P.champ({ id: "cp-mot", nom: "note", libelle: UI.texte("coach.suivi.mot"), max: 300 });
+      let donnees = null, essai = null;
+      C.formulaire({
+        titre: seule ? T("changerNom", { nom: s?.title || "" }) : T(cible.scope === "week" ? "decalerSemaine" : "decalerDepuis", { n: cible.week }), oui: T("voirApercu"), relit: false,
+        corps: seule ? `${P.champ({ id: "cp-nom", nom: "title", libelle: UI.texte("coach.seance.nom"), valeur: s?.title || "", max: 100, requis: true, vide: UI.texte("coach.erreurs.nom") })}${P.date({ id: "cp-jour", nom: "planned_date", libelle: UI.texte("coach.seance.jour"), valeur: s?.planned_date || "", min: C.borne() })}${P.zone({ id: "cp-consignes", nom: "instructions", libelle: UI.texte("coach.seance.consignes"), valeur: s?.instructions || "" })}${mot}${P.phrase(T("changerAide", { nom }))}`
+          : `${P.selecteur({ nom: "shift", libelle: T("de"), valeur: "2", options: [-7, -3, -2, -1, 1, 2, 3, 7, 14].map((n) => ({ id: String(n), libelle: T(n > 0 ? "plusTard" : "plusTot", { n: Math.abs(n) }) })) })}${mot}${P.phrase(T("decalerAide"))}`,
+        envoyer: async (f, _d, j) => {
+          const v = (k) => String(f.get(k) || "");
+          donnees = { id: plan.id, scope: cible.scope, note: v("note"), ...(seule ? { key: cible.key, title: v("title"), planned_date: v("planned_date"), instructions: v("instructions") } : { week: cible.week, shift_days: Number(f.get("shift")) }) };
+          essai = await appeler("revise", { ...donnees, dry_run: true }, j);
         },
+        apres: () => apercuChangement(plan, donnees, essai),
       });
     }
-    function revisionPreview(plan, data, dry) {
-      const v = CP().revision(dry, plan), op = CP().opId();
-      sheet(ctx, {
-        title: v.title, eyebrow: `Aperçu · ${plan.title}`, wide: true,
-        body: `<div class="asc-stack" data-cp-revision data-preview-key="${esc(v.key)}"><p class="asc-small" data-cp-revision-counts>${esc(v.counts)}</p>
-          <ul class="co-cp-effects">${v.effects.map((e) => `<li data-cp-effect="${esc(e.effect)}" data-key="${esc(e.key)}"><div class="asc-between"><strong>${esc(e.title)}</strong><span class="asc-chip">${esc(e.label)}</span></div><p class="asc-small">${esc(e.text)}</p>
-            ${e.rows.length ? `<table class="co-diff"><tbody>${e.rows.map((r) => `<tr><th scope="row">${esc(r.label)}</th><td>${esc(r.before)}</td><td>${esc(r.after)}</td></tr>`).join("")}</tbody></table>` : ""}</li>`).join("")}</ul>
-          ${v.note ? `<p class="asc-small">Ton mot · « ${esc(v.note)} »</p>` : ""}
-          ${v.applies ? "" : `<p class="asc-note">${icon("info")}<span>Rien à appliquer : toutes les séances concernées sont conservées.</span></p>`}</div>`,
-        submit: v.applies ? "Appliquer" : "Fermer",
-        onSubmit: async () => {
-          if (!v.applies) return;
-          // The op_id belongs to this preview: a retry after a lost answer replays the same revision and creates nothing more.
-          const r = await call(ctx, "revise", { ...data, preview_key: v.key, op_id: op });
-          toast({ type: "ok", title: r?.already ? "Déjà appliquée" : `Programme révisé · version ${r?.version}`, message: `${name} voit les changements et répond séance par séance.` });
-          changed();
-        },
+    function apercuChangement(plan, donnees, essai) {
+      const v = CP().revision(essai, plan), op = CP().opId();
+      const contenu = `<div class="co-suite" data-cp-revision data-preview-key="${esc(v.key)}"><p class="t-texte" data-cp-revision-counts>${ecrire(v.counts)}</p>
+        <ul class="co-dossiers">${v.effects.map((e) => `<li class="co-dossier" data-cp-effect="${esc(e.effect)}" data-key="${esc(e.key)}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(e.title)}</p>${P.etat(e.label)}</div>${P.phrase(e.text)}${e.rows.length ? avantApres(e.rows, UI.texte("coach.suivi.change")) : ""}</li>`).join("")}</ul>
+        ${v.note ? P.phrase(UI.texte("coach.suivi.tonMot", { mot: v.note })) : ""}${v.applies ? "" : P.phrase(T("rienAppliquer"))}</div>`;
+      if (!v.applies) return void C.feuille({ titre: v.title, large: true, contenu });
+      let r = null;
+      C.formulaire({
+        titre: v.title, large: true, oui: T("appliquer"), relit: false, corps: contenu,
+        // L'identifiant appartient à cet aperçu : un nouvel essai rejoue le même changement et n'en crée pas un second.
+        envoyer: async (_f, _d, j) => { r = await appeler("revise", { ...donnees, preview_key: v.key, op_id: op }, j); },
+        apres: () => { UI.message({ texte: r?.already ? T("dejaApplique") : T("applique", { n: r?.version }) }); change(); },
       });
     }
 
-    /* ----- Athlete answers ----- */
-    function answerHtml(plan) {
-      const rows = plan.sessions.filter((r) => ["awaiting", "to_discuss"].includes(r.state) || (r.pending_change && typeof r.pending_change === "object"));
-      if (!rows.length) return `<p class="asc-small asc-muted" data-cp-nothing>Rien à décider pour l’instant.</p>`;
-      return `<div class="asc-stack co-cp-answers" data-cp-answers role="group" aria-labelledby="cp-answers-${esc(plan.id)}"><h3 class="asc-h3" id="cp-answers-${esc(plan.id)}">Mes réponses</h3>${rows.map((r) => {
-        const change = r.pending_change && typeof r.pending_change === "object";
-        const opts = change ? [["accept_change", "Accepter le changement"], ["keep_version", "Garder ma version"]] : [["accept", "Accepter"], ["decline", "Décliner"], ["discuss", "À discuter"]];
-        return `<fieldset class="co-fb-next" data-cp-answer="${esc(r.key)}"><legend>${esc(FU().day(r.planned_date))} · ${esc(r.title)}</legend>
-          <div class="asc-row-flex" role="radiogroup">${opts.map(([v, l]) => `<label class="auth-check"><input type="radio" name="a-${esc(r.key)}" value="${v}"><span>${esc(l)}</span></label>`).join("")}</div>
-          ${change ? "" : `<label class="asc-field" data-cp-note hidden><span>Ce que tu veux en discuter</span><input class="asc-input" name="n-${esc(r.key)}" maxlength="300"></label>`}</fieldset>`;
-      }).join("")}<p class="asc-small" role="alert" data-cp-answer-error></p><div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-secondary" data-cp-accept-all>Tout accepter</button><button type="button" class="asc-btn asc-btn-primary" data-cp-send-answers>Envoyer mes réponses</button></div></div>`;
+    /* ----- Le sportif répond ----- */
+    function reponses(plan) {
+      const attendues = plan.sessions.filter((r) => ["awaiting", "to_discuss"].includes(r.state) || (r.pending_change && typeof r.pending_change === "object"));
+      if (!attendues.length) return P.phrase(T("rienADecider"), { "data-cp-nothing": true });
+      const rep = (id) => ({ id, libelle: T(`reponses.${id}`) });
+      return `<div data-cp-answers>${P.section(T("mesReponses"), `${attendues.map((r) => {
+        const autre = r.pending_change && typeof r.pending_change === "object";
+        return `<div class="co-bloc" data-cp-answer="${esc(r.key)}">${P.reponse({ nom: `a-${r.key}`, libelle: r.title, detail: P.majuscule(P.jourLong(r.planned_date)), options: (autre ? ["accept_change", "keep_version"] : ["accept", "decline", "discuss"]).map(rep) })}${autre ? "" : `<div data-cp-note hidden>${P.champ({ id: `cp-note-${r.key}`, nom: `n-${r.key}`, libelle: T("discuter"), max: 300 })}</div>`}</div>`;
+      }).join("")}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerReponses"), attrs: { "data-cp-send-answers": true } })}${chacun(T("toutAccepter"), { "data-cp-accept-all": true }, "texte")}`, { niveau: 3 })}</div>`;
     }
-    function wireAnswers(d, plan) {
-      const form = d.querySelector("[data-cp-answers]");
-      if (!form) return;
-      let pending = false;
-      form.addEventListener("change", (e) => {
-        const fs = e.target.closest("[data-cp-answer]");
-        const note = fs?.querySelector("[data-cp-note]");
-        if (note) note.hidden = e.target.value !== "discuss";
+    function brancherReponses(d, plan) {
+      const bloc = d.querySelector("[data-cp-answers]");
+      if (!bloc) return;
+      P.brancherChoix(d, { choisir: C.choisir, suivre: C.suivre });
+      bloc.addEventListener("change", (e) => {
+        const mot = e.target.closest("[data-cp-answer]")?.querySelector("[data-cp-note]");
+        if (mot && e.target.type === "hidden") mot.hidden = e.target.value !== "discuss";
       });
-      const send = async (payload) => {
-        if (pending) return;
-        pending = true; form.setAttribute("aria-busy", "true");
-        const err = form.querySelector("[data-cp-answer-error]"); err.textContent = "";
-        try {
-          const r = await call(ctx, "answer", { id: plan.id, ...payload });
-          const n = (r?.results || []).filter((x) => x.effect !== "unchanged").length;
-          toast({ type: "ok", title: n ? "Réponses envoyées" : "Déjà répondu", message: `Ton coach voit tes réponses. Ton journal ne change pas.` });
-          d.close(); changed();
-        } catch (x) { if (x.message !== "STALE") err.textContent = human(x); } finally { pending = false; form.setAttribute("aria-busy", "false"); }
+      const envoyer = async (b, donnees) => {
+        const { ok, valeur: r } = await C.faire(b, (j) => appeler("answer", { id: plan.id, ...donnees }, j), { relit: false });
+        if (!ok) return;
+        if (d.open) d.close();
+        UI.message({ texte: T((r?.results || []).some((x) => x.effect !== "unchanged") ? "repondu" : "dejaRepondu") });
+        change();
       };
-      form.querySelector("[data-cp-accept-all]").addEventListener("click", () => send({ all: "accept" }));
-      form.querySelector("[data-cp-send-answers]").addEventListener("click", () => {
-        const choices = {};
-        for (const fs of form.querySelectorAll("[data-cp-answer]")) {
-          const key = fs.dataset.cpAnswer, v = fs.querySelector("input[type=radio]:checked")?.value;
-          if (v) choices[key] = { answer: v, note: fs.querySelector(`[name="n-${CSS.escape(key)}"]`)?.value || "" };
+      bloc.addEventListener("click", (e) => {
+        const b = e.target instanceof Element ? e.target.closest("[data-cp-accept-all], [data-cp-send-answers]") : null;
+        if (!b) return;
+        if (b.hasAttribute("data-cp-accept-all")) return void envoyer(b, { all: "accept" });
+        const choix = {};
+        for (const x of bloc.querySelectorAll("[data-cp-answer]")) {
+          const cle = x.dataset.cpAnswer, v = x.querySelector("input[type=hidden]").value;
+          if (v) choix[cle] = { answer: v, note: x.querySelector(`[name="n-${CSS.escape(cle)}"]`)?.value || "" };
         }
-        const decisions = CP().answers(choices);
-        if (!decisions.length) { form.querySelector("[data-cp-answer-error]").textContent = "Choisis une réponse pour au moins une séance."; return; }
-        send({ decisions });
+        const decisions = CP().answers(choix);
+        if (!decisions.length) { bloc.querySelector("[data-erreur]").textContent = UI.insecables(T("choisisUne")); return; }
+        envoyer(b, { decisions });
       });
     }
 
-    /* ----- Duplicate, discard, close ----- */
-    function duplicateSheet(plan) {
-      const others = (ctx.links || []).filter((l) => l.id !== ctx.link.id && !l.paused);
-      const mondays = CP().mondays(isoDay(), 9).slice(1);
-      sheet(ctx, {
-        title: `Dupliquer « ${plan.title} »`,
-        body: `<label class="asc-field"><span>Pour</span><select name="link">${others.map((l) => `<option value="${esc(l.id)}">${esc(l.athlete_name || "Compte TITAN")}</option>`).join("")}</select></label>
-          <label class="asc-field"><span>Premier lundi</span><select name="start">${mondays.map((m) => `<option value="${m}">${esc(FU().day(m))}</option>`).join("")}</select></label>
-          <p class="asc-small asc-muted">Le programme est copié tel qu’il est aujourd’hui (révisions comprises) dans un brouillon pour ce sportif, que tu adaptes avant l’envoi. Rien de ${esc(name)} n’y est copié en dehors des séances proposées.</p>`,
-        submit: "Créer le brouillon",
-        onSubmit: async (f) => {
-          await call(ctx, "adapt", { link_id: String(f.get("link")), plan_id: plan.id, start_date: String(f.get("start")) });
-          const who = others.find((l) => l.id === f.get("link"))?.athlete_name || "ce sportif";
-          toast({ type: "ok", title: "Brouillon créé", message: `Ouvre le suivi de ${who} pour l’adapter et l’envoyer.` });
-        },
+    /* ----- Copier, abandonner, terminer ----- */
+    function copier(plan) {
+      const autres = (ctx.links || []).filter((l) => l.id !== ctx.link.id && !l.paused), dates = lundis().slice(1);
+      let pour = null;
+      C.formulaire({
+        titre: T("copierNom", { nom: plan.title }), oui: T("creer"), relit: false,
+        corps: `${P.selecteur({ nom: "link", libelle: T("pour"), valeur: autres[0]?.id, options: autres.map((l) => ({ id: l.id, libelle: C.autre(l, "coach") })) })}${P.selecteur({ nom: "start", libelle: T("debut"), valeur: dates[0], options: P.lundis(dates) })}${P.phrase(T("copierAide", { nom }))}`,
+        envoyer: async (f, _d, j) => { pour = autres.find((l) => l.id === f.get("link")); await appeler("adapt", { link_id: String(f.get("link")), plan_id: plan.id, start_date: String(f.get("start")) }, j); },
+        apres: () => { if (pour) UI.message({ texte: T("copie", { nom: C.autre(pour, "coach") }) }); },
       });
     }
-    function confirmAction(title, message, label, run) {
-      window.titanShell.confirm({ title, message, confirmLabel: label, action: async () => { try { await run(); changed(); } catch (e) { if (e.message !== "STALE") throw new Error(human(e)); } } });
-    }
+    const confirmer = async (question, action, donnees) => { if ((await C.confirmer(question, (j) => appeler(action, donnees, j), { relit: false })).ok) change(); };
 
-    slot.addEventListener("click", (e) => {
-      const b = e.target.closest("button");
-      if (!b || !slot.contains(b) || !ctx.ok()) return;
-      const p = planOf(b.dataset.cpEdit || b.dataset.cpPreview || b.dataset.cpDiscard || b.dataset.cpDup || b.dataset.cpClose || "");
-      if (b.hasAttribute("data-cp-new")) return prepareSheet();
-      if (b.hasAttribute("data-cp-tpl-new")) return templateSheet(null);
-      if (b.dataset.cpTplEdit) return templateSheet(state.library?.programs?.find((g) => g.id === b.dataset.cpTplEdit));
-      if (b.dataset.cpOpen) return openPlan(b.dataset.cpOpen);
-      if (b.dataset.cpEdit && p) return draftSheet(p);
-      if (b.dataset.cpPreview && p) return previewSheet(p);
-      if (b.dataset.cpDup && p) return duplicateSheet(p);
-      if (b.dataset.cpDiscard && p) return confirmAction("Abandonner ce brouillon ?", `Rien n’a été envoyé à ${name}.`, "Abandonner", () => call(ctx, "discard", { id: p.id, revision: p.revision }));
-      if (b.dataset.cpClose && p) return confirmAction("Clore ce cycle ?", `Les séances encore sans réponse sont annulées et les changements en attente retirés. Ce que ${name} a accepté ou fait reste à lui ; la version de clôture garde le programme tel qu’il est.`, "Clore le cycle",
-        () => call(ctx, "close", { id: p.id, revision: p.revision }));
+    place.addEventListener("click", (e) => {
+      const b = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!b || !ctx.ok() || C.occupe()) return;
+      const d = b.dataset, p = leur(d.cpEdit || d.cpPreview || d.cpDiscard || d.cpDup || d.cpClose || "");
+      if (b.hasAttribute("data-cp-relire")) { erreur = ""; dessiner(); lire(); }
+      else if (b.hasAttribute("data-cp-new")) preparer();
+      else if (b.hasAttribute("data-cp-tpl-new")) ecrireModele(null);
+      else if (d.cpTplEdit) ecrireModele(modeles?.programs?.find((g) => g.id === d.cpTplEdit));
+      else if (d.cpOpen) ouvrir(d.cpOpen, b);
+      else if (d.cpEdit && p) adapter(p);
+      else if (d.cpPreview && p) relirePlan(p);
+      else if (d.cpDup && p) copier(p);
+      else if (d.cpDiscard && p) confirmer({ titre: T("abandonnerTitre"), phrase: T("abandonnerPhrase", { nom }), oui: T("abandonner") }, "discard", { id: p.id, revision: p.revision });
+      else if (d.cpClose && p) confirmer({ titre: T("cloreTitre"), phrase: T("clorePhrase", { nom }), oui: T("clore") }, "close", { id: p.id, revision: p.revision });
     });
-    draw();
-    load();
-    return { reload: load, close: () => { for (const d of ctx.sheets) if (d.open) d.close(); } };
+    dessiner();
+    lire();
+    return { reload: lire };
   }
 
-  window.TitanCoachPrograms = { mount };
-})();
+  root.TitanCoachPrograms = { mount };
+})(window);

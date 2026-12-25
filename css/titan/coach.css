@@ -1,0 +1,123 @@
+/* TITAN · Mon coach et Espace coach (HUMAN DESIGN III, lot L8). La conversation, les listes et la colonne de droite viennent de la
+   Communauté (communaute.css) ; ici, le tableau des sportifs et les pièces d'un suivi. Valeurs : jetons.css (tests/jetons.test.mjs). */
+
+/* L'en-tête : le titre, les actions, puis les vues sur toute la largeur du téléphone ; à côté du titre dès la tablette. */
+.cm-main > header > .co-vues { display: block; order: 3; flex: 1 0 100%; }
+.cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
+@media (min-width: 700px) {
+  .cm-main > header > .co-vues { order: 1; flex: 1 1 200px; max-width: 348px; margin-inline: 18px 0; }
+}
+@media (min-width: 1100px) { .cm-main > header > .co-vues { max-width: 400px; } }
+/* Une page ouverte depuis une autre : son titre commence au même pixel que sur les autres pages (tests/e2e/navigation.e2e.mjs). */
+.cm-main > header.fille { min-height: var(--topbar); column-gap: 16px; }
+/* À 320 px, le titre baisse d'un cran : « Inviter » reste à côté de lui. */
+@media (max-width: 340px) { .cm-main > header:has(> .co-vues) > h1 { flex: 1 1 0; font-size: var(--t-20); } }
+#coaching { outline: none; }
+#coaching > * + *, #co-cote > * + *, .co-suite > * + * { margin-top: var(--m-section); }
+#coaching > .bt { width: auto; }
+.co-bloc { display: grid; gap: 12px; align-content: start; }
+:is(.co-bloc, .co-suite, [data-roster-results]) > .bt.t.p44 { justify-self: start; width: auto; margin-inline-start: -16px; }
+.co-bloc > .bt.s.p44, .co-forme > .bt.s.p44 { justify-self: start; width: auto; }
+.co-accueil, .co-forme, .co-tete { display: grid; gap: 16px; }
+.co-accueil { max-width: 520px; }
+.co-dits { display: grid; gap: 4px; }
+.feuille-pied > * + * { margin-top: 8px; }
+.feuille-corps > .co-bloc + .co-bloc, .feuille-corps > * + .co-bloc { margin-top: 28px; }
+
+/* ---------- Mon coach ---------- */
+.titan .co-personne { min-height: 0; padding-block: 0; }
+#coaching > .co-tete + .co-bloc { margin-top: 20px; }
+.co-ecrire:not(.cm-ecrire) { display: flex; align-items: center; gap: 4px; }
+.titan .co-ecrire > input { flex: 1; min-width: 0; min-height: var(--m-bouton); padding: 0 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); }
+.titan .co-ecrire > .ib { color: var(--espace); }
+.titan .co-ecrire > input:focus { outline: none; border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); }
+.cm-message:has(> .ib) { max-width: 100%; }
+.cm-message > .ib { flex: none; align-self: center; margin-inline-end: -8px; color: var(--encre-2); }
+.co-consignes { white-space: pre-line; overflow-wrap: anywhere; }
+.co-etat { color: var(--encre-2); }
+.co-etat[data-ton="attente"] { color: var(--espace); }
+.co-etat[data-ton="avenir"] { color: var(--encre); }
+.co-etat[data-ton="fait"] { color: var(--ok); }
+
+/* ---------- Des valeurs qui se lisent ---------- */
+.co-valeurs { display: grid; }
+.co-valeurs > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.co-valeurs > div + div { border-top: 1px solid var(--trait); }
+.co-valeurs dt { flex: none; }
+.co-valeurs dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.co-chiffres { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.co-chiffres > div { display: grid; gap: 2px; }
+.co-chiffres dd { margin: 0; }
+.co-defile { overflow-x: auto; }
+.titan .co-valeurs-table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.co-valeurs-table caption { padding-bottom: 8px; text-align: start; }
+.titan .co-valeurs-table :is(th, td) { padding: 10px 12px 10px 0; text-align: start; vertical-align: top; font-weight: 400; color: var(--encre); }
+.titan .co-valeurs-table th { font-weight: 650; }
+.titan .co-valeurs-table thead th { color: var(--encre-2); font-weight: 400; }
+.co-valeurs-table tr + tr > *, .co-valeurs-table tbody > tr:first-child > * { border-top: 1px solid var(--trait); }
+.co-valeurs-table small { display: block; color: var(--encre-2); }
+
+/* ---------- Ce qui s'écrit ---------- */
+.co-zone { display: grid; gap: 6px; }
+.co-choix > .lig { min-height: var(--m-rangee-tableau); padding: 8px 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: start; }
+.co-note { gap: 8px; }
+.co-paire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.co-rangs { display: grid; gap: 28px; }
+.titan .co-rang { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.co-rangs > .co-rang + .co-rang { padding-top: 28px; border-top: 1px solid var(--trait); }
+.co-rang > legend { padding: 0; }
+.co-rang > .bt.t.p44 { justify-self: start; margin-inline-start: -16px; }
+
+/* ---------- Le tableau des sportifs ---------- */
+.co-recherche { display: flex; align-items: center; gap: 8px; }
+.co-recherche > .recherche { position: static; flex: 1; max-width: 400px; }
+.co-recherche > .filtre { flex: none; }
+.titan .co-table { width: 100%; border-collapse: collapse; }
+.titan .co-table :is(th, td) { height: 76px; padding: 0 24px 0 0; border-bottom: 1px solid var(--trait); text-align: start; vertical-align: middle; font-weight: 400; }
+.titan .co-table thead th { height: 44px; color: var(--encre-2); white-space: nowrap; }
+.titan .co-table .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.co-table td.t-texte { font-weight: 650; }
+.titan .co-table :is(th, td):last-child { padding-inline-end: 0; }
+.titan .co-table th > a { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); color: var(--encre); text-decoration: none; }
+.co-table th > a > .c { display: grid; }
+.co-table .gr-crete { display: block; width: 162px; }
+.co-table .gr-dessin { display: block; height: 36px; }
+.co-table .bt { width: auto; white-space: nowrap; }
+.titan .co-table :is(th, td):nth-child(2) { width: 186px; }
+.titan .co-table :is(th, td):last-child { width: 1%; }
+.co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
+.titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
+/* Le nom garde dix lettres de large : au-delà, le bouton passe dessous, sous le nom. Rien ne se coupe lettre par lettre. */
+.titan .co-sportif > a { flex: 1 1 10rem; display: flex; align-items: center; gap: 14px; min-height: var(--m-cible-android); color: var(--encre); text-decoration: none; }
+.co-sportif .c { gap: 0; min-width: 0; }
+.co-sportif > .bt { margin-inline-start: auto; }
+[data-invitation] { flex-wrap: wrap; }
+[data-invitation] > .c { flex-basis: 10rem; }
+[data-invitation] > .bt { margin-inline-start: auto; }
+@media (hover: hover) { .co-table tbody tr:hover { background: var(--creux); } }
+
+/* ---------- Un sportif, une conversation ---------- */
+/* Les dates sous la crête : trois si elles tiennent, puis les deux bouts, puis cette semaine seule. */
+[data-semaine] { container-type: inline-size; }
+@container (max-width: 19rem) { [data-semaine] .gr-x > :nth-child(2) { display: none; } }
+@container (max-width: 10rem) { [data-semaine] .gr-x > :first-child { display: none; } }
+.co-mois { display: flex; align-items: center; gap: 4px; }
+.co-mois > p { min-width: 9.5em; text-align: center; }
+.co-jour { display: grid; gap: 4px; }
+.co-dossiers, .co-histoire { display: grid; gap: 14px; }
+.co-dossier { display: grid; gap: 8px; }
+.titan :is(.co-bloc, .co-dossier, .co-forme) > .cm-boutons { column-gap: 20px; }
+.titan :is(.co-bloc, .co-dossier, .co-forme) > .cm-boutons > .bt.t.p44 { margin-inline: 0; padding-inline: 0; }
+.co-dossier + .co-dossier { padding-top: 14px; border-top: 1px solid var(--trait); }
+.titan .co-conversations .ici { background: var(--creux); }
+.co-conversations a.lig { padding-inline: 12px; }
+.co-conversations li + li > .lig { border-top: 1px solid var(--trait); }
+.cm-main[data-vue="conversation"] { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
+@media (min-width: 1100px) {
+  .cm-page:not(:has(> aside:not([hidden]))) > #coaching { max-width: 640px; }
+  .cm-main:is([data-vue="sportifs"], [data-vue="messages"]) > .cm-page > #coaching { max-width: none; }
+  .co-deux { display: grid; grid-template-columns: 320px minmax(0, 640px); gap: 48px; align-items: start; }
+  .co-conversation { display: grid; gap: 20px; }
+  .co-conversation .cm-ecrire { position: sticky; inset: auto; bottom: 0; width: auto; padding: 12px 0; }
+  .co-conversation [data-ct-messages] { display: grid; gap: 12px; }
+}

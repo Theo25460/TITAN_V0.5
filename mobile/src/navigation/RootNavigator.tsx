@@ -57,6 +57,7 @@ import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
 import { AboutScreen } from "../screens/settings/AboutScreen";
 import { FonctionsScreen } from "../screens/settings/FonctionsScreen";
 import { CoachScreen } from "../screens/community/CoachScreen";
+import { CoachTalkScreen } from "../screens/community/CoachTalkScreen";
 import { MyCoachScreen } from "../screens/community/MyCoachScreen";
 import { InboxScreen } from "../screens/inbox/InboxScreen";
 import { ProfileScreen } from "../screens/profile/ProfileScreen";
@@ -220,6 +221,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Fonctions" component={FonctionsScreen} options={{ title: t("common.nav.fonctions") }} />
       <Stack.Screen name="MyCoach" component={MyCoachScreen} options={{ title: t("common.nav.myCoach") }} />
       <Stack.Screen name="Coach" component={CoachScreen} options={{ title: t("common.nav.coach") }} />
+      <Stack.Screen name="CoachTalk" component={CoachTalkScreen} options={{ title: "" }} />
       <Stack.Screen name="TitanPlus" component={TitanPlusScreen} options={{ title: "TITAN+" }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: t("common.nav.deleteAccount") }} />
     </Stack.Navigator>

@@ -18,7 +18,7 @@ test("the composer shows what the link shares now: date, measures, exercises wit
   assert.equal(v.exercises[0].name, "Squat");
   assert.equal(v.exercises[0].summary, "4 × 6 à 80 kg");
   assert.deepEqual(v.exercises[0].sets, ["80 kg × 6 (RIR 2)", "80 kg × 6 (RIR 1)", "80 kg × 6 (RIR 1)", "80 kg × 5 (RIR 0)"]);
-  assert.match(v.checkin, /^Check-in de la semaine du .+, partagé : Fatigue 4\/5 · Sommeil 2\/5 — « Semaine chargée »$/);
+  assert.match(v.checkin, /^Point de la semaine du .+, partagé : Fatigue 4\/5 · Sommeil 2\/5 — « Semaine chargée »$/);
   assert.equal(v.note, "", "the note is not shared");
   assert.equal(v.hidden, "Non partagé par le sportif : la note.");
   assert.ok(!JSON.stringify(FX.compose).includes("Épaule"), "the server never sent the private note");
