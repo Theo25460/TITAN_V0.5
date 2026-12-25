@@ -289,7 +289,7 @@ const tarifsFaq = faq([
 // Capacity diagrams describe existing limits, not a fictional application screen.
 const capacityMeter = (free, label) => `<div class="pub-benefit-meter" role="img" aria-label="${free} ${label} en Classique, 20 avec TITAN+">${Array.from({ length: 20 }, (_, i) => `<span${i < free ? ' class="is-free"' : ""}></span>`).join("")}</div>`;
 const concreteBenefits = `<section class="pub-section" id="concret"><div class="pub-wrap"><div class="pub-head"><h2>Ton entraînement sur la durée</h2></div>
-  <article class="pub-card" data-benefit="comparisons"><h3>Qu’est-ce qui change entre deux périodes ?</h3><p class="pub-price">4 · 12 · 26 <small>semaines complètes</small></p><p>Compare tes séances, tes jours actifs et ton temps de pratique à la période précédente. Choisis tous tes sports ou un seul, puis consulte les semaines et les séances sources.</p><p class="pub-fine">Historique synchronisé, durées estimées signalées. Plus de volume ne signifie pas meilleure performance.</p><a class="pub-link" href="/stats#analyses">Ouvrir les comparaisons</a></article>
+  <article class="pub-card" data-benefit="comparisons"><h3>Qu’est-ce qui change entre deux périodes ?</h3><p class="pub-price">4, 12 ou 26 <small>semaines complètes</small></p><p>Compare tes séances, tes jours actifs et ton temps de pratique à la période précédente. Choisis tous tes sports ou un seul, puis consulte les semaines et les séances sources.</p><p class="pub-fine">Historique synchronisé, durées estimées signalées. Plus de volume ne signifie pas meilleure performance.</p><a class="pub-link" href="/stats#analyses">Ouvrir les comparaisons</a></article>
   <article class="pub-card" data-benefit="reports"><h3>Garde une vue de ton mois ou de ton année.</h3><p>Consulte tes séances, tes jours actifs et ton temps de pratique, par sport et dans le calendrier. Télécharge le même bilan en CSV agrégé, recalculé au moment de l’export.</p><p class="pub-fine">Période courante provisoire ou période précédente complète, durées estimées signalées. Le journal, ses exports CSV/JSON et le bilan simple du mois et de l’année restent gratuits.</p><a class="pub-link" href="/stats#bilans">Ouvrir mon bilan</a></article>
   <article class="pub-card" data-benefit="views"><h3>Retrouve tes analyses habituelles.</h3><p>Nomme jusqu’à 10 vues de comparaison ou de bilan. Retrouve leurs filtres ; les données sont recalculées à chaque ouverture.</p><p class="pub-fine">Paramètres privés, conservés et supprimables à expiration. Favoris, historique et exports de base restent gratuits.</p><a class="pub-link" href="/stats#vues">Retrouver mes vues</a></article>
   <div class="tp-limits">
@@ -320,7 +320,7 @@ writeFileSync(
         <div class="tp-avail">${availNow}${availAndroid}</div>
       </div></section>
       ${concreteBenefits}
-      <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><h2>Les offres en détail</h2><p class="pub-lead">D’abord ce qu’un abonnement ajoute, ensuite tout ce qui reste identique.</p></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach · Coach Ultra</th></tr></thead>${[
+      <section class="pub-section" id="comparer"><div class="pub-wrap"><div class="pub-head"><h2>Les offres en détail</h2><p class="pub-lead">D’abord ce qu’un abonnement ajoute, ensuite tout ce qui reste identique.</p></div><div class="pub-table tp-compare" tabindex="0" role="region" aria-label="Tableau"><table role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Fonction</th><th role="columnheader" scope="col">Classique</th><th role="columnheader" scope="col">TITAN+</th><th role="columnheader" scope="col">Coach, Coach Ultra</th></tr></thead>${[
         ["Ce qu’un abonnement ajoute", "is-added", [
           ["Comparaisons de 4, 12 ou 26 semaines complètes, avec filtre sport", "—", "Inclus", "Inclus"],
           ["Bilans mensuels et annuels détaillés (tous les sports, calendrier) et CSV agrégé", "—", "Inclus", "Inclus"],
@@ -337,7 +337,7 @@ writeFileSync(
           ["Analyses de base, tendances et historique", "Inclus", "Inclus", "Inclus"],
           ["Bilan simple du mois et de l’année, avec image à partager", "Inclus", "Inclus", "Inclus"],
           ["Grades, niveau par sport, jours visés, collection", "Inclus", "Inclus", "Inclus"],
-          ["Campagnes d’aventure", "4 mondes · 36 chapitres", "4 mondes · 36 chapitres", "4 mondes · 36 chapitres"],
+          ["Campagnes d’aventure", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres", "4 mondes, 36 chapitres"],
           ["Communauté, défis entre amis et défis communs, équipe", "Inclus", "Inclus", "Inclus"],
           ["Profil public et images à partager", "Inclus", "Inclus", "Inclus"],
           ["XP, crédits, plafonds", "Identiques", "Identiques", "Identiques"],

@@ -17,11 +17,11 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     foot: { help: "Hilfe", trust: "Vertrauen", terms: "Nutzungsbedingungen (auf Französisch)", notice: "Impressum (auf Französisch)", rules: "Community-Regeln (auf Französisch)", hub: "Vertrauenszentrum (auf Französisch)", french: "Auf Französisch", features: "Funktionen", levels: "Level und XP", changelog: "Neuigkeiten" },
     play: "Bei Google Play herunterladen",
     machine: "Die deutschen Seiten dieser Website sind eine maschinelle Übersetzung der französischen Seiten und wurden noch nicht von einem Menschen geprüft. Maßgeblich ist die französische Fassung.",
-    copyright: "© 2026 TITAN · Website ohne Werbung · Screenshots mit Beispieldaten",
+    copyright: "© 2026 TITAN. Website ohne Werbung. Screenshots mit Beispieldaten.",
     settingsLink: "Meine Datenschutz-Einstellungen (auf Französisch)",
     onThisPage: "Auf dieser Seite",
     inFrench: "auf Französisch",
-    final: { h2: "Deine nächste Einheit<br>zählt schon.", lead: "Wähle deine Sportarten und trag deine erste Einheit ein. Ohne Konto zum Ausprobieren, ohne Kreditkarte zum Bleiben.", start: "Loslegen", login: "Ich habe ein Konto" },
+    final: { h2: "Ohne Konto ausprobieren.", lead: "Wähle deine Sportart und trag deine erste Einheit ein, ohne Kreditkarte.", start: "Loslegen", login: "Ich habe ein Konto" },
   };
   const t = { ...chrome, chrome };
   const { docLayout, guideLayout, homeLayout } = layouts(t);
@@ -115,7 +115,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["star", "Die Sammlung", "Abzeichen, Meilensteine, Rekorde, Saisontitel, Rangrahmen: dein Weg, erzählt, ohne etwas aufzublasen."],
       ["shield", "Die Fairness", "Dieselben Obergrenzen für alle, Abonnenten eingeschlossen. Eine Einheit, die mehr als 30 Tage nach ihrem Datum eingetragen wird, kommt ohne XP ins Trainingstagebuch."],
     ], 2)}
-    <h3>Das Abenteuer</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Kostenlos"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]} · ${WORLDS[w.id][2]}</p></article>`).join("")}</div>
+    <h3>Das Abenteuer</h3><div class="pub-grid cols-4">${C.worlds.map((w) => `<article class="pub-world"><img src="/assets/renaissance/${w.image}-xs.webp" width="480" height="270" alt="" loading="lazy" decoding="async"><span class="pub-tier${w.tier === "plus" ? " plus" : ""}">${w.tier === "plus" ? "TITAN+" : "Kostenlos"}</span><h3>${WORLDS[w.id][0]}</h3><p>${WORLDS[w.id][1]}</p><p class="pub-fine">${WORLDS[w.id][2]}</p></article>`).join("")}</div>
     <h3>Mit anderen vorankommen. Ohne alles zu zeigen.</h3>${cards([
       ["send", "Der Feed", "Ein Rekord, ein Leuchtfeuer, eine starke Woche: Du entscheidest, was deine Freunde sehen, Beitrag für Beitrag. Sie können dich anfeuern."],
       ["flag", "Herausforderungen ohne Einsatz", "Unter Freunden, in Minuten Anstrengung oder in aktiven Tagen. Keine Credits im Spiel, höchstens 90 Minuten pro Tag gezählt."],

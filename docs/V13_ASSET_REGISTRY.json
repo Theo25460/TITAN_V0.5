@@ -1750,7 +1750,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            68
+            65
           ],
           "evidence": "literal"
         },
@@ -1880,7 +1880,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            4
+            5
           ],
           "evidence": "literal"
         },
@@ -16664,7 +16664,7 @@
         {
           "source": "css/titan/offre.css",
           "lines": [
-            68
+            65
           ],
           "evidence": "literal"
         },
@@ -17562,8 +17562,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 45769,
-      "version": "sha256:56e9e4758ae976020bd04f123779b434397f28adf9970013fbcd4521beafa083",
+      "bytes": 45748,
+      "version": "sha256:477f17689d91c48e042ee2515cb3903d57eee29f915c0a2671ae9ea11f940dd1",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

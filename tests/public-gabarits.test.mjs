@@ -180,3 +180,26 @@ test("les réglages de confidentialité se montrent comme un compte neuf les tro
   const eteints = /publicProfile"?: ?false, "?showStats"?: ?false, "?socialPresence"?: ?false, "?friendRankings"?: ?false/;
   for (const f of ["js/state.js", "mobile/src/data/api.ts", "supabase/migrations/20261005180000_ascension_private_by_default.sql"]) assert.match(lire(f), eteints, f);
 });
+
+test("DES-01 : l'ambre veut dire « un record » ; aucune page publique ne s'en sert pour une offre, un bouton ou un filet", () => {
+  for (const f of ["offre", "public", "aide"]) assert.doesNotMatch(lire(`css/titan/${f}.css`), /var\(--(?:sur-)?ambre|--am\b/, `${f}.css`);
+  for (const [f, html] of pages) assert.doesNotMatch(html, /ambre|--am\b|#F4BB54/i, f);
+});
+
+// Restent : le titre de sept calculs (le même que dans les résultats de recherche), le fil d'Ariane, qui dit la même chose que la donnée structurée, et la ligne de version des textes juridiques, lue mot pour mot par
+// tests/v13-legal-assets.test.mjs.
+test("DES-10 : dans le texte des pages publiques, deux informations se séparent par une virgule ou un point, jamais par un point médian", () => {
+  const fautes = [];
+  for (const [f, html] of pages) {
+    const texte = html.slice(html.indexOf("<body")).replace(/<(script|style)\b.*?<\/\1>/gs, "").replace(/<span aria-current="page">[^<]*<\/span>|<h1>[^<]*<\/h1>/g, "")
+      .replace(/<p class="pub-fine">[^<]* · (?:mise à jour le|updated on|aktualisiert am) [^<]*<\/p>/g, "");
+    for (const m of texte.matchAll(/.{0,40}·.{0,40}/g)) fautes.push(`${f} : ${m[0]}`);
+  }
+  assert.deepEqual(fautes.slice(0, 12), [], `${fautes.length} faute(s)`);
+  for (const f of ["public-sports-tools", "public-volume", "public-grade"]) assert.doesNotMatch(lire(`js/${f}.js`), /·/, `${f}.js écrit aussi dans la page`);
+  assert.match(lire("titan-plus.html"), />4, 12 ou 26 <small>semaines complètes</);
+});
+
+test("TXT-03 : la dernière section dit un fait, pas un slogan", () => {
+  for (const [f, html] of pages) assert.doesNotMatch(html, /compte déjà\.|already counts\.|zählt schon\./, f);
+});

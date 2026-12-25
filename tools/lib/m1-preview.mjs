@@ -63,8 +63,8 @@ function card(list) {
     return [unitWord[row[2]] || "la durée", "la durée", "le ressenti", ...sportMeasures(ex.id).map((m) => m.toLowerCase())].filter((m, i, all) => all.indexOf(m) === i).slice(0, 6).join(", ");
   };
   return `<article class="m1-card" aria-label="Exemple de séance" data-m1-panel>
-      <p class="m1-card-tag" data-m1-label>Exemple · données fictives · rien n’est enregistré</p>
-      <div class="m1-card-head"><h3>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.label)}</span>`)}</h3><p>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.line)}</span>`)} · ressenti ${EFFORTS.map((e) => `<span data-effort="${e.rpe}">${e.label.toLowerCase()}</span>`).join("")}</p></div>
+      <p class="m1-card-tag" data-m1-label>Exemple fictif, rien n’est enregistré</p>
+      <div class="m1-card-head"><h3>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.label)}</span>`)}</h3><p>${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.line)}</span>`)}, ressenti ${EFFORTS.map((e) => `<span data-effort="${e.rpe}">${e.label.toLowerCase()}</span>`).join("")}</p></div>
       <p class="m1-figure">${each((ex, i) => `<span ${attrs(ex, i)}>${esc(ex.derived.replace(", calculée pour toi", ""))}</span>`)}</p>
       <details class="m1-info"><summary>Comment est-ce calculé ?</summary>
       <p>${list.length === 1 && list[0].id === "bouldering" ? "Un bloc peut demander plusieurs essais. Garde la cotation de la salle et distingue les passages tentés des blocs réussis." : list.length === 1 && list[0].id === "muscu_gym" ? "Quatre séries pour chacun des quatre exercices donnent seize séries. Note la charge et les répétitions de chacune pour retrouver ta dernière séance." : "La vitesse divise la distance par la durée. L’allure indique le temps par kilomètre ou par 100 m en natation. Une mesure absente reste absente."}</p>

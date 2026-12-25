@@ -103,7 +103,7 @@ const FOOTER = [
   ["Comprendre", [["/debuter-titan", "Bien démarrer"], ["/niveaux-et-xp", "Niveaux et XP"], ["/aventures-sportives", "L’aventure"], ["/comprendre-mes-donnees", "Mes données"]]],
   ["Confiance", [["/service", "Aide"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
 ];
-const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité · Captures : données fictives</small>`);
+const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN. Site sans publicité. Captures : données fictives.</small>`);
 
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {
@@ -198,7 +198,7 @@ const faq = (items, title = "Les questions qu’on nous pose") => ({
   html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><h2>${title}</h2></div><div class="pub-faq">${faqRows(items)}</div></div></section>`,
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
-const finalCta = ({ sport = null, visuel = "" } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis ton sport et note ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
+const finalCta = ({ sport = null, visuel = "" } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Essaie sans compte.</h2><p class="pub-lead">Choisis ton sport et note ta première séance, sans carte bancaire.</p>
   <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer</a><a class="asc-btn asc-btn-ghost" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;

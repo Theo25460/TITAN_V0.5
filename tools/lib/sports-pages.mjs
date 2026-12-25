@@ -9,7 +9,7 @@ const all=[...tools,
   {id:"volume",path:"/calcul-volume-musculation",category:"Musculation",name:"Volume de musculation",metric:"Tonnage par série"},
   {id:"grade",path:"/suivi-escalade",category:"Escalade",name:"Cotations de bloc",metric:"Fontainebleau et V-scale"}];
 const lookup=id=>all.find(t=>t.id===id);
-const links=ids=>ids.split(" ").map(lookup).map(t=>`<a href="${t.path}">${esc(t.name)}</a>`).join(" · ");
+const links=ids=>ids.split(" ").map(lookup).map(t=>`<a href="${t.path}">${esc(t.name)}</a>`).join(", ");
 const suggested={
   "/suivi-velo":"ftp braquet moyenne pente", "/journal-course-a-pied":"allure passages fractionne piste",
   "/carnet-musculation":"force volume", "/calcul-volume-musculation":"force",
@@ -19,7 +19,7 @@ const suggested={
 export function toolsFor(route){
   const ids=suggested[route];
   if(!ids) return "";
-  return `<nav class="pub-prose" aria-label="Calculs sportifs"><p>${ids==="grade"?"":links(ids)+" · "}<a href="${hub}">Tous les outils sportifs gratuits</a></p></nav>`;
+  return `<nav class="pub-prose" aria-label="Calculs sportifs"><p>${ids==="grade"?"":links(ids)+", "}<a href="${hub}">Tous les outils sportifs gratuits</a></p></nav>`;
 }
 
 function field([label,value,kind,min,max],i){
@@ -53,7 +53,7 @@ function calculator(t){
       <aside><h2>Dans ton journal TITAN Ascent</h2>${ecran(t.path,{sport:t.sport})}<p>${esc(t.tip)}</p>
       <p>Essaie le <a href="${t.guide}">${t.guideName}</a> sans compte. Tu peux ensuite créer ton compte gratuit pour retrouver tes séances.</p>
       ${join(t.id==="tapis"?"treadmill":t.sport,t.cta)}</aside></div>
-    <nav class="st-next" aria-label="Autres calculs">${links(t.more)} · <a href="${hub}">Tous les outils</a></nav></article>`;
+    <nav class="st-next" aria-label="Autres calculs">${links(t.more)}, <a href="${hub}">Tous les outils</a></nav></article>`;
   writeFileSync(t.path.slice(1)+".html",page({route:t.path,title:t.title+" | TITAN",description:t.intro,body,breadcrumb:crumb,styles,scripts:["/js/public-sports-tools.js?v=1"]}));
 }
 tools.forEach(calculator);

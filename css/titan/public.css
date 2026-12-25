@@ -13,7 +13,7 @@
 :root {
   --bg: var(--fond); --bg-1: var(--fond-feuille); --bg-2: var(--creux); --bg-3: var(--creux-2);
   --tx: var(--encre); --tx-2: var(--encre-2); --tx-3: var(--encre-2); --line: var(--trait); --line-2: var(--trait); --line-4: var(--trait-ctl);
-  --cy: var(--cyan); --cy-2: var(--cyan); --am: var(--ambre); --rule: 1px solid var(--trait);
+  --cy: var(--cyan); --cy-2: var(--cyan); --rule: 1px solid var(--trait);
 }
 @view-transition { navigation: auto; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
@@ -148,7 +148,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-q strong { font-weight: 650; }
 .pub-world { display: grid; align-content: start; gap: 6px; padding-block: 12px; }
 .pub-world img { width: 100%; height: auto; border-radius: var(--r-grand); }
-.is-plus .pub-eyebrow { color: var(--ambre); }
+.is-plus .pub-eyebrow { color: var(--encre); }
 .pub-tier { color: var(--cyan); font-size: var(--t-14); font-weight: 650; }
 .pub-table { overflow-x: auto; }
 .pub-table table { width: 100%; border-collapse: collapse; font-size: var(--t-14); line-height: 1.43; }

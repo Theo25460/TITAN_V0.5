@@ -64,7 +64,7 @@ for (const width of [320, 390, 1440]) {
       assert.deepEqual(await shown(page, "#essayer a[data-m1-cta=record]"), ["Enregistrer une vraie séance de vélo"]);
       assert.equal(await page.locator("#essayer a[data-m1-cta=record][data-m1-for=cycling]").getAttribute("href"), "/onboarding?sport=cycling");
       assert.equal(await page.locator("#essayer a[data-m1-cta=login][data-m1-for=cycling]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
-      assert.match((await shown(page, "#essayer [data-m1-label]"))[0], /Exemple · données fictives · rien n’est enregistré/i);
+      assert.match((await shown(page, "#essayer [data-m1-label]"))[0], /Exemple fictif, rien n’est enregistré/i);
       // The adventure layer: one estimate, the server rule's number, said to be an estimate that credits nothing.
       await page.locator('#essayer label[for="m1-rpg"]').click();
       const xp = await shown(page, "#essayer [data-m1-xp] > span");
