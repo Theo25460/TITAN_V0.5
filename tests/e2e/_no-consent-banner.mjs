@@ -13,11 +13,12 @@ import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 process.env.TZ = "Europe/Paris";
 const DECALAGE = new Date(process.env.INSTANT_ESSAI || "2026-12-24T12:00").getTime() - Date.now();
 const decaler = (ms) => {
-  const Vraie = Date, maintenant = () => Vraie.now() + ms;
+  const Vraie = Date, avant = Vraie.now.bind(Vraie);
+  // La vraie horloge est décalée elle-même : un essai qui pose son propre Date.now est obéi, par « new Date() » aussi.
+  Vraie.now = () => avant() + ms;
   globalThis.Date = new Proxy(Vraie, {
-    construct: (t, a, n) => Reflect.construct(t, a.length ? a : [maintenant()], n === globalThis.Date ? t : n),
-    apply: () => String(new Vraie(maintenant())),
-    get: (t, k, r) => (k === "now" ? maintenant : Reflect.get(t, k, r)),
+    construct: (t, a, n) => Reflect.construct(t, a.length ? a : [t.now()], n === globalThis.Date ? t : n),
+    apply: (t) => String(new Vraie(t.now())),
   });
 };
 decaler(DECALAGE);

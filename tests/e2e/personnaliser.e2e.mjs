@@ -168,7 +168,8 @@ test("Hors de portée : l'écran dit ce qu'il manque, sans bouton d'achat ; TITA
 });
 
 test("Solde : toucher les crédits dit d'où ils viennent et le plafond de la semaine", async (t) => {
-  const { page } = await atelier(t);
+  // La semaine compte ses séances jusqu'à aujourd'hui : un jeudi, elle en a trois.
+  const { page } = await atelier(t, "regulier", { now: new Date("2026-12-24T12:00:00") });
   assert.equal(await page.locator("[data-solde]").getAttribute("aria-label"), "1 260 crédits, voir d’où ils viennent".replace("1 260", (await page.locator("[data-solde]").innerText()).trim()));
   await page.locator("[data-solde]").click();
   const f = feuille(page);
