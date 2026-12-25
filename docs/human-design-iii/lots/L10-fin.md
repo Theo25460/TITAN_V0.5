@@ -6,7 +6,7 @@ NAV-10), compter les treize parcours, mesurer les règles d'écran, compter les 
 ## 1. Chaque fonction a sa porte
 
 L'essai part de l'Accueil, ne touche que ce qui se voit et compte. Site : `tests/e2e/portes.e2e.mjs`, 44 portes. Application :
-`mobile/__tests__/portes.test.tsx`, 38 portes. Le chiffre est le nombre de touchers. Aucune porte n'a dû être créée : elles existaient toutes.
+`mobile/__tests__/portes.test.tsx`, 40 portes. Le chiffre est le nombre de touchers. Aucune porte n'a dû être créée : elles existaient toutes.
 
 | Fonction de l'ancien annuaire | Site | | Application | |
 |---|---|---|---|---|
@@ -15,7 +15,7 @@ L'essai part de l'Accueil, ne touche que ce qui se voit et compte. Site : `tests
 | Séance en direct, avec le GPS | Séance, le sport, En direct, Démarrer | 4 | Séance, le sport, En direct, Démarrer | 4 |
 | Importer une séance | Séance, Importer | 2 | Séance, Importer | 2 |
 | Importer mon historique | portrait, Réglages, Importer, Un historique | 4 | portrait, Réglages, Importer | 3 |
-| Routines de musculation | Séance, la routine | 2 | Séance, « Haut du corps » (essai `routines`) | 2 |
+| Routines de musculation | Séance, la routine | 2 | Séance, la routine | 2 |
 | Prévoir ma semaine | la semaine de l'Accueil | 1 | la semaine de l'Accueil | 1 |
 | Mes parcours et points | n'existe pas sur le site | | Progrès, menu, Mes parcours | 3 |
 | Mes sports | portrait, Réglages, Mes sports | 3 | le même chemin | 3 |

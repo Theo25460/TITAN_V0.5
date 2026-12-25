@@ -52,6 +52,7 @@ const PORTES: Porte[] = [
   ["Communauté", ["tab-community"], "Community"],
   ["Quêtes de la semaine", ["tab-adventure"], "Adventure", undefined, "Adventure"],
   ["Événements communs", ["tab-community", "community-view-defis"], "Community"],
+  ["Défis par lien", ["tab-community", "community-view-defis", "launch-lien"], "Community", "new-challenge-lien"],
   ["Atelier, personnalisation", ["tab-profile-button", "profile-atelier"], "Atelier"],
   ["TITAN+", ["tab-profile-button", "profile-subscription"], "TitanPlus"],
   ["Coaching, côté sportif", ["tab-profile-button", "profile-coach"], "MyCoach", undefined, "MyCoach"],
@@ -86,6 +87,19 @@ test.each(PORTES.map(([nom, ...reste]) => ({ nom, reste })))("NAV-08 : « $nom �
   if (gestes.includes("record-gpx")) expect(mockChoisirFichier).toHaveBeenCalled();
   if (vu) expect(a.trouver(vu)).toBeTruthy();
   expect(a.touches()).toBeLessThanOrEqual(4);
+});
+
+test("NAV-08 : une routine de musculation se recharge en deux touchers, ses séries comprises", async () => {
+  const hooks = jest.requireMock("../src/data/hooks") as { usePrefs(): object };
+  const { routinesOf } = jest.requireActual("../src/core/routines") as { routinesOf: (x: unknown) => unknown[] };
+  const routines = routinesOf([{ id: "a", label: "Haut du corps", exercises: [{ name: "Développé couché", sets: [{ reps: 8, weight: 60 }] }] }]);
+  jest.spyOn(hooks, "usePrefs").mockReturnValue({ ...hooks.usePrefs(), routines });
+  const a = await ouvrirAppli();
+  await a.toucher("tab-record");
+  await a.toucher({ nom: /^Haut du corps/ });
+  expect(a.ecran()).toBe("SessionForm");
+  expect(a.touches()).toBe(2);
+  expect(screen.getAllByText(/Développé couché/).length).toBeGreaterThan(0);
 });
 
 test("NAV-08 : la contestation et les votes s'ouvrent dans l'Aide du site, depuis l'Aide de l'application", async () => {
