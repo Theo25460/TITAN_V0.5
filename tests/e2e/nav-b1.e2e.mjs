@@ -1,4 +1,4 @@
-// HD3 L1 — the five tabs, the same with or without the old screens.nav_b1 flag, and « Toutes les fonctions » (/fonctions), in a real browser.
+// HD3 L1 — the five tabs, the same with or without the old screens.nav_b1 flag, and the old address of « Toutes les fonctions », in a real browser.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -38,7 +38,7 @@ test("the five tabs are the same whatever the old flag says; a page of Progrès 
     assert.equal(await page.getAttribute('.asc-tabbar a[href="/journal"]', "aria-current"), "true", "Progrès is where we are");
     assert.equal(await page.getAttribute(".asc-topbar .coq-portrait", "href"), "/profile");
     assert.equal(await page.getAttribute(".asc-topbar .coq-cloche", "href"), "/notifications");
-    // The directory of functions is no longer a door of the navigation (its page goes in lot L10).
+    // The directory of functions is no longer a door of the navigation; its page is gone (HD3 L10).
     assert.equal(await page.locator('.asc-topbar a[href="/fonctions"], .asc-rail a[href="/fonctions"], .asc-tabbar a[href="/fonctions"]').count(), 0);
     await context.close();
   }
@@ -61,32 +61,16 @@ test("no label of the navigation is cut at 320 px, and no single key leaves the 
   await context.close();
 });
 
-test("Toutes les fonctions: synonyms, honest empty state, three pins at most, kept at the top of the page", async () => {
-  const { page, context } = await open("/fonctions", true);
-  await page.fill("#fn-q", "boutique");
-  assert.deepEqual(await page.$$eval(".fn-link .asc-row-title", e => e.map(x => x.textContent)), ["Atelier — Personnalisation"]);
-  await page.fill("#fn-q", "xyzzy");
-  assert.match(await page.textContent(".fn-empty"), /Aucune fonction ne répond à « xyzzy »/);
-  await page.click("[data-fn-clear]");
-  await page.click('[data-pin="records"]');
-  // Critique C-05: the focus stays on the pressed copy (its group), not on the copy « Mes raccourcis » gains.
-  assert.notEqual(await page.evaluate(() => document.activeElement?.closest(".fn-group")?.getAttribute("aria-labelledby")), "fn-pins");
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.pin), "records");
-  for (const id of ["atelier", "pas"]) await page.click(`.fn-group:not([aria-labelledby="fn-pins"]) [data-pin="${id}"]`);
-  // aria-disabled (not disabled): a person still gets the explanation; Playwright refuses to click it, so the click is dispatched.
-  await page.$eval('[data-pin="journal"]', b => b.click());
-  assert.match(await page.textContent("#fn-count"), /Trois raccourcis au plus/);
-  assert.deepEqual(await page.evaluate(() => window.TitanPins.list()), ["records", "atelier", "pas"]);
-  assert.deepEqual(await page.$$eval('[aria-labelledby="fn-pins"] .asc-row-title', e => e.map(x => x.textContent)), ["Records", "Atelier — Personnalisation", "Mes pas"]);
-  await context.close();
-});
-
-test("a function behind a closed flag is not listed in the directory", async () => {
-  const { page, context } = await open("/fonctions", true);
-  const titles = await page.$$eval(".fn-link .asc-row-title", e => e.map(x => x.textContent));
-  assert.ok(titles.includes("Séances") && !titles.includes("Séance en direct") && !titles.includes("Sortie GPS"));
-  // Critique C-08: the import hub is behind screens.activityhub.
-  assert.ok(!titles.includes("Importer une séance (GPX, montre)"));
+test("NAV-08 : l'annuaire des fonctions a laissé la place à l'Aide ; ce que la personne avait épinglé n'est pas effacé", async () => {
+  const { page, context } = await open("/stats");
+  await page.evaluate(() => localStorage.setItem("titan_pins_v1:quelqu-un", JSON.stringify(["records", "atelier"])));
+  for (const adresse of ["/fonctions", "/fonctions.html"]) {
+    await page.goto(BASE + adresse);
+    assert.equal(new URL(page.url()).pathname, "/service", adresse);
+    assert.equal(await page.getByRole("heading", { level: 1, name: "Aide" }).count(), 1);
+    assert.equal(await page.getByRole("searchbox").count() + await page.getByRole("textbox", { name: /Chercher/ }).count() > 0, true, "l'Aide a sa recherche");
+  }
+  assert.equal(await page.evaluate(() => localStorage.getItem("titan_pins_v1:quelqu-un")), JSON.stringify(["records", "atelier"]));
   await context.close();
 });
 

@@ -724,7 +724,7 @@ test("assistance labels: every shell consumer bypasses the previous cached label
     for (const version of ['300.0', '300.2', '300.3', '300.10']) await cache.put('/js/app/shell.js?v=' + version, new Response(stale, { headers: { 'content-type': 'text/javascript' } }));
   }, shell);
   const consumers = readdirSync(ROOT).filter(name => name.endsWith('.html') && /src="\/js\/app\/shell\.js\?/.test(readFileSync(ROOT + '/' + name, 'utf8')));
-  assert.equal(consumers.length, 21, 'all current shell consumers are exercised (V1.7.7: sortie; V2.0 B2: fonctions; HD3 L1: reglages, notifications; HD3 L3: carriere removed)');
+  assert.equal(consumers.length, 20, 'all current shell consumers are exercised (V1.7.7: sortie; HD3 L1: reglages, notifications; HD3 L3: carriere removed; HD3 L10: fonctions removed)');
   for (const filename of consumers) {
     const path = '/' + filename.replace(/\.html$/, '') + (filename === 'onboarding.html' ? '?again=1' : '');
     await page.goto(BASE + path, { waitUntil: 'load' });

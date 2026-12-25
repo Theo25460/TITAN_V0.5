@@ -205,17 +205,18 @@ from = "/objectifs"
 to = "/objectifs.html"
 status = 200
 
-# B2: « Toutes les fonctions », the directory of what TITAN does (searchable, synonyms).
+# L'annuaire « Toutes les fonctions » a laissé la place à l'Aide (NAV-08).
 [[redirects]]
 from = "/fonctions.html"
-to = "/fonctions"
+to = "/service"
 status = 301
 force = true
 
 [[redirects]]
 from = "/fonctions"
-to = "/fonctions.html"
-status = 200
+to = "/service"
+status = 301
+force = true
 
 # La Carrière est devenue la période « Depuis le début » des Statistiques (PRO-30).
 [[redirects]]
@@ -1495,16 +1496,6 @@ X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
 for = "/objectifs"
-[headers.values]
-X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-for = "/fonctions"
-[headers.values]
-X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-for = "/fonctions.html"
 [headers.values]
 X-Robots-Tag = "noindex, nofollow"
 
