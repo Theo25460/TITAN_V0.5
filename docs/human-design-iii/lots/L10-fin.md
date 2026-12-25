@@ -220,6 +220,8 @@ Pièces mortes retirées : `ProgramGrid`, `Segmented`, `SportFamilyPicker`, `Ses
   dans `css/ascension.css` (`.asc-h3`, `.asc-small`, `.rt-row-name`, `.rt-cmp-date`). Elles vont à la branche `design/hd3-l10-fonctions`.
 - La charte dit qu'un filtre choisi est « plein ». Le site et l'application le teintent, avec un trait de couleur. Les deux sont pareils ;
   rien n'est changé, la charte ne se touche pas.
+- Texte à 200 %, 46 écrans de l'aperçu à 390 px : rien ne déborde, aucun mot coupé. Deux titres longs de la barre finissent par « … » : « Mot
+  de passe oublié » et « Musculation en salle ». Cette barre est dessinée par Android ou par l'iPhone : à regarder sur un téléphone.
 - DES-06 et le test des trois secondes demandent des personnes.
 
 Une mesure fausse, expliquée : une fois sur trente environ, un titre était lu à 20 px au lieu de 56. En mouvement réduit, chaque changement
@@ -259,7 +261,7 @@ TXT-01 est fait, avec ces phrases et ce tableau.
 
 ## 5. Les preuves, numéro par numéro
 
-[PREUVES.md](../PREUVES.md) donne une ligne à chacun des 238 problèmes. `outils/preuves.mjs` l'écrit ; `donnees/preuves.json` porte les 112
+[PREUVES.md](../PREUVES.md) donne une ligne à chacun des 238 problèmes. `outils/preuves.mjs` l'écrit ; `donnees/preuves.json` porte les 114
 lignes corrigées à la main. 226 sont faits, 8 à confirmer par une personne ou un appareil, 2 faits en partie, 2 restent.
 
 | État | Numéros |
@@ -270,6 +272,16 @@ lignes corrigées à la main. 226 sont faits, 8 à confirmer par une personne ou
 
 PLT-07 : 265 textes restent dans le code de quinze fichiers du site. Les déplacer ne changerait rien à l'écran et risquerait une erreur en fin
 de chantier. `textes-cles.test` refuse d'en ajouter un seul.
+
+La relecture a trouvé cinq lignes dont l'essai n'aurait pas échoué sans elles. Corrigées, chacune vue rouge sur une faute posée exprès :
+
+| Numéro | Ce que l'essai vérifie maintenant |
+|---|---|
+| NAV-22 | `feuilles-agrandies.e2e` aussi : chaque feuille, à 320 et 390 px, au texte normal et à 200 % |
+| SEA-22 | l'XP annoncée porte son nombre, « +300 XP » la remplace, aucune image |
+| COM-02 | les douze structures d'avant se lisent en entier ; les lire n'efface rien ; aucune migration sur la branche |
+| PRO-08 | toutes les phrases des trois langues, 4 300 appels du code, et chaque écran rendu par `screens.test` |
+| ACC-07 | le nom, la phrase et la balise écrits par l'Accueil sont ceux écrits par l'Aventure |
 
 Trouvé en relisant :
 
@@ -295,7 +307,7 @@ anglais et en allemand, par une machine : pas par une personne dont c'est la lan
 | `sortie-gps.e2e` : les quatre champs nommés sur la rangée « Réglages » | trois informations sur une ligne | le même essai relit le quatrième choix dans la feuille, après rechargement |
 
 Essais ajoutés à `package.json` : `tests/regles-textes.test.mjs` à cette étape ; `portes`, `parcours` et `regles-ecrans` (e2e) à la première.
-Dans l'application : `mobile/__tests__/regles.test.ts`.
+Dans l'application : `mobile/__tests__/regles.test.ts` et `accolades.test.ts`, joués par la suite sans liste à tenir.
 
 ## 7. Les treize points de « Terminé »
 
@@ -309,7 +321,7 @@ Dans l'application : `mobile/__tests__/regles.test.ts`.
 | 4. Plafonds | vrai pour ce qui est mesuré | `plafonds.e2e` et les essais de chaque écran ; section 4 |
 | 5. Nombre de touchers | vrai | section 2 |
 | 6. Écrans regardés aux cinq largeurs | en partie | mesurés à 320, 390, 1440 et 1920 px. Le regard d'une personne reste |
-| 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e`. VoiceOver et TalkBack : à confirmer |
+| 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e` et `feuilles-agrandies.e2e`. VoiceOver et TalkBack : à confirmer |
 | 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
 | 9. `pnpm run verify` et toute la suite | non joué ici en entier | les essais des écrans touchés sont dans le rapport |
 | 10. Calcul, base, sécurité | en partie | essais de calcul verts, aucune migration. `pnpm run test:db` non joué ici |
