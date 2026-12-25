@@ -3,13 +3,14 @@
    paths, every failure rendered with what to do next, a result saved as a planned route or followed at once. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { drag, surface, touch } from "../test-fixtures/carte";
+import { drag, fingers, surface, touch } from "../test-fixtures/carte";
 import { DrawMap } from "../src/components/DrawMap";
 import { GpsNav } from "../src/core";
 import { keepDrawing, keptDrawing } from "../src/lib/drawnRoute";
 import { addPlace } from "../src/lib/places";
 import { saveBasemap } from "../src/lib/gpsPrefs";
 import * as tiles from "../src/lib/tiles";
+import { toScreen, type View as MapView } from "../src/lib/tiles";
 import { listOfflineRoutes, loadRouteForFollow, pendingLibraryRoutes, saveRouteOffline, _resetLibraryForTests } from "../src/lib/routeLibrary";
 
 const mockApi = { siteFunction: jest.fn(), routeSaveV2: jest.fn(), routesLibrary: jest.fn(), routeGetV2: jest.fn(), routeRename: jest.fn() } as Record<string, jest.Mock>;
@@ -228,6 +229,57 @@ test("every gesture is undone: a point moved with the finger, one removed, the l
   [0, 1, 2].forEach(() => fireEvent.press(screen.getByTestId("draw-undo")));
   expect(map().vertices).toEqual([]);
   expect(screen.getByTestId("draw-undo").props.accessibilityState.disabled).toBe(true);
+});
+
+describe("two fingers never draw", () => {
+  /** Three points, the second one chosen: under a finger it would follow it. */
+  const chosen = async () => {
+    await withRoute();
+    wrap();
+    await screen.findByTestId("draw-map-surface");
+    touch(80, 380); touch(180, 200); touch(300, 380);
+    touch(180, 200);
+    expect(map().selected).toBe(1);
+    return map().vertices;
+  };
+  const undo = () => fireEvent.press(screen.getByTestId("draw-undo"));
+
+  test("a pinch that begins on the chosen point zooms and moves nothing; the finger that stays moves the map, not the point", async () => {
+    const was = await chosen(), z = map().view.z;
+    fingers([180, 200], [[[180, 200], [220, 200]], [[160, 200], [240, 200]], [[120, 200], [280, 200]], [[120, 200]], [[60, 260]], [[40, 300]]]);
+    expect(map().vertices).toEqual(was);
+    expect(map().view.z).toBe(z + 1);
+    // Nothing to undo in that gesture: « Annuler » takes back the last point placed.
+    undo();
+    expect(map().vertices).toEqual(was.slice(0, 2));
+  });
+
+  test("the second finger comes while the point is being moved: the point goes back to its place, still chosen", async () => {
+    const was = await chosen();
+    fingers([180, 200], [[[180, 230]], [[180, 260]], [[180, 260], [220, 260]], [[150, 260], [260, 260]], [[150, 260]], [[150, 330]]]);
+    expect(map().vertices).toEqual(was);
+    expect(map().selected).toBe(1);
+    undo();
+    expect(map().vertices).toEqual(was.slice(0, 2));
+  });
+
+  test("two fingers laid down and lifted without moving: no point is born, none is chosen", async () => {
+    const was = await chosen();
+    fingers([120, 100], [[[120, 100], [200, 100]]]);
+    fingers([120, 100], [[[120, 100], [200, 100]], [[120, 100]]]);
+    expect(map().vertices).toEqual(was);
+    fingers([80, 380], [[[80, 380], [200, 100]]]);
+    expect(map().selected).toBe(1);
+  });
+
+  test("one finger afterwards works as before, and « Annuler » puts the moved point back where it was", async () => {
+    const was = await chosen();
+    fingers([180, 200], [[[180, 200], [220, 200]]]);
+    drag(180, 200, [[0, 20], [0, 60]]);
+    expect(map().vertices[1]!.lat).toBeLessThan(was[1]!.lat);
+    undo();
+    expect(map().vertices).toEqual(was);
+  });
 });
 
 test("zooming in between two distant points never makes the line disappear", async () => {
@@ -584,6 +636,21 @@ test("loop: asked against obtained, the provider's time named as such, shares as
   // « Modifier » comes back to the form with what was typed.
   fireEvent.press(screen.getByTestId("plan-edit"));
   expect((await screen.findByTestId("loop-distance")).props.value).toBe("20");
+});
+
+test("a drag given up by a second finger gives the proposal back too: its points did not change", async () => {
+  probe = () => refuse(400, "BAD_REQUEST");
+  wrap();
+  await openPaths("48.58, 7.74", "48.60, 7.76");
+  fireEvent.press(screen.getByTestId("planner-compute"));
+  await waitFor(() => expect(map().line[0]).toHaveLength(40));
+  const { x, y } = toScreen(map().vertices[1]!, map().view as MapView, W, 480), at: [number, number] = [Math.round(x), Math.round(y)];
+  touch(...at);
+  expect(map().selected).toBe(1);
+  fingers(at, [[[at[0], at[1] + 40]], [[at[0], at[1] + 40], [at[0] + 40, at[1]]]]);
+  expect(map().line[0]).toHaveLength(40);
+  drag(...at, [[0, 20], [0, 40]]);
+  expect(map().line[0]).toHaveLength(2);
 });
 
 test("a missing duration or surface is said as missing; the provider's note about the profile is shown", async () => {

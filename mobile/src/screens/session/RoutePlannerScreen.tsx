@@ -95,6 +95,8 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
   const canClose = points.length >= 3 && !closed && !planned;
   /** Every change of the points drops the line that followed the paths: it was calculated for the old ones. */
   const change = (a: DrawAction) => { if (a.type !== "select") setPlanned(null); act(a); };
+  /** What a drag replaces, given back if a second finger stops it. */
+  const proposal = useRef<Planned | null>(null);
   const undo = () => (planned ? setPlanned(null) : change({ type: "undo" }));
   /** A point that comes from the list is brought into sight. */
   const show = (p: DrawnPoint, all: DrawnPoint[]) => setView((v) => {
@@ -197,7 +199,8 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
         <View style={{ flex: 1 }}>
           <DrawMap
             view={view} onView={setView} line={route ? (planned ? planned.route.segs : [lineOf(drawing)]) : []} vertices={points} selected={selected} others={known.routes} places={known.places} here={known.here} basemap={known.basemap}
-            onTouch={(p) => change({ type: "add", point: p })} onVertex={touchPoint} onDrag={(index, point, start) => change({ type: "drag", index, point, first: start })}
+            onTouch={(p) => change({ type: "add", point: p })} onVertex={touchPoint}
+            onDrag={(index, point, start) => { if (start) proposal.current = planned; change({ type: "drag", index, point, first: start }); }} onPutBack={() => { act({ type: "putBack" }); setPlanned(proposal.current); }}
             onPlace={(id) => { const p = known.places.find((x) => x.id === id); if (p) change({ type: "add", point: { lat: p.lat, lon: p.lon, label: p.name } }); }}
             accessibilityLabel={points.length ? t("live.draw.mapA11y", { count: points.length, distance: distance ?? "0 m" }) : t("live.draw.mapEmptyA11y")} accessibilityHint={t("live.draw.mapHint")}
           >

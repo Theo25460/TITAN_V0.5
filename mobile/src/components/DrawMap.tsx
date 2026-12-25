@@ -1,7 +1,8 @@
 /* SEA-30, SEA-31 — the map one touches: my routes in the colour of the massif, my points, the line being drawn. The same engine as the map of
    an outing (lib/tiles.ts, react-native-svg): no server is contacted unless a tile provider is in the build AND the person turned it on.
-   A touch gives a position; a held point follows the finger; a drag moves the map; two fingers zoom. The 24 dp of each side stay to the
-   back gesture of the phone. Everything done here can be done without touching it: the lists of both screens. */
+   A touch gives a position; a held point follows the finger; a drag moves the map; two fingers zoom and never draw: a point being moved goes
+   back to its place as soon as the second one comes. The 24 dp of each side stay to the back gesture of the phone. Everything done here can be
+   done without touching it: the lists of both screens. */
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { Image, PanResponder, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import Svg, { Circle, Line, Polygon, Polyline } from "react-native-svg";
@@ -42,7 +43,7 @@ export function openingView(routes: Pt[][], places: Pt[], here: Pt | null, w?: n
   return from ? viewOf(around(from), w, h, foot) : null;
 }
 
-export function DrawMap({ view, onView, line = [], vertices = [], selected = null, others = [], places = [], here = null, basemap, still = false, onTouch, onVertex, onDrag, onPlace, accessibilityLabel, accessibilityHint, children }: {
+export function DrawMap({ view, onView, line = [], vertices = [], selected = null, others = [], places = [], here = null, basemap, still = false, onTouch, onVertex, onDrag, onPutBack, onPlace, accessibilityLabel, accessibilityHint, children }: {
   view: MapView;
   onView?: (v: MapView) => void;
   /** The line being drawn, or the proposal that follows the paths. */
@@ -59,6 +60,8 @@ export function DrawMap({ view, onView, line = [], vertices = [], selected = nul
   onTouch?: (p: Pt) => void;
   onVertex?: (index: number) => void;
   onDrag?: (index: number, p: Pt, first: boolean) => void;
+  /** The drag is given up: the point goes back where it was. */
+  onPutBack?: () => void;
   onPlace?: (id: string) => void;
   accessibilityLabel: string;
   accessibilityHint?: string;
@@ -68,10 +71,10 @@ export function DrawMap({ view, onView, line = [], vertices = [], selected = nul
   const [size, setSize] = useState({ w: 360, h: 480 });
   const { w, h } = size, tiles = basemap && tilesConfigured();
   // The gesture lives as long as the screen: it reads what is true now.
-  const now = useRef({ view, w, h, vertices, selected, places, onView, onTouch, onVertex, onDrag, onPlace, still });
-  now.current = { view, w, h, vertices, selected, places, onView, onTouch, onVertex, onDrag, onPlace, still };
+  const now = useRef({ view, w, h, vertices, selected, places, onView, onTouch, onVertex, onDrag, onPutBack, onPlace, still });
+  now.current = { view, w, h, vertices, selected, places, onView, onTouch, onVertex, onDrag, onPutBack, onPlace, still };
   const pan = useMemo(() => {
-    let from = { x: 0, y: 0 }, last = { x: 0, y: 0 }, held: number | null = null, moved = false, spread = 0;
+    let from = { x: 0, y: 0 }, last = { x: 0, y: 0 }, held: number | null = null, dragging = false, several = false, moved = false, spread = 0;
     const inside = (e: GestureResponderEvent) => e.nativeEvent.locationX >= EDGE && e.nativeEvent.locationX <= now.current.w - EDGE;
     /** The nearest thing of a list under the finger. */
     const under = (list: Pt[]) => {
@@ -80,18 +83,29 @@ export function DrawMap({ view, onView, line = [], vertices = [], selected = nul
       list.forEach((p, i) => { const q = toScreen(p, v, ww, hh), d = Math.hypot(q.x - from.x, q.y - from.y); if (d < reach) { best = i; reach = d; } });
       return best;
     };
+    /** A second finger: until every finger is lifted, this gesture only moves or zooms the map. */
+    const second = (e: GestureResponderEvent, g: { dx: number; dy: number }) => {
+      if (several || (e.nativeEvent.touches ?? []).length < 2) return;
+      several = true;
+      last = { x: g.dx, y: g.dy };
+      if (dragging) now.current.onPutBack?.();
+      held = null; dragging = false;
+    };
     const at = (x: number, y: number) => fromScreen(x, y, now.current.view, now.current.w, now.current.h);
     return PanResponder.create({
       onStartShouldSetPanResponder: inside,
       onMoveShouldSetPanResponder: (e) => !now.current.still && inside(e),
       onPanResponderTerminationRequest: () => now.current.still,
-      onPanResponderGrant: (e) => {
+      onPanResponderGrant: (e, g) => {
         from = { x: e.nativeEvent.locationX, y: e.nativeEvent.locationY };
-        last = { x: 0, y: 0 }; moved = false; spread = 0;
+        last = { x: 0, y: 0 }; dragging = several = moved = false; spread = 0;
         const { vertices: v, selected: s } = now.current;
         held = s !== null && under([v[s]!]) === 0 ? s : null;
+        second(e, g);
       },
+      onPanResponderStart: second,
       onPanResponderMove: (e, g) => {
+        second(e, g);
         const { view: v, still: fixed, onView: show, onDrag: drag } = now.current;
         const fingers = e.nativeEvent.touches ?? [];
         if (!fixed && fingers.length > 1) {
@@ -103,15 +117,18 @@ export function DrawMap({ view, onView, line = [], vertices = [], selected = nul
           return;
         }
         if (!moved && Math.hypot(g.dx, g.dy) < STILL) return;
-        const first = !moved;
         moved = true;
         if (fixed) return;
-        if (held !== null && drag) return drag(held, at(from.x + g.dx, from.y + g.dy), first);
+        if (held !== null && drag) {
+          const first = !dragging;
+          dragging = true;
+          return drag(held, at(from.x + g.dx, from.y + g.dy), first);
+        }
         show?.(panBy(v, g.dx - last.x, g.dy - last.y));
         last = { x: g.dx, y: g.dy };
       },
       onPanResponderRelease: () => {
-        if (moved) return;
+        if (moved || several) return;
         const { vertices: v, places: p, onVertex: vertex, onPlace: place, onTouch: touch } = now.current;
         const point = vertex ? under(v) : -1;
         if (point >= 0) return vertex!(point);
