@@ -76,7 +76,7 @@
   function etatEnvois() {
     const liste = window.TitanQueue?.list?.() || [], n = liste.length, refusees = liste.filter((x) => x.status === "error" && !x.deferred).length;
     const compte = (k) => `${k} séance${k > 1 ? "s" : ""}`, attente = n ? `${compte(n)} en attente` : "";
-    if (!navigator.onLine) return { etat: "offline", texte: attente ? `Hors ligne, ${attente}` : "Hors ligne. Tu peux continuer, tout reste sur ton appareil." };
+    if (!navigator.onLine) return { etat: "offline", texte: user().guest ? "Hors ligne, tes séances restent sur cet appareil." : attente ? `Hors ligne, ${attente}` : "Hors ligne, tes séances seront envoyées plus tard." };
     // Une valeur refusée ne partira pas seule : elle passe avant ce qui attend le réseau.
     if (refusees && !user().guest) return { etat: "error", texte: `${compte(refusees)} à corriger` };
     if (explicitSync) return { etat: "error", texte: attente || explicitSync };
@@ -88,15 +88,25 @@
     const tete = main?.querySelector(":scope > header, :scope > * > header:first-child, .asc-page-head");
     if (tete) { if (tete.nextElementSibling !== el) tete.after(el); } else if (main && main.firstElementChild !== el) main.prepend(el);
   }
+  /* Ce que le lecteur d'écran entend quand l'état change. Une région n'est lue que si elle est dans la page avant ses mots : celle-ci y est
+     toujours, vide ; le bandeau, lui, se voit. À l'ouverture d'une page, le bandeau se lit à sa place et rien ne s'annonce. */
+  let entendu = null;
+  function direEtat(v) {
+    const avant = entendu, dit = v?.texte || "", revenu = avant?.etat === "offline" && v?.etat !== "offline";
+    entendu = { etat: v?.etat || "", dit };
+    if (!avant || (avant.etat === entendu.etat && avant.dit === dit)) return;
+    const region = document.querySelector("[data-etat-dit]");
+    if (region) region.textContent = revenu ? `De nouveau en ligne${dit ? `, ${dit}` : ""}.` : dit;
+  }
   function bandeau() {
     let el = document.querySelector("[data-bandeau]");
     const v = etatEnvois();
+    direEtat(v);
     if (!v) { el?.remove(); return; }
     if (!el) {
       el = document.createElement("div");
       el.className = "coq-bandeau";
       el.setAttribute("data-bandeau", "");
-      el.setAttribute("role", "status");
     }
     el.dataset.etat = v.etat;
     const detail = v.etat !== "offline" && document.body.dataset.entree !== "reglages";
@@ -121,6 +131,13 @@
     const restoreFocus = NAV.garderFocus();
     const u = user();
     NAV.mount(u);
+    if (!document.querySelector("[data-etat-dit]")) {
+      const dit = document.createElement("p");
+      dit.className = "hors-ecran";
+      dit.setAttribute("role", "status");
+      dit.setAttribute("data-etat-dit", "");
+      root.append(dit);
+    }
     bandeau();
     // The account the next page will draw before its scripts are read. A profile still loading keeps what the device remembers.
     if (window.state?.user?.id) NAV.remember(u);
@@ -461,9 +478,6 @@
       if (ev === "online") explicitSync = null;
       refresh();
     }),
-  );
-  window.addEventListener("offline", () =>
-    toast({ type: "warn", title: "Hors ligne", message: "Tu peux continuer : tes séances restent sur cet appareil et partiront au retour du réseau." }),
   );
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", render);
   else render();

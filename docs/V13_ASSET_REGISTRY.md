@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 238 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 264 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 238 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 315 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -36,10 +36,8 @@ Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP exi
 | crest-web | ranks, badges | `js/app/crest.js` |
 | crest-native | ranks, badges | `mobile/src/components/Crest.tsx` |
 | profile | badges, avatars | `js/app/profil.js` |
-| world-map-native | worlds, beacons, fog | `mobile/src/components/WorldPathMap.tsx` |
 | world-web | worlds, beacons, guardians | `js/app/aventure.js` |
 | journey-web | worlds, fog, beacons | `js/app/journey.js` |
-| journey-native | worlds, fog, beacons | `mobile/src/components/JourneyCard.tsx` |
 | notification-channels | notifications | `mobile/src/lib/notificationChannels.ts` |
 | avatar-native | avatars | `mobile/src/components/Avatar.tsx` |
 | brand-native | brand, auth, menu | `mobile/src/components/Brand.tsx` |
@@ -75,8 +73,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
 | `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
-| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | retain |
-| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | retain |
+| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | fix |
+| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | fix |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |
 | `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | fix |
 | `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | fix |

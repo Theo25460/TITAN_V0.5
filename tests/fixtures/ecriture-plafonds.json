@@ -73,13 +73,9 @@
  },
  "js/app/sortie.js": {
   "bannies": 1,
-  "longues": 46,
+  "longues": 45,
   "volets": 2,
   "choix": 4
- },
- "js/app/sport-browser.js": {
-  "longues": 1,
-  "choix": 3
  },
  "js/app/story.js": {
   "longues": 3
@@ -246,7 +242,7 @@
   "longues": 16
  },
  "mobile/src/i18n/messages/home.ts": {
-  "longues": 18
+  "longues": 13
  },
  "mobile/src/i18n/messages/live.ts": {
   "bannies": 6,
@@ -256,7 +252,7 @@
   "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 13
+  "longues": 12
  },
  "mobile/src/i18n/messages/settings.ts": {
   "longues": 89

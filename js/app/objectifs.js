@@ -151,7 +151,7 @@
     if (h1) h1.innerHTML = ecrire(titre);
     document.querySelector("[data-retour]")?.setAttribute("href", g || ou.archives ? "/objectifs" : "/prevoir");
     if (outils) UI.poser(outils, g ? UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-menu": true, "aria-haspopup": "dialog" } }) : UI.boutonIcone({ icone: "plus", nom: T("nouvel"), attrs: { "data-nouveau": true, "aria-haspopup": "dialog" } }));
-    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favorites })}`);
+    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
     zone.dataset.vue = g ? "objectif" : ou.archives ? "archives" : "liste";
     zone.setAttribute("aria-busy", "false");
     if (aCreer) { aCreer = false; history.replaceState(history.state, "", "/objectifs"); requestAnimationFrame(() => editer()); }
@@ -299,7 +299,7 @@
     if (!goals) return;
     const g = goals.find((x) => x.id === ou.id), d = b.dataset;
     if ("nouveau" in d) return editer();
-    if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favorites })[Number(d.modele)]);
+    if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favoriteSports })[Number(d.modele)]);
     if (!g) return;
     if ("menu" in d) return void menu(g);
     if ("toutes" in d) { ou.toutes = true; dessiner(); return void /** @type {HTMLElement | null} */ (zone.querySelectorAll(".oj-comptees .lig")[DERNIERES])?.focus({ preventScroll: true }); }

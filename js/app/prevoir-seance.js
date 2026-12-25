@@ -102,7 +102,7 @@
 
   /** Ce que la feuille montre au départ : la séance prévue qu'on change, sinon la dernière habitude. */
   function depart({ jour, prevue = null, sport = "", minutes = null, km = null, note = "", chaque = false, sansRepetition = false, sansJour = false }) {
-    const logs = D().logs(), choisi = connu(prevue?.sport || sport) ? prevue?.sport || sport : sports("", { logs, favoris: root.state?.user?.favorites })[0] || "";
+    const logs = D().logs(), choisi = connu(prevue?.sport || sport) ? prevue?.sport || sport : sports("", { logs, favoris: root.state?.user?.favoriteSports })[0] || "";
     const v = { fixe: sansJour, jour, sport: choisi, minutes: prevue?.minutes ?? minutes, km: prevue?.km ?? km, note: prevue?.note ?? note, chaque, sansRepetition, autre: false };
     const liste = connu(choisi) ? mesures(choisi, logs) : [], connue = liste.some((m) => (m.minutes || null) === (v.minutes || null) && (m.km || null) === (v.km || null));
     if (!prevue && !v.minutes && !v.km && liste.length) Object.assign(v, { minutes: habituelle(liste).minutes, km: null });
@@ -114,7 +114,7 @@
       lui, la feuille écrit dans le planning. */
   function ouvrir({ jour = aujourdhui(), prevue = null, titre = "", surChoix = null, surFin = null, retirable = Boolean(prevue), ...reste } = {}) {
     if (ouverte?.open || !D()?.owner() || root.titanAccountTransition?.active) return null;
-    const c = contexte(), today = aujourdhui(), o = { logs: D().logs(), favoris: root.state?.user?.favorites, today };
+    const c = contexte(), today = aujourdhui(), o = { logs: D().logs(), favoris: root.state?.user?.favoriteSports, today };
     const manquee = prevue && prevue.jour < today, v = depart({ jour: manquee ? today : jour, prevue, ...reste, chaque: prevue && !surChoix ? P().chaqueSemaine(root.state.user.schedule || {}, prevue.id) : false });
     if (manquee) v.chaque = false;
     // Dans une semaine de programme, ses jours sont écrits : « chaque semaine » n'y changerait rien.

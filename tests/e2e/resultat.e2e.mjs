@@ -7,6 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { plat } from "./_seance.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -113,17 +114,24 @@ test("SEA-23 : tout tient sans défiler à 360 × 740, 390 × 844 et sur ordinat
   }
 });
 
-test("hors ligne : même écran, l'XP sera comptée à la prochaine connexion, puis confirmée au retour", async () => {
+test("AID-04, hors ligne : on enregistre sans quitter son écran, l'XP sera comptée à la prochaine connexion, puis confirmée au retour", async () => {
   const { page, context, aller, erreurs } = await ouvrir();
   try {
     await aller("/training?sport=running");
     await page.evaluate(() => { const fx = window.__connected.fx; window.__garde = fx.rpc.titan_submit_training_session; delete fx.rpc.titan_submit_training_session; });
     await context.setOffline(true);
+    const bandeau = page.locator("main > [data-bandeau], main [data-bandeau]");
+    await bandeau.waitFor();
+    assert.equal(plat(await bandeau.innerText()), "Hors ligne, tes séances seront envoyées plus tard.");
+    assert.equal(await page.locator(".asc-toasts > *").count(), 0, "une seule fois : pas de message court en plus du bandeau");
+    await page.evaluate(() => { window.__meme = true; });
     await noter(page);
+    assert.deepEqual([new URL(page.url()).pathname, await page.evaluate(() => window.__meme)], ["/training", true], "la même page, avant et après");
     assert.match(await ecran(page).innerText(), /XP comptée à la prochaine connexion/);
     assert.doesNotMatch(await ecran(page).innerText(), /\+\d/);
     // Le premier envoi a bien échoué avant que le réseau revienne.
     await page.waitForFunction(() => window.TitanQueue.list()[0]?.attempts >= 1);
+    assert.equal(plat(await bandeau.textContent()), "Hors ligne, 1 séance en attente");
     await page.evaluate(() => { window.__connected.fx.rpc.titan_submit_training_session = window.__garde; });
     await context.setOffline(false);
     await page.evaluate(() => window.flushPendingTrainingLogs({ retry: true }));

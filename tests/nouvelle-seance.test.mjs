@@ -95,6 +95,14 @@ test("SEA-28 : trois lettres suffisent pour trouver un sport rare ; un nom mal �
   assert.match(N.resultats("<img src=x>"), /^(?!.*<img src=x>)/s);
 });
 
+test("SEA-28 : « footing » trouve la course, même quand le catalogue en ligne arrive sans ses autres noms", () => {
+  const avant = SPORTS_CONFIG.running;
+  try {
+    SPORTS_CONFIG.running = { name: "Course à pied", label: "Course à pied", unit: "km", balanceProfile: "running", trackingSummary: {} };
+    assert.match(N.resultats("footing"), /data-sport="running"/);
+  } finally { SPORTS_CONFIG.running = avant; }
+});
+
 test("SEA-28 : la recherche d'un fichier ne propose que les sports de distance", () => {
   const html = N.resultats("", { distance: true });
   assert.match(html, /data-sport="running"/);

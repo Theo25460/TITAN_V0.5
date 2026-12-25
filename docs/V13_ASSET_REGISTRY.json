@@ -40,7 +40,7 @@
         {
           "source": "css/titan/progres.css",
           "lines": [
-            150
+            155
           ],
           "evidence": "literal"
         },
@@ -142,15 +142,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/atelier.js",
-          "lines": [
-            350
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 12952,
@@ -166,13 +158,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/atelier.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -189,15 +179,7 @@
       "ratio": 1,
       "source": "existing repository asset",
       "visualOwner": "not established",
-      "usage": [
-        {
-          "source": "js/app/atelier.js",
-          "lines": [
-            350
-          ],
-          "evidence": "literal"
-        }
-      ],
+      "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
       "expectedDeliveredBytes": 34678,
@@ -213,13 +195,11 @@
       },
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
-        "sourceEvidence": [
-          "js/app/atelier.js"
-        ]
+        "sourceEvidence": []
       },
       "rpgUsage": false,
-      "decision": "retain",
-      "reason": "preserve existing artwork and usage",
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
       "technicalValidation": "dimensions-read",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -386,17 +366,9 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "js/app/atelier.js",
+          "source": "js/app/aventure-carnet.js",
           "lines": [
-            483
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "js/app/aventure.js",
-          "lines": [
-            117,
-            296
+            177
           ],
           "evidence": "literal"
         }
@@ -417,8 +389,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "js/app/atelier.js",
-          "js/app/aventure.js"
+          "js/app/aventure-carnet.js"
         ]
       },
       "rpgUsage": false,
@@ -1291,6 +1262,11 @@
           "evidence": "dynamic-family"
         },
         {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
           "source": "js/app/aventure-carte.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -1359,6 +1335,7 @@
           "journal-course-a-pied.html",
           "journal-entrainement.html",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -1398,14 +1375,6 @@
           "evidence": "literal"
         },
         {
-          "source": "css/one-communaute.css",
-          "lines": [
-            906,
-            914
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "css/public.css",
           "lines": [
             1141
@@ -1414,6 +1383,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1482,9 +1456,9 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "aventures-sportives.html",
-          "css/one-communaute.css",
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -1518,6 +1492,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1579,6 +1558,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -1611,6 +1591,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1679,6 +1664,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -1712,6 +1698,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1773,6 +1764,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -1806,7 +1798,7 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            750
+            25
           ],
           "evidence": "literal"
         },
@@ -1819,6 +1811,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -1841,6 +1838,13 @@
           "source": "js/app/aventure.js",
           "lines": [],
           "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/camp.js",
+          "lines": [
+            110
+          ],
+          "evidence": "literal"
         },
         {
           "source": "js/app/profil.js",
@@ -1896,10 +1900,12 @@
           "css/one-profil-atelier.css",
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
           "js/app/aventure.js",
+          "js/app/camp.js",
           "js/app/profil.js",
           "js/app/shell-nav.js",
           "js/renaissance-catalog.js",
@@ -1938,9 +1944,7 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            766,
-            886,
-            900
+            41
           ],
           "evidence": "literal"
         },
@@ -1953,6 +1957,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2024,6 +2033,7 @@
           "css/one-profil-atelier.css",
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2057,6 +2067,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2118,6 +2133,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2165,6 +2181,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2235,6 +2256,7 @@
           "css/public.css",
           "fonctionnalites.html",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2282,6 +2304,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2352,6 +2379,7 @@
           "aventures-sportives.html",
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2392,6 +2420,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2454,6 +2487,7 @@
         "sourceEvidence": [
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2490,6 +2524,11 @@
           "evidence": "dynamic-family"
         },
         {
+          "source": "js/app/aventure-carnet.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
           "source": "js/app/aventure-carte.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -2501,10 +2540,8 @@
         },
         {
           "source": "js/app/aventure-rpg.js",
-          "lines": [
-            93
-          ],
-          "evidence": "literal"
+          "lines": [],
+          "evidence": "dynamic-family"
         },
         {
           "source": "js/app/aventure.js",
@@ -2556,6 +2593,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2589,6 +2627,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2650,6 +2693,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2682,6 +2726,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2750,6 +2799,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2783,6 +2833,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2844,6 +2899,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2876,6 +2932,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -2944,6 +3005,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -2977,6 +3039,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3038,6 +3105,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3070,6 +3138,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3138,6 +3211,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3171,6 +3245,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3232,6 +3311,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3264,6 +3344,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3332,6 +3417,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3365,6 +3451,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3426,6 +3517,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3458,6 +3550,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3526,6 +3623,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3559,6 +3657,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3620,6 +3723,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3652,6 +3756,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3720,6 +3829,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3753,6 +3863,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3814,6 +3929,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3846,6 +3962,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -3914,6 +4035,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -3947,6 +4069,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4015,6 +4142,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -4048,6 +4176,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4116,6 +4249,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -4149,6 +4283,11 @@
       "usage": [
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4210,6 +4349,7 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -4292,7 +4432,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            1480
+            552
           ],
           "evidence": "literal"
         },
@@ -4312,6 +4452,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4460,6 +4605,7 @@
           "css/public.css",
           "defis-sportifs.html",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -4511,7 +4657,7 @@
         {
           "source": "css/one-entree.css",
           "lines": [
-            98
+            79
           ],
           "evidence": "literal"
         },
@@ -4524,6 +4670,11 @@
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4595,6 +4746,7 @@
           "css/one-entree.css",
           "css/public.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -4636,12 +4788,17 @@
         {
           "source": "css/one-entree.css",
           "lines": [
-            106
+            87
           ],
           "evidence": "literal"
         },
         {
           "source": "js/app/atelier.js",
+          "lines": [],
+          "evidence": "dynamic-family"
+        },
+        {
+          "source": "js/app/aventure-carnet.js",
           "lines": [],
           "evidence": "dynamic-family"
         },
@@ -4712,6 +4869,7 @@
           "aujourdhui.html",
           "css/one-entree.css",
           "js/app/atelier.js",
+          "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
           "js/app/aventure-depart.js",
           "js/app/aventure-rpg.js",
@@ -14176,7 +14334,7 @@
         {
           "source": "css/one-profil-atelier.css",
           "lines": [
-            750
+            25
           ],
           "evidence": "literal"
         },
@@ -14184,6 +14342,13 @@
           "source": "css/public.css",
           "lines": [
             1227
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "js/app/camp.js",
+          "lines": [
+            110
           ],
           "evidence": "literal"
         },
@@ -14220,6 +14385,7 @@
         "sourceEvidence": [
           "css/one-profil-atelier.css",
           "css/public.css",
+          "js/app/camp.js",
           "mobile/src/core/images.ts",
           "titan-plus.html"
         ]
@@ -14309,13 +14475,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "js/app/aventure-rpg.js",
-          "lines": [
-            93
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             10
@@ -14339,7 +14498,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "js/app/aventure-rpg.js",
           "mobile/src/core/images.ts"
         ]
       },
@@ -14838,7 +14996,7 @@
         {
           "source": "css/ascension-app.css",
           "lines": [
-            1480
+            552
           ],
           "evidence": "literal"
         },
@@ -15282,8 +15440,8 @@
       ],
       "source": "js/app/icons.js",
       "description": "Shared vector icon catalogue",
-      "bytes": 9837,
-      "version": "sha256:3c75dfa1a59699b0cd80c28643ec65f829c2e6008f0f3352e62f9fed9c6a9d9a",
+      "bytes": 9924,
+      "version": "sha256:f82b89a362906611b2393103414a07142a3527f38374bbc5f7b7ad6ad78ccdae",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15312,8 +15470,8 @@
       ],
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
-      "bytes": 97377,
-      "version": "sha256:e5a64b327be231364479b53e9adffd8d3b5f0f97d3f091d2d9423e7e21e66072",
+      "bytes": 97465,
+      "version": "sha256:b0d0a5be3ab55cee68b9fc0baadcd85d3435543002f2250dbade9ee769a4ad54",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15419,27 +15577,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 53696,
-      "version": "sha256:4651c209911b1444083205803f82d52d6472c56bb2fbfd2b270dd5915ebc2159",
-      "resolution": "vector or layout dependent",
-      "style": "Ascension tokens",
-      "crop": "preserve viewBox, optical centre and touch target",
-      "decision": "retain",
-      "accessibleAlternative": "verify label and decorative role in context",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "id": "world-map-native",
-      "families": [
-        "worlds",
-        "beacons",
-        "fog"
-      ],
-      "source": "mobile/src/components/WorldPathMap.tsx",
-      "description": "Chapter path and guardian",
-      "bytes": 3565,
-      "version": "sha256:73659690917d616e8a032f43885af6540644075c43e38b0039e8a1fe4262de9c",
+      "bytes": 24903,
+      "version": "sha256:5bc591e5ec1314510ceac08de96982ad37b4a366f1df01e33359518ec936442c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15457,8 +15596,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 49978,
-      "version": "sha256:8bd613c0888907c6084b1633d6455fed8e379c1703e4799b4d065ddd77f9cb68",
+      "bytes": 33841,
+      "version": "sha256:3550fe5ff939ed1571e409a434141c491b3195523c0c21bf367f7698d29a4dbb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15476,27 +15615,8 @@
       ],
       "source": "js/app/journey.js",
       "description": "Trail and discovery views",
-      "bytes": 14223,
-      "version": "sha256:f3431d6b600ac44241c94cdad44896853b18715a9382106c451bbcda74c4d54f",
-      "resolution": "vector or layout dependent",
-      "style": "Ascension tokens",
-      "crop": "preserve viewBox, optical centre and touch target",
-      "decision": "retain",
-      "accessibleAlternative": "verify label and decorative role in context",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
-      "id": "journey-native",
-      "families": [
-        "worlds",
-        "fog",
-        "beacons"
-      ],
-      "source": "mobile/src/components/JourneyCard.tsx",
-      "description": "Trail and discovery views",
-      "bytes": 9906,
-      "version": "sha256:97a9d7a2342a2e99c44206bc19709e024744d55195c755002637c81a2a435e5c",
+      "bytes": 4329,
+      "version": "sha256:bd462caecb4f110e346545975905719cf42f05e12d32baf917a36d1f6854e117",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15529,8 +15649,8 @@
       ],
       "source": "mobile/src/components/Avatar.tsx",
       "description": "Portrait map and masks",
-      "bytes": 1194,
-      "version": "sha256:f8051673dbbc4d49597eb72d8d7c31686fd584de14038b8e56d7f8fc91bb093a",
+      "bytes": 1379,
+      "version": "sha256:b6493b3ca939df7c36a8876b74e9d890042b1918e4fc7227da4102a37aa8e4ec",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15566,8 +15686,8 @@
       ],
       "source": "js/app/atelier.js",
       "description": "Cosmetic frames, map and card styles",
-      "bytes": 65737,
-      "version": "sha256:df81d1268d188232beb57d44fe0aea878d131ea0a4bc6c76639299deeca7441f",
+      "bytes": 22343,
+      "version": "sha256:179eb51a22ffe3cf6bfdd3a5e320a9a2d6a1eabdf0210cd42d6dca9736dfa77b",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -15601,8 +15721,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 12348,
-      "version": "sha256:3b0af608599734025d10ef349f7829fe39e7f6c10cd617096d74bf2bf08db488",
+      "bytes": 12528,
+      "version": "sha256:fe2fede7fbae8d1d3bb9e3b697efb1e6dfac143b17c5fabdcb32c3b5381e0844",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -16011,6 +16131,14 @@
       "strokeWidth": 1.65,
       "source": "js/app/icons.js",
       "sha256": "58c018d9ac60bdeeef2e7345213a12e81cd06fcc847b4d8fa4ea0048dad29f4a",
+      "capture": null
+    },
+    {
+      "name": "map",
+      "viewBox": "0 0 24 24",
+      "strokeWidth": 1.65,
+      "source": "js/app/icons.js",
+      "sha256": "a84a14ab6d12c52e2777d77721915052cf737d4b689269d0fbd0114f94469b0d",
       "capture": null
     },
     {
@@ -20244,6 +20372,11 @@
       "capture": null
     },
     {
+      "source": "js/app/aventure-carnet.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/aventure-carte.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20309,12 +20442,27 @@
       "capture": null
     },
     {
+      "source": "js/app/carte-athlete.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/carte-publique.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/cercle.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "js/app/classement.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/clubs-ensemble.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20349,7 +20497,17 @@
       "capture": null
     },
     {
-      "source": "js/app/communaute-extras.js",
+      "source": "js/app/communaute-amis.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/communaute-defis.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/communaute-equipe.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20524,6 +20682,11 @@
       "capture": null
     },
     {
+      "source": "js/app/profil-serveur.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/profil.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20624,11 +20787,6 @@
       "capture": null
     },
     {
-      "source": "js/app/sport-browser.js",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "js/app/sport-icons.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20645,6 +20803,11 @@
     },
     {
       "source": "js/app/support-report.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/titan-plus.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20689,17 +20852,52 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/adventure/AdventureMap.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/adventure/AdventureScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "mobile/src/screens/adventure/SentiersScreen.tsx",
+      "source": "mobile/src/screens/adventure/CarnetScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/EncountersScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/Mission.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/WorldMap.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "mobile/src/screens/adventure/WorldScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/notebook.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/parts.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/adventure/sheets.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20739,7 +20937,32 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/ChallengeSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/Challenges.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/CircleDigestCard.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/ClubScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/ClubTogether.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/Clubs.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20779,12 +21002,17 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/community/CordeePanel.tsx",
+      "source": "mobile/src/screens/community/CordeeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
-      "source": "mobile/src/screens/community/DuoCard.tsx",
+      "source": "mobile/src/screens/community/CordeeSheets.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/Duo.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20794,7 +21022,27 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/Feed.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/community/FriendLinks.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/FriendsButton.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/FriendsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/InviteSheet.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20804,7 +21052,67 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/community/NewChallengeSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/PersonSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/Ranking.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/Team.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/TeamScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/TogetherSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/parts.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/Aujourdhui.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/home/HomeScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/Paysage.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/RangeeMontre.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/Semaine.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/home/Suite.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20854,6 +21162,76 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/planning/Bilan.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/Commun.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ComparaisonScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/CourbeObjectif.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/Modeles.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ObjectifFeuille.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ObjectifsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/PlanningScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/Prevoir.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ProgrammeNouveauScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ProgrammeScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/ProgrammesScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/Semaine.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/planning/SemaineJours.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/profile/AtelierScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20870,6 +21248,11 @@
     },
     {
       "source": "mobile/src/screens/profile/PublicCardScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/profile/Vitrine.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -20899,11 +21282,6 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/progress/GoalsScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/progress/JournalScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -20919,17 +21297,17 @@
       "capture": null
     },
     {
-      "source": "mobile/src/screens/progress/PlanScreen.tsx",
-      "visualValidation": "pending-human-review",
-      "capture": null
-    },
-    {
       "source": "mobile/src/screens/progress/ProgressScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
     {
       "source": "mobile/src/screens/progress/ProgressTab.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/RangeeSeance.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -21115,6 +21493,11 @@
     },
     {
       "source": "mobile/src/screens/settings/NotificationsScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/Offre.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

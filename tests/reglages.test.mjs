@@ -3,12 +3,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import vm from "node:vm";
 const require = createRequire(import.meta.url);
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 globalThis.titanIcon = (n, c = "") => `<svg class="t-icon ${c}" data-i="${n}"></svg>`;
 require("../js/textes/fr.js");
 Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"));
-const { groupes, valeurSources } = require("../js/app/reglages.js");
+const { groupes, valeurSources, sportsHtml } = require("../js/app/reglages.js");
 const compte = { invite: false, sports: ["running", "muscu_gym"], jours: 4, sources: { etat: "pret", valeur: "Garmin" }, animations: false, envois: 0, prive: false, nom: "Camille", plus: false };
 const noms = (g) => g.map((x) => x.lignes.map((l) => l.id));
 
@@ -46,6 +47,18 @@ test("les sources disent leur état, jamais un accès supposé", () => {
   assert.equal(valeurSources({ lu: true, sources: [{ source: "garmin", granted: false }] }), "Aucune");
   assert.equal(valeurSources({ lu: true, sources: [{ source: "garmin", granted: true }, { source: "health_connect", granted: true }] }), "Garmin, Santé Connect");
   assert.equal(valeurSources({ lu: true, garmin: false, sources: [{ source: "garmin", granted: true }] }), "Garmin, à terminer");
+});
+
+test("SEA-33 : « Mes sports » montre les siens d'abord ; un favori sorti du catalogue garde son nom et se retire", () => {
+  globalThis.window = globalThis;
+  for (const f of ["sports-catalog", "sports"]) vm.runInThisContext(read(`js/core/${f}.js`));
+  TitanSports.ensure();
+  delete globalThis.SPORTS_CONFIG.padel;
+  const lignes = (o) => [...sportsHtml(o).matchAll(/<label class="lig[^]*?<\/label>/g)].map(([l]) => [/data-sport="([^"]+)"/.exec(l)[1], l.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(), / checked/.test(l)]);
+  assert.deepEqual(lignes({ favoris: ["padel", "vieux_sport", "yoga"], logs: [{ sport: "running" }, { sport: "padel" }] }),
+    [["padel", "Padel", true], ["vieux_sport", "vieux sport", true], ["yoga", "Yoga", true], ["running", "Course à pied", false]]);
+  assert.deepEqual(lignes({ favoris: [], logs: [{ sport: "padel" }] }), [], "un sport retiré ne se choisit plus");
+  assert.equal(lignes({ favoris: ["yoga"], cherche: "footing" })[0][0], "running");
 });
 
 test("PRF-07 : aucun réglage ne renvoie à un autre appareil ; NAV-03 : aucun volet ; NAV-19 : les animations sont ici", () => {

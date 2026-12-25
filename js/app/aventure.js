@@ -74,7 +74,9 @@
     const large = window.innerWidth >= 700, boite = sentier.getBoundingClientRect(), sol = plan.getBoundingClientRect();
     carte.scrollLeft = boite.left - sol.left + boite.width / 2 - carte.clientWidth * (large ? 0.45 : 0.5);
     const ici = carte.querySelector('[data-etat="ici"]') || [...carte.querySelectorAll('[data-etat="allumee"]')].pop();
-    const bas = carte.clientHeight - (large || !mission ? 0 : mission.offsetHeight + 12), haut = entete.offsetHeight;
+    const bas = carte.clientHeight - (large || !mission ? 0 : mission.offsetHeight + 12);
+    // Le titre du monde, puis le bandeau « Hors ligne » quand il est là : la balise en cours reste entre eux et la mission.
+    const haut = Math.max(...[entete, document.querySelector(".coq-bandeau")].map((e) => (e ? e.getBoundingClientRect().bottom - carte.getBoundingClientRect().top : 0)));
     let y = large ? plan.offsetHeight - carte.clientHeight : 0;
     if (ici) {
       const r = ici.getBoundingClientRect(), marge = r.height / 2 + 20, milieu = r.top - sol.top + r.height / 2;
@@ -419,6 +421,7 @@
       const taille = new ResizeObserver(() => ajuster(carte, mission));
       taille.observe(mission);
       taille.observe(carte);
+      new MutationObserver(() => ajuster(carte, mission)).observe(page, { childList: true }); // le bandeau « Hors ligne » vient ou s'en va
       Q()?.refresh();
       void J()?.charger?.();
       A().refresh?.();

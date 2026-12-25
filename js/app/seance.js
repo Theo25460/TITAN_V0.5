@@ -1133,10 +1133,9 @@
     if (draft?.sport === sport) return reprendre(draft, options);
     if (await placeLibre(options)) choose(sport, null, { ...options, enDirect: etaitEnDirect(sport) });
   }
-  /** « Refaire » reprend les mesures, à la date d'aujourd'hui. La réserve (RIR) est un ressenti du jour, rangé dans les options : elle ne
-      se recopie pas sans être vue. */
+  /** « Refaire » reprend les mesures, à la date d'aujourd'hui. L'effort perçu et la réserve (RIR) sont ceux du jour : ils se redisent. */
   function aRefaire(l) {
-    const p = prefillFromLog(l);
+    const p = { ...prefillFromLog(l), rpe: null };
     p.exercises?.forEach((e) => e.sets.forEach((s) => { s.rir = ""; }));
     return p;
   }

@@ -3,7 +3,9 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
+import { blankDraft, prefillFrom, redoFrom } from "../src/lib/entry";
 import { ownerKey } from "../src/lib/storage";
+import { EffortSlider } from "../src/ui/Controls";
 
 jest.setTimeout(60000);
 type Bag = { logs: TrainingLog[]; routines: unknown[]; live: { sport: string; status: string } | null; liveFlag: boolean; outing: { sport: string; status: string } | null };
@@ -89,6 +91,19 @@ describe("the last time, in grey", () => {
     show({ sport: "running", duplicateOf: bag.logs[0]!.id });
     expect(screen.getByTestId("distance").props.value).toBe("8,2");
     expect(screen.getByTestId("duration-m").props.value).toBe("45");
+  });
+  test("« Refaire » does not say again how that day felt ; a correction keeps it", () => {
+    const passee = { ...run(), details: { duration: 45, bio: { rpe: 8 } } } as TrainingLog;
+    const muscu = log("muscu_gym", 60, "kg", 50, { bio: { rpe: 9 }, exercises: [{ name: "Squat", kind: "weighted", setRows: [{ weight: 60, reps: 5, rir: 2 }] }] });
+    const [avant, encore] = [prefillFrom(muscu, blankDraft("muscu_gym")), redoFrom(muscu, blankDraft("muscu_gym"))];
+    expect([avant.rpe, avant.exercises[0]!.sets[0]!.rir, encore.rpe, encore.exercises[0]!.sets[0]]).toEqual([9, "2", null, expect.objectContaining({ weight: "60", reps: "5", rir: "" })]);
+    bag.logs = [passee];
+    show({ sport: "running", duplicateOf: passee.id });
+    const ressenti = () => screen.UNSAFE_getByType(EffortSlider).props.value;
+    expect(ressenti()).toBeNull();
+    screen.unmount();
+    show({ sport: "running", duplicateOf: passee.id, replaces: "owner-a:x" });
+    expect(ressenti()).toBe(8);
   });
 });
 

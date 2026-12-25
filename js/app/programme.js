@@ -174,7 +174,7 @@
   function depuisAdresse() {
     // Un événement peut dessiner avant le départ de la page : sans le catalogue des sports, celui qu'on fait serait inconnu.
     S()?.ensure?.();
-    const o = { logs: D().logs(), favoris: root.state?.user?.favorites, schedule: prevu(), today: aujourdhui() }, m = P().modeles(o).find((x) => x.rythme === q.get("modele"));
+    const o = { logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: prevu(), today: aujourdhui() }, m = P().modeles(o).find((x) => x.rythme === q.get("modele"));
     const sport = m?.sport || V().sports("", o)[0] || "running", libres = Math.max(1, P().foisPossibles(o.schedule, sport));
     return { sport, date: m?.date || W().addDays(lundiSuivant(o.today), 41), fois: m?.fois || Math.min(3, libres), rythme: m?.rythme || "", longue: 0, but: null, nom: "" };
   }
@@ -197,7 +197,7 @@
       r = r || depuisAdresse();
       const { p, faute: code } = calculer(), garde = zone.contains(document.activeElement) ? document.activeElement : null;
       if (garde?.id === "pr-date" && zone.querySelector("[data-proposition]")) majProposition(p, code);
-      else UI.poser(zone, nouveauHtml(r, { p, faute: code, logs: D().logs(), favoris: root.state?.user?.favorites, schedule: prevu(), today }));
+      else UI.poser(zone, nouveauHtml(r, { p, faute: code, logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: prevu(), today }));
     } else if (ou.vue === "liste") {
       titre = T("tous");
       outil = UI.boutonIcone({ icone: "plus", nom: texte("planning.nouveauProgramme"), href: NOUVEAU });

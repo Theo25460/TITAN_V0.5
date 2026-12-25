@@ -22,7 +22,7 @@ import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useQueue } from "../../data/queue";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { duplicateText, twinOf } from "../../lib/duplicate";
-import { blankDraft, changeSport, lastDraft, prefillFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
+import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
 import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import { haptic } from "../../lib/haptics";
@@ -136,7 +136,7 @@ function SessionForm({ navigation, route }: Props) {
     if (!source && prevue) return prefillFrom({ sport, unit: prevue.km ? "km" : "min", val: prevue.km ?? prevue.minutes ?? 0, details: prevue.minutes ? { duration: prevue.minutes } : {} } as TrainingLog, base);
     // « Corriger et renvoyer » (V1.6.1): the refused session's own day, time and note, and the key of the entry it replaces.
     if (source && replaces) return { ...prefillFrom(source, base), ...correctionOf(source), replaces };
-    return source ? prefillFrom(source, base) : base;
+    return source ? redoFrom(source, base) : base;
   });
   const draftRef = useRef(draft);
   const dirty = useRef(false);

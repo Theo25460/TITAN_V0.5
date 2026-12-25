@@ -264,7 +264,7 @@ test("SIM-06 : une virgule se lit comme elle est tapée ; une valeur illisible e
   } finally { await gym.context.close(); }
 });
 
-test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans identifiant, tracé, note ni heure de la séance passée", async () => {
+test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans identifiant, tracé, effort, note ni heure de la séance passée", async () => {
   const { page, context, errors } = await open("/training");
   try {
     const past = await page.evaluate(() => {
@@ -284,6 +284,7 @@ test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans 
     assert.match(plat(await page.locator('[data-act="quand"]').innerText()), /^Maintenant/, "maintenant, pas 06:40 il y a trois jours");
     assert.equal(await page.locator('[data-k="note"]').count(), 0);
     assert.ok(!(await page.locator("main").innerText()).includes("Note privée"));
+    assert.equal(await page.locator("[data-rpe]").getAttribute("data-vide"), "", "l'effort de ce jour-là n'est pas celui d'aujourd'hui");
     assert.equal(await page.locator("[data-gpx-summary]").count(), 0, "aucun tracé repris");
     await page.locator('[data-k="distance"]').fill("9");
     await page.locator('[data-act="save"]').click();
@@ -294,6 +295,7 @@ test("SIM-07 : « Refaire » reprend les mesures à la date d'aujourd'hui, sans 
     assert.ok(Math.abs(new Date(log.date).getTime() - (Date.now() - 45 * 60000)) < 10 * 60000, "faite aujourd'hui, terminée maintenant");
     assert.ok(!log.details.hasGpx && !log.details.gpxStats && !log.details.gps && !log.details.gpxFingerprint, "ni tracé GPS, ni empreinte");
     assert.ok(!log.details.note, "la note n'est pas copiée");
+    assert.ok(!log.details.bio?.rpe, "l'effort non plus");
     assert.ok(!("repeatOf" in log.details), "la référence n'est pas envoyée");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }

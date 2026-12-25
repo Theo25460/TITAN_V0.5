@@ -456,6 +456,7 @@ test("Refaire reprend la séance dans la saisie", async () => {
     await page.waitForURL(/\/training/);
     await page.locator('[data-k="distance"]').waitFor();
     assert.equal(await page.locator('[data-k="distance"]').inputValue(), "11,3");
+    assert.equal(await page.locator("[data-rpe]").getAttribute("data-vide"), "", "l'effort de ce jour-là ne se recopie pas");
   } finally { await context.close(); }
 });
 

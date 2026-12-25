@@ -38,6 +38,12 @@ export function prefillFrom(log: TrainingLog, base: SessionDraft): SessionDraft 
   return d;
 }
 
+/** « Refaire »: the measures of that day, never how it felt (the effort, and the reps kept in reserve). That is said again, about today. */
+export function redoFrom(log: TrainingLog, base: SessionDraft): SessionDraft {
+  const d = prefillFrom(log, base);
+  return { ...d, rpe: null, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, rir: "" })) })) };
+}
+
 /** Where and how it was climbed last time: choices, not results. */
 function wallOf(log: TrainingLog, d: SessionDraft): SessionDraft["climbing"] {
   const x = (log.details?.extras || {}) as Record<string, unknown>;
