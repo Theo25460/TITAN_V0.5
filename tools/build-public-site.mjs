@@ -362,32 +362,37 @@ writeFileSync(
     description: "Tout ce que fait TITAN : journal de 260 sports, récap hebdomadaire, records sourcés, objectifs, rang et maîtrise, aventure, communauté, coaching et confidentialité.",
     schema: [featFaq.schema],
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>De ta première séance<br>à ton prochain record.</h1><p class="pub-lead">Choisis ton sport, note ton effort et retrouve dans Progrès la séance qui a fait la différence.</p><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding">Noter ma première séance</a><a class="asc-btn asc-btn-ghost" href="/#essayer">Voir un exemple</a></div>${ecran("/fonctionnalites", { tot: true })}</div></header>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Enregistrer et préparer</h2></div>${cards([
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#noter")}<div class="pub-head"><h2>Noter une séance</h2></div>${cards([
         ["plus", "Séance", "260 sports, champs adaptés à chacun, durée à la seconde, séries détaillées, import GPX, brouillon conservé.", "/suivi-sportif"],
-        ["calendar", "Planning", "Ta semaine sport par sport ; l’accueil te rappelle ce qui est prévu aujourd’hui."],
         ["layers", "Routines", "Mémorise tes séances de musculation et recharge-les en un geste."],
         ["offline", "Hors ligne", "Une séance sans réseau reste sur l’appareil et se synchronise toute seule."],
-      ], 4)}</div></section>
+      ])}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#comprendre")}<div class="pub-head"><h2>Progrès</h2></div>${cards([
         ["chart", "Statistiques et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
         ["journal", "Séances", "Recherche, familles, calendrier, détail, comparaison avec la séance précédente, correction, archive, export.", "/journal-entrainement"],
         ["star", "Records", "Par sport, avec la séance source, le contexte et l’historique des améliorations."],
+      ])}<a class="pub-link" href="/progression-sportive" style="margin-top:20px">Comment lire ta progression sportive ${icon("arrow")}</a></div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#prevoir")}<div class="pub-head"><h2>Planifier ta semaine</h2></div>${cards([
+        ["calendar", "Planning", "Ta semaine sport par sport ; l’accueil te rappelle ce qui est prévu aujourd’hui."],
         ["flag", "Objectifs", "Séances, jours, minutes ou kilomètres sur une période, avec projection de rythme."],
-      ], 4)}<a class="pub-link" href="/progression-sportive" style="margin-top:20px">Comment lire ta progression sportive ${icon("arrow")}</a></div></section>
+      ], 2)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#aventure")}<div class="pub-head"><h2>Grades, niveaux, aventure</h2></div>${cards([
         ["crown", "Niveau et grades", "Sept grades, une progression longue et identique pour tous.", "/niveaux-et-xp"],
         ["target", "Niveau par sport", "Dix paliers, en heures et en semaines.", "/niveaux-et-xp#maitrise"],
         ["compass", "Aventure", "Quatre mondes, gardiens, défis de saison.", "/aventures-sportives"],
         ["sparkle", "Personnaliser", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
       ], 4)}</div></section>
-      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#ensemble")}<div class="pub-head"><h2>Communauté et coach</h2></div>${cards([
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#ensemble")}<div class="pub-head"><h2>Communauté</h2></div>${cards([
         ["send", "Fil", "Partage un record ou une belle semaine avec tes amis, une chose à la fois."],
         ["flag", "Défis", "Sans mise, en minutes d’effort ou en jours actifs.", "/defis-sportifs"],
         ["group", "Équipe", "Objectif d’effort commun et discussion."],
-        ["shield", "Mon coach", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
         ["qr", "Profil public", "Une carte d’athlète optionnelle, avec lien privé et QR code."],
         ["share", "Images", "Record, semaine ou séance en image, créée sur ton appareil."],
       ])}</div></section>
+      <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#coach")}<div class="pub-head"><h2>Mon coach</h2></div>${cards([
+        ["shield", "Suivi par un coach", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
+        ["group", "Coach à ton tour", "Trois sportifs suivis gratuitement ; ton espace montre qui attend une réponse.", "/pour-les-coachs#capacite"],
+      ], 2)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#confiance")}<div class="pub-head"><h2>Tes données t’appartiennent</h2></div>${cards([
         ["lock", "Privé par défaut", "Profil privé, amis sur demande acceptée, profil public désactivé."],
         ["eye", "Statistiques d’usage", "Liées à ton compte seulement avec ton accord, sans santé, poids, GPS ni notes."],

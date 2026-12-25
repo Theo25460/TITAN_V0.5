@@ -1221,13 +1221,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "fonctionnalites.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -1301,7 +1294,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -2101,13 +2093,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "fonctionnalites.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "js/app/atelier.js",
           "lines": [],
           "evidence": "dynamic-family"
@@ -2181,7 +2166,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html",
           "js/app/atelier.js",
           "js/app/aventure-carnet.js",
           "js/app/aventure-carte.js",
@@ -11878,15 +11862,15 @@
       "capture": null
     },
     {
-      "path": "image/produit/accueil.webp",
+      "path": "image/produit/accueil-petite.webp",
       "family": "brand",
-      "bytes": 59530,
-      "sha256": "e83cdef125e42cb79b08951eacc3c947ddfc79c809a6a06fcc8fbed13a69e0e9",
-      "version": "sha256:e83cdef125e42cb79b08951eacc3c947ddfc79c809a6a06fcc8fbed13a69e0e9",
+      "bytes": 40890,
+      "sha256": "edac3e841bf30e25104d251b874aafb1d63dc37558da6a9061f410a5c66c9433",
+      "version": "sha256:edac3e841bf30e25104d251b874aafb1d63dc37558da6a9061f410a5c66c9433",
       "format": "webp",
-      "width": 1240,
-      "height": 1360,
-      "ratio": 0.9118,
+      "width": 760,
+      "height": 834,
+      "ratio": 0.9113,
       "source": "existing repository asset",
       "visualOwner": "not established",
       "usage": [
@@ -11900,7 +11884,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 59530,
+      "expectedDeliveredBytes": 40890,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -11925,11 +11909,725 @@
       "capture": null
     },
     {
+      "path": "image/produit/accueil.webp",
+      "family": "brand",
+      "bytes": 58434,
+      "sha256": "6ea3bbd1624d6b8b6805b617e959d1e800990da73231a2df5763a99509620c79",
+      "version": "sha256:6ea3bbd1624d6b8b6805b617e959d1e800990da73231a2df5763a99509620c79",
+      "format": "webp",
+      "width": 1240,
+      "height": 1360,
+      "ratio": 0.9118,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "index.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 58434,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "index.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilConnecte-petite.webp",
+      "family": "brand",
+      "bytes": 27396,
+      "sha256": "eb1588b356f11a1de6bdf152adc4c3bc33ae7fc6f86400cbd9ae62f434582c93",
+      "version": "sha256:eb1588b356f11a1de6bdf152adc4c3bc33ae7fc6f86400cbd9ae62f434582c93",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "motivation-sport.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 27396,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html",
+          "motivation-sport.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilConnecte.webp",
+      "family": "brand",
+      "bytes": 57982,
+      "sha256": "721d1da53dcacd1e977d1f244475ada3eb11ddd3237c661102c325d3e7892456",
+      "version": "sha256:721d1da53dcacd1e977d1f244475ada3eb11ddd3237c661102c325d3e7892456",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "motivation-sport.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 57982,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html",
+          "motivation-sport.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilDe-petite.webp",
+      "family": "brand",
+      "bytes": 38724,
+      "sha256": "ff9a5be56daa9c18d252871e53d9857f86af94278fcd0ba6a336517ff182ddf0",
+      "version": "sha256:ff9a5be56daa9c18d252871e53d9857f86af94278fcd0ba6a336517ff182ddf0",
+      "format": "webp",
+      "width": 760,
+      "height": 834,
+      "ratio": 0.9113,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 38724,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilDe.webp",
+      "family": "brand",
+      "bytes": 59258,
+      "sha256": "ca832c52699b0adceedb0018d29cae1715490cd4a4089710659a0205b8638a87",
+      "version": "sha256:ca832c52699b0adceedb0018d29cae1715490cd4a4089710659a0205b8638a87",
+      "format": "webp",
+      "width": 1240,
+      "height": 1360,
+      "ratio": 0.9118,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 59258,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilEn-petite.webp",
+      "family": "brand",
+      "bytes": 36788,
+      "sha256": "4f2109a2f5306dd3a1436911e7341be010aa2f9bf068f6ba0f5f51e701d6e8f6",
+      "version": "sha256:4f2109a2f5306dd3a1436911e7341be010aa2f9bf068f6ba0f5f51e701d6e8f6",
+      "format": "webp",
+      "width": 760,
+      "height": 834,
+      "ratio": 0.9113,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 36788,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/accueilEn.webp",
+      "family": "brand",
+      "bytes": 59022,
+      "sha256": "d8332cae2d0591c38d3b840642cd14ff622ba893c57b28f8466d5dc0f64dc0f1",
+      "version": "sha256:d8332cae2d0591c38d3b840642cd14ff622ba893c57b28f8466d5dc0f64dc0f1",
+      "format": "webp",
+      "width": 1240,
+      "height": 1360,
+      "ratio": 0.9118,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 59022,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/aventure-petite.webp",
+      "family": "brand",
+      "bytes": 39936,
+      "sha256": "985dac0ac96f3bf1d3ab1e1144699df9f2d33c69fa13d296d47ad0889777cd73",
+      "version": "sha256:985dac0ac96f3bf1d3ab1e1144699df9f2d33c69fa13d296d47ad0889777cd73",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "aventures-sportives.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39936,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "aventures-sportives.html",
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/aventure.webp",
+      "family": "brand",
+      "bytes": 57746,
+      "sha256": "1c76ee8c510f9ae3ea74438ebeef4aa5fae8a0789ae322577a3ed384e5db412b",
+      "version": "sha256:1c76ee8c510f9ae3ea74438ebeef4aa5fae8a0789ae322577a3ed384e5db412b",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "aventures-sportives.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 57746,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "aventures-sportives.html",
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/coach-petite.webp",
+      "family": "subscription",
+      "bytes": 19808,
+      "sha256": "a4a016cb28e121a40eb823e940899a62791b8752f4b90346c58ad874c8f2f3a6",
+      "version": "sha256:a4a016cb28e121a40eb823e940899a62791b8752f4b90346c58ad874c8f2f3a6",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "partenariats.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "pour-les-coachs.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19808,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "partenariats.html",
+          "pour-les-coachs.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/coach.webp",
+      "family": "subscription",
+      "bytes": 39954,
+      "sha256": "797001b01e7c58b944a468aee56cc04799343aedaf949b417c763904b45f2083",
+      "version": "sha256:797001b01e7c58b944a468aee56cc04799343aedaf949b417c763904b45f2083",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "partenariats.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "pour-les-coachs.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39954,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "partenariats.html",
+          "pour-les-coachs.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/communaute-petite.webp",
+      "family": "brand",
+      "bytes": 19538,
+      "sha256": "1dbe49d1fdf1e260951485dcf8bf36b8b59838757ebde95a41186d9bebece944",
+      "version": "sha256:1dbe49d1fdf1e260951485dcf8bf36b8b59838757ebde95a41186d9bebece944",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            31
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19538,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/communaute.webp",
+      "family": "brand",
+      "bytes": 39080,
+      "sha256": "49bc514598a4faa62e1e04926f2b434eba976a3b53aea277793ec6736c00a917",
+      "version": "sha256:49bc514598a4faa62e1e04926f2b434eba976a3b53aea277793ec6736c00a917",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            31
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39080,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/course-petite.webp",
+      "family": "brand",
+      "bytes": 15454,
+      "sha256": "6e4e08fc89f81ec0b970a3f0b170bb92e183b058be4163415632625e2ca61c35",
+      "version": "sha256:6e4e08fc89f81ec0b970a3f0b170bb92e183b058be4163415632625e2ca61c35",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-allure-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-seance-fractionne.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "comparer-chronos.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "distance-tapis-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "journal-course-a-pied.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-passage-course.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "temps-tour-piste.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 15454,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-allure-course.html",
+          "calcul-seance-fractionne.html",
+          "comparer-chronos.html",
+          "distance-tapis-course.html",
+          "journal-course-a-pied.html",
+          "temps-passage-course.html",
+          "temps-tour-piste.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/produit/course.webp",
       "family": "brand",
-      "bytes": 28822,
-      "sha256": "4135a58353adf459b49a1dff457c7d2c0b67224cb4d462c823e4d42563a9c6fc",
-      "version": "sha256:4135a58353adf459b49a1dff457c7d2c0b67224cb4d462c823e4d42563a9c6fc",
+      "bytes": 29378,
+      "sha256": "265555974bacd7c66593f41515228b888c7f688d9d6f7883cd4ad58684e13f2f",
+      "version": "sha256:265555974bacd7c66593f41515228b888c7f688d9d6f7883cd4ad58684e13f2f",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -11989,7 +12687,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 28822,
+      "expectedDeliveredBytes": 29378,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12020,14 +12718,108 @@
       "capture": null
     },
     {
-      "path": "image/produit/escalade.webp",
+      "path": "image/produit/defis-petite.webp",
       "family": "brand",
-      "bytes": 22184,
-      "sha256": "5e0f134ff8ecae5fef94d10219cfc5e388acd809fe5095e1edba7bacc672bf3d",
-      "version": "sha256:5e0f134ff8ecae5fef94d10219cfc5e388acd809fe5095e1edba7bacc672bf3d",
+      "bytes": 19530,
+      "sha256": "66ea24b250f6ef93199a07ae28e574f1ca4d48fc28a873e06d0166a41dd4c4a3",
+      "version": "sha256:66ea24b250f6ef93199a07ae28e574f1ca4d48fc28a873e06d0166a41dd4c4a3",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "defis-sportifs.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19530,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "defis-sportifs.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/defis.webp",
+      "family": "brand",
+      "bytes": 39034,
+      "sha256": "6e4a158683b3bd5e77edcbf9122a3d04d15fed65341066849512c927231b03c3",
+      "version": "sha256:6e4a158683b3bd5e77edcbf9122a3d04d15fed65341066849512c927231b03c3",
       "format": "webp",
       "width": 780,
       "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "defis-sportifs.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39034,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "defis-sportifs.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/escalade-petite.webp",
+      "family": "brand",
+      "bytes": 11392,
+      "sha256": "7af9e514cec7985721bd3414e37a3e405883bae8c363b08426ef262eee7d110f",
+      "version": "sha256:7af9e514cec7985721bd3414e37a3e405883bae8c363b08426ef262eee7d110f",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
       "ratio": 0.6094,
       "source": "existing repository asset",
       "visualOwner": "not established",
@@ -12049,7 +12841,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 22184,
+      "expectedDeliveredBytes": 11392,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12075,11 +12867,223 @@
       "capture": null
     },
     {
+      "path": "image/produit/escalade.webp",
+      "family": "brand",
+      "bytes": 22522,
+      "sha256": "a87f1f3515b99fa8a7d664f7be77a368cddc124e74afb2390b166bce1ed82c25",
+      "version": "sha256:a87f1f3515b99fa8a7d664f7be77a368cddc124e74afb2390b166bce1ed82c25",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "cotations-voies-escalade.html",
+          "lines": [
+            38
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-escalade.html",
+          "lines": [
+            38
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 22522,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "cotations-voies-escalade.html",
+          "suivi-escalade.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/monCoach-petite.webp",
+      "family": "brand",
+      "bytes": 18552,
+      "sha256": "c7b97ac073daea9ef3846437c35d228e2187c3c2d5af094e34ca7019395c9cb0",
+      "version": "sha256:c7b97ac073daea9ef3846437c35d228e2187c3c2d5af094e34ca7019395c9cb0",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18552,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/monCoach.webp",
+      "family": "brand",
+      "bytes": 36042,
+      "sha256": "67ef9c98d3a77ac1b29d36e154a8187b2c7ce6d58bc4759648b8b2b8d1314ff5",
+      "version": "sha256:67ef9c98d3a77ac1b29d36e154a8187b2c7ce6d58bc4759648b8b2b8d1314ff5",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            32
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 36042,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/muscu-petite.webp",
+      "family": "brand",
+      "bytes": 15810,
+      "sha256": "09d57e818d17af9b1dbd1b82477c5de7129f24fd64c6401b5e2364c4eedb1aa6",
+      "version": "sha256:09d57e818d17af9b1dbd1b82477c5de7129f24fd64c6401b5e2364c4eedb1aa6",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-1rm-musculation.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-volume-musculation.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 15810,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-1rm-musculation.html",
+          "calcul-volume-musculation.html",
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/produit/muscu.webp",
       "family": "brand",
-      "bytes": 30090,
-      "sha256": "78e24c3b2d01dad6f2ea063708527751d9ccb984160189d2f30d2e46ac7b6130",
-      "version": "sha256:78e24c3b2d01dad6f2ea063708527751d9ccb984160189d2f30d2e46ac7b6130",
+      "bytes": 30510,
+      "sha256": "9f366d97ab85c785535c0ea69f9eeaff7d2523dd7f67e6e400abd9d049583f2b",
+      "version": "sha256:9f366d97ab85c785535c0ea69f9eeaff7d2523dd7f67e6e400abd9d049583f2b",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -12111,7 +13115,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 30090,
+      "expectedDeliveredBytes": 30510,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12138,14 +13142,108 @@
       "capture": null
     },
     {
-      "path": "image/produit/profil.webp",
+      "path": "image/produit/planning-petite.webp",
       "family": "brand",
-      "bytes": 37702,
-      "sha256": "5d819c5bb5beec449a7430417386ffe7f4e064330615144b3b3443ce8ed66d0c",
-      "version": "sha256:5d819c5bb5beec449a7430417386ffe7f4e064330615144b3b3443ce8ed66d0c",
+      "bytes": 18326,
+      "sha256": "bf334c33a64682fd86a3f34a3beba67e0ea6652b36d5da70c6655b60de5f76d6",
+      "version": "sha256:bf334c33a64682fd86a3f34a3beba67e0ea6652b36d5da70c6655b60de5f76d6",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18326,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/planning.webp",
+      "family": "brand",
+      "bytes": 36182,
+      "sha256": "71978b77796b5ef8ee0c8aa40388bea55223a005ebf46c909cfbfe7696d4ffdc",
+      "version": "sha256:71978b77796b5ef8ee0c8aa40388bea55223a005ebf46c909cfbfe7696d4ffdc",
       "format": "webp",
       "width": 780,
       "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 36182,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/profil-petite.webp",
+      "family": "brand",
+      "bytes": 18092,
+      "sha256": "9904aebd2ac4907e5af10f0d472fcffc577d24b31134157695d40607ee70fb96",
+      "version": "sha256:9904aebd2ac4907e5af10f0d472fcffc577d24b31134157695d40607ee70fb96",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
       "ratio": 0.6094,
       "source": "existing repository asset",
       "visualOwner": "not established",
@@ -12160,7 +13258,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 37702,
+      "expectedDeliveredBytes": 18092,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12185,11 +13283,11 @@
       "capture": null
     },
     {
-      "path": "image/produit/records.webp",
+      "path": "image/produit/profil.webp",
       "family": "brand",
-      "bytes": 31064,
-      "sha256": "310ec6dfd2f914eeba8e8899779b813fc91c62ef3e474864c3d4f7c0a2633a2a",
-      "version": "sha256:310ec6dfd2f914eeba8e8899779b813fc91c62ef3e474864c3d4f7c0a2633a2a",
+      "bytes": 38368,
+      "sha256": "ebee1bbb4167ed5ec9f1d7b11379ff8e3d6df0ebe226b0788436b75363e4787a",
+      "version": "sha256:ebee1bbb4167ed5ec9f1d7b11379ff8e3d6df0ebe226b0788436b75363e4787a",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -12198,16 +13296,16 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "defis-sportifs.html",
+          "source": "niveaux-et-xp.html",
           "lines": [
-            26
+            28
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 31064,
+      "expectedDeliveredBytes": 38368,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12221,7 +13319,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "defis-sportifs.html"
+          "niveaux-et-xp.html"
         ]
       },
       "rpgUsage": false,
@@ -12232,14 +13330,14 @@
       "capture": null
     },
     {
-      "path": "image/produit/reglages.webp",
+      "path": "image/produit/reglages-petite.webp",
       "family": "brand",
-      "bytes": 42708,
-      "sha256": "71898f7f8a32bd805ccc558783da743902c493f16e8b294ef92bf78413edb206",
-      "version": "sha256:71898f7f8a32bd805ccc558783da743902c493f16e8b294ef92bf78413edb206",
+      "bytes": 19602,
+      "sha256": "9fe29d37feb44282f37d41ec30b0e38e92051fb96b6fe00b1dc4a27b64458a30",
+      "version": "sha256:9fe29d37feb44282f37d41ec30b0e38e92051fb96b6fe00b1dc4a27b64458a30",
       "format": "webp",
-      "width": 780,
-      "height": 1280,
+      "width": 440,
+      "height": 722,
       "ratio": 0.6094,
       "source": "existing repository asset",
       "visualOwner": "not established",
@@ -12247,7 +13345,7 @@
         {
           "source": "fonctionnalites.html",
           "lines": [
-            31
+            33
           ],
           "evidence": "literal"
         },
@@ -12296,7 +13394,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 42708,
+      "expectedDeliveredBytes": 19602,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12327,11 +13425,317 @@
       "capture": null
     },
     {
+      "path": "image/produit/reglages.webp",
+      "family": "brand",
+      "bytes": 39952,
+      "sha256": "741fd4a5b8733aac0e7609bf0f1326abce8c3270af318d2e8b9b5da5b3de21db",
+      "version": "sha256:741fd4a5b8733aac0e7609bf0f1326abce8c3270af318d2e8b9b5da5b3de21db",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            33
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_cgu.html",
+          "lines": [
+            47
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_hub.html",
+          "lines": [
+            31
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_mentions.html",
+          "lines": [
+            33
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "legal_privacy.html",
+          "lines": [
+            63
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "regles-communaute.html",
+          "lines": [
+            43
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "supprimer-mon-compte.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39952,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "fonctionnalites.html",
+          "legal_cgu.html",
+          "legal_hub.html",
+          "legal_mentions.html",
+          "legal_privacy.html",
+          "regles-communaute.html",
+          "supprimer-mon-compte.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/reglagesDe-petite.webp",
+      "family": "brand",
+      "bytes": 20540,
+      "sha256": "23dcde33dadac611afb1e6fd140d2441f216fbd34a755ae5e08dd777e268f6ad",
+      "version": "sha256:23dcde33dadac611afb1e6fd140d2441f216fbd34a755ae5e08dd777e268f6ad",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 20540,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/reglagesDe.webp",
+      "family": "brand",
+      "bytes": 42300,
+      "sha256": "8f14e73e9587705e3412878670118fa88a7e0a550845af0dee64356ab9feedfe",
+      "version": "sha256:8f14e73e9587705e3412878670118fa88a7e0a550845af0dee64356ab9feedfe",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 42300,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/reglagesEn-petite.webp",
+      "family": "brand",
+      "bytes": 18928,
+      "sha256": "50532c9c397993a26a2bcb143501de491c7128160ea4fde207210d5eb7d16f72",
+      "version": "sha256:50532c9c397993a26a2bcb143501de491c7128160ea4fde207210d5eb7d16f72",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18928,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/reglagesEn.webp",
+      "family": "brand",
+      "bytes": 39296,
+      "sha256": "285b005083a305cedc2eddc19c8cc9bb1e88f352a6a9159b0fe41d54583a8784",
+      "version": "sha256:285b005083a305cedc2eddc19c8cc9bb1e88f352a6a9159b0fe41d54583a8784",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 39296,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/saisie-petite.webp",
+      "family": "brand",
+      "bytes": 10086,
+      "sha256": "c8e6d302d68af319427a08d8164fce0a0a286bd7bc808e59fda07181c6b5e845",
+      "version": "sha256:c8e6d302d68af319427a08d8164fce0a0a286bd7bc808e59fda07181c6b5e845",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "debuter-titan.html",
+          "lines": [
+            29
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 10086,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "debuter-titan.html",
+          "fonctionnalites.html",
+          "sports.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/produit/saisie.webp",
       "family": "brand",
-      "bytes": 19340,
-      "sha256": "17e6ffe234ae46d9c1ddb82c549b15e2bbc3f9483827adf87d7bd22ba89c0df3",
-      "version": "sha256:17e6ffe234ae46d9c1ddb82c549b15e2bbc3f9483827adf87d7bd22ba89c0df3",
+      "bytes": 19296,
+      "sha256": "45ef43787f6b8d6771bc69afaf7aa824c421cb31e821d98db5730c4dbe8e5b47",
+      "version": "sha256:45ef43787f6b8d6771bc69afaf7aa824c421cb31e821d98db5730c4dbe8e5b47",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -12363,7 +13767,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 19340,
+      "expectedDeliveredBytes": 19296,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12390,14 +13794,162 @@
       "capture": null
     },
     {
-      "path": "image/produit/seances.webp",
+      "path": "image/produit/saisieDe-petite.webp",
       "family": "brand",
-      "bytes": 38602,
-      "sha256": "c2c37512f2862f90eace22fcfdcd46f2d556da48c30c0ff78ef2de6aa676d553",
-      "version": "sha256:c2c37512f2862f90eace22fcfdcd46f2d556da48c30c0ff78ef2de6aa676d553",
+      "bytes": 9960,
+      "sha256": "85d5cd1a1178f8a79e5f55d310ba84af0fe0cc3101d8cd4ecbf61584116e18ec",
+      "version": "sha256:85d5cd1a1178f8a79e5f55d310ba84af0fe0cc3101d8cd4ecbf61584116e18ec",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 9960,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/saisieDe.webp",
+      "family": "brand",
+      "bytes": 19656,
+      "sha256": "3cd8ab505df7d0bbb448fe1330e29973f5ecddf9fbd0304c32fa10960310420b",
+      "version": "sha256:3cd8ab505df7d0bbb448fe1330e29973f5ecddf9fbd0304c32fa10960310420b",
       "format": "webp",
       "width": 780,
       "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19656,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/saisieEn-petite.webp",
+      "family": "brand",
+      "bytes": 9798,
+      "sha256": "784293d8bc63d5d6c938e314ad71ad9e47b0dd54ebff0d5e52fd86492ebbcd73",
+      "version": "sha256:784293d8bc63d5d6c938e314ad71ad9e47b0dd54ebff0d5e52fd86492ebbcd73",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 9798,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/saisieEn.webp",
+      "family": "brand",
+      "bytes": 19168,
+      "sha256": "07c895726aad4eb2324c1246921a76cfe8aa101412b28b21c07712e66e3ae390",
+      "version": "sha256:07c895726aad4eb2324c1246921a76cfe8aa101412b28b21c07712e66e3ae390",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 19168,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": []
+      },
+      "rpgUsage": false,
+      "decision": "fix",
+      "reason": "no literal usage found, verify dynamic consumers before archiving",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/seances-petite.webp",
+      "family": "brand",
+      "bytes": 19734,
+      "sha256": "acb42290f34492913d43f2b9915071ca32db13212b404681b57d83e9b51fd8eb",
+      "version": "sha256:acb42290f34492913d43f2b9915071ca32db13212b404681b57d83e9b51fd8eb",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
       "ratio": 0.6094,
       "source": "existing repository asset",
       "visualOwner": "not established",
@@ -12417,13 +13969,6 @@
           "evidence": "literal"
         },
         {
-          "source": "aventures-sportives.html",
-          "lines": [
-            28
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "barriere-horaire-trail.html",
           "lines": [
             41
@@ -12434,13 +13979,6 @@
           "source": "calcul-temps-triathlon.html",
           "lines": [
             41
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "fonctionnalites.html",
-          "lines": [
-            26
           ],
           "evidence": "literal"
         },
@@ -12466,30 +14004,9 @@
           "evidence": "literal"
         },
         {
-          "source": "motivation-sport.html",
-          "lines": [
-            26
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "outils-sport.html",
           "lines": [
             30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "partenariats.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
-        },
-        {
-          "source": "pour-les-coachs.html",
-          "lines": [
-            28
           ],
           "evidence": "literal"
         },
@@ -12510,7 +14027,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 38602,
+      "expectedDeliveredBytes": 19734,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12526,17 +14043,12 @@
         "sourceEvidence": [
           "allure-natation-100m.html",
           "alternative-strava.html",
-          "aventures-sportives.html",
           "barriere-horaire-trail.html",
           "calcul-temps-triathlon.html",
-          "fonctionnalites.html",
           "journal-entrainement.html",
           "longueurs-piscine.html",
           "modele-carnet-entrainement.html",
-          "motivation-sport.html",
           "outils-sport.html",
-          "partenariats.html",
-          "pour-les-coachs.html",
           "suivi-sportif.html",
           "vitesse-ascensionnelle.html"
         ]
@@ -12549,11 +14061,201 @@
       "capture": null
     },
     {
+      "path": "image/produit/seances.webp",
+      "family": "brand",
+      "bytes": 38928,
+      "sha256": "556f4f2575d44ede4d141db37a0b1ea201ffcd85936f54470f7a12f19366e1d1",
+      "version": "sha256:556f4f2575d44ede4d141db37a0b1ea201ffcd85936f54470f7a12f19366e1d1",
+      "format": "webp",
+      "width": 780,
+      "height": 1280,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "allure-natation-100m.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "alternative-strava.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "barriere-horaire-trail.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-temps-triathlon.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "journal-entrainement.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "longueurs-piscine.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "modele-carnet-entrainement.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "outils-sport.html",
+          "lines": [
+            30
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-sportif.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-ascensionnelle.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 38928,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "allure-natation-100m.html",
+          "alternative-strava.html",
+          "barriere-horaire-trail.html",
+          "calcul-temps-triathlon.html",
+          "journal-entrainement.html",
+          "longueurs-piscine.html",
+          "modele-carnet-entrainement.html",
+          "outils-sport.html",
+          "suivi-sportif.html",
+          "vitesse-ascensionnelle.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/produit/statistiques-petite.webp",
+      "family": "brand",
+      "bytes": 18574,
+      "sha256": "ec92d4f23e523dc7caaf97c3b78470cd95d64250a6a6687f29652d302364a166",
+      "version": "sha256:ec92d4f23e523dc7caaf97c3b78470cd95d64250a6a6687f29652d302364a166",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "changelog.html",
+          "lines": [
+            27
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "comprendre-mes-donnees.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "fonctionnalites.html",
+          "lines": [
+            28
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "progression-sportive.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 18574,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "changelog.html",
+          "comprendre-mes-donnees.html",
+          "fonctionnalites.html",
+          "progression-sportive.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/produit/statistiques.webp",
       "family": "brand",
-      "bytes": 34966,
-      "sha256": "dbde886bb760926b7447a9c11a383f64b66ca56baf947006ee31801493dcbe10",
-      "version": "sha256:dbde886bb760926b7447a9c11a383f64b66ca56baf947006ee31801493dcbe10",
+      "bytes": 35142,
+      "sha256": "4ce0d45418aabec6d73b1a59ce5bfe3bbed3e91711d327a48f419c3848e2b0ba",
+      "version": "sha256:4ce0d45418aabec6d73b1a59ce5bfe3bbed3e91711d327a48f419c3848e2b0ba",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -12592,7 +14294,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 34966,
+      "expectedDeliveredBytes": 35142,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -12620,11 +14322,90 @@
       "capture": null
     },
     {
+      "path": "image/produit/velo-petite.webp",
+      "family": "brand",
+      "bytes": 14596,
+      "sha256": "019fe532e0a6d08b1e09c533bb5422dd59b2b3efbf7256c3018ae70157f69802",
+      "version": "sha256:019fe532e0a6d08b1e09c533bb5422dd59b2b3efbf7256c3018ae70157f69802",
+      "format": "webp",
+      "width": 440,
+      "height": 722,
+      "ratio": 0.6094,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "calcul-braquet-velo.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-ftp-watts-kg.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "calcul-pente-pourcentage.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        },
+        {
+          "source": "vitesse-moyenne-pauses.html",
+          "lines": [
+            41
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 14596,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "calcul-braquet-velo.html",
+          "calcul-ftp-watts-kg.html",
+          "calcul-pente-pourcentage.html",
+          "suivi-velo.html",
+          "vitesse-moyenne-pauses.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "image/produit/velo.webp",
       "family": "brand",
-      "bytes": 27722,
-      "sha256": "5d5c98b2b3226fcd5abe3c76a4f9ec72ec7faeca272472d46593c17b42ea07d2",
-      "version": "sha256:5d5c98b2b3226fcd5abe3c76a4f9ec72ec7faeca272472d46593c17b42ea07d2",
+      "bytes": 28332,
+      "sha256": "8732f22c6eeaa674adc3580a01334cb6933f6cd49c3ae9847bafff9f5446df52",
+      "version": "sha256:8732f22c6eeaa674adc3580a01334cb6933f6cd49c3ae9847bafff9f5446df52",
       "format": "webp",
       "width": 780,
       "height": 1280,
@@ -12670,7 +14451,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 27722,
+      "expectedDeliveredBytes": 28332,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -14787,13 +16568,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "fonctionnalites.html",
-          "lines": [
-            30
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             5
@@ -14817,7 +16591,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html",
           "mobile/src/core/images.ts"
         ]
       },
@@ -14952,13 +16725,6 @@
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "fonctionnalites.html",
-          "lines": [
-            29
-          ],
-          "evidence": "literal"
-        },
-        {
           "source": "mobile/src/core/images.ts",
           "lines": [
             6
@@ -14982,7 +16748,6 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
-          "fonctionnalites.html",
           "mobile/src/core/images.ts"
         ]
       },
@@ -15797,8 +17562,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 45555,
-      "version": "sha256:570b9443a809ea7e7c5bdee565b883488aeae32cbae667899f93d38bb6c9fb5b",
+      "bytes": 45778,
+      "version": "sha256:502c47030c638237c4d8750e3c6b9f3e7499c4dbf293dd482ba8ff727d70b32a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

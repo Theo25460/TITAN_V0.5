@@ -205,8 +205,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-monde img { width: 100%; height: auto; aspect-ratio: 16 / 6; object-fit: cover; border-radius: var(--r-grand); }
 .pub-chapitre .pub-wrap { display: grid; }
 .pub-chapitre .pub-head { order: -1; }
-.pub-chapitre .pub-ecran { max-width: 440px; margin-bottom: 16px; aspect-ratio: 39 / 24; object-fit: cover; object-position: top; }
-.pub-chapitre img:not(.pub-ecran) { width: 100%; height: auto; margin-bottom: 16px; aspect-ratio: 2; object-fit: cover; border-radius: var(--r-grand); }
+.pub-chapitre .pub-ecran { max-width: 440px; margin-bottom: 16px; aspect-ratio: 39 / 30; object-fit: cover; object-position: top; }
 @media (min-width: 980px) {
   .pub-hero .pub-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); align-items: center; gap: 40px; padding-top: 88px; }
   .pub-hero-copy { gap: 24px; }

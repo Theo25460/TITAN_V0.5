@@ -161,6 +161,47 @@ test("PUB-04 : trois gabarits distincts, chacun avec une vraie image du produit"
   assert.equal(await page.locator('.pub-doc-cote a[href="/reglages#confidentialite"]').count(), 1);
 });
 
+for (const [taille, assez] of [[[390, 844], 180], [[1440, 900], 500]]) {
+  test(`PUB-01 : l'écran du produit se voit sans défiler, net et léger, dans la langue de la page, à ${taille[0]} px`, async (t) => {
+    for (const [chemin, nom] of [["/", "accueil"], ["/en/", "accueilEn"], ["/de/", "accueilDe"]]) {
+      const { page, context } = await ouvrir(chemin, taille);
+      t.after(() => context.close());
+      const image = page.locator('#produit img[src^="/image/produit/"], .pub-hero img[src^="/image/produit/"]').first();
+      await page.waitForFunction(() => document.querySelector('.pub-hero img[src^="/image/produit/"]').naturalWidth > 0);
+      const boite = await image.boundingBox(), vue = await image.evaluate(async (i) => { const b = await (await fetch(i.currentSrc)).blob(); return { src: new URL(i.currentSrc).pathname, large: (await createImageBitmap(b)).width, poids: b.size }; });
+      assert.match(vue.src, new RegExp(`^/image/produit/${nom}(-petite)?\\.webp$`), chemin);
+      assert.ok(Math.min(taille[1], boite.y + boite.height) - boite.y >= assez, `${chemin} : ${Math.round(taille[1] - boite.y)} px visibles`);
+      assert.ok(vue.large >= boite.width, `${chemin} : ${vue.large} px pour ${boite.width}`);
+      assert.ok(vue.poids > 0 && vue.poids <= 60 * 1024, `${chemin} : ${vue.poids} octets`);
+      await context.close();
+    }
+  });
+}
+
+test("PUB-05, PUB-07 : six usages, chacun avec sa capture ; les coachs voient leur espace", async (t) => {
+  for (const taille of [[390, 844], [1440, 900]]) {
+    const { page, context } = await ouvrir("/fonctionnalites", taille);
+    t.after(() => context.close());
+    const chapitres = page.locator(".pub-chapitre"), vus = [];
+    assert.equal(await chapitres.count(), 7, "six usages, puis la confidentialité");
+    for (const c of await chapitres.all()) {
+      const image = c.locator("img");
+      assert.equal(await image.count(), 1);
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate((i) => i.decode());
+      vus.push(await image.evaluate((i) => new URL(i.currentSrc).pathname.replace("-petite", "")));
+      const [i, h] = [await image.boundingBox(), await c.locator("h2").boundingBox()];
+      assert.ok(taille[0] < 980 ? h.y + h.height <= i.y : i.x + i.width <= h.x, "le titre au-dessus de son écran, ou à côté");
+    }
+    assert.equal(new Set(vus).size, 7, vus.join(" "));
+    await page.goto(BASE + "/pour-les-coachs", { waitUntil: "load" });
+    const coach = page.locator(".pub-page-head img");
+    await coach.evaluate((i) => i.decode());
+    assert.match(await coach.evaluate((i) => i.currentSrc), /\/coach(-petite)?\.webp$/);
+    await context.close();
+  }
+});
+
 test("PUB-08 : le pied de page a quatre groupes de quatre liens, et rien d'autre à parcourir", async (t) => {
   for (const chemin of ["/", "/fonctionnalites", "/journal-course-a-pied", "/legal_cgu", "/service", "/titan-plus"]) {
     const { page, context } = await ouvrir(chemin);

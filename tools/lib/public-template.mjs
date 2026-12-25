@@ -103,7 +103,7 @@ const FOOTER = [
   ["Comprendre", [["/debuter-titan", "Bien démarrer"], ["/niveaux-et-xp", "Niveaux et XP"], ["/aventures-sportives", "L’aventure"], ["/comprendre-mes-donnees", "Mes données"]]],
   ["Confiance", [["/service", "Aide"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
 ];
-const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small>`);
+const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité · Captures avec des données d’exemple</small>`);
 
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {

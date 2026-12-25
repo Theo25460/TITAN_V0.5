@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { ECRANS, PLACES, SUITE, USAGES, ecran } from "../tools/lib/public-images.mjs";
+import { ECRANS, GRANDE, LARGEUR, MONTAGE, PETITE, PLACES, USAGES, ecran } from "../tools/lib/public-images.mjs";
 import { PROFILS } from "../tools/visual/profils.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
@@ -13,16 +13,36 @@ const contenu = (html) => html.split('<main id="contenu">')[1].split("</main>")[
 
 test("chaque image de la liste existe, pèse peu et se décrit ; chaque place nomme une image de la liste", () => {
   for (const [nom, e] of Object.entries(ECRANS)) {
-    const fichier = `${ROOT}image/produit/${nom}.webp`;
-    assert.ok(existsSync(fichier), `${nom} : lancer tools/visual/public-images.mjs`);
-    assert.ok(statSync(fichier).size < 64 * 1024, `${nom} : ${statSync(fichier).size} octets`);
     assert.ok(e.alt.length > 20, `${nom} : une description`);
+    if (e.interne) continue; // il ne sert qu'à un montage
+    const [grande, petite] = ["", "-petite"].map((s) => `${ROOT}image/produit/${nom}${s}.webp`);
+    for (const f of [grande, petite]) assert.ok(existsSync(f), `${f} : lancer tools/visual/public-images.mjs`);
+    assert.ok(statSync(grande).size <= 60 * 1024, `${nom} : ${statSync(grande).size} octets`);
+    assert.ok(statSync(petite).size < statSync(grande).size * 0.8, `${nom} : la petite n'est pas plus légère`);
   }
-  assert.deepEqual(readdirSync(`${ROOT}image/produit`).sort(), Object.keys(ECRANS).map((n) => `${n}.webp`).sort(), "aucune image hors de la liste");
+  assert.deepEqual(readdirSync(`${ROOT}image/produit`).sort(), Object.keys(ECRANS).filter((n) => !ECRANS[n].interne).flatMap((n) => [`${n}.webp`, `${n}-petite.webp`]).sort(), "aucune image hors de la liste");
   for (const [place, choix] of Object.entries(PLACES)) {
-    if (typeof choix === "string") assert.ok(ECRANS[choix], `${place} : ${choix}`);
-    else assert.ok(existsSync(ROOT + choix.fichier.slice(1)), `${place} : ${choix.fichier}`);
-    assert.match(ecran(place), /<img [^>]*width="\d+" height="\d+" alt="/);
+    assert.ok(ECRANS[choix], `${place} : ${choix}`);
+    // Largeur et hauteur écrites (rien ne bouge au chargement), deux tailles, et la place qu'elle prend.
+    const [petite, grande] = ECRANS[choix].montage ? [PETITE.montage, MONTAGE.largeur * GRANDE] : [PETITE.ecran, LARGEUR * GRANDE], i = `/image/produit/${choix}`;
+    assert.ok(ecran(place).includes(` src="${i}.webp" srcset="${i}-petite.webp ${petite}w, ${i}.webp ${grande}w" sizes="`), place);
+    assert.match(ecran(place), /<img [^>]* sizes="[^"]+" width="\d+" height="\d+" alt="[^"]+" loading="lazy"/);
+    assert.match(ecran(place, { tot: true }), / fetchpriority="high" /);
+  }
+});
+
+test("la première image du produit se charge sans attendre, les autres à l'approche ; elles parlent la langue de la page", () => {
+  for (const [f, html] of pages) {
+    const images = [...html.matchAll(/<img [^>]*src="\/image\/produit\/([a-zA-Z]+)\.webp"[^>]*>/g)];
+    const tot = images.filter((m) => m[0].includes('fetchpriority="high"'));
+    assert.ok(tot.length <= 1 && (!tot.length || tot[0] === images[0]), `${f} : ${tot.length} image(s) sans attendre`);
+    for (const m of images) {
+      assert.ok(m[0].includes('fetchpriority="high"') !== m[0].includes('loading="lazy"'), `${f} : ${m[1]}`);
+      const e = ECRANS[m[1]], langues = new Set((e.montage || [m[1]]).map((n) => ECRANS[n].langue || "fr"));
+      assert.deepEqual([...langues], [f.includes("/") ? f.slice(0, 2) : "fr"], `${f} : ${m[1]}`);
+    }
+    // Les captures viennent de profils inventés : la page le dit.
+    if (images.length) assert.match(html.split("</main>")[1], /Captures avec des données d’exemple|Screenshots with sample data|Screenshots mit Beispieldaten/, f);
   }
 });
 
@@ -105,24 +125,28 @@ test("PUB-04 : en français, aucun signe double ne peut passer seul à la ligne 
   assert.deepEqual(fautes.slice(0, 40), [], `${fautes.length} faute(s)`);
 });
 
-test("PUB-01, PUB-05, PUB-07 : la suite des images est prête ; six usages, six captures différentes, et le tableau des sportifs pour les coachs", () => {
-  const ecrans = { ...ECRANS, ...SUITE.ecrans }, places = { ...PLACES, ...SUITE.places };
-  for (const [nom, e] of Object.entries(ecrans)) {
-    assert.ok(e.alt.length > 20 && /TITAN/.test(e.alt), `${nom} : une description`);
-    if (e.montage) { for (const n of e.montage) assert.ok(ecrans[n]?.chemin, `${nom} : ${n}`); continue; }
-    assert.ok(PROFILS.includes(e.profil), `${nom} : profil ${e.profil}`);
+test("PUB-01, PUB-05, PUB-07 : l'Accueil devant, six usages et leurs six captures, et le tableau des sportifs pour les coachs", () => {
+  for (const [nom, e] of Object.entries(ECRANS)) {
+    assert.match(e.alt, /TITAN/, nom);
+    if (e.montage) { for (const n of e.montage) assert.ok(ECRANS[n]?.chemin || ECRANS[n]?.application, `${nom} : ${n}`); continue; }
+    // Le site connecté n'est qu'en français : une image anglaise ou allemande vient de l'application.
+    if (e.application) { assert.ok(["en", "de"].includes(e.langue), nom); continue; }
+    assert.ok(!e.langue && PROFILS.includes(e.profil), `${nom} : profil ${e.profil}`);
     assert.ok(existsSync(`${ROOT}${e.chemin.split(/[?#]/)[0].slice(1)}.html`), `${nom} : ${e.chemin}`);
   }
-  assert.equal(new Set(Object.values(ecrans).map((e) => e.alt)).size, Object.keys(ecrans).length, "une description par écran");
-  const captures = USAGES.map((u) => places[u]);
-  assert.equal(captures.length, 6);
-  for (const [i, c] of captures.entries()) assert.ok(typeof c === "string" && ecrans[c], `${USAGES[i]} : une capture, pas un paysage`);
-  assert.equal(new Set(captures).size, 6, `six captures différentes : ${captures}`);
-  assert.equal(places["/pour-les-coachs"], "coach");
-  assert.equal(ecrans.coach.profil, "coach");
-  assert.equal(ecrans.accueil.montage[0], "accueilConnecte", "l'Accueil devant");
+  assert.equal(new Set(Object.values(ECRANS).map((e) => e.alt)).size, Object.keys(ECRANS).length, "une description par écran");
+  for (const [place, devant] of [["/", "accueilConnecte"], ["/en/", "homeEn"], ["/de/", "startDe"]]) assert.equal(ECRANS[PLACES[place]].montage[0], devant, `${place} : l'Accueil devant`);
+  // /fonctionnalites : noter, comprendre, prévoir, partir à l'aventure, partager, être coaché, puis la confidentialité. Plus un paysage à la place d'un écran.
+  const chapitres = contenu(lire("fonctionnalites.html")).split('<section class="pub-section pub-chapitre"').slice(1), images = chapitres.map((c) => [...c.split("</section>")[0].matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]));
+  assert.equal(USAGES.length, 6);
+  assert.deepEqual(images, [...USAGES, "/fonctionnalites#confiance"].map((u) => [`/image/produit/${PLACES[u]}.webp`]));
+  assert.equal(new Set(images.flat()).size, 7, "chaque chapitre a son écran");
+  // L'offre coach montre l'espace du coach, « être coaché » montre ce que voit le sportif.
+  assert.match(contenu(lire("pour-les-coachs.html")), /<img [^>]*src="\/image\/produit\/coach\.webp"[^>]*fetchpriority="high"/);
+  assert.deepEqual([ECRANS.coach.profil, ECRANS.coach.chemin, PLACES["/fonctionnalites#coach"]], ["coach", "/coaching?vue=coach", "monCoach"]);
   // Une image ne montre jamais une fonction dont le drapeau est fermé : l'outil lit les drapeaux relevés en production, réseau coupé.
   const outil = lire("tools/visual/public-images.mjs");
   assert.match(outil, /flags: "production"/);
   assert.match(outil, /r\.abort\("internetdisconnected"\)/);
+  assert.doesNotMatch(outil, /drapeaux=tous/);
 });

@@ -18,11 +18,11 @@ const CONTENT = { en, de };
 const frLink = (href, label, t) => `<a href="${href}" hreflang="fr">${label}</a> <span class="pub-fine">(${t.inFrench})</span>`;
 
 /* ---------- Layouts (same markup and classes as the French generators) ---------- */
-// The pictures show the app as it is, in French: their description, in the page language, says so (t.images).
+// The pictures show the TITAN app in the language of the page (tools/lib/public-images.mjs); the web app is in French only.
 const layoutsOf = (t, R) => {
-  const picture = (source, options = {}) => ecran(R[source], { ...options, alt: t.images[options.gabarit === "legal" ? "settings" : source === "/" ? "home" : "entry"] });
+  const picture = (source, options = {}) => ecran(R[source], options);
   const docLayout = (source, { h1, ref, body, nav }) => `<header class="pub-page-head"><div class="pub-wrap"><h1>${h1}</h1>${ref ? `<p class="pub-fine">${ref}</p>` : ""}</div></header>
-        <div class="pub-wrap pub-doc-page"><div class="pub-doc">${body}</div>${docSide(R[source], { nav, reglages: t.images.settingsLink, alt: t.images.settings })}</div>`;
+        <div class="pub-wrap pub-doc-page"><div class="pub-doc">${body}</div>${docSide(R[source], { nav, reglages: t.settingsLink })}</div>`;
   const finalCta = () => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><h2>${t.final.h2}</h2><p class="pub-lead">${t.final.lead}</p>
   <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding" hreflang="fr">${t.final.start}</a><a class="asc-btn asc-btn-ghost" href="/login" hreflang="fr">${t.final.login}</a></div></div></div></section>`;
   const guideLayout = (source, { h1, lead, note = "", sections, faqItems, faqTitle }) => {

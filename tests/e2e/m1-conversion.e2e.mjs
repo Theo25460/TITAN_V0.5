@@ -254,7 +254,7 @@ test("catalogue filters accents, recovers from no matches, and keeps sport URLs"
   try {
     const scenes = [];
     page.on("response", r => {
-      if (r.ok() && r.url().endsWith("/image/produit/saisie.webp")) scenes.push(r.url()); // L9 (PUB-04): the closing picture is the product
+      if (r.ok() && /\/image\/produit\/saisie(-petite)?\.webp$/.test(r.url())) scenes.push(r.url()); // L9 (PUB-04): the closing picture is the product
     });
     await page.goto(BASE + "/sports");
     const rows = page.locator(".catalog-family .pub-prose a:visible");
