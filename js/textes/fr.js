@@ -885,7 +885,7 @@ direct: {
     },
     planning: {
       titre: "Planning",
-      semaine: "{du} au {au}",
+      semaine: "du {du} au {au}",
       avant: "Semaine d’avant",
       apres: "Semaine d’après",
       moisAvant: "Mois d’avant",
@@ -992,7 +992,7 @@ direct: {
       programme: "{nom}, semaine {n} sur {de}",
       programmeSeances: { un: "{n} séance par semaine", plusieurs: "{n} séances par semaine" },
       programmeAvenir: "Commence {jour}",
-      nouveauProgramme: "Créer un programme",
+      nouveauProgramme: "Nouveau programme",
       partielle: "Les séances de cette semaine arrivent.",
       partielleMois: "Les séances de ce mois arrivent.",
     },

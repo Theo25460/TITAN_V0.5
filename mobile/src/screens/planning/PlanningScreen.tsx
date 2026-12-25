@@ -90,7 +90,7 @@ export function PlanningScreen({ navigation, route }: Props) {
     if (faute) plan.message({ text: faute });
   };
 
-  const titre = enMois ? nomMois(cle, today) : nomSemaine(lundi), sous = enMois ? (tableau ? compteMois(tableau) : "") : compte(s), aujourdhui = enMois ? !mois : ici;
+  const seul = (x: string) => ({ vu: x, dit: x }), titre = enMois ? seul(nomMois(cle, today)) : nomSemaine(lundi), sous = enMois ? seul(tableau ? compteMois(tableau) : "") : compte(s), aujourdhui = enMois ? !mois : ici;
   const partielle = !HistoryWindow.covers(coverage, Date.parse(`${tableau ? tableau.semaines[0]![0]!.jour : lundi}T00:00:00`));
   // La ligne du lundi, la pause et ce qui a été choisi parlent d'une semaine : le mois d'aujourd'hui les garde, un autre mois non.
   const avecSemaine = !enMois || !mois;
@@ -113,8 +113,8 @@ export function PlanningScreen({ navigation, route }: Props) {
             {derniere?.faites && aujourdhui ? <ListRow title={t("planning.lundi", { fait: [derniere.sur > derniere.faites ? t("planning.sur", { n: derniere.faites, de: derniere.sur }) : t("planning.faites", { count: derniere.faites }), derniere.minutes ? Format.duration(derniere.minutes) : ""].filter(Boolean).join(", ") })} onPress={() => { setBilan({ semaine: WeekPlan.addDays(today, -7), nombres: derniere }); noter(); }} testID="planning-lundi" /> : null}
             <View style={styles.barre}>
               <View style={{ flex: 1 }}>
-                <Txt as="section" accessibilityRole="header" accessibilityLiveRegion="polite" testID="planning-titre">{titre}</Txt>
-                {sous ? <Txt as="secondary" testID="planning-compte">{sous}</Txt> : null}
+                <Txt as="section" accessibilityRole="header" accessibilityLiveRegion="polite" accessibilityLabel={titre.dit} testID="planning-titre">{titre.vu}</Txt>
+                {sous.vu ? <Txt as="secondary" accessibilityLabel={sous.dit} testID="planning-compte">{sous.vu}</Txt> : null}
                 {enLarge && retour ? <View style={{ alignSelf: "flex-start", marginLeft: -12 }}>{retour}</View> : null}
               </View>
               {enLarge ? null : retour}

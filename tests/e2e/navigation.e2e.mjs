@@ -140,7 +140,7 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
         const m = await page.evaluate(() => {
           const h1 = document.querySelector("main h1"), t = document.createRange();
           t.selectNodeContents(h1);
-          const dit = h1.querySelector(".hors-ecran"); // « Planning, » dit à l'oreille, devant le mois que l'on voit
+          const dit = h1.querySelector(":scope > .hors-ecran:first-child"); // « Planning, » dit à l'oreille, devant le mois que l'on voit
           if (dit) t.setStartAfter(dit);
           // Une ligne : les mots d'un même paragraphe posés à la même hauteur.
           const longues = [];

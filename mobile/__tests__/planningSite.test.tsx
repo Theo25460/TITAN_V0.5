@@ -72,7 +72,7 @@ test("une séance déplacée puis faite compte une seule fois", async () => {
   expect(screen.getAllByTestId("faite-run-thu")).toHaveLength(1);
   expect(screen.queryByTestId("prevue-2026-11-16/1")).toBeNull();
   expect(vue(monde.prefs.schedule).summary).toMatchObject({ moved: 1, extra: 0 });
-  expect(dans("planning-compte")).toBe("2 sur 3 faites");
+  expect(dans("planning-compte")).toBe("2 sur 3");
 });
 
 test("reporter au jeudi une course du mardi s'écrit comme sur le site ; relue, la semaine est la même", async () => {

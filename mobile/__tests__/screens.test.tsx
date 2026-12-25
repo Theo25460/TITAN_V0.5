@@ -245,7 +245,7 @@ describe("with account data", () => {
   });
   test("Planning : les séances faites de la semaine s'ouvrent d'ici, et le journal d'une semaine ne montre qu'elle", () => {
     show(<S.Plan {...props()} />);
-    expect(dit()).toMatch(/Planning 26 octobre au 1er novembre 2 sur 3 faites/);
+    expect(dit()).toMatch(/Planning 26 octobre – 1er novembre 2 sur 3/);
     const faites = screen.getAllByTestId(/^faite-/);
     expect(faites).toHaveLength(2);
     fireEvent.press(faites[0]!);

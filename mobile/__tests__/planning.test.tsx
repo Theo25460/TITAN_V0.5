@@ -36,8 +36,8 @@ afterEach(() => jest.useRealTimers());
 
 test("PLA-01, PLA-03 : sept lignes ; chaque jour dit ce qui est fait, prévu ou libre", async () => {
   await ouvrir();
-  expect(dans("planning-titre")).toBe("21 au 27 décembre");
-  expect(dans("planning-compte")).toBe("2 sur 5 faites");
+  expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["21–27 décembre", "du 21 au 27 décembre"]);
+  expect([dans("planning-compte"), dit("planning-compte")]).toEqual(["2 sur 5", "2 sur 5 faites"]);
   for (let i = 0; i < 7; i++) expect(screen.getByTestId(`planning-jour-${WeekPlan.addDays(LUNDI, i)}`)).toBeTruthy();
   expect(dit("faite-s1")).toBe("lundi 21 décembre, Musculation en salle, 1 h 05, faite");
   expect(dit("faite-s2")).toMatch(/^mardi 22 décembre, Course à pied, 11,3 km.*, faite$/);
@@ -126,14 +126,14 @@ test("les flèches changent de semaine, « Aujourd'hui » y revient", async () =
   expect(screen.queryByTestId("planning-ici")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-apres"));
   await attendre();
-  expect(dans("planning-titre")).toBe("28 décembre au 3 janvier");
+  expect([dans("planning-titre"), dit("planning-titre")]).toEqual(["28 décembre – 3 janvier", "du 28 décembre au 3 janvier"]);
   expect(screen.queryByTestId("planning-compte")).toBeNull();
   fireEvent.press(screen.getByTestId("planning-ici"));
   await attendre();
-  expect(dans("planning-titre")).toBe("21 au 27 décembre");
+  expect(dans("planning-titre")).toBe("21–27 décembre");
   fireEvent.press(screen.getByTestId("planning-avant"));
   await attendre();
-  expect(dans("planning-titre")).toBe("14 au 20 décembre");
+  expect(dans("planning-titre")).toBe("14–20 décembre");
   expect(screen.queryByTestId("planning-programme")).toBeNull();
   expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
 });
@@ -152,7 +152,7 @@ test("le mois : chaque jour montre ses sports et ouvre sa semaine", async () => 
   expect(dans("planning-titre")).toBe("Janvier 2027");
   fireEvent.press(screen.getByTestId("mois-2027-01-06"));
   await attendre();
-  expect(dans("planning-titre")).toBe("4 au 10 janvier");
+  expect(dans("planning-titre")).toBe("4–10 janvier");
 });
 
 test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts", async () => {
@@ -163,7 +163,7 @@ test("PLA-04 : sans rien, sept jours, un bouton et trois programmes prêts", asy
   const modeles = Programmes.modeles({ logs: [], favoris: [], schedule: {}, today: JEU });
   expect(modeles).toHaveLength(3);
   for (const m of modeles) expect(screen.getByTestId(`modele-${m.rythme}`)).toBeTruthy();
-  // Le bouton « + » ne propose plus d'objectif : la rangée est là aussi sur une semaine vide, sans second « Créer un programme ».
+  // Le bouton « + » ne propose plus d'objectif : la rangée est là aussi sur une semaine vide, sans second « Nouveau programme ».
   expect(screen.getByTestId("planning-nouvel-objectif")).toBeTruthy();
   expect(screen.queryByTestId("planning-nouveau-programme")).toBeNull();
   fireEvent.press(screen.getByTestId(`modele-${modeles[0]!.rythme}`));
@@ -211,7 +211,7 @@ test("« + » ouvre tout de suite « Prévoir une séance » ; un objectif et un
   expect(dans("planning-nouvel-objectif")).toBe("Nouvel objectif");
   fireEvent.press(screen.getByTestId("planning-nouvel-objectif"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { nouveau: true });
-  expect(dans("planning-nouveau-programme")).toBe("Créer un programme");
+  expect(dans("planning-nouveau-programme")).toBe("Nouveau programme");
   fireEvent.press(screen.getByTestId("planning-nouveau-programme"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("ProgrammeNouveau", undefined);
 });
@@ -282,7 +282,7 @@ test.each([["refusé par le serveur", new Error("panne")], ["sans réseau ni cop
   poser({ panne: { journal: panne } });
   await ouvrir();
   expect(textes()).toMatch(/Impossible de charger tes séances\./);
-  expect(textes()).not.toMatch(/Repos|Créer un programme/);
+  expect(textes()).not.toMatch(/Repos|Nouveau programme/);
   fireEvent.press(screen.getByRole("button", { name: "Réessayer" }));
   expect(mockRelire).toHaveBeenCalledTimes(1);
 });

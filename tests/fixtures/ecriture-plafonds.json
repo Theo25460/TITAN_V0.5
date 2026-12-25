@@ -62,9 +62,6 @@
   "bannies": 1,
   "longues": 3
  },
- "js/app/shell.js": {
-  "longues": 1
- },
  "js/app/sortie-map.js": {
   "longues": 1
  },
@@ -236,7 +233,7 @@
   "longues": 10
  },
  "mobile/src/i18n/messages/common.ts": {
-  "longues": 16
+  "longues": 15
  },
  "mobile/src/i18n/messages/community.ts": {
   "longues": 16
@@ -246,7 +243,7 @@
  },
  "mobile/src/i18n/messages/live.ts": {
   "bannies": 6,
-  "longues": 98
+  "longues": 95
  },
  "mobile/src/i18n/messages/progress.ts": {
   "longues": 9

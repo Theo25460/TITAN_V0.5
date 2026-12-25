@@ -297,7 +297,7 @@ test("la liste : en cours, puis passés ; sans programme, une phrase et un bouto
   screen.unmount();
   await partir();
   await montrer(<ProgrammesScreen navigation={mockNav} route={{ key: "l", name: "Programmes" }} />);
-  expect(textes()).toMatch(/Aucun programme Créer un programme/);
+  expect(textes()).toMatch(/Aucun programme Nouveau programme/);
 });
 
 test("en anglais et en allemand, la proposition et le nom sont dans la langue", async () => {

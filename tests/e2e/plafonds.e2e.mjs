@@ -1,4 +1,7 @@
 // Les plafonds tiennent tous les jours : un lundi à 9 h, un dimanche à 21 h, un 1er janvier à midi, et le jeudi de tous les autres essais.
+// Les mots comptés sont ceux qu'on voit (`vus`), pour les huit écrans, avec la règle de l'audit : « 11,3 » compte pour deux. Un mot dit seulement au
+// lecteur d'écran ne charge pas la page et la rend plus claire à l'oreille ; LISTE=1 donne aussi le nombre avec lui, pour ne rien cacher.
+// Les essais propres à l'Aventure, à la Communauté, au Profil, à Progrès et aux Records comptent les deux ensemble : ils sont plus stricts.
 // Même compte, à 390 × 844 : le jour change les mots (« Hier », « Samedi 19 »), le nombre de séances de la semaine et la ligne du lundi.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -27,8 +30,8 @@ for (const [quand, instant] of INSTANTS) test(`${quand}, chaque écran tient sou
       await page.goto(o.adresse + chemin, { waitUntil: "load" });
       await page.waitForFunction(() => window.titanCloudHistoryLoadedAt && !document.querySelector('main [aria-busy="true"]'), null, { timeout: 8000 });
       await page.waitForTimeout(600);
-      const r = await releve(page), n = nom === "Accueil" || nom === "Planning" ? r.vus : r.mots;
-      if (process.env.LISTE) console.log(quand, nom, n, r.ecrans.toFixed(3), r.commandes);
+      const r = await releve(page), n = r.vus;
+      if (process.env.LISTE) console.log(quand, nom, n, `(${r.mots} avec le lecteur d'écran)`, r.ecrans.toFixed(3), r.commandes);
       if (n > mots || r.ecrans > ecrans || r.commandes > commandes || r.large > 0) trop.push(`${nom} : ${n} mots, ${r.ecrans.toFixed(3)} écran, ${r.commandes} commandes. ${plat(await page.locator("main").innerText())}`);
     }
     assert.deepEqual(trop, []);

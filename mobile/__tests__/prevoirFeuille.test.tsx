@@ -258,6 +258,6 @@ describe("PLA-07 : trois choix pour la semaine qui commence", () => {
     await toucher("planning-lundi");
     expect(screen.queryByTestId("bilan-constat")).toBeNull();
     await toucher("bilan-voir", 1500);
-    expect(dans("planning-titre")).toBe("21 au 27 décembre");
+    expect(dans("planning-titre")).toBe("21–27 décembre");
   });
 });

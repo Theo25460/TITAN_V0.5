@@ -14,20 +14,24 @@
   const quantieme = (d) => (d.getDate() === 1 ? "1er" : String(d.getDate()));
 
   /* ---------- Les noms ---------- */
-  /** « 21 au 27 décembre », « 30 novembre au 6 décembre » */
-  function nomSemaine(lundi) {
-    const du = date(lundi), au = date(W().addDays(lundi, 6)), mois = (d) => d.toLocaleDateString("fr-FR", { month: "long" });
-    return T("semaine", { du: `${quantieme(du)}${du.getMonth() === au.getMonth() ? "" : ` ${mois(du)}`}`, au: `${quantieme(au)} ${mois(au)}` });
+  /** Ce qui se voit d'abord, en peu de mots ; ce que le lecteur d'écran entend ensuite, en toutes lettres. */
+  const deux = (vu, dit) => (vu === dit ? ecrire(vu) : `<span aria-hidden="true">${ecrire(vu)}</span><span class="hors-ecran">${ecrire(dit)}</span>`);
+  /** On voit « 21–27 décembre », « 30 novembre – 6 décembre » ; on entend « du 21 au 27 décembre » (`dit`, seul). */
+  function nomSemaine(lundi, dit = false) {
+    const du = date(lundi), au = date(W().addDays(lundi, 6)), mois = (d) => d.toLocaleDateString("fr-FR", { month: "long" }), meme = du.getMonth() === au.getMonth();
+    const debut = `${quantieme(du)}${meme ? "" : ` ${mois(du)}`}`, fin = `${quantieme(au)} ${mois(au)}`;
+    const entendu = T("semaine", { du: debut, au: fin });
+    return dit ? entendu : deux(`${debut}${meme ? "–" : " – "}${fin}`, entendu);
   }
   /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
   const nomMois = (cle, today) => majuscule(date(`${cle}-01`).toLocaleDateString("fr-FR", { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-  /** « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
+  /** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
   function compte(s) {
     const de = s.prevues + s.enPlus;
-    if (!s.faites) return s.prevues ? T("prevues", { n: s.prevues }) : "";
-    return de > s.faites ? T("faitesSur", { n: s.faites, de }) : T("faites", { n: s.faites });
+    if (!s.faites) return s.prevues ? ecrire(T("prevues", { n: s.prevues })) : "";
+    return de > s.faites ? deux(T("sur", { n: s.faites, de }), T("faitesSur", { n: s.faites, de })) : ecrire(T("faites", { n: s.faites }));
   }
-  const compteMois = (m) => [m.faites ? T("faites", { n: m.faites }) : "", m.prevues ? T("prevues", { n: m.prevues }) : ""].filter(Boolean).join(", ");
+  const compteMois = (m) => ecrire([m.faites ? T("faites", { n: m.faites }) : "", m.prevues ? T("prevues", { n: m.prevues }) : ""].filter(Boolean).join(", "));
 
   /* ---------- Les sept jours ---------- */
   const texteDe = (titre, detail, plus = "") => `<span class="c"><span class="t-ligne">${ecrire(titre)}</span>${detail ? `<span class="t-secondaire">${ecrire(detail)}</span>` : ""}${plus}</span>`;
@@ -174,17 +178,19 @@
   const fleche = (sens, nom) => UI.boutonIcone({ icone: sens < 0 ? "chevronLeft" : "chevron", nom, attrs: { "data-sens": sens } });
   const PREVOIR = { "data-prevoir": "", "aria-haspopup": "dialog" };
   const bascule = () => { const vers = vue() === "mois" ? "semaine" : "mois"; return UI.bouton({ libelle: T(vers === "mois" ? "vueMois" : "vueSemaine"), genre: "second", petit: true, attrs: { "data-vers": vers } }); };
-  const periode = () => (vue() === "mois" ? nomMois(ou.mois || aujourdhui().slice(0, 7), aujourdhui()) : nomSemaine(lundi()));
+  /** La période, déjà écrite en HTML, comme son compte ; ou ce que le lecteur d'écran en entend, sans balise. */
+  const mois = () => nomMois(ou.mois || aujourdhui().slice(0, 7), aujourdhui());
+  const periode = () => (vue() === "mois" ? ecrire(mois()) : nomSemaine(lundi())), periodeDite = () => (vue() === "mois" ? mois() : nomSemaine(lundi(), true));
   const titrePeriode = () => document.getElementById("pl-titre");
   /** Le titre de la page : « Planning » au téléphone ; la période en grand, « Planning, » restant dit au lecteur d'écran. */
   function titrer() {
     if (!h1) return;
-    UI.poser(h1, large.matches ? `<span class="hors-ecran">${NOM}, </span>${ecrire(periode())}` : NOM);
+    UI.poser(h1, large.matches ? `<span class="hors-ecran">${NOM}, </span>${periode()}` : NOM);
     if (large.matches) { h1.id = "pl-titre"; h1.tabIndex = -1; } else { h1.removeAttribute("id"); h1.removeAttribute("tabindex"); }
   }
   /** La barre se pose sous le titre ; en grand, ses commandes rejoignent la ligne du titre. */
   function barre(titre, sous, { ici, noms }) {
-    const nom = `<h2 class="t-section" id="pl-titre" tabindex="-1">${ecrire(titre)}</h2>`, detail = sous ? `<p class="t-secondaire">${ecrire(sous)}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
+    const nom = `<h2 class="t-section" id="pl-titre" tabindex="-1">${titre}</h2>`, detail = sous ? `<p class="t-secondaire">${sous}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
     const ajouter = large.matches ? UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR });
     titrer();
     if (outils) UI.poser(outils, large.matches ? `${fleches}${retour}${detail}${bascule()}${ajouter}` : `${bascule()}${ajouter}`);
@@ -312,7 +318,7 @@
       const sens = Number(d.sens);
       if (vue() === "mois") { const m = date(`${ou.mois || aujourdhui().slice(0, 7)}-01`); m.setMonth(m.getMonth() + sens); aller({ mois: F().dateKey(m).slice(0, 7) }); } else aller({ recul: ou.recul - sens });
       dessiner();
-      return dire(periode());
+      return dire(periodeDite());
     }
     if ("ici" in d) { aller({ recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (titrePeriode())?.focus({ preventScroll: true }); }
     if (d.vers) { aller({ vue: d.vers, recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (document.querySelector("[data-vers]"))?.focus({ preventScroll: true }); }

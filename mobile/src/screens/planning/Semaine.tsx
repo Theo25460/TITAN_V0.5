@@ -17,18 +17,20 @@ import { fits, LARGE, Txt } from "../../ui/Txt";
 
 /* ---------- Les noms ---------- */
 const quantieme = (d: Date) => (getLocale() === "fr" && d.getDate() === 1 ? "1er" : formatDate(d, { day: "numeric" }));
-/** « 21 au 27 décembre », « 28 décembre au 3 janvier », « 21 to 27 December ». */
-export function nomSemaine(lundi: string): string {
-  const du = dateDe(lundi), au = dateDe(WeekPlan.addDays(lundi, 6)), mois = (d: Date) => formatDate(d, { month: "long" });
-  return t("planning.semaine", { du: `${quantieme(du)}${du.getMonth() === au.getMonth() ? "" : ` ${mois(du)}`}`, au: `${quantieme(au)} ${mois(au)}` });
+/** `vu` : « 21–27 décembre », « 28 décembre – 3 janvier ». `dit` : « du 21 au 27 décembre », « 21 to 27 December ». */
+export function nomSemaine(lundi: string): { vu: string; dit: string } {
+  const du = dateDe(lundi), au = dateDe(WeekPlan.addDays(lundi, 6)), mois = (d: Date) => formatDate(d, { month: "long" }), meme = du.getMonth() === au.getMonth();
+  const debut = `${quantieme(du)}${meme ? "" : ` ${mois(du)}`}`, fin = `${quantieme(au)} ${mois(au)}`;
+  return { vu: `${debut}${meme ? "–" : " – "}${fin}`, dit: t("planning.semaine", { du: debut, au: fin }) };
 }
 /** « Décembre » ; l'année seulement quand ce n'est pas celle d'aujourd'hui. */
 export const nomMois = (cle: string, today: string) => majuscule(formatDate(dateDe(`${cle}-01`), { month: "long", ...(cle.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" }) }));
-/** « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
-export function compte(s: SemaineLue): string {
+/** On voit « 2 sur 4 », sous la semaine ; on entend « 2 sur 4 faites ». Jamais un zéro : une semaine sans séance dit ce qui est prévu. */
+export function compte(s: SemaineLue): { vu: string; dit: string } {
   const de = s.prevues + s.enPlus;
-  if (!s.faites) return s.prevues ? t("planning.prevues", { count: s.prevues }) : "";
-  return de > s.faites ? t("planning.faitesSur", { n: s.faites, de }) : t("planning.faites", { count: s.faites });
+  if (s.faites && de > s.faites) return { vu: t("planning.sur", { n: s.faites, de }), dit: t("planning.faitesSur", { n: s.faites, de }) };
+  const phrase = s.faites ? t("planning.faites", { count: s.faites }) : s.prevues ? t("planning.prevues", { count: s.prevues }) : "";
+  return { vu: phrase, dit: phrase };
 }
 export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { count: m.faites }) : "", m.prevues ? t("planning.prevues", { count: m.prevues }) : ""].filter(Boolean).join(", ");
 export const resume = (log: TrainingLog) => { const m = mesureSeance(log); return [m.valeur, m.duree].filter(Boolean).join(", "); };

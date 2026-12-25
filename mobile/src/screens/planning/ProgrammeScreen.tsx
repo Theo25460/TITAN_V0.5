@@ -171,7 +171,7 @@ function UneSemaine({ visible, index, v, plan, onClose, onReporter, onValider }:
   const refaire = (suite: PlanDay[]) => { setJours(suite); setTouchee(true); };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("programme.semaine", { n: index + 1 })} footer={<Button label={t("programme.valider")} disabled={!touchee} onPress={() => { onClose(); onValider(index, jours); }} testID="semaine-valider" />}>
-      <Txt as="secondary">{nomSemaine(w.week)}</Txt>
+      <Txt as="secondary" accessibilityLabel={nomSemaine(w.week).dit}>{nomSemaine(w.week).vu}</Txt>
       <SemaineJours jours={jours} sport={v.sports[0] || "running"} plan={plan} last onChange={(i, jour) => refaire(jours.map((x, j) => (j === i ? jour : x)))} />
       {v.weeks.length > 1 ? <Button kind="text" icon="copy" label={t("programme.copier")} onPress={() => setCopier(true)} style={styles.texte} testID="semaine-copier" /> : null}
       <Button kind="text" icon="calendar" label={t("programme.reporter")} onPress={() => { onClose(); onReporter(index); }} style={styles.texte} testID="semaine-reporter" />

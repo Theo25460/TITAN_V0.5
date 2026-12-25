@@ -54,18 +54,20 @@ test("PLA-06 : une séance non faite reste en gris, sans phrase ; elle s'ouvre s
 
 test("le compte de la semaine : fait sur prévu, sans zéro", () => {
   const compte = (s) => plat(V.compte(semaine([], s)));
-  assert.equal(compte({}), "2 sur 4 faites");
+  // « 2 sur 4 » se voit sous le nom de la semaine ; « 2 sur 4 faites » se dit.
+  assert.equal(V.compte(semaine([], {})).replace(/\s/g, " "), '<span aria-hidden="true">2 sur 4</span><span class="hors-ecran">2 sur 4 faites</span>');
   assert.equal(compte({ faites: 3, prevues: 2, restantes: 0, enPlus: 1 }), "3 faites");
-  assert.equal(compte({ faites: 3, prevues: 4, enPlus: 1 }), "3 sur 5 faites");
+  assert.equal(compte({ faites: 3, prevues: 4, enPlus: 1 }), "3 sur 5 3 sur 5 faites");
   assert.equal(compte({ faites: 0, prevues: 4, enPlus: 0 }), "4 prévues");
   assert.equal(compte({ faites: 0, prevues: 0, enPlus: 0 }), "");
   assert.equal(compte({ faites: 1, prevues: 0, enPlus: 1 }), "1 faite");
 });
 
 test("les noms des semaines et des mois", () => {
-  assert.equal(plat(V.nomSemaine("2026-12-21")), "21 au 27 décembre");
-  assert.equal(plat(V.nomSemaine("2026-11-30")), "30 novembre au 6 décembre");
-  assert.equal(plat(V.nomSemaine("2027-02-01")), "1er au 7 février");
+  const semaines = (k) => [plat(V.nomSemaine(k).match(/aria-hidden="true">(.*?)<\/span>/)[1]), plat(V.nomSemaine(k, true))];
+  assert.deepEqual(semaines("2026-12-21"), ["21–27 décembre", "du 21 au 27 décembre"]);
+  assert.deepEqual(semaines("2026-11-30"), ["30 novembre – 6 décembre", "du 30 novembre au 6 décembre"]);
+  assert.deepEqual(semaines("2027-02-01"), ["1er–7 février", "du 1er au 7 février"]);
   assert.equal(plat(V.nomMois("2026-12", AUJ)), "Décembre");
   assert.equal(plat(V.nomMois("2027-01", AUJ)), "Janvier 2027");
 });
@@ -76,10 +78,10 @@ test("en bas : l'objectif et où il mène, le programme et sa semaine ; sinon de
   assert.equal(plat(h), "100 km en décembre Ces 2 séances te mènent à 92 km Bloc 10 km, semaine 3 sur 8 4 séances par semaine Nouvel objectif");
   assert.match(h, /href="\/objectifs\?objectif=g1"/);
   assert.match(h, /href="\/prevoir\?programme=p1"/);
-  assert.match(plat(V.basHtml({ objectifs: [{ objectif: goal, etat, mene: null }], programme: null })), /72 km, encore 28 en 8 jours Nouvel objectif Créer un programme/);
+  assert.match(plat(V.basHtml({ objectifs: [{ objectif: goal, etat, mene: null }], programme: null })), /72 km, encore 28 en 8 jours Nouvel objectif Nouveau programme/);
   const trois = V.basHtml({ objectifs: [1, 2, 3].map((n) => ({ objectif: { ...goal, id: `g${n}` }, etat, mene: null })), programme: null });
   assert.match(trois, /<a class="lig" href="\/objectifs"[^>]*aria-label="100 km en décembre, .*, 2 autres objectifs"/, "plusieurs objectifs : la rangée ouvre leur liste");
-  assert.equal(plat(trois), "100 km en décembre 72 km, encore 28 en 8 jours Nouvel objectif Créer un programme");
+  assert.equal(plat(trois), "100 km en décembre 72 km, encore 28 en 8 jours Nouvel objectif Nouveau programme");
 });
 
 test("PLA-07 : le lundi, une ligne sur la semaine dernière", () => {
@@ -101,13 +103,13 @@ test("PLA-12 : le mois en tableau ; une séance prévue se déplace, un jour pas
   assert.doesNotMatch(h, /data-prevoir="2026-12-22"/);
 });
 
-test("en bas, dans l'ordre : l'objectif, le programme, « Nouvel objectif », « Créer un programme » quand il n'y en a pas ; aucune phrase dessous", () => {
+test("en bas, dans l'ordre : l'objectif, le programme, « Nouvel objectif », « Nouveau programme » quand il n'y en a pas ; aucune phrase dessous", () => {
   const goal = { id: "g1", title: "100 km en décembre" }, o = { objectif: goal, etat: { etat: "encours", mesure: "distance", valeur: 72, cible: 100, reste: 28, jours: 8 }, mene: null };
   const p = { id: "p1", title: "Bloc 10 km", state: "upcoming", currentIndex: -1, start: "2026-12-28", weeks: [{}] };
   const lignes = (q) => [...V.basHtml(q).matchAll(/<span class="t-ligne">(.*?)<\/span>/g)].map((x) => plat(x[1]));
   assert.deepEqual(lignes({ objectifs: [o], programme: p }), ["100 km en décembre", "Bloc 10 km", "Nouvel objectif"]);
-  assert.deepEqual(lignes({ objectifs: [o] }), ["100 km en décembre", "Nouvel objectif", "Créer un programme"]);
-  assert.equal(plat(V.basHtml({})), "Nouvel objectif Créer un programme");
+  assert.deepEqual(lignes({ objectifs: [o] }), ["100 km en décembre", "Nouvel objectif", "Nouveau programme"]);
+  assert.equal(plat(V.basHtml({})), "Nouvel objectif Nouveau programme");
   // PLA-04 : la semaine vide montre trois programmes prêts, qui ouvrent la même création.
   const vide = V.basHtml({ modeles: "<i data-modele></i>" });
   assert.match(vide, /data-modele.*data-nouvel-objectif/s);

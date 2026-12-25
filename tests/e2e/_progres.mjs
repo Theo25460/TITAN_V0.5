@@ -55,13 +55,14 @@ export const feuille = (page) => page.locator("dialog[open]").last();
 export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: "detached" });
 
 /** Le relevé de l'audit (docs/human-design-iii/outils/relever.mjs) : mots, hauteur et commandes visibles du contenu principal.
-    vus : les mots qu'on voit, sans ceux dits seulement au lecteur d'écran ; un nombre compte pour un (« 11,3 », « 1 400 »). */
+    mots : la règle de l'audit, avec les mots dits seulement au lecteur d'écran. vus : la même règle, sans eux ; c'est ce qu'une personne a sous
+    les yeux, et ce que les plafonds comptent. */
 export const releve = (page, racine = "main") => page.evaluate((racine) => {
   const main = document.querySelector(racine), vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; };
   const commandes = [...main.querySelectorAll("a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab]")].filter(vu);
   const dits = [...main.querySelectorAll("*")].filter((e) => getComputedStyle(e).clipPath === "inset(50%)"), mots = (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length;
   dits.forEach((e) => { e.style.display = "none"; });
-  const vus = main.innerText.replace(/(\d)[\u202f\u00a0](?=\d{3}(?!\d))/g, "$1").split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length; dits.forEach((e) => { e.style.display = ""; });
+  const vus = (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length; dits.forEach((e) => { e.style.display = ""; });
   return { mots, vus, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,
     petites: commandes.filter((e) => { const r = e.getBoundingClientRect(), autour = -2 * (parseFloat(getComputedStyle(e, "::after").top) || 0) * Number(e.classList.contains("puce")); return r.height + autour < 44 || r.width < 44; }).map((e) => e.outerHTML.slice(0, 90)), large: document.documentElement.scrollWidth - innerWidth };
 }, racine);
