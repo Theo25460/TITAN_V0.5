@@ -82,9 +82,9 @@
     if (Number(montee?.gainMeters) > 0 && Number(montee?.distanceKm) > 0) lignes.push([D("montee"), D("monteeValeur", { gain: F().number(montee.gainMeters), km: F().number(montee.distanceKm, 1) }), "data-gpx-climb"]);
     return lignes;
   }
-  /** « Bloc, en salle, Fontainebleau » : ce que la cotation ne dit pas seule. */
+  /** « Bloc, en salle » : ce que la cotation ne dit pas seule, en deux informations (DES-10). */
   function lieu(log) {
-    const x = log.details?.extras || {}, dits = [x.climbing_discipline, x.location, x.grade_system].filter(rempli).map((v) => accents(v));
+    const x = log.details?.extras || {}, dits = [x.climbing_discipline, x.location].filter(rempli).map((v) => accents(v));
     return rempli(x.max_done) || x.climbing_discipline ? dits.map((v, k) => (k ? v.replace(/^(En|À|Sur|Dans|Bloc|Voie)(?= |$)/, (mot) => mot.toLocaleLowerCase("fr-FR")) : v)).join(", ") : "";
   }
 

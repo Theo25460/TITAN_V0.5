@@ -68,7 +68,7 @@ test("PRO-16 : sans tracé, l'icône du sport et les chiffres ; une séance qui 
     assert.equal(await fiche(page).locator("[data-trace]").count(), 0);
     assert.equal(await fiche(page).locator(".sp").count(), 1);
     assert.deepEqual(await mesures(page), serre(["6C Cotation", "1 h 30 Durée", "11/20 Réussites"]));
-    assert.match(plat(await fiche(page).innerText()), /Bloc, en salle, Fontainebleau/i);
+    assert.match(plat(await fiche(page).innerText()), /Bloc, en salle(?!,)/i, "deux informations au plus sur la ligne (DES-10)");
   } finally { await context.close(); }
 });
 

@@ -35,10 +35,10 @@ export function mesuresDetail(log: TrainingLog): { grille: Case[]; autres: Ligne
   return { grille, autres };
 }
 
-/** « Bloc, en salle, Fontainebleau » : ce que la cotation ne dit pas seule. */
+/** « Bloc, en salle » : ce que la cotation ne dit pas seule, en deux informations (DES-10). */
 export function lieuEscalade(log: TrainingLog): string {
   const x = (log.details?.extras ?? {}) as Record<string, unknown>;
-  return x.climbing_discipline ? [x.climbing_discipline, x.location, x.grade_system].filter(Boolean).map((v) => climbLabel(String(v))).join(", ") : "";
+  return x.climbing_discipline ? [x.climbing_discipline, x.location].filter(Boolean).map((v) => climbLabel(String(v))).join(", ") : "";
 }
 
 /** « septembre », « septembre 2025 », ou « 3 décembre » quand c'est le mois de la séance. */

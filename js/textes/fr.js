@@ -2352,7 +2352,7 @@ direct: {
         aucuneProposition: "Aucune séance proposée. Rien ne s’ajoute sans son accord.",
         seances: "Séances partagées",
         bilan: "Bilan",
-        bilanDetail: "Une période, ses séances, sa comparaison",
+        bilanDetail: "Les séances d’une période",
         partage: "Partagé avec toi",
         choisi: "{nom} choisit ce partage, le change ou l’arrête.",
         parti: "Ce suivi n’est plus actif.",
