@@ -125,6 +125,8 @@ describe("Santé Connect", () => {
     show();
     fireEvent.press(await screen.findByTestId("hc-archive"));
     await waitFor(() => expect(mockApi.archiveImported).toHaveBeenCalledWith("owner-a", "health_connect", expect.any(Function)));
+    // While the archive runs, « stop » waits its turn: the person sees it busy, and so does this test.
+    await waitFor(() => expect(screen.getByTestId("hc-stop")).toBeEnabled());
     fireEvent.press(screen.getByTestId("hc-stop"));
     await waitFor(() => expect(mockApi.sourceConsent).toHaveBeenCalledWith("owner-a", "health_connect", false, expect.any(Function)));
     expect(revoke).toHaveBeenCalled();
