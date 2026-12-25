@@ -12,7 +12,7 @@
 /* ---------- Une réponse : la phrase, la courbe, le bouton qui ouvre ses valeurs ---------- */
 .reponse { position: relative; margin-top: var(--m-section); }
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
-.puces + .pg-courbes > .reponse:first-child { margin-top: 20px; }
+.puces + .pg-courbes > .reponse:first-child, .reponse + .bt { margin-top: 20px; }
 .reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 12px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
@@ -27,7 +27,7 @@
 .totaux > div { display: flex; flex-direction: column; }
 .totaux dd { margin: 0; white-space: nowrap; }
 /* Petit écran ou texte agrandi : deux nombres par ligne, puis un. */
-.pg-totaux { container-type: inline-size; }
+:is(.pg-totaux, [data-corps]) { container-type: inline-size; }
 @container (max-width: 21.2rem) { .totaux { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 40%)), 1fr)); } }
 .vide:not(:first-child) { margin-top: 20px; }
 .pg-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr)); gap: 10px; margin-top: 20px; }
@@ -76,7 +76,7 @@
 
 /* ---------- Comparer, Bilan, Mes vues ---------- */
 [data-corps] { margin-top: 20px; }
-[data-corps] > * + * { margin-top: 20px; }
+[data-corps] > * + *, [data-liste] > p + .bt { margin-top: 20px; }
 [data-suite] > .pg-suite { grid-template-columns: minmax(0, 1fr); margin-top: 20px; }
 [data-suite] > .pg-suite > :last-child { grid-column: auto; }
 .feuille form { display: grid; gap: 20px; }

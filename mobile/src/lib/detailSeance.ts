@@ -31,6 +31,8 @@ export function mesuresDetail(log: TrainingLog): { grille: Case[]; autres: Ligne
     if (f.type === "number" && grille.length < (effort ? 5 : 6)) grille.push({ id: f.id, nom, valeur, unite: f.id === "avg_hr" ? "" : unite });
     else autres.push({ id: f.id, nom, valeur: unite ? `${valeur} ${unite}` : valeur });
   }
+  // « 6b » se lit autrement selon l'échelle : elle n'est dite nulle part ailleurs.
+  if (rempli(extras.grade_system)) autres.push({ id: "grade_system", nom: t("progres.fiche.echelle"), valeur: climbLabel(String(extras.grade_system)) });
   if (effort) grille.push({ id: "rpe", nom: t("session.detail.rpe"), valeur: String(rpe), unite: t("progres.fiche.sur10"), dit: rpeText(rpe) });
   return { grille, autres };
 }

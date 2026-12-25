@@ -4,9 +4,10 @@
 export function mesureGrand(W0) {
   const vu = (e) => { if (!e.checkVisibility({ contentVisibilityAuto: false, opacityProperty: false, visibilityProperty: true }) || (e.closest("details:not([open])") && !e.closest("summary"))) return false; for (let x = e; x && x !== document.documentElement; x = x.parentElement) { const c = getComputedStyle(x); if (c.visibility === "hidden" || c.display === "none" || +c.opacity < 0.05 || c.clipPath === "inset(50%)" || x.hidden || x.inert) return false; } const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
   const T = [], casses = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), coupes = [];
-  const fixe = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === "fixed" || p === "sticky") return true; } return false; };
   // Une feuille ouverte couvre la page : on lit la feuille. Le message d'un instant passe devant tout, exprès.
   const feuille = [...document.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]')].filter(vu).at(-1);
+  // Une feuille est elle-même posée sur l'écran : dedans, seul ce qui est collé (son bouton du bas) passe devant le reste.
+  const fixe = (e) => { for (let x = e; x && x !== document.body && x !== feuille; x = x.parentElement) { const p = getComputedStyle(x).position; if (p === "fixed" || p === "sticky") return true; } return false; };
   for (let n; (n = w.nextNode());) { const e = n.parentElement; if (!n.data.trim() || !e || /^(SCRIPT|STYLE|NOSCRIPT|TITLE)$/.test(e.tagName) || (feuille && !feuille.contains(e)) || e.closest("svg, .asc-toasts, .messages") || !vu(e)) continue; const t = n.data.trim().replace(/\s+/g, " ").slice(0, 26), r = document.createRange(); r.selectNodeContents(n);
     // Un mot sur deux lignes. Un trait d'union, posé dans le texte ou par le navigateur, est une vraie coupe : il se voit.
     if (!/auto/.test(getComputedStyle(e).hyphens)) for (const m of n.data.matchAll(/[\p{L}\p{N}\u00ad’',.:]{2,}/gu)) { if (m[0].includes("\u00ad")) continue; const k = document.createRange(); k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length); const l = [...k.getClientRects()].filter((q) => q.width > 1); if (l.length > 1 && l.some((q) => q.top > l[0].bottom - 4)) casses.add(m[0]); }

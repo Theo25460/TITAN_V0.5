@@ -81,7 +81,7 @@ export async function ouvrir(copie, nom, { instant = "" } = {}) {
     serveur = spawn("node", [`${R}tools/serve-public.mjs`, String(port)], { cwd: R, stdio: "ignore" });
     let parti = false;
     serveur.once("exit", () => { parti = true; });
-    for (let i = 0; i < 150 && !parti && !pret; i++) { await new Promise((r) => setTimeout(r, 100)); pret = !parti && await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false); }
+    for (let i = 0; i < 400 && !parti && !pret; i++) { await new Promise((r) => setTimeout(r, 100)); pret = !parti && await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false); }
     if (!pret) serveur.kill();
   }
   const chrome = process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);

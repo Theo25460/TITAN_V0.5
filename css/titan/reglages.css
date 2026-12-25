@@ -43,6 +43,7 @@
 .titan .rg-corps .asc-input { min-height: var(--m-bouton); }
 .rg-erreur { color: var(--erreur); }
 .rg-erreur:empty { display: none; }
+[data-email] { overflow-wrap: anywhere; }
 .rg-note { padding: 12px 16px; border-radius: var(--r-moyen); background: var(--creux); }
 .rg-source + .rg-source, .rg-garmin { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--trait); }
 .rg-garmin { display: grid; gap: 12px; padding-top: 16px; }
