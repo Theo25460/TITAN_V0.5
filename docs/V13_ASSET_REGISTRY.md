@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 284 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 327 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 278 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 327 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -15,7 +15,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 5 | 350839 | 350839 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 15 | 6257727 | 0 |
+| store-listing | 9 | 5041605 | 0 |
 | subscription | 6 | 214604 | 214604 |
 | typography | 12 | 604239 | 604239 |
 | world-map-decoration | 1 | 28400 | 28400 |
@@ -130,14 +130,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
 | `css/fonts/archivo-latin-variable.woff2` | typography | 90104 | sans dimension raster | retain |
 | `css/fonts/remixicon.woff2` | typography | 143720 | sans dimension raster | retain |
-| `docs/play-store/README.md` | store-listing | 4879 | sans dimension raster | fix |
+| `docs/play-store/README.md` | store-listing | 3827 | sans dimension raster | fix |
 | `docs/play-store/feature-graphic-1024x500.png` | store-listing | 353883 | 1024×500 | fix |
-| `docs/play-store/phone-01-qg.png` | store-listing | 171459 | 1080×1920 | fix |
-| `docs/play-store/phone-02-seance.png` | store-listing | 185815 | 1080×1920 | fix |
-| `docs/play-store/phone-03-stats.png` | store-listing | 205243 | 1080×1920 | fix |
-| `docs/play-store/phone-04-aventure.png` | store-listing | 1215228 | 1080×1920 | fix |
-| `docs/play-store/phone-05-journal.png` | store-listing | 234860 | 1080×1920 | fix |
-| `docs/play-store/phone-06-records.png` | store-listing | 169892 | 1080×1920 | fix |
 | `favicon.ico` | brand | 1335 | 48×48 | retain |
 | `image/apple-touch-icon.png` | brand | 2447 | 180×180 | retain |
 | `image/avatar/avatar_1.png` | avatars | 4386874 | 1600×1600 | retain |
@@ -348,13 +342,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | retain |
-| `mobile/docs/play-store/README.md` | store-listing | 1174 | sans dimension raster | fix |
-| `mobile/docs/play-store/phone-01-qg.png` | store-listing | 767035 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-02-apres-seance.png` | store-listing | 136127 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-03-tes-questions.png` | store-listing | 195028 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-04-monde.png` | store-listing | 856811 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 1570677 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-06-records.png` | store-listing | 189616 | 1080×2160 | fix |
+| `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
+| `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80585 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 134689 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-04-records.png` | store-listing | 117701 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 3093621 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 192369 | 1080×2160 | fix |
 
 ## Contrôles de rendu restant ouverts
 
