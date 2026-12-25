@@ -158,10 +158,10 @@ test("the coach groups eight athletes, prepares one block, adapts it for three o
       await adapt("Inès", (v) => choisir(page, v.locator("form"), "map-2", "3"));
       await adapt("Malo", async (v) => { await choisir(page, v.locator("form"), "day-w2-sat", "7"); await v.locator('[name="keep-w4-sat"]').uncheck(); });
       await dialog.locator('[data-gr-recipient] >> text=Commence 1 semaine plus tard').waitFor();
-      assert.equal(await lu(dialog.locator("[data-gr-headline]")), "5 sportifs recevront sa version · 3 versions adaptées");
+      assert.equal(await lu(dialog.locator("[data-gr-headline]")), "5 sportifs recevront sa version, 3 versions adaptées");
       assert.deepEqual(await outcomes(dialog), { Zoé: "ready", Noé: "ready", Paul: "ready", Inès: "ready", Malo: "ready", Léa: "COACH_CAPACITY_PAUSED", Hugo: "COACH_CAPACITY_PAUSED", "Suivi arrêté": "SHARING_UNAVAILABLE" });
       const malo = dialog.locator(`[data-gr-recipient="${LINK["Malo"]}"]`);
-      assert.match(await lu(malo), /Sortie longue 2 : dimanche, semaine 2 · Sans Course 10 km[\s\S]*11 séances/);
+      assert.match(await lu(malo), /Sortie longue 2 : dimanche, semaine 2, Sans Course 10 km[\s\S]*11 séances/);
       await malo.locator("[data-gr-version]").click();
       const seen = sheetWith(page, "[data-gr-sessions]");
       await seen.waitFor();
@@ -199,7 +199,7 @@ test("the send is told recipient by recipient; a lost answer is retried with the
     assert.equal(sends.length, 2);
     assert.equal(sends[0].data.op_id, sends[1].data.op_id, "the retry replays the same op_id");
     assert.equal(state.sends, 1, "the server sent once");
-    assert.match(await lu(res), /5 envois réussis · 3 sportifs n’ont rien reçu[\s\S]*Cet envoi avait déjà été fait : rien n’a été renvoyé\./);
+    assert.match(await lu(res), /5 envois réussis, 3 sportifs n’ont rien reçu[\s\S]*Cet envoi avait déjà été fait : rien n’a été renvoyé\./);
     assert.match(await lu(res.locator(`[data-gr-result="${LINK["Malo"]}"]`)), /Malo\s+Envoyé \(11 séances\)/);
     assert.match(await lu(res.locator(`[data-gr-result="${LINK["Hugo"]}"]`)), /Hugo\s+Ne recevra rien : suivi en pause/);
     assert.match(await lu(res.locator(`[data-gr-result="${LINK["Sacha"]}"]`)), /Suivi arrêté\s+Ne recevra rien : suivi arrêté/);
@@ -235,7 +235,7 @@ test("once a place is free the resumption serves only the athletes left, and a s
     await dialog.getByRole("button", { name: /^Reprendre l’envoi, 2\s+sportifs$/ }).click();
     const res = dialog.locator("[data-gr-results]");
     await res.waitFor();
-    assert.match(await lu(res), /2 envois réussis · 1 sportif n’a rien reçu/);
+    assert.match(await lu(res), /2 envois réussis, 1 sportif n’a rien reçu/);
     assert.deepEqual((await res.locator('[data-sent="true"] [data-gr-name]').allInnerTexts()).sort(), ["Hugo", "Léa"], "only Léa and Hugo, never the five already served");
     assert.equal(state.sends, 1);
     const send = calls.filter((c) => c.action === "send").at(-1);
@@ -255,10 +255,10 @@ test("the group review shows the next action per athlete and the load, never the
       await asCoach(page);
       await openGroup(page);
       const rv = page.locator("[data-gr-review]");
-      assert.equal(await lu(rv.locator("[data-gr-load] strong")), "1 cas à traiter · 1 sportif à voir · 70 réponses attendues");
+      assert.equal(await lu(rv.locator("[data-gr-load] strong")), "1 cas à traiter, 1 sportif à voir, 70 réponses attendues");
       assert.match(await lu(rv.locator("[data-gr-load]")), /7 \/ 15 places de ton offre/);
       assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Noé"]}"]`)), /Noé[\s\S]*Répondre à une demande de discussion[\s\S]*À discuter/);
-      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Zoé"]}"]`)), /Bloc 10 km — 4 semaines · 12\/12 acceptées[\s\S]*À jour/);
+      assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Zoé"]}"]`)), /Bloc 10 km — 4 semaines, 12\/12 acceptées[\s\S]*À jour/);
       assert.match(await lu(rv.locator(`[data-gr-member="${LINK["Sacha"]}"]`)), /Suivi arrêté[\s\S]*Plus rien à suivre/);
       assert.doesNotMatch(await lu(page.locator("[data-gr]")), /Genou|6 × 400|Sacha/, "no note, no instruction, no ended name");
       assert.equal(await rv.locator(`[data-gr-member="${LINK["Noé"]}"] [data-link="${LINK["Noé"]}"]`).count(), 1, "the details are in Noé's own view");

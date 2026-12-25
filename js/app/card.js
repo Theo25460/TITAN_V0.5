@@ -201,7 +201,7 @@
       rr(ctx, PAD, ly - 22, 22, 22, 6);
       ctx.fill();
       ctx.fillStyle = st.tx;
-      ctx.fillText(`${f.label} · ${Math.round(f.share * 100)} %`, PAD + 40, ly);
+      ctx.fillText(`${f.label} ${Math.round(f.share * 100)} %`, PAD + 40, ly);
       ly += 48;
     }
     return ly;
