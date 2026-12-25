@@ -144,6 +144,17 @@ describe("rows", () => {
     expect(screen.getByRole("radio", { name: "Course" }).props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByRole("radio", { name: "Yoga" }).props.accessibilityState).toMatchObject({ checked: false });
   });
+  it("a list without an answer shows an empty circle where it goes; the check takes the place of the chosen one; it is still read as a radio not checked", () => {
+    const { rerender } = render(<><ListRow title="Mes séances" circle selected={false} onPress={() => {}} /><ListRow title="Et mon ressenti" circle selected={false} onPress={() => {}} /></>);
+    expect(screen.getAllByTestId("row-circle").map((n) => flat(n))).toEqual([expect.objectContaining({ width: 22, height: 22, borderWidth: 2, borderColor: colors.tx2 }), expect.anything()]);
+    for (const name of ["Mes séances", "Et mon ressenti"]) expect(screen.getByRole("radio", { name }).props.accessibilityState).toMatchObject({ checked: false });
+    rerender(<><ListRow title="Mes séances" circle selected onPress={() => {}} /><ListRow title="Et mon ressenti" circle selected={false} onPress={() => {}} /></>);
+    expect(screen.getAllByTestId("row-circle")).toHaveLength(1);
+    expect(screen.getByRole("radio", { name: "Mes séances" }).props.accessibilityState).toMatchObject({ checked: true });
+    // The other lists do not change.
+    rerender(<ListRow title="Yoga" selected={false} onPress={() => {}} />);
+    expect(screen.queryByTestId("row-circle")).toBeNull();
+  });
   it("progress never leaves its track and is read as a share", () => {
     render(<><Progress value={180} max={100} label="Trop" /><Progress value={3} max={0} label="Rien" /></>);
     expect(screen.getByLabelText("Trop").props.accessibilityValue).toEqual({ min: 0, max: 100, now: 100 });

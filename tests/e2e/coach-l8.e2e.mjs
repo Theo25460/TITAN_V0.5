@@ -143,8 +143,14 @@ for (const [choix, details] of [["seances", { share_details: false, share_notes:
       assert.deepEqual(await envois(page, "accept"), []);
       assert.match(await lu(accord), /tes notes de séance/); assert.match(await lu(accord), /note d’effort n’est jamais envoyée/i);
       assert.equal(await accord.locator('input[type="checkbox"], [role="switch"]').count(), 0, "le détail se règle ensuite, dans « Ce que mon coach voit »");
+      // Sans réponse, chaque réponse montre son cercle vide ; la coche prend la place du cercle de celle qui est choisie.
+      const dessin = () => accord.locator('[role="radio"]').evaluateAll((rs) => rs.map((r) => ({ cercle: getComputedStyle(r, "::after").width, trait: getComputedStyle(r, "::after").borderTopWidth, coche: getComputedStyle(r.querySelector(".t-icon:last-child")).display })));
+      assert.deepEqual(await dessin(), Array(2).fill({ cercle: "22px", trait: "2px", coche: "none" }));
+      assert.equal(await accord.getByRole("radio", { checked: false }).count(), 2);
       await audit(page, "dialog[open]");
       await toucher(accord.locator(`[data-choix="${choix}"]`));
+      assert.equal(await accord.getByRole("radio", { checked: true }).getAttribute("data-choix"), choix);
+      assert.deepEqual((await dessin()).map((x) => x.coche === "none"), ["seances", "ressenti"].map((x) => x !== choix));
       await toucher(accord.getByRole("button", { name: "Partager avec Hélène Marchetti", exact: true }));
       await page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "accept"));
       assert.equal(touches, 3);

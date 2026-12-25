@@ -65,6 +65,16 @@ test("le choix en liste : la note se lit sous le titre, jamais à côté", () =>
   assert.match(html, /<span class="c"><span class="t-ligne">Mes séances<\/span><span class="t-secondaire">Dates &lt;et&gt; durées<\/span><\/span>/);
   assert.equal(compte(html, /t-secondaire/g), 1, "sans note, rien dessous");
 });
+test("le choix sans réponse d'avance : des cercles vides, en dessin seulement ; chaque réponse reste un bouton radio non coché", () => {
+  const options = [{ id: "a", libelle: "Mes séances" }, { id: "b", libelle: "Mes séances et mon ressenti" }];
+  const html = UI.choix({ nom: "Partage", liste: true, cercles: true, actif: "", options });
+  assert.match(html, /^<div class="choix liste cercles" role="radiogroup"/);
+  assert.equal(compte(html, /role="radio" data-choix="[ab]" aria-checked="false"/g), 2);
+  assert.equal(compte(html, /tabindex="0"/g), 1, "le clavier entre par la première");
+  // Le cercle n'est pas dans la page : rien de plus à lire. Une liste qui a déjà sa réponse ne change pas, un choix en ligne non plus.
+  assert.equal(html.replace(" cercles", ""), UI.choix({ nom: "Partage", liste: true, actif: "", options }));
+  assert.doesNotMatch(UI.choix({ nom: "Partage", cercles: true, actif: "", options }), /cercles/);
+});
 test("le choix : une seule réponse, une seule dans l'ordre de tabulation", () => {
   const html = UI.choix({ nom: "Jours", options: [1, 2, 3].map((n) => ({ id: n, libelle: n })), actif: 2 });
   assert.match(html, /role="radiogroup" aria-label="Jours"/);

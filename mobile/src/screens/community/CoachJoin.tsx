@@ -81,7 +81,7 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
     }>
       <View style={styles.form} testID="coach-join-scope">
         <View accessibilityRole="radiogroup" accessibilityLabel={t("coach.accepter.quoi")}>
-          {CHOICES.map((c, i) => <ListRow key={c} title={t(`coach.accepter.${c}`)} detail={t(`coach.accepter.${c}Detail`)} selected={choice === c} last={i === CHOICES.length - 1} onPress={() => { setChoice(c); setError(""); }} testID={`coach-join-${c}`} />)}
+          {CHOICES.map((c, i) => <ListRow key={c} title={t(`coach.accepter.${c}`)} detail={t(`coach.accepter.${c}Detail`)} circle selected={choice === c} last={i === CHOICES.length - 1} onPress={() => { setChoice(c); setError(""); }} testID={`coach-join-${c}`} />)}
         </View>
         <View style={{ gap: 4 }}>
           <Words>{t("coach.accepter.depuis", { jour: dayOf(since) })}</Words>
