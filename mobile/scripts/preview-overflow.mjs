@@ -22,7 +22,7 @@ try {
   ({ chromium } = createRequire(import.meta.url)("playwright"));
 }
 const TEXTE = Number(process.env.TEXTE) || 1;
-const SCREENS = process.env.ECRANS ? process.env.ECRANS.split(";") : ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record", "Journal", "Records", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "Onboarding&state=new", "TitanPlus", "Privacy"];
+const SCREENS = process.env.ECRANS ? process.env.ECRANS.split(";") : ["QG", "QG&state=steps", "QG&state=empty", "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record", "Journal", "Records", "Goals", "Plan", "Adventure", "World?id=aube", "Community", "Inbox", "Profile", "MyCoach", "Coach", "CoachTalk?suivi=helene", "CoachTalk?suivi=s2", "Plan?coach=1", "Atelier", "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Sports", "Help", "Notifications", "Sources&state=steps", "Steps&state=steps", "WebHub", "Guide", "Welcome", "Login", "Signup", "Forgot", "Onboarding&state=new", "TitanPlus", "Privacy"];
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
 const server = createServer((req, res) => {
