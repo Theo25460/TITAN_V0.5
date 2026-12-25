@@ -52,7 +52,7 @@ Cette matrice suit les destinations de `src/navigation/types.ts` depuis les acti
 | Préférences — `Settings`, `Notifications` | Profil → affichage et préférences, rappels, récapitulatif hebdomadaire, haptique. | Animations selon Android. Rappels locaux soumis à permission. Le push communautaire nécessite un service supplémentaire. | notificationChannels, reminderPlan, theme, textAccessibility |
 | Assistance — `Help`, `Feedback` | Profil → assistance → retour préparé pour le client courriel. | Progression locale, application courriel nécessaire pour envoyer. | tour, feedback, screens |
 | Informations — `Legal`, `About` | Profil → informations légales et à propos. | Les textes publiés ouvrent le navigateur, connexion requise. | screens, contrôle des routes |
-| Services Web — `Help` | Profil → Réglages → Aide : chercher « club », « vues enregistrées », « faction » ou « résultat d’un défi » donne la réponse et le lien vers titan-app.fr. | Lien sortant avec le compte du site. Le suivi sportif natif, l’import GPX et l’export utilisateur ont aussi leurs entrées Android. |
+| Services Web — `Help` | Profil → Réglages → Aide : chercher « club », « vues enregistrées », « faction » ou « résultat d’un défi » donne la réponse et le lien vers titan-app.fr. | Lien sortant avec le compte du site. Le suivi sportif natif, l’import GPX et l’export utilisateur ont aussi leurs entrées Android. | aide |
 
 ## V1.7.7 — Enregistrement GPS (sortie en direct, `GpsRecord`)
 
