@@ -82,8 +82,8 @@ reset role;
 -- Critical path, escalation, failure isolation, absurd durations and the single-run lock.
 do $$
 declare c uuid:=gen_random_uuid(); iso uuid:=gen_random_uuid(); h uuid:=gen_random_uuid(); i int; res jsonb; sid text; n int;
-  d timestamptz:=(date_trunc('day', (now() - interval '3 days') at time zone 'utc') + interval '10 hours') at time zone 'utc';
   day0 timestamptz:=(date_trunc('day', (now() - interval '3 days') at time zone 'Europe/Paris')) at time zone 'Europe/Paris'; -- R4: the volume of a day is the day of Paris
+  d timestamptz:=day0 + interval '11 hours'; -- the same day of Paris: taken from UTC, it was the day before between midnight in Paris and midnight UTC
 begin
   insert into auth.users(id,raw_user_meta_data) values(c,'{}'),(iso,'{}'),(h,'{}');
   perform set_config('titan.ra_iso',iso::text,true);
