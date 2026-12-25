@@ -309,6 +309,20 @@ anglais et en allemand, par une machine : pas par une personne dont c'est la lan
 Essais ajoutés à `package.json` : `tests/regles-textes.test.mjs` à cette étape ; `portes`, `parcours` et `regles-ecrans` (e2e) à la première.
 Dans l'application : `mobile/__tests__/regles.test.ts` et `accolades.test.ts`, joués par la suite sans liste à tenir.
 
+Joués sur cette branche après la fusion du 25/12/2026 :
+
+| Suite | Résultat |
+|---|---|
+| Tests unitaires du site | 1 889 sur 1 889 |
+| Application (jest) | 2 575 sur 2 575, 252 fichiers |
+| Types du site et de l'application, contrôle i18n | aucune faute, 0 traduction manquante |
+| Parcours navigateur, 42 fichiers, dont `regles-ecrans`, `portes`, `parcours`, `progres` | 759 sur 759 |
+| Règles mesurées sur l'aperçu de l'application | 88 écrans, aucune faute à 390 ni à 320 px |
+| Débordement sur l'aperçu, français, anglais, allemand | 46 écrans, aucun à 320 ni à 390 px |
+| Bouclier SEO | P0 0, P1 0 |
+
+`accueil.e2e` a d'abord échoué huit fois : les tests unitaires reconstruisaient `dist/` au même moment. Rejoué seul : 27 sur 27.
+
 ## 7. Les treize points de « Terminé »
 
 État de cette branche, le 25/12/2026. « Non joué ici » : la session principale le joue sur la version finale.
@@ -323,7 +337,7 @@ Dans l'application : `mobile/__tests__/regles.test.ts` et `accolades.test.ts`, j
 | 6. Écrans regardés aux cinq largeurs | en partie | mesurés à 320, 390, 1440 et 1920 px. Le regard d'une personne reste |
 | 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e` et `feuilles-agrandies.e2e`. VoiceOver et TalkBack : à confirmer |
 | 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
-| 9. `pnpm run verify` et toute la suite | non joué ici en entier | les essais des écrans touchés sont dans le rapport |
+| 9. `pnpm run verify` et toute la suite | non joué ici en entier | 42 fichiers de parcours sur la liste entière : section 6 |
 | 10. Calcul, base, sécurité | en partie | essais de calcul verts, aucune migration. `pnpm run test:db` non joué ici |
 | 11. Bouclier SEO | vrai | `node tools/seo-guard.mjs check --dist dist` |
 | 12. Appels au serveur | mesuré par la session principale | Planning : 13 appels, comme `main`, plus un seul (`titan_coach_portal`) la toute première fois sur un appareil neuf. À refaire sur la version finale |
