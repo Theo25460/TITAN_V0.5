@@ -126,6 +126,12 @@ export const BUNDLES = [
     { lot: "A3", old: null, version: "20261130106200", name: "v2_coach_contract_reads", oldPackage: null,
       note: "Written by A3 after an independent re-read: the same rule on every other coach read — table columns session_id/history no longer readable by API roles, portal assignments/cancel_assignment projected, follow-up row without days once out of contract, export coachFeedback.session_day gated." }],
   },
+  {
+    name: "v2-10", title: "Moindre privilège sur les tables de réception (mission R1)",
+    requires: "v2-09. En production, les huit migrations de `supabase/proposed` sont déjà passées après v2-09 : les empreintes « avant » et « après » ci-dessous sont celles d'une base sans elles, à remesurer quand elles rejoindront cette suite (mission R4). Ne pas appliquer ce paquet avant",
+    migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,
+      note: "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
@@ -250,7 +256,7 @@ export function readmes() {
     });
     const md = `# Paquet canonique ${b.name} — ${b.title} — NON APPLIQUÉ
 
-> **Statut** : préparé par la mission ${list.some((m) => m.lot === "A3") ? "A3 (recette intégrée, 01/12/2026)" : "A2 (fusion V2.0, 26/11/2026)"} sur la branche d'intégration. **Aucune application en production**
+> **Statut** : préparé par la mission ${list.some((m) => m.lot === "R1") ? "R1 (sécurité, 25/12/2026)" : list.some((m) => m.lot === "A3") ? "A3 (recette intégrée, 01/12/2026)" : "A2 (fusion V2.0, 26/11/2026)"} sur la branche d'intégration. **Aucune application en production**
 > sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
 
 Généré par \`node tools/db/build-production-bundle.mjs --bundle ${b.name}\` depuis \`supabase/migrations/\` (fichiers SQL) et par

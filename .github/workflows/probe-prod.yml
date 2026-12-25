@@ -11,9 +11,7 @@ on:
         default: ""
   schedule:
     - cron: "23 */6 * * *"   # every six hours: a regression published by any deploy is noticed without waiting for a user
-  pull_request:
-    paths:
-      - ".github/workflows/probe-prod.yml"
+  # No pull_request trigger: a change to this file must not send the probe to the published site before it is merged (CLAUDE.md, D1).
 
 permissions:
   contents: read
@@ -24,14 +22,13 @@ jobs:
     timeout-minutes: 10
     env:
       HAS_PLAY_SA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
-      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
       HAS_GOOGLE_CLIENT: ${{ secrets.GOOGLE_WEB_CLIENT_ID != '' }}
     steps:
       # SEO smoke of titan-app.fr (docs/seo/SEO_GUARD.md): about 40 requests, 4 at a time, 15 s timeout and 2 retries each. It records the
       # served commit and Netlify deploy (build-info.json); a P0 (critical page down, noindex, robots block, canonical off-site, sitemap,
       # soft 404, exposed file, published SHA different from the expected one) fails this run, and GitHub e-mails the maintainer.
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - name: Bouclier SEO — smoke de production
@@ -40,7 +37,7 @@ jobs:
         run: |
           if [ -n "$EXPECT" ]; then node tools/seo-guard.mjs check --base https://titan-app.fr --scope smoke --fail-on p0 --expect-commit "$EXPECT" --wait-commit 600
           else node tools/seo-guard.mjs check --base https://titan-app.fr --scope smoke --fail-on p0; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: seo-smoke-${{ github.run_id }}
@@ -97,7 +94,6 @@ jobs:
       - name: Secrets présents (booléens)
         run: |
           echo "PLAY_SERVICE_ACCOUNT_JSON présent : $HAS_PLAY_SA"
-          echo "ANDROID_KEYSTORE_BASE64 présent : $HAS_KEYSTORE"
           echo "GOOGLE_WEB_CLIENT_ID présent : $HAS_GOOGLE_CLIENT"
       - name: Garmin (hôtes, sans secret)
         run: |

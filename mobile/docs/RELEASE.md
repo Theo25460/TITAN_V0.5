@@ -11,7 +11,7 @@ La clé d'envoi décrite dans `docs/ANDROID.md` (alias `titan`, PKCS12, empreint
 `8E:35:9E:DE:A7:2E:48:F0:76:0D:1B:7F:F6:64:94:43:9B:BA:4B:5F:73:85:DE:44:C7:CF:A5:92:9D:EC:20:5C`) sert aussi à l'application
 native : avec Play App Signing, Google re-signe l'application, seule la clé d'envoi doit correspondre.
 
-Secrets GitHub (Settings › Secrets and variables › Actions), à créer à la main, jamais dans le dépôt :
+Secrets GitHub de l'environnement **`play-upload`** (Settings › Environments, voir `docs/GITHUB_PROTECTIONS.md`), à créer à la main, jamais dans le dépôt :
 
 | Secret | Contenu |
 |---|---|
@@ -23,13 +23,17 @@ Secrets GitHub (Settings › Secrets and variables › Actions), à créer à la
 
 Actions › **Android natif (React Native)** › *Run workflow* :
 
-- `signing` = **upload** (refuse de démarrer si les secrets manquent) ;
+- `signing` = **upload**, depuis `main` ;
 - `version_code` = un entier supérieur au dernier code signé (`docs/last-version-code.txt` : 1304 au 18/11/2026) ; **obligatoire** avec `signing=upload` (vide = `1000 + numéro d'exécution`, réservé aux essais) ;
 - `version_name` = x.y.z explicite (`1.0.0` refusé avec `signing=upload`).
 
 Le job vérifie l'identifiant, le `versionCode`, la cible SDK (≥ 35, actuellement 36), les permissions (liste fermée),
 la signature, l'adresse Supabase de production et l'absence de trafic HTTP en clair, puis publie l'artefact
 `titan-android-<code>-upload` : `titan-<version>-<code>-upload.aab` (Play Console) et `.apk` (installation directe).
+
+Le build lui-même est toujours signé avec une clé jetable (artefact `candidat-<code>-ne-pas-envoyer`, gardé un jour). Quand le parcours sur émulateur a réussi, le travail
+« AAB signé pour Play » attend l'accord du propriétaire, puis `mobile/scripts/sign-release.sh` remplace la signature jetable par la clé d'envoi, vérifie l'empreinte des deux fichiers et
+vérifie que leur contenu n'a pas changé. C'est le seul travail qui lit les secrets, et il ne construit rien. Chaque build répète ce script avec une clé jetable.
 
 Sans `signing = upload`, les builds sont signés avec une **clé jetable** et marqués `essai-NE-PAS-PUBLIER` :
 installables pour tester, refusés par Play Console.

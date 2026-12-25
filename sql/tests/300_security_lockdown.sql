@@ -47,13 +47,18 @@ begin
 end $$;
 reset role;
 
--- Anonymous role: intake inserts only, no updates or deletes anywhere.
+-- Anonymous role: audience measurement inserts only, no updates or deletes anywhere. R1: the old contact and bug tables are closed.
 do $$
 begin
   assert not has_table_privilege('anon','public.premium_access','INSERT'),'anon cannot insert premium access';
   assert not has_table_privilege('anon','public.site_settings','UPDATE'),'anon cannot update settings';
   assert not has_table_privilege('anon','public.dynamic_pages','DELETE'),'anon cannot delete pages';
-  assert has_table_privilege('anon','public.contact_messages','INSERT'),'contact form still open';
+  assert not has_table_privilege('anon','public.contact_messages','INSERT') and not has_table_privilege('anon','public.bug_reports','INSERT'),'the old intake tables are closed to visitors';
+  assert not has_table_privilege('authenticated','public.contact_messages','INSERT') and not has_table_privilege('authenticated','public.bug_reports','INSERT'),'the old intake tables are closed to players';
+  assert not has_table_privilege('authenticated','public.titan_moderation_reports','INSERT'),'reports go through titan_report_chat_message';
+  assert has_function_privilege('authenticated','public.titan_report_chat_message(text,text)','EXECUTE'),'reporting a message still works';
+  assert has_table_privilege('anon','public.analytics_events','INSERT') and has_table_privilege('authenticated','public.analytics_events','INSERT'),'audience measurement still open';
+  assert not has_function_privilege('authenticated','public.titan_submit_combat_victory(text,text,text,text,integer,numeric,integer,jsonb)','EXECUTE'),'retired combat is not callable';
   assert not has_table_privilege('anon','public.contact_messages','UPDATE'),'contact form append-only';
   assert not has_function_privilege('anon','private.titan_admin_grant_premium_v1(uuid,text,text,timestamptz,boolean,text)','EXECUTE'),'anon cannot reach admin functions';
   assert has_function_privilege('authenticated','private.titan_adventure_action(text,text,text,text,integer,integer,text)','EXECUTE'),'adventure still callable';
