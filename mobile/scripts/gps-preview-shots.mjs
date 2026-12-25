@@ -4,6 +4,7 @@
 // built here by the real engine. These captures show the layout of the screens; they prove nothing about a device.
 // Usage: TITAN_PREVIEW=1 EXPO_OFFLINE=1 npx expo export --platform web --output-dir /tmp/preview
 //        node scripts/gps-preview-shots.mjs /tmp/preview ../docs/v177
+// NOMS="android-boucle;android-mes-points": these only. LARGEUR=320 TEXTE=2: a small phone, the text of the phone enlarged.
 import { createReadStream, existsSync, mkdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
@@ -83,13 +84,22 @@ const SHOTS = [
   { name: "android-reglages", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, view: "dash" }), clicks: ["#gps-more", "#gps-more-settings"] },
   { name: "android-bilan", hash: "GpsRecord?sport=gravel", store: () => seed({ now: NOW, status: "ended", share: 0.999, view: "dash" }), long: true },
   { name: "android-mes-parcours", hash: "Routes", store: () => seed({ now: NOW }), strip: true },
-  { name: "android-planification", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true },
+  { name: "android-carte-agrandie", hash: "Routes", store: () => seed({ now: NOW }), strip: true, clicks: ["#routes-map-size"] },
+  { name: "android-point", hash: "Places", store: () => seed({ now: NOW }), strip: true, clicks: ["#place-pl-preview-1"] },
   { name: "android-mes-points", hash: "Places", store: () => seed({ now: NOW }), strip: true },
-];
+  { name: "android-aucun-parcours", hash: "Routes", store: () => ({}) },
+  // SEA-30: the question first; then a loop of three points, by the finger alone.
+  { name: "android-ou-commence", hash: "RoutePlanner", store: () => ({}) },
+  { name: "android-planification", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true },
+  { name: "android-boucle", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-points", "#draw-close", "#list-close"] },
+  { name: "android-boucle-liste", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-points"] },
+  { name: "android-boucle-enregistrer", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-save"] },
+].filter((shot) => !process.env.NOMS || process.env.NOMS.split(";").includes(shot.name));
+const LARGEUR = Number(process.env.LARGEUR) || 360, TEXTE = Number(process.env.TEXTE) || 1;
 const errors = [];
 for (const shot of SHOTS) {
   // 360 × 780 dp: the Galaxy S23's logical size
-  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, locale: "fr-FR", timezoneId: "Europe/Paris" });
+  const context = await browser.newContext({ viewport: { width: LARGEUR, height: 780 }, deviceScaleFactor: 2, locale: "fr-FR", timezoneId: "Europe/Paris" });
   const page = await context.newPage();
   await page.clock.install({ time: NOW });
   // Nothing outside this machine (CLAUDE.md): neither the real server nor a map server.
@@ -98,15 +108,21 @@ for (const shot of SHOTS) {
   const store = shot.store();
   if (shot.strip) { delete store[`titan.gps.v1:${OWNER}`]; delete store["titan.gps.active.v1"]; }
   await page.addInitScript((entries) => { for (const [k, v] of Object.entries(entries)) if (v !== undefined && v !== null) window.localStorage.setItem(k, v); }, store);
-  await page.goto(`http://127.0.0.1:${port}/#${shot.hash}`);
+  await page.goto(`http://127.0.0.1:${port}/#${shot.hash}${TEXTE > 1 ? `&texte=${TEXTE}` : ""}`);
   await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 }).catch(() => errors.push(`${shot.name}: not ready`));
   await page.clock.runFor(2500);
+  for (const [x, y] of shot.taps || []) {
+    const box = await page.getByTestId("draw-map-surface").boundingBox();
+    if (!box) { errors.push(`${shot.name}: no map`); break; }
+    await page.mouse.click(box.x + box.width * x, box.y + box.height * y);
+    await page.clock.runFor(400);
+  }
   for (const text of shot.clicks || []) {
     await (text.startsWith("#") ? page.getByTestId(text.slice(1)) : page.getByText(text, { exact: true })).first().click({ timeout: 5000 }).catch((e) => errors.push(`${shot.name}: ${text}: ${e.message.split("\n")[0]}`));
     await page.clock.runFor(1500);
   }
   await page.screenshot({ path: join(out, `${shot.name}.png`) });
-  if (shot.long) { await page.setViewportSize({ width: 360, height: 2600 }); await page.clock.runFor(800); await page.screenshot({ path: join(out, `${shot.name}-long.png`) }); }
+  if (shot.long) { await page.setViewportSize({ width: LARGEUR, height: 2600 }); await page.clock.runFor(800); await page.screenshot({ path: join(out, `${shot.name}-long.png`) }); }
   await context.close();
 }
 await browser.close();

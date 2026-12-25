@@ -242,8 +242,10 @@ test("list: empty state names the three ways in; an error offers to retry; offli
   expect(await screen.findByText("Enregistre une sortie GPS, importe un GPX ou crée un parcours")).toBeTruthy();
   fireEvent.press(screen.getByTestId("routes-plan"));
   expect(nav.navigate).toHaveBeenCalledWith("RoutePlanner");
-  fireEvent.press(screen.getByTestId("routes-places"));
-  expect(nav.navigate).toHaveBeenCalledWith("Places");
+  // My points are a layer of the same screen (SEA-31): one touch, no other screen.
+  fireEvent.press(screen.getByTestId("routes-view-points"));
+  expect(await screen.findByTestId("place-add")).toBeTruthy();
+  expect(nav.navigate).toHaveBeenCalledTimes(1);
   empty.unmount();
 
   mockApi.routesLibrary.mockRejectedValue(Object.assign(new Error("boom"), { code: "XX000" }));
@@ -314,7 +316,7 @@ test("a name kept on the phone leaves for the account the first time the server 
   const legacy = wrap(<RoutesScreen navigation={nav} />);
   expect(await screen.findByText("Boucle des crêtes")).toBeTruthy();
   expect(screen.getByText("Planifié")).toBeTruthy();
-  expect(screen.getByText(NAME_KEPT_ON_PHONE)).toBeTruthy();
+  expect(screen.getByText(new RegExp(NAME_KEPT_ON_PHONE))).toBeTruthy();
   expect(mockApi.routeRename).not.toHaveBeenCalled();
   legacy.unmount();
 
@@ -323,7 +325,7 @@ test("a name kept on the phone leaves for the account the first time the server 
   wrap(<RoutesScreen navigation={nav} />);
   expect(await screen.findByText("Boucle des crêtes")).toBeTruthy();
   expect(mockApi.routeRename).toHaveBeenCalledWith("o1", R1, "Boucle des crêtes");
-  expect(screen.queryByText(NAME_KEPT_ON_PHONE)).toBeNull();
+  expect(screen.queryByText(new RegExp(NAME_KEPT_ON_PHONE))).toBeNull();
   // The origin is still only known here (the server has no way to change it): the phone keeps saying « Planifié ».
   expect(screen.getByText("Planifié")).toBeTruthy();
   expect((await routeNotes("o1"))[R1]).toEqual({ origin: "planned" });
