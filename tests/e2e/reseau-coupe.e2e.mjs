@@ -30,12 +30,20 @@ test("sans aucune coupure dans l'essai, une requête, une image et un canal en d
   assert.deepEqual(sorties, [], "rien n'est même demandé au réseau de la machine");
 });
 
-test("l'essai et la page vivent à la même heure : une date calculée ici est celle que la page affiche, à minuit aussi", async () => {
+test("l'essai et la page partent du même instant, le 24 décembre 2026 à midi, à Paris : le résultat ne dépend ni du jour ni de l'heure du lancement", async () => {
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone, browser = await chromium.launch({ headless: true });
   try {
     const page = await browser.newPage();
     assert.equal(zone(), "Europe/Paris");
     assert.equal(await page.evaluate(zone), zone());
+    const ici = Date.now(), là = await page.evaluate(() => [Date.now(), new Date().getTime(), Date.parse(Date())]);
+    for (const x of là) assert.ok(Math.abs(x - ici) < 5000, `${new Date(x)} dans la page, ${new Date(ici)} dans l'essai`);
+    const [jour, heure] = (process.env.INSTANT_ESSAI || "2026-12-24T12:00").split("T"), d = new Date(ici);
+    assert.deepEqual([d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours()], [...jour.split("-"), heure.slice(0, 2)].map(Number));
+    assert.equal(await page.evaluate(() => new Date(2026, 0, 2) instanceof Date && new Date("2026-01-02T00:00:00Z").toISOString()), "2026-01-02T00:00:00.000Z");
+    // Une horloge posée par un essai reste la sienne.
+    await page.clock.setFixedTime(new Date("2026-10-29T12:00:00Z"));
+    assert.equal(await page.evaluate(() => new Date().toISOString()), "2026-10-29T12:00:00.000Z");
     // Le 27 juillet 2026 à 22 h 30 UTC, il est minuit et demi à Paris : le 28.
     assert.equal(new Date("2026-07-27T22:30:00Z").getDate(), 28);
   } finally { await browser.close(); }
