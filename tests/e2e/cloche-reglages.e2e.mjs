@@ -7,6 +7,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -31,7 +32,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, flags = "pr
   if (avant) await context.addInitScript(avant, data.owner);
   const page = await context.newPage();
   const code = `${connectedScript(data)}\n(() => { const c = window.titanClient || window.initTitanSupabaseClient(), vrai = c.rpc.bind(c), rep = (v) => Object.assign(Promise.resolve(v), { setHeader() { return this; } }); void vrai; void rep; ${script} })();`;
-  await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + code }); });
+  await context.route(url => url.pathname === "/js/config.js", route => completer(route, code));
   const erreurs = []; page.on("pageerror", e => erreurs.push(e.message));
   const aller = async chemin => {
     await page.goto(BASE + chemin, { waitUntil: "load" });

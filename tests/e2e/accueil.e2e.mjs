@@ -8,6 +8,7 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -35,7 +36,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = 
   Object.assign(data.flags, drapeaux);
   preparer(data);
   const script = connectedScript(data) + `;(() => { const c = window.titanClient, rpc = c.rpc.bind(c); window.__appels = []; c.rpc = (nom, args) => { window.__appels.push([nom, args]); return rpc(nom, args); }; ${plus} })();`;
-  await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+  await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
   const page = await context.newPage(), erreurs = [];
   page.on("pageerror", e => erreurs.push(e.message));
   const pret = () => page.waitForFunction(() => document.querySelector("#qg[data-pret]")?.getAttribute("aria-busy") === "false");

@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
+import { completer } from "./_completer.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const OWNER = "00000000-0000-4000-8000-0000000000aa";
@@ -22,8 +23,7 @@ async function atelier({ flag = true, apis = true, serverReply = { status: 200, 
   const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   if (flag) await context.route("**/js/config.js*", async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replace(/(TITAN_PLAY_BILLING = \{\s*enabled:\s*)false/, "$1true") });
+    await completer(route, (texte) => texte.replace(/(TITAN_PLAY_BILLING = \{\s*enabled:\s*)false/, "$1true"));
   });
   const posts = [];
   await context.route("**/functions/play-billing", async (route) => {

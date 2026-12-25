@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { demarrer, ouvrir } from "./_progres.mjs";
 import { feuilleAvec, fermees, lu, tient } from "./_coaching.mjs";
+import { completer } from "./_completer.mjs";
 demarrer();
 const CODE = "a1b2c3".repeat(8), CLE = "titan_mon_coach_v1:";
 // Le jour de la page : le navigateur des essais est à l'heure de Paris, la machine peut être à une autre.
@@ -94,7 +95,7 @@ async function accepter() {
   r.vers = async (ou) => {
     data.profile.game_state.user.schedule = await r.page.evaluate(() => window.state.user.schedule);
     for (const v of Object.values(portail(data).assignments.cases)) for (const t of v.rows) if (/du coach/.test(t.title)) t.status = r.etat;
-    await r.context.route((u) => u.pathname === "/js/config.js", async (route) => { const x = await route.fetch(); await route.fulfill({ response: x, body: (await x.text()) + connectedScript(data) }); });
+    await r.context.route((u) => u.pathname === "/js/config.js", route => completer(route, connectedScript(data)));
     await r.aller(ou);
   };
   await r.page.getByRole("button", { name: "Ajouter au planning", exact: true }).first().click();

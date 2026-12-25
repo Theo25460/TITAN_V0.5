@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { buildConnectedData, connectedScript } from "../../tools/visual/fixture-connected.mjs";
+import { completer } from "./_completer.mjs";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FLAGS = JSON.parse(readFileSync(ROOT + "tools/visual/flags-production.json", "utf8"));
@@ -36,7 +37,7 @@ async function open(path, { width = 390, connected = true } = {}) {
     // A finished quest is claimed by itself when the adventure opens (AVE-06): the server answers with the same quests, this one won.
     data.rpc.titan_periodic_quest_claim_v1 = { ...quests, week: { ...quests.week, claimed: true } };
     const script = connectedScript(data);
-    await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), async route => { const response = await route.fetch(); await route.fulfill({ response, body: (await response.text()) + script }); });
+    await context.route(url => url.host === host && /\/js\/config\.js$/.test(url.pathname), route => completer(route, script));
   }
   const page = await context.newPage();
   const errors = []; page.on("pageerror", e => errors.push(e.message));
