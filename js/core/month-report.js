@@ -18,6 +18,10 @@
   // in no report.
   const counted = (l) => l && !l.archived_at && !l.is_suspicious && !["rejected", "flagged", "pending_review"].includes(String(l.status)) && l.syncStatus !== "error" && Number.isFinite(new Date(l.date).getTime());
 
+  /** The end of the same day in another month, never past its last one: 31 March stops at 28 February, 29 February at 28 February 2027.
+   * @param {number} year @param {number} month @param {number} day */
+  const sameDate = (year, month, day) => new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()) + 1);
+
   /** @param {JournalLog[]} logs @param {Date} from @param {Date} to @param {MinutesOf} minutesOf @param {(sport: string) => string} label @returns {Slice} */
   function slice(logs, from, to, minutesOf, label) {
     const days = new Set(), sports = new Map();
@@ -63,13 +67,16 @@
     // The same stretch of days as elapsed in a period in progress, never more than the previous one has.
     let prevTo = prevFull;
     if (current) {
-      const same = week ? new Date(prevFrom.getFullYear(), prevFrom.getMonth(), prevFrom.getDate() + Math.round((to.getTime() - from.getTime()) / 86400000)) : year ? new Date(prevFrom.getFullYear(), now.getMonth(), now.getDate() + 1) : new Date(prevFrom.getFullYear(), prevFrom.getMonth(), Math.min(now.getDate(), new Date(prevFull.getTime() - 1).getDate()) + 1);
+      const same = week ? new Date(prevFrom.getFullYear(), prevFrom.getMonth(), prevFrom.getDate() + Math.round((to.getTime() - from.getTime()) / 86400000)) : sameDate(prevFrom.getFullYear(), year ? now.getMonth() : prevFrom.getMonth(), now.getDate());
       prevTo = same < prevFull ? same : prevFull;
     }
     const cur = slice(list, from, to, minutesOf, label);
     const prev = slice(list, prevFrom, prevTo, minutesOf, label);
     // E4.1 (E1-R-07): « première semaine / premier mois mesuré » only when nothing was recorded before; a previous stretch with no
     // session in a longer journal is a real comparison with zero (a rest Monday), not a first time.
+    // A first mark beats nothing: it is counted apart. Both are counted before the lists are cut to five.
+    const marks = /** @type {{ first?: boolean }[]} */ (recordsOf(from.getTime(), to.getTime()) || []);
+    const beaten = marks.filter((r) => !r?.first), firsts = marks.filter((r) => r?.first);
     const comparable = prev.sessions > 0 || list.some((l) => new Date(l.date).getTime() < from.getTime());
     /** @param {Date} d */
     const name = (d) => (week ? `la semaine du ${d.getDate()} ${MONTHS[d.getMonth()]}` : year ? String(d.getFullYear()) : MONTHS[d.getMonth()]);
@@ -78,7 +85,8 @@
       from, to: fullTo, current, label: week ? `semaine du ${from.getDate()} ${MONTHS[from.getMonth()]}` : year ? String(from.getFullYear()) : `${MONTHS[from.getMonth()]} ${from.getFullYear()}`,
       ...cur,
       distanceKm: Math.round(cur.sports.reduce((a, s) => a + (s.distanceKm || 0), 0) * 10) / 10,
-      records: (recordsOf(from.getTime(), to.getTime()) || []).slice(0, 5),
+      records: beaten.slice(0, 5), recordCount: beaten.length,
+      firsts: firsts.slice(0, 5), firstCount: firsts.length,
       adventure: (adventureOf(from.getTime(), fullTo.getTime()) || []).slice(0, 5),
       estimatedShare: cur.minutes > 0 ? cur.estimatedMinutes / cur.minutes : 0,
       previous: comparable ? { label: name(prevFrom), sessions: prev.sessions, activeDays: prev.activeDays, minutes: prev.minutes, estimatedMinutes: prev.estimatedMinutes } : null,
@@ -102,7 +110,9 @@
       text = Math.abs(d) < 10 ? `${week ? "Dans le même rythme que" : "Dans ton rythme de"} ${r.previous.label}.` : d > 0 ? `${duration(d)} de plus${since}.` : `${duration(-d)} de moins${since}.`;
     }
     const notes = [];
-    if (r.records?.length) notes.push(`${s(r.records.length, "record battu", "records battus")} ${week ? "cette semaine" : r.period === "year" ? "cette année" : "ce mois-ci"}.`);
+    const during = week ? "cette semaine" : r.period === "year" ? "cette année" : "ce mois-ci";
+    if (r.recordCount) notes.push(`${s(r.recordCount, "record battu", "records battus")} ${during}.`);
+    if (r.firstCount) notes.push(`${s(r.firstCount, "première marque", "premières marques")} ${during}.`);
     if (r.estimatedMinutes > 0) notes.push(`Dont ${duration(r.estimatedMinutes)} estimées pour des séances sans durée.`);
     if (r.current) notes.push(`${week ? "Semaine" : r.period === "year" ? "Année" : "Mois"} en cours : le bilan évolue avec tes séances.`);
     return { title, text, notes };

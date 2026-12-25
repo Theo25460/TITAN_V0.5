@@ -246,7 +246,9 @@
     }
     let unit = S_().unitOf(sport);
     if (form === "distance") {
-      if (S.gpx && (S.gpx.kind !== "recorded" || !(S.gpx.movingMinutes > 0))) fail(t("erreurs.gpx"), "distance");
+      // Un fichier sans aucune heure est un itinéraire, pas une séance. Un fichier daté qui ne dit pas le temps en mouvement laisse l'écrire.
+      if (S.gpx?.kind === "route") fail(t("erreurs.gpx"), "distance");
+      else if (S.gpx && !mesuree(S.gpx) && dur === null) fail(t("erreurs.gpxDuree"), "durH");
       const km = num(S.distance);
       if (km === null && dur !== null) {
         // V11-11: a distance that is not known is not 0 km. The session is recorded by its duration alone.
@@ -271,6 +273,8 @@
         const fingerprint = window.TitanSessionMatch?.gpxFingerprint?.(g);
         if (fingerprint) data.gpxFingerprint = fingerprint;
         data.gpxStats = { distanceKm:g.distanceKm, movingMinutes:g.movingMinutes, elapsedMinutes:g.elapsedMinutes, pauseMinutes:g.pauseMinutes, ascent:g.ascent, descent:g.descent, points:g.points, cleanPoints:g.cleanPoints, ignoredPoints:g.ignoredPoints, kind:g.kind, altitudeSource:g.altitudeSource, analysisVersion:g.analysisVersion, terrainVersion:g.terrainVersion, primaryClimb:g.primaryClimb, pauses:g.pauses, source:"gpx_import", verified:false, profile:g.profile, splits:g.splits };
+        // Typed by hand, or corrected: the duration is the athlete's word, not a measure of the file.
+        if (dur !== null && (!mesuree(g) || Math.abs(dur - g.movingMinutes) >= 1 / 60)) data.gpxStats.durationSource = "declared";
         // The server refuses session details above 50 kB (titan_validate_training_log): a very long track (≈ 600 km of splits) was
         // queued, then refused for good. The summary always fits; the profile and the splits are thinned until the whole fits.
         const fits = () => JSON.stringify(data).length <= 40000;
@@ -425,12 +429,21 @@
     return { ...sortie, cotes, compteurs: { attempts: String(x.attempts ?? ""), successes: String(x.successful_routes ?? ""), best: String(x.max_done ?? "") } };
   }
 
+  /** Le fichier dit-il combien de temps la personne a bougé ? */
+  const mesuree = (g) => g.kind === "recorded" && g.movingMinutes > 0;
+  /** Les trous de 5 minutes ou plus se disent avant d'enregistrer : ce qui n'est pas compté, ou ce qu'il reste à écrire. */
+  function coupures(g) {
+    const c = g.longGaps;
+    if (!c?.count) return "";
+    const quoi = { n: c.count, duree: F().duration(c.seconds / 60) };
+    if (!mesuree(g)) return t("coupureInconnue", quoi);
+    return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
+  }
   function fichier() {
     const g = S.gpx;
     if (!g) return null;
-    const duree = g.movingMinutes > 0 && g.kind === "recorded";
-    const detail = [Number.isFinite(g.distanceKm) ? F().distance(g.distanceKm) : "", duree ? F().duration(g.movingMinutes) : t("fichierSansTemps")].filter(Boolean).join(", ");
-    return { trace: window.TitanGpxView?.trace?.(g) || "", detail };
+    const detail = [Number.isFinite(g.distanceKm) ? F().distance(g.distanceKm) : "", mesuree(g) ? F().duration(g.movingMinutes) : t(g.kind === "route" ? "fichierSansTemps" : "fichierDuree")].filter(Boolean).join(", ");
+    return { trace: window.TitanGpxView?.trace?.(g) || "", detail, coupures: coupures(g) };
   }
 
   const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: l.details?.extras || {} } : null; };

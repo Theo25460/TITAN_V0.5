@@ -176,6 +176,25 @@ test("PRO-15 : une seule entrée pour partager la semaine, le mois ou l'année",
   } finally { await context.close(); }
 });
 
+test("R3 : la période à partager compte à part les records battus et les premières marques", async () => {
+  // Le même mois : huit charges notées une première fois, dont sept battues ensuite. Un compte d'un seul mois n'a encore rien battu.
+  const noms = ["Squat", "Tirage", "Soulevé de terre", "Développé couché", "Rowing", "Fentes", "Développé militaire"];
+  const muscu = (id, date, charges) => ({ id, client_event_id: id, sport: "muscu_gym", unit: "kg", val: 1000, xp: 0, date: date.toISOString(), created_at: date.toISOString(), syncStatus: "confirmed", details: { duration: 60, exercises: Object.entries(charges).map(([name, weight]) => ({ name, setRows: [{ weight, reps: 5 }] })) } });
+  const a = new Date(), avant = new Date(a.getFullYear(), a.getMonth() - 1, 10, 18), pendant = new Date(a.getFullYear(), a.getMonth() - 1, 20, 18), plusTot = new Date(a.getFullYear(), a.getMonth() - 2, 10, 18);
+  const poids = (kg) => Object.fromEntries(noms.map((n) => [n, kg]));
+  for (const [histoire, attendu] of [[[muscu("b", pendant, { ...poids(62.5), Mollets: 90 }), muscu("a", plusTot, poids(60))], [/7 records battus/, /1 première marque/, 5, 1]], [[muscu("d", pendant, poids(60)), muscu("c", avant, poids(60))], [null, /7 premières marques/, 0, 5]]]) {
+    const { page, context } = await ouvrir("regulier", "/stats?mois=1", { changer: (data) => { data.history = histoire; } });
+    try {
+      const f = feuille(page); await f.locator("[data-records]").first().waitFor();
+      const texte = plat(await f.innerText()), [battus, premieres, nBattus, nPremieres] = attendu;
+      if (battus) assert.match(texte, battus); else assert.doesNotMatch(texte, /records? battus?/);
+      assert.match(texte, premieres);
+      assert.equal(await f.locator('[data-record="battus"]').count(), nBattus);
+      assert.equal(await f.locator('[data-record="premieres"]').count(), nPremieres);
+    } finally { await context.close(); }
+  }
+});
+
 test("PRO-05 : sans assez de séances, un exemple marqué, une phrase et un bouton, en un écran", async () => {
   const { page, context } = await ouvrir("nouveau", "/stats");
   try {

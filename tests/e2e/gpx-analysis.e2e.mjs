@@ -259,3 +259,83 @@ test('terrain rollout is disabled by default without removing the original GPX p
   assert.equal(await page.locator('[data-gpx-profile]').count(),1);
  }finally{await context.close();}
 });
+
+/* ---------- R3 : pauses longues, coupures et durée tapée à la main ---------- */
+/** Deux moitiés de course (un point toutes les 30 s, 10 min chacune) séparées par `trou` secondes et `saut` degrés de latitude. */
+function coupee(trou,saut=0,moities=[21,21]){
+ let t=0,lat=45,b='<gpx><trk><trkseg>';
+ moities.forEach((points,k)=>{if(k){t+=trou;lat+=saut;}for(let i=0;i<points;i++){if(i){t+=30;lat+=.001;}b+=`<trkpt lat="${lat.toFixed(6)}" lon="6"><ele>1000</ele><time>${time(t)}</time></trkpt>`;}});
+ return b+'</trkseg></trk></gpx>';
+}
+const dernier=page=>page.evaluate(()=>window.state.history.at(-1));
+
+for(const [minutes,ecrit] of [[5,'5 min'],[30,'30 min'],[120,'2 h']]) test(`R3: an outing with a stop of ${minutes} minutes is saved in one tap, with the time spent moving`,async()=>{
+ const {page,context}=await fixture();try{
+  await upload(page,coupee(minutes*60,.00003));await page.locator('[data-gpx-summary]').waitFor();
+  assert.equal(await page.locator('[data-k="durM"]').inputValue(),'20');assert.equal(await page.locator('[data-k="durH"]').inputValue(),'');
+  assert.equal((await page.locator('[data-gpx-coupure]').innerText()).replace(/\s/g,' '),`Coupure de ${ecrit} exclue : pause ou perte de signal, corrige si besoin.`);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1),false);
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
+  const log=await dernier(page);
+  assert.ok(Math.abs(log.details.duration-20)<=1,`${log.details.duration} min`);
+  assert.equal(log.details.gpxStats.elapsedMinutes,20+minutes);
+  assert.equal('durationSource' in log.details.gpxStats,false,'the time comes from the file');
+ }finally{await context.close();}
+});
+
+test('R3: a cut with a real displacement says what is not counted; a corrected duration is kept as declared',async()=>{
+ const {page,context}=await fixture();try{
+  await upload(page,coupee(900,.01));await page.locator('[data-gpx-summary]').waitFor();
+  assert.equal(await page.locator('[data-k="durM"]').inputValue(),'20');
+  assert.equal((await page.locator('[data-gpx-coupure]').innerText()).replace(/\s/g,' '),'Coupure de 15 min exclue : pause ou perte de signal, corrige si besoin. 1,1 km sans trace ne sont pas comptés.');
+  assert.equal(await page.locator('[data-gpx-summary] [data-gpx-route] polyline').count(),2,'no line drawn across the cut');
+  await page.locator('[data-k="durM"]').fill('26');
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
+  const log=await dernier(page);
+  assert.equal(log.details.duration,26);assert.equal(log.details.gpxStats.movingMinutes,20);assert.equal(log.details.gpxStats.durationSource,'declared');
+  await page.goto(BASE+'/journal',{waitUntil:'load'});
+  await page.locator(`[data-open="${log.id}"]`).click();await page.locator('[data-fiche][data-pret="true"]').waitFor();
+  assert.match(await page.locator('[data-fiche]').innerText(),/notée à la main/i);
+ }finally{await context.close();}
+});
+
+test('R3: when a timed file cannot tell the moving time, the form asks for it and accepts what is typed',async()=>{
+ const {page,context}=await fixture();try{
+  await upload(page,coupee(3600,.2,[3,3]));await page.locator('[data-gpx-summary]').waitFor();
+  assert.equal(await page.locator('[data-k="durM"]').inputValue(),'');
+  const resume=(await page.locator('[data-gpx-summary]').innerText()).replace(/\s/g,' ');
+  assert.match(resume,/durée à écrire/i);assert.doesNotMatch(resume,/n’a pas de durée/);
+  assert.match(resume,/Coupure de 1 h : ton temps en mouvement est inconnu\. Écris la durée\./);
+  await page.locator('[data-act="save"]').click();
+  await page.getByRole('alert').filter({hasText:/Écris la durée/}).waitFor();
+  assert.equal(await page.evaluate(()=>window.state.history.length),0);
+  await page.locator('[data-k="durH"]').fill('1');await page.locator('[data-k="durM"]').fill('45');
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
+  const log=await dernier(page);
+  assert.equal(log.details.duration,105);assert.equal(log.details.gpxStats.movingMinutes,null);assert.equal(log.details.gpxStats.durationSource,'declared');
+ }finally{await context.close();}
+});
+
+test('R3: a file with some missing times is saved with the typed duration',async()=>{
+ const {page,context}=await fixture();try{
+  await upload(page,file().replace(`<time>${time(300)}</time>`,''));await details(page);
+  assert.match(await page.locator(FEUILLE).innerText(),/Horodatage incomplet ou incohérent/);
+  assert.doesNotMatch(await page.locator(FEUILLE).innerText(),/ne peut pas enregistrer/);
+  await fermer(page);
+  await page.locator('[data-k="durM"]').fill('12');
+  await page.locator('[data-act="save"]').click();await page.locator(RESULTAT).waitFor();
+  const log=await dernier(page);
+  assert.equal(log.details.duration,12);assert.equal(log.details.gpxStats.kind,'incomplete');assert.equal(log.details.gpxStats.durationSource,'declared');
+ }finally{await context.close();}
+});
+
+test('R3: the origin of a duration is stored only as « declared »',async()=>{
+ const {page,context}=await fixture();try{
+  const lus=await page.evaluate(async()=>{
+   const out=[];
+   for(const durationSource of ['declared','server',{a:1},undefined]){const l=await window.logActivity('running',{val1:5,val2:30,gpxStats:{analysisVersion:'gpx-v2',kind:'recorded',movingMinutes:20,durationSource}},{quiet:true});out.push('durationSource' in l.details.gpxStats?l.details.gpxStats.durationSource:null);}
+   return out;
+  });
+  assert.deepEqual(lus,['declared',null,null,null]);
+ }finally{await context.close();}
+});

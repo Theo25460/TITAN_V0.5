@@ -77,6 +77,7 @@
       dire("arret", g.stoppedS); dire("pause", g.pausedS); dire("sansPosition", g.missingS);
     }
     if (x?.movingMinutes) dire("mouvement", x.movingMinutes * 60);
+    if (x?.durationSource === "declared") lignes.push([D("dureeDeclaree"), D("aLaMain")]);
     if (Number(x?.descent) > 0) lignes.push([D("descente"), `${F().number(x.descent)} m`]);
     const montee = root.titanFlags?.enabled?.("screens.gpxterrain") !== false && x?.terrainVersion === "gpx-terrain-v1" ? x.primaryClimb : null;
     if (Number(montee?.gainMeters) > 0 && Number(montee?.distanceKm) > 0) lignes.push([D("montee"), D("monteeValeur", { gain: F().number(montee.gainMeters), km: F().number(montee.distanceKm, 1) }), "data-gpx-climb"]);

@@ -15,7 +15,6 @@
  */
 (function (root) {
   "use strict";
-  const DAY = 86400000;
   const MAX_ELEVATION_M = 12000;
   const MAX_KMH = { foot: 25, bike: 80, other: 120 };
   const STEP_KM = 0.00075; // an average adult stride, 0.75 m: display only, always labelled as an estimate
@@ -98,8 +97,9 @@
   function rangeStart(range, now) {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);
-    if (range === "7d") return new Date(d.getTime() - 6 * DAY).getTime();
-    if (range === "30d") return new Date(d.getTime() - 29 * DAY).getTime();
+    // Calendar days: a day of 23 or 25 hours (clock change) still starts at midnight.
+    if (range === "7d") return d.setDate(d.getDate() - 6);
+    if (range === "30d") return d.setDate(d.getDate() - 29);
     if (range === "year") return new Date(d.getFullYear(), 0, 1).getTime();
     return -Infinity;
   }

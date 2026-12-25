@@ -167,3 +167,69 @@ test('an exact zero-duration duplicate does not split a continuous estimated sto
  const duplicate=G.analyse(track(pt(45,0,100)+pt(45,15,100)+pt(45,15,100)+pt(45,30,100)));
  assert.equal(duplicate.kind,'recorded');assert.deepEqual(duplicate.pauses,original.pauses);assert.equal(duplicate.pauses.count,1);assert.equal(duplicate.pauses.totalSeconds,30);
 });
+
+/* ---------- R3 : une pause longue est une pause, une coupure ne rend inconnue que sa portion ---------- */
+const PAS=0.00005; // un point toutes les 2 s à 10 km/h environ : 5,56 m
+/** Des portions de course à un point toutes les 2 secondes. Entre deux : `trou` secondes et `saut` degrés de latitude. */
+function sortie(portions,trous,monte=0){
+ let t=0,lat=45,ele=100,body='';
+ portions.forEach((points,k)=>{
+  if(k){t+=trous[k-1].secondes;lat+=trous[k-1].saut||0;ele+=trous[k-1].monte||0;}
+  for(let i=0;i<points;i++){if(i){t+=2;lat+=PAS;ele+=monte;}body+=`<trkpt lat="${lat.toFixed(7)}" lon="6"><ele>${ele.toFixed(2)}</ele><time>${time(t)}</time></trkpt>`;}
+ });
+ return track(body);
+}
+const METRE=1/111195;
+
+test('R3: stops of 299 s, 5, 30, 90 and 120 minutes in one segment keep a moving time right to the minute',()=>{
+ const temoin=G.analyse(sortie([901,901],[{secondes:2,saut:PAS}]));
+ assert.equal(temoin.movingMinutes,60);
+ for(const secondes of [299,300,1800,5400,7200]) for(const saut of [0,3*METRE,15*METRE]) {
+  const r=G.analyse(sortie([901,901],[{secondes,saut}])),nom=`${secondes} s, ${Math.round(saut/METRE)} m`;
+  assert.equal(r.kind,'recorded',nom);assert.equal(r.timing,'complete',nom);
+  assert.ok(Math.abs(r.movingMinutes-60)<=1,`${nom}: ${r.movingMinutes} min`);
+  assert.ok(Math.abs(r.distanceKm-temoin.distanceKm)<=.03,`${nom}: ${r.distanceKm} km`);
+  assert.equal(r.elapsedMinutes,Math.round((3600+secondes)/6)/10,nom);
+  assert.equal(r.segmentCount,1,nom);
+  assert.deepEqual([r.pauses.count,r.pauses.totalSeconds,r.pauses.unobservedSeconds],[1,secondes,0],nom);
+  // Le trou est annoncé dès 5 minutes, sans distance perdue.
+  assert.deepEqual(r.longGaps,secondes<300?null:{count:1,seconds:secondes,missedCount:0,missedKm:0},nom);
+ }
+});
+
+test('R3: a pause of 5 minutes or more never enters the time of its kilometre',()=>{
+ const r=G.analyse(sortie([901,901],[{secondes:5400,saut:3*METRE}])),sans=G.analyse(sortie([901,901],[{secondes:2,saut:PAS}]));
+ assert.equal(r.splits.length,sans.splits.length);
+ for(const [k,s] of r.splits.entries())assert.ok(Math.abs(s.durationSeconds-sans.splits[k].durationSeconds)<=5,`km ${k+1}: ${s.durationSeconds} s`);
+});
+
+test('R3: a cut with a real displacement leaves only its own stretch unknown',()=>{
+ const r=G.analyse(sortie([901,901],[{secondes:600,saut:1100*METRE,monte:200}])),sans=G.analyse(sortie([901,901],[{secondes:2,saut:PAS}]));
+ assert.equal(r.kind,'recorded');
+ assert.ok(Math.abs(r.movingMinutes-60)<=.1);assert.equal(r.elapsedMinutes,70);
+ assert.ok(Math.abs(r.distanceKm-sans.distanceKm)<=.02,'the missing 1.1 km are neither counted nor drawn');
+ assert.equal(r.ascent,0,'nor is what was climbed meanwhile');
+ assert.deepEqual(r.longGaps,{count:1,seconds:600,missedCount:1,missedKm:1.1});
+ assert.equal(r.pauses.count,0);assert.equal(r.pauses.unobservedSeconds,600);
+ assert.equal(r.previewSegments.length,2,'no straight line across the cut');assert.equal(r.segmentCount,1,'the file still has one fragment');
+ assert.equal(new Set(r.profile.map(p=>p.segment)).size,2);
+ assert.ok(r.splits.every(s=>s.durationSeconds<400));
+});
+
+test('R3: when the cuts hide more than the file shows, no duration is invented and the distance is left as it is',()=>{
+ const r=G.analyse(track(pt(45,0)+pt(45.001,40)+pt(45.02,1000)+pt(45.04,2000)));
+ assert.equal(r.kind,'recorded');assert.equal(r.movingMinutes,null);assert.equal(r.pauseMinutes,null);
+ assert.ok(Math.abs(r.distanceKm-4.45)<.02);
+ assert.deepEqual([r.longGaps.count,r.longGaps.missedCount,r.longGaps.seconds],[2,2,1960]);
+});
+
+test('R3: several gaps are announced together, whatever their kind',()=>{
+ const r=G.analyse(sortie([601,601,601],[{secondes:360,saut:4*METRE},{secondes:900,saut:500*METRE}]));
+ assert.deepEqual(r.longGaps,{count:2,seconds:1260,missedCount:1,missedKm:.5});
+ assert.equal(r.movingMinutes,60);
+ assert.equal(G.analyse(track(pt(45,0)+pt(45.001,30))).longGaps,null);
+});
+
+test('R3: a file with untrusted times announces no gap',()=>{
+ for(const xml of [track(pt(45,0)+pt(45.001,null)+pt(45.002,900)),`<gpx><rte>${pt(45,0,null,'rtept')}${pt(45.001,900,null,'rtept')}</rte></gpx>`])assert.equal(G.analyse(xml).longGaps,null);
+});

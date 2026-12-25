@@ -7,7 +7,9 @@
     return (s >= 3600 ? Math.floor(s/3600) + ":" : "") + pad(Math.floor(s/60)%60) + ":" + pad(s%60);
   };
   function parseField(raw, type, min, max) {
-    const s = raw.trim().replace(",", ".");
+    const spaced = raw.trim();
+    // « 1 500 » is how the pages write a number: a thousands space (plain or non-breaking) is read, two separate numbers are not.
+    const s = (type !== "time" && /^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(spaced) ? spaced.replace(/[ \u00a0\u202f]/g, "") : spaced).replace(",", ".");
     if (type === "time") {
       if (!/^(?:\d{1,3}:)?\d{1,3}:[0-5]\d$/.test(s)) return NaN;
       const parts = s.split(":").map(Number);
@@ -22,6 +24,11 @@
   const speed = v => number(v)+" km/h";
   const pace = t => time(t)+" /km";
   const watts = p => number(p,1)+" W";
+  // A 33.33 m pool is a third of 100 m: a third of a metre, rounded to 1 to 5 decimals (or cut: 16.66), is read as that third.
+  const poolLength = l => {
+    const third = Math.round(l*3)/3, near = (x,p) => Math.abs(l-x/10**p)<1e-9;
+    return [1,2,3,4,5].some(p => near(Math.round(third*10**p),p) || (p>1 && near(Math.floor(third*10**p),p))) ? third : l;
+  };
   const formulas = {
     allure: ([d,t]) => [pace(t/d),["Vitesse moyenne",speed(d*3600/t)],["Même rythme sur 5 km",time(5*t/d)],["Sur 10 km",time(10*t/d)]],
     passages([d,t,step]) {
@@ -46,8 +53,8 @@
       return [pace((t-r)/d),["Vitesse minimale",speed(d*3600/(t-r))],["Temps en mouvement",time(t-r)],["Sans pause",pace(t/d)]];
     },
     natation: ([d,t]) => [time(t*100/d)+" /100 m",["Par 50 m",time(t*50/d)],["400 m à cette allure",time(t*400/d)],["1 500 m à cette allure",time(t*1500/d)]],
-    bassin: ([d,l]) => {
-      const n=Math.ceil(d/l);
+    bassin: ([d,typed]) => {
+      const l=poolLength(typed), n=Math.ceil(d/l-1e-9);
       return [n+" longueurs",["Allers-retours complets",String(Math.floor(n/2))],["Dernier aller seul",n%2?"Oui":"Non"],["Distance au mur",number(l*n)+" m"],["Au-delà de la cible",number(n*l-d)+" m"]];
     },
     tri: ([sw,t1,dist,v,t2,run,a]) => {

@@ -311,6 +311,14 @@ test("Ascension: variable loads, decimals, invalid input and reset stay in the b
     assert.equal(await value(), "367kg,9répétitions");
     await page.getByLabel("Retirer la série 1").click();
     assert.equal(await value(), "25kg,1répétition");
+    // R3: « 1 500 » is a number written with its thousands space; « 15 00 » is not.
+    await page.getByLabel("Charge totale en kg, série 1").fill("1 500,5");
+    assert.equal(await value(), "1500,5kg,1répétition");
+    await page.getByLabel("Répétitions, série 1").fill("1\u00a0200");
+    assert.equal(await value(), "1800600kg,1200répétitions");
+    await page.getByLabel("Charge totale en kg, série 1").fill("15 00");
+    assert.match(await value(), /positive/);
+    await page.getByLabel("Répétitions, série 1").fill("1");
     await page.getByLabel("Charge totale en kg, série 1").fill("-23");
     assert.match(await value(), /positive/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
