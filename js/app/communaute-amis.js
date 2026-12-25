@@ -18,7 +18,7 @@
   let tableau = "semaine";
 
   /* ---------- Cette semaine ---------- */
-  const mesJours = () => new Set((root.state?.history || []).filter((l) => l && !l.archived_at && new Date(l.date) >= F().weekStart()).map((l) => F().dateKey(l.date))).size;
+  const mesJours = () => root.TitanProgress.activeDays(root.TitanProgress.activeLogs(root.state?.history || []).filter((l) => root.TitanTraining.at(l) >= F().weekStart())).size;
   /** Sept pastilles : autant de pleines que de jours actifs. Le nombre est écrit à côté. */
   const pastilles = (n) => `<span class="cm-semaine" aria-hidden="true">${Array.from({ length: 7 }, (_, i) => `<i${i < n ? ' class="on"' : ""}></i>`).join("")}</span>`;
   const direJours = (n) => (n > 0 ? T("jours", { n }) : T("amiPage.repos"));

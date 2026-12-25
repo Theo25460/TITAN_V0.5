@@ -220,7 +220,7 @@
   }
   function image(periode, m, nom) {
     const parJour = Array.from({ length: 7 }, () => 0);
-    if (periode === "week") for (const l of P().activeLogs(logs())) { const t = new Date(l.date); if (t >= m.from && t < m.to) parJour[(t.getDay() + 6) % 7] += P().minutesOf(l).minutes || 0; }
+    if (periode === "week") for (const l of P().activeLogs(logs())) { const t = root.TitanTraining.at(l); if (t >= m.from && t < m.to) parJour[(t.getDay() + 6) % 7] += P().minutesOf(l).minutes || 0; }
     root.TitanCard?.open({ kind: "week", eyebrow: nom(m), title: root.TitanMonthReport.describe(m, { duration: (x) => F().duration(x) }).title, detail: m.estimatedMinutes ? T("estimees", { duree: F().duration(m.estimatedMinutes) }) : "",
       stats: [["Jours actifs", String(m.activeDays)], ["Temps", m.minutes ? F().duration(m.minutes) : "—"], m.distanceKm ? ["Distance", F().distance(m.distanceKm)] : ["Séances", String(m.sessions)]],
       ...(periode === "week" ? { days: parJour } : {}), name: root.TitanCard.userName(), filename: { week: "titan-semaine", month: "titan-mois", year: "titan-annee" }[periode] });

@@ -11,8 +11,8 @@
 (function (root) {
   "use strict";
   const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-  /** @param {Date} d */
-  const dayKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  /** The session's own clock: the zone it was recorded in (js/training-store.js). @param {JournalLog} l @returns {Date} */
+  const at = (l) => (/** @type {any} */ (root).TitanTraining?.at ? /** @type {any} */ (root).TitanTraining.at(l) : new Date(l.date));
   /** @param {JournalLog | null | undefined} l */
   // E4.1 (E1-R-02): the same rule as TitanTraining.counted (js/training-store.js): a refused session or one whose sending failed counts
   // in no report.
@@ -24,18 +24,18 @@
 
   /** @param {JournalLog[]} logs @param {Date} from @param {Date} to @param {MinutesOf} minutesOf @param {(sport: string) => string} label @returns {Slice} */
   function slice(logs, from, to, minutesOf, label) {
-    const days = new Set(), sports = new Map();
+    const kept = [], sports = new Map();
     /** @type {Slice} */
     const out = { sessions: 0, activeDays: 0, minutes: 0, estimatedMinutes: 0, sports: [] };
     for (const l of logs) {
-      const t = new Date(l.date).getTime();
+      const t = at(l).getTime();
       if (t < from.getTime() || t >= to.getTime()) continue;
+      kept.push(l);
       const m = minutesOf(l) || { minutes: 0, estimated: true };
       const minutes = Number.isFinite(m.minutes) ? m.minutes : 0;
       out.sessions++;
       out.minutes += minutes;
       if (m.estimated) out.estimatedMinutes += minutes;
-      days.add(dayKey(new Date(l.date)));
       const key = String(l.sport);
       const s = sports.get(key) || { sport: key, label: label(key), sessions: 0, minutes: 0, distanceKm: 0, hasDistance: false };
       s.sessions++;
@@ -43,7 +43,7 @@
       if (l.unit === "km" && Number(l.val) > 0 && !l.details?.distance_unknown) { s.distanceKm += Number(l.val); s.hasDistance = true; }
       sports.set(key, s);
     }
-    out.activeDays = days.size;
+    out.activeDays = /** @type {any} */ (root).TitanTraining.activeDays(kept, (/** @type {JournalLog} */ l) => minutesOf(l)?.minutes).size;
     out.minutes = Math.round(out.minutes);
     out.estimatedMinutes = Math.round(out.estimatedMinutes);
     out.sports = [...sports.values()].map((s) => ({ sport: s.sport, label: s.label, sessions: s.sessions, minutes: Math.round(s.minutes), distanceKm: s.hasDistance ? Math.round(s.distanceKm * 10) / 10 : null }))
@@ -77,7 +77,7 @@
     // A first mark beats nothing: it is counted apart. Both are counted before the lists are cut to five.
     const marks = /** @type {{ first?: boolean }[]} */ (recordsOf(from.getTime(), to.getTime()) || []);
     const beaten = marks.filter((r) => !r?.first), firsts = marks.filter((r) => r?.first);
-    const comparable = prev.sessions > 0 || list.some((l) => new Date(l.date).getTime() < from.getTime());
+    const comparable = prev.sessions > 0 || list.some((l) => at(l).getTime() < from.getTime());
     /** @param {Date} d */
     const name = (d) => (week ? `la semaine du ${d.getDate()} ${MONTHS[d.getMonth()]}` : year ? String(d.getFullYear()) : MONTHS[d.getMonth()]);
     return {

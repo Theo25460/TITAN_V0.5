@@ -176,7 +176,7 @@ export function markdown(res) {
   L.push("# V1.8.5 — Simulations du barème des rencontres entre clubs", "");
   L.push(`Généré par \`node tools/simulate-club-match.mjs --write\` (graine fixe, ${res.runs} tirages par ligne, données synthétiques uniquement). Le calcul`);
   L.push("est celui du module partagé `js/core/club-match.js`, miroir de la migration `20261130104500_club_match.sql`.", "");
-  L.push("**Barème testé.** Jour actif = 12 minutes d’effort confirmées dans un jour de Paris (90 par jour au plus). Part de chacun = jours de");
+  L.push("**Barème testé.** Jour actif = 10 minutes de pratique confirmées dans la journée (règle unique, mission R4). Part de chacun = jours de");
   L.push("l’allure × semaines de participation (arrondie au-dessus). Chacun compte au plus sa part. Taux d’un club = jours comptés ÷ somme des");
   L.push("parts, en pour cent arrondi en dessous, seulement à partir de 3 participants encore là. Coopération : score commun = moyenne des deux");
   L.push(`taux, seuil ${M.RULE.goal} %. Rencontre comparative (fermée pendant le pilote, deux semaines seulement) : le meilleur taux l’emporte, égalité à moins de ${M.RULE.tieMargin} points.`, "");

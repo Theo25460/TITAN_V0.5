@@ -12,7 +12,7 @@
   /** @param {{ lignes: any[], ouvrir: (id: string) => void }} o les séances de la liste, et ce qui en ouvre une */
   function ouvrir({ lignes, ouvrir: aller }) {
     const jours = new Map();
-    for (const l of lignes) { const cle = F().dateKey(l.date); if (!jours.has(cle)) jours.set(cle, []); jours.get(cle).push(l); }
+    for (const l of lignes) { const cle = root.TitanTraining.dayOf(l); if (!jours.has(cle)) jours.set(cle, []); jours.get(cle).push(l); }
     const premier = [...jours.keys()].sort()[0], aujourdhui = debut(new Date());
     let mois = aujourdhui, choisi = "";
     const lundi = F().weekStart(new Date());
@@ -35,7 +35,7 @@
       const vers = (pas, icone, nom, ferme) => UI.boutonIcone({ icone, nom, attrs: { "data-mois-vers": pas, disabled: ferme } });
       corps.innerHTML = `<div class="cal-tete">${vers(-1, "chevronLeft", T("moisAvant"), avant)}<h3 class="t-ligne" data-mois-nom aria-live="polite">${ecrire(majuscule(mois.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })))}</h3>${vers(1, "chevron", T("moisApres"), apres)}</div>
         <div class="cal-noms t-legende" aria-hidden="true">${noms}</div><div class="cal-mois">${cases}</div>
-        <div data-du-jour>${choisi ? jours.get(choisi).map((l) => K.rangee(l, { dite: F().time(l.date) })).join("") : ""}</div>`;
+        <div data-du-jour>${choisi ? jours.get(choisi).map((l) => K.rangee(l, { dite: F().time(root.TitanTraining.shown(l)) })).join("") : ""}</div>`;
     }
     dessiner();
     corps.addEventListener("click", (e) => {

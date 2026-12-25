@@ -9,7 +9,7 @@ import { AdBanner } from "../../components/AdBanner";
 import { CoverageNote } from "../../components/CoverageNote";
 import { OfflineBanner } from "../../components/OfflineBanner";
 import { ErrorState } from "../../components/States";
-import { Format, Progress } from "../../core";
+import { Format, Progress, Training } from "../../core";
 import { Reponses } from "../../core/reponses";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
@@ -42,7 +42,7 @@ const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 function parMois(logs: TrainingLog[]): Mois[] {
   const cetteAnnee = new Date().getFullYear(), groupes = new Map<string, TrainingLog[]>();
   for (const [quand, l] of logs.map((x) => [Date.parse(x.date), x] as const).sort((a, b) => (b[0] || 0) - (a[0] || 0))) {
-    const d = new Date(quand), nom = Number.isFinite(quand) ? majuscule(formatDate(d, { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })) : t("progres.sansDate");
+    const d = Training.at(l), nom = Number.isFinite(quand) ? majuscule(formatDate(d, { month: "long", ...(d.getFullYear() === cetteAnnee ? {} : { year: "numeric" }) })) : t("progres.sansDate");
     if (!groupes.has(nom)) groupes.set(nom, []);
     groupes.get(nom)!.push(l);
   }

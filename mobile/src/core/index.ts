@@ -226,9 +226,18 @@ export const Training = g.TitanTraining as {
   measureIssues(m: { km?: number | null; minutes?: number | null; meters?: number | null; exercises?: unknown[] | null }): MeasureIssue[];
   /** In the journal, not archived, not held or refused by the server's checks (status rejected / flagged / pending_review). */
   counted(log: Partial<TrainingLog>): boolean;
+  /** The duration given or corrected by the player, before any file. */
+  declared(log: Partial<TrainingLog>): number | null;
   duration(log: Partial<TrainingLog>): number | null;
   load(log: Partial<TrainingLog>): number | null;
   dateKey(d: string | Date): string;
+  /** R4: one rule for the day of a session (the zone it was recorded in, Paris otherwise) and for an active day (ten minutes of practice). */
+  ACTIVE_MINUTES: number;
+  /** The session's own clock, to read with local getters (getHours, dateKey, weekStart). Its instant stays log.date. */
+  at(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): Date;
+  /** The hour a screen prints: the session's own clock, the device's when no zone was recorded (an import). */
+  shown(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): Date;
+  dayOf(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): string;
   summarize(logs: TrainingLog[], days?: number, sport?: string, now?: Date): { sessions: number; minutes: number; measured: number; distance: number; distanceMeasured: number; counts: Record<string, number>; buckets: { date: string; minutes: number; sessions: number }[]; dominant: string | null };
   chartBuckets(buckets: { date: string; minutes: number; sessions: number }[], maxBars?: number): { date: string; endDate: string; minutes: number; sessions: number }[];
 };
@@ -335,6 +344,8 @@ export const Progress = g.TitanProgress as {
   minutesOf(log: TrainingLog): { minutes: number; estimated: boolean };
   cadence(logs: TrainingLog[], opts?: { target?: number; pauses?: string[]; now?: Date; window?: number }): Cadence;
   mastery(logs: TrainingLog[], now?: Date): Mastery[];
+  /** The active days of a list, YYYY-MM-DD: ten minutes of practice in the day, all sports together. */
+  activeDays(list: TrainingLog[]): Set<string>;
   summarize(list: TrainingLog[]): WeekSummary;
   weekLogs(logs: TrainingLog[], start: Date, now?: Date): TrainingLog[];
   recap(logs: TrainingLog[], opts?: { now?: Date; goals?: Goal[]; current?: boolean }): Recap;
@@ -457,7 +468,7 @@ export const WeekPlan = g.TitanWeekPlan as {
   VERSION: number; MAX_WEEKS: number; DAY_KEYS: string[]; DAY_NAMES: string[]; RULES: Record<"reference" | "link" | "gap" | "pause", string>;
   addDays(key: string, n: number): string; weekOf(key: string): string; dayIndex(key: string): number;
   localKey(instant: string | number | Date, zone?: string | null): string | null;
-  sessionDay(log: Partial<TrainingLog>, zone?: string | null): string | null; sessionId(log: Partial<TrainingLog>): string;
+  sessionDay(log: Partial<TrainingLog>): string | null; sessionId(log: Partial<TrainingLog>): string;
   typeDays(schedule: Schedule): PlanDay[];
   revisions(schedule: Schedule): { from: string | null; days: PlanDay[]; at: string | null }[];
   reference(schedule: Schedule, week: string, opts?: { current?: string }): WeekPlanView["reference"];

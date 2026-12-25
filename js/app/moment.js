@@ -119,10 +119,10 @@
   function phraseDeSemaine(log, logs, semaine, maintenant) {
     if (!semaine) return null;
     const c = P().cadence(logs, { target: semaine.target, pauses: semaine.pauses, now: maintenant });
-    if (c.currentPaused || c.currentDays !== c.target || F().weekStart(new Date(log.date)).getTime() !== F().weekStart(maintenant).getTime()) return null;
-    const cle = F().dateKey(log.date);
+    if (c.currentPaused || c.currentDays !== c.target || F().weekStart(root.TitanTraining.at(log)).getTime() !== F().weekStart(maintenant).getTime()) return null;
+    const cle = root.TitanTraining.dayOf(log);
     const autres = P().activeLogs(logs, maintenant).filter((l) => idOf(l) !== idOf(log));
-    if (autres.some((l) => F().dateKey(l.date) === cle || F().dateKey(l.date) > cle)) return null;
+    if (autres.some((l) => root.TitanTraining.dayOf(l) >= cle)) return null;
     return { fort: t("semaine"), suite: t("semaineSuite", { n: c.currentDays, de: c.target }) };
   }
   /** Une phrase, ou null : un record, sinon mieux que la dernière séance semblable, sinon la semaine tenue. Moins bien ne se dit jamais. */
@@ -186,7 +186,7 @@
   function modele(log, o = {}) {
     const maintenant = o.maintenant || new Date(), compte = o.compte ?? root.state?.user?.id, refus = log.syncStatus === "error" && !visiteur(compte) ? o.refus || { motif: "", corrigible: false } : null;
     return {
-      titre: `${S().label(log.sport)}, ${quand(log.date, maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
+      titre: `${S().label(log.sport)}, ${quand(root.TitanTraining.shown(log), maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
       mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
     };

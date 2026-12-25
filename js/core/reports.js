@@ -17,9 +17,12 @@
     const get = k => parts.find(p => p.type === k).value;
     return `${get("year")}-${get("month")}-${get("day")}`;
   };
-  const metrics = (v, days) => v && count(v.sessions) && count(v.active_days) && number(v.minutes) && count(v.estimated_sessions)
+  /* Two answers are read (mission R4). Before 20261226040200, a day is active as soon as it has a session, in the zone of the reader.
+     Since (« day_rule »: 2), it is active from ten minutes of practice, and each session comes with its own day: sessions without any
+     active day are then possible. */
+  const metrics = (v, days, own) => v && count(v.sessions) && count(v.active_days) && number(v.minutes) && count(v.estimated_sessions)
     && v.active_days <= Math.min(days, v.sessions) && v.estimated_sessions <= v.sessions
-    && (v.sessions > 0 ? v.active_days > 0 : v.minutes === 0 && v.estimated_sessions === 0);
+    && (v.sessions > 0 ? own || v.active_days > 0 : v.minutes === 0 && v.estimated_sessions === 0);
   const sameSum = (rows, total, includeDays) => {
     for (const key of ["sessions", "estimated_sessions", ...(includeDays ? ["active_days"] : [])]) {
       if (rows.reduce((a, r) => a + r[key], 0) !== total[key]) return false;
@@ -31,21 +34,22 @@
       if (!uuid(owner) || j?.version !== 1 || j.owner !== owner || j.available !== true || !stamp(j.as_of)
         || !["month", "year"].includes(j.period) || ![0, 1].includes(j.offset) || j.current !== (j.offset === 0)
         || j.period !== options.p_period || j.offset !== options.p_offset || j.timezone !== options.p_timezone) return false;
+      const own = j.day_rule === 2;
       const today = localDay(j.as_of, j.timezone), annual = j.period === "year";
       const start = annual ? today.slice(0, 4) + "-01-01" : today.slice(0, 7) + "-01";
       const from = shift(start, -j.offset * (annual ? 12 : 1), true), to = shift(from, annual ? 12 : 1, true);
       const observedTo = j.current ? shift(today, 1) : to;
       const days = distance(from, observedTo);
       const size = j.current ? Number(today.slice(annual ? 5 : 8, annual ? 7 : 10)) : (annual ? 12 : distance(from, to));
-      if (j.from !== from || j.to !== to || !metrics(j, days) || !Array.isArray(j.sports) || !Array.isArray(j.series)
+      if (j.from !== from || j.to !== to || !metrics(j, days, own) || !Array.isArray(j.sports) || !Array.isArray(j.series)
         || j.series.length !== size || !Array.isArray(j.sources) || j.sources.length !== Math.min(5, j.sessions)) return false;
       if (j.series.some((r, i) => r.from !== shift(from, i, annual) || r.to !== shift(from, i + 1, annual)
-        || !metrics(r, distance(r.from, r.to < observedTo ? r.to : observedTo)))) return false;
+        || !metrics(r, distance(r.from, r.to < observedTo ? r.to : observedTo), own))) return false;
       if (!sameSum(j.series, j, true) || !sameSum(j.sports, j, false)) return false;
       const sports = new Map();
       for (const s of j.sports) {
         if (typeof s.sport !== "string" || !s.sport || s.sport.length > 80 || sports.has(s.sport) || s.sessions === 0
-          || !metrics(s, j.active_days)) return false;
+          || !metrics(s, own ? s.sessions : j.active_days, own) || s.active_days > j.active_days) return false;
         sports.set(s.sport, s);
       }
       if (j.sports.reduce((a, s) => a + s.active_days, 0) < j.active_days) return false;
@@ -53,7 +57,9 @@
       for (let i = 0; i < j.sources.length; i++) {
         const s = j.sources[i], prev = j.sources[i - 1];
         if (!uuid(s.id) || seen.has(s.id) || !sports.has(s.sport) || !stamp(s.date) || !number(s.minutes) || typeof s.estimated !== "boolean") return false;
-        const date = localDay(s.date, j.timezone);
+        // Its own day: at most one away from the day of the reader.
+        const date = own ? s.day : localDay(s.date, j.timezone);
+        if (own && (!day(date) || Math.abs(distance(date, localDay(s.date, j.timezone))) > 1)) return false;
         if (!day(date) || date < from || date >= to || Date.parse(s.date) >= Date.parse(j.as_of)
           || (prev && (Date.parse(prev.date) < Date.parse(s.date) || (Date.parse(prev.date) === Date.parse(s.date) && prev.id < s.id)))) return false;
         seen.add(s.id);
@@ -62,11 +68,11 @@
       // The bounded examples cannot exceed the aggregates they explain.
       for (const row of [...j.sports, ...j.series]) {
         const subset = sourceRows.filter(s => row.sport ? s.sport === row.sport : s.day >= row.from && s.day < row.to);
-        if (subset.length > row.sessions || new Set(subset.map(s => s.day)).size > row.active_days
+        if (subset.length > row.sessions || (!own && new Set(subset.map(s => s.day)).size > row.active_days)
           || subset.reduce((a, s) => a + s.estimated_sessions, 0) > row.estimated_sessions
           || subset.reduce((a, s) => a + s.minutes, 0) > row.minutes + 0.05 * (subset.length + 1) + 1e-8) return false;
       }
-      if (j.sessions <= 5 && (!sameSum(sourceRows, j, false) || new Set(sourceRows.map(s => s.day)).size !== j.active_days)) return false;
+      if (j.sessions <= 5 && (!sameSum(sourceRows, j, false) || (own ? new Set(sourceRows.map(s => s.day)).size < j.active_days : new Set(sourceRows.map(s => s.day)).size !== j.active_days))) return false;
       return true;
     } catch { return false; }
   }

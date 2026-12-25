@@ -257,7 +257,7 @@
   const estimees = (minutes) => (minutes ? `<p class="t-secondaire" data-estimees>${ecrire(T("estimees", { duree: valeur("min", minutes) }))}</p>` : "");
   /** « Voir les N séances » : N est ce que la liste montrera. Une séance refusée ou à vérifier y est, sans être dans les chiffres : c'est dit. */
   function versListe({ du, au, sport = "", comptees }) {
-    const n = (root.state?.history || []).filter((l) => { const jour = F().dateKey(l.date); return (!sport || l.sport === sport) && jour >= du && jour <= au; }).length;
+    const n = (root.state?.history || []).filter((l) => { const jour = root.TitanTraining.dayOf(l); return (!sport || l.sport === sport) && jour >= du && jour <= au; }).length;
     return comptees ? UI.rangee({ titre: T("voirSeances", { n: Math.max(n, comptees) }), detail: n > comptees ? T("horsCompte", { n: n - comptees }) : "", href: `/journal?du=${du}&au=${au}${sport ? `&sport=${encodeURIComponent(sport)}` : ""}` }) : "";
   }
 

@@ -21,12 +21,12 @@
       const t = Date.parse(l?.date);
       if (!Number.isFinite(t)) continue;
       if (!derniere || t > Date.parse(derniere.date)) derniere = l;
-      const recul = Math.round((lundi - F().weekStart(l.date)) / F().DAY / 7), i = SEMAINES - 1 - recul, m = minutesDe(l);
+      const recul = Math.round((lundi - F().weekStart(root.TitanTraining.at(l))) / F().DAY / 7), i = SEMAINES - 1 - recul, m = minutesDe(l);
       if (i < 0 || i >= SEMAINES) continue;
       minutes[i] += m;
       if (recul === 0) { semaine.seances++; semaine.minutes += m; if (!m) semaine.sansDuree++; }
     }
-    return { minutes, semaine, derniere, jours: derniere ? F().daysSince(derniere.date, now) : null };
+    return { minutes, semaine, derniere, jours: derniere ? F().daysSince(root.TitanTraining.at(derniere), now) : null };
   }
 
   /** taches : les propositions d'un sportif. sur : acceptées ou faites cette semaine ; faites : celles qui le sont déjà. */

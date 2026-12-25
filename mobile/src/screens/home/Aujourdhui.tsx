@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { ask } from "../../components/Dialog";
-import { Format, Progress, Sports } from "../../core";
+import { Format, Progress, Sports, Training } from "../../core";
 import type { Aujourdhui as Proposition } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
@@ -67,7 +67,7 @@ export function Aujourdhui({ propose: r }: { propose: Proposition }) {
     ]);
   }
   if (r.etat === "refaire") {
-    const dit = Format.relativeDay(r.log.date), jour = /^\d/.test(dit) ? t("accueil.le", { jour: dit }) : dit;
+    const dit = Format.relativeDay(Training.at(r.log)), jour = /^\d/.test(dit) ? t("accueil.le", { jour: dit }) : dit;
     return bloc(r.log.sport, Sports.label(r.log.sport), t("accueil.comme", { jour, mesures: resume(r.log) }), [
       { session: true, label: t("accueil.refaire"), onPress: () => navigation.navigate("SessionForm", { sport: r.log.sport, duplicateOf: r.log.id }), testID: "accueil-refaire" },
       // Peu de temps : le même sport, dix minutes pour but.

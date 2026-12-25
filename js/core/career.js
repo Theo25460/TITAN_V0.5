@@ -104,6 +104,7 @@
     return -Infinity;
   }
 
+  const at = (l) => (T()?.at ? T().at(l) : new Date(l.date));
   const dayKey = (v) => (T()?.dateKey ? T().dateKey(v) : new Date(v).toISOString().slice(0, 10));
 
   function strengthOf(list) {
@@ -185,14 +186,13 @@
     const all = (logs || []).filter((l) => trusted(l, nowMs));
     const excluded = (logs || []).filter((l) => l && !l.archived_at && !trusted(l, nowMs)).length;
     const from = rangeStart(range, nowMs);
-    const list = all.filter((l) => new Date(l.date).getTime() >= from);
+    const list = all.filter((l) => at(l).getTime() >= from);
 
     let minutes = 0, measured = 0;
     let footKm = 0, bikeKm = 0, otherKm = 0, swimM = 0, elevation = 0, footElevation = 0, bikeElevation = 0, runKm = 0, runMinutes = 0;
     let footSessions = 0, bikeSessions = 0, swimSessions = 0, elevationSessions = 0, footMinutes = 0, bikeMinutes = 0, swimMinutes = 0;
-    const days = new Set(), sports = new Map(), families = new Map();
+    const sports = new Map(), families = new Map();
     for (const l of list) {
-      days.add(dayKey(l.date));
       const m = minutesOf(l);
       if (m) { minutes += m; measured++; }
       const sp = sports.get(l.sport) || { sport: l.sport, label: labelOf(l.sport), family: familyOf(l.sport), sessions: 0, minutes: 0, km: 0 };
@@ -255,7 +255,7 @@
     try {
       const insights = I();
       if (insights?.records) {
-        const all_ = insights.records(all, "all", nowMs).filter((r) => new Date(r.log.date).getTime() >= from)
+        const all_ = insights.records(all, "all", nowMs).filter((r) => at(r.log).getTime() >= from)
           .map((r) => ({ id: r.id, kind: r.kind, sport: r.sport, sportLabel: labelOf(r.sport), label: r.label, value: r.value, unit: r.unit, date: new Date(r.log.date).toISOString() }));
         // « Plus longue durée » exists for every sport and would repeat itself: only the single longest one is kept, the specific records come first.
         const specific = all_.filter((r) => r.kind !== "duration");
@@ -277,7 +277,7 @@
       empty: list.length === 0,
       excluded,
       totals: {
-        sessions: list.length, activeDays: days.size, sports: sportList.length,
+        sessions: list.length, activeDays: T().activeDays(list, minutesOf).size, sports: sportList.length,
         minutes: Math.round(minutes), measuredSessions: measured, unmeasuredSessions: list.length - measured,
       },
       // Calories are not recorded by TITAN: nothing is shown and nothing is estimated.

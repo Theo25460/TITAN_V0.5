@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ProfileScreen } from "../src/screens/profile/ProfileScreen";
-import { Format, Progress } from "../src/core";
+import { Format, Progress, Training } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { rememberCoach } from "../src/data/coachMemory";
 import { setLocaleForTests } from "../src/i18n";
@@ -80,7 +80,7 @@ test("le site et l'application comptent la même année", () => {
   /* eslint-enable @typescript-eslint/no-require-imports */
   // Le vrai fichier du site, sans page : il rend alors le seul calcul de l'année, avec les modules communs.
   const module = { exports: {} as { annee: typeof annee } };
-  new Function("module", "window", "document", code)(module, { TitanFormat: Format, TitanProgress: Progress }, undefined);
+  new Function("module", "window", "document", code)(module, { TitanFormat: Format, TitanProgress: Progress, TitanTraining: Training }, undefined);
   const site = module.exports;
   const now = new Date(), a = annee(mockLogs, now);
   expect(site.annee(mockLogs, now)).toEqual(a);

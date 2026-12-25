@@ -161,6 +161,18 @@
       "versions": [
         "20261226010100"
       ]
+    },
+    {
+      "name": "v2-11",
+      "applied": null,
+      "title": "Calculs justes sur le serveur (mission R4)",
+      "requires": "v2-10. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-11",
+      "versions": [
+        "20261226040100",
+        "20261226040200",
+        "20261226040300"
+      ]
     }
   ],
   "migrations": [
@@ -1013,6 +1025,75 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040100_session_day.sql",
+        "version": "20261226040100",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "26aa0e87b9d4e66cafa3963801c4dc31921131d75974f68399f4aebe8815df14"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040200_reports_like_the_journal.sql",
+        "version": "20261226040200",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "d53cf7a4470348fd844a98e7f54cfe4dd50d99062458767f0d824b2b0b0ffcad"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only.",
+      "edit": null
+    },
+    {
+      "lot": "R4",
+      "bundle": "v2-11",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226040300_corrected_effort.sql",
+        "version": "20261226040300",
+        "package": "supabase/release-v2-11",
+        "present": true,
+        "sha256": "698bb288aa79f1cbee418e3d9220e69bacc8116365b18749709bc1ca9a1440f8"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten.",
       "edit": null
     }
   ]

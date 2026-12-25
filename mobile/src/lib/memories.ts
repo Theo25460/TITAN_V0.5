@@ -1,11 +1,11 @@
 /* AUD-38 / AUD-39: what only a long history can say. « Ce jour-là » brings back a session done exactly a month or a year ago
    (or more), and « Toi contre toi » compares the last 30 days with the same 30 days a year earlier. Pure, local, nothing sent. */
-import { Progress } from "../core";
+import { Progress, Training } from "../core";
 import type { TrainingLog } from "../core/types";
 import { t } from "../i18n";
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const localKey = (date: string) => (/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dayKey(new Date(date)));
+const localKey = (l: TrainingLog) => (/^\d{4}-\d{2}-\d{2}$/.test(l.date) ? l.date : Training.dayOf(l));
 
 export type Memory = { log: TrainingLog; label: string; yearsAgo: number; monthsAgo: number };
 
@@ -14,7 +14,7 @@ export function memoryOfTheDay(logs: TrainingLog[], now = new Date()): Memory | 
   const byDay = new Map<string, TrainingLog[]>();
   for (const l of logs) {
     if (!l?.sport || !l.date) continue;
-    const k = localKey(l.date);
+    const k = localKey(l);
     byDay.set(k, [...(byDay.get(k) ?? []), l]);
   }
   for (let years = 10; years >= 1; years--) {
@@ -48,7 +48,7 @@ export function selfVsLastYear(logs: TrainingLog[], now = new Date()): SelfCompa
     return {
       minutes: Math.round(list.reduce((n, l) => n + Progress.minutesOf(l).minutes, 0)),
       sessions: list.length,
-      activeDays: new Set(list.map((l) => localKey(l.date))).size,
+      activeDays: Progress.activeDays(list).size,
     };
   };
   const year = 365 * DAY;

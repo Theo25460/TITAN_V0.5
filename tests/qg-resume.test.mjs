@@ -6,6 +6,7 @@ import test from "node:test";
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
 require("../js/core/format.js");
+require("../js/training-store.js");
 require("../js/core/sports-catalog.js");
 require("../js/core/sports.js");
 require("../js/core/effort.js");

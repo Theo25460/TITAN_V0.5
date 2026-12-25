@@ -8,7 +8,7 @@
 
   /* ------------------------------------------------------------------ rule (mirror of 20261130104400_club_season.sql) */
   const RULE = Object.freeze({
-    activeMinutes: 12, // counted effort-minutes in a Paris day for an active day (the Cordée longueur threshold)
+    activeMinutes: 10, // minutes of practice in a day for an active day, the single rule of TITAN (mission R4, js/training-store.js)
     dailyCap: 90,      // counted minutes per day, as everywhere in TITAN
     capShare: 1.5,     // a participant counts up to 1.5 × the share planned at their arrival
     contributors: 2,   // a stage unlocks only when two participants have contributed (as soon as the season ever had two)
@@ -68,7 +68,7 @@
   /** The share of a participant for a whole season (what the goal asks of each), as the server computes it at the start. */
   function share(paceId, weeks) { return pace(paceId).perWeek * Math.max(0, int(weeks)); }
   function cap(paceId, weeks) { return Math.max(1, Math.ceil(RULE.capShare * share(paceId, weeks))); }
-  /** An active day: counted minutes of the day (capped at 90) reach 12. */
+  /** An active day: ten minutes of practice, all sports together. */
   function isActiveDay(minutes) { return Math.min(RULE.dailyCap, Number(minutes) || 0) >= RULE.activeMinutes; }
   /** The three stage thresholds of a goal. */
   function thresholds(target) { return STAGES.map((s) => Math.ceil((int(target) * s.n) / RULE.stages)); }

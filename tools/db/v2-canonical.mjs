@@ -151,6 +151,15 @@ export const BUNDLES = [
     migrations: [{ lot: "R1", old: null, version: "20261226010100", name: "least_privilege_intake", oldPackage: null,
       note: "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed." }],
   },
+  {
+    name: "v2-11", title: "Calculs justes sur le serveur (mission R4)", by: "R4 (calculs, 25/12/2026)",
+    requires: "v2-10. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R4", version: "20261226040100", name: "session_day", note: "One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed." },
+      { lot: "R4", version: "20261226040200", name: "reports_like_the_journal", note: "The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only." },
+      { lot: "R4", version: "20261226040300", name: "corrected_effort", note: "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

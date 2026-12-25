@@ -75,8 +75,8 @@
     }
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
-  /** The day of a session: in the zone it was recorded in (details.timezone), else in the reading zone. */
-  const sessionDay = (log, zone) => localKey(log?.date, zoneValid(log?.details?.timezone) ? log.details.timezone : zone);
+  /** The day of a session: the one rule of js/training-store.js (the zone it was recorded in, Paris when it is missing or unknown). */
+  const sessionDay = (log) => (root.TitanTraining?.dayOf ? root.TitanTraining.dayOf(log) || null : localKey(log?.date, zoneValid(log?.details?.timezone) ? log.details.timezone : "Europe/Paris"));
   const sessionId = (log) => String(log?.client_event_id || log?.details?.client_event_id || log?.id || "");
   const counted = (log) => {
     const T = root.TitanTraining;
@@ -420,7 +420,7 @@
     for (const l of all) {
       const id = sessionId(l);
       if (!id) continue;
-      const day = sessionDay(l, zone);
+      const day = sessionDay(l);
       byId.set(id, { log: l, day });
       if (day && day >= w && day <= to && counted(l)) inWeek.push({ id, log: l, day, sport: l.sport, time: new Date(l.date).getTime(), noted: Date.parse(l.created_at || l.date) });
     }

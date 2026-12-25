@@ -35,7 +35,7 @@ export function ReminderSync() {
   // Only the days from today on matter; the key changes only when one of them gains or loses a session.
   // From the Monday of this week: earlier days of the week shape what the reminder says (AUD-32), later ones skip a reminder.
   const monday = useMemo(() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return localDayOf(t); }, [today]);
-  const key = useMemo(() => [...new Set(active.map((l) => localDayOf(l.date)).filter((d) => d >= monday))].sort().join(","), [active, monday]);
+  const key = useMemo(() => [...Progress.activeDays(active)].filter((d) => d >= monday).sort().join(","), [active, monday]);
   useEffect(() => {
     let alive = true;
     readJSON<ReminderSettings>(ownerKey("reminders", owner), DEFAULT_REMINDERS)

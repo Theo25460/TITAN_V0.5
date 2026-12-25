@@ -83,7 +83,7 @@ reset role;
 do $$
 declare c uuid:=gen_random_uuid(); iso uuid:=gen_random_uuid(); h uuid:=gen_random_uuid(); i int; res jsonb; sid text; n int;
   d timestamptz:=(date_trunc('day', (now() - interval '3 days') at time zone 'utc') + interval '10 hours') at time zone 'utc';
-  day0 timestamptz:=(date_trunc('day', (now() - interval '3 days') at time zone 'utc')) at time zone 'utc';
+  day0 timestamptz:=(date_trunc('day', (now() - interval '3 days') at time zone 'Europe/Paris')) at time zone 'Europe/Paris'; -- R4: the volume of a day is the day of Paris
 begin
   insert into auth.users(id,raw_user_meta_data) values(c,'{}'),(iso,'{}'),(h,'{}');
   perform set_config('titan.ra_iso',iso::text,true);

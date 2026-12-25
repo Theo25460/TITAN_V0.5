@@ -10,6 +10,11 @@
   const virgule = (v) => (rempli(v) ? String(v).replace(".", ",") : "");
   const nombre = (v) => Number(String(v ?? "").trim().replace(",", "."));
   const minutes = (l) => root.TitanTraining.duration(l);
+  /** Ce que la correction a changé : le temps compté avant et après, et l'XP qui ne bouge pas. */
+  const bilan = (avant, apres) => {
+    const [x, y] = [avant, apres].map((l) => Math.round(root.TitanProgress.minutesOf(l).minutes || 0)), dire = root.TitanFormat.duration;
+    return x && y && x !== y ? C("faitTemps", { apres: dire(y), avant: dire(x) }) : C("fait");
+  };
   /** La date comme un champ datetime-local l'attend : l'heure de l'endroit, sans fuseau. */
   const locale = (date) => { const d = new Date(date); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
 
@@ -58,6 +63,8 @@
     /* ---------- L'écran ---------- */
     const champ = (k, o) => UI.champ({ id: `corriger-${k}`, ...o, attrs: { "data-k": k, enterkeyhint: "next", ...o.attrs } });
     const principale = auTemps || exercices.length ? "" : champ("distance", { libelle: C(["km", "m"].includes(l.unit) ? "distance" : "valeur"), valeur: virgule(l.val), unite: l.unit });
+    // La date se corrige à l'heure de l'endroit de la séance, celle que l'écran affiche (js/training-store.js).
+    const ecart = root.TitanTraining.shown(l).getTime() - Date.parse(l.date) || 0;
     const form = document.createElement("form");
     form.noValidate = true;
     form.dataset.corriger = "";
@@ -65,7 +72,7 @@
       ${corrigeables ? exercices.map(tableau).join("") : exercices.length ? `<p class="t-secondaire">${ecrire(C("maintiens"))}</p>` : ""}
       ${grimpe ? `<div class="mesures">${champ("best", { libelle: C("meilleure"), valeur: avant.max_done || "", clavier: "text" })}${champ("successes", { libelle: C("reussites"), valeur: avant.successful_routes ?? "", clavier: "numeric" })}${champ("attempts", { libelle: C("essais"), valeur: avant.attempts ?? "", clavier: "numeric" })}</div>` : ""}
       <div class="corriger-mesures" data-mesures></div>
-      ${champ("date", { libelle: C("jour"), taille: "texte", type: "datetime-local", valeur: locale(l.date), attrs: { max: locale(Date.now()) } })}
+      ${champ("date", { libelle: C("jour"), taille: "texte", type: "datetime-local", valeur: locale(Date.parse(l.date) + ecart), attrs: { max: locale(Date.now() + ecart) } })}
       <p class="t-secondaire">${ecrire(C("gains"))}</p><button type="submit" hidden></button>`;
     const zoneMesures = form.querySelector("[data-mesures]");
     const dessiner = () => { zoneMesures.innerHTML = Saisie().mesures({ optionnelles: optionnelles(), S }); };
@@ -101,7 +108,7 @@
       // Un nombre mal écrit se dit : il ne devient ni zéro, ni une mesure effacée.
       const illisible = /** @type {HTMLInputElement | undefined} */ ([...form.querySelectorAll('input[inputmode="decimal"], input[inputmode="numeric"]')].find((c) => !Number.isFinite(nombre(/** @type {HTMLInputElement} */ (c).value))));
       if (illisible) return { champ: illisible, phrase: C("nombreFaux") };
-      const date = new Date(lu("date"));
+      const date = new Date(new Date(lu("date")).getTime() - ecart);
       if (!Number.isFinite(date.getTime()) || date.getTime() > Date.now() + 60000) return { champ: de("date"), phrase: C("dateFausse") };
       /** @type {any} */
       const patch = {};
@@ -220,7 +227,7 @@
         d.removeAttribute("aria-busy");
         if (!faite || !encore()) return d.close();
         d.close();
-        UI.message({ texte: C("fait") });
+        UI.message({ texte: bilan(l, faite) });
       } catch (erreur) {
         if (encore()) fautif(null, erreur.message);
       } finally {

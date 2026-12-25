@@ -319,7 +319,7 @@
       const perDay = new Map();
       for (const l of P ? P.activeLogs(logs()) : []) {
         if (E.isHistorical(l.date, new Date(l.created_at || Date.now()).getTime())) continue;
-        const day = window.TitanFormat.dateKey(l.date);
+        const day = window.TitanTraining.dayOf(l);
         const xp = P.effortOf(l).xp || 0;
         perDay.set(day, Math.min(E.DAILY_XP_CAP, (perDay.get(day) || 0) + xp));
       }
