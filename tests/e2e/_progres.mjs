@@ -28,6 +28,15 @@ export function demarrer() {
 export const pret = async (page) => {
   await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 8000 });
   await page.locator("#contenu [aria-busy=false]").first().waitFor();
+  await coachSu(page);
+};
+/** Un appareil neuf demande une fois, après l'affichage du Planning, s'il y a un coach ; la réponse redessine la semaine. Un essai qui lit une
+    ligne à cet instant lit un élément déjà remplacé. La réponse gardée, puis deux images, et l'écran ne bouge plus. Sans réponse possible
+    (hors ligne, serveur en panne), rien ne sera redessiné : 1,5 s au plus. */
+export const coachSu = async (page) => {
+  if (!await page.locator("#prevoir").count()) return;
+  await page.waitForFunction(() => window.TitanCoachMemoire?.lire(window.state?.user?.id), null, { timeout: 1500 }).catch(() => {});
+  await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
 };
 
 /** nom : un profil de démonstration, ou null pour une personne sans compte. now : le jour de l'essai, quand ce que dit l'écran en dépend. */
