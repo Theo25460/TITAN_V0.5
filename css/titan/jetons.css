@@ -63,7 +63,6 @@
 /* Une couleur par espace : elle dit où l'on est et ce qui est actif, rien d'autre. */
 :root,
 body[data-territory="qg"],
-body[data-territory="fonctions"],
 [data-space="qg"] {
   --espace: #3DD9E8;
   --sur-espace: #02181B;

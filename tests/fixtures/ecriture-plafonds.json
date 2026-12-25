@@ -114,10 +114,6 @@
  "js/core/cordee.js": {
   "longues": 42
  },
- "js/core/directory.js": {
-  "bannies": 2,
-  "longues": 1
- },
  "js/core/discipline-analysis.js": {
   "bannies": 2,
   "longues": 15
@@ -224,6 +220,6 @@
   "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "longues": 88
+  "longues": 85
  }
 }
