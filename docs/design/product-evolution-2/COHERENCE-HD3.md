@@ -64,11 +64,14 @@ Comparé : le dossier complet, et `docs/human-design-iii/` (04, 08, 09, `RECONST
 | 19 | Feuille de route | Lots 1, 2, 3 et 5 tout de suite | Une branche `design/hd3`, une seule mise en ligne Web | Partir de `design/hd3` livrée ; nouvelle colonne « S'appuie sur » (L1 à L10) |
 | 20 | Maquettes | Dix planches faites avant HD3 | Écrans livrés | Vérifier onglets, mots et tailles ; refaire seulement les planches qui contredisent l'écran livré |
 
-## Quand mettre à jour
+## Raccord fait le 25 décembre 2026
 
-Quand L0 à L10 sont fusionnés dans `design/hd3` et marqués terminés dans `RECONSTRUCTION.md`. Ensuite :
+L0 à L10 sont fusionnés dans `design/hd3`. Les 20 points sont appliqués dans le Google Docs, avec ces choix :
 
-1. relire les écrans livrés, le tableau ci-dessus et les décisions D3 à D8 ;
-2. relire le Google Docs, puis modifier seulement les passages concernés, sans toucher à la partie d'Astra ;
-3. refaire les planches qui ne collent plus ;
-4. contrôler le document exporté, page par page.
+- **Points 1, 2, 5 à 18 et 19** : la colonne « Raccord proposé » est appliquée telle quelle.
+- **Point 3** : « Élan » est gardé dans le dossier. Le nom reste à confirmer (T7), et N5 devra modifier `tests/ecriture.test.mjs`.
+- **Point 4** : « Cordée » est gardé dans le dossier et prend la place de « Ton équipe » dans Clubs. Nom à confirmer (T7).
+- **Point 5** : l'ouvrage commun tient sur une ligne en tête du Fil. La page du groupe s'ouvre depuis Clubs.
+- **Point 20** : les planches 6 à 10 sont refaites avec les cinq onglets livrés. L'espace coach garde les onglets et reprend « Sportifs » et « Messages ». Les planches 1 à 5, celles du jeu, ne contredisent rien.
+
+Rappels pour les lots N : aucun abonnement annuel, aucun changement de prix, publicité Android aux mêmes emplacements, offre TITAN+ cachée sur iPhone tant que l'achat n'y est pas ouvert.
