@@ -618,7 +618,7 @@
     window.addEventListener("titan:routes-updated", refresh);
     d.addEventListener("close", () => { S.run++; window.removeEventListener("titan:routes-updated", refresh); }, { once: true });
     // A new view starts at its top: what was just said (a saved route, a refusal) is never left above the visible part of the sheet.
-    const show = (view, html, keep) => { body.innerHTML = `<div class="asc-stack" data-rt-view="${view}">${html}</div>`; if (!keep) body.closest(".asc-sheet-body")?.scrollTo?.(0, 0); };
+    const show = (view, html, keep) => { window.TitanUI.redessiner(body, `<div class="asc-stack" data-rt-view="${view}">${html}</div>`); if (!keep) body.closest(".asc-sheet-body")?.scrollTo?.(0, 0); };
 
     /* -- list -- */
     const localRows = () => C().list().map(rowOf);

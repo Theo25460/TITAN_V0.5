@@ -483,7 +483,7 @@
     if (saisie && direct && avecDirect()) D().preparer(root, { sport: S.sport, entete: V.enTete(modele()), onglets: V.onglets(modele()), attente: autreEnAttente() });
     else {
       dessine = saisie ? V.formulaire(modele()) : S.step === "import" ? importHtml() : choixHtml();
-      root.innerHTML = dessine;
+      UI.redessiner(root, dessine);
     }
     const page = root.querySelector(".nouvelle-page");
     if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f) });
@@ -1442,7 +1442,7 @@
   function dessinerTerminer() {
     const corps = terminer.querySelector(".feuille-corps"), garde = repere(document.activeElement);
     zone = terminer;
-    corps.innerHTML = V.terminer(modele());
+    UI.redessiner(corps, V.terminer(modele()));
     if (garde && document.activeElement === document.body) corps.querySelector(garde)?.focus({ preventScroll: true });
   }
   async function abandonner() {
