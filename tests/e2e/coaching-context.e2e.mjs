@@ -38,7 +38,8 @@ async function fixture({width=360,hold=[],failSnapshot=false,guest=false,coach=f
   await page.goto(BASE+(coach?chezLeCoach("coached-A"):"/coaching"));await page.waitForFunction(()=>window.TitanAdventure?.status==="ready");
   await page.evaluate(({A,B,guest})=>{
     window.coA=A;window.coB=B;window.state.user.id=guest?"guest_coaching_fixture":A;window.coAuthOwner=A;window.coAuthHold=false;window.coAuthCalls=0;
-    window.coClient=()=>({auth:{getSession:async()=>{window.coAuthCalls++;const receipt={data:{session:{user:{id:window.coAuthOwner},access_token:window.coAuthOwner===A?"fixture-A":"fixture-B"}}};if(window.coAuthHold)return new Promise(resolve=>window.coAuthRelease=()=>resolve(receipt));return receipt;}}});
+    const attentes=[]; // chaque lecture retenue reçoit sa réponse, pas seulement la dernière
+    window.coClient=()=>({auth:{getSession:async()=>{window.coAuthCalls++;const receipt={data:{session:{user:{id:window.coAuthOwner},access_token:window.coAuthOwner===A?"fixture-A":"fixture-B"}}};if(window.coAuthHold)return new Promise(resolve=>{attentes.push(()=>resolve(receipt));window.coAuthRelease=()=>attentes.splice(0).forEach(rendre=>rendre());});return receipt;}}});
     window.titanClient=window.coClient();
     window.coSwitch=(id=B)=>{window.titanAccountTransition={active:true,owner:id,epoch:window.titanAccountTransition.epoch+1};window.dispatchEvent(new Event("titan:account-changing"));window.state.user.id=id;window.coAuthOwner=id;window.titanAccountTransition.active=false;window.dispatchEvent(new Event("titan:account-changed"));};
   },{A,B,guest});
