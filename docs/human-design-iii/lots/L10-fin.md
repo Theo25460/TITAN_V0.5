@@ -65,13 +65,12 @@ Ce qu'une personne avait épinglé reste dans son compte : rien n'est effacé (`
 
 `titan://evenements`, `titan://carriere`, `titan://fonctions`, `titan://guide` et `https://titan-app.fr/fonctions` ouvrent Défis, « Depuis le
 début » et l'Aide, application fermée ou ouverte ; le retour mène à l'Accueil (`portes.test.tsx`, cinq cas).
-Un défaut corrigé au passage : un lien qui ouvrait l'application sur un onglet la quittait au premier retour. Il ramène à l'Accueil.
 Toutes les versions du dépôt ont été relues : aucun rappel programmé n'a jamais porté l'une de ces adresses.
 
 ### La semaine tenue
 
 Elle se réclame dans la cloche, en deux touchers depuis l'Accueil : `semaineTenue.test.tsx` (réussite, déjà réclamée ailleurs, hors ligne).
-Un défaut corrigé : après un refus, la cloche ne relisait pas le serveur, ce que l'écran retiré faisait. Même montant, même appel, mêmes règles.
+Même montant, même appel, mêmes règles.
 
 ### Ce que le site fait seul
 
@@ -91,5 +90,12 @@ de club : leur fonction est fermée en production. Aucun écran ne dit que l'app
 | `navigationWords`, la liste de l'annuaire | la liste n'existe plus | `portes.test.tsx` |
 | `moments`, l'ancienne page Carrière | écran retiré | `portes.test.tsx` « titan://carriere » |
 
-Un défaut trouvé en rejouant `events.test.tsx` : quand les défis de tout TITAN ne se chargeaient pas, Défis n'en disait rien. Il le dit, avec
-« Réessayer ».
+### Trois défauts corrigés en chemin
+
+`main` est lu à `7f802d75`, le 25/12/2026.
+
+| Défaut | Ce qui change | Essai | Dans `main` ? |
+|---|---|---|---|
+| Un lien ouvre l'application fermée sur un onglet : le premier retour la quitte | le retour mène à l'Accueil | `portes.test.tsx`, « titan://evenements » et « titan://carriere » | **Oui, vérifié en rejouant le `linking.ts` de `main`** avec des onglets nus : aucun retour possible après `titan://progres`, `titan://seance`, `titan://plan` et `titan://capsules`. Des rappels publiés portent ces adresses. Cette branche avait déjà réparé Planning et Lettres ; les onglets le sont ici |
+| Semaine tenue déjà réclamée sur un autre appareil : l'écran dit « Réessaie dans un instant » et garde la ligne | il dit « Ces crédits sont déjà dans ton compte. », relit le serveur, retire la ligne | `semaineTenue.test.tsx`, « déjà réclamée » | **Oui, lu dans le code** : `EventsScreen` de `main` affiche l'erreur générale et ne relit rien. Aucun crédit n'est perdu ni donné deux fois : le serveur refuse |
+| Les défis de tout TITAN ne se chargent pas : Communauté, Défis n'en dit rien | une phrase et « Réessayer » | `ensembleTitan.test.tsx`, « une panne se dit » | **Non, lu dans le code** : `EventsScreen` de `main` dit l'erreur, avec un bouton. Le silence venait de la reconstruction, jamais publiée |
