@@ -12,6 +12,10 @@ import { BUNDLES as PROD } from "../tools/db/build-production-bundle.mjs";
 const root = new URL("../", import.meta.url);
 const migrations = readdirSync(new URL("supabase/migrations/", root)).filter((f) => /^\d{14}_.+\.sql$/.test(f)).sort();
 const git = (...a) => execFileSync("git", a, { cwd: root.pathname, encoding: "utf8", maxBuffer: 1 << 28 });
+// Two tests read commits the last 50 do not hold. A session often gets a partial clone: they are then skipped and say how to run them, instead
+// of failing for a reason that is not in the code. Never in CI, which fetches the whole history (tests/ci-config.test.mjs).
+const skip = !process.env.CI && git("rev-parse", "--is-shallow-repository").trim() === "true"
+  && "partial clone: the old commits are missing. Run git fetch --unshallow, then this test again";
 
 test("canonical versions are unique, above production, never an old lot version, and increase in package order", () => {
   const versions = ALL.map((m) => m.version);
@@ -73,7 +77,7 @@ test("a package says in its first line whether it is applied", () => {
   }
 });
 
-test("every migration already in production's registry is unchanged since main", () => {
+test("every migration already in production's registry is unchanged since main", { skip }, () => {
   const atMain = git("ls-tree", "-r", MAIN_SHA, "supabase/migrations/").trim().split("\n").map((l) => { const [meta, path] = l.split("\t"); return [path, meta.split(" ")[2]]; });
   const now = new Map(git("ls-tree", "-r", "HEAD", "supabase/migrations/").trim().split("\n").map((l) => { const [meta, path] = l.split("\t"); return [path, meta.split(" ")[2]]; }));
   for (const [path, blob] of atMain) {
@@ -83,7 +87,12 @@ test("every migration already in production's registry is unchanged since main",
   }
 });
 
-test("the map is up to date and every present body is the lot's file, byte for byte, unless an edit is declared", () => {
+test("the map describes the present files; only the lots' old bodies need the whole history", () => {
+  const present = ({ migrations: list, ...rest }) => ({ ...rest, migrations: list.map(({ identical, old: { blob, sha256, ...old }, ...m }) => ({ ...m, old })) });
+  assert.deepEqual(present(JSON.parse(readFileSync(new URL("tools/db/v2-migration-map.json", root), "utf8"))), present(computeMap()), "run node tools/db/v2-canonical.mjs map");
+});
+
+test("the map is up to date and every present body is the lot's file, byte for byte, unless an edit is declared", { skip }, () => {
   const computed = computeMap();
   assert.deepEqual(JSON.parse(readFileSync(new URL("tools/db/v2-migration-map.json", root), "utf8")), computed, "run node tools/db/v2-canonical.mjs map");
   for (const e of computed.migrations.filter((x) => x.new.present && !x.written_by_a2)) {
