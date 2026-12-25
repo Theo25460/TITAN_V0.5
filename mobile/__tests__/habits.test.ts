@@ -14,14 +14,14 @@ test("H3: the usual hour needs a clear habit", () => {
 });
 
 test("H2: the weekly plan names the sport of the day", () => {
-  expect(plannedFor({ wednesday: { sport: "running", minutes: 45 } }, now, () => "Course à pied", now)).toBe("Course à pied · 45 min");
+  expect(plannedFor({ wednesday: { sport: "running", minutes: 45 } }, now, () => "Course à pied", now)).toBe("Course à pied, 45 min");
   expect(plannedFor({}, now, String)).toBeNull();
   // A session planned once, one that starts later, one taken out: the reminder reads the Planning, not only the usual week.
   const today = "2026-11-18", at = "2026-11-18T08:00:00.000Z", jeudi = new Date(2026, 10, 19, 12), jeudiSuivant = new Date(2026, 10, 26, 12);
   const once = Prevision.prevoir({}, { jour: "2026-11-19", sport: "yoga", minutes: 30 }, { today, at }).schedule;
-  expect([plannedFor(once, jeudi, (s) => s, now), plannedFor(once, jeudiSuivant, (s) => s, now)]).toEqual(["yoga · 30 min", null]);
+  expect([plannedFor(once, jeudi, (s) => s, now), plannedFor(once, jeudiSuivant, (s) => s, now)]).toEqual(["yoga, 30 min", null]);
   const later = Prevision.prevoir({}, { jour: "2026-11-26", sport: "yoga", minutes: 30, chaque: true }, { today, at }).schedule;
-  expect([plannedFor(later, jeudi, (s) => s, now), plannedFor(later, jeudiSuivant, (s) => s, now)]).toEqual([null, "yoga · 30 min"]);
+  expect([plannedFor(later, jeudi, (s) => s, now), plannedFor(later, jeudiSuivant, (s) => s, now)]).toEqual([null, "yoga, 30 min"]);
   expect(plannedFor(Prevision.retirer(once, "2026-11-16/3", { today, at: "2026-11-18T09:00:00.000Z" }).schedule, jeudi, (s) => s, now)).toBeNull();
 });
 

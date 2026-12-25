@@ -108,7 +108,7 @@ test("the screen previews, classifies a sport, stops on the daily budget, resume
   await waitFor(() => expect(mockApi.fetchAllLogs).toHaveBeenCalled());
   await act(async () => { fireEvent.press(screen.getByTestId("history-pick")); });
   // The typed run of that morning is recognised; the unknown sport and the row without a time are explained.
-  await waitFor(() => expect(screen.getByTestId("history-counts")).toHaveTextContent("1 à ajouter · 1 déjà au journal · 0 à vérifier · 2 ignorées"));
+  await waitFor(() => expect(screen.getByTestId("history-counts")).toHaveTextContent("1 à ajouter, 1 déjà au journal\n0 à vérifier, 2 ignorées"));
   expect(screen.getByText(/Sport à classer : « Zumba X »/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("history-sport-Zumba X-skip"));
   await waitFor(() => expect(screen.getAllByText(/Sport que tu as choisi d’ignorer/).length).toBeGreaterThan(0));
@@ -124,8 +124,8 @@ test("the screen previews, classifies a sport, stops on the daily budget, resume
   await act(async () => { fireEvent.press(screen.getByTestId("history-run")); });
   await screen.findByTestId("history-report");
   expect((mockApi.importBatchRows.mock.calls[1][2] as { row: number }[]).map((x) => x.row)).toEqual([4, 5]);
-  expect(screen.getByTestId("history-report-counts")).toHaveTextContent("2 ajoutées · 1 associée · 0 déjà importée · 1 ignorée");
-  expect(screen.getByText(/Ligne 4 · Ignorée · Heure de début absente/)).toBeTruthy();
+  expect(screen.getByTestId("history-report-counts")).toHaveTextContent("2 ajoutées, 1 associée\n0 déjà importée, 1 ignorée");
+  expect(screen.getByText(/Ligne 4, Ignorée Heure de début absente/)).toBeTruthy();
 
   // Withdrawal: the effects are shown first, then applied.
   mockApi.importBatchReport.mockResolvedValue(report({ status: "withdrawn", withdraw_report: { remove: 2, detach: 1 } }));

@@ -79,7 +79,7 @@ export const LiveTrail = memo(function LiveTrail({ lit, planned, echo, beatOne, 
           )}
         </Svg>
       </View>
-      <T variant="caption" tone="muted" center>
+      <T variant="small" tone="muted" center>
         {numbers ? `${words}${echo != null ? t("live.trail.echo", { echo }) : ""}` : t("live.trail.free")}
       </T>
     </View>

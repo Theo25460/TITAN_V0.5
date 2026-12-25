@@ -119,7 +119,7 @@ export function PlanDetails({ plan, body }: { plan: PlanResult; body: PlanBody }
         </View>
       </Section>
       <Txt as="secondary">{PLAN_INDICATIVE()}</Txt>
-      <Txt as="legend" testID="plan-attribution">{plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution }) : t("live.planner.by", { provider: plan.provider })}</Txt>
+      <Txt as="legend" testID="plan-attribution">{plan.attribution ? t("live.planner.byAttr", { provider: plan.provider, attribution: plan.attribution.replaceAll(" · ", ", ") }) : t("live.planner.by", { provider: plan.provider })}</Txt>
     </View>
   );
 }

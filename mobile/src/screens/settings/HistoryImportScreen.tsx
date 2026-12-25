@@ -14,7 +14,7 @@ import { Chip } from "../../components/Chip";
 import { ask } from "../../components/Dialog";
 import { ProgressBar } from "../../components/Progress";
 import { Screen } from "../../components/Screen";
-import { Segmented } from "../../components/Segmented";
+import { Segmented } from "../../ui/Controls";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format, Migration, Sports, type ImportBatch, type ImportBatchRow, type MigrationParsed, type MigrationPreview } from "../../core";
@@ -22,6 +22,7 @@ import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useLogs } from "../../data/hooks";
 import { errorMessage } from "../../lib/errors";
+import { deuxParLigne } from "../../lib/lignes";
 import { useOnline } from "../../lib/network";
 import { space } from "../../theme/tokens";
 import { getLocale, getLocaleTag, hasMessage, t } from "../../i18n";
@@ -191,7 +192,7 @@ export function HistoryImportScreen() {
           <T variant="bodyStrong">{t("settings.history.summaryTitle", { name: file?.name ?? "", format: formatLabel(parsed.format), count: parsed.total })}</T>
           <T variant="small">{parsed.format === "csv_profile" ? t("settings.history.tzPhone", { tz: deviceTz() }) : parsed.format === "strava_csv" ? t("settings.history.tzStrava") : t("settings.history.tzExport")}</T>
           <T variant="small" testID="history-counts">{t("settings.history.counts", { add: n(preview.counts.add), link: n(preview.counts.link), review: n(preview.counts.review), skip: t("settings.history.ignored", { count: preview.counts.skip }) })}</T>
-          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{`${n(v)} · ${reasonLabel(k)}`}</T>)}
+          {Object.entries(preview.reasons).map(([k, v]) => <T key={k} variant="small" tone="muted">{t("settings.history.labelCount", { label: reasonLabel(k), count: n(v) })}</T>)}
           {unknown.map(([raw, count]) => (
             <View key={raw} style={{ gap: 4 }} testID={`history-sport-${raw}`}>
               <T variant="small">{t("settings.history.sportToClassify", { raw, count })}</T>
@@ -206,10 +207,10 @@ export function HistoryImportScreen() {
             if (!rows.length) return null;
             return (
               <View key={plan} style={{ gap: 2 }} testID={`history-plan-${plan}`}>
-                <T variant="bodyStrong">{`${PLAN(plan)} · ${n(rows.length)}`}</T>
+                <T variant="bodyStrong">{t("settings.history.labelCount", { label: PLAN(plan), count: n(rows.length) })}</T>
                 {rows.slice(0, 20).map((r) => (
                   <T key={r.row} variant="small" tone="muted">
-                    {(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")]).join(" · ")}
+                    {deuxParLigne(r.item ? [t("settings.history.line", { row: r.row }), Sports.label(r.item.sport), when(r.item.startedAt), minutesText(r.item.minutes), ...(r.item.km ? [kmText(r.item.km)] : [])] : [t("settings.history.line", { row: r.row }), reasonLabel(r.reason || "")])}
                   </T>
                 ))}
                 {rows.length > 20 ? <T variant="small" tone="muted">{t("settings.history.more", { count: rows.length - 20 })}</T> : null}
@@ -231,19 +232,19 @@ export function HistoryImportScreen() {
 
       {report ? (
         <Card style={{ gap: 6 }} testID="history-report">
-          <T variant="bodyStrong">{`${report.file_name || formatLabel(report.format)} · ${STATUS(report.status)}`}</T>
-          <T variant="small" testID="history-report-counts">{[
+          <T variant="bodyStrong">{`${report.file_name || formatLabel(report.format)}, ${STATUS(report.status)}`}</T>
+          <T variant="small" testID="history-report-counts">{deuxParLigne([
             t("settings.history.added", { count: report.counts.added }),
             report.counts.review ? t("settings.history.linkedReview", { linked: t("settings.history.associated", { count: report.counts.linked }), review: n(report.counts.review) }) : t("settings.history.associated", { count: report.counts.linked }),
             t("settings.history.alreadyImported", { count: report.counts.duplicate }),
             t("settings.history.ignored", { count: report.counts.skipped }),
-          ].join(" · ")}</T>
+          ])}</T>
           {(() => { const m = Migration.measure(report); return <T variant="small" tone="muted">{t("settings.history.measure", { explained: n(m.explained), total: n(m.total), rate: m.rate })}</T>; })()}
           {report.status === "withdrawn" ? withdrawLines(report.withdraw_report).map((line) => <T key={line} variant="small" testID="history-withdrawn">{line}</T>) : null}
-          <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} accessibilityLabel={t("settings.history.reportRows")} />
+          <Segmented options={OUTCOMES().map((o) => ({ ...o }))} value={filter} onChange={(v) => openReport(report.id, v)} label={t("settings.history.reportRows")} />
           {report.rows.slice(0, 200).map((r) => (
             <T key={r.row} variant="small" tone="muted">
-              {[t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])].join(" · ")}
+              {deuxParLigne([t("settings.history.line", { row: r.row }), outcomeLabel(r.outcome), ...(r.session ? [Sports.label(r.session.sport), when(r.session.date)] : []), ...(r.reason ? [reasonLabel(r.reason)] : [])])}
             </T>
           ))}
           <View style={{ flexDirection: "row", gap: space.s2 }}>
@@ -258,7 +259,7 @@ export function HistoryImportScreen() {
           <T variant="bodyStrong">{t("settings.history.myImports")}</T>
           {batches === null ? <T variant="small" tone="muted">{t("common.loading")}</T> : !batches.length ? <T variant="small" tone="muted">{t("settings.history.noImports")}</T> : batches.map((b) => (
             <View key={b.id} style={{ gap: 4 }}>
-              <T variant="small">{b.status === "open" ? t("settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)} · ${STATUS(b.status)}`}</T>
+              <T variant="small">{b.status === "open" ? t("settings.history.openBatch", { name: b.file_name || formatLabel(b.format), status: STATUS(b.status), done: n(b.done_rows), total: n(b.total_rows) }) : `${b.file_name || formatLabel(b.format)}, ${STATUS(b.status)}`}</T>
               <Button kind="ghost" small label={t("settings.history.report")} onPress={() => openReport(b.id)} testID={`history-report-${b.id}`} />
             </View>
           ))}

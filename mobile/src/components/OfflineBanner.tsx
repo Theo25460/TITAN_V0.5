@@ -22,13 +22,13 @@ export function OfflineBanner({ compact = false }: { compact?: boolean } = {}) {
     return (
       <View style={styles.chip} accessible accessibilityLabel={said} testID="offline-banner">
         <Icon name="offline" size={14} color={colors.warn} />
-        <T variant="caption" color={colors.warn} numberOfLines={1}>{t("common.offline")}</T>
+        <T variant="label" color={colors.warn} numberOfLines={1}>{t("common.offline")}</T>
       </View>
     );
   return (
     <View style={styles.bar} testID="offline-banner">
       <Icon name="offline" size={16} color={colors.warn} />
-      <T variant="caption" color={colors.warn} style={{ flex: 1 }}>
+      <T variant="label" color={colors.warn} style={{ flex: 1 }}>
         {said}
       </T>
     </View>

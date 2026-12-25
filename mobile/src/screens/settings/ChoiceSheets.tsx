@@ -33,7 +33,6 @@ export function LanguageSheet({ navigation }: Props) {
           <ListRow key={p} testID={`language-${p}`} title={t(`language.${p}`)} detail={p === "system" ? t("language.systemHint", { language: t(`language.${getDeviceLocale()}`) }) : undefined}
             selected={chosen === p} onPress={() => choose(p)} last={i === options.length - 1} />
         ))}
-        <Txt as="secondary">{t("language.reference")}</Txt>
       </SheetBody>
     </SpaceProvider>
   );

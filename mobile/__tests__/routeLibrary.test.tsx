@@ -224,7 +224,7 @@ test("list: name or sport and date, origin, search by name; a full library says 
   expect(await screen.findByText("Tour du lac")).toBeTruthy();
   expect(screen.getByText("Importé")).toBeTruthy();
   expect(screen.getByText("Enregistré")).toBeTruthy();
-  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied · .*2026, Enregistré, 5[,.]3\s?km, D\+ 42\s?m$/);
+  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied, .*2026, Enregistré, 5[,.]3\s?km, D\+ 42\s?m$/);
   // DES-10 : deux informations au plus sous le nom ; l'icône dit le sport, la page du parcours la date et la durée.
   expect(within(screen.getByTestId(`route-${R2}`)).getByText(/^5,3\s?km, D\+ 42\s?m$/)).toBeTruthy();
   fireEvent.changeText(screen.getByTestId("routes-search"), "LAC");
@@ -274,7 +274,7 @@ test("detail: opening a route copies it on the phone (size shown); the copy can 
   expect(await screen.findByText(/Gardé sur ce téléphone \(\d+ ko\)/)).toBeTruthy();
   expect(await loadRouteForFollow("o1", R1)).not.toBeNull();
   // The saved summary of a recorded outing: moving, total, stopped.
-  expect(screen.getByTestId("route-summary").props.children.join("")).toBe("En mouvement : 25:00 · Temps total : 31:40 · À l’arrêt : 5:20");
+  expect(screen.getByTestId("route-summary").props.children.join("")).toBe("En mouvement : 25:00\nTemps total : 31:40\nÀ l’arrêt : 5:20");
   fireEvent.press(screen.getByTestId("route-copy-remove"));
   await waitFor(async () => expect(await loadRouteForFollow("o1", R1)).toBeNull());
   fireEvent.press(await screen.findByTestId("route-copy-keep"));

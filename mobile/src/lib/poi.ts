@@ -139,7 +139,7 @@ export function poiExtras(p: Pick<Poi, "fee" | "access">): string | null {
     p.access ? t("live.poi.access", { access: p.access }) : null,
     p.fee === true ? t("live.poi.paid") : p.fee === false ? t("live.poi.free") : p.fee ? t("live.poi.fee", { fee: String(p.fee) }) : null,
   ].filter(Boolean);
-  return parts.length ? t("live.poi.unverified", { text: parts.join(" · ") }) : null;
+  return parts.length ? t("live.poi.unverified", { text: parts.join(", ") }) : null;
 }
 export const poiKindLabel = (kind: string) => (kind in PLACE_KINDS ? PLACE_KINDS[kind as PlaceKind] : t("live.poi.kindDefault"));
 export const poiTitle = (p: Pick<Poi, "name" | "kind">) => p.name || poiKindLabel(p.kind);

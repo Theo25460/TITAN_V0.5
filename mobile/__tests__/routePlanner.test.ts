@@ -125,8 +125,8 @@ test("before the form: one request without any position tells whether a routing 
 test("a loop says what was asked and what came back; a preference is stated as a preference, not a guarantee", () => {
   const body: PlanBody = { profile: "bike", loop: { start: [48.58391, 7.74553], distanceM: 20000 }, prefer: { flat: true } };
   const plan = readPlan(good(), "bike")!.plan;
-  expect(loopReading(plan, body)).toEqual({ distance: "Distance demandée : 20,0 km · obtenue : 21,4 km (+7 %)", relief: "Tu as demandé plutôt plat · D+ obtenu : 240 m (préférence, pas garantie)" });
-  expect(loopReading({ ...plan, distanceM: 18000, ascentM: null }, body)).toEqual({ distance: "Distance demandée : 20,0 km · obtenue : 18,0 km (−10 %)", relief: "Tu as demandé plutôt plat : le dénivelé obtenu n’est pas fourni (préférence, pas garantie)" });
+  expect(loopReading(plan, body)).toEqual({ distance: "Distance demandée : 20,0 km, obtenue : 21,4 km (+7 %)", relief: "Tu as demandé plutôt plat. D+ obtenu : 240 m (préférence, pas garantie)" });
+  expect(loopReading({ ...plan, distanceM: 18000, ascentM: null }, body)).toEqual({ distance: "Distance demandée : 20,0 km, obtenue : 18,0 km (−10 %)", relief: "Tu as demandé plutôt plat : le dénivelé obtenu n’est pas fourni (préférence, pas garantie)" });
   expect(loopReading(plan, { profile: "bike", loop: body.loop })!.relief).toBeNull();
   expect(loopReading(plan, { profile: "bike", points: [[48.5, 7.7], [48.6, 7.8]] })).toBeNull();
   expect(planDuration(4320)).toBe("1 h 12");

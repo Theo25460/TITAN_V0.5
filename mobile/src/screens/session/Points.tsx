@@ -6,10 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
 import { Alert, ask } from "../../components/Dialog";
 import { Icon } from "../../components/Icon";
-import { Segmented } from "../../components/Segmented";
 import { LoadingCards } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
@@ -22,7 +20,7 @@ import {
 import { fetchPois, POI_KINDS, POI_LABELS, POI_RADII, POI_STATES, poiAsPlace, poiExtras, poiFreshness, poiHours, poiKindLabel, poiSourceLine, poiTitle, readPoiCache, writePoiCache, type Poi, type PoiAnswer, type PoiFailure, type PoiKind } from "../../lib/poi";
 import { colors, space } from "../../theme/tokens";
 import { Button as MainButton } from "../../ui/Button";
-import { Chip as Choice, TextField } from "../../ui/Controls";
+import { Chip, Segmented, TextField } from "../../ui/Controls";
 import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
@@ -44,11 +42,11 @@ export function PoiRows({ rows, fetchedAt, saved, onSave }: { rows: { poi: Poi; 
         return (
           <Card key={poi.id} tone="flat" style={{ gap: 4 }} testID={`poi-${poi.id}`}>
             <T variant="bodyStrong">{poiTitle(poi)}</T>
-            <T variant="small" tone="muted">{lead}{poi.name ? ` · ${poiKindLabel(poi.kind)}` : ""} · {poiFreshness(poi)}</T>
+            <T variant="small" tone="muted">{`${lead}\n${[poi.name ? poiKindLabel(poi.kind) : "", poiFreshness(poi)].filter(Boolean).join(", ")}`}</T>
             {hours ? <T variant="small" tone="muted">{hours}</T> : null}
             {extras ? <T variant="small" tone="muted">{extras}</T> : null}
             {saved.has(poi.id)
-              ? <T variant="caption" tone="ok">{t("live.placesScreen.poiSaved")}</T>
+              ? <T variant="small" tone="ok">{t("live.placesScreen.poiSaved")}</T>
               : <Button small kind="secondary" icon="pin" label={t("live.placesScreen.poiSave")} onPress={() => onSave(poi, fetchedAt)} testID={`poi-save-${poi.id}`} />}
           </Card>
         );
@@ -144,7 +142,7 @@ export function usePoints(owner: string) {
         <View style={{ gap: 16 }}>
           <TextField label={t("live.placesScreen.name")} value={editor.name} onChangeText={(name) => setEditor({ ...editor, name, error: null })} maxLength={60} placeholder={t("live.sheet.placeNameHint")} testID="place-name" />
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }}>
-            {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => <Choice key={k} label={PLACE_KINDS[k]} selected={editor.kind === k} onPress={() => setEditor({ ...editor, kind: k })} testID={`place-kind-${k}`} />)}
+            {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => <Chip key={k} label={PLACE_KINDS[k]} selected={editor.kind === k} onPress={() => setEditor({ ...editor, kind: k })} testID={`place-kind-${k}`} />)}
           </View>
           {editor.id ? (edited ? <Txt as="secondary" testID="place-where">{coordsOf(edited)}{here ? `, ${t("live.placesScreen.at", { distance: distanceLabel(distanceBetween(here, edited)) })}` : ""}</Txt> : null) : (
             <View style={{ gap: 12 }}>
@@ -277,8 +275,8 @@ export function PointsList({ owner, navigation, points }: { owner: string; navig
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
               {POI_KINDS.map((k) => <Chip key={k} label={POI_LABELS[k]} selected={kinds.includes(k)} onPress={() => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]))} testID={`poi-kind-${k}`} />)}
             </View>
-            <Segmented value={String(radius)} onChange={(v) => setRadius(Number(v))} options={POI_RADII.map((r) => ({ value: String(r), label: r < 1000 ? `${r} m` : `${r / 1000} km` }))} accessibilityLabel={t("live.placesScreen.radius")} />
-            <T variant="caption" tone="faint">{t("live.placesScreen.searchNote")}</T>
+            <Segmented value={String(radius)} onChange={(v) => setRadius(Number(v))} options={POI_RADII.map((r) => ({ value: String(r), label: r < 1000 ? `${r} m` : `${r / 1000} km` }))} label={t("live.placesScreen.radius")} />
+            <T variant="small" tone="faint">{t("live.placesScreen.searchNote")}</T>
             <Button icon="search" label={searching ? t("live.placesScreen.searching") : t("live.placesScreen.search")} loading={searching} onPress={searchPoi} testID="poi-search" />
             {failureText ? (
               <Card tone="amber" style={{ gap: 4 }} testID="poi-state" accessibilityRole="alert">
@@ -290,12 +288,12 @@ export function PointsList({ owner, navigation, points }: { owner: string; navig
             {panel ? (
               <>
                 {panel.cached ? <T variant="small" tone="warn" testID="poi-cached">{t("live.placesScreen.cached")}</T> : null}
-                <T variant="caption" tone="faint" testID="poi-source">{poiSourceLine(panel.answer)}</T>
+                <T variant="small" tone="faint" testID="poi-source">{poiSourceLine(panel.answer)}</T>
                 {poiRows.length === 0
                   ? <T variant="small" tone="muted" testID="poi-empty">{t("live.placesScreen.poiEmpty")}</T>
                   : <PoiRows rows={poiRows} fetchedAt={panel.answer.fetchedAt} saved={saved} onSave={savePoi} />}
                 {panel.answer.truncated ? <T variant="small" tone="warn">{t("live.placesScreen.truncated")}</T> : null}
-                <T variant="caption" tone="faint">{t("live.placesScreen.attribution", { attribution: panel.answer.attribution })}</T>
+                <T variant="small" tone="faint">{t("live.placesScreen.attribution", { attribution: panel.answer.attribution })}</T>
               </>
             ) : null}
           </>

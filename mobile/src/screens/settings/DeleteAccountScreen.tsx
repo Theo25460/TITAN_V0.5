@@ -46,7 +46,6 @@ export function DeleteAccountScreen() {
   const word = t("settings.delete.confirmWord");
   return (
     <Screen keyboard>
-      <T variant="h2">{t("settings.delete.title")}</T>
       <Card style={{ gap: space.s2 }}>
         <T>{t("settings.delete.intro")}</T>
         <T variant="small">{t("settings.delete.item1")}</T>
@@ -71,7 +70,7 @@ export function DeleteAccountScreen() {
       <Field label={t("settings.delete.confirmLabel", { word })} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" autoCorrect={false} />
       {error ? <T variant="small" tone="err" accessibilityRole="alert">{error}</T> : null}
       <Button kind="danger" label={t("settings.delete.button")} icon="trash" loading={busy} disabled={!online || confirm.trim().toUpperCase() !== word} onPress={() => Alert.alert(t("settings.delete.lastTitle"), t("settings.delete.lastMessage"), [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.delete"), style: "destructive", onPress: run }])} testID="delete-account-submit" />
-      {!online ? <T variant="caption" tone="warn">{t("settings.delete.offline")}</T> : null}
+      {!online ? <T variant="small" tone="warn">{t("settings.delete.offline")}</T> : null}
       <View>
         <Button kind="ghost" label={t("settings.delete.ask")} onPress={() => Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t("settings.delete.mailSubject"))}`).catch(() => Alert.alert(t("settings.delete.ask"), t("settings.feedback.failed", { email: SUPPORT_EMAIL })))} />
       </View>

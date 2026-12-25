@@ -370,7 +370,9 @@ describe("with account data", () => {
   });
   test("Réglages, compte, confidentialité, aide, légal, TITAN+, suppression", () => {
     for (const C of [S.Settings, S.Sports, S.Account, S.Privacy, S.Help, S.Legal, S.Plus, S.Delete]) show(<C />);
-    expect(screen.getByText("Supprimer définitivement ton compte")).toBeTruthy();
+    // Le titre de l'écran dit déjà « Supprimer mon compte » : aucun second titre ne le répète (TXT-02).
+    expect(screen.getByText("Cette action efface ton compte TITAN sur l’application et sur titan-app.fr :")).toBeTruthy();
+    expect(screen.queryByText(/^Supprimer définitivement/)).toBeNull();
   });
   test("Retour : message vérifié, informations techniques facultatives, e-mail ouvert par l'utilisateur", async () => {
     const { Linking } = require("react-native");
