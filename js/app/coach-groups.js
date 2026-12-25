@@ -5,7 +5,9 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI, P = root.TitanCoachUI;
-  const { esc, ecrire } = UI;
+  const { esc } = UI;
+  /** Les phrases du groupe viennent du modèle avec « · » : à l'écran, une virgule (DES-10). */
+  const ecrire = (s) => UI.ecrire(String(s ?? "").replaceAll(" · ", ", "));
   const T = (cle, v) => UI.texte(`coach.groupes.${cle}`, v);
   const PR = (cle, v) => UI.texte(`coach.programmes.${cle}`, v);
   const CG = () => root.TitanCoachGroup;
@@ -26,7 +28,7 @@
     const membres = (g) => [T("membres", { n: g.members }), g.active < g.members && T("actifs", { n: g.active }), g.members - g.active > 0 && T("pauses", { n: g.members - g.active }), g.ended && T("arretes", { n: g.ended })].filter(Boolean).join(", ");
     function revue(g) {
       const v = CG().review(g);
-      return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${ecrire(v.headline)}</strong>${v.places ? ecrire(` · ${v.places}`) : ""}</p>
+      return P.section(T("revue"), `<p class="t-texte" data-gr-load><strong>${ecrire(v.headline)}</strong>${v.places ? ecrire(`. ${v.places}`) : ""}</p>
         <ul class="cm-liste">${v.rows.map((r) => {
           // Une ligne mène au sportif : ce groupe ne montre jamais ses séances. Un suivi arrêté ou en pause ne mène nulle part.
           const dit = `<span class="c"><span class="t-ligne">${ecrire(r.name)}</span>${[r.label, r.plan].filter(Boolean).map((x) => `<span class="t-secondaire">${ecrire(x)}</span>`).join("")}</span>${P.etat(r.short, r.cases ? "wait" : "")}`;

@@ -249,7 +249,7 @@
       <section class="st-discover" aria-labelledby="st-discover-title"><h3 class="asc-h3" id="st-discover-title">Faire découvrir TITAN</h3>
         <p class="asc-small asc-muted">Une adresse écrite sur une image ne se clique pas. Là où c’est possible, envoie le lien à part.</p>
         <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-story-link>${icon("copy")} Copier le lien titan-app.fr</button><a class="asc-btn asc-btn-ghost asc-btn-sm" href="/social#amis" data-story-invite>${icon("userPlus")} Inviter un ami</a></div></section>`;
-    const sheet = window.titanShell.sheet({ title: "Partager", eyebrow: kind === "achievement" ? "Succès" : "Séance", body, onClose: () => { closed = true; } });
+    const sheet = window.titanShell.sheet({ title: "Partager", body, onClose: () => { closed = true; } });
     const $ = (sel) => body.querySelector(sel);
     const img = $("img"), status = $("[data-story-status]"), error = $("[data-story-error]"), retry = $("[data-story-retry]"), optionsBox = $("[data-story-options]");
     const shareBtn = $("[data-story-share]"), saveBtn = $("[data-story-save]"), actions = $("[data-story-actions]"), help = $("[data-story-help]");
@@ -264,7 +264,7 @@
     const renderOptions = () => {
       const available = S().availableOptions(input, choice.style);
       optionsBox.hidden = !available.length;
-      optionsBox.innerHTML = available.length ? `<legend class="asc-eyebrow">Ce que montre l’image</legend>${available.map((id) => `<label class="auth-check"><input type="checkbox" data-option="${id}" ${choice[id] ? "checked" : ""}><span>${esc(S().OPTION_LABELS[id])}${S().OPTION_HINTS[id] ? `<small class="asc-faint"> · ${esc(S().OPTION_HINTS[id])}</small>` : ""}</span></label>`).join("")}` : "";
+      optionsBox.innerHTML = available.length ? `<legend class="asc-small">Ce que montre l’image</legend>${available.map((id) => `<label class="auth-check"><input type="checkbox" data-option="${id}" ${choice[id] ? "checked" : ""}><span>${esc(S().OPTION_LABELS[id])}${S().OPTION_HINTS[id] ? `<br><small class="asc-faint">${esc(S().OPTION_HINTS[id])}</small>` : ""}</span></label>`).join("")}` : "";
     };
     const fail = (message, action) => { failedAction = action; error.textContent = message; error.hidden = false; sync(); };
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));

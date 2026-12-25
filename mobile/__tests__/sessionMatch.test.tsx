@@ -72,7 +72,7 @@ describe("Sources card", () => {
     expect(mockMatches).toHaveBeenCalledWith("owner-a", RIDE);
     expect(card.getByTestId("match-title").props.children).toBe("Même séance que Santé Connect");
     for (const words of ["Saisie manuelle", "Santé Connect", "sam. 14 nov. à 08:00", "sam. 14 nov. à 08:03", "32 km", "2 h 00", "1 h 58"]) expect(card.getAllByText(words, { exact: false }).length).toBeGreaterThan(0);
-    expect(within(card.getByTestId("match-row-distance")).getByText("Distance · diffère")).toBeTruthy();
+    expect(within(card.getByTestId("match-row-distance")).getByText("Distance : diffère")).toBeTruthy();
     expect(within(card.getByTestId("match-row-start")).getByText("Début")).toBeTruthy();
     expect(card.getByText(/rattachée automatiquement par TITAN/)).toBeTruthy();
     expect(card.getByTestId("match-distinct")).toBeTruthy();

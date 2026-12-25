@@ -157,7 +157,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     try {
       await momentShare({
         kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)} · ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(" · ")}`,
+        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
         detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
         sport: log.sport,
         logId,

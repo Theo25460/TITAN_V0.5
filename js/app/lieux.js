@@ -215,7 +215,7 @@
   /** The list in the order it is useful: nearest first around a position; in the order they are met along a route. */
   function arrange(pois, q) {
     const N = NAV();
-    if (q.mode === "along" && q.route) return N.nearRoute(pois, q.route, Math.max(q.radiusM * 2, q.radiusM + 150)).map((p) => ({ ...p, where: `km ${(p.alongM / 1000).toFixed(1).replace(".", ",")} du parcours · à ${metres(p.offM)} du tracé` }));
+    if (q.mode === "along" && q.route) return N.nearRoute(pois, q.route, Math.max(q.radiusM * 2, q.radiusM + 150)).map((p) => ({ ...p, where: `km ${(p.alongM / 1000).toFixed(1).replace(".", ",")} du parcours, à ${metres(p.offM)} du tracé` }));
     if (!q.center) return pois.map((p) => ({ ...p, where: "" }));
     return pois.map((p) => { const d = N.haversine(q.center, p); return { ...p, distanceM: Math.round(d), where: `à ${metres(d)}` }; }).sort((a, b) => a.distanceM - b.distanceM);
   }
@@ -275,7 +275,7 @@
     const { esc, icon } = ui, guest = ui.isGuest(ctx.owner), store = mine();
     const body = document.createElement("div");
     body.className = "asc-stack pl-sheet";
-    const d = ui.sheet({ title: "Mes points", eyebrow: "GPS", body });
+    const d = ui.sheet({ title: "Mes points", body });
     ui.guardSheet(d, ctx);
     const ok = () => ui.alive(ctx) && d.open;
     const P = { view: o.view === "poi" ? "poi" : "places", editing: o.add ? "new" : null, draft: o.add || null, flash: "",
@@ -322,15 +322,15 @@
 
     /* -- Points utiles -- */
     const hit = (p, i) => `<li class="poi-item" data-poi-index="${i}"><div class="pl-item-main"><strong class="pl-name">${esc(p.name || KINDS[p.kind] || KINDS.other)}</strong>${p.name ? `<span class="asc-chip">${esc(KINDS[p.kind] || KINDS.other)}</span>` : ""}</div>
-      <p class="asc-small asc-muted">${esc([p.where, freshness(p.osmUpdatedAt)].filter(Boolean).join(" · "))}</p>
+      <p class="asc-small asc-muted">${[p.where, freshness(p.osmUpdatedAt)].filter(Boolean).map((x) => esc(x)).join("<br>")}</p>
       ${[hoursText(p.openingHours), feeText(p.fee), accessText(p.access)].filter(Boolean).map((t) => `<p class="asc-small poi-raw">${esc(t)}</p>`).join("")}
       <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm rt-tap" data-poi-keep>${icon("plus")} Enregistrer dans mes points</button><span class="asc-small" role="status" data-poi-kept></span></li>`;
     function resultsHtml() {
       const s = P.poi, shown = s.shown;
       const note = s.state && s.state !== "ok" ? `<div class="asc-note ${s.state === "empty" ? "" : s.state === "not_configured" || s.state === "offline" || s.state === "guest" ? "warn" : "err"}" data-poi-state="${esc(s.state)}">${icon(s.state === "offline" ? "offline" : s.state === "empty" ? "info" : "alert")}<span>${esc(POI_MESSAGES[s.state] || POI_MESSAGES.unavailable)}</span></div>` : "";
       if (!shown) return note;
-      return `${note}<section class="poi-results" data-poi-results><p class="asc-eyebrow">${shown.cached ? "Dernier relevé gardé sur cet appareil" : "Résultats"}${shown.label ? ` · ${esc(shown.label)}` : ""}</p>
-        <p class="asc-small asc-muted" data-poi-source>${esc(sourceLine(shown.result, shown.at))}${shown.result.attribution ? ` · ${esc(shown.result.attribution)}` : ""}</p>
+      return `${note}<section class="poi-results" data-poi-results><h3 class="asc-h3">${shown.cached ? "Dernier relevé gardé sur cet appareil" : "Résultats"}</h3>${shown.label ? `<p class="asc-small">${esc(shown.label)}</p>` : ""}
+        <p class="asc-small asc-muted" data-poi-source>${esc(sourceLine(shown.result, shown.at))}${shown.result.attribution ? `<br>${esc(shown.result.attribution)}` : ""}</p>
         <p class="asc-small asc-faint">Données saisies par des contributeurs : un point peut avoir disparu, être fermé ou manquer. Vérifie sur place.</p>
         ${shown.result.truncated ? '<p class="asc-small asc-muted">Liste tronquée : seuls les premiers points sont montrés. Réduis le rayon pour tout voir.</p>' : ""}
         <ul class="pl-list">${shown.result.pois.map(hit).join("")}</ul></section>`;
@@ -343,7 +343,7 @@
           <label class="pl-radio"><input type="radio" name="poi-mode" data-poi-mode value="around"${s.mode === "around" ? " checked" : ""} /><span>Autour de ma position</span></label>
           <label class="pl-radio"><input type="radio" name="poi-mode" data-poi-mode value="along"${s.mode === "along" ? " checked" : ""} /><span>Le long d’un parcours</span></label>
           ${s.mode === "around" ? `<label class="asc-field"><span>Rayon</span><select data-poi-radius>${[[500, "500 m"], [1000, "1 km"], [2000, "2 km"], [5000, "5 km"]].map(([v, t]) => `<option value="${v}"${v === s.radiusM ? " selected" : ""}>${t}</option>`).join("")}</select></label>`
-            : `<label class="asc-field"><span>Parcours</span><select data-poi-route>${s.routes === null ? '<option value="">Lecture de tes parcours…</option>' : s.routes.length ? `<option value="">Choisir un parcours</option>${s.routes.map((r) => `<option value="${esc(r.id)}"${r.id === s.routeId ? " selected" : ""}>${esc(ui.titleOf(r))} · ${esc(ui.km(r.distanceM))}</option>`).join("")}` : '<option value="">Aucun parcours dans ta bibliothèque</option>'}</select></label>
+            : `<label class="asc-field"><span>Parcours</span><select data-poi-route>${s.routes === null ? '<option value="">Lecture de tes parcours…</option>' : s.routes.length ? `<option value="">Choisir un parcours</option>${s.routes.map((r) => `<option value="${esc(r.id)}"${r.id === s.routeId ? " selected" : ""}>${esc(ui.titleOf(r))}, ${esc(ui.km(r.distanceM))}</option>`).join("")}` : '<option value="">Aucun parcours dans ta bibliothèque</option>'}</select></label>
               <label class="asc-field"><span>Distance au tracé</span><select data-poi-along>${[[100, "100 m"], [300, "300 m"], [500, "500 m"]].map(([v, t]) => `<option value="${v}"${v === s.alongM ? " selected" : ""}>${t}</option>`).join("")}</select></label>`}
         </fieldset>
         <button type="button" class="asc-btn asc-btn-primary rt-tap" data-poi-go ${s.busy ? "disabled" : ""}>${icon("search")} ${s.busy ? "Recherche…" : "Chercher"}</button>
@@ -455,7 +455,7 @@
       if (keep) {
         const item = keep.closest("[data-poi-index]"), p = P.poi.shown?.result.pois[Number(item?.dataset.poiIndex)];
         if (!p) return;
-        const r = guarded(() => add({ name: p.name || KINDS[p.kind] || KINDS.other, kind: p.kind, lat: p.lat, lon: p.lon, note: [hoursText(p.openingHours), "d’après OpenStreetMap"].filter(Boolean).join(" · ") }));
+        const r = guarded(() => add({ name: p.name || KINDS[p.kind] || KINDS.other, kind: p.kind, lat: p.lat, lon: p.lon, note: [hoursText(p.openingHours), "d’après OpenStreetMap"].filter(Boolean).join(", ") }));
         item.querySelector("[data-poi-kept]").textContent = r.ok ? "Ajouté à tes points." : r.error;
         if (r.ok) keep.disabled = true;
       }

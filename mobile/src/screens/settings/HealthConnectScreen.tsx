@@ -176,15 +176,15 @@ export function HealthConnectScreen() {
         <>
           <Section title={t("settings.healthConnect.mySteps")}>
             <Button label={t("settings.healthConnect.syncSteps")} kind="secondary" onPress={syncSteps} loading={busy} disabled={!access.steps || !online} testID="hc-steps" />
-            {!access.steps ? <T variant="caption" tone="warn">{t("settings.healthConnect.noStepsAccess")}</T> : null}
+            {!access.steps ? <T variant="small" tone="warn">{t("settings.healthConnect.noStepsAccess")}</T> : null}
             {steps ? (steps.length ? steps.map((d) => <T key={d.day} variant="small">{t("settings.healthConnect.dayLine", { day: dayLabel(d.day), steps: formatNumber(d.steps) })}</T>) : <T variant="small" tone="muted">{t("settings.healthConnect.noStepsWeek")}</T>) : null}
           </Section>
           <Section title={t("settings.healthConnect.mySessions")}>
             <Button label={t("settings.healthConnect.findSessions")} kind="secondary" onPress={findSessions} loading={busy} disabled={!access.exercise || !online} testID="hc-sessions" />
-            {!access.exercise ? <T variant="caption" tone="warn">{t("settings.healthConnect.noSessionsAccess")}</T> : null}
+            {!access.exercise ? <T variant="small" tone="warn">{t("settings.healthConnect.noSessionsAccess")}</T> : null}
             {rows ? (rows.length ? rows.map((r) => (
               <Card key={r.externalId} style={{ gap: 8 }} testID={`hc-row-${r.externalId}`}>
-                <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? ` · ${r.title}` : ""}`}</T>
+                <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? `, ${r.title}` : ""}`}</T>
                 <T variant="small">{timeLabel(r.startedAt)}</T>
                 {r.state === "imported" || r.state === "linked" || r.state === "duplicate" ? (
                   <T variant="small" tone="ok">{r.state === "imported" ? t("settings.healthConnect.imported") : r.state === "linked" ? t("settings.healthConnect.linked") : t("settings.healthConnect.duplicate")}</T>
@@ -205,7 +205,7 @@ export function HealthConnectScreen() {
       )}
       {consent === false || !connected ? null : <Button label={t("settings.healthConnect.manage")} kind="ghost" small onPress={() => hc.openSettings()} />}
       {notice ? <T variant="small" tone="warn" testID="hc-notice">{notice}</T> : null}
-      {!online ? <T variant="caption" tone="warn">{t("settings.healthConnect.offline")}</T> : null}
+      {!online ? <T variant="small" tone="warn">{t("settings.healthConnect.offline")}</T> : null}
     </Screen>
   );
 }

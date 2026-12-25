@@ -80,8 +80,10 @@ describe.each<[Locale, { welcome: string; signup: string; login: string; submit:
   });
 
   test("Forgot: heading, intro and the send button", () => {
+    // Le titre est celui de la barre, une seule fois (TXT-02).
+    expect(t("auth.nav.forgot")).toBe(want.forgot);
     show(<ForgotScreen {...props("Forgot", { email: "a@titan.test" })} />);
-    expect(screen.getByText(want.forgot)).toBeTruthy();
+    expect(screen.queryByText(want.forgot)).toBeNull();
     expect(screen.getByText(want.send)).toBeTruthy();
     expect(screen.getByText(t("auth.forgot.intro"))).toBeTruthy();
     noFrench();

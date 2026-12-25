@@ -56,12 +56,13 @@ export function Disciplines({ logs, now = new Date() }: { logs: TrainingLog[]; n
   const rangs = useMemo(() => Progression.disciplines(logs, { now, weeks: 12 }).flatMap((r) => (r.trend ? [{ ...r, trend: r.trend }] : [])), [logs]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!rangs.length) return null;
   const ecrit = (tr: (typeof rangs)[number]["trend"], quand: "before" | "after") => formatProgressionValue({ unit: tr.unit, current: tr[quand], currentDisplay: tr[`${quand}Display`] });
-  const sens = (d: Parameters<typeof sensDit>[0]) => (sensDit(d) ? `, ${sensDit(d)}` : "");
+  // « Tractions, répétitions » occupe déjà sa ligne : le sens passe dessous.
+  const detail = (tr: (typeof rangs)[number]["trend"]) => { const nom = progressionLabel(tr.label); return [nom, sensDit(tr.direction)].filter(Boolean).join(nom.includes(", ") ? "\n" : ", "); };
   return (
     <Section title={t("progres.douzeSemaines")}>
       <View testID="progression-disciplines">
         {rangs.map(({ sport, trend }, k) => (
-          <ListRow key={sport} visual={visuel(sport)} title={Sports.label(sport)} detail={trend.enough ? `${progressionLabel(trend.label)}${sens(trend.direction)}` : t("progres.peuDeMesures")}
+          <ListRow key={sport} visual={visuel(sport)} title={Sports.label(sport)} detail={trend.enough ? detail(trend) : t("progres.peuDeMesures")}
             value={trend.enough ? ecrit(trend, "after") : undefined} under={trend.enough ? avant(ecrit(trend, "before")) : undefined} last={k === rangs.length - 1} testID={`discipline-${sport}`} />
         ))}
       </View>

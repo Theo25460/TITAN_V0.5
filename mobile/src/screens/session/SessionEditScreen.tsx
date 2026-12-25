@@ -151,7 +151,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       {hasExercises ? <ExerciseEditor exercises={exercises} onChange={setExercises} bodyweight={Sports.formOf(log.sport) === "bodyweight"} /> : null}
       <SportMetricsEditor sport={log.sport} values={extras} onChange={setExtras} plus={plus} skip={[]} />
       <Field label={t("session.edit.note")} value={note} onChangeText={setNote} multiline style={{ minHeight: 84, textAlignVertical: "top" }} />
-      <T variant="caption" tone="faint">
+      <T variant="small" tone="faint">
         {t("session.edit.noRewardChange")}
       </T>
     </Screen>

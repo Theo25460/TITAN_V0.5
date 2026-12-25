@@ -182,7 +182,7 @@ test("Aide, votes : rien n’est demandé avant le toucher ; un vote ouvert cach
   await page.getByRole("button", { name: "Changer mon vote" }).waitFor();
   assert.deepEqual(await page.evaluate(() => window.srv.appels.filter(a => a[0] === "titan_poll_vote_v1")), [["titan_poll_vote_v1", { p_poll: "p-open", p_option: 2 }]]);
   assert.equal(await page.getByRole("button", { name: "Changer mon vote" }).evaluate(el => el === document.activeElement), true, "the keyboard keeps its place");
-  assert.match((await page.locator("[data-poll=p-closed]").innerText()).replace(/\s+/g, " "), /Forêt 3 Montagne · ton vote 9 Terminé le 10 octobre 2026, 12 voix au total/);
+  assert.match((await page.locator("[data-poll=p-closed]").innerText()).replace(/\s+/g, " "), /Forêt 3 Montagne, ton vote 9 Terminé le 10 octobre 2026, 12 voix au total/);
   assert.match(await page.locator("#voter").innerText(), /L’équipe décide ensuite/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   assert.deepEqual(await axe(page), []);

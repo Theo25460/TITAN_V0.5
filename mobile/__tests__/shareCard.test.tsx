@@ -11,14 +11,14 @@ const mockShare = jest.fn(async (_uri: string, _o: unknown) => undefined);
 jest.mock("react-native-view-shot", () => ({ captureRef: (r: unknown, o: unknown) => mockCapture(r, o) }));
 jest.mock("expo-sharing", () => ({ isAvailableAsync: () => mockAvailable(), shareAsync: (u: string, o: unknown) => mockShare(u, o) }));
 
-const data = { eyebrow: "Nouveau record", title: "Course à pied", value: "12,1 km", caption: "Plus longue distance · avant : 10,3 km", facts: [["Durée", "1:05:12"], ["Allure", "5:23 /km"]] as [string, string][], icon: "run" as const, week: { done: 2, target: 3 }, record: true };
+const data = { eyebrow: "Nouveau record", title: "Course à pied", value: "12,1 km", caption: "Plus longue distance, avant : 10,3 km", facts: [["Durée", "1:05:12"], ["Allure", "5:23 /km"]] as [string, string][], icon: "run" as const, week: { done: 2, target: 3 }, record: true };
 
 beforeEach(() => jest.clearAllMocks());
 
 test("the card shows the moment, the week and the site address", () => {
   render(<ShareCard data={data} />);
   expect(screen.getByText("12,1 km", { includeHiddenElements: true })).toBeTruthy();
-  expect(screen.getByText("Ma semaine · 2/3 jours actifs", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByText("Ma semaine : 2/3 jours actifs", { includeHiddenElements: true })).toBeTruthy();
   expect(screen.getByText("titan-app.fr", { includeHiddenElements: true })).toBeTruthy();
 });
 

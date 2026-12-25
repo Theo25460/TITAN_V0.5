@@ -177,10 +177,10 @@
   function planSummary(steps, cursor) {
     const plan = planOf(steps), c = cursor || startPlan();
     return { total: plan.length, done: c.laps.length, complete: plan.length > 0 && c.laps.length >= plan.length,
-      laps: c.laps.map((l) => ({ ...l, text: `${l.label} · ${chrono(l.seconds)}${l.metres >= 50 ? ` · ${km(l.metres)} km` : ""}${l.manual ? " · passé à la main" : ""}` })),
+      laps: c.laps.map((l) => ({ ...l, text: `${l.label} : ${chrono(l.seconds)}${l.metres >= 50 ? ` sur ${km(l.metres)} km` : ""}${l.manual ? ", passé à la main" : ""}` })),
       missed: plan.slice(c.laps.length).map((s) => s.label) };
   }
-  const describeStep = (s) => `${s.label} · ${s.by === "time" ? chrono(s.value) : s.by === "distance" ? `${km(s.value)} km` : "au signal"}`;
+  const describeStep = (s) => `${s.label}, ${s.by === "time" ? chrono(s.value) : s.by === "distance" ? `${km(s.value)} km` : "au signal"}`;
 
   /* ---- Adventure ---- */
   const WORLD_NAMES = { aube: "la vallée de l’Aube", marees: "l’archipel des Marées", forge: "les forges d’Obsidienne", aurores: "la citadelle des Aurores" };
@@ -197,7 +197,7 @@
     const next = ms.find((m) => !m.ready && !m.earned);
     const KIND = { discovery: "une découverte", choice: "un choix", monster: "une rencontre", lore: "un fragment de chronique", treasure: "un trésor", miniboss: "un gardien" };
     return {
-      world, title: `Expédition · ${WORLD_NAMES[world]}`,
+      world, title: `Expédition, ${WORLD_NAMES[world]}`,
       line: gained === null ? "Cette sortie confirmée compte pour ton expédition." : gained > 0 ? `Cette sortie confirmée fait avancer ton expédition de ${gained} min d’effort.` : "Cette sortie n’ajoute pas d’effort à l’expédition aujourd’hui (plafond du jour atteint ou séance non retenue).",
       opened: opened.map((m) => ({ ordinal: m.ordinal, kind: m.kind, text: `Palier ${m.ordinal} atteint : ${KIND[m.kind] || "une étape"} t’attend dans l’Aventure.` })),
       next: next ? `Prochain palier : ${Math.max(0, Math.round((next.effortTarget || 0) - (after.effort || 0)))} min d’effort${next.daysTarget > (after.days || 0) ? ` et ${next.daysTarget - (after.days || 0)} jour(s) actif(s)` : ""}.` : "Tous les paliers de ce monde sont atteints.",

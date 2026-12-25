@@ -20,7 +20,7 @@ test("a finished plan reaches the summit, and the scene says so to a screen read
   expect(screen.getByTestId("live-expedition-summit")).toBeTruthy();
   const label = screen.getByTestId("live-expedition").props.accessibilityLabel as string;
   expect(label).toBe("La Joute : 3 manches sur 3, élan du jour 30 sur 90, Écho à 2, sommet atteint");
-  expect(screen.getByText("3 manches sur 3 · Écho : 2")).toBeTruthy();
+  expect(screen.getByText("3 manches sur 3, Écho : 2")).toBeTruthy();
 });
 
 test("the phone and the website share one geometry: same input, same scene", () => {

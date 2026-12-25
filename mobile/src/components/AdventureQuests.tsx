@@ -39,6 +39,7 @@ export const quests = require("../core/web/adventure-quests.js") as WebStrings &
 function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (chain: string, action: QuestAction, answer?: string[] | null, manner?: string | null) => void; select: (chain: string, manner: string | null) => void }) {
   if (v.state === "unknown") return <Step title={v.title} text={v.text} testID={`quest-${v.id}`} />;
   const a = v.action, fb = v.feedback, e = v.encounter, chosen = v.manners?.find((m) => m.id === a?.confirm?.id);
+  // Le seul bouton plein de la page est celui de la rencontre, au-dessus (DES-08).
   return (
     <Step title={v.title} testID={`quest-${v.id}`}>
       <Txt as="secondary" testID={`quest-${v.id}-state`}>{capital(v.stateLabel)}</Txt>
@@ -50,7 +51,7 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
         </View>
       ) : v.clue ? <Txt>{v.clue.text}</Txt> : null}
       {fb ? <Reply text={fb.text} right={fb.correct} testID={`quest-${v.id}-feedback-${fb.correct ? "right" : "wrong"}`} /> : null}
-      {a?.kind === "start" ? <Button label={a.label ?? ""} onPress={() => send(v.id, "start")} disabled={busy} testID={`quest-${v.id}-start`} /> : null}
+      {a?.kind === "start" ? <Button kind="secondary" label={a.label ?? ""} onPress={() => send(v.id, "start")} disabled={busy} testID={`quest-${v.id}-start`} /> : null}
       {a?.kind === "link" ? (
         <View style={{ gap: 8 }}>
           <Txt as="secondary">{a.title}</Txt>
@@ -63,7 +64,7 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
         <Step title={a.confirm.title} testID={`quest-${v.id}-confirm`}>
           <Answer title={chosen?.label ?? ""} text={chosen?.reveals} chosen />
           <Txt>{a.confirm.body}</Txt>
-          <Button label={a.confirm.label} onPress={() => send(v.id, "choose", null, a.confirm!.id)} loading={busy} testID={`quest-${v.id}-choose`} />
+          <Button kind="secondary" label={a.confirm.label} onPress={() => send(v.id, "choose", null, a.confirm!.id)} loading={busy} testID={`quest-${v.id}-choose`} />
           <Button kind="text" label={a.confirm.back} onPress={() => select(v.id, null)} testID={`quest-${v.id}-back`} />
         </Step>
       ) : (
@@ -78,7 +79,7 @@ function Chain({ v, busy, send, select }: { v: ChainView; busy: boolean; send: (
           <View style={{ gap: 4 }}><Txt as="row">{e.name}</Txt><Txt>{e.ready ? e.story : e.teaser}</Txt></View>
           {v.state === "resolved" ? null : <>
             {e.ready ? null : <Txt as="secondary" testID={`quest-${v.id}-progress`}>{e.waiting}</Txt>}
-            <Button label={a?.label ?? ""} disabled={!a?.ready || busy} onPress={() => send(v.id, "resolve")} testID={`quest-${v.id}-resolve`} />
+            <Button kind="secondary" label={a?.label ?? ""} disabled={!a?.ready || busy} onPress={() => send(v.id, "resolve")} testID={`quest-${v.id}-resolve`} />
           </>}
         </View>
       ) : null}

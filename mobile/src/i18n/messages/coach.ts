@@ -624,7 +624,7 @@ export default defineMessages({
     "coach.planning.aAccepter": "Offen",
     "coach.planning.acceptee": "Angenommen",
     "coach.app.visiteur": "Melde dich an, um deine Begleitungen zu sehen.",
-    "coach.app.horsLigne": "Kein Netz. Deine Begleitungen bleiben nicht auf diesem Telefon.",
+    "coach.app.horsLigne": "Kein Netz. Deine Begleitungen bleiben nicht auf diesem Handy.",
     "coach.app.panne": "Deine Begleitungen konnten nicht gelesen werden.",
     "coach.app.verifier": "Code prüfen",
     "coach.app.aucun": "Noch niemand in Begleitung.",

@@ -97,7 +97,7 @@ export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: Re
     eyebrow: t("progress.retro.eyebrow", { period: label }),
     title: t("progress.retro.effortTitle"),
     value: tot.minutes >= 120 ? t("progress.mastery.hours", { hours: Format.number(Math.round(tot.minutes / 60)) }) : Format.duration(tot.minutes),
-    caption: [`${t("common.sessions", { count: tot.sessions })} · ${t("progress.recap.activeDays", { count: tot.activeDays })} · ${t("progress.retro.sports", { count: tot.sports })}`, comparison].filter(Boolean).join("\n"),
+    caption: [`${t("common.sessions", { count: tot.sessions })}, ${t("progress.recap.activeDays", { count: tot.activeDays })}`, t("progress.retro.sports", { count: tot.sports }), comparison].filter(Boolean).join("\n"),
     icon: "bolt",
   });
   const fams = career.families.filter((f) => f.sessions > 0).slice(0, 3);
@@ -107,7 +107,7 @@ export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: Re
       eyebrow: t("progress.retro.dna"),
       title: Sports.label(top.sport),
       value: t("progress.retro.percent", { pct: Math.round((fams[0]?.share ?? 0) * 100) }),
-      caption: fams.length > 1 ? `${fams.map((f) => `${familyLabel(f)} ${t("progress.retro.percent", { pct: Math.round(f.share * 100) })}`).join(" · ")}` : t("progress.retro.aboveAll", { family: fams[0] ? familyLabel(fams[0]) : "" }),
+      caption: fams.length > 1 ? fams.map((f) => `${familyLabel(f)} ${t("progress.retro.percent", { pct: Math.round(f.share * 100) })}`).join("\n") : t("progress.retro.aboveAll", { family: fams[0] ? familyLabel(fams[0]) : "" }),
       facts: career.sports.slice(0, 3).map((s) => [Sports.label(s.sport), Format.duration(s.minutes)] as [string, string]),
       icon: Sports.iconOf(top.sport),
     });
@@ -127,7 +127,7 @@ export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: Re
   if (r) {
     cards.push({
       eyebrow: t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: records.length }),
-      title: `${Sports.label(r.sport)} · ${nomMarque(r)}`,
+      title: `${Sports.label(r.sport)}, ${nomMarque(r)}`,
       value: ecrireMarque(r, r.valeur!),
       icon: "trophy",
       record: true,

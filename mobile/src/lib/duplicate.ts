@@ -17,7 +17,7 @@ export function duplicateText(match: MatchResult, twin: TrainingLog): { title: s
   const tag = getLocaleTag();
   const value = (field: string, f: MatchFacts) => {
     if (field === "sport") return Sports.label(f.sport);
-    if (field === "start") return Number.isFinite(f.start) ? `${new Date(f.start).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short" })} · ${new Date(f.start).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" })}` : "—";
+    if (field === "start") return Number.isFinite(f.start) ? `${new Date(f.start).toLocaleDateString(tag, { weekday: "short", day: "numeric", month: "short" })}, ${new Date(f.start).toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" })}` : "—";
     if (field === "duration") return f.minutes ? Format.duration(f.minutes) : "—";
     return f.km ? Format.distance(f.km) : "—";
   };
