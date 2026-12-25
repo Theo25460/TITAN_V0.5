@@ -9,7 +9,6 @@
 .aide-recherche [role="status"]:empty { display: none; }
 @media (scripting: none) { .pub-aide .aide-recherche { display: none; } }
 .pub-aide .pub-section { padding-block: 12px; }
-.aide-questions h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .aide-questions .pub-faq, .aide-liens, .aide-contact > .pub-wrap > *, .cs-corps > * { max-width: 44rem; }
 .aide-questions .pub-faq details { scroll-margin-top: 12px; }
 .aide-questions [data-hors], .aide-liens [hidden] { display: none; }

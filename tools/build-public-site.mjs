@@ -18,7 +18,7 @@ const FREE = [
   "Grades, niveau par sport, jours visés par semaine, collection",
   "Quatre campagnes complètes : 36 chapitres, 4 gardiens",
   "Communauté : amis par consentement, fil, défis sans mise, défis communs, équipe",
-  "Personnalisation : cadres, ambiances et cartes gagnés avec tes crédits",
+  "Personnaliser : cadres, ambiances et cartes gagnés avec tes crédits",
   "5 routines, coaching jusqu’à 3 sportifs, profil public (optionnel)",
 ];
 const PLUS = [
@@ -328,7 +328,7 @@ writeFileSync(
           ["Routines nommées", "5", "20", "20"],
           ["Sportifs suivis dans l’espace coach", "3", "20", "5 avec Coach, 15 avec Coach Ultra"],
           ["TITAN+ pour les sportifs suivis", "Non", "Non", "Inclus tant qu’ils sont rattachés"],
-          ["Personnalisation (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
+          ["Personnaliser (tous les styles gagnables gratuitement)", "Inclus", "Inclus + accès temporaire à 4 pièces", "Inclus + accès temporaire à 4 pièces"],
           ["Publicité", "Aucune aujourd’hui ; Google AdMob seulement si une version gratuite de l’application Android avec publicités voit le jour", "Jamais", "Jamais"],
         ]],
         ["Ce qui reste identique, avec ou sans abonnement", "is-same", [
@@ -342,7 +342,7 @@ writeFileSync(
           ["Profil public et images à partager", "Inclus", "Inclus", "Inclus"],
           ["XP, crédits, plafonds", "Identiques", "Identiques", "Identiques"],
         ]],
-      ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
+      ].map(([group, tone, rows]) => `<tbody role="rowgroup" class="${tone}"><tr role="row" class="tp-group"><th role="columnheader" scope="colgroup" colspan="4">${group}</th></tr>${rows.map(([a, b, c, d]) => `<tr role="row"${b === c && c === d ? ' class="tp-all"' : b.length > 30 ? ' class="tp-long"' : ""}><th role="rowheader" scope="row">${a}</th><td role="cell" data-label="Classique">${b}</td><td role="cell" data-label="TITAN+">${c}</td><td role="cell" data-label="Coach">${d}</td></tr>`).join("")}</tbody>`).join("")}</table></div></div></section>
       ${tarifsFaq.html}${finalCta()}`,
   }),
 );
@@ -369,7 +369,7 @@ writeFileSync(
         ["offline", "Hors ligne", "Une séance sans réseau reste sur l’appareil et se synchronise toute seule."],
       ], 4)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#comprendre")}<div class="pub-head"><h2>Progrès</h2></div>${cards([
-        ["chart", "Semaine et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
+        ["chart", "Statistiques et bilans", "Récap hebdomadaire, bilans du mois et de l’année à partager, comparaison honnête avec tes périodes habituelles, questions qui répondent.", "/comprendre-mes-donnees"],
         ["journal", "Séances", "Recherche, familles, calendrier, détail, comparaison avec la séance précédente, correction, archive, export.", "/journal-entrainement"],
         ["star", "Records", "Par sport, avec la séance source, le contexte et l’historique des améliorations."],
         ["flag", "Objectifs", "Séances, jours, minutes ou kilomètres sur une période, avec projection de rythme."],
@@ -381,7 +381,7 @@ writeFileSync(
         ["sparkle", "Personnaliser", "Cadres, ambiances de carte et styles d’image, gagnés avec les crédits de tes séances."],
       ], 4)}</div></section>
       <section class="pub-section pub-chapitre"><div class="pub-wrap">${ecran("/fonctionnalites#ensemble")}<div class="pub-head"><h2>Communauté et coach</h2></div>${cards([
-        ["send", "Fil", "Partage un record ou une belle semaine avec tes amis, un à la fois."],
+        ["send", "Fil", "Partage un record ou une belle semaine avec tes amis, une chose à la fois."],
         ["flag", "Défis", "Sans mise, en minutes d’effort ou en jours actifs.", "/defis-sportifs"],
         ["group", "Équipe", "Objectif d’effort commun et discussion."],
         ["shield", "Mon coach", "Partage consenti et propositions de séances.", "/pour-les-coachs"],
