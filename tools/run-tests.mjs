@@ -3,7 +3,7 @@
 //   node tools/run-tests.mjs unitaires                          tests/*.test.mjs
 //   node tools/run-tests.mjs parcours                           tests/e2e/*.e2e.mjs, un fichier à la fois, réseau coupé (il faut dist/)
 //   node tools/run-tests.mjs parcours tests/e2e/planning.e2e.mjs   un seul fichier, ou plusieurs
-//   node tools/run-tests.mjs parcours --lot 2/8                 la deuxième part sur huit, équilibrée par tools/parcours-durees.json
+//   node tools/run-tests.mjs parcours --lot 2/10                la deuxième part sur dix, équilibrée par tools/parcours-durees.json
 //   node tools/run-tests.mjs bilan parcours <dossier>           réunit les rapports des lots et refuse un fichier oublié
 //
 // Options : --a-la-fois <n> (fichiers en même temps), --rapport <fichier.json>, et pour le bilan --durees <fichier.json> (durées mesurées).
@@ -76,7 +76,7 @@ async function lancer(nom, args) {
   }
   if (options.lot !== undefined) {
     const [, i, n] = /^(\d+)\/(\d+)$/.exec(options.lot)?.map(Number) ?? [];
-    if (!(i >= 1 && i <= n)) throw new Demande(`--lot attend une part comme 2/8, pas « ${options.lot} »`);
+    if (!(i >= 1 && i <= n)) throw new Demande(`--lot attend une part comme 2/10, pas « ${options.lot} »`);
     liste = repartir(liste, dureesConnues(), n)[i - 1];
   }
   if (!liste.length) throw new Demande("Aucun essai à lancer");

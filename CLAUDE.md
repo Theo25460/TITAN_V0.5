@@ -63,7 +63,7 @@ Chercher avec `git grep -n`, puis lire la plage utile.
 - Mobile, dans `mobile/` après `npm ci` : `npm run typecheck` et `npx jest --ci --forceExit __tests__/nom.test.tsx`.
 - SQL, avec un Postgres local : `pnpm run test:db` et `bash tools/db/test-proposed.sh`.
 - `pnpm run test:e2e` : construit `dist/` puis rejoue tous les parcours navigateur (Chromium de Playwright, serveur simulé). Compter 45 minutes à
-  1 heure ici. La laisser à GitHub, qui la partage en huit lots : moins de dix minutes. `--lot 3/8` rejoue ici un lot de
+  1 heure ici. La laisser à GitHub, qui la partage en dix lots : moins de dix minutes. `--lot 3/10` rejoue ici un lot de
   GitHub. Ne pas reconstruire `dist/` pendant qu'elle tourne.
 
 ## Règles qui évitent les régressions
