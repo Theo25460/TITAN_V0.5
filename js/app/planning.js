@@ -46,7 +46,7 @@
   const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
   /** « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, le lecteur d'écran l'entend. */
   const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
-  function prevue(p, coach = "") {
+  function prevue(p, coach = "", rang = 0) {
     // Une séance qui a un nom montre son sport par l'icône ; le lecteur d'écran l'entend en toutes lettres.
     const sport = p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : "";
     const dedans = `${visuel(p.sport, p.etat !== "manquee")}${texteDe(V().nom(p), V().mesure(p), cache([sport, T(p.etat === "manquee" ? "manquee" : "prevue")].filter(Boolean).join(", ")))}`;
@@ -54,11 +54,11 @@
     if (p.etat === "manquee") return `<button type="button" class="lig pl-seance manquee" data-manquee="${esc(p.id)}" aria-haspopup="dialog">${dedans}</button>`;
     if (p.etat !== "aujourdhui") return `<button type="button" class="lig pl-seance prevue" data-seance="${esc(p.id)}" aria-haspopup="dialog">${dedans}${visage(coach)}${UI.icone("chevron", "fin")}</button>`;
     const { demarrer } = V().liens(p);
-    return `<div class="lig pl-seance prevue"><button type="button" class="pl-quoi" data-seance="${esc(p.id)}" aria-haspopup="dialog">${dedans}${visage(coach)}</button>${UI.bouton({ libelle: T("demarrer"), seance: true, petit: true, href: demarrer.href, attrs: { ...demarrer.attrs, "aria-label": T("demarrerQuoi", { quoi: V().nom(p) }) } })}</div>`;
+    return `<div class="lig pl-seance prevue"><button type="button" class="pl-quoi" data-seance="${esc(p.id)}" aria-haspopup="dialog">${dedans}${visage(coach)}</button>${UI.bouton({ libelle: T("demarrer"), genre: rang ? "second" : "principal", seance: true, petit: true, href: demarrer.href, attrs: { ...demarrer.attrs, "aria-label": T("demarrerQuoi", { quoi: V().nom(p) }) } })}</div>`;
   }
   function jourHtml(j, c) {
     const d = date(j.jour), long = V().jourLong(j.jour);
-    const seances = [...j.faites.map(faite), ...j.prevues.map((p) => prevue(p, c.sur.get(p.id))), ...(c.seules.get(j.jour) || []).map(coachSeul)].join("");
+    const seances = [...j.faites.map(faite), ...j.prevues.map((p, i) => prevue(p, c.sur.get(p.id), i)), ...(c.seules.get(j.jour) || []).map(coachSeul)].join("");
     const dedans = seances || (j.passe ? `<div class="lig pl-repos"><span class="c t-secondaire">${ecrire(T("repos"))}</span></div>`
       : `<button type="button" class="lig pl-repos" data-prevoir="${j.jour}" aria-haspopup="dialog" aria-label="${esc(T("prevoirLe", { jour: long }))}"><span class="c t-secondaire">${ecrire(T("repos"))}</span>${UI.icone("plus", "fin")}</button>`);
     return `<li class="pl-jour${j.aujourdhui ? " auj" : ""}${j.passe && !seances ? " sans" : ""}" data-jour="${j.jour}"${j.aujourdhui ? ' aria-current="date"' : ""}><p class="pl-date"><span aria-hidden="true">${ecrire(majuscule(d.toLocaleDateString("fr-FR", { weekday: "short" })).replace(".", ""))}<b>${d.getDate()}</b></span>${cache(long)}</p><div class="pl-suite">${dedans}</div></li>`;
@@ -199,15 +199,18 @@
     UI.poser(h1, large.matches ? `<span class="hors-ecran">${NOM}, </span>${periode()}` : NOM);
     if (large.matches) { h1.id = "pl-titre"; h1.tabIndex = -1; } else { h1.removeAttribute("id"); h1.removeAttribute("tabindex"); }
   }
-  /** La barre se pose sous le titre ; en grand, ses commandes rejoignent la ligne du titre. */
-  function barre(titre, sous, { ici, noms }) {
+  /** La barre se pose sous le titre ; en grand, ses commandes rejoignent la ligne du titre. seul : aucun autre bouton plein sur la page ;
+      la séance du jour, ou le grand « Prévoir une séance » d'une semaine vide, passe avant. */
+  function barre(titre, sous, { ici, noms, seul = true }) {
     const nom = `<h2 class="t-section" id="pl-titre" tabindex="-1">${titre}</h2>`, detail = sous ? `<p class="t-secondaire">${sous}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
-    const ajouter = large.matches ? UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR });
+    const ajouter = large.matches ? UI.bouton({ libelle: T("prevoir"), genre: seul ? "principal" : "second", icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR });
     titrer();
     if (outils) UI.poser(outils, large.matches ? `${fleches}${retour}${detail}${bascule()}${ajouter}` : `${bascule()}${ajouter}`);
     UI.poser(partie("barre"), large.matches ? "" : `<div class="pl-barre"><div class="c">${nom}${detail}</div>${retour}${fleches}</div>`);
   }
 
+  /** Une séance à faire aujourd'hui est pleine : « Démarrer » dans la semaine, son nom dans le mois. */
+  const aFaire = (jours) => jours.some((j) => j.prevues.some((p) => p.etat === "aujourdhui"));
   function dessiner() {
     if (!adopter() || !root.state?.user || !K()) return;
     const perdu = inconnu();
@@ -223,13 +226,13 @@
     if (enMois) {
       const cle = ou.mois || today.slice(0, 7), ici = cle === today.slice(0, 7), m = P().mois(schedule, K().activeLogs(D().logs(), new Date()), { mois: cle, today, zone: fuseau(), pauses: D().cadenceSettings().pauses });
       UI.poser(partie("lundi"), haut || (ici ? lundiHtml(semaineDerniere(today)) : ""));
-      barre(periode(), compteMois(m), { ici, noms: [T("moisAvant"), T("moisApres")] });
+      barre(periode(), compteMois(m), { ici, noms: [T("moisAvant"), T("moisApres")], seul: !grand.matches || !aFaire(m.semaines.flat()) });
       UI.poser(partie("jours"), `${ici ? pauseHtml(cetteSemaine.vue) : ""}${moisHtml({ ...m, semaines: m.semaines.map(connus) }, { today, large: grand.matches })}${arrivent(m.semaines[0][0].jour, "partielleMois")}`);
       UI.poser(partie("bas"), (ici ? decide(W().weekOf(today)) : "") + basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
       UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
-      barre(periode(), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] });
+      barre(periode(), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")], seul: !rien && !aFaire(jours) });
       UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${arrivent(k, "partielle")}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
       UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }

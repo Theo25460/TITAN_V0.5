@@ -662,6 +662,42 @@ test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi l
   } finally { await context.close(); }
 });
 
+test("DES-01, DES-08, NAV-22 : à l'ordinateur, le jour en cours a la couleur de Progrès, un seul bouton est plein et aucun nom n'est coupé", async () => {
+  const pleins = page => page.locator("main .bt:is(.j, .s):visible").evaluateAll(l => l.map(e => e.textContent.trim()));
+  const espace = page => page.evaluate(() => { const d = document.createElement("i"); d.style.color = "var(--espace)"; document.querySelector("main").append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  const noms = page => page.locator(".pl-puce > span:nth-of-type(2)").evaluateAll(l => l.filter(e => { const p = e.parentElement; return p.scrollWidth > p.clientWidth + 1 || p.scrollHeight > p.clientHeight + 1 || ["hidden", "clip"].includes(getComputedStyle(e).overflowX); }).map(e => e.textContent));
+  // Une séance est prévue aujourd'hui : « Démarrer » est plein, « Prévoir » passe en second.
+  const { page, context, erreurs } = await ouvrirCompte("regulier", "/prevoir?vue=semaine", { now: new Date("2026-12-24T12:00:00+01:00"), width: 1440, height: 900 });
+  try {
+    await page.locator(".pl-jour.auj").getByRole("link", { name: /Démarrer/ }).waitFor();
+    const couleur = await espace(page);
+    assert.deepEqual(await pleins(page), ["Démarrer"]);
+    assert.equal(await page.locator("[data-outils]").getByRole("button", { name: "Prévoir" }).count(), 1);
+    assert.equal(await page.locator(".pl-jour.auj .pl-date b").evaluate(e => getComputedStyle(e).color), couleur);
+    // Le mois montre la séance du jour en plein : « Prévoir » y reste en second. Le nom d'une séance passe à la ligne.
+    await page.locator('[data-vers="mois"]').click();
+    await page.locator(".pl-puce").first().waitFor();
+    assert.deepEqual(await pleins(page), []);
+    const remplies = () => page.locator(".pl-puce").evaluateAll((l, c) => l.filter(e => getComputedStyle(e).backgroundColor === c).length, couleur);
+    assert.equal(await remplies(), 1);
+    assert.equal(await page.locator(".pl-mois .auj .pl-num > span").first().evaluate(e => getComputedStyle(e).backgroundColor), couleur);
+    assert.ok(await page.locator(".pl-puce").filter({ hasText: "Sortie longue" }).count(), "un nom de plusieurs mots");
+    for (const width of [1440, 1280, 1100]) { await page.setViewportSize({ width, height: 900 }); await page.waitForTimeout(150); assert.deepEqual(await noms(page), [], `${width} px`); }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // Le mois suivant n'a pas de séance du jour : « Prévoir » est plein.
+    await page.locator('[data-sens="1"]').click();
+    await page.waitForFunction(() => !document.querySelector(".pl-mois td.auj"));
+    assert.deepEqual(await pleins(page), ["Prévoir"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  // Une semaine vide : le grand bouton du milieu, seul.
+  const vide = await ouvrir("/prevoir?vue=semaine", { logs: [], schedule: {}, ...bureau });
+  try {
+    await vide.page.locator(".pl-jours.rien").waitFor();
+    assert.deepEqual(await pleins(vide.page), ["Prévoir une séance"]);
+  } finally { await vide.context.close(); }
+});
+
 test("PLA-12, NAV-20 : à partir de 1000 px, une seule ligne en tête : le mois ou la semaine est le titre de la page, ses commandes sont en face", async () => {
   for (const width of [390, 834, 1000, 1100, 1440]) {
     const { page, context, erreurs } = await semaine(seances("gym-thu"), { width, height: 900, contexte: { hasTouch: false } });

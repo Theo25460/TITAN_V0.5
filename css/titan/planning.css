@@ -31,7 +31,7 @@
 .pl-date { display: flex; align-items: center; min-height: var(--m-rangee); margin: 0; color: var(--encre-2); font: 500 var(--t-14)/1.3 var(--police); }
 .pl-date > span:first-child { display: grid; gap: 1px; }
 .pl-date b { color: var(--encre); font: 650 var(--t-16)/1.2 var(--police); font-variant-numeric: tabular-nums; }
-.pl-jour.auj .pl-date b { color: var(--cyan); }
+.pl-jour.auj .pl-date b { color: var(--espace); }
 .pl-suite { min-width: 0; }
 /* Texte agrandi : la date passe au-dessus de ses séances, dont le nom garde ses mots entiers. */
 .pl-jours { container-type: inline-size; }
@@ -84,7 +84,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-mois .pl-num { margin: 0; font: 500 var(--t-14)/1.4 var(--police); font-variant-numeric: tabular-nums; }
 .pl-mois .dehors .pl-num { color: var(--encre-2); }
 .pl-mois .dehors .pl-case > :not(.pl-num, .ib) { opacity: .6; }
-.pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: max(24px, 1.7em); height: max(24px, 1.7em); margin-block: -2px; border-radius: 50%; background: var(--cyan); color: var(--fond); font-weight: 650; }
+.pl-mois .auj .pl-num > span:first-child, .pl-mois:not(.large) .auj .pl-num { display: inline-grid; place-items: center; min-width: max(24px, 1.7em); height: max(24px, 1.7em); margin-block: -2px; border-radius: 50%; background: var(--espace); color: var(--sur-espace); font-weight: 650; }
 .pl-signes { display: flex; gap: 2px; }
 .pl-signes .carre { width: 22px; height: 22px; border-radius: var(--r-petit); }
 .pl-signes .carre .i { width: 16px; height: 16px; }
@@ -99,12 +99,14 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 .pl-mois.large .ib { position: absolute; inset: 0 0 auto auto; opacity: 0; }
 .pl-mois.large td:is(:hover, :focus-within) .ib { opacity: 1; }
 .pl-puce, .pl-autres { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 28px; padding: 3px 6px; border: 0; border-radius: var(--r-petit); background: none; color: inherit; font: 500 var(--t-14)/1.3 var(--police); text-align: start; }
-.pl-puce > span:nth-of-type(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Le nom d'une séance passe à la ligne : il n'est jamais coupé, la semaine prend la hauteur qu'il faut. */
+.pl-puce { flex-wrap: wrap; }
+.pl-puce > span:nth-of-type(2) { flex: 1; min-width: min-content; overflow-wrap: normal; hyphens: auto; hyphenate-limit-chars: 14 5 5; }
+.pl-puce > .pl-coach { margin-inline-start: auto; }
 .pl-puce .sp, .pl-puce .sp .i { width: 18px; height: 18px; flex: none; }
 .pl-puce.faite { background: var(--creux); }
 .pl-puce.prevue { box-shadow: inset 0 0 0 1px var(--trait-ctl); cursor: grab; }
-.pl-puce.prevue.auj, .pl-puce.prevue.auj .sp { background: var(--espace); color: var(--sur-espace); box-shadow: none; }
-.pl-case:not(:has(.pl-puce ~ :is(.pl-puce, .pl-autres))) > .pl-puce > span:nth-of-type(2) { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pl-puce.prevue.auj:not(.auj ~ .auj), .pl-puce.prevue.auj:not(.auj ~ .auj) .sp { background: var(--espace); color: var(--sur-espace); box-shadow: none; }
 .pl-puce.manquee, .pl-puce.manquee .sp { color: var(--encre-2); }
 .pl-autres { min-height: 24px; color: var(--encre-2); }
 .pl[data-porte] [data-depot] .pl-case { background: var(--creux); }
