@@ -30,11 +30,11 @@ Ton sport réel devient une progression qui dure. Enregistre une séance en moin
 TITAN transforme ton sport réel en progression. Tu fais du sport, TITAN le comprend et le met en valeur.
 
 • Enregistre une séance en moins d'une minute, même sans réseau : course, vélo, natation, musculation, escalade… plus de 260 sports.
-• Comprends ta progression : ta semaine, tes records, ta maîtrise de chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
-• Vis une aventure : tes jours actifs allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
-• Fixe tes objectifs, planifie ta semaine, importe tes traces GPX.
+• Comprends ta progression : ta semaine, tes records, ton niveau dans chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
+• Vis une aventure : tes jours de sport allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
+• Fixe tes objectifs, remplis ton planning, importe tes traces GPX.
 • Personnalise ton personnage avec des cosmétiques gagnés avec tes séances. Rien ne s'achète avec de l'argent.
-• Défie tes amis, rejoins une guilde, partage un moment si tu le veux. Tu choisis ce qui est visible.
+• Défie tes amis, rejoins une équipe ou un club, partage une séance si tu le veux. Tu choisis ce qui est visible.
 
 Gratuit, sans publicité. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
 ```

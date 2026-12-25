@@ -62,12 +62,12 @@ Le script fait foi : relancer après chaque modification. Il sort en erreur (cod
 | App Store `name` | 30 | 22 | 23 | 25 |
 | App Store `subtitle` | 30 | 24 | 19 | 27 |
 | App Store `promotional_text` | 170 | 136 | 105 | 140 |
-| App Store `description` | 4000 | 1078 | 1024 | 1186 |
+| App Store `description` | 4000 | 1094 | 1031 | 1190 |
 | App Store `keywords` | 100 octets | 97 | 94 | 97 |
 | App Store `whats_new` | 4000 | 38 | 34 | 39 |
 | Play `title` | 30 | 22 ¹ | 23 | 25 |
-| Play `short_description` | 80 | 73 ¹ | 58 | 75 |
-| Play `full_description` | 4000 | ¹ | 1024 | 1186 |
+| Play `short_description` | 80 | 76 ¹ | 65 | 77 |
+| Play `full_description` | 4000 | ¹ | 1122 | 1282 |
 
 ¹ Fiche française dans `PUBLIER_PLAY_CONSOLE.md` §3, non relue par le script.
 
@@ -96,8 +96,8 @@ la version 2.0.0 est construite avec `ads=live`.
 3. **Langue de l'interface** : l'app iOS doit réellement s'afficher en anglais et en allemand avant de publier une fiche EN ou DE.
 4. **GPS écran verrouillé sur iPhone** : configuré (décision A3) mais pas encore testé sur un appareil. Les fiches ne parlent pas du
    GPS ; n'en rien dire tant que ce test n'est pas fait.
-5. **Chat de guilde sur iOS** (règle Apple 1.2, `IOS_ARCHITECTURE_C1.md` P1-1 / A7) : les fiches citent « rejoins une guilde » ;
-   s'assurer que la guilde est bien présente sur iOS au lancement, sinon retirer ce membre de phrase des trois fiches App Store.
+5. **Messages d'équipe sur iOS** (règle Apple 1.2, `IOS_ARCHITECTURE_C1.md` P1-1 / A7) : les fiches citent « rejoins une équipe ou un club » ;
+   s'assurer que les équipes et les clubs sont bien présents sur iOS au lancement, sinon retirer ce membre de phrase des trois fiches App Store.
 6. **Pages du site** : les URL EN et DE (`/en/support`, `/en/privacy`, `/en/`, `/de/hilfe`, `/de/datenschutz`, `/de/`) doivent être en
    ligne avant la soumission (elles sont dans le dépôt, pas encore déployées). Les politiques de confidentialité traduites ne
    mentionnent pas iOS : la politique française ne le fait pas non plus.

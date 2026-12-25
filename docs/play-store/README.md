@@ -34,11 +34,11 @@ Ces textes remplacent ceux de `docs/PLAY_CONSOLE.md` § 2, écrits avant la publ
   >
   > TA PROGRESSION
   > • L’XP vient de ton effort : la durée et ton ressenti, avec les mêmes plafonds pour tout le monde.
-  > • Sept rangs, de l’Éclaireur à la Légende, et une maîtrise par sport.
-  > • Quatre mondes, trente-six balises et quatre gardiens, gratuits, qui avancent avec tes jours actifs.
+  > • Sept grades, de l’Éclaireur à la Légende, et un niveau par sport.
+  > • Quatre mondes, trente-six balises et quatre gardiens, gratuits, qui avancent avec tes jours de sport.
   >
   > ENSEMBLE, SI TU LE VEUX
-  > • Amis par consentement, Moments, défis sans mise, TITAN Duo, guilde.
+  > • Des amis que tu choisis, un fil, des défis sans mise, un duo, une équipe, des clubs.
   > • Le même compte ouvre titan-app.fr : analyses détaillées, exports et espace coach, où un coach ne voit que ce que tu acceptes de partager.
   >
   > GRATUIT, AVEC DES ABONNEMENTS FACULTATIFS
