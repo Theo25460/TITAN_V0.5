@@ -64,7 +64,7 @@ async function device(a,{width=390}={}){
 const chemin=async page=>{
  await page.locator('[data-rpg-chemin]').click();const d=page.locator('dialog[open][data-feuille="chemin"]');await d.waitFor();
  const lignes=await d.locator('[data-jalon]').allInnerTexts();
- await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.titanCouche);
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);
  return lignes;
 };
 // Les espaces insécables du français valent une espace ordinaire pour comparer deux phrases.

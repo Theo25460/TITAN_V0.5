@@ -64,10 +64,10 @@ test('changer de sport de distance garde le fichier ; un autre genre de sport ne
   await enable(page);await upload(page);await page.locator('[data-gpx-summary]').waitFor();
   assert.equal(new URL(page.url()).searchParams.get('sport'),'running','sans sport écrit : la course');
   await page.locator('[data-act="changer"]').click();await page.locator('#sport-q').fill('gravel');await page.locator('[data-resultats] [data-sport="gravel"]').click();
-  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sport')==='gravel');
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sport')==='gravel'&&!document.querySelector('dialog.feuille'));
   assert.equal(await page.locator('[data-gpx-summary]').count(),1);
   await page.locator('[data-act="changer"]').click();await page.locator('#sport-q').fill('yoga');await page.locator('[data-resultats] [data-sport="yoga"]').click();
-  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sport')==='yoga');
+  await page.waitForFunction(()=>new URL(location.href).searchParams.get('sport')==='yoga'&&!document.querySelector('dialog.feuille'));
   assert.equal(await page.locator('[data-gpx-summary]').count(),0);
  }finally{await context.close();}
 });

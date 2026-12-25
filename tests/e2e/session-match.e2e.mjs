@@ -123,7 +123,7 @@ const ouvrirSources = async (page, id) => {
   await bloc.waitFor();
   return bloc;
 };
-const fermer = async (page) => { await page.locator("dialog[open] [data-fermer]").last().click(); await page.waitForFunction(() => !document.querySelector("dialog[open]")); await page.goBack(); await page.locator("[data-liste] [data-open]").first().waitFor(); };
+const fermer = async (page) => { await page.locator("dialog[open] [data-fermer]").last().click(); await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille")); await page.goBack(); await page.locator("[data-liste] [data-open]").first().waitFor(); };
 const counted = (page) => page.evaluate(() => window.state.history.filter((l) => !l.archived_at).length);
 
 test("a real duplicate is shown with both sources and counts once; an uncertain link is split then joined back, journaled", async () => {
@@ -153,7 +153,7 @@ test("a real duplicate is shown with both sources and counts once; an uncertain 
     await page.waitForFunction(() => window.state.history.filter((l) => !l.archived_at).length === 4);
     assert.ok(cloud.calls.includes("resolve:hc-lift:distinct"));
     const split = cloud.links.find((l) => l.external_id === "hc-lift").log_id;
-    await page.waitForFunction(() => !document.querySelector("dialog[open]")); await page.goBack();
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille")); await page.goBack();
     await page.locator(`[data-liste] [data-open="${split}"]`).waitFor();
 
     // 3. Réversible : réunir archive la seconde, la liste en compte de nouveau trois.

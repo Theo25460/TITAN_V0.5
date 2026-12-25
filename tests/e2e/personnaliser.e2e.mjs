@@ -7,7 +7,7 @@ demarrer();
 const objet = (page, id) => page.locator(`[data-objets] [data-choix="${id}"]`);
 const categorie = (page, nom) => page.getByRole("radio", { name: nom, exact: true }).click();
 const geste = (page) => page.locator('[data-zone="geste"]');
-const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+const ferme = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 const essai = (page) => page.locator(".pf-scene").getAttribute("data-essai");
 async function atelier(t, nom = "regulier", options = {}) {
   const f = await ouvrir(nom, "/boutique", options);

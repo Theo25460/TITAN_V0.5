@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { etat, ouvrir } from "./_progres.mjs";
 import { tenirServeur as tenir } from "./_progres.mjs";
+import { completer } from "./_completer.mjs";
 export { demarrer, etat, ouvrir, pret, plat, feuille, releve } from "./_progres.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 
@@ -94,7 +95,7 @@ export const rendre = (page, nom, { reponse = null, compte = "", premier = false
 export const messages = (page) => page.evaluate(() => [...document.querySelectorAll(".messages")].map((m) => m.textContent).join(""));
 export const texte = (page) => page.locator("#communaute").textContent();
 /** Une feuille est fermée quand son étape de retour l'est aussi. */
-export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+export const fermee = (page) => page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
 
 const POSER = `
 ;(()=>{ const c = window.titanClient || window.initTitanSupabaseClient(), v = c.rpc.bind(c); window.appels = []; window.entetes = [];
@@ -108,7 +109,7 @@ export async function servi(chemin, { nom = "regulier", changer = null, serveur 
   const f = await ouvrir(nom, "/journal", { width, height, changer: (d) => { changer?.(d); Object.assign(d.flags, drapeaux); Object.assign(d.rpc.titan_feature_flags_v1.flags, drapeaux); data = d; } });
   if (serveur) await f.context.addInitScript(serveur, donnees);
   const script = connectedScript(data) + POSER;
-  await f.context.route((url) => url.pathname === "/js/config.js", async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+  await f.context.route((url) => url.pathname === "/js/config.js", route => completer(route, script));
   await f.page.goto(etat.base + chemin, { waitUntil: "load" });
   if (/^\/social/.test(chemin)) await f.page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
   return f;

@@ -30,7 +30,22 @@ decaler(DECALAGE);
 // Preuve : reseau-coupe.e2e.mjs.
 const retourEnCours = (geste) => Boolean(history.state?.titanCouche) && !(geste === "goBack" && history.state.titanAdresse) && !document.querySelector("dialog[open]");
 const pause = (ms, v) => new Promise((f) => setTimeout(f, ms, v));
+// Une feuille qui se ferme perd « open » d'abord ; un événement plus tard, elle est retirée, le focus revient et l'écran d'en dessous se redessine
+// (js/ui/feuille.js). Attendre qu'une feuille soit partie, c'est donc aussi attendre cela, 700 ms au plus. Preuve : reseau-coupe.e2e.mjs.
+const seFerme = () => Boolean(document.querySelector("dialog.feuille:not([open])"));
+let attente = false;
+const attendreLaFin = (page) => {
+  if (attente) return;
+  attente = true;
+  const modele = Object.getPrototypeOf(page.locator("html")), waitFor = modele.waitFor;
+  modele.waitFor = async function (options) {
+    await waitFor.call(this, options);
+    if (!["detached", "hidden"].includes(options?.state)) return;
+    for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([this.page().evaluate(seFerme).catch(() => false), pause(300, false)])) break;
+  };
+};
 const posee = (page) => {
+  attendreLaFin(page);
   for (const geste of ["reload", "goto", "goBack"]) {
     const faire = page[geste].bind(page);
     page[geste] = async (...a) => {

@@ -8,6 +8,7 @@ import { chromium } from "playwright";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
 import { plat } from "./_seance.mjs";
+import { completer } from "./_completer.mjs";
 const ROOT = new URL("../..", import.meta.url).pathname;
 let server, browser, BASE;
 before(async () => {
@@ -34,7 +35,7 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, reponse = R
     if (reponse) data.rpc.titan_submit_training_session = reponse;
     if (balise) { data.rpc.titan_adventure_snapshot = aventure(data, balise.avant); }
     const script = connectedScript(data);
-    await context.route(url => url.pathname === "/js/config.js", async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + script }); });
+    await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
     if (balise) await context.addInitScript(apres => { window.__balise = apres; }, { apres: aventure(data, balise.apres), suite: aventure(data, balise.suite || { chapter: 5, days: 0, ids: [] }) });
   }
   const page = await context.newPage(), erreurs = [];

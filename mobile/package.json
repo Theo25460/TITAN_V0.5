@@ -81,6 +81,9 @@
     "setupFiles": [
       "./jest.setup.js"
     ],
+    "setupFilesAfterEnv": [
+      "./jest.setup-attentes.js"
+    ],
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/android/"

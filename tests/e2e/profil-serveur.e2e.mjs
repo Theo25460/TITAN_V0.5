@@ -75,7 +75,7 @@ async function page(t, { session = "a", glisse = false } = {}) {
     await b.click();
     const lien = await feuille(page).locator("input[readonly]").inputValue();
     await page.keyboard.press("Escape");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     return lien.replace("https://titan-app.fr/u/", "");
   };
   f.titres = () => page.evaluate(() => (window.TitanProfilServeur.etat().titres || []).map(x => x.title));
