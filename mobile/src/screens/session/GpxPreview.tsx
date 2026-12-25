@@ -12,6 +12,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export const gpxKindLabel = (gpx: Pick<NonNullable<SessionDraft["gpx"]>, "kind" | "routeType">) =>
   gpx.kind === "recorded" ? t("session.gpx.kindRecorded") : gpx.kind === "route" ? (gpx.routeType === "planned_route" ? t("session.gpx.kindPlanned") : t("session.gpx.kindUntimed")) : gpx.kind === "incomplete" ? t("session.gpx.kindIncomplete") : null;
 
+/** The silences of 5 minutes or more are said before the session is saved: what is not counted, or what is left to type. */
+export function gpxGapText(gpx: Pick<NonNullable<SessionDraft["gpx"]>, "movingMinutes" | "longGaps">): string | null {
+  const gaps = gpx.longGaps;
+  if (!gaps?.count) return null;
+  const params = { count: gaps.count, duration: Format.duration(gaps.seconds / 60) };
+  if (!gpx.movingMinutes) return t("session.form.gpxGapUnknown", params);
+  return [t("session.form.gpxGap", params), gaps.missedKm > 0 ? t("session.form.gpxGapMissed", { distance: Format.distance(gaps.missedKm) }) : ""].filter(Boolean).join(" ");
+}
+
 /** A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
     B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
     may have corrected since. A draft stored before the read distance was kept has only the Distance field: that line then says

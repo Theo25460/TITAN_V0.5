@@ -212,3 +212,39 @@ test("« chrono » leaves a running stopwatch running, never restarted (C2-11)",
   expect(screen.getByText("Pause")).toBeTruthy();
   drafts.setStopwatch("owner-a", { elapsed: 0, started: null });
 });
+
+/* R3: what the file did not record is said before the session is saved. */
+const cut = (gap: number, jump: number, points = [21, 21]) => {
+  let at = Date.now() - 86400_000, lat = 45, body = "";
+  points.forEach((count, k) => {
+    if (k) { at += gap * 1000; lat += jump; }
+    for (let i = 0; i < count; i++) { if (i) { at += 30_000; lat += 0.001; } body += `<trkpt lat="${lat.toFixed(6)}" lon="6"><time>${new Date(at).toISOString()}</time></trkpt>`; }
+  });
+  return `<gpx><trk><trkseg>${body}</trkseg></trk></gpx>`;
+};
+const plain = (node: { props: { children?: unknown } }) => String([node.props.children].flat().join("")).replace(/[\u00a0\u202f]/g, " ");
+test.each([
+  ["a pause", cut(1800, 0.00003), "Coupure de 30 min exclue : pause ou perte de signal, corrige si besoin.", "20"],
+  ["a missed stretch", cut(900, 0.01), "Coupure de 15 min exclue : pause ou perte de signal, corrige si besoin. 1,1 km sans trace ne sont pas comptés.", "20"],
+  ["cuts longer than the track", cut(3600, 0.2, [3, 3]), "Coupure de 1 h : ton temps en mouvement est inconnu. Écris la durée.", ""],
+])("R3: %s is announced under the file", async (_, text, said, minutes) => {
+  pickFile("sortie.gpx", text);
+  show({ sport: "running", importGpx: true });
+  await screen.findByTestId("gpx-preview");
+  expect(plain(screen.getByTestId("gpx-gap"))).toBe(said);
+  expect(screen.getByTestId("duration-m").props.value).toBe(minutes);
+  expect(screen.queryByText("Pas de données de temps dans ce GPX.")).toBeNull();
+});
+
+test("R3: the announcement exists in English and in German", () => {
+  const { gpxGapText } = require("../src/screens/session/GpxPreview"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { setLocaleForTests } = require("../src/i18n"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const said = (locale: string, missedKm: number, movingMinutes: number | null, count = 1) => { setLocaleForTests(locale); return gpxGapText({ movingMinutes, longGaps: { count, seconds: 1800, missedCount: missedKm ? 1 : 0, missedKm } }).replace(/[\u00a0\u202f]/g, " "); };
+  try {
+    expect(said("en", 1.1, 20)).toBe("30 min gap left out: pause or lost signal, correct if needed. 1.1 km without a track are not counted.");
+    expect(said("en", 0, 20, 3)).toBe("3 gaps left out, 30 min in total. Pauses or lost signal, correct if needed.");
+    expect(said("en", 5, null)).toBe("30 min gap: your moving time is unknown. Enter the duration.");
+    expect(said("de", 1.1, 20)).toBe("Lücke von 30 Min. nicht mitgezählt: Pause oder Signalverlust, korrigiere bei Bedarf. 1,1 km ohne Aufzeichnung zählen nicht mit.");
+    expect(said("de", 5, null, 2)).toBe("2 Lücken, insgesamt 30 Min.: Deine Zeit in Bewegung ist unbekannt. Trage die Dauer ein.");
+  } finally { setLocaleForTests("fr"); }
+});

@@ -74,7 +74,8 @@
   function records(log, logs = root.state?.history || []) {
     const quand = new Date(log.date).getTime();
     if (!Number.isFinite(quand)) return [];
-    return P().newRecords(logs, quand, quand + 1, Date.now() + 1000)
+    // Sans borne de fin : une séance notée après coup n'annonce pas une marque déjà dépassée depuis.
+    return P().newRecords(logs, quand, Infinity, Date.now() + 1000)
       .filter((r) => idOf(r.log) === idOf(log))
       .sort((a, b) => Number(a.kind === "duration") - Number(b.kind === "duration"))
       .slice(0, 3);
@@ -108,7 +109,7 @@
     if (vitesse) return { fort: t("vitesse", { n: F().number(vitesse.current - vitesse.previous, 1) }), suite: que };
     if (cote) return { fort: String(cote.currentDisplay), suite: t("mieuxQue", { avant: cote.previousDisplay, jour: le }) };
     if (charge) return charge.current > charge.previous
-      ? { fort: t("plusLourd", { nom: nom(charge), n: F().number(charge.current - charge.previous, 1) }), suite: que }
+      ? { fort: t("plusLourd", { nom: nom(charge), n: F().number(charge.current - charge.previous, 2) }), suite: que }
       : { fort: t("plusDeFois", { nom: nom(charge), n: charge.currentReps - charge.previousReps }), suite: que };
     if (fois) return { fort: t("plusDeFois", { nom: nom(fois), n: fois.current - fois.previous }), suite: que };
     if (volume) return { fort: t("plusDeSeries", { nom: nom(volume), n: nombre(volume.current - volume.previous) }), suite: que };

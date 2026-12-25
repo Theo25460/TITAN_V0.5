@@ -32,8 +32,8 @@ export const routeGradeLookup = lookup({ rows: routeGrades, start: "6a", note: "
 
 const series = [10, 9, 8].map((reps, i) => `<div class="load-row">
   <span>${i+1}</span>
-  <input class="asc-input" inputmode="numeric" aria-label="Répétitions, série ${i+1}" maxlength="4" value="${reps}">
-  <input class="asc-input" inputmode="decimal" aria-label="Charge totale en kg, série ${i+1}" maxlength="7" value="50">
+  <input class="asc-input" inputmode="numeric" aria-label="Répétitions, série ${i+1}" maxlength="5" value="${reps}">
+  <input class="asc-input" inputmode="decimal" aria-label="Charge totale en kg, série ${i+1}" maxlength="8" value="50">
   <button type="button" class="asc-btn asc-btn-ghost" aria-label="Retirer la série ${i+1}">×</button>
 </div>`).join("");
 

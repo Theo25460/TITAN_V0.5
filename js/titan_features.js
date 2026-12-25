@@ -882,6 +882,8 @@
                     profile: Array.isArray(sourceStats.profile) ? sourceStats.profile.slice(0,160).filter(p=>p&&numeric(p.distanceKm)&&p.distanceKm>=0&&p.distanceKm<=1000).map(p=>({distanceKm:p.distanceKm,altitude:numeric(p.altitude)&&p.altitude>=-500&&p.altitude<=10000?p.altitude:null,segment:Math.max(0,Math.min(parseInt(p.segment,10)||0,100160))})) : [],
                     splits: Array.isArray(sourceStats.splits) ? sourceStats.splits.slice(0,1000).filter(s=>s&&numeric(s.distanceKm)&&s.distanceKm>0&&s.distanceKm<=1&&numeric(s.durationSeconds)&&s.durationSeconds>=0&&s.durationSeconds<=86400).map((s,i)=>({index:i+1,distanceKm:s.distanceKm,durationSeconds:s.durationSeconds})) : [],
                 });
+                // The duration was typed or corrected by the athlete: said as such, never as a measure of the file.
+                if (sourceStats.durationSource === 'declared') details.gpxStats.durationSource = 'declared';
                 if (sourceStats.terrainVersion === 'gpx-terrain-v1') {
                     const bounded = (v,min,max) => numeric(v) && v >= min && v <= max;
                     const c = sourceStats.primaryClimb, p = sourceStats.pauses;

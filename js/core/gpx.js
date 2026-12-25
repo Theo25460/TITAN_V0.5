@@ -5,6 +5,9 @@
 (function (root) {
   "use strict";
   const R = 6371008.8, MAX_CHARS = 15 * 1024 * 1024, MAX_POINTS = 100000, MAX_SEGMENTS = 160;
+  /* A silence of 5 minutes or more is never moving time. The rule of the recorder (js/core/gps-engine.js) says what it is: ending where it
+     began, within the widest stop radius, it is a pause; further away, the file missed a real displacement and only that stretch is unknown. */
+  const LONG_GAP_S = 300, STOP_RADIUS_M = 25;
   const NS = "(?:[A-Za-z_][\\w.-]*:)?";
   /** @param {number} d */
   const rad = d => d * Math.PI / 180;
@@ -171,12 +174,12 @@
       const same=previous?.segment===p.segment;
       const d=previous&&same?haversine(previous,p):0;
       const dt=previous&&previous.time!==null&&p.time!==null?(p.time-previous.time)/1000:null;
-      const gap=!same||(dt!==null&&dt>=300&&d>0.01);
+      const gap=!same||(dt!==null&&dt>=LONG_GAP_S&&d>STOP_RADIUS_M);
       const altitudeJump=!!(same&&d<1&&p.ele!==null&&previous?.ele!==undefined&&previous.ele!==null&&Math.abs(p.ele-previous.ele)>=3);
       // Isolate both edges around an altitude spike, so its recovery is not a climb.
       if(!same||p.ele===null||previous?.ele===null||altitudeJump||previousAltitudeJump)altRun++;
       previousAltitudeJump=altitudeJump;
-      if(gap||dt===null||dt<=0)timeRun++;
+      if(gap||dt===null||dt<=0||dt>=LONG_GAP_S)timeRun++;
       if(pauses&&previous) {
         if(gap) {finishPause();if(dt!==null&&dt>0)pauses.unobservedSeconds+=dt;}
         else if(dt!==null&&dt>0&&d/dt<0.4) {if(pauseSeconds===0)pauseDistance=distance;pauseSeconds+=dt;}
@@ -227,41 +230,80 @@
     return {terrainVersion:'gpx-terrain-v1',previewSegments,previewMetrics,primaryClimb,pauses};
   }
 
+  /** @param {GpxPoint} a @param {GpxPoint} b */
+  const secondsBetween=(a,b)=>a.time!==null&&b.time!==null?(b.time-a.time)/1000:null;
+
+  /** The points in order, without those an impossible speed gives away.
+      @param {GpxPoint[]} points */
+  function tidy(points) {
+    /** @type {GpxPoint[]} */ const clean=[];
+    let ignored=0,invalidTime=false;
+    for(const p of points) {
+      const previous=clean.at(-1);
+      if(previous) {
+        const d=previous.segment===p.segment?haversine(previous,p):0, dt=secondsBetween(previous,p);
+        if(dt!==null&&dt>0&&d/dt>60){ignored++;continue;}
+        if(dt!==null&&(dt<0||(dt===0&&d>0.01)))invalidTime=true;
+      }
+      clean.push(p);
+    }
+    return {clean,ignored,invalidTime};
+  }
+
+  /** The long silences of a timed track, and the same points with each missed displacement read as the end of a fragment: no distance,
+      time, climb or line across it. Kept whole (`known` false) when the silences hide more than the track shows: a few remote points
+      are not a measured outing. @param {GpxPoint[]} points @param {number} fragments */
+  function silences(points,fragments) {
+    let count=0,seconds=0,missedCount=0,missed=0,shown=0,run=0;
+    const cut=points.map((p,i)=>{
+      const previous=points[i-1];
+      if(previous) {
+        const same=previous.segment===p.segment, d=same?haversine(previous,p):0, dt=secondsBetween(previous,p)??0;
+        if(!same)run++;
+        else if(dt>=LONG_GAP_S) {count++;seconds+=dt;if(d>STOP_RADIUS_M){missedCount++;missed+=d;run++;}}
+        else shown+=d;
+      }
+      return {...p,segment:run};
+    });
+    const known=missed<=shown&&fragments+missedCount<=MAX_SEGMENTS;
+    return {points:known&&missedCount?cut:points, known:known||!missedCount,
+      longGaps:count?{count,seconds:round(seconds,1),missedCount,missedKm:round(missed/1000)}:null};
+  }
+
   /** @param {unknown} text */
   function analyse(text) {
     const parsed=read(text), pts=parsed.points;
     if(!parsed.ok)return {ok:false,error:parsed.error,points:pts.length};
     if(pts.length<2)return {ok:false,error:"Ce fichier ne contient pas de trace exploitable.",points:pts.length};
-    /** @type {GpxPoint[]} */ const clean=[];
+    const {clean:valid,ignored:impossible,invalidTime:disordered}=tidy(pts);
+    const ignored=(parsed.invalidPoints||0)+impossible, invalidTime=parsed.invalidTimes>0||disordered;
+    const times=valid.filter(p=>p.time!==null), complete=parsed.recording&&times.length===valid.length&&!invalidTime;
+    const segmentCount=new Set(valid.map(p=>p.segment)).size;
+    const {points:clean,known:movingAvailable,longGaps}=complete?silences(valid,segmentCount):{points:valid,known:true,longGaps:null};
     /** @type {{distanceKm:number,altitude:number|null,segment:number}[]} */ const rawProfile=[];
     /** @type {TimedEdge[]} */ const edges=[];
-    let dist=0,moving=0,ascent=0,descent=0,ignored=parsed.invalidPoints||0,invalidTime=parsed.invalidTimes>0,altitudeComplete=true,movingAvailable=true,profileRun=0;
+    let dist=0,moving=0,ascent=0,descent=0,altitudeComplete=true,profileRun=0;
     /** @type {GpxPoint|null} */ let previous=null;
     /** @type {number|null} */ let refEle=null;
-    for(const p of pts) {
+    for(const p of clean) {
       if(!previous || previous.segment!==p.segment) {
-        if(previous && p.time!==null && previous.time!==null && p.time<previous.time)invalidTime=true;
         profileRun++;
-        previous=p;refEle=p.ele;clean.push(p);altitudeComplete=altitudeComplete&&p.ele!==null;
+        previous=p;refEle=p.ele;altitudeComplete=altitudeComplete&&p.ele!==null;
         rawProfile.push({distanceKm:dist/1000,altitude:p.ele,segment:profileRun});continue;
       }
       const d=haversine(previous,p);
-      const dt=p.time!==null&&previous.time!==null?(p.time-previous.time)/1000:null;
-      if(dt!==null&&dt>0&&d/dt>60){ignored++;continue;}
-      if(dt!==null&&(dt<0||(dt===0&&d>0.01)))invalidTime=true;
-      if(dt!==null&&dt>=300&&d>0.01)movingAvailable=false;
+      const dt=secondsBetween(previous,p);
       dist+=d;
-      if(dt!==null&&dt>0){edges.push({distance:d,seconds:dt});if(dt<300&&d/dt>=0.4)moving+=dt;}
+      // A long pause is not part of the kilometre it falls in.
+      if(dt!==null&&dt>0){edges.push({distance:d,seconds:dt>=LONG_GAP_S&&d<=STOP_RADIUS_M?0:dt});if(dt<LONG_GAP_S&&d/dt>=0.4)moving+=dt;}
       else if(d>0)edges.push({distance:d,seconds:0});
       if(p.ele===null || previous.ele===null){profileRun++;altitudeComplete=false;refEle=p.ele;}
       else if(refEle!==null){const diff=p.ele-refEle;if(diff>=3){ascent+=diff;refEle=p.ele;}else if(diff<=-3){descent-=diff;refEle=p.ele;}}
-      clean.push(p);rawProfile.push({distanceKm:dist/1000,altitude:p.ele,segment:profileRun});previous=p;
+      rawProfile.push({distanceKm:dist/1000,altitude:p.ele,segment:profileRun});previous=p;
     }
-    const times=clean.filter(p=>p.time!==null), complete=parsed.recording&&times.length===clean.length&&!invalidTime;
     const first=clean[0]?.time??null,last=clean.at(-1)?.time??null;
     const elapsed=complete&&first!==null&&last!==null?(last-first)/60000:null;
     const kind=!parsed.recording?'route':complete?'recorded':invalidTime||times.length?'incomplete':'route';
-    const segmentIds=[...new Set(clean.map(p=>p.segment))];
     const profile=sample(rawProfile,160).map(p=>({...p,distanceKm:round(p.distanceKm)}));
     if(profile.length)profile[profile.length-1]={...profile[profile.length-1],distanceKm:round(dist/1000),altitude:clean.at(-1)?.ele??null,segment:profileRun};
     return {ok:true,points:pts.length,ignoredPoints:ignored,cleanPoints:clean.length,distanceKm:round(dist/1000),
@@ -271,7 +313,7 @@
       ascent:altitudeComplete?Math.round(ascent):null,descent:altitudeComplete?Math.round(descent):null,
       altitudeSource:altitudeComplete?'gpx_unverified':rawProfile.some(p=>p.altitude!==null)?'partial':'missing',
       start:complete&&first!==null?new Date(first).toISOString():null,
-      segmentCount:segmentIds.length,profile,...terrain(clean,complete),splits:complete?splitKilometres(edges):[],analysisVersion:'gpx-v2',
+      segmentCount,longGaps,profile,...terrain(clean,complete),splits:complete?splitKilometres(edges):[],analysisVersion:'gpx-v2',
     };
   }
   const api={haversine,points,analyse};

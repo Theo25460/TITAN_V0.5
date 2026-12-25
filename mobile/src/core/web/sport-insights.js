@@ -68,6 +68,17 @@
     }
     return key;
   }
+  /** À valeur égale, le record reste à la séance la plus ancienne : égaler n'est pas battre, et l'ordre de la liste ne décide de rien. */
+  const earlier = (a, b) => {
+    const gap = new Date(a.date).getTime() - new Date(b.date).getTime();
+    return gap ? gap < 0 : String(a.id ?? "") < String(b.id ?? "");
+  };
+  /** La séance qui porte la plus haute valeur (la plus basse avec `lowest`), la plus ancienne si plusieurs l'ont atteinte. */
+  const holder = (entries, valueOf, lowest = false) =>
+    entries.reduce((a, b) => {
+      const gap = valueOf(b) - valueOf(a);
+      return gap === 0 ? (earlier(b, a) ? b : a) : gap > 0 !== lowest ? b : a;
+    });
   function strength(logs) {
     const map = new Map();
     for (const l of active(logs))
@@ -105,12 +116,13 @@
         group.reps += reps;
         group.sets += rows.length;
         for (const set of rows) {
-          if (
-            set.weight > 0 &&
-            (!group.maxWeight || set.weight > group.maxWeight.value)
-          )
+          const holds = (best, value) =>
+            !best ||
+            value > best.value ||
+            (value === best.value && best.log !== l && earlier(l, best.log));
+          if (set.weight > 0 && holds(group.maxWeight, set.weight))
             group.maxWeight = { value: set.weight, reps: set.reps, log: l };
-          if (!group.maxReps || set.reps > group.maxReps.value)
+          if (holds(group.maxReps, set.reps))
             group.maxReps = { value: set.reps, weight: set.weight, log: l };
         }
         map.set(key, group);
@@ -185,11 +197,41 @@
         group.successes += successes;
         group.successesMeasured++;
       }
-      if (done && (!group.best || done.score > group.best.score))
+      if (
+        done &&
+        (!group.best ||
+          done.score > group.best.score ||
+          (done.score === group.best.score && earlier(l, group.best.log)))
+      )
         group.best = { ...done, log: l };
       map.set(key, group);
     }
     return [...map.values()];
+  }
+  const swims = (sport) =>
+    (root.SPORTS_CONFIG?.[sport]?.balanceProfile ||
+      root.TitanSports?.profileOf?.(sport)) === "swimming";
+  /** Ce qu'une marque pèse face à une autre du même record : un nombre, ou les points de sa cotation dans son échelle. */
+  const points = (r) =>
+    r.kind === "climbing"
+      ? (grade(r.value, r.log?.details?.extras?.grade_system)?.score ?? -Infinity)
+      : Number(r.value);
+  /** Ce que la personne lit : un temps à la seconde, le reste comme TitanFormat l'écrit. */
+  const written = (r) =>
+    r.kind === "time"
+      ? Math.round(Number(r.value) * 60)
+      : r.kind === "climbing" || !root.TitanFormat?.recordValue
+        ? r.value
+        : root.TitanFormat.recordValue(r.unit, r.value);
+  /** Une marque en bat une autre si elle est strictement meilleure, dans le sens du record, et si cela se voit : ce qui s'écrit pareil n'est
+      pas battu. La même règle sert au résultat d'une séance, aux bilans, au Journal et à l'écran Records. */
+  function beats(mark, before) {
+    const now = points(mark),
+      then = points(before);
+    return (
+      (mark.kind === "time" ? now < then : now > then) &&
+      written(mark) !== written(before)
+    );
   }
   function records(logs, sport = "all", now = Date.now()) {
     const list = active(logs, now instanceof Date ? now.getTime() : now).filter(
@@ -202,18 +244,22 @@
       bySport.get(l.sport).push(l);
     }
     for (const [key, entries] of bySport) {
-      const distance = entries.filter((l) => l.unit === "km" && num(l.val) > 0);
-      if (distance.length) {
-        const longest = distance.reduce((a, b) =>
-          Number(a.val) >= Number(b.val) ? a : b,
+      // Une nage se mesure en mètres ; les autres sports de distance, en kilomètres.
+      const swim = swims(key),
+        size = (l) => Number(l.val) * (swim && l.unit === "km" ? 1000 : 1),
+        far = entries.filter(
+          (l) => (l.unit === "km" || (swim && l.unit === "m")) && num(l.val) > 0,
         );
+      if (far.length) {
+        const longest = holder(far, size),
+          distance = far.filter((l) => l.unit === "km");
         out.push({
           id: `distance:${key}`,
           kind: "distance",
           sport: key,
           label: "Plus longue distance",
-          value: Number(longest.val),
-          unit: "km",
+          value: size(longest),
+          unit: swim ? "m" : "km",
           log: longest,
           context:
             "Distance totale de la séance, selon la saisie ou le fichier importé.",
@@ -225,10 +271,10 @@
               root.TitanTraining?.duration(l) > 0,
           );
           if (!candidates.length) continue;
-          const best = candidates.reduce((a, b) =>
-            root.TitanTraining.duration(a) <= root.TitanTraining.duration(b)
-              ? a
-              : b,
+          const best = holder(
+            candidates,
+            (l) => root.TitanTraining.duration(l),
+            true,
           );
           out.push({
             id: `time:${key}:${km}`,
@@ -244,11 +290,7 @@
       }
       const timed = entries.filter((l) => root.TitanTraining?.duration(l) > 0);
       if (timed.length) {
-        const longest = timed.reduce((a, b) =>
-          root.TitanTraining.duration(a) >= root.TitanTraining.duration(b)
-            ? a
-            : b,
-        );
+        const longest = holder(timed, (l) => root.TitanTraining.duration(l));
         out.push({
           id: `duration:${key}`,
           kind: "duration",
@@ -369,6 +411,8 @@
     grade,
     climbing,
     records,
+    points,
+    beats,
     goalProgress,
     exerciseTrend,
   };

@@ -18,7 +18,7 @@ type AnalysedGpx = Extract<GpxResult, { ok: true }>;
     Distance field the athlete may correct; `kind` and `routeType` say what the file is (recorded track, track without times, planned
     route), as the parser read it. Display only: none of them is sent with the session (gpxStats lists its own fields). Drafts stored
     before them simply lack them. */
-type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType">> & { fileKm?: number | null };
+type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType" | "longGaps">> & { fileKm?: number | null };
 
 export type SessionDraft = {
   sport: string;
@@ -153,13 +153,13 @@ function gpxDate(start: string | null | undefined, now: Date) {
 
 /** Copy only measured values. Replacing a trace must not reuse its time or erase manual edits. */
 export function applyGpxImport(draft: SessionDraft, result: AnalysedGpx, now = new Date()): SessionDraft {
-  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType } = result;
+  const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps } = result;
   const fileKm = Number.isFinite(result.distanceKm) ? result.distanceKm : null;
   const next: SessionDraft = {
     ...draft,
     gpsRouteId: undefined,
     gps: undefined,
-    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, fileKm },
+    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps, fileKm },
     distance: String(result.distanceKm).replace(".", ","),
   };
   if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) {
@@ -310,9 +310,14 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
     if (elev !== null) data.elevation = Math.min(12000, Math.max(0, elev));
     if (d.gpx) {
       const { movingMinutes, elapsedMinutes, ascent, descent, points } = d.gpx;
-      if (!(movingMinutes !== null && movingMinutes > 0)) fail(t("session.error.gpxDuration"), "duration");
+      // Same rule as the website: a file without any time is a route, not a session; a timed file that cannot tell the moving time
+      // leaves the duration to be typed, and a typed duration is kept as declared.
+      const measured = movingMinutes !== null && movingMinutes > 0;
+      if (!measured && (d.gpx.kind === "route" || (!d.gpx.kind && d.gpx.timing === "missing"))) fail(t("session.error.gpxDuration"), "duration");
+      else if (!measured && dur === null) fail(t("session.error.gpxDurationNeeded"), "duration");
       data.hasGpx = true;
       data.gpxStats = { movingMinutes, elapsedMinutes, ascent, descent, points };
+      if (dur !== null && (!measured || Math.abs(dur - movingMinutes) >= 1 / 60)) data.gpxStats.durationSource = "declared";
       // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
       const analysed = d.gpx as DraftGpx & { distanceKm?: number | null };
       const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.fileKm ?? analysed.distanceKm ?? num(d.distance), points });
@@ -541,6 +546,7 @@ export function sanitizeDetails(details: SessionDetails, sport: string, now = Da
       ascent: clamp(details.gpxStats.ascent, 12000),
       descent: clamp(details.gpxStats.descent, 12000),
       points: Math.min(parseInt(String(details.gpxStats.points || 0), 10) || 0, plus ? 900 : 320),
+      ...(details.gpxStats.durationSource === "declared" ? { durationSource: "declared" as const } : {}),
     };
   }
   if ("gps" in details) {
