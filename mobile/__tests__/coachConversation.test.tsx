@@ -286,14 +286,16 @@ test("« Arrêter le suivi » from the conversation goes back to « Espace coach
 
 test("offline, a part that was never read says it, instead of bars that wait for nothing; what was read stays", async () => {
   serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
-  serveur.avant.titan_coach_messages_v1 = () => new Promise<void>(() => {});
+  // The messages and the week never answer: two parts that were never read, whatever the speed of the machine.
+  serveur.avant.titan_coach_messages_v1 = serveur.avant.titan_coach_checkins_v1 = () => new Promise<void>(() => {});
   const hors = "Pas de réseau. Tes suivis ne restent pas sur ce téléphone.";
   const v = monCoach();
   await screen.findByTestId("coach-accept-t", undefined, slow);
   expect(screen.queryByText(hors)).toBeNull();
   act(() => { serveur.enLigne = false; });
   v.encore(<Alone screen={MyCoachScreen as never} params={{ encore: 1 } as never} navigate={mockGo} />);
-  expect((await screen.findAllByText(hors, undefined, slow))).toHaveLength(1);
+  await waitFor(() => expect(screen.getAllByText(hors)).toHaveLength(2), slow);
+  expect(screen.getAllByTestId("coach-away")).toHaveLength(1); // the messages; the other one is the row of the week
   expect(screen.getByTestId("coach-accept-t")).toBeTruthy();
   // What is shared, opened without a network, says it too.
   fireEvent.press(screen.getByTestId("coach-share-open"));
