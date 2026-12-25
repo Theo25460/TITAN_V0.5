@@ -1,9 +1,10 @@
 name: Android natif (React Native)
 
 # Native TITAN Android application (mobile/, Expo SDK prebuild + Gradle). Builds a release APK and a Play App Bundle.
-# - Push / pull request: test build signed with a THROWAWAY key generated on the runner (artifact marked NE-PAS-PUBLIER).
-# - Manual run with "signing = upload": signs with the Play upload key kept in the repository secrets
-#   ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD (alias "titan", see mobile/docs/RELEASE.md).
+# - Every build is signed with a THROWAWAY key generated on the runner (artifact marked NE-PAS-PUBLIER, or NE-PAS-ENVOYER for a candidate).
+# - Manual run with "signing = upload": once the emulator journey passed, the « publish » job replaces that signature with the Play upload
+#   key. It is the only job that reads ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_PASSWORD (alias "titan"). It runs in
+#   the GitHub environment "play-upload" (the owner approves each run there), builds nothing and installs nothing (mobile/docs/RELEASE.md).
 # Nothing is ever uploaded to Google Play by this workflow.
 on:
   push:
@@ -80,8 +81,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -117,20 +118,20 @@ jobs:
     outputs:
       version_code: ${{ steps.version.outputs.code }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: ""
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -174,33 +175,19 @@ jobs:
               echo "::error::Un build destiné à Play doit lancer ads=live ET billing=true (V1.1 : AdMob et Google Play Billing sont inclus). Pour un envoi volontairement partiel, coche partial_release."; exit 1
             fi
           fi
-      - name: Clé de signature
-        env:
-          SIGNING: ${{ inputs.signing || 'throwaway' }}
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # Always a throwaway key: no secret is readable where npm packages and Gradle plugins run.
+      - name: Clé de signature jetable
         run: |
           store="$RUNNER_TEMP/titan-signing.p12"
-          if [ "$SIGNING" = "upload" ]; then
-            if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::secret ANDROID_KEYSTORE_BASE64 absent : impossible de signer avec la clé d'envoi"; exit 1; fi
-            echo "$KEYSTORE_BASE64" | base64 -d > "$store"
-            echo "TITAN_UPLOAD_STORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            # The key password defaults to the keystore password (written without a shell default expansion, which the release safety scan reads as a literal).
-            if [ -n "$KEY_PASSWORD" ]; then upload_key_pw="$KEY_PASSWORD"; else upload_key_pw="$KEYSTORE_PASSWORD"; fi
-            echo "TITAN_UPLOAD_KEY_PASSWORD=$upload_key_pw" >> "$GITHUB_ENV"
-            echo "SIGNING_LABEL=upload" >> "$GITHUB_ENV"
-          else
-            password=$(openssl rand -hex 16)
-            echo "::add-mask::$password"
-            keytool -genkeypair -noprompt -keystore "$store" -storetype PKCS12 -alias titan -keyalg RSA -keysize 4096 -validity 30 \
-              -storepass "$password" -keypass "$password" -dname "CN=TITAN essai, O=TITAN, C=FR"
-            echo "TITAN_UPLOAD_STORE_PASSWORD=$password" >> "$GITHUB_ENV"
-            echo "TITAN_UPLOAD_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
-            echo "SIGNING_LABEL=essai-NE-PAS-PUBLIER" >> "$GITHUB_ENV"
-          fi
+          password=$(openssl rand -hex 16)
+          echo "::add-mask::$password"
+          keytool -genkeypair -noprompt -keystore "$store" -storetype PKCS12 -alias titan -keyalg RSA -keysize 4096 -validity 30 \
+            -storepass "$password" -keypass "$password" -dname "CN=TITAN essai, O=TITAN, C=FR"
+          echo "TITAN_UPLOAD_STORE_PASSWORD=$password" >> "$GITHUB_ENV"
+          echo "TITAN_UPLOAD_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
           echo "TITAN_UPLOAD_STORE_FILE=$store" >> "$GITHUB_ENV"
           echo "TITAN_UPLOAD_KEY_ALIAS=titan" >> "$GITHUB_ENV"
+          echo "SIGNING_LABEL=${{ inputs.signing == 'upload' && 'candidat-NE-PAS-ENVOYER' || 'essai-NE-PAS-PUBLIER' }}" >> "$GITHUB_ENV"
       - name: Projet natif (expo prebuild)
         run: |
           npx expo prebuild --platform android --clean --no-install
@@ -256,15 +243,7 @@ jobs:
           test -s billing-versions.txt || { echo "::error::bibliothèque Play Billing absente de l'application"; exit 1; }
           [ "$(sed -E 's/.* -> //; s/.*://' billing-versions.txt | sort -u | wc -l)" = "1" ] || { echo "::error::plusieurs versions de Play Billing"; exit 1; }
           "$bt/apksigner" verify --print-certs "$apk" | tee signature.txt
-          # An upload build must carry the registered upload key, or Play Console rejects the bundle.
-          if [ "$SIGNING_LABEL" = "upload" ] && ! grep -q "SHA-256 digest: 8e359edea72e48f0760d1b7ff66494439bba4b5f7385de44c7cfa5929dec205c" signature.txt; then
-            echo "::error::la clé fournie n'est pas la clé d'envoi enregistrée (SHA-256 8E:35:…:20:5C)"; exit 1
-          fi
-          # The bundle sent to Play is checked too, not only the APK.
-          keytool -printcert -jarfile "$aab" > aab-signature.txt 2>&1 || true
-          if [ "$SIGNING_LABEL" = "upload" ] && ! tr -d ':' < aab-signature.txt | tr 'A-F' 'a-f' | grep -q "8e359edea72e48f0760d1b7ff66494439bba4b5f7385de44c7cfa5929dec205c"; then
-            cat aab-signature.txt; echo "::error::l'AAB n'est pas signé avec la clé d'envoi enregistrée"; exit 1
-          fi
+          keytool -printcert -jarfile "$aab" > aab-signature.txt
           unzip -l "$aab" | grep -q "base/manifest/AndroidManifest.xml"
           # No WebView-based UI: the app ships its own JS bundle and must not depend on the website at launch.
           unzip -l "$apk" | grep -q "assets/index.android.bundle" || { echo "::error::bundle JavaScript absent de l'APK"; exit 1; }
@@ -279,13 +258,30 @@ jobs:
           cp "$aab" "../artifacts/titan-$TITAN_VERSION_NAME-$TITAN_VERSION_CODE-$SIGNING_LABEL.aab"
           cp badging.txt permissions.txt signature.txt aab-signature.txt ../artifacts/
           (cd ../artifacts && sha256sum *.apk *.aab | tee SHA256SUMS.txt)
-      # An upload-signed bundle is only a CANDIDATE here (kept one day): the publish job below re-issues it under its final name
-      # only when the emulator journey passed, so a Play-ready file never exists for a build whose journey failed.
-      - uses: actions/upload-artifact@v4
+      # The job that holds the Play key only runs scripts/sign-release.sh: every build proves that script here on the real APK and AAB, with a
+      # second throwaway key, and proves that it refuses a key other than the expected one.
+      - name: Répétition de la signature d'envoi (clé jetable, aucun secret)
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/repetition.p12"
+          KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+          echo "::add-mask::$KEYSTORE_PASSWORD"
+          export KEYSTORE_PASSWORD
+          keytool -genkeypair -noprompt -keystore "$KEYSTORE_FILE" -storetype PKCS12 -alias titan -keyalg RSA -keysize 4096 -validity 30 \
+            -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD -dname "CN=TITAN repetition, O=TITAN, C=FR"
+          expected=$(keytool -exportcert -alias titan -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD | sha256sum | cut -d' ' -f1)
+          apk=$(ls ../artifacts/*.apk); aab=$(ls ../artifacts/*.aab); out="$RUNNER_TEMP/repetition"
+          EXPECTED_SHA256="$expected" scripts/sign-release.sh "$apk" "$aab" "$out/titan.apk" "$out/titan.aab"
+          other=$(printf 'une autre clé' | sha256sum | cut -d' ' -f1)
+          if refusal=$(EXPECTED_SHA256="$other" scripts/sign-release.sh "$apk" "$aab" "$out/refus.apk" "$out/refus.aab" 2>&1); then echo "::error::une autre clé que la clé attendue a été acceptée"; exit 1; fi
+          grep -q "n'est pas la clé attendue" <<< "$refusal" || { echo "$refusal"; exit 1; }
+          rm -rf "$out" "$KEYSTORE_FILE"
+      # A build meant for Play is only a CANDIDATE here (throwaway signature, kept one day): the publish job below signs it with the upload
+      # key only when the emulator journey passed, so a Play-ready file never exists for a build whose journey failed.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ${{ env.SIGNING_LABEL == 'upload' && format('candidat-{0}-ne-pas-envoyer', steps.version.outputs.code) || format('titan-android-{0}-{1}', steps.version.outputs.code, env.SIGNING_LABEL) }}
+          name: ${{ inputs.signing == 'upload' && format('candidat-{0}-ne-pas-envoyer', steps.version.outputs.code) || format('titan-android-{0}-{1}', steps.version.outputs.code, env.SIGNING_LABEL) }}
           path: artifacts/
-          retention-days: ${{ env.SIGNING_LABEL == 'upload' && 1 || 30 }}
+          retention-days: ${{ inputs.signing == 'upload' && 1 || 30 }}
           if-no-files-found: error
 
   publish:
@@ -294,18 +290,46 @@ jobs:
     if: always() && github.event_name == 'workflow_dispatch' && inputs.signing == 'upload' && needs.build.result == 'success' && (needs.e2e.result == 'success' || !inputs.e2e)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Settings › Environments › play-upload: the owner approves the run, from main only, and the three secrets exist there and nowhere else.
+    environment: play-upload
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          sparse-checkout: mobile/scripts
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: candidat-${{ needs.build.outputs.version_code }}-ne-pas-envoyer
           path: artifacts
       - name: Sommes de contrôle
         working-directory: artifacts
         run: sha256sum -c SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+      # The key exists as a file only while this step runs, and only for the script proven by the build job.
+      - name: Signature avec la clé d'envoi Play
+        working-directory: artifacts
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_SHA256: 8e359edea72e48f0760d1b7ff66494439bba4b5f7385de44c7cfa5929dec205c
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::secret ANDROID_KEYSTORE_BASE64 absent de l'environnement play-upload : impossible de signer avec la clé d'envoi"; exit 1; fi
+          export KEYSTORE_FILE="$RUNNER_TEMP/titan-upload.p12"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          (umask 077; printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_FILE")
+          unset KEYSTORE_BASE64
+          apk=$(ls *-candidat-NE-PAS-ENVOYER.apk); name=${apk%-candidat-NE-PAS-ENVOYER.apk}
+          ../mobile/scripts/sign-release.sh "$apk" "$name-candidat-NE-PAS-ENVOYER.aab" "../signed/$name-upload.apk" "../signed/$name-upload.aab"
+          cp badging.txt permissions.txt ../signed/
+          cd ../signed && sha256sum *.apk *.aab | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: titan-android-${{ needs.build.outputs.version_code }}-upload
-          path: artifacts/
+          path: signed/
           retention-days: 30
           if-no-files-found: error
 
@@ -321,20 +345,20 @@ jobs:
         # The same synthetic fixture is exercised against the deployed and candidate schemas.
         schema: ${{ fromJSON(inputs.e2e_post_migrations && '["production","after-migrations"]' || '["production"]') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: mobile/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: ""
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             ~/.gradle/caches
@@ -357,9 +381,16 @@ jobs:
           npx expo prebuild --platform android --clean --no-install
           scripts/install-ndk.sh
           cd android && ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
+      # A fixed version, compared with the checksum published beside it (checksums_sha256.txt of the release) before it is unpacked.
       - name: Maestro
+        env:
+          MAESTRO_VERSION: "2.14.0"
+          MAESTRO_SHA256: 8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500
         run: |
-          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/maestro.zip" "https://github.com/mobile-dev-inc/maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+          echo "$MAESTRO_SHA256  $RUNNER_TEMP/maestro.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          rm -rf "$HOME/.maestro" && mv "$RUNNER_TEMP/maestro" "$HOME/.maestro"
           "$HOME/.maestro/bin/maestro" --version
       - name: KVM
         run: |
@@ -376,7 +407,7 @@ jobs:
           done
           exit 1
       - name: Parcours sur émulateur (Android 14)
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           arch: x86_64
@@ -406,7 +437,7 @@ jobs:
         # bash (not the default sh -e) adds pipefail: a failed check must fail the step despite tee.
         shell: bash
         run: mkdir -p ../e2e-out && e2e/verify-backend.sh | tee ../e2e-out/server-checks.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: titan-android-e2e-preuves-${{ matrix.schema }}

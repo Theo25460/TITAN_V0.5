@@ -121,6 +121,15 @@
         "20261130106100",
         "20261130106200"
       ]
+    },
+    {
+      "name": "v2-10",
+      "title": "Moindre privilège sur les tables de réception (mission R1)",
+      "requires": "v2-09. En production, les huit migrations de `supabase/proposed` sont déjà passées après v2-09 : les empreintes « avant » et « après » ci-dessous sont celles d'une base sans elles, à remesurer quand elles rejoindront cette suite (mission R4). Ne pas appliquer ce paquet avant",
+      "out": "supabase/release-v2-10",
+      "versions": [
+        "20261226010100"
+      ]
     }
   ],
   "migrations": [
@@ -766,6 +775,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by A3 after an independent re-read: the same rule on every other coach read — table columns session_id/history no longer readable by API roles, portal assignments/cancel_assignment projected, follow-up row without days once out of contract, export coachFeedback.session_day gated.",
+      "edit": null
+    },
+    {
+      "lot": "R1",
+      "bundle": "v2-10",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226010100_least_privilege_intake.sql",
+        "version": "20261226010100",
+        "package": "supabase/release-v2-10",
+        "present": true,
+        "sha256": "a7fd715446916dfd631519c2775c192b0a62d2edb4b02999f28e7e2d2bcc9200"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by R1: the API roles keep only the intake rights an application still uses, the retired combat RPC is closed, and the audience table refuses new rows above 50 MB. No row is read or changed.",
       "edit": null
     }
   ]

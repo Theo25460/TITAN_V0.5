@@ -21,18 +21,18 @@ jobs:
 
     steps:
       - name: Recuperer le depot (historique complet pour la recherche de secrets)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Installer pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: 11.19.0
           run_install: false
 
       - name: Installer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -52,7 +52,7 @@ jobs:
         run: pnpm run history-scan
 
       - name: Archiver le site vérifié sans déploiement
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: titan-public-${{ github.sha }}
           path: dist/
@@ -61,7 +61,7 @@ jobs:
 
       - name: Archiver le rapport du bouclier SEO
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: seo-guard-${{ github.sha }}
           path: test-results/seo-guard/
@@ -78,7 +78,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - id: diff
@@ -103,12 +103,12 @@ jobs:
     # suite, same order, nothing skipped: only the ceiling moves, to the iOS workflow's 75 min.
     timeout-minutes: 75
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: 11.19.0
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -130,8 +130,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - name: Attendre la preview du commit testé, puis la contrôler
@@ -144,7 +144,7 @@ jobs:
           code=$?
           if [ "$code" = 3 ]; then echo "::warning title=Preview SEO non concluante::$PREVIEW n'a pas servi $HEAD_SHA à temps (preview désactivée, build Netlify en échec ou en attente). Le contrôle de l'artefact reste la garantie bloquante."; exit 0; fi
           exit $code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: seo-preview-${{ github.event.pull_request.head.sha }}
@@ -165,11 +165,11 @@ jobs:
         shell: bash
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Installer Python pour les contrats concurrents
         run: apt-get update && apt-get install -y --no-install-recommends python3
       # V1.6.4 added a Node proof to tools/db/test-migrations.sh (tools/db/test-history-migration.mjs): the PostgreSQL image has no Node.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Rejouer les migrations en attente et les tests SQL
