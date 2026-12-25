@@ -99,3 +99,31 @@ de club : leur fonction est fermée en production. Aucun écran ne dit que l'app
 | Un lien ouvre l'application fermée sur un onglet : le premier retour la quitte | le retour mène à l'Accueil | `portes.test.tsx`, « titan://evenements » et « titan://carriere » | **Oui, vérifié en rejouant le `linking.ts` de `main`** avec des onglets nus : aucun retour possible après `titan://progres`, `titan://seance`, `titan://plan` et `titan://capsules`. Des rappels publiés portent ces adresses. Cette branche avait déjà réparé Planning et Lettres ; les onglets le sont ici |
 | Semaine tenue déjà réclamée sur un autre appareil : l'écran dit « Réessaie dans un instant » et garde la ligne | il dit « Ces crédits sont déjà dans ton compte. », relit le serveur, retire la ligne | `semaineTenue.test.tsx`, « déjà réclamée » | **Oui, lu dans le code** : `EventsScreen` de `main` affiche l'erreur générale et ne relit rien. Aucun crédit n'est perdu ni donné deux fois : le serveur refuse |
 | Les défis de tout TITAN ne se chargent pas : Communauté, Défis n'en dit rien | une phrase et « Réessayer » | `ensembleTitan.test.tsx`, « une panne se dit » | **Non, lu dans le code** : `EventsScreen` de `main` dit l'erreur, avec un bouton. Le silence venait de la reconstruction, jamais publiée |
+
+## 2. Les treize parcours comptés
+
+On part de l'Accueil, sauf la première séance. Site : `tests/e2e/parcours.e2e.mjs`, 14 essais. Application :
+`mobile/__tests__/parcours.test.tsx`, 11 essais, dans l'application entière. Chaque nombre est celui de l'essai.
+
+| Parcours | Au plus | Site | Application |
+|---|---|---|---|
+| Première séance, depuis l'accueil public | 5 | 3 | 5 sans compte, 4 avec un compte neuf (`premiereSeance.test`) |
+| Refaire une séance habituelle | 3 | 3 | 3 |
+| Partir en direct | 3, sinon 4 | 3, sinon 4 | 3, sinon 4 (`portes.test`) |
+| Retrouver une séance d'il y a six mois | 4 | 3 | 3 |
+| Savoir si l'on progresse en course | 2, puis le sport | 2, puis 2 | 2, puis 2 |
+| Voir ses records | 2 | 2 | 2 |
+| Créer un objectif | 3 | 3 avec L10 première partie | 3 (`parcoursObjectif.test`, L10 première partie) |
+| Prévoir une séance | 4 | 3 avec L10 première partie | 3 |
+| Comprendre quoi faire dans l'aventure | 1 | 1 | 1 |
+| Inviter quelqu'un | 3 | 3 | 3 |
+| Lancer un défi | 5 | 5 | 5 |
+| Voir l'offre TITAN+ | 2 | 2 | 2 |
+| Changer de langue | 4 | 2, pages publiques | 4 |
+
+Trois touchers pour créer un objectif demandent `bb37745a` (L10 première partie) : sans lui, le Planning ouvre d'abord un menu. Joué sur un
+arbre réuni d'essai, jamais envoyé : 14 sur 14. Sur cette branche seule, « créer un objectif » et « prévoir » sont rouges.
+Le site connecté est en français ; ses pages publiques ont trois langues. L'application change de langue dans ses Réglages.
+
+Une limite, à corriger dans `js/app/seance.js` (chez L10 première partie) : sur le site, « trois touchers » vaut quand la dernière séance en
+direct a été lancée sur ce même navigateur. Si elle l'a été ailleurs, la page choisit « Déjà faite » avant de recevoir le journal.

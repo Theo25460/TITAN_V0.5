@@ -40,6 +40,9 @@ jest.mock("../src/lib/network", () => {
 jest.mock("expo-notifications", () => ({ ...jest.requireActual("expo-notifications"), getLastNotificationResponse: () => null }));
 jest.mock("expo-splash-screen", () => ({ hideAsync: async () => undefined }));
 
+// The first opening reads the whole application.
+jest.setTimeout(30_000);
+
 /** The flags the server gives: those of production that the screens read. */
 let mockDrapeaux: Record<string, boolean> = {};
 /** What the server answers by name, before the answers of the preview. */
