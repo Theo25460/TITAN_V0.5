@@ -326,7 +326,7 @@ Joués sur cette branche après la fusion du 25/12/2026 :
 
 ## 7. Les treize points de « Terminé »
 
-État de cette branche, le 25/12/2026. « Non joué ici » : la session principale le joue sur la version finale.
+État après la fusion de L10 dans `design/hd3`, le 25/12/2026.
 
 | Point | État | Preuve, ou ce qui manque |
 |---|---|---|
@@ -338,8 +338,8 @@ Joués sur cette branche après la fusion du 25/12/2026 :
 | 6. Écrans regardés aux cinq largeurs | vrai pour le site | les 55 écrans connectés photographiés et regardés un par un à 360, 390, 412, 834 et 1440 px, par une session. À 360 px, « Comparer » touchait « TITAN+ » : corrigé, `progres.e2e`. Application : 88 écrans mesurés sur l'aperçu, pas sur un téléphone |
 | 7. Accessibilité | en partie | zéro violation axe : `acces-ecrans.e2e`, trois comptes, 390 et 1440 px. Texte à 200 % : `grand-texte.e2e` et `feuilles-agrandies.e2e`. VoiceOver et TalkBack : à confirmer |
 | 8. Jetons, volets, cartes, étiquettes | en partie | section 3. Les anciennes feuilles gardent des valeurs en dur (DES-05) |
-| 9. `pnpm run verify` et toute la suite | non joué ici en entier | 42 fichiers de parcours sur la liste entière : section 6 |
-| 10. Calcul, base, sécurité | vrai | essais de calcul verts, aucune migration (`supabase` et `tools/db` identiques à `main`), `pnpm run test:db` vert le 25/12/2026 |
+| 9. `pnpm run verify` et toute la suite | vrai | `pnpm run verify` sans erreur, 1 907 tests du site, 2 641 tests de l'application ; parcours du navigateur : 1 887 sur 1 887 en local, puis verts sur GitHub avec la version finale (`401c3412`) |
+| 10. Calcul, base, sécurité | vrai | essais de calcul verts, aucune migration ajoutée par la reconstruction (celle de la PR 188 est à part, et n'est pas appliquée), `pnpm run test:db` vert le 25/12/2026 |
 | 11. Bouclier SEO | vrai | `node tools/seo-guard.mjs check --dist dist` |
 | 12. Appels au serveur | vrai, une réserve | dix pages mesurées, table dans `RECONSTRUCTION.md` : toutes égales ou en dessous de `main`. Le Planning fait un appel de plus la toute première fois sur un appareil neuf (`titan_coach_portal`), puis autant qu'avant |
 | 13. Cinq personnes | non vérifiable ici | le test n'a pas eu lieu ; aucun avis ne le remplace |

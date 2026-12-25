@@ -19,7 +19,7 @@ L'ordre de mission est [09](09-master-prompt-implementation.md) ; les décisions
 | L4 Accueil et planning | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L4.md` | [183](https://github.com/Theo25460/TITAN_V0.5/pull/183) | `design/hd3-l4-accueil` |
 | L8 Coaching | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; journal : `lots/L8.md` | [185](https://github.com/Theo25460/TITAN_V0.5/pull/185) | `design/hd3-l8-coaching` |
 | L9, seconde partie : vraies captures du produit sur le site public, page TITAN+ publique | Terminé, fusionné dans `design/hd3` le 25/12/2026 ; contient `main` du 24/12/2026 (textes sur la publicité Android). Journal : `lots/L9.md` | [186](https://github.com/Theo25460/TITAN_V0.5/pull/186) | `design/hd3-l9b-images` |
-| L10 Finitions | Construit, relu par un second agent, seize points repris. Se fusionne en dernier, quand tous les contrôles de la PR sont verts. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
+| L10 Finitions | Terminé, fusionné dans `design/hd3` le 25/12/2026, tous les contrôles verts. Relu par un second agent, seize points repris. Contient la PR 188 (droits de la base, chaîne de livraison), fusionnée entre-temps par le propriétaire. Journaux : `lots/L10.md` (première partie), `lots/L10-fin.md` (seconde partie, avec les treize points de « Terminé »). Table des fonctions : `FONCTIONS.md`. Preuves du registre : `PREUVES.md`. Images de tout le chantier : `captures/l10/` | [187](https://github.com/Theo25460/TITAN_V0.5/pull/187) | `design/hd3-l10b-fin` ; `design/hd3-l10-fonctions` prépare le prochain envoi |
 
 **`main` avance aussi.** Une autre session y a envoyé, le 24/12/2026, les textes vrais sur la publicité de l'application Android (décision du
 propriétaire : elle reste ouverte ; politique 20, CGU 12, fiche Play). `design/hd3` les reçoit par la seconde partie de L9, mot pour mot ; notre
@@ -27,7 +27,8 @@ politique devient la version 21, pour le seul nom du bouton « Gérer la mesure 
 publication** : `git fetch origin main && git log origin/design/hd3..origin/main`. S'il y a du nouveau, `main` se réunit dans le lot suivant.
 Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 
-**Publication** : le guide du propriétaire est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
+**Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
+sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
 ## Décisions du propriétaire
 
@@ -544,8 +545,9 @@ réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur
 | Retrait des anciens styles | 3 078 vues comparées avant et après, aucun écart de style |
 | Images du chantier | `captures/l10/` : téléphone, ordinateur, application |
 
-La suite complète des parcours du navigateur, rejouée en local sur une machine ralentie : 1 887 sur 1 887. Les contrôles de GitHub jouent sur la
-version finale de la PR 187 : leur résultat est dans la PR.
+La suite complète des parcours du navigateur, rejouée en local sur une machine ralentie : 1 887 sur 1 887. Sur GitHub, la version finale de la PR 187
+(`401c3412`) est verte partout : parcours du navigateur, Chrome Android 34 et 36, moteur de Safari, Safari sur iPhone simulé, parcours de l'application
+sur l'émulateur Android, lancement sur iPhone simulé, base vide.
 
 ## Appels au serveur : `main`, puis la nouvelle interface
 
