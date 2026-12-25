@@ -17,8 +17,8 @@
 .pf-main > :not(header) { max-inline-size: var(--lecture); }
 
 /* ---------- La personne et son niveau ---------- */
-.pf-moi { display: flex; align-items: center; gap: 18px; }
-.pf-moi > div { flex: 1; overflow-wrap: anywhere; }
+.pf-moi { display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
+.pf-moi > div { flex: 1; min-inline-size: min(100%, 8rem); overflow-wrap: anywhere; }
 .pf-portrait { flex: none; margin: 6px; border-radius: 50%; }
 .pf-portrait > img { border-radius: 50%; object-fit: cover; background: var(--creux-2); box-shadow: var(--fr, none); }
 .titan .pf-porte { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-height: var(--m-cible); color: var(--encre-2); font-size: var(--t-14); font-weight: 500; }
@@ -31,7 +31,7 @@
 
 /* ---------- Mon année et ma vitrine ---------- */
 .pf-sec { margin-top: 16px; }
-.pf-sec > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
+.pf-sec > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; }
 .pf-sec > h2 { margin-bottom: 8px; }
 .titan .pf-lien { display: inline-flex; align-items: center; min-height: var(--m-cible); margin-block: -8px; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; }
 .pf-chiffres { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: 6px; }
@@ -42,7 +42,7 @@
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
 .pf-sec > .bt { margin-top: 12px; }
 .pf-sec > .vide { margin-top: 12px; }
-.pf-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+.pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 10px; margin-top: 8px; }
 .pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
 .pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 .pf-medaille { flex: none; color: var(--monde, var(--encre-2)); }
@@ -130,7 +130,7 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .titan .pf-categories > .choix { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(max-content, 1fr); gap: 2px; padding: 4px; overflow-x: auto; border-radius: var(--r-moyen); background: var(--creux); }
 .titan .pf-categories button { min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); background: none; color: var(--encre-2); font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
 .titan .pf-categories button[aria-checked="true"] { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
-.titan .pf-grille { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px 4px; }
+.titan .pf-grille { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(96px, 5.2rem)), 1fr)); gap: 8px 4px; }
 .titan .pf-grille > button { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 0; padding: 10px 0; border: 2px solid transparent; border-radius: var(--r-grand); background: none; color: var(--encre); font-size: var(--t-16); font-weight: 400; font-stretch: 100%; text-align: center; }
 .titan .pf-grille > button[aria-checked="true"] { border-color: var(--espace); background: var(--creux); color: var(--encre); }
 .pf-grille > button { scroll-margin-block: 290px 190px; }
@@ -148,7 +148,7 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-geste > p + .bt { margin-inline-start: auto; }
 /* Un message ne couvre jamais le bouton qu'il commente. */
 body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 108px); }
-@media (min-width: 700px) { .titan .pf-grille { grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); } }
+@media (min-width: 700px) { .titan .pf-grille { grid-template-columns: repeat(auto-fill, minmax(max(116px, 5.2rem), 1fr)); } }
 @media (min-width: 1000px) {
   .titan #atelier.pf-atelier { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
   .pf-atelier > :not([data-zone="scene"]) { grid-column: 2; }

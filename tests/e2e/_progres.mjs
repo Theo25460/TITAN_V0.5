@@ -59,7 +59,7 @@ export const rangee = (page) => page.locator("dialog.feuille").waitFor({ state: 
 export const releve = (page, racine = "main") => page.evaluate((racine) => {
   const main = document.querySelector(racine), vu = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 2 && r.height > 2 && c.visibility !== "hidden" && c.display !== "none" && +c.opacity > 0.05; };
   const commandes = [...main.querySelectorAll("a[href],button,summary,input:not([type=hidden]),select,textarea,[role=button],[role=tab]")].filter(vu);
-  const dits = [...main.querySelectorAll(".hors-ecran")], mots = (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length;
+  const dits = [...main.querySelectorAll("*")].filter((e) => getComputedStyle(e).clipPath === "inset(50%)"), mots = (main.innerText.match(/[\p{L}\p{N}]+/gu) || []).length;
   dits.forEach((e) => { e.style.display = "none"; });
   const vus = main.innerText.replace(/(\d)[\u202f\u00a0](?=\d{3}(?!\d))/g, "$1").split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length; dits.forEach((e) => { e.style.display = ""; });
   return { mots, vus, ecrans: document.documentElement.scrollHeight / innerHeight, commandes: commandes.length,

@@ -2,7 +2,6 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 
 .pg-main > header { display: flex; flex-wrap: wrap; align-items: center; }
-.pg-main > header > h1 { flex: 1 0 auto; white-space: nowrap; }
 .pg-main > header { column-gap: 8px; }
 .pg-main > header > .pg-outils { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; }
 .pg-outils { margin-inline-start: auto; }
@@ -14,7 +13,7 @@
 .reponse { position: relative; margin-top: var(--m-section); }
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
 .puces + .pg-courbes > .reponse:first-child { margin-top: 20px; }
-.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 16px; }
+.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 12px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
 .valeurs :is(th, td) { min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--trait); text-align: start; font-weight: 500; }
@@ -27,9 +26,11 @@
 .totaux { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, auto)); justify-content: space-between; gap: 16px 8px; margin: 0; }
 .totaux > div { display: flex; flex-direction: column; }
 .totaux dd { margin: 0; white-space: nowrap; }
-@media (max-width: 379.98px) { .totaux { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Petit écran ou texte agrandi : deux nombres par ligne, puis un. */
+.pg-totaux { container-type: inline-size; }
+@container (max-width: 21.2rem) { .totaux { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 40%)), 1fr)); } }
 .vide:not(:first-child) { margin-top: 20px; }
-.pg-suite { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 20px; }
+.pg-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8rem, 40%)), 1fr)); gap: 10px; margin-top: 20px; }
 .pg-suite > :last-child { grid-column: 1 / -1; }
 .pg-totaux[data-avant] { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; }
 .pg-totaux[data-avant] > h2 { text-wrap: balance; }

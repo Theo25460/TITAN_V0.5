@@ -79,8 +79,10 @@ test("À 320 px de large : les sept jours, le mois et la feuille « Prévoir » 
     assert.equal(await large(), 0);
     const nom = await page.locator(".pl-jour[aria-current=date] .pl-quoi").boundingBox(), bouton = await page.locator(".pl-jour[aria-current=date]").getByRole("link", { name: /Démarrer/ }).boundingBox();
     assert.ok(bouton.y >= nom.y + nom.height, "« Démarrer » passe sous le nom, qui garde ses mots entiers");
+    await page.evaluate(() => { window.state.user.favoriteSports = ["yoga"]; });
     await page.locator("[data-prevoir]").first().tap();
     await feuille(page).waitFor();
+    assert.match(await texte(feuille(page).getByRole("radio").first()), /Yoga/, "le favori choisi dans « Mes sports » vient en premier");
     assert.equal(await large(), 0);
     await page.keyboard.press("Escape");
     await fermee(page);
@@ -578,7 +580,7 @@ const bureau = { width: 1440, height: 900, contexte: { hasTouch: false } };
 test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glisser et le clavier déplacent une séance", async () => {
   const { page, context, erreurs } = await semaine(seances("gym-thu"), bureau);
   try {
-    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.equal(await texte(page.locator("h1#pl-titre")), "Planning, Novembre");
     const mois = await page.locator(".pl-mois").boundingBox();
     assert.ok(mois.y + mois.height <= 900, "le mois tient sans défiler");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -612,7 +614,7 @@ test("PLA-12 : à 1440 × 900 le mois s'ouvre d'office et tient en entier ; glis
 test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi la ligne du lundi, le choix, la pause, la comparaison suivie et les séances qui arrivent", async () => {
   const { page, context, erreurs } = await ouvrir("/prevoir", { logs: bilans(...S4), schedule: SUIVI, now: LUNDI, ...bureau });
   try {
-    assert.equal(await texte(page.locator("#pl-titre")), "Novembre");
+    assert.equal(await texte(page.locator("h1#pl-titre")), "Planning, Novembre");
     assert.match(await texte(page.locator("[data-lundi]")), /^Semaine dernière : 3 faites, 3 h 20/);
     await page.locator("[data-lundi]").click();
     await feuille(page).getByRole("radio", { name: /déplace/ }).click();
@@ -624,7 +626,7 @@ test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi l
     assert.equal(await page.locator("[data-choix-de]").count(), 1, "ce qui a été décidé se voit et s'annule d'ici");
     // Ces lignes parlent de cette semaine : un autre mois ne les montre pas.
     await page.locator('.pl-fleches [data-sens="1"]').click();
-    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Décembre");
+    assert.equal(await jusqua(page.locator("#pl-titre"), /Décembre/), "Planning, Décembre");
     assert.equal(await page.locator(".pl-pause, [data-choix-de]").count(), 0);
     await page.locator("[data-ici]").click();
     await page.locator(".pl-pause [data-pause]").click();
@@ -639,6 +641,41 @@ test("PLA-07, PLA-12 : sur un ordinateur, le mois ouvert d'office montre aussi l
     assert.equal(await texte(page.locator("[data-partielle]")), "Les séances de ce mois arrivent.");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
+});
+
+test("PLA-12, NAV-20 : à partir de 1000 px, une seule ligne en tête : le mois ou la semaine est le titre de la page, ses commandes sont en face", async () => {
+  for (const width of [390, 834, 1000, 1100, 1440]) {
+    const { page, context, erreurs } = await semaine(seances("gym-thu"), { width, height: 900, contexte: { hasTouch: false } });
+    try {
+      const tete = () => page.evaluate(() => {
+        const milieu = (el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }, h1 = document.querySelector("main h1"), cache = h1.querySelector(".hors-ecran");
+        const vu = [...h1.childNodes].filter((n) => n !== cache).map((n) => n.textContent).join("").replace(/\s+/g, " ").trim();
+        return { vu, dit: h1.textContent.replace(/\s+/g, " ").trim(), h1: document.querySelectorAll("h1").length, h2: [...document.querySelectorAll("main h2")].filter((h) => h.textContent.replace(/\s+/g, " ").trim() === vu).length,
+          ligne: [...document.querySelectorAll('[data-sens], [data-outils] [data-vers], [data-outils] [data-prevoir]')].every((b) => Math.abs(milieu(b) - milieu(h1)) <= 2), dehors: document.documentElement.scrollWidth > innerWidth };
+      });
+      const large = width >= 1000;
+      if (large && await page.locator(".pl-jour").count()) await page.locator('[data-vers="mois"]').click();
+      if (!large) {
+        assert.deepEqual(await tete(), { vu: "Planning", dit: "Planning", h1: 1, h2: 0, ligne: false, dehors: false }, `${width}`);
+        assert.equal(await texte(page.locator("h2#pl-titre")), "16 au 22 novembre", `${width} : la semaine sous le titre`);
+        continue;
+      }
+      await page.locator(".pl-mois").waitFor();
+      assert.deepEqual(await tete(), { vu: "Novembre", dit: "Planning, Novembre", h1: 1, h2: 0, ligne: true, dehors: false }, `${width}`);
+      await page.locator('[data-vers="semaine"]').click();
+      await page.locator(".pl-jour").first().waitFor();
+      assert.deepEqual(await tete(), { vu: "16 au 22 novembre", dit: "Planning, 16 au 22 novembre", h1: 1, h2: 0, ligne: true, dehors: false }, `${width}`);
+      await page.locator('[data-sens="1"]').click();
+      assert.equal(await jusqua(page.locator("[data-annonce]"), /23 au 29/), "23 au 29 novembre", "la période choisie s'annonce sans redire le nom de l'écran");
+      await page.locator("[data-ici]").click();
+      assert.equal(await focus(page.locator("h1")), true, "« Aujourd'hui » rend le clavier au titre");
+      // Une fenêtre qui rétrécit retrouve le titre du téléphone, et l'inverse.
+      await page.setViewportSize({ width: 820, height: 900 });
+      await page.locator("h2#pl-titre").waitFor();
+      assert.equal(await texte(page.locator("h1")), "Planning");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
 });
 
 test("PLA-12 : au téléphone, « Mois » montre les sports de chaque jour et ouvre la semaine touchée", async () => {

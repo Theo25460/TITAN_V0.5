@@ -2,6 +2,7 @@
    ligne du lundi, l'objectif et le programme en bas. Les vrais écrans et les vraies règles, sur des données inventées. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import * as RN from "react-native";
 import { Prevision, Programmes } from "../src/core/planning";
 import { TrainingBlock, WeekPlan, type Schedule } from "../src/core";
 import type { Goal } from "../src/core/types";
@@ -55,6 +56,15 @@ test("PLA-02 : la séance d'aujourd'hui part d'un toucher, avec sa durée pour b
   expect(dit("demarrer-2026-12-21/3")).toBe("Démarrer Fractionné");
   fireEvent.press(screen.getByTestId("demarrer-2026-12-21/3"));
   expect(mockNav.navigate).toHaveBeenCalledWith("LiveSession", { sport: "running", start: expect.objectContaining({ goal: { kind: "time", value: 45 } }) });
+});
+
+test("un jour passé sans séance tient sur une ligne fine : sa date à l'écran, « Repos » pour le lecteur d'écran", async () => {
+  const taille = jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  poser({ logs: [FAITS()[0]!] });
+  await ouvrir();
+  expect(dans("planning-jour-2026-12-22").replace(/\s+/g, " ")).toBe("Mar 22");
+  expect(screen.getByLabelText("mardi 22 décembre, Repos")).toBeTruthy();
+  taille.mockRestore();
 });
 
 test("un jour libre propose de prévoir ; un jour passé sans séance dit seulement « Repos »", async () => {

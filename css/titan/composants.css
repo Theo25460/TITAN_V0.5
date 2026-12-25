@@ -57,7 +57,9 @@
 .titan .bt.c:active { background: var(--creux-2); opacity: 1; }
 .bt:disabled { opacity: .45; cursor: default; }
 .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 10px; }
-.duo.a { grid-template-columns: 3fr 2fr; }
+.duo.a { display: flex; flex-wrap: wrap; }
+.duo.a > * { flex: 2 1 0; min-inline-size: min-content; overflow-wrap: normal; }
+.duo.a > :first-child { flex-grow: 3; }
 .titan .ib { position: relative; width: var(--m-cible); height: var(--m-cible); flex: none; display: grid; place-items: center; border-radius: var(--r-moyen); }
 .ib:active { background: var(--creux); }
 .ib .pt { position: absolute; top: 8px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--espace); border: 2px solid var(--fond); }
@@ -66,6 +68,10 @@
 .titan .lig { display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--m-rangee); padding-block: 12px; }
 .lig + .lig { border-top: 1px solid var(--trait); }
 .lig .c { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+/* Texte agrandi : quand le libellé et la valeur ne tiennent pas côte à côte, la valeur passe dessous, en entier. */
+.titan .lig:has(> :is(.d, .bt)) { flex-wrap: wrap; }
+.titan .lig:has(> :is(.d, .bt)) > .c:not(.bt) { min-inline-size: min(100%, 5.5rem); }
+.titan .lig > :is(.d, .bt) { margin-inline-start: auto; }
 .lig .d { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: end; }
 .lig .fin { width: 20px; height: 20px; color: var(--encre-2); }
 .lig .bt { width: auto; flex: none; }
@@ -192,6 +198,7 @@
 .gr-x { position: relative; height: 1.33em; margin-top: 6px; }
 .gr-barres > .gr-x { margin-inline-end: 40px; }
 .gr-ligne > .gr-x { margin-inline: 4px 52px; }
+.titan .gr-x { font-size: min(var(--t-12), 4.6vw); }
 .gr-x > span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .gr-x > .debut { transform: none; }
 .gr-x > .fin { transform: translateX(-100%); }

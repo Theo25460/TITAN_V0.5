@@ -44,9 +44,10 @@
   }
   function jourHtml(j) {
     const d = date(j.jour), long = V().jourLong(j.jour);
-    const dedans = [...j.faites.map(faite), ...j.prevues.map(prevue)].join("") || (j.passe ? `<div class="lig pl-repos"><span class="c t-secondaire">${ecrire(T("repos"))}</span></div>`
+    const seances = [...j.faites.map(faite), ...j.prevues.map(prevue)].join("");
+    const dedans = seances || (j.passe ? `<div class="lig pl-repos"><span class="c t-secondaire">${ecrire(T("repos"))}</span></div>`
       : `<button type="button" class="lig pl-repos" data-prevoir="${j.jour}" aria-haspopup="dialog" aria-label="${esc(T("prevoirLe", { jour: long }))}"><span class="c t-secondaire">${ecrire(T("repos"))}</span>${UI.icone("plus", "fin")}</button>`);
-    return `<li class="pl-jour${j.aujourdhui ? " auj" : ""}" data-jour="${j.jour}"${j.aujourdhui ? ' aria-current="date"' : ""}><p class="pl-date"><span aria-hidden="true">${ecrire(majuscule(d.toLocaleDateString("fr-FR", { weekday: "short" })).replace(".", ""))}<b>${d.getDate()}</b></span>${cache(long)}</p><div class="pl-suite">${dedans}</div></li>`;
+    return `<li class="pl-jour${j.aujourdhui ? " auj" : ""}${j.passe && !seances ? " sans" : ""}" data-jour="${j.jour}"${j.aujourdhui ? ' aria-current="date"' : ""}><p class="pl-date"><span aria-hidden="true">${ecrire(majuscule(d.toLocaleDateString("fr-FR", { weekday: "short" })).replace(".", ""))}<b>${d.getDate()}</b></span>${cache(long)}</p><div class="pl-suite">${dedans}</div></li>`;
   }
   const joursHtml = (s, { vide = false } = {}) => `<ol class="pl-jours${vide ? " rien" : ""}">${s.jours.map(jourHtml).join("")}</ol>`;
 
@@ -113,9 +114,10 @@
   if (typeof document === "undefined") return;
 
   /* ---------- La page ---------- */
-  const zone = document.getElementById("prevoir"), outils = document.querySelector("[data-outils]");
+  const zone = document.getElementById("prevoir"), outils = document.querySelector("[data-outils]"), h1 = document.querySelector(".asc-page-head > h1"), NOM = h1?.innerHTML || "";
   if (!zone) return;
-  const grand = matchMedia("(min-width: 1100px)"), LOIN = 25;
+  // large : une seule ligne en tête, et le titre de la page est la période que l'on voit. Plus étroit, la période a sa barre sous « Planning ».
+  const grand = matchMedia("(min-width: 1100px)"), large = matchMedia("(min-width: 1000px)"), LOIN = 25;
   let contexte = null, objectifs = [], illisibles = false, sequence = 0, attendu = false, vus = "", panne = "";
   const lireAdresse = () => {
     const q = new URLSearchParams(location.search), n = Math.trunc(Number(q.get("semaine"))) || 0, m = q.get("mois") || "";
@@ -130,6 +132,7 @@
     sequence++; contexte = null; objectifs = []; illisibles = false; panne = "";
     zone.innerHTML = UI.squelette({ nombre: 7 });
     if (outils) outils.innerHTML = "";
+    titrer();
     zone.removeAttribute("data-pret");
     zone.setAttribute("aria-busy", "true");
   }
@@ -171,9 +174,21 @@
   const fleche = (sens, nom) => UI.boutonIcone({ icone: sens < 0 ? "chevronLeft" : "chevron", nom, attrs: { "data-sens": sens } });
   const PREVOIR = { "data-prevoir": "", "aria-haspopup": "dialog" };
   const bascule = () => { const vers = vue() === "mois" ? "semaine" : "mois"; return UI.bouton({ libelle: T(vers === "mois" ? "vueMois" : "vueSemaine"), genre: "second", petit: true, attrs: { "data-vers": vers } }); };
-  function barreHtml(titre, sous, { ici, noms }) {
+  const periode = () => (vue() === "mois" ? nomMois(ou.mois || aujourdhui().slice(0, 7), aujourdhui()) : nomSemaine(lundi()));
+  const titrePeriode = () => document.getElementById("pl-titre");
+  /** Le titre de la page : « Planning » au téléphone ; la période en grand, « Planning, » restant dit au lecteur d'écran. */
+  function titrer() {
+    if (!h1) return;
+    UI.poser(h1, large.matches ? `<span class="hors-ecran">${NOM}, </span>${ecrire(periode())}` : NOM);
+    if (large.matches) { h1.id = "pl-titre"; h1.tabIndex = -1; } else { h1.removeAttribute("id"); h1.removeAttribute("tabindex"); }
+  }
+  /** La barre se pose sous le titre ; en grand, ses commandes rejoignent la ligne du titre. */
+  function barre(titre, sous, { ici, noms }) {
     const nom = `<h2 class="t-section" id="pl-titre" tabindex="-1">${ecrire(titre)}</h2>`, detail = sous ? `<p class="t-secondaire">${ecrire(sous)}</p>` : "", fleches = `<div class="pl-fleches">${fleche(-1, noms[0])}${fleche(1, noms[1])}</div>`, retour = ici ? "" : UI.bouton({ libelle: T("retour"), genre: "texte", petit: true, attrs: { "data-ici": true } });
-    return grand.matches ? `<div class="pl-barre">${nom}${fleches}${retour}${detail}</div>` : `<div class="pl-barre"><div class="c">${nom}${detail}</div>${retour}${fleches}</div>`;
+    const ajouter = large.matches ? UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR });
+    titrer();
+    if (outils) UI.poser(outils, large.matches ? `${fleches}${retour}${detail}${bascule()}${ajouter}` : `${bascule()}${ajouter}`);
+    UI.poser(partie("barre"), large.matches ? "" : `<div class="pl-barre"><div class="c">${nom}${detail}</div>${retour}${fleches}</div>`);
   }
 
   function dessiner() {
@@ -182,7 +197,6 @@
     if (perdu && !panne && navigator.onLine) return;
     charpente();
     const today = aujourdhui(), enMois = vue() === "mois", schedule = root.state.user.schedule || {};
-    if (outils) UI.poser(outils, `${bascule()}${grand.matches ? UI.bouton({ libelle: T("prevoir"), icone: "plus", petit: true, attrs: PREVOIR }) : UI.boutonIcone({ icone: "plus", nom: T("prevoirSeance"), attrs: PREVOIR })}`);
     zone.dataset.vue = enMois ? "mois" : "semaine";
     const cetteSemaine = lireSemaine(W().weekOf(today)), programme = (D().blocks?.() || []).filter((b) => ["active", "upcoming"].includes(b.state)).sort((a, b) => a.start.localeCompare(b.start))[0] || null;
     // Sans le carnet, on sait ce qui est prévu, pas ce qui a été fait : ni jour passé, ni séance dite manquée, ni nombre.
@@ -192,15 +206,15 @@
     if (enMois) {
       const cle = ou.mois || today.slice(0, 7), ici = cle === today.slice(0, 7), m = P().mois(schedule, K().activeLogs(D().logs(), new Date()), { mois: cle, today, zone: fuseau(), pauses: D().cadenceSettings().pauses });
       UI.poser(partie("lundi"), haut || (ici ? lundiHtml(semaineDerniere(today)) : ""));
-      UI.poser(partie("barre"), barreHtml(nomMois(cle, today), compteMois(m), { ici, noms: [T("moisAvant"), T("moisApres")] }));
+      barre(periode(), compteMois(m), { ici, noms: [T("moisAvant"), T("moisApres")] });
       UI.poser(partie("jours"), `${ici ? pauseHtml(cetteSemaine.vue) : ""}${moisHtml({ ...m, semaines: m.semaines.map(connus) }, { today, large: grand.matches })}${arrivent(m.semaines[0][0].jour, "partielleMois")}`);
       UI.poser(partie("bas"), (ici ? decide(W().weekOf(today)) : "") + basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles }));
     } else {
       const k = lundi(), { vue: v, s } = ou.recul ? lireSemaine(k) : cetteSemaine, rien = !perdu && !ou.recul && !s.prevues && !s.faites && !programme, jours = perdu ? connus(s.jours.filter((j) => !j.passe)) : s.jours;
       UI.poser(partie("lundi"), haut || (ou.recul ? "" : lundiHtml(semaineDerniere(today))));
-      UI.poser(partie("barre"), barreHtml(nomSemaine(k), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] }));
+      barre(periode(), perdu ? "" : compte(s), { ici: !ou.recul, noms: [T("avant"), T("apres")] });
       UI.poser(partie("jours"), `${pauseHtml(v)}${jours.length ? joursHtml({ jours }, { vide: rien }) : ""}${arrivent(k, "partielle")}${rien ? UI.bouton({ libelle: T("prevoirSeance"), attrs: { "data-prevoir": "", "aria-haspopup": "dialog" } }) : ""}`);
-      UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favorites, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
+      UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }
     zone.setAttribute("aria-busy", "false");
   }
@@ -247,7 +261,7 @@
     try { await root.syncWithSupabase?.(); } catch { /* la phrase revient */ }
     if (!courant(c)) return;
     panne = inconnu() ? "oui" : ""; dessiner();
-    if (document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire]") || zone.querySelector("#pl-titre"))?.focus({ preventScroll: true });
+    if (document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire]") || titrePeriode())?.focus({ preventScroll: true });
   }
   /** La séance prévue que nomme une rangée, relue au moment du geste. */
   function trouver(id) {
@@ -255,7 +269,7 @@
     return { prevue: s.jours.flatMap((j) => j.prevues).find((p) => p.id === id) || null, v };
   }
   /** Après une feuille, la rangée a pu être redessinée : le clavier revient sur elle, ou sur le jour. */
-  const revenir = (selecteur) => () => requestAnimationFrame(() => requestAnimationFrame(() => { if (document.activeElement === document.body && !document.querySelector("dialog[open]")) /** @type {HTMLElement | null} */ (zone.querySelector(selecteur) || zone.querySelector("#pl-titre"))?.focus({ preventScroll: true }); }));
+  const revenir = (selecteur) => () => requestAnimationFrame(() => requestAnimationFrame(() => { if (document.activeElement === document.body && !document.querySelector("dialog[open]")) /** @type {HTMLElement | null} */ (document.querySelector(selecteur) || titrePeriode())?.focus({ preventScroll: true }); }));
   /** Le premier jour libre à partir d'aujourd'hui : « + » le propose. */
   function jourLibre() {
     const today = aujourdhui();
@@ -298,9 +312,9 @@
       const sens = Number(d.sens);
       if (vue() === "mois") { const m = date(`${ou.mois || aujourdhui().slice(0, 7)}-01`); m.setMonth(m.getMonth() + sens); aller({ mois: F().dateKey(m).slice(0, 7) }); } else aller({ recul: ou.recul - sens });
       dessiner();
-      return dire(zone.querySelector("#pl-titre")?.textContent || "");
+      return dire(periode());
     }
-    if ("ici" in d) { aller({ recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (zone.querySelector("#pl-titre"))?.focus({ preventScroll: true }); }
+    if ("ici" in d) { aller({ recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (titrePeriode())?.focus({ preventScroll: true }); }
     if (d.vers) { aller({ vue: d.vers, recul: 0, mois: "" }); dessiner(); return void /** @type {HTMLElement | null} */ (document.querySelector("[data-vers]"))?.focus({ preventScroll: true }); }
     if (d.pause) return void D().togglePause(d.pause);
     if (d.choixBilan) return void root.TitanBilanSemaine.annuler(d.choixBilan);
@@ -345,7 +359,8 @@
   root.addEventListener("titan:account-changed", () => { void lireObjectifs(); redessiner(); });
   root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redessiner(); });
-  grand.addEventListener("change", redessiner);
+  for (const m of [grand, large]) m.addEventListener("change", redessiner);
+  titrer();
   const partir = () => { S()?.ensure?.(); void lireObjectifs(); dessiner(); };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

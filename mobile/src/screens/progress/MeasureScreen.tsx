@@ -52,10 +52,11 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
   );
 }
 
-/** Ta semaine à côté de tes semaines habituelles : un nombre, sans conseil. */
+/** Ta semaine à côté de tes semaines habituelles : un nombre, sans conseil. Le lundi matin, « 0 % » n'apprend rien : la phrase attend la première. */
 function habitude(logs: Parameters<typeof Questions.load>[0]): string {
   const l = Questions.load(logs);
-  return l.enough ? t("progres.chargeHabitude", { pct: Math.round(l.ratio * 100) }) : t("progres.chargeManque");
+  if (!l.enough) return t("progres.chargeManque");
+  return l.week > 0 ? t("progres.chargeHabitude", { pct: Math.round(l.ratio * 100) }) : t("progres.chargeAttend");
 }
 
 const styles = StyleSheet.create({ corps: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 16 } });

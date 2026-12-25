@@ -74,10 +74,12 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
     );
   };
   const rien = !j.faites.length && !j.prevues.length;
+  // Un jour passé où rien n'était prévu ne porte aucun geste : une ligne fine, sa date ; « Repos » est dit au lecteur d'écran.
+  const fine = rien && j.passe && !vide && !dessous;
   return (
     <View style={[styles.jour, !premier && styles.trait, dessous && styles.dessous]} testID={`planning-jour-${j.jour}`}>
-      <View accessible accessibilityLabel={long} accessibilityRole="header" style={[styles.date, { width: dessous ? undefined : DATE }, vide && styles.dateVide, dessous && { paddingTop: 8, minHeight: 0 }]}>
-        <View style={dessous || vide ? styles.dateLigne : { gap: 1 }}>
+      <View accessible accessibilityLabel={fine ? dit(t("planning.repos")) : long} accessibilityRole="header" style={[styles.date, { width: dessous ? undefined : DATE }, vide && styles.dateVide, fine && styles.dateFine, dessous && { paddingTop: 8, minHeight: 0 }]}>
+        <View style={dessous || vide || fine ? styles.dateLigne : { gap: 1 }}>
           <Txt as="secondary" maxFontSizeMultiplier={dessous ? undefined : LARGE}>{majuscule(formatDate(d, { weekday: "short" })).replace(".", "")}</Txt>
           <Txt as="row" color={j.aujourdhui ? space.accent : undefined} maxFontSizeMultiplier={dessous ? undefined : LARGE}>{formatDate(d, { day: "numeric" }).replace(/\D/g, "")}</Txt>
         </View>
@@ -85,7 +87,7 @@ function Jour({ j, premier, vide, gestes }: { j: JourLu; premier: boolean; vide:
       <View style={dessous ? undefined : { flex: 1 }}>
         {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={resume(log)} dit={dit(Sports.label(log.sport), resume(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
         {j.prevues.map(prevue)}
-        {!rien ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
+        {!rien || fine ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
           <Tap onPress={() => gestes.prevoir(j.jour)} accessibilityLabel={t("planning.prevoirLe", { jour: long })} style={[styles.repos, vide && styles.reposVide]} testID={`repos-${j.jour}`}>
             <Txt as="secondary" style={{ flex: 1 }}>{t("planning.repos")}</Txt><Icon name="plus" size={22} color={colors.tx2} />
           </Tap>
@@ -133,6 +135,7 @@ const styles = StyleSheet.create({
   trait: { borderTopWidth: 1, borderTopColor: colors.line2 },
   date: { minHeight: layout.row, justifyContent: "center" },
   dateVide: { minHeight: 50, width: 64 },
+  dateFine: { minHeight: 28, width: undefined },
   dateLigne: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   evenement: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 8 },
   mots: { flex: 1, gap: 2 },
