@@ -72,11 +72,18 @@ export const ENTREE = {
 };
 /** Sert la copie construite et ouvre un navigateur dont aucun appel ne sort. instant : le jour et l'heure du compte inventé et de la page. */
 export async function ouvrir(copie, nom, { instant = "" } = {}) {
-  const R = `${resolve(copie)}/`, port = 21000 + Math.floor(Math.random() * 30000);
+  const R = `${resolve(copie)}/`;
   const [{ connectedScript }, { profil }, { HORS_LIGNE }] = await Promise.all(["tools/visual/fixture-connected.mjs", "tools/visual/profils.mjs", "tools/lib/hors-ligne.mjs"].map((f) => import(R + f)));
-  const serveur = spawn("node", [`${R}tools/serve-public.mjs`, String(port)], { cwd: R, stdio: "ignore" });
-  // Le serveur local répond : sur une machine chargée, un délai fixe ne suffisait pas toujours.
-  for (let i = 0; i < 100; i++) { if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
+  // Un port sous ceux que le système prête aux connexions, repris si quelqu'un le tient déjà ; puis on attend que le serveur local réponde.
+  let port, serveur, pret = false;
+  for (let essai = 0; essai < 5 && !pret; essai++) {
+    port = 21000 + Math.floor(Math.random() * 11000);
+    serveur = spawn("node", [`${R}tools/serve-public.mjs`, String(port)], { cwd: R, stdio: "ignore" });
+    let parti = false;
+    serveur.once("exit", () => { parti = true; });
+    for (let i = 0; i < 150 && !parti && !pret; i++) { await new Promise((r) => setTimeout(r, 100)); pret = !parti && await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false); }
+    if (!pret) serveur.kill();
+  }
   const chrome = process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
   const navigateur = await chromium.launch({ executablePath: chrome, args: HORS_LIGNE }), donnees = profil(nom, { flags: "production", ...(instant ? { now: new Date(instant) } : {}) });
   return {

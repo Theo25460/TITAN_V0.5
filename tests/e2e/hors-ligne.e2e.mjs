@@ -62,8 +62,9 @@ for (const [largeur, taille] of [[390, 100], [320, 200]]) test(`AID-04 : à ${la
         await page.keyboard.press("Escape");
       }
       await contexte.setOffline(false);
+      // Une page qui se redessine enlève et repose son bandeau : on attend d'abord que le retour se dise, puis que le bandeau parte.
+      await dit.filter({ hasText: /^De nouveau en ligne\.$/ }).waitFor({ state: "attached" });
       await bandeau.waitFor({ state: "detached" });
-      assert.equal(await dit.textContent(), "De nouveau en ligne.", `${nom} : le retour est dit`);
       assert.ok(await region.evaluate((e) => e.isConnected), `${nom} : la même région, du début à la fin`);
       assert.deepEqual(erreurs, []);
       await page.close();
