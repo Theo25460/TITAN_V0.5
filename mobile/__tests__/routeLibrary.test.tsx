@@ -2,7 +2,7 @@
    the phone while the server cannot, deletion after a confirmation (server row and phone copy), following a route from the copy
    kept on the phone, and the offline list. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { GpsNav, type NavRoute } from "../src/core";
 import {
   addToLibrary, currentRouteId, flushLibraryRoutes, listOfflineRoutes, loadRouteForFollow, MAX_OFFLINE_ROUTES, pendingLibraryRoutes, routeNotes, saveRouteOffline, _resetLibraryForTests, type LibrarySaver,
@@ -224,7 +224,9 @@ test("list: name or sport and date, origin, search by name; a full library says 
   expect(await screen.findByText("Tour du lac")).toBeTruthy();
   expect(screen.getByText("Importé")).toBeTruthy();
   expect(screen.getByText("Enregistré")).toBeTruthy();
-  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied · .*2026, Enregistré, 5[,.]3\s?km$/);
+  expect(screen.getByTestId(`route-${R2}`).props.accessibilityLabel).toMatch(/^Course à pied · .*2026, Enregistré, 5[,.]3\s?km, D\+ 42\s?m$/);
+  // DES-10 : deux informations au plus sous le nom ; l'icône dit le sport, la page du parcours la date et la durée.
+  expect(within(screen.getByTestId(`route-${R2}`)).getByText(/^5,3\s?km, D\+ 42\s?m$/)).toBeTruthy();
   fireEvent.changeText(screen.getByTestId("routes-search"), "LAC");
   expect(screen.queryByTestId(`route-${R2}`)).toBeNull();
   expect(screen.getByTestId(`route-${R1}`)).toBeTruthy();

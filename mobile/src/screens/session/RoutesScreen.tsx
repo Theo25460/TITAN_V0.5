@@ -13,7 +13,6 @@ import { Alert } from "../../components/Dialog";
 import { Field } from "../../components/Field";
 import { Tap } from "../../components/Pressable";
 import { Sheet } from "../../components/Sheet";
-import { SportChip } from "../../components/SportPicker";
 import { ToggleRow } from "../../components/Toggle";
 import { Card } from "../../components/Card";
 import { DrawMap, openingView } from "../../components/DrawMap";
@@ -45,7 +44,7 @@ import type { RootParams } from "../../navigation/types";
 import { colors, layout, radius, space } from "../../theme/tokens";
 import { SpaceProvider } from "../../theme/space";
 import { Button as MainButton } from "../../ui/Button";
-import { SearchField, Segmented } from "../../ui/Controls";
+import { Chip as Choice, SearchField, Segmented } from "../../ui/Controls";
 import { ListRow, Section, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { PoiRows, PointsList, usePoints } from "./Points";
@@ -147,6 +146,8 @@ export type LibraryRow = Omit<api.LibraryRoute, "origin"> & { origin: Origin; ti
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const titleOf = (r: { name?: string | null; sport: string; startedAt?: string | null }) => r.name?.trim() || `${Sports.label(r.sport)}${r.startedAt ? ` · ${when(r.startedAt)}` : ""}`;
 const km = (m: number) => Format.distance(m / 1000);
+/** Two facts at most on the line of a route (DES-10): its length, then its climb, or its time when it has none. The mark says the sport, the page of the route the rest. */
+const mesures = (r: { distanceM: number; ascentM: number | null; durationS?: number }) => [km(r.distanceM), r.ascentM ? `D+ ${int(r.ascentM)} m` : r.durationS ? dur(r.durationS) : null].filter(Boolean).join(", ");
 export const libraryKey = (o: string) => [...routeKey(o), "library"] as const;
 const localKey = (o: string) => ["routes-local", o] as const;
 
@@ -204,8 +205,8 @@ export function GpsSportPicker({ value, onChange }: { value: string | null; onCh
   const wide = all || (!!value && !COMMON_GPS_SPORTS.includes(value));
   return (
     <View style={{ gap: space.s2 }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-        {(wide ? GpsEngine.GPS_SPORTS : COMMON_GPS_SPORTS).map((id) => <SportChip key={id} id={id} selected={value === id} onPress={() => onChange(id)} testID={`gps-sport-${id}`} />)}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.s2 }}>
+        {(wide ? GpsEngine.GPS_SPORTS : COMMON_GPS_SPORTS).map((id) => <Choice key={id} label={Sports.label(id)} icon={Sports.iconOf(id)} selected={value === id} onPress={() => onChange(id)} testID={`gps-sport-${id}`} />)}
       </View>
       {wide ? null : <Button small kind="ghost" label={t("live.routes.moreSports")} onPress={() => setAll(true)} testID="gps-sport-more" />}
     </View>
@@ -397,8 +398,8 @@ function Library({ owner, navigation: nav, route, points: onPoints = false }: Ro
   const nothing = !offlineMode && list.length === 0 && !hasLocal;
   const copyRow = (c: OfflineRouteMeta, last: boolean) => (
     <ListRow key={c.id} visual={sportMark(c.sport ?? "running")} title={c.name || (c.sport ? Sports.label(c.sport) : t("live.routes.route"))} note={originLabel(originOf(c.origin))} last={last}
-      detail={`${km(c.distanceM)}${c.ascentM !== null ? ` · D+ ${int(c.ascentM)} m` : ""}${c.sport ? ` · ${Sports.label(c.sport)}` : ""}`}
-      onPress={() => navigation.navigate("Route", { id: c.id })} accessibilityLabel={`${titleOf({ name: c.name, sport: c.sport ?? "running" })}, ${km(c.distanceM)}`} testID={`copy-${c.id}`} />
+      detail={mesures(c)}
+      onPress={() => navigation.navigate("Route", { id: c.id })} accessibilityLabel={[titleOf({ name: c.name, sport: c.sport ?? "running" }), c.sport ? Sports.label(c.sport) : null, mesures(c)].filter(Boolean).join(", ")} testID={`copy-${c.id}`} />
   );
   return (
     <Screen space="seance" refreshing={tab === "points" ? points.refreshing : q.isRefetching} onRefresh={() => { if (tab === "points") return void points.runSync(); refetchAll.current(); void sendLibrary(owner, qc); }}>
@@ -449,7 +450,7 @@ function Library({ owner, navigation: nav, route, points: onPoints = false }: Ro
         <View>
           {pendingLib.map((p: PendingLibraryRoute, i) => (
             <ListRow key={p.clientRouteId} visual={sportMark(p.sport)} title={p.name} note={originLabel(p.origin)} last={i === pendingLib.length - 1}
-              detail={`${km(p.distanceM)}${p.ascentM !== null ? ` · D+ ${int(p.ascentM)} m` : ""} · ${Sports.label(p.sport)}`}
+              detail={mesures(p)}
               alert={p.rejected && p.reason === "ROUTE_LIMIT" ? t("live.routes.pendingFull", { limit: ROUTE_LIMIT }) : p.rejected ? t("live.routes.pendingRejected") : t("live.routes.pendingText")}
               onPress={() => navigation.navigate("Route", { id: p.clientRouteId })} accessibilityLabel={t("live.routes.pendingA11y", { name: p.name, distance: km(p.distanceM) })} testID={`waiting-${p.clientRouteId}`} />
           ))}
@@ -464,10 +465,8 @@ function Library({ owner, navigation: nav, route, points: onPoints = false }: Ro
         <View>
           {shown.map((r, i) => (
             <ListRow key={r.id} visual={sportMark(r.sport)} title={r.title} note={originLabel(r.origin)} last={i === shown.length - 1} onPress={() => navigation.navigate("Route", { id: r.id })}
-              detail={[
-                km(r.distanceM), r.origin === "recorded" && r.durationS > 0 ? dur(r.durationS) : null, r.ascentM ? `D+ ${int(r.ascentM)} m` : null, Sports.label(r.sport), r.name ? when(r.startedAt) : null,
-              ].filter(Boolean).join(" · ") + (r.nameOnPhone ? `\n${nameKeptOnPhone()}` : "")}
-              accessibilityLabel={`${r.title}, ${originLabel(r.origin)}, ${km(r.distanceM)}`} testID={`route-${r.id}`} />
+              detail={mesures(r.origin === "recorded" ? r : { ...r, durationS: 0 }) + (r.nameOnPhone ? `\n${nameKeptOnPhone()}` : "")}
+              accessibilityLabel={[r.title, r.name ? Sports.label(r.sport) : null, originLabel(r.origin), mesures(r)].filter(Boolean).join(", ")} testID={`route-${r.id}`} />
           ))}
         </View>
       )}

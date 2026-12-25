@@ -146,7 +146,7 @@ export function usePoints(owner: string) {
           <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }}>
             {(Object.keys(PLACE_KINDS) as PlaceKind[]).map((k) => <Choice key={k} label={PLACE_KINDS[k]} selected={editor.kind === k} onPress={() => setEditor({ ...editor, kind: k })} testID={`place-kind-${k}`} />)}
           </View>
-          {editor.id ? (edited ? <Txt as="secondary" testID="place-where">{coordsOf(edited)}{here ? ` · ${t("live.placesScreen.at", { distance: distanceLabel(distanceBetween(here, edited)) })}` : ""}</Txt> : null) : (
+          {editor.id ? (edited ? <Txt as="secondary" testID="place-where">{coordsOf(edited)}{here ? `, ${t("live.placesScreen.at", { distance: distanceLabel(distanceBetween(here, edited)) })}` : ""}</Txt> : null) : (
             <View style={{ gap: 12 }}>
               {editor.at
                 ? <Txt as="secondary" testID="place-here-read">{editor.at.touched ? coordsOf(editor.at) : editor.at.accuracyM !== null ? t("live.placesScreen.readAcc", { coords: coordsOf(editor.at), acc: Math.round(editor.at.accuracyM) }) : t("live.placesScreen.read", { coords: coordsOf(editor.at) })}</Txt>

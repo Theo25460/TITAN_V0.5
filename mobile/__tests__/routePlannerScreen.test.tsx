@@ -153,7 +153,10 @@ test("SEA-30: the same loop without touching the map: coordinates, one of my poi
   expect(within(await screen.findByTestId("draw-point-0")).getByText("Départ")).toBeTruthy();
   fireEvent.press(screen.getByTestId("point-add"));
   fireEvent.press(await screen.findByTestId("point-place-pl-aaaaaaa1"));
-  expect(within(await screen.findByTestId("draw-point-1")).getByText(/^Fontaine du col · à 2,5 km du précédent$/)).toBeTruthy();
+  const second = await screen.findByTestId("draw-point-1");
+  expect(within(second).getByText("Fontaine du col")).toBeTruthy();
+  expect(within(second).getByText(/^2,5\s?km$/)).toBeTruthy();
+  expect(second.props.accessibilityLabel).toMatch(/^.+, Fontaine du col, à 2,5\s?km du précédent$/);
   fireEvent.press(screen.getByTestId("point-add"));
   fireEvent.changeText(await screen.findByTestId("beside-distance"), "5");
   fireEvent.press(screen.getByTestId("beside-add"));
@@ -161,10 +164,10 @@ test("SEA-30: the same loop without touching the map: coordinates, one of my poi
   fireEvent.changeText(screen.getByTestId("beside-distance"), "500");
   fireEvent.press(screen.getByTestId("beside-s"));
   fireEvent.press(screen.getByTestId("beside-add"));
-  expect(within(await screen.findByTestId("draw-point-2")).getByText(/à 500 m du précédent$/)).toBeTruthy();
+  expect(within(await screen.findByTestId("draw-point-2")).getByText(/^500\s?m$/)).toBeTruthy();
   fireEvent.press(screen.getByTestId("list-close"));
   expect(map().line[0]).toHaveLength(4);
-  expect(flat("draw-total")).toMatch(/^en ligne droite · /);
+  expect(flat("draw-total")).toMatch(/^\d.*, en ligne droite$/);
   expect(screen.getByLabelText(/^Carte de ton parcours : 3 points, /).props.accessibilityHint).toBe("Pour tracer sans toucher la carte, ouvre Points.");
   // The second becomes the first, then the last one goes: two points are a line again.
   fireEvent.press(screen.getByTestId("draw-point-1"));

@@ -224,13 +224,14 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
           <View style={{ gap: 16 }}>
             {points.length ? (
               <View>
-                {points.map((p, i) => (
-                  <ListRow key={i} title={nameOf(i)} detail={[p.label ?? coordsOf(p), i ? t("live.draw.fromPrevious", { distance: distanceLabel(distanceBetween(points[i - 1]!, p)) }) : null].filter(Boolean).join(" · ")}
-                    onPress={() => setPanel({ name: "point", index: i })} last={i === points.length - 1} testID={`draw-point-${i}`} />
-                ))}
+                {points.map((p, i) => {
+                  const leg = i ? distanceLabel(distanceBetween(points[i - 1]!, p)) : undefined, where = p.label ?? coordsOf(p);
+                  return <ListRow key={i} title={nameOf(i)} detail={where} note={leg} accessibilityLabel={[nameOf(i), where, leg ? t("live.draw.fromPrevious", { distance: leg }) : null].filter(Boolean).join(", ")}
+                    onPress={() => setPanel({ name: "point", index: i })} last={i === points.length - 1} testID={`draw-point-${i}`} />;
+                })}
               </View>
             ) : <Txt tone="secondary">{t("live.draw.noPoints")}</Txt>}
-            {route && distance ? <Txt as="secondary" testID="draw-total">{t(planned ? "live.draw.paths" : "live.draw.straight")} · {distance}</Txt> : null}
+            {route && distance ? <Txt as="secondary" testID="draw-total">{distance}, {t(planned ? "live.draw.paths" : "live.draw.straight")}</Txt> : null}
             {points.length ? (
               <View style={{ gap: 8 }}>
                 {points.length >= 3 ? <Button kind="secondary" label={t(closed ? "live.draw.open" : "live.draw.close")} onPress={() => change({ type: closed ? "open" : "close" })} testID="list-close" /> : null}
@@ -241,7 +242,7 @@ function Planner({ owner, navigation, route: nav }: Props & { owner: string }) {
           </View>
         ) : panel?.name === "point" && points[panel.index] ? (
           <View>
-            <Txt as="secondary" testID="draw-point-where">{points[panel.index]!.label ? `${points[panel.index]!.label} · ${coordsOf(points[panel.index]!)}` : coordsOf(points[panel.index]!)}</Txt>
+            <Txt as="secondary" testID="draw-point-where">{points[panel.index]!.label ? `${points[panel.index]!.label}, ${coordsOf(points[panel.index]!)}` : coordsOf(points[panel.index]!)}</Txt>
             <ListRow title={t("live.planner.change")} onPress={() => setPanel({ name: "change", index: panel.index })} testID="point-change" />
             {panel.index > 0 ? <ListRow title={t("live.planner.up")} chevron={false} onPress={() => { change({ type: "shift", index: panel.index, by: -1 }); setPanel({ name: "point", index: panel.index - 1 }); }} testID="point-up" /> : null}
             {panel.index < points.length - 1 ? <ListRow title={t("live.planner.down")} chevron={false} onPress={() => { change({ type: "shift", index: panel.index, by: 1 }); setPanel({ name: "point", index: panel.index + 1 }); }} testID="point-down" /> : null}
