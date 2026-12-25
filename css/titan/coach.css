@@ -48,6 +48,9 @@
 .co-chiffres { display: flex; flex-wrap: wrap; gap: 16px 32px; }
 .co-chiffres > div { display: grid; gap: 2px; }
 .co-chiffres dd { margin: 0; }
+.co-point { display: grid; gap: 8px; padding-block: 12px; }
+.co-point + .co-point { border-top: 1px solid var(--trait); }
+.co-point > .co-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr)); gap: 8px 12px; }
 .co-defile { overflow-x: auto; }
 .titan .co-valeurs-table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
 .co-valeurs-table caption { padding-bottom: 8px; text-align: start; }

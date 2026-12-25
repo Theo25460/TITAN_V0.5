@@ -443,7 +443,7 @@
     const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "";
     const bravo = m.mine ? (n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : "")
       : `<button type="button" class="bt c p44 cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${bravoTexte(n, m.title)}</button>`;
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(m.title)}</h2>${m.detail ? `<p class="t-texte">${ecrire(m.detail)}</p>` : ""}</div>${bravo}</article>`;
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(m.title)}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
   }
   const bravoTexte = (n, titre) => `<span>${ecrire(n ? T("fil.bravos", { n: F().number(n) }) : T("fil.bravo"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`;
   function filHtml() {

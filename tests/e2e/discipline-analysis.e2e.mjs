@@ -60,7 +60,7 @@ test("endurance : la période d'avant, un bloc, une sortie ; un trou reste « no
     assert.equal(await s.getAttribute("data-discipline"), "endurance");
     await choisir(page, "semaines", "6");
     assert.equal(await s.getAttribute("data-signature"), vue(0).signature);
-    assert.match(plat(await page.locator('[data-reglage="groupe"]').innerText()), /Gravel · ≈ 78 km · Chemin roulant/);
+    assert.match(plat(await page.locator('[data-reglage="groupe"]').innerText()), /≈ 78 km, Chemin roulant/);
     assert.equal(await ligne(page, "speed"), "Vitesse moyenne avant 19,6 km/h, en progrès, mesuré 3 fois sur 4 20,9 km/h");
     assert.match(plat(await page.locator('[data-seance="g-c4"]').innerText()), /7 novembre\s+non mesurée/);
     assert.equal(await page.locator('[data-seance="g-c1"]').getAttribute("href"), "/journal?session=g-c1");

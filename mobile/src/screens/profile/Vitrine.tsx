@@ -13,7 +13,7 @@ export function Trio({ insignes, fond = colors.bg2 }: { insignes: Insigne[]; fon
     <View style={styles.trio} testID="vitrine-insignes">
       {dits.map((x) => (
         <View key={x.key} style={[styles.case, { backgroundColor: fond }]} accessible accessibilityLabel={x.nom} testID={`insigne-${x.key}`}>
-          <Icon name={x.icon} size={24} color={x.couleur ?? colors.tx2} />
+          <Icon name={x.icon} size={24} color={colors.tx2} />
           <Txt as="label" numberOfLines={3}>{x.nom}</Txt>
         </View>
       ))}

@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactElement } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ProfileScreen } from "../src/screens/profile/ProfileScreen";
-import { Codex, Format, Progress } from "../src/core";
+import { Format, Progress } from "../src/core";
 import type { TrainingLog } from "../src/core/types";
 import { rememberCoach } from "../src/data/coachMemory";
 import { setLocaleForTests } from "../src/i18n";
@@ -300,7 +300,7 @@ test("un écran étroit et un texte à 200 % : le nom entier reste, les rangées
 
 /* ---------- Les insignes ---------- */
 test("un insigne se nomme dans la langue de l'app ; une clé inconnue ne s'affiche pas", () => {
-  expect(dessiner({ key: "chapter:aube:1" })).toMatchObject({ icon: "compass", couleur: Codex.worlds.find((w) => w.id === "aube")!.color });
+  expect(dessiner({ key: "chapter:aube:1" })).toEqual({ nom: expect.any(String), icon: "compass" });
   expect(dessiner({ key: "exp:x", label: "Passeur" }).nom).toBe("Passeur");
   for (const key of ["chapter:lune:1", "chapter:aube:0", "exp:x", "autre"]) expect(dessiner({ key }).nom).toBe("");
   const cles = gagnes(RECOMPENSES as never, [{ id: "e1", title: "Passeur", expedition: "" }]).map((x) => x.key);

@@ -232,7 +232,7 @@ function FeuilleTitre({ visible, onClose, liste, porte, attente }: { visible: bo
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("profil.titres")}>
       <ListRow title={t("profil.sansTitre")} selected={!porte} onPress={() => choisir(null)} testID="title-none" />
-      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={d.couleur ?? colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
+      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
       {attente ? <Skeleton rows={1} /> : null}
     </LocalSheet>
   );
@@ -249,7 +249,7 @@ function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible
       <Txt as="secondary">{t("profil.vitrineAide")}</Txt>
       {liste.map((x, i) => {
         const d = dessiner(x), on = montres.includes(x.key);
-        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={d.couleur ?? colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
+        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
           control={<TitanSwitch value={on} label={x.nom} disabled={montrer.isPending || (!on && montres.length >= VITRINE)} onValueChange={() => changer(x.key)} testID={`showcase-${x.key}`} />} />;
       })}
       {attente ? <Skeleton rows={1} /> : null}

@@ -67,7 +67,11 @@
   /* ---------- Le point de la semaine ---------- */
   const lundi = () => F().dateKey(F().weekStart());
   const nomPoint = (k) => T(`point.${k}`);
-  const direPoint = (c) => POINTS.filter((k) => c.scores?.[k]).map((k) => T("point.note", { nom: nomPoint(k), n: Number(c.scores[k]) })).join(", ");
+  /** Une valeur par case : quatre notes sur une ligne ne se lisent pas. */
+  const pointEcrit = (c) => {
+    const notes = POINTS.filter((k) => c.scores?.[k]);
+    return `${notes.length ? `<dl class="co-chiffres">${notes.map((k) => `<div><dt class="t-secondaire">${ecrire(nomPoint(k))}</dt><dd class="t-etiquette">${ecrire(T("point.note", { nom: "", n: Number(c.scores[k]) }).trim())}</dd></div>`).join("")}</dl>` : ""}${c.note ? `<p class="t-secondaire">${ecrire(c.note)}</p>` : ""}`;
+  };
   const semaineDe = (c) => T("point.semaine", { jour: P.jour(c.week) });
   /** Côté sportif : une rangée, qui dit où il en est. */
   function pointHtml(l) {
@@ -91,7 +95,7 @@
     if (!d) return;
     d.querySelector("form").setAttribute("data-ct-checkin", "");
     const autres = passes.filter((x) => x.week !== lundi());
-    if (autres.length) d.querySelector(".feuille-corps").insertAdjacentHTML("beforeend", P.section(T("point.avant"), autres.map((x) => UI.interrupteur({ libelle: semaineDe(x), detail: [direPoint(x), x.note].filter(Boolean).join(". "), coche: x.shared, attrs: { "data-ct-share": x.week, "aria-label": T("point.partagerSemaine", { jour: P.jour(x.week) }) } })).join("")));
+    if (autres.length) d.querySelector(".feuille-corps").insertAdjacentHTML("beforeend", P.section(T("point.avant"), autres.map((x) => `<div class="co-point">${UI.interrupteur({ libelle: semaineDe(x), coche: x.shared, attrs: { "data-ct-share": x.week, "aria-label": T("point.partagerSemaine", { jour: P.jour(x.week) }) } })}${pointEcrit(x)}</div>`).join("")));
     d.addEventListener("change", async (e) => {
       const i = e.target, semaine = i.dataset?.ctShare;
       if (!semaine) return;
@@ -107,7 +111,7 @@
     if (!L.outils()) return "";
     const d = L.de(l);
     const corps = !d.points ? (d.pannes.points ? P.panne(T("point.panneLecture"), { "data-relire": "points" }) : P.sablier(1))
-      : d.points.length ? P.liste(d.points.slice(0, 8).map((c) => UI.rangee({ titre: semaineDe(c), detail: [direPoint(c), c.note].filter(Boolean).join(". "), attrs: { "data-point-semaine": c.week } }))) : P.phrase(T("point.rien"));
+      : d.points.length ? P.liste(d.points.slice(0, 8).map((c) => `<div class="co-point" data-point-semaine="${esc(c.week)}"><p class="t-ligne">${ecrire(semaineDe(c))}</p>${pointEcrit(c)}</div>`)) : P.phrase(T("point.rien"));
     return P.section(T("point.partages"), corps, { attrs: { "data-ct-checkins": true } });
   }
 

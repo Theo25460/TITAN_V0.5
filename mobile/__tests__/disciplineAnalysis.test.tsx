@@ -50,7 +50,7 @@ test("endurance : les sorties longues de gravel face à la période d'avant, au 
   const onOpen = jest.fn();
   render(<Discipline logs={H} blocs={blocks()} now={NOW} onOpen={onOpen} />);
   choisir("analysis-weeks", "6");
-  expect(plat(screen.getByTestId("analysis-group").props.accessibilityLabel)).toBe("Gravel · ≈ 78 km · Chemin roulant");
+  expect(plat(screen.getByTestId("analysis-group").props.accessibilityLabel)).toBe("≈ 78 km, Chemin roulant");
   expect(rangee("analysis-row-speed")).toBe("Vitesse moyenne 20,9 km/h avant 19,6 km/h, en progrès, mesuré 3 fois sur 4");
   expect(ecran()).toMatch(/7 novembre non mesurée/);
   expect(ecran()).not.toMatch(SANS_METHODE);

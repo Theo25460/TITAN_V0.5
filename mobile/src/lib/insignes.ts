@@ -1,5 +1,5 @@
 /* Les insignes d'une personne (L7) : un par chapitre d'aventure terminé, un par expédition d'équipe. Le serveur dit lesquels sont gagnés ;
-   ici, leur nom dans la langue de l'app, leur dessin et la couleur de leur monde. Mêmes clés que js/core/titles.js sur le site. */
+   ici, leur nom dans la langue de l'app et leur dessin. Mêmes clés que js/core/titles.js sur le site. */
 import type { IconName } from "../components/Icon";
 import type { AdventureSnapshot } from "../core/types";
 import { localWorlds } from "./adventureAccess";
@@ -14,9 +14,9 @@ const lire = (key: string) => {
 };
 
 /** Le nom, vide quand rien ne le dit : un insigne sans nom ne s'affiche pas. Celui d'une expédition vient du serveur. */
-export function dessiner(x: Insigne | null | undefined): { nom: string; icon: IconName; couleur?: string } {
+export function dessiner(x: Insigne | null | undefined): { nom: string; icon: IconName } {
   const c = x ? lire(x.key) : null;
-  if (c) return { nom: c.chapitre?.title ?? "", icon: CHAPITRES[c.numero - 1]!, couleur: c.monde.color };
+  if (c) return { nom: c.chapitre?.title ?? "", icon: CHAPITRES[c.numero - 1]! };
   return { nom: x?.key.startsWith("exp:") ? (x.label ?? "") : "", icon: "mountain" };
 }
 

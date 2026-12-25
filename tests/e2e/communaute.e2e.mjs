@@ -212,7 +212,7 @@ test("COM-06 et COM-15 : le fil commence par une personne ; portrait, sport, tit
     assert.equal(await page.evaluate(() => { const zone = document.querySelector("#communaute"); return zone.querySelector("article").contains(zone.querySelector("img, h2, p, button")); }), true, "rien avant le premier partage");
     assert.equal(await premier.locator("img.av").count(), 1); assert.equal(await premier.locator(".sp svg").count(), 1);
     assert.equal(plat(await premier.locator("h2").textContent()), "Sortie longue en forêt de Rambouillet, sous la pluie du début à la fin");
-    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 km/);
+    assert.match(plat(await premier.innerText()), /Anne-Sophie Lefèvre-Dumoulin.*21,3 km, 2 h 04/, "deux mesures, une virgule (DES-10)");
     for (const b of await page.locator('[data-geste="bravo"]').all()) assert.match(plat(await b.textContent()), /^Bravo(, \d+)?/);
     const autre = page.locator('[data-geste="bravo"][aria-pressed="false"]').first(), id = await autre.getAttribute("data-id");
     await autre.click();
