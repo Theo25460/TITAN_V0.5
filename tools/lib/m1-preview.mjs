@@ -1,6 +1,6 @@
 // M1 — « Essayer un exemple » : what TITAN does with a session, shown before anything is asked. Pure HTML and CSS (no script: the
 // public pages only load the shop-window scripts, tools/lib/seo-guard.mjs SCRIPT_ALLOW), so the example costs no request and works
-// without JavaScript. Radios choose the sport and the felt effort, a checkbox adds the adventure layer; css/public.css shows the
+// without JavaScript. Radios choose the sport and the felt effort, a checkbox adds the adventure layer; css/titan/public.css shows the
 // matching panel with :has(), and a browser without :has() gets every panel stacked (a static gallery, nothing hidden).
 // Every figure comes from the real rules, computed at build time:
 //  - the measures each sport keeps are read from the sports catalogue the app uses (js/core/sports-catalog.js);
@@ -51,7 +51,7 @@ const nb = (n) => n.toLocaleString("fr-FR");
 const unitWord = { km: "la distance", m: "la distance", kg: "les séries et les charges", min: "la durée" };
 
 /* One card for every sport: the sentences and icons are written once, only the parts that differ carry `data-m1-for="<sport>"` (and
-   `data-effort` for the felt effort). css/public.css hides the parts of the sports and efforts not chosen. `data-m1-alt` marks the
+   `data-effort` for the felt effort). css/titan/public.css hides the parts of the sports and efforts not chosen. `data-m1-alt` marks the
    parts of every sport but the first, so that a browser without :has() shows the first example alone. Six full panels weighed 29 KB of
    HTML on the home page, over the shop-window budget of the SEO guard (tools/seo/manifest.json: +30 %); shared, they weigh far less. */
 const activity = ex => ex.id === "bouldering" ? "d’escalade" : `de ${esc(ex.short)}`;
@@ -74,14 +74,14 @@ function card(list) {
         <li>${icon("calendar")}<span><strong>Ta semaine avance d’un jour actif</strong> sur le rythme que tu choisis (1 à 7 jours).</span></li>
       </ul></details>
       <div class="m1-rpg-layer" data-m1-rpg>
-        <p class="pub-eyebrow">${icon("compass")} Couche aventure · facultative</p>
+        <p><strong>Couche aventure, facultative</strong></p>
         <p data-m1-xp>${each((ex, i) => EFFORTS.map((e) => { const x = exampleXp(ex, e.rpe); return `<span ${attrs(ex, i)} data-effort="${e.rpe}"><strong>≈ ${nb(x.xp)} XP</strong> estimés pour ${ex.minutes} min d’effort ${e.label.toLowerCase()}${x.capped ? `, plafonnés à ${nb(E.DAILY_XP_CAP)} XP par jour` : ""}.</span>`; }).join(""))} L’XP suit la durée et le ressenti, pas le nombre de séances. Le calcul officiel est fait par le serveur, avec les mêmes plafonds pour tous ; un exemple ne rapporte rien.</p>
         <p>Ta maîtrise de ce sport grandit séance après séance, et tes jours actifs font avancer la campagne que tu as choisie, si tu en as démarré une.</p>
       </div>
     </article>
     <div class="m1-next">
-      ${each((ex, i) => `<a class="asc-btn asc-btn-primary" href="/onboarding?sport=${encodeURIComponent(ex.id)}" data-m1-cta="record" ${attrs(ex, i)}>Enregistrer une vraie séance ${activity(ex)}</a>`)}
-      <p class="pub-fine">Sans compte : ta séance reste sur cet appareil, et tu pourras la rattacher à un compte gratuit plus tard. Déjà inscrit ? ${each((ex, i) => `<a href="/login?next=${encodeURIComponent(`/training?sport=${ex.id}`)}" data-m1-cta="login" ${attrs(ex, i)}>Se connecter</a>`)}</p>
+      ${each((ex, i) => `<a class="asc-btn asc-btn-secondary" href="/onboarding?sport=${encodeURIComponent(ex.id)}" data-m1-cta="record" ${attrs(ex, i)}>Enregistrer une vraie séance ${activity(ex)}</a>`)}
+      <p class="pub-fine">Sans compte, ta séance reste sur cet appareil. Déjà inscrit ? ${each((ex, i) => `<a href="/login?next=${encodeURIComponent(`/training?sport=${ex.id}`)}" data-m1-cta="login" ${attrs(ex, i)}>Se connecter</a>`)}</p>
     </div>`;
 }
 
@@ -89,18 +89,18 @@ function card(list) {
  * The example section. `only` keeps one sport (the sport pages: the chosen sport is the page's), otherwise the six sports are offered.
  * The ids of the inputs are fixed (`m1-sport-<id>`, `m1-effort-<rpe>`, `m1-rpg`): one section per page.
  */
-export function previewSection({ only = null, eyebrow = "Essayer sans compte" } = {}) {
+export function previewSection({ only = null } = {}) {
   const list = only ? EXAMPLES.filter((e) => e.id === only) : EXAMPLES;
   if (!list.length) throw new Error(`m1-preview: unknown sport ${only}`);
   const heading = only ? `Une séance ${activity(list[0])} en exemple,<br>avant de t’inscrire.` : "Essaie avec ton sport.";
   const sports = list.length > 1
-    ? `<fieldset class="m1-choices m1-sport"><legend>1. Ton sport</legend><div class="m1-chips">${list.map((e, i) => `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${e.id}" value="${e.id}"${i === 0 ? " checked" : ""}><label class="m1-chip" for="m1-sport-${e.id}">${icon(e.icon)}${esc(e.label)}</label>`).join("")}</div><p class="pub-fine"><a href="/sports">Les 260 sports</a> gardent chacun leurs mesures.</p></fieldset>`
+    ? `<fieldset class="m1-choices m1-sport"><legend>Ton sport</legend><div class="m1-chips">${list.map((e, i) => `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${e.id}" value="${e.id}"${i === 0 ? " checked" : ""}><label class="m1-chip" for="m1-sport-${e.id}">${icon(e.icon)}${esc(e.label)}</label>`).join("")}</div><p class="pub-fine"><a href="/sports">Les 260 sports</a> gardent chacun leurs mesures.</p></fieldset>`
     : `<input type="radio" class="m1-in" name="m1-sport" id="m1-sport-${list[0].id}" value="${list[0].id}" checked hidden>`;
   return `<section class="pub-section m1" id="essayer" aria-labelledby="m1-title"><div class="pub-wrap">
-  <div class="pub-head"><p class="pub-eyebrow">${icon("play")} ${esc(eyebrow)}</p><h2 id="m1-title">${heading}</h2><p class="pub-lead">Choisis ton effort pour voir le résultat.</p></div>
+  <div class="pub-head"><h2 id="m1-title">${heading}</h2></div>
   <div class="m1-try${list.length === 1 ? " is-single" : ""}" data-m1 role="group" aria-label="Exemple interactif">
     ${sports}
-    <fieldset class="m1-choices m1-effort"><legend>${list.length > 1 ? "2. " : ""}Ton ressenti</legend><div class="m1-chips">${EFFORTS.map((e) => `<input type="radio" class="m1-in" name="m1-effort" id="m1-effort-${e.rpe}" value="${e.rpe}"${e.rpe === DEFAULT_RPE ? " checked" : ""}><label class="m1-chip" for="m1-effort-${e.rpe}">${e.label}</label>`).join("")}</div></fieldset>
+    <fieldset class="m1-choices m1-effort"><legend>Ton ressenti</legend><div class="m1-chips">${EFFORTS.map((e) => `<input type="radio" class="m1-in" name="m1-effort" id="m1-effort-${e.rpe}" value="${e.rpe}"${e.rpe === DEFAULT_RPE ? " checked" : ""}><label class="m1-chip" for="m1-effort-${e.rpe}">${e.label}</label>`).join("")}</div></fieldset>
     <div class="m1-result" aria-live="polite">${card(list)}</div>
     <div class="m1-switch"><input type="checkbox" class="m1-in" id="m1-rpg" name="m1-rpg"><label for="m1-rpg"><span>Estimer les XP de cette séance</span></label></div>
   </div>

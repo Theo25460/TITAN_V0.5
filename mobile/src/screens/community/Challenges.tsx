@@ -66,7 +66,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
     yes: { label: t("community.duo.accept"), onPress: () => acts.respond(d.id, true), testID: "duo-accept" }, no: { label: t("community.duo.refuse"), onPress: () => acts.respond(d.id, false), testID: "duo-refuse" },
     control: <PlayerSafetyButton target={{ userId: d.partner.id, name: d.partner.name, where: "duo_invite" }} testID="safety-duo-invite" />,
   });
-  const respond = (id: string, action: "join" | "decline", done: string, cordee = false) => act(id, () => api.challengeRespond(id, action), { done, read: cordee ? [cordeeKey(owner)] : [], social: !cordee });
+  const respond = (id: string, action: "join" | "decline", done: string, cordee = false) => act(id, () => api.challengeRespond(id, action), { done, read: cordee ? [cordeeKey(owner)] : [], social: !cordee, named: action === "join" });
   for (const c of social.challenges.filter((x) => x.status === "active" && x.my_status === "invited")) {
     const by = others(c, owner)[0] ?? c.members.find((m) => m.id && m.id !== owner);
     received.push({

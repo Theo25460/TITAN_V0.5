@@ -10,7 +10,9 @@ import "../src/core";
 import { Demonstration, readPlace } from "../demo/Demonstration";
 import { Gallery } from "./Gallery";
 import { STORY_CASES, StoryPreview } from "./StoryCases";
+import { ChoisirNom } from "../src/components/ChoisirNom";
 import { DialogHost } from "../src/components/Dialog";
+import { NOM_PROVISOIRE } from "../src/lib/nom";
 import { PickerHost } from "../src/components/Picker";
 import { ToastProvider } from "../src/components/Toast";
 import { RootNavigator } from "../src/navigation/RootNavigator";
@@ -62,7 +64,8 @@ const ref = createNavigationContainerRef();
 const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || coaching } } });
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
-  client.setQueryData(keys.profile("owner-a"), profile);
+  // #Friends&state=noname: an account that has not chosen its name yet (ENT-02), so the question before a first gesture can be reviewed.
+  client.setQueryData(keys.profile("owner-a"), typeof window !== "undefined" && window.location.hash.includes("state=noname") ? { ...profile, username: NOM_PROVISOIRE } : profile);
   client.setQueryData(keys.adventure("owner-a"), adventure);
   client.setQueryData(keys.social("owner-a"), social);
   if (memoire) client.setQueryData(memoryKey("owner-a"), memoire);
@@ -122,6 +125,7 @@ export default function PreviewApp() {
             </NavigationContainer>
             <DialogHost />
             <PickerHost />
+            <ChoisirNom />
           </ToastProvider>
         </QueryClientProvider>
       </SafeAreaProvider>

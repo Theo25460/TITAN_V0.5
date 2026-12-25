@@ -66,7 +66,7 @@
         <section class="cm-groupe">${UI.bouton({ libelle: T("creer"), genre: "second", attrs: { "data-geste": "club-creer", "aria-haspopup": "dialog" } })}<p class="t-secondaire">${ecrire(T("creerPhrase"))}</p></section>`;
     } });
   };
-  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint")).then(({ ok }) => { if (ok) { ouverts.oublier(); C.fermer(b); } });
+  const entrer = (b, params) => jouer(b, (j) => appeler("titan_club_join_v1", params, j), T("rejoint"), { social: true }).then(({ ok }) => { if (ok) { ouverts.oublier(); C.fermer(b); } });
   formes["club-code"] = (f, champ) => (champ("code") ? entrer(f.querySelector("[type=submit]"), { p_code: champ("code"), p_club: null }) : f.elements.namedItem("code").focus());
   gestes["club-entrer"] = (b) => entrer(b, { p_code: null, p_club: b.dataset.id });
   gestes["club-creer"] = (b) => {
@@ -75,7 +75,7 @@
   };
   formes["club-creer"] = async (f, champ) => {
     if (champ("nom").length < 3) { f.querySelector("[data-erreur]").textContent = CODES.BAD_NAME; return f.elements.namedItem("nom").focus(); }
-    const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_create_v1", { p_name: champ("nom"), p_description: champ("description") || null, p_discoverable: f.elements.namedItem("liste").checked }, j), T("cree"));
+    const { ok } = await jouer(f.querySelector("[type=submit]"), (j) => appeler("titan_club_create_v1", { p_name: champ("nom"), p_description: champ("description") || null, p_discoverable: f.elements.namedItem("liste").checked }, j), T("cree"), { social: true });
     if (ok) C.fermer(f);
   };
 

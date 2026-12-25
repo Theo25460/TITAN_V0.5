@@ -1,4 +1,5 @@
-// TITAN 300 — shared template for generated public pages (Ascension design).
+// Le gabarit commun des pages publiques (HUMAN DESIGN III, L9) : le cadre, puis trois mises en page, « vitrine », « guide » et « legal »
+// (css/titan/public.css). Les images du produit viennent de tools/lib/public-images.mjs.
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
@@ -57,28 +58,40 @@ const MASTERY = [
 /* ---------- Layout ---------- */
 const NAV = [
   ["/fonctionnalites", "Fonctionnalités"],
-  ["/niveaux-et-xp", "Progression"],
-  ["/aventures-sportives", "Aventure"],
-  ["/pour-les-coachs", "Coachs"],
+  ["/sports", "Sports"],
   ["/titan-plus", "TITAN+"],
+  ["/pour-les-coachs", "Coachs"],
 ];
-const header = (route) => `<a class="asc-skip" href="#contenu">Aller au contenu</a><header class="pub-header"><div class="pub-wrap">
-  <a class="pub-brand" href="/" aria-label="TITAN, accueil">${mark()}TITAN</a>
-  <nav class="pub-nav" aria-label="Navigation principale">${NAV.map(([h, l]) => `<a href="${h}"${route === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
-  <div class="pub-actions"><a class="asc-btn asc-btn-ghost pub-login" href="/login">Se connecter</a><a class="asc-btn asc-btn-primary" href="/onboarding">Commencer</a>
-    <details class="pub-menu"><summary aria-label="Menu">${icon("menu")}</summary><nav aria-label="Menu">${NAV.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}<a href="/debuter-titan">Bien démarrer</a><a href="/comprendre-mes-donnees">Comprendre mes données</a><a href="/login">Se connecter</a></nav></details></div>
+// Where the language links go: page() fills it, in the menu and in the footer, never in the first screen (PUB-09).
+const LANGUES = "<!--langues-->";
+// Un guillemet ne reste jamais seul en fin ou en début de ligne : l'espace qui le suit ou le précède ne se coupe pas.
+const guillemets = (html) => html.replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»");
+/** The header of every language: brand, links, the way in. On a phone the links are in the menu. */
+const headerHtml = ({ route, nav, more = nav, home = "/", brand, skip, main, menu, login, start, attrs = "" }) => `<a class="asc-skip" href="#contenu">${skip}</a><header class="pub-header"><div class="pub-wrap">
+  <a class="pub-brand" href="${home}" aria-label="${brand}">${mark()}TITAN</a>
+  <nav class="pub-nav" aria-label="${main}">${nav.map(([h, l]) => `<a href="${h}"${route === h ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
+  <div class="pub-actions"><a class="pub-login" href="/login"${attrs}>${login}</a><a class="asc-btn asc-btn-primary" href="/onboarding"${attrs}>${start}</a>
+    <details class="pub-menu"><summary aria-label="${menu}">${icon("menu")}</summary><nav aria-label="${menu}">${more.map(([h, l]) => `<a href="${h}">${l}</a>`).join("")}<a href="/login"${attrs}>${login}</a>${LANGUES}</nav></details></div>
 </div></header>`;
+const header = (route) => headerHtml({
+  route, nav: NAV, more: [...NAV, ["/debuter-titan", "Bien démarrer"], ["/comprendre-mes-donnees", "Comprendre mes données"]],
+  brand: "TITAN, accueil", skip: "Aller au contenu", main: "Navigation principale", menu: "Menu", login: "Se connecter", start: "Commencer",
+});
 const PLAY = playStoreUrl();
 // Hidden until js/play-store.js has confirmed that the visitor is not already inside the Android app and has added the tracking
 // parameter; without scripts the link stays hidden rather than appearing where it should not.
 const playFooter = (url) => (url ? `<p class="pub-fine"><a data-play-store hidden href="${esc(url)}" rel="noopener">Télécharger sur Google Play</a></p>` : "");
-const makeFooter = (listing) => `<footer class="pub-footer"><div class="pub-wrap"><div class="pub-footer-cols">
-  <div><a class="pub-brand" href="/">${mark()}TITAN</a><p class="pub-fine" style="margin-top:12px;max-width:34ch">Ton sport réel, une progression longue, visible et honnête. Fait en France.</p></div>
-  <div><h2 class="pub-foot-title">Produit</h2><nav aria-label="Produit"><a href="/fonctionnalites">Fonctionnalités</a><a href="/titan-plus">TITAN+</a><a href="/sports">Les sports</a><a href="/journal-entrainement">Journal d’entraînement</a><a href="/pour-les-coachs">Pour les coachs</a><a href="/partenariats">Partenariats</a><a href="/changelog">Nouveautés</a></nav></div>
-  <div><h2 class="pub-foot-title">Comprendre</h2><nav aria-label="Comprendre"><a href="/debuter-titan">Bien démarrer</a><a href="/niveaux-et-xp">Niveaux et XP</a><a href="/aventures-sportives">L’aventure</a><a href="/defis-sportifs">Défis et quêtes</a><a href="/progression-sportive">Progression</a><a href="/motivation-sport">Motivation</a><a href="/comprendre-mes-donnees">Mes données</a></nav></div>
-  <div><h2 class="pub-foot-title">Par sport</h2><nav aria-label="Par sport"><a href="/journal-course-a-pied">Course à pied</a><a href="/carnet-musculation">Musculation</a><a href="/suivi-escalade">Escalade</a><a href="/suivi-velo">Vélo et gravel</a><a href="/suivi-sportif">Multisport</a><a href="/outils-sport">Outils et calculs</a><a href="/modele-carnet-entrainement">Modèles à imprimer</a></nav></div>
-  <div><h2 class="pub-foot-title">Confiance</h2><nav aria-label="Confiance"><a href="/legal_privacy">Confidentialité</a><a href="/legal_cgu">Conditions</a><a href="/legal_mentions">Mentions légales</a><a href="/regles-communaute">Règles de la communauté</a><a href="/service">Assistance</a></nav></div>
-</div>${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small></div></footer>`;
+/** Four groups of links, then the languages, Google Play and the audience choice (added by js/ga4-consent.js). */
+const footerHtml = (groups, end) => `<footer class="pub-footer"><div class="pub-wrap"><div class="pub-footer-cols">
+${groups.map(([title, links]) => `  <div><h2 class="pub-foot-title">${title}</h2><nav aria-label="${title}">${links.map(([h, l, attrs = ""]) => `<a href="${h}"${attrs}>${l}</a>`).join("")}</nav></div>`).join("\n")}
+</div>${LANGUES}${end}</div></footer>`;
+const FOOTER = [
+  ["Produit", [["/fonctionnalites", "Fonctionnalités"], ["/titan-plus", "TITAN+"], ["/pour-les-coachs", "Pour les coachs"], ["/changelog", "Nouveautés"]]],
+  ["Par sport", [["/journal-course-a-pied", "Course à pied"], ["/carnet-musculation", "Musculation"], ["/suivi-escalade", "Escalade"], ["/suivi-velo", "Vélo et gravel"]]],
+  ["Comprendre", [["/debuter-titan", "Bien démarrer"], ["/niveaux-et-xp", "Niveaux et XP"], ["/aventures-sportives", "L’aventure"], ["/comprendre-mes-donnees", "Mes données"]]],
+  ["Confiance", [["/service", "Assistance"], ["/legal_privacy", "Confidentialité"], ["/legal_cgu", "Conditions"], ["/legal_mentions", "Mentions légales"]]],
+];
+const makeFooter = (listing) => footerHtml(FOOTER, `${playFooter(listing)}<small>© 2026 TITAN · Site sans publicité</small>`);
 
 // Each scrollable table is a focusable region with its own name (WCAG: keyboard access, unique landmarks).
 const numberTables = (html) => {
@@ -101,10 +114,9 @@ const TRANSLATIONS = {
 const LOCALE = { fr: { tag: "fr-FR", og: "fr_FR", name: "Français", nav: "Langue" }, en: { tag: "en", og: "en_GB", name: "English", nav: "Language" }, de: { tag: "de", og: "de_DE", name: "Deutsch", nav: "Sprache" } };
 const alternatesOf = (source) => (TRANSLATIONS[source] ? { fr: source, ...TRANSLATIONS[source] } : null);
 // Plain links, no script: the current language is named, not linked.
-// Each language is a 44 px touch target: at 20 px the persona journeys refused them on phones, tablets and folding screens (E1).
-const languageSwitcher = (alternates, lang) => `<nav class="pub-wrap pub-fine" aria-label="${LOCALE[lang].nav}" style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:16px">${LANGS.map((l) => (l === lang
-  ? `<span lang="${l}" aria-current="page" style="color:var(--tx)">${LOCALE[l].name}</span>`
-  : `<a href="${alternates[l]}" hreflang="${l}" lang="${l}" style="display:inline-flex;align-items:center;min-height:44px">${LOCALE[l].name}</a>`)).join("")}</nav>`;
+const languageSwitcher = (alternates, lang) => `<nav class="pub-langues" aria-label="${LOCALE[lang].nav}">${LANGS.map((l) => (l === lang
+  ? `<span lang="${l}" aria-current="page">${LOCALE[l].name}</span>`
+  : `<a href="${alternates[l]}" hreflang="${l}" lang="${l}">${LOCALE[l].name}</a>`)).join("")}</nav>`;
 
 export function breadcrumbTrail(route, label, parent) {
   const trail = [["/", "Accueil"], ...(parent ? [parent] : []), [route, label]];
@@ -121,17 +133,20 @@ export function breadcrumbTrail(route, label, parent) {
   };
 }
 
-// lang/source: a translated page names its language and the French page it translates (TRANSLATIONS); headerHtml/footerHtml/ogImageAlt
-// replace the French layout on those pages. A French page passes none of them and is written exactly as before, plus its hreflang.
+// lang/source: a translated page names its language and the French page it translates (TRANSLATIONS); header/footer/ogImageAlt replace the
+// French layout on those pages. gabarit: the classes of the layout (« vitrine », « guide », « legal »); « perdu » has no footer (NAV-26).
 const footer = makeFooter("");
+// These two pages keep the sheets of lot L7 under the shared frame: their content was not redrawn here.
+const ANCIENNES = new Set(["/service", "/titan-plus"]);
 
-function page({ route, title, description, image = "valley", body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, headerHtml, footerHtml, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
+function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
   // Only install and subscription entry points need the store script.
   const showStore = PLAY && (route === "/" || route === "/titan-plus");
   const url = `${SITE}${route}`;
   const alternates = indexable ? alternatesOf(source) : null;
   if (lang !== "fr" && alternates?.[lang] !== route) throw new Error(`public-template: ${route} is not the ${lang} translation of ${source} (TRANSLATIONS)`);
   const hreflang = alternates ? `\n${[...LANGS.map((l) => [l, alternates[l]]), ["x-default", alternates.fr]].map(([l, path]) => `<link rel="alternate" hreflang="${l}" href="${SITE}${path}">`).join("")}` : "";
+  const cadre = (html) => html.replace(LANGUES, alternates ? languageSwitcher(alternates, lang) : "");
   const home = route === "/";
   const graph = [
     { "@type": "Organization", "@id": `${SITE}/#organization`, name: "TITAN Ascent", alternateName: "TITAN", ...(PLAY ? { sameAs: [PLAY] } : {}), ...(home ? { contactPoint: { "@type": "ContactPoint", contactType: "support", url: `${SITE}/service` } } : {}), url: `${SITE}/`, logo: `${SITE}/image/logo-192.png` },
@@ -156,25 +171,27 @@ function page({ route, title, description, image = "valley", body, schema = [], 
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(description)}"><meta name="twitter:image" content="${SITE}/image/og-titan.jpg">
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/ascension.css?v=300.12"><link rel="stylesheet" href="/css/public.css?v=${breadcrumb ? "300.10" : "300.9"}">${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
+<link rel="stylesheet" href="/css/titan/jetons.css?v=1"><link rel="stylesheet" href="/css/titan/public.css?v=1">${ANCIENNES.has(route) ? '<link rel="stylesheet" href="/css/ascension.css?v=300.12"><link rel="stylesheet" href="/css/public.css?v=301.0">' : ""}${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
 <script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
 <script src="/js/passage.js?v=1"></script>
 </head>
-<body class="asc pub">${headerHtml ?? header(route)}<main id="contenu">${alternates ? languageSwitcher(alternates, lang) : ""}${numberTables(body)}</main>${footerHtml ?? (showStore ? makeFooter(PLAY) : footer)}</body>
+<body class="asc pub ${gabarit.split(" ").map((g) => `pub-${g}`).join(" ")}">${cadre(entete)}<main id="contenu">${numberTables(lang === "fr" ? guillemets(body) : body)}</main>${gabarit === "perdu" ? "" : cadre(pied ?? (showStore ? makeFooter(PLAY) : footer))}</body>
 </html>
 `;
 }
 
+const faqRows = (items) => items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("");
 const faq = (items, title = "Les questions qu’on nous pose") => ({
-  html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><p class="pub-eyebrow">FAQ</p><h2>${title}</h2></div><div class="pub-faq">${items.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></div></section>`,
+  title,
+  rows: faqRows(items),
+  html: `<section class="pub-section"><div class="pub-wrap"><div class="pub-head"><h2>${title}</h2></div><div class="pub-faq">${faqRows(items)}</div></div></section>`,
   schema: { "@type": "FAQPage", mainEntity: items.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "") } })) },
 });
-const finalCta = (image = "archipelago", sport = null, reuseHero = false) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final"><img ${reuseHero ? 'src="/image/editorial/valley-hero-1600.webp" sizes="100vw" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w"' : `src="/assets/renaissance/${image}-small.webp"`} width="800" height="450" alt="" loading="lazy" decoding="async">
-  <p class="pub-eyebrow">Deux minutes pour commencer</p><h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis tes sports et ton rythme, enregistre ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
-  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer ${icon("arrow")}</a><a class="asc-btn asc-btn-secondary" href="/login">J’ai un compte</a></div></div></div></section>`;
+const finalCta = ({ sport = null, visuel = "" } = {}) => `<section class="pub-section"><div class="pub-wrap"><div class="pub-final">${visuel}<h2>Ta prochaine séance<br>compte déjà.</h2><p class="pub-lead">Choisis ton sport et note ta première séance. Sans compte pour essayer, sans carte bancaire pour rester.</p>
+  <div class="pub-cta"><a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">Commencer</a><a class="asc-btn asc-btn-ghost" href="/login">J’ai un compte</a></div></div></div></section>`;
 
 const cards = (list, cols = 3) => `<div class="pub-grid cols-${cols}">${list.map(([ic, t, d, link]) => `<${link ? `a href="${link}"` : "article"} class="pub-card pub-feature">${icon(ic)}<h3>${t}</h3><p>${d}</p></${link ? "a" : "article"}>`).join("")}</div>`;
 
 
-export { LANGS, TRANSLATIONS, LOCALE, alternatesOf, playStoreUrl, PLAY_URL_RE, W, C, E, SITE, V, esc, levelTotals, typical, weekXp, monthsTo, fmtMonths, MASTERY, NAV, header, footer, page, faq, finalCta, cards, mark };
+export { LANGS, TRANSLATIONS, LOCALE, alternatesOf, playStoreUrl, PLAY_URL_RE, W, C, E, SITE, V, esc, levelTotals, typical, weekXp, monthsTo, fmtMonths, MASTERY, NAV, header, headerHtml, footer, footerHtml, page, faq, finalCta, cards, mark };

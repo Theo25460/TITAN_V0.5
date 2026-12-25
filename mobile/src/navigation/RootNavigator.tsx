@@ -67,7 +67,6 @@ import { LanguageSheet, WeekGoalSheet } from "../screens/settings/ChoiceSheets";
 import { PasswordScreen } from "../screens/settings/PasswordScreen";
 import { DeleteAccountScreen } from "../screens/settings/DeleteAccountScreen";
 import { FeedbackScreen } from "../screens/settings/FeedbackScreen";
-import { GuideScreen } from "../screens/settings/GuideScreen";
 import { HealthConnectScreen } from "../screens/settings/HealthConnectScreen";
 import { GarminScreen } from "../screens/settings/GarminScreen";
 import { HelpScreen } from "../screens/settings/HelpScreen";
@@ -81,8 +80,7 @@ import { Tabs } from "./Tabs";
 import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
 import { useReducedMotion } from "../lib/motion";
-import { TourScreen } from "../screens/auth/TourScreen";
-import { useFirstVisit } from "../lib/firstVisit";
+import { usePutOff } from "../lib/premierEcran";
 import type { RootParams } from "./types";
 import { t } from "../i18n";
 import { IconButton } from "../ui/Button";
@@ -117,12 +115,7 @@ export function RootNavigator() {
   const { status, owner } = useAuth();
   const reduced = useReducedMotion();
   const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
-  // First opening on this phone: the welcome screen comes first and offers the guided visit (B2 SIM-03); only a visit interrupted
-  // at a later stop resumes by itself. The splash stays until both answers are known.
-  // A signed-in phone does not wait for that answer: the visit only matters on the signed-out side.
-  const signedIn = status === "signedIn" && !!owner;
-  const visit = useFirstVisit(signedIn);
-  const ready = status !== "loading" && (signedIn || visit !== undefined);
+  const ready = status !== "loading";
   // Another account closes everything: the container keeps its routes when the navigator below starts again, and a result, a sheet or a
   // conversation belongs to the account that opened it. The effect runs once the new navigator listens to the container.
   const container = useContext(NavigationContainerRefContext);
@@ -138,26 +131,27 @@ export function RootNavigator() {
   if (!ready) return null;
   if (status === "signedOut" || !owner)
     return (
-      <Stack.Navigator screenOptions={options} initialRouteName={visit?.seen ? "Welcome" : "Tour"}>
-        <Stack.Screen name="Tour" component={TourScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade" }} />
+      <Stack.Navigator screenOptions={options} initialRouteName="Welcome">
         <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Login" component={LoginScreen} options={{ title: t("auth.nav.login") }} />
         <Stack.Screen name="Signup" component={SignupScreen} options={{ title: t("auth.nav.signup") }} />
         <Stack.Screen name="Forgot" component={ForgotScreen} options={{ title: t("auth.nav.forgot") }} />
       </Stack.Navigator>
     );
-  return <SignedIn key={owner} options={options} reduced={reduced} />;
+  return <SignedIn key={owner} owner={owner} options={options} reduced={reduced} />;
 }
 
-function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions; reduced: boolean }) {
+function SignedIn({ owner, options, reduced }: { owner: string; options: NativeStackNavigationOptions; reduced: boolean }) {
   const profile = useProfile();
+  const later = usePutOff(owner);
   // A profile without onboarding goes through the short first-run flow; offline without cache, the app opens directly.
   const needsOnboarding = profile.data ? !prefsOf(profile.data).onboardedAt : false;
+  if (needsOnboarding && later === undefined) return null;
   return (
     <>
     <ReminderSync />
     <Stack.Navigator screenOptions={options} UNSTABLE_router={oneSetOfTabs as never}>
-      {needsOnboarding ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
+      {needsOnboarding && !later ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
       <Stack.Screen name="Profile" component={ProfileScreen} options={({ navigation }) => ({ title: t("common.nav.profile"), headerRight: () => <IconButton icon="settings" label={t("common.nav.settings")} onPress={() => navigation.navigate("Settings")} testID="profile-settings" /> })} />
       <Stack.Screen name="Inbox" component={InboxScreen} options={{ title: t("common.nav.inbox") }} />
@@ -220,8 +214,7 @@ function SignedIn({ options, reduced }: { options: NativeStackNavigationOptions;
       <Stack.Screen name="Steps" component={StepsScreen} options={{ title: t("common.nav.steps") }} />
       <Stack.Screen name="HealthConnect" component={HealthConnectScreen} options={{ title: t("common.nav.healthConnect") }} />
       <Stack.Screen name="Garmin" component={GarminScreen} options={{ title: "Garmin" }} />
-      <Stack.Screen name="Guide" component={GuideScreen} options={{ title: t("common.nav.guide") }} />
-      <Stack.Screen name="Tour" component={TourScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade" }} />
+      <Stack.Screen name="Guide" component={HelpScreen} options={{ title: t("common.nav.help") }} />
       <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: t("common.nav.feedback") }} />
       <Stack.Screen name="Legal" component={LegalScreen} options={{ title: t("common.nav.legal") }} />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: t("common.nav.about") }} />

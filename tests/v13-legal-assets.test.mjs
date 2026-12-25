@@ -38,7 +38,8 @@ test('legal documents expose public canonical routes, reciprocal links, deletion
 const legalVersions = JSON.parse(read('tools/data/legal-versions.json'));
 const versionLine = html => html.match(/<p class="pub-fine">([^<]+) · mise à jour le ([^<]+)<\/p>/);
 function legalFingerprint(html) {
-  const body = html.match(/<div class="pub-doc">([\s\S]*)<\/div><\/div><\/main>/)?.[1];
+  // L9 (PUB-04): the neighbouring documents and the picture of the product are beside the text, in <aside class="pub-doc-cote">.
+  const body = html.match(/<div class="pub-doc">([\s\S]*)<\/div><aside class="pub-doc-cote">/)?.[1];
   assert.ok(body, 'the document body is no longer found');
   const content = body.replace(/<nav class="pub-toc"[\s\S]*?<\/nav>/, '');
   const text = content.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|[  ]/g, ' ').replace(/\s+/g, ' ').trim();

@@ -1,4 +1,4 @@
-/* L1: what a link or the guided visit puts on the screen is laid above what the person was doing, and the way back leads there again. The
+/* L1: what a link or another screen puts on the screen is laid above what the person was doing, and the way back leads there again. The
    real navigator, the real links, the real writing screens and the real banner; only the big screens and the advertising SDK are stand-ins. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { createNavigationContainerRef, getActionFromState as defaultAction, NavigationContainer, type NavigationState } from "@react-navigation/native";
@@ -46,8 +46,6 @@ jest.mock("../src/screens/settings/SettingsScreen", () => ({ SettingsScreen: moc
 jest.mock("../src/screens/inbox/InboxScreen", () => ({ InboxScreen: mockStandIn("inbox") }));
 const { RootNavigator } = require("../src/navigation/RootNavigator");
 const { linking } = require("../src/navigation/linking");
-const { adsSuppression } = require("../src/ads/suppression");
-const { TOUR_STEPS } = require("../src/lib/tour");
 const { getLocale, setLocaleForTests, useLocale } = require("../src/i18n");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -100,20 +98,23 @@ test("inside the application there is one set of tabs: going to one from a deep 
   expect(stack()).toEqual(["Tabs"]);
 });
 
-test("the guided visit stays under the screen it opens: back returns to the same step, and no advertisement is asked meanwhile", async () => {
+test("NAV-12: an old way to the guide opens Aide, and back returns to where the person was; no visit is left to open", async () => {
   await show();
+  await go("Feedback");
+  await act(async () => { fireEvent.changeText(screen.getByTestId("feedback-text"), "Un long message en cours"); });
   await go("Guide");
-  const step = `guide-step-${TOUR_STEPS.find((s: { action?: { target?: string } }) => s.action?.target === "record").id}`;
-  await screen.findByTestId("guide-next");
-  while (!screen.queryByTestId(step)) await act(async () => { fireEvent.press(screen.getByTestId("guide-next")); });
+  expect(nav.getCurrentRoute()?.name).toBe("Guide");
+  expect(screen.getByTestId("help-search")).toBeTruthy();
+  expect(screen.queryByTestId("guide-next")).toBeNull();
+  // A tab opened over what the person was doing stays above it (the way the guide opened the real screens).
   mockRequested.length = 0;
-  await act(async () => { fireEvent.press(screen.getByTestId("guide-open")); });
+  await act(async () => { (nav.navigate as (...a: unknown[]) => void)("Tabs", { screen: "Record" }, { pop: false }); });
   expect(nav.getCurrentRoute()?.name).toBe("Record");
-  expect(adsSuppression.get("a")).toBe(true);
   expect(mockRequested).toEqual([]);
   await back();
-  expect(nav.getCurrentRoute()?.name).toBe("Guide");
-  expect(screen.getByTestId(step)).toBeTruthy();
+  await back();
+  expect(nav.getCurrentRoute()?.name).toBe("Feedback");
+  expect(screen.getByDisplayValue("Un long message en cours")).toBeTruthy();
 });
 
 test("opened by a reminder on Planning, the Accueil underneath asks for its advertisement only once it is seen", async () => {

@@ -133,7 +133,7 @@
   }
   window.TitanGa4 = { conversion, funnel, signupResponse, confirmedSignup };
   document.addEventListener("input", event => {
-    if (event.target.closest?.("#auth-form")?.querySelector?.('input[name="name"]')) funnel("signup_start");
+    if (event.target.closest?.("#auth-form")?.querySelector?.('input[autocomplete="new-password"]')) funnel("signup_start");
     if (event.target.closest?.("[data-grade-picker], [data-load-editor]")) funnel("calculator");
   });
   document.addEventListener("change", (event) => {
@@ -192,34 +192,20 @@
       expireAnalyticsCookies();
       if (started) location.reload(); // Unload the script after revocation.
     }
-    if (settingsButton) settingsButton.textContent = "Statistiques";
   }
 
   function showBanner() {
     if (banner) return;
-    banner = document.createElement("section");
-    banner.className = "titan-ga4-banner";
+    const make = (tag, content, props = {}) => Object.assign(document.createElement(tag), { textContent: content }, props);
+    banner = make("section", "", { className: "titan-ga4-banner" });
     banner.setAttribute("role", "region");
-    banner.setAttribute("aria-label", "Choix des statistiques Google Analytics");
-    const heading = document.createElement("strong");
-    heading.textContent = "Statistiques de fréquentation";
-    const description = document.createElement("p");
-    description.textContent = "Autorises-tu Google Analytics à mesurer les visites, les arrivées depuis les moteurs de recherche et les étapes d’inscription ? Aucun suivi Google sans ton accord. Tu peux changer d'avis à tout moment.";
-    const privacy = document.createElement("a");
-    privacy.href = "/legal_privacy";
-    privacy.textContent = "Confidentialité";
-    const controls = document.createElement("div");
-    controls.className = "titan-ga4-controls";
-    const deny = document.createElement("button");
-    deny.type = "button";
-    deny.textContent = "Refuser";
+    banner.setAttribute("aria-label", "Mesure d’audience");
+    const controls = make("div", "", { className: "titan-ga4-controls" });
+    const deny = make("button", "Refuser", { type: "button" }), agree = make("button", "Accepter", { type: "button" });
     deny.addEventListener("click", () => setChoice("denied"));
-    const agree = document.createElement("button");
-    agree.type = "button";
-    agree.textContent = "Accepter";
     agree.addEventListener("click", () => setChoice("granted"));
-    controls.append(deny, agree);
-    banner.append(heading, description, privacy, controls);
+    controls.append(make("a", "Confidentialité", { href: "/legal_privacy" }), deny, agree);
+    banner.append(make("p", "Mesurer les visites avec Google Analytics\u202f? Aucun suivi Google sans ton accord."), controls);
     document.body.appendChild(banner);
     reserveRoom();
     window.addEventListener("resize", reserveRoom);
@@ -229,8 +215,7 @@
     settingsButton = document.createElement("button");
     settingsButton.type = "button";
     settingsButton.className = "titan-ga4-settings";
-    settingsButton.textContent = "Statistiques";
-    settingsButton.setAttribute("aria-label", "Gérer les statistiques Google Analytics");
+    settingsButton.textContent = "Gérer la mesure d’audience";
     settingsButton.addEventListener("click", showBanner);
     document.addEventListener("click", event => {
       if (!(event.target instanceof Element) || !event.target.closest("[data-ga4-open]")) return;
@@ -240,36 +225,32 @@
     });
     // On pages with a footer the button lives there, in the flow, like any other link: nothing floats over the content.
     const footer = document.querySelector(".pub-footer .pub-wrap") || document.querySelector("body > footer, .pub-footer");
-    if (footer) { footer.appendChild(settingsButton); settingsButton.style.margin = "12px 0 0"; }
+    if (footer) footer.appendChild(settingsButton);
     else { settingsButton.classList.add("is-floating"); document.body.appendChild(settingsButton); }
   }
 
   function addStyles() {
     const style = document.createElement("style");
-    // TITAN design: same tokens as the rest of the site (fallbacks only if a page loads without them), compact, never over the desktop rail,
-    // above the tab bar on the app screens, and the page keeps a bottom margin of its own height while it is open so nothing stays hidden.
+    // The values of css/titan/jetons.css, written out: this script also runs on pages that do not load it. A refusal and a yes weigh the
+    // same (ENT-04). The page keeps a bottom margin of the banner's height, and the button that saves a session rises above it.
     style.textContent = [
-      ".titan-ga4-banner,.titan-ga4-settings{font-family:var(--font-text,system-ui,-apple-system,'Segoe UI',sans-serif);-webkit-font-smoothing:antialiased}",
-      ".titan-ga4-banner{position:fixed;z-index:10001;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-width:460px;margin:0 auto;padding:14px 16px;border:1px solid var(--line-2,rgba(150,180,205,.22));border-radius:16px;background:var(--bg-2,#0e141a);color:var(--tx,#eef3f7);box-shadow:0 18px 48px rgba(0,0,0,.55);display:grid;grid-template-columns:1fr auto;grid-template-areas:'t t' 'p p' 'a c';align-items:center;gap:6px 12px}",
-      ".titan-ga4-banner strong{grid-area:t;font-family:var(--font-display,'Archivo',system-ui,sans-serif);font-size:15px;font-weight:700;letter-spacing:.01em;line-height:1.25}",
-      ".titan-ga4-banner p{grid-area:p;margin:0;font-size:13px;line-height:1.45;color:var(--tx-2,#a8b6c3)}",
-      ".titan-ga4-banner>a{grid-area:a;justify-self:start;display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:650;color:var(--cy,#3dd9e8);text-decoration:underline;text-underline-offset:3px}",
-      ".titan-ga4-controls{grid-area:c;display:flex;gap:8px}",
-      ".titan-ga4-controls button{min-height:44px;min-width:92px;padding:0 16px;border:1px solid var(--line-2,rgba(150,180,205,.28));border-radius:12px;background:transparent;color:var(--tx,#eef3f7);font:700 14px var(--font-text,system-ui,sans-serif);cursor:pointer}",
-      ".titan-ga4-controls button:last-child{background:var(--cy,#3dd9e8);border-color:var(--cy,#3dd9e8);color:#031418}",
-      ".titan-ga4-controls button:hover{filter:brightness(1.12)}",
-      ".titan-ga4-settings{padding:0 14px;min-height:44px;border:1px solid var(--line-2,rgba(150,180,205,.22));border-radius:999px;background:transparent;color:var(--tx-2,#a8b6c3);font-size:12px;font-weight:600;cursor:pointer}",
-      ".titan-ga4-settings:hover{color:var(--tx,#eef3f7)}",
-      ".titan-ga4-settings.is-floating{position:fixed;z-index:10000;left:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg-2,#0e141a)}",
-      ".titan-ga4-settings:focus-visible,.titan-ga4-banner button:focus-visible,.titan-ga4-banner a:focus-visible{outline:3px solid var(--cy,#3dd9e8);outline-offset:2px}",
+      ".titan-ga4-banner,.titan-ga4-settings{font-family:Archivo,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}",
+      ".titan-ga4-banner{position:fixed;z-index:10001;inset:auto 0 0;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 24px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(226,234,236,.17);background:#131920;color:#F1F3EF}",
+      ".titan-ga4-banner p{flex:0 1 auto;margin:0;max-width:none;font-size:.875rem;line-height:1.43;color:inherit;text-wrap:pretty}",
+      ".titan-ga4-controls{display:flex;flex:0 1 420px;gap:8px}",
+      ".titan-ga4-controls>*{flex:1 1 0;min-width:0;min-height:44px;box-sizing:border-box;padding:4px 8px;border:0;border-radius:8px;font:700 .875rem/1.3 Archivo,system-ui,sans-serif}",
+      ".titan-ga4-controls a{flex:0 1 auto;display:flex;align-items:center;padding-inline:0 8px;color:#AEB7BD;font-weight:500;text-decoration:underline;text-underline-offset:3px}",
+      ".titan-ga4-controls button{background:#232D39;color:#F1F3EF;text-align:center;cursor:pointer}",
+      ".titan-ga4-settings{display:block;min-height:44px;padding:0;border:0;background:none;color:#AEB7BD;font-size:.875rem;font-weight:500;text-align:start;cursor:pointer}",
+      "@media(hover:hover){.titan-ga4-controls button:hover{opacity:.82}.titan-ga4-settings:hover{color:#F1F3EF;text-decoration:underline;text-underline-offset:3px}}",
+      ".titan-ga4-settings.is-floating{position:fixed;z-index:10000;left:16px;bottom:env(safe-area-inset-bottom,0px)}",
+      ".titan-ga4-settings:focus-visible,.titan-ga4-banner :focus-visible{outline:3px solid #3DD9E8;outline-offset:2px}",
       "html.titan-ga4-open body{padding-bottom:var(--ga4-h,0px)}",
-      "@media(max-width:380px){.titan-ga4-banner{grid-template-areas:'t a' 'p p' 'c c'}.titan-ga4-banner>a{min-height:24px;justify-self:end;white-space:nowrap}.titan-ga4-controls{justify-content:stretch}.titan-ga4-controls button{flex:1}}",
-      // From 700 px the shell has a side rail: the card sits in the free area, never over the rail.
-      "@media(min-width:700px){body[data-territory] .titan-ga4-banner{left:calc(var(--rail,88px) + 16px);margin:0}}",
-      // App screens: the tab bar takes the bottom; the choice reopens from Réglages.
+      // Not over the side rail of the app, nor over its tab bar; the choice reopens from Réglages.
+      "@media(min-width:700px){body[data-territory] .titan-ga4-banner{left:var(--rail,88px)}}",
+      "@media(max-width:699.98px){body[data-territory]:not([data-en-seance]) .titan-ga4-banner{bottom:calc(var(--tabbar,64px) + env(safe-area-inset-bottom,0px));padding-bottom:12px}html.titan-ga4-open .saisie-pied{bottom:var(--ga4-h,0px)}}",
       "body[data-territory] .titan-ga4-settings,body[data-shell=none] .titan-ga4-settings,body:has(.auth-card) .titan-ga4-settings{display:none}",
-      "@media(max-width:699.98px){body[data-territory] .titan-ga4-banner{bottom:calc(var(--tabbar,64px) + env(safe-area-inset-bottom,0px) + 12px)}body[data-territory] .titan-ga4-banner{--ga4-lift:var(--tabbar,64px)}}",
-      "@media(prefers-reduced-motion:no-preference){.titan-ga4-banner{animation:titan-ga4-in .22s ease-out both}@keyframes titan-ga4-in{from{opacity:0;transform:translateY(8px)}}}"
+      "@media(prefers-reduced-motion:no-preference){.titan-ga4-banner{animation:titan-ga4-in .12s ease-out both}@keyframes titan-ga4-in{from{opacity:0}}}"
     ].join("");
     document.head.appendChild(style);
   }
@@ -278,7 +259,7 @@
   function reserveRoom() {
     const root = document.documentElement;
     if (!banner) { root.classList.remove("titan-ga4-open"); root.style.removeProperty("--ga4-h"); return; }
-    root.style.setProperty("--ga4-h", Math.ceil(banner.getBoundingClientRect().height + 24) + "px");
+    root.style.setProperty("--ga4-h", Math.ceil(banner.getBoundingClientRect().height) + "px");
     root.classList.add("titan-ga4-open");
   }
 

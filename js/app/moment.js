@@ -186,7 +186,7 @@
     const maintenant = o.maintenant || new Date(), compte = o.compte ?? root.state?.user?.id, refus = log.syncStatus === "error" && !visiteur(compte) ? o.refus || { motif: "", corrigible: false } : null;
     return {
       titre: `${S().label(log.sport)}, ${quand(log.date, maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
-      mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte),
+      mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
     };
   }
@@ -199,6 +199,7 @@
     if (m.balise) lignes.push(u.rangee({
       visuel: u.icone("compass"), titre: m.balise.titre, complement: m.balise.note, href: m.balise.href || "", action: Boolean(m.balise.allumee), attrs: { "data-balise": m.balise.allumee ? "allumee" : m.balise.gagnee ? "gagnee" : "avance", "data-resultat": m.balise.allumee ? "balise" : null },
     }));
+    if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
     return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p>${u.bouton({ libelle: t("creer"), genre: "second", href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}</div>` : ""}`;
   }
   function ecran(m) {

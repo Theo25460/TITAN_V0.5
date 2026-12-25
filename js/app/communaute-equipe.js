@@ -51,8 +51,8 @@
   const rejoindre = (code = "") => C.feuille({ titre: T("jai"), html: () => (semaine() ? null : formulaire("equipe-rejoindre", { id: "cm-equipe-code", libelle: T("codeChamp"), valeur: code, gris: T("codeGris"), taille: "texte", clavier: "text", attrs: { name: "code", maxlength: 16, autocapitalize: "characters" } }, T("rejoindre"))) });
   gestes["equipe-rejoindre"] = () => rejoindre();
   const vide = (f, nom) => { f.querySelector("[data-erreur]").textContent = ""; f.elements.namedItem(nom).focus(); };
-  formes["equipe-creer"] = (f, lire) => (lire("nom") ? faire(f.querySelector("[type=submit]"), (j) => rpc("titan_create_guild", { p_name: lire("nom"), p_motto: "" }, j).then((r) => { lu.oublier(); return r; }), { dit: T("creee") }).then(({ ok }) => ok && lu.demander(true)) : vide(f, "nom"));
-  formes["equipe-rejoindre"] = (f, lire) => (lire("code") ? faire(f.querySelector("[type=submit]"), (j) => rpc("titan_join_guild", { p_code: lire("code").toUpperCase() }, j).then((r) => { lu.oublier(); return r; }), { dit: T("bienvenue") }).then(({ ok }) => ok && lu.demander(true)) : vide(f, "code"));
+  formes["equipe-creer"] = (f, lire) => (lire("nom") ? faire(f.querySelector("[type=submit]"), (j) => rpc("titan_create_guild", { p_name: lire("nom"), p_motto: "" }, j).then((r) => { lu.oublier(); return r; }), { dit: T("creee"), social: true }).then(({ ok }) => ok && lu.demander(true)) : vide(f, "nom"));
+  formes["equipe-rejoindre"] = (f, lire) => (lire("code") ? faire(f.querySelector("[type=submit]"), (j) => rpc("titan_join_guild", { p_code: lire("code").toUpperCase() }, j).then((r) => { lu.oublier(); return r; }), { dit: T("bienvenue"), social: true }).then(({ ok }) => ok && lu.demander(true)) : vide(f, "code"));
 
   /* ---------- Les réglages : le code, l'objectif, ce que l'équipe voit, combien de temps vivent les messages ---------- */
   gestes["equipe-reglages"] = () => C.feuille({ titre: T("reglages"), attrs: { "data-equipe-reglages": "" }, html: () => {

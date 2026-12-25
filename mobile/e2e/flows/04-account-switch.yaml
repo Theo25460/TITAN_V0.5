@@ -81,22 +81,12 @@ appId: fr.titanapp.app
 - inputText: "TitanE2E-b-2026"
 - tapOn:
     id: "login-submit"
-# Depuis B2 (SIM-03), l'accueil du compte demande d'abord l'intention : le parcours passe par « Régler d'abord » puis remet le
-# reste à plus tard, comme avant (E4.1, REPO-C3-09).
+# « Par quoi commences-tu ? » est demandé à ce compte aussi (L9) : « Plus tard » mène à un Accueil vide, et rien ne part au serveur.
 - extendedWaitUntil:
     visible:
-      id: "onboarding-customize"
+      id: "onboarding-later"
     timeout: 30000
-- tapOn:
-    id: "onboarding-customize"
-- extendedWaitUntil:
-    visible:
-      id: "onboarding-next"
-    timeout: 10000
-- tapOn:
-    id: "onboarding-next"
-- tapOn:
-    id: "onboarding-next"
+- assertVisible: "Par quoi commences-tu.*"
 - tapOn:
     id: "onboarding-later"
 - extendedWaitUntil:

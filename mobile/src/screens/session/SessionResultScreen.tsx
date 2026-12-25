@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSessionInterstitial } from "../../ads/useSessionInterstitial";
 import { BeaconMoment, type Beacon } from "../../components/BeaconMoment";
+import { useNomAvant } from "../../components/ChoisirNom";
 import { Icon } from "../../components/Icon";
 import { RouteTrace } from "../../components/RouteTrace";
 import { useToast } from "../../components/Toast";
@@ -58,6 +59,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const adventureQuery = useAdventure();
   const action = useAdventureAction();
   const [shared, setShared] = useState(false);
+  const nommer = useNomAvant(owner);
   const [choosing, setChoosing] = useState(false);
   const [finishing, setFinishing] = useState(false);
   /** `leaves`: asked by « Terminer », so « Continuer » goes home; from « Voir », it only closes. */
@@ -278,7 +280,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
         </View>
         <LocalSheet visible={choosing} onClose={() => setChoosing(false)} title={t("entry.result.share")}>
           <ListRow visual={<Icon name="share" size={24} color={colors.tx} />} title={t("entry.result.image")} detail={t("entry.result.imageDetail")} onPress={openStory} testID="share-image" />
-          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={() => { setChoosing(false); void shareWithFriends(); }} testID="share-friends" />
+          <ListRow visual={<Icon name="group" size={24} color={colors.tx} />} title={t("entry.result.friends")} detail={t("entry.result.friendsDetail")} last onPress={async () => { setChoosing(false); if (await nommer()) void shareWithFriends(); }} testID="share-friends" />
         </LocalSheet>
         {celebrating ? <BeaconMoment beacon={celebrating.beacon} onClose={() => setCelebrating(null)} onContinue={() => { const { leaves } = celebrating; setCelebrating(null); if (leaves) leave(); }} /> : null}
       </View>

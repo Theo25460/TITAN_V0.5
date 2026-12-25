@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import vm from "node:vm";
 const require = createRequire(import.meta.url);
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
@@ -17,6 +17,7 @@ globalThis.TitanProgress = require("../js/core/progress.js");
 globalThis.TitanProgression = require("../js/core/progression.js");
 vm.runInThisContext(read("js/training-store.js"));
 TitanSports.ensure();
+vm.runInThisContext(read("js/app/nom.js"));
 const M = require("../js/app/moment.js");
 const { BANNIES, MOTS_PAR_PHRASE } = await import("../tools/ecriture.mjs");
 const plat = (html) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;| /g, " ").replace(/\s+/g, " ").trim();
@@ -135,6 +136,47 @@ test("SEA-24 : un seul bouton plein, le partage en icône, le compte en une lign
   assert.match(html, /class="bt c[^"]*" href="\/login\?mode=signup"/);
   assert.doesNotMatch(html, /<img/, "aucune image de décor");
   assert.doesNotMatch(plat(M.ecran(M.modele({ ...log, syncStatus: "confirmed" }, { logs: [log], compte: "moi", maintenant: MAINTENANT }))), /compte/i);
+});
+
+test("ENT-02 : « Choisir ton nom » en dernière ligne, tant que le nom est celui posé par défaut ; jamais pour un visiteur ni sur un refus", () => {
+  const log = course("2026-12-23", 8.2, 45), etat = globalThis.state;
+  const ecran = (nom, { compte = "moi", refus = null, l = log } = {}) => { globalThis.state = { user: { id: compte, name: nom } }; return M.ecran(M.modele(l, { logs: [l], compte, refus, partage: true, maintenant: MAINTENANT })); };
+  try {
+    for (const nom of ["Athlète", "Recrue Titan", "Agent"]) {
+      const html = ecran(nom);
+      assert.match(plat(html), /Choisir ton nom/, nom);
+      assert.match(html, /<a class="lig" href="\/reglages#identite"[^>]*data-resultat="nom"/);
+      assert.equal((html.match(/class="bt j/g) || []).length, 1, "« Terminer » reste le seul bouton plein");
+      const place = (motif) => html.search(motif);
+      assert.ok(place(/data-zone="phrase"/) < place(/data-xp=/) && place(/data-xp=/) < place(/data-resultat="nom"/), "après la phrase et l'XP");
+    }
+    assert.doesNotMatch(plat(ecran("Camille")), /Choisir ton nom/, "un nom choisi");
+    for (const nom of ["Athlète", "Recrue Titan", "Agent"]) assert.doesNotMatch(plat(ecran(nom, { compte: "guest_1", l: { ...log, syncStatus: "local" } })), /Choisir ton nom/, "un visiteur crée d'abord son compte");
+    assert.doesNotMatch(plat(ecran("Athlète", { l: { ...log, syncStatus: "error" }, refus: { motif: "", corrigible: true } })), /Choisir ton nom/, "un refus passe avant");
+  } finally { globalThis.state = etat; }
+});
+
+test("ENT-02 : une seule liste des noms provisoires sur le site ; le nom posé à l'inscription en fait partie", () => {
+  assert.deepEqual([...TitanNom.PROVISOIRES], ["Athlète", "Recrue Titan", "Agent"]);
+  assert.ok(TitanNom.provisoire(read("js/app/auth.js").match(/const NOM_PROVISOIRE = "([^"]+)"/)[1]));
+  for (const nom of ["Camille", "athlète du dimanche", "", null]) assert.equal(TitanNom.provisoire(nom), false, String(nom));
+  for (const f of ["moment", "communaute", "share", "notifications", "defi", "carte-publique"]) assert.doesNotMatch(read(`js/app/${f}.js`), /"Athlète"|"Recrue Titan"/, f);
+});
+
+test("ENT-02 : chaque geste qui montre ton nom à quelqu'un passe par la question, chaque page qui en porte un charge la feuille", () => {
+  const gestes = { "communaute-amis": ["titan_friend_link_accept_v1", "titan_social_request", "titan_friend_link_create_v1"], "communaute-defis": ["titan_challenge_open_create_v1"], "communaute-equipe": ["titan_create_guild", "titan_join_guild"],
+    duels: ["titan_challenge_link_create_v1"], cordee: ["titan_challenge_link_create_v1", "titan_moment_share"] };
+  for (const [f, noms] of Object.entries(gestes)) for (const nom of noms) assert.match(read(`js/app/${f}.js`).split("\n").find((l) => l.includes(`"${nom}"`)), /social: true/, `${f} : ${nom}`);
+  assert.match(read("js/app/communaute-amis.js"), /titan_social_respond", \{ p_user: r\.id, p_accept: true \}[^\n]*social: true/);
+  assert.match(read("js/app/communaute-defis.js"), /social: action === "join"/);
+  for (const nom of ["titan_club_join_v1", "titan_club_create_v1"]) assert.match(read("js/app/clubs.js").split("\n").find((l) => l.includes(`"${nom}"`)), /social: true/, nom);
+  for (const nom of ["titan_buddy_invite_v1", "titan_buddy_respond_v1"]) for (const l of read("js/app/binome.js").split("\n").filter((x) => x.includes(`"${nom}"`))) assert.match(l, /, j\), (true|b\.dataset\.oui === "true")\)/, nom);
+  for (const nom of ["titan_cordee_create_v1", "p_action: \"propose\""]) assert.match(read("js/app/cordee.js").split("\n").find((l) => l.includes(nom)), /, true\);/, nom);
+  for (const f of ["share", "notifications", "defi", "carte-publique"]) assert.match(read(`js/app/${f}.js`), /TitanNom\.avant\(\)/, f);
+  for (const page of readdirSync(new URL("..", import.meta.url)).filter((f) => f.endsWith(".html"))) {
+    const html = read(page);
+    if (/js\/app\/(communaute|share|notifications|defi|carte-publique|moment)\.js/.test(html) && !["aujourdhui.html", "objectifs.html"].includes(page)) assert.match(html, /js\/app\/nom\.js/, page);
+  }
 });
 
 test("La balise : seulement si cette séance l'a fait avancer", () => {

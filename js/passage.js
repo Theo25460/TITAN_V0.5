@@ -1,5 +1,5 @@
 /* TITAN — « le passage ». Read in the <head> of every page that opts in to cross-document view transitions (css/signature.css,
-   css/public.css), so it is there before the page is first shown. A transition the browser gives up (the next page does not opt
+   css/titan/public.css), so it is there before the page is first shown. A transition the browser gives up (the next page does not opt
    in, the page was already revealed by the back-forward cache, the tab is hidden) rejects its promises; nothing is wrong, so the
    rejection is answered here instead of being reported as an error of the page. */
 (function () {

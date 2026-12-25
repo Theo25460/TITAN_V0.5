@@ -35,6 +35,9 @@ for(const width of [360,1280]){
    await page.goto(BASE+'/');
    const offers=page.locator('#offres');
    assert.doesNotMatch(await offers.textContent(),/ouvre plus de monde/);
+   // L9 (PUB-03): the offers are folded under their own question, one touch away.
+   assert.equal(await offers.locator('[data-availability="now"]').isVisible(),false);
+   await offers.locator('summary').click();
    await offers.locator('[data-availability="now"]').waitFor();
    assert.match(await offers.locator('[data-availability="now"]').textContent(),/journal|Journal/);
    // The Android offer is available, with no checkout on the web.
@@ -51,15 +54,12 @@ for(const width of [360,1280]){
   const {context,page,errors}=await fixture(width);
   try{
    await page.goto(BASE+'/onboarding');
-   // B2 SIM-03: the four steps are behind « Régler d'abord… » on the first screen (which opens on the session itself).
-   await page.locator('[data-customize]').click();
-   for(let i=0;i<3;i++)await page.locator('[data-next]').click();
-   assert.doesNotMatch(await page.locator('#onboarding h1').textContent(),/débloque.*balise/);
-   assert.match(await page.locator('#onboarding').textContent(),/avant ta prochaine séance/);
-   const adventure=page.locator('[data-finish][href="/adventure"]');await adventure.waitFor();
+   // L9 (ENT-03) : le premier écran ne parle plus de l'aventure ; elle se trouve à sa place, dans la barre et sur l'Accueil.
+   await page.locator('.ob-start').waitFor();
+   assert.doesNotMatch(await page.locator('#onboarding').textContent(),/balise|aventure/i);
    if(process.env.TITAN_QA_SCREENSHOTS)await page.screenshot({path:`/tmp/titan-activation-onboarding-${width}.png`,fullPage:true});
    const history=await page.evaluate(()=>window.state.history.length);
-   await adventure.click();await page.waitForURL('**/adventure');
+   await page.goto(BASE+'/adventure');
    await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
    // D3 (L5): the first world starts by itself when the page opens, with nothing lit and nothing counted from before.
    await page.waitForFunction(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0));
@@ -92,8 +92,9 @@ for(const width of [360,1280]){
    assert.match(await dialog.textContent(),/cet appareil/);
    if(process.env.TITAN_QA_SCREENSHOTS)await page.screenshot({path:`/tmp/titan-activation-moment-${width}.png`,fullPage:true});
    await signup.click();await page.waitForURL('**/login?mode=signup');
-   await page.locator('[name="name"]').waitFor();
-   assert.equal(await page.locator('[name="name"]').isVisible(),true,'real signup form selected');
+   await page.locator('[name="terms"]').waitFor();
+   assert.equal(await page.locator('[name="terms"]').isVisible(),true,'real signup form selected');
+   assert.equal(await page.locator('[data-a-garder]').innerText(),'Crée ton compte pour garder ta course de 5\u00a0km.','ENT-07: the session just recorded is recalled');
    await page.goto(BASE+'/journal');await page.waitForFunction(id=>window.state?.history?.some(l=>l.id===id),saved.id);
    assert.equal(await page.evaluate(()=>window.state.history.length),saved.count,'signup navigation never erases the guest activity');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
@@ -103,18 +104,20 @@ for(const width of [360,1280]){
 }
 
 for (const width of [360, 390, 1280]) {
- test(`activation: onboarding navigation never covers the sport selection status at ${width}px`, async () => {
+ test(`activation: nothing covers the sports of the first screen, nor what follows them, at ${width}px`, async () => {
   const {context, page} = await fixture(width);
   try {
    await page.setViewportSize({width, height:844});
    await page.goto(BASE+'/onboarding?again=1');
-   const status=page.getByText('Aucun sport choisi pour l’instant.', {exact:true});
-   await status.waitFor();
-   const note=await status.boundingBox(), next=await page.locator('[data-next]').boundingBox();
-   assert.ok(note && next);
-   assert.ok(next.y >= note.y + note.height, 'navigation must follow the full status text');
-   await page.locator('[data-next]').click();
-   await page.getByRole('heading', {name:/Combien de jours actifs/i}).waitFor();
+   await page.locator('.ob-start').waitFor();
+   const couverts = await page.locator('.entree-sports a, .duo .bt').evaluateAll((liste) => liste.filter((el) => {
+     el.scrollIntoView({block:'nearest'});
+     const r = el.getBoundingClientRect(), dessus = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+     return !(dessus && el.contains(dessus));
+   }).map((el) => el.textContent));
+   assert.deepEqual(couverts, []);
+   await page.locator('.entree-sports a').last().click();
+   await page.waitForURL('**/training?sport=*');
   } finally {await context.unrouteAll({behavior:'wait'});await context.close();}
  });
 }

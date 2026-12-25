@@ -2,9 +2,6 @@
  "js/app/assistance.js": {
   "longues": 4
  },
- "js/app/auth.js": {
-  "longues": 7
- },
  "js/app/crest.js": {
   "longues": 2
  },
@@ -17,9 +14,6 @@
   "longues": 11,
   "volets": 1,
   "choix": 6
- },
- "js/app/onboarding.js": {
-  "longues": 8
  },
  "js/app/parcours.js": {
   "longues": 27,
@@ -208,8 +202,7 @@
   "longues": 104
  },
  "mobile/src/i18n/messages/auth.ts": {
-  "bannies": 1,
-  "longues": 10
+  "longues": 4
  },
  "mobile/src/i18n/messages/common.ts": {
   "longues": 16
@@ -218,7 +211,7 @@
   "longues": 1
  },
  "mobile/src/i18n/messages/home.ts": {
-  "longues": 18
+  "longues": 5
  },
  "mobile/src/i18n/messages/live.ts": {
   "bannies": 6,
@@ -231,6 +224,6 @@
   "longues": 13
  },
  "mobile/src/i18n/messages/settings.ts": {
-  "longues": 89
+  "longues": 88
  }
 }

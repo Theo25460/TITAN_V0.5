@@ -1,6 +1,7 @@
 /* Clubs: « Ton équipe » first, one, where each sees the others; then « Tes clubs », where a member never sees another. */
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { ChoisirNom } from "../../components/ChoisirNom";
 import { Screen } from "../../components/Screen";
 import * as api from "../../data/api";
 import { t } from "../../i18n";
@@ -63,12 +64,13 @@ function JoinClubSheet({ owner, visible, onClose }: { owner: string; visible: bo
   const ready = code.trim().length >= 4;
   const submit = async () => {
     if (!ready) return;
-    const r = await act("club", () => api.clubJoin(owner, code.trim()), { sheet: true, social: false, read: [clubsKey(owner)], done: t("community.clubs.joined") });
+    const r = await act("club", () => api.clubJoin(owner, code.trim()), { sheet: true, social: false, read: [clubsKey(owner)], done: t("community.clubs.joined"), named: true });
     if (r.ok) onClose();
   };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={t("community.clubs.joinOne")} footer={<Button label={t("community.clubs.join")} disabled={!ready} loading={busy === "club"} onPress={submit} testID="club-join" />}>
       <View style={styles.none}><TextField label={t("community.clubs.code")} value={code} onChangeText={(v) => setCode(v.toUpperCase())} maxLength={12} autoCapitalize="characters" autoCorrect={false} error={notice || undefined} testID="club-code" /></View>
+      <ChoisirNom />
     </LocalSheet>
   );
 }

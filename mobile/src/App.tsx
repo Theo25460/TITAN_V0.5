@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./core";
 import { GpsAccountGuard } from "./components/GpsAccountGuard";
+import { ChoisirNom } from "./components/ChoisirNom";
 import { DialogHost } from "./components/Dialog";
 import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -72,6 +73,7 @@ export default function App() {
               </NavigationContainer>
               <DialogHost />
               <PickerHost />
+              <ChoisirNom />
             </ToastProvider>
           </AuthProvider>
         </PersistQueryClientProvider>

@@ -5,7 +5,7 @@ import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
    chip, the links. A screen pushed on the stack keeps the colour of the space it was opened from by its route, so a person always
    knows where they are: lime is « I record », azure is « I measure », moss is the adventure, chalk is me, coral is the others. */
 const ROUTE_SPACE: Record<string, SpaceId> = {
-  QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg", Tour: "qg",
+  QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg",
   Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
   Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Measure: "progres", RecordPage: "progres", Compare: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", Programmes: "progres", ProgrammeNouveau: "progres", Programme: "progres", Comparaison: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
   Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure", Carnet: "aventure", Rencontres: "aventure",

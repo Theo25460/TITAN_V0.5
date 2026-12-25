@@ -29,8 +29,8 @@ export function Chip({ label, icon, selected = false, onPress, tone = "default",
 
 const styles = StyleSheet.create({
   chip: { borderRadius: radius.r1, paddingHorizontal: 10, paddingVertical: 5, alignSelf: "flex-start", overflow: "hidden" },
-  tappable: { minHeight: TOUCH, paddingHorizontal: 14, justifyContent: "center", borderWidth: 1 },
-  row: { flexDirection: "row", alignItems: "center", gap: 6 },
+  tappable: { minHeight: TOUCH, minWidth: TOUCH, paddingHorizontal: 14, justifyContent: "center", borderWidth: 1 },
+  row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   wrapChip: { maxWidth: "100%", paddingVertical: 8 },
   wrapRow: { flexShrink: 1 },
   wrapText: { flexShrink: 1 },

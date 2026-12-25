@@ -1,6 +1,7 @@
 /* E4.1 — B2-05, REPO-B2-04, E2 R-20: the optional heading after a confirmed session on Android, « Plus tard » kept by ACCOUNT
    (owner's decision 09/12/2026) through onboardingComplete, a field the server already keeps. */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { TrainingLog } from "../src/core/types";
 
 const mockSave = jest.fn();
@@ -48,4 +49,12 @@ test("a failed save keeps the card and says so", async () => {
   fireEvent.press(screen.getByTestId("cap-later"));
   await waitFor(() => expect(screen.getByText("Choix non enregistré")).toBeTruthy());
   expect(screen.getByTestId("session-cap")).toBeTruthy();
+});
+
+test("on a small phone each day is a target of 48 dp, in width too: a lone figure made it 39", () => {
+  show({ onboardedAt: "2026-12-01T08:00:00Z" });
+  for (let n = 1; n <= 7; n++) {
+    const { minWidth, minHeight } = StyleSheet.flatten(screen.getByTestId(`cap-days-${n}`).props.style);
+    expect([n, minWidth >= 48, minHeight >= 48]).toEqual([n, true, true]);
+  }
 });
