@@ -76,7 +76,8 @@ export async function ouvrir(copie, nom, { instant = "" } = {}) {
   const R = `${resolve(copie)}/`, port = 21000 + Math.floor(Math.random() * 30000);
   const [{ connectedScript }, { profil }, { HORS_LIGNE }] = await Promise.all(["tools/visual/fixture-connected.mjs", "tools/visual/profils.mjs", "tools/lib/hors-ligne.mjs"].map((f) => import(R + f)));
   const serveur = spawn("node", [`${R}tools/serve-public.mjs`, String(port)], { cwd: R, stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 700));
+  // Le serveur local répond : sur une machine chargée, un délai fixe ne suffisait pas toujours.
+  for (let i = 0; i < 100; i++) { if (await fetch(`http://127.0.0.1:${port}/`).then(() => true, () => false)) break; await new Promise((r) => setTimeout(r, 100)); }
   const chrome = process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined);
   const navigateur = await chromium.launch({ executablePath: chrome, args: HORS_LIGNE }), donnees = profil(nom, { flags: "production", ...(instant ? { now: new Date(instant) } : {}) });
   return {

@@ -23,7 +23,7 @@ after(async () => { await browser?.close(); server?.kill(); });
 const CINQ = ["Accueil", "Progrès", "Séance", "Aventure", "Communauté"];
 const PAGES = ["/aujourdhui", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/training", "/adventure", "/social", "/profile", "/reglages", "/notifications", "/coaching", "/boutique"];
 /** Des pages ouvertes depuis une autre, qui dessinent elles-mêmes leur retour. */
-const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres"];
+const FILLES = ["/social?vue=amis", "/adventure#carnet", "/adventure#rencontres", "/stats?mesure=pas", "/stats?mesure=discipline", "/stats?mesure=moments", "/seance-live?vue=camp"];
 
 /** Un contexte où le serveur est le compte de démonstration `nom` (null : visiteur). `rpc` : réponses ajoutées ou remplacées. */
 async function ouvrir({ nom = "regulier", width = 390, height = 844, rpc = {}, js = true } = {}) {
@@ -141,7 +141,7 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
         await calme(page);
         assert.equal(await page.getByRole("heading", { level: 1 }).count(), 1, `${chemin} à ${width} : un titre principal, un seul`);
         const m = await page.evaluate(() => {
-          const h1 = document.querySelector("main h1"), t = document.createRange();
+          const h1 = [...document.querySelectorAll("main h1")].find(h => h.offsetParent), t = document.createRange(); // le Camp cache le titre de la page qui le porte
           t.selectNodeContents(h1);
           const dit = h1.querySelector(":scope > .hors-ecran:first-child"); // « Planning, » dit à l'oreille, devant le mois que l'on voit
           if (dit) t.setStartAfter(dit);
@@ -150,7 +150,8 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
           for (const el of document.querySelectorAll("main p, main li, main .t-secondaire")) {
             if (!el.offsetParent || el.children.length > 3) continue;
             const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), lignes = new Map();
-            for (let n = w.nextNode(); n; n = w.nextNode()) for (const mot of n.data.matchAll(/\S+/g)) {
+            // Les mots dits seulement au lecteur d'écran n'allongent aucune ligne.
+            for (let n = w.nextNode(); n; n = w.nextNode()) if (!n.parentElement.closest(".hors-ecran")) for (const mot of n.data.matchAll(/\S+/g)) {
               const plage = document.createRange(); plage.setStart(n, mot.index); plage.setEnd(n, mot.index + mot[0].length);
               const b = plage.getClientRects()[0]; if (!b || !b.width) continue;
               const y = Math.round(b.bottom / 6); lignes.set(y, (lignes.get(y) || 0) + mot[0].length + 1);
@@ -158,7 +159,7 @@ test("NAV-20 : les titres de toutes les pages commencent au même pixel, à chaq
             for (const [, c] of lignes) if (c > 76) longues.push(`${c} « ${el.textContent.trim().slice(0, 40)} »`);
           }
           const r = t.getClientRects()[0];
-          return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean([...document.querySelectorAll("main > header > :is(.coq-retour, [data-retour], [data-geste=revenir])")][0]?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          return { vu: h1.getBoundingClientRect().width > 1, x: Math.round(r.left), milieu: Math.round(r.top + r.height / 2), retour: Boolean(h1.closest("header")?.querySelector(".coq-retour, [data-retour], [data-geste=revenir]")?.offsetParent), longues, deborde: document.documentElement.scrollWidth - document.documentElement.clientWidth };
         });
         assert.ok(m.deborde <= 0, `${chemin} à ${width} déborde de ${m.deborde} px`);
         assert.ok(m.vu, `${chemin} à ${width} : le titre se voit`);
