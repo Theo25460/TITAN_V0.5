@@ -24,22 +24,22 @@ export const fromScreen = (x: number, y: number, view: MapView, w: number, h: nu
   const c = worldPx(view.lat, view.lon, view.z);
   return fromWorldPx(c.x + x - w / 2, c.y + y - h / 2, view.z);
 };
-/** The view that shows everything given, never closer than a walk around the block. */
-export const viewOf = (points: Pt[], w = 360, h = 480): MapView | null => {
+/** The view that shows everything given, never closer than a walk around the block. `foot`: left free at the bottom, for a button laid there. */
+export const viewOf = (points: Pt[], w = 360, h = 480, foot = 0): MapView | null => {
   if (!points.length) return null;
-  const v = fitView(points, w, h, 48);
-  return { ...v, z: Math.min(16, v.z) };
+  const fit = fitView(points, w, h - foot, 48), v = { ...fit, z: Math.min(16, fit.z) };
+  return foot ? { ...v, ...fromScreen(w / 2, (h + foot) / 2, v, w, h) } : v;
 };
 /** What is shown first, without asking anything: what is around the last known position, else around the latest route, else around a point. */
-export function openingView(routes: Pt[][], places: Pt[], here: Pt | null, w?: number, h?: number): MapView | null {
+export function openingView(routes: Pt[][], places: Pt[], here: Pt | null, w?: number, h?: number, foot?: number): MapView | null {
   const near = (a: Pt, b: Pt) => GpsEngine.haversine(a, b) < 30_000;
   const around = (from: Pt) => [...routes.filter((r) => r[0] && near(from, r[0])).flat(), ...places.filter((p) => near(from, p))];
   if (here) {
     const mine = around(here);
-    if (mine.length) return viewOf([here, ...mine], w, h);
+    if (mine.length) return viewOf([here, ...mine], w, h, foot);
   }
   const from = routes[0]?.[0] ?? places[0];
-  return from ? viewOf(around(from), w, h) : null;
+  return from ? viewOf(around(from), w, h, foot) : null;
 }
 
 export function DrawMap({ view, onView, line = [], vertices = [], selected = null, others = [], places = [], here = null, basemap, still = false, onTouch, onVertex, onDrag, onPlace, accessibilityLabel, accessibilityHint, children }: {

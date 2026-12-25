@@ -136,7 +136,10 @@ export function usePoints(owner: string) {
   const edited = editor?.id ? (q.data ?? []).find((x) => x.id === editor.id) : undefined;
   const sheet = (
     <LocalSheet visible={!!editor} onClose={() => setEditor(null)} tall title={editor?.id ? t("live.placesScreen.editTitle") : t("live.placesScreen.add")}
-      footer={<MainButton label={t("live.placesScreen.save")} loading={busy} onPress={save} testID="place-save" />}>
+      footer={<View style={{ gap: 8 }}>
+        {editor?.error ? <Txt as="secondary" tone="error" accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="place-error">{editor.error}</Txt> : null}
+        <MainButton label={t("live.placesScreen.save")} loading={busy} onPress={save} testID="place-save" />
+      </View>}>
       {editor ? (
         <View style={{ gap: 16 }}>
           <TextField label={t("live.placesScreen.name")} value={editor.name} onChangeText={(name) => setEditor({ ...editor, name, error: null })} maxLength={60} placeholder={t("live.sheet.placeNameHint")} testID="place-name" />
@@ -152,7 +155,6 @@ export function usePoints(owner: string) {
             </View>
           )}
           <TextField label={t("live.placesScreen.note")} value={editor.note} onChangeText={(note) => setEditor({ ...editor, note })} maxLength={200} placeholder={t("live.placesScreen.noteHint")} testID="place-note" />
-          {editor.error ? <Txt as="secondary" tone="error" accessibilityRole="alert" testID="place-error">{editor.error}</Txt> : null}
           {edited ? <MainButton kind="danger" label={t("live.placesScreen.removePoint")} onPress={() => confirmRemove(edited)} testID="place-delete" /> : null}
         </View>
       ) : null}

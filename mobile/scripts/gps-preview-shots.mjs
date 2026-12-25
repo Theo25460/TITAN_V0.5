@@ -91,7 +91,7 @@ const SHOTS = [
   // SEA-30: the question first; then a loop of three points, by the finger alone.
   { name: "android-ou-commence", hash: "RoutePlanner", store: () => ({}) },
   { name: "android-planification", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true },
-  { name: "android-boucle", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-points", "#draw-close", "#list-close"] },
+  { name: "android-boucle", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-close"] },
   { name: "android-boucle-liste", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-points"] },
   { name: "android-boucle-enregistrer", hash: "RoutePlanner", store: () => seed({ now: NOW }), strip: true, taps: [[0.3, 0.3], [0.72, 0.36], [0.5, 0.66]], clicks: ["#draw-save"] },
 ].filter((shot) => !process.env.NOMS || process.env.NOMS.split(";").includes(shot.name));

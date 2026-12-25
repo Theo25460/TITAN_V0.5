@@ -23,6 +23,7 @@ import { loadLive, refreshLiveFlag } from "../src/data/live";
 import { queryClient } from "../src/data/queryClient";
 import { aventure } from "./aventure";
 import { adventure, logs, profile, social } from "./fixtures";
+import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
 import { traceInventee } from "./trace";
 import { previewState } from "./state";
 
@@ -57,7 +58,14 @@ void loadLive("owner-a");
 
 const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure } } });
+// The routes and the points read this browser's storage; the account answers with the routes this browser keeps, nothing else.
+const parcours = ["Routes", "Places", "RoutePlanner"].includes(previewState.route);
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || parcours } } });
+if (parcours && typeof window !== "undefined") {
+  const gardes = JSON.parse(window.localStorage.getItem("titan.route-offline-index.v1:owner-a") ?? "[]") as OfflineRouteMeta[];
+  client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });
+  client.setQueryData(["routes", "owner-a", "library"], { legacy: false, routes: gardes.map((c) => ({ ...c, title: c.name, startedAt: new Date(c.savedAt).toISOString(), durationS: 0, nameOnPhone: false })) });
+}
 // The bell and the portrait read what the phone already holds: the preview puts the same fixtures there.
 if (!previewState.empty) {
   client.setQueryData(keys.profile("owner-a"), profile);

@@ -289,7 +289,7 @@ function Library({ owner, navigation: nav, route, points: onPoints = false }: Ro
   const [view, setView] = useState<MapViewState | null>(null);
   const mapHeight = Math.min(320, Math.max(176, Math.round(height / 3)));
   const drawn = kept.length ? lines.data ?? NO_LINES : NO_LINES;
-  const opening = useMemo(() => openingView(drawn, points.list, points.here, 350, mapHeight), [drawn, points.list, points.here, mapHeight]);
+  const opening = useMemo(() => openingView(drawn, points.list, points.here, 350, mapHeight, 40), [drawn, points.list, points.here, mapHeight]);
   const seen = view ?? opening;
   useEffect(() => {
     if (!wide) return;
