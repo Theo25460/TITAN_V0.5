@@ -81,7 +81,7 @@ function CoachSpace({ owner }: { owner: string }) {
   const paused = s ? pausedLines(owner, s) : [];
   const waiting = (l: CoachLink) => { const n = l.paused ? 0 : unread.data?.[l.id] ?? 0; return n ? t("coach.messages.nouveaux", { count: n }) : undefined; };
   const open = (l: CoachLink) => (tools && !l.paused ? navigation.navigate("CoachTalk", { suivi: l.id }) : setSeen(l));
-  const page = !s ? (follows.failed ? <><Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} />{site}</> : online ? <Skeleton rows={5} /> : <><Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>{site}</>)
+  const page = !owner || owner.startsWith("guest_") ? <Txt testID="coach-guest">{t("coach.app.visiteur")}</Txt> : !s ? (follows.failed ? <><Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} />{site}</> : online ? <Skeleton rows={5} /> : <><Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>{site}</>)
     : !isMine ? <><Txt testID="coach-none">{t("coach.app.aucun")}</Txt><Words>{t("coach.app.grand")}</Words>{site}</>
     : (
       <>

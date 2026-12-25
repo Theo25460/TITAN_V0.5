@@ -180,6 +180,14 @@ test("neither a paused follow nor the ones where the account is the coach are as
   rendre({ owner: O, links: [] });
   await attendre();
   expect(sait()).toBeNull();
+  // Signed out during the read: the account left the cache (data/auth.tsx), the late answer does not write it again.
+  screen.unmount(); garde.qc.clear(); poser({ compte: O });
+  mockPortal.mockImplementation(() => new Promise((r) => { rendre = r; }));
+  await ouvrir();
+  screen.unmount(); garde.qc.removeQueries({ predicate: (q) => q.queryKey[1] === O });
+  rendre({ owner: O, links: [LIEN].map((l) => ({ ...l, athlete_id: O, paused: true })) });
+  await attendre();
+  expect(sait()).toBeNull();
 });
 test("offline or without a network answer, the Planning is the same and nothing is asked in a loop", async () => {
   poser({ enLigne: false });

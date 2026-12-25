@@ -47,11 +47,12 @@ export function useCoachPlaces(plan: Planning): (days: readonly JourLu[]) => Coa
   account.current = owner;
   useCoachTidy(plan);
   const signedIn = !!owner && !owner.startsWith("guest_");
-  // After the first display of the Planning, and only then. Another account opened meanwhile gets nothing of the answer.
+  // After the first display of the Planning, and only then. Another account opened meanwhile gets nothing of the answer; signed out,
+  // everything of this one has left the cache, and nothing is written again after it.
   useEffect(() => {
     if (!signedIn || memory || restoring || !online || !pret || asked.current === owner) return;
     asked.current = owner;
-    void learn(owner, () => account.current !== owner || !!qc.getQueryData(memoryKey(owner)), (what) => rememberCoach(qc, owner, what)).catch(() => {});
+    void learn(owner, () => account.current !== owner || !qc.getQueryState(memoryKey(owner)) || !!qc.getQueryData(memoryKey(owner)), (what) => rememberCoach(qc, owner, what)).catch(() => {});
   }, [signedIn, memory, restoring, online, pret, owner, qc]);
   return useCallback((days) => placeCoach(memory, days, schedule, today), [memory, schedule, today]);
 }

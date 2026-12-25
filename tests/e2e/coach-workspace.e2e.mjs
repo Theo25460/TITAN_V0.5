@@ -36,7 +36,7 @@ async function fixture({width=360,enabled=true,pages=false,partialTasks=false,ex
  });
  await page.addScriptTag({path:ROOT+'/js/app/coaching.js'});
  const export_=page.getByRole('button',{name:'Télécharger les séances (CSV)',exact:true}),f={page,context,calls,downloads,errors,export_,release:()=>release?.()};
- if(ou==='liste'){await page.waitForFunction(()=>{const r=[...document.querySelectorAll('[data-roster-results] [data-sportif]')];return r.length===5&&r.every(x=>/Cette semaine|Vu |5 km|1 séance|30 min/.test(x.innerText.replace(/\s/g,' ')));});return f;}
+ if(ou==='liste'){await page.waitForFunction(()=>{const r=[...document.querySelectorAll('[data-roster-results] [data-sportif]')];return r.length===5&&r.every(x=>/5 km|1 séance|30 min|Dernière séance/.test(x.innerText.replace(/\s/g,' ')));});return f;}
  await page.getByRole('heading',{name:'Émilie',level:1}).waitFor();await page.locator('[data-propositions]').waitFor();
  if(ou==='page')return f;
  if(ou==='calendrier'){await page.locator('[data-calendrier]').click();f.cal=feuilleAvec(page,'[data-co-calendar]');await f.cal.waitFor();return f;}

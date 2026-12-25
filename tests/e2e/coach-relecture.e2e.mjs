@@ -99,7 +99,7 @@ async function accepter() {
 }
 const bouger = (page, faire, vers) => page.evaluate(({ faire, vers }) => {
   const PV = window.TitanPrevision, D = window.TitanData, today = window.TitanFormat.dateKey(new Date()), s = window.state.user.schedule;
-  const p = [0, 7].flatMap((n) => PV.semaine(D.weekPlan(new Date(Date.now() + n * 864e5)), D.logs(), { today, zone: null }).jours).flatMap((j) => j.prevues).find((x) => /Rameur/.test(x.note));
+  const p = [0, 7, 14].flatMap((n) => PV.semaine(D.weekPlan(new Date(Date.now() + n * 864e5)), D.logs(), { today, zone: null }).jours).flatMap((j) => j.prevues).find((x) => /Rameur/.test(x.note));
   D.scenarioSave(faire === "reporter" ? PV.reporter(s, p.id, vers, { today }).schedule : faire === "retirer" ? PV.retirer(s, p.id, { today }).schedule : PV.prevoir(s, { jour: p.jour, sport: p.sport, minutes: 50, note: p.note, remplace: p.id }, { today }).schedule);
 }, { faire, vers });
 test("4. acceptée : une seule ligne, avec le portrait ; déplacée, le portrait la suit et rien ne reste à l'ancien jour ; retirée, plus rien", async () => {
@@ -211,4 +211,31 @@ test("7. partage changé ailleurs : la page relit le suivi, dit de vérifier, et
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
+});
+
+/* ---------- Un compte qui part pendant une lecture ---------- */
+test("la cloche : un compte parti pendant la lecture de ses séances ne laisse rien de son coach sur l'appareil", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/notifications");
+  try {
+    const cles = () => page.evaluate((c) => Object.keys(localStorage).filter((k) => k.startsWith(c)), CLE);
+    await page.locator('#notifications[aria-busy="false"]').waitFor();
+    assert.equal((await cles()).length, 1);
+    await page.evaluate((c) => {
+      const client = window.titanClient, vrai = client.rpc.bind(client);
+      window.tenus = [];
+      client.rpc = (nom, a) => (a?.p_action === "assignments" ? Object.assign(new Promise((rendre) => { window.tenus.push(() => rendre(vrai(nom, a))); }), { setHeader() { return this; } }) : vrai(nom, a));
+      for (const k of Object.keys(localStorage)) if (k.startsWith(c)) localStorage.removeItem(k);
+      // La cloche oublie, puis relit : une première lecture, tenue ici.
+      window.dispatchEvent(new Event("titan:account-changing")); window.dispatchEvent(new Event("titan:account-changed"));
+    }, CLE);
+    await page.waitForFunction(() => window.tenus.length > 0);
+    await page.evaluate(() => {
+      window.titanAccountTransition = { active: true, epoch: (window.titanAccountTransition?.epoch || 0) + 1 };
+      window.dispatchEvent(new Event("titan:account-changing"));
+      for (const rendre of window.tenus) rendre();
+    });
+    await page.waitForTimeout(300);
+    assert.deepEqual(await cles(), []);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
 });

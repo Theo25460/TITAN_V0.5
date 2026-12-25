@@ -85,7 +85,8 @@
       return { ...l, taches: taches.value?.rows, messages: messages.value?.rows, manque: taches.status === "rejected" || messages.status === "rejected" };
     }));
     // Le Planning et le Profil savent qui est le coach sans relire : js/app/coach-memoire.js (L8).
-    if (s) root.TitanCoachMemoire?.retenir(job.owner, { liens: liste(s.links).filter((l) => l.athlete_id === job.owner), seances: Object.fromEntries(suivis.filter((l) => l.taches).map((l) => [l.id, l.taches])) });
+    // Un compte parti pendant les lectures n'y laisse rien.
+    if (s && actuel(job)) root.TitanCoachMemoire?.retenir(job.owner, { liens: liste(s.links).filter((l) => l.athlete_id === job.owner), seances: Object.fromEntries(suivis.filter((l) => l.taches).map((l) => [l.id, l.taches])) });
     return { liens: suivis };
   }
   /* Les lignes arrivent toujours par le bas : les personnes et les défis, le coach, puis les nouvelles. Rien ne bouge sous le doigt. */

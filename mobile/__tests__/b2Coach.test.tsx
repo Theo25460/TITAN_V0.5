@@ -145,6 +145,14 @@ test("conversation closed by its flag: the athletes stay, one touch opens what i
   expect(appels.map((a) => a.nom).filter((n) => /message|unread/.test(n))).toEqual([]);
 });
 
+test("titan://coach for somebody without an account: one sentence, never a page that keeps loading, and no call", async () => {
+  serveur.compte = "guest_1";
+  montrer(<CoachScreen />);
+  await screen.findByTestId("coach-guest", undefined, slow);
+  expect(texte("coach-guest")).toBe("Connecte ton compte pour voir tes suivis.");
+  expect(appels.filter((a) => a.nom !== "titan_feature_flags_v1")).toEqual([]);
+});
+
 test("titan://coach opens the coach space", () => {
   const state = linking.getStateFromPath!("coach", linking.config as never)!;
   expect(state.routes.map((r) => r.name)).toEqual(["Tabs", "Coach"]); // the tabs are under it: Back has somewhere to go

@@ -78,6 +78,28 @@ test("« Ajouter au planning » answers the coach, then puts one line in the wee
   expect(client.qc.getQueryData<CoachMemory>(memoryKey(MOI))!.sessions).toMatchObject([{ id: "t", state: "accepted", line: { placed: true } }]);
 });
 
+test("two sessions accepted one after the other, without waiting: both are answered, and each one is put in the week only after its own answer", async () => {
+  serveur.taches.l1 = [tache("t", { planned_date: jour(1) }), tache("u", { planned_date: jour(2) })];
+  let rendre = () => {};
+  serveur.avant.assignment_status = () => new Promise<void>((r) => { rendre = r; });
+  monCoach();
+  fireEvent.press(await screen.findByTestId("coach-accept-t", undefined, slow));
+  await waitFor(() => expect(envois("assignment_status")).toHaveLength(1), slow);
+  fireEvent.press(screen.getByTestId("coach-task-u"));
+  fireEvent.press(await screen.findByTestId("coach-sheet-accept", undefined, slow));
+  await attendre();
+  // The second one waits for its turn: nothing is said nor planned for it yet.
+  expect(envois("assignment_status").map((x) => x.id)).toEqual(["t"]);
+  expect(poses()).toEqual([]);
+  serveur.refus.assignment_status = ["", "INVALID_TRANSITION"];
+  rendre();
+  await waitFor(() => expect(envois("assignment_status").map((x) => x.id)).toEqual(["t", "u"]), slow);
+  await attendre();
+  rendre();
+  await attendre();
+  expect(poses()).toEqual(["Séance t"]);
+});
+
 test("the same sport already planned that day: the line in place is enough, and it is said", async () => {
   serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
   monde.prefs.schedule = jest.requireActual("../src/core/planning").Prevision.prevoir({}, { jour: jour(1), sport: "running", minutes: 45, note: "Footing" }, { today: jour(0) }).schedule;
@@ -265,6 +287,18 @@ test("the account changes during a read: the late answer of the first one is nei
   expect((await screen.findByTestId("coach-message", undefined, slow)).props.value).toBe("");
   await attendre();
   expect(screen.queryByTestId("coach-message-a")).toBeNull();
+  expect(client.qc.getQueryData(memoryKey(MOI))).toBeUndefined();
+});
+
+test("signed out while the follows are being read: the late answer writes nothing of the account again", async () => {
+  let rendre: () => void = () => {};
+  serveur.avant.snapshot = () => new Promise<void>((r) => { rendre = r; });
+  const v = monCoach();
+  await waitFor(() => expect(envois("snapshot")).toHaveLength(1), slow);
+  await attendre();
+  v.unmount(); client.qc.removeQueries({ predicate: (q) => q.queryKey[1] === MOI });
+  rendre();
+  await attendre();
   expect(client.qc.getQueryData(memoryKey(MOI))).toBeUndefined();
 });
 

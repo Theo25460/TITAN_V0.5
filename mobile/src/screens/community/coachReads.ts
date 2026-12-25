@@ -84,7 +84,8 @@ export function useFollows(owner: string) {
     queryFn: async () => {
       const s = await portal<CoachSnapshot>(owner, "snapshot");
       if (s?.owner !== owner || !Array.isArray(s.links)) throw new Error("AUTH_REQUIRED");
-      rememberCoach(qc, owner, { links: linksOf(owner, s, "athlete"), space: hasCoachSpace(owner, s) });
+      // Signed out meanwhile, this read left the cache with everything of the account: nothing is written again after it.
+      if (qc.getQueryState(coachingKey(owner, "suivis"))) rememberCoach(qc, owner, { links: linksOf(owner, s, "athlete"), space: hasCoachSpace(owner, s) });
       return s;
     },
   });
@@ -183,14 +184,16 @@ export function freshLink(qc: QueryClient, owner: string, id: string): CoachLink
 
 /* ---------- One gesture ---------- */
 const MOVED = ["COACH_CONFLICT", "INVALID_TRANSITION"];
-/** Sends one thing: it needs the network, a second tap while it runs is the same gesture, and what the server changed is read again.
+/** Sends one thing: it needs the network, a second tap while it runs is the same gesture, another gesture waits for its turn, and what the
+    server changed is read again.
     Gives back the sentence of a refusal, empty when it is done: a sheet shows it itself, a screen says it. */
 export function useGesture(owner: string) {
   const qc = useQueryClient(), online = useOnline(), say = useMessage();
-  const running = useRef<Promise<string> | null>(null), [busy, setBusy] = useState("");
+  const running = useRef<{ id: string; end: Promise<string> } | null>(null), [busy, setBusy] = useState("");
   // The other side moved first: the screen is read again before the button answers, so that the next try starts from the right version.
   const run = useCallback((id: string, send: () => Promise<unknown>, { done = "", read = [["suivis"]] }: { /** Said when it is done. */ done?: string; /** The parts read again. */ read?: string[][] } = {}): Promise<string> => {
-    if (running.current) return running.current;
+    const before = running.current;
+    if (before) return before.id === id ? before.end : before.end.then(() => run(id, send, { done, read }));
     if (!online) return Promise.resolve(t("community.offline"));
     setBusy(id);
     const again = () => Promise.all(read.map((part) => refresh(qc, owner, ...part))).catch(() => {});
@@ -204,7 +207,7 @@ export function useGesture(owner: string) {
         return coachRefusal(e);
       } finally { running.current = null; setBusy(""); void again(); }
     })();
-    running.current = going;
+    running.current = { id, end: going };
     return going;
   }, [online, owner, qc, say]);
   return { run, busy, online, say };
