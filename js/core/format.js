@@ -63,7 +63,7 @@
   function weight(kg) {
     if (!isNum(kg)) return "—";
     const v = Number(kg);
-    return v >= 1000 ? `${number(v / 1000, v >= 10000 ? 0 : 1)} t` : `${number(v, v % 1 ? 1 : 0)} kg`;
+    return v >= 1000 ? `${number(v / 1000, v >= 10000 ? 0 : 1)} t` : `${number(v, 2)} kg`;
   }
 
   /** @param {Loose} d */
@@ -150,7 +150,7 @@
       if (isNum(v) && v < 60 && sec > 0 && sec < 60) return `${Math.floor(v)} min ${String(sec).padStart(2, "0")} s`;
       return duration(value);
     }
-    if (unit === "kg") return `${number(value, 1)} kg`;
+    if (unit === "kg") return `${number(value, 2)} kg`;
     if (unit === "reps" || unit === "rép.") return `${number(value)} rép.`;
     if (unit === "s") return `${number(value)} s`;
     if (unit === "m") return `${number(value)} m`;

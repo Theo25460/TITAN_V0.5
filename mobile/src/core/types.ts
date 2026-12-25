@@ -28,7 +28,7 @@ export type SessionDetails = {
   bio?: { rpe?: number };
   exercises?: Exercise[];
   unitOverride?: string;
-  gpxStats?: { movingMinutes?: number | null; elapsedMinutes?: number | null; ascent?: number | null; descent?: number | null; points?: number };
+  gpxStats?: { movingMinutes?: number | null; elapsedMinutes?: number | null; ascent?: number | null; descent?: number | null; points?: number; durationSource?: "declared" };
   // Written by the server.
   serverReward?: unknown;
   historical?: boolean;

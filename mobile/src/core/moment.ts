@@ -67,7 +67,8 @@ export const sessionMetrics = (log: TrainingLog, { french = false }: { french?: 
 export function sessionRecords(logs: TrainingLog[], log: TrainingLog, now = Date.now()): RecordEntry[] {
   const t = new Date(log.date).getTime();
   if (!Number.isFinite(t)) return [];
-  return Progress.newRecords(logs, t, t + 1, now + 1000)
+  // No end: a session logged afterwards never announces a mark already beaten since.
+  return Progress.newRecords(logs, t, Infinity, now + 1000)
     .filter((r) => idOf(r.log) === idOf(log))
     .sort((a, b) => Number(a.kind === "duration") - Number(b.kind === "duration"))
     .slice(0, 3);

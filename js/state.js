@@ -111,7 +111,8 @@ function compactLocalTrainingDetails(details = {}) {
         pace: details.gpxStats.pace || '',
         speed: details.gpxStats.speed || '',
         movingMinutes: Number(details.gpxStats.movingMinutes || 0),
-        ascent: Number(details.gpxStats.ascent || 0)
+        ascent: Number(details.gpxStats.ascent || 0),
+        ...(details.gpxStats.durationSource === 'declared' ? { durationSource: 'declared' } : {})
     } : null;
     return {
         client_event_id: details.client_event_id,

@@ -33,6 +33,8 @@ export function mesuresDetail(log: TrainingLog): { grille: Case[]; autres: Ligne
   }
   // « 6b » se lit autrement selon l'échelle : elle n'est dite nulle part ailleurs.
   if (rempli(extras.grade_system)) autres.push({ id: "grade_system", nom: t("progres.fiche.echelle"), valeur: climbLabel(String(extras.grade_system)) });
+  // Tapée ou corrigée sur un fichier GPX, la durée est la parole de la personne, pas une mesure du fichier.
+  if (d.gpxStats?.durationSource === "declared") autres.push({ id: "duration_source", nom: t("progres.fiche.duree"), valeur: t("progres.fiche.aLaMain") });
   if (effort) grille.push({ id: "rpe", nom: t("session.detail.rpe"), valeur: String(rpe), unite: t("progres.fiche.sur10"), dit: rpeText(rpe) });
   return { grille, autres };
 }

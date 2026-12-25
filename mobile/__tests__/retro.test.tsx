@@ -98,6 +98,15 @@ test("les records de la semaine sont ceux du carnet entier : une course ordinair
   expect(buildRetro([...passe, battu, plusTard], { week: lundi }).find((c) => c.record)?.value).toBe("22 km");
 });
 
+test("R3 : la rétro compte les records battus, et les premiers repères à part", () => {
+  const muscu = (id: string, mois: number, j: number, charges: Record<string, number>) => log(id, "muscu_gym", at(mois, j), 60, { val: 1000, unit: "kg", details: { duration: 60, exercises: Object.entries(charges).map(([name, weight]) => ({ name, setRows: [{ weight, reps: 5, rir: null }] })) } });
+  const carte = (logs: TrainingLog[]) => buildRetro(logs, { year, month: 2 }).find((c) => c.record);
+  const avant = muscu("m1", 0, 10, { Squat: 60, Tirage: 50 });
+  expect(carte([avant, muscu("m2", 2, 10, { Squat: 62.5, Tirage: 52.5, Mollets: 90 })])).toMatchObject({ eyebrow: "2 records ce mois-ci", caption: "1 premier repère" });
+  expect(carte([avant, muscu("m3", 2, 10, { Squat: 60, Tirage: 50 })])).toBeUndefined();
+  expect(carte([avant, muscu("m4", 2, 10, { Mollets: 90, Fentes: 30 })])).toMatchObject({ eyebrow: "2 premiers repères" });
+});
+
 test("une semaine ou un mois en cours ne se compare pas à une période entière", () => {
   const maintenant = new Date(), lundi = Format.weekStart(maintenant).getTime(), avant = Format.addDays(new Date(lundi), -5);
   const logs = [log("a", "running", avant.toISOString(), 300), log("b", "running", new Date(Math.max(lundi, maintenant.getTime() - 60_000)).toISOString(), 30)];

@@ -175,7 +175,7 @@
   function fichier(f) {
     if (!f) return "";
     return `<section class="fichier" data-gpx-summary tabindex="-1" aria-label="${esc(t("fichier"))}">${f.trace ? `<div class="trace">${f.trace}</div>` : ""}
-      ${UI.rangee({ visuel: `<span class="sp">${UI.icone("route")}</span>`, titre: f.titre || t("fichier"), detail: f.detail, action: true, attrs: { "data-act": "details-gpx", "aria-haspopup": "dialog" } })}</section>`;
+      ${UI.rangee({ visuel: `<span class="sp">${UI.icone("route")}</span>`, titre: f.titre || t("fichier"), detail: f.detail, action: true, attrs: { "data-act": "details-gpx", "aria-haspopup": "dialog" } })}${f.coupures ? `<p class="asc-small asc-muted" data-gpx-coupure>${esc(f.coupures)}</p>` : ""}</section>`;
   }
 
   const enTete = (m) => `<header class="asc-page-head fille"><button type="button" class="coq-retour" data-act="back" aria-label="${esc(texte("commun.retour"))}">${UI.icone("chevronLeft")}</button><h1 tabindex="-1" data-form-title>${ecrire(m.titre || S_().label(m.S.sport))}</h1>${UI.bouton({ libelle: t("changer"), genre: "texte", petit: true, attrs: { "data-act": "changer", "aria-haspopup": "dialog" } })}</header>`;

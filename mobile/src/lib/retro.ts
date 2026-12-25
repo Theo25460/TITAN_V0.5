@@ -123,10 +123,13 @@ export function buildRetro(logs: TrainingLog[], { cadence, rank, ...period }: Re
       icon: "calendar",
     });
   }
-  const records = recordsOf(logs, period), r = records[0];
+  // Un premier repère n'a rien battu : il est compté à part, et ne fait le titre que s'il n'y a pas de record.
+  const records = recordsOf(logs, period), r = records[0], battus = records.filter((x) => x.avant).length;
+  const premiers = records.length > battus ? t("progress.retro.firstMarks", { count: records.length - battus }) : "";
   if (r) {
     cards.push({
-      eyebrow: t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: records.length }),
+      eyebrow: battus ? t(isWeek ? "progress.retro.recordsWeek" : isMonth ? "progress.retro.recordsMonth" : "progress.retro.recordsYear", { count: battus }) : premiers,
+      caption: battus && premiers ? premiers : null,
       title: `${Sports.label(r.sport)}, ${nomMarque(r)}`,
       value: ecrireMarque(r, r.valeur!),
       icon: "trophy",
