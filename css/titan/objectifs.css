@@ -24,6 +24,8 @@
 .oj-form { display: grid; gap: 24px; }
 .oj-form p { margin: 0; }
 .oj-form > div > .t-ligne { margin-bottom: 8px; }
+/* Texte agrandi : les quatre mesures passent sur deux lignes, chacune en entier. */
+.oj-form .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(4.6rem, 22%)), 1fr)); }
 .oj-periode .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
 .titan .oj-periode .choix button { min-height: var(--m-cible); font-size: var(--t-16); }
 /* À 360 px, quatre mesures sur une ligne : le texte garde une marge dans sa case. À 320, deux par ligne. */

@@ -88,7 +88,7 @@ export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { log
     ...avant.map((p) => ({ id: `session:${p.id}`, nom: jour(p.date), note: localDisplay(p.display) })), { id: "none", nom: t("progres.sansComparer") },
   ];
   const seances = (titre: string, liste: typeof v.series) => (liste.length ? (
-    <Section title={titre}><View>{liste.map((p, k) => <ListRow key={p.id} title={jour(p.date)} note={localDisplay(p.display)} onPress={() => onOpen(p.id)} last={k === liste.length - 1} testID={`analysis-point-${p.id}`} />)}</View></Section>
+    <Section title={titre}><View>{[...liste].reverse().map((p, k) => <ListRow key={p.id} title={jour(p.date)} note={localDisplay(p.display)} onPress={() => onOpen(p.id)} last={k === liste.length - 1} testID={`analysis-point-${p.id}`} />)}</View></Section>
   ) : null);
 
   return (

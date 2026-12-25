@@ -44,10 +44,11 @@
 
 /* ---------- Des valeurs qui se lisent ---------- */
 .co-valeurs { display: grid; }
-.co-valeurs > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 10px; }
+.co-valeurs > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; padding-block: 10px; }
 .co-valeurs > div + div { border-top: 1px solid var(--trait); }
-.co-valeurs dt { flex: none; }
-.co-valeurs dd { margin: 0; text-align: end; overflow-wrap: anywhere; }
+.co-valeurs dt { flex: 0 1 auto; }
+/* La valeur passe sous son nom quand son mot le plus long ne tient plus à côté. */
+.co-valeurs dd { flex: 1 1 0; min-width: min-content; max-width: 100%; margin: 0; text-align: end; overflow-wrap: break-word; }
 .co-chiffres { display: flex; flex-wrap: wrap; gap: 16px 32px; }
 .co-chiffres > div { display: grid; gap: 2px; }
 .co-chiffres dd { margin: 0; }
@@ -112,7 +113,7 @@
 @container (max-width: 19rem) { [data-semaine] .gr-x > :nth-child(2) { display: none; } }
 @container (max-width: 10rem) { [data-semaine] .gr-x > :first-child { display: none; } }
 .co-mois { display: flex; align-items: center; gap: 4px; }
-.co-mois > p { min-width: 9.5em; text-align: center; }
+.co-mois > p { flex: 0 1 9.5em; min-width: 0; text-align: center; }
 .co-jour { display: grid; gap: 4px; }
 .co-dossiers, .co-histoire { display: grid; gap: 14px; }
 .co-dossier { display: grid; gap: 8px; }

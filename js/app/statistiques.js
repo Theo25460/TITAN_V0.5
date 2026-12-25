@@ -191,12 +191,12 @@
     const contenu = () => {
       const m = rapport(etat.periode, etat.recul), liste = { du: F().dateKey(m.from), au: F().dateKey(new Date(m.to.getTime() - 1)), comptees: m.sessions };
       const distance = m.distanceKm ? [["distance", F().distance(m.distanceKm)]] : [];
-      const chiffres = [[T("total.seances", { n: m.sessions }), F().number(m.sessions)], [T("total.jours", { n: m.activeDays }), F().number(m.activeDays)], [T("total.temps"), V.valeur("min", m.minutes)], ...distance.map(([k, v]) => [T(`total.${k}`), v])];
+      const chiffres = [["", T("total.seances", { n: m.sessions }), F().number(m.sessions)], ["", T("total.jours", { n: m.activeDays }), F().number(m.activeDays)], ["", T("total.temps"), V.valeur("min", m.minutes)], ...distance.map(([k, v]) => ["", T(`total.${k}`), v])];
       const sports = m.sports.slice(0, 5).map((s) => UI.rangee({ visuel: UI.sport({ icone: SP().iconOf(s.sport), famille: SP().familyOf(s.sport) }), titre: s.label, detail: T("seances", { n: s.sessions }), complement: s.distanceKm ? F().distance(s.distanceKm) : V.valeur("min", s.minutes) })).join("");
       const records = m.records.map((r) => UI.rangee({ visuel: UI.icone("star"), titre: r.label, detail: SP().label(r.sport), complement: F().recordValue(r.unit, r.value) })).join("");
       return `${UI.segments({ nom: T("partager"), vues: PERIODES.map(([id, cle]) => ({ id, libelle: T(cle) })), actif: etat.periode })}
         <div class="pg-periode">${UI.boutonIcone({ icone: "chevron", nom: T("avant"), attrs: { "data-recul": 1 } })}<h3 class="t-section">${ecrire(nom(m))}</h3>${etat.recul ? UI.boutonIcone({ icone: "chevron", nom: T("apres"), attrs: { "data-recul": -1 } }) : '<span class="ib" aria-hidden="true"></span>'}</div>
-        ${m.sessions ? `<dl class="totaux">${chiffres.map(([titre, v]) => `<div><dd class="n t-chiffre">${ecrire(v)}</dd><dt class="t-secondaire">${ecrire(titre)}</dt></div>`).join("")}</dl>${V.estimees(m.estimatedMinutes)}${sports}${records ? `<h4 class="t-ligne">${ecrire(T("records"))}</h4>${records}` : ""}
+        ${m.sessions ? `${V.chiffres(chiffres)}${V.estimees(m.estimatedMinutes)}${sports}${records ? `<h4 class="t-ligne">${ecrire(T("records"))}</h4>${records}` : ""}
         ${V.versListe(liste)}` : `<p class="t-texte">${ecrire(T("sansSeance"))}</p>`}`;
     };
     const fin = new AbortController();

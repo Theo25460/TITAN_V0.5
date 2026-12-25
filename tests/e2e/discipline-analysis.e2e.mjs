@@ -64,6 +64,9 @@ test("endurance : la période d'avant, un bloc, une sortie ; un trou reste « no
     assert.equal(await ligne(page, "speed"), "Vitesse moyenne avant 19,6 km/h, en progrès, mesuré 3 fois sur 4 20,9 km/h");
     assert.match(plat(await page.locator('[data-seance="g-c4"]').innerText()), /7 novembre\s+non mesurée/);
     assert.equal(await page.locator('[data-seance="g-c1"]').getAttribute("href"), "/journal?session=g-c1");
+    // La plus récente d'abord, comme dans toutes les listes de séances.
+    const cote = (c) => vue(0).series.filter((p) => (p.side === "reference") === c).map((p) => p.id).reverse();
+    assert.deepEqual(await page.locator("[data-seance]").evaluateAll((l) => l.map((x) => x.dataset.seance)), [...cote(false), ...cote(true)]);
     assert.doesNotMatch(plat(await s.innerText()), SANS_METHODE);
     assert.equal(await s.locator("select, details").count(), 0);
     // La feuille montre la valeur de chaque séance à choisir.

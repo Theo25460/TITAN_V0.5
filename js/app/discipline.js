@@ -77,8 +77,8 @@
       ${v.reference && !comparee ? `<p class="t-secondaire">${ecrire(T("rienAComparer"))}</p>` : ""}
       <section class="reponse" aria-label="${UI.esc(nomGroupe(v.group))}">${v.rows.map((r) => mesure(r, comparee)).join("")}</section>
       ${partie(T("parNiveau"), (v.levels?.current || []).map(niveau))}
-      ${partie(P("mesure.seances"), v.series.filter((s) => s.side !== "reference").map(seance))}
-      ${partie(T("seancesAvant"), v.series.filter((s) => s.side === "reference").map(seance))}</div>`;
+      ${partie(P("mesure.seances"), v.series.filter((s) => s.side !== "reference").reverse().map(seance))}
+      ${partie(T("seancesAvant"), v.series.filter((s) => s.side === "reference").reverse().map(seance))}</div>`;
   }
 
   /** Un choix redessine la page ; le focus revient à son étiquette. Changer de séances repart des semaines d'avant. */
