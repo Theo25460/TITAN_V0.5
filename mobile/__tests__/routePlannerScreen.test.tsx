@@ -230,6 +230,18 @@ test("every gesture is undone: a point moved with the finger, one removed, the l
   expect(screen.getByTestId("draw-undo").props.accessibilityState.disabled).toBe(true);
 });
 
+test("zooming in between two distant points never makes the line disappear", async () => {
+  await withRoute();
+  wrap();
+  await screen.findByTestId("draw-map-surface");
+  touch(40, 240); touch(320, 240);
+  const line = () => screen.UNSAFE_root.findAll((n) => (n.type as { displayName?: string })?.displayName === "Polyline" && n.props.strokeWidth === 5).length;
+  expect(line()).toBe(1);
+  const z = map().view.z;
+  while (!screen.getByTestId("draw-map-zoom-in").props.accessibilityState?.disabled) { fireEvent.press(screen.getByTestId("draw-map-zoom-in")); expect(line()).toBe(1); }
+  expect(map().view.z).toBeGreaterThanOrEqual(z + 3);
+});
+
 test("nothing to look at yet: « Où commence ton parcours ? » first, then the map around the answer; no position is asked before a touch", async () => {
   wrap();
   expect(await screen.findByText("Où commence ton parcours ?")).toBeTruthy();
