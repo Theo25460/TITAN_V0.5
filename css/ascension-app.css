@@ -1009,23 +1009,21 @@
 #views-draft-form { margin: 16px 0; padding: 16px; border: 0; border-top: 1px solid var(--line-2); border-radius: 0; padding-left: 0; padding-right: 0; }
 #views-draft-form input { width: 100%; }
 
-/* Recours: the page had no rule of its own, so a request was one crowded line wider than a phone. A line holds its label and its
-   state; what was written (the request, a reply, the answer form) goes under them at full width. */
-#recours { display: grid; gap: var(--s6); min-width: 0; }
-#recours section { display: grid; gap: var(--s3); min-width: 0; }
-#recours h2 { font-size: 21px; padding-top: var(--s3); border-top: 2px solid var(--tx); }
-#recours .asc-row { flex-wrap: wrap; row-gap: var(--s2); min-height: 0; }
-#recours .asc-row > span:first-child { flex: 1 1 12rem; min-width: 0; }
-#recours .asc-row > p,
-#recours .asc-row > form { flex: 1 1 100%; min-width: 0; margin: 0; }
-#recours .asc-form { display: grid; gap: var(--s2); min-width: 0; }
-#recours textarea { width: 100%; }
+/* Recours : des rangées communes ; ce qui a été écrit (la demande, la réponse, le formulaire) passe dessous, sur toute la largeur. */
+#recours { display: grid; gap: var(--m-section); min-width: 0; max-width: var(--lecture); }
+#recours :is(section, form) { display: grid; gap: var(--m-titre-contenu); min-width: 0; }
+#recours ul { margin: 0; padding: 0; list-style: none; }
+#recours li { display: grid; gap: 8px; min-width: 0; padding-bottom: 12px; }
+#recours li:has(> .lig:only-child) { padding-bottom: 0; }
+#recours li + li { border-top: 1px solid var(--trait); }
+#recours textarea { width: 100%; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); resize: vertical; }
 /* The live line stays in the page for screen readers; empty, it draws nothing. */
-#recours [data-appeal-live]:empty { padding: 0; background: none; }
+#recours :is([data-appeal-live], [data-appeal-form]):empty { margin-top: calc(-1 * var(--m-section)); }
 
 /* BOT06: alert shown while an administrator's verification request is open (informs and links, never blocks). */
-.asc-verify-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin: 0 0 1rem; padding: 0.75rem 1rem; border: 1px solid var(--am-line); border-radius: var(--r3); background: var(--am-soft); color: var(--tx); }
+.asc-verify-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0 0 16px; padding: 8px 12px; border-radius: var(--r-moyen); background: var(--creux); font-size: var(--t-14); }
 .asc-verify-alert > span { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.asc .asc-verify-alert > a { min-height: var(--m-cible); padding-inline: 0; border: 0; background: none; color: var(--espace); font-size: var(--t-14); }
 
 /* UX08: contextual hint, first visits only. */
 .asc-hint {

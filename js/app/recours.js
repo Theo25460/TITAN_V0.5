@@ -37,49 +37,46 @@
   };
   const date = (value) => {
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ");
   };
   const withTimeout = (promise) =>
     Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("TIMEOUT")), TIMEOUT_MS))]);
 
+  const UI = window.TitanUI, ecrire = UI.ecrire;
   function show(html) {
     const el = root();
     if (!el) return;
     el.innerHTML = html;
     el.setAttribute("aria-busy", "false");
   }
+  const section = (id, titre, corps, attrs = "") => `<section aria-labelledby="${id}"${attrs}><h2 class="t-section" id="${id}">${ecrire(titre)}</h2>${corps}</section>`;
+  const phrase = (dit) => `<p class="t-texte">${ecrire(dit)}</p>`;
+  const zone = ({ id, nom, libelle, lignes, aide = "", erreur }) => `<label class="t-secondaire" for="${id}">${ecrire(libelle)}</label>
+      <textarea class="t-texte" id="${id}" name="${nom}" rows="${lignes}" maxlength="500" required aria-describedby="${aide ? `${id}-aide ` : ""}${id}-erreur"></textarea>
+      ${aide ? `<p class="t-secondaire" id="${id}-aide">${ecrire(aide)}</p>` : ""}<p class="t-secondaire" id="${id}-erreur" role="alert" tabindex="-1" ${erreur} hidden></p>`;
 
   function sessionLine(s) {
-    const what = `${esc(s.sport)} · ${esc(date(s.date))}${Number.isFinite(Number(s.value)) ? ` · ${esc(String(Number(s.value)))} ${esc(s.unit || "")}` : ""}`;
-    const action = s.hasOpenAppeal
-      ? '<span class="asc-chip">Recours en cours</span>'
-      : `<button type="button" class="asc-btn asc-btn-secondary" data-appeal-open="session" data-session="${esc(s.id)}">Contester</button>`;
-    return `<li class="asc-row"><span>${what}</span>${action}</li>`;
+    const S = window.TitanSports, contester = !s.hasOpenAppeal;
+    const mesure = Number.isFinite(Number(s.value)) ? `, ${window.TitanFormat.number(Number(s.value), 2)} ${s.unit || ""}`.trimEnd() : "";
+    return `<li>${UI.rangee({ visuel: UI.sport({ icone: S.iconOf(s.sport), famille: S.familyOf(s.sport) }), titre: S.label(s.sport), detail: `${date(s.date)}${mesure}`, complement: contester ? "Contester" : "Recours en cours", action: contester, attrs: contester ? { "data-appeal-open": "session", "data-session": s.id } : {} })}</li>`;
   }
 
   function appealLine(a) {
-    const target = a.kind === "session" ? "Séance exclue" : "Compte suspendu";
-    const note = a.decisionNote ? `<p class="asc-note">Réponse de l’équipe : ${esc(a.decisionNote)}</p>` : "";
-    return `<li class="asc-row"><span><strong>${esc(target)}</strong> · ${esc(date(a.createdAt))}</span><span class="asc-chip" data-status="${esc(a.status)}">${esc(STATUS[a.status] || a.status)}</span>${note}</li>`;
+    return `<li>${UI.rangee({ titre: a.kind === "session" ? "Séance exclue" : "Compte suspendu", detail: date(a.createdAt), complement: STATUS[a.status] || a.status, attrs: { "data-status": a.status } })}${a.decisionNote ? phrase(`Réponse de l’équipe : ${a.decisionNote}`) : ""}</li>`;
   }
 
   function verifyLine(r) {
-    const answer = r.answer ? `<p class="asc-note">Ta réponse : ${esc(r.answer)}</p>` : "";
     const form = r.status === "open"
-      ? `<form class="asc-form" data-verify-send data-id="${esc(r.id)}" novalidate>
-          <label for="verify-answer-${esc(r.id)}">Ta réponse (3 à 500 caractères)</label>
-          <textarea id="verify-answer-${esc(r.id)}" name="answer" rows="4" maxlength="500" required aria-describedby="verify-error-${esc(r.id)}"></textarea>
-          <p class="asc-note" id="verify-error-${esc(r.id)}" role="alert" tabindex="-1" data-verify-error hidden></p>
-          <div class="asc-row-flex"><button type="submit" class="asc-btn asc-btn-primary">Envoyer ma réponse</button></div>
-        </form>`
+      ? `<form data-verify-send data-id="${esc(r.id)}" novalidate>${zone({ id: `verify-answer-${esc(r.id)}`, nom: "answer", libelle: "Ta réponse (3 à 500 caractères)", lignes: 4, erreur: "data-verify-error" })}
+          ${UI.bouton({ libelle: "Envoyer ma réponse", genre: "second", envoi: true })}</form>`
       : "";
-    return `<li class="asc-row"><span><strong>Demande de l’équipe</strong> · ${esc(date(r.createdAt))}</span><span class="asc-chip" data-status="${esc(r.status)}">${esc(VERIFY_STATUS[r.status] || r.status)}</span><p>${esc(r.message)}</p>${answer}${form}</li>`;
+    return `<li>${UI.rangee({ titre: "Demande de l’équipe", detail: date(r.createdAt), complement: VERIFY_STATUS[r.status] || r.status, attrs: { "data-status": r.status } })}${phrase(r.message)}${r.answer ? phrase(`Ta réponse : ${r.answer}`) : ""}${form}</li>`;
   }
 
   function verifySection(verification) {
     const list = Array.isArray(verification?.requests) ? verification.requests : [];
     if (!list.length) return "";
-    return `<section id="verification" aria-labelledby="rec-verif"><h2 id="rec-verif">Vérifications demandées</h2><p class="asc-note">Une personne de l’équipe te demande de confirmer quelque chose. Répondre ne déclenche aucune sanction automatique : ta réponse est relue par une personne de l’équipe.</p><ul class="asc-list">${list.map(verifyLine).join("")}</ul></section>`;
+    return section("rec-verif", "Vérifications demandées", `${phrase("Une personne de l’équipe te demande de confirmer quelque chose. Répondre ne déclenche aucune sanction automatique : ta réponse est relue par une personne de l’équipe.")}<ul>${list.map(verifyLine).join("")}</ul>`, ' id="verification"');
   }
 
   function render(state, appeals, verification) {
@@ -87,31 +84,22 @@
     const list = Array.isArray(appeals?.appeals) ? appeals.appeals : [];
     const suspended = !!state?.account?.suspended;
     const hasOpenAccount = list.some((a) => a.kind === "account" && a.status === "open");
-    let html = verifySection(verification);
-    html += '<p class="asc-note">Une séance peut être mise à l’écart des classements et des défis le temps d’une vérification, et ton compte peut être suspendu. Si tu penses que c’est une erreur, explique-le ici : une personne de l’équipe relit ta demande et te répond. Rien n’est supprimé et aucune décision n’est automatique.</p>';
-    html += '<section aria-labelledby="rec-compte"><h2 id="rec-compte">Ton compte</h2>';
-    if (suspended) {
-      html += `<p>Ton compte est actuellement ${state.account.banned ? "bloqué" : "suspendu"}.</p>`;
-      html += hasOpenAccount ? '<p><span class="asc-chip">Recours en cours</span></p>' : '<button type="button" class="asc-btn asc-btn-secondary" data-appeal-open="account">Contester</button>';
-    } else {
-      html += "<p>Ton compte n’est pas suspendu.</p>";
-    }
-    html += '</section><section aria-labelledby="rec-seances"><h2 id="rec-seances">Séances exclues</h2>';
-    html += sessions.length ? `<ul class="asc-list">${sessions.map(sessionLine).join("")}</ul>` : "<p>Aucune de tes séances n’est exclue.</p>";
-    html += '</section><div data-appeal-form></div><section aria-labelledby="rec-reponses"><h2 id="rec-reponses">Tes recours</h2>';
-    html += list.length ? `<ul class="asc-list">${list.map(appealLine).join("")}</ul>` : "<p>Tu n’as déposé aucun recours.</p>";
-    html += '</section><p class="asc-note" role="status" tabindex="-1" data-appeal-live></p>';
-    show(html);
+    const compte = !suspended ? phrase("Ton compte n’est pas suspendu.")
+      : `${phrase(`Ton compte est actuellement ${state.account.banned ? "bloqué" : "suspendu"}.`)}${hasOpenAccount ? phrase("Recours en cours") : UI.bouton({ libelle: "Contester", genre: "second", attrs: { "data-appeal-open": "account" } })}`;
+    show(`${verifySection(verification)}
+      ${phrase("Une séance peut être mise à l’écart des classements et des défis le temps d’une vérification, et ton compte peut être suspendu. Si tu penses que c’est une erreur, explique-le ici : une personne de l’équipe relit ta demande et te répond. Rien n’est supprimé et aucune décision n’est automatique.")}
+      ${section("rec-compte", "Ton compte", compte)}
+      ${section("rec-seances", "Séances exclues", sessions.length ? `<ul>${sessions.map(sessionLine).join("")}</ul>` : phrase("Aucune de tes séances n’est exclue."))}
+      <div data-appeal-form></div>
+      ${section("rec-reponses", "Tes recours", list.length ? `<ul>${list.map(appealLine).join("")}</ul>` : phrase("Tu n’as déposé aucun recours."))}
+      <p class="t-texte" role="status" tabindex="-1" data-appeal-live></p>`);
   }
 
   function formHtml(kind, session) {
-    return `<form class="asc-form" data-appeal-send data-kind="${esc(kind)}" data-session="${esc(session || "")}" novalidate>
-      <h2>${kind === "session" ? "Contester cette séance" : "Contester la suspension"}</h2>
-      <label for="appeal-message">Ce qui s’est passé (10 à 500 caractères)</label>
-      <textarea id="appeal-message" name="message" rows="5" maxlength="500" required aria-describedby="appeal-help appeal-error"></textarea>
-      <p id="appeal-help" class="asc-note">Reste factuel : ton matériel, le contexte, ce qui explique la séance. Ne mets pas de données de santé.</p>
-      <p class="asc-note" id="appeal-error" role="alert" tabindex="-1" data-appeal-error hidden></p>
-      <div class="asc-row-flex"><button type="submit" class="asc-btn asc-btn-primary">Envoyer le recours</button><button type="button" class="asc-btn asc-btn-ghost" data-appeal-cancel>Annuler</button></div>
+    return `<form data-appeal-send data-kind="${esc(kind)}" data-session="${esc(session || "")}" novalidate>
+      <h2 class="t-section">${ecrire(kind === "session" ? "Contester cette séance" : "Contester la suspension")}</h2>
+      ${zone({ id: "appeal-message", nom: "message", libelle: "Ce qui s’est passé (10 à 500 caractères)", lignes: 5, aide: "Reste factuel : ton matériel, le contexte, ce qui explique la séance. Ne mets pas de données de santé.", erreur: "data-appeal-error" })}
+      ${UI.bouton({ libelle: "Envoyer le recours", envoi: true })}${UI.bouton({ libelle: "Annuler", genre: "texte", attrs: { "data-appeal-cancel": true } })}
     </form>`;
   }
 
@@ -122,7 +110,7 @@
     const el = root();
     if (!el) return false;
     if (isGuest(ctx.owner) || !ctx.client) {
-      show('<div class="asc-note" role="status"><span>Connecte-toi pour contester une décision.</span><a class="asc-btn asc-btn-secondary asc-btn-sm" href="/login">Se connecter</a></div>');
+      show(UI.vide({ phrase: "Connecte-toi pour contester une décision.", bouton: { libelle: "Se connecter", href: "/login" } }));
       return false;
     }
     try {
@@ -142,7 +130,7 @@
     } catch (error) {
       if (run !== token || !same(ctx, context())) return false;
       const old = /could not find the function|PGRST202/i.test(String(error?.message || "")) || error?.code === "PGRST202";
-      show(`<div class="asc-note" role="alert"><span>${old ? "Le service de recours n’est pas encore disponible." : "Impossible de charger tes recours pour le moment."}</span><button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-appeal-retry>Réessayer</button></div>`);
+      show(`<div role="alert">${UI.vide({ phrase: old ? "Le service de recours n’est pas encore disponible." : "Impossible de charger tes recours pour le moment.", bouton: { libelle: "Réessayer", genre: "second", attrs: { "data-appeal-retry": true } } })}</div>`);
       return false;
     }
   }
@@ -159,7 +147,7 @@
     if (message.length < 10 || message.length > 500) { fail(ERRORS.MESSAGE_REQUIRED); form.elements.message.focus(); return; }
     busy = true;
     button.disabled = true;
-    button.textContent = "Envoi…";
+    button.firstElementChild.textContent = "Envoi…";
     try {
       const kind = form.dataset.kind;
       const { error: rpcError } = await withTimeout(ctx.client.rpc("titan_appeal_submit_v1", { p_kind: kind, p_session: kind === "session" ? form.dataset.session : null, p_message: message }));
@@ -174,7 +162,7 @@
       if (!same(ctx, context())) return;
       fail(e && e.message === "TIMEOUT" ? "Le serveur ne répond pas. Ton texte est conservé : réessaie." : errorText(e));
       button.disabled = false;
-      button.textContent = "Envoyer le recours";
+      button.firstElementChild.textContent = "Envoyer le recours";
     } finally {
       if (mine === sendId) busy = false;
     }
@@ -192,7 +180,7 @@
     if (answer.length < 3 || answer.length > 500) { fail(ERRORS.ANSWER_REQUIRED); form.elements.answer.focus(); return; }
     busy = true;
     button.disabled = true;
-    button.textContent = "Envoi…";
+    button.firstElementChild.textContent = "Envoi…";
     try {
       const { error: rpcError } = await withTimeout(ctx.client.rpc("titan_verification_answer_v1", { p_id: Number(form.dataset.id), p_answer: answer }));
       if (!same(ctx, context())) return;
@@ -207,7 +195,7 @@
       if (!same(ctx, context())) return;
       fail(e && e.message === "TIMEOUT" ? "Le serveur ne répond pas. Ton texte est conservé : réessaie." : errorText(e, "La réponse n’a pas pu être envoyée. Réessaie dans un instant."));
       button.disabled = false;
-      button.textContent = "Envoyer ma réponse";
+      button.firstElementChild.textContent = "Envoyer ma réponse";
     } finally {
       if (mine === sendId) busy = false;
     }
@@ -236,6 +224,8 @@
       event.preventDefault();
       send(form);
     });
+    show(UI.squelette({ nombre: 3 }));
+    el.setAttribute("aria-busy", "true");
     load();
   }
 
