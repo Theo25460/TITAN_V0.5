@@ -87,6 +87,21 @@ test('coach: reads thread, sends a message, saves, reuses and deletes a template
   assert.deepEqual(f.errors,[]);
  }finally{await f.context.close();}
 });
+test('coach: a saved template stays in the list even when reading the list again fails',async()=>{
+ const f=await fixture(),{page}=f;try{
+  await page.locator('[data-propose]').click();
+  await page.locator('dialog[open] [data-partir-modele]').click();
+  const liste=page.locator('dialog[open]').filter({has:page.locator('[data-ct-templates]')});
+  await liste.locator('[data-ct-use="t1"]').waitFor();
+  await page.evaluate(()=>{const vrai=window.titanClient.rpc;window.titanClient.rpc=(fn,args)=>fn==='titan_coach_templates_v1'?Promise.resolve({data:null,error:{message:'UNAVAILABLE'}}):vrai(fn,args);});
+  await liste.getByRole('button',{name:'Nouveau modèle'}).click();
+  const neuf=page.locator('dialog[open]').filter({has:page.locator('[data-ct-tpl]')});
+  await neuf.getByLabel('Nom de la séance').fill('Sortie longue');await neuf.getByRole('button',{name:'Enregistrer'}).click();
+  await liste.locator('[data-ct-use="t2"]').waitFor();
+  assert.deepEqual(await liste.locator('[data-modele]').evaluateAll(l=>l.map(x=>x.dataset.modele)),['t2','t1']);
+  assert.deepEqual(f.errors,[]);
+ }finally{await f.context.close();}
+});
 test('athlete: saves a private check-in, toggles sharing, sees no templates',async()=>{
  const f=await fixture({mode:'athlete'}),{page}=f;try{
   await page.locator('[data-point]').click();

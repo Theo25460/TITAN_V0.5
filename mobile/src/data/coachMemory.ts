@@ -12,7 +12,9 @@ export type CoachLine = { id: string; born: string; placed: boolean };
 export type CoachSession = { id: string; link: string; title: string; sport: string; day: string; state: "proposed" | "accepted" | "cancelled" | "declined"; line?: CoachLine };
 export type CoachMemory = { coaches: { id: string; name: string }[]; sessions: CoachSession[]; /** This account follows athletes. */ space: boolean };
 type Link = { id: string; coach_name?: string | null; paused?: boolean };
-type Task = { id: string; title: string; sport: string; planned_date: string; status: string };
+type Task = { id: string; title: string; sport: string; planned_date: string; moved_date?: string | null; status: string };
+/** The day of a session of the coach: the one the athlete moved it to, otherwise the coach's. */
+export const dayOf = (x: Pick<Task, "planned_date" | "moved_date">) => x.moved_date || x.planned_date;
 const DAY = /^\d{4}-\d{2}-\d{2}$/, LINE = /^\d{4}-\d{2}-\d{2}\/[0-6]$/, MAX = 40, COACHES = 5, FOLLOWED = -35;
 
 export const memoryKey = (owner: string) => ["mon-coach", owner] as const;
@@ -35,7 +37,7 @@ export function rememberCoach(qc: QueryClient, owner: string, { links, tasks = {
   const coaches = links.slice(0, COACHES).map((l) => ({ id: String(l.id), name: word(l.coach_name, 80) }));
   const sessions = coaches.flatMap((c) => tasks[c.id]?.map((x): CoachSession => {
     const line = known.find((s) => s.id === x.id)?.line;
-    return { id: String(x.id), link: c.id, title: word(x.title, 100), sport: word(x.sport, 80), day: x.planned_date, state: x.status as "proposed", ...(line ? { line } : {}) };
+    return { id: String(x.id), link: c.id, title: word(x.title, 100), sport: word(x.sport, 80), day: dayOf(x), state: x.status as "proposed", ...(line ? { line } : {}) };
   }) ?? known.filter((s) => s.link === c.id && !(paused.has(c.id) && s.state === "proposed")));
   qc.setQueryData<CoachMemory>(memoryKey(owner), { coaches, sessions: keep(sessions, now), space: space ?? before?.space ?? false });
 }
@@ -56,7 +58,7 @@ const { decisionOf } = WeekPlan as unknown as { decisionOf(week: Poses | undefin
 export function linkLine(qc: QueryClient, owner: string, x: Omit<Task, "status"> & { link: string }, id: string, schedule: Schedule, placed: boolean, now = today()) {
   const m = qc.getQueryData<CoachMemory>(memoryKey(owner));
   if (nobody(owner) || !m || !LINE.test(id)) return;
-  const s: CoachSession = { id: x.id, link: x.link, title: word(x.title, 100), sport: word(x.sport, 80), day: x.planned_date, state: "accepted", line: { id, born: bornOf(schedule, id), placed } };
+  const s: CoachSession = { id: x.id, link: x.link, title: word(x.title, 100), sport: word(x.sport, 80), day: dayOf(x), state: "accepted", line: { id, born: bornOf(schedule, id), placed } };
   qc.setQueryData<CoachMemory>(memoryKey(owner), { ...m, sessions: keep([...m.sessions.filter((y) => y.id !== x.id), s], now) });
 }
 /** Where the line is now: born at that instant, it may have changed place. "": it is gone. */
@@ -99,15 +101,38 @@ export function placeCoach(m: CoachMemory | null, days: readonly JourLu[], sched
 /** What waits for an answer, today included: the bell says it without a call. */
 export const proposedTo = (m: CoachMemory | null, now = today()): FromCoach[] =>
   (m?.sessions ?? []).filter((s) => s.state === "proposed" && s.day >= now).map((s) => ({ ...s, coach: m!.coaches.find((c) => c.id === s.link)?.name || "" }));
-/** Cancelled by the coach, or declined: the line TITAN had put and nobody touched goes away. Moved, changed or planned by the person, it
-    stays, without a portrait. schedule: what has to be written, null when nothing has. lire: the week of a day, as the planning reads it. */
-export function tidyCoach(m: CoachMemory | null, schedule: Schedule, lire: (day: string) => readonly JourLu[], now = today()): { memory: CoachMemory; schedule: Schedule | null } | null {
+type Reading = (day: string) => readonly JourLu[];
+const plannedOn = (lire: Reading, day: string) => lire(day).find((j) => j.jour === day)?.prevues ?? [];
+/** The rule, in one place: TITAN only takes away or moves the line that is the very one it would write for this session. Same sport, same
+    day, same note, same minutes, same km, and not « every week ». id: that line, otherwise the first that fits. "": the line is the
+    person's, it stays. lire: the week of a day, as the planning reads it. */
+export function intactLine(schedule: Schedule, lire: Reading, { title, sport, day }: { title: string; sport: string; day: string }, id = ""): string {
+  const own = Prevision.lireMesure(Prevision.ecrireMesure({ note: title }));
+  return plannedOn(lire, day).find((p) => (!id || p.id === id) && p.sport === sport && p.note === own.note && p.minutes === own.minutes && p.km === own.km && !Prevision.chaqueSemaine(schedule, p.id))?.id ?? "";
+}
+type Moving = Omit<Task, "status">;
+/** An accepted session changes its day or its title: its line follows when nobody touched it (intactLine). « reste »: changed or planned by
+    the person, or a past day, it stays. "": nothing changes on the planning. js/app/coach-memoire.js, « suivre ». */
+export function followLine(m: CoachMemory | null | undefined, schedule: Schedule, lire: Reading, before: Moving, after: Moving, now = today()): { schedule: Schedule; id: string } | "reste" | "" {
+  const day = dayOf(before), to = { jour: dayOf(after), sport: after.sport, note: after.title };
+  if (day === to.jour && before.title === to.note && before.sport === to.sport) return "";
+  const line = m?.sessions.find((s) => s.id === before.id)?.line, id = line ? whereIs(schedule, line) : "";
+  if (line && !alive(schedule, id)) return "";
+  const mine = !line || line.placed ? intactLine(schedule, lire, { title: before.title, sport: before.sport, day }, id) : "";
+  if (mine && (line || !takenLines(m, schedule).includes(mine))) {
+    try { const done = Prevision.prevoir(schedule, { ...to, remplace: mine }, { today: now }); return { schedule: done.schedule, id: done.id }; } catch { return "reste"; }
+  }
+  return line || plannedOn(lire, day).some((p) => p.sport === before.sport) ? "reste" : "";
+}
+/** Cancelled by the coach, or declined: the line TITAN had put and nobody touched goes away (intactLine). Any other stays, without a
+    portrait. schedule: what has to be written, null when nothing has. */
+export function tidyCoach(m: CoachMemory | null, schedule: Schedule, lire: Reading, now = today()): { memory: CoachMemory; schedule: Schedule | null } | null {
   const over = (m?.sessions ?? []).filter((s) => s.state === "cancelled" || s.state === "declined");
   if (!m || !over.length) return null;
   const intact = over.flatMap((s) => {
     if (!s.line?.placed || s.day < now) return [];
-    const id = whereIs(schedule, s.line), p = id ? lire(s.day).find((j) => j.jour === s.day)?.prevues.find((x) => x.id === id) : undefined;
-    return p && p.minutes === null && sameTitle(p, s) && !Prevision.chaqueSemaine(schedule, id) ? [id] : [];
+    const id = whereIs(schedule, s.line), own = id && intactLine(schedule, lire, s, id);
+    return own ? [own] : [];
   });
   return { memory: { ...m, sessions: m.sessions.filter((s) => !over.includes(s)) }, schedule: intact.length ? intact.reduce((next, id) => Prevision.retirer(next, id, { today: now }).schedule, schedule) : null };
 }

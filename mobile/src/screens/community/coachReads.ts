@@ -1,11 +1,12 @@
 /* What « Mon coach » and « Espace coach » read, and the words of a date, a measure or a refusal (L8). A follow can be stopped from the
    other side at any moment: nothing read here is written on the phone (data/queryClient.ts), only the short memory of
    data/coachMemory.ts. Rights, sharing and limits are the server's; the same calls as the website (js/app/coach-lectures.js). */
-import { type QueryClient, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Format, Sports, Training } from "../../core";
+import type { AthleteInbox } from "../../core/coachFollowup";
 import type { TrainingLog } from "../../core/types";
-import { ownerRpc } from "../../data/api";
+import { coachFollowup, ownerRpc } from "../../data/api";
 import { rememberCoach } from "../../data/coachMemory";
 import { useServerFlag } from "../../data/flags";
 import { formatDate, getLocale, hasMessage, t } from "../../i18n";
@@ -18,7 +19,7 @@ export type CoachLink = {
   since_date?: string; accepted_at?: string; share_details?: boolean; share_notes?: boolean; revision?: number;
 };
 export type CoachSnapshot = { owner: string; capacity?: number; seatsUsed?: number; plan?: { plan: "coach" | "coach_pro"; seats?: number } | null; links: CoachLink[] };
-export type Task = { id: string; status: "proposed" | "accepted" | "completed" | "declined" | "cancelled"; sport: string; title: string; planned_date: string; instructions?: string | null; revision: number; created_at: string };
+export type Task = { id: string; status: "proposed" | "accepted" | "completed" | "declined" | "cancelled"; sport: string; title: string; planned_date: string; moved_date?: string | null; instructions?: string | null; revision: number; created_at: string };
 export type CoachMessage = { id: string; body: string; at: string; mine: boolean; read?: boolean; feedback_id?: string | null };
 export type Checkin = { week: string; scores?: Record<string, number> | null; note?: string | null; shared?: boolean };
 export type SharedSession = Pick<TrainingLog, "id" | "sport" | "date" | "val" | "unit"> & { details?: Partial<TrainingLog["details"]> | null };
@@ -26,9 +27,7 @@ export type Side = "athlete" | "coach";
 type Page<R> = { revision?: number; total: number; rows: R[] };
 
 /* ---------- Words ---------- */
-/* i18n-dynamic: "coach.refus." (AUTH_REQUIRED, ACCOUNT_CHANGED, INVITE_UNAVAILABLE, COACH_CAPACITY, SEAT_CHURN_LIMIT, ATHLETE_CAPACITY,
-   CONSENT_REQUIRED, COACH_CONFLICT, SHARING_UNAVAILABLE, COACH_CAPACITY_PAUSED, INVALID_PERIOD, INVALID_SESSION, SESSION_ALREADY_LINKED,
-   INVALID_TRANSITION, RATE_LIMITED, BAD_BODY, BAD_SCORES, BAD_NOTE, autre) */
+/* i18n-dynamic: "coach.refus." (the refusals of the server, listed by __tests__/coachTextes.test.ts from the migrations, and autre) */
 export function coachRefusal(e: unknown): string {
   const code = String((e as { message?: unknown } | null)?.message ?? "");
   return /^[A-Z_]+$/.test(code) && hasMessage(`coach.refus.${code}`) ? t(`coach.refus.${code as "AUTH_REQUIRED"}`) : t("coach.refus.autre");
@@ -77,18 +76,19 @@ const signedIn = (owner: string) => !!owner && !owner.startsWith("guest_");
 /** Read again: the follows of this account, or one part of one follow. */
 export const refresh = (qc: QueryClient, owner: string, ...rest: string[]) => qc.invalidateQueries({ queryKey: coachingKey(owner, ...rest) });
 
+export const followsQuery = (qc: QueryClient, owner: string) => queryOptions({
+  queryKey: coachingKey(owner, "suivis"), ...HELD,
+  queryFn: async () => {
+    const s = await portal<CoachSnapshot>(owner, "snapshot");
+    if (s?.owner !== owner || !Array.isArray(s.links)) throw new Error("AUTH_REQUIRED");
+    // Signed out meanwhile, this read left the cache with everything of the account: nothing is written again after it.
+    if (qc.getQueryState(coachingKey(owner, "suivis"))) rememberCoach(qc, owner, { links: linksOf(owner, s, "athlete"), space: hasCoachSpace(owner, s) });
+    return s;
+  },
+});
 export function useFollows(owner: string) {
   const online = useOnline(), qc = useQueryClient();
-  const q = useQuery({
-    queryKey: coachingKey(owner, "suivis"), enabled: online && signedIn(owner), ...HELD,
-    queryFn: async () => {
-      const s = await portal<CoachSnapshot>(owner, "snapshot");
-      if (s?.owner !== owner || !Array.isArray(s.links)) throw new Error("AUTH_REQUIRED");
-      // Signed out meanwhile, this read left the cache with everything of the account: nothing is written again after it.
-      if (qc.getQueryState(coachingKey(owner, "suivis"))) rememberCoach(qc, owner, { links: linksOf(owner, s, "athlete"), space: hasCoachSpace(owner, s) });
-      return s;
-    },
-  });
+  const q = useQuery({ ...followsQuery(qc, owner), enabled: online && signedIn(owner) });
   return { data: q.data, failed: q.isError && !q.data, error: q.error, reading: q.isFetching, refetch: q.refetch };
 }
 
@@ -115,20 +115,25 @@ function useSameRevision(owner: string, link: CoachLink | null, revision: number
 }
 
 /** Pages of a hundred at most, asked one after the other with « offset ». */
+const pagesQuery = <R extends { id: string }>(owner: string, id: string, part: string, action: "assignments" | "sessions", data: Record<string, unknown>) => infiniteQueryOptions({
+  queryKey: coachingKey(owner, id, part), initialPageParam: 0, ...HELD,
+  queryFn: async ({ pageParam }): Promise<Page<R>> => {
+    const r = await portal<Page<R> | null>(owner, action, { link_id: id, ...data, offset: pageParam });
+    return { revision: r?.revision, total: Number(r?.total) || 0, rows: r?.rows ?? [] };
+  },
+  getNextPageParam: (last, all) => { const read = all.reduce((n, p) => n + p.rows.length, 0); return last.rows.length && read < last.total ? read : undefined; },
+});
+/** away: no network, and this part was never read. The screen says so; bars that move would wait for nothing. */
 function usePages<R extends { id: string }>(owner: string, link: CoachLink | null, part: string, action: "assignments" | "sessions", data: Record<string, unknown>, enabled: boolean) {
-  const online = useOnline(), id = link?.id ?? "";
-  const q = useInfiniteQuery({
-    queryKey: coachingKey(owner, id, part), initialPageParam: 0, enabled: enabled && online && !!link && !link.paused, ...HELD,
-    queryFn: async ({ pageParam }) => {
-      const r = await portal<Page<R> | null>(owner, action, { link_id: id, ...data, offset: pageParam });
-      return { revision: r?.revision, total: Number(r?.total) || 0, rows: r?.rows ?? [] };
-    },
-    getNextPageParam: (last, all) => { const read = all.reduce((n, p) => n + p.rows.length, 0); return last.rows.length && read < last.total ? read : undefined; },
-  });
+  const online = useOnline();
+  const q = useInfiniteQuery({ ...pagesQuery<R>(owner, link?.id ?? "", part, action, data), enabled: enabled && online && !!link && !link.paused });
   const rows = useMemo(() => (q.data ? unique(q.data.pages.flatMap((p) => p.rows)) : undefined), [q.data]);
   useSameRevision(owner, link, q.data?.pages.at(-1)?.revision);
-  return { rows, total: q.data?.pages.at(-1)?.total ?? 0, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, refetch: q.refetch };
+  return { rows, total: q.data?.pages.at(-1)?.total ?? 0, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
 }
+export const tasksQuery = (owner: string, link: string) => pagesQuery<Task>(owner, link, "seances", "assignments", {});
+/** The proposals of every follow at once, behind screens.coach_followup. The bell (data/inbox.ts) looks at its last answer without asking. */
+export const proposalsQuery = (owner: string) => queryOptions({ queryKey: ["coach-followup", owner] as const, queryFn: () => coachFollowup<AthleteInbox>(owner, "athlete"), retry: false, staleTime: 30_000 });
 export const useTasks = (owner: string, link: CoachLink | null, enabled = true) => usePages<Task>(owner, link, "seances", "assignments", {}, enabled);
 /** The exact list of a period: asked for only once somebody opens it. */
 export const useShared = (owner: string, link: CoachLink | null, from: string, to: string, enabled: boolean) => usePages<SharedSession>(owner, link, `partage:${from}:${to}`, "sessions", { from_date: from, to_date: to }, enabled);
@@ -158,13 +163,13 @@ export function useMessages(owner: string, link: CoachLink | null, { whole = fal
       qc.setQueryData<Record<string, number>>(coachingKey(owner, "nonlus"), (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
     }).catch(() => {});
   }, [newest, online, focused, hidden, owner, id, qc]);
-  return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, refetch: q.refetch };
+  return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
 }
 
 export function useCheckins(owner: string, link: CoachLink | null, enabled = true) {
   const online = useOnline(), open = useServerFlag("screens.coachtools"), id = link?.id ?? "";
   const q = useQuery({ queryKey: coachingKey(owner, id, "points"), queryFn: async () => (await ownerRpc<{ rows?: Checkin[] } | null>(owner, "titan_coach_checkins_v1", { p_link: id }))?.rows ?? [], enabled: enabled && open && online && !!link && !link.paused, ...HELD });
-  return { open, rows: q.data, failed: q.isError && !q.data, refetch: q.refetch };
+  return { open, rows: q.data, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
 }
 
 /* ---------- The agreement ---------- */

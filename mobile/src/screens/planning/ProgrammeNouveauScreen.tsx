@@ -113,7 +113,7 @@ function Reglages({ visible, r, p, onClose, onValider }: { visible: boolean; r: 
         <View accessibilityRole="radiogroup" accessibilityLabel={t("programme.but")}>
           <Txt as="row" accessibilityRole="header">{t("programme.but")}</Txt>
           {/* Toucher la mesure choisie la retire : un programme se passe de but chiffré. */}
-          <Mesures mesures={mesures} mesure={mesure} onChange={(id) => { setMesure(id === mesure ? "" : id); setValeur(""); }} testID="pr-mesure" />
+          <Mesures circle={!r.but?.metric} mesures={mesures} mesure={mesure} onChange={(id) => { setMesure(id === mesure ? "" : id); setValeur(""); }} testID="pr-mesure" />
           {mesure ? <Valeur mesure={mesure} valeur={valeur} erreur={refus.valeur} onChange={setValeur} /> : null}
         </View>
         <TextField label={t("programme.nom")} placeholder={nomPropose(r)} value={nom} maxLength={80} onChangeText={setNom} testID="pr-nom" />
@@ -123,5 +123,5 @@ function Reglages({ visible, r, p, onClose, onValider }: { visible: boolean; r: 
 }
 // i18n-dynamic: "programme.mesures." i18n-dynamic: "programme.unites."
 /** Les mesures d'un but ou d'une étape, une par rangée. */
-export const Mesures = <M extends string>({ mesures, mesure, onChange, testID }: { mesures: M[]; mesure: string; onChange: (m: M) => void; testID: string }) => mesures.map((id, i) => <ListRow key={id} title={t(`programme.mesures.${id}` as MessageKey)} selected={id === mesure} last={i === mesures.length - 1} onPress={() => onChange(id)} testID={`${testID}-${id}`} />);
+export const Mesures = <M extends string>({ mesures, mesure, circle = false, onChange, testID }: { mesures: M[]; mesure: string; /** No goal yet: the circles show where the answer goes. */ circle?: boolean; onChange: (m: M) => void; testID: string }) => mesures.map((id, i) => <ListRow key={id} title={t(`programme.mesures.${id}` as MessageKey)} circle={circle} selected={id === mesure} last={i === mesures.length - 1} onPress={() => onChange(id)} testID={`${testID}-${id}`} />);
 export const Valeur = ({ mesure, valeur, erreur, onChange }: { mesure: string; valeur: string; erreur: string; onChange: (v: string) => void }) => <MeasureField label={t("programme.valeur")} unit={t(`programme.unites.${mesure}` as MessageKey)} keyboardType={mesure === "distance" ? "decimal-pad" : "number-pad"} value={valeur} maxLength={7} error={erreur || undefined} onChangeText={onChange} testID="pr-valeur" />;

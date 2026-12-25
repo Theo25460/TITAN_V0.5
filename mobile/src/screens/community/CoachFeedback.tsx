@@ -14,6 +14,7 @@ import { Button, ButtonRow } from "../../ui/Button";
 import { Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { Piece, Standing, Words } from "./CoachParts";
+import { coachRefusal } from "./coachReads";
 
 const key = (owner: string, session?: string) => ["coach-feedback", owner, session ?? "all"] as const;
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
@@ -38,7 +39,7 @@ export function CoachFeedbackList({ owner, online, sessionId }: { owner: string;
       const r = (await call()) as { ok?: boolean; code?: string } | null;
       if (r && r.ok === false) Alert.alert(t("community.feedback.notApplied"), F.message(r.code ?? "") || t("community.feedback.nothingChanged"));
     } catch (e) {
-      Alert.alert(t("community.feedback.answerNotConfirmed"), F.message(codeOf(e)) || t("community.coachTools.failed"));
+      Alert.alert(t("community.feedback.answerNotConfirmed"), F.message(codeOf(e)) || coachRefusal(e));
     } finally {
       lock.current = false;
       setBusy(null);

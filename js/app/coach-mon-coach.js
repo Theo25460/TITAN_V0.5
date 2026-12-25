@@ -120,16 +120,17 @@
       return "posee";
     } catch (e) { return /PLEINE/.test(e?.message || "") ? "pleine" : "non"; }
   }
-  /** Refusée après coup, sur un appareil qui ne sait pas quelle ligne est la sienne : celle qui porte son titre ce jour-là s'en va, jamais
-      une séance de chaque semaine. Quand l'appareil le sait, TitanCoachMemoire.nettoyer s'en charge. */
+  /** Refusée après coup, sur un appareil qui ne sait pas quelle ligne est la sienne. Quand il le sait, TitanCoachMemoire.nettoyer s'en charge. */
   function oterDuPlanning(t) {
-    const PV = root.TitanPrevision, D = root.TitanData;
-    if (!PV || !D?.weekPlan || t.planned_date < today()) return;
-    try {
-      const p = PV.semaine(D.weekPlan(P.quand(t.planned_date)), D.logs(), { today: today(), zone: null }).jours.find((j) => j.jour === t.planned_date)?.prevues.find((x) => x.sport === t.sport && x.note === PV.ecrireMesure({ note: t.title }).note && !PV.chaqueSemaine(root.state.user.schedule || {}, x.id));
-      if (p) D.scenarioSave(PV.retirer(root.state.user.schedule || {}, p.id, { today: today() }).schedule);
-    } catch { /* le planning reste comme il est */ }
+    if (!root.TitanPrevision || !root.TitanData?.weekPlan) return;
+    try { M?.retirerDuPlanning(C.compte(), t); } catch { /* le planning reste comme il est */ }
   }
+  /** Une séance acceptée a changé de jour ou de titre : sa ligne du Planning la suit si personne n'y a touché, et la page le dit. */
+  C.auPlanning = (avant, apres) => {
+    let dit = "";
+    try { dit = M?.suivre(C.compte(), avant, apres) || ""; } catch { /* le planning reste comme il est */ }
+    if (dit) UI.message({ texte: T(`seances.${dit}`, { jour: P.jourLong(apres.moved_date || apres.planned_date) }) });
+  };
   async function repondre(b, t, statut) {
     if (!t) return;
     if (statut === "completed") return void relier(t, b);

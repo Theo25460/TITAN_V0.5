@@ -3,12 +3,12 @@
    by the server), moves a session, says it is done, confirms or removes a link, and keeps a read-only view of paused or ended shares so
    they always find their own session. Nothing here writes the journal: a link only points a proposal at an existing session.
    Wording and allowed actions come from the website's shared module (src/core/web/coach-followup.js). */
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { ask, Alert } from "../../components/Dialog";
 import { Sports } from "../../core";
-import { CoachFollowup as F, type AthleteInbox, type FollowRow } from "../../core/coachFollowup";
+import { CoachFollowup as F, type FollowRow } from "../../core/coachFollowup";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
@@ -22,19 +22,19 @@ import { Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { CoachFeedbackList } from "./CoachFeedback";
 import { Actions, Piece, Standing, Words } from "./CoachParts";
+import { coachRefusal, proposalsQuery } from "./coachReads";
 import { useAnswers } from "./CoachTasks";
 import { Failed } from "./parts";
 
 const key = (owner: string) => ["coach-followup", owner] as const;
-/** The read of this list, named once: the bell (data/inbox.ts) looks at its last answer without asking again. */
-export const proposalsQuery = (owner: string) => queryOptions({ queryKey: key(owner), queryFn: () => api.coachFollowup<AthleteInbox>(owner, "athlete"), retry: false, staleTime: 30_000 });
 const shift = (iso: string, days: number) => new Date(Date.parse(iso + "T12:00:00Z") + days * 86400000).toISOString().slice(0, 10);
 const measure = (val?: number, unit?: string | null, duration?: number | null) =>
   [unit === "km" ? `${String(val).replace(".", ",")} km` : val !== undefined ? `${val} ${unit ?? ""}`.trim() : "", duration ? `${Math.round(duration)} min` : ""].filter(Boolean).join(", ");
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
 
-/** discuss: writes the first words of a message in the field of the conversation; absent when there is no conversation. */
-export function CoachProposals({ owner, online, discuss }: { owner: string; online: boolean; discuss?: (about: string) => void }) {
+/** discuss: writes the first words of a message in the field of the conversation of « link ». The list holds every coach: a session of
+    another one has no such button, its words would go to the wrong person. Absent when there is no conversation. */
+export function CoachProposals({ owner, online, link, discuss }: { owner: string; online: boolean; link?: string; discuss?: (about: string) => void }) {
   useLocale();
   const enabled = useServerFlag("screens.coach_followup");
   const qc = useQueryClient();
@@ -61,7 +61,7 @@ export function CoachProposals({ owner, online, discuss }: { owner: string; onli
       if (r && r.ok === false) Alert.alert(t("community.proposals.linkNotAdded"), F.message(r.code ?? "") || t("community.proposals.linkKept"));
       setMoving(null);
     } catch (e) {
-      Alert.alert(t("community.proposals.actionNotConfirmed"), F.message(codeOf(e)) || t("community.coachTools.failed"));
+      Alert.alert(t("community.proposals.actionNotConfirmed"), F.message(codeOf(e)) || coachRefusal(e));
     } finally {
       lock.current = false;
       setBusy(null);
@@ -70,7 +70,7 @@ export function CoachProposals({ owner, online, discuss }: { owner: string; onli
   }
   /** The first one that waits has the full button of the screen. */
   const lead = active.find((r) => F.forAthlete(r).can.some((x) => ["accept", "accept_change", "confirm"].includes(x)))?.id;
-  const own = (row: FollowRow) => ({ id: row.id, title: row.title, sport: row.sport, planned_date: row.planned_date, revision: row.revision, link: row.link_id });
+  const own = (row: FollowRow) => ({ id: row.id, title: row.title, sport: row.sport, planned_date: row.planned_date, moved_date: row.moved_date, revision: row.revision, link: row.link_id });
   /** Accepted, it goes to the week; declined afterwards, the line this phone had put leaves it. */
   const accept = (row: FollowRow) => run(row, "accept", async () => {
     await api.coachAnswer(owner, row.id, row.revision, "accepted");
@@ -81,6 +81,13 @@ export function CoachProposals({ owner, online, discuss }: { owner: string; onli
     const known = qc.getQueryData<CoachMemory>(memoryKey(owner))?.sessions.find((s) => s.id === row.id)?.line;
     await run(row, "decline", async () => { await api.coachAnswer(owner, row.id, row.revision, "declined"); if (!known) await a.unplace(own(row)); });
   };
+  /** Moved by the athlete, or changed by the coach with their agreement: the line of the Planning follows (useAnswers). */
+  const move = (row: FollowRow, date: string | null) => run(row, "move", async () => { await act(row, "move", { date }); await a.follow(own(row), { ...own(row), moved_date: date === row.planned_date ? null : date }); });
+  const acceptChange = (row: FollowRow) => run(row, "accept_change", async () => {
+    await act(row, "answer_change", { accept: true });
+    const { title = row.title, sport = row.sport, planned_date = row.planned_date } = row.pending_change ?? {};
+    await a.follow(own(row), { ...own(row), title, sport, planned_date, moved_date: planned_date === row.planned_date ? row.moved_date : null });
+  });
   const act = (row: FollowRow, action: string, data: Record<string, unknown> = {}) => api.coachFollowup(owner, action, { id: row.id, revision: row.revision, ...data });
 
   function card(row: FollowRow, i: number, list: FollowRow[]) {
@@ -111,10 +118,10 @@ export function CoachProposals({ owner, online, discuss }: { owner: string; onli
         {row.instructions && !v.changes.length ? <Txt as="secondary">{row.instructions}</Txt> : null}
         {can("accept") ? <ButtonRow buttons={[
           { label: t(row.planned_date < a.today ? "coach.seances.accepter" : "coach.seances.ajouter"), kind, loading: b("accept"), onPress: () => accept(row), testID: `proposal-accept-${row.id}` },
-          ...(discuss ? [{ label: t("coach.seances.discuter"), kind: "secondary" as const, onPress: () => discuss(t("coach.seances.aPropos", { seance: row.title })), testID: `proposal-discuss-${row.id}` }] : []),
+          ...(discuss && row.link_id === link ? [{ label: t("coach.seances.discuter"), kind: "secondary" as const, onPress: () => discuss(t("coach.seances.aPropos", { seance: row.title })), testID: `proposal-discuss-${row.id}` }] : []),
         ]} /> : null}
         {can("accept_change") ? <ButtonRow buttons={[
-          { label: t("community.coachTools.acceptChange"), kind, loading: b("accept_change"), onPress: () => run(row, "accept_change", () => act(row, "answer_change", { accept: true })) },
+          { label: t("community.coachTools.acceptChange"), kind, loading: b("accept_change"), onPress: () => acceptChange(row) },
           { label: t("community.coachTools.keepVersion"), kind: "secondary", loading: b("decline_change"), onPress: () => run(row, "decline_change", () => act(row, "answer_change", { accept: false })) },
         ]} /> : null}
         {can("confirm") ? v.candidates.map((c) => (
@@ -128,8 +135,8 @@ export function CoachProposals({ owner, online, discuss }: { owner: string; onli
           <View style={styles.lines} testID={`move-${row.id}`}>
             <Txt>{t("community.proposals.newDay")}</Txt>
             <Actions>
-              {choices.map((d) => <Chip key={d} label={F.day(d)} onPress={() => run(row, "move", () => act(row, "move", { date: d }))} testID={`move-${row.id}-${d}`} />)}
-              {row.moved_date ? <Chip label={t("community.proposals.backToPlanned")} onPress={() => run(row, "move", () => act(row, "move", { date: null }))} /> : null}
+              {choices.map((d) => <Chip key={d} label={F.day(d)} onPress={() => move(row, d)} testID={`move-${row.id}-${d}`} />)}
+              {row.moved_date ? <Chip label={t("community.proposals.backToPlanned")} onPress={() => move(row, null)} /> : null}
             </Actions>
             <Button label={t("common.cancel")} kind="text" onPress={() => setMoving(null)} />
           </View>

@@ -25,8 +25,8 @@ import { CoachCycles } from "./CoachCycles";
 import { AcceptSheet, CodeForm, InviteCoach, type Invited } from "./CoachJoin";
 import { sharedLine, Words } from "./CoachParts";
 import { CoachPrograms } from "./CoachPrograms";
-import { CoachProposals, proposalsQuery } from "./CoachProposals";
-import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
+import { CoachProposals } from "./CoachProposals";
+import { type CoachLink, type CoachSnapshot, dayOf, hasCoachSpace, linksOf, nameOf, proposalsQuery, refresh, useCheckins, useFollows, useMessages, useTasks } from "./coachReads";
 import { ShareSheet } from "./CoachShare";
 import { Reply, shownOf, Talk } from "./CoachTalk";
 import { Tasks } from "./CoachTasks";
@@ -47,9 +47,11 @@ export function MyCoachScreen(props: Props) {
 
 function MyCoach({ owner, navigation, route }: Props & { owner: string }) {
   const online = useOnline(), follows = useFollows(owner), qc = useQueryClient();
-  const [chosen, setChosen] = useState(route.params?.partage ?? ""), [invited, setInvited] = useState<Invited | null>(null), [joining, setJoining] = useState(false);
+  // « Ce que mon coach voit », from the settings, opens the sheet of that coach once: coming back to them later opens nothing.
+  const [chosen, setChosen] = useState(route.params?.partage ?? ""), [asked, setAsked] = useState(chosen), [invited, setInvited] = useState<Invited | null>(null), [joining, setJoining] = useState(false);
   const mine = linksOf(owner, follows.data, "athlete"), link = mine.find((l) => l.id === chosen) ?? mine[0] ?? null;
   const guest = !owner || owner.startsWith("guest_"), known = !!follows.data;
+  useEffect(() => { if (known && asked) setAsked(""); }, [known, asked]);
   useLayoutEffect(() => { navigation.setOptions({ title: t(known && !mine.length ? "coach.inviter.titre" : "coach.mien") }); }, [navigation, known, mine.length]);
   const list = useRef<TextInput>(null);
   const space = hasCoachSpace(owner, follows.data) ? <ListRow visual={mark("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} last testID="coach-open" /> : null;
@@ -60,7 +62,7 @@ function MyCoach({ owner, navigation, route }: Props & { owner: string }) {
     : (
       <>
         {mine.length > 1 ? <Chips label={t("coach.quelCoach")}>{mine.map((l) => <Chip key={l.id} label={nameOf(l, "athlete")} selected={l === link} onPress={() => setChosen(l.id)} testID={`coach-choose-${l.id}`} />)}</Chips> : null}
-        <Follow key={link.id} owner={owner} link={link} snapshot={follows.data} field={list} share={route.params?.partage === link.id} navigation={navigation} onJoin={() => setJoining(true)} space={space} />
+        <Follow key={link.id} owner={owner} link={link} snapshot={follows.data} field={list} share={asked === link.id} navigation={navigation} onJoin={() => setJoining(true)} space={space} />
       </>
     );
   return (
@@ -108,7 +110,7 @@ function Follow({ owner, link, snapshot, field, share, navigation, onJoin, space
           {followup ? null : <Tasks owner={owner} link={link} read={tasks} discuss={discuss} />}
         </>
       )}
-      {followup ? <CoachProposals owner={owner} online={online} discuss={discuss} /> : null}
+      {followup ? <CoachProposals owner={owner} online={online} link={link.id} discuss={discuss} /> : null}
       <CoachPrograms owner={owner} online={online} />
       <CoachCycles owner={owner} online={online} />
       <View style={styles.rows}>

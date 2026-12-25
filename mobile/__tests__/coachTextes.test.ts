@@ -1,6 +1,11 @@
 /* L8: « Mon coach » and « Espace coach » say the same sentence as the website, in the three languages, in short sentences; what only the
    app says is under « coach.app. ». The screens behind the closed flags follow the same words. */
+import { readdirSync, readFileSync } from "fs";
 import { join } from "path";
+import { CoachCycle } from "../src/core/coachCycle";
+import { CoachFeedback } from "../src/core/coachFeedback";
+import { CoachFollowup } from "../src/core/coachFollowup";
+import { CoachProgram } from "../src/core/coachProgram";
 import { CATALOGS } from "../src/i18n/messages";
 
 type Texte = string | { [cle: string]: Texte };
@@ -46,4 +51,24 @@ test("COA-03: twelve words per sentence at most; no « (s) », « UTC », « sRP
   }
   expect(longues).toEqual([]);
   expect(vieux).toEqual([]);
+});
+
+/* Review of 25 December: every refusal the server can raise in a function the app calls for coaching has its sentence, in the three
+   languages. The list is read in the migrations, the last version of each function. Behind a flag, the shared module speaks first. */
+test("every refusal of the server has its sentence; a full conversation never says « try again »", () => {
+  const dir = join(__dirname, "../../supabase/migrations"), codes = new Map<string, string[]>();
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort())
+    for (const m of readFileSync(join(dir, f), "utf8").matchAll(/create (?:or replace )?function\s+(?:public|private)\.(titan_coach_\w+|titan_rate_limit)\s*\([\s\S]*?\$(\w*)\$([\s\S]*?)\$\2\$/gi))
+      // The portal is written in two layers: the last one calls the one before.
+      codes.set(m[1]!, [...(m[1] === "titan_coach_portal" ? codes.get(m[1]) ?? [] : []), ...[...m[3]!.matchAll(/raise exception '([A-Z][A-Z_]+)'/g)].map((x) => x[1]!)]);
+  const parts = { titan_coach_portal: null, titan_rate_limit: null, titan_coach_messages_v1: null, titan_coach_messages_read_v1: null, titan_coach_message_send_v1: null, titan_coach_message_report_v1: null, titan_coach_unread_v1: null,
+    titan_coach_checkin_v1: null, titan_coach_checkin_share_v1: null, titan_coach_checkins_v1: null,
+    titan_coach_followup_v1: CoachFollowup, titan_coach_feedback_v1: CoachFeedback, titan_coach_program_v1: CoachProgram, titan_coach_cycle_v1: CoachCycle };
+  expect(codes.get("titan_coach_message_send_v1")).toContain("THREAD_FULL");
+  const without = Object.entries(parts).flatMap(([name, own]) => {
+    expect(codes.has(name)).toBe(true);
+    return [...new Set(codes.get(name))].filter((c) => !own?.message(c)).flatMap((c) => (["fr", "en", "de"] as const).filter((l) => !CATALOGS[l][`coach.refus.${c}`]).map((l) => `${name} ${c} ${l}`));
+  });
+  expect(without).toEqual([]);
+  for (const l of ["fr", "en", "de"] as const) expect(CATALOGS[l]["coach.refus.THREAD_FULL"]).not.toMatch(/réessaie|try again|versuch/i);
 });

@@ -7,12 +7,14 @@ import { type CoachMemory, memoryKey, rememberCoach } from "../src/data/coachMem
 import { PERSIST_BUSTER, persister, shouldPersist } from "../src/data/queryClient";
 import { dehydrate } from "@tanstack/react-query";
 import { appels, client, envois, jour, message, minutesAgo, MOI, montrer, partir, serveur, sportif, suivi, tache } from "../test-fixtures/coach";
+import { WeekPlan } from "../src/core";
+import { Prevision } from "../src/core/planning";
 import { ecrits, monde } from "../test-fixtures/planning";
 import { Alone, plain } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
-const mockGo = jest.fn();
+const mockGo = jest.fn(), mockBack = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: jest.requireActual("../test-fixtures/coach").serveur.compte }, access_token: "t" } } }) }, rpc: (n: string, p: never) => jest.requireActual("../test-fixtures/coach").repondre(n, p) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/coach").serveur.compte, useAuth: () => ({ owner: jest.requireActual("../test-fixtures/coach").serveur.compte, status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => jest.requireActual("../test-fixtures/coach").serveur.enLigne, isOnline: () => true }));
@@ -24,7 +26,7 @@ const { CoachTalkScreen } = require("../src/screens/community/CoachTalkScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const monCoach = (params?: object) => montrer(<Alone screen={MyCoachScreen as never} params={params} navigate={mockGo} />);
-const parler = (suivi: string) => montrer(<Alone screen={CoachTalkScreen as never} params={{ suivi }} navigate={mockGo} />);
+const parler = (suivi: string) => montrer(<Alone screen={CoachTalkScreen as never} params={{ suivi }} navigate={mockGo} popTo={mockBack} />);
 const texte = (id: string): string => { const lire = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : lire(c as never))).join(" "); return plain(lire(screen.getByTestId(id) as never)).replace(/ +/g, " ").trim(); };
 const ids = (r: RegExp) => screen.queryAllByTestId(r).map((n) => String(n.props.testID));
 const attendre = (ms = 60) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
@@ -257,6 +259,79 @@ test("a follow stopped by the other one meanwhile says so, in the conversation a
   parler("l1");
   expect(await screen.findByText("Cette conversation n’existe plus.", undefined, slow)).toBeTruthy();
   expect(envois("titan_coach_messages_v1")).toEqual([]);
+});
+
+test.each([["the coach", () => sportif("l1"), "Coach", "Espace coach"], ["the athlete", () => suivi(), "MyCoach", "Mon coach"]] as const)("the other one has just stopped the follow, open on the phone of %s: the way out goes back to their own screen", async (_qui, lien, ecran, mot) => {
+  serveur.links = [lien()];
+  parler("l1");
+  await screen.findByTestId("coach-message", undefined, slow);
+  serveur.links = [];
+  void client.qc.invalidateQueries({ queryKey: ["coaching", MOI, "suivis"] });
+  expect(await screen.findByText("Cette conversation n’existe plus.", undefined, slow)).toBeTruthy();
+  fireEvent.press(screen.getByText(mot));
+  expect(mockBack.mock.calls).toEqual([[ecran]]);
+  expect(mockGo).not.toHaveBeenCalled();
+});
+test("« Arrêter le suivi » from the conversation goes back to « Espace coach », not one screen further with the dead conversation under it", async () => {
+  serveur.links = [sportif("s1"), sportif("s2")];
+  parler("s1");
+  fireEvent.press(await screen.findByTestId("coach-athlete-open", undefined, slow));
+  fireEvent.press(await screen.findByTestId("coach-revoke-s1", undefined, slow));
+  const oui = await screen.findByTestId("confirmer-oui", undefined, slow);
+  serveur.links = [sportif("s2")];
+  fireEvent.press(oui);
+  await waitFor(() => expect(mockBack.mock.calls).toEqual([["Coach"]]), slow);
+  expect(mockGo).not.toHaveBeenCalled();
+});
+
+test("offline, a part that was never read says it, instead of bars that wait for nothing; what was read stays", async () => {
+  serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
+  serveur.avant.titan_coach_messages_v1 = () => new Promise<void>(() => {});
+  const hors = "Pas de réseau. Tes suivis ne restent pas sur ce téléphone.";
+  const v = monCoach();
+  await screen.findByTestId("coach-accept-t", undefined, slow);
+  expect(screen.queryByText(hors)).toBeNull();
+  act(() => { serveur.enLigne = false; });
+  v.encore(<Alone screen={MyCoachScreen as never} params={{ encore: 1 } as never} navigate={mockGo} />);
+  expect((await screen.findAllByText(hors, undefined, slow))).toHaveLength(1);
+  expect(screen.getByTestId("coach-accept-t")).toBeTruthy();
+  // What is shared, opened without a network, says it too.
+  fireEvent.press(screen.getByTestId("coach-share-open"));
+  await waitFor(() => expect(within(screen.getByTestId("coach-shared")).getByText(hors)).toBeTruthy(), slow);
+});
+
+/* ---------- screens.coach_followup, open: the same week, whatever the list ---------- */
+const suivie = (id: string, plus: object = {}) => ({ ...tache(id), link_id: "l1", link_state: "active", can_act: true, state: "awaiting", status: "proposed", moved_date: null, moved_from: null, linked: null, pending_change: null, history: [], candidates: null, coach_name: "Hélène Marchetti", state_key: id, ...plus });
+const ouvrirSuivi = (...rows: object[]) => { serveur.flags["screens.coach_followup"] = true; serveur.propositions = { owner: MOI, today: jour(0), links: [], rows }; };
+test("two coaches: a session of the other one has no « En discuter », its words would go to the wrong person", async () => {
+  serveur.links = [suivi(), suivi({ id: "l2", coach_name: "Lina" })];
+  ouvrirSuivi(suivie("a", { title: "Côtes" }), suivie("b", { title: "Natation", link_id: "l2", coach_name: "Lina" }));
+  monCoach();
+  await screen.findByTestId("proposal-b", undefined, slow);
+  expect(ids(/^proposal-accept-/)).toEqual(["proposal-accept-a", "proposal-accept-b"]);
+  expect(ids(/^proposal-discuss-/)).toEqual(["proposal-discuss-a"]);
+  // With the conversation of the other coach on screen, it is the other way round.
+  fireEvent.press(screen.getByTestId("coach-choose-l2"));
+  await waitFor(() => expect(ids(/^proposal-discuss-/)).toEqual(["proposal-discuss-b"]), slow);
+  fireEvent.press(await screen.findByTestId("proposal-discuss-b", undefined, slow));
+  expect(screen.getByTestId("coach-message").props.value).toMatch(/Natation/);
+});
+const prevu = (n: number) => Prevision.semaine(WeekPlan.week(monde.prefs.schedule as never, [], { week: jour(n), today: jour(0), zone: null, pauses: [] }), [], { today: jour(0), zone: null }).jours.find((j) => j.jour === jour(n))!.prevues.map((p) => [p.note, p.minutes]);
+test.each([["untouched", false], ["with 50 minutes added by hand", true]] as const)("moved by the athlete, or changed by the coach with their agreement: the line of the Planning, %s", async (_quoi, touchee) => {
+  const accepted = { status: "accepted", state: "accepted", planned_date: jour(1) };
+  monde.prefs = { ...monde.prefs, schedule: Prevision.prevoir({}, { jour: jour(1), sport: "running", minutes: touchee ? 50 : null, note: "Séance t" } as never, { today: jour(0) }).schedule };
+  ouvrirSuivi(suivie("t", accepted));
+  serveur.avant.move = () => { ouvrirSuivi(suivie("t", { ...accepted, moved_date: jour(3), revision: 2, state: "reproposed", pending_change: { at: minutesAgo(1), title: "Séance longue", sport: "running", planned_date: jour(4), instructions: "x", from_status: "accepted" } })); };
+  monCoach();
+  fireEvent.press(within(await screen.findByTestId("proposal-t", undefined, slow)).getByText("Déplacer"));
+  fireEvent.press(await screen.findByTestId(`move-t-${jour(3)}`, undefined, slow));
+  const dit = touchee ? "Cette séance garde sa place dans ton planning." : /^Ton planning suit : la séance est prévue /;
+  expect(await screen.findByText(dit, undefined, slow)).toBeTruthy();
+  expect([prevu(1), prevu(3)]).toEqual(touchee ? [[["Séance t", 50]], []] : [[], [["Séance t", null]]]);
+  if (touchee) return;
+  fireEvent.press(await screen.findByText("Accepter le changement", undefined, slow));
+  await waitFor(() => expect([prevu(3), prevu(4)]).toEqual([[], [["Séance longue", null]]]), slow);
+  expect([0, 1, 2, 3, 4, 5, 6].flatMap(prevu)).toHaveLength(1); // one line, and only one
 });
 
 test("offline, nothing of a coach is shown from the phone and it says why; an unread answer says how to try again", async () => {

@@ -19,6 +19,7 @@ import { Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Actions, Piece, Standing, Words } from "./CoachParts";
+import { coachRefusal } from "./coachReads";
 import { Failed } from "./parts";
 
 const key = (owner: string) => ["coach-cycles", owner] as const;
@@ -45,7 +46,7 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
     lock.current = true;
     setBusy(label);
     try { await fn(); } catch (e) {
-      Alert.alert(failTitle, C.message(codeOf(e)) || t("community.coachTools.failed"));
+      Alert.alert(failTitle, C.message(codeOf(e)) || coachRefusal(e));
     } finally {
       lock.current = false;
       setBusy(null);

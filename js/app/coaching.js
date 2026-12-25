@@ -64,8 +64,8 @@
     return false;
   }
 
-  const REFUS = ["AUTH_REQUIRED", "ACCOUNT_CHANGED", "INVITE_UNAVAILABLE", "INVITE_LIMIT", "COACH_CAPACITY", "SEAT_CHURN_LIMIT", "ATHLETE_CAPACITY", "CONSENT_REQUIRED", "COACH_CONFLICT", "SHARING_UNAVAILABLE",
-    "COACH_CAPACITY_PAUSED", "INVALID_PERIOD", "INVALID_SESSION", "SESSION_ALREADY_LINKED", "INVALID_TRANSITION", "ASSIGNMENT_LIMIT", "RATE_LIMITED", "BAD_BODY", "BAD_SCORES", "BAD_NOTE", "TEMPLATE_LIMIT", "BAD_TITLE"];
+  /** Les refus du serveur qui ont leur phrase : ceux de js/textes/fr.js, que tests/coach-workspace.test.mjs compare aux migrations. */
+  const REFUS = Object.keys(root.TITAN_TEXTES.coach.refus).filter((k) => /^[A-Z_]+$/.test(k));
   /** Ce qui a changé ailleurs, depuis la dernière lecture. */
   const CHANGE = ["COACH_CONFLICT", "INVALID_TRANSITION"];
   /** Un refus du serveur, en français. */
@@ -351,6 +351,11 @@
     const r = [...a.attributes].filter((x) => x.name.startsWith("data-")).map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join("");
     return r ? `${a.tagName.toLowerCase()}${r}` : "";
   };
+  /** Un message commencé reste à la personne à qui il s'adresse (data-pour) : ouvrir une autre conversation ne le porte pas chez elle, et le
+      retour le retrouve. */
+  const commences = new Map();
+  vider.push(() => commences.clear());
+  const adresses = (el) => /** @type {NodeListOf<HTMLInputElement>} */ (el.querySelectorAll("input[data-pour]"));
   /** Pose un dessin sans perdre le clavier, ni ce qui est écrit dans un champ. Le même dessin ne touche à rien. */
   const dessins = new WeakMap();
   function poser(el, html) {
@@ -359,10 +364,12 @@
     if (deja?.html === html && deja.premier === el.firstChild) return false;
     const actif = document.activeElement, dedans = actif && actif !== el && el.contains(actif) ? actif : null, repere = dedans ? reperer(dedans) : "";
     const place = dedans && typeof dedans.selectionStart === "number" ? [dedans.selectionStart, dedans.selectionEnd] : null;
-    const ecrits = [...el.querySelectorAll("input[id]:not([type=checkbox]):not([type=hidden]), textarea[id]")].filter((c) => c.value !== c.defaultValue).map((c) => [c.id, c.value]);
+    if (courant(vu)) for (const c of adresses(el)) if (c.value) commences.set(c.dataset.pour, c.value); else commences.delete(c.dataset.pour);
+    const ecrits = [...el.querySelectorAll("input[id]:not([type=checkbox]):not([type=hidden]):not([data-pour]), textarea[id]")].filter((c) => c.value !== c.defaultValue).map((c) => [c.id, c.value]);
     el.innerHTML = html;
     dessins.set(el, { html, premier: el.firstChild });
     for (const [id, valeur] of ecrits) { const c = document.getElementById(id); if (c && el.contains(c)) c.value = valeur; }
+    for (const c of adresses(el)) c.value = commences.get(c.dataset.pour) || "";
     if (dedans) {
       const cible = repere && el.querySelector(repere);
       if (cible) { cible.focus({ preventScroll: true }); if (place) try { cible.setSelectionRange(...place); } catch { /* ce champ n'a pas de curseur */ } }
@@ -484,6 +491,7 @@
   const C = {
     T, F, SP, UI, vues, gestes, champs, vider, relire, compte, contexte, courant, rpc, lireTable, drapeau, mesLiens, lien, autre, acces, adresse, aller, charger, lire, panneDe, faire, occupe, apres, confirmer, choisir, feuille, formulaire,
     suivre, poser, monter, dessiner, dire, borne, JOUR, grand, vivante, effacer,
+    envoye: (id) => { commences.delete(id); for (const c of adresses(page)) if (c.dataset.pour === id) c.value = ""; },
     ici: () => ici, job: () => vu, instantane: () => instantane, choisirCoach: (id) => { ici.choisi = id; montrer(root.scrollY); },
     changer: (vers) => { ici = { ...ici, ...vers }; },
   };

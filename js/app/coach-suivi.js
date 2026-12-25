@@ -127,7 +127,11 @@
     const r = deLa(b, b.dataset.fuId), oui = geste === "accept_change";
     if (!r) return;
     const v = FU().forAthlete(r);
-    C.confirmer({ titre: T(oui ? "suivi.accepterTitre" : "suivi.garderTitre"), phrase: T(oui ? "suivi.accepterPhrase" : "suivi.garderPhrase"), details: changesHtml(v.changes), oui: T(oui ? "suivi.accepter" : "suivi.garder") }, versServeur("answer_change", { id: r.id, revision: r.revision, accept: oui }));
+    C.confirmer({ titre: T(oui ? "suivi.accepterTitre" : "suivi.garderTitre"), phrase: T(oui ? "suivi.accepterPhrase" : "suivi.garderPhrase"), details: changesHtml(v.changes), oui: T(oui ? "suivi.accepter" : "suivi.garder") }, async (j) => {
+      const recu = await versServeur("answer_change", { id: r.id, revision: r.revision, accept: oui })(j);
+      if (oui && C.courant(j)) C.auPlanning(r, { ...r, ...r.pending_change, moved_date: r.pending_change?.planned_date === r.planned_date ? r.moved_date : null });
+      return recu;
+    });
   };
   C.gestes["data-queue-action"] = async (b, k) => { filtreFile = k; await lireFile(); C.dessiner(); };
   C.gestes["data-queue-link"] = async () => {
@@ -195,7 +199,11 @@
     const envoi = (action, donnees = {}) => (j) => C.rpc(action, { id: r.id, ...donnees }, j, FBN).then((x) => { if (x && x.ok === false) throw Object.assign(Error(x.code), { dit: FB().message(x.code) }); return x; });
     const a = FB().adjustment(r.adjustment, "athlete");
     if (geste === "read") return C.confirmer({ titre: T("retours.comprisTitre"), phrase: T("retours.comprisPhrase"), oui: T("retours.compris") }, envoi("read"));
-    if (geste === "accept") return C.confirmer({ titre: T("retours.accepterTitre"), phrase: a?.heading || "", details: `${P.valeurs((a?.changes || []).map((c) => [c.label, c.after]))}${P.phrase(T(r.adjustment?.kind === "new" ? "retours.accepterNouvelle" : "retours.accepterChange"))}`, oui: T("retours.accepter") }, envoi("answer", { revision: r.revision, accept: true }));
+    if (geste === "accept") return C.confirmer({ titre: T("retours.accepterTitre"), phrase: a?.heading || "", details: `${P.valeurs((a?.changes || []).map((c) => [c.label, c.after]))}${P.phrase(T(r.adjustment?.kind === "new" ? "retours.accepterNouvelle" : "retours.accepterChange"))}`, oui: T("retours.accepter") }, async (j) => {
+      const recu = await envoi("answer", { revision: r.revision, accept: true })(j), { kind, target, before, after } = r.adjustment || {};
+      if (C.courant(j) && kind === "change" && target?.status === "accepted" && before?.planned_date) C.auPlanning({ link_id: r.link_id, ...before, id: target.id }, { link_id: r.link_id, ...before, ...after, id: target.id });
+      return recu;
+    });
     if (geste === "decline") return C.confirmer({ titre: T("retours.refuserTitre"), phrase: T("retours.refuserPhrase"), oui: T("retours.refuser") }, envoi("answer", { revision: r.revision, accept: false }));
     if (geste === "withdraw") return C.confirmer({ titre: T("retours.retirerTitre"), phrase: T("retours.retirerPhrase"), oui: T("retours.retirer") }, envoi("withdraw", { revision: r.revision }));
     return null;

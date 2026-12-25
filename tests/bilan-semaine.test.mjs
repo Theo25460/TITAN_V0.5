@@ -31,6 +31,11 @@ test("deux nombres et trois choix, aucun coché d'avance", () => {
   assert.doesNotMatch(h, /aria-checked="true"/);
 });
 
+test("aucune réponse d'avance : des cercles vides montrent où elle se pose, et l'autre garde le sien quand on répond", () => {
+  const dessin = (kind) => V.contenu(r(), { faites: 3, sur: 4, minutes: 190 }, { kind }, { jours: jours({ 0: "muscu_gym", 3: "running" }) });
+  for (const kind of ["", "keep"]) assert.match(dessin(kind), /class="choix liste cercles" role="radiogroup"/);
+});
+
 test("une phrase seulement quand une séance bouge ou manque plusieurs fois", () => {
   assert.equal(V.constat(obs()), "");
   assert.equal(V.constat(obs({ kind: "mixed" })), "");

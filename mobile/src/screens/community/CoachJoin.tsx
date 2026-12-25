@@ -17,26 +17,28 @@ import { useLast } from "./parts";
 const CODE = /[0-9a-z]{48}/i, ALONE = new RegExp(`^${CODE.source}$`, "i");
 export type Invited = { token: string; name: string };
 
-/** The code of a coach. A whole one is checked as soon as it is pasted; a code that is not one is said before anything is asked. */
+/** The code of a coach. A whole one is checked as soon as it is pasted; a code that is not one is said before anything is asked. The code
+    names the gesture: a second one, pasted while the first is on its way, is checked too, and only the last one answers. */
 export function CodeForm({ owner, onKnown }: { owner: string; onKnown: (c: Invited) => void }) {
   const { run, busy } = useGesture(owner);
   const [code, setCode] = useState(""), [error, setError] = useState("");
-  const here = useRef(true);
+  const here = useRef(true), last = useRef("");
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   const check = async (typed: string) => {
     const token = CODE.exec(typed)?.[0];
     if (!token) return setError(t("coach.inviter.pasUnCode"));
     setError("");
+    last.current = token;
     let name = "";
-    const refused = await run("preview", async () => { name = (await portal<{ coach_name?: string } | null>(owner, "preview", { token }))?.coach_name ?? ""; }, { read: [] });
-    if (!here.current) return;
+    const refused = await run(`preview ${token}`, async () => { name = (await portal<{ coach_name?: string } | null>(owner, "preview", { token }))?.coach_name ?? ""; }, { read: [] });
+    if (!here.current || last.current !== token) return;
     if (refused) setError(refused); else onKnown({ token, name: name || t("coach.ceCoach") });
   };
-  const type = (v: string) => { setCode(v); setError(""); if (ALONE.test(v.trim())) void check(v); };
+  const type = (v: string) => { setCode(v); setError(""); last.current = ""; if (ALONE.test(v.trim())) void check(v); };
   return (
     <View style={styles.form} testID="coach-join">
       <TextField label={t("coach.inviter.code")} value={code} onChangeText={type} placeholder={t("coach.inviter.codeExemple")} autoCapitalize="none" autoCorrect={false} spellCheck={false} maxLength={400} error={error || undefined} testID="coach-join-token" />
-      <Button label={t("coach.app.verifier")} loading={busy === "preview"} onPress={() => check(code)} testID="coach-join-check" />
+      <Button label={t("coach.app.verifier")} loading={!!busy} onPress={() => check(code)} testID="coach-join-check" />
     </View>
   );
 }
@@ -67,7 +69,7 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
     if (!choice) return setError(t("coach.accepter.choisis"));
     setError("");
     let id = "";
-    const refused = await run("accept", async () => { id = (await acceptCoach(owner, who.token, choice, since))?.id ?? ""; }, { done: t("coach.accepter.fait", { nom: who.name }) });
+    const refused = await run(`accept ${who.token}`, async () => { id = (await acceptCoach(owner, who.token, choice, since))?.id ?? ""; }, { done: t("coach.accepter.fait", { nom: who.name }) });
     if (refused) return setError(refused);
     onAccepted(id);
     onClose();
@@ -76,7 +78,7 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
     <LocalSheet visible={!!invited} onClose={onClose} title={t("coach.accepter.titre", { nom: who.name })} footer={
       <View style={styles.foot}>
         <Erreur testID="coach-join-error">{error}</Erreur>
-        <Button label={t("coach.accepter.oui", { nom: who.name })} loading={busy === "accept"} onPress={share} testID="coach-join-accept" />
+        <Button label={t("coach.accepter.oui", { nom: who.name })} loading={!!busy} onPress={share} testID="coach-join-accept" />
       </View>
     }>
       <View style={styles.form} testID="coach-join-scope">

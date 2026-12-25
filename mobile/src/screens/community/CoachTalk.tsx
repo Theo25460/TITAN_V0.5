@@ -12,10 +12,9 @@ import { TextField } from "../../ui/Controls";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
-import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Confirmer, type DemandeConfirmer } from "../planning/Commun";
-import { Words } from "./CoachParts";
+import { Waiting, Words } from "./CoachParts";
 import { type CoachLink, type CoachMessage, momentOf, nameOf, type Side, useGesture, type useMessages } from "./coachReads";
 import { Face, Failed, useLast } from "./parts";
 
@@ -28,13 +27,13 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
   const space = useSpace(), name = nameOf(link, side), { run, busy } = useGesture(owner);
   const [about, setAbout] = useState<CoachMessage | null>(null), message = useLast(about);
   const [asked, setAsked] = useState<DemandeConfirmer | null>(null);
-  if (!read.rows) return read.failed ? <Failed text={t("coach.messages.panne")} onRetry={() => { void read.refetch(); }} /> : <Skeleton rows={2} />;
+  if (!read.rows) return read.failed ? <Failed text={t("coach.messages.panne")} onRetry={() => { void read.refetch(); }} /> : <Waiting away={read.away} rows={2} />;
   const rows = all ? read.rows : read.rows.slice(-shownOf(read)), last = read.rows.at(-1);
   // The server takes four reasons; no free text is sent.
   const report = async (m: CoachMessage) => {
     setAbout(null);
     await sheetsClosed();
-    setAsked({ titre: t("coach.messages.signalerTitre"), phrase: t("coach.messages.signalerPhrase"), oui: t("coach.messages.signaler"), danger: true, faire: () => run("report", () => ownerRpc(owner, "titan_coach_message_report_v1", { p_message: m.id, p_reason: "other" }), { done: t("coach.messages.signale"), read: [] }) });
+    setAsked({ titre: t("coach.messages.signalerTitre"), phrase: t("coach.messages.signalerPhrase"), oui: t("coach.messages.signaler"), danger: true, faire: () => run(`report ${m.id}`, () => ownerRpc(owner, "titan_coach_message_report_v1", { p_message: m.id, p_reason: "other" }), { done: t("coach.messages.signale"), read: [] }) });
   };
   return (
     <View style={styles.talk} accessibilityLabel={t("coach.messages.avec", { nom: name })} testID="coach-messages">

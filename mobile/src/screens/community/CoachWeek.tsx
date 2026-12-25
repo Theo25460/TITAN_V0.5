@@ -32,7 +32,7 @@ export const weekOf = (c: Checkin) => t("coach.point.semaine", { jour: dayOf(c.w
 export function WeekRow({ read, last, onPress }: { read: Read; last?: boolean; onPress: () => void }) {
   if (!read.open) return null;
   const now = read.rows?.find((c) => c.week === monday());
-  const said = read.failed ? t("coach.point.panne") : !read.rows ? undefined : !now ? t("coach.point.aFaire") : t(now.shared ? "coach.point.partage" : "coach.point.prive");
+  const said = read.failed ? t("coach.point.panne") : !read.rows ? (read.away ? t("coach.app.horsLigne") : undefined) : !now ? t("coach.point.aFaire") : t(now.shared ? "coach.point.partage" : "coach.point.prive");
   return <ListRow visual={<Icon name="gauge" size={24} color={colors.tx2} />} title={t("coach.point.titre")} detail={said} onPress={read.failed ? () => { void read.refetch(); } : onPress} last={last} testID="coach-week" />;
 }
 

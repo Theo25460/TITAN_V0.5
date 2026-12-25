@@ -1,10 +1,11 @@
 /* L8 (section 5, Planning: « Une séance proposée par un coach porte son portrait »). One case per test, the same as the website's
    (tests/coach-planning.test.mjs): its own line, the one already there, to accept, moved, taken away, cancelled by the coach; then the
    screens that say it without a call: the Planning, the bell, « Confidentialité ». No word of the coach is kept but the title. */
-import { fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { RefreshControl } from "react-native";
 import { type Schedule, WeekPlan } from "../src/core";
 import { Prevision } from "../src/core/planning";
-import { type CoachMemory, linkLine, memoryKey, placeCoach, proposedTo, rememberCoach, takenLines, tidyCoach } from "../src/data/coachMemory";
+import { type CoachMemory, followLine, intactLine, linkLine, memoryKey, placeCoach, proposedTo, rememberCoach, takenLines, tidyCoach } from "../src/data/coachMemory";
 import { attendre, dit, ecrits, garde, mockNav, monde, montrer, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 const mockPortal = jest.fn(async (_owner: string, _name: string, _params: { p_action?: string }): Promise<unknown> => { throw new Error("AUTH_REQUIRED"); });
@@ -20,6 +21,7 @@ jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../test-fixtures/
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { PlanningScreen } = require("../src/screens/planning/PlanningScreen");
 const { PrivacyScreen } = require("../src/screens/settings/PrivacyScreen");
+const { InboxScreen } = require("../src/screens/inbox/InboxScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const O = "owner-a", AUJ = "2026-12-24", DEMAIN = "2026-12-25", OPT = { today: AUJ };
@@ -142,6 +144,44 @@ test("on another phone: the same title and the same sport in the week are enough
   schedule = ici; reporter("2026-12-30"); expect(montre()).toEqual([`${DEMAIN} seule, accepted`]);
 });
 
+/* ---------- The one rule: TITAN only takes away or moves the very line it would write ---------- */
+const change = (plus: object) => { const p = prevues()[0]!; prevoir({ jour: p.jour, sport: p.sport, minutes: p.minutes, km: p.km, note: p.note, remplace: p.id, ...plus }); };
+const reste = () => prevues().map(({ jour, sport, minutes, km, note }) => ({ jour, sport, minutes, km, note }));
+const TOUCHEES: [string, object][] = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["another title", { note: "Mes côtes" }], ["another day", { jour: "2026-12-26" }], ["another sport", { sport: "cycling" }], ["every week", { chaque: true }]];
+test.each(["Côtes courtes", "10 km · allure libre", "12,5 km"])("« %s », cancelled by the coach or declined: only the untouched line goes", (title) => {
+  const t = du({ title });
+  const ends: Record<string, () => void> = {
+    cancelled: () => { retenir({ ...t, status: "cancelled" }); const r = tidyCoach(sait(), schedule, lire, AUJ)!; garde.qc.setQueryData(memoryKey(O), r.memory); if (r.schedule) schedule = r.schedule; },
+    // Declined on a phone that does not know which line is its own.
+    "declined elsewhere": () => { garde.qc.removeQueries({ queryKey: memoryKey(O) }); const id = intactLine(schedule, lire, { title, sport: t.sport, day: t.planned_date }); if (id) schedule = Prevision.retirer(schedule, id, OPT).schedule; },
+  };
+  for (const [end, go] of Object.entries(ends)) {
+    accepter([t]); expect(reste()).toHaveLength(1); go(); expect([end, reste()]).toEqual([end, []]);
+    for (const [what, plus] of TOUCHEES) {
+      accepter([t]); change(plus);
+      const avant = reste(); expect(avant.length).toBeGreaterThan(0);
+      go(); expect([end, what, reste()]).toEqual([end, what, avant]); expect(montre()).toEqual([]);
+    }
+  }
+});
+test("an accepted session has a new day or a new title: the untouched line follows it; changed, or the person's own, it stays and it is said", () => {
+  const LOIN = WeekPlan.addDays(AUJ, 9), t = { ...du(), link: "l1" };
+  const suivre = (apres: object, now = AUJ) => { const n = { ...t, ...apres }, r = followLine(sait(), schedule, lire, t, n, now); if (typeof r === "string") return r; schedule = r.schedule; linkLine(garde.qc, O, n, r.id, schedule, true, AUJ); return "suit"; };
+  for (const apres of [{ moved_date: "2026-12-26" }, { moved_date: LOIN }, { title: "Côtes longues", planned_date: LOIN }, { title: "Côtes longues" }] as { moved_date?: string; planned_date?: string; title?: string }[]) {
+    const n = { ...du(), ...apres }, jour = n.moved_date || n.planned_date;
+    accepter(); expect(suivre(apres)).toBe("suit");
+    expect(reste()).toEqual([{ jour, sport: "running", minutes: null, km: null, note: n.title }]);
+    retenir(n); expect(montre()).toEqual([`${jour} sa ligne`]);
+    retenir({ ...n, status: "cancelled" }); schedule = tidyCoach(sait(), schedule, lire, AUJ)!.schedule!; expect(reste()).toEqual([]);
+    for (const [what, plus] of TOUCHEES) { accepter(); change(plus); const avant = reste(); expect([what, suivre(apres)]).toEqual([what, "reste"]); expect(reste()).toEqual(avant); }
+    accepter([du()], false); { const avant = reste(); expect(suivre(apres)).toBe("reste"); expect(reste()).toEqual(avant); }
+    accepter(); garde.qc.removeQueries({ queryKey: memoryKey(O) }); expect(suivre(apres)).toBe("suit");
+    accepter(); schedule = Prevision.retirer(schedule, prevues()[0]!.id, OPT).schedule; expect(suivre(apres)).toBe(""); expect(reste()).toEqual([]);
+  }
+  accepter(); expect(suivre({ instructions: "autre chose" })).toBe(""); expect(reste()).toHaveLength(1);
+  accepter(); { const avant = reste(); expect(suivre({ moved_date: "2026-12-23" })).toBe("reste"); expect(reste()).toEqual(avant); }
+});
+
 /* ---------- The Planning ---------- */
 const ouvrir = () => montrer(<PlanningScreen navigation={mockNav} route={{ key: "p", name: "Plan" }} />);
 const lus = () => mockPortal.mock.calls.map(([, , p]) => p.p_action);
@@ -228,24 +268,76 @@ test("a done session of the same sport does not hide what still waits for an ans
 });
 
 /* ---------- The bell, « Confidentialité » ---------- */
+const tirer = () => act(async () => { screen.UNSAFE_getByType(RefreshControl).props.onRefresh(); });
+const cloche = () => montrer(<InboxScreen navigation={mockNav} />);
+/** What the server answers from now on: the follows of the account, then the sessions of each one. */
+const serveur = (taches: Record<string, object[]>, plus: object[] = []) => mockPortal.mockImplementation(async (_o, _n, p) => (p.p_action === "snapshot" ? { owner: O, links: [...Object.keys(taches).map((id) => ({ ...LIEN, id, athlete_id: O })), ...plus] } : p.p_action === "assignments" ? { rows: taches[(p as { p_data: { link_id: string } }).p_data.link_id] } : null));
+const duCoachLus = () => lus().filter((x) => x === "snapshot" || x === "assignments");
+test("a session suggested since: the bell reads it when it opens, without « Mon coach » being opened; no more than once in five minutes", async () => {
+  retenir();
+  serveur({ l1: [du({ id: "neuve", title: "Fractionné", status: "proposed" })] });
+  await cloche();
+  expect(await screen.findByTestId("inbox-coach-neuve")).toBeTruthy();
+  expect(duCoachLus()).toEqual(["snapshot", "assignments"]);
+  // Opened again, pulled down: nothing more is asked. Five minutes later, what changed since is read.
+  screen.unmount(); await cloche(); await tirer(); await attendre();
+  expect(duCoachLus()).toEqual(["snapshot", "assignments"]);
+  serveur({ l1: [du({ id: "neuve", title: "Fractionné", status: "cancelled" })] });
+  await act(async () => { jest.setSystemTime(Date.now() + 5 * 60_000 + 1000); });
+  await tirer();
+  await waitFor(() => expect(screen.queryByTestId("inbox-coach-neuve")).toBeNull());
+  expect(duCoachLus()).toEqual(["snapshot", "assignments", "snapshot", "assignments"]);
+});
+test("the Planning pulled down: a new session and a cancelled one arrive there; opening it asks nothing", async () => {
+  accepter(); poser({ prefs: { ...monde.prefs, schedule } });
+  serveur({ l1: [du({ status: "cancelled" }), du({ id: "neuve", title: "Rameur", sport: "rowing", status: "proposed" })] });
+  await ouvrir(); await attendre();
+  expect(lus()).toEqual([]);
+  await tirer();
+  expect(await screen.findByTestId("coach-neuve")).toBeTruthy();
+  await waitFor(() => { schedule = monde.prefs.schedule; expect(prevues()).toEqual([]); });
+  expect(duCoachLus()).toEqual(["snapshot", "assignments"]);
+});
+test("three coaches at most, never a paused one; without a known coach, or offline, not one call", async () => {
+  retenir();
+  serveur({ l1: [], l2: [], l3: [], l4: [] }, [{ id: "p", coach_name: "Pause", athlete_id: O, paused: true }]);
+  await cloche(); await attendre();
+  expect(duCoachLus()).toEqual(["snapshot", "assignments", "assignments", "assignments"]);
+  screen.unmount(); garde.qc.clear(); mockPortal.mockClear();
+  for (const avant of [() => {}, () => rememberCoach(garde.qc, O, { links: [] }, AUJ), () => { retenir(); poser({ enLigne: false }); }]) {
+    avant();
+    await cloche(); await tirer(); await attendre();
+    expect(duCoachLus()).toEqual([]);
+    screen.unmount();
+  }
+});
+test("the bell is reading and the account changes, or signs out: nothing of the first one is written again", async () => {
+  for (const part of ["snapshot", "assignments"]) {
+    garde.qc.clear(); poser({ compte: O }); retenir();
+    let rendre: () => void = () => {};
+    mockPortal.mockImplementation(async (_o, _n, p) => { if (p.p_action === part) await new Promise<void>((r) => { rendre = r; }); return p.p_action === "snapshot" ? { owner: O, links: [{ ...LIEN, athlete_id: O }] } : { rows: [du({ status: "proposed" })] }; });
+    await cloche(); await attendre();
+    screen.unmount(); garde.qc.removeQueries({ predicate: (q) => q.queryKey[1] === O });
+    rendre(); await attendre();
+    expect([part, sait()]).toEqual([part, null]);
+  }
+});
 test("the bell knows what waits for an answer, today included, never a past day", () => {
   retenir(du({ status: "proposed", planned_date: AUJ }), du({ id: "t2", status: "accepted" }));
   expect(proposedTo(sait(), AUJ)).toMatchObject([{ id: "t1", coach: "Hélène Marchetti", title: "Côtes courtes", day: AUJ }]);
   expect(proposedTo(sait(), DEMAIN)).toEqual([]);
   expect(proposedTo(null, AUJ)).toEqual([]);
 });
-test("« Ce que mon coach voit » is one row per coach, only with a coach; a phone that does not know offers « Mon coach »", async () => {
-  await montrer(<PrivacyScreen />);
-  fireEvent.press(screen.getByTestId("privacy-coaching"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("MyCoach");
+test("« Mon coach » is always there, what this phone remembers may be old; « Ce que mon coach voit » is one more row per coach", async () => {
+  const porte = () => { fireEvent.press(screen.getByTestId("privacy-coaching")); expect(dit("privacy-coaching")).toBe("Mon coach"); expect(mockNav.navigate).toHaveBeenLastCalledWith("MyCoach"); };
+  await montrer(<PrivacyScreen />); porte(); // it does not know yet
   screen.unmount(); retenir();
-  await montrer(<PrivacyScreen />);
-  expect(screen.queryByTestId("privacy-coaching")).toBeNull();
+  await montrer(<PrivacyScreen />); porte();
   fireEvent.press(screen.getByTestId("privacy-coach-l1"));
   expect(dit("privacy-coach-l1")).toBe("Ce que mon coach voit. Hélène Marchetti");
   expect(mockNav.navigate).toHaveBeenLastCalledWith("MyCoach", { partage: "l1" });
+  // It believes there is no coach: joined on the website meanwhile, the sharing must still be stoppable from here.
   screen.unmount(); rememberCoach(garde.qc, O, { links: [] }, AUJ);
-  await montrer(<PrivacyScreen />);
+  await montrer(<PrivacyScreen />); porte();
   expect(screen.queryByTestId("privacy-coach-l1")).toBeNull();
-  expect(screen.queryByTestId("privacy-coaching")).toBeNull();
 });

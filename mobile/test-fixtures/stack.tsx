@@ -7,13 +7,14 @@ import { Text, View } from "react-native";
 export const plain = (v: unknown): string => (Array.isArray(v) ? v.map(plain).join("") : String(v ?? "")).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
 
 type Options = { title?: string; headerRight?: (props: object) => ReactNode };
-export function Alone({ screen: Screen, params, navigate = () => {} }: { screen: ComponentType<never>; params?: object; navigate?: (name: string, params?: object) => void }) {
+export function Alone({ screen: Screen, params, navigate = () => {}, popTo = () => {} }: { screen: ComponentType<never>; params?: object; navigate?: (name: string, params?: object) => void; popTo?: (name: string) => void }) {
   const [options, setOptions] = useState<Options>({});
   const [given, setGiven] = useState<object | undefined>(params);
-  const go = useRef(navigate);
-  go.current = navigate;
+  const go = useRef(navigate), back = useRef(popTo);
+  go.current = navigate; back.current = popTo;
   const navigation = useRef({
     navigate: (name: string, to?: object) => go.current(name, to),
+    popTo: (name: string) => back.current(name),
     setOptions: (o: Options) => setOptions((before) => ({ ...before, ...o })),
     setParams: (p: object) => setGiven((before) => ({ ...before, ...p })),
   }).current;

@@ -47,14 +47,74 @@ test("stopping a follow asks first, says what stays, then calls the website's re
   expect(sait()).toMatchObject({ coaches: [], sessions: [] });
 });
 
-test("a refused end says why, in the website's words, and the follow stays", async () => {
-  serveur.refus.revoke = "RATE_LIMITED";
+test.each([
+  ["RATE_LIMITED", "Trop de demandes. Réessaie dans un instant."],
+  ["COACH_CONFLICT", "Ce suivi vient de changer. Vérifie, puis recommence."],
+])("a refused end (%s) says why, in the website's words, and the follow stays; the next try goes through", async (code, phrase) => {
+  serveur.refus.revoke = [code];
+  // The coach changed something meanwhile: only a conflict makes the phone read the follow again before the next try.
+  serveur.avant.revoke = () => { serveur.links = envois("revoke").length > 1 ? [] : [suivi({ revision: code === "COACH_CONFLICT" ? 8 : 3 })]; };
   ouvrir({ partage: "l1" }); // « Ce que mon coach voit », from Confidentialité
   fireEvent.press(await screen.findByTestId("coach-revoke-l1", undefined, slow));
   fireEvent.press(await screen.findByTestId("confirmer-oui", undefined, slow));
   await waitFor(() => expect(within(screen.getByTestId("confirmer")).getByTestId("confirmer-erreur")).toBeTruthy(), slow);
-  expect(dit("confirmer-erreur")).toBe("Trop de demandes. Réessaie dans un instant.");
+  expect(dit("confirmer-erreur")).toBe(phrase);
   expect(screen.getByTestId("coach-card")).toBeTruthy();
+  await act(async () => { await new Promise((r) => setTimeout(r, 80)); });
+  fireEvent.press(screen.getByTestId("confirmer-oui"));
+  await waitFor(() => expect(envois("revoke").map((x) => x.revision)).toEqual([3, code === "COACH_CONFLICT" ? 8 : 3]), slow);
+  expect(await screen.findByTestId("coach-invite", undefined, slow)).toBeTruthy();
+});
+
+/* « Modifier le partage »: the four settings of the server, and nothing else. */
+const regler = async () => {
+  fireEvent.press(await screen.findByTestId("coach-share-open", undefined, slow));
+  fireEvent.press(await screen.findByTestId("coach-share-edit", undefined, slow));
+  await screen.findByTestId("coach-scope", undefined, slow);
+};
+const enregistrer = async () => { await act(async () => { await new Promise((r) => setTimeout(r, 80)); }); fireEvent.press(screen.getByTestId("coach-scope-save")); };
+test("« Modifier le partage » sends the four settings with the version on screen; nothing touched, exactly what it was", async () => {
+  ouvrir();
+  await regler(); await enregistrer();
+  await waitFor(() => expect(envois("scope")).toEqual([{ link_id: "l1", revision: 3, since_date: "2026-11-20", sport: null, share_details: false, share_notes: true }]), slow);
+  expect(await screen.findByText("Partage modifié.", undefined, slow)).toBeTruthy();
+  await regler();
+  fireEvent.press(screen.getByTestId("coach-scope-since"));
+  fireEvent.press(await screen.findByTestId("picker-day-10", undefined, slow)); fireEvent.press(screen.getByTestId("picker-ok"));
+  fireEvent.press(screen.getByTestId("coach-scope-sport"));
+  fireEvent.press(await screen.findByTestId("pv-tous-cycling", undefined, slow));
+  fireEvent.press(screen.getByTestId("coach-scope-details")); fireEvent.press(screen.getByTestId("coach-scope-notes"));
+  await enregistrer();
+  await waitFor(() => expect(envois("scope")[1]).toEqual({ link_id: "l1", revision: 3, since_date: "2026-11-10", sport: "cycling", share_details: true, share_notes: false }), slow);
+});
+test("the sharing was changed elsewhere meanwhile: it is said, what the person set stays, the rest is the value of now, and the second try goes through", async () => {
+  serveur.links = [suivi({ sport: "running", share_details: true, share_notes: false })];
+  ouvrir();
+  await regler();
+  fireEvent.press(screen.getByTestId("coach-scope-notes")); // the only thing touched here
+  serveur.refus.scope = ["COACH_CONFLICT"];
+  serveur.avant.scope = () => { serveur.links = [suivi({ revision: 4, since_date: "2026-12-01", sport: "cycling", share_details: false, share_notes: false })]; };
+  await enregistrer();
+  expect(await screen.findByText("Ce suivi vient de changer. Vérifie, puis recommence.", undefined, slow)).toBeTruthy();
+  expect(screen.getByTestId("coach-scope")).toBeTruthy();
+  serveur.avant = {};
+  await enregistrer();
+  await waitFor(() => expect(envois("scope")).toEqual([
+    { link_id: "l1", revision: 3, since_date: "2026-11-20", sport: "running", share_details: true, share_notes: true },
+    { link_id: "l1", revision: 4, since_date: "2026-12-01", sport: "cycling", share_details: false, share_notes: true },
+  ]), slow);
+  // « Tous les sports » takes the sport away.
+  await regler();
+  fireEvent.press(screen.getByTestId("coach-scope-all")); await enregistrer();
+  await waitFor(() => expect(envois("scope")[2]).toMatchObject({ sport: null }), slow);
+});
+test("« Ce que mon coach voit », from the settings, opens the sheet once: another coach, then back, opens nothing", async () => {
+  serveur.links = [suivi(), suivi({ id: "l2", coach_name: "Lina" })];
+  ouvrir({ partage: "l2" });
+  expect(await screen.findByTestId("coach-revoke-l2", undefined, slow)).toBeTruthy();
+  fireEvent.press(screen.getAllByLabelText("Fermer")[0]!);
+  await waitFor(() => expect(screen.queryByTestId("coach-revoke-l2")).toBeNull(), slow);
+  for (const id of ["l1", "l2"]) { fireEvent.press(screen.getByTestId(`coach-choose-${id}`)); await act(async () => { await new Promise((r) => setTimeout(r, 80)); }); expect(screen.queryByTestId(`coach-revoke-${id}`)).toBeNull(); }
 });
 
 test.each([
@@ -100,6 +160,24 @@ test("an unknown or spent code says so and shares nothing; what is not a code is
   expect(envois("preview")).toEqual([{ token: CODE }]);
   expect(screen.queryByTestId("coach-join-scope")).toBeNull();
   expect(envois("accept")).toEqual([]);
+});
+
+test("a second code pasted while the first one is being checked is checked too, and it is the one that answers", async () => {
+  const AUTRE = "d4e5f6".repeat(8);
+  serveur.links = []; serveur.apercu = { coach_name: "Trompeur" };
+  let rendre: () => void = () => {};
+  serveur.avant.preview = () => (envois("preview").length === 1 ? new Promise<void>((r) => { rendre = r; }) : undefined);
+  ouvrir();
+  const champ = await screen.findByTestId("coach-join-token", undefined, slow);
+  fireEvent.changeText(champ, CODE);
+  await waitFor(() => expect(envois("preview")).toHaveLength(1), slow);
+  fireEvent.changeText(champ, AUTRE);
+  await act(async () => { rendre(); await new Promise((r) => setTimeout(r, 2)); serveur.apercu = { coach_name: "Hélène Marchetti" }; });
+  expect((await screen.findAllByText("Partager avec Hélène Marchetti", undefined, slow)).length).toBeGreaterThan(0);
+  expect(envois("preview")).toEqual([{ token: CODE }, { token: AUTRE }]);
+  fireEvent.press(screen.getByTestId("coach-join-seances")); fireEvent.press(screen.getByTestId("coach-join-accept"));
+  await waitFor(() => expect(envois("accept")).toHaveLength(1), slow);
+  expect(envois("accept")[0]).toMatchObject({ token: AUTRE });
 });
 
 test("COA-06: without a coach, « Inviter mon coach », a way to ask for a code, and no other call", async () => {

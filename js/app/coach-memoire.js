@@ -47,7 +47,7 @@
     const enPause = new Set(liens.filter((l) => l?.paused).map((l) => String(l.id)));
     const posee = (t) => (t?.id && (avant?.seances || []).find((s) => s.id === t.id)?.ligne) || null;
     const suite = coachs.flatMap((c) => (c.id in seances
-      ? liste(seances[c.id]).map((t) => ({ id: t?.id, lien: c.id, titre: t?.title, sport: t?.sport, jour: t?.planned_date, etat: t?.status, ligne: posee(t) }))
+      ? liste(seances[c.id]).map((t) => ({ id: t?.id, lien: c.id, titre: t?.title, sport: t?.sport, jour: jourDe(t), etat: t?.status, ligne: posee(t) }))
       : (avant?.seances || []).filter((s) => s.lien === c.id && !(enPause.has(c.id) && s.etat === "proposed"))));
     // Un appareil qui a su qu'il y avait un coach garde « plus de coach » : le Profil propose alors d'en inviter un.
     ecrire(id, { coachs, seances: trier(suite, today) });
@@ -61,11 +61,13 @@
 
   /* ---------- Une séance du coach a une place au planning, et une seule ---------- */
   const naissance = (schedule, cle) => mot(schedule?.weeks?.[String(cle).slice(0, 10)]?.poses?.[cle]?.ne, 40);
+  /** Le jour d'une séance du coach : celui où la personne l'a déplacée, sinon celui du coach. */
+  const jourDe = (t) => t?.moved_date || t?.planned_date;
   /** La séance t vient d'être acceptée, et la ligne cle du planning est la sienne. */
   function lier(id, t, cle, posee, today = aujourdhui()) {
     const v = lire(id, today), ligne = { id: cle, ne: naissance(planning(), cle), posee };
     if (!v || !t?.id) return;
-    const s = { id: t.id, lien: t.link_id || v.seances.find((x) => x.id === t.id)?.lien, titre: t.title, sport: t.sport, jour: t.planned_date, etat: "accepted", ligne };
+    const s = { id: t.id, lien: t.link_id || v.seances.find((x) => x.id === t.id)?.lien, titre: t.title, sport: t.sport, jour: jourDe(t), etat: "accepted", ligne };
     ecrire(id, { ...v, seances: trier([...v.seances.filter((x) => x.id !== t.id), s], today) });
   }
   /** La ligne gardée pour cette proposition, ou null. */
@@ -102,15 +104,41 @@
     }
     return { sur, seules };
   }
-  /** Annulée par le coach, ou refusée : la ligne que TITAN avait posée et que la personne n'a pas touchée s'en va. Déplacée, changée ou
-      prévue par la personne, elle reste, sans portrait. Le planning du compte doit être arrivé : rien ne s'écrit sur une vieille copie. */
+  const prevuesDu = (jour, today) => PV().semaine(D().weekPlan(new Date(`${jour}T12:00:00`)), D().logs(), { today, zone: null }).jours.find((j) => j.jour === jour)?.prevues || [];
+  /** La règle, à un seul endroit : TITAN ne retire et ne déplace que la ligne identique à celle qu'il poserait pour cette séance. Même
+      sport, même jour, même note, mêmes minutes, mêmes km, et pas « chaque semaine ». cle : cette ligne-là, sinon la première qui convient.
+      Rend sa clé, ou "" : la ligne est à la personne, elle reste. */
+  function ligneIntacte(schedule, { titre, sport, jour }, cle = "", today = aujourdhui()) {
+    const m = PV().lireMesure(PV().ecrireMesure({ note: titre }));
+    return prevuesDu(jour, today).find((p) => (!cle || p.id === cle) && p.sport === sport && p.note === m.note && p.minutes === m.minutes && p.km === m.km && !PV().chaqueSemaine(schedule, p.id))?.id || "";
+  }
+  /** Refusée, sur un appareil qui ne sait pas quelle ligne est la sienne : la ligne intacte de ce jour-là s'en va. */
+  function retirerDuPlanning(id, t, today = aujourdhui()) {
+    const schedule = planning(), jour = jourDe(t), cle = jour >= today && ligneIntacte(schedule, { titre: t.title, sport: t.sport, jour }, "", today);
+    if (cle && !lignes(id).includes(cle)) D().scenarioSave(PV().retirer(schedule, cle, { today }).schedule);
+  }
+  /** La séance acceptée change de jour ou de titre : sa ligne intacte la suit. Changée ou prévue par la personne, elle reste.
+      "suit", "reste", ou "" : rien ne change au planning. */
+  function suivre(id, avant, apres, today = aujourdhui()) {
+    const vise = { jour: jourDe(apres), sport: apres.sport, note: apres.title };
+    if (!PV() || !D()?.weekPlan || (jourDe(avant) === vise.jour && avant.title === vise.note && avant.sport === vise.sport)) return "";
+    const schedule = planning(), sue = ligneDe(id, avant.id), prises = lignes(id), cle = sue ? identite(schedule, sue) : "";
+    if (sue && !vivante(schedule, cle)) return "";
+    const s = { titre: avant.title, sport: avant.sport, jour: jourDe(avant) }, sienne = !sue || sue.posee ? ligneIntacte(schedule, s, cle, today) : "";
+    if (sienne && (sue || !prises.includes(sienne))) try {
+      const r = PV().prevoir(schedule, { ...vise, remplace: sienne }, { today });
+      D().scenarioSave(r.schedule);
+      lier(id, apres, r.id, true, today);
+      return "suit";
+    } catch { return "reste"; } // un jour passé, une semaine pleine
+    return sue || prevuesDu(s.jour, today).some((p) => p.sport === s.sport) ? "reste" : "";
+  }
+  /** Annulée par le coach, ou refusée : la ligne que TITAN avait posée et que la personne n'a pas touchée s'en va (ligneIntacte). Toute
+      autre reste, sans portrait. Le planning du compte doit être arrivé : rien ne s'écrit sur une vieille copie. */
   function nettoyer(id, today = aujourdhui()) {
     const v = lire(id, today), finies = (v?.seances || []).filter((s) => s.etat === "cancelled" || s.etat === "declined");
     if (!finies.length || !PV() || !D()?.weekPlan || D().owner?.() !== id || !root.titanCloudHistoryLoadedAt || root.titanAccountTransition?.active) return;
-    const schedule = planning(), intactes = finies.filter((s) => s.ligne.posee && s.jour >= today).map((s) => {
-      const cle = identite(schedule, s.ligne), p = cle && PV().semaine(D().weekPlan(new Date(`${s.jour}T12:00:00`)), D().logs(), { today, zone: null }).jours.find((j) => j.jour === s.jour)?.prevues.find((x) => x.id === cle);
-      return p && p.minutes === null && memeTitre(p, s) && !PV().chaqueSemaine(schedule, cle) ? cle : "";
-    }).filter(Boolean);
+    const schedule = planning(), intactes = finies.filter((s) => s.ligne.posee && s.jour >= today).map((s) => { const cle = identite(schedule, s.ligne); return cle && ligneIntacte(schedule, s, cle, today); }).filter(Boolean);
     ecrire(id, { ...v, seances: v.seances.filter((s) => !finies.includes(s)) });
     if (intactes.length) D().scenarioSave(intactes.reduce((suite, cle) => PV().retirer(suite, cle, { today }).schedule, schedule));
   }
@@ -137,7 +165,7 @@
     } catch { return false; }
   }
 
-  root.TitanCoachMemoire = { lire, retenir, oublier, balayer, coachs, lier, ligneDe, lignes, placer, nettoyer, apprendre };
+  root.TitanCoachMemoire = { lire, retenir, oublier, balayer, coachs, lier, ligneDe, lignes, placer, retirerDuPlanning, suivre, nettoyer, apprendre };
   if (typeof module !== "undefined") module.exports = root.TitanCoachMemoire;
   if (typeof root.addEventListener !== "function") return;
   root.addEventListener("titan:account-changing", () => balayer(root.titanAccountTransition?.owner));

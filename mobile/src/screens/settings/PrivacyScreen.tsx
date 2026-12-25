@@ -68,7 +68,7 @@ export function PrivacyScreen() {
       <Button small kind="ghost" icon="globe" label={t("settings.legal.communityRules")} testID="privacy-community-rules" onPress={() => Linking.openURL(localizedWebUrl(COMMUNITY_RULES_URL)).catch(() => {})} />
 
       {/* What a coach can see, in one place, then the way to each of mine (L8): « Ce que mon coach voit » changes or stops the sharing.
-          A phone that has not read yet whether there is a coach offers « Mon coach »; without a coach, there is nothing to open. */}
+          « Mon coach » is always there: what this phone remembers may be old, and that screen is the way to stop a sharing. */}
       <Card style={{ gap: space.s3 }}>
         <T variant="bodyStrong">{t("settings.privacy.coachTitle")}</T>
         <T variant="small" tone="muted">
@@ -76,8 +76,10 @@ export function PrivacyScreen() {
         </T>
         <T variant="small" tone="muted">{t("settings.privacy.coachNone")}</T>
       </Card>
-      {!coaching ? <Group><ListRow icon="shield" title={t("coach.mien")} onPress={() => navigation.navigate("MyCoach")} last testID="privacy-coaching" /></Group>
-        : coaching.coaches.length ? <Group>{coaching.coaches.map((c, i, all) => <ListRow key={c.id} icon="eye" title={t("coach.partage.titre")} subtitle={c.name} onPress={() => navigation.navigate("MyCoach", { partage: c.id })} last={i === all.length - 1} testID={`privacy-coach-${c.id}`} />)}</Group> : null}
+      <Group>
+        {coaching?.coaches.map((c) => <ListRow key={c.id} icon="eye" title={t("coach.partage.titre")} subtitle={c.name} onPress={() => navigation.navigate("MyCoach", { partage: c.id })} testID={`privacy-coach-${c.id}`} />)}
+        <ListRow icon="shield" title={t("coach.mien")} onPress={() => navigation.navigate("MyCoach")} last testID="privacy-coaching" />
+      </Group>
       <T variant="caption" tone="faint">
         {Platform.OS === "ios" && IOS_ADS_BUILD ? t("settings.privacy.adsNoteIos") : ADS_BUILD ? t("settings.privacy.adsNote") : Platform.OS === "ios" ? t("settings.privacy.noAdsIos") : t("settings.privacy.noAdsAndroid")}
       </T>

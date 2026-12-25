@@ -24,7 +24,7 @@
     const suivi = (m, i) => i > 0 && vus[i - 1].mine === m.mine && Date.parse(m.at) - Date.parse(vus[i - 1].at) < 300000;
     return `${avant && entier ? plusHaut() : ""}<div class="cm-discussion" role="log" aria-label="${esc(T("messages.avec", { nom: C.autre(l) }))}">${vus.length ? `<ol>${vus.map((m, i) => message(m, suivi(m, i), l)).join("")}</ol>` : P.phrase(T("messages.aucun"))}</div>${moi?.mine && moi.read ? P.phrase(T("messages.lu"), { class: null, "data-lu": true }) : ""}${d.pannes.messages ? P.panne(T("messages.panne"), { "data-relire": "messages" }) : ""}`;
   }
-  const ecrireHtml = (l, { fixe = false } = {}) => `<form class="co-ecrire${fixe ? " cm-ecrire" : ""}" data-forme="message" data-ct-send novalidate><label class="hors-ecran" for="co-message">${ecrire(T("messages.ecrire", { nom: C.autre(l) }))}</label><input id="co-message" class="t-texte" name="body" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="${esc(T("messages.gris"))}">${UI.boutonIcone({ icone: "send", nom: T("messages.envoyer"), attrs: { "data-envoyer": true } }).replace('type="button"', 'type="submit"')}</form>`;
+  const ecrireHtml = (l, { fixe = false } = {}) => `<form class="co-ecrire${fixe ? " cm-ecrire" : ""}" data-forme="message" data-ct-send novalidate><label class="hors-ecran" for="co-message">${ecrire(T("messages.ecrire", { nom: C.autre(l) }))}</label><input id="co-message" class="t-texte" name="body" data-pour="${esc(l.id)}" maxlength="1000" autocomplete="off" enterkeyhint="send" placeholder="${esc(T("messages.gris"))}">${UI.boutonIcone({ icone: "send", nom: T("messages.envoyer"), attrs: { "data-envoyer": true } }).replace('type="button"', 'type="submit"')}</form>`;
   function messagesHtml(l, { tout = false, fixe = false, titre = T("messages.titre") } = {}) {
     if (!L.outils()) return "";
     const d = L.de(l), reste = !fixe && !tout && d.messages && (d.messages.rows.length > montres(d) || d.messages.more);
@@ -36,10 +36,10 @@
     if (!l || !dit) return champ?.focus();
     const { ok } = await C.faire(f.querySelector("[data-envoyer]"), (j) => C.rpc("", { p_link: l.id, p_body: dit }, j, "titan_coach_message_send_v1", true), { relit: false });
     if (!ok) return champ?.isConnected && champ.focus({ preventScroll: true });
-    const ici = document.getElementById("co-message");
-    if (ici) ici.value = ici.defaultValue = "";
+    C.envoye(l.id);
     await L.messages(l, { force: true });
     C.dessiner();
+    if (C.lien()?.id !== l.id) return; // une autre conversation s'est ouverte entre-temps : elle garde le clavier et sa place
     document.getElementById("co-message")?.focus({ preventScroll: true });
     descendre();
   };
@@ -142,11 +142,13 @@
     });
   }
   function nouveauModele(apres) {
+    let neuf = null;
     const d = C.formulaire({
       titre: T("modeles.nouveau"), oui: T("enregistrer"), dit: T("modeles.garde"), relit: false,
       corps: `${P.champ({ id: "co-modele-nom", nom: "title", libelle: T("seance.nom"), max: 100, requis: true, vide: T("erreurs.nom") })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: "running" })}${P.zone({ id: "co-modele-texte", nom: "instructions", libelle: T("seance.consignes") })}`,
-      envoyer: (f, _d, j) => C.rpc("", { p_id: null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true),
-      apres: async (j) => { modeles = null; await lireModeles(j).catch(() => { modeles = []; }); apres(); },
+      envoyer: async (f, _d, j) => { neuf = { id: await C.rpc("", { p_id: null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true), title: String(f.get("title")).trim(), sport: f.get("sport"), instructions: f.get("instructions") || "" }; },
+      // La liste se relit. Si cette lecture échoue, le modèle qui vient d'être gardé s'y ajoute : elle ne se dit jamais vide à tort.
+      apres: async (j) => { const avant = modeles || []; modeles = null; await lireModeles(j).catch(() => { modeles = [neuf, ...avant]; }); apres(); },
     });
     d?.querySelector("form").setAttribute("data-ct-tpl", "");
   }

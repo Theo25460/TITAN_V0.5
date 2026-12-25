@@ -1,12 +1,12 @@
 /* What the bell gathers (NAV-24): a friend request, an invitation to a challenge, a beacon ready to be lit, a session a coach suggests,
    the credits of a held week, imports to check, and the cheers received. Everything comes from answers this phone already holds: the reads below are the ones of the
-   other screens with `enabled: false`, so looking at them never calls the server. The list screen refreshes the community on opening. */
+   other screens with `enabled: false`, so looking at them never calls the server. The list screen refreshes the community, and what a known coach suggests, on opening. */
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Progress, type SessionMatchRow } from "../core";
 import type { AthleteInbox } from "../core/coachFollowup";
 import type { AdventureSnapshot } from "../core/types";
-import { proposalsQuery } from "../screens/community/CoachProposals";
+import { proposalsQuery } from "../screens/community/coachReads";
 import { cadenceQuery, heldWeeks } from "../screens/community/reads";
 import type { CadenceStatus, SocialOverview } from "./api";
 import { useOwner } from "./auth";

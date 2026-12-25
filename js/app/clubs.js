@@ -179,7 +179,7 @@
   gestes["club-signaler"] = (b) => {
     const { id, annonce = "" } = b.dataset;
     let motif = "";
-    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase"))}</p>${UI.choix({ nom: T("motif"), liste: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
+    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase"))}</p>${UI.choix({ nom: T("motif"), liste: true, cercles: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
   };
   formes["club-signaler"] = async (f, champ) => {
     const motif = f.querySelector("[data-choix][aria-checked=true]")?.dataset.choix;

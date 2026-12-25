@@ -541,6 +541,7 @@
     const privacy = root.state?.user?.privacy || {};
     return `<div class="pf-privacy">${guest() ? `<p class="t-secondaire">${ecrire("Rien ne quitte cet appareil.")}</p>` : PRIVACY.map(([k, libelle, detail]) => interrupteur({ libelle, detail, coche: privacy[k] === true, attrs: { "data-privacy": k } })).join("")}
       ${(root.TitanCoachMemoire?.coachs(root.state?.user?.id) || []).map((c) => rangee({ titre: t("coachVoit"), detail: c.nom, href: `/coaching#partage=${encodeURIComponent(c.id)}`, attrs: { "data-coach-voit": c.id } })).join("")}
+      ${guest() ? "" : rangee({ titre: root.titanTexte("coach.mien"), href: "/coaching", attrs: { "data-mon-coach": true } })}
       ${interrupteur({ libelle: "Statistiques d’usage", detail: "Jamais ta santé, ton poids, ton GPS ni tes notes.", coche: root.TitanAnalytics?.consent() === "granted", attrs: { "data-analytics": true } })}
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}
       ${rangee({ titre: t("cache"), detail: t("cacheDetail"), action: true, attrs: { "data-clear-cache": true } })}</div>`;

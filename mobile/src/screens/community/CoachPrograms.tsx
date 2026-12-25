@@ -18,6 +18,7 @@ import { Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Actions, Piece, Standing, Words } from "./CoachParts";
+import { coachRefusal } from "./coachReads";
 import { Failed } from "./parts";
 
 const key = (owner: string) => ["coach-programs", owner] as const;
@@ -47,7 +48,7 @@ export function CoachPrograms({ owner, online }: { owner: string; online: boolea
       Alert.alert(done ? t("community.programs.sent") : t("community.programs.already"), t("community.programs.sentText"));
       setChoices({});
     } catch (e) {
-      Alert.alert(t("community.programs.notConfirmed"), P.message(codeOf(e)) || t("community.coachTools.failed"));
+      Alert.alert(t("community.programs.notConfirmed"), P.message(codeOf(e)) || coachRefusal(e));
     } finally {
       lock.current = false;
       setBusy(null);

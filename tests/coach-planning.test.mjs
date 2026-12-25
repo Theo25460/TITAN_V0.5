@@ -172,6 +172,36 @@ test("le coach annule : la ligne posée et intacte s'en va ; changée, déplacé
   poser([du()], { posee: false }); assert.equal(annuler(), 1, "la ligne était à la personne");
   assert.equal(JSON.parse(boite.get("titan_mon_coach_v1:u1")).seances.length, 0, "rien n'en reste dans l'appareil");
 });
+/* Relecture du 25 décembre : TITAN ne retire et ne déplace que la ligne identique à celle qu'il poserait pour cette séance. */
+const change = (plus) => { const p = tous().flatMap((j) => j.prevues)[0]; state.user.schedule = PV.prevoir(state.user.schedule, { jour: p.jour, sport: p.sport, minutes: p.minutes, km: p.km, note: p.note, remplace: p.id, ...plus }, OPT).schedule; };
+const TOUCHEES = [["8 km", { km: 8 }], ["50 minutes", { minutes: 50, km: null }], ["un autre titre", { note: "Mes côtes" }], ["un autre jour", { jour: W.addDays(AUJ, 2) }], ["un autre sport", { sport: "cycling" }], ["chaque semaine", { chaque: true }]];
+const reste = () => tous().flatMap((j) => j.prevues).map(({ jour, sport, minutes, km, note }) => ({ jour, sport, minutes, km, note }));
+for (const titre of ["Côtes courtes", "10 km · allure libre", "12,5 km"]) test(`« ${titre} », annulée par le coach ou refusée : seule la ligne intacte s'en va`, () => {
+  const t = du({ title: titre }), fins = { annulée: () => { retenir({ ...t, status: "cancelled" }); M.nettoyer("u1"); }, "refusée ailleurs": () => { boite.clear(); M.retirerDuPlanning("u1", t); } };
+  for (const [fin, finir] of Object.entries(fins)) {
+    poser([t]); assert.equal(reste().length, 1); finir(); assert.deepEqual(reste(), [], `${fin}, intacte`);
+    for (const [quoi, plus] of TOUCHEES) {
+      poser([t]); change(plus);
+      const avant = reste(); finir(); assert.deepEqual(reste(), avant, `${fin}, ${quoi} : la ligne reste`); assert.ok(avant.length); assert.deepEqual(montre(), [], "sans portrait");
+    }
+  }
+});
+test("la séance acceptée change de jour ou de titre : la ligne intacte la suit ; touchée ou à la personne, elle reste et la page le dit", () => {
+  const LOIN = W.addDays(AUJ, 9), t = du();
+  for (const [quoi, apres] of [["un jour de la semaine", { moved_date: W.addDays(AUJ, 2) }], ["une autre semaine", { moved_date: LOIN }], ["un titre et un jour", { title: "Côtes longues", planned_date: LOIN }], ["un titre", { title: "Côtes longues" }]]) {
+    const n = { ...t, link_id: "l1", ...apres }, jourN = n.moved_date || n.planned_date;
+    poser(); assert.equal(M.suivre("u1", t, n), "suit", quoi);
+    assert.deepEqual(reste().map((p) => [p.jour, p.note, p.minutes, p.km]), [[jourN, n.title, null, null]], `${quoi} : une seule ligne, au bon jour`);
+    retenir(n); assert.deepEqual(montre(), [`${jourN} sa ligne`], "le portrait suit");
+    retenir({ ...n, status: "cancelled" }); M.nettoyer("u1"); assert.deepEqual(reste(), [], "annulée ensuite, elle s'en va");
+    for (const [geste, plus] of TOUCHEES) { poser(); change(plus); const avant = reste(); assert.equal(M.suivre("u1", t, n), "reste", geste); assert.deepEqual(reste(), avant, geste); }
+    poser([t], { posee: false }); { const avant = reste(); assert.equal(M.suivre("u1", t, n), "reste", "ligne à la personne"); assert.deepEqual(reste(), avant); }
+    poser(); boite.clear(); assert.equal(M.suivre("u1", t, n), "suit", "un appareil qui ne sait pas reconnaît la ligne intacte");
+    poser(); { const [p] = tous().flatMap((j) => j.prevues); state.user.schedule = PV.retirer(state.user.schedule, p.id, OPT).schedule; assert.equal(M.suivre("u1", t, n), "", "retirée par la personne : rien ne revient"); assert.deepEqual(reste(), []); }
+  }
+  poser(); assert.equal(M.suivre("u1", t, { ...t, instructions: "autre chose" }), "", "seules les consignes changent"); assert.equal(reste().length, 1);
+  poser(); { const avant = reste(); assert.equal(M.suivre("u1", t, { ...t, moved_date: W.addDays(AUJ, -1) }), "reste", "rien ne s'écrit dans le passé"); assert.deepEqual(reste(), avant); }
+});
 test("rien ne s'écrit avant que le planning du compte soit arrivé, ni pour un autre compte", () => {
   poser(); retenir(du({ status: "cancelled" }));
   globalThis.titanCloudHistoryLoadedAt = null; M.nettoyer("u1"); assert.equal(tous().flatMap((j) => j.prevues).length, 1, "la vieille copie ne bouge pas");

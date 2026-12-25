@@ -22,6 +22,9 @@ import { Chips, Failed } from "./parts";
 export const Values = ({ rows, testID }: { rows: [string, string][]; testID?: string }) => <View testID={testID}>{rows.map(([title, note], i) => <ListRow key={title} title={title} note={note} last={i === rows.length - 1} />)}</View>;
 export const Words = ({ children, testID }: { children: ReactNode; testID?: string }) => <Txt as="secondary" testID={testID}>{children}</Txt>;
 
+/** A part on its way; without a network, one that was never read says so instead of moving bars that wait for nothing. */
+export const Waiting = ({ away, rows }: { away: boolean; rows: number }) => (away ? <Words testID="coach-away">{t("coach.app.horsLigne")}</Words> : <Skeleton rows={rows} />);
+
 /** One thing a coach sent, one under the other: a line between two, never a card. */
 export const Piece = ({ last = false, testID, children }: { last?: boolean; testID?: string; children: ReactNode }) => <View style={[styles.piece, !last && styles.under]} testID={testID}>{children}</View>;
 /** Where it stands: what waits for somebody is in the colour that waits; the word always says it. */
@@ -58,7 +61,7 @@ export function SharedList({ owner, link, side, enabled }: { owner: string; link
           <View>{q.rows.map((s, i) => <ListRow key={s.id} visual={<VisuelSport sport={s.sport} />} title={Sports.label(s.sport)} detail={line(s)} last={i === q.rows!.length - 1} onPress={() => setOpen(s)} testID={`coach-shared-${s.id}`} />)}</View>
           {q.more ? <Button kind="text" label={t("coach.bilan.suite")} loading={q.loadingMore} onPress={q.next} testID="coach-shared-more" /> : null}
         </>
-      ) : q.failed ? <Failed text={t("coach.bilan.panne")} onRetry={() => { void q.refetch(); }} /> : <Skeleton rows={3} />}
+      ) : q.failed ? <Failed text={t("coach.bilan.panne")} onRetry={() => { void q.refetch(); }} /> : <Waiting away={q.away} rows={3} />}
       <SharedSheet session={open} onClose={() => setOpen(null)} />
     </View>
   );

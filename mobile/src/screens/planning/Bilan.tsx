@@ -68,7 +68,7 @@ function Feuille({ visible, d, plan, onVoir, onClose }: { visible: boolean; d: D
     const faute = await plan.ecrire({ schedule: suivant.schedule, cadencePauses: suivant.pauses }, t("planning.bilan.enregistre"));
     if (faute) setRefus(faute); else onClose();
   };
-  const reponse = (kind: "keep" | "move" | "pause", libelle: string, last: boolean) => <ListRow key={kind} title={libelle} selected={choix.kind === kind} last={last} onPress={() => choisir(depart(r, kind))} testID={`bilan-${kind}`} />;
+  const reponse = (kind: "keep" | "move" | "pause", libelle: string, last: boolean) => <ListRow key={kind} title={libelle} circle selected={choix.kind === kind} last={last} onPress={() => choisir(depart(r, kind))} testID={`bilan-${kind}`} />;
   const nombre = (valeur: string, sous: string) => <View accessible accessibilityLabel={`${valeur} ${sous}`} style={{ maxWidth: "100%" }}><Figure value={valeur} size="mid" /><Txt as="secondary">{sous}</Txt></View>;
   return (
     <LocalSheet

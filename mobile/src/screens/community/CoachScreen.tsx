@@ -25,7 +25,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { AthleteSheet } from "./CoachAthlete";
-import { Words } from "./CoachParts";
+import { Waiting, Words } from "./CoachParts";
 import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, pausedFollows, refresh, sportName, useFollows, useUnread } from "./coachReads";
 import { Face, Failed } from "./parts";
 
@@ -113,7 +113,7 @@ function CoachSpace({ owner }: { owner: string }) {
         {followup ? (
           <Section title={t("coach.suivi.file")}>
             <View testID="coach-queue">
-              {queue.isError && !queue.data ? <Failed text={t("coach.app.panne")} onRetry={() => { void queue.refetch(); }} /> : !queue.data ? <Skeleton rows={2} /> : rows.length ? rows.map((r, i) => {
+              {queue.isError && !queue.data ? <Failed text={t("coach.app.panne")} onRetry={() => { void queue.refetch(); }} /> : !queue.data ? <Waiting away={!online} rows={2} /> : rows.length ? rows.map((r, i) => {
                 const v = forCoach(r), link = athletes.find((l) => l.id === r.link_id);
                 return <ListRow key={r.id} visual={<VisuelSport sport={r.sport} />} title={t("coach.suivi.pour", { nom: r.athlete_name || t("coach.personne"), seance: r.title })} detail={[v.label, v.text].filter(Boolean).join(". ")} last={i === rows.length - 1} onPress={link ? () => open(link) : undefined} testID={`coach-queue-${r.id}`} />;
               }) : <Words testID="coach-queue-empty">{t("coach.suivi.aucun")}</Words>}

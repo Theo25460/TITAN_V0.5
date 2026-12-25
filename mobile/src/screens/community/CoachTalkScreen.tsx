@@ -27,16 +27,20 @@ export function CoachTalkScreen({ navigation, route }: Props) {
   useLocale();
   const owner = useOwner(), online = useOnline(), follows = useFollows(owner), id = route.params?.suivi;
   const link = follows.data?.links.find((l) => l.id === id && (l.coach_id === owner || l.athlete_id === owner)) ?? null;
-  const side: Side = link?.coach_id === owner ? "coach" : "athlete", name = link ? nameOf(link, side) : t("coach.messages.titre");
+  // Which side this account was on is remembered: a follow the other one has just stopped still leads back to the right place.
+  const last = useRef<{ id?: string; side: Side }>({ side: "athlete" });
+  if (link) last.current = { id: link.id, side: link.coach_id === owner ? "coach" : "athlete" };
+  const side: Side = last.current.id === id ? last.current.side : "athlete", name = link ? nameOf(link, side) : t("coach.messages.titre");
   const [open, setOpen] = useState(false);
-  const back = () => navigation.navigate(side === "coach" ? "Coach" : "MyCoach");
+  // Back to the screen this one came from: laid on top, it would leave a dead conversation under it.
+  const back = () => navigation.popTo(side === "coach" ? "Coach" : "MyCoach");
   useLayoutEffect(() => {
     navigation.setOptions({ title: name, headerRight: () => (link && side === "coach" ? <SpaceProvider space="cercle"><IconButton icon="eye" label={t("coach.sportif.partage")} onPress={() => setOpen(true)} testID="coach-athlete-open" /></SpaceProvider> : null) });
   }, [navigation, name, link, side]);
   if (!link) {
     return (
       <Screen padded={false} space="cercle"><View style={styles.page}>
-        {follows.data ? <Empty sentence={t("coach.app.parti")} action={t("coach.mien")} onAction={() => navigation.navigate("MyCoach")} /> : follows.failed ? <Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} /> : online ? <Skeleton rows={5} /> : <Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>}
+        {follows.data ? <Empty sentence={t("coach.app.parti")} action={t(side === "coach" ? "coach.espace" : "coach.mien")} onAction={back} /> : follows.failed ? <Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} /> : online ? <Skeleton rows={5} /> : <Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>}
       </View></Screen>
     );
   }

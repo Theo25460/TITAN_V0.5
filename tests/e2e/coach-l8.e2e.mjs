@@ -103,6 +103,54 @@ test("COA-02 au téléphone : une liste, le nom, une phrase, un geste ; « Répo
   }
 });
 
+test("un message commencé reste à son sportif : ouvrir une autre conversation ne l'y porte pas, y revenir le retrouve, l'envoi ne l'envoie qu'à lui", async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach&onglet=messages", { width: 1440, height: 900, changer: (d) => { d.rpc.titan_coach_message_send_v1 = "m9"; } });
+  try {
+    const lignes = page.locator("[data-conversation]"), champ = page.locator("#co-message"), envoyes = () => page.evaluate(() => window.__connected.rpcCalls.filter(([n]) => n === "titan_coach_message_send_v1").map(([, a]) => a));
+    await lignes.nth(1).waitFor();
+    const [un, deux] = await lignes.evaluateAll((l) => l.slice(0, 2).map((x) => x.dataset.conversation)), ouvrirLa = async (id) => { await page.locator(`[data-conversation="${id}"]`).click(); await page.locator(`#co-message[data-pour="${id}"]`).waitFor(); };
+    await ouvrirLa(un); await champ.fill("Pour toi seulement");
+    await ouvrirLa(deux); assert.equal(await champ.inputValue(), "", "le champ d'un autre sportif est vide");
+    await champ.fill("Et à toi");
+    await ouvrirLa(un); assert.equal(await champ.inputValue(), "Pour toi seulement");
+    await champ.press("Enter"); await page.waitForFunction(() => window.__connected.rpcCalls.some(([n]) => n === "titan_coach_message_send_v1"));
+    await page.waitForFunction(() => document.getElementById("co-message")?.value === "");
+    assert.deepEqual(await envoyes(), [{ p_link: un, p_body: "Pour toi seulement" }]);
+    await ouvrirLa(deux); assert.equal(await champ.inputValue(), "Et à toi");
+    await ouvrirLa(un); assert.equal(await champ.inputValue(), "", "parti, il ne revient pas");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+for (const refuse of [false, true]) test(`un envoi en route pendant que le coach change de conversation ne part qu'à son sportif${refuse ? " ; refusé, le texte l'attend chez lui" : ""}`, async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach&onglet=messages", { width: 1440, height: 900, changer: (d) => { d.rpc.titan_coach_message_send_v1 = "m9"; } });
+  try {
+    const lignes = page.locator("[data-conversation]"), champ = page.locator("#co-message"), chez = (id) => page.locator(`#co-message[data-pour="${id}"]`).waitFor();
+    await lignes.nth(1).waitFor();
+    const [un, deux] = await lignes.evaluateAll((l) => l.slice(0, 2).map((x) => x.dataset.conversation));
+    await page.locator(`[data-conversation="${un}"]`).click(); await chez(un);
+    await champ.fill("Pour toi seulement");
+    await page.evaluate((r) => {
+      const vrai = window.fetch, srv = window.srv = { appels: [], rendre: null };
+      window.fetch = (ou, init) => {
+        if (!String(ou).includes("titan_coach_message_send_v1")) return vrai(ou, init);
+        srv.appels.push(JSON.parse(init.body));
+        return new Promise((ok) => { srv.rendre = () => ok(r ? new Response('{"message":"UNAVAILABLE"}', { status: 500 }) : vrai(ou, init)); });
+      };
+    }, refuse);
+    await champ.press("Enter"); await page.waitForFunction(() => window.srv.rendre);
+    await page.locator(`[data-conversation="${deux}"]`).click();
+    await page.evaluate(() => window.srv.rendre());
+    await chez(deux); await page.waitForTimeout(300);
+    assert.equal(await champ.inputValue(), "", "rien du message de l'un n'arrive chez l'autre");
+    await champ.press("Enter"); await page.waitForTimeout(100);
+    assert.deepEqual(await page.evaluate(() => window.srv.appels), [{ p_link: un, p_body: "Pour toi seulement" }]);
+    await page.locator(`[data-conversation="${un}"]`).click(); await chez(un);
+    assert.equal(await champ.inputValue(), refuse ? "Pour toi seulement" : "");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("COA-03 : ni « (s) », ni « UTC », ni « sRPE », ni mots techniques, sur chaque écran et dans chaque feuille", async () => {
   const INTERDITS = /\((?:s|e|es)\)|\bUTC\b|sRPE|\bRPE\b|Suivi sportif|\bCap\b|\bcheck-in\b|UTC/;
   const propre = async (page, ou) => { const t = await page.evaluate(() => [document.querySelector("main"), ...document.querySelectorAll("dialog[open]")].map((x) => x.innerText).join("\n")); assert.doesNotMatch(t.replace(/« [^»]*»/g, ""), INTERDITS, ou); };
@@ -188,6 +236,8 @@ test("COA-06 : sans coach, rien dans la navigation ; le Profil propose « Invite
       assert.equal(await page.locator('[data-rangee="espace-coach"]').count(), 0);
       await aller("/reglages#confidentialite"); await page.locator("[data-clear-cache]").waitFor();
       assert.equal(await page.locator("[data-coach-voit]").count(), 0, "sans coach, aucune rangée « Ce que mon coach voit »");
+      // Ce que l'appareil croit peut être ancien : la porte de l'arrêt du partage reste là.
+      assert.equal(await lu(page.locator("[data-mon-coach]")), "Mon coach"); assert.equal(await page.locator("[data-mon-coach]").getAttribute("href"), "/coaching");
       assert.deepEqual(erreurs, []);
     } finally { await context.close(); }
   }
@@ -278,6 +328,35 @@ function seancesDuCoach(d) {
   d.rpc.titan_coach_portal.cases.assignments.cases[lien.id] = { revision: lien.revision, total: 2, rows: [t("00000000-0000-4000-8000-00000000c001", "accepted", "rowing", 1, "Rameur du coach"), t("00000000-0000-4000-8000-00000000c002", "proposed", "rowing", 2, "Rameur à accepter")] };
 }
 
+test("Suivi ouvert : la séance acceptée change de jour avec l'accord de la personne ; sa ligne du Planning suit si elle est intacte, sinon elle reste, et la page le dit", async () => {
+  for (const touchee of [false, true]) {
+    const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => {
+      seancesDuCoach(d);
+      const lien = d.rpc.titan_coach_portal.cases.snapshot.links.find((l) => l.athlete_id === d.owner), [t] = d.rpc.titan_coach_portal.cases.assignments.cases[lien.id].rows;
+      const suivie = { ...t, link_id: lien.id, link_state: "active", can_act: true, state: "reproposed", moved_date: null, linked: null, candidates: null, history: [], coach_name: lien.coach_name, state_key: "k",
+        pending_change: { at: new Date().toISOString(), title: "Rameur plus long", sport: t.sport, planned_date: demain(3), instructions: "Consigne", from_status: "accepted" } };
+      d.flags["screens.coach_followup"] = d.rpc.titan_feature_flags_v1.flags["screens.coach_followup"] = true;
+      d.rpc.titan_coach_followup_v1 = { __by: "p_action", cases: { list: { link_id: lien.id, revision: 1, role: "athlete", total: 1, offset: 0, rows: [suivie] }, answer_change: { ok: true } } };
+    } });
+    try {
+      await page.locator("[data-tache]").first().waitFor();
+      // La ligne posée quand la séance a été acceptée ; la personne y a peut-être ajouté 45 minutes.
+      const lignes = () => page.evaluate(() => Object.values(window.state.user.schedule?.weeks || {}).flatMap((w) => Object.values(w.poses || {})).filter((p) => /Rameur/.test(p.note || "")).map((p) => p.note));
+      const jourDe = (n) => page.evaluate((j) => window.TitanPrevision.semaine(window.TitanData.weekPlan(new Date(j + "T12:00:00")), [], { today: j, zone: null }).jours.find((x) => x.jour === j).prevues.filter((p) => /Rameur/.test(p.note || "")).map((p) => [p.note, p.minutes]), demain(n));
+      await page.evaluate(({ jour, aujourdhui, minutes }) => { const r = window.TitanPrevision.prevoir(window.state.user.schedule || {}, { jour, sport: "rowing", minutes, note: "Rameur du coach" }, { today: aujourdhui }); window.TitanData.scenarioSave(r.schedule); }, { jour: demain(1), aujourdhui: demain(0), minutes: touchee ? 45 : null });
+      assert.deepEqual(await jourDe(1), [["Rameur du coach", touchee ? 45 : null]]);
+      await page.locator("[data-tache]").filter({ hasText: "Rameur du coach" }).first().click();
+      await page.locator('dialog[open] [data-fu-answer="accept_change"]').click();
+      await page.locator('dialog[open] [data-reponse="oui"]').click();
+      await page.getByText(touchee ? "Cette séance garde sa place dans ton planning." : /^Ton planning suit/).waitFor();
+      assert.equal((await envois(page, "answer_change")).length, 1); assert.equal((await envois(page, "answer_change"))[0].accept, true);
+      assert.deepEqual([await jourDe(1), await jourDe(3)], touchee ? [[["Rameur du coach", 45]], []] : [[], [["Rameur plus long", null]]]);
+      assert.equal((await lignes()).length, 1, "une seule ligne");
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("Planning : une séance proposée par un coach porte son portrait, sans appel de plus, et mène à Mon coach", async () => {
   for (const [width, height] of [[320, 700], [390, 844], [1440, 900]]) {
     const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { width, height, changer: seancesDuCoach });
@@ -311,6 +390,7 @@ test("Réglages : « Ce que mon coach voit » ouvre le partage de ce coach ; « 
       await aller("/reglages");
       if (geste === "cache") {
         await page.locator('[data-reglage="confidentialite"]').click();
+        assert.equal(await page.locator("[data-mon-coach]").count(), 1);
         const rang = page.locator("[data-coach-voit]"); assert.match(await lu(rang), /Ce que mon coach voit[\s\S]*Hélène Marchetti/);
         await rang.click(); await page.waitForURL(/\/coaching/);
         const partage = feuilleAvec(page, "[data-co-scope]"); await partage.waitFor(); assert.match(await lu(partage), /Hélène Marchetti/);
