@@ -8,7 +8,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | Rien. Aucune migration n'est ajoutée ni nécessaire |
+| Base de données | Rien. La nouvelle interface n'ajoute aucune migration et n'en attend aucune. La PR 188, fusionnée dans la même branche, prépare à part un paquet de droits (`supabase/release-v2-10`) : il n'est **pas appliqué**, il ne conditionne pas cette mise en ligne et il a son propre **ACCORD** |
 | Drapeaux de production | Rien. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran |
 | Comptes, séances, XP, crédits, abonnements | Rien. Les calculs et les règles sont les mêmes |
 | Prix et offres TITAN+ | Rien |

@@ -533,7 +533,7 @@ réservés aux lecteurs d'écran, le nombre est plus grand. À la fin de L4, sur
 
 | Vérification | Résultat |
 |---|---|
-| Tests du site | 1 895 sur 1 895 (`pnpm run verify`, dans une vraie copie git) |
+| Tests du site | 1 904 sur 1 904 (`pnpm run verify`, dans une vraie copie git, avec la PR 188 réunie) |
 | Tests de l'application | 2 641 sur 2 641 |
 | Parcours complet sur l'émulateur Android | vert sur GitHub, sur `96c88dc8` |
 | Référencement | P0 0, P1 0 |
