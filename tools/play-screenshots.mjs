@@ -1,53 +1,36 @@
-// GP03: Google Play visuals generated from the REAL web app with synthetic local data (guest mode, nothing leaves the machine).
-// Usage: node tools/play-screenshots.mjs   (builds nothing: run `node tools/build-public.mjs` first; this script does it when dist/ is missing)
+// GP03, HD3-PUB-10 : les images de la fiche Google Play, prises sur les vrais écrans de l'application, réseau coupé, données inventées, jour fixe.
+// Les six captures vont dans mobile/docs/play-store/, l'image de présentation dans docs/play-store/. Rien n'est envoyé à Google.
+// Usage : (cd mobile && TITAN_PREVIEW=1 npx expo export --platform web --output-dir <aperçu>)
+//         node tools/build-public.mjs && node tools/play-screenshots.mjs --application <aperçu> [fichier…]
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer as serveurWeb } from "node:http";
 import { deflateSync, inflateSync } from "node:zlib";
 import { createServer } from "node:net";
-import { chromium } from "playwright";
+import { extname, join, resolve, sep } from "node:path";
+import { pathToFileURL } from "node:url";
+import { HORS_LIGNE } from "./lib/hors-ligne.mjs";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const OUT = ROOT + "docs/play-store/";
-const ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36";
-const ONLY = process.env.PLAY_ONLY ? process.env.PLAY_ONLY.split(",") : null;
-
-// Synthetic weeks of training across three sports (running, strength, swimming). Dates are relative to "now" so the week always looks alive.
-const PLAN = [
-  [0, "running", "km", 8.4, 46, 8.4], [1, "muscu_gym", "kg", 5200, 62, null], [3, "swimming", "m", 1500, 38, null], [4, "running", "km", 5.2, 29, 5.2],
-  [6, "running", "km", 12.1, 68, 12.1], [8, "muscu_gym", "kg", 4800, 58, null], [9, "swimming", "m", 1200, 33, null], [11, "running", "km", 7.5, 42, 7.5],
-  [13, "muscu_gym", "kg", 5400, 64, null], [15, "running", "km", 10.3, 57, 10.3], [17, "swimming", "m", 1800, 44, null], [19, "running", "km", 6.0, 34, 6.0],
-  [21, "muscu_gym", "kg", 4600, 55, null], [23, "running", "km", 9.0, 51, 9.0], [25, "swimming", "m", 1000, 28, null], [27, "running", "km", 5.0, 30, 5.0],
-  [29, "muscu_gym", "kg", 4500, 56, null], [32, "running", "km", 8.0, 46, 8.0], [35, "swimming", "m", 1100, 30, null], [38, "running", "km", 6.5, 38, 6.5],
-  [41, "muscu_gym", "kg", 4300, 54, null], [44, "running", "km", 7.0, 41, 7.0], [48, "swimming", "m", 900, 26, null], [52, "running", "km", 5.0, 31, 5.0],
+const PHONES = ROOT + "mobile/docs/play-store/";
+const PRESENTATION = "feature-graphic-1024x500.png";
+/** Un jeudi : les semaines et les mois montrés restent les mêmes à chaque passage. */
+const JOUR = "2026-12-24T18:40:00+01:00";
+/** 412 × 824 dp, sortis en 1080 × 2160 : le rapport 2:1, le plus haut que la Play Console accepte. */
+const ECRAN = { width: 412, height: 824 };
+/** Les six captures, dans l'ordre de la fiche : le fichier, l'écran de l'aperçu et ce qu'il montre (repris par le README). */
+export const ECRANS = [
+  { fichier: "phone-01-accueil.png", ecran: "QG", montre: "L’accueil : la semaine en cours et les douze dernières." },
+  { fichier: "phone-02-seance.png", ecran: "SessionForm?sport=running", montre: "Noter une course : la distance, la durée, le ressenti." },
+  { fichier: "phone-03-statistiques.png", ecran: "Progress?tab=stats&sport=running", montre: "Les statistiques de course, en une phrase par graphique." },
+  { fichier: "phone-04-records.png", ecran: "Progress?tab=records&sport=running", montre: "Les records de course, du plus récent au plus ancien." },
+  { fichier: "phone-05-aventure.png", ecran: "Adventure", toucher: "Continuer", montre: "L’aventure : la carte du monde et la prochaine balise." },
+  { fichier: "phone-06-communaute.png", ecran: "Community", montre: "La communauté : les séances des amis." },
 ];
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
 
 const freePort = () => new Promise((ok) => { const s = createServer(); s.listen(0, () => { const { port } = s.address(); s.close(() => ok(port)); }); });
-
-// `local` pages run as a signed-in-looking local profile (no network: Supabase is never reached); `guest` pages need the guest adventure engine.
-const LOCAL_USER = { id: "00000000-0000-4000-8000-000000000042", name: "Athlète", level: 7, xp: 4200 };
-const SHOTS = [
-  { file: "phone-01-qg.png", path: "/aujourdhui", mode: "local", scroll: 0 },
-  { file: "phone-02-seance.png", path: "/training", mode: "local", scroll: 250 },
-  { file: "phone-03-stats.png", path: "/stats", mode: "local", scroll: 800 },
-  { file: "phone-04-aventure.png", path: "/adventure", mode: "guest", scroll: 0 },
-  { file: "phone-05-journal.png", path: "/journal", mode: "local", scroll: 560 },
-  { file: "phone-06-records.png", path: "/records", mode: "local", scroll: 820 },
-];
-
-async function seed(page) {
-  await page.waitForFunction(() => window.state?.user && window.TitanProgress && window.TitanSports);
-  await page.evaluate((plan) => {
-    const day = 86400000, now = Date.now();
-    window.state.user.favoriteSports = ["running", "muscu_gym", "swimming"];
-    window.state.history = plan.map(([ago, sport, unit, val, minutes, km], i) => ({
-      id: `play-${i}`, client_event_id: `play-${i}`, sport, unit, val, xp: 0, syncStatus: "local",
-      date: new Date(now - ago * day - 3600000 * (2 + (i % 5))).toISOString(),
-      details: { duration: minutes, ...(km ? { distance: km } : {}) },
-    }));
-    window.dispatchEvent(new CustomEvent("titan:history-updated"));
-  }, PLAN);
-  await page.waitForTimeout(500);
-}
 
 // Chromium writes RGBA PNGs; Play wants a 24-bit image without alpha. Re-encode as 8-bit RGB (colour type 2), compositing on the opaque page colour.
 function crc32(buf) {
@@ -111,43 +94,62 @@ async function featureGraphic(browser, BASE) {
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
   await page.waitForTimeout(300);
   const png = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 1024, height: 500 } });
-  writeFileSync(process.env.PLAY_FULL ? process.env.PLAY_FULL + "feature-graphic-1024x500.png" : OUT + "feature-graphic-1024x500.png", pngToRgb(png));
+  writeFileSync(OUT + PRESENTATION, pngToRgb(png));
   await context.close();
-  console.log("ok feature-graphic-1024x500.png");
+  console.log(PRESENTATION);
+}
+
+/** Les six écrans de l'application, tels qu'un téléphone Android les montre. */
+async function captures(browser, apercu, noms) {
+  const racine = resolve(apercu);
+  if (!existsSync(join(racine, "index.html"))) throw new Error(`${racine} : aucun aperçu de l'application`);
+  const serveur = serveurWeb((q, r) => {
+    const f = resolve(racine, `.${decodeURIComponent(q.url.split("?")[0])}`);
+    const vrai = f.startsWith(racine + sep) && existsSync(f) && statSync(f).isFile() ? f : join(racine, "index.html");
+    r.setHeader("content-type", TYPES[extname(vrai)] || "application/octet-stream");
+    r.end(readFileSync(vrai));
+  });
+  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  try {
+    for (const e of ECRANS.filter((x) => !noms.length || noms.includes(x.fichier))) {
+      const context = await browser.newContext({ viewport: ECRAN, deviceScaleFactor: 1080 / ECRAN.width, isMobile: true, hasTouch: true, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce" });
+      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+      const page = await context.newPage(), erreurs = [];
+      page.on("pageerror", (x) => erreurs.push(x.message));
+      await page.clock.setFixedTime(new Date(JOUR));
+      await page.goto(`http://127.0.0.1:${serveur.address().port}/#${e.ecran}`);
+      await page.waitForSelector("body[data-preview-ready]", { timeout: 30000 });
+      await page.waitForTimeout(1200);
+      // La balise du jour s'allume d'abord ; la carte vient après, puis son message s'efface.
+      if (e.toucher) { await page.getByRole("button", { name: e.toucher, exact: true }).click(); await page.waitForTimeout(8000); }
+      const png = pngToRgb(await page.screenshot({ type: "png" }));
+      if (erreurs.length) throw new Error(`${e.fichier} : ${erreurs.join(" | ")}`);
+      if (png.readUInt32BE(16) !== 1080 || png.readUInt32BE(20) !== 2160) throw new Error(`${e.fichier} : ${png.readUInt32BE(16)} × ${png.readUInt32BE(20)}`);
+      writeFileSync(PHONES + e.fichier, png);
+      await context.close();
+      console.log(`${e.fichier} : ${Math.round(png.length / 1024)} Ko`);
+    }
+  } finally { serveur.close(); }
 }
 
 async function main() {
-  if (!existsSync(ROOT + "dist/index.html")) execFileSync(process.execPath, ["tools/build-public.mjs"], { cwd: ROOT, stdio: "inherit" });
-  mkdirSync(OUT, { recursive: true });
-  const port = await freePort();
-  const BASE = `http://127.0.0.1:${port}`;
-  const server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  for (let i = 0; i < 50; i++) { try { if ((await fetch(BASE + "/")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
-  const browser = await chromium.launch();
+  const args = process.argv.slice(2), i = args.indexOf("--application"), apercu = i >= 0 ? args.splice(i, 2)[1] : null;
+  for (const n of args) if (n !== PRESENTATION && !ECRANS.some((e) => e.fichier === n)) throw new Error(`${n} : fichier inconnu`);
+  const telephones = !args.length || args.some((n) => n !== PRESENTATION);
+  if (telephones && !apercu) throw new Error("donner l'aperçu de l'application avec --application <dossier>");
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ args: HORS_LIGNE, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
   try {
-    for (const shot of SHOTS) {
-      if (ONLY && !ONLY.includes(shot.file)) continue;
-      const context = await browser.newContext({
-        viewport: { width: 360, height: 640 }, deviceScaleFactor: process.env.PLAY_FULL ? 1 : 3, isMobile: true, hasTouch: true,
-        userAgent: ANDROID_UA, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", colorScheme: "dark",
-      });
-      await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
-      if (shot.mode === "local") await context.addInitScript((u) => localStorage.setItem("titan_os_v12_save", JSON.stringify({ user: u, history: [] })), LOCAL_USER);
-      const page = await context.newPage();
-      await page.goto(BASE + shot.path, { waitUntil: "load" });
-      await seed(page);
-      await page.waitForTimeout(800);
-      await page.evaluate((y) => window.scrollTo(0, y), shot.scroll || 0);
-      await page.waitForTimeout(500);
-      if (process.env.PLAY_FULL) await page.screenshot({ path: process.env.PLAY_FULL + shot.file, fullPage: true });
-      else await page.screenshot({ path: OUT + shot.file });
-      await context.close();
-      console.log("ok", shot.file);
-    }
-    if (!ONLY || ONLY.includes('feature-graphic-1024x500.png')) await featureGraphic(browser, BASE);
-  } finally {
-    await browser.close();
-    server.kill();
-  }
+    mkdirSync(PHONES, { recursive: true });
+    if (telephones) await captures(browser, apercu, args);
+    if (args.length && !args.includes(PRESENTATION)) return;
+    if (!existsSync(ROOT + "dist/index.html")) execFileSync(process.execPath, ["tools/build-public.mjs"], { cwd: ROOT, stdio: "inherit" });
+    const port = await freePort(), BASE = `http://127.0.0.1:${port}`;
+    const server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
+    try {
+      for (let k = 0; k < 50; k++) { try { if ((await fetch(BASE + "/")).ok) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
+      await featureGraphic(browser, BASE);
+    } finally { server.kill(); }
+  } finally { await browser.close(); }
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main().catch((e) => { console.error(e); process.exit(1); });
