@@ -2,13 +2,14 @@
 // Comptes de démonstration, réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demarrer, etat, fautes, fermee, feuille, ouvrir, plat, releve, tenirServeur } from "./_communaute.mjs";
+import { demarrer, etat, fautes, fermee, feuille, ouvrir, plat, releve, servi, tenirServeur } from "./_communaute.mjs";
 demarrer();
 const VUES = [["Fil", "/social"], ["Défis", "/social?vue=defis"], ["Clubs", "/social?vue=clubs"]];
 const adresse = (page) => page.evaluate(() => location.pathname + location.search + location.hash);
 const vueActive = (page) => page.locator('nav[aria-label="Vues de la Communauté"] [aria-current="page"]').textContent();
 const prete = (page) => page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
 const titre = (page) => page.locator("#contenu h1").textContent();
+const dans = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const appels = (page, motif) => page.evaluate((motif) => window.__connected.rpcCalls.map(([nom]) => nom).filter((nom) => new RegExp(motif).test(nom)), motif);
 
 test("COM-01 : chaque vue tient sous 90 mots, 1,2 écran et 16 commandes, avec des cibles de 44 px", async () => {
@@ -50,6 +51,75 @@ test("COM-02 et COM-04 : trois mots, trois adresses ; le retour rend la vue et s
     // Recharger ou partager l'adresse rouvre la même vue.
     await page.goto(`${etat.base}/social?vue=clubs`); await prete(page);
     assert.equal(await vueActive(page), "Clubs"); assert.equal(await page.title(), "Clubs, Communauté — TITAN");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("COM-02 : aucune donnée supprimée : les douze structures d'avant se lisent en entier, et les lire n'efface rien", async () => {
+  const cordee = { id: "k1", title: "Les crêtes de l’Aube", route: "aube", pace: "reguliere", startsAt: dans(-4), endsAt: dans(10), days: 14, status: "active", summitedAt: null, mine: true, myStatus: "joined", share: 10, cap: 15, target: 30,
+    longueurs: 25, variety: 4, total: 29, percent: 96, camps: 3, families: ["endurance"], joined: 2, title_key: "cordee:aube", earned: false, me: { pitches: 15, counted: 15, days: 9, families: ["endurance"], strand: true },
+    members: [{ id: "moi", name: "Moi", status: "joined", me: true, pitches: 15, strand: true, families: ["endurance"] }, { id: "u-lea", name: "Léa", status: "joined", me: false, pitches: 4, strand: false, families: ["mobilite"] }] };
+  let d;
+  const { page, context, erreurs } = await servi("/social", { drapeaux: { "screens.cordee": true, "screens.consultations": true }, changer: (x) => { d = x.rpc; d.titan_challenge_links_v1.mine[0].id = d.titan_social_overview.challenges[0].id; d.titan_social_overview.challenges[0].mine = true; d.titan_cordees_v1 = { cordees: [cordee], titles: [] }; } });
+  const lu = async (l) => plat(await l.innerText());
+  const partis = new Set(), noter = async () => { for (const n of await page.evaluate(() => (window.appels || []).map(([n]) => n))) partis.add(n); };
+  const va = async (ou, pret_) => { await noter(); await page.goto("about:blank"); await page.goto(etat.base + ou, { waitUntil: "load" }); if (ou.startsWith("/social")) await prete(page); if (pret_) await page.locator(pret_).first().waitFor(); };
+  const ouvre = async (quoi) => { await page.locator(quoi).first().click(); await feuille(page).waitFor(); };
+  const main = page.locator("#contenu");
+  /** Chaque mot attendu est à l'écran ; sinon l'essai dit la structure et ce qui manque. */
+  const garde = (structure, texte, mots) => assert.deepEqual(mots.map(plat).filter((m) => !texte.includes(m)), [], `${structure} : ce qui manque dans « ${texte.slice(0, 300)} »`);
+  const s = d.titan_social_overview, defi = (id) => s.challenges.find((c) => c.status === id || c.my_status === id);
+  try {
+    await page.getByRole("button", { name: "Voir les précédents", exact: true }).click();
+    garde("1. les moments", await lu(main), s.moments.map((m) => m.title));
+
+    await va("/social?vue=amis", '[data-geste="tous-amis"]');
+    garde("2. les demandes d'ami", await lu(main), s.requests_in.map((r) => r.name));
+    await ouvre('[data-geste="tous-amis"]');
+    garde("2. les amis", await lu(feuille(page)), s.friends.map((f) => f.name));
+    await page.keyboard.press("Escape"); await fermee(page);
+    await ouvre('[data-geste="chercher"]');
+    garde("2. les demandes envoyées", await lu(feuille(page)), s.requests_out.map((r) => r.name));
+
+    await va("/social?vue=defis");
+    garde("3. les défis", await lu(main), [s.challenges[0].title]);
+    garde("4. le face à face reçu", await lu(main), ["Baptiste te défie", "30 km"]);
+    await ouvre(`[data-geste="defi"][data-id="${s.challenges[0].id}"]`);
+    await page.locator("[data-lien]").first().waitFor();
+    garde("3. qui en est", await lu(feuille(page)), s.challenges[0].members.filter((m) => m.name !== "Camille R.").map((m) => m.name));
+    assert.deepEqual(await page.locator("[data-lien]").evaluateAll((l) => l.map((e) => e.dataset.lien)), d.titan_challenge_links_v1.mine[0].links.map((l) => l.id), "5. les défis par lien");
+    await page.keyboard.press("Escape"); await fermee(page);
+    await ouvre('[data-geste="termines"]');
+    garde("3 et 5. ce qui est terminé", await lu(feuille(page)), [s.challenges[2].title, ...d.titan_challenge_links_v1.ended.map((x) => x.title)]);
+    await page.keyboard.press("Escape"); await fermee(page);
+    await ouvre('[data-geste="duo-ouvrir"]');
+    garde("6. le duo", await lu(feuille(page)), ["12 jours à deux", "Toi 4 jours, Maximilien 3 jours"]);
+    await va("/social?vue=cordee&id=k1", '[data-cordee="k1"]');
+    garde("7. la cordée", await lu(main), [cordee.title, "29 longueurs sur 30", "15 longueurs apportées", "Léa"]);
+
+    await va("/social?vue=equipe");
+    garde("8. l'équipe, l'ancienne guilde", await lu(main), [d.titan_get_my_guild.name, ...d.titan_get_my_guild.messages.map((m) => m.content)]);
+    for (const c of d.titan_club_my_v1) {
+      await va(`/social?vue=club&id=${c.id}`);
+      garde("9. les clubs", await lu(main), [c.name, ...c.announcements.map((a) => a.body), ...c.trophies.map((t) => t.title)]);
+    }
+
+    await va("/adventure", '[data-vers="carnet"]'); await page.locator('[data-vers="carnet"]').click();
+    await ouvre('[data-ligne="faction"]');
+    garde("10. la faction", await lu(feuille(page)), d.titan_faction_v1.factions.map((f) => f.name));
+    await page.keyboard.press("Escape"); await fermee(page);
+    await ouvre('[data-ligne="distinctions"]'); await page.locator("[data-pantheon-list]").waitFor();
+    garde("11. le panthéon, devenu Distinctions", await lu(feuille(page)), d.titan_pantheon_v1.entries.flatMap((e) => [e.name, e.label]));
+
+    // L'Aide ne charge pas la coquille : elle lit la session et les drapeaux gardés sur l'appareil.
+    await page.evaluate((id) => { localStorage.setItem("titan_supabase_auth_v1", JSON.stringify({ user: { id } })); localStorage.setItem(`titan_flags_v1:${id}`, JSON.stringify({ at: Date.now(), flags: { "screens.consultations": true } })); }, s.me.id);
+    await va("/service#voter", "[data-poll]");
+    garde("12. les votes et les idées", await lu(page.locator("#voter")), [...d.titan_polls_v1, ...d.titan_roadmap_v1].map((x) => x.title));
+
+    // Aucun de ces écrans ne demande au serveur d'effacer, de quitter ou de retirer quoi que ce soit.
+    await noter();
+    assert.ok(partis.size > 12, [...partis].join(" "));
+    assert.deepEqual([...partis].filter((n) => /delete|remove|leave|revoke|unfriend|respond|end_v|_set_|choose|clear|reset/.test(n)), []);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

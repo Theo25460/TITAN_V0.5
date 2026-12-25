@@ -196,12 +196,14 @@ test("ACC-08 : sur un ordinateur, tout tient dans 1440 × 900, en deux colonnes,
 test("ACC-07 : l'Accueil et l'Aventure citent la même mission et la même balise", async () => {
   const { page, context, aller } = await ouvrir();
   try {
-    const rangee = page.locator("[data-aventure]"), ici = { titre: plat(await rangee.locator(".t-ligne").innerText()), balise: await rangee.getAttribute("data-balise") };
-    assert.ok(ici.titre && ici.balise);
+    // Ce que chaque écran écrit : le nom de la mission, sa phrase et la balise. Rien n'est lu dans les données.
+    const rangee = page.locator("[data-aventure]"), ici = { titre: plat(await rangee.locator(".t-ligne").innerText()), phrase: plat(await rangee.locator(".t-secondaire").innerText()), balise: await rangee.getAttribute("data-balise") };
+    assert.ok(ici.titre && ici.phrase && ici.balise, JSON.stringify(ici));
     await aller("/adventure");
     await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-    const la = await page.evaluate(() => { const s = window.TitanAdventure.snapshot, c = s.campaigns.find(x => x.id === s.selected_world), w = window.TitanCodex.worlds.find(x => x.id === c.id); return { chapitre: String(c.chapter), titre: w.chapters?.[c.chapter - 1]?.title || w.chapters?.[c.chapter - 1]?.[0] || "" }; });
-    assert.equal(ici.balise, la.chapitre);
+    const mission = page.locator("[data-mission]"), balise = page.locator('.cr-balise[data-etat="ici"]');
+    await balise.first().waitFor();
+    assert.deepEqual({ titre: plat(await mission.locator("h2").innerText()), phrase: plat(await mission.locator("p").first().innerText()), balise: await balise.getAttribute("data-balise") }, ici);
   } finally { await context.close(); }
 });
 
