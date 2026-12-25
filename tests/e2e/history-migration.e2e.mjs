@@ -155,6 +155,7 @@ test("preview, classification, a budget stop, a resume after reload, the per-row
     const text = await sheet(page).textContent();
     for (const words of ["CSV « TITAN historique v1 »", "6 lignes", "Les heures du fichier sont celles de", "« Zumba X », 1 ligne", "Sport à classer", "Heure de début absente", "Séance des 30 derniers jours"])
       assert.ok(text.includes(words), `preview shows « ${words} »`);
+    for (const plan of ["link", "add"]) await sheet(page).locator(`[data-mig-plan="${plan}"] summary`).click(); // on ouvre le groupe pour lire ses lignes
     assert.match(await sheet(page).locator('[data-mig-plan="link"] li').first().innerText(), /Ligne 2 : Course à pied\n12 mars 2024, 07:15\n52,2 min, 10,4 km\nAvec ta séance du 12 mars 2024, 07:17/);
     assert.match(await sheet(page).locator('[data-mig-plan="add"] li').first().innerText(), /Ligne 3 : Natation[\s\S]* 1,5 km/);
     // The athlete classifies the unknown sport: the row moves to « à ajouter ».

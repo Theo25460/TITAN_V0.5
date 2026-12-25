@@ -124,7 +124,7 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
           <Txt as="secondary" beside={grand ? 56 : 160}>{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
         </View>
       </Tap>
-      <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={t("accueil.bravoPour", { nom: nom || t("accueil.ami") })} onPress={() => void feliciter()} testID="accueil-bravo" />
+      <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={nom ? t("accueil.bravoPour", { nom }) : undefined} onPress={() => void feliciter()} testID="accueil-bravo" />
     </View>
   );
 }

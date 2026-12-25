@@ -1418,7 +1418,7 @@ export default defineMessages({
     "community.new.ofSport": "{value} {sport}",
     "community.new.nameTogether": "Gemeinsam, {value}",
     "community.new.noFriend": "Du brauchst zuerst Freunde oder einen Link.",
-    "community.new.pace": "Oder in eurem Tempo",
+    "community.new.pace": "Oder in eurem Rhythmus",
     "community.new.errFriend": "Wähle mindestens eine Person.",
     "community.new.errTen": "Höchstens zehn Freunde.",
     "community.new.errGoal": "Gib ein Ziel über null ein.",
