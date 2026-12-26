@@ -23,7 +23,9 @@ begin
     -- V1.9 coaching
     'coachAssignments','coachMessages','coachFeedback','coachPlans','coachPrograms','coachReviewDrafts','coachCycleReports','coachGroups',
     -- N2 session library
-    'sessionTemplates','customExercises'
+    'sessionTemplates','customExercises',
+    -- N4 outing map
+    'privateZones','followedStretches'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

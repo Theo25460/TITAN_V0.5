@@ -207,6 +207,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F3", old: null, version: "20270105130100", name: "coach_last_sessions", oldPackage: null,
       note: "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself." }],
   },
+  {
+    name: "v2-21", title: "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)", by: "N4 (carte des sorties, 26/12/2026)",
+    requires: "v2-19 (et v2-20 de F2 s'il est prêt : il passe avant). Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+    migrations: [{ lot: "N4", old: null, version: "20270105150100", name: "outing_map", oldPackage: null,
+      note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
