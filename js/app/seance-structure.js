@@ -140,7 +140,8 @@
   const direRepos = (b) => (b.rest > 0 ? t("reposDe", { v: horloge(b.rest) }) : "");
 
   /* ---------- L'écran ---------- */
-  const puceprevu = (plan, k = null) => { const v = direMesures(plan); return v ? `<div class="puces"><button type="button" class="puce ajout" data-act="comme-prevu"${k === null ? "" : ` data-i="${k}"`}>${UI.icone("copy")}<span>${ecrire(t("ditPrevu", { v }))}</span></button></div>` : ""; };
+  /** « Prévu : 8 km, 45 min » recopie la cible d'un toucher ; dès qu'une mesure est écrite, elle ne fait plus que la rappeler. */
+  const puceprevu = (plan, k, S) => { const v = direMesures(plan), ecrite = ["durH", "durM", "durS", "distance", "meters"].some((c) => S[c]); return !v ? "" : ecrite ? `<p class="t-secondaire" data-rappel="${k ?? ""}" tabindex="-1">${ecrire(t("ditPrevu", { v }))}</p>` : `<div class="puces"><button type="button" class="puce ajout" data-act="comme-prevu"${k === null ? "" : ` data-i="${k}"`}>${UI.icone("copy")}<span>${ecrire(t("ditPrevu", { v }))}</span></button></div>`; };
   const efforts = (liste, chemin) => (liste?.length ? `<div class="efforts">${liste.map((b, j) => UI.interrupteur({ libelle: N().direEffort(b), detail: [t("commePrevu"), direRepos(b).toLocaleLowerCase("fr")].filter(Boolean).join(", "), coche: Boolean(b.faite), attrs: { "data-k": `${chemin}${j}.faite` } })).join("")}</div>` : "");
   function partie(p, k, m) {
     const f = forme(p.sport), id = `partie-${k}`, gris = p.plan ? enChamps(p.plan) : {}, transition = p.sport === TRANSITION;
@@ -149,16 +150,16 @@
     return `<section class="partie" data-partie="${k}" aria-labelledby="${id}"><header>${transition ? `<span class="sp">${UI.icone("timer")}</span>` : UI.sport({ icone: S_().iconOf(p.sport), famille: S_().familyOf(p.sport) })}<h2 class="t-section" id="${id}" tabindex="-1">${ecrire(nom(p.sport))}</h2>
       ${k ? UI.boutonIcone({ icone: "up", nom: t("monter", { nom: nom(p.sport) }), attrs: { "data-act": "monter-partie", "data-i": k } }) : ""}${UI.boutonIcone({ icone: "trash", nom: t("retirerSport", { sport: nom(p.sport) }), attrs: { "data-act": "retirer-partie", "data-i": k } })}</header>
       ${f === "strength" || f === "bodyweight" ? V().exercices(m, f === "bodyweight", k) : ""}
-      <div class="mesures">${f === "distance" ? champ("distance", "km") : f === "swim" ? champ("meters", "m", "numeric") : ""}${temps}</div>${puceprevu(p.plan, k)}${efforts(p.efforts, `parties.${k}.efforts.`)}</section>`;
+      <div class="mesures">${f === "distance" ? champ("distance", "km") : f === "swim" ? champ("meters", "m", "numeric") : ""}${temps}</div>${puceprevu(p.plan, k, p)}${efforts(p.efforts, `parties.${k}.efforts.`)}</section>`;
   }
   const direTotal = (S) => { const v = direMesures(St().total(enParties(S))); return v ? ecrire(t("total", { v })) : ""; };
-  const ajouts = (S) => `<div class="duo">${UI.bouton({ libelle: t("ajouterSport"), genre: "second", icone: "plus", attrs: { "data-act": "ajouter-sport", "aria-haspopup": "dialog" } })}${S.parties?.length && S.parties[S.parties.length - 1].sport !== TRANSITION ? UI.bouton({ libelle: t("ajouterTransition"), genre: "second", icone: "plus", attrs: { "data-act": "ajouter-transition" } }) : ""}</div>`;
+  const ajouts = (S) => `<div class="duo">${UI.bouton({ libelle: texte("commun.sport"), genre: "second", icone: "plus", attrs: { "data-act": "ajouter-sport", "aria-haspopup": "dialog", "aria-label": t("ajouterSport") } })}${S.parties?.length && S.parties[S.parties.length - 1].sport !== TRANSITION ? UI.bouton({ libelle: t("transition"), genre: "second", icone: "plus", attrs: { "data-act": "ajouter-transition", "aria-label": t("ajouterTransition") } }) : ""}</div>`;
   const parties = (m) => `<div class="parties">${m.S.parties.map((p, k) => partie(p, k, m)).join("")}</div>${ajouts(m.S)}<p class="t-ligne" data-total-parties aria-live="polite">${direTotal(m.S)}</p>`;
   /** Sous les mesures d'une séance d'un seul sport : ce qui était prévu, et les parties d'une épreuve sur demande. */
   function suite(m) {
     const S = m.S;
     if (S.parties) return "";
-    return `${puceprevu(S.prevu)}${efforts(S.efforts, "efforts.")}${m.structure && St().MULTISPORT.includes(S.sport) ? UI.bouton({ libelle: t("detailler"), genre: "second", attrs: { "data-act": "detailler" } }) : ""}`;
+    return `${puceprevu(S.prevu, null, S)}${efforts(S.efforts, "efforts.")}${m.structure && St().MULTISPORT.includes(S.sport) ? UI.bouton({ libelle: t("detailler"), genre: "second", attrs: { "data-act": "detailler" } }) : ""}`;
   }
 
   const api = { TRANSITION, EPREUVES, depuis, ouvrirParties, ajouterSport, retirerPartie, monter, remplacer, aDesCibles, structure, enModele, combinee, minutes, enDuree, enChamps, enParties, direMesures, direSerie, direBloc, direRepos, direTotal, parties, suite, nom, esc };

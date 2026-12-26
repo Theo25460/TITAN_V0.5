@@ -105,3 +105,10 @@ test("choisir un exercice : les siens d'abord, la bibliothèque ensuite, sans do
   assert.ok(C.lister("", { corporel: true }).reste.every((e) => e.genre !== "weighted"));
   assert.deepEqual(C.lister("", { noms: ["Ma machine"], filtre: "dos" }).miens.map((e) => e.nom), ["Tirage maison"]);
 });
+
+test("un modèle combiné garde une partie sans cible : « Muscu, puis course »", () => {
+  const s = { v: 1, parts: [{ sport: "muscu_gym", blocks: [{ name: "Squat", kind: "weighted", sets: [{ plan: { reps: 8 } }] }] }, { sport: "transition" }, { sport: "running" }] };
+  const E = MM.enEdition({ structure: s, titre: "Brique" });
+  assert.equal(MM.sansCible(E), null);
+  assert.deepEqual(MM.deEdition(E).parts.map((p) => p.sport), ["muscu_gym", "transition", "running"]);
+});

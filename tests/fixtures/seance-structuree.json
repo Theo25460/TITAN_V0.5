@@ -5,6 +5,7 @@
     { "nom": "modèle, que du prévu", "s": { "v": 1, "parts": [{ "sport": "muscu_gym", "blocks": [{ "ex": "squat", "name": "Squat", "kind": "weighted", "rest": 120, "sets": [{ "plan": { "reps": 8, "kg": 60 } }, { "plan": { "reps": 8, "kg": 60 } }, { "plan": { "reps": 8, "kg": 60, "rir": 2 } }] }] }] } },
     { "nom": "prévu non fait", "s": { "v": 1, "from": "7d444840-9dc0-41d1-b245-5ffdce74fad2", "parts": [{ "sport": "bodyweight", "blocks": [{ "name": "Gainage (planche)", "kind": "hold", "sets": [{ "plan": { "s": 45 }, "done": { "s": 40 } }, { "plan": { "s": 45 } }] }] }] } },
     { "nom": "triathlon avec transitions", "s": { "v": 1, "parts": [{ "sport": "swimming", "plan": { "m": 1500 }, "done": { "min": 31.5, "m": 1500 } }, { "sport": "transition", "done": { "min": 2 } }, { "sport": "cycling_road", "done": { "min": 72, "km": 40.2 } }, { "sport": "transition", "done": { "min": 1.5 } }, { "sport": "running", "done": { "min": 48, "km": 10 } }] } },
+    { "nom": "enchaînement dont deux parties n'ont pas de cible", "s": { "v": 1, "parts": [{ "sport": "muscu_gym", "blocks": [{ "name": "Squat", "sets": [{ "plan": { "reps": 8 } }] }] }, { "sport": "transition" }, { "sport": "running" }] } },
     { "nom": "fractionné", "s": { "v": 1, "parts": [{ "sport": "running", "plan": { "min": 50 }, "blocks": [{ "name": "400 m", "kind": "effort", "rest": 90, "sets": [{ "plan": { "m": 400 } }, { "plan": { "m": 400 } }] }] }] } },
     { "nom": "exercice à soi, remplacé pour ce jour", "s": { "v": 1, "parts": [{ "sport": "muscu_gym", "blocks": [{ "ex": "mine:7d444840-9dc0-41d1-b245-5ffdce74fad2", "name": "Presse inclinée du club", "variant": "pieds hauts", "swap": "Squat", "sets": [{ "plan": { "reps": 10, "kg": 0 }, "done": { "reps": 12, "kg": 100, "rir": 0 } }] }] }] } }
   ],
@@ -14,6 +15,7 @@
     { "nom": "clé inconnue à la racine", "s": { "v": 1, "parts": [{ "sport": "running", "plan": { "min": 30 } }], "html": "<b>" } },
     { "nom": "clé inconnue dans une partie", "s": { "v": 1, "parts": [{ "sport": "running", "plan": { "min": 30 }, "note": "x" }] } },
     { "nom": "sport mal écrit", "s": { "v": 1, "parts": [{ "sport": "Course à pied", "plan": { "min": 30 } }] } },
+    { "nom": "un seul sport sans cible, malgré une transition", "s": { "v": 1, "parts": [{ "sport": "running" }, { "sport": "transition", "plan": { "min": 2 } }] } },
     { "nom": "partie vide", "s": { "v": 1, "parts": [{ "sport": "running" }] } },
     { "nom": "durée d'un autre monde", "s": { "v": 1, "parts": [{ "sport": "running", "plan": { "min": 1441 } }] } },
     { "nom": "mètres à virgule", "s": { "v": 1, "parts": [{ "sport": "swimming", "plan": { "m": 1500.5 } }] } },

@@ -46,14 +46,17 @@
     return Array.isArray(b.sets) && b.sets.length > 0 && b.sets.length <= MAX.sets && b.sets.every(serieJuste);
   }
   function partieJuste(p) {
-    if (!seulement(p, ["sport", "plan", "done", "blocks"]) || typeof p.sport !== "string" || !SPORT.test(p.sport) || Object.keys(p).length < 2) return false;
+    if (!seulement(p, ["sport", "plan", "done", "blocks"]) || typeof p.sport !== "string" || !SPORT.test(p.sport)) return false;
     if (["plan", "done"].some((k) => k in p && !mesures(p[k], PARTIE))) return false;
     return !("blocks" in p) || (Array.isArray(p.blocks) && p.blocks.length > 0 && p.blocks.length <= MAX.blocks && p.blocks.every(blocJuste));
   }
+  /** « Muscu, puis course » : dans un enchaînement, une partie peut n'avoir aucune cible. Seule, elle ne dirait rien. */
+  const nue = (p) => !(p.plan || p.done || p.blocks);
+  const enchaine = (parts) => parts.filter((p) => p?.sport !== TRANSITION).length > 1;
   const compterSeries = (parts) => parts.reduce((n, p) => n + liste(p?.blocks).reduce((m, b) => m + liste(b?.sets).length, 0), 0);
   function valide(s) {
     return seulement(s, ["v", "from", "parts"]) && s.v === VERSION && (!("from" in s) || (typeof s.from === "string" && UUID.test(s.from)))
-      && Array.isArray(s.parts) && s.parts.length > 0 && s.parts.length <= MAX.parts && s.parts.every(partieJuste) && s.parts.some((p) => p.sport !== TRANSITION)
+      && Array.isArray(s.parts) && s.parts.length > 0 && s.parts.length <= MAX.parts && s.parts.every(partieJuste) && s.parts.some((p) => p.sport !== TRANSITION) && (enchaine(s.parts) || !s.parts.some(nue))
       && compterSeries(s.parts) <= MAX.totalSets && JSON.stringify(s).length <= MAX.octets;
   }
 
@@ -80,12 +83,12 @@
   function partie(p) {
     if (!objet(p) || typeof p.sport !== "string" || !SPORT.test(p.sport)) return null;
     const plan = garder(p.plan, PARTIE), done = garder(p.done, PARTIE), blocks = liste(p.blocks).slice(0, MAX.blocks).map(bloc).filter(Boolean);
-    return plan || done || blocks.length ? { sport: p.sport, ...(plan ? { plan } : {}), ...(done ? { done } : {}), ...(blocks.length ? { blocks } : {}) } : null;
+    return { sport: p.sport, ...(plan ? { plan } : {}), ...(done ? { done } : {}), ...(blocks.length ? { blocks } : {}) };
   }
   /** La même structure, sans ce que le format ne connaît pas ; null quand il ne reste rien à garder. */
   function nettoyer(s) {
     if (!objet(s) || s.v !== VERSION) return null;
-    const parts = liste(s.parts).slice(0, MAX.parts).map(partie).filter(Boolean);
+    const lues = liste(s.parts).slice(0, MAX.parts).map(partie).filter(Boolean), parts = enchaine(lues) ? lues : lues.filter((p) => !nue(p));
     const n = { v: VERSION, ...(typeof s.from === "string" && UUID.test(s.from) ? { from: s.from } : {}), parts };
     return valide(n) ? n : null;
   }
@@ -169,7 +172,7 @@
       parties : celles d'une séance combinée, { sport, done, plan, efforts }. Un exercice dit la sienne avec « partie ». */
   function deSaisie({ sport, exercices = [], parties = null, plan = null, efforts = [], origine = "" }) {
     const plusieurs = liste(parties).length > 1, blocsDe = (k) => liste(exercices).filter((e) => !plusieurs || (e.partie || 0) === k).map(blocSaisi);
-    const parts = plusieurs ? parties.map((p, k) => ({ sport: p.sport, plan: p.plan, done: p.done, blocks: [...blocsDe(k), ...liste(p.efforts)] })) : [{ sport, plan, blocks: [...blocsDe(0), ...liste(efforts)] }];
+    const parts = plusieurs ? parties.map((p, k) => ({ sport: p.sport, plan: p.plan, done: p.done, blocks: [...blocsDe(k), ...liste(p.efforts)] })).filter((p) => p.sport !== TRANSITION || p.plan || p.done) : [{ sport, plan, blocks: [...blocsDe(0), ...liste(efforts)] }];
     const s = nettoyer({ v: VERSION, ...(origine ? { from: origine } : {}), parts });
     return s && (plusieurs || aUnPlan(s)) ? s : null;
   }

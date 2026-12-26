@@ -136,3 +136,35 @@ test("corriger une séance refusée rouvre ce qui était fait ; refaire n'ouvre 
   assert.deepEqual(corrige.exercises[0].sets.map((x) => String(x.reps)), ["8", "8", "6"]);
   assert.deepEqual(refaire.exercises[0].sets.map((x) => String(x.reps)), ["", "", ""]);
 });
+
+test("« Prévu : … » recopie la cible d'un toucher ; une fois une mesure écrite, ce n'est plus qu'un rappel", () => {
+  const s = { v: 1, parts: [{ sport: "swimming", plan: { m: 750, min: 16 } }, { sport: "transition" }, { sport: "running", plan: { km: 5 } }] }, S = { ...vide(), ...SS.depuis(s) };
+  assert.deepEqual(S.parties.map((p) => p.sport), ["swimming", "transition", "running"], "une transition sans cible reste dans la séance");
+  assert.equal((SS.parties(m(S)).match(/data-act="comme-prevu"/g) || []).length, 2);
+  S.parties[0].meters = "750";
+  const html = SS.parties(m(S));
+  assert.equal((html.match(/data-act="comme-prevu"/g) || []).length, 1);
+  assert.match(html, /data-rappel="0" tabindex="-1">Prévu/);
+});
+
+test("une épreuve détaillée ne redemande pas ce que ses parties disent déjà ; rempli avant, cela reste", () => {
+  const ids = (S) => TitanSaisie.optionnelles("triathlon", S).map((o) => o.id), doubles = ["run_km", "swim_m", "bike_km", "transitions_s"];
+  assert.deepEqual(doubles.filter((id) => ids(vide({ sport: "triathlon" })).includes(id)), doubles, "sans parties : les mêmes champs qu'avant");
+  const S = SS.ouvrirParties(vide({ sport: "triathlon" }));
+  assert.deepEqual(doubles.filter((id) => ids(S).includes(id)), []);
+  assert.ok(ids(S).includes("note"));
+  S.extras.run_km = "10";
+  assert.deepEqual(doubles.filter((id) => ids(S).includes(id)), ["run_km"]);
+});
+
+test("les 260 sports gardent les mêmes champs, drapeau ouvert ou fermé", () => {
+  const sports = Object.keys(SPORTS_CONFIG);
+  assert.equal(sports.length, 260);
+  const champs = (sport, structure) => {
+    const S = vide({ sport, when: "now", elevation: "", climbing: { system: "Fontainebleau bloc", counts: {}, attempts: "" }, note: "", rpe: null, ouverts: [] });
+    const html = TitanSaisie.formulaire({ S, titre: "", reference: null, optionnelles: TitanSaisie.optionnelles(sport, S, null), precedents: {}, quand: "", modes: null, structure, fichier: null });
+    return [...html.matchAll(/data-(?:k|pick|ajouter)="([^"]*)"/g)].map((x) => x[1]);
+  };
+  globalThis.TitanSaisieStructure = SS;
+  try { for (const sport of sports) assert.deepEqual(champs(sport, true), champs(sport, false), sport); } finally { delete globalThis.TitanSaisieStructure; }
+});

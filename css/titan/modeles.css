@@ -3,6 +3,8 @@
 /* Une partie par sport : son nom, ses mesures, ses exercices. */
 .parties { display: grid; gap: 24px; }
 .partie { display: grid; gap: 12px; }
+/* Deux colonnes, une seule quand le texte est agrandi : « 1 h 05 min » reste entier. */
+.partie > .mesures { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 7.5rem), (100% - 24px) / 2), 1fr)); }
 .partie + .partie { padding-top: 20px; border-top: 1px solid var(--trait); }
 .partie > header, .bloc > header { display: flex; align-items: center; gap: 4px; margin-inline-end: -10px; }
 .partie > header > :is(h2, h3), .bloc > header > h4 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -24,8 +26,9 @@
 [data-edition] { display: grid; gap: 24px; }
 [data-edition] > .erreur-saisie:empty { display: none; }
 .bloc { display: grid; gap: 8px; padding: 12px 14px; background: var(--creux); border-radius: var(--r-moyen); }
-.bloc .mesures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bloc .mesures { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 6.5rem), (100% - 24px) / 2), 1fr)); }
 .bloc > .bt { justify-self: start; }
+.bloc > .bt.t { margin-inline-start: -14px; }
 .chaque { display: grid; gap: 12px; }
 .chaque > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--m-cible); gap: 12px; align-items: end; }
 
@@ -39,6 +42,6 @@
 .fiche-exercice > .schema { display: block; width: 100%; max-height: 220px; color: var(--encre); }
 
 @media (min-width: 700px) {
-  .bloc .mesures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bloc .mesures { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 6.5rem), (100% - 72px) / 4), 1fr)); }
   .filtres { flex-wrap: wrap; overflow: visible; }
 }

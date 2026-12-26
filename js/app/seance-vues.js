@@ -33,13 +33,15 @@
     return (C ? C.entryFields(sport, brutes, { values: extras, skip: [...new Set([...ignorees, ...C.structuredKeys(sport)])] }) : brutes.filter((f) => !ignorees.includes(f.id)))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
   }
+  const DES_PARTIES = ["run_km", "swim_m", "bike_km", "transitions_s"];
   /** Tout ce qu'on peut ajouter à la séance, dans l'ordre où on le propose : dénivelé, cœur, le reste du contrat, la note. */
   function optionnelles(sport, S, reference = null) {
     const forme = S_().formOf(sport), liste = [];
     const extras = S.extras || {}, avant = reference?.extras || {};
     if (forme === "distance" && (S_().hasElevation(sport) || rempli(S.elevation))) liste.push({ id: "elevation", k: "elevation", type: "number", label: t("denivele"), unit: "m", entier: true, valeur: S.elevation, gris: virgule(reference?.elevation) });
     if (forme === "climbing") liste.push({ id: "attempts", k: "climbing.attempts", type: "number", label: t("essais"), entier: true, valeur: S.climbing?.attempts, gris: "" });
-    const contrat = duContrat(sport, extras).filter((f) => visible(f, extras));
+    // N2 : une épreuve détaillée sport par sport a déjà ces quatre mesures dans ses parties.
+    const contrat = duContrat(sport, extras).filter((f) => visible(f, extras) && !(S.parties && DES_PARTIES.includes(f.id) && !rempli(extras[f.id])));
     const coeur = contrat.filter((f) => f.id === "avg_hr");
     for (const f of [...coeur, ...contrat.filter((x) => x.id !== "avg_hr")])
       liste.push({ id: f.id, k: `extras.${f.id}`, type: f.type, label: nommer(f), unit: f.unit || "", options: f.options, valeur: extras[f.id], gris: f.type === "number" || f.type === "text" ? virgule(avant[f.id]) : "", avant: avant[f.id] });

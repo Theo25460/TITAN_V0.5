@@ -1274,6 +1274,7 @@
     const cible = k === null ? S : S.parties[k], plan = k === null ? S.prevu : cible.plan;
     for (const [nom, v] of Object.entries(SS().enChamps(plan))) if (v) cible[nom] = v;
     render(); persist();
+    root.querySelector(`[data-rappel="${k ?? ""}"]`)?.focus({ preventScroll: true });
   }
   const mesModeles = () => void outils().then((ok) => { if (ok && S && !saving) window.TitanMesModeles.ouvrir({ commencer: (id) => ouvrirModele(id) }); });
   function garderModele() {

@@ -205,7 +205,7 @@
       materiel: "Matériel",
       compte: "Se compte en",
       comptes: { weighted: "Répétitions et kilos", bodyweight: "Répétitions", hold: "Secondes" },
-      ajouter: "Ajouter à la séance",
+      ajouter: "Choisir cet exercice",
       voir: "Voir {nom}",
       schema: "{nom} : départ, puis arrivée",
       changer: "Modifier cet exercice",
