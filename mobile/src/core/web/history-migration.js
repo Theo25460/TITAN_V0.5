@@ -4,7 +4,8 @@
    - « titan »: the TITAN export itself — the journal CSV of the website and of Android (TitanLedger.CSV_HEAD, « ; », BOM) or the
      trainingLogs of « Exporter toutes mes données » (JSON);
    - « csv »: the documented CSV profile « TITAN historique v1 » (docs/V164_MIGRATION_HISTORIQUE.md), any column order, French or
-     English headers, with a column mapping the athlete can change; the activities.csv of a Strava archive is a preset of it.
+     English headers, with a column mapping the athlete can change; the activities.csv of a Strava archive is a preset of it, in
+     English or in French (R9: Strava writes the titles, the months and the types in the language of the account).
    Nothing is guessed: a row whose date, duration or sport cannot be read is left out with a reason the athlete can act on, and an
    unknown sport waits for the athlete to classify it. The server stays the authority (history only, journal rules, deduplication). */
 (function (root) {
@@ -68,6 +69,14 @@
     stairstepper: "stair_climbing", golf: "golf", tennis: "tennis", padel: "padel", squash: "squash", badminton: "badminton", "table tennis": "table_tennis",
     soccer: "football", football: "football", basketball: "basketball", volleyball: "volleyball", handball: "handball", rugby: "rugby", boxing: "boxing",
     dance: "dance", "nordic walk": "nordic_walk",
+  });
+  /** The same types in a French archive, when the catalogue does not already know the word. Read in a Strava file only. */
+  const STRAVA_TYPES_FR = Object.freeze({
+    "course en sentier": "trail", "course a pied en sentier": "trail", "course sur sentier": "trail", "course virtuelle": "running", "course a pied virtuelle": "running",
+    "sortie a velo": "cycling", "velo virtuel": "cycling", "sortie a velo virtuelle": "cycling", "sortie virtuelle": "cycling", "velo electrique": "cycling", "sortie a velo electrique": "cycling",
+    "sortie en gravel": "gravel", "sortie gravel": "gravel", "sortie en vtt": "mountain_bike", "sortie vtt": "mountain_bike", "vtt electrique": "mountain_bike", "sortie en vtt electrique": "mountain_bike",
+    "entrainement aux poids": "muscu_gym", musculation: "muscu_gym", entrainement: "hiit", escalade: "climbing_route", "aviron virtuel": "rowing_machine",
+    "ski nordique": "cross_country_skiing", "ski a roulettes": "roller_ski", "raquette a neige": "snowshoeing", "simulateur d escalier": "stair_climbing", "simulateur d escaliers": "stair_climbing",
   });
 
   /* ---------- text helpers ---------- */
@@ -191,8 +200,14 @@
       return { ms: Date.UTC(Number(m[3]), mo, Number(m[2]), ...t), zone: "file" };
     }
     let y, mo, d, time = null;
-    m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}:\d{2}(?::\d{2})?))?$/.exec(s);
-    if (m) { y = Number(m[1]); mo = Number(m[2]) - 1; d = Number(m[3]); time = m[4] ? parseTime(m[4]) : null; }
+    // « 3 oct. 2026, 07:12:05 » of a French Strava archive (UTC there), « 1er mai 2026 à 7h12 » of another file (the athlete's zone).
+    const fr = /^(\d{1,2})(?:er)?\s+(\p{L}{3,9})\.?,?\s+(\d{4})(?:(?:,|\s+à|\s)\s*(\d{1,2}\s*[:h]\s*\d{2}(?::\d{2})?))?$/iu.exec(s);
+    if (fr) {
+      const word = norm(fr[2]);
+      d = Number(fr[1]); mo = MONTHS[word.slice(0, 4)] ?? MONTHS[word.slice(0, 3)] ?? -1; y = Number(fr[3]);
+      time = fr[4] ? parseTime(fr[4]) : null;
+      if (fr[4] && !time) return { error: "invalid_date" };
+    } else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}:\d{2}(?::\d{2})?))?$/.exec(s))) { y = Number(m[1]); mo = Number(m[2]) - 1; d = Number(m[3]); time = m[4] ? parseTime(m[4]) : null; }
     else {
       m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})(?:[ T,]+(.+))?$/.exec(s);
       if (!m) return { error: "invalid_date" };
@@ -228,15 +243,16 @@
     labelIndex = idx;
     return idx;
   }
-  /** A sport cell to a TITAN sport id: the athlete's own choice first, then the catalogue (id, label, alias), then Strava types. */
-  function resolveSport(raw, sportMap = {}) {
+  /** A sport cell to a TITAN sport id: the athlete's own choice first, then Strava types (`archive`: the French ones too), then the
+      catalogue (label, alias). */
+  function resolveSport(raw, sportMap = {}, archive = false) {
     const key = String(raw ?? "").trim();
     if (!key) return { id: null };
     if (Object.prototype.hasOwnProperty.call(sportMap, key)) return sportMap[key] === "skip" ? { id: null, ignored: true } : { id: sportMap[key], chosen: true };
     const S = Sp();
     if (S?.conf?.(key)) return { id: key };
     const k = norm(key);
-    const strava = STRAVA_TYPES[k];
+    const strava = STRAVA_TYPES[k] || (archive ? STRAVA_TYPES_FR[k] : null);
     if (strava && S?.conf?.(strava)) return { id: strava };
     const byLabel = sportIndex().get(k);
     return { id: byLabel || null };
@@ -257,6 +273,16 @@
   const hintUnit = (head) => (/\(\s*m\s*\)|\bm$|metres|meters/.test(head) ? "m" : /\(\s*mi\s*\)|\bmi$|miles/.test(head) ? "mi" : "km");
   const hintDuration = (head) => (/\(\s*s\s*\)|seconde|moving time|elapsed time/.test(head) ? "s" : /\(\s*h\s*\)|heures/.test(head) ? "h" : "min");
 
+  /** The titles of a Strava archive, in English and in French. */
+  const STRAVA_HEAD = Object.freeze({
+    id: ["activity id", "id de l activite", "identifiant de l activite", "id d activite", "n° de l activite"],
+    date: ["activity date", "date de l activite", "date d activite"],
+    sport: ["activity type", "type d activite", "type de l activite"],
+    note: ["activity description", "description de l activite", "description d activite"],
+    elapsed: ["elapsed time", "temps ecoule", "duree ecoulee", "temps total"],
+    moving: ["moving time", "duree de deplacement", "temps de deplacement", "duree du deplacement", "temps en mouvement", "duree en mouvement", "temps en deplacement"],
+  });
+
   /** Which format a file is in, from its name and first bytes. */
   function detect(text, name = "") {
     const src = String(text ?? "").replace(/^﻿/, "").trimStart();
@@ -264,7 +290,7 @@
     const head = parseCsv(src.split(/\r?\n/, 1)[0]).rows[0]?.map(norm) || [];
     const titan = (Lg()?.CSV_HEAD || []).map(norm);
     if (titan.length && titan.every((h) => head.includes(h))) return "titan_csv";
-    if (head.includes("activity id") && head.includes("activity type")) return "strava_csv";
+    if (STRAVA_HEAD.id.some((h) => head.includes(h)) && STRAVA_HEAD.sport.some((h) => head.includes(h))) return "strava_csv";
     return "csv_profile";
   }
 
@@ -275,10 +301,12 @@
     const map = {};
     for (const [field, names] of Object.entries(COLUMNS)) map[field] = find(names);
     if (format === "strava_csv") {
-      const moving = head.indexOf("moving time"), elapsed = head.indexOf("elapsed time");
+      const elapsed = find(STRAVA_HEAD.elapsed), again = elapsed < 0 ? -1 : head.lastIndexOf(head[elapsed]);
       const first = head.indexOf("distance"), last = head.lastIndexOf("distance");
-      return { ...map, date: head.indexOf("activity date"), time: -1, sport: head.indexOf("activity type"), duration: moving >= 0 ? moving : elapsed, fallbackDuration: elapsed,
-        durationUnit: "s", distance: last > first ? last : first, distanceUnit: last > first ? "m" : "km", unit: -1, id: head.indexOf("activity id"), utc: true };
+      // The detailed part of the archive always reads: elapsed time, moving time, distance. A moving time under an unknown title is between them.
+      const named = find(STRAVA_HEAD.moving), moving = named < 0 && again > elapsed && last === again + 2 ? again + 1 : named;
+      return { ...map, date: find(STRAVA_HEAD.date), time: -1, sport: find(STRAVA_HEAD.sport), duration: moving >= 0 ? moving : elapsed, fallbackDuration: elapsed,
+        durationUnit: "s", distance: last > first ? last : first, distanceUnit: last > first ? "m" : "km", unit: -1, id: find(STRAVA_HEAD.id), note: map.note >= 0 ? map.note : find(STRAVA_HEAD.note), utc: true };
     }
     if (format === "titan_csv") {
       const col = (name) => head.indexOf(norm(name));
@@ -296,7 +324,7 @@
   function buildItem(src, ctx) {
     const { now, sportMap } = ctx;
     if (src.state && norm(src.state) === norm("Archivée")) return { reason: "archived_in_export" };
-    const sp = resolveSport(src.sport, sportMap);
+    const sp = resolveSport(src.sport, sportMap, ctx.strava);
     if (!sp.id) return { reason: sp.ignored ? "sport_ignored" : "unknown_sport", sportRaw: String(src.sport ?? "").trim() || "?" };
     const when = src.ms !== undefined ? { ms: src.ms, zone: "file" } : parseDate(src.date, src.time, ctx);
     if (when.error) return { reason: when.error, sport: sp.id };
@@ -390,7 +418,7 @@
       }));
     }
     if (sources.length > LIMITS.maxRows) throw new Error(`Ce fichier a ${sources.length} lignes : TITAN en importe ${LIMITS.maxRows} au plus par lot. Découpe-le en plusieurs fichiers.`);
-    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit };
+    const ctx = { now, sportMap, tz, order: order || "dmy", utc: !!map?.utc, allowDateOnly, distanceUnit, strava: fmt === "strava_csv" };
     const seen = new Set();
     const unknownSports = {};
     const rows = sources.map((src, i) => {

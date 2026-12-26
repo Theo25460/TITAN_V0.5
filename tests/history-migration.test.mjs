@@ -102,6 +102,43 @@ test("Strava preset: activities.csv with its two Distance columns, moving time, 
   assert.equal(p.rows[2].reason, "unknown_sport");
 });
 
+/* R9: Strava writes its archive in the language of the account: the titles, the months and the types are French. */
+const FR = "ID de l’activité,Date de l’activité,Nom de l’activité,Type d’activité,Description de l’activité,Temps écoulé,Distance,Fréquence cardiaque max.,Temps écoulé,Durée de déplacement,Distance,Vitesse max.\n";
+test("R9: a French Strava archive reads like the English one: same sessions, same references", () => {
+  const p = M.parse(FR
+    + '111,"3 oct. 2025, 07:12:05",Matin,Course à pied,Facile,3000,"10,02",170,3000.0,2900.0,10020.5,4.1\n'
+    + '112,"14 févr. 2025, 18:00:00",Soir,Sortie à vélo,,3700,"30,40",,3700.0,3600.0,30400.0,12\n'
+    + '113,"1 août 2025, 09:30:00",Bassin,Natation,,2000,"1,50",,2000.0,1800.0,1500.0,2\n'
+    + '114,"25 déc. 2024 à 10:00:00",Salle,Entraînement aux poids,,3600,0,,3600.0,0,0,0\n'
+    + '115,"2 juil. 2025, 10:00:00",Neuf,Quidditch de plage,,3600,0,,3600.0,0,0,0\n', { now: NOW });
+  assert.equal(p.format, "strava_csv");
+  assert.deepEqual(p.rows[0].item, { id: "strava-111", sport: "running", startedAt: "2025-10-03T07:12:05.000Z", minutes: 48.3, km: 10.021, note: "Facile" });
+  assert.deepEqual(p.rows[1].item, { id: "strava-112", sport: "cycling", startedAt: "2025-02-14T18:00:00.000Z", minutes: 60, km: 30.4 });
+  assert.deepEqual([p.rows[2].item.sport, p.rows[2].item.km, p.rows[2].item.startedAt], ["swimming", 1.5, "2025-08-01T09:30:00.000Z"]);
+  assert.deepEqual([p.rows[3].item.sport, p.rows[3].item.minutes, p.rows[3].item.startedAt], ["muscu_gym", 60, "2024-12-25T10:00:00.000Z"], "elapsed time when there is no moving time");
+  assert.deepEqual([p.rows[4].reason, p.unknownSports], ["unknown_sport", { "Quidditch de plage": 1 }], "a type TITAN does not know waits for the athlete");
+  // The same archive downloaded again in English: the same references, so nothing is imported twice.
+  const en = M.parse('Activity ID,Activity Date,Activity Name,Activity Type,Elapsed Time,Distance,Moving Time,Distance\n111,"Oct 3, 2025, 7:12:05 AM",Morning,Run,3000,"10,02",2900,10020.5\n', { now: NOW });
+  assert.deepEqual([en.rows[0].item.id, en.rows[0].item.startedAt], [p.rows[0].item.id, p.rows[0].item.startedAt]);
+});
+
+test("R9: the straight apostrophe, and a moving time under a title TITAN does not know, found by its place", () => {
+  const p = M.parse(FR.replaceAll("’", "'").replace("Durée de déplacement", "Temps passé à avancer") + '1,"3 oct. 2025, 07:12:05",M,Trail,,5000,"12,00",150,5000.0,4200.0,12000.0,4\n', { now: NOW });
+  assert.deepEqual([p.rows[0].item.sport, p.rows[0].item.minutes, p.rows[0].item.km], ["trail", 70, 12]);
+});
+
+test("R9: every French type of a ride, a run or a ski outing finds its sport", () => {
+  const types = { "Course en sentier": "trail", "Course à pied virtuelle": "running", "Course virtuelle": "running", "Vélo virtuel": "cycling", "Sortie à vélo virtuelle": "cycling", "Sortie en VTT": "mountain_bike", "VTT électrique": "mountain_bike", "Sortie en gravel": "gravel", "Vélo électrique": "cycling", "Marche": "walking", "Randonnée": "hiking", "Ski nordique": "cross_country_skiing", "Ski de randonnée": "ski_touring", "Entraînement": "hiit", "Aviron virtuel": "rowing_machine", "Escalade": "climbing_route", "Simulateur d’escalier": "stair_climbing", "Ski à roulettes": "roller_ski" };
+  const p = M.parse(FR + Object.keys(types).map((t, i) => `${i},"3 oct. 2025, 0${i % 10}:12:05",S,${t},,3000,"5,00",,3000,2900,5000,3`).join("\n"), { now: NOW });
+  assert.deepEqual(Object.fromEntries(Object.keys(types).map((t, i) => [t, p.rows[i].item?.sport ?? p.rows[i].reason])), types);
+});
+
+test("R9: a French month in a CSV that is not Strava's is a time of the athlete's zone; an impossible day is refused", () => {
+  const p = M.parse('date;sport;duree (min)\n3 octobre 2025 07:12;Course;45\n1er mai 2025, 07:12;Course;45\n31 févr. 2025, 07:12;Course;45\n3 brumaire 2025, 07:12;Course;45\n3 oct. 2025;Course;45\n', { now: NOW, tz: "Europe/Paris" });
+  assert.deepEqual(p.rows.map((r) => r.item?.startedAt ?? r.reason), ["2025-10-03T05:12:00.000Z", "2025-05-01T05:12:00.000Z", "invalid_date", "invalid_date", "missing_time"]);
+  assert.equal(M.parse('date;sport;duree (min)\n3 oct. 2025, 07:12;Entraînement;45\n', { now: NOW }).rows[0].reason, "unknown_sport", "the types of Strava are read in a Strava file only");
+});
+
 test("TITAN export, CSV: the journal export of the website reads back to the same values (labels, units, note, feeling, archives)", () => {
   const logs = [
     { id: "1", client_event_id: "aaaaaaaa-0000-0000-0000-000000000001", syncStatus: "confirmed", sport: "running", date: "2025-01-02T07:30:17+00:00", val: 10.4, unit: "km", details: { duration: 52, note: "=1+1 piège", bio: { rpe: 6 } } },
