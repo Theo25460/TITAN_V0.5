@@ -14,6 +14,8 @@ const PROBLEMS = {
   sessions_stopped: 'aucune séance reçue depuis 24 h, alors qu’il en arrivait chaque jour',
   jobs_failed: 'une tâche planifiée de la base a échoué depuis 24 h',
   purchases_waiting: 'un achat Google Play ou App Store attend depuis plus de deux heures : voir docs/URGENCE.md, ligne 9',
+  capacity: 'la base a passé un seuil de remplissage : ouvrir « Est-ce que tout tient ? » dans l’administration, puis docs/URGENCE.md, sous le tableau',
+  totals_late: 'les totaux communs (but mondial, quête, factions, expédition) ne sont plus recalculés : voir docs/URGENCE.md, sous le tableau',
   summary_stale: 'le résumé horaire n’est plus calculé : les tâches planifiées sont arrêtées',
 };
 
