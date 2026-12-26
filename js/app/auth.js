@@ -50,7 +50,17 @@
   // after N seconds") — only for an address that has an account. Saying so would tell who has one, and an e-mail did leave less than
   // a minute ago: the forgotten-password screens answer this refusal like an accepted request.
   const recentlyAsked = (e) => /security purposes|only request this after/i.test(String(e?.message || e));
-  const human = (e) => MESSAGES.find(([re]) => re.test(String(e?.message || e)))?.[1] || "Action impossible pour le moment. Réessaie dans un instant.";
+  // Audit 05, F2: the e-mails of the whole service are refused, by the hourly limit of Supabase or by the sending service. The wait can last
+  // an hour, not a minute, and an account made with Google, or none at all, needs no e-mail: the sign-up form names the two buttons it shows.
+  const emailLimit = (e) => !recentlyAsked(e) && (/email rate limit/i.test(String(e?.message || e)) || e?.code === "over_email_send_rate_limit");
+  const emailRefused = (e) => emailLimit(e) || /error sending .*email/i.test(String(e?.message || e));
+  const human = (e, from = "") => {
+    if (emailRefused(e)) {
+      if (from !== "signup") return `${emailLimit(e) ? "Trop de tentatives en ce moment : l" : "L"}’e-mail n’est pas parti. Réessaie dans une heure.`;
+      return `Beaucoup d’inscriptions en ce moment : l’e-mail de confirmation n’est pas parti. ${googleOn ? "Continue avec Google, ou touche « Essayer sans compte »." : "Touche « Essayer sans compte », ou reviens dans une heure."}`;
+    }
+    return MESSAGES.find(([re]) => re.test(String(e?.message || e)))?.[1] || "Action impossible pour le moment. Réessaie dans un instant.";
+  };
 
   /* ENT-07 — ce que la personne a noté sans compte sur cet appareil, lu dans la copie locale de son essai (js/state.js). Rien ne part. */
   const SEANCES = { running: "ta course", trail: "ton trail", walking: "ta marche", hiking: "ta randonnée", cycling: "ta sortie à vélo", swimming: "ta natation", muscu_gym: "ta séance de musculation", bouldering: "ta séance d’escalade", climbing_route: "ta séance d’escalade", yoga: "ta séance de yoga", football: "ton football", tennis: "ton tennis" };
@@ -282,7 +292,7 @@
       failed = true;
       // An account created with Google has no password: say so instead of leaving the person guessing one.
       const wrong = mode === "signin" && /invalid login|invalid credentials/i.test(String(error?.message || error));
-      message(wrong && googleOn ? `${human(error)} Si tu t’es inscrit avec Google, utilise « Continuer avec Google ».` : human(error));
+      message(wrong && googleOn ? `${human(error)} Si tu t’es inscrit avec Google, utilise « Continuer avec Google ».` : human(error, mode));
       // B2 SIM-03: an address never confirmed (the link expired or was lost) gets its way out on the spot: a new link.
       if (mode === "signin" && /email not confirmed/i.test(String(error?.message || error))) offerResend(email);
     } finally {

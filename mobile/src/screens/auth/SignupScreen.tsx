@@ -17,7 +17,7 @@ import { colors } from "../../theme/tokens";
 import { EMAIL_RE } from "./LoginScreen";
 
 export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, "Signup">) {
-  const { signUp, resendConfirmation } = useAuth();
+  const { signUp, resendConfirmation, startDiscovery } = useAuth();
   const online = useOnline();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -27,6 +27,8 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // Audit 05, F2: the confirmation e-mails no longer leave; trying without an account needs none, so it is offered here too.
+  const [crowded, setCrowded] = useState(false);
   const nameRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
@@ -50,6 +52,19 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
     try {
       const { needsConfirmation } = await signUp(clean, email, password);
       if (needsConfirmation) setSent(email.trim().toLowerCase());
+    } catch (e) {
+      setCrowded((e as { code?: string }).code === "EMAIL_UNAVAILABLE");
+      setErrors({ form: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function tryWithout() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await startDiscovery();
     } catch (e) {
       setErrors({ form: (e as Error).message });
     } finally {
@@ -113,6 +128,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
       <Button label={busy ? t("auth.signup.busy") : t("auth.action.createMyAccount")} loading={busy} onPress={submit} testID="signup-submit" />
       {/* Android only (C1 A2): no Google sign-in is offered on iOS. */}
       {googleOffered() ? <GoogleButton onError={(form) => setErrors({ form })} /> : null}
+      {crowded ? <Button label={t("auth.welcome.discovery")} kind="secondary" disabled={busy} onPress={tryWithout} testID="signup-discovery" /> : null}
       <Button label={t("auth.action.haveAccount")} kind="ghost" onPress={() => navigation.replace("Login")} />
     </Screen>
   );

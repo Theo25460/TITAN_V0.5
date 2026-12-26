@@ -197,7 +197,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: { emailRedirectTo: `${SITE_URL}/onboarding`, data: { full_name: name.trim(), username: name.trim() } },
         });
-        if (error) throw new Error(toAppError(error).message);
+        if (error) {
+          const { code, message } = toAppError(error);
+          // No e-mail can leave: the sign-up screen names the ways in that need none (audit 05, F2).
+          if (code === "EMAIL_UNAVAILABLE") throw Object.assign(new Error(t(googleOffered() ? "auth.signup.crowdedGoogle" : "auth.signup.crowded")), { code });
+          throw new Error(message);
+        }
         return { needsConfirmation: !data.session };
       },
       async startDiscovery() {
