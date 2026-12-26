@@ -7,8 +7,12 @@
   const TB = root.TitanCoachTableau;
   const PARALLELES = 3, PAGES = 3, PREMIERS = 5;
   let suivis = new Map();
-  /** Ce qui est su de tous les sportifs à la fois : messages non lus, séances prévues. null : pas lu ; false : la lecture a échoué. */
-  let ensemble = { nonLus: null, prevus: null, ouverts: PREMIERS };
+  /** Ce qui est su de tous les sportifs à la fois : messages non lus, séances prévues, date de la dernière séance. null : pas lu ; false : la
+      lecture a échoué. */
+  const neuf = () => ({ nonLus: null, prevus: null, dernieres: null, ouverts: PREMIERS });
+  let ensemble = neuf();
+  /** Un serveur sans titan_coach_last_sessions_v1 le dit une fois : le tableau garde l'ordre d'avant et ne redemande pas. */
+  let sansDernieres = false;
   const vide = () => ({ taches: null, messages: null, points: null, semaines: null, periode: null, suivi: null, retours: null, pannes: {}, tout: false, depuis: "" });
   /** @param {{ id: string }} l */
   const de = (l) => { if (!suivis.has(l.id)) suivis.set(l.id, vide()); return suivis.get(l.id); };
@@ -82,19 +86,22 @@
       tout = fondre(tout, r);
       if (!r?.rows?.length || tout.rows.length >= r.total) break;
     }
-    return { ...tout, partiel: tout.rows.length < tout.total, resume: TB.resumer(tout.rows) };
+    return { ...tout, partiel: tout.rows.length < tout.total, resume: TB.resumer(tout.rows), passee: TB.semaineDe(tout.rows, 1) };
   }, { j, force });
 
-  /** Les non-lus et ce qui est prévu, pour tous les suivis actifs en deux lectures. */
+  /** Les non-lus, ce qui est prévu et la dernière séance, pour tous les suivis actifs en trois lectures. C'est avant de lire les séances de
+      quelques-uns qu'il faut savoir qui n'en a plus : à trente, les absents ne sont pas forcément les premiers noms. */
   async function commun({ j = C.job(), force = false } = {}) {
     const actifs = C.mesLiens("coach").filter((l) => !l.paused), e = ensemble;
     if (!actifs.length) return;
-    const lundi = F().dateKey(F().weekStart());
+    const rangees = (r) => r && typeof r === "object" && !Array.isArray(r);
     await Promise.all([
-      outils() && (force || !e.nonLus) ? C.rpc("", {}, j, "titan_coach_unread_v1", true).then((r) => { if (C.courant(j) && e === ensemble) e.nonLus = r && typeof r === "object" && !Array.isArray(r) ? r : {}; }).catch(() => { if (e === ensemble) e.nonLus ||= false; }) : null,
+      outils() && (force || !e.nonLus) ? C.rpc("", {}, j, "titan_coach_unread_v1", true).then((r) => { if (C.courant(j) && e === ensemble) e.nonLus = rangees(r) ? r : {}; }).catch(() => { if (e === ensemble) e.nonLus ||= false; }) : null,
       // Lecture seule, permise par « coach_assignments_participants » à chacun des deux ; seulement les suivis actifs, seulement ces colonnes.
-      force || !e.prevus ? C.lireTable("coach_assignments", `select=link_id,title,sport,planned_date,status&link_id=in.(${actifs.map((l) => encodeURIComponent(l.id)).join(",")})&planned_date=gte.${lundi}&order=planned_date`, j)
+      force || !e.prevus ? C.lireTable("coach_assignments", `select=link_id,title,sport,planned_date,status&link_id=in.(${actifs.map((l) => encodeURIComponent(l.id)).join(",")})&planned_date=gte.${TB.debut()}&order=planned_date`, j)
         .then((r) => { if (C.courant(j) && e === ensemble) e.prevus = Array.isArray(r) ? Object.groupBy ? Object.groupBy(r, (t) => t.link_id) : r.reduce((g, t) => ((g[t.link_id] ||= []).push(t), g), {}) : false; }).catch(() => { if (e === ensemble) e.prevus ||= false; }) : null,
+      !sansDernieres && (force || !e.dernieres) ? C.rpc("", {}, j, "titan_coach_last_sessions_v1", true).then((r) => { if (C.courant(j) && e === ensemble) e.dernieres = rangees(r) ? r : false; })
+        .catch((x) => { if (/Could not find the function/.test(x?.message || "")) sansDernieres = true; if (e === ensemble) e.dernieres ||= false; }) : null,
     ]);
   }
   /** Les séances des premiers sportifs, puis des suivants à la demande : jamais plus de trois lectures à la fois. */
@@ -105,7 +112,7 @@
 
   C.lectures = { PREMIERS, de, taches, messages, points, lus, periode, semaines, commun, parLots, ensemble: () => ensemble, outils, connu: (id) => suivis.get(id) || null, oublier: (id) => suivis.delete(id) };
   C.relire.push((ids) => { for (const id of ids) suivis.delete(id); });
-  C.vider.push(() => { suivis = new Map(); enCours.clear(); ensemble = { nonLus: null, prevus: null, ouverts: PREMIERS }; });
+  C.vider.push(() => { suivis = new Map(); enCours.clear(); ensemble = neuf(); });
   /** L'onglet passe derrière : les séances partagées quittent la mémoire. Le retour relit tout. */
-  C.cacher = () => { for (const d of suivis.values()) Object.assign(d, { semaines: null, periode: null, taches: null, retours: null }); };
+  C.cacher = () => { for (const d of suivis.values()) Object.assign(d, { semaines: null, periode: null, taches: null, retours: null }); ensemble.dernieres = null; };
 }))(window);
