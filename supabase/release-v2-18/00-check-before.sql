@@ -1,5 +1,5 @@
 -- Read-only. Before the bundle: every row must show ok = true.
-with expected(schema, fonctions, droits, corps) as (values ('private', 308, '7896fef2006d', 'ec9fd2c506e2'), ('public', 397, '10f1ed73e1e0', '1702b89a369d')), actual as (
+with expected(schema, fonctions, droits, corps) as (values ('private', 324, '7c4d095aafe2', '5c83c9278edf'), ('public', 399, '316767ede099', 'e54a3c9524b4')), actual as (
 select n.nspname as schema, count(*) as fonctions,
   substr(md5(string_agg(p.oid::regprocedure::text || '|' || p.prosecdef || has_function_privilege('anon', p.oid, 'EXECUTE') || has_function_privilege('authenticated', p.oid, 'EXECUTE')
     || coalesce(array_to_string(p.proconfig, ','), ''), ';' order by p.oid::regprocedure::text collate "C")), 1, 12) as droits,
@@ -12,4 +12,4 @@ select e.schema, a.fonctions, a.droits, a.corps,
   (a.fonctions = e.fonctions and a.droits = e.droits and a.corps = e.corps) as ok
 from expected e left join actual a on a.schema = e.schema order by 1;
 
--- This is the state production reaches at the end of the previous package (registry head 20270103010100).
+-- This is the state production reaches at the end of the previous package (registry head 20270105010100).

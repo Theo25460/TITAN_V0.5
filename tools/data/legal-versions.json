@@ -118,7 +118,7 @@
     {
       "ref": "Version 28",
       "updated": "26 décembre 2026",
-      "sha256": "232855cd23f28693a4bfe70c677feef0c6fed3ae4de7dbbc745d7f3bfb37f742"
+      "sha256": "78b5a23212152a6f9cd04cfdde805712ceec71656d7866f4b2866100e9a63304"
     }
   ],
   "regles-communaute": [
@@ -162,7 +162,7 @@
     {
       "ref": "Version 9",
       "updated": "26 décembre 2026",
-      "sha256": "43a7aef9f6652cca39f9b261f5534fe09d0defab298bcf5ab2a97d171b3e0b98"
+      "sha256": "57af01e9e0bbd98a5e5277418ed3b7158b0ef09a035a96cfc7136921c5b5a6be"
     }
   ]
 }

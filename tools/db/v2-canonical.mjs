@@ -194,7 +194,14 @@ export const BUNDLES = [
     requires: "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
     migrations: [{ lot: "N3", old: null, version: "20270103010100", name: "trace_v2", oldPackage: null,
       note: "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself." }],
-  },  {
+  },
+  {
+    name: "v2-17", title: "L'Atlas des passeurs, première région (mission N5)", by: "N5 (Atlas, 26/12/2026)",
+    requires: "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+    migrations: [{ lot: "N5", old: null, version: "20270105010100", name: "atlas", oldPackage: null,
+      note: "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed." }],
+  },
+  {
     name: "v2-18", title: "Le résumé horaire surveille les achats (mission F1)", by: "F1 (fiabilité avant ouverture, 26/12/2026)",
     requires: "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
     migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,
@@ -217,6 +224,26 @@ export const BUNDLES = [
     requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
     migrations: [{ lot: "N4", old: null, version: "20270105150100", name: "outing_map", oldPackage: null,
       note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
+  },
+  {
+    name: "v2-23", title: "Un serveur prêt à grandir : 10 000 comptes (mission F4)", by: "F4 (un serveur prêt à grandir, 26/12/2026)",
+    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+    migrations: [
+      { lot: "F4", old: null, version: "20270105170100", name: "relay_erasure", oldPackage: null,
+        note: "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order." },
+      { lot: "F4", old: null, version: "20270105170200", name: "shared_totals", oldPackage: null,
+        note: "Written by F4: the totals of the world goal, common quest, factions and expeditions count every member (only the first 5,000 before) and are recomputed every 15 minutes above 200 members. Finished seasons are closed by the same task. Same answers, no account in the stored lines." },
+      { lot: "F4", old: null, version: "20270105170300", name: "friend_feed", oldPackage: null,
+        note: "Written by F4: the feed, the bell and the ranking start from the list of friends instead of reading everybody's lines. Same answers." },
+      { lot: "F4", old: null, version: "20270105170400", name: "adventure_once", oldPackage: null,
+        note: "Written by F4: the adventure counts each proof once instead of four times. Same answers." },
+      { lot: "F4", old: null, version: "20270105170500", name: "risk_resume", oldPackage: null,
+        note: "Written by F4: the nightly analysis starts again where it stopped and says how many accounts wait. It changes no account and no reward. Replaces the index training_logs_user_date_idx, covered by training_history_page, with one on the date of recording." },
+      { lot: "F4", old: null, version: "20270105170600", name: "receipts_rule", oldPackage: null,
+        note: "Written by F4: the rule that lightens the receipts older than ninety days, delivered SWITCHED OFF. No receipt changes; no task is scheduled. Switching it on needs the written consent of the owner." },
+      { lot: "F4", old: null, version: "20270105170700", name: "capacity_gauge", oldPackage: null,
+        note: "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only." },
+    ],
   },
 ];
 

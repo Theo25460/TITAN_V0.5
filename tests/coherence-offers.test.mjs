@@ -374,6 +374,11 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_club_event_answers: ["rendez-vous du club (tes réponses, la place que tu attends quand c’est complet, tes rappels si tu les demandes, ta présence déclarée", "tes réponses aux rendez-vous de club, tes présences déclarées et les séances que tu y as associées"],
     // N2: a removed one leaves its identifier and its date for 90 days (private.titan_retention_rules), said in the policy.
     titan_session_templates: ["Modèles de séance que tu gardes : leur nom, leurs sports, leurs exercices et ce que tu prévois", "tes modèles de séance"],
+    // N5: the Atlas. A shared work (private.atlas_works) holds no person; the four others go with the account.
+    atlas_state: ["Ta partie : l’apparence de ton personnage", "Ta partie de l’Atlas : ton personnage, tes choix, tes objets"],
+    atlas_events: ["le journal de tes gestes", "le journal de tes gestes"],
+    atlas_elan: ["Ton Élan : les jours actifs comptés chaque semaine", "ton Élan"],
+    atlas_marks: ["les repères que tu laisses", "tes repères"],
     // N4: the places to hide and the stretches to compare; the owner alone reads them, and one is erased as soon as it is removed.
     titan_private_zones: ["Zones privées : le nom, la position et le rayon des endroits que tu veux cacher", "tes zones privées"],
     titan_followed_stretches: ["Portions suivies : le nom, le sport et la ligne", "tes portions suivies"],
@@ -382,10 +387,10 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];
   for (const f of MIGRATIONS.filter((m) => m >= "20261117")) {
-    for (const m of sql(f).matchAll(/create table if not exists private\.(titan_[a-z_]+)\s*\(([\s\S]*?)\);/g)) {
+    for (const m of sql(f).matchAll(/create table if not exists private\.((?:titan|atlas)_[a-z_]+)\s*\(([\s\S]*?)\);/g)) {
       if (!/\buser_id uuid\b/.test(m[2])) continue; // catalogues hold no player data
       found.push(m[1]);
-      assert.match(m[2], /user_id uuid (?:primary key|not null) references auth\.users\(id\) on delete cascade/, `${m[1]} must be erased with the account`);
+      assert.match(m[2], /user_id uuid (?:primary key|not null) references auth\.users ?\(id\) on delete cascade/, `${m[1]} must be erased with the account`);
       assert.ok(KNOWN[m[1]], `${m[1]} holds player data: describe it in the privacy policy and on the deletion page, then register it in this test`);
       assert.ok(privacy.includes(KNOWN[m[1]][0]), `privacy policy: ${m[1]} (« ${KNOWN[m[1]][0]} »)`);
       assert.ok(deletion.includes(KNOWN[m[1]][1]), `deletion page: ${m[1]} (« ${KNOWN[m[1]][1]} »)`);

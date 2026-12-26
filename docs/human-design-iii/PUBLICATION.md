@@ -6,13 +6,13 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 26/12/2026, avec les demandes 217 et 219. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, F1, F2, F3). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 26/12/2026, avec les demandes 217, N5, F4 et 219. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, F1, F2, F3, F4). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **seize migrations, non appliquées**, en onze paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la carte des sorties et les zones privées (N4) attendent `screens.carte`. La liste complète est dans Administration › Drapeaux |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-quatre migrations, non appliquées**, en treize paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
@@ -20,7 +20,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 28, règles de la communauté version 3, suppression du compte version 9, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4) |
+| Textes légaux | Conditions version 13, politique de confidentialité version 28, règles de la communauté version 3, suppression du compte version 9, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5) |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -90,10 +90,12 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
 | `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
+| `v2-17` (N5) | La progression de la nouvelle Aventure, gardée dans le compte : six tables privées | L'ancienne Aventure reste. À appliquer **avant** d'ouvrir `screens.atlas`, et n'ouvrir ce drapeau qu'après N6, qui reprend la progression des joueurs actuels |
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
 | `v2-21` (N4) | Jusqu'à cinq zones privées, retirées par le serveur de tout tracé partagé. Les portions suivies et leurs anciens passages | Pas de zone privée ; l'appareil retire lui-même 300 m à chaque bout. À appliquer **avant** d'ouvrir `screens.carte` |
+| `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -103,7 +105,7 @@ Avant le premier paquet, deux choses obligatoires :
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
-- Le numéro `v2-17` est réservé à un lot qui n'est pas entré.
+- Le numéro `v2-22` est réservé à un lot qui n'est pas entré.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 

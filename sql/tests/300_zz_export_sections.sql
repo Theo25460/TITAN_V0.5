@@ -24,6 +24,8 @@ begin
     'coachAssignments','coachMessages','coachFeedback','coachPlans','coachPrograms','coachReviewDrafts','coachCycleReports','coachGroups',
     -- N2 session library
     'sessionTemplates','customExercises',
+    -- N5 the Atlas
+    'atlas',
     -- N4 outing map
     'privateZones','followedStretches'
   ]) k where not ex ? k;

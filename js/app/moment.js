@@ -194,6 +194,15 @@
     return Boolean(c && (Number(c.target) || 0) - (Number(c.evidence?.days) || 0) <= 1);
   }
 
+  /* ---------- L'Atlas (N5) ---------- */
+  /** L'Élan de cette séance, et où il peut servir. bilan : ce que rend TitanAtlasEtat.bilan. Prend la place de la balise quand l'Atlas est ouvert. */
+  function ligneAtlas(bilan) {
+    if (!bilan) return null;
+    const a = (cle, valeurs) => root.titanTexte(`atlas.${cle}`, valeurs), { k, id } = bilan.quoi || {};
+    const quoi = k === "ouvrage" ? a(`ouvrage.${id}`) : k === "balise" ? a("feuilleBas.allumer") : k === "chemin" || k === "epreuve" ? a(`bilan.${k}`) : "";
+    return { titre: a("bilan.gain", { n: bilan.n }), note: quoi ? a("bilan.quoi", { quoi: quoi.charAt(0).toLowerCase() + quoi.slice(1) }) : a("bilan.voir") };
+  }
+
   /* ---------- L'écran ---------- */
   function quand(date, maintenant) {
     const d = new Date(date);
@@ -206,6 +215,7 @@
       titre: `${root.TitanNouvelle?.titre(log) ?? S().label(log.sport)}, ${quand(root.TitanTraining.shown(log), maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
       mesures: [...mesures(log), ...propres(log)], phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
+      atlas: refus ? null : ligneAtlas(o.atlas),
     };
   }
   const htmlPhrase = (m) => (m.phrase ? `<p class="t-texte resultat-phrase"><strong>${UI().ecrire(m.phrase.fort)}</strong>${UI().ecrire(m.phrase.suite)}</p>` : "");
@@ -217,6 +227,7 @@
     if (m.balise) lignes.push(u.rangee({
       visuel: u.icone("compass"), titre: m.balise.titre, complement: m.balise.note, href: m.balise.href || "", action: Boolean(m.balise.allumee), attrs: { "data-balise": m.balise.allumee ? "allumee" : m.balise.gagnee ? "gagnee" : "avance", "data-resultat": m.balise.allumee ? "balise" : null },
     }));
+    if (m.atlas) lignes.push(u.rangee({ visuel: u.icone("compass"), titre: m.atlas.titre, complement: m.atlas.note, href: "/adventure", attrs: { "data-resultat": "atlas" } }));
     if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
     return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p>${u.bouton({ libelle: t("creer"), genre: "second", href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}</div>` : ""}`;
   }
@@ -250,7 +261,7 @@
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, propres, phrase, xp, balise, baliseProche, modele, ecran, htmlCoach });
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 
@@ -267,6 +278,10 @@
   const preparer = () => module_("TitanProgression", "/js/core/progression.js?v=2").catch(() => null);
   const BALISE = "/js/app/balise.js?v=1";
   const ATTENTE_MS = 2500;
+  /** L'Atlas, demandé seulement si son drapeau est ouvert. Sans lui (hors ligne, serveur pas prêt), la ligne de la balise reste. */
+  const atlasOuvert = () => root.titanFlags?.enabled?.("screens.atlas", false) === true && (!root.TitanAtlasEtat || root.TitanAtlasEtat.ouvert());
+  const atlas = () => module_("TitanAtlas", "/js/core/atlas-moteur.js?v=1").then(() => module_("TitanAtlasAube", "/js/core/atlas-aube.js?v=1")).then(() => module_("TitanAtlasPartie", "/js/core/atlas-partie.js?v=1"))
+    .then(() => root.TITAN_TEXTES.atlas || script("/js/textes/atlas.js?v=1")).then(() => module_("TitanAtlasEtat", "/js/app/atlas-etat.js?v=1"));
 
   /** Cet appareil connaît-il un coach (js/app/coach-memoire.js) ? Sans lui, rien n'est chargé ni demandé. */
   const aUnCoach = (compte) => { try { return JSON.parse(localStorage.getItem(`titan_mon_coach_v1:${compte}`) || "null")?.coachs?.length > 0; } catch { return false; } };
@@ -295,8 +310,9 @@
       return envoi?.balise || balise(l);
     };
     const calculer = () => {
-      const l = actuelle(log);
-      return modele(l, { compte, trace, partage: parImage() || parAmis(), logs: root.state?.history || [], semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: ligneBalise(l) });
+      const l = actuelle(log), la = atlasOuvert();
+      return modele(l, { compte, trace, partage: parImage() || parAmis(), logs: root.state?.history || [], semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
+        atlas: la && (visiteur(compte) || l.syncStatus === "confirmed") ? root.TitanAtlasEtat?.bilan(idOf(l)) : null });
     };
 
     const d = document.createElement("dialog");
@@ -388,7 +404,7 @@
       if (finit) return;
       finit = true;
       const attend = () => vivante() && (envoiCoach || attendBalise());
-      const attendBalise = () => !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
+      const attendBalise = () => !atlasOuvert() && !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
       if (attend()) {
         bouton.setAttribute("aria-busy", "true");
         for (const debut = performance.now(); attend() && performance.now() - debut < ATTENTE_MS;) await new Promise((suite) => setTimeout(suite, 60));
@@ -396,7 +412,7 @@
       }
       finit = false;
       if (!vivante()) return;
-      if (gain && !fetee) return feter(partir);
+      if (gain && !fetee && !atlasOuvert()) return feter(partir);
       partir();
     }
     /** Le serveur a déjà dit ce que cette séance change à la balise. */
@@ -448,7 +464,7 @@
       else if (quoi === "coach-non" && !envoiCoach) poser("coach", "");
     });
     const fermer = () => { if (d.open) d.close(); };
-    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
+    const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["titan:atlas-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
     for (const [nom, f] of ecoutes) root.addEventListener(nom, f);
     d.addEventListener("close", () => {
       for (const [nom, f] of ecoutes) root.removeEventListener(nom, f);
@@ -461,6 +477,7 @@
     if (battus.length) root.TitanAnalytics?.track("record_unlocked", { kind: battus[0].kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
+    if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);
     if (confirmee) void demanderCoach();
     return d;
   }

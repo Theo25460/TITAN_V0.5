@@ -16,8 +16,22 @@
 
   /* ---------- Les pages : l'adresse dit laquelle, le retour du téléphone revient à la précédente ---------- */
   const PAGES = [["carnet", /^#(?:carnet|insignes|distinctions|saison|faction)$/], ["rencontres", /^#(?:rencontres|indices|chroniques|retour|quete-[a-z0-9-]+|partie-[a-z]+-\d+)$/]];
-  const PARENT = { carnet: "", rencontres: "#carnet" };
-  const pageDe = (hash) => PAGES.find(([, re]) => re.test(hash))?.[0] || "carte";
+  const PARENT = { carnet: "", rencontres: "#carnet", personnage: "#carnet", sac: "#carnet", histoire: "#carnet", monde: "" };
+  const pageDe = (hash) => PAGES.find(([, re]) => re.test(hash))?.[0] || (atlas.ouvert() && /^#(?:personnage|sac|histoire|monde)$/.test(hash) ? hash.slice(1) : "carte");
+
+  /* ---------- L'Atlas (N5) : derrière le drapeau « screens.atlas », il prend la place de la carte et ajoute quatre pages ---------- */
+  const atlas = {
+    pret: false, vol: null, rate: false,
+    /** Le drapeau est ouvert, ses fichiers sont là et le serveur le connaît. Sinon l'Aventure garde sa carte. */
+    ouvert: () => !atlas.rate && root.titanFlags?.enabled?.("screens.atlas", false) === true && (!atlas.pret || root.TitanAtlasEtat.ouvert()),
+    charger() {
+      const script = (adresse) => new Promise((ok, non) => { const x = document.createElement("script"); x.src = adresse; x.onload = ok; x.onerror = non; document.head.append(x); });
+      const style = new Promise((ok, non) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/css/titan/atlas.css?v=1"; l.onload = ok; l.onerror = non; document.head.append(l); });
+      // Dans l'ordre : les règles, les textes, ce que l'appareil garde, la carte, les écrans.
+      atlas.vol ||= ["/js/core/atlas-moteur.js?v=1", "/js/core/atlas-aube.js?v=1", "/js/core/atlas-partie.js?v=1", "/js/textes/atlas.js?v=1", "/js/app/atlas-etat.js?v=1", "/js/app/atlas-carte.js?v=1", "/js/app/atlas.js?v=1"]
+        .reduce((avant, adresse) => avant.then(() => script(adresse)), style).then(() => { atlas.pret = true; root.TitanAtlasPage.ouvrir(); }, () => { atlas.rate = true; }).finally(() => { dessiner(); });
+    },
+  };
   /** pas : les pages ouvertes depuis la carte ; clique : la prochaine vient d'un lien d'ici, pas du retour du téléphone. */
   let page = null, entete = null, vue = "", pas = 0, clique = false;
   let choisi = new URLSearchParams(location.search).get("world"), dessinee = "";
@@ -193,12 +207,25 @@
     for (const [cle, lire] of [[`${compte()}:${w.id}`, () => root.TitanRpgPanel?.charger?.(w.id)], [compte(), () => root.TitanQuestPanel?.load?.().then(suivre, () => {})]]) if (!lues.has(cle)) { lues.add(cle); void lire(); }
   }
 
+  /** Rend vrai si l'Atlas tient l'écran : ses pages, ou la carte à la place de l'ancienne. */
+  function atlasDessine(nom, hote) {
+    const la = atlas.ouvert(), zone = nom === "carte" ? hote.querySelector("[data-atlas]") : hote;
+    page.toggleAttribute("data-atlas-ouvert", la);
+    if (nom === "carte") { zone.hidden = !la; for (const x of hote.querySelectorAll("[data-carte], [data-mission]")) x.hidden = la; }
+    if (!la) { root.TitanAtlasPage?.quitter(); return false; }
+    page.querySelector("#aventure").setAttribute("aria-busy", String(!atlas.pret));
+    if (!atlas.pret) { titre(T("titre"), "", ""); atlas.charger(); return true; }
+    root.TitanAtlasPage.dessiner(nom, zone, { page, titre });
+    return true;
+  }
+
   let recherche = "";
   function dessiner() {
     if (!page) return;
     recherche = location.search;
     const s = releve(), nom = pageDe(location.hash), hote = montrerPage(nom), attend = !s && A()?.status !== "error";
     page.querySelector("#aventure").setAttribute("aria-busy", String(attend));
+    if (nom === "carnet" || nom === "rencontres") { root.TitanAtlasPage?.quitter(); if (atlas.ouvert() && !atlas.pret) atlas.charger(); } else if (atlasDessine(nom, hote)) return;
     if (s && A().status === "ready") rencontres(s, montre(s));
     if (nom !== "carte") {
       titre(T(nom === "carnet" ? "carnet" : "page.rencontres"), "", "");
@@ -379,6 +406,7 @@
     const b = e.target instanceof Element ? e.target.closest("button, a") : null;
     if (!b) return;
     const d = b.dataset;
+    if (d.at && root.TitanAtlasPage?.toucher(b, e)) return;
     if (d.retour !== undefined) {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
@@ -432,7 +460,7 @@
     if (!demarre) {
       demarre = true;
       entete = page.querySelector("header");
-      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section></div><div data-page="carnet" hidden></div><div data-page="rencontres" hidden></div>`;
+      page.querySelector("#aventure").innerHTML = `<div class="cr-page" data-page="carte"><div class="cr-carte" data-carte role="group" aria-label="${esc(T("titre"))}"></div><section class="cr-mission" data-mission="attente"></section><div data-atlas hidden></div></div>${["carnet", "rencontres", "personnage", "sac", "histoire", "monde"].map((p) => `<div data-page="${p}" hidden></div>`).join("")}`;
       SP()?.ensure?.();
       page.addEventListener("click", surClic);
       const carte = page.querySelector("[data-carte]"), mission = page.querySelector("[data-mission]");

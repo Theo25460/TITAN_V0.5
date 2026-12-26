@@ -40,6 +40,20 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur, d'achats en attente | 90 jours |
 | `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
 
+## Prêt, éteint : les reçus de séance de plus de 90 jours (mission F4, migration préparée, non appliquée)
+
+Un reçu (`training_receipts`) garde, pour chaque séance, la demande reçue et la réponse donnée : c'est ce qui permet de renvoyer une séance deux
+fois sans la compter deux fois. Il pèse presque autant que la séance, qui contient déjà la même chose. La migration `20270105170600` prépare la
+règle et la livre **éteinte** (`private.titan_receipt_rule`, `enabled = false`) : aucun reçu ne change, aucune tâche n'est planifiée.
+
+Allumée, avec l'accord écrit du propriétaire, elle ne supprime aucun reçu : au bout de 90 jours, la demande est remplacée par son empreinte. La
+réponse reste (ses crédits comptent pour les trophées), et une séance renvoyée des mois plus tard est encore reconnue. Le contenu remplacé ne
+revient pas : l'original reste dans la séance. `select private.titan_receipts_compact();` dit, sans rien changer, combien de reçus attendent et
+combien de place ils rendraient. Les reçus sont supprimés avec le compte, règle allumée ou non.
+
+La même mission ajoute des tables où aucun compte n'est écrit : `private.titan_shared_totals` (un total par groupe ; 90 jours) et quatre lignes
+de réglage ou d'état.
+
 ## Conservé volontairement, sans purge
 
 | Donnée | Pourquoi | Garantie |
@@ -53,6 +67,8 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 Tout ce que le joueur a produit (profil, séances, objectifs, social, coaching, achats, appels de recours) est supprimé avec le compte, par la fonction de suppression (`delete_own_account`) ou en cascade. La suppression d'un compte par l'administration ou par la purge d'inactivité (`delete_inactive_users`) passe aussi par les déclencheurs de la migration 25, qui effacent en plus ses messages et signalements de bug, vident les contenus qui survivraient et retirent les copies d'`audit_logs`.
 
 Tables par joueur ajoutées par les migrations du 17/11/2026 (paquet v14, **non appliqué en production** à la date de ce document) : `private.titan_cadence_claims` (semaines tenues réclamées), `private.titan_time_capsules` (lettres à soi-même), `private.titan_life_chapters` (chapitres de vie), `private.titan_live_settlements`, `titan_live_wallets`, `titan_live_buildings` et `titan_live_collection` (monde TITAN LIVE). Aucune règle de purge : elles sont conservées tant que le compte existe, supprimées en cascade depuis `auth.users` et incluses dans l'export du compte (`cadenceWeekClaims`, `timeCapsules`, `lifeChapters`, clés TITAN LIVE). L'import d'historique (`titan_import_history_v1`) n'ajoute aucune table : les séances rejoignent le journal et leur provenance la table d'import existante. La politique de confidentialité (version 13) et la page de suppression (version 3) les nomment ; `tests/coherence-offers.test.mjs` refuse une nouvelle table par joueur qui n'y figurerait pas.
+
+Atlas (N5, migration `20270105010100`, **non appliquée**) : `private.atlas_state`, `private.atlas_events`, `private.atlas_elan` et `private.atlas_marks` suivent la même règle : aucune purge, supprimées en cascade depuis `auth.users`, incluses dans l'export (clé `atlas`). `atlas_events` est un journal qu'on ne modifie pas ; seule la suppression du compte retire ses lignes.
 
 Défaut trouvé et corrigé par cette migration : le déclencheur d'audit générique copiait les lignes supprimées (messages, inventaire) dans `audit_logs`, qui les gardait après la suppression du compte.
 

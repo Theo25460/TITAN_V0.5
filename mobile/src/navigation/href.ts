@@ -44,6 +44,10 @@ export function navigateHref(navigation: Nav, href: string) {
       if (fragment === "carnet" || fragment === "distinctions" || fragment === "faction") return navigation.navigate("Carnet");
       if (fragment === "insignes") return navigation.navigate("Carnet", { sheet: "badges" });
       if (fragment === "saison") return navigation.navigate("Carnet", { sheet: "season" });
+      if (fragment === "personnage") return navigation.navigate("AtlasPersonnage");
+      if (fragment === "sac") return navigation.navigate("AtlasSac");
+      if (fragment === "histoire") return navigation.navigate("AtlasHistoire");
+      if (fragment === "monde") return navigation.navigate("AtlasMonde");
       if (fragment === "rencontres") return navigation.navigate("Rencontres", params.world ? { id: params.world } : undefined);
       if (fragment === "retour" || fragment === "indices" || fragment === "chroniques") return navigation.navigate("Rencontres", { ...(params.world ? { id: params.world } : {}), focus: fragment });
       if (params.world) return navigation.navigate("World", { id: params.world });

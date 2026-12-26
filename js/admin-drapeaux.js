@@ -19,6 +19,7 @@
     ["content_report_v1", [S, A], "Signaler un membre, un Moment, un défi ou une guilde."],
     ["guild_report_v1", [S, A], "Signaler un message de guilde. Fermé, l'iPhone cache les messages de guilde."],
     ["screens.activityhub", [S], "Importer des séances depuis un fichier."],
+    ["screens.atlas", [S, A, B], "Aventure : la carte de l'Atlas des passeurs, à la place de l'ancienne. À ouvrir après la reprise des joueurs (mission N6)."],
     ["screens.buddy", [S, A], "Binômes : deux amis suivent leurs jours actifs."],
     ["screens.carte", [S, A], "Carte d'une sortie : couleurs, profil, portions et passages. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.club_agenda", [S, A, B], "Agenda et rendez-vous d'un club."],
