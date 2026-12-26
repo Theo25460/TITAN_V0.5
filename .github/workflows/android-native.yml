@@ -7,11 +7,6 @@ name: Android natif (React Native)
 #   the GitHub environment "play-upload" (the owner approves each run there), builds nothing and installs nothing (mobile/docs/RELEASE.md).
 # Nothing is ever uploaded to Google Play by this workflow.
 on:
-  push:
-    branches: [claude/tender-faraday-89ijgk]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/android-native.yml"
   pull_request:
     paths:
       - "mobile/**"

@@ -279,9 +279,6 @@ window.lastCloudSync = 0;
 window.SPORTS_CONFIG = {};       // Sera rempli par la table 'sports'
 window.TALENT_PATHS = [];        // Sera rempli par la table 'talent_paths' (si existante) ou géré par l'UI
 window.TALENT_TREE = {};         // Sera rempli par la table 'talents'
-window.FUN_STATS_DB = [];        // Sera rempli par la table 'fun_stats'
-window.MOBS_DB = [];             // Sera rempli par la table 'mobs'
-window.BOSS_DB = [];             // Sera rempli par la table 'bosses'
 window.ACHIEVEMENTS_DB = [];     // Sera rempli par la table 'achievements_config'
 window.SHOP_DB = [];             // Sera rempli par la table 'shop_items'
 

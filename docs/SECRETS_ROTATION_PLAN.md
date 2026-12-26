@@ -42,7 +42,7 @@ Une fonction Netlify `functions/<nom>.mjs` ne lit que les noms de sa ligne. Un s
 | `RESEND_API_KEY` | `assistance` | l'e-mail d'une demande d'aide arrive |
 | `ROUTING_API_KEY` | `route-plan` | un calcul d'itinéraire répond |
 | `SUPABASE_DB_URL` | `tools/supabase-backup.ps1`, sur le poste qui sauvegarde | une sauvegarde se termine |
-| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | travail `publish` de `android-native.yml`, travail `sign` de `android-twa.yml` | build signé lancé depuis `main` |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` | travail `publish` de `android-native.yml` | build signé lancé depuis `main` |
 | `IOS_DIST_P12_BASE64`, `IOS_DIST_P12_PASSWORD`, `IOS_PROFILE_BASE64`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` | `ios-testflight.yml`, environnement `testflight` | envoi TestFlight |
 | `NETLIFY_DATABASE_URL`, `NETLIFY_DATABASE_URL_UNPOOLED`, `LEMONSQUEEZY_WEBHOOK_SECRET` | **aucun fichier du dépôt** (services abandonnés) | aucun : supprimer la variable et fermer l'accès chez le fournisseur |
 

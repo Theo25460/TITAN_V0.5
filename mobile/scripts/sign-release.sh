@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Signs a finished, already checked APK and App Bundle with one key, and proves the result: right key, same content.
 # The build signs with a throwaway key; the Play upload key only meets this script, in a job that builds nothing (see
-# .github/workflows/android-native.yml, android-twa.yml and mobile/docs/RELEASE.md).
+# .github/workflows/android-native.yml and mobile/docs/RELEASE.md).
 #
 #   sign-release.sh <candidate.apk> <candidate.aab> <signed.apk> <signed.aab>
 #

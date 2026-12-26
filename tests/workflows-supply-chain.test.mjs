@@ -71,7 +71,7 @@ test("the Play upload key is read only by a job of the play-upload environment, 
     }
     assert.doesNotMatch(text, /^\s+(?:pull_request_target|workflow_run):/m, `${file}: no privileged trigger`);
   }
-  assert.deepEqual(readers.sort(), ["android-native.yml/publish", "android-twa.yml/sign"]);
+  assert.deepEqual(readers.sort(), ["android-native.yml/publish"]);
 });
 
 test("the upload signature happens only when a person asks for it, after the emulator journey", () => {
@@ -81,8 +81,6 @@ test("the upload signature happens only when a person asks for it, after the emu
     assert.ok(condition.includes(part), `publish needs ${part}`);
   }
   assert.doesNotMatch(condition.replace("(needs.e2e.result == 'success' || !inputs.e2e)", ""), /\|\|/, "and nothing else opens it");
-  assert.match(code(workflows["android-twa.yml"]).split(/^jobs:\s*$/m)[0], /^on:\n  workflow_dispatch:/m);
-  assert.match(jobs(workflows["android-twa.yml"]).sign, /^    needs: bundle$/m, "the bundle is checked before it is signed");
 });
 
 test("the signing script checks the registered key, and each build rehearses it with a throwaway key", () => {
@@ -93,11 +91,9 @@ test("the signing script checks the registered key, and each build rehearses it 
   const build = jobs(workflows["android-native.yml"]).build;
   assert.match(build, /scripts\/sign-release\.sh/, "the path is proven on every build, without any secret");
   assert.match(build, /if [^\n]*scripts\/sign-release\.sh[^\n]*; then[^\n]*exit 1/, "including the refusal of another key");
-  for (const [file, name] of [["android-native.yml", "publish"], ["android-twa.yml", "sign"]]) {
-    const body = jobs(workflows[file])[name];
-    assert.match(body, /mobile\/scripts\/sign-release\.sh/, `${file}: same script`);
-    assert.ok(body.includes(`EXPECTED_SHA256: ${registered}`), `${file}: the key Google Play knows`);
-  }
+  const { publish } = jobs(workflows["android-native.yml"]);
+  assert.match(publish, /mobile\/scripts\/sign-release\.sh/, "same script");
+  assert.ok(publish.includes(`EXPECTED_SHA256: ${registered}`), "the key Google Play knows");
 });
 
 test("a pull request never sends the read-only production probes to the published site", () => {
