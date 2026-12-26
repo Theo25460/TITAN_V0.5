@@ -44,10 +44,56 @@ test("un changement refait pendant son propre envoi n'est pas perdu", () => {
   assert.equal(r.etat.attente.length, 1);
 });
 
-test("un refus du serveur se dit et ne repart pas en boucle", () => {
+const compte = (n, max = 5, plus = {}) => ({ library: { templates: Array.from({ length: n }, (_, k) => ({ id: ID(100 + k), title: `Du compte ${k}`, structure: squat() })), exercises: [], limits: { templates: max, exercises: 100 } }, ...plus });
+
+test("un refus du serveur se dit, ne repart pas en boucle, et le modèle reste sur l'appareil", () => {
   const e = M.appliquer(M.VIDE, modele(1)), envoi = M.aEnvoyer(e);
-  const r = M.recu(e, { library: { templates: [], exercises: [] }, refused: [{ id: ID(1), code: "FULL" }] }, envoi);
-  assert.deepEqual([r.refus.map((x) => [x.code, x.op.title]), r.etat.attente, r.etat.templates], [[["FULL", "Modèle 1"]], [], []]);
+  const r = M.recu(e, compte(5, 5, { refused: [{ id: ID(1), code: "FULL" }] }), envoi);
+  assert.deepEqual([r.refus.map((x) => [x.code, x.op.title]), r.etat.attente, r.etat.templates.length], [[["FULL", "Modèle 1"]], [], 6]);
+  assert.equal(r.etat.templates[0].title, "Modèle 1");
+  assert.ok(M.enAttente(r.etat, ID(1)), "il n'est que sur cet appareil, et cela se dit");
+  const garde = M.relire(JSON.parse(JSON.stringify(r.etat)));
+  assert.deepEqual(garde, r.etat, "fermée puis rouverte, l'application le retrouve");
+  const encore = M.recu(garde, compte(5));
+  assert.deepEqual([encore.etat.templates.length, encore.etat.attente.length, encore.refus.length], [6, 0, 0], "lire le compte ne l'efface pas et ne le renvoie pas");
+});
+
+test("une place se libère dans le compte : le modèle resté ici repart, un seul s'il n'y a qu'une place", () => {
+  let e = M.appliquer(M.appliquer(M.VIDE, modele(1)), modele(2));
+  const envoi = M.aEnvoyer(e);
+  e = M.recu(e, compte(5, 5, { refused: [{ id: ID(1), code: "FULL" }, { id: ID(2), code: "FULL" }] }), envoi).etat;
+  assert.equal(e.templates.length, 7);
+  e = M.recu(e, compte(4)).etat;
+  assert.deepEqual([e.attente.length, e.templates.length], [1, 6]);
+  e = M.recu(e, compte(4, 20)).etat;
+  assert.deepEqual([e.attente.length, e.templates.length], [2, 6]);
+});
+
+test("changer ou supprimer un modèle resté ici : il repart avec son changement, ou s'en va", () => {
+  const e = M.appliquer(M.VIDE, modele(1)), plein = M.recu(e, compte(5, 5, { refused: [{ id: ID(1), code: "FULL" }] }), M.aEnvoyer(e)).etat;
+  const change = M.appliquer(plein, modele(1, "Autre nom", 9000));
+  assert.deepEqual([change.attente.map((o) => o.title), change.templates[0].title, change.templates.length], [["Autre nom"], "Autre nom", 6]);
+  const parti = M.appliquer(plein, { do: "template_remove", id: ID(1), at: 9000 });
+  assert.equal(parti.templates.length, 5);
+  assert.equal(M.recu(parti, compte(5, 5, { refused: [] }), M.aEnvoyer(parti)).etat.templates.length, 5);
+});
+
+test("un modèle que le compte ne sait pas lire reste ici et ne repart pas seul ; changé plus tard ailleurs, c'est l'autre qui reste", () => {
+  const e = M.appliquer(M.VIDE, modele(1)), envoi = M.aEnvoyer(e);
+  const illisible = M.recu(e, compte(1, 5, { refused: [{ id: ID(1), code: "INVALID" }] }), envoi).etat;
+  assert.deepEqual([illisible.templates.length, illisible.attente.length], [2, 0]);
+  assert.equal(M.recu(illisible, compte(1)).etat.attente.length, 0);
+  const ailleurs = M.recu(e, { library: { templates: [{ id: ID(1), title: "Changé ailleurs", structure: squat() }], exercises: [] }, refused: [{ id: ID(1), code: "OLDER" }] }, envoi);
+  assert.deepEqual([ailleurs.etat.templates.map((t) => t.title), ailleurs.refus.map((r) => [r.code, r.nom])], [["Changé ailleurs"], [["OLDER", "Modèle 1"]]]);
+});
+
+test("« Annuler » remet un modèle supprimé, même quand la liste dépasse la limite", () => {
+  let e = { ...M.VIDE, limits: { templates: 20, exercises: 100 } };
+  for (let n = 1; n <= 12; n++) e = M.appliquer(e, modele(n));
+  e = M.appliquer({ ...e, limits: { templates: 5, exercises: 100 } }, { do: "template_remove", id: ID(3), at: 9000 });
+  assert.equal(M.refus(e, modele(3)), "plein");
+  assert.equal(M.refus(e, modele(3), { retour: true }), null);
+  assert.equal(M.refus(e, modele(3, " "), { retour: true }), "sansNom");
 });
 
 test("ce qui est refusé avant d'être gardé : sans nom, vide, plein, nom déjà pris", () => {

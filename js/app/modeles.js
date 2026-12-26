@@ -64,7 +64,7 @@
       else if (quoi === "supprimer") {
         d.close();
         B().changer({ do: "template_remove", id });
-        UI.message({ texte: t("supprime"), action: { libelle: texte("commun.annuler"), faire: () => { const non = B().changer({ do: "template", ...la }); if (non) UI.message({ texte: direRefus(non) }); } } });
+        UI.message({ texte: t("supprime"), action: { libelle: texte("commun.annuler"), faire: () => { const non = B().changer({ do: "template", ...la }, { retour: true }); if (non) UI.message({ texte: direRefus(non) }); } } });
       }
     });
     return d;

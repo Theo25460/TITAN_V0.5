@@ -25,8 +25,8 @@ function compte(id, { drapeau = true, enLigne = true } = {}) {
   globalThis.TitanUI = { texte: (cle, v) => `${cle} ${v?.nom || ""}`, message: ({ texte }) => messages.push(texte) };
 }
 /** Un compte sur le serveur : il garde les opérations et rend toute la bibliothèque. */
-function compteSimule({ refuse = [] } = {}) {
-  const templates = [];
+function compteSimule({ refuse = [], deja = 0 } = {}) {
+  const templates = Array.from({ length: deja }, (_, n) => ({ id: ID(500 + n), title: `Du compte ${n}`, structure }));
   return (nom, args) => {
     for (const { do: quoi, at: _, ...m } of args?.p_ops || []) { if (refuse.includes(m.id)) continue; const i = templates.findIndex((x) => x.id === m.id); if (i >= 0) templates.splice(i, 1); if (quoi === "template") templates.unshift(m); }
     const library = { v: 1, templates: [...templates], exercises: [], limits: { templates: 5, exercises: 100 } };
@@ -84,11 +84,14 @@ test("la limite de l'offre se dit avant l'envoi ; TITAN+ en a vingt", () => {
 });
 
 test("un modèle refusé par le compte se dit, et la réponse d'un ancien compte ne s'écrit pas dans le nouveau", async () => {
-  compte(A); serveur = compteSimule({ refuse: [ID(1)] });
+  compte(A); serveur = compteSimule({ refuse: [ID(1)], deja: 5 });
   B.changer(poser(1, "Bas du corps"));
   await B.accorder();
-  assert.deepEqual([B.etat().templates.length, B.etat().attente.length], [0, 0]);
-  assert.match(messages[0], /serveur Bas du corps/);
+  assert.deepEqual([B.etat().templates[0].title, B.etat().templates.length, B.etat().attente.length], ["Bas du corps", 6, 0], "il reste sur l'appareil");
+  assert.ok(B.enAttente(ID(1)));
+  assert.match(messages[0], /comptePlein Bas du corps/);
+  await B.accorder({ relire: true });
+  assert.deepEqual([messages.length, B.etat().templates.length], [1, 6], "dit une fois, gardé ensuite");
 
   compte(A);
   let suite; const attendre = new Promise((ok) => { suite = ok; }), simule = compteSimule();
@@ -101,6 +104,33 @@ test("un modèle refusé par le compte se dit, et la réponse d'un ancien compte
   assert.equal(memoire.get(`${B.DEBUT}${C}`), undefined);
   assert.equal(B.etat().templates.length, 0);
   assert.equal(JSON.parse(memoire.get(`${B.DEBUT}${A}`)).attente.length, 1, "il repartira avec son compte");
+});
+
+test("un changement fait pendant que le compte se relit part aussitôt après", async () => {
+  compte(A); const simule = compteSimule();
+  let suite; const attendre = new Promise((ok) => { suite = ok; });
+  serveur = async (nom, args) => { if (!args) await attendre; return simule(nom, args); };
+  const lecture = B.accorder({ relire: true });
+  await Promise.resolve();
+  B.changer(poser(1));
+  assert.ok(B.enAttente(ID(1)));
+  suite();
+  await lecture;
+  assert.ok(!B.enAttente(ID(1)));
+  assert.equal(B.etat().templates.length, 1);
+});
+
+test("supprimer puis annuler remet le modèle, même quand TITAN+ est fini", async () => {
+  compte(A); serveur = compteSimule(); globalThis.titanIsElite = () => true;
+  for (let n = 1; n <= 7; n++) assert.equal(B.changer(poser(n)), null);
+  globalThis.titanIsElite = () => false;
+  await B.accorder({ relire: true });
+  const la = B.modele(ID(2));
+  B.changer({ do: "template_remove", id: ID(2) });
+  assert.equal(B.changer({ do: "template", ...la }), "plein");
+  assert.equal(B.changer({ do: "template", ...la }, { retour: true }), null);
+  assert.equal(B.etat().templates.length, 7);
+  delete globalThis.titanIsElite;
 });
 
 test("un appareil plein le dit au lieu de faire croire que c'est gardé", () => {

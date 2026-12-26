@@ -123,3 +123,12 @@ test("chaque page qui range par sport charge la lecture des séances combinées 
     assert.ok(structure > 0 && structure < html.indexOf("/js/sport-insights.js"), page);
   }
 });
+
+test("corriger une série d'une séance combinée ne la transforme pas en kilos ; seule, elle compte toujours ses kilos", () => {
+  require("../js/app/sessions.js");
+  const serie = [{ name: "Squat", kind: "weighted", setRows: [{ weight: 85, reps: 6, rir: null }] }], l = { ...enchainement(1), unit: "min", val: 65 };
+  const apres = TitanSessions.applyLocally(l, { exercises: serie });
+  assert.deepEqual([apres.val, apres.unit, apres.details.exercises[0].volume], [65, "min", 510]);
+  const seule = { sport: "muscu_gym", unit: "kg", val: 400, details: { exercises: [{ name: "Squat", setRows: [{ weight: 80, reps: 5 }] }] } };
+  assert.deepEqual([TitanSessions.applyLocally(seule, { exercises: serie }).val, TitanSessions.applyLocally(seule, { exercises: serie }).unit], [510, "kg"]);
+});

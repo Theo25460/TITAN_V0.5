@@ -116,6 +116,28 @@ begin
   -- A correction leaves it where it is: what was done is read from the exercises.
   v := public.titan_update_training_session(l.id, l.revision, '{"note":"plus lourd","exercises":[{"name":"Squat","kind":"weighted","setRows":[{"weight":85,"reps":6,"rir":null}]}]}'::jsonb);
   assert v #> '{details,structure}' = good and (v ->> 'val')::numeric = 510, 'B: corrected, the plan is still there: ' || v::text;
+
+  -- Several sports on one line: a corrected set leaves the minutes, the duration can be corrected although there are sets.
+  select * into r from public.titan_submit_training_session('running', 'cardio', 75, 'min', '{"client_event_id":"00000000-0000-4000-8000-0000000002a1","duration":75,"unitOverride":"min","elevation":120,"extras":{"distance_unknown":true},
+    "structure":{"v":1,"parts":[{"sport":"running","done":{"min":45,"km":8}},{"sport":"transition"},{"sport":"muscu_gym","done":{"min":30},"blocks":[{"name":"Squat","sets":[{"done":{"reps":6,"kg":80}}]}]}]},
+    "exercises":[{"name":"Squat","kind":"weighted","setRows":[{"weight":80,"reps":6,"rir":null}],"sets":1,"volume":480,"totalReps":6}]}'::jsonb, now() - interval '20 hours');
+  v := public.titan_update_training_session(r.log_id::uuid, 1, '{"exercises":[{"name":"Squat","kind":"weighted","setRows":[{"weight":85,"reps":6,"rir":null}]}]}'::jsonb);
+  assert (v ->> 'val')::numeric = 75 and v ->> 'unit' = 'min' and coalesce(v #>> '{details,unitOverride}', 'min') = 'min' and coalesce((v #>> '{details,val1}')::numeric, 75) = 75
+     and (v #>> '{details,exercises,0,volume}')::numeric = 510, 'B: combined: a set corrected, still 75 minutes: ' || v::text;
+  v := public.titan_update_training_session(r.log_id::uuid, 2, '{"val":70,"duration":70}'::jsonb);
+  assert (v ->> 'val')::numeric = 70 and v ->> 'unit' = 'min' and (v #>> '{details,duration}')::numeric = 70 and (v #>> '{details,exercises,0,volume}')::numeric = 510, 'B: combined: the duration corrected: ' || v::text;
+  assert not public.titan_session_gaps_v1(r.log_id::uuid) ?| array['distance', 'elevation'], 'B: combined: no distance of one sport for the whole: ' || public.titan_session_gaps_v1(r.log_id::uuid)::text;
+  begin
+    perform public.titan_update_training_session(l.id, l.revision + 1, '{"val":400}'::jsonb);
+    assert false, 'B: a single sport keeps its rule: the volume comes from the sets';
+  exception when others then assert sqlerrm = 'EXERCISE_VOLUME_READ_ONLY', 'B: ' || sqlerrm; end;
+  -- A triathlon keeps its kilometres, and can still receive the elevation it lacks. One sport without distance can receive one, as before.
+  select * into r from public.titan_submit_training_session('triathlon', 'cardio', 25.75, 'km', '{"client_event_id":"00000000-0000-4000-8000-0000000002a2","duration":82,
+    "structure":{"v":1,"parts":[{"sport":"swimming","done":{"min":16,"m":750}},{"sport":"cycling_road","done":{"min":40,"km":20}},{"sport":"running","done":{"min":26,"km":5}}]}}'::jsonb, now() - interval '30 hours');
+  v := public.titan_update_training_session(r.log_id::uuid, 1, '{"val":26}'::jsonb);
+  assert (v ->> 'val')::numeric = 26 and v ->> 'unit' = 'km', 'B: triathlon: ' || v::text;
+  select * into r from public.titan_submit_training_session('running', 'cardio', 40, 'min', '{"client_event_id":"00000000-0000-4000-8000-0000000002a3","duration":40,"unitOverride":"min","extras":{"distance_unknown":true}}'::jsonb, now() - interval '40 hours');
+  assert public.titan_session_gaps_v1(r.log_id::uuid) ? 'distance', 'B: one sport: the distance can still be completed';
 end $$;
 reset role;
 do $$
@@ -160,7 +182,7 @@ begin
 
   -- The latest change wins, whatever the order of arrival. Sent twice, the same change is the same.
   r := pg_temp.save(pg_temp.tpl(t[1], 'Ancien nom', '-20 minutes'));
-  assert r -> 'refused' = '[]'::jsonb and pg_temp.titles(r) = 'Footing|Jambes du lundi', 'C: an older change is left aside: ' || r::text;
+  assert r -> 'refused' = jsonb_build_array(jsonb_build_object('id', t[1], 'code', 'OLDER')) and pg_temp.titles(r) = 'Footing|Jambes du lundi', 'C: an older change is left aside, and it is said: ' || r::text;
   one := pg_temp.tpl(t[1], 'Jambes', '-5 minutes');
   assert pg_temp.titles(pg_temp.save(one)) = 'Footing|Jambes' and pg_temp.titles(pg_temp.save(one)) = 'Footing|Jambes', 'C: a later one replaces it, in its place';
   -- A clock a year ahead counts as now: it does not lock the template.
@@ -171,7 +193,8 @@ begin
   -- Removed: nothing left to read, not brought back by a device that was offline, brought back by « Annuler ».
   r := pg_temp.save(pg_temp.rem('template_remove', t[1], '-4 minutes'), pg_temp.rem('exercise_remove', e, '-4 minutes'), pg_temp.rem('template_remove', t[9], '0'));
   assert pg_temp.titles(r) = 'Footing' and r #> '{library,exercises}' = '[]'::jsonb and r -> 'refused' = '[]'::jsonb, 'C: removed: ' || r::text;
-  assert pg_temp.titles(pg_temp.save(pg_temp.tpl(t[1], 'Jambes', '-6 minutes'))) = 'Footing', 'C: an older change does not bring it back';
+  r := pg_temp.save(pg_temp.tpl(t[1], 'Jambes', '-6 minutes'), pg_temp.rem('template_remove', t[1], '-6 minutes'));
+  assert pg_temp.titles(r) = 'Footing' and r -> 'refused' = jsonb_build_array(jsonb_build_object('id', t[1], 'code', 'OLDER')), 'C: an older change does not bring it back, and it is said once: ' || r::text;
   assert pg_temp.titles(pg_temp.save(pg_temp.tpl(t[1], 'Jambes', '-3 minutes', full_plan))) = 'Footing|Jambes', 'C: « Annuler » does, in its place';
   -- « Strength, then running »: the parts without a target stay in the template.
   select c.v -> 's' into chain from qa_cases, jsonb_array_elements(j -> 'valides') c(v) where jsonb_path_exists(c.v, '$.s.parts[*] ? (@.sport == "transition" && !exists(@.plan) && !exists(@.done))');

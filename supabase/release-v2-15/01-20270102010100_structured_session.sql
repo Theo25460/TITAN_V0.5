@@ -18,11 +18,12 @@ end $titan_guard$;
 --     recorded: private.titan_structure_ok(jsonb), the same rules and limits as the applications. A structure that breaks them is refused
 --     (SESSION_STRUCTURE_INVALID, 22023), never cut. The check runs only when a session carries a structure, and again only if it changes:
 --     the sessions without one cost nothing. Existing fields are untouched: the published versions read what they always read;
+--   * a session of several sports (private.titan_combined_session(jsonb)) keeps its minutes or its kilometres when a set is corrected;
 --   * private.titan_session_templates and private.titan_custom_exercises: no direct access, erased with the account, in the account's export
 --     (sessionTemplates, customExercises);
 --   * public.titan_session_library_v1(): my templates, my exercises, my limits;
---   * public.titan_session_library_save_v1(ops): 1 to 20 changes at once, applied in order. One change refused (« FULL », « INVALID ») does not
---     stop the others. Between two devices the latest change wins; a clock ahead counts as now. 5 templates, 20 with an eligible TITAN+
+--   * public.titan_session_library_save_v1(ops): 1 to 20 changes at once, applied in order. One change refused (« FULL », « INVALID », « OLDER »)
+--     does not stop the others. Between two devices the latest change wins; a clock ahead counts as now. 5 templates, 20 with an eligible TITAN+
 --     (the rule of public.titan_save_profile_state, coach seats included), 100 exercises. A larger library left by an ended TITAN+ is kept and
 --     stays editable: it does not grow. A removed template or exercise leaves its identifier and its date (90 days, erased by the daily
 --     purge private.titan_purge_expired_data_v1; the last 200 at most), nothing else, so that a device that was offline does not bring it back.
@@ -31,7 +32,8 @@ end $titan_guard$;
 -- itself. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
 -- Rollback: drop trigger titan_training_structure_insert on public.training_logs; drop trigger titan_training_structure_update on
--- public.training_logs; drop function public.titan_session_library_save_v1(jsonb), public.titan_session_library_v1(),
+-- public.training_logs; run again private.titan_update_training_session of 20261226040300 and private.titan_session_gaps of 20261226090100, then
+-- drop function private.titan_combined_session(jsonb); drop function public.titan_session_library_save_v1(jsonb), public.titan_session_library_v1(),
 -- private.titan_session_library(uuid), private.titan_guard_session_structure(), private.titan_structure_ok(jsonb),
 -- private.titan_structure_measures_ok(jsonb, jsonb), private.titan_structure_text_ok(jsonb, integer), private.titan_export_extras_v1(uuid);
 -- alter function private.titan_export_extras_before_session_library_v1(uuid) rename to titan_export_extras_v1; then, only if the owner accepts to
@@ -143,7 +145,164 @@ create trigger titan_training_structure_update before update of details on publi
   for each row when (new.details ? 'structure' and new.details -> 'structure' is distinct from old.details -> 'structure')
   execute function private.titan_guard_session_structure();
 
--- 3. The library. removed: the content is erased, the identifier stays 90 days. created_at orders the list, the latest first.
+-- 3. Several sports on one line of the journal. Its total belongs to all its parts: correcting a set leaves the minutes as they are, its duration can
+-- be corrected although it has exercises, and the distance of a watch, which would be that of one part only, is not offered for the whole.
+create or replace function private.titan_combined_session(p_details jsonb)
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $function$
+  select count(*) > 1 from jsonb_array_elements(case when jsonb_typeof(p_details #> '{structure,parts}') = 'array' then p_details #> '{structure,parts}' else '[]'::jsonb end) p
+   where p ->> 'sport' is distinct from 'transition';
+$function$;
+revoke all on function private.titan_combined_session(jsonb) from public, anon, authenticated;
+
+-- private.titan_update_training_session of 20261226040300, with these two rules. Its rights do not change.
+create or replace function private.titan_update_training_session(p_id uuid, p_revision integer, p_patch jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '5s'
+as $function$
+declare
+ u uuid:=auth.uid();l public.training_logs%rowtype;v public.training_logs%rowtype;
+ ex jsonb;s jsonb;all_ex jsonb:='[]';rows jsonb;clean_rows jsonb;
+ weight numeric;reps numeric;rir numeric;volume numeric;total_reps numeric;max_weight numeric;total_volume numeric:=0;all_reps numeric:=0;
+ extra record;clean_extras jsonb;
+ kind text;seconds numeric;hold_seconds numeric;all_hold_seconds numeric:=0;
+ effort jsonb;raised boolean:=false;
+begin
+ if u is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ perform 1 from public.profiles where id=u and not coalesce(is_suspended,false) for update;
+ if not found then raise exception 'PROFILE_UNAVAILABLE' using errcode='42501'; end if;
+ select * into l from public.training_logs where id=p_id and user_id=u for update;
+ if not found then raise exception 'SESSION_NOT_FOUND' using errcode='42501'; end if;
+ if p_revision is null or l.revision<>p_revision then raise exception 'SESSION_VERSION_CONFLICT' using errcode='PT409'; end if;
+ if p_patch is null or jsonb_typeof(p_patch)<>'object' or octet_length(p_patch::text)>100000 then raise exception 'PATCH_INVALID' using errcode='22023'; end if;
+ if exists(select 1 from jsonb_object_keys(p_patch) k where k not in ('val','date','note','duration','archived','exercises','extras')) then raise exception 'PATCH_INVALID' using errcode='22023';end if;
+ v:=l;
+ if p_patch ? 'val' then
+  if jsonb_typeof(p_patch->'val')<>'number' then raise exception 'SESSION_INVALID' using errcode='22023'; end if;
+  v.val:=(p_patch->>'val')::numeric;
+  if jsonb_typeof(l.details->'exercises')='array' and jsonb_array_length(l.details->'exercises')>0 and v.val<>l.val and not private.titan_combined_session(l.details) then
+   raise exception 'EXERCISE_VOLUME_READ_ONLY' using errcode='22023';end if;
+  v.details:=jsonb_set(coalesce(v.details,'{}'),'{val1}',to_jsonb(v.val));
+ end if;
+ if p_patch ? 'exercises' then
+  if jsonb_typeof(l.details->'exercises') is distinct from 'array' or jsonb_array_length(l.details->'exercises')=0 then raise exception 'EXERCISE_SESSION_REQUIRED';end if;
+  if jsonb_typeof(p_patch->'exercises') is distinct from 'array' or jsonb_array_length(p_patch->'exercises') not between 1 and 30 then raise exception 'EXERCISES_INVALID';end if;
+  for ex in select value from jsonb_array_elements(p_patch->'exercises') loop
+   if jsonb_typeof(ex)<>'object' or jsonb_typeof(ex->'name') is distinct from 'string' or length(trim(ex->>'name')) not between 1 and 120 then raise exception 'EXERCISE_NAME_INVALID';end if;
+   kind:=coalesce(ex->>'kind','weighted');
+   if kind not in ('weighted','bodyweight','hold') then raise exception 'EXERCISE_KIND_INVALID';end if;
+   rows:=ex->'setRows';
+   if jsonb_typeof(rows) is distinct from 'array' or jsonb_array_length(rows) not between 1 and 30 then raise exception 'SETS_INVALID';end if;
+   clean_rows:='[]';volume:=0;total_reps:=0;max_weight:=0;hold_seconds:=0;
+   for s in select value from jsonb_array_elements(rows) loop
+    if jsonb_typeof(s->'weight') is distinct from 'number' then raise exception 'SET_INVALID';end if;
+    weight:=(s->>'weight')::numeric;rir:=null;
+    if weight<0 or weight>1000 then raise exception 'SET_INVALID';end if;
+    if kind='hold' then
+     if jsonb_typeof(s->'seconds') is distinct from 'number' then raise exception 'SET_INVALID';end if;
+     seconds:=(s->>'seconds')::numeric;
+     if seconds<1 or seconds>3600 or seconds<>trunc(seconds) then raise exception 'SET_INVALID';end if;
+     if s ? 'reps' and s->'reps'<>'null'::jsonb and s->'reps'<>'1'::jsonb then raise exception 'SET_INVALID';end if;
+     clean_rows:=clean_rows||jsonb_build_array(jsonb_build_object('weight',weight,'seconds',seconds,'rir',null));
+     hold_seconds:=hold_seconds+seconds;
+    else
+     if jsonb_typeof(s->'reps') is distinct from 'number' or (s ? 'seconds' and s->'seconds'<>'null'::jsonb) then raise exception 'SET_INVALID';end if;
+     reps:=(s->>'reps')::numeric;
+     if reps<1 or reps>500 or reps<>trunc(reps) then raise exception 'SET_INVALID';end if;
+     if s ? 'rir' and s->'rir'<>'null'::jsonb then
+       if jsonb_typeof(s->'rir') is distinct from 'number' then raise exception 'RIR_INVALID';end if;
+       rir:=(s->>'rir')::numeric;if rir<0 or rir>10 then raise exception 'RIR_INVALID';end if;
+     end if;
+     clean_rows:=clean_rows||jsonb_build_array(jsonb_build_object('weight',weight,'reps',reps,'rir',rir));
+     volume:=volume+weight*reps;total_reps:=total_reps+reps;
+    end if;
+    max_weight:=greatest(max_weight,weight);
+   end loop;
+   all_ex:=all_ex||jsonb_build_array(jsonb_build_object('name',left(trim(ex->>'name'),120),'variant',left(coalesce(ex->>'variant',''),100),
+     'equipment',left(coalesce(ex->>'equipment',''),100),'kind',kind,'holdSeconds',hold_seconds,'setRows',clean_rows,'sets',jsonb_array_length(clean_rows),'volume',volume,'totalReps',total_reps,
+     'weight',max_weight,'reps',round(total_reps/jsonb_array_length(clean_rows)),'rir',null));
+   total_volume:=total_volume+volume;all_reps:=all_reps+total_reps;all_hold_seconds:=all_hold_seconds+hold_seconds;
+  end loop;
+  v.details:=jsonb_set(v.details,'{exercises}',all_ex);
+  -- Several sports on one line: its minutes or its kilometres come from its parts, a corrected set does not turn them into kilos.
+  if not private.titan_combined_session(l.details) then
+   v.val:=case when total_volume>0 then total_volume when all_reps>0 then all_reps else round(all_hold_seconds/60,2) end;
+   v.unit:=case when total_volume>0 then 'kg' when all_reps>0 then 'reps' else 'min' end;
+   v.details:=jsonb_set(jsonb_set(v.details,'{val1}',to_jsonb(v.val)),'{unitOverride}',to_jsonb(v.unit));
+  end if;
+ end if;
+ if p_patch ? 'extras' then
+  v.details:=jsonb_set(v.details,'{extras}',private.titan_merge_session_metrics_v1(l.sport,coalesce(v.details->'extras','{}'::jsonb),p_patch->'extras'));
+ end if;
+ if p_patch ? 'date' then v.date:=(p_patch->>'date')::timestamptz;v.details:=jsonb_set(v.details,'{performedAt}',coalesce(to_jsonb(v.date),'null'::jsonb));end if;
+ if p_patch ? 'note' then
+  if jsonb_typeof(p_patch->'note')<>'string' then raise exception 'NOTE_INVALID' using errcode='22023';end if;
+  v.details:=jsonb_set(v.details,'{note}',to_jsonb(left(p_patch->>'note',2000)));
+ end if;
+ if p_patch ? 'duration' then
+  if p_patch->'duration'='null'::jsonb and v.unit not in ('min','h') then
+   v.details:=v.details-'duration'-'val2';
+   if jsonb_typeof(v.details->'gpxStats')='object' then v.details:=jsonb_set(v.details,'{gpxStats}',(v.details->'gpxStats')-'movingMinutes'-'durationSource');end if;
+  else
+   if jsonb_typeof(p_patch->'duration')<>'number' then raise exception 'DURATION_INVALID' using errcode='22023';end if;
+   if (p_patch->>'duration')::numeric<=0 or (p_patch->>'duration')::numeric>1440 then raise exception 'DURATION_INVALID' using errcode='22023';end if;
+   v.details:=jsonb_set(jsonb_set(v.details,'{val2}',p_patch->'duration'),'{duration}',p_patch->'duration');
+  end if;
+ end if;
+ if v.unit in ('min','h') and (p_patch ? 'val' or p_patch ? 'duration') then
+  v.details:=jsonb_set(jsonb_set(v.details,'{duration}',to_jsonb(v.val*case when v.unit='h' then 60 else 1 end)),'{val2}',to_jsonb(v.val*case when v.unit='h' then 60 else 1 end));end if;
+ if p_patch ?| array['val','duration','exercises','extras'] then v.details:=v.details-'summary';end if;
+ if p_patch ? 'archived' then
+  if jsonb_typeof(p_patch->'archived')<>'boolean' then raise exception 'ARCHIVE_INVALID' using errcode='22023';end if;
+  v.archived_at:=case when (p_patch->>'archived')::boolean then now() else null end;
+ end if;
+ if v.val is null or v.val<=0 or v.val>300000 or v.date is null or v.date>now()+interval '10 minutes' then raise exception 'SESSION_INVALID' using errcode='22023';end if;
+ -- The file keeps its own measure; the duration that counts is the one just written.
+ if p_patch ? 'duration' and jsonb_typeof(v.details->'gpxStats')='object' and private.titan_declared_minutes(v.details) is not null then
+  v.details:=jsonb_set(v.details,'{gpxStats,durationSource}',case when private.titan_declared_minutes(v.details) is distinct from public.titan_numeric_from_json(v.details->'gpxStats','movingMinutes') then '"declared"'::jsonb else 'null'::jsonb end);
+  if v.details#>'{gpxStats,durationSource}'='null'::jsonb then v.details:=v.details#-'{gpxStats,durationSource}';end if;
+ end if;
+ -- The effort of the corrected session, with the XP already granted.
+ if p_patch ?| array['val','duration','exercises'] and jsonb_typeof(l.details->'effort')='object' then
+  effort:=private.titan_session_effort(v.sport,v.unit,v.val,v.details)||jsonb_build_object('xp',l.details#>'{effort,xp}');
+  raised:=coalesce((effort->>'effort_minutes')::numeric>public.titan_numeric_from_json(l.details->'effort','effort_minutes'),false);
+  v.details:=jsonb_set(v.details,'{effort}',effort);
+ end if;
+ insert into public.training_revisions(user_id,log_id,snapshot) values(u,l.id,to_jsonb(l));
+ update public.training_logs set val=v.val,unit=v.unit,date=v.date,details=v.details,archived_at=v.archived_at,revision=l.revision+1 where id=l.id returning * into v;
+ if v.revision<>l.revision+1 then raise exception 'SESSION_REJECTED' using errcode='23514';end if;
+ if raised and coalesce((select max((e->>'score')::integer)>=8 from jsonb_array_elements(private.titan_session_risk(u,100)) e where e->>'id'=l.id::text),false) then
+  update public.training_logs set details=jsonb_set(v.details,'{effort}',l.details->'effort') where id=l.id returning * into v;
+ end if;
+ return to_jsonb(v);
+end $function$;
+
+-- private.titan_session_gaps of 20261226090100, without the distance of a combined session. Its rights do not change.
+create or replace function private.titan_session_gaps(p_log public.training_logs)
+returns text[]
+language sql
+stable
+set search_path = ''
+as $function$
+  select coalesce((
+    select array_remove(array[
+      case when s.unit in ('km', 'm') and p_log.unit in ('min', 'h') and not private.titan_combined_session(p_log.details)
+            and case when jsonb_typeof(p_log.details -> 'exercises') = 'array' then jsonb_array_length(p_log.details -> 'exercises') else 0 end = 0 then 'distance' end,
+      case when s.unit = 'km' and p_log.unit in ('km', 'min', 'h') and (p_log.unit = 'km' or not private.titan_combined_session(p_log.details)) and public.titan_numeric_from_json(p_log.details, 'elevation') is null then 'elevation' end,
+      case when public.titan_numeric_from_json(p_log.details -> 'extras', 'avg_hr') is null
+            and exists (select 1 from jsonb_array_elements(case when jsonb_typeof(s.extra_fields) = 'array' then s.extra_fields else '[]'::jsonb end) f
+                         where f ->> 'id' = 'avg_hr' and f -> 'visibleWhen' is null) then 'avg_hr' end
+    ], null)
+      from public.sports s where s.id = p_log.sport and p_log.archived_at is null), '{}'::text[]);
+$function$;
+
+-- 4. The library. removed: the content is erased, the identifier stays 90 days. created_at orders the list, the latest first.
 create table if not exists private.titan_session_templates (
   user_id uuid not null references auth.users(id) on delete cascade,
   id uuid not null,
@@ -279,8 +438,11 @@ begin
       select e.updated_at, not e.removed into last_change, present from private.titan_custom_exercises e where e.user_id = u and e.id = v_id;
       select count(*) into held from private.titan_custom_exercises e where e.user_id = u and not e.removed;
     end if;
-    -- Another device wrote later: its change stays, and the answer shows it.
-    if last_change > v_at then continue; end if;
+    -- Another device wrote later: its change stays, and the answer says so (« OLDER »), unless there is nothing left to say.
+    if last_change > v_at then
+      if present or v_do in ('template', 'exercise') then refused := refused || jsonb_build_array(jsonb_build_object('id', v_id, 'code', 'OLDER')); end if;
+      continue;
+    end if;
 
     if v_do = 'template_remove' then
       update private.titan_session_templates set title = '', structure = null, removed = true, updated_at = v_at where user_id = u and id = v_id;
@@ -310,7 +472,7 @@ $function$;
 revoke all on function public.titan_session_library_save_v1(jsonb) from public, anon;
 grant execute on function public.titan_session_library_save_v1(jsonb) to authenticated;
 
--- 4. The export: what the account can see. The structure of a session is already in trainingLogs.
+-- 5. The export: what the account can see. The structure of a session is already in trainingLogs.
 do $$ begin
   if to_regprocedure('private.titan_export_extras_before_session_library_v1(uuid)') is null then
     alter function private.titan_export_extras_v1(uuid) rename to titan_export_extras_before_session_library_v1;

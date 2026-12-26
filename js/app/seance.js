@@ -209,7 +209,7 @@
   /* ---------- Building the payload ---------- */
   /** cochees : « Retirer les non cochées » écarte ces séries de l'envoi, jamais de l'écran : l'enregistrement peut encore échouer. */
   function exercisesPayload(cochees = false) {
-    return S.exercises
+    return (S.parties ? SS().enOrdre(S.exercises) : S.exercises)
       .filter((e) => String(e.name || "").trim())
       .map((e) => {
         const kind = e.kind || "weighted";
@@ -222,6 +222,30 @@
       .filter((e) => e.setRows.length);
   }
 
+  /** Ce que la personne a tapé et que l'on ne peut pas garder tel quel : les mêmes règles pour une séance seule et pour plusieurs sports. */
+  function verifierChamps(fail, form = "") {
+    // A number the browser cannot parse (« 10-5 », or « 5,2 » where the comma is refused) reaches us as an empty field: it must not
+    // be saved silently as « distance unknown » or as no value at all.
+    // B2 (SIM-06): the decimal fields are text, so « 5,2 » and « 5.2 » both read 5.2; what still cannot be read is refused, never
+    // dropped (a weight read as 0, a distance read as unknown).
+    const unreadable = (k) => zone?.querySelector(`[data-k="${k}"]`)?.validity?.badInput === true || illegible(S[k]);
+    for (const k of ["distance", "meters", "elevation", "value"]) if (unreadable(k)) fail(t("erreurs.nombre"), k);
+    // SEA-06 : la limite ne se dit qu'une fois dépassée, dans l'erreur. Avant, la valeur était ramenée à la limite sans un mot.
+    const limite = (v, min, max, unite, champ) => {
+      const n = num(v), borne = (x) => x !== null && x !== undefined && x !== "" && Number.isFinite(Number(x)), dit = (x, u = unite) => `${F().number(Number(x), 2)}${u ? ` ${u}` : ""}`;
+      if (n === null || !((borne(min) && n < Number(min)) || (borne(max) && n > Number(max)))) return;
+      fail(borne(min) && borne(max) ? t("erreurs.entre", { min: dit(min, ""), max: dit(max) }) : borne(min) ? t("erreurs.auMoins", { min: dit(min) }) : t("erreurs.auPlus", { max: dit(max) }), champ);
+    };
+    limite(S.elevation, 0, 12000, "m", "elevation");
+    if (S.parties || ["strength", "bodyweight"].includes(form)) S.exercises.forEach((e, i) => (e.sets || []).forEach((x, j) => {
+      limite(x.weight, 0, 1000, "kg", `exercises.${i}.sets.${j}.weight`);
+      if (illegible(x.weight)) fail(t("erreurs.nombre"), `exercises.${i}.sets.${j}.weight`);
+    }));
+    for (const f of mesuresDuSport()) if (f.type === "number" && V.visible(f, S.extras)) {
+      if (illegible(S.extras[f.id])) fail(t("erreurs.nombre"), `extras.${f.id}`);
+      else limite(S.extras[f.id], f.min, f.max, f.unit, `extras.${f.id}`);
+    }
+  }
   /** Returns { data, errors, unit, val } ready for logActivity and for the XP preview. */
   function build({ cochees = false } = {}) {
     if (S.parties) return buildCombinee(cochees);
@@ -246,27 +270,7 @@
       data.val2 = Math.round(dur * 100) / 100;
       data.duration = data.val2;
     }
-    // A number the browser cannot parse (« 10-5 », or « 5,2 » where the comma is refused) reaches us as an empty field: it must not
-    // be saved silently as « distance unknown » or as no value at all.
-    // B2 (SIM-06): the decimal fields are text, so « 5,2 » and « 5.2 » both read 5.2; what still cannot be read is refused, never
-    // dropped (a weight read as 0, a distance read as unknown).
-    const unreadable = (k) => zone?.querySelector(`[data-k="${k}"]`)?.validity?.badInput === true || illegible(S[k]);
-    for (const k of ["distance", "meters", "elevation", "value"]) if (unreadable(k)) fail(t("erreurs.nombre"), k);
-    // SEA-06 : la limite ne se dit qu'une fois dépassée, dans l'erreur. Avant, la valeur était ramenée à la limite sans un mot.
-    const limite = (v, min, max, unite, champ) => {
-      const n = num(v), borne = (x) => x !== null && x !== undefined && x !== "" && Number.isFinite(Number(x)), dit = (x, u = unite) => `${F().number(Number(x), 2)}${u ? ` ${u}` : ""}`;
-      if (n === null || !((borne(min) && n < Number(min)) || (borne(max) && n > Number(max)))) return;
-      fail(borne(min) && borne(max) ? t("erreurs.entre", { min: dit(min, ""), max: dit(max) }) : borne(min) ? t("erreurs.auMoins", { min: dit(min) }) : t("erreurs.auPlus", { max: dit(max) }), champ);
-    };
-    limite(S.elevation, 0, 12000, "m", "elevation");
-    if (["strength", "bodyweight"].includes(form)) S.exercises.forEach((e, i) => (e.sets || []).forEach((x, j) => {
-      limite(x.weight, 0, 1000, "kg", `exercises.${i}.sets.${j}.weight`);
-      if (illegible(x.weight)) fail(t("erreurs.nombre"), `exercises.${i}.sets.${j}.weight`);
-    }));
-    for (const f of mesuresDuSport()) if (f.type === "number" && V.visible(f, S.extras)) {
-      if (illegible(S.extras[f.id])) fail(t("erreurs.nombre"), `extras.${f.id}`);
-      else limite(S.extras[f.id], f.min, f.max, f.unit, `extras.${f.id}`);
-    }
+    verifierChamps(fail, form);
     let unit = S_().unitOf(sport);
     if (form === "distance") {
       // Un fichier sans aucune heure est un itinéraire, pas une séance. Un fichier daté qui ne dit pas le temps en mouvement laisse l'écrire.
@@ -393,9 +397,12 @@
   function buildCombinee(cochees) {
     const at = performedAt(), dates = !at ? [[t("erreurs.date"), "date"]] : at.getTime() > Date.now() + 60000 ? [[t("erreurs.futur"), S.when === "other" ? "date" : "time"]] : [];
     const c = SS().combinee(S, { maxKm: MAX_DISTANCE_KM, maxKmh: MAX_AVERAGE_KMH }), exercises = exercisesPayload(cochees), erreurs = [...dates, ...c.erreurs];
+    verifierChamps((message, champ) => erreurs.push([message, champ]));
     for (const issue of (exercises.length && window.TitanTraining?.measureIssues?.({ exercises })) || []) erreurs.push([issue.message, "exercises.0.sets.0.reps"]);
-    const data = { note: S.note.trim(), tags: [], bio: S.rpe ? { rpe: S.rpe } : {}, extras: { ...c.extras, ...(num(S.extras.avg_hr) ? { avg_hr: S.extras.avg_hr } : {}) }, ...(exercises.length ? { exercises } : {}),
-      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }), structure: SS().structure(S, { cochees }) };
+    const data = { note: S.note.trim(), tags: [], bio: S.rpe ? { rpe: S.rpe } : {}, extras: { ...c.extras, ...collectExtras() }, ...(num(S.elevation) !== null ? { elevation: num(S.elevation) } : {}), ...(exercises.length ? { exercises } : {}),
+      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }) };
+    const structure = SS().structure(S, { cochees });
+    if (structure) data.structure = structure;
     return { data, errors: erreurs.map(([message]) => message), fields: erreurs.map(([, champ]) => champ), unit: c.unit, val: c.val, at, sport: c.sport };
   }
 
@@ -507,7 +514,7 @@
       quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
       routines: (window.state?.user?.gymRoutines || []).length, garderRoutine: !structuree() && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
       fichier: fichier(), correction: correction(), reprise: resumed ? ago(resumed.at) : "",
-      importer: forme === "distance" && !S.gpx && (Boolean(S.replaces) || !drapeau("screens.activityhub")),
+      importer: forme === "distance" && !S.gpx && !S.parties && (Boolean(S.replaces) || !drapeau("screens.activityhub")),
     };
   }
 
@@ -1260,7 +1267,13 @@
   }
   function ajouterSport() {
     const meme = memeSeance();
-    N().tous({ choisir: (sport) => { if (!meme()) return; SS().ajouterSport(S, sport); direct = false; suivreParties(`#partie-${S.parties.length - 1}`); } });
+    N().tous({ choisir: (sport) => { if (!meme()) return; ouvrirAPlusieurs(() => { SS().ajouterSport(S, sport); direct = false; suivreParties(`#partie-${S.parties.length - 1}`); }); } });
+  }
+  /** Ce que la séance à plusieurs sports ne garde pas se dit, et se remet d'un toucher. */
+  function ouvrirAPlusieurs(faire) {
+    const quoi = S.parties ? "" : SS().oublie(S), avant = quoi && structuredClone({ ...S, live: undefined, gpx: null }), meme = memeSeance();
+    faire();
+    if (quoi) UI.message({ texte: UI.texte(`modeles.oubli.${quoi}`), action: { libelle: UI.texte("commun.annuler"), faire: () => { if (!meme()) return; Object.assign(S, avant, { gpx: S.gpx }); suivreParties("[data-form-title]"); } } });
   }
   function retirerPartie(k) {
     const avant = structuredClone({ ...S, live: undefined, gpx: null }), nom = S.parties[k].sport, meme = memeSeance();
@@ -1275,6 +1288,13 @@
     for (const [nom, v] of Object.entries(SS().enChamps(plan))) if (v) cible[nom] = v;
     render(); persist();
     root.querySelector(`[data-rappel="${k ?? ""}"]`)?.focus({ preventScroll: true });
+  }
+  /** L'adresse « ?vue=modeles », qu'un lien d'une autre page donne : la liste s'ouvre une fois, même si la réponse du serveur arrive après. */
+  function ouvrirVueModeles() {
+    if (S?.step !== "pick" || new URLSearchParams(location.search).get("vue") !== "modeles" || !N().structuree()) return false;
+    address(() => history.replaceState(null, "", "/training"));
+    render(); mesModeles();
+    return true;
   }
   const mesModeles = () => void outils().then((ok) => { if (ok && S && !saving) window.TitanMesModeles.ouvrir({ commencer: (id) => ouvrirModele(id) }); });
   function garderModele() {
@@ -1577,7 +1597,7 @@
       case "autre-cote": return feuilleCotation();
       case "details-gpx": return detailsGpx();
       case "add-ex": return feuilleExercice(d.partie === undefined ? null : Number(d.partie));
-      case "detailler": SS().ouvrirParties(S); return suivreParties("#partie-0");
+      case "detailler": return ouvrirAPlusieurs(() => { SS().ouvrirParties(S); suivreParties("#partie-0"); });
       case "ajouter-sport": return ajouterSport();
       case "ajouter-transition": S.parties.push({ sport: SS().TRANSITION, durH: "", durM: "", durS: "", distance: "", meters: "" }); return suivreParties(`#partie-${S.parties.length - 1}`);
       case "monter-partie": SS().monter(S, i); return suivreParties(`#partie-${i - 1}`);
@@ -1796,7 +1816,7 @@
       if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
       return ouvrirSport(sport, { step: false });
     }
-    if (params.get("vue") === "modeles" && N().structuree()) { address(() => history.replaceState(null, "", "/training")); render(); return mesModeles(); }
+    if (ouvrirVueModeles()) return;
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».
     if (["import", "hub"].includes(params.get("mode")) && drapeau("screens.activityhub")) {
       S.step = "import";
@@ -1851,6 +1871,7 @@
   }
   window.addEventListener("titan:flags-updated", () => {
     prechauffer();
+    if (booted && ouvrirVueModeles()) return;
     if (booted && S?.step === "pick" && ["import", "hub"].includes(new URLSearchParams(location.search).get("mode")) && drapeau("screens.activityhub")) { S.step = "import"; render(); }
     else reponseTardive();
   });

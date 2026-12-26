@@ -167,6 +167,87 @@ test("course puis musculation : le titre dit les deux sports, la ligne du journa
   } finally { await context.close(); }
 });
 
+test("ouvrir plusieurs sports ne fait rien perdre sans le dire : « Annuler » remet le total ou les cotations", async () => {
+  const { page, context, aller, erreurs } = await ouvrir(s);
+  const annuler = () => page.locator(".toast").getByRole("button", { name: "Annuler" }).last();
+  try {
+    await aller("/training?sport=triathlon");
+    await page.locator('[data-k="durH"]').fill("2"); await page.locator('[data-k="distance"]').fill("51,5");
+    await page.getByRole("button", { name: "Détailler chaque sport" }).click();
+    await page.locator(".parties").waitFor();
+    assert.match(plat(await page.locator(".toast").last().innerText()), /Le total viendra de chaque sport/);
+    await annuler().click();
+    await page.locator('[data-k="durH"]').waitFor();
+    assert.deepEqual([await page.inputValue('[data-k="durH"]'), await page.inputValue('[data-k="distance"]'), await page.locator(".parties").count()], ["2", "51,5", 0]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  // Une épreuve dont l'application ne connaît pas les sports garde sa saisie : rien ne propose de la détailler.
+  const autre = await ouvrir(s);
+  try {
+    await autre.aller("/training?sport=obstacle_course");
+    await autre.page.locator('[data-k="durM"]').waitFor();
+    assert.equal(await autre.page.locator('[data-act="detailler"]').count(), 0);
+  } finally { await autre.context.close(); }
+});
+
+test("trail puis musculation : le dénivelé et le cardio affichés sont enregistrés, une valeur impossible se dit", async () => {
+  const serveur = bibliothequeSimulee(), { page, context, aller, erreurs } = await ouvrir(s, { serveur });
+  const mesure = async (id, v) => { const champ = page.locator(`[data-mesure="${id}"] input`); if (!(await champ.count())) await page.locator(`[data-ajouter="${id}"]`).click(); await champ.fill(v); };
+  try {
+    await aller("/training?sport=trail");
+    await page.locator('[data-k="distance"]').fill("8"); await page.locator('[data-k="durM"]').fill("50");
+    await mesure("elevation", "310");
+    await page.locator('[data-ajouter=""]').click(); await feuille(page).getByText("Ajouter un sport").click();
+    await feuille(page).locator("input[type=search]").fill("musculation"); await feuille(page).locator('[data-sport="muscu_gym"]').first().click();
+    await page.locator(".parties").waitFor(); await fermees(page);
+    assert.equal(await page.inputValue('[data-mesure="elevation"] input'), "310");
+    await mesure("avg_hr", "148");
+    await page.locator('[data-k="parties.1.durM"]').fill("30"); await page.locator('[data-k="parties.0.distance"]').fill("-8");
+    await page.locator('[data-act="save"]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset?.k === "parties.0.distance");
+    assert.equal(serveur.seances.length, 0);
+    await page.locator('[data-k="parties.0.distance"]').fill("8"); await page.locator('[data-act="save"]').click();
+    const { p_sport, p_val, p_unit, p_details: d } = await recue(serveur);
+    assert.deepEqual([p_sport, p_val, p_unit, d.elevation, Number(d.extras.avg_hr)], ["trail", 80, "min", 310, 148]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Mes modèles » s'ouvre aussi quand la réponse sur les fonctions ouvertes arrive après la page", async () => {
+  const { page, context, erreurs } = await ouvrir(s, { serveur: garni(), tardifs: true });
+  try {
+    await page.goto(`${s.base}/training?vue=modeles`, { waitUntil: "load" });
+    await page.locator("[data-tous]").first().waitFor();
+    assert.equal(await page.locator(FEUILLE).count(), 0);
+    await page.evaluate(() => window.lacherDrapeaux());
+    await feuille(page).locator("[data-m]").filter({ hasText: "Bas du corps" }).waitFor();
+    assert.equal(new URL(page.url()).search, "", "l'adresse ne la rouvrira pas au retour");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("un compte déjà plein : le modèle écrit hors ligne reste sur l'appareil, puis part quand une place se libère", async () => {
+  const serveur = bibliothequeSimulee({ coupee: true }), { page, context, aller, erreurs } = await ouvrir(s, { serveur });
+  const relire = () => page.evaluate(() => window.TitanBibliotheque.accorder({ relire: true })), titres = () => page.evaluate(() => window.TitanBibliotheque.etat().templates.map(m => m.title));
+  try {
+    await aller("/training?vue=modeles"); await bouton(page, "Créer un modèle").waitFor();
+    await page.evaluate(m => window.TitanBibliotheque.changer({ do: "template", ...m }), SQUAT);
+    for (let n = 0; n < 5; n++) serveur.templates.push({ ...structuredClone(TRIATHLON), id: `00000000-0000-4000-8000-00000000070${n}`, title: `Du compte ${n}` });
+    serveur.coupee = false;
+    await relire();
+    assert.match(plat(await page.locator(".toast").last().innerText()), /Ton compte est plein : « Bas du corps » reste sur cet appareil/);
+    assert.equal((await titres()).length, 6); assert.equal(serveur.templates.length, 5);
+    await aller("/training?vue=modeles");
+    const ligne = feuille(page).locator("[data-m]").filter({ hasText: "Bas du corps" });
+    await ligne.waitFor(); assert.match(plat(await ligne.innerText()), /Gardé sur cet appareil/);
+    serveur.templates.pop();
+    await relire();
+    assert.ok(serveur.templates.some(m => m.title === "Bas du corps"), "une place s'est libérée : il est parti");
+    assert.equal((await titres()).filter(x => x === "Bas du corps").length, 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("la séance prévue aujourd'hui vient en premier dans « Nouvelle séance » et s'ouvre en cibles", async () => {
   const jour = new Date().toLocaleDateString("en-US", { weekday: "long", timeZone: "Europe/Paris" }).toLowerCase(), prevoir = p => data => { data.profile.game_state.user.schedule = { ...data.profile.game_state.user.schedule, [jour]: p }; };
   const { page, context, aller, erreurs } = await ouvrir(s, { preparer: prevoir({ sport: "running", minutes: 45, note: "" }) });

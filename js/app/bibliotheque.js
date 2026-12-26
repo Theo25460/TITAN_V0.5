@@ -23,7 +23,7 @@
     return lu.etat;
   }
   function ecrire(suite) {
-    const texte = JSON.stringify(visiteur() ? { ...suite, attente: [] } : suite);
+    const texte = JSON.stringify(visiteur() ? { ...suite, attente: [], gardes: [] } : suite);
     if (texte === lu.brut && lu.cle === cle()) return true;
     try { root.localStorage.setItem(cle(), texte); } catch { return false; }
     root.dispatchEvent?.(new CustomEvent("titan:library-updated"));
@@ -31,11 +31,11 @@
   }
   const modele = (id) => etat().templates.find((m) => m.id === id) || null;
   const exercice = (id) => etat().exercises.find((e) => `mine:${e.id}` === id || e.id === id) || null;
-  const enAttente = (id) => etat().attente.some((o) => o.id === id);
+  const enAttente = (id) => M().enAttente(etat(), id);
 
-  /** Garde un changement, puis l'envoie. Rend null, ou le mot qui dit pourquoi il ne peut pas être gardé. */
-  function changer(op) {
-    const avant = etat(), demande = { ...op, at: Date.now() }, non = M().refus(avant, demande);
+  /** Garde un changement, puis l'envoie. Rend null, ou le mot qui dit pourquoi il ne peut pas être gardé. retour : « Annuler ». */
+  function changer(op, options = {}) {
+    const avant = etat(), demande = { ...op, at: Date.now() }, non = M().refus(avant, demande, options);
     if (non) return non;
     if (!ecrire(M().appliquer(avant, demande))) return "appareil";
     void accorder();
@@ -52,19 +52,18 @@
     const demander = async (nom, args) => { const { data, error } = await client.rpc(nom, args); if (error) throw error; return data; };
     const demande = (async () => {
       try {
-        for (let n = 0; n < TOURS && la() && etat().attente.length; n++) {
-          const ops = M().aEnvoyer(etat()), reponse = await demander("titan_session_library_save_v1", { p_ops: ops });
+        // Ce qui change pendant une réponse part au tour suivant.
+        for (let n = 0; n < TOURS && la(); n++) {
+          const ops = M().aEnvoyer(etat());
+          if (!ops.length && !relire && fraiche.cle === de && Date.now() - fraiche.a < FRAIS) return;
+          const reponse = ops.length ? await demander("titan_session_library_save_v1", { p_ops: ops }) : await demander("titan_session_library_v1");
           if (!la()) return;
           const r = M().recu(etat(), reponse, ops);
           ecrire(r.etat);
           fraiche = { cle: de, a: Date.now() };
-          for (const { op } of r.refus) root.TitanUI?.message?.({ texte: root.TitanUI.texte("modeles.refus.serveur", { nom: op.title || op.name || "" }) });
+          relire &&= ops.length > 0;
+          for (const { code, nom } of r.refus) root.TitanUI?.message?.({ texte: root.TitanUI.texte(`modeles.refus.${{ FULL: "comptePlein", OLDER: "autreAppareil" }[code] || "serveur"}`, { nom }) });
         }
-        if (!la() || (!relire && fraiche.cle === de && Date.now() - fraiche.a < FRAIS)) return;
-        const reponse = await demander("titan_session_library_v1");
-        if (!la()) return;
-        ecrire(M().recu(etat(), reponse).etat);
-        fraiche = { cle: de, a: Date.now() };
       } catch { /* la copie de cet appareil reste, et l'envoi reprendra */ }
     })();
     envoi = demande.finally(() => { envoi = null; });

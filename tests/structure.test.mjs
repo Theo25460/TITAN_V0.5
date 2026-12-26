@@ -138,3 +138,43 @@ test("les sports d'une séance, une fois chacun et sans les transitions", () => 
   assert.deepEqual(S.sportsDe(triathlon()), ["swimming", "cycling_road", "running"]);
   assert.deepEqual(S.sportsDe(seance()), ["muscu_gym"]);
 });
+
+test("une série sautée ne décale pas les suivantes : la troisième faite reste en face de sa cible", () => {
+  const cible = (reps) => ({ plan: { reps, kg: 60 } }), fait = (reps) => ({ weight: 60, reps });
+  const log = { sport: "muscu_gym", details: { exercises: [{ name: "Squat", kind: "weighted", setRows: [fait(8), fait(4)] }],
+    structure: { v: 1, parts: [{ sport: "muscu_gym", blocks: [{ name: "Squat", sets: [{ ...cible(8), done: { reps: 8, kg: 60 } }, cible(6), { ...cible(4), done: { reps: 4, kg: 60 } }] }] }] } } };
+  const dites = (l) => S.lire(l).parts[0].blocks[0].sets.map((x) => [x.plan?.reps, x.done?.reps]);
+  assert.deepEqual(dites(log), [[8, 8], [6, undefined], [4, 4]]);
+  log.details.exercises[0].setRows = [fait(8), fait(5)];
+  assert.deepEqual(dites(log), [[8, 8], [6, undefined], [4, 5]], "corrigée, elle garde sa place");
+  log.details.exercises[0].setRows = [fait(8), fait(6), fait(4)];
+  assert.deepEqual(dites(log), [[8, 8], [6, 6], [4, 4]], "une série ajoutée par une correction : plus aucune place à retrouver, l'ordre décide");
+});
+
+test("deux exercices du même nom : le fait va à celui qui a été fait", () => {
+  const bloc = (done) => ({ name: "Pompes", kind: "bodyweight", sets: [{ plan: { reps: 20 }, ...(done ? { done: { reps: 20 } } : {}) }] }), pompes = { name: "Pompes", kind: "bodyweight", setRows: [{ weight: 0, reps: 20 }] };
+  const log = (exercises, a, b) => ({ id: "p", sport: "hiit", val: 40, unit: "min", details: { duration: 40, exercises, structure: { v: 1, parts: [{ sport: "hiit", done: { min: 20 }, blocks: [bloc(a)] }, { sport: "bodyweight", done: { min: 20 }, blocks: [bloc(b)] }] } } });
+  const ou = (l) => S.enSeances(l).map((p) => p.details.exercises?.length || 0);
+  assert.deepEqual(ou(log([pompes], false, true)), [0, 1]);
+  assert.deepEqual(ou(log([pompes], true, false)), [1, 0]);
+  assert.deepEqual(ou(log([pompes, pompes], true, true)), [1, 1]);
+  assert.deepEqual(S.lire(log([pompes], false, true)).parts.map((p) => p.blocks[0].sets[0].done?.reps), [undefined, 20]);
+});
+
+test("une épreuve réduite à un sport garde sa cible et ses efforts ; sans cible, il n'y a rien à garder", () => {
+  const seule = { sport: "swimming", plan: { m: 1500 }, done: { min: 30, m: 1500 }, efforts: [{ name: "8 × 50 m", kind: "effort", sets: [{ plan: { m: 50 } }] }] };
+  const s = S.deSaisie({ sport: "triathlon", parties: [seule] });
+  assert.deepEqual(s.parts.map((p) => [p.sport, p.plan, p.done, p.blocks.length]), [["swimming", { m: 1500 }, { min: 30, m: 1500 }, 1]]);
+  assert.ok(S.valide(s));
+  assert.equal(S.deSaisie({ sport: "triathlon", parties: [{ sport: "swimming", done: { min: 30, m: 1500 } }] }), null);
+  assert.equal(S.deSaisie({ sport: "triathlon", parties: [] }), null);
+});
+
+test("un total corrigé après coup vaut aussi pour les analyses : chaque sport en garde sa part", () => {
+  const s = { id: "k", sport: "running", val: 60, unit: "min", details: { duration: 60, structure: { v: 1, parts: [{ sport: "running", done: { min: 60 } }, { sport: "muscu_gym", done: { min: 60 } }] } } };
+  assert.deepEqual(S.enSeances(s).map((p) => p.details.duration), [30, 30]);
+  assert.equal(S.partager([s]).reduce((n, p) => n + p.details.duration, 0), 60);
+  assert.deepEqual(S.lire(s).parts.map((p) => p.done.min), [60, 60], "la page de la séance montre ce que la personne a écrit");
+  const tri = { id: "t", sport: "triathlon", val: 40, unit: "km", details: { duration: 100, structure: { v: 1, parts: [{ sport: "cycling_road", done: { min: 70, km: 40 } }, { sport: "running", done: { min: 30, km: 10 } }] } } };
+  assert.deepEqual(S.enSeances(tri).map((p) => [p.val, p.details.duration]), [[32, 70], [8, 30]]);
+});

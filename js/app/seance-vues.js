@@ -39,7 +39,7 @@
     const forme = S_().formOf(sport), liste = [];
     const extras = S.extras || {}, avant = reference?.extras || {};
     if (forme === "distance" && (S_().hasElevation(sport) || rempli(S.elevation))) liste.push({ id: "elevation", k: "elevation", type: "number", label: t("denivele"), unit: "m", entier: true, valeur: S.elevation, gris: virgule(reference?.elevation) });
-    if (forme === "climbing") liste.push({ id: "attempts", k: "climbing.attempts", type: "number", label: t("essais"), entier: true, valeur: S.climbing?.attempts, gris: "" });
+    if (forme === "climbing" && !S.parties) liste.push({ id: "attempts", k: "climbing.attempts", type: "number", label: t("essais"), entier: true, valeur: S.climbing?.attempts, gris: "" });
     // N2 : une épreuve détaillée sport par sport a déjà ces quatre mesures dans ses parties.
     const contrat = duContrat(sport, extras).filter((f) => visible(f, extras) && !(S.parties && DES_PARTIES.includes(f.id) && !rempli(extras[f.id])));
     const coeur = contrat.filter((f) => f.id === "avg_hr");

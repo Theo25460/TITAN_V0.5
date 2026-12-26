@@ -49,8 +49,8 @@ export function bibliothequeSimulee({ limite = 5, coupee = false, absente = fals
   return s;
 }
 
-/** Une page connectée. `drapeau` ouvre N2 ; `serveur` est partagé entre deux appareils d'un même compte. */
-export async function ouvrir({ base, browser }, { nom = "regulier", width = 390, height = 844, drapeau = true, drapeaux = {}, serveur = bibliothequeSimulee(), preparer = null, horloge = null, echelle = 1 } = {}) {
+/** Une page connectée. `drapeau` ouvre N2 ; `tardifs` : la réponse sur les fonctions ouvertes attend window.lacherDrapeaux() ; `serveur` est partagé entre deux appareils d'un même compte. */
+export async function ouvrir({ base, browser }, { nom = "regulier", width = 390, height = 844, drapeau = true, drapeaux = {}, tardifs = false, serveur = bibliothequeSimulee(), preparer = null, horloge = null, echelle = 1 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: echelle, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700 });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
@@ -59,7 +59,8 @@ export async function ouvrir({ base, browser }, { nom = "regulier", width = 390,
   Object.assign(data.flags, drapeau ? { "screens.structure": true } : {}, drapeaux);
   preparer?.(data);
   await context.exposeFunction("serveurModeles", (n, args) => serveur.repondre(n, args));
-  const script = `${connectedScript(data)};(() => { const c = window.titanClient, rpc = c.rpc.bind(c); c.rpc = (n, args) => n.startsWith("titan_session_library") ? window.serveurModeles(n, args ? JSON.parse(JSON.stringify(args)) : null) : rpc(n, args);
+  const script = `${connectedScript(data)};(() => { const c = window.titanClient, rpc = c.rpc.bind(c); const lache = ${tardifs} ? new Promise(ok => { window.lacherDrapeaux = ok; Object.keys(localStorage).filter(k => k.startsWith("titan_flags_v1:")).forEach(k => localStorage.removeItem(k)); }) : null;
+    c.rpc = (n, args) => lache && n === "titan_feature_flags_v1" ? lache.then(() => rpc(n, args)) : n.startsWith("titan_session_library") ? window.serveurModeles(n, args ? JSON.parse(JSON.stringify(args)) : null) : rpc(n, args);
     const envoyer = window.fetch; window.fetch = async (u, o) => { if (!/\\/rpc\\/titan_submit_training_session$/.test(String(u?.url || u))) return envoyer(u, o);
       const r = navigator.onLine ? await window.serveurModeles("titan_submit_training_session", JSON.parse(o.body)) : null; if (!r) throw new TypeError("Failed to fetch"); return new Response(JSON.stringify(r), { status: 200, headers: { "content-type": "application/json" } }); }; })();`;
   await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));

@@ -98,14 +98,18 @@
   const blocFait = (e) => bloc({ name: e?.name, variant: e?.variant, kind: e?.kind, sets: liste(e?.setRows).map((r) => ({ done: serieFaite(r) })) });
   const minutesDe = (log) => { const d = nombre(log?.details?.duration) ?? nombre(log?.details?.val2); return d > 0 ? d : log?.unit === "min" ? nombre(log.val) : log?.unit === "h" ? nombre(log.val) * 60 : null; };
 
-  /** Chaque exercice du journal rejoint le bloc qui porte son nom, une seule fois. @returns {any[][][]} par partie, par bloc */
+  /** Chaque exercice du journal rejoint le bloc qui porte son nom, une seule fois ; de deux blocs du même nom, celui qui a été fait.
+      @returns {any[][][]} par partie, par bloc, puis ce qui n'a trouvé aucun bloc */
   function associer(parts, exercices) {
-    const libres = [...exercices];
-    return parts.map((p) => liste(p.blocks).map((b) => {
-      if (b.kind === "effort") return [];
-      const i = libres.findIndex((e) => cle(e?.name) === cle(b.name));
-      return i < 0 ? [] : libres.splice(i, 1);
-    })).concat([[libres]]);
+    const lies = parts.map((p) => liste(p.blocks).map(() => [])), autres = [];
+    let places = parts.flatMap((p, k) => liste(p.blocks).map((b, i) => ({ k, i, nom: cle(b.name), fait: b.sets.some((s) => s.done), effort: b.kind === "effort" }))).filter((x) => !x.effort);
+    for (const e of exercices) {
+      const memes = places.filter((x) => x.nom === cle(e?.name)), la = memes.find((x) => x.fait) || memes[0];
+      if (!la) { autres.push(e); continue; }
+      places = places.filter((x) => x !== la);
+      lies[la.k][la.i].push(e);
+    }
+    return [...lies, [autres]];
   }
   /** Le prévu vient de la structure, le fait des exercices de la séance : une correction se voit sans rien recopier. */
   function lire(log) {
@@ -118,8 +122,10 @@
     const lies = associer(gardee.parts, exercices), autres = /** @type {any[]} */ (lies.pop()[0]).map(blocFait).filter(Boolean);
     const parts = gardee.parts.map((p, k) => (p.blocks ? { ...p, blocks: p.blocks.map((b, i) => {
       if (b.kind === "effort") return b;
-      const faites = liste(lies[k][i][0]?.setRows).map(serieFaite), n = Math.max(b.sets.length, faites.length);
-      const sets = Array.from({ length: n }, (_, j) => serie({ plan: b.sets[j]?.plan, done: faites[j] })).filter(Boolean);
+      const faites = liste(lies[k][i][0]?.setRows).map(serieFaite), rangs = b.sets.flatMap((s, j) => (s.done ? [j] : []));
+      // Une série sautée garde sa place : le journal n'écrit que les séries faites. Leur nombre a changé depuis ? L'ordre décide.
+      const faite = rangs.length === faites.length ? (j) => faites[rangs.indexOf(j)] : (j) => faites[j];
+      const sets = Array.from({ length: Math.max(b.sets.length, faites.length) }, (_, j) => serie({ plan: b.sets[j]?.plan, done: faite(j) })).filter(Boolean);
       return sets.length ? { ...b, sets } : null;
     }).filter(Boolean) } : p));
     if (autres.length) {
@@ -171,8 +177,8 @@
   /** Ce que la saisie garde en plus de la séance. null : ni cible ni autre partie, la séance se lit déjà toute seule.
       parties : celles d'une séance combinée, { sport, done, plan, efforts }. Un exercice dit la sienne avec « partie ». */
   function deSaisie({ sport, exercices = [], parties = null, plan = null, efforts = [], origine = "" }) {
-    const plusieurs = liste(parties).length > 1, blocsDe = (k) => liste(exercices).filter((e) => !plusieurs || (e.partie || 0) === k).map(blocSaisi);
-    const parts = plusieurs ? parties.map((p, k) => ({ sport: p.sport, plan: p.plan, done: p.done, blocks: [...blocsDe(k), ...liste(p.efforts)] })).filter((p) => p.sport !== TRANSITION || p.plan || p.done) : [{ sport, plan, blocks: [...blocsDe(0), ...liste(efforts)] }];
+    const plusieurs = liste(parties).length > 1, seule = plusieurs ? null : liste(parties)[0], blocsDe = (k) => liste(exercices).filter((e) => !plusieurs || (e.partie || 0) === k).map(blocSaisi);
+    const parts = plusieurs ? parties.map((p, k) => ({ sport: p.sport, plan: p.plan, done: p.done, blocks: [...blocsDe(k), ...liste(p.efforts)] })).filter((p) => p.sport !== TRANSITION || p.plan || p.done) : seule ? [{ sport: seule.sport, plan: seule.plan, done: seule.done, blocks: [...blocsDe(0), ...liste(seule.efforts)] }] : [{ sport, plan, blocks: [...blocsDe(0), ...liste(efforts)] }];
     const s = nettoyer({ v: VERSION, ...(origine ? { from: origine } : {}), parts });
     return s && (plusieurs || aUnPlan(s)) ? s : null;
   }
@@ -202,13 +208,17 @@
     return { sport: nom || vraies[0]?.sport || "", val: km ? t.km : t.min, unit: km ? "km" : "min", minutes: t.min, extras };
   }
   const sportsDe = (log) => (estCombinee(log) ? [...new Set(log.details.structure.parts.map((p) => p.sport).filter((x) => x !== TRANSITION))] : [log?.sport]);
-  /** Chaque partie comme une séance de son sport, pour les analyses. Le journal, les totaux et les jours lisent la séance entière. */
+  /** Chaque partie comme une séance de son sport, pour les analyses. Le journal, les totaux et les jours lisent la séance entière. Son total
+      a été corrigé depuis ? Chaque partie en garde sa part : les analyses ne comptent jamais plus que le journal. */
   function enSeances(log) {
     if (!estCombinee(log)) return [log];
-    const s = lire(log), lies = associer(s.parts, liste(log.details.exercises));
+    const s = lire(log), lies = associer(s.parts, liste(log.details.exercises)), dit = total(s.parts);
+    const part = (vrai, somme) => (vrai > 0 && somme > 0 && Math.abs(vrai - somme) > 0.05 ? vrai / somme : 1);
+    const temps = part(minutesDe(log), dit.min), route = log.unit === "km" && MULTISPORT.includes(log.sport) ? part(Number(log.val), dit.km) : 1;
+    const ramener = (d = {}) => ({ min: arrondi((d.min || 0) * temps), km: arrondi((d.km || 0) * route, 3), m: Math.round((d.m || 0) * route) });
     return s.parts.flatMap((p, k) => {
       if (p.sport === TRANSITION) return [];
-      const f = p.done || {}, [val, unit] = f.km ? [f.km, "km"] : f.m ? [f.m, "m"] : [f.min || 0, "min"], exercises = lies[k].flat();
+      const f = ramener(p.done), [val, unit] = f.km ? [f.km, "km"] : f.m ? [f.m, "m"] : [f.min || 0, "min"], exercises = lies[k].flat();
       return [{ ...log, id: `${log.id || log.client_event_id || ""}#${k}`, partieDe: log.id || log.client_event_id || "", sport: p.sport, val, unit, xp: 0,
         details: { ...(f.min ? { duration: f.min, val2: f.min } : {}), val1: val, ...(unit === "min" ? { unitOverride: "min" } : {}), ...(exercises.length ? { exercises } : {}), extras: {}, timezone: log.details.timezone, client_event_id: log.client_event_id || log.details.client_event_id } }];
     });

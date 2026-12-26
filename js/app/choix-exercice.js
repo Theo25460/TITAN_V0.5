@@ -77,7 +77,7 @@
         const avant = B().exercice(id);
         B().changer({ do: "exercise_remove", id: avant.id });
         d.close(); change();
-        UI.message({ texte: t("supprime"), action: { libelle: texte("commun.annuler"), faire: () => { B().changer({ do: "exercise", ...avant }); change(); } } });
+        UI.message({ texte: t("supprime"), action: { libelle: texte("commun.annuler"), faire: () => { B().changer({ do: "exercise", ...avant }, { retour: true }); change(); } } });
       }
     });
     return d;

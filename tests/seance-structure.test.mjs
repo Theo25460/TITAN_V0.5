@@ -168,3 +168,53 @@ test("les 260 sports gardent les mêmes champs, drapeau ouvert ou fermé", () =>
   globalThis.TitanSaisieStructure = SS;
   try { for (const sport of sports) assert.deepEqual(champs(sport, true), champs(sport, false), sport); } finally { delete globalThis.TitanSaisieStructure; }
 });
+
+test("« Détailler » n'est proposé que pour une épreuve dont on connaît les sports ; les autres gardent leur saisie", () => {
+  assert.match(SS.suite(m(vide({ sport: "triathlon" }))), /data-act="detailler"/);
+  for (const sport of ["obstacle_course", "adventure_racing", "modern_pentathlon"]) {
+    assert.doesNotMatch(SS.suite(m(vide({ sport }))), /detailler/, sport);
+    const S = SS.ouvrirParties(vide({ sport, durH: "1", durM: "30", distance: "10" }));
+    assert.deepEqual([S.parties, S.durH, S.durM, S.distance], [null, "1", "30", "10"], sport);
+  }
+});
+
+test("ouvrir le détail dit s'il fait oublier quelque chose : un total déjà tapé, une cotation, une valeur", () => {
+  assert.equal(SS.oublie(vide({ sport: "triathlon" })), "");
+  assert.equal(SS.oublie(vide({ sport: "triathlon", durH: "2" })), "total");
+  assert.equal(SS.oublie(vide({ sport: "triathlon", prevu: { km: 51.5 } })), "total");
+  assert.equal(SS.oublie(vide({ sport: "running", distance: "8", durM: "45" })), "", "la course devient la première partie, avec ses mesures");
+  assert.equal(SS.oublie(vide({ sport: "climbing", cotes: { "6A": 2 } })), "detail");
+  assert.equal(SS.oublie(vide({ sport: "climbing", climbing: { attempts: "4" } })), "detail");
+  assert.equal(SS.oublie(vide({ sport: "climbing", cotes: {}, climbing: { attempts: "", successes: "", best: "" } })), "");
+  assert.equal(SS.oublie(vide({ sport: "darts", value: "12" })), "detail");
+});
+
+test("une mesure de partie se vérifie comme celle d'une séance seule : ni négative, ni hors limite", () => {
+  const S = SS.ajouterSport(vide({ sport: "swimming", meters: "1500", durM: "30" }), "running");
+  Object.assign(S.parties[1], { distance: "-5", durM: "25" });
+  assert.deepEqual(SS.combinee(S).erreurs.map(([, champ]) => champ), ["parties.1.distance"]);
+  S.parties[1].distance = "5"; S.parties[0].meters = "2000000";
+  assert.deepEqual(SS.combinee(S).erreurs.map(([, champ]) => champ), ["parties.0.meters"]);
+});
+
+test("une épreuve réduite à la natation garde sa ligne et n'écrit pas de structure vide", () => {
+  const S = SS.ouvrirParties(vide({ sport: "aquathlon" }));
+  Object.assign(S.parties[0], { meters: "1000", durM: "20" });
+  SS.retirerPartie(S, 2); SS.retirerPartie(S, 1);
+  assert.deepEqual([S.sport, S.parties.length], ["aquathlon", 1]);
+  assert.equal(SS.structure(S), null);
+  assert.deepEqual([SS.combinee(S).val, SS.combinee(S).erreurs], [1, []]);
+});
+
+test("les exercices d'une séance combinée s'écrivent dans l'ordre de leurs parties", () => {
+  const e = (name, partie) => ({ name, partie });
+  assert.deepEqual(SS.enOrdre([e("a", 1), e("b", 0), e("c", 1), e("d", 0)]).map((x) => x.name), ["b", "d", "a", "c"]);
+  assert.deepEqual(SS.enOrdre([{ name: "a" }, { name: "b" }]).map((x) => x.name), ["a", "b"]);
+});
+
+test("à plusieurs sports, seules les mesures qui seront gardées sont proposées", () => {
+  const ids = (S) => TitanSaisie.optionnelles(S.sport, S).map((o) => o.id), grimpe = vide({ sport: "climbing", climbing: { attempts: "" }, cotes: {} });
+  assert.ok(ids(grimpe).includes("attempts"));
+  assert.ok(!ids(SS.ajouterSport(grimpe, "running")).includes("attempts"));
+  assert.ok(ids(SS.ajouterSport(vide({ sport: "trail" }), "muscu_gym")).includes("elevation"));
+});

@@ -48,11 +48,18 @@
 
   /* ---------- Plusieurs sports ---------- */
   const POUR_SEUL = ["prevu", "efforts"];
-  /** La séance devient sa première partie ; une épreuve ouvre les siennes. */
+  const ecrit = (v) => String(v ?? "").trim() !== "";
+  /** Ce que la séance oublie en s'ouvrant à plusieurs sports : « total » (les parties le remplacent), « detail » (cotations, valeur), ou rien. */
+  function oublie(S) {
+    if (EPREUVES[S.sport]) return MESURES.some((k) => ecrit(S[k])) || S.prevu || S.efforts?.length ? "total" : "";
+    const c = S.climbing || {}, grimpe = forme(S.sport) === "climbing" && (Object.values(S.cotes || {}).some((n) => Number(n) > 0) || [c.attempts, c.successes, c.best].some(ecrit));
+    return grimpe || ecrit(S.value) ? "detail" : "";
+  }
+  /** La séance devient sa première partie ; une épreuve dont on connaît les sports ouvre les siens. */
   function ouvrirParties(S) {
-    if (S.parties) return S;
     const epreuve = St().MULTISPORT.includes(S.sport);
-    if (epreuve) Object.assign(S, { epreuve: S.sport, parties: (EPREUVES[S.sport] || []).map((x) => partieVide(x)) });
+    if (S.parties || (epreuve && !EPREUVES[S.sport])) return S;
+    if (epreuve) Object.assign(S, { epreuve: S.sport, parties: EPREUVES[S.sport].map((x) => partieVide(x)) });
     else {
       Object.assign(S, { epreuve: "", parties: [{ sport: S.sport, ...Object.fromEntries(MESURES.map((k) => [k, S[k] ?? ""])), ...(S.prevu ? { plan: S.prevu } : {}), efforts: S.efforts || [] }] });
       S.exercises.forEach((e) => { e.partie = 0; });
@@ -62,7 +69,7 @@
   }
   function ajouterSport(S, sport) {
     ouvrirParties(S);
-    if (S.parties.length >= St().MAX.parts) return S;
+    if (!S.parties || S.parties.length >= St().MAX.parts) return S;
     S.parties.push(partieVide(sport));
     return suivre(S);
   }
@@ -103,6 +110,8 @@
   const fait = (p) => ({ min: minutes(p), km: forme(p.sport) === "distance" ? num(p.distance) : null, m: forme(p.sport) === "swim" ? num(p.meters) : null });
   const enBlocs = (efforts) => (efforts || []).map(({ faite, ...b }) => ({ ...b, sets: b.sets.map((x) => ({ plan: x.plan, ...(faite ? { done: x.plan } : {}) })) }));
   const enParties = (S) => (S.parties || []).map((p) => ({ sport: p.sport, plan: p.plan, done: fait(p), efforts: enBlocs(p.efforts) }));
+  /** Le journal les écrit dans l'ordre des parties, pour que chacun retrouve la sienne. */
+  const enOrdre = (exercises) => [...exercises].sort((a, b) => (a.partie || 0) - (b.partie || 0));
   /** cochees : une série non cochée que la personne retire reste prévue, pas faite. */
   const exercicesDits = (S, cochees) => S.exercises.map((e) => (cochees ? { ...e, sets: e.sets.map((s) => (s.faite ? s : { ...SERIE, ...(s.prevu ? { prevu: s.prevu } : {}) })) } : e));
   const structure = (S, { cochees = false } = {}) => St().deSaisie({ sport: S.sport, exercices: exercicesDits(S, cochees), parties: S.parties ? enParties(S) : null, plan: S.prevu, efforts: enBlocs(S.efforts), origine: S.origine || "" });
@@ -117,9 +126,10 @@
     const erreurs = [], parts = enParties(S);
     S.parties.forEach((p, k) => {
       const champ = (m) => `parties.${k}.${m}`, f = parts[k].done;
-      for (const m of MESURES) if (String(p[m] ?? "").trim() && num(p[m]) === null) erreurs.push([texte("saisie.erreurs.nombre"), champ(m)]);
+      for (const m of MESURES) if (String(p[m] ?? "").trim() && !(Number(num(p[m]) ?? NaN) >= 0)) erreurs.push([texte("saisie.erreurs.nombre"), champ(m)]);
       if (!f.min && p.sport !== TRANSITION) erreurs.push([t("dureeSport"), champ("durM")]);
       else if (f.min > 1440) erreurs.push([texte("saisie.erreurs.jour"), champ("durH")]);
+      for (const x of (f.m > 0 && root.TitanTraining?.measureIssues?.({ meters: f.m })) || []) erreurs.push([x.message, champ("meters")]);
       if (f.km > maxKm) erreurs.push([texte("saisie.erreurs.distanceMax", { n: F().number(maxKm) }), champ("distance")]);
       else if (f.km && f.min && f.km / (f.min / 60) > maxKmh) erreurs.push([texte("saisie.erreurs.vitesse"), champ("distance")]);
     });
@@ -159,10 +169,10 @@
   function suite(m) {
     const S = m.S;
     if (S.parties) return "";
-    return `${puceprevu(S.prevu, null, S)}${efforts(S.efforts, "efforts.")}${m.structure && St().MULTISPORT.includes(S.sport) ? UI.bouton({ libelle: t("detailler"), genre: "second", attrs: { "data-act": "detailler" } }) : ""}`;
+    return `${puceprevu(S.prevu, null, S)}${efforts(S.efforts, "efforts.")}${m.structure && EPREUVES[S.sport] ? UI.bouton({ libelle: t("detailler"), genre: "second", attrs: { "data-act": "detailler" } }) : ""}`;
   }
 
-  const api = { TRANSITION, EPREUVES, depuis, ouvrirParties, ajouterSport, retirerPartie, monter, remplacer, aDesCibles, structure, enModele, combinee, minutes, enDuree, enChamps, enParties, direMesures, direSerie, direBloc, direRepos, direTotal, parties, suite, nom, esc };
+  const api = { TRANSITION, EPREUVES, depuis, oublie, enOrdre, ouvrirParties, ajouterSport, retirerPartie, monter, remplacer, aDesCibles, structure, enModele, combinee, minutes, enDuree, enChamps, enParties, direMesures, direSerie, direBloc, direRepos, direTotal, parties, suite, nom, esc };
   root.TitanSaisieStructure = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);
