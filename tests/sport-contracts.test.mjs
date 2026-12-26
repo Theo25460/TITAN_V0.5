@@ -96,8 +96,8 @@ test("every retired field comes with a reason; curated fields are judged only th
 });
 
 test("the distance form asks for elevation where the discipline measures it, even outside mountain families", () => {
-  for (const id of ["orienteering", "obstacle_course", "rogaining", "trail", "cycling"]) assert.equal(Sports.hasElevation(id), true, id);
-  for (const id of ["running", "treadmill", "rowing"]) assert.equal(Sports.hasElevation(id), false, id);
+  for (const id of ["orienteering", "obstacle_course", "rogaining", "trail", "cycling", "running"]) assert.equal(Sports.hasElevation(id), true, id);
+  for (const id of ["treadmill", "elliptical", "rowing"]) assert.equal(Sports.hasElevation(id), false, id);
 });
 
 test("the Android app runs the same contract module", () => {

@@ -23,8 +23,8 @@
       "id": "S0", "title": "État initial : la sortie saisie (10,4 km) et son import Garmin séparé (10,6 km) comptent deux fois",
       "mutation": null,
       "expect": {
-        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 342, "km": 67.8 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:5": [28, "d1d1d1d1"], "distance:cycling": [32, "c1c1c1c1"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 },
-        "B": { "journal": 7, "archives": 1, "period": { "sessions": 5, "minutes": 314, "km": 62.8 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:5": null, "distance:cycling": [32, "c1c1c1c1"] }, "csv": { "journal": 7, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 }
+        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 342, "km": 69.3 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:5": [28, "d1d1d1d1"], "distance:cycling": [32, "c1c1c1c1"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 },
+        "B": { "journal": 7, "archives": 1, "period": { "sessions": 5, "minutes": 314, "km": 64.3 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:5": null, "distance:cycling": [32, "c1c1c1c1"] }, "csv": { "journal": 7, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 }
       }
     },
     {
@@ -32,8 +32,8 @@
       "mutation": { "kind": "update", "id": "r1", "patch": { "val": 10, "duration": 50 } },
       "changes": [["val", 10.4, 10], ["duration", 52, 50]],
       "expect": {
-        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 67.4 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 },
-        "B": { "journal": 7, "archives": 1, "period": { "sessions": 5, "minutes": 312, "km": 62.4 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": null }, "csv": { "journal": 7, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 }
+        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 68.9 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 },
+        "B": { "journal": 7, "archives": 1, "period": { "sessions": 5, "minutes": 312, "km": 63.9 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": null }, "csv": { "journal": 7, "archives": 1 }, "json": { "trainingLogs": 8, "archived": 1 }, "xp": 385 }
       }
     },
     {
@@ -41,16 +41,16 @@
       "mutation": { "kind": "update", "id": "g1", "patch": { "archived": true } },
       "changes": [["archived", false, true]],
       "expect": {
-        "A": { "journal": 8, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 56.8 }, "records": { "distance:running": [10, "1a2b3c4d"], "duration:running": [50, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 8, "archived": 2 }, "xp": 385 },
-        "B": { "journal": 6, "archives": 2, "period": { "sessions": 4, "minutes": 259, "km": 51.8 }, "records": { "distance:running": [10, "1a2b3c4d"], "duration:running": [50, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": null }, "csv": { "journal": 6, "archives": 2 }, "json": { "trainingLogs": 8, "archived": 2 }, "xp": 385 }
+        "A": { "journal": 8, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 58.3 }, "records": { "distance:running": [10, "1a2b3c4d"], "duration:running": [50, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 8, "archived": 2 }, "xp": 385 },
+        "B": { "journal": 6, "archives": 2, "period": { "sessions": 4, "minutes": 259, "km": 53.3 }, "records": { "distance:running": [10, "1a2b3c4d"], "duration:running": [50, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": null }, "csv": { "journal": 6, "archives": 2 }, "json": { "trainingLogs": 8, "archived": 2 }, "xp": 385 }
       }
     },
     {
       "id": "S3", "title": "Synchronisation : la séance en attente de l’appareil A est confirmée ; l’appareil B la reçoit, les deux appareils affichent les mêmes chiffres",
       "mutation": { "kind": "confirm", "event": "d1d1d1d1-0000-4000-8000-000000000009" },
       "expect": {
-        "A": { "journal": 8, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 56.8 }, "records": { "distance:running": [10, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 9, "archived": 2 }, "xp": 415 },
-        "B": { "journal": 7, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 56.8 }, "records": { "distance:running": [10, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 9, "archived": 2 }, "xp": 415 }
+        "A": { "journal": 8, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 58.3 }, "records": { "distance:running": [10, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 9, "archived": 2 }, "xp": 415 },
+        "B": { "journal": 7, "archives": 2, "period": { "sessions": 5, "minutes": 287, "km": 58.3 }, "records": { "distance:running": [10, "1a2b3c4d"], "time:running:10": [50, "1a2b3c4d"], "time:running:5": [28, "d1d1d1d1"] }, "csv": { "journal": 7, "archives": 2 }, "json": { "trainingLogs": 9, "archived": 2 }, "xp": 415 }
       }
     },
     {
@@ -63,8 +63,8 @@
       "mutation": { "kind": "update", "id": "g1", "patch": { "archived": false } },
       "changes": [["archived", true, false]],
       "expect": {
-        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 67.4 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 9, "archived": 1 }, "xp": 415 },
-        "B": { "journal": 8, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 67.4 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 9, "archived": 1 }, "xp": 415 }
+        "A": { "journal": 9, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 68.9 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 9, "archived": 1 }, "xp": 415 },
+        "B": { "journal": 8, "archives": 1, "period": { "sessions": 6, "minutes": 340, "km": 68.9 }, "records": { "distance:running": [10.6, "9f8e7d6c"], "duration:running": [53, "9f8e7d6c"], "time:running:10": [50, "1a2b3c4d"] }, "csv": { "journal": 8, "archives": 1 }, "json": { "trainingLogs": 9, "archived": 1 }, "xp": 415 }
       }
     },
     {

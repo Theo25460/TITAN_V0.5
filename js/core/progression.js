@@ -567,7 +567,7 @@
           const est = root.TitanProgress?.minutesOf?.(l);
           if (est?.estimated && est.minutes > 0) s.estimatedMinutes += est.minutes;
         }
-        if (l.unit === "km" && num(l.val) > 0 && !l.details?.extras?.distance_unknown) sp.distanceKm += num(l.val);
+        if (!l.details?.extras?.distance_unknown) sp.distanceKm += root.TitanTraining?.distanceKm?.(l) || 0;
         s.bySport.set(l.sport, sp); s.byFamily.set(fam, fm);
       }
       const total = s.minutes;

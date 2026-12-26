@@ -58,7 +58,7 @@ export type CadenceWeek = { start: string; activeDays: number; state: "held" | "
 export type Cadence = { target: number; weeks: CadenceWeek[]; held: number; window: number; lifetimeHeld: number; currentDays: number; currentPaused: boolean; remaining: number; daysLeftInWeek: number; reachable: boolean };
 export type Mastery = { sport: string; label: string; family: Family; sessions: number; minutes: number; estimatedMinutes: number; hours: number; weeks: number; last: string | null; level: number; name: string; next: { level: number; name: string; hours: number; weeks: number } | null; progress: number };
 export type WeekSummary = { sessions: number; activeDays: number; minutes: number; estimatedMinutes: number; distance: number; effortMinutes: number; xp: number; bySport: Record<string, { sport: string; label: string; sessions: number; minutes: number }> };
-export type RecordEntry = { id: string; kind: "distance" | "time" | "duration" | "strength" | "climbing"; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
+export type RecordEntry = { id: string; kind: "distance" | "time" | "elevation" | "duration" | "strength" | "climbing"; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
 export type Insight = { id: string; tone?: string; priority?: number; eyebrow?: string; title: string; text: string; why?: string; cta?: { label: string; href: string } };
 export type Recap = { from: Date; to: Date; week: WeekSummary; baseline: { sessions: number | null; minutes: number | null; distance: number | null; weeks: number; partial: boolean }; deltaMinutes: number | null; deltaSessions: number | null; topSport: { sport: string; label: string; sessions: number; minutes: number } | null; records: RecordEntry[]; goals: { goal: Goal; value: number; before: number; ratio: number; complete: boolean; completedThisWeek: boolean }[]; bestOfRecentWeeks: boolean; empty: boolean };
 export type WeekChapter = { sessions: number; activeDays: number; comparison: { sport: string; label: string; minutes: number; previousMinutes: number; partial: boolean } | null; story: AdventureSnapshot["rewards"][number] | null; next: { label: string; href: string } };
@@ -262,6 +262,8 @@ export const Training = g.TitanTraining as {
   /** The duration given or corrected by the player, before any file. */
   declared(log: Partial<TrainingLog>): number | null;
   duration(log: Partial<TrainingLog>): number | null;
+  /** The kilometres of a session, a swim converted from its metres; null when it has no distance of its own. */
+  distanceKm(log: Partial<TrainingLog>): number | null;
   load(log: Partial<TrainingLog>): number | null;
   dateKey(d: string | Date): string;
   /** R4: one rule for the day of a session (the zone it was recorded in, Paris otherwise) and for an active day (ten minutes of practice). */
@@ -349,7 +351,8 @@ export const Progression = g.TitanProgression as {
   DIRECTION_TEXT: Record<string, string>;
 };
 
-export type SportContractField = { id: string; priority?: number; legacy?: boolean };
+export type SportContractField = { id: string; priority?: number; legacy?: boolean; eliteOnly?: boolean };
+export type OwnFact<F> = { id: string; kind: "result" | "duel" | "number" | "choice"; field?: F; value: string | number; against?: number };
 /** Which catalogue fields a form asks for each discipline (js/core/sport-contracts.js, shared with the website). */
 export const SportContracts = g.TitanSportContracts as {
   version: number;
@@ -357,11 +360,18 @@ export const SportContracts = g.TitanSportContracts as {
   retiredReason(sport: string, field: SportContractField): string;
   entryFields<F extends SportContractField>(sport: string, fields: F[], opts?: { values?: Record<string, unknown>; skip?: string[] }): F[];
   contract(sport: string): { form: SportForm; profile: string; label: string; structured: string[]; progress: string };
+  /** What the discipline itself measures, three facts at most: an outcome, a duel (sets, score), a number, a choice. */
+  ownFacts<F extends SportContractField>(sport: string, fields: F[], values: Record<string, unknown> | undefined, max?: number): OwnFact<F>[];
+  /** The parts of a race that do not make its distance, in kilometres; null when they do. */
+  partsGap(sport: string, km: number, values: Record<string, unknown> | undefined): { parts: number; total: number } | null;
+  defaultPool(sport: string): "25" | "open";
   dedupeGroup(sport: string): string;
   findDuplicate<L extends { sport: string; date: string }>(candidate: { sport: string; date: string; minutes?: number | null; id?: string }, logs: L[]): L | null;
 };
 
 export const Insights = g.TitanInsights as {
+  /** A sport measured in metres swum. */
+  swims(sport: string): boolean;
   records(logs: TrainingLog[], sport?: string, now?: number | Date): RecordEntry[];
   goalProgress(goal: Goal, logs: TrainingLog[], now?: Date): GoalProgress;
   grade(label: string, system: string): unknown;
@@ -680,6 +690,8 @@ export const DisciplineAnalysis = g.TitanDisciplineAnalysis as {
   groups(logs: Partial<TrainingLog>[], discipline: AnalysisDiscipline, opts?: { sport?: string }): AnalysisGroup[];
   view(logs: Partial<TrainingLog>[], opts: { discipline: AnalysisDiscipline; sport?: string; group?: string; now?: Date; weeks?: number; reference?: AnalysisReference }): AnalysisView | null;
   reading(view: AnalysisView | null): string[];
+  /** What this group lacks to be compared, one thing at a time. */
+  need(view: AnalysisView | null): { code: "none" | "current" | "reference" | "duration" | "grade"; discipline: AnalysisDiscipline; have: number; want: number } | null;
   dateText(t: number, now?: number): string;
 };
 

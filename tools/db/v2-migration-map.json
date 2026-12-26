@@ -248,10 +248,20 @@
       ]
     },
     {
+      "name": "v2-20",
+      "applied": null,
+      "title": "La distance des nages dans les défis (mission F2)",
+      "requires": "v2-11, dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, un défi de distance en natation reste à 0. Un défi en cours compte, à sa lecture suivante, les mètres déjà nagés",
+      "out": "supabase/release-v2-20",
+      "versions": [
+        "20270105140100"
+      ]
+    },
+    {
       "name": "v2-21",
       "applied": null,
       "title": "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)",
-      "requires": "v2-19 (et v2-20 de F2 s'il est prêt : il passe avant). Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
       "out": "supabase/release-v2-21",
       "versions": [
         "20270105150100"
@@ -1407,6 +1417,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F2",
+      "bundle": "v2-20",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105140100_swim_distance.sql",
+        "version": "20270105140100",
+        "package": "supabase/release-v2-20",
+        "present": true,
+        "sha256": "92153413d204e8d2bd776dc613b7e948006056b295fd925516da3ab229710e8a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself.",
       "edit": null
     },
     {

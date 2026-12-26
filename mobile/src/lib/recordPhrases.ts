@@ -7,6 +7,7 @@ import type { TrainingLog } from "../core/types";
 import { formatDate, formatNumber, t } from "../i18n";
 import { capital } from "./direct";
 import { ecrireValeur, jourMois, premier } from "./progresPhrases";
+import { markDistance } from "./recordBook";
 
 type Marque = Pick<RecordLu, "kind" | "unite">;
 const UN_JOUR = 86_400_000;
@@ -18,9 +19,10 @@ function chrono(minutes: number): string {
 /** « le 13 nov. » finit déjà par un point : la phrase n'en ajoute pas un second. */
 const unSeulPoint = (s: string) => s.replace(/\.\.(?=\s|$)/g, ".");
 
-export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom">): string {
-  if (r.kind === "time" && r.km) return `${formatNumber(r.km, 1)} km`;
+export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom" | "sport">): string {
+  if (r.kind === "time" && r.km) return markDistance(r.km, r.sport);
   if (r.kind === "distance") return t("progres.marque.distance");
+  if (r.kind === "elevation") return t("progres.marque.denivele");
   if (r.kind === "duration") return t("progres.marque.duree");
   return r.kind === "climbing" ? t("progres.marque.cotation") : exerciseLabel(r.nom);
 }

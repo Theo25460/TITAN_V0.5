@@ -28,7 +28,7 @@ import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
 import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
-import { beaconNear, isOld, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
+import { beaconNear, isOld, ownMeasures, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
 import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
 import { useCarte } from "../../data/carte";
@@ -110,7 +110,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traced, owner, eventId]);
 
-  const measures = useMemo(() => (log ? resultMeasures(log) : []), [log]);
+  const measures = useMemo(() => (log ? [...resultMeasures(log), ...ownMeasures(log)] : []), [log]);
   const records = useMemo(() => (log && status === "confirmed" ? sessionRecords(logs, log) : []), [logs, log, status]);
   const sentence = useMemo(() => (log && status !== "error" ? resultSentence(log, { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }) : null), [log, logs, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
 

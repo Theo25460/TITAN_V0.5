@@ -194,8 +194,7 @@ export const BUNDLES = [
     requires: "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
     migrations: [{ lot: "N3", old: null, version: "20270103010100", name: "trace_v2", oldPackage: null,
       note: "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself." }],
-  },
-  {
+  },  {
     name: "v2-18", title: "Le résumé horaire surveille les achats (mission F1)", by: "F1 (fiabilité avant ouverture, 26/12/2026)",
     requires: "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
     migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,
@@ -208,8 +207,14 @@ export const BUNDLES = [
       note: "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself." }],
   },
   {
+    name: "v2-20", title: "La distance des nages dans les défis (mission F2)", by: "F2 (ce que je saisis se voit, 26/12/2026)",
+    requires: "v2-11, dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, un défi de distance en natation reste à 0. Un défi en cours compte, à sa lecture suivante, les mètres déjà nagés",
+    migrations: [{ lot: "F2", old: null, version: "20270105140100", name: "swim_distance", oldPackage: null,
+      note: "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself." }],
+  },
+  {
     name: "v2-21", title: "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)", by: "N4 (carte des sorties, 26/12/2026)",
-    requires: "v2-19 (et v2-20 de F2 s'il est prêt : il passe avant). Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+    requires: "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
     migrations: [{ lot: "N4", old: null, version: "20270105150100", name: "outing_map", oldPackage: null,
       note: "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read." }],
   },

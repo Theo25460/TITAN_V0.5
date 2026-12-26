@@ -482,6 +482,7 @@
     const minutes = Number(d.duration ?? d.minutes ?? (log.unit === "min" ? log.val : NaN));
     if (minutes > 0) parts.push(F?.duration ? F.duration(minutes) : `${Math.round(minutes)} min`);
     if (log.unit === "km" && Number(log.val) > 0) parts.push(F?.distance ? F.distance(Number(log.val)) : `${Number(log.val)} km`);
+    else if (log.unit === "m" && root.TitanTraining?.distanceKm?.(log)) parts.push(`${F?.number ? F.number(Number(log.val)) : Number(log.val)} m`);
     const elev = Number(d.elevation ?? d.elevationGain);
     if (elev > 0) parts.push(`D+ ${Math.round(elev)} m`);
     const ex = Array.isArray(d.exercises) ? d.exercises : [];

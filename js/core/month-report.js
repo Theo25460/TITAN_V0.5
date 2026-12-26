@@ -40,7 +40,9 @@
       const s = sports.get(key) || { sport: key, label: label(key), sessions: 0, minutes: 0, distanceKm: 0, hasDistance: false };
       s.sessions++;
       s.minutes += minutes;
-      if (l.unit === "km" && Number(l.val) > 0 && !l.details?.distance_unknown) { s.distanceKm += Number(l.val); s.hasDistance = true; }
+      // Une nage se note en mètres : elle compte ici en kilomètres, comme dans un objectif.
+      const km = l.details?.distance_unknown ? null : /** @type {any} */ (root).TitanTraining.distanceKm(l);
+      if (km > 0) { s.distanceKm += km; s.hasDistance = true; }
       sports.set(key, s);
     }
     out.activeDays = /** @type {any} */ (root).TitanTraining.activeDays(kept, (/** @type {JournalLog} */ l) => minutesOf(l)?.minutes).size;

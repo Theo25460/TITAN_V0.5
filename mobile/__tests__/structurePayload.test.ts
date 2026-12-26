@@ -25,7 +25,11 @@ export const empreinte = (lignes: unknown[]) => createHash("sha256").update(JSON
 test("les 260 sports envoient ce qu'ils envoyaient avant les modèles", () => {
   const ids = tous();
   expect(ids).toHaveLength(260);
+  // F2 : hors de la piscine, « 25 m » n'est plus coché d'avance. Rien d'autre ne change : avec ce choix remis, l'empreinte est la même.
+  const enPiscine = (d: SessionDraft): SessionDraft => (Sports.formOf(d.sport) === "swim" ? { ...d, pool: "25" } : d);
   // Remplie, une séance est toujours envoyée : l'empreinte compare des envois, pas des refus.
   expect(ids.filter((id) => "errors" in envoi(rempli(id)))).toEqual([]);
-  expect(empreinte(ids.flatMap((id) => [envoi(rempli(id)), envoi(rempli(id, false))]))).toBe("872a57dcdd5185373ef29279023fb456764653b297e733f1de913ade0ccf0bb8");
+  expect(empreinte(ids.flatMap((id) => [envoi(enPiscine(rempli(id))), envoi(enPiscine(rempli(id, false)))]))).toBe("872a57dcdd5185373ef29279023fb456764653b297e733f1de913ade0ccf0bb8");
+  const bassins = ids.filter((id) => Sports.formOf(id) === "swim").map((id) => [id, freshDraft(id, NOW).pool]);
+  expect(bassins).toEqual([["finswimming", "25"], ["open_water_swimming", "open"], ["para_swimming", "25"], ["swimming", "25"]]);
 });

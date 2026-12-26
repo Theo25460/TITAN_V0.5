@@ -6,18 +6,21 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 26/12/2026, avec la demande 215. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, F1). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 26/12/2026, avec les demandes 217 et 219. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, F1, F2, F3). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **treize migrations, non appliquées**, en huit paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`. La liste complète est dans Administration › Drapeaux |
-| Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4) |
-| Prix et offres TITAN+ | Rien |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **seize migrations, non appliquées**, en onze paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la carte des sorties et les zones privées (N4) attendent `screens.carte`. La liste complète est dans Administration › Drapeaux |
+| Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
+| Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
+| Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
+| Partage d'un tracé | Même drapeau fermé, **hors connexion, un tracé ne se partage plus** : une phrase le dit. Le téléphone ne peut pas savoir seul s'il y a une zone privée à retirer. En ligne, rien ne change : 300 m retirés à chaque bout (N4) |
+| Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 27, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3) |
+| Textes légaux | Conditions version 13, politique de confidentialité version 28, règles de la communauté version 3, suppression du compte version 9, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4) |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -88,6 +91,9 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
 | `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
+| `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
+| `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
+| `v2-21` (N4) | Jusqu'à cinq zones privées, retirées par le serveur de tout tracé partagé. Les portions suivies et leurs anciens passages | Pas de zone privée ; l'appareil retire lui-même 300 m à chaque bout. À appliquer **avant** d'ouvrir `screens.carte` |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -135,10 +141,14 @@ pas de réparer en ligne.
   `content_report_v1` et `guild_report_v1`.
 - **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
   faire relire.
-- **Parcours, Créer un parcours, Mes points** : dans l'application, ces écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est
-  branché. Tu peux les garder ainsi, les fermer, ou attendre la carte de TITAN.
-- **La carte de TITAN** (N3) : TITAN sait produire sa propre carte, sans envoyer un trajet à personne. Il te reste à créer le stockage chez
-  Cloudflare et à choisir l'adresse de la carte : vingt minutes, pas à pas, dans `docs/CARTE.md`. Coût estimé : moins de 0,10 $ par mois, tarif à
-  relire chez Cloudflare. Les écrans ne l'affichent pas encore : c'est un lot à venir (N4).
+- **Créer un parcours, Mes points** : dans l'application, ces deux écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est
+  branché. Tu peux les garder ainsi ou les fermer. La carte de TITAN n'y est pas encore : elle sert aux sorties.
+- **La carte de TITAN** (N3, N4) : TITAN sait produire sa propre carte, et les écrans savent l'afficher. Rien ne s'ouvre avant, dans cet ordre :
+  1. créer le stockage chez Cloudflare et choisir l'adresse de la carte : vingt minutes, pas à pas, dans `docs/CARTE.md`. Coût estimé : moins de
+     0,10 $ par mois, tarif à relire chez Cloudflare. L'adresse prévue est `carte.titan-app.fr` ; un autre nom se change dans le code ;
+  2. appliquer le paquet `v2-21` (**ACCORD**) ;
+  3. mettre en ligne le site et une nouvelle application : l'ancienne n'a pas le moteur de carte. L'essayer d'abord sur un vrai Android et un vrai
+     iPhone, ce que personne n'a encore fait ;
+  4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.

@@ -1,11 +1,14 @@
 /* What the result of a session says (L2, SEA-21 to SEA-25), by the same rules and in the same words as the website (js/app/moment.js):
    the measure that tells the session, three others at most, one useful sentence or nothing, the XP, the beacon if it moved.
    Nothing here decides anything: records, comparisons, the week and the beacon come from the shared modules, the XP from the server. */
-import { AdventureRules, EffortRules, Format, Progress, Progression, Sports, Training, type ProgressionItem, type RecordEntry } from "../core";
+import { AdventureRules, EffortRules, Format, Progress, Progression, SportContracts, Sports, Training, type ProgressionItem, type RecordEntry } from "../core";
 import { measuresOf, metricName, recordText, sessionRecords, type MetricId } from "../core/moment";
+import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel } from "../core/sportMetrics";
 import type { AdventureSnapshot, TrainingLog } from "../core/types";
 import type { SubmitReceipt } from "../data/api";
 import { formatDate, formatNumber, getLocale, t } from "../i18n";
+import type { MessageKey } from "../i18n/messages";
+import { kmOf, markDistance } from "./recordBook";
 
 export type Measure = { id: MetricId; name: string; value: string; unit: string };
 /** « 8,2 km » gives the value and its unit, written in two sizes. « 1 h 30 » or « 6b » stay in one piece. */
@@ -14,7 +17,7 @@ const measure = ([id, text]: [MetricId, string]): Measure => {
   const said = text.replace(/^\+/, ""), [, value, unit] = UNIT.exec(said) ?? [null, said, ""];
   return { id, name: id === "best" ? t("entry.result.grade") : metricName(id), value, unit };
 };
-const LEADS: MetricId[] = ["distance", "best", "volume", "reps", "duration"];
+const LEADS: MetricId[] = ["distance", "best", "volume", "reps", "jumps", "duration"];
 
 /** The measure that tells the session first, then the others: three at most on the result, more on the session's own page. The effort is left out. */
 export function resultMeasures(log: TrainingLog, others = 3): Measure[] {
@@ -22,6 +25,19 @@ export function resultMeasures(log: TrainingLog, others = 3): Measure[] {
   const lead = LEADS.map((id) => said.find((m) => m[0] === id)).find(Boolean) ?? said[0] ?? all[0];
   const rest = said.filter((m) => m !== lead).sort((a, b) => Number(b[0] === "duration") - Number(a[0] === "duration"));
   return [lead, ...rest.slice(0, others)].filter(Boolean).map((m) => measure(m!));
+}
+
+/** What the discipline measures and the common measures do not say: « Résultat Victoire », « Sets 2 à 1 », « Puissance 212 W ». Three at
+    most. Apart from resultMeasures: the session's own page already lists these fields itself. */
+export function ownMeasures(log: TrainingLog): (Omit<Measure, "id"> & { id: string })[] {
+  const extras = log.details?.extras as Record<string, unknown> | undefined;
+  return SportContracts.ownFacts(log.sport, metricFields(log.sport, true), extras).map((x) => {
+    if (x.kind === "result") return { id: x.id, name: t("entry.result.outcome"), value: metricOptionLabel(String(x.value)), unit: "" };
+    // i18n-dynamic: "entry.result.duel."
+    if (x.kind === "duel") return { id: x.id, name: t(`entry.result.duel.${x.id}` as MessageKey), value: t("entry.result.duel", { a: formatNumber(Number(x.value)), b: formatNumber(Number(x.against)) }), unit: "" };
+    if (x.kind === "choice") return { id: x.id, name: metricLabel(x.field!), value: metricOptionLabel(String(x.value)), unit: "" };
+    return { id: x.id, name: metricLabel(x.field!), value: formatNumber(Number(x.value), 2), unit: x.field!.unit && x.field!.unit !== "points" ? metricUnitLabel(x.field!.unit) : "" };
+  });
 }
 
 export type Sentence = { strong: string; rest: string };
@@ -38,7 +54,8 @@ function ofRecord(r: RecordEntry): Sentence | null {
   if (value === before) return null;
   const against = t(r.kind === "time" ? "entry.result.againstTime" : "entry.result.against", { before });
   if (r.kind === "distance") return { strong: t("entry.result.distance"), rest: `${colon()}${value}${against}` };
-  if (r.kind === "time") return { strong: t("entry.result.time", { km: formatNumber(Number(String(r.id).split(":").pop()), 1) }), rest: `${colon()}${value}${against}` };
+  if (r.kind === "time") return { strong: t("entry.result.time", { distance: markDistance(kmOf(r.id), r.sport) }), rest: `${colon()}${value}${against}` };
+  if (r.kind === "elevation") return { strong: t("entry.result.elevation"), rest: `${colon()}${value}${against}` };
   if (r.kind === "duration") return { strong: t("entry.result.duration"), rest: `${colon()}${value}${against}` };
   if (r.kind === "climbing") return { strong: t("entry.result.best"), rest: `${colon()}${value}${against}` };
   return { strong: t("entry.result.record"), rest: `${colon()}${r.unit === "kg" ? t("entry.result.load", { name: r.label, value }) : `${r.label}, ${value}`}${against}` };

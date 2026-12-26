@@ -41,7 +41,8 @@
   /* Séance structurée (N2) : cibles, parties et modèles. Les règles et les vues sont dans js/app/seance-structure.js, chargées à la demande.
      Un brouillon qui en porte s'ouvre même drapeau fermé : rien de ce qui a été tapé ne se perd. */
   const SS = () => window.TitanSaisieStructure;
-  const structuree = () => N().structuree() && Boolean(SS());
+  /** Les fichiers arrivent l'un après l'autre : sans la liste d'exercices, la dernière dont la saisie a besoin, la page reste celle d'avant. */
+  const structuree = () => N().structuree() && Boolean(SS() && window.TitanChoixExercice);
   const porteStructure = (s) => Boolean(s?.parties || s?.prevu || s?.efforts?.length || s?.exercises?.some((e) => e.sets?.some((x) => x.prevu)));
   const outils = () => N().outils().then(() => true, () => { UI.message({ texte: UI.texte("exercices.indisponible") }); return false; });
   /** La feuille « Terminer » d'une séance en direct, quand elle est ouverte : c'est alors elle que ce fichier remplit et enregistre. */
@@ -96,6 +97,7 @@
   const draftKey = () => window.TitanData.sessionDraftKey(owner());
   const timerKey = () => `titan_seance_timer_v3:${owner()}`;
 
+  const bassinDe = (sport) => window.TitanSportContracts?.defaultPool?.(sport) || "25";
   function fresh(sport = null) {
     const now = new Date();
     return {
@@ -111,7 +113,7 @@
       durM: "",
       durS: "",
       elevation: "",
-      pool: "25",
+      pool: bassinDe(sport),
       exercises: [],
       climbing: { discipline: "Bloc", location: "Salle", system: "Fontainebleau bloc", belay: "", attempts: "", successes: "", best: "" },
       extras: {},
@@ -740,6 +742,19 @@
     return garder === null ? "" : garder ? "tout" : "cochees";
   }
 
+  /** Les parties d'une épreuve ne font pas son total : on demande une fois laquelle des deux distances garder. Rend vrai pour continuer. */
+  let ecartVu = null;
+  async function reglerParties(b) {
+    const ecart = !S.parties && b.unit === "km" ? window.TitanSportContracts?.partsGap?.(b.sport, b.val, b.data.extras) : null;
+    if (!ecart || (ecartVu?.S === S && ecartVu.parts === ecart.parts && ecartVu.total === ecart.total)) return true;
+    const avant = S, parts = F().distance(ecart.parts), total = F().distance(ecart.total);
+    const oui = await UI.demander({ titre: t("ecart.titre"), phrase: t("ecart.phrase", { parts, total }), oui: t("ecart.garder", { v: parts }), autre: t("ecart.garder", { v: total }), non: t("ecart.revoir"), espace: "seance" });
+    if (!oui || S !== avant) return false;
+    if (oui === true) { S.distance = String(ecart.parts).replace(".", ","); render(); }
+    else ecartVu = { S, ...ecart };
+    return oui === true ? "refait" : true;
+  }
+
   let cherche = false;
   /** series : la réponse déjà donnée sur les séries non cochées, quand l'enregistrement reprend après une autre question.
       ajout : la saisie complète la séance du journal au lieu d'en créer une seconde. */
@@ -749,6 +764,10 @@
     series ||= await reglerCoches();
     if (!series || !la() || !btn.isConnected) return;
     const b = build({ cochees: series === "cochees" });
+    const parties = b.errors.length || ajout ? true : await reglerParties(b);
+    if (!parties || !la() || saving) return;
+    if (parties === "refait") { const bouton = zone.querySelector('[data-act="save"]'); return bouton instanceof HTMLButtonElement ? save(bouton, series) : undefined; }
+    if (!btn.isConnected) return;
     const found = !b.errors.length ? duplicateOf(b) : null;
     const twin = found?.log || null;
     if (twin && !ajout && duplicateAccepted !== X_id(twin)) {
@@ -979,7 +998,7 @@
       poser(S, "elevation", r.ascent === null ? "" : String(r.ascent));
     } else if (forme === "swim") {
       poser(S, "meters", String(r.meters || Math.round(r.distanceKm * 1000) || ""));
-      if (r.pool && (S.pool === "25" || S.pool === avant.pool)) { S.pool = r.pool; neuf.pool = r.pool; }
+      if (r.pool && (S.pool === bassinDe(S.sport) || S.pool === avant.pool)) { S.pool = r.pool; neuf.pool = r.pool; }
     } else if (["strength", "bodyweight"].includes(forme) && r.exercises?.length) {
       if (avant.exercises || !S.exercises.some((e) => (e.sets || []).some((s) => [s.weight, s.reps, s.seconds].some((v) => String(v ?? "") !== "")))) {
         S.exercises = r.exercises.map((e, i) => ({ ...e, ouvert: i === 0, sets: e.sets.map((s) => ({ ...s })) }));
@@ -1016,7 +1035,7 @@
       const id = nom.startsWith("extras.") ? nom.slice(7) : "";
       if (id) { if (pareil(S.extras[id], valeur)) delete S.extras[id]; }
       else if (nom === "exercises") S.exercises = [];
-      else if (nom === "pool") S.pool = "25";
+      else if (nom === "pool") S.pool = bassinDe(S.sport);
       else if (nom === "quand") { if (valeur === `${S.date} ${S.time}`) S.when = "now"; }
       else if (!TEMPS.includes(nom) && pareil(S[nom], valeur)) S[nom] = "";
     }
@@ -1502,7 +1521,8 @@
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
-      if (forme === autre) garder.push("distance", "meters", "pool", "value", "exercises", "climbing", "cotes", "elevation");
+      if (avant.pool !== bassinDe(avant.sport)) garder.push("pool"); // un bassin choisi, pas celui coché d'avance
+      if (forme === autre) garder.push("distance", "meters", "value", "exercises", "climbing", "cotes", "elevation");
       if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees", "garderTrace");
       const original = localGpxOriginal;
       const reste = Object.fromEntries(garder.filter((k) => avant[k] !== undefined).map((k) => [k, avant[k]]));
