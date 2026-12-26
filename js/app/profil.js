@@ -23,7 +23,14 @@
     }
     return { debuts, minutes: minutes.map(Math.round), seances, total: Math.round(minutes.reduce((a, b) => a + b, 0)), actives: pleines.size };
   }
-  if (typeof module !== "undefined") module.exports = { annee, SEMAINES };
+  /** Les deux périodes que l'offre TITAN+ met côte à côte : les plus longues, parmi celles des Statistiques, que cet historique remplit.
+      minutes : une somme par semaine, la dernière en cours. 0 : pas encore de quoi comparer. */
+  const PERIODES = [26, 12, 4];
+  function deuxPeriodes(minutes) {
+    const debut = minutes.findIndex((m) => m > 0), vues = debut < 0 ? 0 : minutes.length - debut;
+    return PERIODES.find((n) => vues >= n * 1.5 && minutes.slice(-2 * n, -n).filter((m) => m > 0).length >= Math.max(2, n / 4)) || 0;
+  }
+  if (typeof module !== "undefined") module.exports = { annee, deuxPeriodes, SEMAINES };
   if (typeof document === "undefined") return;
 
   const UI = root.TitanUI, S = root.TitanProfilServeur;
@@ -340,6 +347,6 @@
   root.addEventListener("titan:history-error", () => { panne = true; plusTard(); });
   root.addEventListener("popstate", () => { if (parti) changeVue(false); });
   root.addEventListener("hashchange", () => { if (parti) changeVue(false); });
-  root.TitanProfil = { rendre, dire, refus, aventure, annee: () => annee(logs()) };
+  root.TitanProfil = { rendre, dire, refus, aventure, annee: () => annee(logs()), deuxPeriodes };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

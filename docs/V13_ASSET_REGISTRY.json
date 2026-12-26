@@ -17486,8 +17486,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 25438,
-      "version": "sha256:77167510e440235c570284151d0e74b0c1135a2d5695fb616ad31e607d195332",
+      "bytes": 26009,
+      "version": "sha256:51742b7bc5a52c83370e4a4240593f7147d5a7c54a3e94310a4ae89850b394bb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -22387,6 +22387,11 @@
     },
     {
       "source": "js/app/clubs.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-apres.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
