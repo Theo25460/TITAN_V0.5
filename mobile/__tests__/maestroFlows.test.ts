@@ -2,7 +2,7 @@
    réécrite s'y découvre trop tard : ce contrôle compare chaque identifiant et chaque phrase attendus au code et aux textes français. */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Codex, Sports } from "../src/core";
+import { Accords, Codex, Sports } from "../src/core";
 import { CATALOGS } from "../src/i18n/messages";
 import { keepTogether } from "../src/ui/keepTogether";
 
@@ -10,6 +10,8 @@ const files = (dir: string, ext: RegExp): string[] => readdirSync(dir, { withFil
 const E2E = join(__dirname, "../e2e"), SRC = join(__dirname, "../src");
 const code = files(SRC, /\.tsx?$/).map((f) => readFileSync(f, "utf8")).join("\n");
 const literals = new Set([...code.matchAll(/["']([A-Za-z][\w-]*)["']/g)].map((m) => m[1]!));
+/** Les tranches d'âge viennent du noyau : `age-${band}` donne « age-15+ » et « age-13-14 », rien d'autre. */
+if (code.includes("testID={`age-${band}`}")) for (const band of Accords.TRANCHES) literals.add(`age-${band}`);
 /** Un choix segmenté ou un champ de durée nomme chaque partie d'après lui : testID="atelier-genre" donne « atelier-genre-frame ». */
 const segment = (id: string) => [...id.matchAll(/-/g)].some(({ index }) => new RegExp(`testID ?= ?"${id.slice(0, index)}"`).test(code) && literals.has(id.slice(index! + 1)));
 /** `sport-${id}` : ce qui varie doit être un sport, un monde ou un mot de cette liste. « world-claim » n'est pas un monde : le bouton a disparu. */
