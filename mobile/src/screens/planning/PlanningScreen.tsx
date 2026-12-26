@@ -70,8 +70,8 @@ export function PlanningScreen({ navigation, route }: Props) {
   useEffect(() => {
     if (!ouvrir || !pret) return;
     // « Ma séance est prévue plus tard », sur le premier écran (R8) : demain, avec le sport s'il est déjà connu.
-    setPrevoir(ouvrir === "demain" ? { jour: WeekPlan.addDays(today, 1), sport: route.params?.sport } : { jour: jourLibre() });
-    navigation.setParams({ ouvrir: undefined, sport: undefined });
+    setPrevoir(ouvrir === "demain" ? { jour: WeekPlan.addDays(today, 1), sport: route.params?.sport, modele: route.params?.modele } : { jour: jourLibre() });
+    navigation.setParams({ ouvrir: undefined, sport: undefined, modele: undefined });
   }, [ouvrir, pret]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ouvrirPrevue = (p: Prevue) => {

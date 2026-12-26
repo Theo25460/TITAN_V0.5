@@ -23,13 +23,13 @@ export const RoutineRow = ({ r, onPress, last }: { r: Routine; onPress: () => vo
   <ListRow title={r.label} detail={t("session.row.exercises", { count: r.exercises.length })} onPress={onPress} last={last} testID={`routine-${r.id}`} />
 );
 
-export function RoutineTools({ exercises, fill, onFill, onManage }: { exercises: ExerciseDraft[]; /** Les exercices d'une routine, écrits comme on les tape. */ fill: (r: Routine) => ExerciseDraft[]; onFill: (exercises: ExerciseDraft[]) => void; onManage: () => void }) {
+export function RoutineTools({ exercises, fill, onFill, onManage, keep = true }: { /** N2 : « Garder comme modèle » prend la place de « Garder comme routine », sauf pour qui a déjà des routines : elles se modifient encore. */ keep?: boolean; exercises: ExerciseDraft[]; /** Les exercices d'une routine, écrits comme on les tape. */ fill: (r: Routine) => ExerciseDraft[]; onFill: (exercises: ExerciseDraft[]) => void; onManage: () => void }) {
   const { routines } = usePrefs(), profile = useProfile().data;
   const say = useMessage();
   const [list, setList] = useState(false), [naming, setNaming] = useState(false);
   const last = useRef("");
-  const filled = routineExercises(exercises).length > 0;
-  if (!routines.length && !filled) return null;
+  const filled = routineExercises(exercises).length > 0, keeps = filled && (keep || routines.length > 0);
+  if (!routines.length && !keeps) return null;
   const choose = (r: Routine) => {
     const before = exercises;
     setList(false);
@@ -41,7 +41,7 @@ export function RoutineTools({ exercises, fill, onFill, onManage }: { exercises:
   return (
     <View testID="routine-tools">
       {routines.length ? <Button kind="text" icon="weight" label={t("routines.titre")} onPress={() => setList(true)} testID="routines-open" /> : null}
-      {filled ? <Button kind="text" icon="plus" label={t("routines.garder")} onPress={() => setNaming(true)} testID="routine-keep" /> : null}
+      {keeps ? <Button kind="text" icon="plus" label={t("routines.garder")} onPress={() => setNaming(true)} testID="routine-keep" /> : null}
       <LocalSheet visible={list} onClose={() => setList(false)} title={t("routines.titre")} tall={routines.length > 6}>
         {routines.map((r) => <RoutineRow key={r.id} r={r} onPress={() => choose(r)} last={false} />)}
         <Button kind="text" label={t("routines.gerer")} onPress={() => { setList(false); onManage(); }} testID="routines-manage" />

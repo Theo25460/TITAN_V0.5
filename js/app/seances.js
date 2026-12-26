@@ -71,7 +71,7 @@
   /* ---------- Les séances, triées une fois par changement ---------- */
   let version = 0, signes = null, liens = [], cleLiens = "";
   const index = new WeakMap();
-  const cherchable = (l) => [SP().label(l.sport), l.details?.note, ...(l.details?.exercises || []).map((e) => `${e.name} ${e.variant || ""}`), l.details?.extras?.max_done, l.details?.extras?.location].join(" ");
+  const cherchable = (l) => [SP().label(l.sport), root.TitanNouvelle?.titre(l), l.details?.note, ...(l.details?.exercises || []).map((e) => `${e.name} ${e.variant || ""}`), l.details?.extras?.max_done, l.details?.extras?.location].join(" ");
   function indexer(source) {
     const garde = index.get(source);
     if (garde?.version === version && garde.taille === source.length) return garde.index;
@@ -83,7 +83,7 @@
   function lignes() {
     const sport = sportActif(), p = liste.periode;
     return W().select(indexer(source()), { q: liste.q }).filter((l) => {
-      if (sport && l.sport !== sport) return false;
+      if (sport && l.sport !== sport && !(root.TitanStructure?.sportsDe(l) || []).includes(sport)) return false;
       if (!p) return true;
       const jour = root.TitanTraining.dayOf(l);
       return jour >= p.du && jour <= p.au;

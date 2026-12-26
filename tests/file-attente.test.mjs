@@ -15,14 +15,14 @@ const COMPTE = "00000000-0000-4000-8000-0000000000aa";
 function appareil() {
   const memoire = new Map();
   const localStorage = { get length() { return memoire.size; }, key: (i) => [...memoire.keys()][i], getItem: (k) => memoire.get(k) ?? null, setItem: (k, v) => memoire.set(k, String(v)), removeItem: (k) => memoire.delete(k) };
-  const srv = { repond: null, envois: [], recus: new Map() };
+  const srv = { repond: null, envois: [], recus: new Map() }, ecoutes = [];
   const json = (status, corps) => ({ ok: status < 400, status, json: async () => corps });
   const w = {
     console: { log() {}, warn() {}, error() {}, info() {} }, crypto, structuredClone, CustomEvent, AbortSignal, TypeError, setTimeout, clearTimeout, setInterval: () => 0, clearInterval() {},
     localStorage, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {}, clear() {} }, indexedDB: new IDBFactory(), navigator: { onLine: true },
     location: { pathname: "/journal", search: "", href: "http://127.0.0.1/journal", hostname: "127.0.0.1" },
     document: { addEventListener() {}, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [], readyState: "loading", body: { classList: { add() {}, remove() {}, toggle() {} } }, documentElement: { dataset: {} } },
-    addEventListener() {}, dispatchEvent() {}, TITAN_SUPABASE_URL: "http://serveur.simule", TITAN_SUPABASE_ANON_KEY: "cle",
+    addEventListener(nom, faire) { ecoutes.push([nom, faire]); }, dispatchEvent() {}, TITAN_SUPABASE_URL: "http://serveur.simule", TITAN_SUPABASE_ANON_KEY: "cle",
     state: { user: { id: COMPTE }, history: [], archivedHistory: [] }, titanAccountTransition: { active: false, owner: COMPTE, epoch: 1 }, saveState() {},
     fetch: async (url, options) => {
       const corps = JSON.parse(options.body), id = corps.p_details.client_event_id;
@@ -45,7 +45,8 @@ function appareil() {
     }
   };
   const etat = () => Object.fromEntries(w.TitanQueue.list().map((i) => [i.payload.details.client_event_id, i.status]));
-  return { w, srv, ajouter, etat, envoyer: (o = {}) => w.flushPendingTrainingLogs({ progressionLater: true, ...o }) };
+  const enLigne = () => ecoutes.filter(([nom]) => nom === "online").forEach(([, faire]) => faire());
+  return { w, srv, ajouter, etat, enLigne, envoyer: (o = {}) => w.flushPendingTrainingLogs({ progressionLater: true, ...o }) };
 }
 
 const PANNES = {
@@ -79,6 +80,24 @@ test("une panne qui touche tout le monde arrête l'envoi : une seule demande par
     a.srv.repond = PANNES[nom];
     await a.envoyer();
     assert.equal(a.srv.envois.length, 1, nom);
+  }
+});
+
+test("le réseau revient pendant une tentative qui échoue : la séance repart tout de suite, une seule fois de plus", async () => {
+  for (const reparee of [true, false]) {
+    const a = appareil();
+    await a.ajouter("e1", "e2");
+    let echouer, commencee;
+    const partie = new Promise((ok) => { commencee = ok; });
+    a.srv.repond = () => { commencee(); return new Promise((_, non) => { echouer = () => non(new TypeError("Failed to fetch")); }); };
+    const envoi = a.envoyer();
+    await partie;
+    a.srv.repond = reparee ? null : PANNES["hors ligne"];
+    a.enLigne();
+    echouer();
+    assert.deepEqual({ ...(await envoi) }, reparee ? { sent: 2, remaining: 0 } : { sent: 0, remaining: 2 });
+    assert.equal(a.srv.envois.length, reparee ? 3 : 2, "un seul passage de plus, même si le réseau retombe");
+    assert.equal(a.srv.recus.size, reparee ? 2 : 0);
   }
 });
 

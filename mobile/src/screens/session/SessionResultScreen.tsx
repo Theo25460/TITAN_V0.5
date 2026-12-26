@@ -39,6 +39,7 @@ import { Button, IconButton } from "../../ui/Button";
 import { Banner, ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { nomSeance } from "../../lib/structure";
 
 const autoShared = new Set<string>();
 /** How long « Terminer » leaves a beacon that is being lit. */
@@ -162,7 +163,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     try {
       await momentShare({
         kind: rec ? "record" : "session",
-        title: rec ? t("session.result.shareRecordTitle", { sport: Sports.label(log.sport), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${Sports.label(log.sport)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
+        title: rec ? t("session.result.shareRecordTitle", { sport: nomSeance(log), record: recordLabel(rec).toLowerCase(), value: recordText(rec) }) : `${nomSeance(log)}, ${sessionMetrics(log).filter(([k]) => k !== t("session.metric.rpe")).slice(0, 3).map(([, v]) => v).join(", ")}`,
         detail: rec?.previous ? t("session.result.before", { value: recordText(rec, rec.previous.value) }) : null,
         sport: log.sport,
         logId,
@@ -242,7 +243,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           {drawn ? <View><RouteTrace track={track} height={top} top={insets.top} /><View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
           <View style={styles.column}>
             {drawn ? null : <View style={[styles.head, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed />{share}</View>}
-            <Txt as="secondary" accessibilityRole="header">{`${Sports.label(log.sport)}, ${when}`}</Txt>
+            <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>
             {lead ? (
               <View accessible accessibilityLabel={`${lead.name}, ${lead.value}${lead.unit ? ` ${lead.unit}` : ""}`} testID="result-measure">
                 <Figure size="big" value={lead.value} unit={lead.unit} />

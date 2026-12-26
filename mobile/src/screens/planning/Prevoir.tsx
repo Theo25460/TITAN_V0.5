@@ -20,10 +20,12 @@ import { Txt } from "../../ui/Txt";
 import { Bascule, Choisir, Erreur, RangeeJour, TuilesSports, VisuelSport, ecrit, nombre, useDemande } from "./Commun";
 import type { Planning } from "./donnees";
 import type { ARappeler } from "./RappelFeuille";
+import { nomSeance } from "../../lib/structure";
 
 export type SeanceChoisie = Mesure & { sport: string };
 export type DemandePrevoir = {
   jour: string; /** Le sport proposé, celui d'un objectif. */ sport?: string; /** La séance du planning qu'on change. */ prevue?: Prevue | null;
+  /** N2 : un modèle à prévoir. Son nom devient celui de la séance ; le jour venu, c'est lui qui s'ouvre. */ modele?: { sport: string; note: string; minutes: number | null; km: number | null };
   /** Un jour d'un programme : ni date ni répétition, l'appelant garde la réponse. `null` : le jour redevient libre. */
   jourDe?: { titre: string; seance: SeanceChoisie | null; sport: string; garder: (s: SeanceChoisie | null) => void };
 };
@@ -47,7 +49,7 @@ export function Prevoir({ demande, plan, onClose, onPosee, rappel }: { demande: 
 function Feuille({ visible, d, plan, onClose, onPosee, rappel }: { visible: boolean; d: DemandePrevoir; plan: Planning; onClose: () => void } & Suites) {
   const { today, schedule, logs, favoris } = plan, { prevue = null, jourDe } = d;
   const manquee = Boolean(prevue && prevue.jour < today), aChanger = prevue ?? jourDe?.seance ?? null;
-  const [v, setV] = useState<Reponse>(() => depart({ jour: manquee ? today : d.jour, prevue: aChanger, sport: jourDe?.sport ?? d.sport, logs, favoris, chaque: Boolean(prevue) && !manquee && Prevision.chaqueSemaine(schedule, prevue!.id) }));
+  const [v, setV] = useState<Reponse>(() => depart({ jour: manquee ? today : d.jour, prevue: aChanger ?? d.modele, sport: jourDe?.sport ?? d.sport, logs, favoris, chaque: Boolean(prevue) && !manquee && Prevision.chaqueSemaine(schedule, prevue!.id) }));
   const [champs, setChamps] = useState({ minutes: ecrit(v.minutes), km: ecrit(v.km) });
   const [refus, setRefus] = useState<{ champ: Champ | ""; phrase: string } | null>(null);
   const [question, setQuestion] = useState(false);
@@ -178,7 +180,7 @@ export function Deplacee({ demande, plan, onReporter, onClose }: { demande: Dema
           <Txt as="row" accessibilityRole="header">{t("planning.cetait")}</Txt>
           {seances.map((l, i) => {
             const id = WeekPlan.sessionId(l), m = mesureSeance(l);
-            return <ListRow key={id} visual={<VisuelSport sport={l.sport} />} title={Sports.label(l.sport)} chevron={false} last={i === seances.length - 1} testID={`relier-${id}`}
+            return <ListRow key={id} visual={<VisuelSport sport={l.sport} />} title={nomSeance(l)} chevron={false} last={i === seances.length - 1} testID={`relier-${id}`}
               detail={[majuscule(formatDate(dateDe(Training.dayOf(l)), { weekday: "long", day: "numeric" })), m.valeur, m.duree].filter(Boolean).join(", ")}
               onPress={() => envoyer(() => WeekPlan.decide(schedule, prevue.id, { kind: "link", session: id }, { today }), t("planning.reliee"))} />;
           })}

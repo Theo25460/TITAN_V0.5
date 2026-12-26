@@ -33,13 +33,15 @@
     return (C ? C.entryFields(sport, brutes, { values: extras, skip: [...new Set([...ignorees, ...C.structuredKeys(sport)])] }) : brutes.filter((f) => !ignorees.includes(f.id)))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
   }
+  const DES_PARTIES = ["run_km", "swim_m", "bike_km", "transitions_s"];
   /** Tout ce qu'on peut ajouter à la séance, dans l'ordre où on le propose : dénivelé, cœur, le reste du contrat, la note. */
   function optionnelles(sport, S, reference = null) {
     const forme = S_().formOf(sport), liste = [];
     const extras = S.extras || {}, avant = reference?.extras || {};
     if (forme === "distance" && (S_().hasElevation(sport) || rempli(S.elevation))) liste.push({ id: "elevation", k: "elevation", type: "number", label: t("denivele"), unit: "m", entier: true, valeur: S.elevation, gris: virgule(reference?.elevation) });
-    if (forme === "climbing") liste.push({ id: "attempts", k: "climbing.attempts", type: "number", label: t("essais"), entier: true, valeur: S.climbing?.attempts, gris: "" });
-    const contrat = duContrat(sport, extras).filter((f) => visible(f, extras));
+    if (forme === "climbing" && !S.parties) liste.push({ id: "attempts", k: "climbing.attempts", type: "number", label: t("essais"), entier: true, valeur: S.climbing?.attempts, gris: "" });
+    // N2 : une épreuve détaillée sport par sport a déjà ces quatre mesures dans ses parties.
+    const contrat = duContrat(sport, extras).filter((f) => visible(f, extras) && !(S.parties && DES_PARTIES.includes(f.id) && !rempli(extras[f.id])));
     const coeur = contrat.filter((f) => f.id === "avg_hr");
     for (const f of [...coeur, ...contrat.filter((x) => x.id !== "avg_hr")])
       liste.push({ id: f.id, k: `extras.${f.id}`, type: f.type, label: nommer(f), unit: f.unit || "", options: f.options, valeur: extras[f.id], gris: f.type === "number" || f.type === "text" ? virgule(avant[f.id]) : "", avant: avant[f.id] });
@@ -73,44 +75,49 @@
     const { ouvertes, boutons, reste } = repartir(m.optionnelles, m.S.ouverts);
     const bouton = (id, libelle) => `<button type="button" class="puce ajout" data-ajouter="${esc(id)}"${id ? "" : ' aria-haspopup="dialog"'}>${UI.icone("plus")}<span>${ecrire(libelle)}</span></button>`;
     return `${ouvertes.length ? `<div class="mesures">${ouvertes.map(mesure).join("")}</div>` : ""}
-      ${boutons.length || reste.length || m.importer ? `<div class="puces ajouts">${m.importer ? `<label class="puce ajout">${UI.icone("upload")}<span>${ecrire(t("ajouterFichier"))}</span><input type="file" class="hors-ecran" accept="${esc(root.TitanNouvelle?.FICHIERS || ".gpx,.tcx,.fit")}" data-gpx></label>` : ""}${boutons.map((o) => bouton(o.id, o.label)).join("")}${reste.length ? bouton("", t("autre")) : ""}</div>` : ""}`;
+      ${boutons.length || reste.length || m.importer || m.autreSport ? `<div class="puces ajouts">${m.importer ? `<label class="puce ajout">${UI.icone("upload")}<span>${ecrire(t("ajouterFichier"))}</span><input type="file" class="hors-ecran" accept="${esc(root.TitanNouvelle?.FICHIERS || ".gpx,.tcx,.fit")}" data-gpx></label>` : ""}${boutons.map((o) => bouton(o.id, o.label)).join("")}${reste.length || m.autreSport ? bouton("", t("autre")) : ""}</div>` : ""}`;
   }
 
   /* ---------- La durée ---------- */
-  function duree(m, { secondes = false, libelle = t("duree") } = {}) {
+  /** prefixe : la durée d'une partie d'une séance combinée. toujours : les secondes se voient dès le départ (une transition). */
+  function duree(m, { secondes = false, libelle = t("duree"), prefixe = "", toujours = false } = {}) {
     const S = m.S, r = m.reference || {};
     // Dès qu'un nombre est tapé, le gris des autres cases s'efface : « 1 h » en gris à côté de 45 min se lirait 1 h 45.
     const commencee = ["durH", "durM", "durS"].some((k) => rempli(S[k]));
-    const partie = (k, nom, unite, cache = false) => `<label class="${k === "durS" ? "s" : "hm"}"${cache ? " hidden" : ""}><input class="t-chiffre" type="text" inputmode="numeric" maxlength="${k === "durH" ? 2 : 3}" autocomplete="off" enterkeyhint="next" data-k="${k}" value="${esc(S[k])}" placeholder="${esc(!commencee && rempli(r[k]) ? r[k] : "0")}" aria-label="${esc(nom)}"><span class="t-section" aria-hidden="true">${ecrire(unite)}</span></label>`;
-    return `<div class="champ-mesure" role="group" aria-label="${esc(libelle)}"><span class="t-secondaire" aria-hidden="true">${ecrire(libelle)}</span><div class="champ duree">${partie("durH", t("heures"), "h")}${partie("durM", t("minutes"), "min")}${secondes ? partie("durS", t("secondes"), "s", !commencee) : ""}</div></div>`;
+    const partie = (k, nom, unite, cache = false) => `<label class="${k === "durS" ? "s" : "hm"}"${cache ? " hidden" : ""}><input class="t-chiffre" type="text" inputmode="numeric" maxlength="${k === "durH" ? 2 : 3}" autocomplete="off" enterkeyhint="next" data-k="${prefixe}${k}" value="${esc(S[k])}" placeholder="${esc(!commencee && rempli(r[k]) ? r[k] : "0")}" aria-label="${esc(nom)}"><span class="t-section" aria-hidden="true">${ecrire(unite)}</span></label>`;
+    return `<div class="champ-mesure" role="group" aria-label="${esc(libelle)}"><span class="t-secondaire" aria-hidden="true">${ecrire(libelle)}</span><div class="champ duree">${partie("durH", t("heures"), "h")}${partie("durM", t("minutes"), "min")}${secondes ? partie("durS", t("secondes"), "s", !commencee && !toujours) : ""}</div></div>`;
   }
 
   /* ---------- Les exercices ---------- */
   const direSerie = (s, maintien) => (maintien ? (rempli(s.seconds) ? `${virgule(s.seconds)} s` : "") : rempli(s.reps) ? (Number(String(s.weight).replace(",", ".")) > 0 ? `${virgule(s.weight)} × ${s.reps}` : `${s.reps}`) : "");
   function exercice(e, i, m, corps) {
-    const maintien = e.kind === "hold", avant = m.precedents?.[String(e.name || "").trim()] || [];
+    const maintien = e.kind === "hold", avant = m.precedents?.[String(e.name || "").trim()] || [], vise = e.sets.some((s) => s.prevu);
     const nom = String(e.name || "").trim() || t("exercice");
     if (!e.ouvert && (m.S.exercises.length > 1 || m.plies)) {
       const redites = avant.map((s) => (maintien ? s.seconds : s.reps)).filter(rempli).join(", ");
       return `<div class="ex plie">${UI.rangee({ titre: nom, detail: redites ? t("derniere", { v: redites }) : "", complement: t("series", { n: e.sets.length }), action: true, chevron: false, attrs: { "data-act": "ouvrir-ex", "data-i": i, "aria-expanded": "false" } })}</div>`;
     }
+    const enSerie = (p) => (p ? { weight: p.kg ?? "", reps: p.reps ?? "", seconds: p.s ?? "" } : null);
     const lignes = e.sets.map((s, j) => {
-      const passee = avant[j] || null, dit = passee ? direSerie(passee, maintien) : "", k = `exercises.${i}.sets.${j}`;
+      // Une cible prend la place de la dernière fois, qui passe alors sous le nom de l'exercice.
+      const passee = vise ? enSerie(s.prevu) : avant[j] || null, dit = passee ? direSerie(passee, maintien) : "", k = `exercises.${i}.sets.${j}`;
       return UI.serie({
-        numero: j + 1, derniere: dit, copier: dit ? t("copier", { n: j + 1, v: dit }) : "", charge: virgule(s.weight), repetitions: (maintien ? s.seconds : s.reps) ?? "", faite: Boolean(s.faite),
+        numero: j + 1, derniere: dit, copier: dit ? (vise ? texte("modeles.reprendrePrevu", { n: j + 1, v: dit }) : t("copier", { n: j + 1, v: dit })) : "", charge: virgule(s.weight), repetitions: (maintien ? s.seconds : s.reps) ?? "", faite: Boolean(s.faite),
         grises: { charge: virgule(passee?.weight), repetitions: String((maintien ? passee?.seconds : passee?.reps) ?? "") },
         noms: maintien ? { repetitions: `${t("secondes")}, ${texte("serie.numero")} ${j + 1}` } : {},
         champs: { charge: { "data-k": `${k}.weight` }, repetitions: { "data-k": `${k}.${maintien ? "seconds" : "reps"}` } }, attrs: { "data-i": i, "data-j": j },
       });
     });
-    return `<section class="ex" data-ex="${i}"><header><h2 class="t-section">${ecrire(nom)}</h2>${UI.boutonIcone({ icone: "more", nom: t("options", { nom }), attrs: { "data-act": "options-ex", "data-i": i, "aria-haspopup": "dialog" } })}</header>
-      ${UI.series({ nom, tete: UI.serieTete({ ...(corps ? { charge: t("lestCourt") } : {}), ...(maintien ? { repetitions: t("secondesCourt") } : {}) }), lignes })}
+    const dernieres = vise ? avant.map((s) => direSerie(s, maintien)).filter(Boolean).join(", ") : "", precisions = [e.remplace ? texte("modeles.alaplace", { nom: e.remplace }) : "", dernieres ? t("derniere", { v: dernieres }) : ""].filter(Boolean);
+    return `<section class="ex" data-ex="${i}"><header>${m.S.parties ? `<h3 class="t-section">${ecrire(nom)}</h3>` : `<h2 class="t-section">${ecrire(nom)}</h2>`}${UI.boutonIcone({ icone: "more", nom: t("options", { nom }), attrs: { "data-act": "options-ex", "data-i": i, "aria-haspopup": "dialog" } })}</header>${precisions.map((x) => `<p class="t-secondaire">${ecrire(x)}</p>`).join("")}
+      ${UI.series({ nom, tete: UI.serieTete({ ...(vise ? { derniere: texte("modeles.prevu") } : {}), ...(corps ? { charge: t("lestCourt") } : {}), ...(maintien ? { repetitions: t("secondesCourt") } : {}) }), lignes })}
       ${UI.bouton({ libelle: t("ajouterSerie"), genre: "second", icone: "plus", attrs: { "data-act": "add-set", "data-i": i } })}</section>`;
   }
-  function exercices(m, corps) {
+  /** partie : les exercices d'une seule partie d'une séance combinée. */
+  function exercices(m, corps, partie = null) {
     const liste = m.S.exercises || [], nomme = liste.some((e) => String(e.name || "").trim());
-    return `<div class="exercices">${liste.map((e, i) => exercice(e, i, m, corps)).join("")}</div>
-      <div class="duo">${UI.bouton({ libelle: t(corps ? "ajouterMouvement" : "ajouterExercice"), genre: "second", icone: "plus", attrs: { "data-act": "add-ex", "aria-haspopup": "dialog" } })}${m.routines && !nomme && !corps ? UI.bouton({ libelle: t("routines"), genre: "second", attrs: { "data-act": "load-routine", "aria-haspopup": "dialog" } }) : ""}</div>`;
+    return `<div class="exercices">${liste.map((e, i) => (partie === null || (e.partie || 0) === partie ? exercice(e, i, m, corps) : "")).join("")}</div>
+      <div class="duo">${UI.bouton({ libelle: t(corps ? "ajouterMouvement" : "ajouterExercice"), genre: "second", icone: "plus", attrs: { "data-act": "add-ex", "data-partie": partie, "aria-haspopup": "dialog" } })}${m.routines && !nomme && !corps && partie === null ? UI.bouton({ libelle: t("routines"), genre: "second", attrs: { "data-act": "load-routine", "aria-haspopup": "dialog" } }) : ""}</div>`;
   }
 
   /* ---------- L'escalade ---------- */
@@ -160,6 +167,7 @@
 
   /* ---------- Le corps, par forme de sport ---------- */
   function corps(m) {
+    if (m.S.parties) return root.TitanSaisieStructure.parties(m);
     const S = m.S, forme = S_().formOf(S.sport), r = m.reference || {};
     const grand = (k, libelle, unite, clavier) => UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(r[k]) || "0", unite, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } });
     // L'allure se lit à côté de la durée, dans la même rangée, et se calcule pendant qu'on tape.
@@ -178,7 +186,7 @@
       ${UI.rangee({ visuel: `<span class="sp">${UI.icone("route")}</span>`, titre: f.titre || t("fichier"), detail: f.detail, action: true, attrs: { "data-act": "details-gpx", "aria-haspopup": "dialog" } })}${f.coupures ? `<p class="asc-small asc-muted" data-gpx-coupure>${esc(f.coupures)}</p>` : ""}</section>`;
   }
 
-  const enTete = (m) => `<header class="asc-page-head fille"><button type="button" class="coq-retour" data-act="back" aria-label="${esc(texte("commun.retour"))}">${UI.icone("chevronLeft")}</button><h1 tabindex="-1" data-form-title>${ecrire(m.titre || S_().label(m.S.sport))}</h1>${UI.bouton({ libelle: t("changer"), genre: "texte", petit: true, attrs: { "data-act": "changer", "aria-haspopup": "dialog" } })}</header>`;
+  const enTete = (m) => `<header class="asc-page-head fille"><button type="button" class="coq-retour" data-act="back" aria-label="${esc(texte("commun.retour"))}">${UI.icone("chevronLeft")}</button><h1 tabindex="-1" data-form-title>${ecrire(m.titre || S_().label(m.S.sport))}</h1>${m.S.parties ? "" : UI.bouton({ libelle: t("changer"), genre: "texte", petit: true, attrs: { "data-act": "changer", "aria-haspopup": "dialog" } })}</header>`;
   const onglets = (m) => (m.modes ? UI.segments({ nom: t("modes"), actif: m.modes, vues: [{ id: "fait", libelle: t("fait") }, { id: "direct", libelle: t("direct") }] }) : "");
 
   /** Tout l'écran de saisie. m : ce que js/app/seance.js sait de la séance. */
@@ -191,10 +199,10 @@
         ${m.reprise ? UI.bandeau({ texte: t("reprise", { quand: m.reprise }), action: t("recommencer"), attrs: { "data-resume": true } }) : ""}
         ${fichier(m.fichier)}
         <div class="quand">${UI.rangee({ visuel: `<span class="sp">${UI.icone("calendar")}</span>`, titre: m.quand, detail: m.ancienne ? t("ancienne") : "", action: true, attrs: { "data-act": "quand", "aria-haspopup": "dialog", "aria-label": `${t("quand")} : ${m.quand}` } })}</div>
-        ${corps(m)}
+        ${corps(m)}${m.structure || m.S.prevu || m.S.efforts?.length ? root.TitanSaisieStructure?.suite(m) || "" : ""}
         ${UI.curseur({ id: "rpe", valeur: S.rpe, attrs: { "data-rpe": true } })}
         ${mesures(m)}
-        ${m.garderRoutine ? UI.bouton({ libelle: t("garderRoutine"), genre: "texte", petit: true, attrs: { "data-act": "save-routine", "aria-haspopup": "dialog" } }) : ""}
+        ${m.garderModele ? UI.bouton({ libelle: texte("modeles.garder"), genre: "texte", petit: true, attrs: { "data-act": "garder-modele", "aria-haspopup": "dialog" } }) : ""}${m.garderRoutine ? UI.bouton({ libelle: t("garderRoutine"), genre: "texte", petit: true, attrs: { "data-act": "save-routine", "aria-haspopup": "dialog" } }) : ""}
         <div class="saisie-pied"><div data-repos>${m.repos || ""}</div><p id="seance-status" class="t-secondaire" role="status"></p>${UI.bouton({ libelle: t("enregistrer"), seance: true, envoi: true, attrs: { "data-act": "save" } })}</div>
       </form>`;
   }
@@ -218,7 +226,7 @@
     </form>`;
   }
 
-  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

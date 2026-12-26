@@ -110,7 +110,7 @@
     const v = L().view(etat, maintenant), pause = etat.status === "paused", g = geste(etat.sport), temps = horloge(v.activeS), liste = mesures(etat, maintenant, saisie);
     return `<section class="direct${pause ? " en-pause" : ""}" data-ecran-direct aria-label="${esc(t("encours"))}">
       <header class="direct-tete">${pictogramme(etat.sport)}<h1 class="t-section" tabindex="-1">${ecrire(S_().label(etat.sport))}</h1><span class="t-secondaire" role="status" data-etat-direct>${pause ? ecrire(t("enPause")) : ""}</span></header>
-      ${absence ? `<div class="absence" role="group" aria-label="${esc(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}"><p class="t-ligne">${ecrire(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}</p><div class="duo">${UI.bouton({ libelle: t("garder"), genre: "second", petit: true, attrs: { "data-direct": "garder-temps" } })}${UI.bouton({ libelle: t("retirer"), genre: "second", petit: true, attrs: { "data-direct": "retirer-temps" } })}</div></div>` : ""}
+      ${absence ? `<div class="absence" role="group" aria-label="${esc(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}"><p class="t-ligne">${ecrire(t("fermee", { v: root.TitanFormat.duration(Math.max(1, Math.round(absence.gapS / 60))) }))}</p><div class="duo">${UI.bouton({ libelle: t("garder"), genre: "second", petit: true, attrs: { "data-direct": "garder-temps" } })}${UI.bouton({ libelle: t("retirer"), genre: "second", petit: true, attrs: { "data-direct": "retirer-temps" } })}</div>${absence.since && root.TitanNouvelle?.structuree?.() ? UI.bouton({ libelle: t("terminerA", { heure: root.TitanFormat.time(new Date(absence.since)) }), genre: "texte", petit: true, attrs: { "data-direct": "terminer-a" } }) : ""}</div>` : ""}
       <div class="direct-centre">
         <p class="n t-tres-grand-chiffre${temps.length > 5 ? " long" : ""}" role="timer" aria-label="${esc(t("duree"))}" data-temps>${temps}</p>
         <div class="mesures-direct" data-mesures data-signature="${esc(signature(liste))}">${dessinerMesures(liste)}</div>
@@ -433,6 +433,8 @@
     if (action === "point-moi" || action === "point-adversaire") return envoyer({ type: "beat", kind: "point", data: { won: action === "point-moi" } });
     if (action === "garder-temps") { absence = null; return dessiner(); }
     if (action === "retirer-temps") { etat = L().trimGap(etat, absence?.since, Date.now()); absence = null; garder(); return dessiner(); }
+    // N2 : la séance s'arrête à la dernière mesure connue. La feuille de fin s'ouvre ensuite, avec « Reprendre » pour revenir.
+    if (action === "terminer-a") { etat = L().trimGap(etat, absence?.since, Date.now()); absence = null; garder(); dessiner(); return void arreter(); }
     if (action === "arreter") return demanderArret();
   }
 

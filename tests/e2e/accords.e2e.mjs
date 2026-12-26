@@ -1,6 +1,6 @@
 // TITAN · R7 : l'âge déclaré et l'accord sur les données de santé, sur le site construit. Aucun hôte externe n'est joint : le compte est celui
 // de tools/visual/fixture-connected.mjs, ou une session gardée par le navigateur dont l'essai joue le serveur.
-import { RESULTAT, ajouter, plat } from "./_seance.mjs";
+import { FEUILLE, RESULTAT, ajouter, plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -112,6 +112,38 @@ test("R7 : avec un compte, l'accord est écrit avant que la fréquence cardiaque
   assert.equal(faits[0][1].health_consent.granted, true);
   assert.match(faits[0][1].health_consent.at, /^2026-12-/);
   assert.match(JSON.stringify(faits[1][1]), /"avg_hr":"?151/);
+  assert.deepEqual(errors, []);
+});
+
+// N2 : une séance de plusieurs sports suit la même règle, pour le total de la ligne comme pour une séance d'un seul sport.
+for (const oui of [false, true]) test(`R7 et N2 : une course puis du vélo demandent aussi l'accord ; ${oui ? "accepter garde la fréquence cardiaque" : "refuser n'envoie aucune donnée de santé"}`, async (t) => {
+  const donnees = profil("regulier", { flags: "production" });
+  donnees.flags["screens.structure"] = true;
+  const jour = new Date().toDateString(); // sans la course du jour, qui poserait la question du doublon
+  donnees.history = donnees.history.filter((l) => new Date(l.performed_at || l.created_at || l.date).toDateString() !== jour);
+  donnees.rpc.titan_submit_training_session = RECU;
+  const { page, errors } = await ouvrir(t, "/training?sport=running", { donnees });
+  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
+  await page.locator('[data-k="distance"]').fill("8");
+  await page.locator('[data-k="durM"]').fill("45");
+  await page.locator('[data-ajouter=""]').click();
+  await page.locator(FEUILLE).getByText("Ajouter un sport").click();
+  await page.locator(`${FEUILLE} input[type=search]`).fill("vélo");
+  await page.locator(`${FEUILLE} [data-sport="cycling"]`).first().click();
+  await page.locator(".parties").waitFor();
+  await page.locator('[data-k="parties.1.distance"]').fill("20");
+  await page.locator('[data-k="parties.1.durM"]').fill("38");
+  await ajouter(page, "avg_hr");
+  await repondre(page, oui);
+  if (oui) await page.locator('[data-k="extras.avg_hr"]').fill("151");
+  else assert.equal(await page.locator('[data-k="extras.avg_hr"]').count(), 0, "le champ ne s'ouvre pas");
+  await enregistrer(page);
+  await page.waitForFunction(() => window.__connected.rpcCalls.some(([n]) => n === "titan_submit_training_session"));
+  const faits = await envois(page), { p_details } = faits.at(-1)[1];
+  assert.deepEqual(faits.map(([n]) => n), ["updateUser", "titan_submit_training_session"], "la réponse part avant la séance");
+  assert.equal(p_details.structure.parts.length, 2);
+  assert.equal(Number(p_details.extras.avg_hr ?? 0), oui ? 151 : 0);
+  assert.equal(/"(avg_hr|pain_before|pain_after)":"?\d/.test(JSON.stringify(p_details)), oui);
   assert.deepEqual(errors, []);
 });
 

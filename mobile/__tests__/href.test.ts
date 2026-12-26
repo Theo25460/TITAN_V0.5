@@ -83,3 +83,11 @@ test("L4 : les adresses du Planning, des objectifs et des programmes du site ouv
     expect(n.navigate).toHaveBeenLastCalledWith(...to);
   }
 });
+
+test("N2 : la liste des modèles du site ouvre « Mes modèles » ici ; la séance garde ses adresses", () => {
+  const n = nav();
+  navigateHref(n, "/training?vue=modeles");
+  expect(n.navigate.mock.lastCall![0]).toBe("Modeles");
+  navigateHref(n, "/training?sport=running");
+  expect(n.navigate.mock.lastCall![0]).not.toBe("Modeles");
+});

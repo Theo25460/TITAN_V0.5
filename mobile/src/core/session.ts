@@ -1,16 +1,22 @@
 /* Session form → server payload. Port of js/app/seance.js build() and titanSanitizeSessionDetails() from the website,
    so a session recorded on Android has exactly the same shape as one recorded on titan-app.fr: same units, same
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
-import { Insights, SessionMatch, Sports, Training, type GpxResult, type SportForm } from "./index";
+import { Insights, SessionMatch, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
+import type { Bloc, ExerciceSaisi, Mesures, PartieSaisie, Serie } from "./structureTypes";
 import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
-import { catalogSlug, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
+import { catalogSlug, entryMetricFields, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
 import { formatNumber, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { sanitizeLiveJournal, type LiveJournal } from "./liveJournal";
 
 /** `done` and `rest` stay on this phone (L2): a set that was ticked, the rest chosen for an exercise. exerciseDraftPayload never sends them. */
-export type SetDraft = { weight: string; reps: string; rir: string; seconds: string; done?: boolean };
-export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | "bodyweight" | "hold"; sets: SetDraft[]; rest?: number };
+export type SetDraft = { weight: string; reps: string; rir: string; seconds: string; done?: boolean; /** N2 : la cible de la série. Elle reste une cible tant que les cases sont vides. */ prevu?: Serie };
+/** `ex`: the exercise of the library, or « mine:<id> »; `remplace`: the one it takes the place of, that day; `partie`: its part of a combined session (N2). */
+export type ExerciseDraft = { name: string; variant: string; kind: "weighted" | "bodyweight" | "hold"; sets: SetDraft[]; rest?: number; ex?: string; remplace?: string; partie?: number };
+/** N2 : une partie d'une séance combinée, comme elle se tape. `efforts` : ses répétitions prévues ; faites, chaque série porte `done`. */
+export type PartieDraft = { sport: string; durH: string; durM: string; durS: string; distance: string; plan?: Mesures; efforts?: Bloc[] };
+/** N2 : ce qu'un modèle ou plusieurs sports ajoutent au brouillon. `origine` : le modèle. L'épreuve choisie est le sport du brouillon. */
+export type StructureDraft = { origine?: string; titre?: string; plan?: Mesures; efforts?: Bloc[]; parties?: PartieDraft[] };
 export type ClimbingDraft = { discipline: "Bloc" | "Voie"; location: "Salle" | "Extérieur"; system: string; belay: string; attempts: string; successes: string; best: string };
 
 type AnalysedGpx = Extract<GpxResult, { ok: true }>;
@@ -56,6 +62,8 @@ export type SessionDraft = {
   live?: LiveJournal | null;
   /** V1.6.2: journal entries the athlete said are OTHER efforts (« Ce sont deux séances »); saved with the session. */
   distinctFrom?: string[];
+  /** N2 : le modèle ouvert, ou les parties d'une séance combinée. Absent : la séance d'avant, à l'identique. */
+  structure?: StructureDraft;
 };
 
 export const GRADE_SYSTEMS = { Bloc: ["Fontainebleau bloc", "V-scale bloc"], Voie: ["Français voie"] } as const;
@@ -307,7 +315,65 @@ export function metricCheck(field: { id: string; label: string; type: string; mi
   return field.unit ? t("session.error.metricRangeUnit", { ...range, unit: metricUnitLabel(field.unit) }) : t("session.error.metricRange", range);
 }
 
-export type BuildResult = { details: SessionDetails; errors: { message: string; field: string | null }[]; unit: string; val: number; at: Date | null; form: SportForm };
+export type BuildResult = { details: SessionDetails; errors: { message: string; field: string | null }[]; unit: string; val: number; at: Date | null; form: SportForm; /** N2 : le sport d'une séance combinée, quand ce n'est pas celui du brouillon. */ sport?: string };
+
+/* ---------- N2 : la structure d'une séance ---------- */
+export const saisi = (e: ExerciseDraft): ExerciceSaisi => ({ name: e.name, variant: e.variant, kind: e.kind, ex: e.ex, repos: e.rest, remplace: e.remplace, partie: e.partie, sets: e.sets });
+/** La distance d'une partie se tape en mètres pour la nage, en kilomètres ailleurs. */
+export const enMetres = (sport: string) => sport !== Structure.TRANSITION && Sports.formOf(sport) === "swim";
+/** Seuls les sports de distance et de nage ont une distance. */
+export const aUneDistance = (sport: string) => sport !== Structure.TRANSITION && ["distance", "swim"].includes(Sports.formOf(sport));
+export const aDesExercices = (sport: string) => sport !== Structure.TRANSITION && ["strength", "bodyweight"].includes(Sports.formOf(sport));
+export function partieSaisie(p: PartieDraft): PartieSaisie {
+  const min = draftDuration(p), d = aUneDistance(p.sport) ? num(p.distance) : null;
+  return { sport: p.sport, plan: p.plan, done: { ...(min ? { min } : {}), ...(d ? (enMetres(p.sport) ? { m: d } : { km: d }) : {}) }, efforts: p.efforts };
+}
+/** Le sport de la ligne du journal : celui de la saisie, sauf pour plusieurs sports, où leurs parties le disent. Ses mesures sont celles que
+    l'écran propose et que la séance garde. */
+export const sportEcrit = (d: SessionDraft) => (d.structure?.parties ? Structure.composer(d.structure.parties.map(partieSaisie), d.sport).sport : "") || d.sport;
+/** Les exercices dans l'ordre de leurs parties : on a pu en ajouter à la première après la deuxième, ou remonter un sport. */
+const enOrdre = (exercises: ExerciseDraft[]) => [...exercises].sort((a, b) => (a.partie ?? 0) - (b.partie ?? 0));
+/** Rien d'écrit, ou un nombre qui n'est pas négatif. */
+const lisible = (v: string) => !String(v ?? "").trim() || (num(v) ?? -1) >= 0;
+
+const distincte = (ids: string[], now: Date) => ({ distinct_from: [...new Set(ids.map(String))].slice(0, 4), decided_at: now.toISOString() });
+
+/** Une séance combinée : chaque partie dit sa durée, l'ensemble fait une seule ligne du journal (Structure.composer). */
+function buildCombined(d: SessionDraft, parties: PartieDraft[], base: BuildResult, now: Date): BuildResult {
+  const { errors, details } = base, lues = parties.map(partieSaisie), faits = enOrdre(d.exercises), exercises = exerciseDraftPayload(faits);
+  const fail = (message: string, field: string) => errors.push({ message, field });
+  lues.forEach((p, k) => {
+    const tapee = parties[k]!, { min = null, km = null, m = null } = p.done ?? {};
+    if (![tapee.durH, tapee.durM, tapee.durS].every(lisible)) fail(t("modeles.nombre"), `parties.${k}`);
+    else if (min === null && p.sport !== Structure.TRANSITION) fail(t("modeles.dureeSport"), `parties.${k}`);
+    if (aUneDistance(p.sport) && !lisible(tapee.distance)) return fail(t("modeles.nombre"), `parties.${k}.distance`);
+    for (const issue of Training.measureIssues({ km, meters: m, minutes: min })) fail(issue.message, issue.field === "duration" ? `parties.${k}` : `parties.${k}.distance`);
+  });
+  for (const issue of Training.measureIssues({ exercises })) fail(issue.message, "exercises");
+  const ligne = Structure.composer(lues, d.sport), sport = ligne.sport || d.sport;
+  if (!errors.length && !(ligne.minutes > 0)) fail(t("modeles.dureeSport"), "parties.0");
+  if (ligne.minutes > 1440) fail(t("session.error.maxDuration"), "parties.0");
+  details.val1 = ligne.val;
+  details.val2 = details.duration = ligne.minutes;
+  if (exercises.length) details.exercises = exercises;
+  const elev = num(d.elevation);
+  if (elev !== null) details.elevation = Math.min(12000, Math.max(0, elev));
+  // Tout ce que l'écran montre est gardé : les mesures du sport, à côté de celles que les parties disent.
+  const extras: Record<string, unknown> = { ...ligne.extras };
+  for (const f of entryMetricFields(sport, true, d.extras ?? {})) {
+    const v = d.extras?.[f.id];
+    if (v !== undefined && v !== null && v !== "" && metricVisible(f, d.extras || {})) extras[f.id] = v;
+  }
+  if (ligne.unit === "min") {
+    if (Sports.unitOf(sport) !== "min") details.unitOverride = "min";
+    if (Sports.formOf(sport) === "distance") extras.distance_unknown = true;
+  }
+  details.extras = extras;
+  const structure = Structure.deSaisie({ sport, exercices: faits.map(saisi), parties: lues, origine: d.structure?.origine });
+  if (structure) details.structure = structure;
+  if (d.distinctFrom?.length) details.match = distincte(d.distinctFrom, now);
+  return { ...base, details, errors, unit: ligne.unit, val: ligne.val, form: Sports.formOf(sport), sport };
+}
 
 /** Same validation and same payload as the website form. */
 export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
@@ -320,13 +386,15 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   const data: SessionDetails = { note: d.note.trim(), tags: [], extras: {}, bio: d.rpe ? { rpe: d.rpe } : {} };
   const exerciseError = exerciseDraftError(d.exercises);
   if (exerciseError) fail(exerciseError, "exercises");
-  for (const field of metricFields(sport, true)) {
+  for (const field of metricFields(sportEcrit(d), true)) {
     const value = d.extras?.[field.id];
     if (value !== undefined && value !== null && value !== "" && metricVisible(field, d.extras || {}) && metricValue(field, value) === undefined) fail(metricCheck(field), `extras.${field.id}`);
   }
   if (!at) fail(t("session.error.date"), "date");
   else if (at.getTime() > now.getTime() + 60000) fail(t("session.error.future"), d.when === "other" ? "date" : "time");
   else data.performedAt = at.toISOString();
+  const parties = d.structure?.parties;
+  if (parties) return buildCombined(d, parties, { details: data, errors, unit: "min", val: 0, at, form }, now);
   if (dur !== null) {
     if (dur > 1440) fail(t("session.error.maxDuration"), "duration");
     data.val2 = Math.round(dur * 100) / 100;
@@ -379,7 +447,12 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
       data.unitOverride = "min";
       data.val1 = dur;
     }
-    if (data.exercises.length && data.exercises.every((e) => e.kind === "hold")) {
+    if (data.exercises.length && data.exercises.every((e) => e.kind === "hold") && d.structure) {
+      // N2, la même règle que le site : ni kilos ni répétitions à compter, la durée dit la séance.
+      if (dur === null) fail(t("session.error.duration"), "duration");
+      data.val1 = dur ?? undefined;
+      data.unitOverride = "min";
+    } else if (data.exercises.length && data.exercises.every((e) => e.kind === "hold")) {
       data.val1 = Math.round(data.exercises.reduce((sum, e) => sum + e.setRows.reduce((n, s) => n + (s.seconds || 0), 0), 0) / 60 * 100) / 100;
       data.unitOverride = "min";
     }
@@ -442,7 +515,10 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   }
   const live = sanitizeLiveJournal(d.live);
   if (live) data.live = live;
-  if (d.distinctFrom?.length) data.match = { distinct_from: [...new Set(d.distinctFrom.map(String))].slice(0, 4), decided_at: now.toISOString() };
+  // N2 : ce qui était prévu, à côté de ce qui est fait. Rien quand la séance n'a pas de cible : elle se lit déjà toute seule.
+  const structure = Structure.deSaisie({ sport, exercices: d.exercises.map(saisi), plan: d.structure?.plan, efforts: d.structure?.efforts, origine: d.structure?.origine });
+  if (structure) data.structure = structure;
+  if (d.distinctFrom?.length) data.match = distincte(d.distinctFrom, now);
   unit = data.unitOverride || unit;
   let val = Number(data.val1) || 0;
   if (!val && data.exercises?.length) {
@@ -595,6 +671,11 @@ export function sanitizeDetails(details: SessionDetails, sport: string, now = Da
       ...(details.gpxStats.durationSource === "declared" ? { durationSource: "declared" as const } : {}),
     };
   }
+  if ("structure" in details) {
+    const structure = Structure.nettoyer(details.structure);
+    if (structure) out.structure = structure;
+    else delete out.structure;
+  }
   if ("gps" in details) {
     const gps = gpsDetails(details.gps);
     if (gps) out.gps = gps;
@@ -604,7 +685,8 @@ export function sanitizeDetails(details: SessionDetails, sport: string, now = Da
 }
 
 /** Final payload, identical to window.logActivity on the website. */
-export function toPayload(build: BuildResult, sport: string, clientEventId: string, timezone: string, plus = false, now = Date.now()): TrainingPayload {
+export function toPayload(build: BuildResult, chosen: string, clientEventId: string, timezone: string, plus = false, now = Date.now()): TrainingPayload {
+  const sport = build.sport ?? chosen;
   const details = sanitizeDetails(build.details, sport, now, plus);
   const weighted = (details.exercises || []).reduce((n, e) => n + (Number(e.volume) || 0), 0);
   const reps = (details.exercises || []).reduce((n, e) => n + (Number(e.totalReps) || 0), 0);

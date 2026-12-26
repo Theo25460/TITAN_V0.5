@@ -8,10 +8,11 @@ import { GpsFollowBanner, GpsGoalBanner, GpsStepBanner, gpsStateLine, GpsText, s
 import { GpsLiveMap } from "../../components/GpsLiveMap";
 import { GpsBackSheet, GpsGoalSheet, GpsMoreSheet, GpsPlaceSheet, GpsPlanSheet, GpsSettingsSheet } from "../../components/GpsSheets";
 import { GpsBreakdown } from "../../components/GpsSummary";
-import { GpsEngine, GpsNav, GpsSession, Sports } from "../../core";
+import { Format, GpsEngine, GpsNav, GpsSession, Sports } from "../../core";
 import { LiveEngine } from "../../core/live";
 import { useOwner } from "../../data/auth";
 import { useLogs } from "../../data/hooks";
+import { useStructure } from "../../data/modeles";
 import { t } from "../../i18n";
 import { DEFAULT_DIRECT, usesGps, type DirectSettings } from "../../lib/direct";
 import { loadEnd } from "../../lib/directEnd";
@@ -116,6 +117,7 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
     void loadEnd(owner, identity).then((kept) => { if (kept) setEnding(true); }).catch(() => {});
   }, [ready, identity, owner]);
   const stop = async () => { if (await pause()) setEnding(true); };
+  const structured = useStructure();
 
   const view = useMemo(() => (state ? LiveEngine.view(state, live.now) : null), [state, live.now]);
   const log = useLog(state, view, send);
@@ -196,7 +198,8 @@ export function EffortScreen({ navigation, sport: asked, start, follow, engine }
           {live.gap && !cut ? (
             <View style={{ gap: 4 }} testID="live-gap">
               <Txt accessibilityRole="alert">{t("live.go.gapTitle", { time: GpsText.span(live.gap.gapS) })}</Txt>
-              <View style={{ flexDirection: "row", flexWrap: "wrap" }}><Button kind="text" label={t("live.go.gapCut")} onPress={live.cutGap} testID="live-gap-cut" /><Button kind="text" label={t("live.go.gapKeep")} onPress={live.keepGap} testID="live-gap-keep" /></View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap" }}><Button kind="text" label={t("live.go.gapCut")} onPress={live.cutGap} testID="live-gap-cut" /><Button kind="text" label={t("live.go.gapKeep")} onPress={live.keepGap} testID="live-gap-keep" />
+                {structured && live.gap.since ? <Button kind="text" label={t("modeles.terminerA", { heure: Format.time(new Date(live.gap.since)) })} onPress={() => { live.cutGap(); void stop(); }} testID="live-gap-end" /> : null}</View>
             </View>
           ) : null}
           {cut ? <Txt tone="attention" accessibilityRole="alert" testID="gps-interrupted">{t("live.go.interrupted")}</Txt> : null}

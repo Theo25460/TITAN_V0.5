@@ -61,7 +61,7 @@
   const douteuses = (v) => v.sources.filter((r) => r.needs_review && !r.decision);
   function dessiner(v) {
     const { hote, log: l } = v, actif = document.activeElement, dedans = actif instanceof HTMLElement && hote.contains(actif) ? actif : null;
-    const repere = ["data-action", "data-envoi-action", "data-verifier", "data-refaire", "data-tous-km", "data-trace"].find((a) => dedans?.hasAttribute(a));
+    const repere = ["data-action", "data-envoi-action", "data-verifier", "data-refaire", "data-garder-modele", "data-tous-km", "data-trace"].find((a) => dedans?.hasAttribute(a));
     const attend = v.trace === undefined && annonce(l), t = v.trace || null;
     hote.dataset.fiche = K.idOf(l);
     hote.dataset.pret = String(v.pret);
@@ -194,7 +194,7 @@
   const partager = (v) => root.TitanStory.open({ kind: "session", input: root.TitanStory.sessionInput(v.log) }, { isCurrent: () => la(v), route: root.TitanStory.routeOf(v.log) });
   /** L'assistance reçoit la séance déjà nommée, pour cette fois seulement (js/app/assistance.js la lit et l'efface). */
   function signaler(l) {
-    try { sessionStorage.setItem("titan_signaler_seance", JSON.stringify({ compte: root.state.user.id, seance: `${root.TitanSports.label(l.sport)}, ${root.TitanTraining.at(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`, reference: K.idOf(l) })); } catch { /* sans stockage, la personne la nommera */ }
+    try { sessionStorage.setItem("titan_signaler_seance", JSON.stringify({ compte: root.state.user.id, seance: `${root.TitanNouvelle?.titre(l) ?? root.TitanSports.label(l.sport)}, ${root.TitanTraining.at(l).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`, reference: K.idOf(l) })); } catch { /* sans stockage, la personne la nommera */ }
     UI.quitter(() => location.assign("/service#help-contact"));
   }
 
@@ -228,15 +228,28 @@
     else if (quoi === "correct" && item && root.TitanSyncState.replaceable(item)) X().duplicate({ ...item.payload, id, client_event_id: id }, { replaces: item.key });
   }
 
+  /** N2 : ce qui a été fait devient un modèle, à relire avant de le garder. */
+  async function garderModele(v) {
+    if (v.occupe) return;
+    v.occupe = true;
+    try {
+      await root.TitanNouvelle.outils();
+      if (!la(v)) return;
+      const St = root.TitanStructure, structure = St.enModele(St.lire(v.log));
+      root.TitanMesModeles.garder({ structure, titre: v.log.details?.structure ? K.nommer(v.log) : "", fini: () => {} });
+    } catch { if (v.encore()) UI.message({ texte: texte("modeles.refus.ouvrir") }); } finally { v.occupe = false; }
+  }
+
   /** Un toucher dans la page. Rend true si c'était pour elle. @param {Element} cible */
   function toucher(cible) {
-    const v = vue, b = cible.closest("[data-action], button[data-menu], [data-verifier], [data-refaire], [data-tous-km], [data-envoi-action]");
+    const v = vue, b = cible.closest("[data-action], button[data-menu], [data-verifier], [data-refaire], [data-garder-modele], [data-tous-km], [data-envoi-action]");
     if (!v || !(b instanceof HTMLElement) || !v.hote.contains(b)) return false;
     if (b.dataset.action === "partager") void partager(v);
     else if (b.dataset.action === "menu") menu(v);
     else if (b.dataset.menu) agir(v, b.dataset.menu);
     else if ("verifier" in b.dataset) sources(v);
     else if ("refaire" in b.dataset) X().duplicate(v.log);
+    else if ("garderModele" in b.dataset) void garderModele(v);
     else if ("tousKm" in b.dataset) feuille(v, { titre: D("kilometres"), contenu: K.dessinKm(K.kilometres(v.log, v.trace), root.TitanSports.familyOf(v.log.sport)) });
     else gesteEnvoi(v, b.dataset.envoiAction);
     return true;

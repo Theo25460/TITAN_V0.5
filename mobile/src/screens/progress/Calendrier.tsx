@@ -13,6 +13,7 @@ import { IconButton } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
+import { nomSeance } from "../../lib/structure";
 
 const CASE = 48;
 const debutDeMois = (d: Date, decalage = 0) => new Date(d.getFullYear(), d.getMonth() + decalage, 1, 12);
@@ -51,7 +52,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
         {Array.from({ length: vides }, (_, k) => <View key={`v${k}`} style={styles.jour} />)}
         {Array.from({ length: nombre }, (_, k) => {
           const d = new Date(mois.getFullYear(), mois.getMonth(), k + 1, 12), cle = Format.dateKey(d), duJour = parJour.get(cle) ?? [];
-          const nom = [formatDate(d, { weekday: "long", day: "numeric", month: "long" }), ...duJour.map((l) => Sports.label(l.sport))].join(", ");
+          const nom = [formatDate(d, { weekday: "long", day: "numeric", month: "long" }), ...duJour.map((l) => nomSeance(l))].join(", ");
           const dedans = (
             <>
               <Txt as="legend" tone={duJour.length ? "default" : undefined} maxFontSizeMultiplier={1.3}>{duJour.length > 1 ? `${k + 1} (${duJour.length})` : k + 1}</Txt>
@@ -65,7 +66,7 @@ export function Calendrier({ visible, onClose, logs, onOpen }: { visible: boolea
       </View>
       {choisi ? (parJour.get(choisi) ?? []).map((l, k, tous) => {
         const m = mesureSeance(l);
-        return <ListRow key={l.id} visual={<Sport icon={Sports.iconOf(l.sport)} family={Sports.familyOf(l.sport)} />} title={Sports.label(l.sport)} detail={[Format.time(Training.shown(l)), m.duree].filter(Boolean).join(", ")} value={m.valeur} onPress={() => onOpen(l.id)} last={k === tous.length - 1} testID={`jour-seance-${l.id}`} />;
+        return <ListRow key={l.id} visual={<Sport icon={Sports.iconOf(l.sport)} family={Sports.familyOf(l.sport)} />} title={nomSeance(l)} detail={[Format.time(Training.shown(l)), m.duree].filter(Boolean).join(", ")} value={m.valeur} onPress={() => onOpen(l.id)} last={k === tous.length - 1} testID={`jour-seance-${l.id}`} />;
       }) : null}
     </LocalSheet>
   );
