@@ -11,7 +11,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 PORT="${PGPORT_TEST:-54329}"; DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"; ACCOUNTS="${1:-10000}"
 FIRST=20270105170100; LAST=20270105170700            # the migrations of the package v2-23
-[[ "$ACCOUNTS" =~ ^[0-9]+$ && "$ACCOUNTS" -ge 1000 ]] || { echo "accounts: a number, 1000 at least"; exit 2; }
+[[ "$ACCOUNTS" =~ ^[0-9]+$ && "$ACCOUNTS" -ge 10000 ]] || { echo "accounts: a number, 10000 at least (on a small table, PostgreSQL reads everything and is right to)"; exit 2; }
 if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
   [[ -e "$DIR/data" ]] || { mkdir -p "$DIR"; id postgres >/dev/null 2>&1 || useradd -m postgres; chown postgres:postgres "$DIR"
     su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null"; }
