@@ -11,7 +11,7 @@ import { colors, layout, radius } from "../theme/tokens";
 import { Bars, chartHeight, Frame, Heading, LineChart, Parts, type Mark, type Title } from "./Charts";
 import { Txt } from "./Txt";
 
-const { gradins, echelle, sommet } = Laboratoire.calculs;
+const { gradins, echelle, etiquette, sommet } = Laboratoire.calculs;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 type Point = { x: number; y: number };
 const trait = (points: Point[]) => points.map((p) => `${p.x},${p.y}`).join(" ");
@@ -86,11 +86,11 @@ function DessinNuage({ m, titre }: { m: Nuage; titre: Title }) {
       gradues={gradins(p.e.min, p.e.max, m.unite).map((v) => ({ y: p.e.y(v), texte: m.court(v) }))}>
       {({ X, Y, picked, width, height }) => {
         const place = (q: Point) => ({ x: X(q.x), y: Y(q.y) });
-        const note = (q: Point, v: number, fin: boolean) => (
-          <View key={fin ? "fin" : "debut"} style={[styles.note, { top: Math.max(0, Y(q.y) - ligne - 6) }, fin ? { left: 0, width: X(q.x) + BORD, alignItems: "flex-end" } : { left: Math.max(0, X(q.x) - BORD) }]}>
+        const note = (q: Point, v: number, fin: boolean) => { const o = etiquette(p.mediane, fin); return (
+          <View key={fin ? "fin" : "debut"} style={[styles.note, { top: o.dessous ? Y(o.y) + 6 : Math.max(0, Y(o.y) - ligne - 6) }, fin ? { left: 0, width: X(q.x) + BORD, alignItems: "flex-end" } : { left: Math.max(0, X(q.x) - BORD) }]}>
             <Txt as="label" maxFontSizeMultiplier={1.6} style={styles.niveau}>{m.court(v)}</Txt>
           </View>
-        );
+        ); };
         // Deux niveaux trop proches se liraient l'un sur l'autre : le dernier reste. En très gros texte, ils cacheraient la courbe : « Toutes les valeurs » les donne.
         const ecrits = fontScale <= 1.6, deux = ecrits && n > 1 && X(p.mediane[n - 1]!.x) - X(p.mediane[0]!.x) > 96 * Math.min(1.6, fontScale);
         return {

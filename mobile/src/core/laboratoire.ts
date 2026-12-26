@@ -63,7 +63,7 @@ export const Laboratoire = g.TitanLaboratoire as {
     noterBilan(d: Disposition, b: { question: string; sport: string; commentaire: string; le: string }): Disposition;
     reunir(compte: unknown, ici: Disposition): Disposition;
   };
-  calculs: { gradins(min: number, max: number, unite?: string): number[]; echelle(v: number[], o?: { inverse?: boolean; air?: number }): { min: number; max: number; y(v: number): number }; sommet(max: number, entier?: boolean): number };
+  calculs: { gradins(min: number, max: number, unite?: string): number[]; echelle(v: number[], o?: { inverse?: boolean; air?: number }): { min: number; max: number; y(v: number): number }; etiquette(points: { x: number; y: number }[], fin: boolean, portee?: number): { y: number; dessous: boolean }; sommet(max: number, entier?: boolean): number };
 };
 export const estAnalyse = (id: string): id is AnalyseId => Object.prototype.hasOwnProperty.call(Laboratoire.ANALYSES, id);
 

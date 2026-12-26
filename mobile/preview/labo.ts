@@ -3,9 +3,9 @@
 import { lireTrace, ResumeTrace } from "../src/core/laboratoire";
 import type { TrainingLog } from "../src/core/types";
 import { holdAccount } from "../src/data/accords";
+import { LABO } from "./laboServeur";
 import { OWNER, previewState } from "./state";
 
-export const LABO = previewState.route === "Laboratoire" || previewState.params.labo === "1";
 const tirage = (graine: number) => () => { graine = (graine * 16807) % 2147483647; return graine / 2147483647; };
 const u = tirage(11);
 let n = 0;
@@ -46,13 +46,4 @@ if (LABO && typeof window !== "undefined") {
   }
   window.localStorage.setItem(`titan.lab-traces.v1:${OWNER}`, JSON.stringify({ r, sans: {} }));
   if (!previewState.params.garde) for (const cle of ["lab", "lab-pending"]) window.localStorage.removeItem(`titan.${cle}.v1:${OWNER}`);
-}
-/** Une nuit notée par semaine, d'autant meilleure que la semaine a été légère : de quoi voir « Sommeil et ressenti ». Rien d'autre n'est servi. */
-export function reponseLabo(nom: string) {
-  if (nom !== "titan_lab_state_v1") return null;
-  const points = Array.from({ length: 20 }, (_, k) => {
-    const lundi = new Date(); lundi.setHours(12, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7) - 7 * (k + 1));
-    return { week: lundi.toISOString().slice(0, 10), sleep: 2 + ((k * 7) % 4) };
-  });
-  return { layout: null, revision: 0, points };
 }

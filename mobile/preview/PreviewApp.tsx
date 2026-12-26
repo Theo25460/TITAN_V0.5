@@ -27,7 +27,7 @@ import { aventure } from "./aventure";
 import { memoryKey } from "../src/data/coachMemory";
 import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
-import { LABO } from "./labo";
+import { LABO } from "./laboServeur";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
 import { traceInventee } from "./trace";
 import { ANALYSE, previewState } from "./state";

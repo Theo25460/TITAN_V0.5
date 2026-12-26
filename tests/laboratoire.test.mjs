@@ -574,3 +574,14 @@ test("en bref : la période seule, le temps connu, et ce qui n'a pas de durée e
   assert.deepEqual(L.enBref(logs, { ...o, sport: "cycling" }), { seances: 1, minutes: 45, jours: 1, sansDuree: 0 });
   assert.deepEqual(L.enBref([], o), { seances: 0, minutes: 0, jours: 0, sansDuree: 0 });
 });
+
+test("l'étiquette d'un bout de courbe se pose hors de la courbe, du côté où elle bouge le moins", () => {
+  const { etiquette } = L.calculs, ligne = (ys, pas = 10) => ys.map((y, k) => ({ x: k * pas, y }));
+  assert.deepEqual(etiquette(ligne([50, 50, 50, 50]), true, 15), { y: 50, dessous: false }, "une courbe plate : juste au-dessus");
+  assert.deepEqual(etiquette(ligne([50, 60, 40, 44]), true, 15), { y: 40, dessous: false }, "un pic juste avant la fin : l'étiquette passe au-dessus du pic");
+  assert.deepEqual(etiquette(ligne([50, 50, 10, 48]), true, 10), { y: 48, dessous: true }, "un pic trop haut : elle passe dessous");
+  assert.deepEqual(etiquette(ligne([50, 20, 50, 50]), false, 10), { y: 50, dessous: true }, "le début se règle sur ce qui suit");
+  assert.deepEqual(etiquette(ligne([80, 30], 100), true, 25), { y: 30, dessous: false }, "une montée finale");
+  assert.deepEqual(etiquette(ligne([30, 80], 100), true, 25), { y: 80, dessous: true }, "une descente finale : dessous, sinon elle couvrirait la pente");
+  assert.deepEqual(etiquette(ligne([4, 4, 4, 4]), true, 15), { y: 4, dessous: true }, "tout en haut du dessin, il n'y a pas de place au-dessus");
+});

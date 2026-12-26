@@ -47,6 +47,13 @@ test("nuage : la médiane et sa bande tiennent dans le cadre, le premier et le d
   assert.match(html, /gr-note fin[^>]*>109\skg/);
 });
 
+test("nuage : le niveau de la fin s'écrit hors de la courbe, même après un pic", () => {
+  const points = [100, 101, 102, 103, 104, 105, 106, 107, 112, 108].map((v, k) => ({ t: k * JOUR, v })), html = nuage({ phrase: "Q", points, mediane: points, de: 0, a: 9 * JOUR, mieux: "haut", format: String, libelles: points.map((_, k) => `s${k}`) });
+  const ligne = /<polyline points="([^"]*)"/.exec(html)[1].split(" ").map(Number).filter((_, k) => k % 2), [, classe, top] = /gr-note (fin[^"]*)" style="left:[\d.]+%;top:([\d.]+)%"/.exec(html);
+  assert.equal(classe, "fin dessous", "au-dessus, elle couvrirait le pic de l'avant-dernier point");
+  assert.ok(Number(top) >= Math.max(...ligne.slice(8)), top);
+});
+
 test("nuage : un seul point, ou des valeurs égales, ne cassent pas l'échelle", () => {
   for (const points of [[{ t: 5, v: 3 }], [{ t: 1, v: 3 }, { t: 9, v: 3 }]]) {
     const html = nuage({ phrase: "Q", points, de: 0, a: 10, mieux: "haut", format: String, libelles: points.map(String) });

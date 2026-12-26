@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
-  const { ecrire, texte, cadreGraphique } = UI, { gradins, echelle } = root.TitanLaboratoire.calculs;
+  const { ecrire, texte, cadreGraphique } = UI, { gradins, echelle, etiquette } = root.TitanLaboratoire.calculs;
   const r1 = (n) => Math.round(n * 10) / 10;
   const t = (cle, v) => texte(`laboratoire.graphiques.${cle}`, v);
 
@@ -20,7 +20,8 @@
     const e = echelle([...points.map((p) => p.v), ...(bande ? mediane.flatMap((p) => [p.v - bande, p.v + bande]) : [])], { inverse: mieux === "bas" });
     const haut = mediane.map((p) => [x(p.t), e.y(p.v + (bande || 0))]), bas = mediane.map((p) => [x(p.t), e.y(p.v - (bande || 0))]).reverse();
     const dessine = `${bande && mediane.length > 1 ? `<polygon class="gr-bande" points="${trait([...haut, ...bas])}"/>` : ""}${mediane.length > 1 ? `<polyline points="${trait(mediane.map((p) => [x(p.t), e.y(p.v)]))}"/>` : ""}`;
-    const note = (p, cote) => `<span class="gr-note ${cote}" style="left:${x(p.t)}%;top:${e.y(p.v)}%" aria-hidden="true">${ecrire(court(p.v))}</span>`;
+    const ligne = mediane.map((p) => ({ x: x(p.t), y: e.y(p.v) }));
+    const note = (p, cote) => { const o = etiquette(ligne, cote === "fin"); return `<span class="gr-note ${cote}${o.dessous ? " dessous" : ""}" style="left:${x(p.t)}%;top:${o.y}%" aria-hidden="true">${ecrire(court(p.v))}</span>`; };
     const dessin = `${points.length ? lignesY(e, unite, court) : ""}${jalons.filter((j) => j.t > de && j.t < a).map((j) => `<i class="gr-jalon" style="left:${x(j.t)}%" aria-hidden="true"><span>${ecrire(j.texte)}</span></i>`).join("")}${svg(dessine)}${points.map((p) => `<i class="gr-p" style="left:${x(p.t)}%;top:${e.y(p.v)}%"></i>`).join("")}${mediane.length > 1 ? note(mediane[0], "debut") + note(mediane[mediane.length - 1], "fin") : ""}`;
     return cadreGraphique({ forme: "nuage", phrase, nom, niveau, detail, dessin, reperes: reperes.map((r, k) => ({ index: -1 - k, texte: r.texte })), position: (k) => x(k < 0 ? reperes[-1 - k].t : points[k].t), libelles, valeurs: points.map((p) => format(p.v)), lu: tableau, attrs: couleur(famille) });
   }

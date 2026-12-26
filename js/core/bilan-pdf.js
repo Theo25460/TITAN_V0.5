@@ -26,8 +26,8 @@
     }
   }
   /** Une valeur au bout d'un trait, sur un fond blanc pour rester lisible. */
-  function etiquette(g, t, x, y, l) {
-    const w = largeur(t, 9, true), de = Math.max(0, Math.min(l - w, x - w / 2)), bas = y - 6 < 10 ? y + 15 : y - 6;
+  function etiquette(g, t, x, y, l, dessous) {
+    const w = largeur(t, 9, true), de = Math.max(0, Math.min(l - w, x - w / 2)), bas = dessous || y - 6 < 10 ? y + 15 : y - 6;
     g.rectangle(de - 2, bas - 8.5, w + 4, 11, BLANC);
     g.texte(t, de, bas, { taille: 9, gras: true, couleur: ENCRE });
   }
@@ -39,7 +39,7 @@
       if (m.bande && md.length > 1) g.surface([...md.map((p) => [x(p.t), y(p.v + m.bande)]), ...[...md].reverse().map((p) => [x(p.t), y(p.v - m.bande)])], PALE);
       for (const j of (m.jalons || []).filter((k) => k.t > m.de && k.t < m.a)) g.trait([[x(j.t), 0], [x(j.t), HAUT]], { couleur: GRIS, epais: 0.8, pointille: true });
       for (const p of m.points) g.point(x(p.t), y(p.v), 2, BLEU);
-      if (md.length > 1) { g.trait(md.map((p) => [x(p.t), y(p.v)]), { couleur: ENCRE, epais: 1.6 }); for (const p of [md[0], md[md.length - 1]]) etiquette(g, m.court(p.v), x(p.t), y(p.v), l); }
+      if (md.length > 1) { g.trait(md.map((p) => [x(p.t), y(p.v)]), { couleur: ENCRE, epais: 1.6 }); const ligne = md.map((p) => ({ x: (x(p.t) / l) * 100, y: e.y(p.v) })); for (const fin of [false, true]) { const p = md[fin ? md.length - 1 : 0], o = calculs().etiquette(ligne, fin, 8); etiquette(g, m.court(p.v), x(p.t), (o.y / 100) * HAUT, l, o.dessous); } }
       reperes(g, m.reperes.map((r) => ({ x: x(r.t), texte: r.texte })), l);
     } },
     annee: { haut: (l, m) => (l / m.semaines.length) * 7 + DATES, faire(g, m) {

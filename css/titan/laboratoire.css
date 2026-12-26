@@ -64,6 +64,8 @@
 .gr-note { position: absolute; transform: translate(-50%, calc(-100% - 6px)); padding-inline: 3px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font-size: var(--t-12); line-height: 1.33; font-weight: 700; }
 .gr-note.debut { transform: translate(0, calc(-100% - 6px)); }
 .gr-note.fin { transform: translate(-100%, calc(-100% - 6px)); }
+.gr-note.debut.dessous { transform: translate(0, 6px); }
+.gr-note.fin.dessous { transform: translate(-100%, 6px); }
 .gr-jalon { position: absolute; inset-block: 0; border-inline-start: 1.5px dotted var(--encre-2); font-style: normal; }
 .gr-jalon > span { position: absolute; inset-block-end: 2px; inset-inline-start: 4px; max-width: 12ch; overflow: hidden; color: var(--encre-2); font-size: var(--t-12); line-height: 1.33; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .gr-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; }

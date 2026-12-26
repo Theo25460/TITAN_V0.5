@@ -802,6 +802,14 @@
     const bas = Math.min(...v), haut = Math.max(...v), marge = (haut - bas) * air, min = bas - marge, max = haut + marge;
     return { min, max, y: (x) => { const p = max > min ? (x - min) / (max - min) : 0.5; return r1((inverse ? p : 1 - p) * 100); } };
   }
+  /** Où écrire la valeur d'un bout de courbe : au-dessus ou au-dessous, là où elle ne couvre pas le trait. points : x et y en pour cent du dessin ;
+      portee : la largeur de l'étiquette, vers l'intérieur. y : la hauteur d'où elle part. */
+  function etiquette(points, fin, portee = 16) {
+    const suite = fin ? [...points].reverse() : points, bout = suite[0], ecart = (p) => Math.abs(p.x - bout.x), k = suite.findIndex((p) => ecart(p) > portee), ys = suite.slice(0, k < 0 ? suite.length : k).map((p) => p.y);
+    if (k > 0) { const [a, b] = [suite[k - 1], suite[k]]; ys.push(a.y + ((b.y - a.y) * (portee - ecart(a))) / (ecart(b) - ecart(a))); }
+    const haut = Math.min(...ys), bas = Math.max(...ys), dessous = bas <= 88 && (haut < 12 || bas - bout.y < bout.y - haut);
+    return { y: r1(dessous ? bas : haut), dessous };
+  }
   function sommet(max, entier = false) {
     if (!(max > 0)) return 1;
     const p = 10 ** Math.floor(Math.log10(max));
@@ -816,7 +824,7 @@
   const terrains = (logs) => [...new Set((logs || []).map((l) => l.details?.extras?.surface || l.details?.extras?.terrain).filter((x) => typeof x === "string" && x.trim()))].slice(0, 20);
 
   const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
-    disposition: { lire, ordre, trois, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, sommet } };
+    disposition: { lire, ordre, trois, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, etiquette, sommet } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

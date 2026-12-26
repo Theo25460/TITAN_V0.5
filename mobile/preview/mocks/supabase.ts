@@ -1,8 +1,8 @@
 /* Preview only: no network. Any write a screen attempts resolves without effect; the screens of the adventure read ../aventure.ts,
-   those of the coaching ../coach.ts, « Laboratoire » ../labo.ts, « Analyse » the simulated server of its tests. */
+   those of the coaching ../coach.ts, « Laboratoire » ../laboServeur.ts, « Analyse » the simulated server of its tests. */
 import { aventure, reponse } from "../aventure";
 import { coaching, prevuesCoach, reponseCoach } from "../coach";
-import { LABO, reponseLabo } from "../labo";
+import { LABO, reponseLabo } from "../laboServeur";
 import { ANALYSE, OWNER, previewState, REFUS } from "../state";
 import { repondre, serveur, vue } from "../../test-fixtures/analyses";
 

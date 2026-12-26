@@ -3,7 +3,8 @@ import * as actual from "../../src/data/hooks";
 import { Progress } from "../../src/core";
 import { adventure, archived, atelier, goals, logs, profile, social } from "../fixtures";
 import { etape } from "../aventure";
-import { LABO, seancesLabo } from "../labo";
+import { seancesLabo } from "../labo";
+import { LABO } from "../laboServeur";
 import { planning } from "../planning";
 import { previewState } from "../state";
 
