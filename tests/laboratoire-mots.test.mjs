@@ -71,6 +71,20 @@ test("ce qui est laissé de côté porte le bon nom : des séances, ou des exerc
   assert.equal(sans([{ raison: "exercice_inconnu", n: 3 }], "muscles"), "Laissé de côté");
 });
 
+test("à égalité, aucun n'est dit premier : les ex aequo sont nommés, et au-delà de trois rien ne se détache", () => {
+  const phrase = (nom) => { const [, q, ctx] = SCENES.find((s) => s[0] === nom); return M.dire(calculer(L, q, ctx)).phrase.replace(/\u00a0/g, " "); };
+  assert.equal(phrase("jours à égalité"), "À égalité en tête : mardi et dimanche.");
+  assert.equal(phrase("jours, début à égalité"), "À égalité en tête : mardi, vendredi et dimanche.");
+  assert.equal(phrase("jours, rien ne se détache"), "Rien ne se détache.");
+  assert.equal(phrase("jours tenus à égalité"), "À égalité en tête : lundi et jeudi.");
+  assert.equal(phrase("muscles à égalité"), "À égalité en tête : jambes et poitrine.");
+  assert.equal(phrase("types à égalité"), "À égalité en tête : Entraînement et Match.");
+  // Un seul premier : la phrase d'avant.
+  assert.equal(phrase("jours sans programme"), "Le mardi est ton jour le plus fréquent.");
+  const ici = (nom) => { const [, q, ctx] = SCENES.find((s) => s[0] === nom); return M.modele(calculer(L, q, ctx), { now: NOW }).ici; };
+  assert.deepEqual([ici("jours sans programme"), ici("jours à égalité")], [1, -1], "aucune barre n'est mise en avant quand deux jours se valent");
+});
+
 test("une ligne de valeurs commence par une majuscule", () => {
   for (const [nom, quoi, ctx, cle] of SCENES) if (!cle.startsWith("refus.")) for (const [a] of M.rangs(calculer(L, quoi, ctx), { now: NOW })) assert.equal(a[0], a[0].toUpperCase(), `${nom} : ${a}`);
 });

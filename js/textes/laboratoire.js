@@ -45,7 +45,7 @@
       charge: { nom: "Charge de la semaine", question: "Ta semaine est-elle habituelle ?", detail: "Minutes × ressenti, tous sports réunis. La bande est ton habitude.", court: "Tes minutes multipliées par ton ressenti." },
       cycle: { nom: "Avant et après un programme", question: "Qu’est-ce qui change après ce programme ?", detail: "« {titre} », à séances comparables.", court: "Tes séances avant et après un programme." },
       jours: { nom: "Jours d’entraînement", question: "Quels jours t’entraînes-tu vraiment ?", detail: "Le nombre de séances, jour par jour.", court: "Ce qui est prévu, ce qui est fait." },
-      sommeil: { nom: "Sommeil et ressenti", question: "Ton sommeil et ton ressenti vont-ils ensemble ?", detail: "Un point par semaine notée.", court: "Ton sommeil noté et l’effort ressenti." },
+      sommeil: { nom: "Sommeil et ressenti", question: "Ton sommeil et ton ressenti vont-ils ensemble ?", detail: "Un point par semaine, sommeil noté de 1 à 5.", court: "Ton sommeil noté et l’effort ressenti." },
     },
     /* La réponse : un chiffre quand il existe, et une phrase. */
     reponses: {
@@ -95,6 +95,7 @@
         meme: "Choisis deux mesures différentes.", contient: "L’une se calcule avec l’autre : elles montent toujours ensemble.", un_sport: "Cette mesure se lit dans un seul sport. Choisis-le.",
         un_seul_groupe: "Ce filtre ne laisse qu’un seul groupe.", pas_ce_sport: "Cette mesure n’existe pas dans ce sport.", inconnu: "Cette analyse n’existe plus.", sommeil_en_second: "Le sommeil se met en second, pas en premier.",
       },
+      egalite: "À égalité en tête : {liste}.", sansTete: "Rien ne se détache.",
       cause: "Aller ensemble ne dit pas que l’un cause l’autre.",
       net: "Le changement dépasse ta variation habituelle, qui est de {variation}.",
       pasNet: "Le changement ne dépasse pas ta variation habituelle, de {variation}.",

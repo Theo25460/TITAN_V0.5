@@ -46,6 +46,8 @@
     const deuxMots = (r, cle) => (r.id === "force" && r.valeurs?.reps === null && h.existe(`reponses.force.${cle}Reps`) ? `${cle}Reps` : cle);
     function reponse(r) {
       const v = r.valeurs || {}, u = r.dessin?.unite, [, fin] = (r.cle || "").split("."), R = (cle, x) => T(`reponses.${cle}`, x);
+      // Un premier se dit ; deux ou trois à égalité se nomment ; au-delà, rien ne se détache, et aucun chiffre n'est mis en avant.
+      const tete = (noms, chiffre, seul) => (noms.length > 3 ? { chiffre: "", phrase: R("sansTete") } : { chiffre, phrase: noms.length > 1 ? R("egalite", { liste: enumerer(noms) }) : seul(noms[0]) });
       const tendance = (nette) => ({ chiffre: nette ? ecart(u, v.ecart) : valeur(u, v.fin), suite: [R(nette ? "net" : "pasNet", { variation: sansSigne(u, v.variation) })] });
       switch (r.id) {
         case "rythme": return fin === "jours" ? { chiffre: "", phrase: R("rythme.jours", { n: v.jours }), suite: [] }
@@ -55,7 +57,7 @@
         case "efforts": { const s = r.dessin.series[0].points, p = s[s.length - 1]; return { chiffre: valeur(u, p.v), phrase: R("efforts.lu", { duree: dureeMin(p.x) }), suite: [] }; }
         case "pente": return fin === "valeur" ? { chiffre: "", phrase: R("pente.valeur"), suite: [] } : { chiffre: ecart(u, v.surplus), phrase: R("pente.monter", v), suite: [] };
         case "force": { const cle = deuxMots(r, fin); return fin === "valeur" ? { chiffre: valeur(u, v.fin), phrase: R(`force.${cle}`), suite: [] } : { ...tendance(r.etat === "net"), phrase: R(`force.${cle}`) }; }
-        case "muscles": return { chiffre: T("unites.series", { n: v.series }), phrase: R("muscles.lu", { muscle: muscle(v.plus) }), suite: [v.rien.length ? R("muscles.rien", { liste: v.rien.map((m) => h.minuscule(muscle(m))).join(", ") }) : R("muscles.tout")] };
+        case "muscles": return { ...tete(v.egaux.map((m) => (v.egaux.length > 1 ? h.minuscule(muscle(m)) : muscle(m))), T("unites.series", { n: v.series }), (m) => R("muscles.lu", { muscle: m })), suite: [v.rien.length ? R("muscles.rien", { liste: v.rien.map((m) => h.minuscule(muscle(m))).join(", ") }) : R("muscles.tout")] };
         case "cotations": return { chiffre: v.meilleure, phrase: R(`cotations.${fin}`, v), suite: [] };
         case "nage": {
           if (!(v.series >= 3)) return fin === "valeur" ? { chiffre: v.fin === null ? "" : valeur(u, v.fin), phrase: R("nage.valeur"), suite: [] } : { ...tendance(r.etat === "net"), phrase: R(`nage.${fin}`) };
@@ -65,9 +67,9 @@
           const d = r.dessin, avecPendant = d?.contre === "pendant" && ["mieux", "moins_bien"].includes(fin) ? `${fin}Pendant` : fin;
           return { chiffre: d?.apres.n && fin !== "valeur" ? valeur(u, d.apres.mediane, d.echelle) : "", phrase: R(`cycle.${avecPendant}`, d ? { mesure: R(`cycle.mesures.${d.mesure}`) } : {}), suite: r.etat === "net" && d.mieux && d.contre === "apres" ? [v.part >= 50 ? R("cycle.part", { n: v.part }) : R("cycle.partAvant", { n: 100 - v.part })] : [] };
         }
-        case "jours": { const jour = T(`jours.${v.jour}`); return fin === "prevu" ? { chiffre: `${v.faites} ${T("sur")} ${v.prevues}`, phrase: R("jours.prevu", { jour }), suite: [R("jours.prevuSuite", v)] } : { chiffre: `${v.seances} ${T("sur")} ${v.total}`, phrase: R(`jours.${fin}`, { jour }), suite: [] }; }
+        case "jours": { const prevu = fin === "prevu", dit = tete(v.egaux.map((j) => T(`jours.${j}`)), prevu ? `${v.faites} ${T("sur")} ${v.prevues}` : `${v.seances} ${T("sur")} ${v.total}`, (jour) => R(`jours.${fin}`, { jour })); return { ...dit, suite: prevu && dit.chiffre ? [R("jours.prevuSuite", v)] : [] }; }
         case "sommeil": return { chiffre: "", phrase: R(`sommeil.${fin}`), suite: r.etat === "net" ? [R("cause")] : [] };
-        case "equilibre": return { chiffre: T("unites.pourcent", { n: v.part }), phrase: R("equilibre.lu", { type: accents(v.type) }), suite: [] };
+        case "equilibre": return { ...tete(v.egaux.map(accents), T("unites.pourcent", { n: v.part }), (type) => R("equilibre.lu", { type })), suite: [] };
         default: {
           const d = r.dessin || {}, noms = d.groupes ? { haut: groupe(d.x, v.haut), bas: groupe(d.x, v.bas) } : {}, un = uniteDe(d.unite, r.sport);
           const chiffre = fin === "groupes_net" ? valeur(un, v.vhaut, d.echelle) : fin === "dates_plus" || fin === "dates_moins" ? (un === "cotation" ? valeur(un, v.fin, d.echelle) : ecart(un, v.ecart)) : "";
@@ -147,7 +149,7 @@
       if (d.niveaux) return { forme: "parts", lignes: d.niveaux.slice(0, 8).map((x) => ({ nom: x.label, valeur: x.reussites, texte: nb(x.reussites), dit: T("unites.passages", { n: x.reussites }) })), toutes: d.niveaux.map((x) => ({ nom: x.label, texte: T("unites.passages", { n: x.reussites }) })) };
       if (d.totaux) return { forme: "parts", lignes: d.lignes.map((m, i) => ({ nom: muscle(m), valeur: d.totaux[i], texte: nb(d.totaux[i]) })).filter((l, i) => d.lignes[i] !== "corps" || l.valeur).sort((a, b) => b.valeur - a.valeur) };
       if (d.parts) return { forme: "parts", lignes: d.parts.slice(0, 6).map((p) => ({ nom: accents(p.type), valeur: p.minutes, texte: dureeMin(p.minutes) })), toutes: d.parts.map((p) => ({ nom: accents(p.type), texte: `${dureeMin(p.minutes)}, ${h.valeur("seances", p.seances)}` })) };
-      if (d.jours && d.cases) return { forme: "barres", valeurs: d.jours.map((j) => j.seances), libelles: SEPT.map((k) => T(`jours.${k}`)), dits: d.jours.map((j) => [h.valeur("seances", j.seances), j.minutes ? dureeMin(j.minutes) : "", j.prevues ? T("unites.prevues", j) : ""].filter(Boolean).join(", ")), format: nb, ici: r.valeurs.jour, reperes: [0, 3, 6].map((index) => ({ index, texte: T(`joursCourts.${index}`) })) };
+      if (d.jours && d.cases) return { forme: "barres", valeurs: d.jours.map((j) => j.seances), libelles: SEPT.map((k) => T(`jours.${k}`)), dits: d.jours.map((j) => [h.valeur("seances", j.seances), j.minutes ? dureeMin(j.minutes) : "", j.prevues ? T("unites.prevues", j) : ""].filter(Boolean).join(", ")), format: nb, ici: r.valeurs.egaux.length > 1 ? -1 : r.valeurs.jour, reperes: [0, 3, 6].map((index) => ({ index, texte: T(`joursCourts.${index}`) })) };
       if (d.avant && d.apres) return { forme: "groupes", mieux: d.mieux || "haut", format, groupes: [["avantCycle", d.avant], [d.contre === "pendant" ? "pendantCycle" : "apresCycle", d.apres]].filter(([, g]) => g.n).map(([cle, g]) => ({ nom: T(`graphiques.${cle}`), valeurs: g.points.map((p) => p.v), mediane: g.mediane, q1: g.q1, q3: g.q3 })) };
       if (d.groupes) return { forme: "groupes", mieux: u.startsWith("min/") ? "bas" : "haut", format, groupes: d.groupes.map((g) => ({ nom: groupe(d.x, g.cle), valeurs: g.points.map((p) => p.v), mediane: g.mediane, q1: g.q1, q3: g.q3 })) };
       if (r.id === "nage" && r.valeurs?.series >= 3) return { forme: "ligne", valeurs: d.series.map((s) => s.v / 60), inverse: true, unite: u, format, court: bref, libelles: d.series.map((s, k) => `${k + 1}. ${nb(s.m)} m`), reperes: [{ index: 0, texte: "1" }, { index: d.series.length - 1, texte: nb(d.series.length) }] };

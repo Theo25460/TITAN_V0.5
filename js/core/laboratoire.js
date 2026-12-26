@@ -409,7 +409,7 @@
     const totaux = cases.map(somme), total = somme(totaux);
     if (!total) return rendre("muscles", c, { manque: manquer(inconnus.size ? "exercices_connus" : "series") });
     const r = { n: seances.size, seances: [...seances], dessin: { lignes: MUSCLES, colonnes: c.debuts.map(cleJour), cases, totaux } };
-    return rendre("muscles", c, { ...r, etat: "lu", cle: "muscles.lu", valeurs: { plus: MUSCLES[totaux.indexOf(Math.max(...totaux))], series: Math.max(...totaux), total, rien: MUSCLES.filter((m, i) => m !== "corps" && !totaux[i]) } });
+    return rendre("muscles", c, { ...r, etat: "lu", cle: "muscles.lu", valeurs: { plus: MUSCLES[totaux.indexOf(Math.max(...totaux))], egaux: MUSCLES.filter((m, i) => totaux[i] === Math.max(...totaux)), series: Math.max(...totaux), total, rien: MUSCLES.filter((m, i) => m !== "corps" && !totaux[i]) } });
   }
 
   /* ---------- Les cotations ---------- */
@@ -529,9 +529,10 @@
     for (const s of Array.isArray(c.prevu) ? c.prevu : []) if (s?.week >= debut) for (const o of s.occurrences || []) if (["done", "skipped", "missed"].includes(o.status) && parJour[o.index]) { parJour[o.index].prevues++; if (o.status === "done") parJour[o.index].faites++; }
     const listeJours = parJour.map(({ rpe, ...d }) => ({ ...d, minutes: arrondi(d.minutes), ressenti: rpe.length ? mediane(rpe) : null })), suivis = listeJours.map((d, i) => ({ ...d, i })).filter((d) => d.prevues >= 4).sort((a, b) => b.faites / b.prevues - a.faites / a.prevues || b.prevues - a.prevues || a.i - b.i);
     const r = { n: c.dans.length, seances: c.dans.map((x) => idDe(x.l)), dessin: { jours: listeJours, colonnes: c.debuts.map(cleJour), cases: cases.map((l) => l.map((v) => arrondi(v))) } };
-    if (suivis.length) return rendre("jours", c, { ...r, etat: "lu", cle: "jours.prevu", valeurs: { jour: suivis[0].i, faites: suivis[0].faites, prevues: suivis[0].prevues } });
-    const plus = listeJours.map((d, i) => ({ ...d, i })).sort((a, b) => b.seances - a.seances || b.minutes - a.minutes || a.i - b.i)[0], assez = c.dans.length >= SEUILS.points;
-    return rendre("jours", c, { ...r, etat: assez ? "lu" : "peu", cle: assez ? "jours.fait" : "jours.valeur", valeurs: { jour: plus.i, seances: plus.seances, total: c.dans.length }, manque: assez ? manquer("planning") : manquer("seances", { n: SEUILS.points - c.dans.length }) });
+    if (suivis.length) return rendre("jours", c, { ...r, etat: "lu", cle: "jours.prevu", valeurs: { jour: suivis[0].i, egaux: suivis.filter((d) => d.faites === suivis[0].faites && d.prevues === suivis[0].prevues).map((d) => d.i), faites: suivis[0].faites, prevues: suivis[0].prevues } });
+    // Deux jours à égalité sont deux jours : aucun n'est « le » plus fréquent.
+    const plus = Math.max(...listeJours.map((d) => d.seances)), egaux = listeJours.flatMap((d, i) => (d.seances === plus ? [i] : [])), assez = c.dans.length >= SEUILS.points;
+    return rendre("jours", c, { ...r, etat: assez ? "lu" : "peu", cle: assez ? "jours.fait" : "jours.valeur", valeurs: { jour: egaux[0], egaux, seances: plus, total: c.dans.length }, manque: assez ? manquer("planning") : manquer("seances", { n: SEUILS.points - c.dans.length }) });
   }
 
   /* ---------- Le sommeil et le ressenti ---------- */
@@ -567,8 +568,8 @@
     }
     const total = somme([...types.values()].map((t) => t.minutes));
     if (!total) return rendre("equilibre", c, { manque: manquer("type") });
-    const parts = [...types.values()].sort((a, b) => b.minutes - a.minutes).map(({ rpe, ...t }) => ({ ...t, minutes: arrondi(t.minutes), part: Math.round((t.minutes / total) * 100), ressenti: rpe.length ? mediane(rpe) : null }));
-    return rendre("equilibre", c, { etat: "lu", cle: "equilibre.lu", n: somme(parts.map((p) => p.seances)), valeurs: { type: parts[0].type, part: parts[0].part, total: arrondi(total) }, dessin: { parts, total: arrondi(total) }, seances: parts.flatMap((p) => p.ids) });
+    const parts = [...types.values()].sort((a, b) => b.minutes - a.minutes || (a.type < b.type ? -1 : 1)).map(({ rpe, ...t }) => ({ ...t, minutes: arrondi(t.minutes), part: Math.round((t.minutes / total) * 100), ressenti: rpe.length ? mediane(rpe) : null }));
+    return rendre("equilibre", c, { etat: "lu", cle: "equilibre.lu", n: somme(parts.map((p) => p.seances)), valeurs: { type: parts[0].type, egaux: parts.filter((p) => p.minutes === parts[0].minutes).map((p) => p.type), part: parts[0].part, total: arrondi(total) }, dessin: { parts, total: arrondi(total) }, seances: parts.flatMap((p) => p.ids) });
   }
 
   /* ---------- Le registre ---------- */
