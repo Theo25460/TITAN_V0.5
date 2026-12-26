@@ -30,7 +30,8 @@ export function demarrer() {
 
 /* Dans la page : le serveur garde son état pour tous les onglets du contexte (localStorage). Il compte comme le vrai : une séance vaut
    si elle est enregistrée après le départ de la balise et datée de ce jour ou d'un jour suivant ; un jour ne vaut qu'une fois.
-   window.srv.modes = { start: "echec" | "muet", claim: "QUEST_INCOMPLETE" (le refus du serveur), lieux: "absente" (fonction inconnue de ce serveur), … } ; window.srv.appels : le nom de chaque appel, dans l'ordre. */
+   window.srv.modes = { start: "echec" | "muet", claim: "QUEST_INCOMPLETE" (le refus du serveur), lieux: "absente" (fonction inconnue de ce serveur), … } ; window.srv.appels : le nom de chaque appel, dans l'ordre ;
+   window.srv.heures(nom) : quand chacun est arrivé, à l'horloge de la page. */
 function installerServeur({ depart, cibles }) {
   const C = window.__connected, CLE = "__serveur_aventure", fx = C.fx;
   const lire = () => JSON.parse(localStorage.getItem(CLE)), ecrire = (s) => localStorage.setItem(CLE, JSON.stringify(s));
@@ -39,7 +40,8 @@ function installerServeur({ depart, cibles }) {
   const maj = (f) => { const s = lire(), avant = JSON.stringify(s), r = f(s); if (JSON.stringify(s) !== avant) ecrire(s); return r; };
   const LISTE = "__appels:", onglet = LISTE + Math.random().toString(36).slice(2);
   const listes = () => Object.keys(localStorage).filter(k => k.startsWith(LISTE));
-  const appels = () => listes().flatMap(k => JSON.parse(localStorage.getItem(k))).sort((a, b) => a.t - b.t).map(a => a.nom);
+  const notes = () => listes().flatMap(k => JSON.parse(localStorage.getItem(k))).sort((a, b) => a.t - b.t);
+  const appels = () => notes().map(a => a.nom);
   const jour = (d) => new Date(d).toLocaleDateString("sv-SE");
   const compter = (s) => {
     for (const c of s.snapshot.campaigns) {
@@ -102,6 +104,7 @@ function installerServeur({ depart, cibles }) {
   };
   window.srv = {
     get appels() { return appels(); },
+    heures: (nom) => notes().filter(a => a.nom === nom).map(a => a.t),
     get etat() { return lire(); },
     get modes() { return lire().modes; },
     entetes: [],
