@@ -270,9 +270,7 @@ const releases = [
   ]],
   [null, "Documents de confiance mis à jour", "26 décembre 2026", [
     "Politique de confidentialité (version 28) et suppression du compte (version 9) : elles nomment ce que TITAN enregistrera pour l’Atlas, la prochaine aventure, qui n’est pas encore ouverte. Toi seul vois ta partie, elle est dans l’export de tes données et effacée avec ton compte.",
-  ]],
-  [null, "Politique de confidentialité mise à jour", "26 décembre 2026", [
-    "Politique de confidentialité (version 28) et suppression du compte (version 9) : elles décrivent la carte des sorties, avant son ouverture. Tu pourras cacher jusqu’à cinq endroits, et TITAN les retirera de chaque tracé que tu partages. Le fond de carte est produit par TITAN et hébergé chez Cloudflare, qui ne reçoit jamais ton tracé.",
+    "Elles décrivent aussi la carte des sorties, avant son ouverture. Tu pourras cacher jusqu’à cinq endroits, et TITAN les retirera de chaque tracé que tu partages. Le fond de carte est produit par TITAN et hébergé chez Cloudflare, qui ne reçoit jamais ton tracé.",
   ]],
   [null, "Politique de confidentialité mise à jour", "26 décembre 2026", [
     "Politique de confidentialité (version 27) : quand la fonction sera ouverte, tu pourras garder le tracé d’un fichier de montre. Rien n’est gardé sans que tu le demandes, toi seul le vois, et la fréquence cardiaque n’y est que si tu as donné ton accord.",
