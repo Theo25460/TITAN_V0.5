@@ -182,7 +182,8 @@ do $$
 declare
   e uuid := current_setting('titan.xv_e')::uuid; s jsonb; r jsonb; typed record; before jsonb; rev int; err text;
   -- The effort is one hour old and an adventure counts from the day it starts: just after midnight in Paris that hour belongs to the day before,
-  -- so the adventure then follows a clock where it is still the evening. The server rule itself is not touched.
+  -- so the adventure and its session (R4: a day is read on the clock of the session) then follow a clock where it is still the evening.
+  -- The server rule itself is not touched.
   tz text := case when extract(hour from now() at time zone 'Europe/Paris') < 2 then 'America/New_York' else 'Europe/Paris' end;
 begin
   perform public.zz_xv_as(e);
@@ -190,7 +191,7 @@ begin
   s := public.titan_adventure_action('start','aube','rhythm',null,0,null,tz);
   rev := (s->>'revision')::int;
   -- The effort is typed, then the watch brings it: one session, one day of evidence.
-  select * into typed from public.titan_submit_training_session('running','cardio',5,'km',jsonb_build_object('duration',30),date_trunc('minute', now()) - interval '1 hour');
+  select * into typed from public.titan_submit_training_session('running','cardio',5,'km',jsonb_build_object('duration',30,'timezone',tz),date_trunc('minute', now()) - interval '1 hour');
   r := public.titan_import_activity_v1('health_connect','xv-e-run','running',date_trunc('minute', now()) - interval '58 minutes',30,5);
   assert r->>'status' = 'linked', 'E1: linked: '||r::text;
   assert (public.titan_adventure_evidence('aube')->>'days')::int = 1, 'E1: one day of evidence for one effort: '||public.titan_adventure_evidence('aube')::text;

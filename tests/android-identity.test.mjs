@@ -10,8 +10,10 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const read = (p) => readFileSync(`${ROOT}${p}`, 'utf8');
 const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
 
-test('the Android shell manifest uses the canonical package', () => {
-  assert.equal(JSON.parse(read('android/twa-manifest.json')).packageId, CANONICAL);
+test('the Android application uses the canonical package', () => {
+  const config = read('mobile/app.config.ts');
+  assert.equal(/^const PACKAGE = "([^"]+)";$/m.exec(config)?.[1], CANONICAL);
+  assert.match(config, /\n  android: \{\n    package: PACKAGE,/);
 });
 
 test('the Digital Asset Links default names the canonical package', () => {

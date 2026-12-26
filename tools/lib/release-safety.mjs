@@ -56,40 +56,6 @@ export function findPlaceholders(text, file, { adsEnabled = false } = {}) {
   return found;
 }
 
-export function checkAndroidManifest(manifest) {
-  const problems = [];
-  const m = manifest || {};
-  // Decision of 21/10/2026 (issue #112): native Google Play Billing is approved, and ONLY together with what Bubblewrap requires for it
-  // (notifications delegation and the alpha dependencies). Any of the three on its own, or any other feature, still needs a decision.
-  const billing = Boolean(m.features && m.features.playBilling && m.features.playBilling.enabled === true);
-  if (m.enableNotifications === true && !billing) problems.push('notifications are enabled (adds a runtime permission)');
-  for (const [name, feature] of Object.entries(m.features || {})) {
-    if (name === 'playBilling') continue;
-    if (feature && feature.enabled !== false) problems.push(`feature "${name}" is enabled (location and similar need an explicit decision)`);
-  }
-  if (billing && m.enableNotifications !== true) problems.push('Play Billing is enabled without the notifications delegation Bubblewrap requires for it');
-  if (billing && !(m.alphaDependencies && m.alphaDependencies.enabled === true)) problems.push('Play Billing is enabled without the alpha dependencies Bubblewrap requires for it');
-  if (!billing && m.alphaDependencies && m.alphaDependencies.enabled === true) problems.push('alpha dependencies are enabled');
-  const key = m.signingKey || {};
-  if (/^(?:\/|[A-Za-z]:[\\/])/.test(String(key.path || ''))) problems.push('the signing key path is absolute');
-  for (const field of ['password', 'storePassword', 'keyPassword', 'store_password', 'key_password']) {
-    if (field in key) problems.push(`the manifest carries a signing secret ("${field}")`);
-  }
-  if (!/^[a-z0-9.-]+$/i.test(String(m.host || ''))) problems.push('the host must be a bare domain without scheme');
-  for (const origin of m.additionalTrustedOrigins || []) {
-    let host = null;
-    try {
-      host = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(String(origin)) ? String(origin) : `https://${origin}`).hostname.toLowerCase();
-    } catch {
-      host = null;
-    }
-    const product = String(m.host || '').toLowerCase();
-    if (!host || (host !== product && !host.endsWith(`.${product}`))) problems.push(`trusted origin outside the product domain: ${origin}`);
-  }
-  if (!/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(String(m.packageId || ''))) problems.push('the package id is missing or malformed');
-  return problems;
-}
-
 function globToRegExp(pattern) {
   let out = '';
   for (let i = 0; i < pattern.length; i += 1) {

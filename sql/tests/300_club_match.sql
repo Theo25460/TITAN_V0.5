@@ -357,6 +357,8 @@ do $$
 declare x uuid := current_setting('titan.cm_match2')::uuid; i integer;
 begin
   -- The sessions of match 1 are archived so that match 2 starts from a clean slate (match 1's recap is frozen and does not move).
+  -- Match 1 ended today: without this, a run in the first four minutes of a Paris day would date its end after match 2's (now() - 1 minute).
+  perform pg_temp.age(current_setting('titan.cm_match1')::uuid);
   set local session_replication_role = replica;
   update public.training_logs set archived_at = now() where user_id in (select unnest(string_to_array(current_setting('titan.cm_all'), ','))::uuid);
   set local session_replication_role = origin;
