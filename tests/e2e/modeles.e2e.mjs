@@ -201,7 +201,10 @@ test("trail puis musculation : le dénivelé et le cardio affichés sont enregis
     await feuille(page).locator("input[type=search]").fill("musculation"); await feuille(page).locator('[data-sport="muscu_gym"]').first().click();
     await page.locator(".parties").waitFor(); await fermees(page);
     assert.equal(await page.inputValue('[data-mesure="elevation"] input'), "310");
-    await mesure("avg_hr", "148");
+    // R7 : la première donnée de santé demande l'accord, à plusieurs sports aussi.
+    await page.locator('[data-ajouter="avg_hr"]').click();
+    await page.locator("dialog[open]").getByRole("button", { name: "J’accepte" }).click();
+    await page.locator('[data-mesure="avg_hr"] input').fill("148"); // le champ s'ouvre avec l'accord
     await page.locator('[data-k="parties.1.durM"]').fill("30"); await page.locator('[data-k="parties.0.distance"]').fill("-8");
     await page.locator('[data-act="save"]').click();
     await page.waitForFunction(() => document.activeElement?.dataset?.k === "parties.0.distance");

@@ -63,7 +63,12 @@ export async function ouvrir({ base, browser }, { nom = "regulier", width = 390,
     c.rpc = (n, args) => lache && n === "titan_feature_flags_v1" ? lache.then(() => rpc(n, args)) : n.startsWith("titan_session_library") ? window.serveurModeles(n, args ? JSON.parse(JSON.stringify(args)) : null) : rpc(n, args);
     const envoyer = window.fetch; window.fetch = async (u, o) => { if (!/\\/rpc\\/titan_submit_training_session$/.test(String(u?.url || u))) return envoyer(u, o);
       const r = navigator.onLine ? await window.serveurModeles("titan_submit_training_session", JSON.parse(o.body)) : null; if (!r) throw new TypeError("Failed to fetch"); return new Response(JSON.stringify(r), { status: 200, headers: { "content-type": "application/json" } }); }; })();`;
-  await context.route(url => url.pathname === "/js/config.js", route => completer(route, script));
+  // R7 : le compte simulé reçoit la réponse sur les données de santé et, comme le vrai SDK, la garde dans la session.
+  const compte = `;(() => { const c = window.titanClient, u = window.__connected.fx.authUser; if (!c || !u) return;
+    c.auth.updateUser = async ({ data }) => { u.user_metadata = { ...u.user_metadata, ...data };
+      localStorage.setItem("titan_supabase_auth_v1", JSON.stringify({ access_token: window.__connected.fx.token, token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "fixture", user: u }));
+      return { data: { user: u }, error: null }; }; })();`;
+  await context.route(url => url.pathname === "/js/config.js", route => completer(route, script + compte));
   const page = await context.newPage(), erreurs = [];
   page.setDefaultTimeout(10000);
   if (horloge) await page.clock.install({ time: horloge });
