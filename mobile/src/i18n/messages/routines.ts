@@ -31,7 +31,7 @@ export default defineMessages({
     "routines.conservees": "Tes {n} routines restent utilisables. Pour en ajouter, il faut TITAN+.",
     "routines.horsLigne": "Pas de réseau. Réessaie une fois en ligne.",
     "routines.erreur": "Tes routines ne sont pas arrivées.",
-    "routines.nonGardee": "Rien n’a été changé. Réessaie.",
+    "routines.nonGardee": "Pas de confirmation. Réessaie : rien ne sera en double.",
   },
   en: {
     "routines.titre": "My routines",
@@ -62,7 +62,7 @@ export default defineMessages({
     "routines.conservees": "Your {n} routines still work. Adding one needs TITAN+.",
     "routines.horsLigne": "No network. Try again once online.",
     "routines.erreur": "Your routines did not arrive.",
-    "routines.nonGardee": "Nothing was changed. Try again.",
+    "routines.nonGardee": "No confirmation. Try again: nothing will be doubled.",
   },
   de: {
     "routines.titre": "Meine Routinen",
@@ -93,6 +93,6 @@ export default defineMessages({
     "routines.conservees": "Deine {n} Routinen bleiben nutzbar. Für eine neue braucht es TITAN+.",
     "routines.horsLigne": "Kein Netz. Versuch es online erneut.",
     "routines.erreur": "Deine Routinen sind nicht angekommen.",
-    "routines.nonGardee": "Es wurde nichts geändert. Versuch es erneut.",
+    "routines.nonGardee": "Keine Bestätigung. Versuch es erneut: Nichts wird doppelt gespeichert.",
   },
 });

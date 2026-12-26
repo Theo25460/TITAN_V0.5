@@ -147,7 +147,7 @@ test("garder : un nom est demandé, la limite se dit sous le champ, le même ide
   expect(dit()).toContain("Tu as déjà 5 routines. Reprends un nom pour en remplacer une.");
   mockIssue = "error";
   await toucher("routine-name-envoyer");
-  expect(dit()).toContain("Rien n’a été changé. Réessaie.");
+  expect(dit()).toContain("Pas de confirmation. Réessaie : rien ne sera en double.");
   mockIssue = "done";
   await toucher("routine-name-envoyer");
   await waitFor(() => expect(mockMessage).toHaveBeenCalledWith({ text: "Routine gardée." }));
