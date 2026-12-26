@@ -189,6 +189,12 @@ export const BUNDLES = [
     migrations: [{ lot: "N2", old: null, version: "20270102010100", name: "structured_session", oldPackage: null,
       note: "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself." }],
   },
+  {
+    name: "v2-19", title: "Dernière séance de chaque suivi, pour le tableau du coach (mission F3)", by: "F3 (le coach voit juste, 26/12/2026)",
+    requires: "v2-15. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
+    migrations: [{ lot: "F3", old: null, version: "20270105130100", name: "coach_last_sessions", oldPackage: null,
+      note: "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
