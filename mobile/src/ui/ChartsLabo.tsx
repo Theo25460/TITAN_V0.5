@@ -239,6 +239,8 @@ export function DessinLabo({ m, ...titre }: Title & { m: Modele }) {
   return <LineChart {...titre} ink={accent} values={m.valeurs} labels={m.libelles} marks={marques(m.reperes)} inverse={m.inverse} format={m.format} short={m.court} />;
 }
 
+/** Une séance, sur la ligne de son groupe. */
+const GRAIN = 6;
 const styles = StyleSheet.create({
   gradue: { position: "absolute", right: 0, textAlign: "right" },
   note: { position: "absolute" },
@@ -250,6 +252,6 @@ const styles = StyleSheet.create({
   groupe: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   piste: { height: 24, borderBottomWidth: 1, borderBottomColor: colors.line2 },
   milieu: { position: "absolute", top: 4, bottom: 4, borderRadius: radius.r1 },
-  point: { position: "absolute", top: 9, width: 6, height: 6, marginLeft: -3, borderRadius: 3, opacity: 0.6 },
+  point: { position: "absolute", top: (24 - GRAIN) / 2, width: GRAIN, height: GRAIN, marginLeft: -GRAIN / 2, borderRadius: GRAIN / 2, opacity: 0.6 },
   mediane: { position: "absolute", top: 2, bottom: 2, width: 3, marginLeft: -1.5, borderRadius: radius.r1, backgroundColor: colors.tx },
 });
