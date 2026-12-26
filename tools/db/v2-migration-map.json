@@ -282,6 +282,16 @@
         "20270105170600",
         "20270105170700"
       ]
+    },
+    {
+      "name": "v2-25",
+      "applied": null,
+      "title": "L'empreinte du carnet (mission F14)",
+      "requires": "main only (public.training_logs). Les applications marchent avec et sans ce paquet : sans lui, chaque page relit la liste du carnet, comme avant",
+      "out": "supabase/release-v2-25",
+      "versions": [
+        "20270105190100"
+      ]
     }
   ],
   "migrations": [
@@ -1640,6 +1650,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only.",
+      "edit": null
+    },
+    {
+      "lot": "F14",
+      "bundle": "v2-25",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105190100_journal_stamp.sql",
+        "version": "20270105190100",
+        "package": "supabase/release-v2-25",
+        "present": true,
+        "sha256": "22cfb9717500d65855dde29dbca1125ad248fea22b28d9392b9a26e45fb23188"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself.",
       "edit": null
     }
   ]

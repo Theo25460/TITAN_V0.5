@@ -94,6 +94,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
 | `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit |
+| `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
 
 Avant le premier paquet, deux choses obligatoires :
 

@@ -239,6 +239,12 @@ export const BUNDLES = [
         note: "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only." },
     ],
   },
+  {
+    name: "v2-25", title: "L'empreinte du carnet (mission F14)", by: "F14 (un carnet léger et une panne calme, 26/12/2026)",
+    requires: "main only (public.training_logs). Les applications marchent avec et sans ce paquet : sans lui, chaque page relit la liste du carnet, comme avant",
+    migrations: [{ lot: "F14", old: null, version: "20270105190100", name: "journal_stamp", oldPackage: null,
+      note: "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
