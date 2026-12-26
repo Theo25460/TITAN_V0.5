@@ -70,6 +70,17 @@ test("R8 : sans aucune séance, une date se fixe en trois touches, et l'Accueil 
   assert.deepEqual(erreurs, []);
 });
 
+test("R8 : la feuille de demain propose les sports courants même si la page se dessine avant d'avoir toute la liste", async (t) => {
+  const { page, context, erreurs } = await ouvrir(t);
+  // L'écran complète la liste des sports dans une tâche « tout de suite » : au premier chargement, le navigateur peut dessiner avant elle.
+  await context.addInitScript(() => { const vrai = window.setTimeout.bind(window); window.setTimeout = (f, delai, ...reste) => vrai(f, delai || 400, ...reste); });
+  await page.goto(BASE + "/prevoir?seance=demain", { waitUntil: "load" });
+  const feuille = page.getByRole("dialog", { name: /^Dimanche 27\s?décembre$/ });
+  await feuille.waitFor();
+  assert.deepEqual((await feuille.locator(".pv-sports [data-choix]").evaluateAll((l) => l.map((b) => b.getAttribute("data-choix")))).slice(0, 4), ["running", "walking", "cycling", "muscu_gym"]);
+  assert.deepEqual(erreurs, []);
+});
+
 test("R8 : un sport déjà choisi suit jusqu'à la feuille", async (t) => {
   const { page, erreurs } = await ouvrir(t);
   await page.goto(BASE + "/onboarding?sport=swimming", { waitUntil: "load" });
@@ -184,6 +195,8 @@ test("R8 : « Autre » ouvre les sept choix sans rien de coché ; trois jours ch
   await feuille.getByRole("radio", { name: "3", exact: true }).tap();
   await page.keyboard.press("Escape");
   await feuille.waitFor({ state: "detached" });
+  // L'Accueil se redessine à l'image suivante : sur une machine lente, la feuille se ferme avant.
+  await page.locator("[data-cadence] .n", { hasText: /sur\s+3/ }).waitFor();
   assert.equal(await chiffre(page), "2 jours sur 3");
   assert.deepEqual(erreurs, []);
 });

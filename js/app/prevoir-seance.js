@@ -116,6 +116,7 @@
       lui, la feuille écrit dans le planning, et surPose(id) dit laquelle. */
   function ouvrir({ jour = aujourdhui(), prevue = null, titre = "", surChoix = null, surPose = null, surFin = null, retirable = Boolean(prevue), ...reste } = {}) {
     if (ouverte?.open || !D()?.owner() || root.titanAccountTransition?.active) return null;
+    S().ensure(); // la feuille peut s'ouvrir seule, avant que l'écran ait complété la liste des sports
     const c = contexte(), today = aujourdhui(), o = { logs: D().logs(), favoris: root.state?.user?.favoriteSports, today };
     const manquee = prevue && prevue.jour < today, v = depart({ jour: manquee ? today : jour, prevue, ...reste, chaque: prevue && !surChoix ? P().chaqueSemaine(root.state.user.schedule || {}, prevue.id) : false });
     if (manquee) v.chaque = false;
