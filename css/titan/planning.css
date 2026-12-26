@@ -57,6 +57,7 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
 /* La fiche d'une séance de coach : ses consignes gardent leurs lignes. */
 .pl-consignes { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
 .pl-consignes > p { white-space: pre-line; overflow-wrap: anywhere; }
+[data-fiche-coach] > .feuille-pied > * + * { margin-top: 8px; }
 .pl-seance.manquee .sp { color: var(--encre-2); }
 .pl-repos { min-height: 52px; }
 .pl-pause { padding-inline: 16px; border-radius: var(--r-moyen); background: var(--creux); }
@@ -76,6 +77,14 @@ div.pl-seance.prevue > .pl-quoi { min-inline-size: min(100%, 9rem); }
   .pl-jours:not(.rien) .pl-jour.sans .pl-date { min-height: 28px; white-space: nowrap; }
   .pl-jours:not(.rien) .pl-jour.sans .pl-date > span:first-child { display: flex; align-items: baseline; gap: 6px; }
   .pl-jours:not(.rien) .pl-jour.sans .pl-repos { position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+}
+/* Un jour libre à venir tient sur une ligne, sa date et son « + » : « Repos » s'aligne sur le nom des séances. */
+@media (max-width: 699.98px) {
+  @container (min-width: 13.01rem) {
+    .pl-jours:not(.rien) .pl-jour:has(> .pl-suite > button.pl-repos) .pl-date { min-height: var(--m-cible); white-space: nowrap; }
+    .pl-jours:not(.rien) .pl-jour:has(> .pl-suite > button.pl-repos) .pl-date > span:first-child { display: flex; align-items: baseline; gap: 6px; }
+    .pl .pl-jours:not(.rien) button.pl-repos { min-height: var(--m-cible); padding-block: 0; padding-inline-start: 58px; }
+  }
 }
 
 /* ---------- Le mois ---------- */

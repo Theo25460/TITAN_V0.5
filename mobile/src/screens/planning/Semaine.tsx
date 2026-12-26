@@ -87,10 +87,13 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
   };
   // Une séance du coach sans ligne à elle ouvre aussi sa fiche.
   const seules = coachs?.alone.get(j.jour) ?? [];
+  // Un jour à venir où la personne a déjà ce sport, sans avoir encore choisi : une ligne porte les deux noms (js/app/planning.js, ensemble).
+  const siennes = seules.length === 1 && !j.aujourdhui && seules[0]!.state === "accepted" ? j.prevues.filter((p) => p.sport === seules[0]!.sport && !coachs?.on.has(p.id)) : [];
+  const avec = siennes.length === 1 ? siennes[0] : undefined;
   const seule = (s: FromCoach) => {
     // « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, TalkBack et VoiceOver l'entendent.
-    const etat = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee");
-    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={s.state === "proposed" ? etat : ""} dit={dit(s.title, etat, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={() => gestes.ouvrirCoach(s)} testID={`coach-${s.id}`} />;
+    const etat = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee"), et = avec ? t("coach.planning.avec", { quoi: [nomPrevue(avec), mesureDite(avec)].filter(Boolean).join(", ") }) : "";
+    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={s.state === "proposed" ? etat : et} dit={dit(s.title, et, etat, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={() => gestes.ouvrirCoach(s)} testID={`coach-${s.id}`} />;
   };
   const rien = !j.faites.length && !j.prevues.length && !seules.length;
   // Un jour passé où rien n'était prévu ne porte aucun geste : une ligne fine, sa date ; « Repos » est dit au lecteur d'écran.
@@ -105,7 +108,7 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
       </View>
       <View style={dessous ? undefined : { flex: 1 }}>
         {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={nomSeance(log)} detail={mesureDe(log)} dit={dit(nomSeance(log), mesureDe(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
-        {j.prevues.map(prevue)}
+        {j.prevues.filter((p) => p !== avec).map(prevue)}
         {seules.map(seule)}
         {!rien || fine ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
           <Tap onPress={() => gestes.prevoir(j.jour)} accessibilityLabel={t("planning.prevoirLe", { jour: long })} style={[styles.repos, vide && styles.reposVide]} testID={`repos-${j.jour}`}>

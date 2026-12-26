@@ -45,7 +45,13 @@
   const mesureDe = (log) => N().resume(log).split(/,\s/)[0];
   const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
   /** « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, le lecteur d'écran l'entend. */
-  const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
+  /** Un jour à venir où la personne a déjà ce sport, sans avoir encore choisi : une seule ligne porte les deux noms. Sa fiche propose de
+      remplacer la sienne ou de garder les deux ; gardées, chacune a sa ligne. */
+  const ensemble = (j, seules, sur) => {
+    const s = seules.length === 1 && !j.aujourdhui && seules[0].etat === "accepted" ? seules[0] : null, siennes = s ? j.prevues.filter((p) => p.sport === s.sport && !sur.has(p.id)) : [];
+    return siennes.length === 1 ? siennes[0] : null;
+  };
+  const coachSeul = (s, avec = null) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : avec ? T("avec", { quoi: [V().nom(avec), V().mesure(avec)].filter(Boolean).join(", ") }) : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
   function prevue(p, coach = "", rang = 0) {
     // Une séance qui a un nom montre son sport par l'icône ; le lecteur d'écran l'entend en toutes lettres.
     const sport = p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : "";
@@ -58,7 +64,8 @@
   }
   function jourHtml(j, c) {
     const d = date(j.jour), long = V().jourLong(j.jour);
-    const seances = [...j.faites.map(faite), ...j.prevues.map((p, i) => prevue(p, c.sur.get(p.id), i)), ...(c.seules.get(j.jour) || []).map(coachSeul)].join("");
+    const seules = c.seules.get(j.jour) || [], avec = ensemble(j, seules, c.sur);
+    const seances = [...j.faites.map(faite), ...j.prevues.filter((p) => p !== avec).map((p, i) => prevue(p, c.sur.get(p.id), i)), ...seules.map((s) => coachSeul(s, avec))].join("");
     const dedans = seances || (j.passe ? `<div class="lig pl-repos"><span class="c t-secondaire">${ecrire(T("repos"))}</span></div>`
       : `<button type="button" class="lig pl-repos" data-prevoir="${j.jour}" aria-haspopup="dialog" aria-label="${esc(T("prevoirLe", { jour: long }))}"><span class="c t-secondaire">${ecrire(T("repos"))}</span>${UI.icone("plus", "fin")}</button>`);
     return `<li class="pl-jour${j.aujourdhui ? " auj" : ""}${j.passe && !seances ? " sans" : ""}" data-jour="${j.jour}"${j.aujourdhui ? ' aria-current="date"' : ""}><p class="pl-date"><span aria-hidden="true">${ecrire(majuscule(d.toLocaleDateString("fr-FR", { weekday: "short" })).replace(".", ""))}<b>${d.getDate()}</b></span>${cache(long)}</p><div class="pl-suite">${dedans}</div></li>`;

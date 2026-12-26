@@ -247,6 +247,28 @@ test("F3, two sessions the same day: the coach's one has its title and its instr
   expect(textes()).toMatch(/« Côtes courtes » remplace « Footing, 45 min »\./);
   expect(ecrits).toHaveLength(1);
 });
+test("F3, a day to come: one line carries both names until the person chooses; keeping both gives each its own line", async () => {
+  prevoir({ jour: DEMAIN, sport: "running", minutes: 45, note: "Footing" });
+  retenir(du());
+  poser({ prefs: { ...monde.prefs, schedule } });
+  serveur({ l1: [du()] });
+  await ouvrir();
+  const footing = ligneDe("Footing").id;
+  expect(screen.queryByTestId(`prevue-${footing}`)).toBeNull();
+  expect(dans("coach-t1")).toMatch(/Côtes courtes.*et Footing, 45 min/);
+  expect(dit("coach-t1")).toMatch(/Côtes courtes, et Footing, 45 min, Acceptée, proposée par Hélène Marchetti/);
+  fireEvent.press(screen.getByTestId("coach-t1"));
+  expect(screen.getByTestId(`coach-fiche-remplacer-${footing}`)).toBeTruthy();
+  await act(async () => { fireEvent.press(screen.getByTestId("coach-fiche-garder")); });
+  await attendre();
+  schedule = monde.prefs.schedule;
+  expect(prevues().map((p) => p.note).sort()).toEqual(["Côtes courtes", "Footing"]);
+  expect(textes()).toMatch(/Séance prévue vendredi 25 décembre\./);
+  expect(ecrits).toHaveLength(1);
+  expect(dit(`prevue-${footing}`)).not.toMatch(/Hélène/);
+  expect(dit(`prevue-${ligneDe("Côtes courtes").id}`)).toMatch(/Hélène Marchetti/);
+  expect(screen.queryByTestId("coach-t1")).toBeNull();
+});
 test("F3: the instructions cannot be read: the sheet says so and tries again; no longer in the follow, it says that too", async () => {
   retenir(du());
   mockPortal.mockRejectedValue(new Error("network"));
