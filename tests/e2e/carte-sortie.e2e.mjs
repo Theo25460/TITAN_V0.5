@@ -1,6 +1,7 @@
 // N4 : la carte d'une sortie, de la page d'une séance à « Mes parcours ». Serveur et hébergeur de la carte simulés, tout hôte externe coupé.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { demarrer, ouvrir } from "./_carte.mjs";
 import M from "../fixtures/fichiers-montre.cjs";
@@ -274,7 +275,6 @@ test("le résultat d'une sortie importée et le bilan d'une sortie enregistrée 
   await page.locator("dialog[open]").filter({ hasText: "Noter des données de santé" }).getByRole("button", { name: "J’accepte" }).click();
   const resultat = page.locator(RESULTAT); await resultat.waitFor();
   await avecFond(resultat);
-  if (process.env.VUES) await page.screenshot({ path: `${process.env.VUES}resultat.png` });
   assert.match(await resultat.locator(".maplibregl-ctrl-attrib").innerText(), /OpenStreetMap/);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   await resultat.locator('[data-resultat="terminer"]').click();
@@ -298,6 +298,24 @@ test("le résultat d'une sortie importée et le bilan d'une sortie enregistrée 
   await avecFond(q.locator("[data-map]"));
   assert.match(await q.locator("[data-map] .maplibregl-ctrl-attrib").innerText(), /OpenStreetMap/);
   assert.equal(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  if (process.env.VUES) await q.screenshot({ path: `${process.env.VUES}bilan.png` });
   etatPropre(p); await p.fermer();
+});
+
+test("aucun défaut d'accessibilité relevé par axe-core : la séance, la carte et ses trois vues, le plein écran, les zones", async () => {
+  const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
+  const sansDefaut = async (page, ou) => {
+    if (!await page.evaluate(() => !!window.axe)) await page.evaluate(axe);
+    assert.deepEqual(await page.evaluate(async () => (await window.axe.run(document.querySelector("dialog[open]:last-of-type") || document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] } })).violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3).join(", ")}`)), [], ou);
+  };
+  const o = await ouvrir("seance", { abonne: true }), { page } = o; await avecFond(page.locator(".ct-hote"));
+  await sansDefaut(page, "la séance");
+  const carte = await explorer(page); await avecFond(carte); await sansDefaut(page, "les portions");
+  await carte.locator('[data-ct-va="1"]').click();
+  for (const vue of ["Kilomètres", "Passages"]) { await carte.getByRole("tab", { name: vue }).click(); await carte.getByRole("tab", { name: vue, selected: true }).waitFor(); await sansDefaut(page, vue); }
+  await carte.getByRole("button", { name: "Carte en plein écran" }).click(); await page.locator("dialog.ct-ecran[open]").waitFor(); await sansDefaut(page, "le plein écran");
+  etatPropre(o); await o.fermer();
+  const z = await ouvrir("/reglages#zones-privees", { fond: "absente", zones: [{ id: "00000000-0000-4000-8000-0000000f0001", name: "Maison", lat: 45.9, lon: 6.12, radiusM: 400 }] });
+  await feuille(z.page).locator("[data-z-ouvrir]").waitFor(); await sansDefaut(z.page, "la liste des zones");
+  await feuille(z.page).locator("[data-z-ouvrir]").click(); await feuille(z.page).getByRole("button", { name: "Enregistrer" }).waitFor(); await sansDefaut(z.page, "une zone");
+  await z.fermer();
 });

@@ -101,6 +101,6 @@ export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = 
   const adresse = chemin === "seance" ? `/journal?session=${encodeURIComponent(seance.id)}` : chemin;
   await page.goto(etat.base + adresse, { waitUntil: "load" });
   if (/journal/.test(adresse)) await pret(page);
-  return { page, contexte, dehors, carte, erreurs, seance, eventId, lignes, appels: (nom) => page.evaluate((n) => window.__carte.appels.filter(([x]) => x === n).map(([, a]) => a), nom), fermer: () => contexte.close() };
+  return { page, contexte, dehors, carte, erreurs, seance, eventId, lignes, appels: (nom) => page.evaluate((n) => window.__carte.appels.filter(([x]) => x === n).map(([, a]) => a), nom), fermer: async () => { await contexte.unrouteAll({ behavior: "ignoreErrors" }); await contexte.close(); } };
 }
 export { TRACES };
