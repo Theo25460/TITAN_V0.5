@@ -1,0 +1,106 @@
+Région 1 (N5) : histoire 71 Élan, 55 gestes, 20 scènes, 19 lieux neufs, 2 épreuves ; complément 60 Élan, 26 gestes, 13 scènes, 2 lieux, 2 épreuves
+  histoire : parler 0, construire 12, allumer 27, voyager 26, equiper 0, tenter 6 
+  complément : construire 31, parler 15, voyager 10, tenter 4
+
+AVENTURE ACTUELLE, jour où tout est fini (médiane de 200 tirages)
+  1 séance/sem.                    un monde à la fois J350 | quatre mondes lancés ensemble J75 | balises à J30/180/365/730 : 4/19/36/36
+  3 séances/sem.                   un monde à la fois J157 | quatre mondes lancés ensemble J29 | balises à J30/180/365/730 : 9/36/36/36
+  6 séances/sem.                   un monde à la fois J88 | quatre mondes lancés ensemble J14 | balises à J30/180/365/730 : 15/36/36/36
+  3/sem., pause 1 mois (J60-J90)   un monde à la fois J184 | quatre mondes lancés ensemble J29 | balises à J30/180/365/730 : 9/35/36/36
+  Sport doux, 4 × 5 à 20 min       un monde à la fois J172 | quatre mondes lancés ensemble J33 | balises à J30/180/365/730 : 8/36/36/36
+
+ATLAS A : quatre régions et Cime déjà publiées, SANS feuille libre
+  1 séance/sem. : porte 1 J80 | histoire finie (Cime) J444 | plus rien à dépenser : première fois J— , définitif R1-Cime J—
+     J30: Élan 26, portes 0.0, gestes 15, scènes 5, jours actifs sans geste 0 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 155, portes 1.8, gestes 110, scènes 40, jours actifs sans geste 0 %, à 0 Élan 0 %, jours sans contenu 0, réserve 3
+     J365: Élan 313, portes 3.0, gestes 200, scènes 71, jours actifs sans geste 2 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 626, portes 5.0, gestes 361, scènes 138, jours actifs sans geste 2 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+  3 séances/sem. : porte 1 J40 | histoire finie (Cime) J222 | plus rien à dépenser : première fois J411 , définitif R1-Cime J411
+     J30: Élan 53, portes 0.0, gestes 40, scènes 14, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 310, portes 3.0, gestes 197, scènes 70, jours actifs sans geste 14 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J365: Élan 627, portes 5.0, gestes 361, scènes 138, jours actifs sans geste 17 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 1253, portes 5.0, gestes 405, scènes 153, jours actifs sans geste 53 %, à 0 Élan 0 %, jours sans contenu 319, réserve 546
+  6 séances/sem. : porte 1 J35 | histoire finie (Cime) J189 | plus rien à dépenser : première fois J351 , définitif R1-Cime J351
+     J30: Élan 65, portes 0.0, gestes 49, scènes 17, jours actifs sans geste 39 %, à 0 Élan 16 %, jours sans contenu 0, réserve 1
+     J180: Élan 363, portes 4.0, gestes 240, scènes 83, jours actifs sans geste 45 %, à 0 Élan 16 %, jours sans contenu 0, réserve 0
+     J365: Élan 733, portes 5.0, gestes 405, scènes 153, jours actifs sans geste 51 %, à 0 Élan 17 %, jours sans contenu 14, réserve 26
+     J730: Élan 1465, portes 5.0, gestes 405, scènes 153, jours actifs sans geste 75 %, à 0 Élan 17 %, jours sans contenu 379, réserve 758
+  3/sem., pause 1 mois (J60-J90) : porte 1 J40 | histoire finie (Cime) J252 | plus rien à dépenser : première fois J441 , définitif R1-Cime J441
+     J30: Élan 53, portes 0.0, gestes 40, scènes 14, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 261, portes 3.0, gestes 171, scènes 62, jours actifs sans geste 13 %, à 0 Élan 0 %, jours sans contenu 0, réserve 3
+     J365: Élan 577, portes 5.0, gestes 347, scènes 131, jours actifs sans geste 17 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 1204, portes 5.0, gestes 405, scènes 153, jours actifs sans geste 51 %, à 0 Élan 0 %, jours sans contenu 290, réserve 496
+  Sport doux, 4 × 5 à 20 min : porte 1 J44 | histoire finie (Cime) J246 | plus rien à dépenser : première fois J455 , définitif R1-Cime J455
+     J30: Élan 48, portes 0.0, gestes 35, scènes 12, jours actifs sans geste 11 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 281, portes 3.0, gestes 180, scènes 65, jours actifs sans geste 15 %, à 0 Élan 0 %, jours sans contenu 0, réserve 2
+     J365: Élan 567, portes 5.0, gestes 342, scènes 129, jours actifs sans geste 17 %, à 0 Élan 0 %, jours sans contenu 0, réserve 2
+     J730: Élan 1136, portes 5.0, gestes 405, scènes 153, jours actifs sans geste 49 %, à 0 Élan 0 %, jours sans contenu 275, réserve 428
+
+ATLAS B : une région tous les 60 jours, puis une feuille tous les 60 jours
+  1 séance/sem. : porte 1 J80 | histoire finie (Cime) J444 | plus rien à dépenser : première fois J— , définitif R1-Cime J—
+     J30: Élan 26, portes 0.0, gestes 15, scènes 5, jours actifs sans geste 0 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 155, portes 1.8, gestes 110, scènes 40, jours actifs sans geste 0 %, à 0 Élan 0 %, jours sans contenu 0, réserve 3
+     J365: Élan 313, portes 3.0, gestes 200, scènes 71, jours actifs sans geste 2 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 626, portes 12.0, gestes 691, scènes 196, jours actifs sans geste 1 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+  3 séances/sem. : porte 1 J40 | histoire finie (Cime) J260 | plus rien à dépenser : première fois J533 , définitif R1-Cime J533
+     J30: Élan 53, portes 0.0, gestes 40, scènes 14, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 310, portes 3.0, gestes 192, scènes 74, jours actifs sans geste 14 %, à 0 Élan 0 %, jours sans contenu 0, réserve 3
+     J365: Élan 627, portes 6.0, gestes 421, scènes 148, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 1253, portes 13.0, gestes 1053, scènes 321, jours actifs sans geste 35 %, à 0 Élan 0 %, jours sans contenu 174, réserve 126
+  6 séances/sem. : porte 1 J35 | histoire finie (Cime) J259 | plus rien à dépenser : première fois J406 , définitif R1-Cime J406
+     J30: Élan 65, portes 0.0, gestes 49, scènes 17, jours actifs sans geste 39 %, à 0 Élan 16 %, jours sans contenu 0, réserve 1
+     J180: Élan 363, portes 3.0, gestes 211, scènes 85, jours actifs sans geste 44 %, à 0 Élan 16 %, jours sans contenu 0, réserve 3
+     J365: Élan 733, portes 6.0, gestes 461, scènes 166, jours actifs sans geste 45 %, à 0 Élan 17 %, jours sans contenu 0, réserve 1
+     J730: Élan 1465, portes 13.0, gestes 1053, scènes 321, jours actifs sans geste 66 %, à 0 Élan 17 %, jours sans contenu 314, réserve 338
+  3/sem., pause 1 mois (J60-J90) : porte 1 J40 | histoire finie (Cime) J268 | plus rien à dépenser : première fois J592 , définitif R1-Cime J592
+     J30: Élan 53, portes 0.0, gestes 40, scènes 14, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 261, portes 2.0, gestes 164, scènes 63, jours actifs sans geste 12 %, à 0 Élan 0 %, jours sans contenu 0, réserve 2
+     J365: Élan 577, portes 6.0, gestes 406, scènes 141, jours actifs sans geste 14 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J730: Élan 1204, portes 13.0, gestes 1053, scènes 321, jours actifs sans geste 26 %, à 0 Élan 0 %, jours sans contenu 114, réserve 77
+  Sport doux, 4 × 5 à 20 min : porte 1 J44 | histoire finie (Cime) J269 | plus rien à dépenser : première fois J655 , définitif R1-Cime J655
+     J30: Élan 48, portes 0.0, gestes 35, scènes 12, jours actifs sans geste 11 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J180: Élan 281, portes 2.7, gestes 177, scènes 68, jours actifs sans geste 15 %, à 0 Élan 0 %, jours sans contenu 0, réserve 1
+     J365: Élan 567, portes 6.0, gestes 401, scènes 139, jours actifs sans geste 16 %, à 0 Élan 0 %, jours sans contenu 0, réserve 0
+     J730: Élan 1136, portes 12.9, gestes 1046, scènes 319, jours actifs sans geste 18 %, à 0 Élan 0 %, jours sans contenu 43, réserve 15
+
+ATTENTE ENTRE DEUX SCÈNES NOUVELLES, scénario A, avant épuisement
+  1 séance/sem.                    moyenne 5.3 jours ; plus longue 23 jours
+  3 séances/sem.                   moyenne 2.7 jours ; plus longue 11 jours
+  6 séances/sem.                   moyenne 2.3 jours ; plus longue 9 jours
+  3/sem., pause 1 mois (J60-J90)   moyenne 2.9 jours ; plus longue 34 jours
+  Sport doux, 4 × 5 à 20 min       moyenne 3.0 jours ; plus longue 14 jours
+
+BIVOUAC : jours de repos par an 1 séance/sem. 313 ; 3 séances/sem. 209 ; 6 séances/sem. 52 ; 3/sem., pause 1 mois (J60-J90) 221 ; Sport doux, 4 × 5 à 20 min 226
+
+BARÈME
+  8 jours actifs sur 4 semaines : 2+2+2+2 = 40 ; 4+0+4+0 = 26 ; 6+2+0+0 = 24 ; 1+3+1+3 = 36
+  dimanche + lundi (deux semaines civiles) = 12 ; lundi + mardi = 10
+  Élan sur un an 1/3/5/7 jours : 1j 312, 3j 624, 5j 728, 7j 728 ; 6e et 7e jours : 0
+  besoin de contenu par an, en « régions Aube » de 131 Élan : 1j/sem 2.4, 2j/sem 4.0, 3j/sem 4.8, 5j/sem 5.6
+
+IMPORT des 30 derniers jours le premier jour (GDD : « compte si elle date de 30 jours au plus »)
+   1 /sem. : 25 Élan le jour 1 ; histoire région 1 = 71 ; soit 35 % de la région
+   3 /sem. : 52 Élan le jour 1 ; histoire région 1 = 71 ; soit 73 % de la région
+   6 /sem. : 67 Élan le jour 1 ; histoire région 1 = 71 ; soit 94 % de la région
+
+CORDÉE : 2 pierres par membre et par semaine, 6 semaines, 3 au plus par personne et par semaine
+  duo 3 + 3                              36/24 150 %
+  duo 3 + 3, un en pause 4 semaines      24/24 100 %
+  duo 2 + 2, un en pause 4 semaines      16/24 67 %
+  duo 1 + 1                              12/24 50 %
+  quatre à 2, un en pause 4 semaines     40/48 83 %
+  quatre à 1,1,3,3                       48/48 100 %
+
+JOUEUR QUI A FINI LES 4 MONDES ACTUELS, migration 3.15, région 1
+  total région 131 ; balises + gardien + chemins vers elles déjà donnés ~ 57 ; reste 74 Élan, dont scènes principales déjà passées : toutes
+  Budget total R1-R4 + Cime : 707 ; histoire seule 383
+
+BARÈME ACTUEL / PROPOSÉ SUR DEUX SEMAINES (Élan pour 4 semaines)
+  1+1+1+1   24 / 24
+  2+2+2+2   40 / 40
+  3+3+3+3   48 / 48
+  5+5+5+5   56 / 56
+  7+7+7+7   56 / 56
+  4+0+4+0   26 / 40
+  1+3+1+3   36 / 40
+  3+0+3+0   24 / 32
