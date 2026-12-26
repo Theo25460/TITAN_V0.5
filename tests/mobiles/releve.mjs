@@ -25,3 +25,17 @@ export async function demarrer(lancer, dire, duree = 60000) {
   const essai = () => borner("Chrome démarre", lancer, duree);
   try { return await essai(); } catch (erreur) { if (!erreur.muet) throw erreur; await dire(erreur); return essai(); }
 }
+
+/** Lance Chrome et ne le rend que s'il a démarré sans blocage. Sur un téléphone à peine allumé, il met parfois plus de cinq secondes à répondre :
+    Android le juge bloqué et l'arrête dix secondes plus tard, même s'il répond de nouveau. C'est alors un démarrage muet, à reprendre par
+    `demarrer`. `lancer` n'ouvre aucune page de TITAN : un blocage devant TITAN reste un échec. */
+export async function sansBlocage(lancer, journal) {
+  const blocages = async () => String(await journal()).split("\n").filter((ligne) => /am_anr.*[[,]com\.android\.chrome,/.test(ligne));
+  const avant = new Set(await blocages());
+  let chrome, erreur;
+  try { chrome = await lancer(); } catch (e) { erreur = e; }
+  const nouveau = (await blocages()).find((ligne) => !avant.has(ligne));
+  if (nouveau) throw Object.assign(new Error(`Chrome démarre : Android l'a jugé bloqué (${nouveau.trim()})`), { muet: true });
+  if (erreur) throw erreur;
+  return chrome;
+}
