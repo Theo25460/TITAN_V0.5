@@ -2,6 +2,8 @@
 // et la flèche de Safari parcourent le même historique que la commande « back » de safaridriver, utilisée ici.
 // Le pilote d'iOS 26 oublie le défilement : l'appui tombe plus haut, d'autant de points que la page a défilé. La page note donc où chaque
 // appui arrive ; le premier mesure l'écart, les suivants le corrigent, et un appui n'est compté que si la page a reçu le clic voulu.
+// Il se sert du défilement affiché, parfois en retard sur celui de la page : rien ne défile juste avant un appui, et une capture d'écran,
+// qui attend l'affichage, le précède toujours.
 // Il garde aussi pour lui le dernier temps d'un geste : le doigt restait posé jusqu'à l'appui suivant. Une pause finit donc le geste, puis tout
 // est relâché.
 // Usage : node tests/mobiles/safari-ios.mjs <identifiant du simulateur démarré> <dossier des captures>
@@ -73,7 +75,7 @@ try {
   const lire = (script, ...args) => ici("POST", "/execute/sync", { script, args });
   /** La page défile de 150 points et garde peu de hauteur au-dessus des lignes à toucher : même corrigé, l'appui visé reste dans l'écran. */
   const DEFILE = 150;
-  const preparerPage = () => lire(`
+  const preparerPage = (place = DEFILE) => lire(`
     if (!window.appuis) {
       window.appuis = [];
       for (const type of ["pointerdown", "pointerup", "pointercancel", "click"]) addEventListener(type, (e) => {
@@ -82,12 +84,13 @@ try {
       }, true);
       document.head.append(Object.assign(document.createElement("style"), { textContent: ".demo-vue > .sec:not(:last-child) { display: none; } main { padding-bottom: 100vh !important; }" }));
     }
-    window.scrollTo(0, ${DEFILE});`);
+    window.scrollTo(0, ${place});`);
   let ecart = null;
   /** Touche un élément, jusqu'à ce que la page reçoive le clic. Rend la position de la page à cet instant : c'est elle que le retour doit rendre. */
   const toucher = async (xpath, nom) => {
     const e = await ici("POST", "/element", { using: "xpath", value: xpath });
     for (let essai = 1; essai <= 6; essai++) {
+      await ici("GET", "/screenshot");
       const vise = await lire("const r = arguments[0].getBoundingClientRect(); window.appuis.length = 0; return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2), page: Math.round(scrollY) };", e);
       const plus = (ecart ?? 1) * vise.page;
       await ici("POST", "/actions", { actions: [{ type: "pointer", id: "doigt", parameters: { pointerType: "touch" }, actions: [
@@ -142,7 +145,8 @@ try {
   await ici("POST", "/execute/sync", { script: "document.documentElement.dataset.pret = ''; setTimeout(() => location.reload(), 0);", args: [] });
   await verifier("la page rechargée revient à sa place, sans la feuille", (e) => e.pret && e.feuilles === 0 && e.adresse === DEMONSTRATION && Math.abs(e.y - avant.y) <= 2);
   await pause(500);
-  await preparerPage();
+  // La page reste là où elle est revenue.
+  await preparerPage(avant.y);
 
   const place = await toucher(ligne("Un écran complet"), "Un écran complet");
   await verifier("l'écran complet s'ouvre", (e) => e.ecran);
