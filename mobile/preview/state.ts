@@ -16,3 +16,7 @@ export const previewState = {
   visitor: ["visitor", "guest"].includes(params.eventId ?? ""),
   signedOut: AUTH_SCREENS.includes(route.split("&")[0]),
 };
+/** #Analyse?kind=comparison, &state=refus : le serveur simulé des analyses (test-fixtures/analyses.ts) ne répond qu'à son propre compte. */
+export const ANALYSE = previewState.route === "Analyse";
+export const REFUS = state === "refus";
+export const OWNER = ANALYSE ? "00000000-0000-4000-8000-000000000123" : "owner-a";

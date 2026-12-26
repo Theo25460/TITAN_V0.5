@@ -14,14 +14,14 @@ import { localizedWebUrl } from "../../lib/webHub";
 import { Button } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Txt } from "../../ui/Txt";
-import { Offre, type Plan } from "./Offre";
+import { Offre, type AvantageOuvert, type Plan } from "./Offre";
 
 /** E3 (owner decision A1; App Store rules 3.1.1, 3.1.2 and 3.1.3(b)) — TITAN+, Coach and Coach Ultra sold through the App Store.
     Prices and periods come from StoreKit; the access is granted by our server once it has verified the purchase with Apple.
     The page carries what Apple requires next to an auto-renewable subscription: name, price per period, renewal terms, "Restore
     purchases", and working links to the terms of use and the privacy policy. It names no other store and links to no other way to pay.
     An account whose plan was bought elsewhere keeps it here (multiplatform service) and is told to manage it where it was bought. */
-export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () => void; onStats?: () => void } = {}) {
+export function TitanPlusIos({ onSaveAccount, onStats, onAvantage }: { onSaveAccount?: () => void; onStats?: () => void; onAvantage?: (id: AvantageOuvert) => void } = {}) {
   useLocale();
   const owner = useOwner();
   // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
@@ -197,7 +197,7 @@ export function TitanPlusIos({ onSaveAccount, onStats }: { onSaveAccount?: () =>
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
       plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}
-      onStats={actif && !achetable ? onStats : undefined}
+      onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       haut={discovery ? (
         <View style={{ gap: 8 }} testID="plus-ios-discovery">
           <Txt>{t("settings.ios.discovery")}</Txt>

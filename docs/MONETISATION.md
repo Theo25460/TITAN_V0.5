@@ -29,6 +29,8 @@ la file hors ligne et le parcours progression/aventure, que ce chantier ne touch
   ou une offre d'introduction s'affiche tel que Google le renvoie (« Essai gratuit, puis 4,99 € / mois »), jamais comme le prix.
 - **Web / Android** : le site ne vend rien ; l'application n'écrit aucun montant (test « no price or amount is written in the app »). Les
   avantages et capacités du site, des CGU, de l'Atelier et des cartes Android sont liés au SQL par `tests/coherence-offers.test.mjs`.
+  Chaque avantage de TITAN+ s'ouvre dans l'application (`Analyse`, `Routines`) ; le même essai refuse un renvoi vers le site. Le
+  téléchargement CSV d'un bilan reste sur le site et n'est pas annoncé dans l'application.
 - **Pas d'avantage de jeu** : `titan_economy_limits` donne les mêmes plafonds à tous (`eliteCapMultiplier` = 1) ; un achat ne crédite
   jamais de crédits ni d'XP (`support_elite` paie 0) ; la boutique ne prend que des crédits gagnés.
 
