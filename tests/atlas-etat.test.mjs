@@ -9,7 +9,7 @@ const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000
 const seance = (jour, minutes = 30) => ({ id: jour, date: `${jour}T10:00:00.000Z`, created_at: `${jour}T10:00:00.000Z`, minutes });
 
 /** Une page, avec son appareil et, si demandé, un compte qui applique les vraies règles. */
-function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveur = null } = {}) {
+function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveur = null, attente = [] } = {}) {
   const evenements = new EventTarget(), appels = [], vus = [], srv = { panne: "", refus: {}, ...serveur };
   const disque = new Map(Object.entries(appareil));
   const w = {
@@ -17,7 +17,7 @@ function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveu
     crypto: { randomUUID: () => crypto.randomUUID() },
     addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:atlas-updated") vus.push(e.detail); return evenements.dispatchEvent(e); },
     localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (srv.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
-    state: { user: { id }, history: seances }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.atlas" ? drapeau : d) },
+    state: { user: { id }, history: seances }, TitanQueue: { list: () => attente }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.atlas" ? drapeau : d) },
     TitanFormat: { dateKey: () => JOUR }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) },
   };
   w.window = w; w.globalThis = w;
@@ -33,7 +33,8 @@ function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveu
       assert.equal(v, "Bearer jeton");
       if (srv.panne) throw new TypeError("Failed to fetch");
       if (srv.absente) return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
-      if (nom === "titan_atlas_v1") return reponse();
+      if (nom === "titan_atlas_v1") { srv.depuis = p.p_since; return reponse(); }
+      if (srv.illisible) return { data: {}, error: null };
       assert.match(p.p_action_id, /^[0-9a-f-]{36}$/);
       if (srv.refus[p.p_action.v]) return { data: null, error: { code: "22023", message: srv.refus[p.p_action.v] } };
       try {
@@ -133,6 +134,67 @@ test("un compte créé sur cet appareil reprend la partie du visiteur, seulement
   await calme();
   assert.deepEqual(avec.appels, ["lire", "allumer", "voyager"]);
   assert.equal(avec.srv.etat.state.regions.aube.lieu, "pont");
+});
+
+test("la partie du visiteur : le compte compte les mêmes semaines, et elle suit aussi quand l'Atlas a été ouvert avant la reprise des séances", async () => {
+  const v = page({ id: VISITEUR, seances: [seance("2026-12-21")] });
+  await v.E.relire();
+  v.E.agir({ v: "allumer" });
+  const garde = { ...Object.fromEntries(v.disque), titan_guest_device_id_v1: VISITEUR }, repris = JSON.stringify({ account: COMPTE, ids: ["a"] });
+  const direct = page({ appareil: { ...garde, titan_guest_imported_v1: repris } });
+  await direct.E.relire(); await calme();
+  assert.equal(direct.srv.depuis, LUNDI, "le compte sait depuis quand le visiteur jouait");
+  // L'Atlas du compte est ouvert d'abord, sans rien y faire ; les séances suivent ensuite, puis attendent d'être confirmées.
+  const attente = [], f = page({ appareil: garde, attente });
+  await f.E.relire(); await calme();
+  assert.deepEqual(f.appels, ["lire"]); assert.equal(f.srv.depuis, undefined);
+  f.disque.set("titan_guest_imported_v1", repris);
+  attente.push({ status: "pending", payload: { details: { client_event_id: "a" } } });
+  f.envoyer("titan:history-updated"); await calme();
+  assert.deepEqual(f.appels, ["lire", "lire"], "sans ses séances, les gestes seraient refusés un à un");
+  attente.length = 0;
+  f.envoyer("titan:history-updated"); await calme();
+  assert.deepEqual(f.appels, ["lire", "lire", "lire", "allumer"]);
+  // Une seule fois, même si rien n'avait pu être rejoué.
+  const g = page({ appareil: garde, serveur: { elan: 0 } });
+  await g.E.relire();
+  g.disque.set("titan_guest_imported_v1", repris);
+  await g.E.relire(); await calme();
+  const n = g.appels.filter((x) => x === "allumer").length;
+  await g.E.relire(); await calme();
+  assert.deepEqual([n, g.appels.filter((x) => x === "allumer").length, g.E.vue().attend], [1, 1, 0]);
+});
+
+test("une réponse illisible n'est pas un refus : le geste attend et repart", async () => {
+  const f = page();
+  await f.E.relire();
+  f.srv.illisible = true;
+  f.E.agir({ v: "allumer" }); await calme();
+  assert.equal(f.E.vue().attend, 1); assert.equal(f.E.statut(), "attend");
+  assert.equal(f.vus.filter((x) => x.annule).length, 0);
+  f.srv.illisible = false;
+  f.envoyer("online"); await calme();
+  assert.equal(f.E.vue().attend, 0); assert.equal(f.srv.etat.journal.length, 1);
+});
+
+test("une séance confirmée pendant un envoi : le compte est relu juste après", async () => {
+  const f = page();
+  await f.E.relire();
+  f.E.agir({ v: "allumer" }); f.E.agir({ v: "voyager", chemin: "hameau~pont" });
+  f.envoyer("titan:history-updated"); await calme(10);
+  assert.deepEqual(f.appels, ["lire", "allumer", "voyager", "lire"]);
+});
+
+test("un compte sur un appareil plein joue quand même : la réponse reste en mémoire", async () => {
+  const f = page({ serveur: { plein: true } });
+  await f.E.relire();
+  f.E.agir({ v: "allumer" }); await calme();
+  assert.equal(f.E.vue().attend, 0); assert.deepEqual(f.appels, ["lire", "allumer"]);
+  assert.equal(f.srv.etat.journal.length, 1);
+  f.w.titanAccountTransition = { epoch: 2, active: true };
+  f.envoyer("titan:account-changing");
+  f.w.titanAccountTransition = { epoch: 2, active: false };
+  assert.equal(f.E.vue(), null, "et part avec le changement de compte");
 });
 
 test("pendant un changement de compte, rien ne s'affiche ni ne se joue", async () => {

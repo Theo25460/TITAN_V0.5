@@ -234,7 +234,7 @@
     function montrer(dit = "") {
       const g = A().annonce(ep, e.tour), actif = zone.contains(document.activeElement) ? document.activeElement.dataset.coup : "";
       d.toggleAttribute("data-regard", g === "regard");
-      const effet = (c) => { const x = P().effets(ep, e, c), dits = [["pas", x.pas], ["confiance", x.confiance], ["souffle", x.souffle]].filter(([, n]) => n).map(([k, n]) => T(`duel.effet${k[0].toUpperCase()}${k.slice(1)}`, { n: signe(n) })); return dits.join(", ") || T("duel.effetRien"); };
+      const effet = (c) => { const x = P().effets(ep, e, c), dits = [["pas", x.pas], ["confiance", x.confiance], ["souffle", x.souffle]].filter(([, n]) => n).map(([k, n]) => T(`duel.effet${k === "pas" && Math.abs(n) === 1 ? "PasUn" : `${k[0].toUpperCase()}${k.slice(1)}`}`, { n: signe(n) })); return dits.join(", ") || T("duel.effetRien"); };
       const coups = ["avancer", "tenir", "souffler", ...(outil ? ["outil"] : [])].map((c) => { const ok = A().permis(ep, e, c); return `<button type="button" data-coup="${c}"${ok ? "" : " disabled"}><span class="t-ligne">${ecrire(c === "outil" ? T(`objet.${outil}`) : T(`coup.${c}`))}</span><span class="t-secondaire">${ok ? ecrire(effet(c)) : ""}</span></button>`; }).join("");
       const apres = Array.from({ length: loin - 1 }, (_, i) => (e.tour + 1 + i < ep.tours ? T(i ? "duel.puis" : "duel.ensuite", { geste: T(`geste.${A().annonce(ep, e.tour + 1 + i)}`) }) : "")).filter(Boolean);
       zone.innerHTML = `<header><h2 class="t-section">${ecrire(T(`epreuve.${id}`))}</h2><p class="t-secondaire">${ecrire(T("duel.tour", { n: e.tour + 1, total: ep.tours }))}</p></header>

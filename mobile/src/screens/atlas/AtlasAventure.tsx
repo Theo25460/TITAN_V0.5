@@ -18,7 +18,7 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
 import { IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
-import { fits, InsetContext, LARGE, Txt } from "../../ui/Txt";
+import { InsetContext, LARGE, lineOf, Txt, wordOf } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { WIDE } from "../adventure/WorldMap";
 import { AtlasCarte, type CarteRef } from "./Carte";
@@ -45,8 +45,9 @@ export function AtlasAventure({ after }: { after?: ReactNode }) {
   const insets = useSafeAreaInsets(), [size, setSize] = useState({ width: 0, height: 0 }), [haut, setHaut] = useState(0), [bas, setBas] = useState(0), { width, fontScale } = useWindowDimensions(), wide = width >= WIDE.from;
   useRefus();
   useEffect(() => { if (focused && online) void relireAtlas(owner); }, [focused, online, owner]);
-  // A word of the title is never cut: beside four tools on a small phone, it goes under them.
-  const nom = vue ? dit(`feuille.${vue.pack.id}`) : dit("carnet.titre"), large = fontScale > LARGE || fontScale > fits("screen", nom, width - layout.margin - 8 - (vue ? 5 : 2) * (TARGET + 4));
+  // Beside the tools the title takes two lines at most and no word is cut; otherwise it goes under them.
+  const nom = vue ? dit(`feuille.${vue.pack.id}`) : dit("carnet.titre"), mot = Math.max(TARGET, 12 + lineOf("legend", dit("carte.elan", { n: "" }).trim(), Math.min(fontScale, 1.4)));
+  const place = width - layout.margin - 8 - (vue ? 4 : 2) * (TARGET + 4) - (vue ? mot + 4 : 0), large = fontScale > LARGE || lignes(nom, place, fontScale) > 2;
   const titre = <View style={large ? undefined : styles.titre} pointerEvents="none"><Txt as="screen" testID="atlas-titre">{nom}</Txt></View>;
   return (
     <SpaceProvider space="aventure">
@@ -67,6 +68,14 @@ export function AtlasAventure({ after }: { after?: ReactNode }) {
       </View>
     </SpaceProvider>
   );
+}
+
+/** How many lines a title takes in this width; a word wider than the line counts as too many. */
+function lignes(nom: string, place: number, echelle: number) {
+  if (wordOf("screen", nom, echelle) > place) return Infinity;
+  let n = 1, ligne = "";
+  for (const mot of nom.split(" ")) { const suite = ligne ? `${ligne} ${mot}` : mot; if (lineOf("screen", suite, echelle) > place) { n += 1; ligne = mot; } else ligne = suite; }
+  return n;
 }
 
 /** What is in hand, the world, the notebook. */

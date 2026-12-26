@@ -45,7 +45,7 @@ begin
     assert (select relrowsecurity from pg_class where oid = ('private.' || t)::regclass), 'row security on ' || t;
     assert not has_table_privilege('authenticated', 'private.' || t, 'SELECT, INSERT, UPDATE, DELETE') and not has_table_privilege('anon', 'private.' || t, 'SELECT'), t || ' is closed';
   end loop;
-  assert has_function_privilege('authenticated', 'public.titan_atlas_v1()', 'EXECUTE') and has_function_privilege('authenticated', 'public.titan_atlas_act_v1(uuid,jsonb)', 'EXECUTE'), 'two open functions';
+  assert has_function_privilege('authenticated', 'public.titan_atlas_v1(date)', 'EXECUTE') and has_function_privilege('authenticated', 'public.titan_atlas_act_v1(uuid,jsonb)', 'EXECUTE'), 'two open functions';
   assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname like 'titan_atlas%'
     and (has_function_privilege('authenticated', p.oid, 'EXECUTE') or has_function_privilege('anon', p.oid, 'EXECUTE'))), 'the inner functions are closed';
   perform set_config('request.jwt.claims', '', true);
@@ -163,6 +163,26 @@ begin
   delete from auth.users where id = u;
   assert not exists (select 1 from private.atlas_state where user_id = u) and not exists (select 1 from private.atlas_events where user_id = u)
     and not exists (select 1 from private.atlas_elan where user_id = u) and not exists (select 1 from private.atlas_marks where user_id = u), 'nothing stays after the account';
+end $$;
+
+-- 6 bis. A game begun without an account: its weeks count when the Atlas of the account is born, thirty days back at most, once, never invented.
+do $$
+declare u uuid := pg_temp.player(); v uuid := pg_temp.player(); w uuid := pg_temp.player(); p uuid; k integer;
+begin
+  -- Two active days in each of the last three full weeks, all sent today with the creation of the account.
+  foreach p in array array[u, v] loop
+    for k in 1..3 loop perform pg_temp.session(p, pg_temp.monday(k) + 5, 30, now() - interval '1 minute'), pg_temp.session(p, pg_temp.monday(k) + 6, 30, now() - interval '1 minute'); end loop;
+  end loop;
+  perform pg_temp.as_user(u);
+  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 10, 'nothing said: the last active week';
+  assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 10, 'said too late: nothing changes';
+  perform pg_temp.as_user(v);
+  assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 30, 'the three weeks of the game';
+  assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 30, 'once';
+  assert (select since from private.atlas_state where user_id = v) = pg_temp.monday(3), 'since the first day of the game';
+  perform pg_temp.as_user(w);
+  assert (public.titan_atlas_v1('2020-01-06') #>> '{state,elan}')::int = 0, 'no session, no Élan';
+  assert (select since from private.atlas_state where user_id = w) >= pg_temp.today() - 36, 'thirty days back, to its Monday';
 end $$;
 
 -- 7. A new version of the region does not move a player who has begun; the first version is the one of the shared module.

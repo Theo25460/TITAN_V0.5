@@ -141,7 +141,7 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
   useEffect(() => { if (reduced) oeil.setValue(regarde ? 1 : 0); else Animated.timing(oeil, { toValue: regarde ? 1 : 0, duration: motion.ridge, useNativeDriver: true }).start(); }, [regarde, reduced, oeil]);
   const effet = useCallback((c: string) => {
     const e = AtlasPartie.effets(ep, duel, c);
-    return [["Pas", e.pas], ["Confiance", e.confiance], ["Souffle", e.souffle]].filter(([, n]) => n).map(([k, n]) => dit(`duel.effet${k}`, { n: signe(Number(n)) })).join(", ") || dit("duel.effetRien");
+    return [["Pas", e.pas], ["Confiance", e.confiance], ["Souffle", e.souffle]].filter(([, n]) => n).map(([k, n]) => dit(`duel.effet${k === "Pas" && Math.abs(Number(n)) === 1 ? "PasUn" : k}`, { n: signe(Number(n)) })).join(", ") || dit("duel.effetRien");
   }, [ep, duel]);
   function coup(c: string) {
     const suite = Atlas.epreuveTour(ep, duel, c), faits = [...gestes, c], issue = Atlas.issue(ep, suite);

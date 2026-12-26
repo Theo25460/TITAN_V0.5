@@ -53,6 +53,8 @@ test("un refus emporte ses conséquences et rend l'Élan ; ce qui reste possible
 test("ce que dit le serveur, et ce que l'on fait d'une erreur", () => {
   assert.equal(Partie.lireServeur(null), null);
   assert.equal(Partie.lireServeur({ state: {} }), null);
+  assert.equal(Partie.lireServeur({ state: { region: "ailleurs", regions: { ailleurs: {} } } }), null, "une région que cet écran ne connaît pas");
+  assert.equal(Partie.lireServeur({ state: { region: "aube", regions: {} } }), null);
   const p = faire(neuve(10), false, { v: "allumer" }), base = Partie.lireServeur(serveur(p));
   assert.deepEqual(base.etat, p.base.etat); assert.equal(base.journal.length, 1);
   assert.equal(Partie.verdict({ message: "ATLAS_ELAN" }), "jeter");

@@ -31,7 +31,7 @@ const publish = (next: Partial<Store>) => { store = { ...store, ...next }; liste
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 /* ---------- What the phone keeps ---------- */
-const readable = (base: AtlasBase | null) => (base?.etat?.regions ? base : null);
+const readable = (base: AtlasBase | null) => (AtlasPartie.lisible(base?.etat) ? base : null);
 function vueDe(partie: AtlasPartieGardee): AtlasVue {
   const v = AtlasPartie.projeter(partie);
   return { pack: v.pack, etat: v.etat, journal: v.journal, base: partie.base, attend: v.gardees.length };
@@ -58,7 +58,7 @@ async function load(owner: string) {
 const front = (owner: string) => store.owner === owner;
 async function ask(owner: string, name: string, params: Record<string, unknown>) {
   const base = AtlasPartie.lireServeur(await ownerRpc<unknown>(owner, name, params, () => front(owner)));
-  if (!base) throw new Error("ATLAS_ANSWER_UNREADABLE");
+  if (!base) throw new Error("ANSWER_UNREADABLE"); // not a refusal: the action waits
   return base;
 }
 /** Sends what waits, one at a time and in order; reads the account when nothing does and `read` asks for it. */
@@ -165,10 +165,13 @@ function Sync({ owner }: { owner: string }) {
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") again(); }), off = onReconnect(again);
     return () => { sub.remove(); off(); clearTimeout(retry); };
   }, [open, owner]);
+  // Signed out: a late answer must not write the account back on the phone.
+  useEffect(() => () => leave(owner), [owner]);
   return null;
 }
 
-/** The account is erased: a late answer must not write it back on the phone. */
-onAccountErased((owner) => { if (store.owner === owner) { clearTimeout(retry); publish(empty(null)); } });
+/** Same thing when the account is erased. */
+const leave = (owner: string) => { if (store.owner === owner) { clearTimeout(retry); publish(empty(null)); } };
+onAccountErased(leave);
 /** Tests only. */
 export const oublierAtlasPourLesEssais = () => { clearTimeout(retry); missing = false; sending = null; store = empty(null); writing = Promise.resolve(); };

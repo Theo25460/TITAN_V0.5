@@ -432,6 +432,7 @@
       pas: "Tes pas",
       confiance: "Sa confiance",
       effetPas: "{n} pas",
+      effetPasUn: "{n} pas",
       effetSouffle: "{n} souffle",
       effetConfiance: "{n} confiance",
       effetRien: "sans effet",

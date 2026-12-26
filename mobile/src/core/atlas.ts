@@ -76,6 +76,7 @@ export const Atlas = g.TitanAtlas as {
 };
 export const AtlasPartie = g.TitanAtlasPartie as {
   gain(base: AtlasBase, seances: AtlasSeance[], id: string, today: string): number | null;
+  lisible(etat: unknown): boolean;
   lireServeur(answer: unknown): AtlasBase | null;
   projeter(partie: AtlasPartieGardee): { pack: AtlasPack; etat: AtlasEtatJeu; journal: AtlasNote[]; gardees: AtlasAttente[]; perdues: (AtlasAttente & { code: string })[] };
   jouer(partie: AtlasPartieGardee, action: AtlasAction, how: { id: string; le: string; compte: boolean }): { partie: AtlasPartieGardee; evenements: AtlasEvent[]; cout: number };

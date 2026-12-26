@@ -10,20 +10,27 @@
   const invite = (id) => String(id).startsWith("guest_");
   const encore = (c) => c.id === compte() && c.epoch === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   const annoncer = (detail = {}) => root.dispatchEvent(new CustomEvent("titan:atlas-updated", { detail }));
-  let absente = false, statut = "attente", envoi = null, minuterie = 0, memo = null;
+  let absente = false, statut = "attente", envoi = null, minuterie = 0, memo = null, memoire = null;
 
   const ouvert = () => !absente && Boolean(root.titanFlags?.enabled?.(DRAPEAU, false));
 
   /* ---------- Ce que l'appareil garde ---------- */
   const lire = (cle) => { try { return JSON.parse(root.localStorage.getItem(cle) || "null"); } catch { return null; } };
   function partieDe(id) {
-    const p = id && lire(`${CLE}:${id}`);
-    return p?.base?.etat?.regions && Array.isArray(p.file) ? p : null;
+    const p = id && (memoire?.id === id ? memoire.partie : lire(`${CLE}:${id}`));
+    return P().lisible(p?.base?.etat) && Array.isArray(p.file) ? p : null;
   }
-  /** Sans place sur l'appareil, une personne sans compte ne peut pas jouer : l'erreur remonte. Un compte garde au moins la réponse en mémoire. */
+  /** Sans place sur l'appareil, une personne sans compte ne peut pas jouer : l'erreur remonte. Avec un compte, la partie reste en mémoire :
+      le serveur la garde. */
   function garder(id, partie) {
     memo = null;
-    try { root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify(partie)); } catch { throw new Error("LOCAL_STORAGE_UNAVAILABLE"); }
+    try {
+      root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify(partie));
+      memoire = null;
+    } catch {
+      if (invite(id)) throw new Error("LOCAL_STORAGE_UNAVAILABLE");
+      memoire = { id, partie };
+    }
     return partie;
   }
 
@@ -90,21 +97,22 @@
     if (!encore(c)) throw new Error("AUTH_REQUIRED");
     if (r.error) throw r.error;
     const base = P().lireServeur(r.data);
-    if (!base) throw new Error("ATLAS_ANSWER_UNREADABLE");
+    if (!base) throw new Error("ANSWER_UNREADABLE"); // pas un refus : l'action attend
     return base;
   }
   /** La réponse du compte, posée sous ce qui attend encore. « fini » : l'action qui vient de recevoir sa réponse. */
   function poserBase(id, base, fini = "") {
-    const p = partieDe(id), suite = p ? { base, file: p.file.filter((x) => x.id !== fini), actes: [] } : reprise(id, base);
-    garder(id, suite);
-    return suite;
+    const p = partieDe(id), suite = { base, file: p ? p.file.filter((x) => x.id !== fini) : [], actes: [], repris: Boolean(p?.repris) };
+    const sans = fini || suite.file.length ? null : visiteur(id);
+    return garder(id, sans ? { ...P().reprendre(base, sans), repris: true } : suite);
   }
-  /** Première lecture du compte sur cet appareil : la partie jouée sans compte le suit, si ses séances l'ont suivi. */
-  function reprise(id, base) {
-    let appareil = "";
-    try { appareil = root.localStorage.getItem("titan_guest_device_id_v1") || ""; } catch { /* rien à reprendre */ }
-    const suivie = lire("titan_guest_imported_v1")?.account === id && appareil;
-    return P().reprendre(base, suivie ? partieDe(appareil) : null);
+  /** La partie jouée sans compte sur cet appareil, une seule fois : elle suit la personne quand ses séances l'ont suivie et sont toutes
+      arrivées, car c'est leur Élan que ses gestes dépensent. */
+  function visiteur(id) {
+    const suivies = lire("titan_guest_imported_v1"), appareil = suivies && root.localStorage.getItem("titan_guest_device_id_v1");
+    if (!appareil || suivies.account !== id || partieDe(id)?.repris) return null;
+    const ids = new Set(suivies.ids || []), attendue = (x) => x.status !== "error" && ids.has(x.payload?.details?.client_event_id);
+    return (root.TitanQueue?.list?.() || []).some(attendue) ? null : partieDe(appareil);
   }
   async function vider(c, { lire: demandee }) {
     let lu = false;
@@ -114,7 +122,8 @@
         if (lu || (p && !demandee)) break;
         // Une partie neuve peut ramener ce qui a été joué sans compte : on repasse alors par la file.
         lu = true;
-        poserBase(c.id, await appeler(c, "titan_atlas_v1", {}));
+        const depuis = !p && visiteur(c.id)?.base.depuis;
+        poserBase(c.id, await appeler(c, "titan_atlas_v1", depuis ? { p_since: depuis } : {}));
         annoncer();
         continue;
       }
@@ -127,7 +136,7 @@
         // Refusée pour de bon : on relit la vérité du compte, puis on écarte ce qui n'est plus possible après elle.
         const base = await appeler(c, "titan_atlas_v1", {}), frais = partieDe(c.id), file = frais.file.filter((y) => y.id !== x.id);
         const { gardees } = P().projeter({ base, file });
-        garder(c.id, { base, file: gardees, actes: [] });
+        garder(c.id, { ...frais, base, file: gardees });
         lu = true;
         annoncer({ annule: true });
       }
@@ -135,7 +144,7 @@
   }
   /** Envoie ce qui attend, un seul onglet à la fois, dans l'ordre ; lit le compte si rien n'attend et que c'est demandé. */
   function pousser(options = {}) {
-    if (envoi) { envoi.encore ||= options; return envoi.promesse; }
+    if (envoi) { envoi.encore = { lire: Boolean(options.lire || envoi.encore?.lire) }; return envoi.promesse; }
     const c = { id: compte(), epoch: root.titanAccountTransition?.epoch };
     if (!c.id || invite(c.id) || !root.titanClient?.rpc) return Promise.resolve();
     const ce = (envoi = { encore: null, promesse: null });
@@ -155,7 +164,7 @@
   const vider_ = () => { memo = null; };
   root.addEventListener?.("online", () => { if (ouvert()) relire(); });
   root.addEventListener?.("titan:history-updated", () => { if (ouvert() && partieDe(compte())) relire(); });
-  root.addEventListener?.("titan:account-changing", () => { vider_(); statut = "attente"; clearTimeout(minuterie); });
+  root.addEventListener?.("titan:account-changing", () => { vider_(); memoire = null; statut = "attente"; clearTimeout(minuterie); });
   root.addEventListener?.("titan:account-changed", () => { vider_(); absente = false; });
   root.addEventListener?.("storage", (e) => { if (e.key === `${CLE}:${compte()}`) { vider_(); annoncer(); } });
 

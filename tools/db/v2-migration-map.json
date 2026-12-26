@@ -1326,7 +1326,7 @@
         "version": "20270105010100",
         "package": "supabase/release-v2-16",
         "present": true,
-        "sha256": "33ecd31a728957b98d4560181d030f17132745707c011a623a41f726007d6d2e"
+        "sha256": "c447b573fd3390521aefaa3d8eabcfa542d4e14156390a1248f6959d67577dcd"
       },
       "identical": null,
       "written_by_a2": true,

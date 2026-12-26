@@ -31,9 +31,11 @@
     const avec = A().elanDe(jours(seances)), n = avec - A().elanDe(jours(seances.filter((l) => l !== x)));
     return n > 0 && (base.livre[semaine] || 0) >= avec ? n : null;
   }
+  /** Un état que cet écran sait montrer : sa région est connue ici, et la partie y est. */
+  const lisible = (etat) => Boolean(etat && typeof etat === "object" && etat.regions?.[etat.region] && A().paquets[etat.region]);
   /** La réponse du serveur devient la base ; null si elle n'est pas lisible. */
   function lireServeur(vue) {
-    if (!vue || typeof vue !== "object" || !vue.state || typeof vue.state !== "object" || !vue.state.regions) return null;
+    if (!lisible(vue?.state)) return null;
     return { etat: vue.state, depuis: String(vue.since || ""), commence: String(vue.startedAt || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [] };
   }
 
@@ -196,7 +198,7 @@
     return t(`ferme.${m.cle}`, m.n ? { n: m.n, count: m.n } : undefined);
   }
 
-  const api = { JOURNAL_MAX, naitre, crediter, gain, lireServeur, projeter, jouer, reprendre, verdict, pieces, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, pourquoi };
+  const api = { JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, pourquoi };
   root.TitanAtlasPartie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

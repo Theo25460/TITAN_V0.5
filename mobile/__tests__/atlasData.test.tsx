@@ -1,6 +1,7 @@
 /* N5 — the Atlas on the phone, without a screen: an action shows at once, leaves in order, waits without a network, comes back when it is refused. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { act, render, renderHook, waitFor } from "@testing-library/react-native";
+import { createElement } from "react";
 import { partie, serveurAtlas } from "../test-fixtures/atlas";
 import { flagsKey } from "../src/data/flags";
 import { queryClient } from "../src/data/queryClient";
@@ -112,6 +113,35 @@ test("another account sees nothing of the first one, and an answer still on its 
   await act(async () => { await slow; });
   expect(vue().vue).toMatchObject({ etat: { elan: 3, perso: { cape: "garance" } } });
   expect((await stored(data.atlasKey("owner-a"))).etat.elan).toBe(12);
+});
+
+test("an answer that cannot be read is not a refusal: the action waits, then leaves", async () => {
+  await relire();
+  const rpc = mockServer.rpc;
+  mockServer.rpc = (name, args) => (args.p_action ? { data: {}, error: null } : rpc.call(mockServer, name, args));
+  await jouer({ v: "equiper", cape: "mousse" });
+  await waitFor(() => expect(vue().statut).toBe("attend"));
+  expect(vue()).toMatchObject({ annule: 0, vue: { attend: 1, etat: { perso: { cape: "mousse" } } } });
+  mockServer.rpc = rpc;
+  await relire();
+  expect(vue().vue!.attend).toBe(0);
+  expect(mockServer.etat.perso.cape).toBe("mousse");
+});
+
+test("signed out while an answer is on its way: nothing of the account comes back on the phone", async () => {
+  const sync = renderHook(() => data.AtlasSync()?.props.owner), app = render(createElement(data.AtlasSync));
+  expect(sync.result.current).toBe("owner-a");
+  await waitFor(() => expect(vue().statut).toBe("pret"));
+  const answers: (() => void)[] = [];
+  const rpc = mockServer.rpc;
+  mockServer.rpc = ((name: string, args: Record<string, unknown>) => new Promise((ok) => { answers.push(() => ok(rpc.call(mockServer, name, args))); })) as unknown as typeof rpc;
+  const late = data.relireAtlas("owner-a");
+  await waitFor(() => expect(answers).toHaveLength(1));
+  app.unmount();
+  await forgetAccountCache("owner-a");
+  await act(async () => { answers[0]!(); await late; });
+  expect(await stored(data.atlasKey("owner-a"))).toBeNull();
+  expect(vue().vue).toBeNull();
 });
 
 test("signing out keeps only the actions not sent yet; erasing the account keeps nothing", async () => {

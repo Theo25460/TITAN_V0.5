@@ -15,7 +15,8 @@ end $titan_guard$;
 --   * six private tables: atlas_packs (the published rules of a region), atlas_state (the state of a player), atlas_events (the journal, never
 --     rewritten), atlas_elan (what each week of active days gave), atlas_works (the works of a rope team, empty until mission N8) and
 --     atlas_marks (the free works a player leaves on the map). No client reads or writes them directly;
---   * public.titan_atlas_v1(): the state, after counting the active days since the last visit;
+--   * public.titan_atlas_v1(date): the state, after counting the active days since the last visit; the date serves once, to a person who
+--     played without an account first;
 --   * public.titan_atlas_act_v1(action_id, action): one of the six verbes. The rules are those of js/core/atlas-moteur.js applied to the same
 --     pack; tests/atlas-parite.test.mjs plays the same games on both sides. A trial is sent as the list of its moves and played again here;
 --   * Élan: 6, 4, 2, 1 and 1 for the first five active days of a civil week, whatever the sport, the duration or the intensity. A session
@@ -26,9 +27,9 @@ end $titan_guard$;
 -- No existing table, row, XP or credit is changed. Requires 20261226040100 (active days). Idempotent. The caller owns the transaction: never
 -- BEGIN/COMMIT here.
 --
--- Rollback: drop function public.titan_atlas_v1(), public.titan_atlas_act_v1(uuid, jsonb); drop function private.titan_export_extras_v1(uuid);
+-- Rollback: drop function public.titan_atlas_v1(date), public.titan_atlas_act_v1(uuid, jsonb); drop function private.titan_export_extras_v1(uuid);
 -- alter function private.titan_export_extras_before_atlas_v1(uuid) rename to titan_export_extras_v1; drop function private.titan_atlas_view(uuid),
--- private.titan_atlas_rebuild(uuid), private.titan_atlas_sync(uuid), private.titan_atlas_open(uuid), private.titan_atlas_apply(jsonb, jsonb, jsonb),
+-- private.titan_atlas_rebuild(uuid), private.titan_atlas_sync(uuid), private.titan_atlas_open(uuid, date), private.titan_atlas_apply(jsonb, jsonb, jsonb),
 -- private.titan_atlas_give(jsonb, jsonb, jsonb), private.titan_atlas_trial(jsonb, jsonb, text), private.titan_atlas_chapters(jsonb, jsonb),
 -- private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_new(jsonb),
 -- private.titan_atlas_week(date), private.titan_atlas_week_elan(integer); drop table private.atlas_marks, private.atlas_works,
@@ -539,7 +540,9 @@ end;
 $function$;
 
 -- The first visit. Sessions count from the Monday of the last active week of the past thirty days, so nobody waits for their next session.
-create or replace function private.titan_atlas_open(p_user uuid)
+-- p_since: a person who played without an account says since when. Their weeks count here too, thirty days back at most, because what they
+-- did has spent that Élan. It only ever counts active days that exist, and only when the Atlas of the account is born.
+create or replace function private.titan_atlas_open(p_user uuid, p_since date default null)
 returns void
 language plpgsql
 security definer
@@ -555,7 +558,8 @@ begin
   select max(d.day) into v_last from (
     select c.day from private.titan_counted_sessions(p_user, (v_today - 31)::timestamp at time zone 'UTC', now() + interval '1 day', '-infinity') c
      where c.day between v_today - 30 and v_today group by c.day having private.titan_day_is_active(sum(c.minutes))) d;
-  insert into private.atlas_state (user_id, state, since) values (p_user, private.titan_atlas_new(v_pack), private.titan_atlas_week(coalesce(v_last, v_today)))
+  insert into private.atlas_state (user_id, state, since) values (p_user, private.titan_atlas_new(v_pack),
+    private.titan_atlas_week(least(coalesce(v_last, v_today), case when p_since is not null then greatest(p_since, v_today - 30) end)))
     on conflict (user_id) do nothing;
   if found then
     insert into private.atlas_events (user_id, kind, action, delta, region, version, day)
@@ -605,10 +609,10 @@ $function$;
 revoke all on function private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_chapters(jsonb, jsonb),
   private.titan_atlas_new(jsonb), private.titan_atlas_give(jsonb, jsonb, jsonb), private.titan_atlas_trial(jsonb, jsonb, text),
   private.titan_atlas_apply(jsonb, jsonb, jsonb), private.titan_atlas_week(date), private.titan_atlas_week_elan(integer), private.titan_atlas_sync(uuid),
-  private.titan_atlas_open(uuid), private.titan_atlas_rebuild(uuid), private.titan_atlas_view(uuid) from public, anon, authenticated;
+  private.titan_atlas_open(uuid, date), private.titan_atlas_rebuild(uuid), private.titan_atlas_view(uuid) from public, anon, authenticated;
 
 -- 7. The two functions a player calls.
-create or replace function public.titan_atlas_v1()
+create or replace function public.titan_atlas_v1(p_since date default null)
 returns jsonb
 language plpgsql
 security definer
@@ -620,7 +624,7 @@ begin
   if not private.titan_flag_on('screens.atlas') then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
   perform 1 from public.profiles where id = u and is_suspended is not true for update;
   if not found then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
-  perform private.titan_atlas_open(u);
+  perform private.titan_atlas_open(u, p_since);
   perform private.titan_atlas_sync(u);
   return private.titan_atlas_view(u);
 end;
@@ -671,8 +675,8 @@ begin
   return private.titan_atlas_view(u) || jsonb_build_object('replayed', false);
 end;
 $function$;
-revoke all on function public.titan_atlas_v1(), public.titan_atlas_act_v1(uuid, jsonb) from public, anon;
-grant execute on function public.titan_atlas_v1(), public.titan_atlas_act_v1(uuid, jsonb) to authenticated;
+revoke all on function public.titan_atlas_v1(date), public.titan_atlas_act_v1(uuid, jsonb) from public, anon;
+grant execute on function public.titan_atlas_v1(date), public.titan_atlas_act_v1(uuid, jsonb) to authenticated;
 
 -- 8. The account export keeps every previous section and adds the Atlas.
 do $$ begin
@@ -717,7 +721,7 @@ insert into private.atlas_packs (region, version, pack) values ('aube', 1, $atla
 do $titan_atlas_guard$
 begin
   if has_table_privilege('authenticated', 'private.atlas_state', 'SELECT') or has_table_privilege('authenticated', 'private.atlas_events', 'SELECT')
-     or has_function_privilege('anon', 'public.titan_atlas_v1()', 'EXECUTE') or has_function_privilege('anon', 'public.titan_atlas_act_v1(uuid, jsonb)', 'EXECUTE')
+     or has_function_privilege('anon', 'public.titan_atlas_v1(date)', 'EXECUTE') or has_function_privilege('anon', 'public.titan_atlas_act_v1(uuid, jsonb)', 'EXECUTE')
      or has_function_privilege('authenticated', 'private.titan_atlas_apply(jsonb, jsonb, jsonb)', 'EXECUTE') then
     raise exception 'atlas privileges are not as expected';
   end if;
