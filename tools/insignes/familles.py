@@ -103,7 +103,7 @@ def fleche_(n):
     k = cadre(p, m, 3.0, 80 + n % 29)
     email(p, k, (.40, .27, .035), (.86, .60, .09), 6, 60)
     p.h += .06 * bruit2(5, 81) * k
-    t = np.maximum(texte(n, corps(n, 57 if n > 99 else 46), 0, -10.5), texte("km", 13, -6.5, 28.5 if n > 99 else 22))
+    t = np.maximum(texte(n, corps(n, 48 if n > 99 else 44), 0, -13.5), texte("km", 11.5, -5, 22.5 if n > 99 else 20))
     p.relief(t, .7, arete=0)
     p.peindre(t, ENCRE, 0, .3, .8)
     for x, y in ((-41, 19), (-41, -19)):
