@@ -66,7 +66,7 @@ test("première ouverture : qui porte l'Atlas, la première scène, la première
     await carte(page);
     await feuilleDuLieu(page).locator('[data-at="balise"]').click();
     await page.waitForFunction(() => document.querySelector('.at-lieux [data-lieu="hameau"].allumee'));
-    assert.match(plat(await page.locator("#adventure-title").innerText().catch(() => page.locator("h1").innerText())), /vallée de l’Aube/i);
+    assert.match(plat(await page.locator("h1").innerText()), /vallée de l’Aube/i);
     // Un lieu voisin : la feuille en parle, sans y aller.
     await lieu(page, "pont").click();
     assert.equal(await feuilleDuLieu(page).locator('[data-at="voyager"]').count(), 1);
