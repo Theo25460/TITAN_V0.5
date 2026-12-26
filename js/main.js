@@ -319,7 +319,8 @@ window.flushPendingTrainingLogs = function(options = {}) {
             const pass = await sendPass(items, session, retry);
             sent += pass.sent;
             remaining = items.filter(item => item.ownerId === ownerId).length - pass.sent;
-            if (pass.blocked) break;
+            // « Envoyer » pressed while this pass was failing: that press gets its own pass, once.
+            if (pass.blocked && !job.retry) break;
         } while (job.rescan && current());
         if (!current()) return { sent, remaining };
         window.saveState?.();
