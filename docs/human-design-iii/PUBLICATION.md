@@ -6,15 +6,19 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
+État relevé le 26/12/2026 sur `75f8373a`. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission (R1 à R10,
+R12, N2). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+
 | Sujet | État |
 |---|---|
-| Base de données | Rien. La nouvelle interface n'ajoute aucune migration et n'en attend aucune. La PR 188, fusionnée dans la même branche, prépare à part un paquet de droits (`supabase/release-v2-10`) : il n'est **pas appliqué**, il ne conditionne pas cette mise en ligne et il a son propre **ACCORD** |
-| Drapeaux de production | Rien. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran |
-| Comptes, séances, XP, crédits, abonnements | Rien. Les calculs et les règles sont les mêmes |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **onze migrations, non appliquées**, en six paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent le drapeau `screens.structure` |
+| Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4) |
 | Prix et offres TITAN+ | Rien |
-| Publicité | Mêmes emplacements (décision D8) |
-| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. Les pages référencées gardent leur adresse, leur titre et leur description |
-| Politique de confidentialité | Une seule chose : le nom d'un bouton, « Gérer la mesure d'audience » (version 21). Les textes sur la publicité Android sont ceux de `main`, du 24/12/2026 |
+| Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
+| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description |
+| Textes légaux | Conditions version 13, politique de confidentialité version 26, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2) |
+| Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
 
@@ -55,19 +59,37 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 1 | Réunir `main` dans `design/hd3`, contrôles verts. À refaire si `main` a avancé depuis (`git log origin/design/hd3..origin/main`) | Non | Rien en ligne | Sans objet |
 | 2 | Regarder la préversion Netlify, sur téléphone et ordinateur | Non | Rien en ligne | Sans objet |
 | 3 | Fusionner `design/hd3` dans `main` | **ACCORD** | Le code de référence. Le site en ligne ne bouge pas | Annuler la fusion par une PR inverse |
-| 4 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
-| 5 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
-| 6 | Construire l'application Android signée | **ACCORD** | Rien pour les utilisateurs | Ne pas l'envoyer |
-| 7 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
+| 4 | Construire l'application Android signée | **ACCORD** | Rien pour les utilisateurs | Ne pas l'envoyer |
+| 5 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
+| 6 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
+| 7 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
 | 8 | Changer les images et les textes de la fiche | **ACCORD** | La fiche publique | Remettre les anciennes |
-| 9 | Ouvrir à 10 %, puis 50 %, puis 100 % | **ACCORD**, à chaque palier | Les utilisateurs Android, peu à peu | Suspendre le déploiement. Une version installée ne se retire pas : il faut en publier une plus récente |
+| 9 | Ouvrir l'application à 10 % **le jour de l'étape 6**, puis 50 %, puis 100 % | **ACCORD**, à chaque palier | Les utilisateurs Android, peu à peu | Suspendre le déploiement. Une version installée ne se retire pas : il faut en publier une plus récente |
 | 10 | iPhone : TestFlight, puis App Store | **ACCORD** | Rien avant ton adhésion Apple | Retirer la version de la vente |
 
-**Le site d'abord, l'application ensuite.** Les deux parlent au même serveur, qui ne change pas : une ancienne application marche avec le nouveau
-site, et l'inverse aussi.
+**L'application prête d'abord, puis les deux le même jour.** L'âge et l'accord sur les données de santé sont dans les nouveaux textes du site. Une
+ancienne application ne pose pas ces deux questions : le lot R7 demande de publier la nouvelle avec le site, ou avant. Côté technique, l'ordre est
+libre : une ancienne application marche avec le nouveau site, et l'inverse aussi.
 
 **iPhone** : il faut une adhésion au programme Apple Developer. Au 08/12/2026, aucune trace d'adhésion n'existait dans le projet
 (`mobile/docs/C3_TESTFLIGHT_SORTIE_IOS.md`). Sans elle, l'étape 10 ne peut pas commencer.
+
+## La base de données : un sujet à part
+
+Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. Chacun a son propre **ACCORD**.
+
+| Paquet | Ce qu'il apporte | Sans lui |
+|---|---|---|
+| `v2-10` (R1) | Moins de droits sur les tables de réception | Rien de visible |
+| `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter |
+| `v2-12` (R6) | Un résumé chaque heure, une garde contre les suppressions massives, un compteur d'erreurs | La sonde dit « pas encore installé », le rapport d'erreur part par e-mail |
+| `v2-13` (R8) | Six chiffres sur les premières semaines, pour toi seul | La console dit que les chiffres attendent |
+| `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
+| `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
+
+- Toujours dans cet ordre, un paquet à la fois, après une sauvegarde. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
+- Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 
 ## Le jour de la mise en ligne du site
 
@@ -96,6 +118,12 @@ pas de réparer en ligne.
 
 ## Ce qui reste à décider par toi
 
+- **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
+  et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
+- **Signalements** (R7) : les pages promettent une lecture sous 24 heures. Quelqu'un doit regarder la file chaque jour avant d'ouvrir ces drapeaux.
+- **Sauvegarde** (R6) : faire une première copie de la base avant tout paquet (`docs/TITAN_SHIELD.md`, § 3).
+- **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
+  faire relire.
 - **Parcours, Créer un parcours, Mes points** : dans l'application, ces écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est
   branché. Tu peux les garder ainsi, les fermer, ou choisir un fournisseur. Choisir un fournisseur peut coûter de l'argent.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
