@@ -266,6 +266,22 @@
       "versions": [
         "20270105140100"
       ]
+    },
+    {
+      "name": "v2-23",
+      "applied": null,
+      "title": "Un serveur prêt à grandir : 10 000 comptes (mission F4)",
+      "requires": "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+      "out": "supabase/release-v2-23",
+      "versions": [
+        "20270105170100",
+        "20270105170200",
+        "20270105170300",
+        "20270105170400",
+        "20270105170500",
+        "20270105170600",
+        "20270105170700"
+      ]
     }
   ],
   "migrations": [
@@ -1463,6 +1479,167 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170100_relay_erasure.sql",
+        "version": "20270105170100",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "7b517166f50bd4a9b39c32cd1668223001d30928eb50638763a59c66a418c363"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170200_shared_totals.sql",
+        "version": "20270105170200",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "ab51f261f5e2249d73a0132457b4e93f49396bbae10f7b39b574e7a0c3899dbc"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the totals of the world goal, common quest, factions and expeditions count every member (only the first 5,000 before) and are recomputed every 15 minutes above 200 members. Finished seasons are closed by the same task. Same answers, no account in the stored lines.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170300_friend_feed.sql",
+        "version": "20270105170300",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "18ca1b11024bea8e5bb62c04d6e7d6a720b1b270cc353ea74c2d4b271b218b37"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the feed, the bell and the ranking start from the list of friends instead of reading everybody's lines. Same answers.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170400_adventure_once.sql",
+        "version": "20270105170400",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "b290c19b97ff34f7ce24db12e5f0dfb9f3fafcc8ab9480b64155ed8574ddc270"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the adventure counts each proof once instead of four times. Same answers.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170500_risk_resume.sql",
+        "version": "20270105170500",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "a0aab0bed4581801f84e88cee44d4ab0611cbc02a85d016801a78c0681be2a70"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the nightly analysis starts again where it stopped and says how many accounts wait. It changes no account and no reward. Replaces the index training_logs_user_date_idx, covered by training_history_page, with one on the date of recording.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170600_receipts_rule.sql",
+        "version": "20270105170600",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "3946924ca894e610c7eb1cda7cf5ce3abacb66370b50a81941399ac48b722d97"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the rule that lightens the receipts older than ninety days, delivered SWITCHED OFF. No receipt changes; no task is scheduled. Switching it on needs the written consent of the owner.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170700_capacity_gauge.sql",
+        "version": "20270105170700",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "d1ed66acec8c5810916a6435f3ed8e1ffae0f4f89c09eb1db182337e6465685a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only.",
       "edit": null
     }
   ]

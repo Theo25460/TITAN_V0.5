@@ -93,6 +93,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
+| `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -102,6 +103,7 @@ Avant le premier paquet, deux choses obligatoires :
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Les numéros `v2-21` et `v2-22` sont réservés à des lots qui ne sont pas entrés.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 

@@ -1487,6 +1487,11 @@ async function cacheConfirmationPage(t, { guest = false } = {}) {
   });
   f.open = () => inSheet(page, "confidentialite", "[data-clear-cache]");
   f.confirm = () => page.locator("dialog.asc-sheet[open] [data-ok]").click();
+  // The window closes first, the page reloads next: the count is read once the reloaded page is there, and it is one, not two.
+  f.assertReloaded = async () => {
+    await page.waitForFunction(() => document.title === "Cache reload fixture", null, { timeout: 8000 });
+    assert.equal(f.reloads, 1);
+  };
   f.snapshot = () => page.evaluate(() => ({ local: { ...localStorage }, session: { ...sessionStorage } }));
   f.assertUntouched = async () => {
     assert.equal(f.reloads, 0, "obsolete or failed confirmation must not reload");
@@ -1500,7 +1505,7 @@ async function cacheConfirmationPage(t, { guest = false } = {}) {
 
 for (const guest of [false, true]) test(`cache confirmation: ${guest ? "discovery" : "member"} clears only after confirmation and preserves pending drafts`, async t => {
   const f = await cacheConfirmationPage(t, { guest }); await f.open(); await f.assertUntouched(); await f.confirm();
-  assert.equal(f.reloads, 1);
+  await f.assertReloaded();
   const s = await f.snapshot();
   assert.equal(s.local.cache_fixture_preference, undefined);
   assert.equal(s.local["sb-cache-fixture-auth-token"], undefined);
@@ -1516,7 +1521,7 @@ test("cache confirmation: a live session, a GPS outing and an unsettled reward o
     for (const cle of deux.flat()) localStorage.setItem(cle, '{"en":"cours"}');
     return deux;
   });
-  await f.open(); await f.confirm(); assert.equal(f.reloads, 1);
+  await f.open(); await f.confirm(); await f.assertReloaded();
   const s = await f.snapshot();
   for (const cle of ici) assert.equal(s.local[cle], '{"en":"cours"}', cle);
   for (const cle of ailleurs) assert.equal(s.local[cle], undefined, cle);
@@ -1566,7 +1571,7 @@ test("cache confirmation: repeated openings share a window and cancellation perm
   await f.page.locator("dialog.asc-sheet[open] [data-cancel]").click(); await f.assertUntouched();
   // A closed window is announced one task later; nobody touches the row again before that, a script does.
   await f.page.locator("dialog.asc-sheet").waitFor({ state: "detached" });
-  await f.open(); assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1); await f.confirm(); assert.equal(f.reloads, 1);
+  await f.open(); assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1); await f.confirm(); await f.assertReloaded();
 });
 
 test("cache confirmation: a failed purge stays open for an explicit retry", async t => {
@@ -1577,7 +1582,7 @@ test("cache confirmation: a failed purge stays open for an explicit retry", asyn
   assert.match(text, /cache|nettoyage/i); assert.doesNotMatch(text, /synthetic private/);
   assert.equal(await f.page.locator("dialog.asc-sheet[open] [data-ok]").isEnabled(), true);
   await f.page.evaluate(() => { window.titanSafeClearCache = window.cacheFixtureClear; });
-  await f.confirm(); assert.equal(f.reloads, 1);
+  await f.confirm(); await f.assertReloaded();
 });
 
 test("cache confirmation: closing an old dialog cannot release the new account reservation", async t => {
@@ -1588,7 +1593,7 @@ test("cache confirmation: closing an old dialog cannot release the new account r
   await f.page.locator("dialog.asc-sheet[open]").first().evaluate(d => d.close());
   await f.open();
   assert.equal(await f.page.locator("dialog.asc-sheet[open]").count(), 1);
-  await f.assertUntouched(); await f.confirm(); assert.equal(f.reloads, 1);
+  await f.assertUntouched(); await f.confirm(); await f.assertReloaded();
 });
 
 test("cache confirmation: an active account transition cannot open a new dialog", async t => {

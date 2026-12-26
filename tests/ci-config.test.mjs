@@ -67,6 +67,14 @@ test('database CI uses the immutable production PostgreSQL17.6 image and verifie
  assert.match(database,/PGBIN:\s*\/usr\/lib\/postgresql\/17\/bin/,'use binaries from the pinned image');
 });
 
+test('F4: the ten thousand fictitious accounts are replayed on the same image, apart from the long database job', () => {
+  const image = /postgres:17\.6-bookworm@sha256:[a-f0-9]{64}/;
+  const large = job('ten-thousand');
+  assert.equal(image.exec(large)?.[0], image.exec(job('database'))?.[0], 'the same server as the migrations');
+  assert.match(large, /run: bash tools\/db\/ten-thousand\/run\.sh\s*$/m, 'the whole number of accounts, no argument that lowers it');
+  assert.doesNotMatch(large, /TITAN_LIMIT_MS|\n    if:/, 'neither a longer limit nor a condition');
+});
+
 // Exercise the actual checker configuration on a disposable damaged copy.
 test('static sport gate rejects a wrong XP return from the JavaScript implementation', () => {
   const root = new URL('../', import.meta.url);
