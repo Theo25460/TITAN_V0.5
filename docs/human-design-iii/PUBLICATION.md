@@ -96,7 +96,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
 | `v2-21` (N4) | Jusqu'à cinq zones privées, retirées par le serveur de tout tracé partagé. Les portions suivies et leurs anciens passages | Pas de zone privée ; l'appareil retire lui-même 300 m à chaque bout. À appliquer **avant** d'ouvrir `screens.carte` |
 | `v2-22` (N7) | L'ordre des analyses du laboratoire, les analyses composées, le mot du bilan et les résumés chiffrés des tracés, gardés dans le compte. Aucune position. Le cœur seulement avec l'accord santé | Le laboratoire marche, mais tout reste sur l'appareil. Mieux vaut l'appliquer avant d'ouvrir `screens.laboratoire` |
-| `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit |
+| `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit. Dans un cas rare, l'effacement d'un compte peut être refusé (relais de cordée ouvert et confirmé par le même compte) |
 
 Avant le premier paquet, deux choses obligatoires :
 
