@@ -43,11 +43,6 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
   );
 }
 
-export function RangeeSuite() {
-  const navigation = useNavigation();
-  return <ListRow visual={signe("calendar")} title={t("accueil.suite")} detail={t("accueil.suitePhrase")} onPress={() => navigation.navigate("Plan", { ouvrir: "prevoir" })} last testID="accueil-suite" />;
-}
-
 export function RangeeAventure() {
   const navigation = useNavigation();
   const snapshot = useAdventure().data ?? null;

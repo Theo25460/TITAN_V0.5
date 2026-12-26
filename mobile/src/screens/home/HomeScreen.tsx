@@ -2,7 +2,7 @@
    aujourd'hui, un objectif, la mission de l'aventure, deux séances, un ami. Le même ordre et les mêmes règles que le site
    (js/app/accueil.js, core/planning.ts) ; le paysage du monde est peint derrière, par la barre du haut (Paysage.tsx). */
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { StyleSheet, View, type Animated } from "react-native";
 import { AdBanner } from "../../components/AdBanner";
 import { Screen } from "../../components/Screen";
@@ -17,15 +17,17 @@ import { t, useLocale } from "../../i18n";
 import { useAfterPaint } from "../../lib/deferred";
 import { useOnline } from "../../lib/network";
 import { useGpsRecording } from "../../lib/useGpsRecording";
+import { usePremieres } from "../../lib/premiereSemaine";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
 import { layout } from "../../theme/tokens";
 import { cadenceQuery } from "../community/reads";
 import { enPanne, Panne } from "../../ui/Panne";
 import { Skeleton } from "../../ui/Skeleton";
 import { Aujourdhui } from "./Aujourdhui";
+import { PremiereSemaine, useCompteLu, useSuite } from "./PremiereSemaine";
 import { RangeeMontre } from "./RangeeMontre";
 import { Crete, SeptJours, Tete } from "./Semaine";
-import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeeSuite } from "./Suite";
+import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif } from "./Suite";
 import { VerificationBanner } from "./VerificationBanner";
 
 /** La crête ne pousse qu'une fois par ouverture de l'application. */
@@ -54,7 +56,9 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const maintenant = useMemo(() => new Date(), [active, jour]); // eslint-disable-line react-hooks/exhaustive-deps
   const siennes = useMemo(() => active.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), [active]);
   const semaine = useMemo(() => Prevision.semaine(plan, active, { today: jour, zone: null }), [plan, active, jour]);
-  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, prefs.cadencePauses, maintenant]);
+  // Un 3 écrit par une ancienne version attend deux semaines sur un compte tout neuf ; un choix se montre tout de suite.
+  const { reponses } = usePremieres(owner ?? ""), choisie = prefs.weeklyGoalSessions !== null && (prefs.weeklyGoalSessions !== 3 || reponses?.choisie === true);
+  const tete = useMemo(() => Accueil.tete(active, { cible: prefs.weeklyGoalSessions, choisie, pauses: prefs.cadencePauses, now: maintenant }), [active, prefs.weeklyGoalSessions, choisie, prefs.cadencePauses, maintenant]);
   const habitude = useMemo(() => (active.length ? Accueil.comparaison(active, { now: maintenant }) : null), [active, maintenant]);
   const propose = Accueil.aujourdhui({ logs: active, semaine, sortie, direct, brouillon });
   const objectif = useMemo(() => Accueil.prochainObjectif(objectifs.data ?? [], active, { now: maintenant }), [objectifs.data, active, maintenant]);
@@ -66,6 +70,8 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const pousse = useRef(!dejaPoussee).current;
   const attend = q.isLoading && !q.data, panne = enPanne(q);
   if (siennes.length) dejaPoussee = true;
+  const [posee, setPosee] = useState(""), compteLu = useCompteLu();
+  const { suite: premiere, repondre } = useSuite({ logs: active, propose, premier, posee, today: jour, pret: !attend && !panne && compteLu });
 
   const relire = () => {
     void q.refetch(); void profil.refetch(); void aventure.refetch(); void objectifs.refetch();
@@ -73,7 +79,8 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   };
   const suite = [
     objectif && !panne ? <RangeeObjectif key="objectif" objectif={objectif.objectif} etat={objectif.etat} seul={premier} /> : null,
-    <RangeeAventure key="aventure" />,
+    // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
+    premiere && premiere.quoi !== "posee" ? null : <RangeeAventure key="aventure" />,
   ];
   return (
     <Screen tab padded={false} scroll={scroll} refreshing={q.isRefetching} onRefresh={relire}>
@@ -87,7 +94,7 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
               <Crete logs={active} maintenant={maintenant} pousse={pousse} />
               {siennes.length || semaine.prevues ? <SeptJours semaine={semaine} /> : null}
             </View>}
-            {!propose && premier && !semaine.restantes ? <RangeeSuite /> : panne && propose?.etat === "premiere" ? null : <Aujourdhui propose={propose} />}
+            {premiere ? <PremiereSemaine suite={premiere} logs={active} repondre={repondre} onPosee={setPosee} /> : panne && propose?.etat === "premiere" ? null : <Aujourdhui propose={propose} />}
             {panne ? null : <RangeeMontre logs={active} />}
             <View>{suite}</View>
             <Dernieres logs={siennes} />

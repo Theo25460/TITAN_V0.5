@@ -25,7 +25,7 @@ export function useAujourdhui(): string {
 
 export type Lue = { vue: WeekPlanView; s: SemaineLue };
 /** Écrit, puis dit `texte` ; vide, le changement se voit déjà à l'écran. Rend la phrase du refus, vide quand c'est enregistré : une feuille ouverte la montre elle-même. */
-export type Ecrire = (quoi: { schedule?: Schedule; cadencePauses?: string[] }, texte: string, action?: Message["action"]) => Promise<string>;
+export type Ecrire = (quoi: { schedule?: Schedule; cadencePauses?: string[]; weeklyGoalSessions?: number }, texte: string, action?: Message["action"]) => Promise<string>;
 
 export function usePlanning() {
   const prefs = usePrefs(), enregistrement = useSavePrefs(), journal = useLogs(), enLigne = useOnline(), message = useMessage();
