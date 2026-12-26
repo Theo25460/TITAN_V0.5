@@ -194,7 +194,14 @@ export const BUNDLES = [
     requires: "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
     migrations: [{ lot: "N3", old: null, version: "20270103010100", name: "trace_v2", oldPackage: null,
       note: "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself." }],
-  },  {
+  },
+  {
+    name: "v2-17", title: "L'Atlas des passeurs, première région (mission N5)", by: "N5 (Atlas, 26/12/2026)",
+    requires: "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+    migrations: [{ lot: "N5", old: null, version: "20270105010100", name: "atlas", oldPackage: null,
+      note: "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed." }],
+  },
+  {
     name: "v2-18", title: "Le résumé horaire surveille les achats (mission F1)", by: "F1 (fiabilité avant ouverture, 26/12/2026)",
     requires: "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
     migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,

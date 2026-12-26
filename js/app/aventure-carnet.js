@@ -77,10 +77,12 @@
     return { haut: attend ? rencontres : "", bas };
   }
 
+  /** N5 : le personnage, le sac et l'histoire de l'Atlas, quand il est ouvert. */
+  const atlasHtml = () => (root.TitanAtlasEtat?.ouvert() && root.TitanAtlasPage?.carnetHtml()) || "";
   function carnetHtml() {
     if (!s) return `<div class="cr-carnet">${UI.squelette({ nombre: 5 })}</div>`;
     const l = lignes(), gens = croises();
-    return `<div class="cr-carnet">${gradeHtml()}${l.haut ? `<div>${l.haut}</div>` : ""}${C().worlds.map(mondeHtml).join("")}
+    return `<div class="cr-carnet">${gradeHtml()}${atlasHtml()}${l.haut ? `<div>${l.haut}</div>` : ""}${C().worlds.map(mondeHtml).join("")}
       ${gens.length ? `<h2 class="t-section">${ecrire(T("carnetVue.croises"))}</h2><div class="cr-visages">${gens.map(carte).join("")}</div>` : ""}
       <div data-lignes>${l.bas}</div>${visiteur() ? `<p class="t-secondaire">${ecrire(T("carnetVue.compte"))}</p>` : ""}</div>`;
   }

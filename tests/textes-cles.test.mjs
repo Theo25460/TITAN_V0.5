@@ -3,7 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-const { TEXTES } = createRequire(import.meta.url)("../js/textes/fr.js");
+const require = createRequire(import.meta.url);
+const { TEXTES } = require("../js/textes/fr.js");
+// N5 : les textes de l'Atlas sont dans leur propre fichier, demandé avec ses écrans.
+TEXTES.atlas = require("../js/textes/atlas.js");
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);
 const FICHIERS = ["js/app", "js/ui"].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`));
 
