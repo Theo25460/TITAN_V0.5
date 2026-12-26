@@ -16,7 +16,7 @@ const noms = Object.keys(fichiers), lire = (nom) => ouvrir(`${DOSSIER}${nom}.gz`
 test('chaque fichier déposé a ses chiffres, sa source et sa licence, et le lot couvre deux marques, trois sports et trois formats', () => {
   assert.deepEqual(readdirSync(DOSSIER).filter((f) => f.endsWith('.gz')).sort(), noms.map((n) => `${n}.gz`).sort());
   const licences = readFileSync(DOSSIER + 'LICENCES.md', 'utf8');
-  for (const f of Object.values(fichiers)) { assert.match(f.source, /^https:\/\/github\.com\//); assert.ok(licences.includes(`## ${f.licence}\n`), f.licence); assert.ok(f.original); }
+  for (const f of Object.values(fichiers)) { assert.match(f.source, /^https:\/\/github\.com\//); assert.ok(licences.includes(`## ${f.licence}\n`), f.licence); }
   assert.deepEqual(new Set(Object.values(fichiers).map((f) => f.appareil.split(' ')[0])), new Set(['Garmin', 'Polar']));
   assert.deepEqual(new Set(noms.map((n) => n.split('.').pop())), new Set(['fit', 'tcx', 'gpx']));
   assert.deepEqual(new Set(Object.values(fichiers).flatMap((f) => f.parties.map((p) => p.sport))), new Set(['cycling', 'running', 'open_water_swimming', '']));
@@ -81,6 +81,25 @@ test('sans passer par l’outil : toutes les positions sont en plein Pacifique, 
     // La terre la plus proche de ce point est à plus de 2 500 km.
     for (const [lat, lon] of positions) assert.ok(lat < -48 && lat > -50 && lon < -122 && lon > -124.5, `${nom} : ${lat}, ${lon}`);
   }
+});
+
+/* Le nom d'un fichier d'origine porte souvent le numéro de l'activité ou sa date : il suffit à retrouver la personne. */
+const nomsInterdits = (t, connus = noms) => [...t.matchAll(/activity[-_ ]?\d+|\d{7,}|(?:19|20)\d\d([-_/.]?)(?:0[1-9]|1[0-2])\1(?:0[1-9]|[12]\d|3[01])(?!\d)|[\w.-]+\.(?:fit|tcx|gpx)\b/gi)].map((m) => m[0]).filter((x) => x !== '2020-01-01' && !connus.includes(x));
+
+test('ni le numéro, ni la date, ni le nom d’origine d’une activité ne sont écrits à côté des fichiers', () => {
+  const textes = readdirSync(DOSSIER).filter((f) => !f.endsWith('.gz'));
+  assert.deepEqual(textes.sort(), ['LICENCES.md', 'README.md', 'attendu.json']);
+  // « nom.fit » et « sortie.fit » sont les exemples du mode d'emploi.
+  for (const f of textes) assert.deepEqual(nomsInterdits(readFileSync(DOSSIER + f, 'utf8'), [...noms, 'nom.fit', 'sortie.fit']), [], f);
+  for (const f of ['banc', 'anonymiser']) assert.doesNotMatch(readFileSync(new URL(`../tools/montres/${f}.mjs`, import.meta.url), 'utf8'), /activity[-_ ]?\d|\d{7,}[\w-]*\.(?:fit|tcx|gpx)|(?!2020-01-01)(?:19|20)\d\d[-_/](?:0[1-9]|1[0-2])[-_/][0-3]\d/i, f);
+  for (const f of Object.values(fichiers)) {
+    assert.deepEqual(Object.keys(f).filter((k) => !['appareil', 'source', 'licence', 'totauxDe', 'parties'].includes(k)), []);
+    assert.match(f.source, /^https:\/\/github\.com\/[\w-]+\/[\w-]+$/, 'le dépôt, jamais le fichier');
+  }
+  // Un .gz peut aussi garder le nom et la date du fichier compressé.
+  for (const nom of noms) { const o = readFileSync(`${DOSSIER}${nom}.gz`); assert.deepEqual([o[3], o.readUInt32LE(4)], [0, 0], nom); }
+  for (const faux of ['activity_12345.tcx', '1234567890.fit', '2019-02-03-10-20-30.fit', '20190203_run.tcx', 'le 2019-02-03', 'sample.tcx']) assert.notDeepEqual(nomsInterdits(faux), [], faux);
+  for (const vrai of [...noms, '2020-01-01', 'Copyright (c) 2020', 'fr920xt']) assert.deepEqual(nomsInterdits(vrai), [], vrai);
 });
 
 test('la preuve sait dire non : un numéro, un titre, un lieu ou une date remis dans le fichier sont trouvés', () => {
