@@ -113,6 +113,11 @@ test("kilomètres, tours et bornes", () => {
   const s = suite("montée, crête et descente"), k = C.kilometres(s);
   assert.equal(k.length, 14); assert.deepEqual([k[0].de, k[0].a, k[12].a], [0, 1000, 13000]); proche(k[13].a, s.total, .01);
   assert.equal(C.kilometres(suite("très courte")).length, 1);
+  // Au-delà de 40 km, un repère tous les 5 km ; au-delà de 100 km, tous les 10 km. Le dernier va jusqu'à l'arrivée.
+  const longue = (total) => C.kilometres({ total });
+  assert.deepEqual(longue(40000).map((x) => x.a - x.de), Array(40).fill(1000));
+  assert.deepEqual([longue(62000).length, longue(62000)[0].a, longue(62000).at(-1).a], [13, 5000, 62000]);
+  assert.deepEqual([longue(204000).length, longue(204000)[0].a, longue(204000).at(-1).a], [21, 10000, 204000]);
   const t = C.tours(suite("piste, dix tours"));
   assert.equal(t.length, 10); proche(t[3].a - t[3].de, 400, 8); assert.equal(t[3].src, "manuel");
   assert.deepEqual(C.tours(s), []);
@@ -163,7 +168,7 @@ test("la rampe de couleurs reste lisible sans voir les couleurs : la clarté mon
   const rampe = C.rampe({ fond: "#090C10", accent: "#9CC3FF", encre: "#F1F3EF" });
   assert.equal(rampe.length, C.NIVEAUX);
   rampe.forEach((c, i) => { assert.match(c, /^#[0-9a-f]{6}$/); if (i) assert.ok(clarte(c) > clarte(rampe[i - 1])); });
-  assert.ok((clarte(rampe[0]) + .05) / (clarte("#090C10") + .05) >= 3, "le plus sombre se détache du fond");
+  assert.ok((clarte(rampe[0]) + .05) / (clarte("#090C10") + .05) >= 4, "le plus sombre se détache du fond");
 });
 
 test("les traits donnés au dessin : la forme GeoJSON que lisent les deux cartes", () => {

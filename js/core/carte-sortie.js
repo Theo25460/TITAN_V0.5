@@ -112,7 +112,7 @@
   }
   const mele = (a, b, k) => { const x = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), [p, q] = [x(a), x(b)]; return `#${p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, "0")).join("")}`; };
   /** Une seule teinte, du sombre au clair : l'ordre se lit aussi sans distinguer les couleurs. Les trois couleurs viennent de la charte. */
-  const rampe = ({ fond, accent, encre }) => Array.from({ length: NIVEAUX }, (_, i) => { const k = i / (NIVEAUX - 1); return k < .6 ? mele(mele(fond, accent, .48), accent, k / .6) : mele(accent, encre, (k - .6) / .4); });
+  const rampe = ({ fond, accent, encre }) => Array.from({ length: NIVEAUX }, (_, i) => { const k = i / (NIVEAUX - 1); return k < .6 ? mele(mele(fond, accent, .58), accent, k / .6) : mele(accent, encre, (k - .6) / .4); });
   /** La forme GeoJSON que lisent MapLibre sur le site et dans l'application. */
   const trait = (points, proprietes = {}) => ({ type: "Feature", properties: proprietes, geometry: { type: "LineString", coordinates: points.map((p) => [p.lon, p.lat]) } });
   const collection = (features) => ({ type: "FeatureCollection", features });
@@ -174,9 +174,10 @@
     }
     return out.some((x) => x.genre !== "plat") ? out : [];
   }
+  /** Kilomètre par kilomètre ; de cinq en cinq au-delà de quarante, de dix en dix au-delà de cent. */
   function kilometres(s) {
-    const out = [];
-    for (let de = 0; s.total - de >= 50 || !out.length; de += 1000) out.push({ de, a: Math.min(de + 1000, s.total) });
+    const out = [], pas = s.total > 100000 ? 10000 : s.total > 40000 ? 5000 : 1000;
+    for (let de = 0; s.total - de >= 50 || !out.length; de += pas) out.push({ de, a: Math.min(de + pas, s.total) });
     if (out.length > 1 || s.total >= 1000) out.at(-1).a = s.total;
     return out;
   }

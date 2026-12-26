@@ -824,7 +824,7 @@
       if (mesure) window.TitanAnalytics.track(mesure, { family: S_().familyOf(sport) });
       localGpxOriginal = null;
       const fromPicker = history.state?.seance === "form";
-      const feuille = terminer, trace = draft.gpx ? window.TitanGpxView?.trace?.(draft.gpx) || "" : "";
+      const feuille = terminer, trace = draft.gpx ? window.TitanGpxView?.trace?.(draft.gpx) || "" : "", doc = draft.gpx?.trace || null;
       terminer = null;
       resumed = null;
       direct = false;
@@ -837,7 +837,7 @@
       // The save button is gone with the form: give the result sheet a place to hand the focus back to when it closes.
       if (document.activeElement === document.body) root.querySelector("[data-pick-title]")?.focus({ preventScroll: true });
       if (ajout) UI.message({ texte: UI.texte("completer.fait", { quoi: window.TitanCompleter.dire(ajout.valeurs, log.sport) }), action: { libelle: UI.texte("completer.voir"), faire: () => location.assign(`/journal?session=${encodeURIComponent(X_id(log))}`) }, duree: 8000 });
-      else window.TitanMoment?.open(log, { trace });
+      else window.TitanMoment?.open(log, { trace, doc });
     } catch (error) {
       if (!current()) return;
       status(error?.message || t("non"), "err");

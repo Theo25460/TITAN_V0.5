@@ -76,6 +76,7 @@ export const MODULES = [
   "js/core/discipline-analysis.js",
   "js/core/gps-engine.js",
   "js/core/gps-nav.js",
+  "js/core/carte-sortie.js",
   "js/core/gps-session.js",
   "js/core/source-center.js",
   "js/core/coach-followup.js",

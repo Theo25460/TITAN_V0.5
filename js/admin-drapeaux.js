@@ -20,6 +20,7 @@
     ["guild_report_v1", [S, A], "Signaler un message de guilde. Fermé, l'iPhone cache les messages de guilde."],
     ["screens.activityhub", [S], "Importer des séances depuis un fichier."],
     ["screens.buddy", [S, A], "Binômes : deux amis suivent leurs jours actifs."],
+    ["screens.carte", [S, A], "Carte d'une sortie : couleurs, profil, portions et passages. Sur le site, demande aussi screens.routes ou screens.gps."],
     ["screens.club_agenda", [S, A, B], "Agenda et rendez-vous d'un club."],
     ["screens.club_match", [S, A, B], "Rencontres entre deux clubs, en coopération."],
     ["screens.club_match_versus", [B], "Rencontres entre clubs où le meilleur taux gagne. À laisser fermé tant que l'essai n'est pas concluant."],

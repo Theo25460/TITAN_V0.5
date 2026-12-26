@@ -261,7 +261,7 @@
     return { envoi, motif: envoi?.reason || "", repart: Boolean(envoi?.deferred), corrigible: Boolean(envoi && !envoi.deferred && root.TitanSyncState?.replaceable(envoi)) };
   }
 
-  function open(log, { trace = "" } = {}) {
+  function open(log, { trace = "", doc = null } = {}) {
     const compte = root.state?.user?.id;
     if (!log || !compte || root.titanAccountTransition?.active) return null;
     const client = root.titanClient, epoque = root.titanAccountTransition?.epoch;
@@ -290,6 +290,13 @@
     d.innerHTML = ecran(calculer());
     document.body.append(d);
     d.showModal();
+    // N4 : le tracé coloré, sur son fond de carte, à la place du dessin nu.
+    let plan = null;
+    const nomCarte = () => root.titanTexte("carte.nom", { distance: root.TitanFormat.distance(log.unit === "m" ? log.val / 1000 : log.val) });
+    if (trace && doc && root.titanFlags?.enabled?.("screens.carte", false) === true) void module_("TitanRoutes", "/js/app/parcours.js?v=302.0")
+      .then((R) => R.apercu(d.querySelector(".resultat-tete .trace"), doc, { sport: log.sport, nom: nomCarte() }))
+      .then((p) => { if (p && !d.open) p.detruire(); else plan = p; }, () => { /* le dessin nu reste */ });
+    d.addEventListener("close", () => { plan?.detruire(); plan = null; }, { once: true });
     u.suivreRetour(d);
     const ouverteA = performance.now();
     const vivante = () => d.open && d.isConnected && memeCompte();
