@@ -90,10 +90,14 @@
 .co-table .gr-dessin { display: block; height: 36px; }
 .co-table .bt { width: auto; white-space: nowrap; }
 .titan .co-table :is(th, td):nth-child(2) { width: 186px; }
+/* Un modèle : son nom d'abord. Quand ses gestes ne tiennent plus à côté, ils passent dessous. */
+.titan .lig[data-modele] { flex-wrap: wrap; }
+.titan .lig[data-modele] > .c { flex: 1 1 min(100%, 5.5rem); min-inline-size: auto; max-inline-size: 100%; overflow-wrap: break-word; }
+.co-gestes { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 /* Texte agrandi : les douze semaines cèdent leur place aux noms ; elles restent sur la page du sportif. */
 [data-roster-results] { container-type: inline-size; }
-@container (max-width: 55rem) { .titan .co-table .bt { min-width: 9.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } }
-@container (max-width: 44rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
+@container (max-width: 57rem) { .titan .co-table .bt { min-width: 9.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } .titan .co-table :is(th, td):nth-child(2) { width: 144px; } .co-table :is(.gr-crete, .co-attend) { width: 132px; } }
+@container (max-width: 47rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
 .titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }

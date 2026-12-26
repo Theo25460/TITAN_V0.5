@@ -41,7 +41,8 @@
   /* Séance structurée (N2) : cibles, parties et modèles. Les règles et les vues sont dans js/app/seance-structure.js, chargées à la demande.
      Un brouillon qui en porte s'ouvre même drapeau fermé : rien de ce qui a été tapé ne se perd. */
   const SS = () => window.TitanSaisieStructure;
-  const structuree = () => N().structuree() && Boolean(SS());
+  /** Les fichiers arrivent l'un après l'autre : sans la liste d'exercices, la dernière dont la saisie a besoin, la page reste celle d'avant. */
+  const structuree = () => N().structuree() && Boolean(SS() && window.TitanChoixExercice);
   const porteStructure = (s) => Boolean(s?.parties || s?.prevu || s?.efforts?.length || s?.exercises?.some((e) => e.sets?.some((x) => x.prevu)));
   const outils = () => N().outils().then(() => true, () => { UI.message({ texte: UI.texte("exercices.indisponible") }); return false; });
   /** La feuille « Terminer » d'une séance en direct, quand elle est ouverte : c'est alors elle que ce fichier remplit et enregistre. */

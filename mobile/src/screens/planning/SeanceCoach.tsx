@@ -46,6 +46,14 @@ function Fiche({ visible, seance: s, prevue, plan, onClose, onDemarrer, onChange
     onClose();
     plan.message({ text: fait === "posee" ? t("coach.planning.deCoach.remplacee", { seance: s.title, quoi: named(p) }) : t(fait === "pleine" ? "coach.seances.pleine" : "coach.seances.non") });
   };
+  const garder = async () => {
+    if (occupe) return;
+    setOccupe("garder");
+    const fait = await putSession(qc, owner, plan, x);
+    setOccupe("");
+    onClose();
+    plan.message({ text: fait === "posee" ? t("coach.seances.posee", { jour: jourLong(jour) }) : t(fait === "pleine" ? "coach.seances.pleine" : "coach.seances.non") });
+  };
   return (
     <LocalSheet visible={visible} onClose={onClose} title={s.title} footer={
       <View style={{ gap: 8 }}>
@@ -54,6 +62,7 @@ function Fiche({ visible, seance: s, prevue, plan, onClose, onDemarrer, onChange
             {jour === plan.today ? <Button session label={t("planning.demarrer")} onPress={() => void partir(() => onDemarrer(prevue ?? { sport: s.sport, minutes: null, km: null }))} testID="coach-fiche-demarrer" /> : null}
             {prevue ? <Button kind="secondary" label={t("coach.planning.deCoach.changer")} onPress={() => void partir(() => onChanger(prevue))} testID="coach-fiche-changer" /> : null}
             {autres.map((p) => <Button key={p.id} kind="secondary" label={t("coach.planning.deCoach.remplacer", { quoi: named(p) })} loading={occupe === p.id} onPress={() => void remplacer(p)} testID={`coach-fiche-remplacer-${p.id}`} />)}
+            {autres.length ? <Button kind="secondary" label={t("coach.planning.deCoach.garder")} loading={occupe === "garder"} onPress={() => void garder()} testID="coach-fiche-garder" /> : null}
           </>
         )}
       </View>
