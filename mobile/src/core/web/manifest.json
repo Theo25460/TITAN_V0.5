@@ -1,9 +1,9 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "77286a4dc0c9a7b0890e7d326d6472e1c739cf63",
+  "sha": "21c22dcc7b336d7407bf4dc7f732b60630d56976",
   "files": {
     "format.js": "949603b8e71eeb6cd4e3b434a53a3472460d81b81b0e5ed6905a414d9128bb11",
-    "training-store.js": "a805347426b4723021d9f9a6aa7c66758c6efc3a90a5941c01b9b92a9df8598e",
+    "training-store.js": "4b7d949d61ab6a4e558cbf9ec35f225f9bac6a435cdf56856d311afd43948fa1",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
     "sports.js": "91e5545639c29d3146f77f45d5aa9d7f7e122be6ee9ba2480dfc97adadf7371e",

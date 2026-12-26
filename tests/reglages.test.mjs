@@ -9,7 +9,10 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 globalThis.titanIcon = (n, c = "") => `<svg class="t-icon ${c}" data-i="${n}"></svg>`;
 require("../js/textes/fr.js");
 Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"));
-const { groupes, valeurSources, sportsHtml, uniques } = require("../js/app/reglages.js");
+const { groupes, valeurSources, sportsHtml } = require("../js/app/reglages.js");
+// R6 : la règle sert aussi à la fin de session des autres onglets, elle vit dans js/training-store.js.
+require("../js/training-store.js");
+const uniques = (memoire, id) => globalThis.titanDeviceOnlyKeys(Array.from({ length: memoire.length }, (_, i) => memoire.key(i)), memoire.getItem, id);
 const compte = { invite: false, sports: ["running", "muscu_gym"], jours: 4, sources: { etat: "pret", valeur: "Garmin" }, animations: false, envois: 0, prive: false, nom: "Camille", plus: false };
 const noms = (g) => g.map((x) => x.lignes.map((l) => l.id));
 

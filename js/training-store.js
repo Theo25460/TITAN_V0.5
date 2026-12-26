@@ -280,9 +280,35 @@
     chartBuckets,
   };
   if (typeof module !== "undefined") module.exports = root.TitanTraining;
-  root.titanSafeClearCache = () => {
-    for (const key of Object.keys(localStorage)) {
+  /* R6 (F5) : ce qui n'existe que sur cet appareil, rangé sous « début:compte ». La séance en direct et sa récompense, la sortie GPS,
+     les noms donnés aux parcours ; un point ou un parcours seulement tant que le serveur ne l'a pas reçu. */
+  const DEVICE_ONLY = ["titan_live_v1:", "titan_live_settle_v1:", "titan.gps.marker.v1:", "titan.gps.rec.v2:", "titan.gps.follow.v1:", "titan.routes.meta.v1:"];
+  const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
+  const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", ASIDE = "titan_pending_training_logs_v1_aside_";
+  /** Les clés à ne pas prendre pour des copies : celles de tous les comptes, ou d'un seul (`only`). */
+  function deviceOnlyKeys(keys, read, only) {
+    const json = (key) => { try { return JSON.parse(read(key) || "null"); } catch { return null; } };
+    const under = (key, starts) => { const start = starts.find((x) => key.startsWith(x)), id = start && key.slice(start.length); return id && (only === undefined || id === String(only)) ? id : null; };
+    const found = new Set();
+    for (const key of keys) {
+      if (key.startsWith(ASIDE) || under(key, DEVICE_ONLY) || under(key, GUEST_ONLY)?.startsWith("guest_")) found.add(key);
+      else if (under(key, [PLACES])) { const points = json(key); if (Array.isArray(points) && points.some((p) => p?.dirty)) found.add(key); }
+      else if (under(key, [ROUTES])) {
+        const items = json(key)?.items;
+        if (Array.isArray(items) && items.some((r) => r?.queued)) { found.add(key); for (const r of items) found.add(`${key}:${r?.id}`); }
+      }
+    }
+    return keys.filter((key) => found.has(key));
+  }
+  root.titanDeviceOnlyKeys = deviceOnlyKeys;
+  /** Efface les copies de cet appareil. Une fin de session (titanEndLostSession, dans chaque onglet) garde ce qui n'existe qu'ici, pour
+      tous les comptes ; « Vider le cache » ne le garde que pour le compte ouvert (`only`). Un effacement voulu passe d'abord par
+      titanForgetOwnerDrafts, qui retire tout ce qui est au compte. */
+  root.titanSafeClearCache = ({ only } = {}) => {
+    const keys = Object.keys(localStorage), unique = new Set(deviceOnlyKeys(keys, (key) => localStorage.getItem(key), only));
+    for (const key of keys) {
       if (
+        !unique.has(key) &&
         !key.startsWith("titan_profile_edits_v2_") &&
         !key.startsWith("titan_profile_control_v2_") &&
         !key.startsWith("titan_training_draft_") &&
@@ -315,6 +341,20 @@
         // Blocked storage must not stop the queue and history purge that follows.
       }
     }
+    // R6 (F5) : ce que titanSafeClearCache garde parce qu'il n'existe qu'ici part avec le compte.
+    try {
+      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, PLACES, ROUTES].map((start) => start + ownerId);
+      for (const key of Object.keys(localStorage)) {
+        if (mine.includes(key) || key.startsWith(`${ROUTES}${ownerId}:`)) localStorage.removeItem(key);
+        else if (key.startsWith(ASIDE)) {
+          // Une file mise de côté peut mêler des comptes ; illisible, elle peut contenir celui qu'on efface.
+          let items = null;
+          try { items = JSON.parse(localStorage.getItem(key)); } catch { /* unreadable: removed below */ }
+          const others = Array.isArray(items) ? items.filter((item) => item?.ownerId && item.ownerId !== ownerId) : [];
+          if (others.length) localStorage.setItem(key, JSON.stringify(others)); else localStorage.removeItem(key);
+        }
+      }
+    } catch { /* unavailable storage must not stop IndexedDB erasure */ }
     // The legacy pending-session blob is kept by titanSafeClearCache until migrate() moves it to IndexedDB: drop this
     // owner's entries from it so a later migration cannot bring a deleted account's sessions back. Unreadable content is left alone.
     try {
@@ -553,6 +593,21 @@
     localStorage.removeItem("titan_pending_training_logs_v1");
     return refresh();
   }
+  /** La trace GPS d'un compte est dans sa propre base (js/app/sortie.js) : l'effacement du compte la retire, sans créer la base. */
+  const forgetTrace = (ownerId) => new Promise((resolve, reject) => {
+    const request = indexedDB.open("titan_gps_web_v1");
+    let missing = false;
+    request.onupgradeneeded = () => { missing = true; request.transaction.abort(); };
+    request.onerror = (event) => { event.preventDefault?.(); if (missing) resolve(); else reject(request.error); };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("recordings")) { db.close(); return resolve(); }
+      const tx = db.transaction("recordings", "readwrite");
+      tx.objectStore("recordings").delete(ownerId);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error("STORAGE_ABORT")); };
+    };
+  });
   root.TitanQueue = {
     refresh,
     put,
@@ -582,6 +637,7 @@
         tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
       });
       await refresh(ownerId);
+      await forgetTrace(ownerId);
     },
     /* V1.6.6: the copy keeps its coverage (js/core/history-window.js): complete or not, from which date, checked when. A write
        without one keeps the coverage this page holds for the owner (a correction does not change what the device covers). */
