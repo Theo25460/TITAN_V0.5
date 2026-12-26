@@ -128,7 +128,8 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 .at-colonne { display: grid; gap: var(--m-section); align-content: start; }
 .at-colonne section > h2 { margin-bottom: 8px; }
 .at-portrait { overflow: hidden; border-radius: var(--r-grand); background: var(--creux); aspect-ratio: 3 / 4; max-height: 56dvh; }
-.at-portrait > .at-porteur { height: 100%; }
+/* Le portrait garde toujours sa forme et son cadre le coupe par le bas : sinon la cape teinte se décolle du personnage. */
+.at-portrait > .at-porteur { aspect-ratio: 3 / 4; }
 .at-perso, .at-sac { display: grid; gap: 20px; }
 @media (min-width: 900px) { .at-perso, .at-sac { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 40px; } .at-portrait, .at-objet { position: sticky; top: 24px; align-self: start; max-height: none; } }
 .at-rangs { display: flex; gap: 5px; }
@@ -150,7 +151,6 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 [data-at-creation] { flex: 1; min-height: 0; overflow-y: auto; }
 .at-creation { display: grid; gap: 14px; padding: 0 var(--m-marge) 16px; }
 .at-creation > .at-portrait { margin-inline: calc(var(--m-marge) * -1); aspect-ratio: auto; height: 42dvh; border-radius: 0; }
-.at-creation .at-porteur > img, .at-creation .at-porteur > i { object-position: 50% 0; }
 .at-pied { padding: 12px var(--m-marge) calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--trait); }
 
 /* ---------- Le sac, l'histoire, le monde ---------- */

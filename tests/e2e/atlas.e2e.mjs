@@ -58,6 +58,11 @@ test("première ouverture : qui porte l'Atlas, la première scène, la première
     await tient(page, "création");
     await creation.locator('[data-cape="garance"]').click();
     await creation.getByRole("radio", { name: "Fauteuil tout terrain" }).click();
+    // Sur un petit téléphone, le portrait est coupé, jamais étiré : la cape teinte reste sur le personnage.
+    await page.setViewportSize({ width: 360, height: 640 });
+    const forme = await creation.locator(".at-porteur").evaluate((p) => p.clientWidth / p.clientHeight);
+    assert.ok(Math.abs(forme - 0.75) < 0.01, `portrait ${forme}`);
+    await page.setViewportSize({ width: 390, height: 844 });
     await creation.locator("[data-fin]").click();
     const scene = await ecouter(page);
     await axe(page, "scène");
