@@ -20,7 +20,12 @@ async function noter({ page, aller, serveur }, sport) {
     await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
   }
   // Toutes les mesures proposées s'ouvrent d'abord, dans l'ordre de l'écran.
-  for (const id of await page.locator("[data-ajouter]").evaluateAll(l => l.map(e => e.dataset.ajouter).filter(Boolean))) await page.locator(`[data-ajouter="${id}"]`).click();
+  for (const id of await page.locator("[data-ajouter]").evaluateAll(l => l.map(e => e.dataset.ajouter).filter(Boolean))) {
+    // R7 : la première donnée de santé demande l'accord ; ensuite, la question ne revient pas.
+    const demande = await page.evaluate(x => window.TitanAccords.CHAMPS_SANTE.includes(x) && !window.TitanAccordsCompte.accordee(), id);
+    await page.locator(`[data-ajouter="${id}"]`).click();
+    if (demande) { await page.locator("dialog[open]").getByRole("button", { name: "J’accepte" }).click(); await page.locator(`[data-mesure="${id}"]`).waitFor(); await page.locator("dialog[open]").waitFor({ state: "detached" }); }
+  }
   await page.evaluate(valeurs => {
     for (const c of document.querySelectorAll(".saisie [data-k]")) {
       const k = c.dataset.k, v = valeurs[k.split(".").pop()] ?? (c.inputMode === "text" ? "test" : "6");
@@ -46,6 +51,7 @@ test("trois séances types par famille : la même séance part, drapeau fermé o
     const sports = familles.flatMap(([nom, ids]) => ids.map(id => [nom, id]));
     const [ferme, ouvert] = await Promise.all(cotes.map(async c => { const l = []; for (const [, id] of sports) l.push(await noter(c, id)); return l; }));
     for (const [i, [nom, id]] of sports.entries()) { assert.deepEqual(ouvert[i], ferme[i], `${nom} : ${id}`); assert.equal(ouvert[i].details.structure, undefined, `${id} : rien de structuré sans modèle`); }
+    assert.ok(ferme.some(x => Number(x.details.extras?.avg_hr) > 0), "la fréquence cardiaque acceptée part avec la séance");
     for (const c of cotes) assert.deepEqual(c.erreurs, []);
   } finally { await Promise.all(cotes.map(c => c.context.close())); }
 });
