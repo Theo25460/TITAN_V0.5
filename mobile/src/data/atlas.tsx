@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
-import { AtlasPartie, aujourdhui, seancesDe, type AtlasAction, type AtlasAttente, type AtlasBase, type AtlasEtatJeu, type AtlasEvent, type AtlasNote, type AtlasPack, type AtlasPartieGardee } from "../core/atlas";
+import { AtlasPartie, aujourdhui, idSeance, seancesDe, type AtlasAction, type AtlasAttente, type AtlasBase, type AtlasEtatJeu, type AtlasEvent, type AtlasNote, type AtlasPack, type AtlasPartieGardee } from "../core/atlas";
 import type { TrainingLog } from "../core/types";
 import { isOnline, onReconnect } from "../lib/network";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
@@ -143,8 +143,8 @@ export function useAtlas(): { vue: AtlasVue | null; statut: AtlasStatut; annule:
   return s.owner === owner ? s : { vue: null, statut: "attente", annule: 0 };
 }
 /** The line of the result: the Élan this session gave, and where it can serve from here. Null while the server has not counted it. */
-export function useAtlasBilan(ouvert: boolean, id: string | undefined, logs: TrainingLog[]) {
-  const { vue } = useAtlas();
+export function useAtlasBilan(ouvert: boolean, log: TrainingLog | null | undefined, logs: TrainingLog[]) {
+  const { vue } = useAtlas(), id = log ? idSeance(log) : "";
   return useMemo(() => {
     const n = ouvert && vue && id ? AtlasPartie.gain(vue.base, seancesDe(logs), id, aujourdhui()) : null;
     return n ? { n, quoi: AtlasPartie.idee(vue!.pack, vue!.etat) } : null;

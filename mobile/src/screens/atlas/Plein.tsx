@@ -16,7 +16,7 @@ import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
 import { useTurn } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
-import { elan } from "./jeu";
+import { cout } from "./jeu";
 import { Aides, Capes, Portrait } from "./Personnage";
 
 export type Moment = { nom: "creation" } | { nom: "scene"; id: string } | { nom: "epreuve" } | { nom: "halte"; scene: number };
@@ -45,7 +45,7 @@ const Fond = ({ image }: { image: string }) => <Image source={ATLAS_IMAGES[image
 function Bas({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets(), { height } = useWindowDimensions();
   return (
-    <View style={[styles.bas, { maxHeight: height - insets.top }]}>
+    <View style={{ maxHeight: height - insets.top }}>
       <View style={StyleSheet.absoluteFill} pointerEvents="none"><Shade from={0} start={0} end={0.34} to={1} /></View>
       <ScrollView bounces={false} contentContainerStyle={[styles.dit, { paddingBottom: insets.bottom + 20 }]}>{children}</ScrollView>
     </View>
@@ -82,7 +82,7 @@ function Scene({ id, vue: { pack, etat }, jouer, onFin }: Suite & { id: string }
         <Parole>{reponse ? reponse.texte : dit(`scene.${id}.${lignes[rang]}`)}</Parole>
         {reponse ? <><Recu events={reponse.events} /><Button label={dit("duel.quitter")} onPress={() => onFin(reponse.events.filter((e) => e.t !== "objet"))} testID="atlas-fin" /></>
           : rang < lignes.length - 1 ? <Button label={dit("duel.continuer")} onPress={() => setRang(rang + 1)} testID="atlas-suite" />
-          : <View style={styles.reponses}>{answers.map((r, i) => { const manque = r.cout - etat.elan; return <ListRow key={r.id} title={dit(`scene.${id}.${r.id}`)} note={r.cout ? elan(r.cout) : undefined} detail={manque > 0 ? dit("ferme.elan", { count: manque }) : undefined} dense last={i === answers.length - 1} onPress={manque > 0 ? undefined : () => answer(r)} testID={`reponse-${r.id}`} />; })}</View>}
+          : <View style={styles.reponses}>{answers.map((r, i) => { const manque = r.cout - etat.elan; return <ListRow key={r.id} title={dit(`scene.${id}.${r.id}`)} {...cout(r.cout)} detail={manque > 0 ? dit("ferme.elan", { count: manque }) : undefined} dense last={i === answers.length - 1} onPress={manque > 0 ? undefined : () => answer(r)} testID={`reponse-${r.id}`} />; })}</View>}
       </Bas>
     </>
   );
@@ -199,8 +199,7 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, justifyContent: "flex-end" },
   fond: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
-  bas: { width: "100%", maxWidth: 560, alignSelf: "center" },
-  dit: { gap: 14, paddingTop: 88, paddingHorizontal: layout.margin },
+  dit: { width: "100%", maxWidth: 560, alignSelf: "center", gap: 14, paddingTop: 88, paddingHorizontal: layout.margin },
   parole: { fontFamily: fonts.textSemi, fontSize: 20, lineHeight: 27, color: colors.tx },
   qui: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },
   reponses: { borderTopWidth: 1, borderTopColor: colors.line3 },

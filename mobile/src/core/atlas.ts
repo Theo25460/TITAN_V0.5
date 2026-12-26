@@ -103,8 +103,10 @@ export const decrire = (pack: AtlasPack, etat: AtlasEtatJeu, lieu: string) => di
 /** Some scenes have one line, others three; some answers are followed by a sentence. */
 export const existe = (key: string) => CATALOGS.fr[`atlas.${key}`] !== undefined;
 
+/** The name of a session for the Élan: the same before and after the server has answered. */
+export const idSeance = (l: TrainingLog) => String(l.client_event_id || l.details?.client_event_id || l.id);
 /** The sessions of the phone, as the Élan counts them: the day, the minutes, the moment they were added. */
 export const seancesDe = (logs: TrainingLog[]): AtlasSeance[] => logs.filter((l) => Training.counted(l)).map((l) => ({
-  id: String(l.client_event_id || l.details?.client_event_id || l.id), jour: Training.dayOf(l), minutes: Progress.minutesOf(l).minutes || 0, cree: String((l as { created_at?: string }).created_at || l.date),
+  id: idSeance(l), jour: Training.dayOf(l), minutes: Progress.minutesOf(l).minutes || 0, cree: String((l as { created_at?: string }).created_at || l.date),
 })).filter((x) => x.jour);
 export const aujourdhui = () => Format.dateKey(new Date());

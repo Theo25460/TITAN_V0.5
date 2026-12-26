@@ -39,6 +39,8 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
     const px = useRef(new Animated.Value(ici[0])).current, py = useRef(new Animated.Value(ici[1])).current;
     const cam = useRef({ x: 0, y: 0, z: OUVERTURE }), vol = useRef<{ a: { x: number; y: number; z: number }; but: { x: number; y: number; z: number }; debut: number; ms: number; courbe: (k: number) => number; anim: Animated.CompositeAnimation } | null>(null);
     const now = useRef({ cadre, taille, reduced }), marche = useRef(false), pret = useRef(false);
+    /** What the map looks at, until a finger moves it: a sheet that grows or shrinks then keeps it in sight. */
+    const vise = useRef<{ p: Pt; zoom: number } | null>(null);
     now.current = { cadre, taille, reduced };
     /** The thickness of the paths follows the zoom, by steps, once the gesture is over. */
     const [pas, setPas] = useState(OUVERTURE), [halo, setHalo] = useState<Pt | null>(null);
@@ -71,18 +73,20 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
       });
     }, [arreter, cadrer, poser, relire, x, y, z]);
     /** Brings a point of the map to the middle of what is left visible. */
-    const voler = useCallback(([a, b]: Pt, zoom = cam.current.z, ms = 600) => {
+    const voler = useCallback((p: Pt, zoom = cam.current.z, ms = 600) => {
+      const [a, b] = p;
+      vise.current = { p, zoom };
       const { taille: { width: w, height: h }, cadre: m } = now.current, k = cadrer({ x: 0, y: 0, z: zoom }).z;
       return filer({ z: k, x: m.gauche + (w - m.gauche) / 2 - a * k, y: m.haut + (h - m.haut - m.bas) / 2 - b * k }, ms);
     }, [cadrer, filer]);
 
-    // The first drawing puts the bearer in the middle; afterwards a sheet that grows only keeps the map within its edges.
+    // The first drawing puts the bearer in the middle of what the title and the sheet leave; both give their size after it.
     const { width, height } = taille;
     useEffect(() => {
       if (!width || !height) return;
-      if (pret.current) { if (!vol.current) poser(cam.current); return; }
-      pret.current = true;
-      void voler(ici, OUVERTURE, 0);
+      if (!pret.current) { pret.current = !!cadre.haut && !!(cadre.bas || cadre.gauche); void voler(ici, OUVERTURE, 0); return; }
+      if (marche.current) return;
+      if (vise.current) void voler(vise.current.p, vise.current.zoom, 260); else if (!vol.current) poser(cam.current);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [width, height, cadre.haut, cadre.bas, cadre.gauche]);
     useEffect(() => { if (!marche.current) { px.setValue(ici[0]); py.setValue(ici[1]); } }, [ici, px, py]);
@@ -118,7 +122,7 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
         // A drag that begins on a place moves the map: the place is not opened.
         onMoveShouldSetPanResponderCapture: (e, g) => (e.nativeEvent.touches ?? []).length > 1 || Math.hypot(g.dx, g.dy) > 6,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: (e) => { arreter(); prendre(e); },
+        onPanResponderGrant: (e) => { arreter(); vise.current = null; prendre(e); },
         onPanResponderStart: prendre,
         onPanResponderEnd: prendre,
         onPanResponderMove: (e) => {

@@ -9,18 +9,18 @@ import { Button, IconButton } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { nommer } from "./Carte";
-import { elan } from "./jeu";
+import { cout, elan } from "./jeu";
 
 export type Geste = AtlasChose | { k: "halte" } | { k: "voyager"; id: string; vers: string } | { k: "rejoindre"; vers: string };
 type Props = { vue: AtlasVue; choisi: string; /** The camp of a day without a session. */ halte: { dabord: boolean } | null; semaine: { prochain: number } | null; objectif: (id: string) => string; /** Every way out in a list, for a screen reader. */ liste: boolean; onGeste: (g: Geste) => void; onIci: () => void; onLieu: (lieu: string) => void };
 
 /** The green button: what it does on the left, what it costs on the right. */
-function Grand({ label, cout = 0, disabled = false, onPress, testID }: { label: string; cout?: number; disabled?: boolean; onPress: () => void; testID?: string }) {
+function Grand({ label, prix = 0, disabled = false, onPress, testID }: { label: string; prix?: number; disabled?: boolean; onPress: () => void; testID?: string }) {
   const ink = disabled ? colors.tx2 : spaces.aventure.ink;
   return (
-    <Tap onPress={disabled ? undefined : onPress} disabled={disabled} accessibilityLabel={cout ? `${label}, ${elan(cout)}` : label} accessibilityState={{ disabled }} style={[styles.grand, { backgroundColor: disabled ? colors.bg4 : spaces.aventure.accent, justifyContent: cout ? "space-between" : "center" }]} testID={testID}>
-      <Txt as="button" color={ink} beside={cout ? 90 : 0} style={{ flexShrink: 1 }}>{label}</Txt>
-      {cout ? <Txt as="button" color={ink}>{elan(cout)}</Txt> : null}
+    <Tap onPress={disabled ? undefined : onPress} disabled={disabled} accessibilityLabel={prix ? `${label}, ${elan(prix)}` : label} accessibilityState={{ disabled }} style={[styles.grand, { backgroundColor: disabled ? colors.bg4 : spaces.aventure.accent, justifyContent: prix ? "space-between" : "center" }]} testID={testID}>
+      <Txt as="button" color={ink} beside={prix ? 90 : 0} style={{ flexShrink: 1 }}>{label}</Txt>
+      {prix ? <Txt as="button" color={ink}>{elan(prix)}</Txt> : null}
     </Tap>
   );
 }
@@ -45,7 +45,7 @@ function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, on
   const rows = [
     ...(halte && !halte.dabord ? [{ key: "halte", title: dit("halte.ouvrir"), onPress: () => onGeste({ k: "halte" }) }] : []),
     ...autres.map((x) => ({
-      key: `${x.k}-${x.id ?? ""}`, title: nomDeLaChose(x, objectif), note: x.cout ? elan(x.cout) : undefined,
+      key: `${x.k}-${x.id ?? ""}`, title: nomDeLaChose(x, objectif), ...cout(x.cout),
       detail: !x.ok ? AtlasPartie.pourquoi(pack, etat, x.raison, dit) : x.riche ? undefined : dit("ferme.elan", { count: x.cout - etat.elan }), onPress: x.ok && x.riche ? () => onGeste(x) : undefined,
     })),
   ];
@@ -54,7 +54,7 @@ function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, on
       <Txt as="section">{dit(`lieu.${lieu}`)}</Txt>
       <Txt style={styles.dessous}>{decrire(pack, etat, lieu)}</Txt>
       {halte?.dabord ? <><Txt as="secondary">{dit("halte.charge")}</Txt><Grand label={dit("halte.ouvrir")} onPress={() => onGeste({ k: "halte" })} testID="geste-halte" /></> : null}
-      {suite ? <Grand label={nomDeLaChose(suite, objectif)} cout={suite.cout} disabled={!suite.riche} onPress={() => onGeste(suite)} testID={`geste-${suite.k}`} /> : null}
+      {suite ? <Grand label={nomDeLaChose(suite, objectif)} prix={suite.cout} disabled={!suite.riche} onPress={() => onGeste(suite)} testID={`geste-${suite.k}`} /> : null}
       {suite && !suite.riche ? <Manque n={suite.cout - etat.elan} prochain={semaine?.prochain ?? 0} /> : null}
       {suite || halte?.dabord ? null : !neufs.length ? <Txt as="secondary">{dit("feuilleBas.rien")}</Txt> : moins > etat.elan ? <Manque n={moins - etat.elan} prochain={semaine?.prochain ?? 0} /> : <Txt as="secondary">{dit("feuilleBas.sorties")}</Txt>}
       {rows.length ? <View>{rows.map(({ key, ...row }, i) => <ListRow key={key} {...row} dense last={i === rows.length - 1} testID={`ligne-${key}`} />)}</View> : null}
@@ -64,15 +64,15 @@ function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, on
 }
 function Ailleurs({ vue: { pack, etat }, choisi, semaine, onGeste, onIci }: Props) {
   const s = Atlas.sorties(pack, etat).find((x) => x.vers === choisi), vu = Atlas.vrai(pack, etat, `vu.${choisi}`), relais = Atlas.relais(pack, etat).includes(choisi);
-  const ferme = s && !s.ok ? AtlasPartie.pourquoi(pack, etat, s.raisons[0], dit) : "", cout = s && !s.ouvert ? s.cout : 0;
+  const ferme = s && !s.ok ? AtlasPartie.pourquoi(pack, etat, s.raisons[0], dit) : "", prix = s && !s.ouvert ? s.cout : 0;
   return (
     <View style={styles.pile} testID="feuille-ailleurs">
       <View style={styles.tete}><Txt as="section" beside={56} style={{ flex: 1 }}>{vu ? dit(`lieu.${choisi}`) : dit(`type.${pack.lieux[choisi]!.type}`)}</Txt><IconButton icon="close" label={dit("feuilleBas.fermer")} onPress={onIci} testID="feuille-fermer" /></View>
       <Txt style={styles.dessous}>{vu ? decrire(pack, etat, choisi) : ferme || dit("carte.inconnu")}</Txt>
       {vu && ferme ? <Txt as="secondary">{ferme}</Txt> : null}
-      {s?.ok ? <Grand label={dit(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir")} cout={cout} disabled={cout > etat.elan} onPress={() => onGeste({ k: "voyager", id: s.id, vers: s.vers })} testID="geste-voyager" />
+      {s?.ok ? <Grand label={dit(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir")} prix={prix} disabled={prix > etat.elan} onPress={() => onGeste({ k: "voyager", id: s.id, vers: s.vers })} testID="geste-voyager" />
         : relais ? <Grand label={dit("feuilleBas.rejoindre")} onPress={() => onGeste({ k: "rejoindre", vers: choisi })} testID="geste-rejoindre" /> : null}
-      {s?.ok && cout > etat.elan ? <Manque n={cout - etat.elan} prochain={semaine?.prochain ?? 0} /> : null}
+      {s?.ok && prix > etat.elan ? <Manque n={prix - etat.elan} prochain={semaine?.prochain ?? 0} /> : null}
     </View>
   );
 }

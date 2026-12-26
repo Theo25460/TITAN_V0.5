@@ -34,7 +34,12 @@ jest.mock("../src/data/hooks", () => {
 const mockShare = jest.fn(async (..._: unknown[]) => undefined);
 jest.mock("../src/lib/shareImage", () => ({ ...jest.requireActual("../src/lib/shareImage"), shareAtlasImage: (...a: unknown[]) => mockShare(...a) }));
 
+jest.mock("../src/data/receipts", () => ({ useReceipt: () => ({ log_id: "log-1", xp: 90, requested_xp: 90, level_after: 4, xp_after: 100, next_level_xp: 900 }) }));
+jest.mock("../src/ads/useSessionInterstitial", () => ({ useSessionInterstitial: () => async () => false }));
+jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
+
 /* eslint-disable @typescript-eslint/no-require-imports */
+const { SessionResultScreen } = require("../src/screens/session/SessionResultScreen"), { LignesAtlas } = require("../src/screens/atlas/LignesAtlas");
 const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen");
 const { PersonnageScreen } = require("../src/screens/atlas/Personnage"), { SacScreen } = require("../src/screens/atlas/Sac"), { HistoireScreen } = require("../src/screens/atlas/Histoire"), { MondeScreen } = require("../src/screens/atlas/Monde");
 const data = require("../src/data/atlas") as typeof import("../src/data/atlas");
@@ -231,6 +236,34 @@ test("the world: one sheet is open, the others are in the night", async () => {
   await touch("region-aube");
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Adventure" });
   expect(screen.getByTestId("region-marees").props.accessibilityLabel).toMatch(/nuit/i);
+});
+
+test("the notebook leads to the character, the bag, the story and the quests of the week", async () => {
+  mockServer = serveurAtlas(partie(ACTIONS, 9));
+  const quetes = jest.fn();
+  await show(<LignesAtlas quetes={2} onQuetes={quetes} />);
+  await act(async () => { await data.relireAtlas("owner-a"); });
+  for (const [id, to] of [["carnet-personnage", "AtlasPersonnage"], ["carnet-sac", "AtlasSac"], ["carnet-histoire", "AtlasHistoire"]] as const) {
+    await touch(id);
+    expect(mockNav.navigate).toHaveBeenLastCalledWith(to);
+  }
+  await touch("carnet-quetes");
+  expect(quetes).toHaveBeenCalledTimes(1);
+  expect(textIn("carnet-sac")).toBe(`Sac | ${mockServer.etat.objets.length}`);
+});
+
+test("after a session, one line says the Momentum it gave, once it is counted, in place of the beacon", async () => {
+  mockLogs = [{ id: "log-1", client_event_id: "event-1", sport: "running", unit: "km", val: 6, date: new Date().toISOString(), created_at: new Date().toISOString(), xp: 90, syncStatus: "confirmed", details: { duration: 40 } }];
+  const resultat = <SessionResultScreen navigation={mockNav} route={{ key: "r", name: "SessionResult", params: { eventId: "event-1" } }} />;
+  const closed = await show(resultat, false);
+  await act(async () => { await data.relireAtlas("owner-a"); });
+  expect(screen.queryByTestId("result-atlas")).toBeNull();
+  closed.unmount();
+  await show(resultat);
+  expect(textIn("result-atlas")).toMatch(/^\+\d+ Élan pour ton Atlas \| /);
+  expect(screen.queryByTestId("result-beacon")).toBeNull();
+  await touch("result-atlas");
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
 });
 
 test("English and German: no key and no French left on the map", async () => {

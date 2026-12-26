@@ -35,6 +35,8 @@ export function useRefus() {
 /** How far the region is: its beacons, then its gate. */
 export const avancee = (pack: AtlasPack, etat: AtlasEtatJeu) => (Atlas.vrai(pack, etat, `balise.${pack.porte}`) ? dit("carte.finie") : Atlas.balises(pack, etat) >= pack.balisesPorte ? dit("carte.porteOuverte") : dit("carte.balises", { count: Atlas.balises(pack, etat) }));
 export const elan = (n: number) => dit("feuilleBas.cout", { n });
+/** The cost at the end of a row: a figure and its unit, or the chevron of a row that costs nothing. */
+export const cout = (n?: number) => (n ? { value: String(n), unit: dit("carte.elan", { n: "" }).trim(), chevron: false } : {});
 export const nomDe = (nom: string) => nom || dit("perso.anonyme");
 /** Inside a sentence, French and English write a name without its capital; German nouns keep theirs. */
 export const dedans = (text: string) => (getLocale() === "de" ? text : text.charAt(0).toLocaleLowerCase(getLocale()) + text.slice(1));

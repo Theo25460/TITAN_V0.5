@@ -1,5 +1,5 @@
 /* The bearer of the Atlas: the cape, the walking aid, the knowledge, an optional name only this person sees. Everything can be changed later, free. */
-import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useState } from "react";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
@@ -17,11 +17,12 @@ import { Porteur } from "./Porteur";
 
 type Part = { vue: AtlasVue; jouer: (action: AtlasAction) => AtlasEvent[] | null };
 
-export function Portrait({ vue: { pack, etat }, height }: { vue: AtlasVue; height: number }) {
-  const { perso } = etat, width = Math.round(height * 0.75);
+/** `height`: the top of the picture, over the whole width; otherwise all of it. */
+export function Portrait({ vue: { pack, etat }, height }: { vue: AtlasVue; height?: number }) {
+  const { perso } = etat;
   return (
-    <View style={[styles.portrait, { height }]} accessible accessibilityRole="image" accessibilityLabel={dit("perso.portrait", { nom: nomDe(perso.nom), cape: dedans(dit(`cape.${perso.cape}`)) })} testID="atlas-portrait">
-      <Porteur perso={perso} pack={pack} famille="perso" width={width} height={height} />
+    <View style={[styles.portrait, height ? { height, borderRadius: 0 } : { aspectRatio: 3 / 4, maxWidth: 420, width: "100%", alignSelf: "center" }]} accessible accessibilityRole="image" accessibilityLabel={dit("perso.portrait", { nom: nomDe(perso.nom), cape: dedans(dit(`cape.${perso.cape}`)) })} testID="atlas-portrait">
+      <View style={{ width: "100%", aspectRatio: 3 / 4 }}><Porteur perso={perso} pack={pack} famille="perso" width="100%" height="100%" /></View>
     </View>
   );
 }
@@ -69,13 +70,13 @@ function Savoirs({ vue: { etat }, jouer }: Part) {
 
 export function PersonnageScreen() { useRefus(); return <Lecture>{(vue) => <Personnage vue={vue} />}</Lecture>; }
 function Personnage({ vue }: { vue: AtlasVue }) {
-  const { jouer } = useJeu(), { pack, etat } = vue, { height } = useWindowDimensions(), [nom, setNom] = useState(etat.perso.nom);
+  const { jouer } = useJeu(), { pack, etat } = vue, [nom, setNom] = useState(etat.perso.nom);
   const cape = pack.capes[etat.perso.cape]!, nomCape = dit(`cape.${etat.perso.cape}`), fermees = Atlas.capes(pack, etat).filter((c) => !c.ouverte);
   const garder = () => { const propre = Atlas.nomPropre(nom); setNom(propre); if (propre !== etat.perso.nom) jouer({ v: "equiper", nom: propre }); };
   return (
     <Screen keyboard>
       <View style={{ gap: layout.section }} testID="atlas-personnage">
-        <View style={{ gap: 12 }}><Portrait vue={vue} height={Math.min(420, Math.round(height * 0.46))} /><Txt as="screen">{nomDe(etat.perso.nom)}</Txt></View>
+        <View style={{ gap: 12 }}><Portrait vue={vue} /><Txt as="screen">{nomDe(etat.perso.nom)}</Txt></View>
         <Savoirs vue={vue} jouer={jouer} />
         <Section title={dit("perso.capes")} first>
           <Txt as="secondary" testID="atlas-cape">{cape.motif ? `${nomCape}. ${dit("perso.motif", { famille: dedans(nomCape) })}` : nomCape}</Txt>
@@ -90,9 +91,9 @@ function Personnage({ vue }: { vue: AtlasVue }) {
 }
 
 const styles = StyleSheet.create({
-  portrait: { alignItems: "center", overflow: "hidden", borderRadius: radius.r3, backgroundColor: colors.bg2 },
-  capes: { flexDirection: "row", flexWrap: "wrap", rowGap: 12, columnGap: 8 },
-  cape: { width: 88, alignItems: "center", gap: 4, paddingVertical: 4 },
+  portrait: { overflow: "hidden", borderRadius: radius.r3, backgroundColor: colors.bg2 },
+  capes: { flexDirection: "row", flexWrap: "wrap", rowGap: 12 },
+  cape: { width: "25%", alignItems: "center", gap: 4, paddingVertical: 4 },
   anneau: { padding: 3, borderRadius: 28, borderWidth: 3, borderColor: "transparent" },
   pastille: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: colors.line4 },
   fermee: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", opacity: 0.7 },

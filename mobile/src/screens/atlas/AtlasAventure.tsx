@@ -18,7 +18,7 @@ import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
 import { IconButton, TARGET } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
-import { InsetContext, LARGE, Txt } from "../../ui/Txt";
+import { fits, InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { WIDE } from "../adventure/WorldMap";
 import { AtlasCarte, type CarteRef } from "./Carte";
@@ -45,22 +45,23 @@ export function AtlasAventure({ after }: { after?: ReactNode }) {
   const insets = useSafeAreaInsets(), [size, setSize] = useState({ width: 0, height: 0 }), [haut, setHaut] = useState(0), [bas, setBas] = useState(0), { width, fontScale } = useWindowDimensions(), wide = width >= WIDE.from;
   useRefus();
   useEffect(() => { if (focused && online) void relireAtlas(owner); }, [focused, online, owner]);
-  const large = fontScale > LARGE, titre = (
-    <View style={styles.titre} pointerEvents="none"><Txt as="screen" testID="atlas-titre">{vue ? dit(`feuille.${vue.pack.id}`) : dit("carnet.titre")}</Txt>{vue ? <Txt as="label" testID="atlas-avancee">{avancee(vue.pack, vue.etat)}</Txt> : null}</View>
-  );
+  // A word of the title is never cut: beside four tools on a small phone, it goes under them.
+  const nom = vue ? dit(`feuille.${vue.pack.id}`) : dit("carnet.titre"), large = fontScale > LARGE || fontScale > fits("screen", nom, width - layout.margin - 8 - (vue ? 5 : 2) * (TARGET + 4));
+  const titre = <View style={large ? undefined : styles.titre} pointerEvents="none"><Txt as="screen" testID="atlas-titre">{nom}</Txt></View>;
   return (
     <SpaceProvider space="aventure">
       <View style={styles.root} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="atlas">
         {vue ? <Jeu key={owner} owner={owner} vue={vue} size={size} haut={haut} bas={bas} setBas={setBas} wide={wide} focused={focused} online={online} />
           : <View style={[styles.feuille, styles.vide]}><Attente /></View>}
         <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)}>
-          {vue ? <View style={[StyleSheet.absoluteFill, { bottom: -48 }]} pointerEvents="none"><Shade from={0.88} start={0.4} end={1} to={0} /></View> : null}
+          {vue ? <View style={[StyleSheet.absoluteFill, { bottom: -48 }]} pointerEvents="none"><Shade from={0.94} start={0.7} end={1} to={0} /></View> : null}
           <View style={styles.barre} pointerEvents="box-none">
             {large ? <View style={{ flex: 1 }} /> : titre}
             {vue ? <Outils vue={vue} /> : null}
             {after}
           </View>
-          {large ? <View style={{ paddingHorizontal: layout.margin }} pointerEvents="none">{titre}</View> : null}
+          {/* Under the tools: the sentence has the whole width, and the title keeps its two lines. */}
+          <View style={{ paddingHorizontal: layout.margin }} pointerEvents="none">{large ? titre : null}{vue ? <Txt as="label" testID="atlas-avancee">{avancee(vue.pack, vue.etat)}</Txt> : null}</View>
           <OfflineBanner />
         </View>
       </View>
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   tete: { position: "absolute", left: 0, right: 0, top: 0 },
   // The first line of the title, the bell and the portrait stand where they stand on the other tabs (ui/Rows.tsx ScreenHead).
   barre: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
-  titre: { flex: 1, gap: 2, paddingTop: (TARGET - 31) / 2 },
+  titre: { flex: 1, paddingTop: (TARGET - 31) / 2 },
   elan: { minHeight: TARGET, minWidth: TARGET, alignItems: "flex-end", justifyContent: "center", paddingHorizontal: 6 },
   loupe: { position: "absolute", right: 12, borderRadius: radius.r2, backgroundColor: colors.scrim },
   feuille: { position: "absolute", left: 0, right: 0, bottom: 0, borderTopLeftRadius: radius.r3, borderTopRightRadius: radius.r3, backgroundColor: colors.bg, overflow: "hidden" },

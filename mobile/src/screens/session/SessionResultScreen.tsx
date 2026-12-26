@@ -111,7 +111,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   }, [traced, owner, eventId]);
 
   const measures = useMemo(() => (log ? resultMeasures(log) : []), [log]);
-  const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", receipt?.log_id ?? log?.id, logs);
+  const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", log, logs);
   const records = useMemo(() => (log && status === "confirmed" ? sessionRecords(logs, log) : []), [logs, log, status]);
   const sentence = useMemo(() => (log && status !== "error" ? resultSentence(log, { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }) : null), [log, logs, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
 
