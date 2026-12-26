@@ -61,6 +61,7 @@ test("shared while TITAN is open or in the background: it is read when TITAN com
   const last = (f: unknown) => (f as jest.Mock).mock.calls.at(-1)![1] as (x: unknown) => void;
   const links = jest.spyOn(Linking, "addEventListener").mockImplementation((() => ({ remove: () => undefined })) as never);
   gate();
+  linking.subscribe!(() => { throw new Error("un partage n'est pas une adresse"); });
   await act(async () => { last(AppState.addEventListener)("active"); });
   expect(container.navigate).not.toHaveBeenCalled();
   share();

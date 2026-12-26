@@ -9,6 +9,11 @@ export type SharedFile = { uri: string; name: string; size: number | null };
 /** The address the library opens the application with. It names no screen. */
 export const isShareUrl = (url: string | null | undefined) => /^titan:\/\/expo-sharing\b/.test(url ?? "");
 
+const ears = new Set<() => void>();
+/** Told when TITAN, already open, is opened again with a file. The navigation holds the only listener of addresses and passes it on. */
+export function onShare(heard: () => void) { ears.add(heard); return () => { ears.delete(heard); }; }
+export function shareArrived() { ears.forEach((heard) => heard()); }
+
 export function shareWaiting(): boolean {
   if (Platform.OS !== "android") return false;
   try { return Sharing.getSharedPayloads().length > 0; } catch { return false; }
