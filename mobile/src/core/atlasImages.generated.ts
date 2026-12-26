@@ -47,6 +47,8 @@ export const ATLAS_IMAGES: Record<string, ImageSourcePropType> = {
   "carte/refuge": require("../../assets/atlas/carte/refuge.webp"),
   "carte/vigie-r": require("../../assets/atlas/carte/vigie-r.webp"),
   "carte/vigie": require("../../assets/atlas/carte/vigie.webp"),
+  "epreuves/cerf-regard": require("../../assets/atlas/epreuves/cerf-regard.webp"),
+  "epreuves/cerf": require("../../assets/atlas/epreuves/cerf.webp"),
   "epreuves/pierres-regard": require("../../assets/atlas/epreuves/pierres-regard.webp"),
   "epreuves/pierres": require("../../assets/atlas/epreuves/pierres.webp"),
   "epreuves/renard-regard": require("../../assets/atlas/epreuves/renard-regard.webp"),
