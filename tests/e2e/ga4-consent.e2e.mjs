@@ -390,3 +390,77 @@ test("calculator and registration start are separate, consented, anonymous signa
     } finally { await context.close(); }
   }
 });
+
+/* ---------- R10, point 2 : d'où vient la visite, après accord seulement ---------- */
+const config = (page) => page.evaluate(() => (window.dataLayer || []).map((a) => Array.from(a)).find(([c]) => c === "config")?.[2]);
+const provenance = ({ campaign_source, campaign_medium, campaign_name, page_referrer }) => [campaign_source, campaign_medium, campaign_name, page_referrer];
+const accepter = async (page) => { await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click(); await page.waitForFunction(() => typeof window.gtag === "function"); };
+
+test("R10: after a yes, the campaign of the address and the bare domain of the site before; nothing else of either", async () => {
+  for (const [path, referer, attendu] of [
+    ["/?utm_source=club-test&utm_medium=affiche&utm_campaign=hiver_2026&utm_term=prive", "https://www.club-exemple.fr/membres/secret?nom=prive", ["club-test", "affiche", "hiver_2026", "https://www.club-exemple.fr/"]],
+    ["/fonctionnalites?utm_source=chatgpt.com", "https://chatgpt.com/c/secret", ["chatgpt.com", undefined, undefined, "https://chatgpt.com/"]],
+    // Une valeur qui n'a pas la forme d'une campagne ne part pas : nom, adresse e-mail, majuscules, plus de quarante signes.
+    ["/?utm_source=Prenom%20Prive&utm_medium=prive@example.test&utm_campaign=" + "a".repeat(41), "https://exemple.fr/", [undefined, undefined, undefined, "https://exemple.fr/"]],
+    ["/?utm_source=ok&gclid=prive", "https://exemple.fr/", ["ok", undefined, undefined, ""]],
+    ["/?utm_source=google&utm_medium=organic", "https://www.google.fr/search?q=prive", ["google", "organic", undefined, "https://www.google.com/"]],
+    // Ni un réseau privé, ni une adresse IP, ni un faux moteur, ni une page de l'application.
+    ["/", "https://intranet.entreprise.local/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://intranet/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://192.0.2.7/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://exemple.fr:8443/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://mail.google.com/secret", [undefined, undefined, undefined, ""]],
+    ["/journal", "https://exemple.fr/secret", [undefined, undefined, undefined, ""]],
+  ]) {
+    const { page, context, google } = await visit(path, { referer });
+    try {
+      assert.deepEqual(asksGoogle(google), [], "rien avant la réponse");
+      await accepter(page);
+      assert.deepEqual(provenance(await config(page)), attendu, `${path} depuis ${referer}`);
+      assert.doesNotMatch(await page.evaluate(() => JSON.stringify(window.dataLayer.map((a) => Array.from(a)))), /prive|secret|membres/i);
+    } finally { await context.close(); }
+  }
+});
+
+test("R10: a refusal sends nothing, whatever the address says", async () => {
+  const { page, context, google } = await visit("/?utm_source=club-test", { referer: "https://exemple.fr/" });
+  try {
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Refuser" }).click();
+    await page.goto(BASE + "/fonctionnalites?utm_source=club-test", { referer: "https://exemple.fr/" });
+    await page.locator(".titan-ga4-settings").waitFor();
+    assert.equal(await page.locator(".titan-ga4-banner").count(), 0);
+    assert.deepEqual(asksGoogle(google), []);
+    assert.equal(await page.evaluate(() => typeof window.gtag), "undefined");
+  } finally { await context.close(); }
+});
+
+test("R10: a yes given before is asked again, keeps only what it covered meanwhile, and a new answer closes the question", async () => {
+  const { page, context, google } = await visit("/?utm_source=club-test", { choice: "granted", referer: "https://exemple.fr/" });
+  try {
+    await page.locator(".titan-ga4-banner").waitFor();
+    assert.match(await page.locator(".titan-ga4-banner p").innerText(), /leur provenance/);
+    assert.deepEqual(provenance(await config(page)), [undefined, undefined, undefined, ""], "l'ancien accord ne couvrait pas la provenance");
+    assert.ok(asksGoogle(google).some((u) => u.includes("gtag/js")), "la mesure déjà acceptée continue");
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click();
+    await page.goto(BASE + "/?utm_source=club-test", { referer: "https://exemple.fr/" });
+    await page.waitForFunction(() => typeof window.gtag === "function");
+    assert.equal(await page.locator(".titan-ga4-banner").count(), 0, "la question ne revient plus");
+    assert.deepEqual(provenance(await config(page)), ["club-test", undefined, undefined, "https://exemple.fr/"]);
+  } finally { await context.close(); }
+});
+
+test("R10: the question and the privacy policy, in its three languages, say what is sent about the visit", async () => {
+  const { page, context } = await firstVisit("/", 390, 844);
+  try {
+    assert.equal(await page.locator(".titan-ga4-banner p").innerText(), "Mesurer les visites et leur provenance avec Google Analytics\u202f? Aucun suivi Google sans ton accord.");
+    for (const [politique, dits] of [
+      ["/legal_privacy", ["le nom de la campagne", "le seul domaine du site d’où tu viens", "Comment as-tu connu TITAN"]],
+      ["/en/privacy", ["the campaign name", "only the domain of the site you come from", "How did you hear about TITAN"]],
+      ["/de/datenschutz", ["den Namen der Kampagne", "nur die Domain der Website, von der du kommst", "Wie hast du von TITAN erfahren"]],
+    ]) {
+      await page.goto(BASE + politique);
+      const texte = (await page.locator("main").innerText()).replace(/[\u00ad]/g, "").replace(/\s+/g, " ");
+      for (const dit of dits) assert.ok(texte.includes(dit), `${politique} : ${dit}`);
+    }
+  } finally { await context.close(); }
+});
