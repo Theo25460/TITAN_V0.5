@@ -12,7 +12,7 @@ proposition à faire relire.** « Accord de traitement » : document public du f
 |---|---|---|---|---|---|---|---|
 | Compte et connexion | créer et protéger le compte, respecter l'âge minimum | e-mail, identifiant, mot de passe haché, nom affiché, tranche d'âge, version des conditions | contrat ; obligation légale pour l'âge | Supabase ; Google si la personne se connecte avec Google | vie du compte ; 30 jours si jamais confirmé ; 3 ans sans activité | Irlande (`eu-west-1`) | Supabase : accord de traitement |
 | Journal sportif et progression | tenir le journal, calculer XP et records | séances, mesures, notes, XP, crédits | contrat ; intérêt légitime (anti-triche) | Supabase | vie du compte | Irlande | Supabase |
-| Données de santé facultatives | montrer à la personne sa fréquence cardiaque, sa gêne, son check-in | `avg_hr`, `pain_before`, `pain_after`, check-in ; accord ou refus daté | consentement explicite, à part, retirable (`js/core/accords.js`) | Supabase ; le coach, pour le check-in choisi seulement | vie du compte ; valeurs effaçables au retrait | Irlande | Supabase |
+| Données de santé facultatives | montrer à la personne sa fréquence cardiaque, sa gêne, son check-in | `avg_hr`, `pain_before`, `pain_after`, check-in ; accord ou refus daté | consentement explicite, à part, retirable (`js/core/accords.js`) | Supabase ; le coach, pour le check-in choisi seulement | vie du compte ; valeurs effaçables des séances au retrait ; l'historique des corrections (`training_revisions`) s'efface sur demande | Irlande | Supabase |
 | Position (GPS) et parcours | mesurer une sortie, revoir son parcours | tracé, points personnels | consentement (autorisation) | Supabase ; fournisseurs de cartes et d'itinéraires si activés, sans identité | vie du compte, effaçable à l'unité | Irlande ; fournisseurs : à confirmer s'ils sont activés | Supabase |
 | Sources connectées (Santé Connect, Garmin) | importer séances et pas choisis | séances, pas, jetons chiffrés | consentement par source | Supabase ; Garmin est la source, pas un prestataire | vie du compte | Irlande | Supabase ; programme Garmin |
 | Communauté et modération | amitiés, défis, clubs, équipes ; traiter les signalements | contenus publiés, signalements (motif, copie du contenu), décisions, recours | contrat ; intérêt légitime (sécurité) | Supabase ; l'équipe | messages 48 à 72 h ; signalements traités 12 mois ; décisions 24 mois | Irlande | Supabase |
@@ -65,7 +65,8 @@ privé par défaut ; aucune publicité sans 15 ans déclarés ; règles d'accès
 
 Risques à traiter dans l'analyse : (1) **l'accord d'un parent avant 15 ans est demandé, pas vérifié** (article 45 de la loi Informatique et Libertés),
 et il devrait couvrir l'accord de santé d'un 13-14 ans ; (2) l'âge est déclaré, pas contrôlé ; (3) les notes libres peuvent contenir de la santé et partir
-au coach si le sportif partage ses notes ; (4) une ancienne version de l'application Android ne pose pas les deux questions ; (5) la copie du 18/11/2026.
+au coach si le sportif partage ses notes ; (4) une ancienne version de l'application Android ne pose pas les deux questions ; (5) la copie du 18/11/2026 ;
+(6) après un retrait, une ancienne valeur peut rester dans l'historique des corrections : la politique le dit et l'effacement se fait sur demande.
 
 À faire : remplir l'analyse avec l'outil gratuit PIA de la CNIL, la faire signer par le responsable de traitement, la relire à chaque nouvelle donnée de santé.
 

@@ -1,10 +1,12 @@
 /* TITAN — bounded local GPX analysis. A file is an import, never proof of real effort.
    No network, no XML entity expansion, no inferred timestamps or corrected altitude. */
-/** @typedef {{lat:number, lon:number, ele:number|null, time:number|null, segment:number}} GpxPoint */
+/** @typedef {{lat:number, lon:number, ele:number|null, time:number|null, segment:number, hr?:number|null, cad?:number|null, power?:number|null}} GpxPoint */
 /** @typedef {{distance:number, seconds:number}} TimedEdge */
 (function (root) {
   "use strict";
-  const R = 6371008.8, MAX_CHARS = 15 * 1024 * 1024, MAX_POINTS = 100000, MAX_SEGMENTS = 160;
+  const R = 6371008.8, MAX_POINTS = 100000, MAX_SEGMENTS = 160;
+  /* A phone reads 15 MB. The website parses outside the page and takes 40 MB: twelve hours at one point a second is 17 MB (WEB_MAX_CHARS). */
+  const MAX_CHARS = 15 * 1024 * 1024, WEB_MAX_CHARS = 40 * 1024 * 1024;
   /* A silence of 5 minutes or more is never moving time. The rule of the recorder (js/core/gps-engine.js) says what it is: ending where it
      began, within the widest stop radius, it is a pause; further away, the file missed a real displacement and only that stretch is unknown. */
   const LONG_GAP_S = 300, STOP_RADIUS_M = 25;
@@ -21,18 +23,19 @@
   /** @param {string|undefined} value */
   function timestamp(value) {
     if(!value)return NaN;
-    const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i.exec(value);
+    const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-]\d{2}:\d{2})?$/i.exec(value);
     if(!m)return NaN;
     const year=Number(m[1]),month=Number(m[2]),day=Number(m[3]);
     const days=[31,year%4===0&&(year%100!==0||year%400===0)?29:28,31,30,31,30,31,31,30,31,30,31];
     if(month<1||month>12||day<1||day>(days[month-1]||0)||Number(m[4])>23||Number(m[5])>59||Number(m[6])>59)return NaN;
-    return Date.parse(value);
+    // The GPX standard writes every time in UTC: a time without its zone is read that way, never in the zone of the device.
+    return Date.parse(m[7]?value:value+'Z');
   }
 
   /** Validate nesting of supported XML without evaluating entities or embedding source markup.
-      GPX with constructs we cannot interpret safely is rejected, not silently repaired.
-      @param {string} xml */
-  function validXml(xml) {
+      GPX with constructs we cannot interpret safely is rejected, not silently repaired. The same check reads a TCX, under its own root.
+      @param {string} xml @param {string} [rootTag] */
+  function validXml(xml,rootTag='gpx') {
     /** @type {string[]} */ const stack=[];
     let roots=0;
     let offset=0;
@@ -54,12 +57,15 @@
           if(!value||names.has(value[1]))return false;
           names.add(value[1]);pos=attr.lastIndex;
         }
-        if(!stack.length) {roots++;if(m[2].split(':').pop()!=='gpx')return false;}
+        if(!stack.length) {roots++;if(m[2].split(':').pop()!==rootTag)return false;}
         if(!m[3])stack.push(m[2]);
       }
     }
     return roots===1 && stack.length===0 && !xml.slice(offset).trim();
   }
+
+  /** @param {string} source */
+  const withoutAsides=source=>source.replace(/<!--[\s\S]*?-->/g,'').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g,'');
 
   /** Read only direct GPX children. Vendor-extension descendants never become GPX data.
       @param {string} body @param {string} prefix @param {string[]} names */
@@ -92,14 +98,26 @@
     return elements.length===1&&!elements[0]?.body.includes('<')?elements[0]?.body.trim():undefined;
   }
 
-  /** @param {unknown} input */
-  function read(input) {
+  /** What the sensors say at one point. Every brand puts them in <extensions>, each under its own prefix (Garmin TrackPointExtension and
+      PowerExtension, Cluetrust, Strava's bare tags): only the name of the tag counts, and nothing else is read there.
+      @param {string} body */
+  function sensorsOf(body) {
+    /** @param {string} names @param {number} min @param {number} max */
+    const value=(names,min,max)=>{
+      const m=new RegExp(`<(?:[A-Za-z_][\\w.-]*:)?(?:${names})>\\s*(\\d{1,4}(?:\\.\\d+)?)\\s*<`,'i').exec(body), n=m?Number(m[1]):NaN;
+      return n>=min&&n<=max?n:null;
+    };
+    return {hr:value('hr|heartrate|heart_rate',25,250),cad:value('cad|cadence|runcadence',0,254),power:value('power|powerinwatts|watts',0,3000)};
+  }
+
+  /** @param {unknown} input @param {{maxChars?:number}} [options] */
+  function read(input,{maxChars=MAX_CHARS}={}) {
     const source=typeof input==='string'?input:'';
     /** @type {GpxPoint[]} */ const out=[];
     const bad=(error="Ce fichier GPX est incomplet ou non pris en charge.")=>({ok:false,error,points:out,invalidPoints:0,invalidTimes:0,recording:false});
-    if(source.length>MAX_CHARS)return bad("Le GPX doit faire moins de 15 Mo.");
+    if(source.length>maxChars)return bad(`Le GPX doit faire moins de ${Math.round(maxChars/1048576)} Mo.`);
     if(/<!\s*(DOCTYPE|ENTITY)\b/i.test(source))return bad("Les déclarations d’entités XML ne sont pas acceptées.");
-    const xml=source.replace(/<!--[\s\S]*?-->/g,'').replace(/<!\[CDATA\[[\s\S]*?\]\]>/g,'');
+    const xml=withoutAsides(source);
     if(!validXml(xml))return bad();
     const rootTag=new RegExp(`<(${NS}gpx)\\b[^>]*>`).exec(xml);
     const rootName=rootTag?.[1]||'gpx';
@@ -122,13 +140,89 @@
         const ele=altitude===undefined||altitude===''?NaN:Number(altitude);
         const time=timestamp(date);
         if(date&&!Number.isFinite(time))invalidTimes++;
-        out.push({lat,lon,ele:Number.isFinite(ele)&&ele>=-500&&ele<=10000?ele:null,time:Number.isFinite(time)?time:null,segment});
+        const extensions=body.includes('xtensions')?directElements(body,prefix,['extensions'])[0]?.body:'';
+        out.push({lat,lon,ele:Number.isFinite(ele)&&ele>=-500&&ele<=10000?ele:null,time:Number.isFinite(time)?time:null,segment,...(extensions?sensorsOf(extensions):{})});
       }
     }
     return {ok:true,error:'',points:out,invalidPoints,invalidTimes,recording:tracks.length>0};
   }
   /** @param {unknown} text */
   function points(text) {return read(text).points;}
+
+  /** @param {number} count @param {number} total */
+  const fewerThanOneInAHundred=(count,total)=>count*100<total;
+
+  /** The points kept when the clock of the file is wrong on fewer than one point in a hundred: no time, a time already used elsewhere, or
+      a time out of order. Beyond that the file is returned as it is and its duration stays unknown: nothing is repaired by guessing.
+      @param {GpxPoint[]} points @returns {{points:GpxPoint[],faulty:number}} */
+  function repairClock(points) {
+    const timed=points.filter(p=>p.time!==null), whole={points,faulty:0};
+    if(!timed.length||!fewerThanOneInAHundred(points.length-timed.length,points.length))return whole;
+    const ordered=timed.every((p,i)=>i===0||Number(p.time)>=Number(timed[i-1]?.time))?timed:longestOrdered(timed);
+    /** @type {GpxPoint[]} */ const kept=[];
+    for(const p of ordered) {
+      const previous=kept.at(-1);
+      if(previous&&previous.segment===p.segment&&previous.time===p.time&&haversine(previous,p)>0.01)continue;
+      kept.push(p);
+    }
+    const faulty=points.length-kept.length;
+    return faulty&&fewerThanOneInAHundred(faulty,points.length)?{points:kept,faulty}:whole;
+  }
+
+  /** The longest run of points whose times never go back: what is left once the fewest wrong times are removed.
+      @param {GpxPoint[]} points */
+  function longestOrdered(points) {
+    /** @type {number[]} */ const tails=[];
+    const before=new Int32Array(points.length).fill(-1);
+    points.forEach((p,i)=>{
+      let low=0,high=tails.length;
+      while(low<high){const middle=(low+high)>>1;if(Number(points[tails[middle]??0]?.time)<=Number(p.time))low=middle+1;else high=middle;}
+      if(low>0)before[i]=tails[low-1]??-1;
+      tails[low]=i;
+    });
+    /** @type {GpxPoint[]} */ const out=[];
+    for(let i=tails.at(-1)??-1;i>=0;i=before[i]??-1) {const p=points[i];if(p)out.push(p);}
+    return out.reverse();
+  }
+
+  /** One missing altitude takes the middle of its two neighbours (or the only one it has, at an end). Two in a row are a real hole:
+      they stay missing, and the climb stays unknown. @param {GpxPoint[]} points */
+  function fillAltitudes(points) {
+    const missing=points.filter(p=>p.ele===null).length;
+    if(!missing||!fewerThanOneInAHundred(missing,points.length))return {points,filled:0};
+    let filled=0;
+    const out=points.map((p,i)=>{
+      if(p.ele!==null)return p;
+      const sides=[points[i-1],points[i+1]].filter(q=>q&&q.segment===p.segment);
+      if(!sides.length||sides.some(q=>q?.ele===null))return p;
+      filled++;
+      return {...p,ele:sides.reduce((sum,q)=>sum+Number(q?.ele),0)/sides.length};
+    });
+    return {points:out,filled};
+  }
+
+  /** Average and maximum of each sensor. Each value weighs the time it lasted, a watch does not write one point a second all along; a
+      sensor heard less than half of the time gives no average. A cadence of zero is a rest or a descent, not a slow cadence.
+      @param {GpxPoint[]} points */
+  function sensors(points) {
+    /** @param {'hr'|'cad'|'power'} key @param {boolean} [skipZero] */
+    const one=(key,skipZero=false)=>{
+      let whole=0,heard=0,weight=0,sum=0,max=-1;
+      /** @param {number} a @param {number} seconds */
+      const add=(a,seconds)=>{heard+=seconds;if(!skipZero||a>0){weight+=seconds;sum+=a*seconds;}};
+      points.forEach((p,i)=>{
+        const value=p[key]??null, previous=points[i-1];
+        if(value!==null)max=Math.max(max,value);
+        if(!previous||previous.segment!==p.segment)return;
+        const seconds=secondsBetween(previous,p)??1, before=previous[key]??null;
+        if(!(seconds>0)||seconds>=LONG_GAP_S)return;
+        whole+=seconds;
+        if(value!==null&&before!==null){add(before,seconds/2);add(value,seconds/2);}
+      });
+      return max>0&&weight>0&&heard*2>=whole?{avg:Math.round(sum/weight),max:Math.round(max)}:null;
+    };
+    return {hr:one('hr'),cadence:one('cad',true),power:one('power')};
+  }
 
   /** Select evenly spaced samples while retaining both endpoints.
       @template T @param {T[]} values @param {number} limit @returns {T[]} */
@@ -233,16 +327,33 @@
   /** @param {GpxPoint} a @param {GpxPoint} b */
   const secondsBetween=(a,b)=>a.time!==null&&b.time!==null?(b.time-a.time)/1000:null;
 
-  /** The points in order, without those an impossible speed gives away.
+  /** @param {GpxPoint} a @param {GpxPoint} b */
+  const impossible=(a,b)=>{const dt=secondsBetween(a,b);return a.segment===b.segment&&dt!==null&&dt>0&&haversine(a,b)/dt>60;};
+
+  /** The points in order, without those an impossible speed gives away. When the very first points are the wrong ones (no fix yet, 0,0 or
+      a few kilometres away), they are left out instead of judging all the others from them.
       @param {GpxPoint[]} points */
   function tidy(points) {
+    let best=tidyFrom(points,0);
+    for(let i=1;fewerThanOneInAHundred(i,points.length)&&best.ignored>i;i++) {
+      const a=points[i-1],b=points[i];
+      if(!a||!b||!impossible(a,b))continue;
+      const from=tidyFrom(points,i);
+      if(from.ignored<best.ignored)best=from;
+    }
+    return best;
+  }
+  /** @param {GpxPoint[]} points @param {number} start */
+  function tidyFrom(points,start) {
     /** @type {GpxPoint[]} */ const clean=[];
-    let ignored=0,invalidTime=false;
-    for(const p of points) {
+    let ignored=start,invalidTime=false;
+    for(let i=start;i<points.length;i++) {
+      const p=points[i];
+      if(!p)continue;
       const previous=clean.at(-1);
       if(previous) {
         const d=previous.segment===p.segment?haversine(previous,p):0, dt=secondsBetween(previous,p);
-        if(dt!==null&&dt>0&&d/dt>60){ignored++;continue;}
+        if(impossible(previous,p)){ignored++;continue;}
         if(dt!==null&&(dt<0||(dt===0&&d>0.01)))invalidTime=true;
       }
       clean.push(p);
@@ -270,13 +381,19 @@
       longGaps:count?{count,seconds:round(seconds,1),missedCount,missedKm:round(missed/1000)}:null};
   }
 
-  /** @param {unknown} text */
-  function analyse(text) {
-    const parsed=read(text), pts=parsed.points;
+  /** @param {unknown} text @param {{maxChars?:number}} [options] */
+  function analyse(text,options) {return analysePoints(read(text,options));}
+
+  /** The same analysis for any file that gives points: a GPX read above, a TCX or a FIT (js/core/activity-file.js).
+      @param {{ok:boolean,error:string,points:GpxPoint[],invalidPoints:number,invalidTimes:number,recording:boolean}} parsed */
+  function analysePoints(parsed) {
+    const pts=parsed.points;
     if(!parsed.ok)return {ok:false,error:parsed.error,points:pts.length};
     if(pts.length<2)return {ok:false,error:"Ce fichier ne contient pas de trace exploitable.",points:pts.length};
-    const {clean:valid,ignored:impossible,invalidTime:disordered}=tidy(pts);
-    const ignored=(parsed.invalidPoints||0)+impossible, invalidTime=parsed.invalidTimes>0||disordered;
+    const clock=parsed.recording?repairClock(pts):{points:pts,faulty:0};
+    const {clean:sound,ignored:wrong,invalidTime:disordered}=tidy(clock.points);
+    const {points:valid,filled:filledAltitudes}=fillAltitudes(sound);
+    const ignored=(parsed.invalidPoints||0)+clock.faulty+wrong, invalidTime=disordered||(parsed.invalidTimes>0&&!clock.faulty);
     const times=valid.filter(p=>p.time!==null), complete=parsed.recording&&times.length===valid.length&&!invalidTime;
     const segmentCount=new Set(valid.map(p=>p.segment)).size;
     const {points:clean,known:movingAvailable,longGaps}=complete?silences(valid,segmentCount):{points:valid,known:true,longGaps:null};
@@ -306,17 +423,19 @@
     const kind=!parsed.recording?'route':complete?'recorded':invalidTime||times.length?'incomplete':'route';
     const profile=sample(rawProfile,160).map(p=>({...p,distanceKm:round(p.distanceKm)}));
     if(profile.length)profile[profile.length-1]={...profile[profile.length-1],distanceKm:round(dist/1000),altitude:clean.at(-1)?.ele??null,segment:profileRun};
-    return {ok:true,points:pts.length,ignoredPoints:ignored,cleanPoints:clean.length,distanceKm:round(dist/1000),
+    return {ok:true,points:pts.length,ignoredPoints:ignored,filledAltitudes,cleanPoints:clean.length,distanceKm:round(dist/1000),
       kind, routeType:parsed.recording?'track':'planned_route', timing:complete?'complete':invalidTime?'invalid':times.length?'partial':'missing',
       movingMinutes:complete&&movingAvailable?round(moving/60,1):null,elapsedMinutes:elapsed===null?null:round(elapsed,1),
       pauseMinutes:elapsed===null||!movingAvailable?null:round(Math.max(0,elapsed-moving/60),1),
       ascent:altitudeComplete?Math.round(ascent):null,descent:altitudeComplete?Math.round(descent):null,
       altitudeSource:altitudeComplete?'gpx_unverified':rawProfile.some(p=>p.altitude!==null)?'partial':'missing',
       start:complete&&first!==null?new Date(first).toISOString():null,
-      segmentCount,longGaps,profile,...terrain(clean,complete),splits:complete?splitKilometres(edges):[],analysisVersion:'gpx-v2',
+      sensors:sensors(clean),segmentCount,longGaps,profile,...terrain(clean,complete),splits:complete?splitKilometres(edges):[],analysisVersion:'gpx-v2',
     };
   }
-  const api={haversine,points,analyse};
+  // js/core/activity-file.js reads TCX and FIT files with the same tools and the same rules.
+  const xml={nettoyer:withoutAsides,valide:validXml,enfants:directElements,valeur:directValue,instant:timestamp,capteurs:sensorsOf};
+  const api={WEB_MAX_CHARS,haversine,points,analyse,analysePoints,sensors,splitKilometres,xml};
   /** @type {any} */(root).TitanGpx=api;
   if(typeof module!=="undefined")module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

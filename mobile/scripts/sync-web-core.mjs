@@ -29,6 +29,8 @@ export const MODULES = [
   "js/core/campaign-encounters.js",
   "js/core/sport-navigation.js",
   "js/core/gpx.js",
+  "js/core/fit.js",
+  "js/core/activity-file.js",
   "js/core/adventure-rpg.js",
   "js/core/adventure-branches.js",
   "js/core/adventure-guardian.js",

@@ -8,7 +8,7 @@ import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
 import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
 import { Accords, HistoryWindow } from "../core";
-import { detailsToSend, patchToSend } from "./accords";
+import { completionToSend, detailsToSend, patchToSend } from "./accords";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -482,8 +482,8 @@ export const sourceCenter = (owner: string, current?: () => boolean) =>
 export const reportSourceRun = (owner: string, run: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<import("../core").SourceRun>(owner, "titan_source_run_v1", { p_source: "health_connect", p_run: run }, current);
 export type ImportResult = { status: "imported" | "linked" | "duplicate"; log_id?: string; needs_review?: boolean };
-export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number }, current?: () => boolean) =>
-  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: null }, current);
+export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number }, current?: () => boolean) =>
+  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null }, current);
 export async function importDailySteps(owner: string, day: string, steps: number, current?: () => boolean) {
   const result = await ownerRpc<{ day: string; steps: number }>(owner, "titan_import_daily_activity_v1", { p_source: "health_connect", p_day: day, p_steps: steps }, current);
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
@@ -574,6 +574,22 @@ async function newerRpc<T>(owner: string, name: string, params: Record<string, u
     missingAt.set(name, Date.now());
     return { ok: false };
   }
+}
+
+/* ---------- R9: completing a session already in the journal ---------- */
+/** What is empty in this session (« distance », « elevation », « avg_hr »); null when the server does not know how to complete one yet. */
+export async function sessionGaps(owner: string, id: string): Promise<string[] | null> {
+  const r = await newerRpc<string[] | null>(owner, "titan_session_gaps_v1", { p_id: id });
+  return r.ok ? r.data : null;
+}
+/** Fills these values only, and keeps the source of each. The server refuses to replace a value that is there. */
+export async function completeSession(owner: string, log: TrainingLog, values: import("../core").Completion, ref: string | null): Promise<TrainingLog> {
+  // R7: the heart rate leaves with the agreement of the account only, whatever screen completes.
+  const sent = Accords.porteSante({ extras: values }) ? await completionToSend(owner, (await assertOwner(owner)).user.user_metadata, values) : values;
+  if (!Object.keys(sent).length) throw new Error("NOTHING_TO_COMPLETE");
+  const data = await ownerRpc<TrainingLog>(owner, "titan_complete_session_v1", { p_id: log.id, p_revision: log.revision || 1, p_values: sent, p_ref: ref });
+  if (data?.id !== log.id) throw new Error("SESSION_NOT_FOUND");
+  return { ...data, cat: data.category, syncStatus: "confirmed" };
 }
 
 export type RouteOrigin = "recorded" | "imported" | "planned";

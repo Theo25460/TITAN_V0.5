@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFileSync, readdirSync } from "node:fs";
-import { ETAT, editeur, hebergeur, manques, mediateurCgu, vendeurCgu, venteOuverte } from "../tools/lib/etat-commercial.mjs";
+import { ETAT, editeur, hebergeur, manques, mediateurCgu, vendeurCgu, venteOuverte, SIGNALEMENT_HEURES } from "../tools/lib/etat-commercial.mjs";
 
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
 const texte = (html) => html.replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;|[  ]/g, " ").replace(/&shy;|<wbr>/g, "").replace(/\s+/g, " ");
@@ -54,7 +54,7 @@ test("les conditions disent la rétractation, la garantie légale, le signalemen
   assert.match(cgu, /garantie légale de conformité/);
   assert.match(cgu, /L\. 224-25-12/);
   assert.match(cgu, /Modification des conditions/);
-  assert.match(cgu, new RegExp(`sous ${ETAT.signalement.lecture_heures} heures`));
+  assert.match(cgu, new RegExp(`sous ${SIGNALEMENT_HEURES} heures`));
 });
 
 test("l'âge est le même partout, dans les trois langues, à l'inscription et sur la fiche Google Play", () => {

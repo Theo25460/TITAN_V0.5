@@ -106,6 +106,7 @@ Les fonctions sont en production, les deux drapeaux sont fermés. Tant qu'ils le
 L'ouverture se fait connecté en administrateur, dans le centre de contrôle, rubrique Drapeaux : `content_report_v1` et `guild_report_v1`, à
 100 %. L'appel équivalent est écrit ci-dessous ; il exige une session administrateur, l'éditeur SQL de Supabase le refuse. Avant de les
 ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 24 heures.
+Ce délai s'écrit à un seul endroit, `SIGNALEMENT_HEURES` dans `js/core/accords.js` ; le changer demande de régénérer les pages et de recopier le module.
 
 ```sql
 select public.titan_admin_feature_flag_set_v1('content_report_v1', true, 100, null, null, false); -- Moments, défis, équipes, personnes, demandes d'ami

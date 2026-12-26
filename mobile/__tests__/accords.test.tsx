@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const mockAccount = { id: "00000000-0000-4000-8000-000000000001", created_at: "2026-01-02T00:00:00Z", user_metadata: {} as Record<string, unknown> };
-const mockNet = { up: true };
+const mockNet = { up: true }, mockCompleted = { on: false };
 const mockRpc = jest.fn(), mockUpdateUser = jest.fn(), mockSignOut = jest.fn();
 jest.mock("../src/lib/supabase", () => ({
   supabase: {
@@ -18,14 +18,14 @@ jest.mock("../src/lib/supabase", () => ({
         return { data: { user: { ...mockAccount, user_metadata: { ...mockAccount.user_metadata } } }, error: null };
       },
     },
-    rpc: (name: string, args: unknown) => { mockRpc(name, args); const r = Promise.resolve({ data: name === "titan_update_training_session" ? { id: "l1", category: "run" } : [{ log_id: "l1" }], error: null }); return Object.assign(r, { setHeader: () => r }); },
+    rpc: (name: string, args: unknown) => { mockRpc(name, args); const r = Promise.resolve({ data: name === "titan_update_training_session" || (mockCompleted.on && name === "titan_complete_session_v1") ? { id: "l1", category: "run" } : [{ log_id: "l1" }], error: null }); return Object.assign(r, { setHeader: () => r }); },
   },
 }));
 jest.mock("../src/data/auth", () => ({ useAuth: () => ({ signOut: mockSignOut }), useOwner: () => mockAccount.id }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { accords, answerHealth, detailsToSend, holdAccount, loadAnswer } = require("../src/data/accords") as typeof import("../src/data/accords");
-const { submitSession, updateSession } = require("../src/data/api") as typeof import("../src/data/api");
+const { completeSession, submitSession, updateSession } = require("../src/data/api") as typeof import("../src/data/api");
 const { Accords, Training } = require("../src/core") as typeof import("../src/core");
 const { askHealth } = require("../src/lib/askHealth") as typeof import("../src/lib/askHealth");
 const { DialogHost, resetDialogs } = require("../src/components/Dialog") as typeof import("../src/components/Dialog");
@@ -99,6 +99,20 @@ test("an agreement taken back offline counts at once", async () => {
   mockNet.up = false;
   await answerHealth(false);
   expect(Accords.porteSante(await detailsToSend(ME, mockAccount.user_metadata, { extras: { avg_hr: 140 } }))).toBe(false);
+});
+
+test("« Compléter la séance »: the call itself holds the heart rate back, whatever screen makes it", async () => {
+  const log = { id: "l1", revision: 2 } as never, values = { distance: { value: 8.2, source: "fit" }, avg_hr: { value: 151, source: "fit" } } as never;
+  const partis = () => (mockRpc.mock.calls.at(-1)![1] as { p_values: object }).p_values;
+  mockCompleted.on = true;
+  await completeSession(ME, log, values, "fit:1");
+  expect(partis()).toEqual({ distance: { value: 8.2, source: "fit" } });
+  mockRpc.mockClear();
+  await expect(completeSession(ME, log, { avg_hr: { value: 151, source: "fit" } } as never, "fit:1")).rejects.toThrow("NOTHING_TO_COMPLETE");
+  expect(mockRpc).not.toHaveBeenCalled();
+  await answerHealth(true);
+  await completeSession(ME, log, values, "fit:1");
+  expect(partis()).toEqual(values);
 });
 
 test("a correction follows the same rule, and erasing a value needs no agreement", async () => {

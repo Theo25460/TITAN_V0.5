@@ -86,10 +86,10 @@ test('un fichier d’un autre format ou trop lourd est refusé sans toucher à l
  const {page,context}=await fixture('/training?sport=running');try{
   await page.locator('[data-k="durM"]').fill('27');await ouvrirImport(page);
   assert.equal(await page.locator('main label.bt.j').count(),1,'un bouton plein : choisir un fichier');
-  await upload(page,'not a GPX','sortie.fit');await etat(page,/GPX/);
+  await upload(page,'not a GPX','sortie.fit');await etat(page,/FIT/);
   assert.equal(await page.locator('main [data-etat]').evaluate(e=>getComputedStyle(e).color===(()=>{const x=document.createElement('i');x.style.color='var(--erreur)';e.append(x);const c=getComputedStyle(x).color;x.remove();return c;})()),true,'le refus se voit');
-  await page.evaluate(()=>{const e=document.querySelector('main [data-fichier]');Object.defineProperty(e,'files',{configurable:true,value:[{name:'big.gpx',size:16*1024*1024}]});e.dispatchEvent(new Event('change',{bubbles:true}));});
-  await etat(page,/15\s*Mo/);
+  await page.evaluate(()=>{const e=document.querySelector('main [data-fichier]');Object.defineProperty(e,'files',{configurable:true,value:[{name:'big.gpx',size:41*1024*1024}]});e.dispatchEvent(new Event('change',{bubbles:true}));});
+  await etat(page,/40\s*Mo/);
   await reprendre(page);assert.equal(await page.locator('[data-k="durM"]').inputValue(),'27');
  }finally{await context.close();}
 });

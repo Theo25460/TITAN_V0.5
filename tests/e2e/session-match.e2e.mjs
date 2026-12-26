@@ -197,3 +197,150 @@ test("a typed session next to a GPX entry asks first with what differs, then kee
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+/* Mission R9 — « Compléter la séance existante ». Le faux compte suit le contrat de la migration 20261226090100, prouvé sur un vrai
+   PostgreSQL par sql/tests/300_complete_session.sql : lui seul dit ce qui est vide, et il ne remplit que cela. */
+async function saitCompleter(context) {
+  await context.route("**/rest/v1/rpc/titan_session_gaps_v1", (route) => {
+    const l = cloud.logs.find((x) => x.id === JSON.parse(route.request().postData()).p_id);
+    const vides = [l.unit === "min" && "distance", l.details.elevation === undefined && "elevation", !l.details.extras?.avg_hr && "avg_hr"].filter(Boolean);
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(vides) });
+  });
+  await context.route("**/rest/v1/rpc/titan_complete_session_v1", (route) => {
+    const p = JSON.parse(route.request().postData()), l = cloud.logs.find((x) => x.id === p.p_id);
+    cloud.calls.push(`complete:${JSON.stringify({ revision: p.p_revision, values: p.p_values, ref: p.p_ref })}`);
+    const c = { ...(l.details.completed || {}) };
+    for (const [champ, { value, source }] of Object.entries(p.p_values)) c[champ] = { value, unit: champ === "distance" ? "km" : champ === "elevation" ? "m" : undefined, source, ref: p.p_ref, at: new Date().toISOString() };
+    l.details = { ...l.details, completed: c, ...(c.elevation ? { elevation: c.elevation.value } : {}), ...(c.avg_hr ? { extras: { ...l.details.extras, avg_hr: c.avg_hr.value } } : {}) };
+    if (c.distance) Object.assign(l, { unit: "km", val: c.distance.value });
+    l.revision += 1;
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(l) });
+  });
+}
+const SORTIE = uuid(40);
+/** Une course venue de Santé Connect : 45 minutes, sans distance. */
+const sansDistance = () => row(SORTIE, { sport: "running", unit: "min", val: 45, date: at("2026-11-22T17:00:00Z"), created_at: at("2026-11-22T18:30:00Z"), details: { duration: 45, note: "Pluie fine" } });
+const saisirCourse = async (page) => {
+  await page.locator('[data-k="distance"]').waitFor();
+  await page.evaluate(() => {
+    const set = (k, v) => { const el = document.querySelector(`[data-k="${k}"]`); el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); };
+    set("distance", "8.2"); set("durH", "0"); set("durM", "46");
+  });
+  await quand(page, "other", { date: "2026-11-22", heure: "18:01" });
+  await page.locator('[data-act="save"]').click();
+  await page.locator(FEUILLE).waitFor();
+  return page.locator(FEUILLE);
+};
+
+test("R9: the second source completes the session already there: one session, its distance, and nothing the athlete wrote is replaced", async () => {
+  cloud = cloudState();
+  cloud.logs.push(sansDistance());
+  const { page, context, errors } = await device();
+  try {
+    await saitCompleter(context);
+    await signIn(page, "/training?sport=running");
+    const avant = await counted(page), dialog = await saisirCourse(page), dit = plat(await dialog.innerText());
+    for (const mots of ["À ajouter : distance 8,2 km.", "Compléter la séance", "Garder les deux", "Ne rien ajouter"]) assert.ok(dit.includes(mots), `« ${mots} » : ${dit}`);
+    await dialog.locator('[data-reponse="oui"]').click();
+    await page.locator(".toast", { hasText: "Séance complétée" }).waitFor();
+    assert.ok(!cloud.calls.some((c) => c.startsWith("submit:")), "aucune seconde séance n'est créée");
+    assert.deepEqual(JSON.parse(cloud.calls.find((c) => c.startsWith("complete:")).slice(9)), { revision: 1, values: { distance: { value: 8.2, source: "manual" } }, ref: null });
+    assert.equal(await counted(page), avant, "le journal compte toujours autant de séances");
+    const log = await page.evaluate((id) => window.state.history.find((l) => l.id === id), SORTIE);
+    assert.deepEqual([log.unit, log.val, log.details.duration, log.details.note], ["km", 8.2, 45, "Pluie fine"]);
+    assert.equal(await page.locator('[data-act="save"]').count(), 0, "la saisie est finie");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test("R9: « Garder les deux » still makes two sessions, and an account that does not know how to complete keeps the question of before", async () => {
+  for (const sait of [true, false]) {
+    cloud = cloudState();
+    cloud.logs.push(sansDistance());
+    const { page, context, errors } = await device();
+    try {
+      if (sait) await saitCompleter(context);
+      else await context.route("**/rest/v1/rpc/titan_session_gaps_v1", (route) => route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ code: "PGRST202", message: "Could not find the function public.titan_session_gaps_v1" }) }));
+      await signIn(page, "/training?sport=running");
+      const dialog = await saisirCourse(page);
+      assert.equal(await dialog.locator('[data-reponse="autre"]').count(), sait ? 1 : 0);
+      if (!sait) assert.ok(!plat(await dialog.innerText()).includes("Compléter"));
+      await Promise.all([page.waitForRequest("**/rest/v1/rpc/titan_submit_training_session"), dialog.locator(`[data-reponse="${sait ? "autre" : "oui"}"]`).click()]);
+      await page.waitForFunction(() => window.state.history.length === 5);
+      assert.deepEqual(JSON.parse(cloud.calls.find((c) => c.startsWith("submit:")).slice(7)).distinct_from, [SORTIE]);
+      assert.ok(!cloud.calls.some((c) => c.startsWith("complete:")));
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("R9: a linked import that knows the distance offers it from the sources sheet; the page then says where it comes from", async () => {
+  cloud = cloudState();
+  cloud.logs.push(sansDistance());
+  cloud.links.push({ ...cloud.links[0], external_id: "hc-run", log_id: SORTIE, linked_log_id: SORTIE, sport: "running", started_at: at("2026-11-22T17:01:00Z"), duration_minutes: 45, distance_km: 8.2, needs_review: false, reasons: [], decision: null });
+  const { page, context, errors } = await device();
+  try {
+    await saitCompleter(context);
+    await signIn(page, "/journal");
+    const bloc = await ouvrirSources(page, SORTIE);
+    await bloc.locator("[data-completer]").click();
+    await page.locator("[data-origine]").waitFor();
+    assert.equal(plat(await page.locator("[data-origine]").innerText()), "Complétée avec Santé Connect : distance.");
+    assert.deepEqual(JSON.parse(cloud.calls.find((c) => c.startsWith("complete:")).slice(9)), { revision: 1, values: { distance: { value: 8.2, source: "health_connect" } }, ref: "hc-run" });
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille"));
+    await page.locator('[data-action="menu"]').click();
+    await page.locator('dialog[open] [data-menu="sources"]').click();
+    await page.locator("dialog[open] .pg-source").first().waitFor();
+    assert.equal(await page.locator("dialog[open] [data-completer]").count(), 0, "une fois ajoutée, elle n'est plus proposée");
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+/** Une course de 46 minutes lue dans un GPX qui porte 151 battements par minute. */
+const avecCardio = () => `<gpx xmlns:g="x"><trk><type>running</type><trkseg>${Array.from({ length: 24 }, (_, i) => `<trkpt lat="${45 + i * 0.0032}" lon="6"><time>${new Date(Date.parse("2026-11-22T17:01:00Z") + i * 120000).toISOString()}</time><extensions><g:hr>151</g:hr></extensions></trkpt>`).join("")}</trkseg></trk></gpx>`;
+test("R7: a heart rate read in a file completes the session only with the health agreement; a refusal adds the rest", async () => {
+  for (const cas of ["refus", "accord", "fermée", "cardio seul, refus"]) {
+    cloud = cloudState();
+    const seul = cas === "cardio seul, refus";
+    cloud.logs.push(seul ? { ...sansDistance(), unit: "km", val: 8.2, details: { duration: 45, elevation: 12 } } : sansDistance());
+    const { page, context, errors } = await device();
+    try {
+      await saitCompleter(context);
+      await signIn(page, "/training?sport=running");
+      await page.evaluate((owner) => {
+        window.__ecrits = [];
+        // Comme le vrai client : ce que le compte reçoit revient avec la session suivante.
+        const user = { id: owner, user_metadata: {} };
+        window.titanClient.auth.getSession = async () => ({ data: { session: { user: structuredClone(user), access_token: "synthetic-token" } }, error: null });
+        window.titanClient.auth.updateUser = async ({ data }) => { window.__ecrits.push(data); Object.assign(user.user_metadata, data); return { data: { user: structuredClone(user) }, error: null }; };
+      }, OWNER);
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "sortie.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(avecCardio()) });
+      await page.locator("[data-gpx-summary]").waitFor();
+      await page.locator('[data-act="save"]').click();
+      const dialog = page.locator(FEUILLE);
+      await dialog.locator('[data-reponse="autre"]').waitFor();
+      assert.match(plat(await dialog.innerText()), /cardio moyen 151 bpm/, cas);
+      await dialog.locator('[data-reponse="oui"]').click();
+      const question = page.locator("dialog[open]").filter({ hasText: "Noter des données de santé" });
+      await question.waitFor();
+      assert.ok(!cloud.calls.some((c) => c.startsWith("complete:")), "rien ne part avant la réponse");
+      if (cas === "fermée") {
+        await page.keyboard.press("Escape");
+        await question.waitFor({ state: "detached" });
+      } else await question.getByRole("button", { name: cas === "accord" ? "J’accepte" : "Je refuse" }).click();
+      if (cas === "fermée" || seul) {
+        if (seul) await page.locator("#seance-status", { hasText: "Rien à ajouter sans la fréquence cardiaque." }).waitFor();
+        assert.equal(await page.locator('[data-act="save"]').isEnabled(), true, "la saisie reste");
+        assert.ok(!cloud.calls.some((c) => c.startsWith("complete:") || c.startsWith("submit:")), cas);
+      } else {
+        await page.locator(".toast", { hasText: "Séance complétée" }).waitFor();
+        const { values } = JSON.parse(cloud.calls.find((c) => c.startsWith("complete:")).slice(9));
+        assert.equal(values.distance.source, "gpx");
+        assert.deepEqual(values.avg_hr, cas === "accord" ? { value: 151, source: "gpx" } : undefined, cas);
+        assert.ok(!cloud.calls.some((c) => c.startsWith("submit:")), "aucune seconde séance");
+      }
+      assert.deepEqual((await page.evaluate(() => window.__ecrits)).map((e) => e.health_consent.granted), cas === "fermée" ? [] : [cas === "accord"], cas);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});

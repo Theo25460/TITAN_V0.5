@@ -179,12 +179,12 @@
   gestes["club-signaler"] = (b) => {
     const { id, annonce = "" } = b.dataset;
     let motif = "";
-    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase"))}</p>${UI.choix({ nom: T("motif"), liste: true, cercles: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
+    C.feuille({ titre: T(annonce ? "signalerAnnonce" : "signalerClub"), attrs: { "data-club-signaler": "" }, html: () => `<form class="cm-forme" data-forme="club-signaler" data-id="${esc(id)}" data-annonce="${esc(annonce)}" novalidate><p class="t-secondaire">${ecrire(T("signalerPhrase", { h: root.TitanAccords.SIGNALEMENT_HEURES }))}</p>${UI.choix({ nom: T("motif"), liste: true, cercles: true, actif: motif, options: C.motifs() })}${UI.champ({ id: "cm-precision", libelle: T("precision"), taille: "texte", clavier: "text", attrs: { name: "precision", maxlength: 300 } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("envoyerSignalement"), envoi: true })}</form>` })?.addEventListener("titan:choix", (e) => { motif = e.detail.choix; });
   };
   formes["club-signaler"] = async (f, champ) => {
     const motif = f.querySelector("[data-choix][aria-checked=true]")?.dataset.choix;
     if (!motif) { f.querySelector("[data-erreur]").textContent = CODES.BAD_REASON; return; }
-    const { ok } = await faire(f.querySelector("[type=submit]"), (j) => appeler("titan_club_report_v1", { p_club: f.dataset.id, p_announcement: f.dataset.annonce || null, p_reason: motif, p_details: champ("precision") || null }, j), { relire: false, dit: T("signale") });
+    const { ok } = await faire(f.querySelector("[type=submit]"), (j) => appeler("titan_club_report_v1", { p_club: f.dataset.id, p_announcement: f.dataset.annonce || null, p_reason: motif, p_details: champ("precision") || null }, j), { relire: false, dit: T("signale", { h: root.TitanAccords.SIGNALEMENT_HEURES }) });
     if (ok) C.fermer(f);
   };
 

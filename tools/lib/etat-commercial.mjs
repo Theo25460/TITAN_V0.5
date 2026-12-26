@@ -1,8 +1,11 @@
 // L'état commercial (tools/content/etat-commercial.json) et les phrases qui en dépendent. Les gabarits publics et les essais lisent ce fichier :
 // une valeur ne s'écrit qu'à un endroit. Tant que le vendeur est inconnu, les lignes d'identité restent celles que le propriétaire a gardées.
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
 export const ETAT = JSON.parse(readFileSync(new URL("../content/etat-commercial.json", import.meta.url), "utf8"));
+/** En combien d'heures un signalement est lu : écrit une seule fois, dans js/core/accords.js, avec les textes du site et de l'application. */
+export const SIGNALEMENT_HEURES = createRequire(import.meta.url)("../../js/core/accords.js").SIGNALEMENT_HEURES;
 const complet = (o, champs) => champs.every((c) => typeof o?.[c] === "string" && o[c].trim() !== "");
 
 /** Le vendeur est publiable quand son nom, son adresse, son téléphone et son immatriculation sont connus ; la TVA peut manquer. */

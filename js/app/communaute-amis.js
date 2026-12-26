@@ -182,7 +182,7 @@
     const { dans, id } = b.dataset, cibles = () => (C.signalables[dans]?.(id) || []).filter((c) => c.id);
     if (cibles().length) feuille({ titre: T("signalement.titre"), attrs: { "data-signalement": dans }, html: () => {
       const la = cibles(), gens = la.filter((c) => c.type === "profile" && !ami(c.id));
-      return la.length ? `<p class="t-secondaire">${ecrire(T("signalement.phrase"))}</p><div class="cm-liste">${la.map((c) => rangeeCible(c)).join("")}</div>${gens.length ? `<div class="cm-liste">${gens.map((c) => UI.rangee({ titre: T("signalement.bloquer", { nom: c.nom }), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": c.id, "data-nom": c.nom } })).join("")}</div>` : ""}` : null;
+      return la.length ? `<p class="t-secondaire">${ecrire(T("signalement.phrase", { h: root.TitanAccords.SIGNALEMENT_HEURES }))}</p><div class="cm-liste">${la.map((c) => rangeeCible(c)).join("")}</div>${gens.length ? `<div class="cm-liste">${gens.map((c) => UI.rangee({ titre: T("signalement.bloquer", { nom: c.nom }), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": c.id, "data-nom": c.nom } })).join("")}</div>` : ""}` : null;
     } });
   };
   /** Un motif, un seul envoi. Le serveur retrouve l'auteur et copie le texte lui-même. */
@@ -192,7 +192,7 @@
     if (!motif || !C.courant(j)) return;
     envoi.p_reason = motif;
     faire(null, (k) => (type === "message" ? rpc("titan_guild_message_report_v1", { p_message: id, ...envoi }, k)
-      : rpc("titan_content_report_v1", { p_kind: type, p_target_user: type === "profile" ? id : null, p_target_id: type === "profile" ? null : id, ...envoi }, k)), { dit: T("personneFeuille.signale"), relire: false });
+      : rpc("titan_content_report_v1", { p_kind: type, p_target_user: type === "profile" ? id : null, p_target_id: type === "profile" ? null : id, ...envoi }, k)), { dit: T("personneFeuille.signale", { h: root.TitanAccords.SIGNALEMENT_HEURES }), relire: false });
   };
 
   /* ---------- Les comptes bloqués ---------- */

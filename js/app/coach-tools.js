@@ -60,7 +60,7 @@
     const r = await C.choisir({ titre: T("messages.titreMessage"), actif: "", options: [{ id: "signaler", libelle: T("messages.signaler"), visuel: UI.icone("flag") }] });
     if (r !== "signaler") return;
     // Le serveur accepte quatre motifs ; aucun texte libre n'est envoyé.
-    C.confirmer({ titre: T("messages.signalerTitre"), phrase: T("messages.signalerPhrase"), oui: T("messages.signaler"), danger: true }, (j) => C.rpc("", { p_message: id, p_reason: "other" }, j, "titan_coach_message_report_v1", true), { dit: T("messages.signale"), relit: false });
+    C.confirmer({ titre: T("messages.signalerTitre"), phrase: T("messages.signalerPhrase", { h: root.TitanAccords.SIGNALEMENT_HEURES }), oui: T("messages.signaler"), danger: true }, (j) => C.rpc("", { p_message: id, p_reason: "other" }, j, "titan_coach_message_report_v1", true), { dit: T("messages.signale", { h: root.TitanAccords.SIGNALEMENT_HEURES }), relit: false });
   };
   C.gestes["data-ct-feedback"] = (b, id) => C.retours?.ouvrir(id, b);
 

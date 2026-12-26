@@ -147,12 +147,12 @@ test("C2-10: a draft kept from before (no distance read) says « Distance saisie
   expect(gpxKindLabel({ kind: "incomplete" })).toBe("Trace à l’horodatage incomplet");
 });
 
-test.each(["sortie.fit", "activity.tcx", "trace.kml", "export.xml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
+test.each(["photo.jpg", "trace.kml", "export.xml"])("a file of another format (%s) says which formats TITAN reads, and is not read", async (name) => {
   const read = pickFile(name, "binary");
   show({ sport: "running", importGpx: true });
-  // E4.1 (E2 R-29): the website's words, with the refused extension.
-  const ext = name.slice(name.lastIndexOf("."));
-  expect(await screen.findByText(`Format non pris en charge (${ext}). Format attendu : un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.`)).toBeTruthy();
+  // R9: FIT and TCX are read too; the words are the website's.
+  expect(await screen.findByText("Choisis un fichier GPX, FIT ou TCX.")).toBeTruthy();
+  // The route library still reads GPX only, and says so (routeLibrary.test.tsx).
   expect(GPX_FORMAT).toBe("Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.");
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByTestId("gpx-preview")).toBeNull();

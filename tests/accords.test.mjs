@@ -97,6 +97,16 @@ test("une correction : poser une valeur demande l'accord, l'effacer ne le demand
   assert.equal(A.effacerSante({ extras: { cadence: 170 } }), null);
 });
 
+test("« Compléter la séance » : sans accord, tout s'ajoute sauf la santé", () => {
+  const valeurs = { distance: { value: 8.2, source: "fit" }, avg_hr: { value: 151, source: "fit" } };
+  assert.equal(A.ajoutPourEnvoi(valeurs, A.repondreSante(true, QUAND)), valeurs);
+  for (const meta of [null, {}, A.repondreSante(false, QUAND)]) assert.deepEqual(A.ajoutPourEnvoi(valeurs, meta), { distance: valeurs.distance });
+  assert.deepEqual(A.ajoutPourEnvoi({ avg_hr: valeurs.avg_hr }, null), {}, "rien d'autre : rien ne part");
+  assert.equal(A.porteSante({ extras: valeurs }), true, "la question se pose sur ces valeurs");
+  // Une séance déjà complétée garde la source de chaque valeur : la fréquence cardiaque s'y retire aussi.
+  assert.equal(A.porteSante(A.sansSante({ extras: { avg_hr: "151" }, completed: { avg_hr: valeurs.avg_hr, distance: valeurs.distance } })), false);
+});
+
 test("les champs de santé du module sont ceux du catalogue des sports", () => {
   const ids = [...new Set(require("../js/core/sports-catalog.js").flatMap((ligne) => (ligne[7] || []).map((champ) => champ.id)))];
   assert.ok(ids.length > 50, "le catalogue est bien lu");

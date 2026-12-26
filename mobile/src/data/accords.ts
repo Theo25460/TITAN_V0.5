@@ -104,6 +104,10 @@ export async function detailsToSend<T>(owner: string, meta: Meta | null | undefi
 export async function patchToSend<T extends { extras?: Record<string, unknown> }>(owner: string, meta: Meta | null | undefined, patch: T): Promise<T> {
   return Accords.porteSante({ extras: patch.extras }) ? Accords.patchPourEnvoi(patch, await answered(owner, meta ?? {})) : patch;
 }
+/** « Compléter la séance »: the values that may leave, possibly none. */
+export async function completionToSend<T extends object>(owner: string, meta: Meta | null | undefined, values: T): Promise<Partial<T>> {
+  return Accords.porteSante({ extras: values }) ? Accords.ajoutPourEnvoi(values, await answered(owner, meta ?? {})) : values;
+}
 /** « Le point de la semaine » is health data as a whole: it leaves with the agreement or not at all. */
 export async function requireHealth(owner: string): Promise<void> {
   if (account?.id !== owner || !Accords.santeAccordee(await answered(owner, account.user_metadata ?? {}))) throw Object.assign(new Error("HEALTH_CONSENT_REQUIRED"), { code: "HEALTH_CONSENT_REQUIRED" });

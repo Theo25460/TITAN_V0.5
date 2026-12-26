@@ -34,7 +34,7 @@ deux comptes isolés ; 239 recréées (1 archivée et 1 de moins de 30 jours éc
 
 | Colonne (en-têtes acceptés) | Obligatoire | Formats lus |
 |---|---|---|
-| `date` (date, jour, activity date, start date) | oui | `JJ/MM/AAAA`, `MM/JJ/AAAA` (choix ou détection), `AAAA-MM-JJ`, ISO avec fuseau |
+| `date` (date, jour, activity date, start date) | oui | `JJ/MM/AAAA`, `MM/JJ/AAAA` (choix ou détection), `AAAA-MM-JJ`, `3 oct. 2026, 07:12`, ISO avec fuseau |
 | `heure` (heure, time) | oui, sauf choix « placer à midi » | `07:15`, `7h15`, `07:15:30`, `6:05 PM` |
 | `sport` (sport, activité, activity type, type) | oui | libellé, alias ou identifiant TITAN ; types Strava ; sinon « à classer » |
 | `durée` (durée, durée (min), durée (s), duration, moving time) | oui | `52`, `52 min`, `0:52:10`, `1:05` (h:mm), `1h05`, `3120 s` |
@@ -49,6 +49,10 @@ l’appareil par défaut) : une heure sautée au passage à l’heure d’été 
 sa première occurrence. Le site permet de choisir chaque colonne ; Android lit les en-têtes reconnus et renvoie vers le site sinon.
 Préréglage **Strava** (`activities.csv` de l’archive) : dates UTC, temps en mouvement (sinon temps écoulé), colonne « Distance » en
 mètres quand elle existe.
+L’archive d’un compte en français est lue aussi (R9) : titres (« Date de l’activité », « Type d’activité »…), dates
+(« 3 oct. 2026, 07:12:05 ») et types (« Sortie à vélo »). Les références restent les mêmes que dans l’archive anglaise : la même
+archive importée dans les deux langues ne double rien. Un titre de durée inconnu est retrouvé par sa place, entre le temps écoulé et
+la distance détaillée. Ces titres sont déduits, sans source qui les confirme : à vérifier avec une vraie archive.
 
 ## Déroulé et règles
 

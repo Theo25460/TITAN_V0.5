@@ -439,6 +439,13 @@ test("privacy: the limits and the device-side features the policy quotes are the
   // Health Connect: the two data types the policy names are the only ones the application may read.
   const granted = config.slice(config.indexOf("permissions: ["), config.indexOf("blockedPermissions: ["));
   assert.deepEqual([...granted.matchAll(/android\.permission\.health\.([A-Z_]+)/g)].map((m) => m[1]).sort(), ["READ_EXERCISE", "READ_STEPS"]);
+  // R9: a third one, the distance, exists only in a build that asks for it by name. No build does by default, and the packaging check
+  // refuses it otherwise: the day the default changes, the policy must name the distance first.
+  assert.match(config, /const HEALTH_DISTANCE = process\.env\.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1" \? \["android\.permission\.health\.READ_DISTANCE"\] : \[\];/);
+  assert.equal([...config.matchAll(/android\.permission\.health\.(?!READ_EXERCISE|READ_STEPS)/g)].length, 1, "no other health permission anywhere in the configuration");
+  const build = read(".github/workflows/android-native.yml");
+  assert.match(build, /health_distance:\n(?: {8}.*\n)*? {8}default: false\n/);
+  assert.match(build, /android\.permission\.health\.\(READ_STEPS\|READ_EXERCISE\)\\b/, "the package check still refuses any other health permission");
   assert.ok(privacy.includes("TITAN ne lit ni le rythme cardiaque, ni le sommeil, ni les calories, ni le poids, ni la position, et n’écrit rien dans Santé Connect"));
   // GPS library: the two ceilings of the server.
   const routes = sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'ROUTE_LIMIT'")).at(-1));

@@ -43,7 +43,7 @@ venaient de sessions d'agents).
 | Ancienne interface, à ne pas étendre | `js/main.js`, `js/ui.js`, `js/titan_features.js`, `css/ascension*.css` |
 | Paiements, itinéraires, assistance | `functions/` |
 | Application Android et iPhone | `mobile/`. Lire d'abord `mobile/AGENTS.md` |
-| Base | `supabase/migrations/` ; `supabase/proposed/` est vide depuis R4 et ne sert qu'à un essai. `supabase/release-v2-10`, `release-v2-11`, `release-v2-12` et `release-v2-13` ne sont pas appliquées. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
+| Base | `supabase/migrations/` ; `supabase/proposed/` est vide depuis R4 et ne sert qu'à un essai. `supabase/release-v2-10`, `release-v2-11`, `release-v2-12`, `release-v2-13` et `release-v2-14` ne sont pas appliquées. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
 | Pages publiques (racine, `en/`, `de/`) | Produites par `tools/build-public-site.mjs`, `tools/build-public-i18n.mjs` et `tools/build-public-docs.mjs` : modifier le gabarit, puis régénérer |
 
 `README.md`, `docs/ARCHITECTURE.md` et `TITAN_REPRISE_CONTEXTE.md` décrivent en partie une ancienne version.

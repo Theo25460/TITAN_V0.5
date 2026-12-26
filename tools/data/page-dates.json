@@ -169,7 +169,7 @@
  },
  "/legal_privacy": {
   "date": "2026-12-26",
-  "hash": "9d87da46c6bfbfc4"
+  "hash": "0477fcdaf7f65584"
  },
  "/legal_cgu": {
   "date": "2026-12-26",
@@ -209,7 +209,7 @@
  },
  "/en/privacy": {
   "date": "2026-12-26",
-  "hash": "0386f6b821af098b"
+  "hash": "a258056dcb22f7c5"
  },
  "/de/": {
   "date": "2026-12-25",
@@ -229,6 +229,6 @@
  },
  "/de/datenschutz": {
   "date": "2026-12-26",
-  "hash": "1a7b841eaf5eb887"
+  "hash": "4c708a60f7ab1ac4"
  }
 }

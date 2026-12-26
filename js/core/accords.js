@@ -16,6 +16,9 @@
   // Un compte né à partir de ce jour a déclaré son âge à l'inscription. S'il ne l'a pas fait (retour de Google interrompu), la question
   // passe avant le reste. Un compte plus ancien peut répondre plus tard ; en attendant, il ne voit aucune publicité.
   const AGE_DEPUIS = "2026-12-26T00:00:00Z";
+  // En combien d'heures l'équipe lit un signalement. Le seul endroit où changer cette durée : le site, l'application et les pages publiques la
+  // lisent ici (puis « node tools/build-public-docs.mjs », et une nouvelle version des pages légales).
+  const SIGNALEMENT_HEURES = 24;
   const CHAMPS_SANTE = Object.freeze(["avg_hr", "pain_before", "pain_after"]);
   const iso = (/** @type {number} */ quand) => new Date(quand).toISOString();
   const objet = (/** @type {unknown} */ v) => (v && typeof v === "object" ? /** @type {Record<string, any>} */ (v) : null);
@@ -71,13 +74,16 @@
     const { extras, ...reste } = patch, garde = Object.fromEntries(Object.entries(extras).filter(([k, v]) => !CHAMPS_SANTE.includes(k) || !rempli(v)));
     return Object.keys(garde).length ? { ...reste, extras: garde } : reste;
   }
+  /** Ce qui part au serveur pour « Compléter la séance » ({ distance, elevation, avg_hr }) : sans accord, rien de la santé. L'objet peut être vide.
+      @param {Record<string, any>} valeurs @param {Meta|null|undefined} meta @returns {Record<string, any>} */
+  const ajoutPourEnvoi = (valeurs, meta) => (santeAccordee(meta) ? valeurs : Object.fromEntries(Object.entries(valeurs).filter(([k]) => !CHAMPS_SANTE.includes(k))));
   /** La correction qui efface les données de santé d'une séance déjà enregistrée, ou null s'il n'y en a pas. @param {Details|null|undefined} details */
   function effacerSante(details) {
     const x = objet(details?.extras), la = x ? CHAMPS_SANTE.filter((k) => rempli(x[k])) : [];
     return la.length ? { extras: Object.fromEntries(la.map((k) => [k, null])) } : null;
   }
 
-  const api = { AGE_MIN, AGE_PUBLICITE, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, publicitePermise, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, effacerSante };
+  const api = { AGE_MIN, AGE_PUBLICITE, CONDITIONS_VERSION, SANTE_VERSION, TRANCHES, AGE_DEPUIS, SIGNALEMENT_HEURES, CHAMPS_SANTE, ageDe, declarerAge, ageManque, ageObligatoire, publicitePermise, accepterConditions, santeDe, santeAccordee, repondreSante, plusRecente, porteSante, sansSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, effacerSante };
   /** @type {any} */ (root).TitanAccords = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -53,7 +53,9 @@
     return rangs.join("");
   }
 
-  const fichier = (classe, libelle) => `<label class="${classe}">${UI.icone("upload")}<span>${ecrire(texte(libelle))}</span><input type="file" class="hors-ecran" accept=".gpx,application/gpx+xml" data-fichier aria-label="${esc(texte("nouvelle.importerTitre"))}"></label>`;
+  /** Les fichiers de montre. Un téléphone Android ne connaît pas les noms « .fit » et « .tcx » : les genres génériques les laissent choisir. */
+  const FICHIERS = ".gpx,.tcx,.fit,application/gpx+xml,application/vnd.garmin.tcx+xml,application/vnd.ant.fit,application/octet-stream,application/xml,text/xml";
+  const fichier = (classe, libelle) => `<label class="${classe}">${UI.icone("upload")}<span>${ecrire(texte(libelle))}</span><input type="file" class="hors-ecran" accept="${FICHIERS}" data-fichier aria-label="${esc(texte("nouvelle.importerTitre"))}"></label>`;
 
   /** Le contenu de la feuille et de la page. importer : l'import est ouvert à ce compte (drapeau screens.activityhub). */
   function contenu({ logs = [], routines = [], favoris = [], attente = {}, importer = false, now = Date.now() } = {}) {
@@ -117,20 +119,20 @@
   const clicSimple = (e) => e.target instanceof Element && !e.defaultPrevented && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
   /* ---------- Un fichier ----------
-     Le sport écrit par la montre ou l'application (« running », « Ride », et les nombres de Strava) ; sinon le dernier sport de distance. */
-  const TYPES = [[/^(9|run|running|street_running|road_running|course.*|jogging)$/, "running"], [/^(trail|trail_run|trail_running)$/, "trail"], [/^(1|ride|biking|cycling|bike|road_biking|road_cycling|cyclisme|velo)$/, "cycling"],
-    [/^(gravel|gravel_ride|gravel_cycling)$/, "gravel"], [/^(mtb|mountain_bike.*|mountain_biking|vtt)$/, "mountain_bike"], [/^(4|hike|hiking|randonnee)$/, "hiking"], [/^(10|walk|walking|marche)$/, "walking"], [/^(kayak|kayaking)$/, "kayak"],
-    [/^(nordic_walking|nordic_walk)$/, "nordic_walk"], [/^(backcountry_ski|ski_touring)$/, "ski_touring"], [/^(nordic_ski|cross_country_skiing)$/, "cross_country_skiing"], [/^(rowing)$/, "rowing"], [/^(snowshoe|snowshoeing)$/, "snowshoeing"]];
-  function sportDuFichier(gpx, { logs = [] } = {}) {
-    const dit = /<type>\s*(?:<!\[CDATA\[)?([^<\]]{1,60})/i.exec(String(gpx || ""))?.[1] || "";
-    const mot = plier(dit).trim().replace(/[\s-]+/g, "_");
+     Le sport écrit par la montre ou l'application (js/core/activity-file.js) ; sinon le dernier sport de distance. */
+  const lecteur = () => root.TitanActivityFile || (typeof require === "function" ? require("../core/activity-file.js") : null);
+  /** partie : ce que le lecteur a trouvé (js/core/activity-file.js). Sans elle, le mot du sport se cherche dans le texte du GPX. */
+  function sportDuFichier(gpx, { logs = [], partie = null } = {}) {
+    if (connu(partie?.sport)) return partie.sport;
+    const dit = partie ? partie.mot || "" : lecteur().motDuGpx(gpx), mot = plier(dit).trim().replace(/[\s-]+/g, "_");
     const distance = (id) => connu(id) && S().formOf(id) === "distance";
-    const trouve = TYPES.find(([forme]) => forme.test(mot))?.[1] || (distance(mot) ? mot : "");
+    const trouve = lecteur().sportDuMot(dit) || (distance(mot) ? mot : "");
     return distance(trouve) ? trouve : parDate(logs).find((l) => distance(l.sport))?.sport || "running";
   }
 
   /* D'une autre page, le fichier choisi attend dans le navigateur le temps d'ouvrir la saisie. Il n'y reste pas : la saisie le retire en
-     le lisant, un changement de compte l'efface, et il ne vaut que cinq minutes et pour ce compte. */
+     le lisant, un changement de compte l'efface, et il ne vaut que cinq minutes et pour ce compte. Un fichier partagé avec TITAN arrive au
+     même endroit (sw.js) ; il ne connaît pas encore de compte. */
   const BASE = "titan_import_v1", RAYON = "fichier", VALABLE = 5 * 60000;
   const ouvrirBase = () => new Promise((ok, non) => {
     const r = indexedDB.open(BASE, 1);
@@ -153,7 +155,7 @@
   async function reprendre() {
     try {
       const v = await rayon("readwrite", (r) => { const lu = r.get(1); r.delete(1); return lu; });
-      return v && v.compte === compte() && Date.now() - v.a < VALABLE && v.f instanceof Blob ? new File([v.f], v.nom || "import.gpx", { type: v.f.type }) : null;
+      return v && (v.partage || v.compte === compte()) && Date.now() - v.a < VALABLE && v.f instanceof Blob ? new File([v.f], v.nom || "import.gpx", { type: v.f.type }) : null;
     } catch { return null; }
   }
 
@@ -212,7 +214,7 @@
     return d;
   }
 
-  const api = { aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
+  const api = { FICHIERS, aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
   root.TitanNouvelle = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

@@ -5,7 +5,6 @@
   "age": { "minimum": 13, "publicite": 15 },
   "vendeur": { "nom": null, "adresse": null, "telephone": null, "immatriculation": null, "tva": null },
   "mediateur": { "nom": null, "adresse": null, "site": null },
-  "signalement": { "lecture_heures": 24 },
   "hebergeurs": {
     "site": { "nom": "Netlify, Inc.", "adresse": "101 2nd Street, San Francisco, CA 94105, États-Unis", "telephone": "+1 415 323 3482", "web": "netlify.com", "source": "netlify.com/legal/terms-of-use et netlify.com/pdf/self-serve-subscription-agreement.pdf, lus par la recherche web le 26/12/2026" },
     "donnees": { "nom": "Supabase Pte. Ltd.", "adresse": "65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513", "telephone": null, "web": "supabase.com", "source": "supabase.com/terms, lu par la recherche web le 26/12/2026 ; à comparer au nom écrit sur la facture" }

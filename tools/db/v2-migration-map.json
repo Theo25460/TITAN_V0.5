@@ -196,6 +196,16 @@
         "20261226080100",
         "20261226080200"
       ]
+    },
+    {
+      "name": "v2-14",
+      "applied": null,
+      "title": "Compléter une séance avec une autre source (mission R9)",
+      "requires": "v2-13 (et le calcul de l'effort de R4, v2-11). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
+      "out": "supabase/release-v2-14",
+      "versions": [
+        "20261226090100"
+      ]
     }
   ],
   "migrations": [
@@ -1232,6 +1242,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "The first weeks of an account in six figures, read by an administrator only. Counts, no account. Read only.",
+      "edit": null
+    },
+    {
+      "lot": "R9",
+      "bundle": "v2-14",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226090100_complete_session.sql",
+        "version": "20261226090100",
+        "package": "supabase/release-v2-14",
+        "present": true,
+        "sha256": "7f6a9aa0dfd3e05d8d81c61d469531dd8dd5b050c89f477162d7c9bda619f8dd"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it.",
       "edit": null
     }
   ]

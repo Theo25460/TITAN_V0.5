@@ -57,7 +57,7 @@ test("every first-party address written in a built script or stylesheet carries 
       found.push(`${file} -> ${target.pathname}`);
     }
   }
-  for (const expected of ["js/app/seance.js -> /js/core/gpx-worker.js", "js/core/gpx-worker.js -> /js/core/gpx.js", "js/app/moment.js -> /js/app/balise.js", "js/app/assistance.js -> /js/config.js", "js/play-store.js -> /css/play-store.css", "css/design-system.css -> /css/fonts.css"]) {
+  for (const expected of ["js/app/seance.js -> /js/core/gpx-worker.js", "js/core/gpx-worker.js -> /js/core/gpx.js", "js/core/gpx-worker.js -> /js/core/activity-file.js", "js/core/gpx-worker.js -> /js/core/fit.js", "js/app/moment.js -> /js/app/balise.js", "js/app/assistance.js -> /js/config.js", "js/play-store.js -> /css/play-store.css", "css/design-system.css -> /css/fonts.css"]) {
     assert.ok(found.includes(expected), `${expected} is no longer found: the scan lost a reference the code still makes`);
   }
   // Vendor files are versioned by their file name and left as written.
@@ -72,6 +72,8 @@ test("the offline shell holds the stamped addresses the code requests, and every
   assert.ok(precache.includes(worker), "the worker is precached under the address seance.js requests");
   const parser = readFileSync(ROOT + "dist/js/core/gpx-worker.js", "utf8").match(/importScripts\('([^']+)'\)/)[1];
   assert.ok(precache.includes(parser), "what the worker imports is precached under the address it requests");
+  // Le lecteur de montre aussi, et le lecteur FIT que le travailleur ne demande qu'à l'ouverture d'un tel fichier : hors ligne, il doit être là.
+  for (const [, demande] of readFileSync(ROOT + "dist/js/core/gpx-worker.js", "utf8").matchAll(/importScripts\('([^']+)'\)/g)) assert.ok(precache.includes(demande), `${demande} is precached`);
   for (const url of precache) {
     const path = url.split("?")[0];
     const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;

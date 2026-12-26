@@ -73,6 +73,8 @@
     if (!A.porteSante({ extras: patch?.extras })) return patch;
     return A.patchPourEnvoi(patch, await metaDe(session));
   }
+  /** « Compléter la séance » : les valeurs qui peuvent partir, peut-être aucune. */
+  const ajoutPourEnvoi = async (valeurs, session) => (A.porteSante({ extras: valeurs }) ? A.ajoutPourEnvoi(valeurs, await metaDe(session)) : valeurs);
   async function metaDe(session) {
     const id = session?.user?.id, meta = session?.user?.user_metadata, tout = reponse(id, meta);
     if (!A.santeAccordee(tout)) return tout;
@@ -98,7 +100,7 @@
     location.replace(`/login?age=1&next=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
   }
 
-  root.TitanAccordsCompte = { accordee, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, exiger, reprendre, age, declarerAge, verifierAge };
+  root.TitanAccordsCompte = { accordee, reponse, repondreSante, demanderSante, pourEnvoi, patchPourEnvoi, ajoutPourEnvoi, exiger, reprendre, age, declarerAge, verifierAge };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", verifierAge);
   else verifierAge();
 })(window);
