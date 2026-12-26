@@ -94,7 +94,7 @@
     const tete = `<header><h2 class="t-section" id="ac-dernieres">${ecrire(T("dernieres"))}</h2><a class="ac-tout" href="/journal">${ecrire(texte("commun.toutVoir"))}</a></header>`;
     if (!large) return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<div>${liste.slice(0, 2).map((l) => K().rangee(l)).join("")}</div></section>`;
     const c = (cle) => `<th scope="col">${ecrire(T(`colonnes.${cle}`))}</th>`;
-    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
+    const lignes = liste.slice(0, 4).map((l) => { const m = K().mesure(l); return `<tr><th scope="row"><a href="${esc(K().adresse(K().idOf(l)))}" data-open="${esc(K().idOf(l))}">${visuel(l.sport)}<span class="t-ligne">${ecrire(root.TitanNouvelle?.titre(l) ?? SP().label(l.sport))}</span></a></th><td>${ecrire(majuscule(F().relativeDay(root.TitanTraining.at(l))))}</td><td>${ecrire(m.duree)}</td><td class="t-ligne">${ecrire(m.valeur)}</td><td>${ecrire(m.sous)}</td></tr>`; }).join("");
     return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 

@@ -22,6 +22,8 @@ begin
     'cordeeRelays','cordeeRelayTurns','cordeeSuites','cordeeTitles','clubs','clubAgenda','clubMatches','clubSeasons',
     -- V1.9 coaching
     'coachAssignments','coachMessages','coachFeedback','coachPlans','coachPrograms','coachReviewDrafts','coachCycleReports','coachGroups',
+    -- N2 session library
+    'sessionTemplates','customExercises',
     -- N5 the Atlas
     'atlas'
   ]) k where not ex ? k;

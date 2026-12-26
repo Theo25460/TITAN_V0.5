@@ -84,11 +84,14 @@
     }
     if ("exercises" in patch) {
       row.details.exercises = summarizeExercises(patch.exercises);
-      const volume = row.details.exercises.reduce((n, ex) => n + ex.volume, 0);
-      row.val = volume || row.details.exercises.reduce((n, ex) => n + ex.totalReps, 0);
-      row.unit = volume ? "kg" : "reps";
-      row.details.unitOverride = row.unit;
-      row.details.val1 = row.val;
+      // N2 : à plusieurs sports, la ligne garde ses minutes ou ses kilomètres ; ses séries n'en sont qu'une partie.
+      if (!window.TitanStructure?.estCombinee(log)) {
+        const volume = row.details.exercises.reduce((n, ex) => n + ex.volume, 0);
+        row.val = volume || row.details.exercises.reduce((n, ex) => n + ex.totalReps, 0);
+        row.unit = volume ? "kg" : "reps";
+        row.details.unitOverride = row.unit;
+        row.details.val1 = row.val;
+      }
     }
     if ("extras" in patch) row.details.extras = { ...(row.details.extras || {}), ...patch.extras };
     if ("duration" in patch) {

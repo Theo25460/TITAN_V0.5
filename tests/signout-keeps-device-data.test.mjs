@@ -79,7 +79,7 @@ test("account erasure and sign-out remove the onboarding heading keys of that ow
 const SEUL_ICI = (id) => ({
   [`titan_live_v1:${id}`]: "{\"state\":{}}", [`titan_live_settle_v1:${id}`]: "[]", [`titan.gps.marker.v1:${id}`]: "{}", [`titan.gps.rec.v2:${id}`]: "{}",
   [`titan.gps.follow.v1:${id}`]: "{}", [`titan.routes.meta.v1:${id}`]: "{}", [`titan.places.v1:${id}`]: "[{\"id\":\"p\",\"dirty\":true}]",
-  [`titan.routes.offline.v1:${id}`]: "{\"items\":[{\"id\":\"r\",\"queued\":true}]}", [`titan.routes.offline.v1:${id}:r`]: "{}",
+  [`titan_library_v1:${id}`]: "{\"v\":1}", [`titan.routes.offline.v1:${id}`]: "{\"items\":[{\"id\":\"r\",\"queued\":true}]}", [`titan.routes.offline.v1:${id}:r`]: "{}",
 });
 const COPIES = (id) => ({ [`titan.gps.prefs.v1:${id}`]: "{}", [`titan_goals_v1:${id}`]: "[]", titan_data_cache_v2: "{}" });
 

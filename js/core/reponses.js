@@ -13,6 +13,9 @@
   const G = () => root.TitanProgression;
   const S = () => root.TitanSports;
   const I = () => root.TitanInsights;
+  // N2 : une séance combinée se lit partie par partie (js/core/structure.js). Sans ce module, le journal est lu tel quel.
+  const duSport_ = (logs, sport) => root.TitanStructure?.duSport(logs, sport) ?? logs.filter((l) => !sport || l.sport === sport);
+  const sportsDe = (l) => root.TitanStructure?.sportsDe(l) ?? [l.sport];
 
   const PERIODES = ["4s", "3m", "6m", "1a", "tout"];
   const SEMAINES = { "4s": 4, "3m": 12, "6m": 26 };
@@ -182,7 +185,7 @@
 
   function tempsParSport(logs, decoupage, now) {
     const jours = (now.getTime() - decoupage.tranches[0].debut.getTime()) / JOUR;
-    const f = Q().familyShare(logs, { now, days: jours });
+    const f = Q().familyShare(root.TitanStructure?.partager(logs) ?? logs, { now, days: jours });
     if (!f.total) return null;
     return { id: "temps", forme: "parts", mesure: "min", total: f.total, parts: f.sports.map((s) => ({ sport: s.sport, nom: s.label, famille: S().familyOf(s.sport), minutes: Math.round(s.minutes), seances: s.sessions, part: s.minutes / f.total })) };
   }
@@ -203,14 +206,14 @@
   /** Les sports du carnet, le plus pratiqué d'abord. */
   function sports(logs, now = new Date()) {
     const par = new Map();
-    for (const l of P().activeLogs(logs, now)) par.set(l.sport, (par.get(l.sport) || 0) + 1);
+    for (const l of P().activeLogs(logs, now)) for (const sport of sportsDe(l)) par.set(sport, (par.get(sport) || 0) + 1);
     return [...par.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([sport, seances]) => ({ sport, seances, nom: S().label(sport), famille: S().familyOf(sport), forme: S().formOf(sport) }));
   }
 
   /** @param {any[]} logs @param {{ sport?: string | null, periode?: string, now?: Date }} [options] */
   function construire(logs, { sport = null, periode = "3m", now = new Date() } = {}) {
     const p = PERIODES.includes(periode) ? periode : "3m";
-    const tous = P().activeLogs(logs, now), duSport = sport ? tous.filter((l) => l.sport === sport) : tous;
+    const tous = P().activeLogs(logs, now), duSport = duSport_(tous, sport);
     const decoupage = decoupe(p, duSport, now), debut = decoupage.tranches[0].debut.getTime();
     const ici = duSport.filter((l) => quand(l) >= debut), forme = sport ? S().formOf(sport) : null;
     const base = { sport: sport || null, forme, famille: sport ? S().familyOf(sport) : null, periode: p, pas: decoupage.pas, tranches: decoupage.tranches, seances: ici.length, manque: Math.max(0, SEUIL - duSport.length), periodeVide: duSport.length >= SEUIL && !ici.length, totaux: totaux(ici, now), estimees: Math.round(somme(ici.map(estimee))), reponses: [] };
@@ -225,7 +228,7 @@
     else if (forme === "distance" && ici.some((l) => km(l) > 0)) reponses = [sommes("volume", "km", km), allure(ici, sport, decoupage, now)];
     else if (forme === "swim" && ici.some((l) => metres(l) > 0)) reponses = [sommes("volume", "m", metres), allure(ici, sport, decoupage, now)];
     else reponses = [sommes("temps", "min", minutes), effortRessenti(ici, decoupage)];
-    base.reponses = [...reponses, programme(dansLaPeriode, sport, decoupage, now, premiere)].filter(Boolean);
+    base.reponses = [...reponses, programme(root.TitanStructure?.partager(dansLaPeriode) ?? dansLaPeriode, sport, decoupage, now, premiere)].filter(Boolean);
     return base;
   }
 
@@ -235,7 +238,7 @@
   function comparaison(logs, { sport = null, periode = "3m", now = new Date() } = {}) {
     const semaines = SEMAINES[periode], lundi = F().weekStart(now);
     if (!semaines) return null;
-    const siens = P().activeLogs(logs, now).filter((l) => !sport || l.sport === sport), milieu = F().addDays(lundi, -7 * semaines), debut = F().addDays(milieu, -7 * semaines);
+    const siens = duSport_(P().activeLogs(logs, now), sport), milieu = F().addDays(lundi, -7 * semaines), debut = F().addDays(milieu, -7 * semaines);
     if (!siens.some((l) => quand(l) < milieu.getTime())) return null;
     return { semaines, debut, recent: totaux(dans(siens, { debut: milieu, fin: lundi }), now), avant: totaux(dans(siens, { debut, fin: milieu }), now) };
   }
@@ -260,7 +263,7 @@
   /** Les records d'un sport : { liste, dernier }. La date et la séance sont celles du jour où la marque est tombée, pas de la dernière à l'égaler. gain est un nombre strictement positif dans l'unité du record, ou null.
       @param {any[]} logs @param {{ sport: string, now?: Date }} options */
   function records(logs, { sport, now = new Date() }) {
-    const siens = P().activeLogs(logs, now).filter((l) => l.sport === sport), par = suites(siens, sport, now);
+    const siens = duSport_(P().activeLogs(logs, now), sport), par = suites(siens, sport, now);
     const liste = I().records(siens, sport, now.getTime()).map((r) => {
       const suite = par.get(r.id) || [], prise = suite.at(-1) || { date: new Date(r.log.date), log: r.log }, avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
       return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: prise.log, date: prise.date, avant, gain: ecart > 0 ? ecart : null, suite };
@@ -326,7 +329,7 @@
   /** Une mesure en barres sur la période, ou null si elle n'existe pas. @param {any[]} logs @param {string} id @param {{ sport?: string | null, periode?: string, now?: Date }} [options] */
   function mesure(logs, id, { sport = null, periode = "3m", now = new Date() } = {}) {
     if (!Object.hasOwn(MESURES, id)) return null;
-    const p = PERIODES.includes(periode) ? periode : "3m", siens = P().activeLogs(logs, now).filter((l) => !sport || l.sport === sport);
+    const p = PERIODES.includes(periode) ? periode : "3m", siens = duSport_(P().activeLogs(logs, now), sport);
     const decoupage = decoupe(p, siens, now), ici = siens.filter((l) => quand(l) >= decoupage.tranches[0].debut.getTime()), [unite, de] = MESURES[id];
     return { ...volume(id, unite, ici, de, decoupage, p, siens, now), pas: decoupage.pas, tranches: decoupage.tranches, estimees: id === "temps" ? Math.round(somme(ici.map(estimee))) : 0 };
   }

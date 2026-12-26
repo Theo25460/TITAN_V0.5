@@ -210,9 +210,19 @@
     {
       "name": "v2-15",
       "applied": null,
-      "title": "L'Atlas des passeurs, première région (mission N5)",
-      "requires": "v2-14 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+      "title": "Séance structurée, modèles et exercices à soi (mission N2)",
+      "requires": "v2-14. Les applications marchent avec et sans ce paquet : sans lui, les modèles et les exercices restent sur l'appareil. Le drapeau `screens.structure` n'est ni créé ni ouvert",
       "out": "supabase/release-v2-15",
+      "versions": [
+        "20270102010100"
+      ]
+    },
+    {
+      "name": "v2-16",
+      "applied": null,
+      "title": "L'Atlas des passeurs, première région (mission N5)",
+      "requires": "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+      "out": "supabase/release-v2-16",
       "versions": [
         "20270105010100"
       ]
@@ -1278,8 +1288,31 @@
       "edit": null
     },
     {
-      "lot": "N5",
+      "lot": "N2",
       "bundle": "v2-15",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270102010100_structured_session.sql",
+        "version": "20270102010100",
+        "package": "supabase/release-v2-15",
+        "present": true,
+        "sha256": "e5cc1eea2403c7b3e3343dcf9d385a57044d865e165a617d48e5f9b32127886b"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "N5",
+      "bundle": "v2-16",
       "old": {
         "file": null,
         "version": null,
@@ -1291,7 +1324,7 @@
       "new": {
         "file": "20270105010100_atlas.sql",
         "version": "20270105010100",
-        "package": "supabase/release-v2-15",
+        "package": "supabase/release-v2-16",
         "present": true,
         "sha256": "33ecd31a728957b98d4560181d030f17132745707c011a623a41f726007d6d2e"
       },

@@ -224,9 +224,10 @@ window.flushPendingTrainingLogs = function(options = {}) {
     if (previous?.client === client && previous.epoch === epoch) {
         if (options.newEntry || options.retry) previous.rescan = true;
         if (options.retry) previous.retry = true;
+        if (options.reconnected) previous.reconnected = true;
         return previous.promise;
     }
-    const job = { client, epoch, rescan: false, retry: options.retry === true, promise: null };
+    const job = { client, epoch, rescan: false, retry: options.retry === true, reconnected: false, promise: null };
 
     /** What the athlete reads: never a raw server code. */
     const refusalReason = (error, failure) => {
@@ -314,13 +315,15 @@ window.flushPendingTrainingLogs = function(options = {}) {
             const retry = job.retry;
             job.rescan = false;
             job.retry = false;
+            job.reconnected = false;
             const items = await window.TitanQueue.refresh(ownerId);
             seen += items.filter(item => item.ownerId === ownerId).length;
             const pass = await sendPass(items, session, retry);
             sent += pass.sent;
             remaining = items.filter(item => item.ownerId === ownerId).length - pass.sent;
-            if (pass.blocked) break;
-        } while (job.rescan && current());
+            // N2: the network came back while this pass was failing: nothing else would send the queue before the next visit.
+            if (pass.blocked && !job.reconnected) break;
+        } while ((job.rescan || job.reconnected) && current());
         if (!current()) return { sent, remaining };
         window.saveState?.();
         // D1: with nothing waiting for this account the history has not changed; announcing it would make every listener
@@ -343,7 +346,7 @@ window.flushPendingTrainingLogs = function(options = {}) {
     }
     return job.promise;
 };
-window.addEventListener('online',()=>window.flushPendingTrainingLogs().catch(()=>{}));
+window.addEventListener('online',()=>window.flushPendingTrainingLogs({ reconnected: true }).catch(()=>{}));
 
 function titanBuildPostSessionSummary(log, rewardResult, analysis = {}, titanResult = {}) {
     const history = window.state?.history || [];

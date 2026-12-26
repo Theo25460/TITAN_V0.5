@@ -234,10 +234,12 @@
       written(mark) !== written(before)
     );
   }
+  // N2 : la course d'un enchaînement est une course. Sans js/core/structure.js, le journal est lu tel quel.
+  const parties = (logs) => root.TitanStructure?.detailler(logs) ?? logs;
   function records(logs, sport = "all", now = Date.now()) {
-    const list = active(logs, now instanceof Date ? now.getTime() : now).filter(
-        (l) => sport === "all" || l.sport === sport,
-      ),
+    const list = parties(
+        active(logs, now instanceof Date ? now.getTime() : now),
+      ).filter((l) => sport === "all" || l.sport === sport),
       bySport = new Map(),
       out = [];
     for (const l of list) {
@@ -349,7 +351,9 @@
   function goalProgress(goal, logs, now = new Date()) {
     const from = new Date(`${goal.start_date}T00:00:00`),
       to = new Date(`${goal.end_date}T23:59:59.999`);
-    const sources = active(logs, now.getTime()).filter(
+    const sources = (
+      goal.sport && goal.sport !== "all" ? parties : (l) => l
+    )(active(logs, now.getTime())).filter(
       (l) =>
         clock(l) >= from &&
         clock(l) <= to &&
@@ -358,8 +362,9 @@
     let value = 0,
       measured = 0;
     if (goal.metric === "sessions") {
-      value = sources.length;
-      measured = sources.length;
+      // Deux courses dans un duathlon font une séance.
+      value = new Set(sources.map((l, i) => l.partieDe || i)).size;
+      measured = value;
     } else if (goal.metric === "days") {
       value = activeDays(sources).size;
       measured = sources.length;

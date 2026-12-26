@@ -25,6 +25,7 @@ import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
 import { LARGE, Txt } from "../../ui/Txt";
 import { RangeeSeance } from "../progress/RangeeSeance";
+import { nomSeance } from "../../lib/structure";
 
 const signe = (nom: IconName) => <View style={styles.signe}><Icon name={nom} size={24} color={colors.tx2} /></View>;
 
@@ -77,7 +78,7 @@ export function RangeeEcho({ logs, jour }: { logs: TrainingLog[]; jour: string }
   if (!echo) return null;
   const { log, label } = echo, m = mesureSeance(log);
   return (
-    <ListRow visual={<Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} />} title={label} detail={[Sports.label(log.sport), m.valeur].filter(Boolean).join(", ")}
+    <ListRow visual={<Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} />} title={label} detail={[nomSeance(log), m.valeur].filter(Boolean).join(", ")}
       onPress={() => navigation.navigate("SessionDetail", { id: log.id })} last testID="accueil-echo" />
   );
 }

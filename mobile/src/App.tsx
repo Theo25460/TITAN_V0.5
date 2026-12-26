@@ -20,6 +20,7 @@ import { AuthProvider } from "./data/auth";
 import { IosAdsClock } from "./ads/IosAdsClock";
 import { BillingRecovery } from "./data/BillingRecovery";
 import { persister, PERSIST_BUSTER, queryClient, shouldPersist } from "./data/queryClient";
+import { ModelesSync } from "./data/modeles";
 import { SyncManager } from "./data/SyncManager";
 import "./lib/network";
 import "./lib/prefsLocal";
@@ -67,6 +68,7 @@ export default function App() {
               <NavigationContainer key={locale} theme={theme} linking={linking} initialState={navState.current} onStateChange={(st) => { navState.current = st; }}>
                 <StatusBar style="light" />
                 <SyncManager />
+                <ModelesSync />
                 <BillingRecovery />
                 <IosAdsClock />
                 <GpsAccountGuard />

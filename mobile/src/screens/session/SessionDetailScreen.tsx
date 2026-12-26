@@ -20,13 +20,15 @@ import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
 import { useAuth, useOwner } from "../../data/auth";
 import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
+import { useModeles, useStructure } from "../../data/modeles";
 import { formatDate, t, useLocale } from "../../i18n";
-import { exercices, kilometres, lieuEscalade, mesuresDetail, phraseSeance } from "../../lib/detailSeance";
+import { exercices, kilometres, lieuEscalade, mesuresDetail, partiesSeance, phraseSeance, type Exercice } from "../../lib/detailSeance";
 import { errorMessage } from "../../lib/errors";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { useOnline } from "../../lib/network";
 import { jourLong } from "../../lib/progresPhrases";
 import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recordPhrases";
+import { modeleDe, nomPartie, nomSeance } from "../../lib/structure";
 import { resultXp } from "../../lib/result";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
@@ -38,6 +40,7 @@ import { ListRow, Section, Sport, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
+import { GarderModele } from "../modeles/GarderModele";
 import { CoachFeedbackList } from "../community/CoachFeedback";
 import { routeKey } from "./RoutesScreen";
 
@@ -52,7 +55,8 @@ export function SessionDetailScreen(props: Props) {
   const q = useLogs();
   const online = useOnline();
   const { logs, archived } = q;
-  const log = [...logs, ...archived].find((l) => l.id === route.params.id || l.client_event_id === route.params.id);
+  // A record of one part of a session (N2) opens the whole session.
+  const id = route.params.id.replace(/#\d+$/, ""), log = [...logs, ...archived].find((l) => l.id === id || l.client_event_id === id);
   if (log) return <Fiche {...props} log={log} logs={logs} />;
   /* Un lien vers une séance que ce téléphone n'a pas encore : elle n'est « introuvable » qu'une fois toutes les séances lues. */
   const partial = q.coverage?.complete === false;
@@ -120,7 +124,8 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const phrase = useMemo(() => (archivee ? null : phraseSeance(Reponses.seance(log, logs), log)), [archivee, log, logs, langue]);
   const comparables = useMemo(() => (archivee ? [] : Progression.comparables(log, logs)?.retained ?? []), [archivee, log, logs]);
   const km = useMemo(() => kilometres(log, track), [log, track, langue]);
-  const series = useMemo(() => exercices(log), [log, langue]);
+  const parties = useMemo(() => partiesSeance(log), [log, langue]), series = useMemo(() => (parties ? [] : exercices(log)), [parties, log, langue]);
+  const structureOuverte = useStructure(), modele = useModeles()?.templates.find((m) => m.id === d.structure?.from);
   const lieu = lieuEscalade(log), famille = Sports.familyOf(log.sport);
 
   /* Archiver et restaurer se défont : l'action se fait tout de suite, « Annuler » est dans le message (V12-17). */
@@ -173,7 +178,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
       <View style={styles.colonne}>
         {dessine ? null : <View testID="detail-sport" style={{ marginBottom: 12 }}><Sport icon={Sports.iconOf(log.sport)} family={famille} framed /></View>}
         <View style={{ gap: 4 }} testID="detail-titre">
-          <Txt as="screen" accessibilityRole="header">{Sports.label(log.sport)}</Txt>
+          <Txt as="screen" accessibilityRole="header">{nomSeance(log)}</Txt>
           <Txt as="secondary">{`${dateDite(Training.shown(log))}, ${Format.time(Training.shown(log))}`}</Txt>
           {lieu ? <Txt as="secondary">{lieu}</Txt> : null}
           {archivee ? <Txt as="secondary" color={colors.warn}>{t("progres.fiche.archivee")}</Txt> : null}
@@ -194,7 +199,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
           <View style={styles.bloc} testID="detail-records">
             {records.map((r, k) => (
               <ListRow key={r.id} visual={<Icon name="trophy" size={24} color={colors.am} />} title={nomMarque(r)} detail={gainDit(r, new Date()) || t("session.detail.firstMark")} value={ecrireMarque(r, r.valeur!)}
-                last={k === records.length - 1} onPress={() => navigation.navigate("RecordPage", { sport: log.sport, id: r.id })} testID={`detail-record-${r.id}`} />
+                last={k === records.length - 1} onPress={() => navigation.navigate("RecordPage", { sport: r.sport, id: r.id })} testID={`detail-record-${r.id}`} />
             ))}
           </View>
         ) : null}
@@ -207,13 +212,19 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
             </Section>
           </View>
         ) : null}
-        {series.length ? (
-          <View testID="detail-series">
-            {series.map((e, k) => (
-              <Section key={k}>
-                <View style={styles.exercice}><Txt as="row" style={{ flex: 1 }}>{e.nom}</Txt>{e.volume ? <Txt as="secondary">{e.volume}</Txt> : null}</View>
-                {e.lignes.length ? <Table head={e.tete} rows={e.lignes} testID="serie" /> : null}
-              </Section>
+        {series.length ? <View testID="detail-series"><Series liste={series} /></View> : null}
+        {parties ? (
+          <View testID="detail-parties">
+            {parties.map((p, k) => (
+              <View key={k} testID={`detail-partie-${k}`}>
+                {parties.length > 1 || p.prevu ? (
+                  <Section title={parties.length > 1 ? nomPartie(p.sport) : undefined}>
+                    {p.fait ? <Txt as="secondary">{p.fait}</Txt> : null}
+                    {p.prevu ? <Txt as="secondary">{t("modeles.ditPrevu", { v: p.prevu })}</Txt> : null}
+                  </Section>
+                ) : null}
+                <Series liste={p.blocs} />
+              </View>
             ))}
           </View>
         ) : null}
@@ -222,6 +233,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
         {/* Le retour du coach sur cette séance ; rien si son drapeau est fermé ou s'il n'a rien écrit. */}
         {confirmed && /^[0-9a-f-]{36}$/i.test(log.id) ? <CoachFeedbackList owner={owner} online={online} sessionId={log.id} /> : null}
         <Button kind="secondary" style={[styles.serre, { marginTop: 20 }]} label={t("session.detail.redo")} onPress={() => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: log.id })} testID="detail-refaire" />
+        {structureOuverte && modeleDe(log) ? <View style={styles.serre}><GarderModele structure={() => modeleDe(log)} titre={modele?.title} origine={modele?.id} /></View> : null}
       </View>
 
       <LocalSheet visible={feuille === "menu"} onClose={() => setFeuille(null)} title={t("progres.menu")}>
@@ -236,6 +248,16 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
     </Cadre>
   );
 }
+
+/** Un exercice : son nom, ce qu'il a pesé, ses séries. */
+const Series = ({ liste }: { liste: Exercice[] }) => liste.map((e, k) => (
+  <Section key={k}>
+    <View style={styles.exercice}><Txt as="row" style={{ flex: 1 }}>{e.nom}</Txt>{e.volume ? <Txt as="secondary">{e.volume}</Txt> : null}</View>
+    {e.notes?.map((n) => <Txt key={n} as="secondary">{n}</Txt>)}
+    {e.lignes.length ? <Table head={e.tete} rows={e.lignes} testID="serie" /> : null}
+    {e.reste ? <Txt as="secondary" testID="serie-reste">{e.reste}</Txt> : null}
+  </Section>
+));
 
 function dateDite(d: Date): string {
   const an = d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" as const };
