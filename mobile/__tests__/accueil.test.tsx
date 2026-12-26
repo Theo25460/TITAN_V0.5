@@ -15,12 +15,14 @@ type Etat = { logs: TrainingLog[]; charge: boolean; /** Le carnet n'a rien rendu
 const mockState: Etat = { logs: [], charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null };
 const mockRelire = jest.fn(async () => {});
 const mockTenue = jest.fn((): object | null => null);
+/** Ce que le serveur dit du coaching (F3) ; rien par défaut. */
+const mockCoach = jest.fn((_nom: string, _action?: string): unknown => null);
 const mockCheer = jest.fn(async (_id: string): Promise<unknown> => ({ cheered: true, count: 1 })), mockDiscard = jest.fn(async (..._a: unknown[]) => {});
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: mockState.decouverte }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => mockState.panne !== "reseau", isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
-jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string) => (nom === "titan_my_review_state_v1" ? mockState.avis : nom === "titan_cadence_week_status_v1" ? mockTenue() : null) }));
+jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), momentCheer: (id: string) => mockCheer(id), ownerRpc: async (_o: string, nom: string, p?: { p_action?: string }) => (nom === "titan_my_review_state_v1" ? mockState.avis : nom === "titan_cadence_week_status_v1" ? mockTenue() : mockCoach(nom, p?.p_action) ?? null) }));
 jest.mock("../src/data/steps", () => ({ useSteps: () => ({ connected: false, refresh: jest.fn(async () => {}) }) }));
 jest.mock("../src/lib/useGpsRecording", () => ({ useGpsRecording: () => ({ rec: mockState.sortie }) }));
 jest.mock("../src/data/live", () => ({ ...jest.requireActual("../src/data/live"), useLiveFlag: () => mockState.avecDirect, useSavedLive: () => mockState.direct }));
@@ -68,7 +70,7 @@ const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_ta
 
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
-  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
+  setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCoach.mockImplementation(() => null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
   Object.assign(mockState, { logs: REGULIER(), charge: false, panne: null, goals: [], aventure: null, amis: null, prefs: {}, sortie: null, direct: null, brouillon: null, avecDirect: true, decouverte: false, avis: null });
 });
 afterEach(() => jest.useRealTimers());
@@ -352,4 +354,28 @@ test("une semaine tenue donne ses crédits par la cloche : l'Accueil le demande 
   const sans = await dansLaBarre(false), avec = await dansLaBarre(true);
   expect([sans.point, avec.point]).toEqual([false, true]);
   expect(avec.textes).toBe(sans.textes);
+});
+
+/* ---------- F3 : une conversation du coaching attend ---------- */
+const seul = (r: Record<string, unknown>) => mockCoach.mockImplementation((nom: string, action?: string) => r[action ?? nom] ?? null);
+test("F3 : l'Accueil d'un coach compte les sportifs qui lui ont écrit et mène à l'espace coach ; celui d'un sportif nomme son coach", async () => {
+  const lien = { id: "l1", athlete_id: "owner-a", coach_id: "c", coach_name: "Hélène", paused: true };
+  seul({ titan_feature_flags_v1: { flags: { "screens.coachtools": true } }, titan_coach_unread_v1: { s1: 2, s2: 1, s3: 0 }, snapshot: { owner: "owner-a", plan: null, links: [{ id: "s1", coach_id: "owner-a", athlete_id: "x" }, { id: "s2", coach_id: "owner-a", athlete_id: "y" }] } });
+  await ouvrir();
+  fireEvent.press(await screen.findByTestId("accueil-sportifs"));
+  expect(dit("accueil-sportifs")).toMatch(/^2 sportifs t’ont écrit/);
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Coach");
+  screen.unmount();
+  seul({ titan_feature_flags_v1: { flags: { "screens.coachtools": true } }, titan_coach_unread_v1: { l1: 1 }, snapshot: { owner: "owner-a", plan: null, links: [lien] } });
+  await ouvrir();
+  fireEvent.press(await screen.findByTestId("accueil-coach-l1"));
+  expect(dit("accueil-coach-l1")).toMatch(/^Hélène t’a écrit/);
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("MyCoach");
+});
+test("F3 : sans suivi, l'Accueil demande une seule fois s'il y en a un, et jamais qui a écrit ; un message lu ne laisse pas de rangée", async () => {
+  seul({ titan_feature_flags_v1: { flags: { "screens.coachtools": true } }, titan_coach_unread_v1: { s1: 4 }, snapshot: { owner: "owner-a", plan: null, links: [] } });
+  await ouvrir(); await act(async () => { jest.advanceTimersByTime(3000); });
+  expect(mockCoach.mock.calls.filter(([, a]) => a === "snapshot")).toHaveLength(1);
+  expect(mockCoach.mock.calls.filter(([n]) => n === "titan_coach_unread_v1")).toHaveLength(0);
+  expect(screen.queryByTestId("accueil-messages")).toBeNull();
 });

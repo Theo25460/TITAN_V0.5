@@ -1,5 +1,5 @@
 /* The offers screen reads store prices and gates new purchases and replacements on the account and Play inventory. */
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import type * as RN from "react-native";
 import { StyleSheet } from "react-native";
 
@@ -8,8 +8,9 @@ const mockProfile = { data: { is_elite: false } as { is_elite: boolean } | undef
 const mockFetchProfile = jest.fn(async () => mockProfile.data ?? null);
 let mockSessionOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
-jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }) }));
-const mockPlan = { own: true, viaCoach: false };
+jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }), useAtelier: () => ({ data: mockAtelier.lu }) }));
+const mockPlan: { own: boolean; viaCoach: boolean; coachName?: string } = { own: true, viaCoach: false };
+const mockAtelier: { lu?: { plus: object } } = {};
 const mockFetchMyPlan = jest.fn(async () => ({ titanPlus: true, ...mockPlan }));
 jest.mock("../src/data/api", () => ({ fetchProfile: () => mockFetchProfile(), fetchMyPlan: () => mockFetchMyPlan() }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { access_token: "t", user: { id: mockSessionOwner } } } }) } } }));
@@ -42,7 +43,7 @@ const fake = (products: { id: string; price: string }[], overrides = {}) =>
     deepLinkToSubscriptions: async () => undefined,
     ...overrides,
   });
-beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false }); });
+beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false, coachName: undefined }); mockAtelier.lu = undefined; });
 afterAll(() => billing._setIapForTests(null));
 
 test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's own price, one button, fairness last", async () => {
@@ -58,8 +59,10 @@ test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's ow
   expect(screen.getByTestId("plus-fairplay").props.children).toBe("Aucun avantage dans l’aventure ni dans les défis.");
   expect(screen.getByRole("button", { name: "S’abonner" }).props.testID).toBe("subscribe-titan_plus");
   expect(screen.getByTestId("restore-purchases")).toBeTruthy();
-  // 80 with « Aucune publicité », which this build does not show.
-  expect(`${words()} ${words() <= 78 ? "" : texts()}`).toMatch(/^\d+ $/);
+  // 80 with « Aucune publicité », which this build does not show. F3: « Exemple » is written under the drawing, no longer only said by a screen
+  // reader: with fewer than eight sessions, the two periods are not the person's own. One word more.
+  expect(screen.getByText("Exemple")).toBeTruthy();
+  expect(`${words()} ${words() <= 79 ? "" : texts()}`).toMatch(/^\d+ $/);
   // The coach offers wait in a sheet: each price is what Google Play returned, a missing product says so, no price is invented.
   expect(screen.queryByText("19,99 € / mois")).toBeNull();
   await coachs();
@@ -79,17 +82,67 @@ test("coach offers state the shared suite and the capacity, Coach and Coach Ultr
   expect(screen.getByText(/tu paies la capacité, pas des fonctions/)).toBeTruthy();
 });
 
-test("an account that already has access sees no buy button, only a way to manage in Google Play", async () => {
+test("an account that already has access sees no buy button, only one way out, which explains and then opens Google Play", async () => {
   mockProfile.data = { is_elite: true };
-  fake([{ id: "titan01", price: "4,99 € / mois" }]);
+  const magasin = jest.fn(async () => undefined);
+  fake([{ id: "titan01", price: "4,99 € / mois" }], { deepLinkToSubscriptions: magasin });
   show();
-  expect(await screen.findByText("Ouvrir mes abonnements Google Play")).toBeTruthy();
+  expect(await screen.findByText("Résilier ou être remboursé")).toBeTruthy();
   expect(screen.getByText("TITAN+ est actif")).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByText("4,99 € / mois")).toBeNull();
   fireEvent.press(screen.getByTestId("plus-stats"));
   // « Comparer mes périodes » opens the comparison itself (R12), no longer the tab from which it had to be looked for.
   expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison" });
+  // F3: the store is one touch further, behind what stops and what stays.
+  fireEvent.press(screen.getByTestId("plus-stop"));
+  const porte = await screen.findByTestId("manage-subscription");
+  expect(porte.props.accessibilityLabel).toBe("Ouvrir mes abonnements Google Play");
+  await act(async () => { fireEvent.press(porte); });
+  await waitFor(() => expect(magasin).toHaveBeenCalledTimes(1));
+  expect(screen.queryByTestId("plus-arret")).toBeNull();
+});
+
+const plat = (s: unknown) => String(s).replace(/[\u00a0\u202f]/g, " ").replace(/\u2060/g, "");
+const arret = async () => { show(); fireEvent.press(await screen.findByTestId("plus-stop")); await screen.findByTestId("plus-arret"); return { date: plat(screen.getByTestId("plus-arret-date").props.children), tout: plat(texts()) }; };
+test("F3: leaving is explained on one sheet: until when, what stops, what stays, the store, the refund, and the terms", async () => {
+  mockProfile.data = { is_elite: true };
+  const open = jest.spyOn(require("react-native").Linking, "openURL").mockResolvedValue(true), dans = (n: number) => new Date(Date.now() + n * 864e5).toISOString();
+  fake([{ id: "titan01", price: "x" }]);
+  mockAtelier.lu = { plus: { active: true, status: "active", renews_at: dans(12), ends_at: null } };
+  const un = await arret();
+  expect(un.date).toMatch(/^Il reste actif jusqu’au .+, même si tu l’arrêtes aujourd’hui\.$/);
+  expect(un.tout).toMatch(/Ce qui s’arrête.*Comparaisons.*Ce qui reste.*Ton journal.*Supprimer TITAN ou ton compte ne suffit pas\./);
+  fireEvent.press(screen.getByTestId("plus-arret-remboursement"));
+  expect(open).toHaveBeenLastCalledWith("https://support.google.com/googleplay/answer/2479637?hl=fr");
+  fireEvent.press(screen.getByTestId("plus-arret-conditions"));
+  expect(open).toHaveBeenLastCalledWith(expect.stringContaining("/legal_cgu"));
+  screen.unmount();
+  // Already cancelled: the date it stops. Without a date, or with one that is over, no day is invented.
+  mockAtelier.lu = { plus: { active: true, status: "canceled", renews_at: null, ends_at: dans(5) } };
+  expect((await arret()).date).toMatch(/^Il s’arrête le .+\. Tu n’as rien à faire\.$/);
+  screen.unmount();
+  for (const plus of [{ active: true, renews_at: dans(-3) }, { active: true }]) {
+    mockAtelier.lu = { plus };
+    expect((await arret()).date).toBe("Il reste actif jusqu’à la fin de la période payée.");
+    screen.unmount();
+  }
+  open.mockRestore();
+});
+
+test("F3: TITAN+ given by a coach: nothing to cancel in a store; the sheet names the coach and leads to them", async () => {
+  mockProfile.data = { is_elite: true };
+  Object.assign(mockPlan, { own: false, viaCoach: true, coachName: "Hélène Marchetti" });
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("plus-stop");
+  await act(async () => {});
+  fireEvent.press(screen.getByTestId("plus-stop"));
+  expect(plat((await screen.findByTestId("plus-arret-date")).props.children)).toMatch(/^Hélène Marchetti te l’offre\. Tu ne paies rien\./);
+  expect(screen.queryByTestId("manage-subscription")).toBeNull();
+  expect(screen.queryByTestId("plus-arret-remboursement")).toBeNull();
+  await act(async () => { fireEvent.press(screen.getByTestId("plus-arret-coach")); });
+  await waitFor(() => expect(go).toHaveBeenLastCalledWith("MyCoach"));
 });
 
 test("R12: with TITAN+ each advantage of the card opens in the app; without it the card is only read; none opens the website", async () => {

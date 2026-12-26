@@ -85,6 +85,8 @@ export const MODULES = [
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/app/aventure-carte.js",
+  "js/app/coach-tableau.js",
+  "js/app/coach-apres.js",
 ];
 
 const manifest = { source: "Theo25460/TITAN_V0.5", sha, files: {} };
