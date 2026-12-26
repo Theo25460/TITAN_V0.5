@@ -22,7 +22,7 @@
     return [
       { id: "sport", titre: t("sport"), lignes: vu([
         ligne("sports", "run", t("sports"), c.sports.length ? t("sportsNombre", { n: c.sports.length }) : t("sportsVide")),
-        ligne("cadence", "calendar", t("jours"), t("joursValeur", { n: c.jours })),
+        ligne("cadence", "calendar", t("jours"), c.jours ? t("joursValeur", { n: c.jours }) : t("joursVide")),
         !c.invite && ligne("sources", "link", t("sources"), c.sources.valeur),
       ]) },
       { id: "application", titre: t("application"), lignes: [ligne("animations", "sparkle", t("animations"), "", { coche: c.animations })] },

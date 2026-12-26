@@ -2,10 +2,12 @@
 import { useState } from "react";
 import { TitanSwitch } from "../../components/Toggle";
 import { Format } from "../../core";
+import { useOwner } from "../../data/auth";
 import { usePrefs, useProfile, useSavePrefs } from "../../data/hooks";
 import { getDeviceLocale, getLocalePreference, LOCALES, setLocalePreference, t, useLocale, type LocalePreference } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { useOnline } from "../../lib/network";
+import { usePremieres } from "../../lib/premiereSemaine";
 import { SpaceProvider } from "../../theme/space";
 import { ListRow } from "../../ui/Rows";
 import { SheetBody } from "../../ui/Sheet";
@@ -42,7 +44,7 @@ export function WeekGoalSheet({ navigation }: Props) {
   useLocale();
   // Without a profile read on this phone, the number would be the default of the application, not the person's choice.
   const { weeklyGoalSessions, cadencePauses } = usePrefs();
-  const goal = useProfile().data ? weeklyGoalSessions : null;
+  const known = Boolean(useProfile().data), goal = known ? weeklyGoalSessions : null, { repondre } = usePremieres(useOwner());
   const save = useSavePrefs();
   const online = useOnline();
   const [problem, setProblem] = useState<string | null>(null);
@@ -53,6 +55,7 @@ export function WeekGoalSheet({ navigation }: Props) {
     haptic("selection");
     try {
       await save.mutateAsync({ prefs: { weeklyGoalSessions: n } });
+      repondre({ choisie: true });
       navigation.goBack();
     } catch {
       setProblem(t("settings.weekGoal.failed"));
@@ -78,7 +81,7 @@ export function WeekGoalSheet({ navigation }: Props) {
         {problem ? <Txt tone="attention" accessibilityLiveRegion="polite">{problem}</Txt> : null}
         {[1, 2, 3, 4, 5, 6, 7].map((n) => <ListRow key={n} testID={`week-goal-${n}`} title={t("common.days", { count: n })} selected={goal === n} onPress={() => choose(n)} />)}
         <ListRow title={t("accueil.cadence.pause")} detail={t("accueil.cadence.pausePhrase")} last
-          control={<TitanSwitch value={enPause} label={t("accueil.cadence.pause")} disabled={goal === null || save.isPending} onValueChange={(v) => void pauser(v)} testID="week-pause" />} />
+          control={<TitanSwitch value={enPause} label={t("accueil.cadence.pause")} disabled={!known || save.isPending} onValueChange={(v) => void pauser(v)} testID="week-pause" />} />
       </SheetBody>
     </SpaceProvider>
   );

@@ -38,7 +38,7 @@ test("a reminder says how many active days are left in the player's week (AUD-32
   const { reminderText } = jest.requireActual("../src/lib/reminders");
   const wednesday = new Date(2026, 10, 18, 18, 0);
   expect(reminderText(wednesday, new Set(["2026-11-16"]), 3).body).toContain("Encore 2 jours actifs");
-  expect(reminderText(wednesday, new Set(["2026-11-16", "2026-11-17"]), 3).title).toBe("Plus qu’un jour pour tenir ta semaine");
+  expect(reminderText(wednesday, new Set(["2026-11-16", "2026-11-17"]), 3).title).toBe("Encore un jour actif si tu en as envie");
   expect(reminderText(new Date(2026, 10, 19, 18), new Set(["2026-11-16", "2026-11-17", "2026-11-18"]), 3).title).toBe("Ta semaine est déjà tenue");
   expect(reminderText(wednesday, new Set(), 0).title).toBe("Un créneau pour bouger ?");
 });
@@ -49,5 +49,7 @@ test("the Monday recap tells the real week and is planned for next Monday 9:00 (
   expect(recapText({ sessions: 0, minutes: 0, activeDays: 0 }, 3).title).toBe("Ta semaine TITAN");
   const m = nextMonday(new Date(2026, 10, 18, 20));
   expect([m.getDay(), m.getDate(), m.getHours()]).toEqual([1, 23, 9]);
-  expect(nextMonday(new Date(2026, 10, 16, 8)).getDate()).toBe(23);
+  // R8, point 6 (changed on purpose): before nine, the recap of this very Monday is still to come; at nine it has gone.
+  expect(nextMonday(new Date(2026, 10, 16, 8)).getDate()).toBe(16);
+  expect(nextMonday(new Date(2026, 10, 16, 9)).getDate()).toBe(23);
 });

@@ -23,6 +23,7 @@ import { Page, Signe, Tete } from "./Commun";
 import { usePlanning, useVuLundi } from "./donnees";
 import { Deplacee, Prevoir, type DemandeDeplacee, type DemandePrevoir } from "./Prevoir";
 import { Modeles } from "./Modeles";
+import { RappelFeuille, type ARappeler } from "./RappelFeuille";
 import { compte, compteMois, Mois, nomMois, nomSemaine, SeptJours } from "./Semaine";
 
 /** Vingt-cinq semaines de chaque côté : au-delà, la barre s'arrête. */
@@ -38,7 +39,7 @@ export function PlanningScreen({ navigation, route }: Props) {
   // Vide : la semaine ou le mois d'aujourd'hui, même si minuit passe pendant que l'écran est ouvert.
   const [semaine, setSemaine] = useState(() => (route.params?.semaine ? borner(WeekPlan.weekOf(route.params.semaine)) : ""));
   const [enMois, setEnMois] = useState(false), [mois, setMois] = useState("");
-  const [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null);
+  const [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null), [aRappeler, setARappeler] = useState<ARappeler | null>(null);
   const defile = useRef<ScrollView>(null), { vu, noter } = useVuLundi(today), { fontScale } = useWindowDimensions();
 
   const lundi = semaine || ceLundi, ici = lundi === ceLundi, cle = mois || today.slice(0, 7);
@@ -67,9 +68,10 @@ export function PlanningScreen({ navigation, route }: Props) {
   };
   const ouvrir = route.params?.ouvrir;
   useEffect(() => {
-    if (ouvrir !== "prevoir" || !pret) return;
-    setPrevoir({ jour: jourLibre() });
-    navigation.setParams({ ouvrir: undefined });
+    if (!ouvrir || !pret) return;
+    // « Ma séance est prévue plus tard », sur le premier écran (R8) : demain, avec le sport s'il est déjà connu.
+    setPrevoir(ouvrir === "demain" ? { jour: WeekPlan.addDays(today, 1), sport: route.params?.sport } : { jour: jourLibre() });
+    navigation.setParams({ ouvrir: undefined, sport: undefined });
   }, [ouvrir, pret]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ouvrirPrevue = (p: Prevue) => {
@@ -157,7 +159,8 @@ export function PlanningScreen({ navigation, route }: Props) {
           </>
         )}
       </Screen>
-      <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} />
+      <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} rappel={setARappeler} />
+      <RappelFeuille seance={aRappeler} onClose={() => setARappeler(null)} />
       <Deplacee demande={deplacee} plan={plan} onClose={() => setDeplacee(null)} onReporter={(p) => setPrevoir({ jour: today, prevue: p })} />
       <Bilan demande={bilan} plan={plan} onClose={() => setBilan(null)} onVoir={() => allerA(WeekPlan.addDays(ceLundi, -7))} />
     </Page>

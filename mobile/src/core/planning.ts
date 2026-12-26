@@ -10,6 +10,7 @@ import type { Goal, TrainingLog } from "./types";
 require("./web/prevision.js");
 require("./web/programme.js");
 require("./web/accueil.js");
+require("./web/prochaine.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const g = globalThis as any;
@@ -66,7 +67,8 @@ export type Cumul = { jours: string[]; valeurs: (number | null)[]; attendu: numb
 type Partage = { created_at: string; mine: boolean; cheered: boolean };
 export const Accueil = g.TitanAccueil as {
   aujourdhui(o: { logs: TrainingLog[]; semaine: SemaineLue | null; sortie?: Attente; direct?: { sport: string; statut: string } | null; brouillon?: { sport: string } | null; now?: Date }): Aujourdhui;
-  tete(logs: TrainingLog[], o: { cible: number; pauses: string[]; now?: Date }): Tete;
+  /** `cible` null : les jours visés ne sont pas choisis ; `choisie` : ils le sont, même sur un compte tout neuf. */
+  tete(logs: TrainingLog[], o: { cible: number | null; choisie?: boolean; pauses: string[]; now?: Date }): Tete;
   comparaison(logs: TrainingLog[], o?: { now?: Date }): { minutes: number; sur: "an" | "mois" } | null;
   sommets(logs: TrainingLog[], o?: { now?: Date; semaines?: number }): { lundi: string; minutes: number }[];
   objectif(goal: Goal, logs: TrainingLog[], o?: { now?: Date }): EtatObjectif;
@@ -74,4 +76,11 @@ export const Accueil = g.TitanAccueil as {
   avecPrevues(goal: Goal, e: EtatObjectif, prevues: Prevue[], logs?: TrainingLog[]): { seances: number; valeur: number } | null;
   prochainObjectif(goals: Goal[], logs: TrainingLog[], o?: { now?: Date }): { objectif: Goal; etat: EtatObjectif } | null;
   ami<M extends Partage>(partages: M[] | null | undefined, o?: { now?: Date }): M | null;
+};
+
+/** La première semaine (js/core/prochaine.js) : quelle question se pose après une séance, et ce qui est déjà prévu. */
+export const Prochaine = g.TitanProchaine as {
+  question(o: { logs: TrainingLog[]; cible: number | null; prevue: boolean; refus?: { jour?: number; but?: number }; vient?: boolean; now?: Date }): "jour" | "but" | null;
+  avenir(s: Schedule, logs: TrainingLog[], o: Lecture & { pauses?: string[]; /** à partir de demain */ apres?: boolean }): Prevue[];
+  cible(brut: unknown): number | null;
 };

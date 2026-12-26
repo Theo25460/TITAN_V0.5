@@ -287,6 +287,12 @@
         location.href = nextUrl("/onboarding");
         return;
       }
+      // Le lien de l'e-mail ouvre /onboarding, sans la page demandée : elle attend ici, dans ce navigateur (js/app/onboarding.js la reprend).
+      try {
+        const suite = nextUrl("");
+        if (suite) localStorage.setItem("titan_signup_next_v1", JSON.stringify({ next: suite, at: Date.now() }));
+        else localStorage.removeItem("titan_signup_next_v1");
+      } catch { /* sans mémoire, le premier écran s'ouvre comme avant */ }
       sent(email, "signup");
       if (!consentSaved) message(REFUS_NON_ECRIT);
     } catch (error) {

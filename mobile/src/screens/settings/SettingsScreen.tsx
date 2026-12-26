@@ -101,7 +101,7 @@ export function SettingsScreen() {
     <Screen>
       <Group first id="sport" title={t("settings.group.sport")}>
         <ListRow visual={mark("run")} title={t("common.nav.sports")} note={!profile ? undefined : !sports.length ? t("settings.row.sportsNone") : sports.length === 1 ? sports[0] : t("settings.row.sportsMore", { first: sports[0]!, count: sports.length - 1 })} onPress={() => navigation.navigate("Sports")} testID="set-sports" />
-        <ListRow visual={mark("target")} title={t("common.nav.weekGoal")} note={profile ? t("common.days", { count: prefs.weeklyGoalSessions }) : undefined} onPress={() => navigation.navigate("WeekGoal")} testID="set-week-goal" />
+        <ListRow visual={mark("target")} title={t("common.nav.weekGoal")} note={!profile ? undefined : prefs.weeklyGoalSessions ? t("common.days", { count: prefs.weeklyGoalSessions }) : t("settings.weekGoal.none")} onPress={() => navigation.navigate("WeekGoal")} testID="set-week-goal" />
         <ListRow visual={mark("cloud")} title={t("common.nav.sources")} note={sources || (garmin ? t("settings.row.sourcesNone") : t("settings.row.sourcesUnknown"))} onPress={() => navigation.navigate("Sources")} testID="set-sources" last />
       </Group>
       <Group id="app" title={t("settings.group.app")}>

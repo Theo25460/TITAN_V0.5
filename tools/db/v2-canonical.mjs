@@ -169,6 +169,14 @@ export const BUNDLES = [
       { lot: "R6", version: "20261226060300", name: "app_error_counter", note: "« Envoyer un rapport » on the application's error screen: day, system, version, screen, kind of error and a number. No message, no account, no exact time; 300 lines a day at most, 90 days." },
     ].map((m) => ({ ...m, old: null, oldPackage: null })),
   },
+  {
+    name: "v2-13", title: "Première semaine d'un inscrit (mission R8)", by: "R8 (première semaine, 26/12/2026)",
+    requires: "v2-12. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R8", version: "20261226080100", name: "analytics_first_week", note: "Two product events: one opening of « Progrès » a day, and the first session of a visitor without account. Every earlier name is kept." },
+      { lot: "R8", version: "20261226080200", name: "admin_first_weeks", note: "The first weeks of an account in six figures, read by an administrator only. Counts, no account. Read only." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

@@ -36,6 +36,8 @@ async function fixture(width=360,{blocked=false,query=''}={}){
 async function close(context){await context.unrouteAll({behavior:'wait'});await context.close();}
 const CAP={query:'?cap=1'};
 const jour=(page,n)=>page.locator(`[data-jours] [data-choix="${n}"]`);
+// R8 : un compte qui n'a pas choisi ses jours n'en a aucun de coché ; celui qui en a 3 les retrouve.
+const coche=page=>page.locator('[data-jours] [data-choix][aria-checked="true"]').evaluateAll(l=>l.map(e=>e.dataset.choix));
 const choisis=page=>page.locator('[data-cap-sport][aria-pressed="true"]').evaluateAll(l=>l.map(e=>e.dataset.capSport));
 async function switchTo(page,id,user){
  await page.evaluate(({id,user})=>{
@@ -57,7 +59,7 @@ for(const width of [360,1280]){
    const lire=()=>page.evaluate(()=>({sports:window.state.user.favoriteSports,target:window.state.user.weeklyGoalSessions,consent:window.TitanAnalytics.consent()}));
    assert.deepEqual(await lire(),before);
    await page.reload();await jour(page,3).waitFor();
-   assert.equal(await jour(page,3).getAttribute('aria-checked'),'true');assert.deepEqual(await choisis(page),[]);
+   assert.deepEqual(await coche(page),[]);assert.deepEqual(await choisis(page),[]);
    assert.deepEqual(await lire(),before);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
   }finally{await close(context);}
@@ -86,7 +88,7 @@ test('onboarding resume: a draft of the former four steps, valid or not, is eras
    await page.goto(BASE+'/onboarding'+query);await page.locator(ready).waitFor();
    assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null,kind);
    assert.deepEqual(await page.evaluate(()=>window.state.user.favoriteSports||[]),[],kind);
-   if(query){assert.deepEqual(await choisis(page),[],kind);assert.equal(await jour(page,3).getAttribute('aria-checked'),'true',kind);}
+   if(query){assert.deepEqual(await choisis(page),[],kind);assert.deepEqual(await coche(page),[],kind);}
   }
   assert.deepEqual(errors,[]);
  }finally{await close(context);}
@@ -103,10 +105,10 @@ test('onboarding resume: A→B→A never carries the choices of one account to t
   const user=await page.evaluate(()=>structuredClone(window.state.user));
   await page.locator('[data-cap-sport="running"]').click();await jour(page,7).click();
   await switchTo(page,B);await jour(page,3).waitFor();
-  assert.deepEqual(await choisis(page),[]);assert.equal(await jour(page,3).getAttribute('aria-checked'),'true');
+  assert.deepEqual(await choisis(page),[]);assert.deepEqual(await coche(page),['3']);
   await page.locator('[data-cap-sport="cycling"]').click();await jour(page,5).click();
   await switchTo(page,owner,user);await jour(page,3).waitFor();
-  assert.deepEqual(await choisis(page),[]);assert.equal(await jour(page,3).getAttribute('aria-checked'),'true');assert.deepEqual(errors,[]);
+  assert.deepEqual(await choisis(page),[]);assert.deepEqual(await coche(page),[]);assert.deepEqual(errors,[]);
  }finally{await close(context);}
 });
 test('onboarding resume: the search opened for A closes when the account changes and opens nothing for B',async()=>{

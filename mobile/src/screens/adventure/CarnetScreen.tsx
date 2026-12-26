@@ -29,7 +29,7 @@ import { LARGE, Txt } from "../../ui/Txt";
 import { BadgesSheet, FaceSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Face } from "./notebook";
 import { Mark, PlacesSheet } from "./sheets";
 import { useArrivals, useReadyEncounter } from "./useNotebook";
-import { useCapsules } from "../profile/CapsuleScreen";
+import { useCapsules } from "../../data/capsules";
 
 type Open = { name: "ranks" | "badges" | "season" | "places" } | { name: "tale"; world: string } | { name: "face"; face: Face } | null;
 

@@ -21,7 +21,8 @@ import { Txt } from "../../ui/Txt";
 export const NINE = 9;
 /** The door never waits longer than on the website (js/app/onboarding.js). */
 const PATIENCE = 2500;
-type Door = { [K in "SessionForm" | "AllSports" | "HistoryImport"]: { name: K; params?: RootParams[K] } }["SessionForm" | "AllSports" | "HistoryImport"];
+type Doors = "SessionForm" | "AllSports" | "HistoryImport" | "Plan";
+type Door = { [K in Doors]: { name: K; params?: RootParams[K] } }[Doors];
 
 export function OnboardingScreen() {
   const insets = useSafeAreaInsets();
@@ -42,7 +43,8 @@ export function OnboardingScreen() {
     const kept = prefs.favoriteSports.slice(0, 5);
     const sport = door.name === "SessionForm" ? door.params?.sport : undefined;
     const favoriteSports = sport && !kept.includes(sport) && kept.length < 5 ? [...kept, sport] : kept;
-    const sent = save.mutateAsync({ prefs: { favoriteSports, weeklyGoalSessions: prefs.weeklyGoalSessions, onboardedAt: new Date().toISOString() } });
+    // Days per week: kept when the account has them, never written for the person (R8).
+    const sent = save.mutateAsync({ prefs: { favoriteSports, ...(prefs.weeklyGoalSessions === null ? {} : { weeklyGoalSessions: prefs.weeklyGoalSessions }), onboardedAt: new Date().toISOString() } });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const answered = await Promise.race([sent.then(() => true, () => false), new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(false), PATIENCE); })]);
     clearTimeout(timer);
@@ -70,6 +72,7 @@ export function OnboardingScreen() {
             { kind: "secondary", icon: "search", label: t("auth.onboarding.search"), accessibilityLabel: t("entry.all.search"), onPress: () => go({ name: "AllSports" }), testID: "onboarding-search" },
             { kind: "secondary", icon: "upload", label: t("entry.new.import"), accessibilityLabel: t("auth.onboarding.intentImport"), onPress: () => go({ name: "HistoryImport" }), testID: "onboarding-intent-import" },
           ]} />
+          <Button kind="text" label={t("auth.onboarding.planned")} onPress={() => go({ name: "Plan", params: { ouvrir: "demain" } })} testID="onboarding-plan" />
           <Button kind="text" label={t("common.later")} onPress={later} testID="onboarding-later" />
         </View>
       </Screen>

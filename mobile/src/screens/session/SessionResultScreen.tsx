@@ -25,7 +25,9 @@ import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
 import type { Track } from "../../lib/gpsTrack";
 import { haptic } from "../../lib/haptics";
+import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
+import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, isOld, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
@@ -76,6 +78,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const historical = Boolean(log?.details?.historical);
   const old = !!log && isOld(log);
   const held = Boolean(receipt?.reward_held);
+
+  // Accueil asks « Ta prochaine séance, c'est quand ? » after a session, even one dated yesterday (R8).
+  useEffect(() => { noter(queryClient, owner); }, [owner, eventId]);
 
   // One tactile "done" when the server confirms, not on every re-render.
   const confirmedOnce = useRef(false);
