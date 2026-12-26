@@ -351,9 +351,14 @@
   function goalProgress(goal, logs, now = new Date()) {
     const from = new Date(`${goal.start_date}T00:00:00`),
       to = new Date(`${goal.end_date}T23:59:59.999`);
+    // The instant first, two days wide around the goal (no two zones are further apart): a long journal is not read session by session.
+    const near = (logs || []).filter((l) => {
+      const t = l ? new Date(l.date).getTime() : NaN;
+      return t >= from.getTime() - 172800000 && t <= to.getTime() + 172800000;
+    });
     const sources = (
       goal.sport && goal.sport !== "all" ? parties : (l) => l
-    )(active(logs, now.getTime())).filter(
+    )(active(near, now.getTime())).filter(
       (l) =>
         clock(l) >= from &&
         clock(l) <= to &&

@@ -190,8 +190,8 @@
     const perdu = inconnu();
     if (perdu && !panne && navigator.onLine) return;
     charpente(); placerAmi();
-    const logs = D().logs(), large = grand.matches, semaine = root.TitanPrevision.semaine(D().weekPlan(null, now), P().activeLogs(logs, now), { today: F().dateKey(now), zone: null });
-    const reglages = D().cadenceSettings(), siennes = P().activeLogs(logs, now).slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    const logs = D().logs(), comptees = P().activeLogs(logs, now), large = grand.matches, semaine = root.TitanPrevision.semaine(D().weekPlan(null, now), comptees, { today: F().dateKey(now), zone: null });
+    const reglages = D().cadenceSettings(), siennes = comptees.slice().sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     const { sortie, direct, brouillon } = N().etat().attente, sommets = A().sommets(logs, { now, semaines: large ? 26 : 12 }), visiteur = D().isGuest(), premier = siennes.length === 1;
     poser("reunir", visiteur ? "" : reunirHtml(aReunir, Boolean(reunion)));
     poser("tete", perdu ? panneHtml(panne === "relit") : teteHtml(A().tete(logs, { cible: reglages.target, choisie: reglages.choisie, pauses: reglages.pauses, now }), siennes.length ? A().comparaison(logs, { now }) : null, { premier }));
