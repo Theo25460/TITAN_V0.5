@@ -1,0 +1,92 @@
+# Images de l'Atlas, région 1 : tout refaire
+
+Toutes les images sont calculées par ces scripts (Blender `bpy`, numpy, Pillow). Aucune image générée par une IA, aucune photo, aucune texture téléchargée.
+
+## Installer
+
+Python 3.13, puis `pip install bpy==5.3.1 numpy scipy pillow scikit-image`. Les images ont été calculées avec bpy 5.3.1.
+
+| Variable | Contenu | Valeur par défaut |
+|---|---|---|
+| `MPFB2_DATA` | corps MakeHuman au format MPFB2 (`base.obj`, cibles, squelette et poids `game_engine`) | aucune |
+| `ATLAS_DONNEES` | `aube.region.json` et le relief calculé `aube_dem2.npz` | `donnees` |
+| `ATLAS_TRAVAIL` | PNG intermédiaires et modèles `blend/` | `travail` |
+| `ATLAS_SORTIE` | images finales | `out` |
+| `ATLAS_PROTOTYPE` | images déjà finies (`r-releve.webp`…), pour le pont et la planche | `prototype` |
+| `ATLAS_FILS` | nombre de fils de calcul | `3` |
+
+`MPFB2_DATA` : le paquet PyPI `anny` 0.6.2 contient ces fichiers dans `anny/data/mpfb2/` (décompresser le paquet suffit, son code n'est pas utilisé).
+`aube_dem2.npz` se recalcule tout seul au premier lancement de `socle/land.py`, à partir des tuiles de relief.
+
+## Ordre
+
+```
+python personnages.py            # porteur (5 aides), porteur gris, Osmin, Balt, Solenne, porteur assis
+python animaux.py                # renard (4 poses), cerf des racines
+python objets.py                 # o-*.webp
+python scenes.py                 # sc-*.webp
+python epreuves.py               # ep-*.webp et ep-*-regard.webp
+python pont.py                   # pont-cordes et pont-bois : .png entier, -crop.webp, pont-position.json
+python perso.py                  # perso-*, pion-*, perso-renard, essai-capes.jpg
+python planche.py                # planche-region1.jpg
+ATLAS_IMAGES=<rendus> python decouper.py   # pièces de la carte posées par le site et l'application (assets/atlas/carte)
+```
+
+Chaque script accepte des noms (`scenes.py cercle refuge`), `--spp N` et, sauf `planche.py`, `--essai` (petit rendu dans `ATLAS_TRAVAIL`, rien n'est livré).
+`scenes.py --zone x0,y0,x1,y1 nom` calcule un détail à la taille finale. `perso.py --calques portrait pion` refait la découpe et les webp sans recalculer.
+
+| Fichier | Rôle |
+|---|---|
+| `communs.py` | chemins, réglages de rendu, écriture webp au poids voulu |
+| `decors.py` | arbres, tente, feu, moulin, refuge, pierres levées, porte, ciels, double soleil |
+| `socle/` | scripts d'origine : `land.py` (relief et carte), `places.py` (lieux de la carte), `scene.py`, `human.py`, `hero.py`, `region.py`, `atlas.py`, `dem.py`, `blocs.py`, `close.py`, `obj.py`, `pion.py` |
+
+Dans `socle/` : la carte se refait avec `land.py sortie.png 64 '<état JSON>' 2560x1707` (l'état de `r-releve` est dans `pont.py`, variable `ETAT`), les blocs
+avec `blocs.py`. `region.py` attend `aube.json`, le tracé d'origine, qui n'a pas été fourni : seul son résultat `aube.region.json` est disponible.
+
+Durées mesurées avec 3 fils (2 pour le renard des épreuves, 11 min la paire), sans carte graphique, machine partagée : une scène 2 min 30 à 9 min, une paire d'épreuves 6 à 7 min, un portrait 2 min 30, un pion 3 s, les dix objets 3 min 20,
+les deux ponts et leur témoin 1 min, un modèle de personnage 7 à 17 s.
+
+Trois retouches des modèles sont postérieures aux scènes livrées, jugées bonnes et non recalculées : capuche arrondie (`personnages.py`), branches mortes effilées et
+sommet des pierres levées (`decors.py`). Un nouveau calcul de `scenes.py` donnera donc de très légères différences.
+
+## Le pont
+
+`pont.py` refait la carte de `r-releve` (même caméra, même état), ne calcule que le rectangle du pont et ne remplace que ce qui a changé. Il recalcule d'abord le
+pont de pierre comme témoin et affiche son décalage : il doit être (0, 0). Dans le jeu, `pont-<v>-crop.webp` suffit : le poser sur `r-releve` à la
+position de `pont-position.json` (x 1674, y 1210, 188 x 150 pour une carte de 2560 x 1707).
+
+## Les épreuves
+
+`epreuves.py` construit la scène une seule fois, puis la calcule deux fois : seules changent les lampes nommées « regard » et l'émission des yeux ou de la veine. Les
+deux images ont donc la même taille et le même cadre ; on passe de l'une à l'autre par un fondu.
+`epreuves.py --zone x0,y0,x1,y1 nom` calcule un détail ; `epreuves.py --finir nom` refait retouche, finition et webp à partir des PNG. Seule retouche : la tache de
+lune sur la joue éloignée du renard, baissée de 40 % (`attenuer_joue`, contour en pixels : à revoir si la tête ou la caméra change).
+Les deux images du Veilleur (`sc-porte0`, `sc-porte`) ont été éclaircies dans les ombres après calcul : `epreuves.py --eclaircir image.webp resultat.webp`.
+
+## Recolorer la cape
+
+Trois calques de même taille : `-fond` ; la couleur choisie, découpée par l'alpha de `-cape` ; `-ombre` par-dessus, en mode normal. `perso.py` (fonction
+`recolorer`) fait exactement cela et `essai-capes.jpg` en est la preuve. La table `OMBRE` de `perso.py` règle le ton de la cape des portraits : 0,64 sur « aucune »
+et « baton », pour que la couleur ne change pas avec l'aide. En CSS : `mask-image: url(…-cape.webp)` sur un aplat de couleur.
+`perso-renard.webp` a la même toile que le portrait (600 x 800) : le poser à la même taille, au même endroit.
+
+## Licences et attributions
+
+**Corps humains** : MakeHuman / MPFB2, CC0 1.0. En-tête de `base.obj` : « This asset was explicitly released as CC0 in september 2020. The license text for CC0
+can be found in the root of this repository. » Paquet `anny` : « **data/mpfb2**: *Anny* relies on [MakeHuman] assets adapted from [MPFB2] that are licensed under the
+[CC0 1.0 Universal] License. » Aucune attribution obligatoire.
+
+**Relief** : Terrain Tiles (Tilezen / Joerd), jeu ouvert hébergé par AWS (`s3.amazonaws.com/elevation-tiles-prod`). Mentions à afficher dans les crédits :
+
+- Relief : Terrain Tiles, Tilezen / Mapzen.
+- Autriche : « © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich ».
+- Norvège : « Norway terrain data © Kartverket ».
+- Europe : « Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers ».
+- Monde : « global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey » ; ETOPO1 : NOAA, domaine public.
+
+Ces phrases viennent de `docs/attribution.md` du projet Joerd (Autriche : Creative Commons BY 3.0 AT), lues par un moteur de recherche :
+le fichier d'origine reste à relire avant l'ouverture du drapeau. La carte du monde les affiche (`atlas.sources`), et `tests/atlas-textes.test.mjs` vérifie
+qu'elles y restent. La région 1 est en Autriche ; les autres mentions servent aux blocs des autres régions.
+
+**Formes, matières et lumières** : écrites dans ces scripts.

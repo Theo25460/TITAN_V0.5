@@ -788,7 +788,7 @@
       chemin: "Ouvrir un chemin",
       epreuve: "Tenter une épreuve"
     },
-    sources: "Relief : Autriche DGM, EU-DEM, Kartverket, SRTM et ETOPO1, par Terrain Tiles."
+    sources: "Relief retravaillé d’après Terrain Tiles (Tilezen). Autriche : © offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich. Norvège : © Kartverket. Europe : EU-DEM, Copernicus, Union européenne. Monde : SRTM et GMTED2010, USGS ; ETOPO1, NOAA."
   };
   if (root.TITAN_TEXTES) root.TITAN_TEXTES.atlas = ATLAS;
   if (typeof module !== "undefined") module.exports = ATLAS;

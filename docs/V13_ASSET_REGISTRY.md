@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 298 | 6533067 | 6533067 |
+| brand | 298 | 6531531 | 6531531 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -121,8 +121,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
 | `assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
 | `assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
-| `assets/atlas/epreuves/renard-regard.webp` | brand | 39676 | 780×1688 | retain |
-| `assets/atlas/epreuves/renard.webp` | brand | 41260 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard-regard.webp` | brand | 39558 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
 | `assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
@@ -460,8 +460,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
-| `mobile/assets/atlas/epreuves/renard-regard.webp` | brand | 39676 | 780×1688 | retain |
-| `mobile/assets/atlas/epreuves/renard.webp` | brand | 41260 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard-regard.webp` | brand | 39558 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
 | `mobile/assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |

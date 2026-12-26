@@ -63,3 +63,8 @@ test("« Élan » n'est permis que dans les deux catalogues de l'Atlas", () => {
   assert.deepEqual(PERMIS, { Élan: ["js/textes/atlas.js", "mobile/src/i18n/messages/atlas.ts"] });
   assert.ok(readdirSync(new URL("js/textes/", RACINE)).includes("atlas.js"));
 });
+
+test("le relief est crédité dans les mots demandés par ses producteurs, dans les trois langues", () => {
+  for (const [langue, textes] of Object.entries(catalogue())) for (const mention of ["© offene Daten Österreichs – Digitales Geländemodell (DGM) Österreich", "© Kartverket", "EU-DEM, Copernicus", "USGS", "NOAA", "Terrain Tiles"])
+    assert.ok(textes["atlas.sources"].includes(mention), `${langue} : ${mention}`);
+});
