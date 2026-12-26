@@ -379,6 +379,9 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     atlas_events: ["le journal de tes gestes", "le journal de tes gestes"],
     atlas_elan: ["Ton Élan : les jours actifs comptés chaque semaine", "ton Élan"],
     atlas_marks: ["les repères que tu laisses", "tes repères"],
+    // N4: the places to hide and the stretches to compare; the owner alone reads them, and one is erased as soon as it is removed.
+    titan_private_zones: ["Zones privées : le nom, la position et le rayon des endroits que tu veux cacher", "tes zones privées"],
+    titan_followed_stretches: ["Portions suivies : le nom, le sport et la ligne", "tes portions suivies"],
     titan_custom_exercises: ["Exercices que tu crées : leur nom, le muscle, le matériel et ta note (200 caractères au plus)", "les exercices que tu as créés"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
@@ -429,6 +432,25 @@ test("privacy: N3 — a watch file's track is kept only when asked, heart rate o
   assert.match(sql("20270103010100_trace_v2.sql"), /create or replace function public\.titan_routes_health_v1\(/, "the values of the traces can be erased when the consent is withdrawn");
   for (const file of ["legal_privacy.html", "journal-course-a-pied.html", "suivi-velo.html", "alternative-strava.html"])
     assert.doesNotMatch(page(file), /tracé (?:du fichier|d’un GPX) importé n’est pas conservé|son tracé n’est pas conservé/, file);
+});
+
+test("privacy: N4 — the ceilings of the zones and the stretches, the cut made by the server and what the map host receives are the ones of the code", () => {
+  const privacy = page("legal_privacy.html"), carte = sql("20270105150100_outing_map.sql"), NOMBRES = { 5: "cinq", 30: "trente" };
+  const zones = int(carte, /titan_private_zones where user_id = v_uid\) >= (\d+) then raise exception 'ZONE_LIMIT'/, "the private zones of an account");
+  const portions = int(carte, /titan_followed_stretches where user_id = v_uid\) >= (\d+) then raise exception 'STRETCH_LIMIT'/, "the followed stretches of an account");
+  assert.ok(privacy.includes(`le rayon des endroits que tu veux cacher, ${NOMBRES[zones]} au plus ; TITAN les retire de chaque tracé que tu partages`));
+  assert.ok(privacy.includes(`Portions suivies : le nom, le sport et la ligne, ${NOMBRES[portions]} au plus`));
+  for (const f of ["titan_private_zone_delete_v1", "titan_stretch_delete_v1", "titan_route_shared_v1"]) assert.ok(carte.includes(`create or replace function public.${f}(`), f);
+  assert.doesNotMatch(carte, /grant [a-z, ]+ on (?:table )?private\.titan_(?:private_zones|followed_stretches)/, "no API grant on the two tables");
+  assert.ok(privacy.includes("Cloudflare reçoit l’adresse de ton appareil et les morceaux demandés"));
+  assert.ok(privacy.includes("Zones privées et portions suivies Tant que le compte existe ; chacune se supprime à l’unité"));
+});
+
+test("the map credits are in the legal notice in the three languages of the application", () => {
+  const mentions = page("legal_mentions.html");
+  for (const mot of ["© OpenStreetMap, données sous licence ODbL", "data available under the ODbL licence", "Daten unter der ODbL-Lizenz", "Natural Earth", "Protomaps"]) assert.ok(mentions.includes(mot), mot);
+  assert.equal(mentions.split("© DLR e.V. 2010-2014").length - 1, 3, "the Copernicus credit, three times");
+  assert.match(read("legal_mentions.html"), /<p lang="en">[\s\S]*<p lang="de">/);
 });
 
 test("privacy: the limits and the device-side features the policy quotes are the ones of the code", () => {

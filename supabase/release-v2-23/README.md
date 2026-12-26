@@ -7,7 +7,7 @@ Généré par `node tools/db/build-production-bundle.mjs --bundle v2-23` depuis 
 `node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
 `tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
 
-Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → **v2-23**. Ce paquet suppose : v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`.
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15 → v2-16 → v2-17 → v2-18 → v2-19 → v2-20 → v2-21 → **v2-23**. Ce paquet suppose : v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`.
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|
@@ -21,10 +21,10 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 
 ## Procédure
 
-1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105140100`) : `private` 325 fonctions, droits `4d055b8ace54`, corps `8bc9c4bee8fa` ; `public` 400 fonctions, droits `6ac59e7ad583`, corps `eb45eff8a1dd`.
+1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20270105150100`) : `private` 328 fonctions, droits `22cfe51f46de`, corps `b20b03878e76` ; `public` 408 fonctions, droits `861686dcddbd`, corps `1047108d0466`.
 2. Les fichiers `01-…` à `07-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 334 fonctions, droits `f4cca4a2a81b`, corps `1c5df83d0c62` ; `public` 401 fonctions, droits `cdb96790237b`, corps `672358d7933b`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 337 fonctions, droits `86109fe10774`, corps `431a01a6a535` ; `public` 409 fonctions, droits `69e764f51ea6`, corps `4b07f7e38755`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

@@ -1,6 +1,7 @@
 /* Preview only: no network. Any write a screen attempts resolves without effect; the screens of the adventure read ../aventure.ts,
    those of the coaching ../coach.ts, « Analyse » the simulated server of its tests. */
 import { aventure, reponse } from "../aventure";
+import { CARTE, reponseCarte } from "../carte";
 import { atlas, reponseAtlas } from "../atlas";
 import { coaching, prevuesCoach, reponseCoach } from "../coach";
 import { ANALYSE, OWNER, previewState, REFUS } from "../state";
@@ -16,9 +17,9 @@ const prevues: Record<string, unknown> = { in: () => prevues, gte: () => prevues
 
 export const supabase = {
   from: (table: string) => (coaching && table === "coach_assignments" ? { ...chain, select: () => prevues } : chain),
-  rpc: (name: string, args: Record<string, unknown> = {}) => (atlas && name.startsWith("titan_atlas_") ? { setHeader: async () => reponseAtlas(name, args) } : ANALYSE ? { setHeader: async () => repondre(name, args) } : aventure || coaching ? { setHeader: () => Promise.resolve({ data: coaching ? reponseCoach(name, args) : reponse(name, args), error: null }) } : ok),
+  rpc: (name: string, args: Record<string, unknown> = {}) => (atlas && name.startsWith("titan_atlas_") ? { setHeader: async () => reponseAtlas(name, args) } : ANALYSE ? { setHeader: async () => repondre(name, args) } : aventure || coaching ? { setHeader: () => Promise.resolve({ data: coaching ? reponseCoach(name, args) : reponse(name, args), error: null }) } : CARTE ? { setHeader: () => Promise.resolve({ data: reponseCarte(name, args), error: null }) } : ok),
   auth: {
-    getSession: async () => ({ data: { session: aventure || atlas || coaching || ANALYSE ? { user: { id: OWNER }, access_token: "apercu" } : null }, error: null }),
+    getSession: async () => ({ data: { session: aventure || atlas || coaching || ANALYSE || CARTE ? { user: { id: OWNER }, access_token: "apercu" } : null }, error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
     startAutoRefresh() {},
     stopAutoRefresh() {},

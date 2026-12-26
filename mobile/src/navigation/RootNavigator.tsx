@@ -81,6 +81,7 @@ import { HelpScreen } from "../screens/settings/HelpScreen";
 import { LegalScreen } from "../screens/settings/LegalScreen";
 import { NotificationsScreen } from "../screens/settings/NotificationsScreen";
 import { PrivacyScreen } from "../screens/settings/PrivacyScreen";
+import { PrivateZonesScreen } from "../screens/settings/PrivateZonesScreen";
 import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { SportsScreen } from "../screens/settings/SportsScreen";
 import { TitanPlusScreen } from "../screens/settings/TitanPlusScreen";
@@ -228,6 +229,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />
+      <Stack.Screen name="PrivateZones" component={PrivateZonesScreen} options={{ title: t("carte.zones.titre") }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("common.nav.notifications") }} />
       <Stack.Screen name="Sports" component={SportsScreen} options={{ title: t("common.nav.sports") }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t("common.nav.help") }} />

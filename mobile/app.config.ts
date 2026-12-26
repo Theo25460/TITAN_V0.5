@@ -273,6 +273,8 @@ const config: ExpoConfig = {
     // iOS: TITAN never uses Face ID (tokens sit in the Keychain without biometrics), so no Face ID prompt text is declared.
     ["expo-secure-store", { faceIDPermission: false }],
     "react-native-health-connect",
+    // N4: the map of an outing. iPhone: the library comes as a Swift package, added when the pods are installed. No key, no account, no telemetry.
+    "@maplibre/maplibre-react-native",
     // C2: the three languages of the app. iOS lists them in CFBundleLocalizations (per-app language in Réglages iOS) and Android 13+
     // gets a locale_config (per-app language in the system settings). The app reads the chosen one with getLocales() (src/i18n).
     ["expo-localization", { supportedLocales: ["fr", "en", "de"] }],

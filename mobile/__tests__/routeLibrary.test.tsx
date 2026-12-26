@@ -30,7 +30,7 @@ const { DialogHost, resetDialogs } = require("../src/components/Dialog");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const nav = { navigate: jest.fn(), goBack: jest.fn() };
+const nav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn() };
 const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ui}<DialogHost /></ToastProvider></SafeAreaProvider></QueryClientProvider>);
 const R1 = "11111111-1111-4111-8111-111111111111", R2 = "22222222-2222-4222-8222-222222222222";
 const T0 = Date.UTC(2026, 10, 2, 8, 0, 0);

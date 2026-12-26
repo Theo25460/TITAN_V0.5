@@ -573,11 +573,18 @@
     if (la()) render();
   }
   let parcours = null;
+  const chargerParcours = () => (parcours ||= root.TitanRoutes?.cardio ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/parcours.js?v=302.0"; s.onload = () => ok(null); s.onerror = () => { s.remove(); parcours = null; non(new Error("parcours")); }; document.head.append(s); }));
+  /** N4 : les zones privées. Leur module, et celui de la carte, ne se chargent qu'à l'ouverture. */
+  const zonesOuvertes = () => !guest() && root.titanFlags?.enabled?.("screens.carte", false) === true;
+  async function ouvrirZones() {
+    if (!zonesOuvertes()) return;
+    try { await chargerParcours(); await root.TitanRoutes.zonesPrivees(); } catch { dire(root.titanTexte("carte.zones.refus.horsLigne")); }
+  }
   /** Combien de tracés portent une fréquence cardiaque, null si le compte n'a pas répondu ; effacer : la retire et garde les tracés. Le module se
       charge à cet instant seulement. */
   async function cardioDesTraces(effacer) {
     if (guest()) return 0;
-    parcours ||= root.TitanRoutes?.cardio ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/parcours.js?v=302.0"; s.onload = () => ok(null); s.onerror = () => { s.remove(); parcours = null; non(new Error("parcours")); }; document.head.append(s); });
+    void chargerParcours().catch(() => {});
     if (effacer) { await parcours; return root.TitanRoutes.cardio(true); }
     return parcours.then(() => root.TitanRoutes.cardio(false)).catch(() => null);
   }
@@ -609,6 +616,7 @@
       ${(root.TitanCoachMemoire?.coachs(root.state?.user?.id) || []).map((c) => rangee({ titre: t("coachVoit"), detail: c.nom, href: `/coaching#partage=${encodeURIComponent(c.id)}`, attrs: { "data-coach-voit": c.id } })).join("")}
       ${guest() ? "" : rangee({ titre: root.titanTexte("coach.mien"), href: "/coaching", attrs: { "data-mon-coach": true } })}
       ${guest() ? "" : rangee({ titre: A("age.titre"), detail: AGES()[root.TitanAccordsCompte.age()] || A("age.aDire"), action: true, attrs: { "data-age": true, "aria-haspopup": "dialog" } })}
+      ${zonesOuvertes() ? rangee({ titre: root.titanTexte("carte.zones.titre"), detail: root.titanTexte("carte.zones.rangee"), action: true, attrs: { "data-zones-privees": true, "aria-haspopup": "dialog" } }) : ""}
       ${interrupteur({ libelle: A("sante.reglage"), detail: santeDetail(), coche: root.TitanAccordsCompte.accordee(), attrs: { "data-sante": true } })}
       ${interrupteur({ libelle: "Statistiques d’usage", detail: "Jamais ta santé, ton poids, ton GPS ni tes notes.", coche: root.TitanAnalytics?.consent() === "granted", attrs: { "data-analytics": true } })}
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}
@@ -747,6 +755,7 @@
     if (!b || b.disabled) return;
     demande = "";
     if (b.hasAttribute("data-age")) return void changerAge();
+    if (b.hasAttribute("data-zones-privees")) return void ouvrirZones();
     // La question s'affiche en bas de la page (ga4-consent.js) : sous une feuille ouverte, elle ne pourrait pas recevoir de réponse.
     if (b.hasAttribute("data-ga4-open")) return feuille?.d.close();
     const reglage = b.dataset.reglage;
@@ -884,6 +893,7 @@
   function suivreAdresse() {
     const id = location.hash.slice(1);
     if (!id) return;
+    if (id === "zones-privees") { zonesVoulues = true; return void satisfaire(); }
     const groupe = { sport: "sport", application: "application", donnees: "donnees", compte: "compte", sports: "sport", cadence: "sport", sources: "sport", importer: "donnees", exporter: "donnees", envois: "donnees", confidentialite: "donnees", identite: "compte", motdepasse: "compte" }[id];
     if (!groupe) return;
     montrer(groupe);
@@ -892,7 +902,13 @@
   }
   /* Ce que l'adresse demande attend que le compte et la file d'envoi soient lus : la rangée peut arriver après la page, et l'arrivée
      du compte ferme les feuilles du visiteur. Un geste de la personne met fin à l'attente. */
+  let zonesVoulues = false;
   function satisfaire() {
+    if (zonesVoulues && zonesOuvertes() && !feuille && !root.titanAccountTransition?.active) {
+      zonesVoulues = false;
+      history.replaceState(history.state, "", location.pathname);
+      return void ouvrirZones();
+    }
     if (!demande || feuille || root.titanAccountTransition?.active || !hote.querySelector(`[data-reglage="${demande}"]`)) return false;
     // La feuille ouverte par une adresse laisse derrière elle l'écran Réglages, pas la même adresse.
     if (location.hash) history.replaceState(history.state, "", location.pathname);

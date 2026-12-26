@@ -18,7 +18,7 @@
   /** @type {any} ce qui est affiché : la séance, ce qui a été lu pour elle, ce que la page sait faire d'elle */
   let vue = null;
   const la = (v) => vue === v && v.encore();
-  function quitter() { vue = null; }
+  function quitter() { ranger(); vue = null; }
 
   /* ---------- Ce qui se lit après coup ---------- */
   const annonce = (l) => Boolean(l.details?.gps || l.details?.gpxStats) && navigator.onLine && !visiteur() && root.titanFlags?.enabled?.("screens.routes") !== false;
@@ -67,13 +67,26 @@
     hote.dataset.pret = String(v.pret);
     hote.classList.toggle("avec-trace", Boolean(t || attend));
     const html = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
-      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), origines: root.TitanCompleter?.provenance(l) || [] })}`;
+      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), carte: Boolean(t?.doc) && root.TitanRoutes.carteOuverte?.() === true, envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), origines: root.TitanCompleter?.provenance(l) || [] })}`;
     v.surTrace?.(Boolean(t || attend));
     // Rien n'a changé : la page reste telle quelle. Redessinée, elle retirait un bouton sous le doigt qui l'appuyait.
     if (v.ecrit === html) return;
     hote.innerHTML = v.ecrit = html;
+    poserCarte(v);
     if (dedans) /** @type {HTMLElement | null} */ (repere ? hote.querySelector(`[${repere}="${CSS.escape(dedans.getAttribute(repere))}"]`) || hote.querySelector('[data-action="menu"]') : hote.querySelector("h2"))?.focus({ preventScroll: true });
   }
+  /** N4 : le tracé coloré prend la place du dessin nu. Une page redessinée reprend le même plan : la carte ne se recharge pas. */
+  function poserCarte(v) {
+    const place = v.hote.querySelector("[data-plan]");
+    if (!place) return;
+    if (v.plan) return void place.replaceWith(v.plan.hote);
+    void root.TitanRoutes.apercu(place, v.trace.doc, { sport: v.log.sport, nom: D("dessin", { distance: F().distance(v.log.unit === "m" ? v.log.val / 1000 : v.log.val) }), marge: { top: 76, right: 32, bottom: 32, left: 32 } }).then((p) => {
+      if (!p) return;
+      if (!la(v) || v.plan || !place.isConnected) return p.detruire();
+      v.plan = { ...p, hote: place };
+    });
+  }
+  const ranger = () => { vue?.plan?.detruire(); if (vue) vue.plan = null; };
   /** Affiche une séance. encore() : le compte est toujours le même. ouvrir(id) : une autre séance. retour() : la liste. */
   function afficher(hote, log, { encore, ouvrir, retour, surTrace = null }) {
     const memeSeance = vue && vue.hote === hote && K.idOf(vue.log) === K.idOf(log);
@@ -84,6 +97,7 @@
       if (change) void lire(vue);
       return;
     }
+    ranger();
     const v = vue = { hote, log, encore, ouvrir, retour, surTrace, trace: undefined, sources: [], vides: null, modifications: [], pret: false, tour: 0, occupe: false };
     dessiner(v);
     // Les flèches passent vite d'une séance à l'autre : on ne lit que celle où l'on s'arrête.
@@ -123,7 +137,7 @@
   function agir(v, quoi) {
     const l = v.log;
     if (quoi === "corriger") root.TitanCorriger.ouvrir(l, { encore: () => la(v) });
-    else if (quoi === "parcours") { if (v.trace) void root.TitanRoutes.openLibrary({ routeId: v.trace.meta.id }); }
+    else if (quoi === "parcours") { if (v.trace) void root.TitanRoutes.openLibrary({ routeId: v.trace.meta.id, sortie: v.trace.meta }); }
     else if (quoi === "comparables") semblables(v);
     else if (quoi === "sources") sources(v);
     else if (quoi === "modifications") modifications(v);

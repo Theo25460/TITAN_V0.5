@@ -268,6 +268,16 @@
       ]
     },
     {
+      "name": "v2-21",
+      "applied": null,
+      "title": "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)",
+      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+      "out": "supabase/release-v2-21",
+      "versions": [
+        "20270105150100"
+      ]
+    },
+    {
       "name": "v2-23",
       "applied": null,
       "title": "Un serveur prêt à grandir : 10 000 comptes (mission F4)",
@@ -1479,6 +1489,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "N4",
+      "bundle": "v2-21",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105150100_outing_map.sql",
+        "version": "20270105150100",
+        "package": "supabase/release-v2-21",
+        "present": true,
+        "sha256": "bda4bf2190aec45b41cefa7942777ed717c2b74ad88bc072d02db828a63d89bc"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
       "edit": null
     },
     {
