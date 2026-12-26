@@ -24,6 +24,8 @@ import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
 import { LARGE, Txt } from "../../ui/Txt";
+import { useWaitingMessages } from "../community/coachReads";
+import { messageOf } from "../inbox/InboxScreen";
 import { RangeeSeance } from "../progress/RangeeSeance";
 import { nomSeance } from "../../lib/structure";
 
@@ -121,6 +123,18 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
         </View>
       </Tap>
       <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={nom ? t("accueil.bravoPour", { nom }) : undefined} onPress={() => void feliciter()} testID="accueil-bravo" />
+    </View>
+  );
+}
+
+/** Une conversation du coaching attend (F3) : un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
+export function RangeesMessages({ lire }: { lire: boolean }) {
+  const navigation = useNavigation(), { coaches, athletes } = useWaitingMessages(useOwner(), lire);
+  if (!coaches.length && !athletes.length) return null;
+  return (
+    <View testID="accueil-messages">
+      {athletes.length ? <ListRow visual={signe("group")} title={messageOf({ coach: "", athletes: athletes.length })} onPress={() => navigation.navigate("Coach")} last={!coaches.length} testID="accueil-sportifs" /> : null}
+      {coaches.map((c, i) => <ListRow key={c.id} visual={signe("shield")} title={messageOf({ coach: c.name, athletes: 0 })} onPress={() => navigation.navigate("MyCoach")} last={i === coaches.length - 1} testID={`accueil-coach-${c.id}`} />)}
     </View>
   );
 }

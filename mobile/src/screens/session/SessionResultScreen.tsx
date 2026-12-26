@@ -29,10 +29,11 @@ import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
 import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
-import { beaconNear, isOld, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
+import { beaconNear, isOld, ownMeasures, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
 import { sessionTrack } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
+import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
@@ -107,7 +108,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traced, owner, eventId]);
 
-  const measures = useMemo(() => (log ? resultMeasures(log) : []), [log]);
+  const measures = useMemo(() => (log ? [...resultMeasures(log), ...ownMeasures(log)] : []), [log]);
   const records = useMemo(() => (log && status === "confirmed" ? sessionRecords(logs, log) : []), [logs, log, status]);
   const sentence = useMemo(() => (log && status !== "error" ? resultSentence(log, { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }) : null), [log, logs, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
 
@@ -140,7 +141,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
   /** The server has not yet said what this session does to a beacon it could light. */
   const answered = claim ? claim.state !== "sending" : !!step || !snapshot || (status === "confirmed" && (fresh || adventureQuery.isError));
-  const waiting = useRef(false);
+  const waiting = useRef(false), linking = useRef(false);
   waiting.current = online && status !== "error" && !old && !held && !answered && (!!claim || beaconNear(snapshot, owner));
   const lit = useRef<Beacon | null>(null);
   lit.current = claim?.state === "lit" ? { world: claim.step.world, number: claim.step.number } : null;
@@ -205,9 +206,10 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     // The screen opens under the finger that has just kept the session, and one touch is enough: a second one does nothing.
     if (busy.current || Date.now() - opened.current < DOUBLE_MS) return;
     busy.current = true;
-    if (waiting.current) {
+    const holds = () => waiting.current || linking.current;
+    if (holds()) {
       setFinishing(true);
-      for (const start = Date.now(); waiting.current && alive.current && Date.now() - start < WAIT_MS;) await new Promise((go) => setTimeout(go, 60));
+      for (const start = Date.now(); holds() && alive.current && Date.now() - start < WAIT_MS;) await new Promise((go) => setTimeout(go, 60));
       if (!alive.current) return;
       setFinishing(false);
     }
@@ -273,6 +275,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
                 {beacon ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
               </View>
             )}
+            {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}
             {isDiscovery && status !== "error" ? (
               <View style={styles.after} testID="result-account">
                 <Txt>{t("entry.result.account")}</Txt>

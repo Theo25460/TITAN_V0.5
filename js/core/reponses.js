@@ -246,7 +246,7 @@
   /* ---------- Records ----------
      Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
   const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
-  const RANG = { time: 0, distance: 1, strength: 0, climbing: 0, duration: 9 };
+  const RANG = { time: 0, distance: 1, elevation: 2, strength: 0, climbing: 0, duration: 9 };
 
   /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant (TitanInsights.beats). */
   function suites(logs, sport, now) {
@@ -278,8 +278,8 @@
   }
 
   /** Les records qui se fêtent, pour le signe d'une rangée comme pour la fiche d'une séance : une marque qui en bat une autre, ou un premier temps,
-      une première charge, une première cotation. Ni une première distance, ni la durée. Chacun porte la séance où il est tombé. */
-  const marques = (logs, options) => records(logs, options).liste.filter((r) => r.log && r.kind !== "duration" && (r.avant || r.kind !== "distance"));
+      une première charge, une première cotation. Ni une première distance, ni un premier dénivelé, ni la durée. Chacun porte la séance où il est tombé. */
+  const marques = (logs, options) => records(logs, options).liste.filter((r) => r.log && r.kind !== "duration" && (r.avant || !["distance", "elevation"].includes(r.kind)));
 
   /* ---------- Une séance face aux siennes ----------
      La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */

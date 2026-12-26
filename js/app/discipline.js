@@ -63,18 +63,24 @@
       r.current.measured < r.current.total ? T("mesureSur", { n: r.current.measured, sur: r.current.total }) : ""].filter(Boolean).join(", ");
     return UI.rangee({ titre: r.label.replace(/ \(médiane\)$/, ""), detail, complement: r.current.display, attrs: { "data-mesure": r.id } });
   }
+  /** Ce qui manque à ce groupe pour comparer, en une phrase ; vide quand rien ne manque. */
+  function manque(v) {
+    const b = A().need(v);
+    if (!b) return "";
+    return ["duration", "grade"].includes(b.code) ? T(`manque.${b.code}`) : T(`manque.${b.code}.${b.discipline}`, b.code === "none" ? undefined : { n: b.want - b.have });
+  }
   const partie = (titre, rangs) => (rangs.length ? `<section class="reponse"><h2 class="t-section">${ecrire(titre)}</h2>${rangs.join("")}</section>` : "");
   function html() {
     if (!A() || !logs().length) return "";
     const p = lire(), { v, now } = p;
     if (!v) return "";
     const puces = `<div class="puces">${reglages(p).map((r) => UI.filtre({ libelle: r.options.find((o) => o.id === r.actif)?.libelle || "", choix: true, attrs: { "data-reglage": r.id } })).join("")}</div>`;
-    if (!v.group) return `<div data-analyse data-discipline="${UI.esc(v.discipline)}">${puces}<p class="t-texte" data-analyse-vide>${ecrire(T("pasAssez"))}</p></div>`;
-    const comparee = v.reference?.status === "ok";
+    if (!v.group) return `<div data-analyse data-discipline="${UI.esc(v.discipline)}">${puces}<p class="t-texte" data-analyse-vide>${ecrire(manque(v))}</p></div>`;
+    const comparee = v.reference?.status === "ok", phrase = manque(v) || (v.reference && !comparee ? T("rienAComparer") : "");
     const seance = (s) => UI.rangee({ titre: jour(s.date, now), complement: s.display, href: `/journal?session=${encodeURIComponent(s.id)}`, attrs: { "data-seance": s.id } });
     const niveau = (l) => UI.rangee({ titre: l.grade, complement: `${P("reussies", { n: l.done })}, ${T("tentees", { n: l.tried })}`, attrs: { "data-niveau": l.grade } });
     return `<div data-analyse data-discipline="${UI.esc(v.discipline)}" data-signature="${UI.esc(v.signature)}">${puces}
-      ${v.reference && !comparee ? `<p class="t-secondaire">${ecrire(T("rienAComparer"))}</p>` : ""}
+      ${phrase ? `<p class="t-secondaire" data-manque>${ecrire(phrase)}</p>` : ""}
       <section class="reponse" aria-label="${UI.esc(nomGroupe(v.group))}">${v.rows.map((r) => mesure(r, comparee)).join("")}</section>
       ${partie(T("parNiveau"), (v.levels?.current || []).map(niveau))}
       ${partie(P("mesure.seances"), v.series.filter((s) => s.side !== "reference").reverse().map(seance))}

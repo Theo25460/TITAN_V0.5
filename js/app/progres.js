@@ -203,7 +203,7 @@
   const JOUR = 86400000;
   /** Un temps de course garde ses secondes, même rond : « 25:00 », « 1:02:14 ». */
   const chrono = (min) => { const s = Math.round(min * 60), h = Math.floor(s / 3600), reste = minSec((s % 3600) / 60); return h ? `${h}:${reste.padStart(5, "0")}` : reste; };
-  const nomMarque = (r) => (r.kind === "time" && r.km ? `${F().number(r.km, 1)} km` : r.kind === "distance" ? T("marque.distance") : r.kind === "duration" ? T("marque.duree") : r.kind === "climbing" ? T("marque.cotation") : r.nom);
+  const nomMarque = (r) => (r.kind === "time" && r.km ? F().markDistance(r.km, root.TitanInsights?.swims?.(r.sport)) : r.kind === "distance" ? T("marque.distance") : r.kind === "elevation" ? T("marque.denivele") : r.kind === "duration" ? T("marque.duree") : r.kind === "climbing" ? T("marque.cotation") : r.nom);
   function ecrireMarque(r, v) {
     if (typeof v === "string") return v;
     if (r.kind === "time") return chrono(v);

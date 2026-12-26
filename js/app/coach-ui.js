@@ -32,7 +32,7 @@
   const nomSport = (id) => (id ? SP().label(id) : T("tousSports"));
   /** « 8 km, 45 min » : la mesure et la durée d'une séance partagée. */
   function mesure(l) {
-    const duree = root.TitanTraining?.duration?.(l), dit = l.unit === "km" ? F().distance(l.val) : l.unit === "min" ? F().duration(l.val) : `${F().number(l.val)} ${l.unit || ""}`.trim();
+    const duree = root.TitanTraining?.duration?.(l), dit = l.unit === "km" ? F().distance(l.val) : l.unit === "min" ? F().duration(l.val) : F().quantity(l.val, l.unit).trim();
     return [dit === "—" ? "" : dit, duree && l.unit !== "min" ? F().duration(duree) : ""].filter(Boolean).join(", ");
   }
 

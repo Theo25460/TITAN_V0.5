@@ -472,6 +472,21 @@
     return out;
   }
 
+  /** The one thing a group lacks before its verdict, in plain data, or null: no measured session at all (« none »), too few in the period
+      (« current ») or beside it (« reference »), or sessions without the value the trend reads (« duration », « grade »).
+      @returns {{ code: string, discipline: string, have?: number, want?: number } | null} */
+  function need(v) {
+    if (!v) return null;
+    const discipline = v.discipline, kind = v.reference?.kind, want = !v.reference || kind === "session" ? 1 : MIN_SESSIONS;
+    if (!v.group) return { code: "none", discipline };
+    const have = v.current.sessions.length;
+    if (have < want) return { code: "current", discipline, have, want };
+    if (v.reference && kind !== "session" && v.reference.sessions.length < want) return { code: "reference", discipline, have: v.reference.sessions.length, want };
+    const code = { endurance: "duration", climbing: "grade" }[discipline], row = code && v.rows.find((x) => x.id === v.seriesMetric);
+    const least = row ? Math.min(row.current.measured, v.reference && row.reference ? row.reference.measured : Infinity) : Infinity;
+    return least < want && !(code === "grade" && !v.group.ordered) ? { code, discipline, have: least, want } : null;
+  }
+
   function incomparable(discipline, group, l, now) {
     const when = dateText(time(l), now);
     if (l.sport !== group.sport) return `La séance du ${when} est en ${S().label(l.sport).toLowerCase()} : un autre sport n’est pas mis en face.`;
@@ -509,7 +524,7 @@
     return [...out, ...v.limits];
   }
 
-  const api = { VERSION, MIN_SESSIONS, MIN_SPLITS, DISCIPLINES, DIRECTION, sports, groups, view, reading, dateText };
+  const api = { VERSION, MIN_SESSIONS, MIN_SPLITS, DISCIPLINES, DIRECTION, sports, groups, view, need, reading, dateText };
   root.TitanDisciplineAnalysis = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

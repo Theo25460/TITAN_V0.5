@@ -132,10 +132,10 @@
     const d = C.feuille({ titre: T("modeles.titre"), contenu: "<div data-ct-templates></div>", pied: UI.bouton({ libelle: T("modeles.nouveau"), genre: "second", attrs: { "data-ct-nouveau": true } }) });
     if (!d) return;
     const zone = d.querySelector("[data-ct-templates]");
-    const dessiner = () => { zone.innerHTML = modeles.length ? P.liste(modeles.map((t) => `<div class="lig" data-modele="${esc(t.id)}">${P.sport(t.sport)}<span class="c"><span class="t-ligne">${ecrire(t.title)}</span><span class="t-secondaire">${ecrire(P.nomSport(t.sport))}</span></span>${utiliser ? P.petit(T("modeles.utiliser"), { "data-ct-use": t.id }) : ""}${UI.boutonIcone({ icone: "trash", nom: T("modeles.supprimer", { nom: t.title }), attrs: { "data-ct-del": t.id } })}</div>`)) : P.phrase(T("modeles.aucun")); };
+    const dessiner = () => { zone.innerHTML = modeles.length ? P.liste(modeles.map((t) => `<div class="lig" data-modele="${esc(t.id)}">${P.sport(t.sport)}<span class="c"><span class="t-ligne">${ecrire(t.title)}</span><span class="t-secondaire">${ecrire(P.nomSport(t.sport))}</span></span><span class="co-gestes">${utiliser ? P.petit(T("modeles.utiliser"), { "data-ct-use": t.id }) : ""}${UI.boutonIcone({ icone: "edit", nom: T("modeles.modifier", { nom: t.title }), attrs: { "data-ct-edit": t.id } })}${UI.boutonIcone({ icone: "trash", nom: T("modeles.supprimer", { nom: t.title }), attrs: { "data-ct-del": t.id } })}</span></div>`)) : P.phrase(T("modeles.aucun")); };
     dessiner();
     d.addEventListener("click", async (e) => {
-      const x = e.target instanceof Element ? e.target.closest("[data-ct-use], [data-ct-del], [data-ct-nouveau]") : null;
+      const x = e.target instanceof Element ? e.target.closest("[data-ct-use], [data-ct-edit], [data-ct-del], [data-ct-nouveau]") : null;
       if (!(x instanceof HTMLElement) || C.occupe() || !C.vivante()) return;
       if (x.dataset.ctUse) { const t = modeles.find((m) => m.id === x.dataset.ctUse); d.close(); return void utiliser(t); }
       if (x.dataset.ctDel) {
@@ -144,17 +144,18 @@
         if (r.ok) { modeles = modeles.filter((m) => m !== t); if (d.open) dessiner(); }
         return;
       }
-      nouveauModele(() => { if (d.open) dessiner(); });
+      ecrireModele(() => { if (d.open) dessiner(); }, modeles.find((m) => m.id === x.dataset.ctEdit) || null);
     });
   }
-  function nouveauModele(apres) {
+  /** ancien : le modèle à corriger, sinon un nouveau. Les séances déjà proposées avec lui ne changent pas. */
+  function ecrireModele(apres, ancien = null) {
     let neuf = null;
     const d = C.formulaire({
-      titre: T("modeles.nouveau"), oui: T("enregistrer"), dit: T("modeles.garde"), relit: false,
-      corps: `${P.champ({ id: "co-modele-nom", nom: "title", libelle: T("seance.nom"), max: 100, requis: true, vide: T("erreurs.nom") })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: "running" })}${P.zone({ id: "co-modele-texte", nom: "instructions", libelle: T("seance.consignes") })}`,
-      envoyer: async (f, _d, j) => { neuf = { id: await C.rpc("", { p_id: null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true), title: String(f.get("title")).trim(), sport: f.get("sport"), instructions: f.get("instructions") || "" }; },
+      titre: T(ancien ? "modeles.corriger" : "modeles.nouveau"), oui: T("enregistrer"), dit: T("modeles.garde"), relit: false,
+      corps: `${P.champ({ id: "co-modele-nom", nom: "title", libelle: T("seance.nom"), valeur: ancien?.title || "", max: 100, requis: true, vide: T("erreurs.nom") })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: ancien?.sport || "running" })}${P.zone({ id: "co-modele-texte", nom: "instructions", libelle: T("seance.consignes"), valeur: ancien?.instructions || "" })}`,
+      envoyer: async (f, _d, j) => { neuf = { id: await C.rpc("", { p_id: ancien?.id || null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true), title: String(f.get("title")).trim(), sport: f.get("sport"), instructions: f.get("instructions") || "" }; },
       // La liste se relit. Si cette lecture échoue, le modèle qui vient d'être gardé s'y ajoute : elle ne se dit jamais vide à tort.
-      apres: async (j) => { const avant = modeles || []; modeles = null; await lireModeles(j).catch(() => { modeles = [neuf, ...avant]; }); apres(); },
+      apres: async (j) => { const avant = modeles || []; modeles = null; await lireModeles(j).catch(() => { modeles = [neuf, ...avant.filter((m) => m.id !== neuf.id)]; }); apres(); },
     });
     d?.querySelector("form").setAttribute("data-ct-tpl", "");
   }

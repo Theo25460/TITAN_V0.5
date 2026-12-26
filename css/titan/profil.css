@@ -90,6 +90,14 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-deux .gr-cadre { margin-top: 10px; }
 .titan .pf-avantages > .lig { min-height: 58px; padding-block: 8px; }
 .pf-pied { display: grid; gap: 4px; }
+.pf-exemple { margin-top: 4px; text-align: center; }
+.pf-arret { margin-top: 18px; }
+.pf-arret ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.pf-arret li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
+.pf-arret li svg { width: 18px; height: 18px; margin-top: 3px; color: var(--encre-2); }
+.pf-arret-magasin { display: grid; gap: 10px; margin-top: 22px; }
+.pf-arret-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.pf-arret-liens > .bt { width: auto; }
 .titan .pf-prix { justify-self: center; text-align: center; }
 
 /* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */

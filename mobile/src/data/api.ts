@@ -235,7 +235,7 @@ export function adventureAction(snapshot: AdventureSnapshot, action: "start" | "
 
 /* ---------- Atelier (cosmetics only, bought with credits earned by training) ---------- */
 export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean; /** false : prêté tant que TITAN+ est actif. */ permanent?: boolean; plus_access?: boolean };
-export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean }; appearance: Record<string, string>; items: AtelierItem[] };
+export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean; status?: string; renews_at?: string | null; ends_at?: string | null }; appearance: Record<string, string>; items: AtelierItem[] };
 export const fetchAtelier = (owner: string) => ownerRpc<Atelier>(owner, "titan_atelier", {});
 export async function purchaseItem(owner: string, itemId: string) {
   const data = await ownerRpc<{ item_id: string; cost: number; credits_after: number }[]>(owner, "titan_purchase_shop_item", { p_item_id: itemId });
@@ -553,11 +553,20 @@ export const routeDelete = (owner: string, id: string) => ownerRpc<boolean>(owne
 
 /** Where the account's TITAN+ comes from, as the server sees it: its own source (a store subscription, an offered access) or only a seat
     included by a coach. A seat must never stop the athlete from buying their own offer (Coach included): it ends with the coach's plan. */
-export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean };
+export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean; /** Whose offer includes it, when it is a seat. */ coachName?: string };
 export async function fetchMyPlan(owner: string): Promise<MyPlan> {
   const data = await ownerRpc<Partial<MyPlan> | null>(owner, "titan_my_plan_v1", {});
   if (!data || typeof data.own !== "boolean" || typeof data.viaCoach !== "boolean") throw new Error("PLAN_UNREADABLE");
-  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach };
+  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach, ...(typeof data.coachName === "string" && data.coachName ? { coachName: data.coachName } : {}) };
+}
+
+/** What a coach planned with several athletes since a day, in one read: only the columns of the list, never an instruction. The policy
+    « coach_assignments_participants » lets each of the two read it. */
+export async function coachPlanned(owner: string, links: string[], from: string) {
+  await assertOwner(owner);
+  const { data, error } = await withTimeout(supabase.from("coach_assignments").select("link_id,title,sport,planned_date,status").in("link_id", links).gte("planned_date", from).order("planned_date"));
+  if (error) throw error;
+  return (data ?? []) as { link_id: string; title: string; sport: string; planned_date: string; status: string }[];
 }
 
 /* ---------- V1.7.7 route library v2, personal points, outside services ---------- */

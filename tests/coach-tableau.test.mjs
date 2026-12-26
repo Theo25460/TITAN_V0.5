@@ -57,6 +57,49 @@ test("à voir d'abord : ce qui attend, puis la séance la plus ancienne, puis le
   assert.deepEqual(ordre.map((x) => x.lien.athlete_name), ["Dan", "Eve", "Fay", "Cid", "Bob", "Ana", "Zoé", "Gil"]);
 });
 
+/* F3 : trente sportifs. Le nom ne dit rien de l'urgence : les absents sont rangés loin dans l'alphabet. */
+const ABSENTS = { Omar: 22, Xavier: 22, Yanis: 13 };
+const NOMS = ["Alix", "Bruno", "Camille", "Dora", "Elio", "Fanny", "Gael", "Hugo", "Ines", "Jade", "Karim", "Lina", "Malo", "Nora", "Omar", "Paul", "Quentin", "Rose", "Sami", "Tess", "Ugo", "Vera", "Wael", "Xavier", "Yael", "Yanis", "Zelie", "Zineb", "Zoe", "Zora"];
+const TRENTE = NOMS.map((nom, i) => ({ id: `l${String(i).padStart(2, "0")}`, athlete_name: nom, accepted_at: il(90).toISOString() }));
+const DERNIERES = Object.fromEntries(TRENTE.map((l) => [l.id, il(ABSENTS[l.athlete_name] ?? 1).toISOString()]));
+const rangees = (dernieres) => TRENTE.map((lien) => { const s = T.silence({ derniere: dernieres?.[lien.id] }, now); return { lien, ...s, action: T.action({ lien, prevues: { avenir: true }, lu: s.su, jours: s.jours }, now) }; });
+test("trente sportifs : les absents passent en tête sans que leurs douze semaines soient lues ; sans la lecture légère, l'ancien ordre reste", () => {
+  assert.equal(TRENTE.length, 30);
+  assert.deepEqual(T.ranger(rangees(DERNIERES)).slice(0, 4).map((x) => [x.lien.athlete_name, x.action]), [["Omar", "nouvelles"], ["Xavier", "nouvelles"], ["Yanis", "nouvelles"], ["Alix", ""]]);
+  assert.deepEqual(T.ranger(rangees(null)).map((x) => x.lien.athlete_name), NOMS, "sans réponse du serveur : le nom, comme avant");
+});
+test("le silence se lit dans la dernière séance connue, même plus vieille que les douze semaines ; jamais reçue n'est pas « aucune »", () => {
+  assert.deepEqual(T.silence({}, now), { su: false, jours: null });
+  assert.deepEqual(T.silence({ derniere: null }, now), { su: true, jours: null }, "le serveur dit : aucune séance");
+  assert.deepEqual(T.silence({ derniere: il(120).toISOString() }, now), { su: true, jours: 120 });
+  assert.deepEqual(T.silence({ resume: T.resumer([], now), derniere: il(120).toISOString() }, now), { su: true, jours: 120 });
+  assert.deepEqual(T.silence({ resume: T.resumer([seance(3, 40)], now), derniere: il(5).toISOString() }, now), { su: true, jours: 3 }, "les séances lues disent plus");
+  assert.deepEqual(T.silence({ resume: T.resumer([], now) }, now), { su: true, jours: null });
+  assert.deepEqual(T.silence({ derniere: "abîmé" }, now), { su: false, jours: null });
+});
+test("la semaine passée se montre du lundi matin au mardi soir, puis c'est la semaine en cours", () => {
+  const le = (j, h, m = 0) => new Date(2026, 11, j, h, m), t = (planned_date, status) => ({ planned_date, status });
+  for (const [quand, passee, debut] of [[le(20, 23, 59), false, "2026-12-14"], [le(21, 0), true, "2026-12-14"], [le(21, 8), true, "2026-12-14"], [le(22, 23, 59), true, "2026-12-14"], [le(23, 0), false, "2026-12-21"]]) {
+    assert.equal(T.passee(quand), passee, String(quand)); assert.equal(T.debut(quand), debut, String(quand));
+  }
+  const lundi = le(21, 8), faite = (j, duree) => ({ id: `d${j}`, date: le(j, 18).toISOString(), sport: "running", val: 5, unit: "km", details: duree === null ? {} : { duration: duree } });
+  const rows = [faite(13, 500), faite(14, 60), faite(17, 45), faite(20, null), faite(21, 30)];
+  assert.deepEqual(T.semaineDe(rows, 1, lundi), { minutes: 105, seances: 3, sansDuree: 1 });
+  assert.deepEqual(T.semaineDe(rows, 0, le(21, 20)), T.resumer(rows, le(21, 20)).semaine);
+  const taches = [t("2026-12-13", "completed"), t("2026-12-14", "completed"), t("2026-12-17", "completed"), t("2026-12-20", "accepted"), t("2026-12-19", "declined"), t("2026-12-18", "proposed"), t("2026-12-21", "accepted")];
+  assert.deepEqual(T.prevuPasse(taches, lundi), { sur: 3, faites: 2 }, "acceptée et non faite, elle compte ; refusée ou sans réponse, non");
+  assert.deepEqual(T.prevuPasse(null, lundi), { sur: 0, faites: 0 });
+});
+test("un refus se voit : cette semaine et à venir, la semaine passée jusqu'au mardi soir ; il passe devant les autres séances à proposer", () => {
+  const t = (title, planned_date, status) => ({ title, planned_date, status });
+  const taches = [t("Vieux", "2026-12-13", "declined"), t("Mercredi", "2026-12-16", "declined"), t("Jeudi", "2026-12-24", "declined"), t("Bientôt", "2027-01-05", "declined"), t("Oui", "2026-12-24", "accepted")];
+  assert.deepEqual(T.refus(taches, now).map((x) => x.title), ["Bientôt", "Jeudi"]);
+  assert.deepEqual(T.refus(taches, new Date(2026, 11, 21, 8)).map((x) => x.title), ["Bientôt", "Jeudi", "Mercredi"]);
+  assert.deepEqual(T.refus(undefined, now), []);
+  const l = (nom, action, refus = []) => ({ lien: { id: nom, athlete_name: nom }, action, jours: 1, refus });
+  assert.deepEqual(T.ranger([l("Ana", "proposer"), l("Bob", "proposer", taches), l("Cid", "", taches), l("Dan", "nouvelles")]).map((x) => x.lien.athlete_name), ["Dan", "Bob", "Ana", "Cid"]);
+});
+
 beforeEach(() => boite.clear());
 const today = "2026-12-24";
 const liens = [{ id: "l1", coach_name: "Hélène" }, { id: "l2", coach_name: "Paul" }];
@@ -65,7 +108,8 @@ test("la mémoire ne garde que le nom, le titre, le sport, le jour et l'identit�
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26"), tache("2026-12-23"), tache("2026-12-27", "declined"), tache("2026-12-28", "proposed")] } }, today);
   const brut = boite.get("titan_mon_coach_v1:moi");
   assert.ok(!brut.includes("PRIVÉ"), "aucune consigne");
-  assert.deepEqual(JSON.parse(brut), { coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ id: "2026-12-26", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { id: "2026-12-28", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
+  // role (F3) : cet appareil a aussi lu si la personne accompagne des sportifs. Un oui ou non, sans rien d'eux.
+  assert.deepEqual(JSON.parse(brut), { role: true, coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ id: "2026-12-26", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { id: "2026-12-28", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
 });
 test("une fois le jour passé, la séance ne ressort plus, même sans nouvelle lecture", () => {
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26")] } }, today);

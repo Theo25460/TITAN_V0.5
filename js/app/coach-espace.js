@@ -15,9 +15,15 @@
 
   /* ---------- Une ligne par sportif ---------- */
   function ligne(l) {
-    const e = L.ensemble(), s = L.connu(l.id)?.semaines, prevues = e.prevus ? TB.prevu(e.prevus[l.id] || []) : null;
-    const nonLus = Number(e.nonLus?.[l.id]) || 0, jours = s ? s.resume.jours : null;
-    return { lien: l, lu: Boolean(s), resume: s?.resume || null, prevues, nonLus, jours, action: TB.action({ lien: l, nonLus, decision: C.suivi.ouvert() && C.suivi.decisions().has(l.id), prevues, lu: Boolean(s), jours }) };
+    const e = L.ensemble(), s = L.connu(l.id)?.semaines, siennes = e.prevus ? e.prevus[l.id] || [] : null, prevues = siennes && TB.prevu(siennes);
+    const nonLus = Number(e.nonLus?.[l.id]) || 0, vue = e.dernieres ? e.dernieres[l.id] : undefined, { su, jours } = TB.silence({ resume: s?.resume, derniere: vue });
+    return { lien: l, lu: Boolean(s), resume: s?.resume || null, nonLus, jours, vue, ...montree(s, siennes), refus: TB.refus(siennes),
+      action: TB.action({ lien: l, nonLus, decision: C.suivi.ouvert() && C.suivi.decisions().has(l.id), prevues, lu: su, jours }) };
+  }
+  /** La semaine que le coach regarde : la semaine finie jusqu'au mardi soir, ensuite celle en cours. */
+  function montree(s, taches) {
+    const passee = TB.passee();
+    return { passee, semaine: s ? (passee ? s.passee : s.resume.semaine) : null, prevues: taches && (passee ? TB.prevuPasse(taches) : TB.prevu(taches)) };
   }
   const tous = () => C.mesLiens("coach").map(ligne);
   /** L'ordre se calcule quand les réponses arrivent. Dès que la personne a touché la liste, plus rien ne bouge : la suite s'ajoute. */
@@ -35,24 +41,29 @@
   const portee = (l) => (l.paused ? T("pause") : l.sport ? P.nomSport(l.sport) : "");
   const pageDe = (l) => C.adresse({ sportif: l.id });
   /** « Course à pied 8 km, hier » : le sport et la mesure disent plus que la date seule. */
-  const derniere = (x) => { const d = x.lu && x.resume.derniere; return !x.lu ? "…" : d ? `${[P.nomSport(d.sport), P.mesure(d).split(", ")[0]].filter(Boolean).join(" ")}, ${P.passe(d.date).replace(/ /g, "\u00A0")}` : T("tableau.aucune"); };
+  const derniere = (x) => { const d = x.lu && x.resume.derniere, jour = (v) => P.passe(v).replace(/ /g, "\u00A0"); return !x.lu ? "…" : d ? `${[P.nomSport(d.sport), P.mesure(d).split(", ")[0]].filter(Boolean).join(" ")}, ${jour(d.date)}` : x.vue ? P.majuscule(jour(x.vue)) : T("tableau.aucune"); };
   const agir = (x, court) => (x.action ? UI.bouton({ libelle: T(`actions.${x.action}${court ? "Court" : ""}`), genre: "second", petit: true, attrs: { "data-agir": x.action, "data-pour": x.lien.id, "aria-label": T("actions.pour", { action: T(`actions.${x.action}`), nom: C.autre(x.lien, "coach") }) } }) : "");
-  const semaineDite = (x) => (!x.lu ? "…" : !x.resume.semaine.seances ? T("tableau.repos") : x.resume.semaine.minutes ? F().duration(x.resume.semaine.minutes) : T("bilan.seances", { n: x.resume.semaine.seances }));
-  const prevuDit = (x) => (!x.prevues ? "—" : x.prevues.sur ? T("tableau.sur", { n: x.prevues.faites, de: x.prevues.sur }) : T("tableau.rien"));
+  const semaineDite = (x) => (!x.lu ? "…" : !x.semaine.seances ? T("tableau.repos") : x.semaine.minutes ? F().duration(x.semaine.minutes) : T("bilan.seances", { n: x.semaine.seances }));
+  /** court : dans le tableau, la colonne dit déjà de quoi il s'agit. */
+  const prevuDit = (x, court = false) => (!x.prevues ? "—" : x.prevues.sur ? T(x.passee && !court ? "tableau.faites" : "tableau.sur", { n: x.prevues.faites, de: x.prevues.sur }) : T("tableau.rien"));
+  const refusDit = (x) => (x.refus?.length ? T("tableau.refusees", { n: x.refus.length }) : "");
   function creteDe(x) {
     if (!x.lu) return '<span class="co-attend" aria-hidden="true"></span>';
     const total = x.resume.minutes.reduce((a, b) => a + b, 0);
     return total ? `${UI.crete({ minutes: x.resume.minutes, seul: true })}<span class="hors-ecran">${esc(T("tableau.douze", { duree: F().duration(total) }))}</span>` : `<span class="t-secondaire">${ecrire(T("tableau.rien"))}</span>`;
   }
-  const tableauHtml = (rows) => `<table class="co-table" data-co-tableau><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${["sportif", "semaines", "semaine", "prevu", "derniere", "faire"].map((k) => `<th scope="col" class="t-legende${["semaine", "prevu"].includes(k) ? " n" : ""}">${ecrire(T(`tableau.${k}`))}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><th scope="row"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span>${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="5" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${creteDe(x)}</td><td class="n t-texte">${ecrire(semaineDite(x))}</td><td class="n t-texte">${ecrire(prevuDit(x))}</td><td class="t-secondaire">${ecrire(derniere(x))}</td><td>${agir(x, false)}</td>`}</tr>`).join("")}</tbody></table>`;
+  const tableauHtml = (rows) => `<table class="co-table" data-co-tableau><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${["sportif", "semaines", TB.passee() ? "semainePassee" : "semaine", "prevu", "derniere", "faire"].map((k, i) => `<th scope="col" class="t-legende${i === 2 || i === 3 ? " n" : ""}">${ecrire(T(`tableau.${k}`))}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><th scope="row"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span>${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="5" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${creteDe(x)}</td><td class="n t-texte">${ecrire(semaineDite(x))}</td><td class="n t-texte">${ecrire(prevuDit(x, true))}${refusDit(x) ? `<span class="t-secondaire" data-refus>${ecrire(refusDit(x))}</span>` : ""}</td><td class="t-secondaire">${ecrire(derniere(x))}</td><td>${agir(x, false)}</td>`}</tr>`).join("")}</tbody></table>`;
   /** Au téléphone : le nom, une phrase, un geste. */
   function phraseDe(x) {
     if (x.lien.paused) return T("pause");
     if (x.nonLus) return T("messages.nouveaux", { n: x.nonLus });
     if (!x.lu) return "";
     if (x.action === "nouvelles") return x.jours === null ? T("tableau.jamais") : T("tableau.silence", { n: x.jours });
-    if (!x.resume.derniere) return T("tableau.jamais");
-    return x.resume.semaine.seances ? T("tableau.cetteSemaine", { dit: semaineDite(x) }) : T("tableau.vu", { jour: P.passe(x.resume.derniere.date) });
+    if (x.action === "proposer" && x.refus.length) return x.refus.length > 1 ? T("tableau.seancesRefusees", { n: x.refus.length }) : T("tableau.aRefuse", { seance: x.refus[0].title });
+    const derniereDate = x.resume.derniere?.date || x.vue;
+    if (x.passee && (x.semaine.seances || x.prevues?.sur)) return [T("tableau.laSemainePassee", { dit: semaineDite(x) }), x.prevues?.sur ? prevuDit(x) : ""].filter(Boolean).join(", ");
+    if (!derniereDate) return T("tableau.jamais");
+    return !x.passee && x.semaine.seances ? T("tableau.cetteSemaine", { dit: semaineDite(x) }) : T("tableau.vu", { jour: P.passe(derniereDate) });
   }
   const listeHtml = (rows) => `<ul class="cm-liste" data-co-tableau>${rows.map((x) => `<li><div class="lig co-sportif" data-sportif="${esc(x.lien.id)}" data-action="${esc(x.action)}"><a href="${esc(pageDe(x.lien))}">${P.portrait(C.autre(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(C.autre(x.lien, "coach"))}</span><span class="t-secondaire">${ecrire(phraseDe(x))}</span></span></a>${agir(x, true)}</div></li>`).join("")}</ul>`;
 
@@ -147,10 +158,10 @@
   function semaineHtml(l) {
     const d = L.de(l), s = d.semaines;
     if (!s) return d.pannes.semaines ? P.panne(T("bilan.panne"), { "data-relire": "semaines" }) : UI.squelette({ forme: "graphique" });
-    const r = s.resume, lundi = F().weekStart(), libelles = r.minutes.map((_m, i) => T("point.semaine", { jour: P.jour(F().addDays(lundi, -7 * (r.minutes.length - 1 - i))) })), p = L.ensemble().prevus ? TB.prevu(L.ensemble().prevus[l.id] || []) : taches(l) ? TB.prevu(taches(l).rows) : null;
-    const x = { lu: true, resume: r, prevues: p };
+    const r = s.resume, lundi = F().weekStart(), libelles = r.minutes.map((_m, i) => T("point.semaine", { jour: P.jour(F().addDays(lundi, -7 * (r.minutes.length - 1 - i))) })), siennes = L.ensemble().prevus ? L.ensemble().prevus[l.id] || [] : taches(l)?.rows || null;
+    const x = { lu: true, resume: r, vue: L.ensemble().dernieres?.[l.id], ...montree(s, siennes), refus: TB.refus(siennes) };
     return `${r.minutes.some(Boolean) ? UI.crete({ phrase: T("sportif.semaines"), minutes: r.minutes, libelles, reperes: [0, 6, 11].map((i) => ({ index: i, texte: i === 11 ? T("sportif.cetteSemaine") : P.jour(F().addDays(lundi, -7 * (11 - i))) })), format: (m) => (m ? F().duration(m) : T("tableau.rien")), tableau: false }) : P.phrase(T("sportif.sansSeance"))}
-      <dl class="co-chiffres"><div><dt class="t-secondaire">${ecrire(T("tableau.semaine"))}</dt><dd class="t-ligne">${ecrire(semaineDite(x))}</dd></div><div><dt class="t-secondaire">${ecrire(T("tableau.prevu"))}</dt><dd class="t-ligne">${ecrire(prevuDit(x))}</dd></div><div><dt class="t-secondaire">${ecrire(T("tableau.derniere"))}</dt><dd class="t-ligne">${ecrire(derniere(x))}</dd></div></dl>${s.partiel ? P.phrase(T("sportif.partiel")) : ""}`;
+      <dl class="co-chiffres"><div><dt class="t-secondaire">${ecrire(T(x.passee ? "tableau.semainePassee" : "tableau.semaine"))}</dt><dd class="t-ligne">${ecrire(semaineDite(x))}</dd></div><div><dt class="t-secondaire">${ecrire(T("tableau.prevu"))}</dt><dd class="t-ligne">${ecrire([prevuDit(x), refusDit(x)].filter(Boolean).join(", "))}</dd></div><div><dt class="t-secondaire">${ecrire(T("tableau.derniere"))}</dt><dd class="t-ligne">${ecrire(derniere(x))}</dd></div></dl>${s.partiel ? P.phrase(T("sportif.partiel")) : ""}`;
   }
   const ligneTache = (t) => UI.rangee({ visuel: P.sport(t.sport), titre: t.title, detail: `${C.mon.etatDe(t)}, ${P.prevu(t.planned_date)}`, action: true, attrs: { "data-tache": t.id, "data-statut": t.status, "aria-haspopup": "dialog" } });
   function propositionsHtml(l) {
@@ -218,8 +229,10 @@
 
   /* ---------- Inviter ---------- */
   C.gestes["data-invite"] = async (b) => {
-    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { throw e?.message === "COACH_CAPACITY" ? Object.assign(e, { dit: T("invitation.plein") }) : e; }), { relit: false, social: true });
+    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { if (e?.message === "COACH_CAPACITY") return { plein: true }; throw e; }), { relit: false, social: true });
     if (!ok) return;
+    // Plus de place : les deux façons d'en retrouver une, au même endroit.
+    if (r?.plein) return void C.feuille({ titre: T("invitation.plein"), contenu: `<p class="t-texte" data-places-pleines>${ecrire(T("invitation.pleinPhrase"))}</p>${P.boutons(UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" }))}` });
     const d = C.feuille({ titre: T("invitation.titre"), contenu: `<p class="t-texte">${ecrire(T("invitation.phrase"))}</p><div class="cm-lien"><input id="co-token" class="t-texte" readonly value="${esc(r.token)}" aria-label="${esc(T("invitation.code"))}">${UI.boutonIcone({ icone: "copy", nom: T("invitation.copier"), attrs: { "data-copier-code": true } })}</div>${P.phrase(T("invitation.fin", { jour: P.jour(r.expires_at) }))}`, pied: UI.bouton({ libelle: T("invitation.envoyer"), icone: "share", attrs: { "data-envoyer-code": true } }) });
     C.charger();
     d?.addEventListener("click", async (e) => {

@@ -24,6 +24,7 @@ import { usePlanning, useVuLundi } from "./donnees";
 import { Deplacee, Prevoir, type DemandeDeplacee, type DemandePrevoir } from "./Prevoir";
 import { Modeles } from "./Modeles";
 import { RappelFeuille, type ARappeler } from "./RappelFeuille";
+import { SeanceCoach, type DemandeCoach } from "./SeanceCoach";
 import { compte, compteMois, Mois, nomMois, nomSemaine, SeptJours } from "./Semaine";
 
 /** Vingt-cinq semaines de chaque côté : au-delà, la barre s'arrête. */
@@ -39,7 +40,7 @@ export function PlanningScreen({ navigation, route }: Props) {
   // Vide : la semaine ou le mois d'aujourd'hui, même si minuit passe pendant que l'écran est ouvert.
   const [semaine, setSemaine] = useState(() => (route.params?.semaine ? borner(WeekPlan.weekOf(route.params.semaine)) : ""));
   const [enMois, setEnMois] = useState(false), [mois, setMois] = useState("");
-  const [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null), [aRappeler, setARappeler] = useState<ARappeler | null>(null);
+  const [prevoir, setPrevoir] = useState<DemandePrevoir | null>(null), [deplacee, setDeplacee] = useState<DemandeDeplacee | null>(null), [bilan, setBilan] = useState<DemandeBilan | null>(null), [aRappeler, setARappeler] = useState<ARappeler | null>(null), [duneCoach, setDuneCoach] = useState<DemandeCoach | null>(null);
   const defile = useRef<ScrollView>(null), { vu, noter } = useVuLundi(today), { fontScale } = useWindowDimensions();
 
   const lundi = semaine || ceLundi, ici = lundi === ceLundi, cle = mois || today.slice(0, 7);
@@ -136,7 +137,7 @@ export function PlanningScreen({ navigation, route }: Props) {
             ) : null}
             {tableau ? <><Mois m={tableau} onSemaine={allerA} coachs={coachs} />{arrivent}</> : (
               <>
-                <SeptJours s={s} vide={rien} coachs={coachs} gestes={{ ouvrirSeance: (id) => navigation.navigate("SessionDetail", { id }), ouvrirPrevue, demarrer: (p) => depart.demarrer(p), prevoir: (jour) => setPrevoir({ jour }), ouvrirCoach: () => navigation.navigate("MyCoach") }} />
+                <SeptJours s={s} vide={rien} coachs={coachs} gestes={{ ouvrirSeance: (id) => navigation.navigate("SessionDetail", { id }), ouvrirPrevue, demarrer: (p) => depart.demarrer(p), prevoir: (jour) => setPrevoir({ jour }), ouvrirCoach: (seance, prevue) => setDuneCoach({ seance, prevue }) }} />
                 {arrivent}
                 {rien ? <Button label={t("planning.prevoirSeance")} onPress={() => setPrevoir({ jour: jourLibre() })} style={{ marginTop: 8 }} testID="planning-prevoir" /> : null}
               </>
@@ -159,6 +160,7 @@ export function PlanningScreen({ navigation, route }: Props) {
           </>
         )}
       </Screen>
+      <SeanceCoach demande={duneCoach} plan={plan} onClose={() => setDuneCoach(null)} onDemarrer={(p) => depart.demarrer(p)} onChanger={ouvrirPrevue} onRepondre={() => navigation.navigate("MyCoach")} />
       <Prevoir demande={prevoir} plan={plan} onClose={() => setPrevoir(null)} rappel={setARappeler} />
       <RappelFeuille seance={aRappeler} onClose={() => setARappeler(null)} />
       <Deplacee demande={deplacee} plan={plan} onClose={() => setDeplacee(null)} onReporter={(p) => setPrevoir({ jour: today, prevue: p })} />

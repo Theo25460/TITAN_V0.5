@@ -104,22 +104,6 @@
     champ.scrollIntoView({ block: "center" });
   };
 
-  /** Ce que la séance deviendra dans le planning. « déjà » : le même sport y est prévu ce jour-là, la ligne en place suffit. L'appareil
-      retient quelle ligne est la sienne : js/app/coach-memoire.js. */
-  function poserAuPlanning(t) {
-    const PV = root.TitanPrevision, D = root.TitanData, jour = t.planned_date, compte = C.compte(), sienne = { ...t, link_id: C.lien()?.id };
-    if (!PV || !D?.weekPlan || !root.SPORTS_CONFIG?.[t.sport]) return "non";
-    if (jour < today()) return "passee";
-    try {
-      const prises = M?.lignes(compte) || [];
-      const la = PV.semaine(D.weekPlan(P.quand(jour)), D.logs(), { today: today(), zone: null }).jours.find((j) => j.jour === jour)?.prevues.find((p) => p.sport === t.sport && !prises.includes(p.id));
-      if (la) { M?.lier(compte, sienne, la.id, false); return "deja"; }
-      const r = PV.prevoir(root.state.user.schedule || {}, { jour, sport: t.sport, note: t.title }, { today: today() });
-      D.scenarioSave(r.schedule);
-      M?.lier(compte, sienne, r.id, true);
-      return "posee";
-    } catch (e) { return /PLEINE/.test(e?.message || "") ? "pleine" : "non"; }
-  }
   /** Refusée après coup, sur un appareil qui ne sait pas quelle ligne est la sienne. Quand il le sait, TitanCoachMemoire.nettoyer s'en charge. */
   function oterDuPlanning(t) {
     if (!root.TitanPrevision || !root.TitanData?.weekPlan) return;
@@ -136,10 +120,14 @@
     if (statut === "completed") return void relier(t, b);
     const envoi = (j) => C.rpc("assignment_status", { id: t.id, revision: t.revision, status: statut }, j);
     if (statut === "accepted") {
-      const { ok } = await C.faire(b, envoi, { relit: false });
-      if (ok) UI.message({ texte: T(`seances.${poserAuPlanning(t)}`, { jour: P.jourLong(t.planned_date) }) });
+      const j = C.job(), { ok } = await C.faire(b, envoi, { relit: false });
       b.closest("dialog")?.close();
-      return void C.charger();
+      void C.charger();
+      if (!ok || !root.TitanCoachFiche) return;
+      // Ce jour-là, la personne a peut-être déjà ce sport : js/app/coach-fiche.js le lui demande, puis pose la séance sous le titre du coach.
+      const dit = await root.TitanCoachFiche.ranger(C.compte(), { ...t, link_id: C.lien()?.id }, { choisir: C.choisir, encore: () => C.courant(j) });
+      if (dit) UI.message({ texte: dit });
+      return;
     }
     b.closest("dialog")?.close();
     const sue = M?.ligneDe(C.compte(), t.id);

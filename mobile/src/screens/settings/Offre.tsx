@@ -11,7 +11,7 @@ import { Screen } from "../../components/Screen";
 import { useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { annee } from "../../lib/annee";
+import { annee, deuxPeriodes } from "../../lib/annee";
 import type { PLANS } from "../../lib/playBilling";
 import { useSpace } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
@@ -41,7 +41,7 @@ const COACH: Record<string, MessageKey[]> = {
   coach_pro: ["settings.plus.proPerk1", "settings.plus.forYou", "settings.plus.proPerk4"],
 };
 const HAUT = 104;
-/** Sans séance : un dessin d'exemple, et il le dit. */
+/** Trop peu de séances : un dessin d'exemple, et il le dit. */
 const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
 
 export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
@@ -123,14 +123,13 @@ function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode })
   );
 }
 
-/** Une image : les deux moitiés de l'année, l'une à côté de l'autre. Les valeurs se lisent dans le Profil et les Statistiques. */
+/** Une image : deux périodes de même longueur, que l'historique remplit, l'une à côté de l'autre. Les valeurs se lisent dans le Profil et les Statistiques. */
 function DeuxPeriodes() {
   const { active } = useLogs(), espace = useSpace(), { width } = useWindowDimensions();
   // Deux noms côte à côte : le texte grandit tant que le mot le plus long tient dans sa moitié.
-  const borne = (texte: string) => Math.max(1, fits("legend", texte, (Math.min(width, 720) - 2 * layout.margin - 6) / 2)), avant = t("profil.offre.avant"), recentes = t("profil.offre.recentes");
+  const borne = (texte: string) => Math.max(1, fits("legend", texte, (Math.min(width, 720) - 2 * layout.margin - 6) / 2)), { minutes } = useMemo(() => annee(active), [active]);
   const [large, setLarge] = useState(0);
-  const an = useMemo(() => annee(active), [active]);
-  const vraie = an.seances > 0;
+  const n = deuxPeriodes(minutes), vraie = n > 0, de = vraie ? n : EXEMPLE.length, avant = t("profil.offre.avant", { n: de }), recentes = t("profil.offre.recentes", { n: de });
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={vraie ? t("profil.offre.dessin") : t("profil.exemple")} testID="plus-dessin">
       <View style={styles.periodes}>
@@ -139,9 +138,10 @@ function DeuxPeriodes() {
       </View>
       <View style={{ height: HAUT }} onLayout={(e) => setLarge(e.nativeEvent.layout.width)}>
         <Svg width={large} height={HAUT}>
-          {ridge(vraie ? an.minutes : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], large, HAUT).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
+          {ridge(vraie ? minutes.slice(-2 * n) : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], large, HAUT).map((m, k) => <Path key={k} d={m.d} fill={m.now ? espace.accent : colors.massif} stroke={colors.bg} strokeWidth={2} strokeLinejoin="round" />)}
         </Svg>
       </View>
+      {vraie ? null : <Txt as="legend" center>{t("profil.exemple")}</Txt>}
     </View>
   );
 }

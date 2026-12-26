@@ -10,6 +10,7 @@ import type { TrainingLog } from "../../core/types";
 import { useLogs, usePrefs } from "../../data/hooks";
 import { formatDate, formatNumber, getLocale, t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
+import { cequiManque } from "../../lib/analysePhrases";
 import { deviceZone, todayKey } from "../../lib/weekPlan";
 import { sensDit } from "../../lib/progressionText";
 import { layout } from "../../theme/tokens";
@@ -81,7 +82,7 @@ export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { log
   if (!v) return null;
 
   const jour = (iso: string) => { const d = new Date(iso); return formatDate(d, d.getFullYear() === now.getFullYear() ? { day: "numeric", month: "long" } : { day: "numeric", month: "long", year: "numeric" }); };
-  const comparee = v.reference?.status === "ok";
+  const comparee = v.reference?.status === "ok", manque = cequiManque(v) || (v.reference && !comparee ? t("progres.rienAComparer") : "");
   const depart = (quoi: () => void) => { quoi(); setRef("period"); };
   const references = [
     { id: "period", nom: t("progres.semainesAvant", { n: semaines }) }, ...blocs.map((b) => ({ id: `block:${b.id}`, nom: b.title, note: `${jour(`${b.start}T12:00:00`)} – ${jour(`${b.end}T12:00:00`)}` })),
@@ -100,9 +101,9 @@ export function Discipline({ logs, blocs = [], now = new Date(), onOpen }: { log
         <Etiquette titre={t("progres.choisirPeriode")} options={SEMAINES.map((n) => ({ id: n, nom: t("progres.nSemaines", { n }) }))} valeur={semaines} onChange={setSemaines} testID="analysis-weeks" />
         {v.group ? <Etiquette titre={t("progres.choisir.reference")} options={references} valeur={ref} onChange={setRef} testID="analysis-ref" /> : null}
       </View>
-      {!v.group ? <Txt testID="analysis-empty">{t("progres.pasAssez")}</Txt> : (
+      {!v.group ? <Txt testID="analysis-empty">{cequiManque(v)}</Txt> : (
         <>
-          {v.reference && !comparee ? <Txt as="secondary" testID="analysis-reference-note">{t("progres.rienAComparer")}</Txt> : null}
+          {manque ? <Txt as="secondary" testID="analysis-reference-note">{manque}</Txt> : null}
           <View>{v.rows.map((r, k) => <Mesure key={r.id} r={r} comparee={comparee} last={k === v.rows.length - 1} />)}</View>
           {v.levels?.current?.length ? (
             <Section title={t("progres.parNiveau")}>

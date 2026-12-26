@@ -18,7 +18,7 @@ Règles qui portent ces cases :
 
 - Totaux et records : `TitanTraining.counted`, puis `TitanProgress.summarize` et `TitanInsights.records`. Ce dernier s’appuie aussi
   sur `TitanTraining.plausible` : une séance invraisemblable reste comptée dans les totaux, mais ne détient aucun record.
-- Les km du total portent sur les séances mesurées en km (contrat existant) : une nage en m n’y entre pas.
+- Les km du total comptent aussi la nage, convertie depuis les mètres (depuis F2) : une longueur de 1 500 m y vaut 1,5 km.
 - Depuis V1.6.3, Android lit le même ensemble que le site pour le récapitulatif hebdomadaire, la semaine du journal, la page des
   records et les badges de record. Avant V1.6.3, il ne lisait que les séances confirmées pour ces vues.
 - Identité : la référence canonique est le `client_event_id` (8 premiers caractères affichés). Elle est la même sur le site, sur

@@ -17,7 +17,7 @@ import { healthAgreed, undeclared } from "../test-fixtures/accords";
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
 const mockGo = jest.fn(), mockBack = jest.fn();
-jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: jest.requireActual("../test-fixtures/coach").serveur.compte }, access_token: "t" } } }) }, rpc: (n: string, p: never) => jest.requireActual("../test-fixtures/coach").repondre(n, p) } }));
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: jest.requireActual("../test-fixtures/coach").serveur.compte }, access_token: "t" } } }) }, rpc: (n: string, p: never) => jest.requireActual("../test-fixtures/coach").repondre(n, p), from: (n: string) => jest.requireActual("../test-fixtures/coach").lireTable(n) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/coach").serveur.compte, useAuth: () => ({ owner: jest.requireActual("../test-fixtures/coach").serveur.compte, status: "signedIn" }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => jest.requireActual("../test-fixtures/coach").serveur.enLigne, isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockGo }), useIsFocused: () => jest.requireActual("../test-fixtures/coach").serveur.montre }));
@@ -104,15 +104,30 @@ test("two sessions accepted one after the other, without waiting: both are answe
   expect(poses()).toEqual(["Séance t"]);
 });
 
-test("the same sport already planned that day: the line in place is enough, and it is said", async () => {
-  serveur.taches.l1 = [tache("t", { planned_date: jour(1) })];
-  monde.prefs.schedule = jest.requireActual("../src/core/planning").Prevision.prevoir({}, { jour: jour(1), sport: "running", minutes: 45, note: "Footing" }, { today: jour(0) }).schedule;
+/* F3 (point 2): the line in place was the person's own. Taking it for the coach's lost the title and the instructions: they are asked. */
+const footing = () => { monde.prefs.schedule = Prevision.prevoir({}, { jour: jour(1), sport: "running", minutes: 45, note: "Footing" }, { today: jour(0) }).schedule; };
+test("the same sport already planned that day: both are kept, or the person's own is replaced, and it is said", async () => {
+  for (const [bouton, lignes, dit] of [["Garder les deux", ["Footing", "Séance t"], /planning/], ["Remplacer « Footing, 45 min »", ["Séance t"], /« Séance t » remplace « Footing, 45 min »\./]] as const) {
+    serveur.taches.l1 = [tache("t", { planned_date: jour(1) })]; footing(); ecrits.length = 0;
+    const v = monCoach();
+    fireEvent.press(await screen.findByTestId("coach-accept-t", undefined, slow));
+    expect(await screen.findByText(/^Tu as déjà ce sport /, undefined, slow)).toBeTruthy();
+    // Nothing is written before the answer; the coach already has theirs.
+    expect(poses()).toEqual(["Footing"]);
+    fireEvent.press(screen.getAllByTestId(/^dialog-/).find((b) => plain(b.props.accessibilityLabel) === bouton)!);
+    await waitFor(() => expect(poses().sort()).toEqual([...lignes]), slow);
+    expect(ecrits).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByText(/./).some((n) => dit.test(plain([n.props.children].flat(3).join(""))))).toBe(true), slow);
+    v.unmount(); partir();
+  }
+});
+test("the question about the same sport is closed without an answer: both stay, nothing of the person's is lost", async () => {
+  serveur.taches.l1 = [tache("t", { planned_date: jour(1) })]; footing();
   monCoach();
   fireEvent.press(await screen.findByTestId("coach-accept-t", undefined, slow));
-  await waitFor(() => expect(envois("assignment_status")).toHaveLength(1), slow);
-  await attendre();
-  expect(poses()).toEqual(["Footing"]);
-  expect(ecrits).toEqual([]);
+  await screen.findByText(/^Tu as déjà ce sport /, undefined, slow);
+  fireEvent.press(within(screen.getByTestId("titan-dialog")).getAllByRole("button", { includeHiddenElements: true })[0]!);
+  await waitFor(() => expect(poses().sort()).toEqual(["Footing", "Séance t"]), slow);
 });
 
 test("« En discuter » writes the first words in the field and never erases what was typed; nothing leaves by itself", async () => {

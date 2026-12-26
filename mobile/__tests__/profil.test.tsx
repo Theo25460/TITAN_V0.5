@@ -10,7 +10,7 @@ import type { TrainingLog } from "../src/core/types";
 import { rememberCoach } from "../src/data/coachMemory";
 import { setLocaleForTests } from "../src/i18n";
 import profil from "../src/i18n/messages/profil";
-import { annee, reperes } from "../src/lib/annee";
+import { annee, deuxPeriodes, reperes } from "../src/lib/annee";
 import { dessiner, gagnes } from "../src/lib/insignes";
 
 const mockNavigate = jest.fn(), mockSetOptions = jest.fn(), mockDire = jest.fn(), mockPorter = jest.fn(), mockMontrer = jest.fn(), mockRelire = jest.fn();
@@ -22,6 +22,8 @@ const mockTitresLus: boolean[] = [];
 const mockQ = (nom: string) => ({ isLoading: false, isRefetching: false, isFetching: false, error: null, refetch: mockRelire, data: undefined, ...(mockEtat[nom] as Lu) });
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockNavigate, setOptions: mockSetOptions }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => mockOnline }));
+const mockLire = jest.fn(async (_o: string, _n: string, _p: { p_action?: string }): Promise<unknown> => { throw new Error("AUTH_REQUIRED"); });
+jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), ownerRpc: (o: string, n: string, p: object) => mockLire(o, n, p) }));
 jest.mock("../src/ui/Message", () => ({ useMessage: () => mockDire }));
 jest.mock("../src/lib/appleBilling", () => Object.defineProperty({}, "IOS_BILLING_BUILD", { get: () => mockVend }));
 jest.mock("../src/data/auth", () => ({ useAuth: () => ({ owner: mockOwner }), useOwner: () => mockOwner }));
@@ -79,12 +81,16 @@ test("le site et l'application comptent la même année", () => {
   const code = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../js/app/profil.js"), "utf8");
   /* eslint-enable @typescript-eslint/no-require-imports */
   // Le vrai fichier du site, sans page : il rend alors le seul calcul de l'année, avec les modules communs.
-  const module = { exports: {} as { annee: typeof annee } };
+  const module = { exports: {} as { annee: typeof annee; deuxPeriodes: typeof deuxPeriodes } };
   new Function("module", "window", "document", code)(module, { TitanFormat: Format, TitanProgress: Progress, TitanTraining: Training }, undefined);
   const site = module.exports;
   const now = new Date(), a = annee(mockLogs, now);
   expect(site.annee(mockLogs, now)).toEqual(a);
   expect(a.seances).toBeGreaterThan(50);
+  // F3 : le dessin de TITAN+ compare deux périodes que la personne a vécues : 26 semaines avec un an, 12 avec six mois, 4 avec deux.
+  const depuis = (n: number, rythme = 1) => Array.from({ length: 52 }, (_, k) => (k >= 52 - n && (51 - k) % rythme === 0 ? 60 : 0));
+  for (const m of [a.minutes, ...[0, 3, 5, 6, 8, 12, 17, 18, 26, 38, 39, 52].flatMap((n) => [depuis(n), depuis(n, 2), depuis(n, 5)])]) expect(deuxPeriodes(m)).toBe(site.deuxPeriodes(m));
+  expect([52, 26, 8, 3].map((n) => deuxPeriodes(depuis(n)))).toEqual([26, 12, 4, 0]);
 });
 
 test("les phrases communes au site et à l'application sont les mêmes", () => {
@@ -152,6 +158,23 @@ test("L8, COA-06 : sans coach, la rangée invite ; avec un coach, « Mon coach �
   mockOwner = "owner-b"; v.rerender(page());
   expect(dit()).toBe("Mon coach");
   expect(screen.queryByTestId("profile-coach-space")).toBeNull();
+});
+
+test("F3 : coach sur un téléphone neuf : le Profil apprend une fois qu'il y a un espace coach, sans être passé par « Mon coach », et ne le redemande pas", async () => {
+  mockLire.mockImplementation(async (_o, _n, p) => (p.p_action === "snapshot" ? { owner: "owner-a", plan: null, links: [{ id: "s", coach_id: "owner-a", athlete_id: "un sportif", coach_name: "Moi", athlete_name: "Sam" }] } : null));
+  const lus = () => mockLire.mock.calls.filter(([, , p]) => p.p_action === "snapshot").length;
+  await ouvrir();
+  expect(await screen.findByTestId("profile-coach-space")).toBeTruthy();
+  expect(lus()).toBe(1);
+  screen.unmount(); await ouvrir();
+  expect(screen.getByTestId("profile-coach-space")).toBeTruthy();
+  expect(lus()).toBe(1);
+  // Le serveur ne répond pas : le Profil reste celui de toujours, sans demande en boucle.
+  screen.unmount(); garde.clear(); mockLire.mockReset(); mockLire.mockRejectedValue(new Error("network"));
+  await ouvrir(); await act(async () => {});
+  expect(screen.queryByTestId("profile-coach-space")).toBeNull();
+  expect(screen.getByTestId("profile-coach")).toBeTruthy();
+  expect(lus()).toBe(1);
 });
 
 test("aucun titre d'expédition n'est lu à l'ouverture : seulement quand une feuille les montre", async () => {

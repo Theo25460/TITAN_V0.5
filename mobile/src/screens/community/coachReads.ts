@@ -1,13 +1,14 @@
 /* What « Mon coach » and « Espace coach » read, and the words of a date, a measure or a refusal (L8). A follow can be stopped from the
    other side at any moment: nothing read here is written on the phone (data/queryClient.ts), only the short memory of
    data/coachMemory.ts. Rights, sharing and limits are the server's; the same calls as the website (js/app/coach-lectures.js). */
-import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Format, Sports, Training } from "../../core";
 import type { AthleteInbox } from "../../core/coachFollowup";
+import { CoachBoard, type PlannedTask, type Week } from "../../core/coachTableau";
 import type { TrainingLog } from "../../core/types";
-import { coachFollowup, ownerRpc } from "../../data/api";
-import { rememberCoach } from "../../data/coachMemory";
+import { coachFollowup, coachPlanned, ownerRpc, rpcMissing } from "../../data/api";
+import { rememberCoach, type Unread, unreadOf, useCoachMemory } from "../../data/coachMemory";
 import { useServerFlag } from "../../data/flags";
 import { formatDate, getLocale, hasMessage, t } from "../../i18n";
 import { useOnline } from "../../lib/network";
@@ -51,7 +52,7 @@ export const momentOf = (iso: string) => t("coach.le", { jour: majuscule(Format.
 /** « 8 km, 45 min »: what a shared session says of itself, nothing guessed. */
 export function measureOf(s: SharedSession): string {
   const minutes = Training.duration(s as TrainingLog);
-  const said = s.unit === "km" ? Format.distance(s.val) : s.unit === "min" ? Format.duration(s.val) : `${Format.number(s.val)} ${s.unit || ""}`.trim();
+  const said = s.unit === "km" ? Format.distance(s.val) : s.unit === "min" ? Format.duration(s.val) : s.unit === "saut" ? t("session.row.jumps", { count: Number(s.val) }) : `${Format.number(s.val)} ${s.unit || ""}`.trim();
   return [said === "—" ? "" : said, minutes && s.unit !== "min" ? Format.duration(minutes) : ""].filter(Boolean).join(", ");
 }
 export const sportName = (sport?: string | null) => (sport ? Sports.label(sport) : t("coach.tousSports"));
@@ -72,6 +73,13 @@ export const linksOf = (owner: string, s: CoachSnapshot | null | undefined, side
 export const coachingKey = (owner: string, ...rest: string[]) => ["coaching", owner, ...rest] as const;
 const HELD = { retry: false, staleTime: 30_000, gcTime: 5 * 60_000 } as const;
 export const portal = <T,>(owner: string, action: string, data: Record<string, unknown> = {}) => ownerRpc<T>(owner, "titan_coach_portal", { p_action: action, p_data: data });
+/** « C'est elle »: this session of the log is the one the coach suggested. The person has said it, never TITAN. */
+export async function linkSession(owner: string, followup: boolean, x: Pick<Task, "id" | "revision">, session: string) {
+  if (!followup) return portal(owner, "assignment_status", { id: x.id, revision: x.revision, status: "completed", session_id: session });
+  const r = await coachFollowup<{ ok?: boolean; code?: string } | null>(owner, "link", { id: x.id, revision: x.revision, session_id: session });
+  if (r && r.ok === false) throw new Error(r.code);
+  return r;
+}
 const signedIn = (owner: string) => !!owner && !owner.startsWith("guest_");
 /** Read again: the follows of this account, or one part of one follow. */
 export const refresh = (qc: QueryClient, owner: string, ...rest: string[]) => qc.invalidateQueries({ queryKey: coachingKey(owner, ...rest) });
@@ -92,11 +100,80 @@ export function useFollows(owner: string) {
   return { data: q.data, failed: q.isError && !q.data, error: q.error, reading: q.isFetching, refetch: q.refetch };
 }
 
+export const unreadQuery = (owner: string) => queryOptions({ queryKey: coachingKey(owner, "nonlus"), queryFn: async () => (await ownerRpc<Record<string, number> | null>(owner, "titan_coach_unread_v1", {})) ?? {}, ...HELD });
 /** { link id: how many messages wait }. false: it could not be read. */
 export function useUnread(owner: string, enabled = true) {
   const online = useOnline(), open = useServerFlag("screens.coachtools");
-  const q = useQuery({ queryKey: coachingKey(owner, "nonlus"), queryFn: async () => (await ownerRpc<Record<string, number> | null>(owner, "titan_coach_unread_v1", {})) ?? {}, enabled: online && open && enabled && signedIn(owner), ...HELD });
-  return { data: q.data, failed: q.isError && !q.data };
+  const q = useQuery({ ...unreadQuery(owner), enabled: online && open && enabled && signedIn(owner) });
+  return { data: q.data, failed: q.isError && !q.data, loading: q.isLoading };
+}
+/** Who wrote, on the Accueil and behind the bell (F3). Read only on a phone that knows a coach or somebody to follow. */
+export function useWaitingMessages(owner: string, ready = true): Unread {
+  const memory = useCoachMemory(owner), known = !!memory && (memory.space || memory.coaches.length > 0), { data } = useUnread(owner, ready && known);
+  return useMemo(() => unreadOf(memory, known ? data : null), [memory, known, data]);
+}
+
+/* ---------- All the athletes at once (F3) ---------- */
+/** { link id: the date of the last shared session, or null }, in one read. It is before reading anybody's sessions that a coach must know who
+    has none any more. undefined: no answer yet, or a server that does not have this function: the order of before stays, without asking again. */
+export function useLastSessions(owner: string, enabled: boolean) {
+  const online = useOnline();
+  const q = useQuery({
+    queryKey: coachingKey(owner, "dernieres"), ...HELD, enabled: enabled && online && signedIn(owner), staleTime: (x) => (x.state.data === null ? Infinity : HELD.staleTime),
+    queryFn: async () => { try { const r = await ownerRpc<Record<string, string | null> | null>(owner, "titan_coach_last_sessions_v1", {}); return r && typeof r === "object" && !Array.isArray(r) ? r : null; } catch (e) { if (rpcMissing(e)) return null; throw e; } },
+  });
+  return { data: q.data ?? undefined, loading: q.isLoading };
+}
+/** What is planned with each athlete since the oldest week shown: { link id: sessions }. undefined: not read. */
+export function usePlannedAll(owner: string, links: readonly CoachLink[]) {
+  const online = useOnline(), ids = links.filter((l) => !l.paused).map((l) => l.id).sort(), from = CoachBoard.debut();
+  const q = useQuery({ queryKey: coachingKey(owner, "prevues", from, ids.join()), ...HELD, enabled: online && !!ids.length && signedIn(owner), queryFn: () => coachPlanned(owner, ids, from) });
+  const data = useMemo(() => {
+    if (!q.data) return undefined;
+    const by: Record<string, PlannedTask[]> = {};
+    for (const x of q.data) (by[x.link_id] ??= []).push(x);
+    return by;
+  }, [q.data]);
+  return { data, loading: q.isLoading };
+}
+/** Never more than three reads at the same time. */
+const AT_ONCE = 3;
+let running = 0;
+const line: (() => void)[] = [];
+async function inTurn<T>(read: () => Promise<T>): Promise<T> {
+  while (running >= AT_ONCE) await new Promise<void>((go) => { line.push(go); });
+  running++;
+  try { return await read(); } finally { running--; line.shift()?.(); }
+}
+/** The week that is over, for these athletes, on Monday and Tuesday only: { link id: minutes and sessions }. ready: it is known who comes
+    first, so nobody is read for nothing. */
+export function usePastWeeks(owner: string, links: readonly CoachLink[], ready: boolean): Record<string, Week> {
+  const online = useOnline(), now = new Date(), open = ready && CoachBoard.passee(now) && online && signedIn(owner);
+  const monday = Format.addDays(Format.weekStart(now), -7), from = serverDay(monday), to = serverDay(now);
+  return useQueries({
+    queries: links.map((l) => ({
+      queryKey: coachingKey(owner, l.id, "semaine", from), ...HELD, enabled: open && !l.paused,
+      queryFn: () => inTurn(() => portal<Page<SharedSession> | null>(owner, "sessions", { link_id: l.id, from_date: l.since_date && l.since_date > from ? l.since_date : from, to_date: to, offset: 0 })),
+    })),
+    combine: (all) => Object.fromEntries(all.flatMap((q, i) => (q.data ? [[links[i]!.id, CoachBoard.semaineDe(q.data.rows ?? [], 1, now)]] : []))),
+  });
+}
+/** The instructions of one session, as the coach wrote them, read now and never written on the phone. null: it is no longer in the follow. */
+export function useInstructions(owner: string, link: string, id: string) {
+  const online = useOnline();
+  const q = useQuery({
+    queryKey: coachingKey(owner, link, "consignes", id), ...HELD, enabled: online && !!link && !!id && signedIn(owner),
+    queryFn: async (): Promise<string | null> => {
+      for (let page = 0, offset = 0; page < 4; page++) {
+        const r = await portal<Page<Task> | null>(owner, "assignments", { link_id: link, offset }), rows = r?.rows ?? [], x = rows.find((y) => y.id === id);
+        if (x) return String(x.instructions ?? "").trim();
+        offset += rows.length;
+        if (!rows.length || offset >= Number(r?.total ?? 0)) break;
+      }
+      return null;
+    },
+  });
+  return { text: q.data, failed: q.isError && q.data === undefined, away: !online && q.data === undefined, refetch: q.refetch };
 }
 
 const unique = <R extends { id: string }>(rows: R[]) => [...new Map(rows.map((r) => [r.id, r])).values()];
@@ -160,7 +237,7 @@ export function useMessages(owner: string, link: CoachLink | null, { whole = fal
     if (!newest || !online || !focused || hidden || told.current === newest) return;
     told.current = newest;
     ownerRpc(owner, "titan_coach_messages_read_v1", { p_link: id }).then(() => {
-      qc.setQueryData<Record<string, number>>(coachingKey(owner, "nonlus"), (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
+      qc.setQueryData<Record<string, number>>(unreadQuery(owner).queryKey, (n) => (n && id in n ? Object.fromEntries(Object.entries(n).filter(([k]) => k !== id)) : n));
     }).catch(() => {});
   }, [newest, online, focused, hidden, owner, id, qc]);
   return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };

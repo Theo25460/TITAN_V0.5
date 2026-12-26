@@ -11,7 +11,7 @@ import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { TitanSwitch } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Accords, EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, SportContracts, Sports, Structure } from "../../core";
 import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
@@ -471,6 +471,7 @@ function SessionForm({ navigation, route }: Props) {
 
   const duplicateAccepted = useRef<string | null>(null);
   const untickedKept = useRef(false);
+  const gapKept = useRef("");
   const looking = useRef(false);
   /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
   async function complete(log: TrainingLog, asked: CompletionPlan) {
@@ -521,6 +522,17 @@ function SessionForm({ navigation, route }: Props) {
         { text: t("common.cancel"), style: "cancel" },
         { text: t("entry.sets.uncheckedKeep"), onPress: () => { untickedKept.current = true; void save(); } },
         { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done || s.prevu).map((s) => (s.done ? s : { ...emptySet(), prevu: s.prevu })) })).filter((e) => e.sets.length) })); void save(); } },
+      ]);
+      return;
+    }
+    // F2: the parts of a race do not make its distance: which one is right? Asked once for the same two numbers.
+    const gap = b.unit === "km" && !combinee(submitted) ? SportContracts.partsGap(b.sport ?? sport, b.val, b.details.extras) : null;
+    if (gap && gapKept.current !== `${gap.parts}/${gap.total}`) {
+      const [parts, total] = [Format.distance(gap.parts), Format.distance(gap.total)];
+      Alert.alert(t("entry.gap.title"), t("entry.gap.text", { parts, total }), [
+        { text: t("entry.gap.review"), style: "cancel" },
+        { text: t("entry.gap.keep", { value: total }), onPress: () => { gapKept.current = `${gap.parts}/${gap.total}`; void save(); } },
+        { text: t("entry.gap.keep", { value: parts }), onPress: () => { setDraft({ distance: typed(gap.parts) }); void save(); } },
       ]);
       return;
     }
@@ -752,7 +764,7 @@ function SessionForm({ navigation, route }: Props) {
               </>
             ) : (
               <>
-                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
+                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={Sports.unitOf(sport) === "saut" ? t("entry.form.jumps") : Sports.unitOf(sport) === "m" ? t("session.edit.distanceM") : t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}
