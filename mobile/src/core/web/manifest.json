@@ -1,9 +1,9 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "447256941f2fd4bfff4b2ba9a2c76266404e362d",
+  "sha": "0a0886729308c5e137f9e1184305e12eda7e682e",
   "files": {
     "format.js": "949603b8e71eeb6cd4e3b434a53a3472460d81b81b0e5ed6905a414d9128bb11",
-    "training-store.js": "740b3fe645071fc1d4f71f8748b3b2941ba842a92b55d8e3848a610079c3e640",
+    "training-store.js": "173a479bc55a2848f341497f0108b4f4eaec9e66a8e356d8b2e5fefd4ca8280d",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
     "sports.js": "91e5545639c29d3146f77f45d5aa9d7f7e122be6ee9ba2480dfc97adadf7371e",
@@ -73,6 +73,9 @@
     "club-season.js": "098f208ba67557930a6717c6ea5f277c9ad64f95753f83f036524323d48736b4",
     "club-match.js": "9803db7fb3a296dfeadb18f28f234f50326f9025d066e03666046a957738b802",
     "share-story.js": "967547b42650282d38a9c7ba0e5319cc1eba683d6aac00b52006e5bee7a3a9ad",
-    "aventure-carte.js": "2aeeb40834d2d98df9709ce7024a2a6778db4e96dfdf1600bc9506a49fc56dc7"
+    "aventure-carte.js": "2aeeb40834d2d98df9709ce7024a2a6778db4e96dfdf1600bc9506a49fc56dc7",
+    "atlas-moteur.js": "48ef6bc696cd6b8c57e8b575908f159775a420afe0fe69b98fe394fda1ca87d0",
+    "atlas-aube.js": "832e7ed8ac3e121a381a553e090b4114ef23ccafee44ebe25fd3f11f542ccd6a",
+    "atlas-partie.js": "b1129b3a524b4961282aca9822bd949a8cefda520fb86bbdc6cb9124ad34bf9e"
   }
 }
