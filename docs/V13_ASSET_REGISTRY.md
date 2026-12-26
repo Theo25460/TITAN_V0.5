@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 278 | 5872967 | 5872967 |
+| brand | 278 | 5910387 | 5910387 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -136,21 +136,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
 | `assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
-| `assets/atlas/perso/aucune-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/aucune-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `assets/atlas/perso/aucune-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/baton-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/baton-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `assets/atlas/perso/baton-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/bequilles-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/bequilles-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `assets/atlas/perso/bequilles-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/fauteuil-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/fauteuil-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `assets/atlas/perso/fauteuil-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/lame-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/perso/lame-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `assets/atlas/perso/lame-ombre.webp` | brand | 80 | 8×8 | retain |
+| `assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
+| `assets/atlas/perso/aucune-fond.webp` | brand | 28036 | 600×800 | retain |
+| `assets/atlas/perso/aucune-ombre.webp` | brand | 15230 | 600×800 | retain |
+| `assets/atlas/perso/baton-cape.webp` | brand | 4208 | 600×800 | retain |
+| `assets/atlas/perso/baton-fond.webp` | brand | 27952 | 600×800 | retain |
+| `assets/atlas/perso/baton-ombre.webp` | brand | 15728 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-cape.webp` | brand | 4776 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-fond.webp` | brand | 30810 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-ombre.webp` | brand | 8842 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-cape.webp` | brand | 3050 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-fond.webp` | brand | 35274 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-ombre.webp` | brand | 5490 | 600×800 | retain |
+| `assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
+| `assets/atlas/perso/lame-fond.webp` | brand | 34338 | 600×800 | retain |
+| `assets/atlas/perso/lame-ombre.webp` | brand | 6844 | 600×800 | retain |
 | `assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
 | `assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
 | `assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |
@@ -465,21 +465,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
 | `mobile/assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `mobile/assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
-| `mobile/assets/atlas/perso/aucune-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/aucune-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `mobile/assets/atlas/perso/aucune-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/baton-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/baton-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `mobile/assets/atlas/perso/baton-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/bequilles-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/bequilles-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `mobile/assets/atlas/perso/bequilles-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/fauteuil-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/fauteuil-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `mobile/assets/atlas/perso/fauteuil-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/lame-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/perso/lame-fond.webp` | brand | 41640 | 780×1040 | retain |
-| `mobile/assets/atlas/perso/lame-ombre.webp` | brand | 80 | 8×8 | retain |
+| `mobile/assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
+| `mobile/assets/atlas/perso/aucune-fond.webp` | brand | 28036 | 600×800 | retain |
+| `mobile/assets/atlas/perso/aucune-ombre.webp` | brand | 15230 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-cape.webp` | brand | 4208 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-fond.webp` | brand | 27952 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-ombre.webp` | brand | 15728 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-cape.webp` | brand | 4776 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-fond.webp` | brand | 30810 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-ombre.webp` | brand | 8842 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-cape.webp` | brand | 3050 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-fond.webp` | brand | 35274 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-ombre.webp` | brand | 5490 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-fond.webp` | brand | 34338 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-ombre.webp` | brand | 6844 | 600×800 | retain |
 | `mobile/assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
 | `mobile/assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
 | `mobile/assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |
