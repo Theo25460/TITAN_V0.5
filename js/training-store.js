@@ -236,8 +236,31 @@
     if (log?.unit === "m" && number(log.val) !== null && number(log.val) > BOUNDS.maxMeters) return false;
     return true;
   }
+  /* What a failed send means for the session (mission R6). Only a refusal that TITAN's receiver names, or a value the database cannot
+     accept, is final. A right taken away by mistake, a missing function or an unknown error is a fault of the server: the session waits and
+     leaves again by itself. `stop`: the fault concerns every session (network, sign-in, limit, service down), so the pass ends there;
+     otherwise the next session is tried. Replayed by tests/file-attente.test.mjs and mobile/__tests__/queue.test.ts. */
+  const REFUSALS = ["TRAINING_REJECTED", "TRAINING_VALUE_OUT_OF_RANGE", "TRAINING_DURATION_OUT_OF_RANGE", "TRAINING_DATE_OUT_OF_RANGE", "TRAINING_DATE_REQUIRED",
+    "TRAINING_DETAILS_INVALID", "TRAINING_USER_MISMATCH", "EVENT_CONTENT_CONFLICT", "ACCOUNT_SUSPENDED", "PROFILE_UNAVAILABLE"];
+  const CONTENT_CODES = ["22023", "22P02", "23514", "23505"];
+  function sendFailure(error) {
+    const message = String(error?.message ?? error ?? ""), code = String(error?.code ?? ""), status = Number(error?.status) || 0;
+    const rate = status === 429 || code === "PT429" || /rate[ _]?limit|too many/i.test(message);
+    if (rate) return { refused: false, stop: true, rate, name: null };
+    const name = status >= 500 ? null : REFUSALS.find((n) => message.includes(n)) || null;
+    if (name || (status < 500 && CONTENT_CODES.includes(code))) return { refused: true, stop: false, rate, name };
+    const network = error instanceof TypeError || ["AbortError", "TimeoutError"].includes(error?.name) || code === "NETWORK" || /Failed to fetch|NetworkError|Load failed|network|timed out/i.test(message);
+    const signedOut = status === 401 || /AUTH_REQUIRED|JWT|NO_CLOUD_SESSION/i.test(message) || /^PGRST3/.test(code);
+    const down = status > 500 || /^PGRST(0|202)/.test(code) || /Could not find the function/i.test(message);
+    return { refused: false, stop: network || signedOut || down, rate, name: null };
+  }
+  /** A session an older version marked « refused » for a fault of the server: it leaves again like the others. */
+  const wronglyRefused = (item) => item?.status === "error" && !item.deferred
+    && /^(42501|P0001|PGRST202|UNAVAILABLE|AUTH_REQUIRED)$|permission denied|Could not find the function/i.test(String(item.code || ""));
   root.TitanTraining = {
     BOUNDS,
+    sendFailure,
+    wronglyRefused,
     measureIssues,
     counted,
     plausible,

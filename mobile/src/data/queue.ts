@@ -2,9 +2,10 @@
    - One queue per account (key carries the owner id): switching accounts can never send someone else's session.
    - The payload is frozen: a retry sends exactly the same request, and the server's receipt for that
      client_event_id makes the retry return the original result instead of creating a duplicate.
-   - Network failures keep the session pending (sent again on reconnect / app resume); validation refusals stop
-     the session with a visible reason instead of retrying forever. */
+   - Network failures and faults of the server keep the session pending (sent again on reconnect / app resume); only a refusal of
+     the session itself stops it, with a visible reason (Training.sendFailure, shared with the website). */
 import { useSyncExternalStore } from "react";
+import { Training } from "../core";
 import { toAppError } from "../lib/errors";
 import { queueRouteLink } from "../lib/routeSync";
 import { ownerKey, readJSONStrict as readJSON, writeJSON } from "../lib/storage";
@@ -62,7 +63,8 @@ export async function loadQueue(owner: string | null) {
     emit();
   }
   await serial(async () => {
-    const items = owner ? (await readJSON<QueueItem[]>(ownerKey("queue", owner), [])).filter((i) => i && i.ownerId === owner && i.payload?.details?.client_event_id) : [];
+    const items = owner ? (await readJSON<QueueItem[]>(ownerKey("queue", owner), [])).filter((i) => i && i.ownerId === owner && i.payload?.details?.client_event_id)
+      .map((i) => (Training.wronglyRefused(i) ? { ...i, status: "pending" as const } : i)) : [];
     if (epoch !== loadEpoch || state.owner !== owner) return;
     state.items = items;
     readyOwner = owner;
@@ -151,10 +153,12 @@ export function flushQueue(owner: string, onSent?: (eventId: string, receipt: Su
           } catch (e) {
             const err = toAppError(e);
             if (err.code === "AUTH_REQUIRED") break;
+            const failure = Training.sendFailure(e);
             await replace(owner, (items) =>
-              items.map((i) => (i.key === item.key ? { ...i, attempts: i.attempts + 1, lastAttemptAt: new Date().toISOString(), status: err.permanent ? "error" : "pending", reason: err.message, code: err.code } : i)),
+              items.map((i) => (i.key === item.key ? { ...i, attempts: i.attempts + 1, lastAttemptAt: new Date().toISOString(), status: failure.refused ? "error" : "pending", reason: err.message, code: err.code } : i)),
             );
-            if (!err.permanent) {
+            // A fault that concerns every session ends the pass; one session in error lets the next ones leave.
+            if (failure.stop) {
               offline = err.network;
               break;
             }

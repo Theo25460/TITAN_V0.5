@@ -510,8 +510,9 @@ export type RouteFull = RouteMeta & { track: import("../lib/gpsTrack").EncodedTr
 export async function ownerRpc<T>(owner: string, name: string, params: Record<string, unknown>, current?: () => boolean, timeout?: number): Promise<T> {
   const session = await assertOwner(owner);
   if (current && !current()) throw Object.assign(new Error("AUTH_REQUIRED"), { code: "AUTH_REQUIRED" });
-  const { data, error } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
-  if (error) throw error;
+  const { data, error, status } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
+  // The HTTP status travels with the error: it tells a service that is down (503) from one request in error (500).
+  if (error) throw status ? Object.assign(error, { status }) : error;
   return data as T;
 }
 /** A recorded trace joins the private library. With the v2 library (V1.7.7) it carries the summary of the GPS engine, so outings on the
