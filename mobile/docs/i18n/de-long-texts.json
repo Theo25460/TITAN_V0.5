@@ -1,5 +1,9 @@
 [
  {
+  "key": "session.complete.name.avg_hr",
+  "ratio": 2.5
+ },
+ {
   "key": "adventure.encounter.forge.7.name",
   "ratio": 2.38
  },

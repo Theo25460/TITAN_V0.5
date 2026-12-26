@@ -118,6 +118,49 @@ test("thresholds are the server's, and the V15 rule is reused unchanged", () => 
   assert.equal(C.sharedMinutes({ date: "2026-11-16T18:10:00Z", minutes: 40 }, watch), 35);
 });
 
+/* R9: « Compléter la séance existante ». The server decides what is empty and writes (sql/tests/300_complete_session.sql). */
+const COMPLETE = readFileSync(new URL("../supabase/migrations/20261226090100_complete_session.sql", import.meta.url), "utf8");
+test("R9: only what the session lacks is offered, each value with its source", () => {
+  const all = ["distance", "elevation", "avg_hr"], file = { format: "fit", distance: "10.02", elevation: "122", avg_hr: "148" };
+  assert.deepEqual(M.complement(all, { distance: 10.02, elevation: 122, avg_hr: "148" }, file),
+    { distance: { value: 10.02, source: "fit" }, elevation: { value: 122, source: "fit" }, avg_hr: { value: 148, source: "fit" } });
+  assert.deepEqual(M.complement(all, { distance: 10.5, elevation: 122 }, file), { distance: { value: 10.5, source: "manual" }, elevation: { value: 122, source: "fit" } }, "a value typed over the file is the athlete's");
+  assert.deepEqual(M.complement(["avg_hr"], { distance: 10.02, elevation: 122, avg_hr: 148 }, file), { avg_hr: { value: 148, source: "fit" } }, "a value already there is not even sent");
+  assert.equal(M.complement([], { distance: 10 }, file), null);
+  assert.equal(M.complement(null, { distance: 10 }, file), null, "a server without the function: no choice");
+  assert.equal(M.complement(all, { distance: 0, elevation: "", avg_hr: null }, null), null);
+  assert.equal(M.complement(all, { elevation: 90 }, null), null, "an elevation needs a distance");
+  for (const f of M.FILL) assert.ok(COMPLETE.includes(`'${f}'`), `${f} is filled by the server`);
+});
+
+test("R9: a linked import gives its distance, and nothing once the session has one", () => {
+  const row = { source: "health_connect", external_id: "hc-1", status: "linked", distance_km: 8.2 };
+  assert.deepEqual(M.complementOf(["distance", "avg_hr"], row), { distance: { value: 8.2, source: "health_connect" } });
+  assert.equal(M.complementOf(["elevation"], row), null);
+  assert.equal(M.complementOf(["distance"], { ...row, status: "imported" }), null);
+  assert.equal(M.complementOf(["distance"], { ...row, distance_km: null }), null);
+});
+
+test("R9: the filled values say where they come from until the athlete corrects them", () => {
+  const log = { sport: "running", unit: "km", val: 10.02, details: { duration: 50, elevation: 122, extras: { avg_hr: 151 },
+    completed: { distance: { value: 10.02, unit: "km", source: "fit", ref: "fit:1:2:3" }, elevation: { value: 122, unit: "m", source: "fit", ref: "fit:1:2:3" }, avg_hr: { value: 148, source: "fit", ref: "fit:1:2:3" } } } };
+  assert.deepEqual(M.completed(log), [{ field: "distance", source: "fit" }, { field: "elevation", source: "fit" }], "the heart rate was corrected since");
+  assert.deepEqual(M.completed({ ...log, unit: "min", val: 50 }).map((x) => x.field), ["elevation"]);
+  assert.deepEqual(M.completed({ details: {} }), []);
+  assert.deepEqual(M.completed(null), []);
+});
+
+test("R9: Santé Connect then the file, or the file then Santé Connect: one session, the same kilometres; the same file again is recognised", () => {
+  const start = "2026-12-20T09:00:00.000Z", watch = { id: "w", sport: "running", unit: "min", val: 50, date: start, details: { duration: 50 } };
+  const g = { start, distanceKm: 10.02, points: 2700, format: "fit" }, ref = M.gpxFingerprint(g);
+  const file = { sport: "running", unit: "km", val: 10.02, date: start, details: { duration: 49, hasGpx: true, gpxFingerprint: ref } };
+  assert.equal(M.classify(file, [watch]).verdict, "same");
+  const filled = { ...watch, unit: "km", val: 10.02, details: { duration: 50, completed: { distance: { value: 10.02, unit: "km", source: "fit", ref } } } };
+  assert.deepEqual([M.totals([filled]).sessions, M.totals([filled]).km], [M.totals([file]).sessions, M.totals([file]).km]);
+  assert.match(M.classify(file, [filled]).rule, /^Même fichier/, "imported again, the file is known");
+  assert.equal(M.compare({ source: "health_connect", started_at: start, sport: "running", duration_minutes: 50, distance_km: 10.1 }, file).verdict, "same");
+});
+
 test("the website wires the shared module: session page, list row, pre-save question and GPX fingerprint", () => {
   const liste = readFileSync(new URL("../js/app/seances.js", import.meta.url), "utf8");
   const fiche = readFileSync(new URL("../js/app/detail-seance.js", import.meta.url), "utf8");

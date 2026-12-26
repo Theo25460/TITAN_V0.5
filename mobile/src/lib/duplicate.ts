@@ -7,7 +7,8 @@ import type { MessageKey } from "../i18n/messages";
 /** The words of « same session? » (src/core/web/session-match.js, French). French keeps the module's own sentences and values;
     English and German are rebuilt from its identifiers (sources, reason ids, divergent fields) and the facts it compared. */
 // i18n-dynamic: "session.dup."
-export function duplicateText(match: MatchResult, twin: TrainingLog): { title: string; message: string } {
+/** `adding`: what « Compléter la séance » would add, when it is offered. */
+export function duplicateText(match: MatchResult, twin: TrainingLog, adding = ""): { title: string; message: string } {
   const fr = getLocale() === "fr";
   const when = new Date(twin.date).toLocaleString(fr ? "fr-FR" : getLocaleTag(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   const file = !!match.rule?.startsWith("Même fichier");
@@ -27,7 +28,7 @@ export function duplicateText(match: MatchResult, twin: TrainingLog): { title: s
   const reasons = match.reasons.map((r) => (fr ? SessionMatch.REASONS[r] : known(`session.dup.reason.${r}`) ?? SessionMatch.REASONS[r])).join(" ");
   const rule = file ? t("session.dup.sameFile") : fr ? match.rule : t("session.dup.rule");
   const head = t("session.dup.head", { sport: Sports.label(twin.sport), when, logged: source(match.b.source), here: source(match.a.source) });
-  return { title, message: [head, rule, reasons, diffs, t("session.dup.footer")].filter(Boolean).join("\n") };
+  return { title, message: [head, rule, reasons, diffs, adding ? t("session.complete.offer", { what: adding }) : t("session.dup.footer")].filter(Boolean).join("\n") };
 }
 
 /** The same effort already in the journal (watch or Health Connect import, a GPX imported again, a session typed again): the rules of

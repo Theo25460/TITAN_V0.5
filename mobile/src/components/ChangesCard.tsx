@@ -21,5 +21,5 @@ export function useChanges(log: TrainingLog): SessionChangeEntry[] {
 
 export function ChangesCard({ log }: { log: TrainingLog }) {
   const entries = useChanges(log);
-  return <>{entries.map((e, k) => <ListRow key={`${e.revision}-${e.at}`} title={when(e.at)} detail={(e.changes || []).map(Ledger.changeText).join(", ")} last={k === entries.length - 1} testID="changes-entry" />)}</>;
+  return <>{entries.map((e, k) => <ListRow key={`${e.revision}-${e.at}`} title={when(e.at)} detail={Ledger.changeLines(e.changes).join(", ")} last={k === entries.length - 1} testID="changes-entry" />)}</>;
 }

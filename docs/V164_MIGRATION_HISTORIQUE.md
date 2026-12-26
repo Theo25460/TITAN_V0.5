@@ -52,7 +52,7 @@ mètres quand elle existe.
 L’archive d’un compte en français est lue aussi (R9) : titres (« Date de l’activité », « Type d’activité »…), dates
 (« 3 oct. 2026, 07:12:05 ») et types (« Sortie à vélo »). Les références restent les mêmes que dans l’archive anglaise : la même
 archive importée dans les deux langues ne double rien. Un titre de durée inconnu est retrouvé par sa place, entre le temps écoulé et
-la distance détaillée. Ces titres viennent de descriptions publiques, pas d’une archive réelle : à confirmer avec un vrai fichier.
+la distance détaillée. Ces titres sont déduits, sans source qui les confirme : à vérifier avec une vraie archive.
 
 ## Déroulé et règles
 

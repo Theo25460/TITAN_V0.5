@@ -23,6 +23,7 @@ import { useQueue } from "../../data/queue";
 import type { SharedFile } from "../../lib/sharedFile";
 import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
+import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
 import { duplicateText, twinOf } from "../../lib/duplicate";
 import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
@@ -378,8 +379,32 @@ function SessionForm({ navigation, route }: Props) {
 
   const duplicateAccepted = useRef<string | null>(null);
   const untickedKept = useRef(false);
-  async function save() {
+  const looking = useRef(false);
+  /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
+  async function complete(log: TrainingLog, plan: CompletionPlan) {
     if (saving.current || saved.current) return;
+    const clearSubmitted = draftCleanup(owner, draftRef.current);
+    const here = () => mounted.current && gpxScope.current.owner === owner && gpxScope.current.sport === sport;
+    saving.current = true;
+    ++gpxRead.current;
+    try {
+      const row = await completeSession(owner, log, plan);
+      saved.current = true;
+      await clearSubmitted().catch(() => {});
+      if (!here()) return;
+      haptic("success");
+      toast({ kind: "ok", title: t("session.complete.done"), message: completionText(plan.values, log.sport) });
+      navigation.replace("SessionDetail", { id: String(row.id) });
+    } catch (e) {
+      if (!here()) return;
+      refuse({ field: null, message: completionError(e) });
+      toast({ kind: "err", title: t("session.complete.failed"), message: completionError(e) });
+    } finally {
+      saving.current = false;
+    }
+  }
+  async function save() {
+    if (saving.current || saved.current || looking.current) return;
     const submitted = draftRef.current;
     const b = buildSession(submitted);
     if (b.errors.length) return refuse(b.errors[0]!);
@@ -402,12 +427,16 @@ function SessionForm({ navigation, route }: Props) {
     const pool = replacedId ? logs.filter((l) => (l.client_event_id || l.id) !== replacedId) : logs;
     const twin = twinOf(sport, b, pool);
     if (twin && duplicateAccepted.current !== twin.id) {
-      const { title, message } = duplicateText(twin.match, twin.twin);
+      looking.current = true;
+      const plan = await completionFor(owner, twin.twin, submitted, b).catch(() => null).finally(() => { looking.current = false; });
+      if (!mounted.current || draftRef.current !== submitted) return;
+      const { title, message } = duplicateText(twin.match, twin.twin, plan ? completionText(plan.values, twin.twin.sport) : "");
       Alert.alert(
         title,
         message,
         [
           { text: t("session.dup.keep"), style: "cancel" },
+          ...(plan ? [{ text: t("session.complete.action"), onPress: () => complete(twin.twin, plan) }] : []),
           {
             text: t("session.dup.distinct"),
             onPress: () => {

@@ -15,7 +15,10 @@
    Who provides each value (POLICY): the counted session is the journal entry. Its values, the athlete's note, felt effort, exercises,
    sport choice and every later correction are the athlete's and are never replaced by an import or by a replayed import. A value the
    counted entry lacks (no distance, no duration) is SHOWN from the other source, labelled with that source; it never enters totals,
-   XP or records, which read the counted entry only. */
+   XP or records, which read the counted entry only.
+   R9 — « Compléter la séance existante »: the athlete can put the missing distance, elevation and heart rate INTO the counted entry. The
+   server says what is empty (titan_session_gaps_v1), fills only that and keeps the source of each value (titan_complete_session_v1,
+   migration 20261226090100, details.completed). Without this migration nothing is offered and everything above stays true. */
 (function (root) {
   "use strict";
   const C = () => root.TitanSportContracts || (typeof require === "function" ? require("./sport-contracts.js") : null);
@@ -110,13 +113,15 @@
       };
     }
     const d = x.details || {};
+    // A file that completed this entry is known, as the one it was made from.
+    const files = [d.gpxFingerprint, ...Object.values(d.completed || {}).map((c) => (/^(gpx|fit|tcx)$/.test(c?.source) ? c.ref : null))].filter(Boolean);
     const unknown = d.extras?.distance_unknown === true;
     const km = unknown ? null : toKm(x.val, x.unit) ?? num(d.gpxStats?.distanceKm) ?? (num(x.km) !== null ? num(x.km) : null);
     return {
       kind: "log", id: String(x.client_event_id || d.client_event_id || x.id || ""), logId: x.id || null, source: x.source || sourceOf(x, imports),
       sport: x.sport, start: new Date(x.date).getTime(), minutes: knownMinutes(x) ?? num(x.minutes), km,
       savedAt: x.created_at ? new Date(x.created_at).getTime() : null, note: String(d.note || ""), user: true,
-      corrected: num(x.revision) > 0, fingerprint: d.gpxFingerprint || null, match: d.match || null, raw: x,
+      corrected: num(x.revision) > 0, fingerprint: d.gpxFingerprint || null, files, match: d.match || null, raw: x,
     };
   }
 
@@ -138,7 +143,7 @@
     const out = { verdict: "distinct", rule: null, reasons: [], sharedMinutes: 0, overlap: 0, divergences: [], a, b };
     if (!a || !b || !Number.isFinite(a.start) || !Number.isFinite(b.start)) return out;
     if (declaredDistinct(a, b)) return { ...out, rule: "Tu as indiqué que ce sont deux séances distinctes.", decided: true };
-    if (a.fingerprint && b.fingerprint && a.fingerprint === b.fingerprint)
+    if (a.files?.some((f) => b.files?.includes(f)))
       return { ...out, verdict: "same", rule: FILE_RULE, sharedMinutes: a.minutes || b.minutes || 0, overlap: 1, divergences: diverge(a, b) };
     if (sc.dedupeGroup(a.sport) !== sc.dedupeGroup(b.sport)) return out;
     if (Math.abs(a.start - b.start) > 86400000) return out;
@@ -225,6 +230,29 @@
     return rows;
   }
 
+  /* ---------- R9: completing the counted entry ---------- */
+  const FILL = Object.freeze(["distance", "elevation", "avg_hr"]);
+  /** What an entry about to be saved can give: { distance: { value, source }… } or null. `gaps` comes from the server (null when it does not
+      know how), `values` are those of the form (distance in km), `file` the ones the file itself wrote there, with its format. */
+  function complement(gaps, values, file) {
+    if (!Array.isArray(gaps)) return null;
+    const out = {};
+    for (const f of FILL) {
+      const v = num(values?.[f]);
+      if (gaps.includes(f) && v > 0) out[f] = { value: v, source: file?.format && num(file[f]) === v ? file.format : "manual" };
+    }
+    // An elevation belongs to a distance.
+    if (gaps.includes("distance") && !out.distance) delete out.elevation;
+    return Object.keys(out).length ? out : null;
+  }
+  /** What a linked import (row of titan_session_matches_v1) can give: its distance. The server reads it from the import itself. */
+  const complementOf = (gaps, row) => (Array.isArray(gaps) && gaps.includes("distance") && row?.status === "linked" && num(row.distance_km) > 0 ? { distance: { value: num(row.distance_km), source: row.source } } : null);
+  /** The values another source filled in this entry, with that source, as long as nobody corrected them since: [{ field, source }]. */
+  function completed(log) {
+    const c = log?.details?.completed || {}, now = { distance: log?.unit === c.distance?.unit ? log?.val : null, elevation: log?.details?.elevation, avg_hr: log?.details?.extras?.avg_hr };
+    return FILL.filter((f) => c[f] && num(now[f]) !== null && num(now[f]) === num(c[f].value)).map((f) => ({ field: f, source: c[f].source }));
+  }
+
   /** A short reference of a file (GPX, FIT or TCX): the same file imported again has the same one (replay keeps the earlier choice). */
   function gpxFingerprint(g) {
     if (!g || !g.start) return null;
@@ -299,7 +327,7 @@
     return { sessions, minutes: Math.round(minutes * 10) / 10, km: Math.round(kmSum * 100) / 100 };
   }
 
-  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct };
+  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct, FILL, complement, complementOf, completed };
   root.TitanSessionMatch = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

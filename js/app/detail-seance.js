@@ -30,11 +30,14 @@
     const garder = (quoi) => (valeur) => { if (la(v) && v.tour === tour) { v[quoi] = valeur; dessiner(v); } };
     await Promise.all([
       Promise.resolve(root.TitanRoutes?.trace?.(l) ?? null).catch(() => null).then(garder("trace")),
-      lisible ? rpc("titan_session_matches_v1", { p_log_id: l.id }).then((lignes) => garder("sources")(lignes.filter((r) => r.log_id === l.id || r.linked_log_id === l.id))) : null,
+      lisible ? rpc("titan_session_matches_v1", { p_log_id: l.id }).then((lignes) => garder("sources")(lignes.filter((r) => r.log_id === l.id || r.linked_log_id === l.id))).then(() => aCompleter(v, l)).then((vides) => garder("vides")(vides || null)) : null,
       lisible && Number(l.revision) > 1 ? rpc("titan_session_changes_v1", { p_log_id: l.id }).then(garder("modifications")) : null,
     ]);
     if (la(v) && v.tour === tour) { v.pret = true; v.hote.dataset.pret = "true"; }
   }
+
+  /** R9 : ce qui manque à cette séance, demandé seulement quand une source réunie connaît une distance qu'elle n'a pas. */
+  const aCompleter = (v, l) => (la(v) && root.TitanCompleter && root.TitanSessionMatch.facts(l)?.km === null && v.sources.some((r) => root.TitanSessionMatch.complementOf(["distance"], r) && !(r.needs_review && !r.decision)) ? root.TitanCompleter.manques(l) : null);
 
   /* ---------- L'écran ---------- */
   const comparables = (l) => (l.archived_at ? [] : root.TitanProgression?.comparables?.(l, logs())?.retained || []);
@@ -64,7 +67,7 @@
     hote.dataset.pret = String(v.pret);
     hote.classList.toggle("avec-trace", Boolean(t || attend));
     const html = `<div class="pg-actions">${partageable(l) ? UI.boutonIcone({ icone: "share", nom: D("partager"), attrs: { "data-action": "partager", "aria-haspopup": "dialog" } }) : ""}${UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-action": "menu", "aria-haspopup": "dialog" } })}</div>
-      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l) })}`;
+      ${K.corps(l, { logs: logs(), trace: t ? root.TitanRoutes.dessin(t.segs, D("dessin", { distance: F().distance(l.unit === "m" ? l.val / 1000 : l.val) })) : attend ? "attend" : null, points: t, parcours: Boolean(t), envoi: enAttente(l), verifier: douteuses(v).length > 0, records: records(l), origines: root.TitanCompleter?.provenance(l) || [] })}`;
     v.surTrace?.(Boolean(t || attend));
     // Rien n'a changé : la page reste telle quelle. Redessinée, elle retirait un bouton sous le doigt qui l'appuyait.
     if (v.ecrit === html) return;
@@ -81,7 +84,7 @@
       if (change) void lire(vue);
       return;
     }
-    const v = vue = { hote, log, encore, ouvrir, retour, surTrace, trace: undefined, sources: [], modifications: [], pret: false, tour: 0, occupe: false };
+    const v = vue = { hote, log, encore, ouvrir, retour, surTrace, trace: undefined, sources: [], vides: null, modifications: [], pret: false, tour: 0, occupe: false };
     dessiner(v);
     // Les flèches passent vite d'une séance à l'autre : on ne lit que celle où l'on s'arrête.
     clearTimeout(attente);
@@ -138,7 +141,7 @@
     });
   }
   const quand = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
-  const modifications = (v) => feuille(v, { titre: D("modifications"), contenu: `<div>${v.modifications.map((m) => UI.rangee({ titre: quand(m.at), detail: (m.changes || []).map(root.TitanLedger.changeText).join(", ") })).join("")}</div>` });
+  const modifications = (v) => feuille(v, { titre: D("modifications"), contenu: `<div>${v.modifications.map((m) => UI.rangee({ titre: quand(m.at), detail: root.TitanLedger.changeLines(m.changes).join(", ") })).join("")}</div>` });
 
   /** Ce que dit chaque source, ce qui diffère, et le choix : une séance ou deux. Le compte décide et tout se défait. */
   function sources(v) {
@@ -150,22 +153,24 @@
       const phrase = { review: "meme", linked: "reunies", split: "separees", imported: "importee", unknown: "ancienne" }[m.state];
       const montrees = (m.rows || []).filter((x) => x.shownOnly).map((x) => O("montree", { nom: x.label, source: nom }));
       const suite = [...m.reasons, ...montrees, ...(m.state !== "review" && root.TitanLedger.sourceLimit(r.source) ? [O("corrigerIci", { source: nom })] : [])];
-      const boutons = m.state === "review" ? decision("same", "principal", O("oui")) + decision("distinct", "second", O("non")) : m.state === "linked" ? decision("distinct", "second", O("separer")) : m.state === "split" ? decision("same", "second", O("reunir")) : "";
+      const boutons = m.state === "review" ? decision("same", "principal", O("oui")) + decision("distinct", "second", O("non")) : m.state === "linked" ? (root.TitanSessionMatch.complementOf(v.vides, r) ? UI.bouton({ libelle: texte("completer.ajouter"), genre: "principal", inactif: !navigator.onLine, attrs: { "data-completer": true, "data-source": r.source, "data-externe": r.external_id } }) : "") + decision("distinct", "second", O("separer")) : m.state === "split" ? decision("same", "second", O("reunir")) : "";
       return `<section class="pg-source"><p class="t-texte">${ecrire(O(phrase, { source: nom }))}</p>${table}${suite.map((x) => `<p class="t-secondaire">${ecrire(x)}</p>`).join("")}${(m.events || []).map((x) => `<p class="t-legende">${ecrire(`${x.at} : ${x.text}${x.by === "toi" ? " par toi" : ""}`)}</p>`).join("")}${boutons ? `<div class="question">${boutons}</div>` : ""}${boutons && !navigator.onLine ? `<p class="t-secondaire">${ecrire(D("connexion"))}</p>` : ""}</section>`;
     };
     const d = feuille(v, { titre: D(doute ? "aVerifier" : "sources"), large: true, contenu: `${v.sources.map(bloc).join("")}<p class="erreur-saisie" role="alert"></p>` });
     let occupe = false;
     d.addEventListener("click", async (e) => {
-      const b = e.target instanceof Element ? e.target.closest("[data-decision]") : null;
+      const b = e.target instanceof Element ? e.target.closest("[data-decision], [data-completer]") : null;
       if (!(b instanceof HTMLElement) || occupe) return;
-      const erreur = d.querySelector("[role=alert]"), tousLes = /** @type {NodeListOf<HTMLButtonElement>} */ (d.querySelectorAll("[data-decision]"));
+      const erreur = d.querySelector("[role=alert]"), tousLes = /** @type {NodeListOf<HTMLButtonElement>} */ (d.querySelectorAll("[data-decision], [data-completer]"));
       occupe = true; erreur.textContent = ""; d.setAttribute("aria-busy", "true"); tousLes.forEach((x) => { x.disabled = true; });
       try {
-        await root.TitanMatches.decider(b.dataset.source, b.dataset.externe, b.dataset.decision);
+        const ajout = "completer" in b.dataset ? root.TitanSessionMatch.complementOf(v.vides, v.sources.find((r) => r.source === b.dataset.source && r.external_id === b.dataset.externe)) : null;
+        if (ajout) { await root.TitanCompleter.remplir(v.log, ajout, b.dataset.externe); v.vides = null; }
+        else await root.TitanMatches.decider(b.dataset.source, b.dataset.externe, b.dataset.decision);
         d.removeAttribute("aria-busy");
         if (!la(v)) return d.close();
         d.close();
-        UI.message({ texte: O("fait") });
+        UI.message({ texte: ajout ? texte("completer.fait", { quoi: root.TitanCompleter.dire(ajout, v.log.sport) }) : O("fait") });
         void lire(v);
       } catch (faute) {
         erreur.textContent = UI.insecables(faute.message);

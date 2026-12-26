@@ -176,14 +176,14 @@
   const section = (titre, corps, attrs = "") => `<section class="pg-bloc"${attrs}><h3 class="t-section">${ecrire(titre)}</h3>${corps}</section>`;
   const dateDite = (log, now) => { const d = root.TitanTraining.shown(log), an = d.getFullYear() === now.getFullYear() ? {} : /** @type {const} */ ({ year: "numeric" }); return `${majuscule(d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", ...an })).replace(/ 1 (?=\p{L})/u, " 1er ")}, ${F().time(d)}`; };
   /** trace : null (aucune), "attend" (sa place est gardée) ou le dessin. envoi : ce qui empêche la séance d'être dans le compte.
-      records : [{ nom, detail, valeur, href }]. @param {any} log @param {any} [o] */
-  function corps(log, { logs = [], trace = null, points = null, parcours = false, envoi = "", verifier = false, records = [], now = new Date() } = {}) {
+      records : [{ nom, detail, valeur, href }]. origines : d'où viennent les valeurs ajoutées par une autre source (R9). @param {any} log @param {any} [o] */
+  function corps(log, { logs = [], trace = null, points = null, parcours = false, envoi = "", verifier = false, records = [], origines = [], now = new Date() } = {}) {
     const { grille, autres } = mesures(log), dit = phrase(log, logs, now), km = kilometres(log, points), famille = SP().familyOf(log.sport), ou = lieu(log), gagne = xp(log), note = log.details?.note;
     const carte = trace === "attend" ? '<div class="trace" data-trace="attend"></div>' : trace ? (parcours ? `<button type="button" class="trace" data-trace data-menu="parcours" aria-label="${esc(D("voirParcours"))}">${trace}</button>` : `<div class="trace" data-trace>${trace}</div>`) : "";
     return `${carte}<div class="pg-corps">
       <header class="pg-titre">${carte ? "" : UI.sport({ icone: SP().iconOf(log.sport), famille, cadre: true })}<h2 class="t-titre" tabindex="-1">${ecrire(SP().label(log.sport))}</h2>
         <p class="t-secondaire">${ecrire(dateDite(log, now))}</p>${ou ? `<p class="t-secondaire">${ecrire(ou)}</p>` : ""}${log.archived_at ? `<p class="t-secondaire alerte">${ecrire(D("archivee"))}</p>` : ""}${gagne ? `<p class="t-secondaire" data-xp>${ecrire(gagne)}</p>` : ""}</header>
-      <dl class="pg-grille">${grille.map((m) => `<div data-mesure><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite })}${m.dit ? `<span class="hors-ecran">, ${esc(m.dit)}</span>` : ""}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>
+      <dl class="pg-grille">${grille.map((m) => `<div data-mesure><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite })}${m.dit ? `<span class="hors-ecran">, ${esc(m.dit)}</span>` : ""}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>${origines.map((o) => `<p class="t-secondaire" data-origine>${ecrire(o)}</p>`).join("")}
       ${envoi}${verifier ? UI.rangee({ visuel: UI.icone("alert", "alerte"), titre: D("aVerifier"), action: true, attrs: { "data-verifier": true } }) : ""}
       ${records.length ? `<div data-records>${records.map((r) => UI.rangee({ visuel: UI.icone("trophy", "marque"), titre: r.nom, detail: r.detail, valeur: couper(r.valeur)[1], unite: couper(r.valeur)[2], href: r.href, attrs: { "data-record": true } })).join("")}</div>` : ""}
       ${dit ? `<p class="t-texte pg-phrase" data-phrase><strong>${ecrire(dit.fort)}</strong>${ecrire(dit.suite)}</p>` : ""}

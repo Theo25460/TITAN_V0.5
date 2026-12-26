@@ -101,6 +101,12 @@ test("a change is worded once for both clients, and the server reads the same fi
   assert.equal(L.changeText({ field: "archived", before: false, after: true }), "Archivée");
   assert.equal(L.changeText({ field: "archived", before: true, after: false }), "Restaurée");
   assert.equal(L.changeText({ field: "val", before: 1500, after: 1450, unit: "m" }), "Distance : 1500 → 1450 m");
+  // R9: a session kept in minutes receives its distance, or loses it again. Its minutes never were a distance.
+  assert.deepEqual(L.changeLines([{ field: "val", before: 50, after: 10.02, unit: "km" }, { field: "unit", before: "min", after: "km", unit: "" }, { field: "elevation", before: null, after: 122, unit: "m" }]),
+    ["Distance : non renseignée → 10,02 km", "Dénivelé : non renseigné → 122 m"]);
+  assert.deepEqual(L.changeLines([{ field: "val", before: 1500, after: 40, unit: "min" }, { field: "unit", before: "m", after: "min", unit: "" }]), ["Distance : 1500 m → non renseignée"]);
+  assert.deepEqual(L.changeLines([{ field: "val", before: 4000, after: 120, unit: "reps" }, { field: "unit", before: "kg", after: "reps", unit: "" }]).length, 2, "sets corrected: both lines, as before");
+  assert.deepEqual(L.changeLines(undefined), []);
   for (const f of ["val", "unit", "date", "duration", "note", "archived"]) assert.match(SQL, new RegExp(`'field', '${f}'`), `server reads ${f}`);
   assert.match(SQL, /date_trunc\('minute'/, "the server compares dates to the minute, like the clients");
   assert.match(SQL, /SESSION_MATCH_JOINED/);

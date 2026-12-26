@@ -160,6 +160,12 @@ export const BUNDLES = [
       { lot: "R4", version: "20261226040300", name: "corrected_effort", note: "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten." },
     ].map((m) => ({ ...m, old: null, oldPackage: null })),
   },
+  {
+    name: "v2-12", title: "Compléter une séance avec une autre source (mission R9)", by: "R9 (imports de montres, 26/12/2026)",
+    requires: "v2-11 (calcul de l'effort de R4). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
+    migrations: [{ lot: "R9", old: null, version: "20261226090100", name: "complete_session", oldPackage: null,
+      note: "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

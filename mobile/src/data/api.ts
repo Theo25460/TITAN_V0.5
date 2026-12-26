@@ -561,6 +561,19 @@ async function newerRpc<T>(owner: string, name: string, params: Record<string, u
   }
 }
 
+/* ---------- R9: completing a session already in the journal ---------- */
+/** What is empty in this session (« distance », « elevation », « avg_hr »); null when the server does not know how to complete one yet. */
+export async function sessionGaps(owner: string, id: string): Promise<string[] | null> {
+  const r = await newerRpc<string[] | null>(owner, "titan_session_gaps_v1", { p_id: id });
+  return r.ok ? r.data : null;
+}
+/** Fills these values only, and keeps the source of each. The server refuses to replace a value that is there. */
+export async function completeSession(owner: string, log: TrainingLog, values: import("../core").Completion, ref: string | null): Promise<TrainingLog> {
+  const data = await ownerRpc<TrainingLog>(owner, "titan_complete_session_v1", { p_id: log.id, p_revision: log.revision || 1, p_values: values, p_ref: ref });
+  if (data?.id !== log.id) throw new Error("SESSION_NOT_FOUND");
+  return { ...data, cat: data.category, syncStatus: "confirmed" };
+}
+
 export type RouteOrigin = "recorded" | "imported" | "planned";
 /** The digest of the GPS engine saved with a recorded route (a flat object; every field may be absent on an older row). */
 export type RouteSummary = { v?: number; elapsedS?: number; movingS?: number; stoppedS?: number; pausedS?: number; missingS?: number; distanceM?: number } & Record<string, unknown>;

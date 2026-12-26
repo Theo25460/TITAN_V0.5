@@ -647,13 +647,25 @@
     const twin = C?.findDuplicate?.({ sport: S.sport, date: b.data.performedAt, minutes }, history);
     return twin ? { log: twin, match: null } : null;
   }  const ecarts = (m) => (m?.divergences || []).map((d) => t("double.ecart", { mesure: d.label, avant: d.b, ici: d.a }));
-  /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée. */
-  function demanderDouble(twin, m) {
+  /** R9 : ce que cette saisie peut ajouter à la séance du journal, { valeurs, ref }, ou null (rien à remplir, hors ligne, compte pas encore prêt).
+      Une séance refusée que l'on corrige remplace la sienne : elle ne se verse pas dans une autre. */
+  async function complements(b, log) {
+    const M = window.TitanSessionMatch, x = b.data.extras || {}, f = S.duFichier || {};
+    const valeurs = { distance: x.distance_unknown ? null : M.toKm(b.val, b.unit), elevation: b.data.elevation, avg_hr: x.avg_hr };
+    if (S.replaces || !Object.values(valeurs).some((v) => Number(v) > 0)) return null;
+    const lu = S.gpx && { format: S.gpx.format || "gpx", distance: f.distance ?? (num(f.meters) > 0 ? num(f.meters) / 1000 : null), elevation: f.elevation, avg_hr: f["extras.avg_hr"] };
+    try { if (!window.TitanCompleter) await charger("/js/app/completer.js?v=1"); } catch { return null; }
+    const trouve = M.complement(await window.TitanCompleter.manques(log), valeurs, lu);
+    return trouve && { valeurs: trouve, ref: (lu && b.data.gpxFingerprint) || null };
+  }
+  /** « Ce sont deux séances » est la décision de la personne : elle voyage avec la séance, la même paire n'est plus jamais demandée.
+      plus : ce que « Compléter la séance » ajouterait ; la réponse est alors true (compléter), "autre" (garder les deux) ou false. */
+  function demanderDouble(twin, m, plus) {
     const quand = new Date(twin.date).toLocaleString("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-    const lignes = ecarts(m);
+    const lignes = [...ecarts(m), ...(plus ? [UI.texte("completer.ajout", { quoi: window.TitanCompleter.dire(plus.valeurs, twin.sport) })] : [])];
     return UI.demander({
       titre: t(m?.rule?.startsWith("Même fichier") ? "double.fichier" : "double.titre"), phrase: t("double.phrase", { sport: S_().label(twin.sport), quand }), espace: "seance",
-      details: lignes.length ? `<ul class="t-secondaire ecarts">${lignes.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>` : "", oui: t("double.oui"), non: t("double.non"),
+      details: lignes.length ? `<ul class="t-secondaire ecarts">${lignes.map((l) => `<li>${ecrire(l)}</li>`).join("")}</ul>` : "", ...(plus ? { oui: UI.texte("completer.bouton"), autre: t("double.oui") } : { oui: t("double.oui") }), non: t("double.non"),
     });
   }
   /** Des séries cochées et d'autres non : on demande une fois ce que valent les secondes. Sans aucune coche, tout compte, comme avant.
@@ -666,18 +678,26 @@
     return garder === null ? "" : garder ? "tout" : "cochees";
   }
 
-  /** series : la réponse déjà donnée sur les séries non cochées, quand l'enregistrement reprend après une autre question. */
-  async function save(btn, series = "") {
-    if (saving || btn.disabled) return;
+  let cherche = false;
+  /** series : la réponse déjà donnée sur les séries non cochées, quand l'enregistrement reprend après une autre question.
+      ajout : la saisie complète la séance du journal au lieu d'en créer une seconde. */
+  async function save(btn, series = "", ajout = null) {
+    if (saving || cherche || btn.disabled) return;
     const la = memeSeance();
     series ||= await reglerCoches();
     if (!series || !la() || !btn.isConnected) return;
     const b = build({ cochees: series === "cochees" });
     const found = !b.errors.length ? duplicateOf(b) : null;
     const twin = found?.log || null;
-    if (twin && duplicateAccepted !== X_id(twin)) {
+    if (twin && !ajout && duplicateAccepted !== X_id(twin)) {
       const avant = S;
-      if (!(await demanderDouble(twin, found.match)) || S !== avant || saving) return;
+      let plus = null;
+      cherche = true;
+      try { plus = await complements(b, twin); } finally { cherche = false; }
+      if (S !== avant || saving || !btn.isConnected) return;
+      const reponse = await demanderDouble(twin, found.match, plus);
+      if (!reponse || S !== avant || saving) return;
+      if (plus && reponse === true) return save(btn, series, { ...plus, log: twin });
       duplicateAccepted = X_id(twin);
       return save(btn, series);
     }
@@ -715,18 +735,18 @@
     try {
       const sport = draft.sport;
       const tm = timer();
-      const log = await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
+      const log = ajout ? await window.TitanCompleter.remplir(ajout.log, ajout.valeurs, ajout.ref) : await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
       if (log) clearSubmittedDraft(submittedKey, submissionId);
       if (log && draft.graine) D().oublier(submitOwner, draft.graine);
       // La séance est écrite : son règlement attend dans la file de son compte, quoi que montre l'écran maintenant.
-      if (log && b.data.live) queueLiveSettlement(submitOwner, log.client_event_id);
+      if (log && b.data.live && !ajout) queueLiveSettlement(submitOwner, log.client_event_id);
       if (!current()) return;
       if (!log) throw new Error(t("non"));
       if (elapsedMs(tm)) setTimer({ elapsed: 0, started: null });
-      window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: submitOwner, logId: log.client_event_id } }));
+      if (!ajout) window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: submitOwner, logId: log.client_event_id } }));
       if (!current()) return;
       const count = P().activeLogs(window.state?.history || []).length;
-      if (count <= 2) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: S_().familyOf(sport) });
+      if (count <= 2 && !ajout) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: S_().familyOf(sport) });
       localGpxOriginal = null;
       const fromPicker = history.state?.seance === "form";
       const feuille = terminer, trace = draft.gpx ? window.TitanGpxView?.trace?.(draft.gpx) || "" : "";
@@ -741,7 +761,8 @@
       feuille?.close();
       // The save button is gone with the form: give the result sheet a place to hand the focus back to when it closes.
       if (document.activeElement === document.body) root.querySelector("[data-pick-title]")?.focus({ preventScroll: true });
-      window.TitanMoment?.open(log, { trace });
+      if (ajout) UI.message({ texte: UI.texte("completer.fait", { quoi: window.TitanCompleter.dire(ajout.valeurs, log.sport) }), action: { libelle: UI.texte("completer.voir"), faire: () => location.assign(`/journal?session=${encodeURIComponent(X_id(log))}`) }, duree: 8000 });
+      else window.TitanMoment?.open(log, { trace });
     } catch (error) {
       if (!current()) return;
       status(error?.message || t("non"), "err");
@@ -1640,16 +1661,17 @@
       return ouvrirSport(sport, { step: false });
     }
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».
-    if (["import", "hub"].includes(params.get("mode"))) {
-      const ouvert = drapeau("screens.activityhub");
-      if (ouvert) { S.step = "import"; render(); }
+    if (["import", "hub"].includes(params.get("mode")) && drapeau("screens.activityhub")) {
+      S.step = "import";
+      render();
       const attendu = await N().reprendre();
-      if (!S || owner() !== id) return;
-      // Un fichier partagé avec TITAN se lit même quand la porte d'import est fermée : la saisie sait déjà lire un fichier sans elle.
-      if (attendu && !ouvert && S.step === "pick") { S.step = "import"; render(); }
-      if (attendu && S.step === "import") onGpx(attendu);
-      if (ouvert || attendu) return;
+      if (attendu && S?.step === "import" && owner() === id) onGpx(attendu);
+      return;
     }
+    // Un fichier partagé avec TITAN se lit même quand la porte d'import est fermée : la saisie sait déjà lire un fichier sans elle.
+    const partage = params.get("mode") === "import" ? await N().reprendre() : null;
+    if (!S || owner() !== id) return;
+    if (partage && S.step === "pick") { S.step = "import"; render(); onGpx(partage); return; }
     render();
   }
 
