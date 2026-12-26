@@ -124,7 +124,7 @@ export const SessionMatch = g.TitanSessionMatch as {
   classify(candidate: Partial<TrainingLog> & { sport: string; date: string }, logs: TrainingLog[]): MatchResult | null;
   compare(a: unknown, b: unknown): MatchResult;
   describe(row: SessionMatchRow, log: TrainingLog | null, logs: TrainingLog[]): MatchView;
-  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null } | null | undefined): string | null;
+  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null; format?: "gpx" | "tcx" | "fit" } | null | undefined): string | null;
   toKm(val: unknown, unit: unknown): number | null;
 };
 
@@ -395,7 +395,7 @@ export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unk
 
 /** The silences of 5 minutes or more of a timed file; `missed` are those that hide a real displacement. */
 export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
-export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null } | { ok: false; error: string; points: number };
+export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null; filledAltitudes?: number } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
 
 export type CareerRange = "7d" | "30d" | "year" | "all";

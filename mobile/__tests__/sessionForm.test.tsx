@@ -132,7 +132,7 @@ describe("what can be added (SEA-05)", () => {
     show({ sport: "running" });
     expect(screen.queryByTestId("gpx-import")).toBeNull();
     await press("add-other");
-    expect(within(screen.getByTestId("gpx-import")).getByText("Fichier GPX")).toBeTruthy();
+    expect(within(screen.getByTestId("gpx-import")).getByText("Fichier de montre")).toBeTruthy();
     expect(screen.queryByText(/FIT|TCX|KML/)).toBeNull();
   });
 });

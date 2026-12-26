@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "77286a4dc0c9a7b0890e7d326d6472e1c739cf63",
+  "sha": "6baf89f546a5afb197b1ba8f71ee2d441b895afd",
   "files": {
     "format.js": "949603b8e71eeb6cd4e3b434a53a3472460d81b81b0e5ed6905a414d9128bb11",
     "training-store.js": "8f5905a05f8f997935c45e79aa1a79ff87dcf8b375b44c50af3622a0b3ad5809",
@@ -19,7 +19,7 @@
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
     "gpx.js": "ddb6a8477c7794b7273e9f336c77993727308dd852421393218fa58e7ee78a64",
     "fit.js": "1f38ff3d688369091f939897481084daef2870cb8cc48c0963d91421b7b4e58f",
-    "activity-file.js": "d52fa793296bfec18151d2f0dae6e8948ec248550d117ccfe6170431644f464d",
+    "activity-file.js": "c9b4fa1823930d95313bb289e36adcf851378014b7cace0d3f40133a53435def",
     "adventure-rpg.js": "e2cffa97cf518ff5deb3a2c1be5790d43cc72318b047ae26b63a225a156c23bc",
     "adventure-branches.js": "3ad76549430426f1d82c342a1a9eb6ab538edf8a84c7be546df8843fcabed8ea",
     "adventure-guardian.js": "0bfdebee3e764550e46a8db42c5c933afd88f8df8eb6871209b4beb956f6e06f",

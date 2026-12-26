@@ -5,9 +5,8 @@
    Un format se reconnaît à son contenu, jamais à son nom. Rien n'est inventé : une mesure absente reste absente. */
 (function (root) {
   "use strict";
-  const charger = (nom, fichier) => root[nom] || (typeof require === "function" ? require(fichier) : null);
-  const G = () => charger("TitanGpx", "./gpx.js");
-  const FIT = () => charger("TitanFit", "./fit.js");
+  const G = () => root.TitanGpx || (typeof require === "function" ? require("./gpx.js") : null);
+  const FIT = () => root.TitanFit || (typeof require === "function" ? require("./fit.js") : null);
   const rond = (v, n = 2) => Number(v.toFixed(n));
   const nombre = (v) => typeof v === "number" && Number.isFinite(v);
   const entre = (v, min, max) => (nombre(v) && v >= min && v <= max ? v : null);

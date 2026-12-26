@@ -58,7 +58,7 @@ export function NewSession({ go }: { go: Go }) {
   const repeats = useMemo(() => sessionsToRepeat(active, routines), [active, routines]);
   // Their own sports first, then the ones most people do.
   const eight = [...new Set([...favoriteSports, ...recent, ...Sports.POPULAR])].filter((s) => Sports.conf(s)).slice(0, EIGHT);
-  // A file is a route: it fills a sport of distance, which can be changed in the form.
+  // The sport of a file is read in it; until then the form opens on a sport of distance.
   const fileSport = gpsShortcutSport(favoriteSports, recent);
   return (
     <View style={{ gap: 20 }}>
