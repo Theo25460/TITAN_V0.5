@@ -46,7 +46,8 @@ venaient de sessions d'agents).
 | Base | `supabase/migrations/` ; `supabase/proposed/` est vide depuis R4 et ne sert qu'à un essai. `supabase/release-v2-10`, `release-v2-11`, `release-v2-12`, `release-v2-13` et `release-v2-14` ne sont pas appliquées. Structure d'origine : `tools/db/baseline/`. `sql/` (hors `sql/tests/`) et `supabase/release-*` sont un historique ou des paquets générés |
 | Pages publiques (racine, `en/`, `de/`) | Produites par `tools/build-public-site.mjs`, `tools/build-public-i18n.mjs` et `tools/build-public-docs.mjs` : modifier le gabarit, puis régénérer |
 
-`README.md`, `docs/ARCHITECTURE.md` et `TITAN_REPRISE_CONTEXTE.md` décrivent en partie une ancienne version.
+`README.md`, `docs/ARCHITECTURE.md` et `TITAN_REPRISE_CONTEXTE.md` décrivent en partie une ancienne version. Les anciennes listes de tâches
+sont archivées : `docs/ARCHIVES.md`. Un drapeau ajouté ou retiré du code se déclare dans `js/admin-drapeaux.js`.
 
 **Ne pas lire en entier** : `js/core/sports-catalog.js` et sa copie mobile (400 Ko), `js/titan_features.js`, `js/textes/fr.js`,
 `css/icons.css`, `mobile/src/i18n/messages/*.ts`, `mobile/src/**/*.generated.ts`, `supabase/release-*`, `TODO_PUBLIC_RELEASE.md`, `docs/v2/`.

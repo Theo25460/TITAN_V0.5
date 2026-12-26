@@ -51,6 +51,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const FREE = [
     "Complete multisport log: 260 sports, list, calendar, editing, CSV and JSON export",
     "Records with their source session, dated goals, weekly recap",
+    "Simple monthly and yearly review, with an image to share",
     "Ranks, level by sport, active days to aim for, collection",
     "Four complete campaigns: 36 chapters, 4 guardians",
     "Community: friends by consent, feed, no-stakes challenges, shared challenges, team",
@@ -60,7 +61,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const PLUS = [
     "All of Classic, with exactly the same XP and credit rules",
     "Comparisons over 4, 12 or 26 weeks, all sports or one sport",
-    "Monthly and yearly reviews with an aggregated CSV",
+    "Detailed monthly and yearly reviews by sport, with a calendar and an aggregated CSV",
     "10 private analysis views to find your filters again",
     "20 named routines instead of 5",
     "Up to 20 athletes in the coach space",
@@ -145,7 +146,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     faqTitle: "Frequently asked questions",
     faqItems: [
       ["How much does the first try cost?", "Nothing. The trial, the log, the analyses, the progression and four complete campaigns are free, with no credit card."],
-      ["Can I install TITAN on my phone?", "Yes: from the browser, “Add to Home Screen”. TITAN then opens like an app and works offline."],
+      ["Can I install TITAN on my phone?", "Yes. On Android, the TITAN Ascent app is on Google Play. On iPhone, open the site in Safari, then “Share” and “Add to Home Screen”. Both work offline."],
     ],
   });
 
@@ -162,7 +163,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["My session says “waiting to be sent”: is it lost?", "No. It is saved on your device and will be sent on its own when the network returns. You will find it at the top of Progress. Don’t enter it a second time."],
       ["Why did this session give no XP?", "Three possible reasons: the daily or weekly cap was reached, the session was logged more than 30 days after its date (it then counts as history), or it is still waiting for confirmation by the server."],
       ["How do I correct or delete a session?", "Progress, then the session: “Edit” or “Archive”. The analyses and records update; the XP is not given back."],
-      ["How do I install TITAN on my phone?", "Android (Chrome): menu ⋮ then “Install app”. iPhone (Safari): Share button then “Add to Home Screen”."],
+      ["How do I install TITAN on my phone?", "Android: install the TITAN Ascent app from Google Play. Prefer the website? In Chrome, menu ⋮ then “Install app”. iPhone (Safari): Share button then “Add to Home Screen”."],
     ]],
     account: ["Account and sign-in", "Confirmation, password or access to your account.", [
       ["I didn’t receive the confirmation email.", "Check your spam folder, then use “Resend the email” on the sign-in screen. The link takes you straight to the rest of the sign-up."],

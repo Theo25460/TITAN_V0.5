@@ -235,7 +235,7 @@ const helpFaq = [
   ["J’ai oublié mon mot de passe.", "Sur l’écran de connexion, « Mot de passe oublié » t’envoie un lien de réinitialisation."],
   ["Pourquoi cette séance n’a-t-elle pas donné d’XP ?", "Trois raisons possibles : le plafond du jour ou de la semaine était atteint, la séance a été saisie plus de 30 jours après sa date (elle compte alors comme historique), ou elle attend encore sa confirmation par le serveur."],
   ["Comment corriger ou supprimer une séance ?", "Progrès, puis la séance : « Modifier » ou « Archiver ». Les analyses et les records se mettent à jour ; l’XP n’est pas redonnée."],
-  ["Comment installer TITAN sur mon téléphone ?", "Android (Chrome) : menu ⋮ puis « Installer l’application ». iPhone (Safari) : bouton Partager puis « Sur l’écran d’accueil »."],
+  ["Comment installer TITAN sur mon téléphone ?", "Android : installe l’application TITAN Ascent depuis Google Play. Tu préfères le site ? Dans Chrome, menu ⋮ puis « Installer l’application ». iPhone (Safari) : bouton Partager puis « Sur l’écran d’accueil »."],
   ["Comment exporter ou supprimer mes données ?", "Réglages, Mes données : export JSON complet, export CSV du journal, suppression définitive du compte."],
   ["Comment arrêter TITAN+ ?", "L’abonnement se gère dans Google Play, avec le compte Google utilisé lors de l’achat : arrête le renouvellement dans tes abonnements Google Play ; l’accès reste actif jusqu’à la fin de la période payée."],
   ["Quelqu’un me harcèle.", "Bloque la personne depuis Communauté (menu de l’ami), puis écris-nous avec le nom affiché et ce qui s’est passé."],
@@ -617,7 +617,7 @@ seoGuide({
     ["Enregistrer une feuille en PDF", `<p>Appuie sur « Imprimer », puis choisis « Enregistrer au format PDF » à la place de ton imprimante. Sur téléphone, l’option se trouve dans le menu d’impression ou de partage. Les feuilles sont prévues en A4, au format portrait.</p>`],
     ["Que noter, sans y passer dix minutes", `<p>Trois choses suffisent pour relire une séance dans deux mois : <strong>ce que tu as fait</strong>, <strong>combien</strong> et <strong>comment tu l’as senti</strong>. « 8 km, 44 min, 6/10 » en dit déjà plus que « footing ».</p><p>En musculation, note la charge et les répétitions réelles de chaque série, y compris celle que tu n’as pas finie. « 60 × 8, 60 × 8, 60 × 7 » te dit quoi tenter la prochaine fois. En course, garde le parcours : une allure se compare mieux sur la même boucle.</p>`],
     ["Relire ton carnet une fois par mois", `<p>Prends deux séances comparables, à quatre semaines d’écart. Même exercice ou même distance, ressenti proche. Si la charge monte ou si le chrono baisse pour un effort égal, tu progresses. Pour le calcul, sers-toi du <a href="/comparer-chronos">comparateur de chronos</a> ou du <a href="/calcul-volume-musculation">calculateur de volume</a>.</p>`],
-    ["Papier, tableur ou application ?", `<p>Le papier va vite et ne tombe pas en panne de batterie. Le tableur calcule ce que tu lui demandes. Une application retrouve ta dernière séance et tes records sans formule à écrire. Si tu veux ça, le <a href="/journal-entrainement">journal TITAN</a> est gratuit et s’essaie sans compte.</p><p>Tu n’as pas à recopier ton tableur. Avec un compte gratuit, ouvre « Journal », puis « Importer un historique » et choisis ton fichier. Un aperçu s’affiche avant l’ajout. L’import prend les séances de plus de 30 jours ; les plus récentes se saisissent à la main. Les séances importées rejoignent ton historique sans donner d’XP.</p>`],
+    ["Papier, tableur ou application ?", `<p>Le papier va vite et ne tombe pas en panne de batterie. Le tableur calcule ce que tu lui demandes. Une application retrouve ta dernière séance et tes records sans formule à écrire. Si tu veux ça, le <a href="/journal-entrainement">journal TITAN</a> est gratuit et s’essaie sans compte.</p><p>Tu n’as pas à recopier ton tableur. Avec un compte gratuit, ouvre « Réglages », puis « Importer » et « Un historique ». Choisis ton fichier. Un aperçu s’affiche avant l’ajout. L’import prend les séances de plus de 30 jours ; les plus récentes se saisissent à la main. Les séances importées rejoignent ton historique sans donner d’XP.</p>`],
   ],
   faqItems: [
     ["Les modèles sont-ils vraiment gratuits ?", "Oui, sans inscription ni adresse e-mail. Tu peux les imprimer autant de fois que tu veux, y compris pour ton club ou tes élèves."],
@@ -628,7 +628,8 @@ seoGuide({
 });
 
 /* Strava's side of the comparison is limited to what Strava's own help centre lists as subscription features (help article 15402044, read
-   through search extracts on 23/12/2026). No price, no ranking, no claim about what Strava lacks: those change without notice. */
+   through search extracts on 26/12/2026). No price, no ranking, no claim about what Strava lacks: those change without notice. Strength
+   training is not an argument here: Strava has logged sets, repetitions and weights since May 2026. Check every row before moving the date. */
 seoGuide({
   route: "/alternative-strava",
   cta: "Essayer sans compte",
@@ -637,19 +638,19 @@ seoGuide({
   title: "Alternative à Strava · Journal sportif privé et gratuit | TITAN",
   h1: "Une alternative à Strava,<br>ou un journal à côté ?",
   eyebrow: "TITAN ou Strava",
-  description: "Tu cherches un journal privé qui suit aussi la musculation, l’escalade ou le padel ? Ce que TITAN fait, ce qu’il ne fait pas, et comment importer ton historique Strava.",
+  description: "Tu cherches un journal privé qui réunit course, escalade et padel ? Ce que TITAN fait, ce qu’il ne fait pas, et comment importer ton historique Strava.",
   lead: "TITAN ne remplace pas tout Strava. Il n’a pas de segments. C’est un journal privé par défaut, pensé pour ceux qui pratiquent plusieurs sports. Voici de quoi choisir, y compris de ne pas changer.",
   sections: [
     ["Choisir selon ce que tu cherches", `${table(["Tu veux surtout…", "Le bon choix"], [
       ["Te mesurer sur des segments", "Strava. TITAN n’en a pas"],
       ["Partager chaque sortie avec un grand réseau", "Strava"],
       ["Garder tes séances pour toi", "TITAN : le journal est privé par défaut"],
-      ["Noter séries, charges et répétitions", "TITAN : exercices, séries, records et 5 routines gratuites"],
+      ["Avancer avec des proches qui font un autre sport", "TITAN : un défi se compte en jours actifs ou en minutes d’effort"],
       ["Suivre course, escalade et padel ensemble", `TITAN : ${rows.length} sports, chacun avec ses mesures`],
       ["Que ton sport fasse avancer un jeu", "TITAN : niveaux, quatre mondes, défis entre amis"],
-    ])}<p>Rien n’oblige à trancher. Tu peux continuer d’enregistrer tes sorties GPS avec ta montre ou Strava, et tenir dans TITAN le journal qui réunit tout le reste.</p><p class="pub-fine">Les fonctions de Strava ont été relues le 23 décembre 2026 dans son centre d’aide.</p>`],
+    ])}<p>Rien n’oblige à trancher. Tu peux continuer d’enregistrer tes sorties GPS avec ta montre ou Strava, et tenir dans TITAN le journal qui réunit tout le reste.</p><p class="pub-fine">Les fonctions de Strava ont été relues le 26 décembre 2026 dans son centre d’aide. Elles changent : en cas de doute, sa page a raison.</p>`],
     ["Ce qui est gratuit dans TITAN", `<p>Le journal complet, tous les sports, les records avec leur séance source, les objectifs et l’export CSV sont gratuits, sans limite de durée. Le site n’affiche pas de publicité. <a href="/titan-plus">TITAN+</a> est un abonnement facultatif : il ajoute notamment des comparaisons jusqu’à 26 semaines et davantage de routines.</p><p>Côté Strava, le centre d’aide range dans l’abonnement les itinéraires, les objectifs, l’effort relatif et les classements filtrés des segments. L’offre évolue : <a href="https://support.strava.com/fr/articles/15402044-les-fonctionnalites-de-l-abonnement-strava">vérifie la liste à jour chez Strava</a>.</p>`],
-    ["Importer ton historique Strava", `<ol><li>Sur le site de Strava, dans les réglages de ton compte, demande une archive de tes données. Elle arrive par e-mail, parfois après quelques heures. <a href="https://support.strava.com/fr/articles/15401919-comment-exporter-mes-donnees-strava">La marche à suivre de Strava</a>. Demander l’archive et supprimer le compte sont deux actions distinctes : arrête-toi à la première.</li><li>Ouvre l’archive et repère le fichier <strong>activities.csv</strong>.</li><li>Dans TITAN, avec un compte gratuit, ouvre « Journal », puis « Importer un historique ».</li><li>Vérifie l’aperçu. Les sports que TITAN ne reconnaît pas te sont présentés pour que tu les classes ou les ignores.</li></ol>
+    ["Importer ton historique Strava", `<ol><li>Le plus sûr : mets d’abord Strava en anglais. Les titres des colonnes suivent la langue de ton compte. TITAN lit aussi les archives en français.</li><li>Sur le site de Strava, dans les réglages de ton compte, demande une archive de tes données. Elle arrive par e-mail, parfois après quelques heures. <a href="https://support.strava.com/fr/articles/15401919-comment-exporter-mes-donnees-strava">La marche à suivre de Strava</a>. Demander l’archive et supprimer le compte sont deux actions distinctes : arrête-toi à la première.</li><li>Ouvre l’archive et repère le fichier <strong>activities.csv</strong>.</li><li>Dans TITAN, avec un compte gratuit, ouvre « Réglages », puis « Importer » et « Un historique ».</li><li>Vérifie l’aperçu. Les sports que TITAN ne reconnaît pas te sont présentés pour que tu les classes ou les ignores.</li></ol>
       <p>L’import reprend la date, le sport, la durée et la distance. Il ne reprend ni les tracés, ni les photos, ni les kudos. Il concerne les séances de plus de 30 jours, à raison de 300 par jour au plus : un gros historique se termine en rouvrant le même fichier le lendemain. Ces séances alimentent ton historique, sans XP. Et si le résultat ne te convient pas, tu peux retirer l’import.</p>`],
     ["Tes prochaines sorties", `<p>Saisis la distance et le temps, ou importe le fichier GPX de ta sortie : TITAN le lit sur ton appareil et en tire la distance, le temps en mouvement et le dénivelé. Dans l’application Android, tu peux aussi choisir des séances présentes dans Santé Connect. En revanche, TITAN ne récupère pas tout seul tes activités Strava.</p>`],
     ["Qui voit tes séances", `<p>Personne, tant que tu ne changes rien. Le profil public est désactivé, les amis se font sur demande acceptée, et tu partages une chose à la fois. Le tracé d’un GPX importé n’est pas conservé. <a href="/legal_privacy">Le détail, donnée par donnée</a>.</p>`],
@@ -658,7 +659,7 @@ seoGuide({
     ["TITAN est-il lié à Strava ?", "Non. TITAN est un projet français indépendant. Strava est une marque de Strava, Inc., citée ici pour aider à choisir."],
     ["Dois-je supprimer mon compte Strava pour importer mes séances ?", "Non. Tu demandes une copie de tes données et tu gardes ton compte si tu le souhaites."],
     ["Puis-je repartir de TITAN avec mes données ?", "Oui. Le journal s’exporte en CSV et toutes tes données en JSON, gratuitement et à tout moment."],
-    ["Et si je fais surtout de la musculation ?", "Le carnet de musculation garde chaque série avec sa charge et ses répétitions, et suit chaque exercice séparément. Tu peux l’essayer sans compte."],
+    ["Mes proches font un autre sport : peut-on avancer ensemble ?", "Oui. Un défi entre amis se compte en jours actifs ou en minutes d’effort, quel que soit le sport de chacun. Vous pouvez additionner vos efforts ou les comparer. C’est gratuit."],
   ],
   related: ["/suivi-sportif", "/journal-entrainement", "/carnet-musculation", "/modele-carnet-entrainement"],
 });
