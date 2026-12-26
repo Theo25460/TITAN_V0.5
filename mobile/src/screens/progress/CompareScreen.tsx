@@ -1,13 +1,15 @@
 /* Comparer : les 4 dernières semaines et les 4 d'avant, les 30 derniers jours et l'an dernier, chaque discipline sur 12 semaines. Des
    nombres côte à côte, jamais un jugement sur une baisse (PRO-18, PRO-31). */
+import { useNavigation } from "@react-navigation/native";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { Format, Progression, Sports } from "../../core";
 import type { TrainingLog } from "../../core/types";
-import { useLogs } from "../../data/hooks";
+import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { selfVsLastYear } from "../../lib/memories";
+import { offreVisible } from "../../lib/offreVisible";
 import { ecrireValeur } from "../../lib/progresPhrases";
 import { formatProgressionValue, progressionLabel, sensDit } from "../../lib/progressionText";
 import { layout } from "../../theme/tokens";
@@ -70,6 +72,20 @@ export function Disciplines({ logs, now = new Date() }: { logs: TrainingLog[]; n
   );
 }
 
+/** Ce que TITAN+ ouvre ici même. Le serveur décide de l'accès ; un iPhone qui ne vend rien ne le montre qu'à qui l'a déjà. */
+function AvecPlus() {
+  const navigation = useNavigation(), profile = useProfile().data;
+  if (!offreVisible(profile?.is_elite === true)) return null;
+  return (
+    <Section title="TITAN+">
+      <View>
+        <ListRow title={t("analyses.ouvrirComparer")} onPress={() => navigation.navigate("Analyse", { kind: "comparison" })} testID="comparer-periodes" />
+        <ListRow title={t("analyses.ouvrirBilan")} onPress={() => navigation.navigate("Analyse", { kind: "report" })} last testID="comparer-bilan" />
+      </View>
+    </Section>
+  );
+}
+
 export function CompareScreen() {
   useLocale();
   const { active } = useLogs();
@@ -82,6 +98,7 @@ export function CompareScreen() {
         <Periodes logs={active} />
         <Disciplines logs={active} />
         <AnDernier logs={active} />
+        <AvecPlus />
       </View>
     </Screen>
   );

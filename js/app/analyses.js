@@ -44,7 +44,6 @@
 
   /* ---------- Les jours des réponses ---------- */
   const midi = (cle) => new Date(`${cle}T12:00:00Z`);
-  const estJour = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(midi(v).getTime()) && midi(v).toISOString().slice(0, 10) === v;
   const veille = (cle) => { const d = midi(cle); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
   const jour = (cle, forme = { day: "numeric", month: "short" }) => midi(cle).toLocaleDateString("fr-FR", { timeZone: "UTC", ...forme });
   const duree = (n) => V.valeur("min", n);
@@ -55,14 +54,6 @@
 
   /* ---------- Comparer ---------- */
   const SEMAINES = [4, 12, 26];
-  const nombre = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0, entier = (v) => nombre(v) && Number.isInteger(v);
-  function comparaisonValide(j, o) {
-    if (j?.available !== true || j.weeks !== o.p_weeks || j.sport !== o.p_sport || j.timezone !== o.p_timezone || !Number.isFinite(Date.parse(j.as_of))) return false;
-    const juste = (p) => p && estJour(p.from) && estJour(p.to) && p.from < p.to && entier(p.sessions) && entier(p.active_days) && p.active_days <= j.weeks * 7 && nombre(p.minutes)
-      && entier(p.estimated_sessions) && p.estimated_sessions <= p.sessions && Array.isArray(p.series) && p.series.length === j.weeks
-      && p.series.every((s) => estJour(s.from) && estJour(s.to) && entier(s.sessions) && entier(s.active_days) && nombre(s.minutes));
-    return juste(j.recent) && juste(j.previous) && j.previous.to === j.recent.from;
-  }
   const phraseComparaison = ({ recent: a, previous: b }) => (a.sessions + b.sessions ? T("contre", { recent: seances(a.sessions), avant: b.sessions ? F().number(b.sessions) : T("aucune") }) : T("contreRien"));
   function htmlComparaison(j) {
     const { recent: a, previous: b } = j, seul = (cle) => jour(cle).replace(/ /g, "\u00A0"), dates = (p) => `${seul(p.from)}\u00A0– ${seul(veille(p.to))}`;
@@ -118,7 +109,7 @@
       titre: "comparer", fonction: "titan_compare_periods", visite: "analysis_comparison_viewed", plus: "plusComparer",
       depart: () => ({ weeks: 4, sport: V.lireFiltre(compte()).sport || null }),
       demande: (o) => ({ p_weeks: o.weeks, p_sport: o.sport, p_timezone: zoneHoraire() }),
-      valide: (j, o) => comparaisonValide(j, o),
+      valide: (j, o, owner) => root.TitanReports.validComparison(j, o, owner),
       phrase: phraseComparaison, html: htmlComparaison, detail: detailComparaison,
       reglages: (o) => [["sport", V.nomSport(o.sport), o.sport ? SP().iconOf(o.sport) : ""], ["semaines", nomSemaines(o.weeks), ""]],
       choix: {

@@ -30,5 +30,7 @@ const NEVER = [
   // Written in their own place on the phone (lib/premiereSemaine.ts, lib/rappelSeance.ts): one copy, never two that disagree.
   "premiere-semaine", "seance-notee", "rappel-seance",
   "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
+  // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
+  "analyses",
 ];
 export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

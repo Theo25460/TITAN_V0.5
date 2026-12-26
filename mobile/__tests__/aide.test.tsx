@@ -67,7 +67,6 @@ test.each([
   ["club", 11, "Un club se crée sur titan-app.fr. Tu le rejoins ensuite ici.", "https://titan-app.fr/chat#clubs"],
   ["créer un club", 11, "Un club se crée sur titan-app.fr. Tu le rejoins ensuite ici.", "https://titan-app.fr/chat#clubs"],
   ["resultat defi", 12, "Les résultats se lisent sur titan-app.fr, dans Communauté, Défis.", "https://titan-app.fr/chat#defis"],
-  ["vues enregistrées", 13, "Tes vues enregistrées s’ouvrent sur titan-app.fr, dans Statistiques.", "https://titan-app.fr/stats#vues"],
   ["faction", 14, "Elles sont sur titan-app.fr, dans le Carnet de l’Aventure.", "https://titan-app.fr/adventure#carnet"],
   ["distinctions", 14, "Elles sont sur titan-app.fr, dans le Carnet de l’Aventure.", "https://titan-app.fr/adventure#carnet"],
 ])("NAV-10 : chercher « %s » trouve où cela se fait, et y mène", (mots, n, phrase, adresse) => {
@@ -81,6 +80,15 @@ test.each([
   fireEvent.press(screen.getByTestId("help-site"));
   expect(open.mock.calls).toEqual([[adresse]]);
   open.mockRestore();
+});
+
+test("R12 : chercher ses vues enregistrées mène dans l'application, sans lien vers le site", () => {
+  show();
+  expect(screen.queryByTestId("help-q13")).toBeNull();
+  fireEvent.changeText(screen.getByTestId("help-search"), "vues enregistrées");
+  fireEvent.press(screen.getByTestId("help-q13"));
+  expect(String(screen.getByTestId("help-answer").props.children)).toBe("Dans Progrès, touche Comparer, puis ouvre une analyse. Tes vues sont en dessous.");
+  expect(screen.queryByTestId("help-site")).toBeNull();
 });
 
 test("les réponses existent dans les trois langues, sans nommer un magasin (un iPhone les lit aussi)", () => {

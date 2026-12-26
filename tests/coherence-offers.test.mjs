@@ -175,7 +175,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const comparisons = sql(MIGRATIONS.filter((f) => /p_weeks not in \(/.test(sql(f))).at(-1)).match(/p_weeks not in \((\d+),(\d+),(\d+)\)/).slice(1).map(Number);
   assert.deepEqual(comparisons, [4, 12, 26]);
   const [a, b, c] = comparisons;
-  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`) && p.includes("titan-app.fr")), "Android says where the comparisons are read");
+  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons de ${a}, ${b} ou ${c} semaines`), name);
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
@@ -190,9 +190,26 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, coaching`), name);
   assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
   assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
-  // Routines exist on the website only: the Android card must say where the benefit is used.
+  // Since R12 the routines are kept and filled in the application too, with the same two limits.
+  assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
-  assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}, sur titan-app.fr`);
+  assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}`);
+});
+
+test("R12: every TITAN+ advantage opens in the application, none sends to the website", () => {
+  const SITE = /titan-app|\bsite\b|\bwebsite\b|\bwebseite\b|https?:/i;
+  assert.deepEqual(androidPlan("titan_plus").perks.filter((p) => SITE.test(p)), [], "the perks of the purchase card");
+  const said = [...read("mobile/src/i18n/messages/profil.ts").matchAll(/"(profil\.offre\.avantages\.\w+)":\s*"([^"]*)"/g)];
+  assert.equal(said.length, 21, "seven advantage texts in three languages");
+  assert.deepEqual(said.filter(([, , text]) => SITE.test(text)).map(([, key, text]) => `${key} : ${text}`), []);
+  // Each row of the offer has a destination in the application, and the file opens no web address.
+  const screen = read("mobile/src/screens/settings/TitanPlusScreen.tsx"), offer = read("mobile/src/screens/settings/Offre.tsx");
+  const ids = offer.match(/export type AvantageOuvert = ([^;]+);/)[1].match(/\w+/g);
+  const listed = [...offer.match(/const AVANTAGES[^=]*= \[(.+)\];/)[1].matchAll(/\["(\w+)", "/g)].map((m) => m[1]).filter((id) => id !== "pub");
+  assert.deepEqual(listed, ids, "an advantage of the card without a destination");
+  assert.match(screen, /navigate\("Routines"\)/);
+  assert.match(screen, /navigate\("Analyse", \{ kind: id === "bilans" \? "report" : "comparison" \}\)/);
+  for (const [name, code] of [["Offre", offer], ["TitanPlusScreen", screen]]) assert.doesNotMatch(code, /Linking|siteUrl|openBrowser/, name);
 });
 
 test("advertising: the texts describe what the Android ad code and the website really do", () => {

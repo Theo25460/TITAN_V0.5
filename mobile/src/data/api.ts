@@ -90,6 +90,8 @@ export type Preferences = {
   onboardingComplete?: boolean;
   notifications?: Record<string, unknown>;
   name?: string;
+  /** Written by data/routines.ts only: the server keeps the stored list when this one is longer than the offer allows. */
+  gymRoutines?: Record<string, unknown>[];
 };
 
 // Reserve synchronously: a second intent must not be mistaken for an unchanged profile.
