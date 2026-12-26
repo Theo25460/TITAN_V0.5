@@ -57,6 +57,11 @@
     // Un appareil qui a su qu'il y avait un coach garde « plus de coach » : le Profil propose alors d'en inviter un.
     ecrire(id, { coachs, seances: trier(suite, today), role: true });
   }
+  /** Faite et reliée : elle n'attend plus, comme après une lecture du coaching. */
+  function faite(id, seance) {
+    const v = lire(id);
+    if (v) ecrire(id, { ...v, seances: v.seances.filter((s) => s.id !== seance) });
+  }
   const oublier = (id) => ecrire(id, null);
   /** Les autres comptes de cet appareil ne laissent rien. */
   function balayer(garde) {
@@ -223,7 +228,7 @@
     } catch { return null; }
   }
 
-  root.TitanCoachMemoire = { lire, retenir, oublier, balayer, coachs, lier, ligneDe, lignes, place, placer, poser, retirerDuPlanning, suivre, nettoyer, apprendre, nonLus };
+  root.TitanCoachMemoire = { lire, retenir, faite, oublier, balayer, coachs, lier, ligneDe, lignes, place, placer, poser, retirerDuPlanning, suivre, nettoyer, apprendre, nonLus };
   if (typeof module !== "undefined") module.exports = root.TitanCoachMemoire;
   if (typeof root.addEventListener !== "function") return;
   root.addEventListener("titan:account-changing", () => balayer(root.titanAccountTransition?.owner));

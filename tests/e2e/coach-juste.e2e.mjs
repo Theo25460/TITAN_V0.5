@@ -201,3 +201,83 @@ test("l'Accueil d'un sportif dit que son coach a écrit ; sans suivi, rien n'est
     assert.equal(await lectures(b.page, "snapshot"), 0); assert.equal(await lectures(b.page, "titan_coach_unread_v1"), 0); assert.equal(await b.page.locator("[data-messages]").count(), 0);
   } finally { await b.context.close(); }
 });
+
+/* ---------- Après une séance : « C'est la séance de ton coach ? » ---------- */
+const RECUE = "00000000-0000-4000-8000-00000000a001";
+/** Un compte suivi, sans séance aujourd'hui, à qui le serveur confirme celle qu'il note. taches : ce que son coach lui a proposé. */
+const apresSeance = (taches, plus = () => {}) => (d) => {
+  const jourA = (x) => new Date(x).toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }), auj = jourA(Date.now()), cas = d.rpc.titan_coach_portal.cases, l = cas.snapshot.links.find((x) => x.athlete_id === d.owner);
+  d.history = d.history.filter((x) => jourA(x.performed_at || x.created_at || x.date) !== auj);
+  d.rpc.titan_submit_training_session = { log_id: RECUE, xp: 312, credits: 31, requested_xp: 312, level_after: 14, xp_after: 4797, leveled_up: 0 };
+  const cle = (n) => jourA(Date.now() + n * 864e5);
+  const rows = taches.map((t, i) => ({ id: `00000000-0000-4000-8000-0000000c000${i}`, link_id: l.id, sport: "running", instructions: "", status: "accepted", revision: 3, created_at: new Date(Date.now() - 2 * 864e5).toISOString(), ...t, planned_date: cle(t.dans || 0) }));
+  cas.assignments.cases[l.id] = { revision: l.revision, total: rows.length, rows }; cas.assignment_status = { ok: true };
+  plus(d);
+};
+const resultat = (page) => page.locator('[data-test="resultat"][open]');
+async function noterCourse(page, aller) {
+  // L'Accueil apprend qu'il y a un coach ; la séance se note ensuite.
+  await page.waitForFunction(() => window.TitanCoachMemoire.lire(window.state.user.id)?.coachs.length);
+  await aller("/training?sport=running");
+  await page.locator(".saisie").waitFor(); await page.locator('[data-k="distance"]').fill("8,2"); await page.locator('[data-k="durM"]').fill("44");
+  await page.locator('[data-act="save"]').click(); await resultat(page).locator('[data-xp="confirmee"]').waitFor();
+}
+const reliees = (page) => page.evaluate(() => window.__connected.rpcCalls.filter(([, a]) => a?.p_action === "assignment_status").map(([, a]) => a.p_data));
+
+for (const [width, height] of TAILLES) test(`après une séance à ${width} px : une question simple ; oui relie et le dit, sans oui rien ne part`, async () => {
+  const { page, context, aller, erreurs } = await ouvrir("regulier", "/aujourdhui", { width, height, changer: apresSeance([{ title: "Côtes courtes" }, { title: "Sortie longue", dans: 4 }]) });
+  try {
+    await noterCourse(page, aller);
+    const question = resultat(page).getByRole("region", { name: /C’est la séance de ton coach/ });
+    await question.waitFor(); assert.match(await lu(question), /Côtes courtes, prévue/); assert.doesNotMatch(await lu(question), /Sortie longue/);
+    assert.deepEqual(await reliees(page), [], "rien sans un oui");
+    assert.equal(await tient(page), true); await audit(page, '[data-test="resultat"]');
+    await question.getByRole("button", { name: /Oui/ }).click();
+    await resultat(page).getByText(/Séance reliée\. Hélène Marchetti.* le voit\./).waitFor();
+    assert.deepEqual(await reliees(page), [{ id: "00000000-0000-4000-8000-0000000c0000", revision: 3, status: "completed", session_id: RECUE }]);
+    await resultat(page).getByRole("button", { name: "Terminer" }).click(); await page.waitForURL("**/aujourdhui");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("après une séance : non ne relie rien ; deux séances possibles se choisissent ; une panne se dit et se réessaie", async () => {
+  const a = await ouvrir("regulier", "/aujourdhui", { changer: apresSeance([{ title: "Côtes courtes" }]) });
+  try {
+    await noterCourse(a.page, a.aller);
+    await resultat(a.page).getByRole("button", { name: "Non", exact: true }).click();
+    await a.page.waitForFunction(() => !document.querySelector(".resultat-coach"));
+    assert.equal(await a.page.evaluate(() => document.activeElement?.dataset.resultat), "terminer", "le clavier garde sa place");
+    assert.deepEqual(await reliees(a.page), []);
+  } finally { await a.context.close(); }
+  const b = await ouvrir("regulier", "/aujourdhui", { changer: apresSeance([{ title: "Côtes courtes" }, { title: "Footing facile", dans: 1 }], (d) => { delete d.rpc.titan_coach_portal.cases.assignment_status; }) });
+  try {
+    await noterCourse(b.page, b.aller);
+    const choix = resultat(b.page).locator("[data-seance-coach]");
+    await choix.first().waitFor(); assert.deepEqual((await choix.evaluateAll((l) => l.map((x) => x.querySelector(".t-ligne").textContent))).map((x) => x.replace(/\s/g, " ")), ["Côtes courtes", "Footing facile"]);
+    await choix.nth(1).click(); await resultat(b.page).getByText(/Rien n’est confirmé/).waitFor();
+    await b.page.evaluate(() => { window.__connected.fx.rpc.titan_coach_portal.cases.assignment_status = { ok: true }; });
+    await choix.nth(1).click(); await resultat(b.page).getByText(/Séance reliée/).waitFor();
+    assert.deepEqual((await reliees(b.page)).map((x) => x.id.at(-1)), ["1", "1"]);
+    assert.deepEqual(b.erreurs, []);
+  } finally { await b.context.close(); }
+  // Rien qui colle : pas de question.
+  const c = await ouvrir("regulier", "/aujourdhui", { changer: apresSeance([{ title: "Côtes courtes", dans: 3 }, { title: "À voir", status: "proposed" }]) });
+  try {
+    await noterCourse(c.page, c.aller);
+    await c.page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "assignments"));
+    assert.equal(await resultat(c.page).locator(".resultat-coach").count(), 0);
+  } finally { await c.context.close(); }
+});
+
+test("toutes les places sont prises : la feuille dit comment en retrouver une, et mène aux offres", async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { now: JEUDI });
+  try {
+    await page.locator("[data-sportif]").first().waitFor();
+    await page.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => (String(u).endsWith("/rpc/titan_coach_portal") && JSON.parse(o.body).p_action === "invite" ? Promise.resolve(new Response(JSON.stringify({ message: "COACH_CAPACITY" }), { status: 400, headers: { "Content-Type": "application/json" } })) : vrai(u, o)); });
+    await page.locator("[data-invite]").first().click();
+    const feuille = page.locator("dialog[open]").filter({ has: page.locator("[data-places-pleines]") });
+    await feuille.waitFor(); assert.match(await lu(feuille), /Toutes tes places sont prises[\s\S]*Arrêter le suivi[\s\S]*Voir les offres Coach/);
+    assert.equal(await feuille.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
+    assert.equal(await tient(page), true); await audit(page, "dialog[open]"); assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

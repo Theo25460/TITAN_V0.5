@@ -228,8 +228,10 @@
 
   /* ---------- Inviter ---------- */
   C.gestes["data-invite"] = async (b) => {
-    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { throw e?.message === "COACH_CAPACITY" ? Object.assign(e, { dit: T("invitation.plein") }) : e; }), { relit: false, social: true });
+    const j = C.job(), { ok, valeur: r } = await C.faire(b, (jj) => C.rpc("invite", {}, jj).catch((e) => { if (e?.message === "COACH_CAPACITY") return { plein: true }; throw e; }), { relit: false, social: true });
     if (!ok) return;
+    // Plus de place : les deux façons d'en retrouver une, au même endroit.
+    if (r?.plein) return void C.feuille({ titre: T("invitation.plein"), contenu: `<p class="t-texte" data-places-pleines>${ecrire(T("invitation.pleinPhrase"))}</p>${P.boutons(UI.bouton({ libelle: T("places.offres"), href: "/pour-les-coachs" }))}` });
     const d = C.feuille({ titre: T("invitation.titre"), contenu: `<p class="t-texte">${ecrire(T("invitation.phrase"))}</p><div class="cm-lien"><input id="co-token" class="t-texte" readonly value="${esc(r.token)}" aria-label="${esc(T("invitation.code"))}">${UI.boutonIcone({ icone: "copy", nom: T("invitation.copier"), attrs: { "data-copier-code": true } })}</div>${P.phrase(T("invitation.fin", { jour: P.jour(r.expires_at) }))}`, pied: UI.bouton({ libelle: T("invitation.envoyer"), icone: "share", attrs: { "data-envoyer-code": true } }) });
     C.charger();
     d?.addEventListener("click", async (e) => {

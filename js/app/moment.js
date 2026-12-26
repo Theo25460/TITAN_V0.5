@@ -203,6 +203,20 @@
     if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
     return `<div class="rangees">${lignes.join("")}</div>${m.visiteur ? `<div class="resultat-compte"><p class="t-texte">${u.ecrire(t("compte"))}</p>${u.bouton({ libelle: t("creer"), genre: "second", href: "/login?mode=signup", attrs: { "data-resultat": "compte" } })}</div>` : ""}`;
   }
+  /** F3 : la séance que le coach attendait. c : { taches, etat: "question" | "panne" | "faite", coach }. Rien n'est relié avant un oui. */
+  function htmlCoach(c) {
+    const u = UI();
+    if (!c?.taches?.length) return "";
+    if (c.etat === "faite") return `<p class="t-texte" data-coach-reliee>${u.ecrire(u.texte("coach.seances.reliee", { nom: c.coach || u.texte("notifications.tonCoach") }))}</p>`;
+    const seule = c.taches.length === 1, jourDe = (x) => new Date(`${x.moved_date || x.planned_date}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
+    const oui = (x) => ({ "data-resultat": "coach-oui", "data-seance-coach": x.id }), non = u.bouton({ libelle: t("coach.non"), genre: "texte", attrs: { "data-resultat": "coach-non" } });
+    return `<section class="resultat-coach" aria-labelledby="resultat-coach">
+      <h3 class="t-ligne" id="resultat-coach">${u.ecrire(t(seule ? "coach.question" : "coach.questions"))}</h3>
+      ${seule ? `<p class="t-secondaire">${u.ecrire(t("coach.prevue", { seance: c.taches[0].title, jour: jourDe(c.taches[0]) }))}</p>` : `<div class="rangees">${c.taches.map((x) => u.rangee({ visuel: u.icone("check"), titre: x.title, detail: t("coach.prevueJour", { jour: jourDe(x) }), action: true, attrs: oui(x) })).join("")}</div>`}
+      ${c.etat === "panne" ? u.bandeau({ ton: "erreur", texte: t("coach.panne") }) : ""}
+      <div class="resultat-coach-choix">${seule ? u.bouton({ libelle: t("coach.oui"), genre: "second", attrs: oui(c.taches[0]) }) : ""}${non}</div>
+    </section>`;
+  }
   function ecran(m) {
     const u = UI(), [tete, ...reste] = m.mesures;
     const seule = !["Distance", "Durée"].includes(tete.nom);
@@ -214,11 +228,12 @@
         ${reste.length ? `<dl class="resultat-mesures" aria-label="${u.esc(t("mesures"))}">${reste.map((x) => `<div><dt class="t-secondaire">${u.ecrire(x.nom)}</dt><dd>${u.chiffre({ valeur: x.valeur, unite: x.unite, taille: "rangee" })}</dd></div>`).join("")}</dl>` : ""}
         <div data-zone="phrase">${htmlPhrase(m)}</div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
+        <div data-zone="coach" aria-live="polite"></div>
       </div>
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, phrase, xp, balise, baliseProche, modele, ecran });
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, phrase, xp, balise, baliseProche, modele, ecran, htmlCoach });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 
@@ -235,6 +250,9 @@
   const preparer = () => module_("TitanProgression", "/js/core/progression.js?v=2").catch(() => null);
   const BALISE = "/js/app/balise.js?v=1";
   const ATTENTE_MS = 2500;
+
+  /** Cet appareil connaît-il un coach (js/app/coach-memoire.js) ? Sans lui, rien n'est chargé ni demandé. */
+  const aUnCoach = (compte) => { try { return JSON.parse(localStorage.getItem(`titan_mon_coach_v1:${compte}`) || "null")?.coachs?.length > 0; } catch { return false; } };
 
   const envoiDe = (log) => (root.TitanQueue?.list?.() || []).find((i) => i.payload?.details?.client_event_id === idOf(log)) || null;
   function refusDe(log) {
@@ -294,6 +312,28 @@
       const m = calculer();
       poser("phrase", htmlPhrase(m));
       poser("suite", htmlSuite(m));
+      if (confirmee) void demanderCoach();
+    }
+    /** La séance est chez le serveur : celle du coach, prévue ce jour-là, a peut-être été faite. Une lecture, puis une question. */
+    let coach = null, envoiCoach = false;
+    async function demanderCoach() {
+      if (coach || !aUnCoach(compte)) return;
+      coach = { taches: [], etat: "question" };
+      try {
+        await module_("TitanCoachMemoire", "/js/app/coach-memoire.js?v=1");
+        coach.taches = (await (await module_("TitanCoachApres", "/js/app/coach-apres.js?v=1")).chercher(actuelle(log))).slice(0, 3);
+      } catch { /* sans réponse, pas de question */ }
+      if (vivante()) poser("coach", htmlCoach(coach));
+    }
+    async function relierCoach(bouton) {
+      const tache = coach?.taches.find((x) => x.id === bouton.dataset.seanceCoach);
+      if (!tache || envoiCoach) return;
+      envoiCoach = true;
+      bouton.setAttribute("aria-busy", "true");
+      try { await root.TitanCoachApres.relier(tache, actuelle(log)); coach = { taches: [tache], etat: "faite", coach: tache.coach }; } catch { coach.etat = "panne"; }
+      envoiCoach = false;
+      if (vivante()) poser("coach", htmlCoach(coach));
+      if (bouton.isConnected) bouton.removeAttribute("aria-busy");
     }
     /** Tout est réuni : l'appel de validation existant part tout seul. Le serveur garde le dernier mot. */
     function allumer(l) {
@@ -323,7 +363,8 @@
     async function terminer(bouton) {
       if (finit) return;
       finit = true;
-      const attend = () => vivante() && !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
+      const attend = () => vivante() && (envoiCoach || attendBalise());
+      const attendBalise = () => !gain && !ratee && navigator.onLine && (envoi || (!visiteur(compte) && !["error"].includes(actuelle(log).syncStatus) && baliseProche(actuelle(log)) && !actuelleComptee()));
       if (attend()) {
         bouton.setAttribute("aria-busy", "true");
         for (const debut = performance.now(); attend() && performance.now() - debut < ATTENTE_MS;) await new Promise((suite) => setTimeout(suite, 60));
@@ -379,6 +420,8 @@
       else if (quoi === "partager") partager();
       else if (quoi === "corriger") corriger();
       else if (quoi === "balise") void feter(() => {});
+      else if (quoi === "coach-oui") void relierCoach(cible);
+      else if (quoi === "coach-non" && !envoiCoach) poser("coach", "");
     });
     const fermer = () => { if (d.open) d.close(); };
     const ecoutes = [["titan:history-updated", redessiner], ["titan:adventure-updated", redessiner], ["online", redessiner], ["offline", redessiner], ["titan:account-changing", fermer], ["titan:account-changed", fermer]];
@@ -394,6 +437,7 @@
     if (battus.length) root.TitanAnalytics?.track("record_unlocked", { kind: battus[0].kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
+    if (confirmee) void demanderCoach();
     return d;
   }
 

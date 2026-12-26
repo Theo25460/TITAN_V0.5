@@ -204,6 +204,9 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
 .resultat-mesures dd { margin: 0; }
 .resultat-phrase { margin-top: 22px; text-wrap: pretty; }
 .resultat [data-zone="suite"] { display: grid; gap: 14px; margin-top: 18px; }
+.resultat-coach { display: grid; gap: 6px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--trait); }
+.resultat-coach-choix { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.resultat [data-coach-reliee] { margin-top: 18px; }
 .resultat .lig { min-height: 60px; }
 .resultat .lig + .lig { border-top: 1px solid var(--trait); }
 .resultat-compte { display: grid; gap: 12px; }
