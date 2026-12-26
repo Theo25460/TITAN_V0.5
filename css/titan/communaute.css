@@ -194,6 +194,6 @@
 }
 
 /* ---------- La place des partages et des amis à venir ---------- */
-.cm-a-venir { display: grid; gap: 24px; }
+.cm-a-venir { display: grid; gap: 16px; }
 .cm-a-venir .cm-partage { justify-items: stretch; }
 .cm-a-venir + * { margin-top: var(--m-section); }

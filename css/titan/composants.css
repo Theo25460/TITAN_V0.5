@@ -376,7 +376,7 @@
 .cd-pied > :is([hidden], :empty) { display: none; }
 .cd-pied > [role="alert"] { color: var(--erreur); }
 .cd-pied > [data-story-actions] { display: flex; flex-wrap: wrap; gap: 8px; }
-.titan .cd-pied > [data-story-actions] > .bt { flex: 1 1 140px; width: auto; }
+.titan .cd-pied > [data-story-actions] > .bt { flex: 1 1 max-content; width: auto; }
 .cd-liens { display: grid; gap: 4px; margin-top: 8px; }
 
 @media (hover: hover) {
