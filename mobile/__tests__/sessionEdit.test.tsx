@@ -59,6 +59,30 @@ test("audit: a server refusal of a correction asks to correct the values, not to
   expect(await screen.findByText(/Corrige-la, puis réessaie/)).toBeTruthy();
   expect(screen.queryByText(/Supprime-la/)).toBeNull();
 });
+describe("N2: a session of several sports", () => {
+  const serie = (weight: number) => ({ weight, reps: 6, rir: null });
+  beforeEach(() => {
+    mockLog = { ...mockLog, sport: "running", val: 75, unit: "min", details: {
+      duration: 75, unitOverride: "min", extras: { distance_unknown: true }, exercises: [{ name: "Squat", variant: "", kind: "weighted", setRows: [serie(80)] }],
+      structure: { v: 1, parts: [{ sport: "running", done: { min: 45, km: 8 } }, { sport: "muscu_gym", done: { min: 30 }, blocks: [{ name: "Squat", kind: "weighted", sets: [{ done: { reps: 6, kg: 80 } }] }] }] },
+    } };
+  });
+  test("a corrected set changes neither its minutes nor its unit", async () => {
+    render(<SessionEditScreen {...props} />);
+    fireEvent.changeText(screen.getByTestId("exercise-0-set-0-weight"), "85");
+    fireEvent.press(screen.getByText("Enregistrer la correction"));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    expect(Object.keys(mockSave.mock.calls[0]![0].patch)).toEqual(["exercises"]);
+    expect(mockSave.mock.calls[0]![0].patch.exercises).toMatchObject([{ name: "Squat", setRows: [{ weight: 85, reps: 6 }] }]);
+  });
+  test("its duration is corrected although it has exercises", async () => {
+    render(<SessionEditScreen {...props} />);
+    expect(screen.getByLabelText("Durée (minutes)").props.value).toBe("75");
+    fireEvent.changeText(screen.getByLabelText("Durée (minutes)"), "70");
+    fireEvent.press(screen.getByText("Enregistrer la correction"));
+    await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { val: 70 } }));
+  });
+});
 test("offline correction stays blocked", () => {
   mockOnline = false;
   render(<SessionEditScreen {...props} />);

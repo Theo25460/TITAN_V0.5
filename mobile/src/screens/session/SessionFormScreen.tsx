@@ -1,5 +1,6 @@
 /* L2: writing a session down. The sport, what was done last time in grey, one button. Everything typed is kept on the phone at each
-   keystroke; a bound is only said once it is passed, under its field. « En direct » is the other view of the same screen. */
+   keystroke; a bound is only said once it is passed, under its field. « En direct » is the other view of the same screen.
+   N2 (flag `screens.structure`): a template, or several sports in one session. What is planned stays a target until it is confirmed. */
 import { usePreventRemove } from "@react-navigation/native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import * as DocumentPicker from "expo-document-picker";
@@ -9,8 +10,8 @@ import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimen
 import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, GpsEngine, Sports } from "../../core";
-import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type FilePart, type SessionDraft } from "../../core/session";
+import { EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
@@ -20,6 +21,7 @@ import { useOwner } from "../../data/auth";
 import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDrafts } from "../../data/drafts";
 import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
+import { useModeles, useStructure } from "../../data/modeles";
 import { useQueue } from "../../data/queue";
 import type { SharedFile } from "../../lib/sharedFile";
 import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
@@ -30,6 +32,7 @@ import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedL
 import { shareTextFile } from "../../lib/exportFile";
 import { gpxRefusal } from "../../lib/gpxFile";
 import { haptic } from "../../lib/haptics";
+import { aGarder, combinee, corrigerCibles, detaillable, enParties, modeleDuBrouillon, nomParties, oublie, ouvrirModele, refaireCibles, reprendreMesures, sansPartie, TRANSITION } from "../../lib/structure";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
@@ -39,11 +42,15 @@ import { Chip, DurationField, EffortSlider, FieldRow, MeasureField, Segmented, T
 import { Block, ListRow } from "../../ui/Rows";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { LocalSheet } from "../../ui/Sheet";
+import { useMessage } from "../../ui/Message";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
+import { GarderModele } from "../modeles/GarderModele";
+import { TousSports } from "../planning/Commun";
 import { ClimbingEditor } from "./ClimbingEditor";
 import { ExerciseEditor, isFilled } from "./ExerciseEditor";
 import { fileNotes, GpxPreview, gpxGapText } from "./GpxPreview";
+import { Efforts, gris, Parties, Prevu } from "./Parties";
 import { RestBar, useRest } from "./RestBar";
 import { RoutineTools } from "./RoutineTools";
 import { MetricControl } from "./SportMetricsEditor";
@@ -71,16 +78,19 @@ export function SessionFormScreen(props: Props) {
 }
 
 type Original = { owner: string; sport: string; name: string; text: string };
-/** A file whose sport is not the one of the open form: its session waits here for the form of that sport, which takes it as it opens. */
-let handed: { owner: string; draft: SessionDraft; original: Original | null } | null = null;
+/** A file whose sport is not the one of the open form: its session waits here for the form of that sport, which takes it as it opens.
+    `before` (N2): the same session with the sport that was just taken out of it, to put it back. */
+let handed: { owner: string; draft: SessionDraft; original: Original | null; before?: SessionDraft } | null = null;
 
 type Add = { id: string; label: string; /** On its button. */ short?: string; number?: boolean; filled: boolean; render: () => ReactNode };
 /** Buttons shown at once, before « Autre ». */
 const ADDS = 4;
+/** What the parts of an event already say. */
+const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, modele, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -90,11 +100,13 @@ function SessionForm({ navigation, route }: Props) {
   const record = useRecordSession();
   const toast = useToast();
   const form = Sports.formOf(sport);
-  const sportLogs = useMemo(() => logs.filter((log) => log.sport === sport), [logs, sport]);
+  const sportLogs = useMemo(() => Structure.duSport(logs, sport), [logs, sport]);
   const last = sportLogs[0] ?? null;
   const before = useMemo(() => lastDraft(last), [last]);
   const suggestions = useMemo(() => [...new Set(sportLogs.flatMap((log) => (log.details?.exercises ?? []).map((e) => e.name)))].slice(0, 12), [sportLogs]);
   const routine = routineId ? routines.find((r) => r.id === routineId) ?? null : null;
+  const structureOpen = useStructure(), library = useModeles(), say = useMessage();
+  const template = structureOpen && modele ? library?.templates.find((m) => m.id === modele) ?? null : null;
 
   const scroll = useRef<ScrollView>(null);
   const places = useRef<Record<string, number>>({});
@@ -119,7 +131,9 @@ function SessionForm({ navigation, route }: Props) {
   gpxScope.current = { owner, sport };
   useEffect(() => {
     mounted.current = true;
+    const before = handed?.owner === owner && handed.draft.sport === sport ? handed.before : undefined;
     handed = null;
+    if (before) say({ text: t("modeles.sportRetire"), action: { label: t("routines.annuler"), onPress: () => { if (mounted.current && !saving.current && !saved.current) hand(before); } } });
     setGpxOriginal((o) => (o?.owner === owner && o.sport === sport ? o : null));
     setExportingGpx(false);
     return () => { mounted.current = false; ++gpxRead.current; };
@@ -129,7 +143,7 @@ function SessionForm({ navigation, route }: Props) {
   // The GPS recording this form shows, when it was opened from the stored draft: only that form may edit (or clear) the recording.
   const editing = useRef<string | undefined>(undefined);
   // What opened the form asks for a content of its own: the stored draft does not take its place.
-  const asked = !!duplicateOf || !!routine || !!from || !!prevue;
+  const asked = !!duplicateOf || !!routine || !!from || !!prevue || !!modele;
   const carried = useRef(false);
   const [draft, setDraftState] = useState<SessionDraft>(() => {
     if (handed?.owner === owner && handed.draft.sport === sport) {
@@ -142,6 +156,7 @@ function SessionForm({ navigation, route }: Props) {
       return stored;
     }
     const base = blankDraft(sport, last);
+    if (template) return ouvrirModele(template, base);
     // « Changer » : what was typed for the first sport and still means something for this one.
     if (from && stored?.sport === from) {
       carried.current = !stored.gpsRouteId;
@@ -149,16 +164,29 @@ function SessionForm({ navigation, route }: Props) {
     }
     if (routine) return { ...base, exercises: routineDraft(routine) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
+    // N2 : ce qui est prévu reste une cible, les cases attendent.
+    if (!source && prevue?.cible && structureOpen) {
+      const plan = { ...(prevue.minutes ? { min: prevue.minutes } : {}), ...(prevue.km && form === "distance" ? { km: prevue.km } : prevue.km && form === "swim" ? { m: Math.round(prevue.km * 1000) } : {}) };
+      return Object.keys(plan).length ? { ...base, structure: { plan } } : base;
+    }
     // « Déjà fait » d'une séance prévue : le formulaire s'ouvre sur ses mesures, la personne corrige et enregistre.
     if (!source && prevue) return prefillFrom({ sport, unit: prevue.km ? "km" : "min", val: prevue.km ?? prevue.minutes ?? 0, details: prevue.minutes ? { duration: prevue.minutes } : {} } as TrainingLog, base);
     // « Corriger et renvoyer » (V1.6.1): the refused session's own day, time and note, and the key of the entry it replaces.
-    if (source && replaces) return { ...prefillFrom(source, base), ...correctionOf(source), replaces };
-    return source ? redoFrom(source, base) : base;
+    if (source && replaces) return corrigerCibles(source, { ...prefillFrom(source, base), ...correctionOf(source), replaces });
+    return source ? (structureOpen && refaireCibles(source, base)) || redoFrom(source, base) : base;
   });
   const draftRef = useRef(draft);
   const dirty = useRef(false);
   const saved = useRef(false);
   const saving = useRef(false);
+  // The library is read from the phone just after the form opens: its template comes in as soon as it is there, never over what is typed.
+  const opened = useRef(template?.id);
+  useEffect(() => {
+    if (!template || opened.current === template.id || dirty.current) return;
+    opened.current = template.id;
+    draftRef.current = ouvrirModele(template, blankDraft(sport, last));
+    setDraftState(draftRef.current);
+  }, [template]); // eslint-disable-line react-hooks/exhaustive-deps
   // A form that cannot be kept as the draft (a GPS recording waits in it) says so before it is left.
   const [unkept, setUnkept] = useState(false);
   useEffect(() => {
@@ -206,14 +234,16 @@ function SessionForm({ navigation, route }: Props) {
     const stored = drafts.stored?.draft.sport;
     if (follow) return "live";
     if (carried.current) return "done";
-    if (duplicateOf || routine || prevue || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
+    if (duplicateOf || routine || prevue || modele || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
     return askedMode ?? null;
   });
   const blocked = directBlocked(outing, liveEnabled ? savedLive : null);
   const timer = drafts.timer;
   const running = !!timer.started;
   const mode = chosen ?? (wasLive(last) && !running ? "live" : "done");
-  const live = mode === "live";
+  // A template, or several sports, is written down: there is nothing to choose between.
+  const parties = draft.structure?.parties, shaped = !!parties || !!draft.structure?.origine;
+  const live = mode === "live" && !shaped;
   function startLive() {
     if (liveEnabled) return navigation.replace("LiveSession", { sport, start: settings });
     if (GpsEngine.isGpsSport(sport)) return navigation.replace("GpsRecord", { sport, start: settings });
@@ -228,10 +258,11 @@ function SessionForm({ navigation, route }: Props) {
   const waiting = drafts.stored?.draft;
   const correcting = draft.replaces ? queue.items.find((i) => i.key === draft.replaces && i.status === "error") ?? null : null;
   const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || asked || dirty.current) ? waiting : null;
-  const title = routine?.label ?? Sports.label(sport);
+  const title = draft.structure?.titre ?? (parties ? nomParties(parties, sport) : routine?.label ?? Sports.label(sport));
+  const fixed = !!replaces || !!parties;
   useEffect(() => {
-    navigation.setOptions({ title, headerRight: replaces ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={() => navigation.navigate("AllSports", { change: sport })} testID="change-sport" /></SpaceProvider> });
-  }, [navigation, title, sport, replaces]);
+    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={() => navigation.navigate("AllSports", { change: sport })} testID="change-sport" /></SpaceProvider> });
+  }, [navigation, title, sport, fixed]);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -257,6 +288,27 @@ function SessionForm({ navigation, route }: Props) {
     const total = Math.round(ms / 1000);
     setDraft({ durH: total >= 3600 ? String(Math.floor(total / 3600)) : "", durM: String(Math.floor((total % 3600) / 60)), durS: String(total % 60), gpxDurationEdited: true });
     haptic("success");
+  }
+
+  /* ---------------- several sports in one session (N2) ---------------- */
+  const [adding, setAdding] = useState(false);
+  /** The form of another sport takes this session as it is. */
+  const hand = (next: SessionDraft, before?: SessionDraft) => {
+    handed = { owner, draft: next, original: null, before };
+    navigation.replace("SessionForm", { sport: next.sport });
+  };
+  /** One more sport, or the sports of an event. What a session of several sports does not keep is said, and one tap brings it back. */
+  function openTo(ids: string[]) {
+    const before = draftRef.current, lost = oublie(before);
+    if ((before.structure?.parties?.length ?? 1) + ids.length > Structure.MAX.parts) return;
+    setDraft((d) => enParties(d, ids));
+    if (lost) say({ text: t(lost === "total" ? "modeles.oubli.total" : "modeles.oubli.detail"), action: { label: t("routines.annuler"), onPress: () => { if (mounted.current && !saving.current && !saved.current) setDraft(() => before); } } });
+  }
+  function removePart(k: number) {
+    const before = draftRef.current, next = sansPartie(before, k, (s) => blankDraft(s, Structure.duSport(logs, s)[0]));
+    if (next.sport !== sport) return hand(next, before);
+    setDraft(() => next); // la séance entière : une structure retirée ne revient pas de l'ancienne
+    say({ text: t("modeles.sportRetire"), action: { label: t("routines.annuler"), onPress: () => { if (mounted.current) setDraft(() => before); } } });
   }
 
   /* Several sports in one file: the whole event, or one of them. */
@@ -321,7 +373,7 @@ function SessionForm({ navigation, route }: Props) {
         const waitingDraft = drafts.stored?.draft;
         if (waitingDraft && !waitingDraft.gpsRouteId && waitingDraft.sport !== target && !(await mayReplace(Sports.label(waitingDraft.sport)))) return;
         if (!current()) return;
-        const lastOfTarget = logs.find((log) => log.sport === target) ?? null;
+        const lastOfTarget = Structure.duSport(logs, target)[0] ?? null;
         handed = { owner, original: source, draft: applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields) };
         navigation.replace("SessionForm", { sport: target });
       }
@@ -420,7 +472,7 @@ function SessionForm({ navigation, route }: Props) {
       Alert.alert(t("entry.sets.uncheckedTitle", { count: left }), t("entry.sets.uncheckedText"), [
         { text: t("common.cancel"), style: "cancel" },
         { text: t("entry.sets.uncheckedKeep"), onPress: () => { untickedKept.current = true; void save(); } },
-        { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) })).filter((e) => e.sets.length) })); void save(); } },
+        { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done || s.prevu).map((s) => (s.done ? s : { ...emptySet(), prevu: s.prevu })) })).filter((e) => e.sets.length) })); void save(); } },
       ]);
       return;
     }
@@ -430,10 +482,11 @@ function SessionForm({ navigation, route }: Props) {
     // The refused session this form corrects is not a twin of its own correction.
     const replacedId = submitted.replaces ? queue.items.find((i) => i.key === submitted.replaces)?.payload.details.client_event_id : null;
     const pool = replacedId ? logs.filter((l) => (l.client_event_id || l.id) !== replacedId) : logs;
-    const twin = twinOf(sport, b, pool);
+    const twin = twinOf(b.sport ?? sport, b, pool);
     if (twin && duplicateAccepted.current !== twin.id) {
       looking.current = true;
-      const plan = await completionFor(owner, twin.twin, submitted, b).catch(() => null).finally(() => { looking.current = false; });
+      // Several sports do not fill one session of the journal: there is only « deux séances ».
+      const plan = await (combinee(submitted) ? Promise.resolve(null) : completionFor(owner, twin.twin, submitted, b)).catch(() => null).finally(() => { looking.current = false; });
       if (!mounted.current || draftRef.current !== submitted) return;
       const { title, message } = duplicateText(twin.match, twin.twin, plan ? completionText(plan.values, twin.twin.sport) : "");
       Alert.alert(
@@ -478,14 +531,21 @@ function SessionForm({ navigation, route }: Props) {
   }
 
   const rest = useRest();
-  const fields = entryMetricFields(sport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}));
-  const usual = useMemo(() => [...usedLastTime(last, plus), ...(form === "practice" ? ["match_result"] : [])], [last, plus, form]);
+  // Several sports: the measures are those of the line of the journal, without what the parts already say.
+  const lineSport = sportEcrit(draft), ofWhole = (f: { id: string }) => !parties || !FROM_PARTS.includes(f.id) || !!draft.extras?.[f.id];
+  const fields = entryMetricFields(lineSport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}) && ofWhole(f));
+  // Only held sets of a template: the time says the session (session.ts).
+  const held = !!draft.structure && !parties && form === "strength" && draft.exercises.some((e) => e.name.trim()) && draft.exercises.every((e) => !e.name.trim() || e.kind === "hold");
+  const usual = useMemo(() => [...usedLastTime(last, plus), ...(form === "practice" ? ["match_result"] : []), ...(held ? ["duration"] : [])], [last, plus, form, held]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
   const extras = draft.extras ?? {};
   const time = { h: draft.durH, m: draft.durM, s: draft.durS };
-  const lastTime = before && draftDuration(before) ? { h: before.durH, m: before.durM.padStart(before.durH ? 2 : 1, "0"), s: before.durS.padStart(2, "0") } : null;
+  // What was planned takes the place of last time, in grey.
+  const aim = draft.structure?.plan && !parties ? reprendreMesures(draft.structure.plan, sport) : null;
+  const usedTime = before && draftDuration(before) ? { h: before.durH, m: before.durM.padStart(before.durH ? 2 : 1, "0"), s: before.durS.padStart(2, "0") } : null;
+  const lastTime = (aim && gris(aim)) ?? usedTime;
   const setTime = (patch: Partial<typeof time>) => setDraft({ ...("h" in patch ? { durH: patch.h } : {}), ...("m" in patch ? { durM: patch.m } : {}), ...("s" in patch ? { durS: patch.s } : {}), gpxDurationEdited: true });
   const timed = form === "distance" || form === "swim";
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
@@ -496,9 +556,9 @@ function SessionForm({ navigation, route }: Props) {
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
   const adds: Add[] = [
-    ...(form === "strength" || form === "bodyweight" ? [{ id: "duration", label: t("entry.add.duration"), filled: !!draftDuration(draft), render: () => duration() }] : []),
-    ...(form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder={before?.climbing.attempts} value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
-    ...(form === "distance" && Sports.hasElevation(sport) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
+    ...(!parties && (form === "strength" || form === "bodyweight") ? [{ id: "duration", label: t("entry.add.duration"), filled: !!draftDuration(draft), render: () => duration() }] : []),
+    ...(!parties && form === "climbing" ? [{ id: "attempts", label: t("entry.add.attempts"), number: true, filled: !!draft.climbing.attempts, render: () => <MeasureField testID="climb-attempts" keyboardType="number-pad" inputRef={input("attempts")} label={t("entry.add.attempts")} placeholder={before?.climbing.attempts} value={draft.climbing.attempts} error={fault("attempts")} onChangeText={(attempts) => setDraft((d) => ({ ...d, climbing: { ...d.climbing, attempts } }))} /> }] : []),
+    ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
     ...fields.map((f): Add => ({
       id: f.id, label: metricLabel(f), short: shortLabel(f.id), number: f.type === "number", filled: extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "",
       render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: { ...d.extras, [f.id]: v } }))} />,
@@ -511,7 +571,9 @@ function SessionForm({ navigation, route }: Props) {
   const measures = closed.filter((a) => a.id !== "note");
   const offered = [...measures.slice(0, noteClosed ? ADDS - 1 : ADDS), ...closed.filter((a) => a.id === "note")];
   const others = closed.filter((a) => !offered.includes(a));
-  const file = form === "distance" && !draft.gpx;
+  const file = form === "distance" && !draft.gpx && !parties;
+  // One more sport: the last line of « Autre ». An event has its own button, in sight.
+  const alone = structureOpen && !parties && !draft.replaces && !draft.gpx && !draft.gpsRouteId, another = alone && !Structure.MULTISPORT.includes(sport);
   const [listing, setListing] = useState(false);
   const add = (id: string, fromList = false) => {
     wanted.current = { id, wait: fromList ? 350 : 50 };
@@ -535,7 +597,7 @@ function SessionForm({ navigation, route }: Props) {
   // The duration (three numbers) and the pace share a line when there is room for both.
   const beside = fontScale <= LARGE && width >= 345 * Math.max(1, fontScale);
   const time3 = `${Math.floor(ms / 3600000) ? `${Math.floor(ms / 3600000)}:` : ""}${String(Math.floor((ms % 3600000) / 60000)).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
-  const unseen = errors && !["distance", "meters", "value", "duration", "date", "time", "exercises", "best"].includes(fieldOf(errors.field) ?? "") && !open.some((a) => a.id === fieldOf(errors.field)) ? errors.message : null;
+  const unseen = errors && !(parties && fieldOf(errors.field)?.startsWith("parties.")) && !["distance", "meters", "value", "duration", "date", "time", "exercises", "best"].includes(fieldOf(errors.field) ?? "") && !open.some((a) => a.id === fieldOf(errors.field)) ? errors.message : null;
 
   return (
     <Screen
@@ -569,7 +631,7 @@ function SessionForm({ navigation, route }: Props) {
           </Block>
         </View>
       ) : null}
-      {replaces || draft.replaces ? null : <Segmented label={t("entry.form.mode")} testID="mode" value={mode} onChange={setMode} options={[{ value: "done", label: t("entry.form.done") }, { value: "live", label: t("entry.form.live") }]} />}
+      {replaces || draft.replaces || shaped ? null : <Segmented label={t("entry.form.mode")} testID="mode" value={mode} onChange={setMode} options={[{ value: "done", label: t("entry.form.done") }, { value: "live", label: t("entry.form.live") }]} />}
 
       {live ? (
         <>
@@ -596,9 +658,11 @@ function SessionForm({ navigation, route }: Props) {
           ) : null}
 
           <View onLayout={place("measures")} style={{ gap: 16 }}>
-            {form === "distance" ? (
+            {parties ? (
+              <Parties draft={draft} onChange={setDraft} logs={logs} rest={rest} fault={fault} input={input} place={place} onAjouter={() => setAdding(true)} onTransition={() => openTo([TRANSITION])} onRetirer={removePart} />
+            ) : form === "distance" ? (
               <>
-                <MeasureField size="big" inputRef={input("distance")} label={t("session.gpx.distance")} unit="km" value={draft.distance} placeholder={before?.distance || "0"} accessibilityHint={fault("distance") ?? (before?.distance ? t("entry.form.last", { value: `${before.distance} km` }) : undefined)} onChangeText={(distance) => setDraft({ distance })} onFocus={reveal} error={fault("distance")} testID="distance" />
+                <MeasureField size="big" inputRef={input("distance")} label={t("session.gpx.distance")} unit="km" value={draft.distance} placeholder={aim?.distance || before?.distance || "0"} accessibilityHint={fault("distance") ?? (before?.distance ? t("entry.form.last", { value: `${before.distance} km` }) : undefined)} onChangeText={(distance) => setDraft({ distance })} onFocus={reveal} error={fault("distance")} testID="distance" />
                 <View style={{ flexDirection: beside ? "row" : "column", alignItems: beside ? "flex-start" : "stretch", gap: beside ? 12 : 20 }}>
                   {duration()}
                   <View style={{ flex: beside ? 1 : undefined, gap: 2 }} accessible accessibilityLabel={`${t(pace ? "entry.form.pace" : "entry.form.speed")} ${computed ?? (lastSpeed ? t("entry.form.last", { value: lastSpeed }) : "")}`} testID="pace">
@@ -609,14 +673,14 @@ function SessionForm({ navigation, route }: Props) {
               </>
             ) : form === "swim" ? (
               <>
-                <MeasureField size="big" inputRef={input("meters")} label={t("session.form.swimDistance")} unit="m" keyboardType="number-pad" value={draft.meters} placeholder={before?.meters || "0"} onChangeText={(meters) => setDraft({ meters })} onFocus={reveal} error={fault("meters")} testID="meters" />
+                <MeasureField size="big" inputRef={input("meters")} label={t("session.form.swimDistance")} unit="m" keyboardType="number-pad" value={draft.meters} placeholder={aim?.distance || before?.meters || "0"} onChangeText={(meters) => setDraft({ meters })} onFocus={reveal} error={fault("meters")} testID="meters" />
                 {duration()}
                 <Segmented label={t("entry.form.pool")} testID="pool" value={draft.pool} onChange={(pool) => setDraft({ pool })} options={[{ value: "25", label: t("entry.form.pool25") }, { value: "50", label: t("entry.form.pool50") }, { value: "open", label: t("entry.form.poolOpen") }]} />
               </>
             ) : form === "strength" || form === "bodyweight" ? (
               <>
-                <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={fault("exercises")} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} rest={rest} />
-                {form === "strength" ? <RoutineTools exercises={draft.exercises} fill={routineDraft} onFill={(exercises) => setDraft({ exercises })} onManage={() => navigation.navigate("Routines")} /> : null}
+                <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={fault("exercises")} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} rest={rest} structure={structureOpen || draft.structure ? { origine: draft.structure?.origine } : undefined} />
+                {form === "strength" && !shaped ? <RoutineTools keep={!structureOpen} exercises={draft.exercises} fill={routineDraft} onFill={(exercises) => setDraft({ exercises })} onManage={() => navigation.navigate("Routines")} /> : null}
               </>
             ) : form === "climbing" ? (
               <>
@@ -630,6 +694,11 @@ function SessionForm({ navigation, route }: Props) {
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}
+            {parties ? null : <Prevu plan={draft.structure?.plan} ecrit={[draft.durH, draft.durM, draft.durS, draft.distance, draft.meters].some((v) => num(v) !== null)} testID="prevu"
+              onPress={() => setDraft((d) => { const { distance, ...time } = aim!; return { ...d, ...time, ...(distance ? (enMetres(sport) ? { meters: distance } : { distance }) : {}), gpxDurationEdited: true }; })} />}
+            {parties ? null : <Efforts efforts={draft.structure?.efforts} onChange={(efforts) => setDraft((d) => ({ ...d, structure: { ...d.structure, efforts } }))} testID="seance" />}
+            {alone && detaillable(sport) ? <Button kind="secondary" label={t("modeles.detailler")} onPress={() => openTo([])} testID="detailler" /> : null}
+            {structureOpen && aGarder(draft) ? <GarderModele structure={() => modeleDuBrouillon(draftRef.current)} titre={draft.structure?.titre} origine={draft.structure?.origine} onGarde={({ id, titre }) => setDraft((d) => ({ ...d, structure: { ...d.structure, origine: id, titre } }))} /> : null}
             {draft.gpx ? (
               <>
                 <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
@@ -647,16 +716,18 @@ function SessionForm({ navigation, route }: Props) {
           <EffortSlider value={draft.rpe} onChange={(rpe) => setDraft({ rpe })} />
 
           {lines.map((row) => (row.length > 1 ? <FieldRow key={row[0]!.id}>{row.map((a) => <View key={a.id}>{a.render()}</View>)}</FieldRow> : <View key={row[0]!.id}>{row[0]!.render()}</View>))}
-          {offered.length || others.length || file ? (
+          {offered.length || others.length || file || another ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 8 }} testID="adds">
               {offered.map((a) => <Chip key={a.id} icon="plus" label={a.short ?? a.label} onPress={() => add(a.id)} testID={`add-${a.id}`} />)}
-              {others.length || file ? <Chip opens label={gpxBusy ? t("entry.form.reading") : t("entry.add.other")} onPress={() => setListing(true)} testID="add-other" /> : null}
+              {others.length || file || another ? <Chip opens label={gpxBusy ? t("entry.form.reading") : t("entry.add.other")} onPress={() => setListing(true)} testID="add-other" /> : null}
             </View>
           ) : null}
           <LocalSheet visible={listing} onClose={() => setListing(false)} title={t("entry.add.title")}>
-            {others.map((a, i) => <ListRow key={a.id} testID={`add-${a.id}`} title={a.label} chevron={false} last={!file && i === others.length - 1} onPress={() => add(a.id, true)} />)}
-            {file ? <ListRow testID="gpx-import" title={t("entry.form.file")} chevron={false} last onPress={async () => { setListing(false); await sheetsClosed(); return importGpx(); }} /> : null}
+            {others.map((a, i) => <ListRow key={a.id} testID={`add-${a.id}`} title={a.label} chevron={false} last={!file && !another && i === others.length - 1} onPress={() => add(a.id, true)} />)}
+            {file ? <ListRow testID="gpx-import" title={t("entry.form.file")} chevron={false} last={!another} onPress={async () => { setListing(false); await sheetsClosed(); return importGpx(); }} /> : null}
+            {another ? <ListRow testID="add-sport" title={t("modeles.ajouterSport")} chevron={false} last onPress={() => { setListing(false); setAdding(true); }} /> : null}
           </LocalSheet>
+          {structureOpen || parties ? <TousSports visible={adding} onClose={() => setAdding(false)} onChoisir={(id) => openTo([id])} /> : null}
         </>
       )}
       <LocalSheet visible={!!parts} onClose={() => answerPart(null)} title={t("session.file.several")}>

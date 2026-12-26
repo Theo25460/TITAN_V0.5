@@ -16,6 +16,7 @@ export function navigateHref(navigation: Nav, href: string) {
   switch (clean) {
     case "/training":
       if (params.sport) return navigation.navigate("SessionForm", { sport: params.sport });
+      if (params.vue === "modeles") return navigation.navigate("Modeles");
       return navigation.navigate("Tabs", { screen: "Record" });
     case "/journal":
       if (fragment === "attente") return navigation.navigate("Pending");

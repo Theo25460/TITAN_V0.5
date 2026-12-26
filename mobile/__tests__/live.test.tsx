@@ -42,6 +42,8 @@ const { refreshLiveFlag, saveLive } = require("../src/data/live");
 const { HOLD_MS } = require("../src/screens/live/Controls");
 const { DirectButton } = require("../src/screens/live/DirectStart");
 const { DEFAULT_DIRECT } = require("../src/lib/direct");
+const { ouvrirStructure } = require("../src/data/modeles");
+const { Format } = require("../src/core");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -183,6 +185,28 @@ test("a running session survives a restart of the app, and the time it was close
   await waitFor(() => expect(screen.queryByTestId("live-gap")).toBeNull());
   expect(screen.getByTestId("live-time").props.accessibilityLabel).toMatch(/^Durée : 20:0\d$/);
   await waitFor(() => expect(kept()!.sport).toBe("yoga"));
+});
+
+test("N2: after a cut, the session can also end at its last known measure; nothing new while the flag is closed", async () => {
+  await seedLive("yoga", 40, 20);
+  const closed = show("yoga");
+  await screen.findByTestId("live-gap");
+  expect(screen.queryByTestId("live-gap-end")).toBeNull();
+  closed.unmount();
+  ouvrirStructure(true);
+  try {
+    mockStore.clear();
+    await seedLive("yoga", 40, 20);
+    show("yoga");
+    const end = await screen.findByTestId("live-gap-end");
+    expect(end.props.accessibilityLabel).toBe(`Terminer à ${Format.time(new Date(Date.now() - 20 * 60000))}`);
+    await act(async () => { fireEvent.press(end); });
+    // The end screen opens on the twenty minutes that were measured, not on the forty.
+    await waitFor(() => expect(screen.queryByTestId("live-gap")).toBeNull());
+    await waitFor(() => expect(LiveEngine.view(kept()!, Date.now()).activeS).toBeLessThan(21 * 60));
+    expect(LiveEngine.view(kept()!, Date.now()).activeS).toBeGreaterThanOrEqual(20 * 60);
+    expect(kept()!.status).not.toBe("active");
+  } finally { ouvrirStructure(false); }
 });
 
 test("stopping: held for 600 ms it stops at once; a short touch asks first and the clock goes on until the answer", async () => {

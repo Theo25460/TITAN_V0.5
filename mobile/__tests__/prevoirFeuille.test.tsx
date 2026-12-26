@@ -261,3 +261,11 @@ describe("PLA-07 : trois choix pour la semaine qui commence", () => {
     expect(dans("planning-titre")).toBe("21–27 décembre");
   });
 });
+
+test("N2 : prévoir un modèle ouvre la feuille de demain à son nom, avec son sport et sa durée ; rien n'est posé avant le bouton", async () => {
+  await montrer(<PlanningScreen navigation={mockNav} route={{ key: "p", name: "Plan", params: { ouvrir: "demain", modele: { sport: "cycling", note: "Enchaînement", minutes: 85, km: null } } }} />);
+  await attendre();
+  expect(lire("2026-12-25")).toEqual([]);
+  await toucher("pv-poser");
+  expect(lire("2026-12-25")).toEqual([expect.objectContaining({ sport: "cycling", minutes: 85, km: null, note: "Enchaînement" })]);
+});

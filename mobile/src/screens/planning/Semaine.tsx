@@ -16,6 +16,7 @@ import { colors, familyColors, layout, radius } from "../../theme/tokens";
 import { Button, TARGET } from "../../ui/Button";
 import { fits, LARGE, Txt } from "../../ui/Txt";
 import { Face } from "../community/parts";
+import { nomSeance } from "../../lib/structure";
 
 /* ---------- Les noms ---------- */
 const quantieme = (d: Date) => (getLocale() === "fr" && d.getDate() === 1 ? "1er" : formatDate(d, { day: "numeric" }));
@@ -103,7 +104,7 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
         </View>
       </View>
       <View style={dessous ? undefined : { flex: 1 }}>
-        {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={Sports.label(log.sport)} detail={mesureDe(log)} dit={dit(Sports.label(log.sport), mesureDe(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
+        {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={nomSeance(log)} detail={mesureDe(log)} dit={dit(nomSeance(log), mesureDe(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
         {j.prevues.map(prevue)}
         {seules.map(seule)}
         {!rien || fine ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (

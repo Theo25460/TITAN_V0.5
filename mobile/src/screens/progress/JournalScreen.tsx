@@ -33,6 +33,7 @@ import { Txt } from "../../ui/Txt";
 import { Calendrier } from "./Calendrier";
 import { EtiquetteSport, RangeeFiltres } from "./Filtres";
 import { RangeeSeance } from "./RangeeSeance";
+import { contientSport } from "../../lib/structure";
 
 const AUCUNE: TrainingLog[] = [];
 type Mois = { title: string; data: TrainingLog[]; minutes: number };
@@ -66,7 +67,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   // La semaine compte les mêmes séances que son bilan (V1.6.3, partagé avec le site).
   const source = useMemo(() => (weekStart != null ? Progress.weekLogs(q.active, new Date(weekStart)) : archived ? q.archived : q.logs), [weekStart, archived, q.active, q.archived, q.logs]);
   const sports = useMemo(() => (tab ? Reponses.sports(q.active) : compter(source)), [tab, q.active, source]);
-  const visibles = useMemo(() => source.filter((l) => (!sport || l.sport === sport) && correspond(l, recherche ?? "")), [source, sport, recherche]);
+  const visibles = useMemo(() => source.filter((l) => (!sport || contientSport(l, sport)) && correspond(l, recherche ?? "")), [source, sport, recherche]);
   const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps
   // Le signe d'un record suit la vue Records : des séances comptées, jamais une refusée ni une archivée (V1.6.3).
   // Calculé après la première image : la liste n'attend pas ce petit signe.

@@ -36,11 +36,11 @@ export function Segmented<V extends string>({ label, options, value, onChange, t
 }
 
 /** A filter: 40 points drawn, a full target around it, tinted when active. `opens`: a sheet of choices is behind it. */
-export function Chip({ label, icon, selected = false, opens = false, onPress, testID }: { label: string; icon?: IconName; selected?: boolean; opens?: boolean; onPress?: () => void; testID?: string }) {
+export function Chip({ label, icon, selected = false, opens = false, onPress, accessibilityLabel = label, testID }: { label: string; /** When a touch does more than the word says. */ accessibilityLabel?: string; icon?: IconName; selected?: boolean; opens?: boolean; onPress?: () => void; testID?: string }) {
   const space = useSpace();
   const ink = selected ? space.accent : colors.tx;
   return (
-    <Tap testID={testID} onPress={onPress} accessibilityLabel={label} accessibilityState={{ selected }} style={styles.chipTarget}>
+    <Tap testID={testID} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityState={{ selected }} style={styles.chipTarget}>
       <View style={[styles.chip, selected && { backgroundColor: space.soft, borderColor: space.accent }]}>
         {icon ? <Icon name={icon} size={18} color={ink} /> : null}
         <Txt as="label" beside={2 * styles.chip.paddingHorizontal + (icon ? 24 : 0) + (opens ? 24 : 0)} color={ink} style={styles.chipWord}>{label}</Txt>
@@ -79,7 +79,7 @@ type Time = { h: string; m: string; s: string };
 /** Hours, minutes and seconds on one line, under one name. The seconds wait, invisible, until there are minutes: their place is kept, so
     nothing moves. `last`: the last time, in grey. */
 export function DurationField({ label, value, last, seconds = true, size = "mid", error, inputRef, onChange, onFocus, testID = "duration" }: {
-  label: string; value: Time; onFocus?: () => void; last?: Time | null; /** false: the sport is not timed to the second. */ seconds?: boolean; size?: "mid" | "big"; error?: string; inputRef?: Ref<TextInput>; onChange: (patch: Partial<Time>) => void; testID?: string;
+  label: string; value: Time; onFocus?: () => void; last?: Time | null; /** false: the sport is not timed to the second. « always »: they are there from the start (a transition). */ seconds?: boolean | "always"; size?: "mid" | "big"; error?: string; inputRef?: Ref<TextInput>; onChange: (patch: Partial<Time>) => void; testID?: string;
 }) {
   const space = useSpace();
   const [focused, setFocused] = useState(false);
@@ -114,7 +114,7 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
       <View style={[styles.measure, { gap: 12, borderBottomColor: error ? colors.err : focused ? space.accent : colors.line4 }]}>
         {part("h", t("ui.duration.hours"), "h")}
         {part("m", t("ui.duration.minutes"), "min", inputRef)}
-        {seconds ? part("s", t("ui.duration.seconds"), "s", undefined, !!(value.h || value.m || value.s)) : null}
+        {seconds ? part("s", t("ui.duration.seconds"), "s", undefined, seconds === "always" || !!(value.h || value.m || value.s)) : null}
       </View>
       {error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" testID={`${testID}-error`}>{error}</Txt> : null}
     </View>
@@ -224,9 +224,10 @@ export function EffortSlider({ value, onChange }: { value: number | null; onChan
 }
 
 /** One set: what was done last time (a touch copies it), the load, the reps, a tick. `hold`: held for some seconds, one field. Without
-    `onDone` there is no tick: the set belongs to a session already saved. A large text sends « last time » above the fields. */
-export function SeriesRow({ n, last, load = "", reps, hold = false, done = false, active = false, repsRef, onLast, onLoad, onReps, onDone, testID }: {
-  n: number; last?: string; load?: string; reps: string; hold?: boolean; done?: boolean; active?: boolean; repsRef?: Ref<TextInput>; onLast?: () => void; onLoad?: (v: string) => void; onReps?: (v: string) => void; onDone?: (v: boolean) => void; testID?: string;
+    `onDone` there is no tick: the set belongs to a session already saved. A large text sends « last time » above the fields. `column` and
+    `copy`: another name for that first column, and what a touch on it says (« Prévu », N2). */
+export function SeriesRow({ n, last, column = t("ui.series.last"), copy, load = "", reps, hold = false, done = false, active = false, repsRef, onLast, onLoad, onReps, onDone, testID }: {
+  n: number; last?: string; column?: string; copy?: string; load?: string; reps: string; hold?: boolean; done?: boolean; active?: boolean; repsRef?: Ref<TextInput>; onLast?: () => void; onLoad?: (v: string) => void; onReps?: (v: string) => void; onDone?: (v: boolean) => void; testID?: string;
 }) {
   const space = useSpace();
   const large = useWindowDimensions().fontScale > LARGE;
@@ -234,9 +235,9 @@ export function SeriesRow({ n, last, load = "", reps, hold = false, done = false
     <TextInput ref={ref} testID={testID ? `${testID}-${id}` : undefined} accessibilityLabel={label} value={value} onChangeText={change} keyboardType={decimal ? "decimal-pad" : "number-pad"} selectTextOnFocus selectionColor={space.accent} cursorColor={space.accent} maxFontSizeMultiplier={2}
       placeholder="–" placeholderTextColor={colors.tx2} style={[styles.seriesField, { borderColor: active ? space.accent : "transparent", color: done ? colors.tx2 : colors.tx }]} />
   );
-  const words = last ? <Txt as="secondary">{large ? `${t("ui.series.last")} ${last}` : last}</Txt> : null;
+  const words = last ? <Txt as="secondary">{large ? `${column} ${last}` : last}</Txt> : null;
   const before = last && onLast
-    ? <Tap testID={testID ? `${testID}-last` : undefined} onPress={onLast} accessibilityLabel={t("ui.series.copy", { n, last })} style={styles.seriesLast}>{words}</Tap>
+    ? <Tap testID={testID ? `${testID}-last` : undefined} onPress={onLast} accessibilityLabel={copy ?? t("ui.series.copy", { n, last })} style={styles.seriesLast}>{words}</Tap>
     : words;
   return (
     <View style={{ paddingVertical: 4 }}>
@@ -257,12 +258,12 @@ export function SeriesRow({ n, last, load = "", reps, hold = false, done = false
 }
 
 /** The words above the columns of the sets. Hidden from screen readers: each field already says its name. */
-export function SeriesHead({ hold = false, tick = true, load = t("ui.series.kilos") }: { hold?: boolean; tick?: boolean; load?: string }) {
+export function SeriesHead({ hold = false, tick = true, load = t("ui.series.kilos"), column = t("ui.series.last") }: { hold?: boolean; tick?: boolean; load?: string; column?: string }) {
   if (useWindowDimensions().fontScale > LARGE) return null;
   return (
     <View style={styles.series} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.seriesNumber} />
-      <Txt as="legend" style={{ flex: 1.2 }}>{t("ui.series.last")}</Txt>
+      <Txt as="legend" style={{ flex: 1.2 }}>{column}</Txt>
       {hold ? null : <Txt as="legend" center style={{ flex: 1 }}>{load}</Txt>}
       <Txt as="legend" center style={{ flex: 1 }}>{t(hold ? "ui.series.seconds" : "ui.series.reps")}</Txt>
       {tick ? <View style={{ width: TARGET }} /> : null}

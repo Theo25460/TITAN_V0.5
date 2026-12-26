@@ -17,6 +17,7 @@ import { Button } from "../../ui/Button";
 import { Block, ListRow, Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet, longDate, Mark } from "./sheets";
+import { nomSeance } from "../../lib/structure";
 
 type Shut = { onClose: () => void };
 
@@ -71,7 +72,7 @@ export function TaleSheet({ snapshot, owner, world, onClose, onSession }: Shut &
               <Txt>{chapter.story}</Txt>
               {found.length ? (
                 <View style={styles.sessions}>
-                  {found.map((l) => <Button key={String(l.id)} kind="text" label={`${Sports.label(l.sport)}, ${formatDate(l.date, { day: "numeric", month: "long" })}`} onPress={() => onSession(String(l.id))} style={{ paddingHorizontal: 0, marginRight: 20 }} testID={`tale-${chapter.index}-session`} />)}
+                  {found.map((l) => <Button key={String(l.id)} kind="text" label={`${nomSeance(l)}, ${formatDate(l.date, { day: "numeric", month: "long" })}`} onPress={() => onSession(String(l.id))} style={{ paddingHorizontal: 0, marginRight: 20 }} testID={`tale-${chapter.index}-session`} />)}
                 </View>
               ) : null}
             </View>

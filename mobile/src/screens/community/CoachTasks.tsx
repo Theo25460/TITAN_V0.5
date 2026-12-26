@@ -26,6 +26,7 @@ import { Values, Waiting, Words } from "./CoachParts";
 import { type CoachLink, measureOf, nameOf, planned, portal, sportName, type Task, useGesture, type useTasks } from "./coachReads";
 import { Failed, useLast } from "./parts";
 import { Format } from "../../core";
+import { contientSport } from "../../lib/structure";
 
 const SHOWN = 4, WEEK = 7 * 86_400_000;
 type Read = ReturnType<typeof useTasks>;
@@ -191,7 +192,7 @@ function LinkSheet({ owner, link, task, logs, onClose }: { owner: string; link: 
   const [picked, setPicked] = useState(""), [error, setError] = useState("");
   useEffect(() => { setPicked(""); setError(""); }, [task]);
   const from = x ? Math.max(Date.parse(`${link.since_date ?? "1970-01-01"}T00:00:00Z`), Date.parse(x.created_at) - WEEK || 0) : 0;
-  const mine = x ? logs.filter((l) => l.sport === x.sport && Date.parse(l.date) >= from && (!l.syncStatus || l.syncStatus === "confirmed")).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 20) : [];
+  const mine = x ? logs.filter((l) => contientSport(l, x.sport) && Date.parse(l.date) >= from && (!l.syncStatus || l.syncStatus === "confirmed")).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 20) : [];
   const chosen = mine.find((l) => l.id === picked) ?? mine[0];
   const send = async () => {
     if (!x || !chosen) return;

@@ -1,4 +1,6 @@
 /* Data contracts shared with the website and the Supabase production schema (v300). */
+import type { Structuree } from "./structureTypes";
+
 export type Exercise = {
   name: string;
   variant?: string;
@@ -28,6 +30,8 @@ export type SessionDetails = {
   bio?: { rpe?: number };
   exercises?: Exercise[];
   unitOverride?: string;
+  /** N2 : le prévu, et les parties d'une séance combinée (src/core/web/structure.js). */
+  structure?: Structuree;
   gpxStats?: { movingMinutes?: number | null; elapsedMinutes?: number | null; ascent?: number | null; descent?: number | null; points?: number; durationSource?: "declared" };
   // Written by the server.
   serverReward?: unknown;
@@ -43,6 +47,8 @@ export type SyncStatus = "confirmed" | "pending" | "error" | "sending";
 
 export type TrainingLog = {
   id: string;
+  /** N2 : une partie d'une séance combinée, lue comme une séance de son sport ; l'identifiant de la séance entière. */
+  partieDe?: string;
   user_id?: string;
   client_event_id?: string;
   sport: string;

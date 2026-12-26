@@ -1,13 +1,15 @@
 /* Ce que dit la page d'une séance (L3) : six mesures au plus, une phrase ou rien, les kilomètres, les séries. Les nombres viennent des
    modules partagés avec le site ; ici on ne fait que les choisir et les écrire. */
-import { Format, GpsEngine, GpsSession, Training } from "../core";
+import { Format, GpsEngine, GpsSession, Structure, Training } from "../core";
 import type { PhraseSeance } from "../core/reponses";
 import { climbLabel, exerciseLabel, rpeText } from "../core/session";
 import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel, type MetricField } from "../core/sportMetrics";
+import type { Bloc, Serie as Cible } from "../core/structureTypes";
 import type { Exercise, TrainingLog } from "../core/types";
 import { formatDate, formatNumber, getLocale, t } from "../i18n";
 import type { Track } from "./gpsTrack";
 import { resultMeasures, type Sentence } from "./result";
+import { direBloc, direMesures, direRepos, direSerie, effortFait } from "./structure";
 
 export type Case = { id: string; nom: string; valeur: string; unite: string; /** ce qui se dit en plus, sans se lire */ dit?: string };
 export type Ligne = { id: string; nom: string; valeur: string };
@@ -96,20 +98,36 @@ export function kilometres(log: TrainingLog, track: Track | null): Kilometre[] {
   });
 }
 
-type Serie = Exercise["setRows"][number];
-export type Exercice = { nom: string; volume: string; tete: string[]; lignes: string[][] };
+type Serie = Partial<Exercise["setRows"][number]> & { prevu?: Cible };
+/** `notes` : l'exercice remplacé, le repos d'un effort répété ; `reste` : les séries prévues et non faites. */
+export type Exercice = { nom: string; volume: string; tete: string[]; lignes: string[][]; notes?: string[]; reste?: string };
 /** Une ligne par série ; une colonne n'existe que si une série la remplit. */
-export function exercices(log: TrainingLog): Exercice[] {
-  return (log.details?.exercises ?? []).map((e) => {
-    const series: Serie[] = e.setRows ?? [], colonnes = [
-      { nom: t("ui.series.kilos"), de: (s: Serie) => (s.weight ? Format.number(s.weight, 2) : "") },
-      { nom: t("ui.series.reps"), de: (s: Serie) => (s.reps && !s.seconds ? Format.number(s.reps) : "") },
-      { nom: t("progres.fiche.duree"), de: (s: Serie) => (s.seconds ? `${s.seconds} s` : "") },
-      { nom: t("progres.fiche.reserve"), de: (s: Serie) => (s.rir !== null && s.rir !== undefined ? String(s.rir) : "") },
-    ].filter((c) => series.some((s) => c.de(s)));
-    return {
-      nom: [exerciseLabel(e.name), e.variant].filter(Boolean).join(", "), volume: e.volume ? Format.weight(e.volume) : !series.length && e.sets ? t("progres.series", { count: e.sets }) : "",
-      tete: [t("progres.fiche.serie"), ...colonnes.map((c) => c.nom)], lignes: series.map((s, k) => [String(k + 1), ...colonnes.map((c) => c.de(s))]),
-    };
-  });
+const enTable = (exercises: (Pick<Exercise, "name" | "variant" | "volume" | "sets"> & { setRows?: Serie[] })[]): Exercice[] => exercises.map((e) => {
+  const series: Serie[] = e.setRows ?? [], colonnes = [
+    { nom: t("modeles.prevu"), de: (s: Serie) => direSerie(s.prevu) },
+    { nom: t("ui.series.kilos"), de: (s: Serie) => (s.weight ? Format.number(s.weight, 2) : "") },
+    { nom: t("ui.series.reps"), de: (s: Serie) => (s.reps && !s.seconds ? Format.number(s.reps) : "") },
+    { nom: t("progres.fiche.duree"), de: (s: Serie) => (s.seconds ? `${s.seconds} s` : "") },
+    { nom: t("progres.fiche.reserve"), de: (s: Serie) => (s.rir !== null && s.rir !== undefined ? String(s.rir) : "") },
+  ].filter((c) => series.some((s) => c.de(s)));
+  return {
+    nom: [exerciseLabel(e.name), e.variant].filter(Boolean).join(", "), volume: e.volume ? Format.weight(e.volume) : !series.length && e.sets ? t("progres.series", { count: e.sets }) : "",
+    tete: [t("progres.fiche.serie"), ...colonnes.map((c) => c.nom)], lignes: series.map((s, k) => [String(k + 1), ...colonnes.map((c) => c.de(s))]),
+  };
+});
+export const exercices = (log: TrainingLog): Exercice[] => enTable(log.details?.exercises ?? []);
+
+/** N2 : une séance qui avait un plan, ou plusieurs sports. Le prévu à côté du fait, sport par sport. */
+export type PartieLue = { sport: string; /** Dite seulement quand la séance a plusieurs sports. */ fait: string; prevu: string; blocs: Exercice[] };
+function enBloc(b: Bloc): Exercice {
+  if (b.kind === "effort") return { nom: direBloc(b), volume: t(effortFait(b) ? "modeles.commePrevu" : "modeles.nonFait"), tete: [], lignes: [], notes: b.rest ? [direRepos(b.rest)] : [] };
+  const setRows = b.sets.map(({ plan, done }) => ({ weight: done?.kg, reps: done?.reps, seconds: done?.s, rir: done?.rir, prevu: plan })), manquent = b.sets.filter((s) => s.plan && !s.done).length;
+  const [lu] = enTable([{ name: b.name, variant: b.variant, setRows, volume: b.sets.reduce((n, { done }) => n + (done?.kg ?? 0) * (done?.reps ?? 0), 0) }]);
+  return { ...lu!, notes: b.swap ? [t("modeles.alaplace", { nom: exerciseLabel(b.swap) })] : [], reste: manquent ? t("modeles.ditReste", { count: manquent }) : "" };
+}
+/** null : la séance se lit comme avant. */
+export function partiesSeance(log: TrainingLog): PartieLue[] | null {
+  if (!log.details?.structure) return null;
+  const { parts } = Structure.lire(log);
+  return parts.map((p) => ({ sport: p.sport, fait: parts.length > 1 ? direMesures(p.done) : "", prevu: direMesures(p.plan), blocs: (p.blocks ?? []).map(enBloc) }));
 }

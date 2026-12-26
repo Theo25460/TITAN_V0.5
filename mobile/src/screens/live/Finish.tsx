@@ -9,7 +9,7 @@ import { GpsText } from "../../components/GpsDashboard";
 import { GpsSummary } from "../../components/GpsSummary";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { GpsEngine, GpsNav, GpsSession, Sports, type GpsAnalysis } from "../../core";
+import { GpsEngine, GpsNav, GpsSession, Sports, Structure, type GpsAnalysis } from "../../core";
 import { LiveEngine, type LiveState } from "../../core/live";
 import { buildSession, type SessionDraft } from "../../core/session";
 import { storedUnitLabel } from "../../core/sportMetrics";
@@ -50,7 +50,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
   const insets = useSafeAreaInsets();
   const { logs } = useLogs();
   const record = useRecordSession();
-  const last = logs.find((l) => l.sport === sport) ?? null;
+  const last = Structure.duSport(logs, sport)[0] ?? null;
   const missing = missingOf(sport, analysis);
   const [end, setEnd] = useState<DirectEnd>(noEnd);
   const [error, setError] = useState<{ field: string | null; message: string } | null>(null);
