@@ -13,7 +13,7 @@ import { supabase } from "../../lib/supabase";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
-import { Offre, type Plan } from "./Offre";
+import { Offre, type AvantageOuvert, type Plan } from "./Offre";
 import { TitanPlusIos } from "./TitanPlusIos";
 
 /** C2 (iOS, App Store rules 3.1.1 and 3.1.3(b)): an iPhone build WITHOUT the App Store billing switch sells nothing. This page then shows
@@ -33,11 +33,13 @@ function IosPlanStatus({ active }: { active: boolean }) {
     payment). With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase
     with Google. */
 export function TitanPlusScreen({ navigation }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate"> } = {}) {
-  const onStats = navigation ? () => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } }) : undefined;
-  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} />;
+  const onStats = navigation ? () => navigation.navigate("Analyse", { kind: "comparison" }) : undefined;
+  // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
+  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onAvantage={onAvantage} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} onAvantage={onAvantage} />;
 }
 
-function TitanPlusPlay({ onStats }: { onStats?: () => void }) {
+function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
   useLocale();
   // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
@@ -177,7 +179,7 @@ function TitanPlusPlay({ onStats }: { onStats?: () => void }) {
     <Offre
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : t("profil.offre.origine")) : undefined}
-      plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined}
+      plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       pied={BILLING_BUILD ? (
         <>
           {actif || (live && currentPlayProduct !== null) ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}

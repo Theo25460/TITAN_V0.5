@@ -52,6 +52,8 @@ export type RootParams = {
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
   LiveSession: { sport: string; start?: DirectSettings };
+  /** Les séances de musculation gardées sous un nom. */
+  Routines: undefined;
   Camp: undefined;
   /** `importGpx`: opened to import a file at once (from the planner, when no routing service exists). */
   Routes: { importGpx?: boolean } | undefined;
@@ -74,6 +76,8 @@ export type RootParams = {
   /** Une autre mesure de Progrès, en courbe et en tableau. */
   Measure: { id: MesureId };
   Compare: undefined;
+  /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
+  Analyse: { kind: "comparison" | "report" };
   Discipline: undefined;
   Moments: undefined;
   /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */

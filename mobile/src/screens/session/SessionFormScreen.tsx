@@ -11,6 +11,7 @@ import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
 import { EffortRules, Format, GpsEngine, Sports } from "../../core";
 import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type FilePart, type SessionDraft } from "../../core/session";
+import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
 import { hasMessage, t } from "../../i18n";
@@ -44,6 +45,7 @@ import { ClimbingEditor } from "./ClimbingEditor";
 import { ExerciseEditor, isFilled } from "./ExerciseEditor";
 import { fileNotes, GpxPreview, gpxGapText } from "./GpxPreview";
 import { RestBar, useRest } from "./RestBar";
+import { RoutineTools } from "./RoutineTools";
 import { MetricControl } from "./SportMetricsEditor";
 import { WhenRow } from "./WhenRow";
 
@@ -52,6 +54,9 @@ import { WhenRow } from "./WhenRow";
 export { GPX_FORMAT, refusedFormat } from "../../lib/gpxFile";
 export const gpxFormatMessage = (name?: string | null) => gpxRefusal(name);
 export { gpxKindLabel } from "./GpxPreview";
+
+/** Les exercices d'une routine, écrits comme la personne les tape (la virgule des kilos). */
+const routineDraft = (r: Routine) => r.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: typed(s.weight) })) }));
 
 function correctionOf(log: TrainingLog): Partial<SessionDraft> {
   const d = new Date(log.date);
@@ -142,7 +147,7 @@ function SessionForm({ navigation, route }: Props) {
       carried.current = !stored.gpsRouteId;
       return changeSport(stored, sport, last);
     }
-    if (routine) return { ...base, exercises: routine.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, weight: typed(s.weight) })) })) };
+    if (routine) return { ...base, exercises: routineDraft(routine) };
     const source = duplicateOf ? logs.find((l) => l.id === duplicateOf || l.client_event_id === duplicateOf) : null;
     // « Déjà fait » d'une séance prévue : le formulaire s'ouvre sur ses mesures, la personne corrige et enregistre.
     if (!source && prevue) return prefillFrom({ sport, unit: prevue.km ? "km" : "min", val: prevue.km ?? prevue.minutes ?? 0, details: prevue.minutes ? { duration: prevue.minutes } : {} } as TrainingLog, base);
@@ -609,7 +614,10 @@ function SessionForm({ navigation, route }: Props) {
                 <Segmented label={t("entry.form.pool")} testID="pool" value={draft.pool} onChange={(pool) => setDraft({ pool })} options={[{ value: "25", label: t("entry.form.pool25") }, { value: "50", label: t("entry.form.pool50") }, { value: "open", label: t("entry.form.poolOpen") }]} />
               </>
             ) : form === "strength" || form === "bodyweight" ? (
-              <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={fault("exercises")} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} rest={rest} />
+              <>
+                <ExerciseEditor exercises={draft.exercises} onChange={(exercises) => setDraft({ exercises })} bodyweight={form === "bodyweight"} error={fault("exercises")} suggestions={suggestions} lastFor={(name) => lastPerformance(sportLogs, name)} rest={rest} />
+                {form === "strength" ? <RoutineTools exercises={draft.exercises} fill={routineDraft} onFill={(exercises) => setDraft({ exercises })} onManage={() => navigation.navigate("Routines")} /> : null}
+              </>
             ) : form === "climbing" ? (
               <>
                 <ClimbingEditor draft={draft} logs={sportLogs} onChange={setDraft} />

@@ -2,7 +2,7 @@
    endroit qui m'appartient. Le niveau, le titre porté et la vitrine s'ouvrent dans une feuille ; les réglages sont derrière la roue. */
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { Platform, StyleSheet, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { CoverageNote } from "../../components/CoverageNote";
 import { RankCrest, rankIdOf } from "../../components/Crest";
@@ -19,7 +19,7 @@ import { useMontrer, usePionnier, usePorte, usePorter, useTitres, useVitrine } f
 import { formatDate, t, useLocale } from "../../i18n";
 import { rankName } from "../../lib/adventureAccess";
 import { annee, reperes } from "../../lib/annee";
-import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
+import { offreVisible } from "../../lib/offreVisible";
 import { errorMessage } from "../../lib/errors";
 import { dessiner, gagnes, type Gagne } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
@@ -70,7 +70,7 @@ export function ProfileScreen() {
 
   const lectures = [profile, adventure, logs, porte, vitrine, pionnier];
   // Un iPhone qui ne vend rien ne propose pas l'offre ; un accès déjà actif garde sa rangée (D6).
-  const plus = a?.plus ?? p?.is_elite === true, offre = plus || Platform.OS !== "ios" || IOS_BILLING_BUILD;
+  const plus = a?.plus ?? p?.is_elite === true, offre = offreVisible(plus);
   const visuel = (name: IconName) => <Icon name={name} size={24} color={colors.tx2} />;
 
   return (

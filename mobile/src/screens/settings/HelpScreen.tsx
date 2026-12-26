@@ -20,8 +20,9 @@ import { Txt } from "../../ui/Txt";
 
 const QUESTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
 /** Ce qui se fait sur titan-app.fr (NAV-10) : ces réponses attendent que l'on cherche, et portent le lien qui y mène. */
-export const SUR_LE_SITE: Record<number, string> = { 11: "/social#clubs", 12: "/social#defis", 13: "/stats#vues", 14: "/adventure#carnet" };
-const CHERCHEES = [...QUESTIONS, ...Object.keys(SUR_LE_SITE).map(Number)];
+export const SUR_LE_SITE: Record<number, string> = { 11: "/social#clubs", 12: "/social#defis", 14: "/adventure#carnet" };
+/** Les vues gardées s'ouvrent dans l'application : une recherche les trouve, sans lien. */
+const CHERCHEES = [...QUESTIONS, ...Object.keys(SUR_LE_SITE).map(Number), 13];
 // i18n-dynamic: "settings.help.q"
 // i18n-dynamic: "settings.help.a"
 const question = (n: number) => t(`settings.help.q${n}` as MessageKey);

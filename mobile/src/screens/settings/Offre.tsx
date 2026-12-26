@@ -32,7 +32,8 @@ export type Plan = {
   /** Le magasin a rendu les autres offres, pas celle-ci : on peut les relire. */
   relire?: { id: string; onPress: () => void } | null;
 };
-type Avantage = "comparer" | "bilans" | "routines" | "pub";
+export type AvantageOuvert = "comparer" | "bilans" | "routines";
+type Avantage = AvantageOuvert | "pub";
 const AVANTAGES: [Avantage, IconName][] = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
 /** Ce que chaque offre pour les coachs ajoute : sa capacité, puis la même suite. */
 const COACH: Record<string, MessageKey[]> = {
@@ -43,7 +44,7 @@ const HAUT = 104;
 /** Sans séance : un dessin d'exemple, et il le dit. */
 const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
 
-export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats }: {
+export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
   titre: string; phrase?: string; phraseId?: string;
   plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode;
   /** L'offre dont la note parle : celle de TITAN+ s'écrit sous son bouton. */
@@ -51,6 +52,8 @@ export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, n
   /** Une lecture a échoué : la note, ou cette phrase, puis « Réessayer ». */
   panne?: { phrase: string; onPress: () => void } | null;
   pied?: ReactNode; legal?: ReactNode; onStats?: () => void;
+  /** Avec TITAN+ : chaque avantage s'ouvre d'ici, dans l'application. Sans lui, la liste se lit. */
+  onAvantage?: (id: AvantageOuvert) => void;
 }) {
   useLocale();
   const [coachs, setCoachs] = useState(false);
@@ -68,7 +71,7 @@ export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, n
         <DeuxPeriodes />
         <View>
           {/* Une version sans publicité ne vend pas « aucune publicité ». */}
-          {AVANTAGES.filter(([id]) => id !== "pub" || SHOWS_ADS).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} testID={`plus-avantage-${id}`} />)}
+          {AVANTAGES.filter(([id]) => id !== "pub" || SHOWS_ADS).map(([id, dessin], i, l) => <ListRow key={id} dense last={i === l.length - 1} visual={<Icon name={dessin} size={24} color={colors.tx2} />} title={nom(id)} detail={detail(id)} onPress={onAvantage && id !== "pub" ? () => onAvantage(id) : undefined} testID={`plus-avantage-${id}`} />)}
         </View>
         <Txt as="secondary">{t("profil.offre.aussi")}</Txt>
         <View style={{ gap: 4 }}>

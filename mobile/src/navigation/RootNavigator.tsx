@@ -41,6 +41,7 @@ import { RouteDetailScreen, RoutesScreen } from "../screens/session/RoutesScreen
 import { RoutePlannerScreen } from "../screens/session/RoutePlannerScreen";
 import { PlacesScreen } from "../screens/session/PlacesScreen";
 import { SourcesScreen } from "../screens/settings/SourcesScreen";
+import { AnalyseScreen } from "../screens/progress/AnalyseScreen";
 import { CompareScreen } from "../screens/progress/CompareScreen";
 import { DisciplineScreen } from "../screens/progress/DisciplineScreen";
 import { MeasureScreen } from "../screens/progress/MeasureScreen";
@@ -49,6 +50,7 @@ import { StepsScreen } from "../screens/steps/StepsScreen";
 import { GpsRecordScreen } from "../screens/session/GpsRecordScreen";
 import { AllSportsScreen } from "../screens/session/AllSportsScreen";
 import { NewSessionSheet } from "../screens/session/NewSession";
+import { RoutinesScreen } from "../screens/session/RoutinesScreen";
 import { SessionFormScreen } from "../screens/session/SessionFormScreen";
 import { SessionResultScreen } from "../screens/session/SessionResultScreen";
 import { ShareStoryScreen } from "../screens/share/ShareStoryScreen";
@@ -163,6 +165,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="NewSession" component={NewSessionSheet} options={sheetOptions(true)} />
       <Stack.Screen name="AllSports" component={AllSportsScreen} options={{ title: t("entry.new.allA11y") }} />
       <Stack.Screen name="SessionForm" component={SessionFormScreen} options={{ title: t("common.nav.session") }} />
+      <Stack.Screen name="Routines" component={RoutinesScreen} options={{ title: t("routines.titre") }} />
       <Stack.Screen name="SessionResult" component={SessionResultScreen} options={{ headerShown: false, animation: reduced ? "none" : "fade_from_bottom", gestureEnabled: false }} />
       <Stack.Screen name="SessionDetail" component={SessionDetailScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ShareStory" component={ShareStoryScreen} options={{ title: t("common.nav.share"), presentation: "modal" }} />
@@ -173,6 +176,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="RecordPage" component={RecordPageScreen} options={{ title: "" }} />
       <Stack.Screen name="Measure" component={MeasureScreen} options={{ title: "" }} />
       <Stack.Screen name="Compare" component={CompareScreen} options={{ title: t("progres.comparer") }} />
+      <Stack.Screen name="Analyse" component={AnalyseScreen} options={{ title: t("analyses.comparer") }} />
       <Stack.Screen name="Discipline" component={DisciplineScreen} options={{ title: t("progres.mesure.discipline") }} />
       <Stack.Screen name="Moments" component={MomentsScreen} options={{ title: t("progres.mesure.moments") }} />
       <Stack.Screen name="Plan" component={PlanningScreen} options={{ headerShown: false }} />

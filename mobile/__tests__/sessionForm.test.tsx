@@ -184,6 +184,19 @@ describe("strength", () => {
   const routine = { id: "r1", label: "Jambes", sport: "muscu_gym", exercises: [{ name: "Squat", variant: "", kind: "weighted", sets: [{ weight: "", reps: "", seconds: "", rir: "" }, { weight: "", reps: "", seconds: "", rir: "" }] }] };
   const open = () => { bag.logs = [squat()]; bag.routines = [routine]; show({ sport: "muscu_gym", routine: "r1" }); };
 
+  test("R12: a routine of the account fills the form from the form itself, and only for the weights", async () => {
+    bag.routines = [{ ...routine, exercises: [{ name: "Squat", variant: "", kind: "weighted", sets: [{ weight: "82.5", reps: "5", seconds: "", rir: "" }] }] }];
+    show({ sport: "muscu_gym" });
+    await press("routines-open");
+    await press("routine-r1");
+    await waitFor(async () => expect((await stored())?.exercises?.[0]).toMatchObject({ name: "Squat", sets: [{ weight: "82,5", reps: "5" }] }));
+    expect(screen.getByTestId("routine-keep")).toBeTruthy();
+    screen.unmount();
+    await AsyncStorage.clear();
+    show({ sport: "calisthenics" });
+    expect(screen.queryByTestId("routine-tools")).toBeNull();
+  });
+
   test("SEA-07: the last time stands on each line, and one touch copies it", () => {
     open();
     expect(nav.setOptions.mock.calls.at(-1)![0].title).toBe("Jambes");
