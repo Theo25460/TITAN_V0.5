@@ -1,5 +1,5 @@
 -- Voluntary error reports (supabase/migrations/20261226060300_app_error_counter.sql): a counter, which no sentence, e-mail or identifier
--- can enter, and which a stranger can neither read nor fill without end. Full rollback.
+-- can enter, and which nobody can read and which one account cannot fill without end. Full rollback.
 begin;
 do $$
 declare
@@ -7,9 +7,14 @@ declare
 begin
   delete from private.titan_app_errors;
   set local role anon;
-  r := public.titan_report_app_error_v1('android', '2.1.0 (431)', 'Compare', 'TypeError:RecordTable');
-  assert (r->>'counted')::boolean, 'a visitor can report: the application may break before the sign-in';
+  begin
+    perform public.titan_report_app_error_v1('android', '2.1.0 (431)', 'Compare', 'TypeError:RecordTable');
+    raise exception 'a visitor writes in the counter';
+  exception when insufficient_privilege then null;
+  end;
   set local role authenticated;
+  r := public.titan_report_app_error_v1('android', '2.1.0 (431)', 'Compare', 'TypeError:RecordTable');
+  assert (r->>'counted')::boolean, 'counted';
   perform public.titan_report_app_error_v1('android', '2.1.0 (431)', 'Compare', 'TypeError:RecordTable');
   perform public.titan_report_app_error_v1('ios', '2.1.0 (12)', 'Unknown', 'Error');
   foreach bad slice 1 in array array[

@@ -19,9 +19,9 @@ end $titan_guard$;
 --   public.titan_report_app_error_v1  adds one to the line. Four short codes, each with a strict shape: a sentence, an e-mail or an
 --                                     identifier (UUID) cannot pass. auth.uid() is never read.
 --
--- Open to a visitor too: the application can break before the sign-in. What a stranger could do with it is bounded: at most 300 different
--- lines a day, a line stops counting at 10,000, nothing is readable, nothing else is written.
--- Without this migration the application offers to write an e-mail instead. The caller owns the transaction: never BEGIN/COMMIT here.
+-- For a signed-in account only. Before the sign-in, offline or without this migration, the application offers to write an e-mail instead.
+-- What one account could do with it is bounded: at most 300 different lines a day, a line stops counting at 10,000, nothing is readable.
+-- The caller owns the transaction: never BEGIN/COMMIT here.
 -- Rollback: drop function public.titan_report_app_error_v1(text, text, text, text); drop table private.titan_app_errors.
 
 create table if not exists private.titan_app_errors (
@@ -61,8 +61,8 @@ exception when check_violation or not_null_violation then
   raise exception 'APP_ERROR_INVALID' using errcode = '22023';
 end;
 $function$;
-revoke all on function public.titan_report_app_error_v1(text, text, text, text) from public;
-grant execute on function public.titan_report_app_error_v1(text, text, text, text) to anon, authenticated;
+revoke all on function public.titan_report_app_error_v1(text, text, text, text) from public, anon;
+grant execute on function public.titan_report_app_error_v1(text, text, text, text) to authenticated;
 -- <<< repository file
 insert into supabase_migrations.schema_migrations (version, name) values ('20261226060300', 'app_error_counter');
 commit;

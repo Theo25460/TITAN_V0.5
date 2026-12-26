@@ -20,7 +20,7 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20261226040300`) : `private` 290 fonctions, droits `35080c75c455`, corps `135ad8966202` ; `public` 389 fonctions, droits `05c54005f851`, corps `3a117227c98c`.
 2. Les fichiers `01-…` à `03-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 295 fonctions, droits `8dfb39b576ee`, corps `a99b4e2cddc1` ; `public` 391 fonctions, droits `2765963802a5`, corps `2912b9044404`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 295 fonctions, droits `8dfb39b576ee`, corps `a99b4e2cddc1` ; `public` 391 fonctions, droits `3050b6a61505`, corps `2912b9044404`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

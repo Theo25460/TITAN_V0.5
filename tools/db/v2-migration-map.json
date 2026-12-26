@@ -1170,7 +1170,7 @@
         "version": "20261226060300",
         "package": "supabase/release-v2-12",
         "present": true,
-        "sha256": "8ae466547fa2f514efbb2bf3b8fd4efdfb0d7115a19ff9425b3f0102a744cd68"
+        "sha256": "ba05fd41d9308f1a57213f84c9098c5e0bee95b108803be9f2ccbf77a3af3b65"
       },
       "identical": null,
       "written_by_a2": true,
