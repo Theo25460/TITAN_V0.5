@@ -145,7 +145,7 @@
 /* En grand texte, le portrait et « Signaler » passent au-dessus : le message garde toute la largeur. */
 @container (max-width: 12rem) { .cm-message:has(> .ib) { flex-wrap: wrap; } .cm-message:has(> .ib) > div { order: 1; flex: 1 1 100%; } .cm-message > .ib { margin-inline-start: auto; } .cm-message:has(> .ib).suite { padding-inline-start: 0; } }
 .cm-message.moi > div { justify-items: end; }
-.cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; font-size: min(var(--t-16), 8.7vw); text-align: start; }
+.cm-bulle { white-space: pre-line; padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; font-size: min(var(--t-16), 8.7vw); text-align: start; }
 .cm-message.moi .cm-bulle { background: var(--espace-doux); }
 .cm-main[data-vue="equipe"] { padding-bottom: calc(var(--tabbar) + var(--safe-b) + 84px); }
 .cm-ecrire { position: fixed; inset-inline: var(--rail) 0; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 5; display: flex; align-items: center; gap: 4px; padding: 10px max(var(--marge), calc((100vw - var(--rail) - var(--cadre)) / 2)); background: var(--fond); border-top: 1px solid var(--trait); }

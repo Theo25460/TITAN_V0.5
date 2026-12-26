@@ -16,10 +16,11 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
+| Coach qui prépare une semaine | « Reprendre sa semaine » recopie les séances sept jours plus tard, chacune modifiable. « Écrire à partir du bilan » met trois faits dans le message. Rien ne part sans lui, et une coupure ne crée pas de doublon (F9) |
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 27, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3) |
+| Textes légaux | Conditions version 13, politique de confidentialité version 28, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, F9) |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -92,6 +93,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
+| `v2-24` (F9) | L'interrupteur « Effort ressenti » : fermé au départ, ouvert par le sportif pour un coach, retirable. Le coach lit alors « effort 8 sur 10 » | L'interrupteur n'apparaît pas et l'effort ne sort jamais du serveur. « Reprendre sa semaine » et « Écrire à partir du bilan » marchent quand même |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -101,6 +103,8 @@ Avant le premier paquet, deux choses obligatoires :
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
+  depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
 - Le numéro `v2-17` est réservé à un lot qui n'est pas entré.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».

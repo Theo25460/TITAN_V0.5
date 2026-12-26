@@ -1,10 +1,11 @@
 /* What « Mon coach » and « Espace coach » read, and the words of a date, a measure or a refusal (L8). A follow can be stopped from the
    other side at any moment: nothing read here is written on the phone (data/queryClient.ts), only the short memory of
    data/coachMemory.ts. Rights, sharing and limits are the server's; the same calls as the website (js/app/coach-lectures.js). */
-import { infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type InfiniteData, infiniteQueryOptions, type QueryClient, queryOptions, useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Format, Sports, Training } from "../../core";
 import type { AthleteInbox } from "../../core/coachFollowup";
+import { type Attempt, CoachAgain } from "../../core/coachReprise";
 import { CoachBoard, type PlannedTask, type Week } from "../../core/coachTableau";
 import type { TrainingLog } from "../../core/types";
 import { coachFollowup, coachPlanned, ownerRpc, rpcMissing } from "../../data/api";
@@ -17,9 +18,9 @@ import { useMessage } from "../../ui/Message";
 
 export type CoachLink = {
   id: string; athlete_id: string; athlete_name: string; coach_id: string; coach_name: string; paused: boolean; sport?: string | null;
-  since_date?: string; accepted_at?: string; share_details?: boolean; share_notes?: boolean; revision?: number;
+  since_date?: string; accepted_at?: string; share_details?: boolean; share_notes?: boolean; /** The effort, from 1 to 10: closed until the athlete opens it for this coach. */ share_effort?: boolean; revision?: number;
 };
-export type CoachSnapshot = { owner: string; capacity?: number; seatsUsed?: number; plan?: { plan: "coach" | "coach_pro"; seats?: number } | null; links: CoachLink[] };
+export type CoachSnapshot = { owner: string; capacity?: number; seatsUsed?: number; plan?: { plan: "coach" | "coach_pro"; seats?: number } | null; links: CoachLink[]; /** This server knows the sharing of the effort. Without it, the effort never leaves. */ effort?: boolean };
 export type Task = { id: string; status: "proposed" | "accepted" | "completed" | "declined" | "cancelled"; sport: string; title: string; planned_date: string; moved_date?: string | null; instructions?: string | null; revision: number; created_at: string };
 export type CoachMessage = { id: string; body: string; at: string; mine: boolean; read?: boolean; feedback_id?: string | null };
 export type Checkin = { week: string; scores?: Record<string, number> | null; note?: string | null; shared?: boolean };
@@ -158,6 +159,15 @@ export function usePastWeeks(owner: string, links: readonly CoachLink[], ready: 
     combine: (all) => Object.fromEntries(all.flatMap((q, i) => (q.data ? [[links[i]!.id, CoachBoard.semaineDe(q.data.rows ?? [], 1, now)]] : []))),
   });
 }
+/** Every session suggested in a follow, and every session shared over a period, page after page, read now. */
+async function every<R extends { id: string }>(owner: string, action: "assignments" | "sessions", data: Record<string, unknown>, pages?: number) {
+  let total = 0;
+  const rows = await CoachAgain.toutes<R>(async (offset) => { const r = await portal<Page<R> | null>(owner, action, { ...data, offset }); total = Number(r?.total) || 0; return r; }, pages);
+  return { total, rows: unique(rows) };
+}
+export const everyTask = (owner: string, link: string) => every<Task>(owner, "assignments", { link_id: link });
+export const everyShared = (owner: string, link: string, from: string, to: string) => every<SharedSession>(owner, "sessions", { link_id: link, from_date: from, to_date: to }, 13);
+
 /** The instructions of one session, as the coach wrote them, read now and never written on the phone. null: it is no longer in the follow. */
 export function useInstructions(owner: string, link: string, id: string) {
   const online = useOnline();
@@ -241,6 +251,21 @@ export function useMessages(owner: string, link: CoachLink | null, { whole = fal
     }).catch(() => {});
   }, [newest, online, focused, hidden, owner, id, qc]);
   return { open, rows, from: from.current?.id, more: q.hasNextPage, next: () => { void q.fetchNextPage(); }, loadingMore: q.isFetchingNextPage, failed: q.isError && !q.data, away: !online && !q.data, refetch: q.refetch };
+}
+
+/** A message leaves once. A lost answer does not say whether it arrived: before the same words leave again, the conversation is read, and a message
+    of mine that was not known before the first try is enough. The try is kept with what was read of this follow, and leaves with it. */
+export async function sendWords(qc: QueryClient, owner: string, link: string, body: string) {
+  const key = coachingKey(owner, link, "essai"), before = qc.getQueryData<Attempt>(key);
+  if (before?.dit === body) {
+    const r = await ownerRpc<Partial<Talk> | null>(owner, "titan_coach_messages_v1", { p_link: link, p_before: null });
+    if (CoachAgain.dejaParti(before, r?.rows ?? [])) return qc.removeQueries({ queryKey: key });
+  } else {
+    const read = qc.getQueryData<InfiniteData<Talk>>(coachingKey(owner, link, "messages"));
+    qc.setQueryData<Attempt>(key, { dit: body, le: Date.now(), sus: (read?.pages ?? []).flatMap((p) => p.rows).filter((m) => m.mine).map((m) => m.id) });
+  }
+  await ownerRpc(owner, "titan_coach_message_send_v1", { p_link: link, p_body: body });
+  qc.removeQueries({ queryKey: key });
 }
 
 export function useCheckins(owner: string, link: CoachLink | null, enabled = true) {

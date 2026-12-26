@@ -109,6 +109,11 @@
       "ref": "Version 27",
       "updated": "26 décembre 2026",
       "sha256": "7a00995f3fcbf9f135982cee70bb80731e175200cc2998252a841f16ea3cd6be"
+    },
+    {
+      "ref": "Version 28",
+      "updated": "26 décembre 2026",
+      "sha256": "1b96850c8d8da34f301a4323c085223bbf5a7b1fe7ee0f6aacb2cc97c1cf4124"
     }
   ],
   "regles-communaute": [

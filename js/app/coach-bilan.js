@@ -6,19 +6,19 @@
   const { T, F, UI, SP, lectures: L } = C, P = root.TitanCoachUI;
   const { esc, ecrire } = UI;
   const PERIODES = { mois: 29, trimestre: 83, annee: 365 };
-  const W = () => root.TitanCoachWorkspace;
+  const W = () => root.TitanCoachWorkspace, R = () => root.TitanCoachReprise;
 
   /* ---------- Une séance partagée ---------- */
   const exercices = (l) => root.TitanInsights?.strength?.([l]) || [];
   const extras = (l) => { const x = l.details?.extras; return x?.grade_system ? [x.climbing_discipline, x.grade_system, x.belay, x.max_done].filter(Boolean).join(", ") : ""; };
   const aDire = (l) => Boolean(exercices(l).length || extras(l) || l.details?.note || l.details?.bio?.rpe);
-  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l), l.details?.note ? T(C.ici().cote === "coach" ? "bilan.avecNote" : "bilan.avecTaNote") : ""].filter(Boolean).join(", "), action: aDire(l), attrs: { "data-seance-partagee": l.id } });
+  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l), R().effort(l) ? T("bilan.effortCourt", { n: F().number(R().effort(l), 1) }) : "", l.details?.note ? T(C.ici().cote === "coach" ? "bilan.avecNote" : "bilan.avecTaNote") : ""].filter(Boolean).join(", "), action: aDire(l), attrs: { "data-seance-partagee": l.id } });
   const toutesLues = (l) => [...(L.connu(l.id)?.semaines?.rows || []), ...(L.connu(l.id)?.periode?.rows || [])];
   C.gestes["data-seance-partagee"] = (b, id) => {
     const l = C.lien(), s = l && toutesLues(l).find((x) => x.id === id);
     if (!s) return;
     const ex = exercices(s);
-    C.feuille({ titre: SP().label(s.sport), contenu: `${P.valeurs([[T("bilan.jour"), P.majuscule(P.jourLong(s.date))], [T("suivi.mesure"), P.mesure(s)], ...(s.details?.bio?.rpe ? [[T("bilan.effort"), T("bilan.surDix", { n: Number(s.details.bio.rpe) })]] : [])].filter(([, v]) => v))}${ex.length ? P.liste(ex.map((e) => UI.rangee({ titre: e.name, detail: T("bilan.series", { n: e.sets }), complement: e.volume ? F().weight(e.volume) : "" }))) : ""}${extras(s) ? P.phrase(extras(s)) : ""}${s.details?.note ? P.texteLong(s.details.note, { "data-note": true }) : ""}${P.phrase(T("bilan.sansLieu"))}`, attrs: { "data-seance-detail": id } });
+    C.feuille({ titre: SP().label(s.sport), contenu: `${P.valeurs([[T("bilan.jour"), P.majuscule(P.jourLong(s.date))], [T("suivi.mesure"), P.mesure(s)], ...(R().effort(s) ? [[T("bilan.effort"), T("bilan.surDix", { n: F().number(R().effort(s), 1) })]] : [])].filter(([, v]) => v))}${ex.length ? P.liste(ex.map((e) => UI.rangee({ titre: e.name, detail: T("bilan.series", { n: e.sets }), complement: e.volume ? F().weight(e.volume) : "" }))) : ""}${extras(s) ? P.phrase(extras(s)) : ""}${s.details?.note ? P.texteLong(s.details.note, { "data-note": true }) : ""}${P.phrase(T("bilan.sansLieu"))}`, attrs: { "data-seance-detail": id } });
   };
   const listeSeances = (rows) => P.liste(rows.map(seanceHtml), { "data-seances-lues": true });
 
@@ -101,6 +101,11 @@
         { cases: [T("bilan.mesures.prevu"), taux(c.previous), taux(c.current), c.delta.adherencePoints === null ? T("bilan.sansCompare") : T("bilan.points", { n: Math.abs(c.delta.adherencePoints), signe: signe(c.delta.adherencePoints) })] }] })}
       ${c.sports.length ? P.tableau({ titre: T("bilan.parSport"), colonnes: [T("seance.sport"), ...colonnes], attrs: { "data-ca-sport-trends": true }, lignes: c.sports.map((s) => ({ cases: [s.sport === "unknown" ? T("bilan.sansSport") : SP().label(s.sport), { dit: seances(s.previous.sessions), note: dureeDe(s.previous) }, { dit: seances(s.current.sessions), note: dureeDe(s.current) }, { dit: signe(s.delta.sessions), note: change(s.delta.minutes) }] })) }) : ""}</div>`;
   }
+  /** L'effort moyen des séances où il est noté et partagé : rien tant que toute la période n'est pas lue. */
+  function effortMoyen(d, a) {
+    const f = a.sessionComplete && R().faits({ rows: d.periode.rows }).find((x) => x.quoi === "effort");
+    return f ? `<div data-ca-effort><dt class="t-secondaire">${ecrire(T("bilan.effortMoyen"))}</dt><dd>${UI.chiffre({ valeur: F().number(f.moyenne, 1), unite: T("bilan.dix"), taille: "moyen" })}</dd></div>` : "";
+  }
   function analyse(d, b) {
     if (C.ici().cote !== "coach" || !C.drapeau("screens.coachanalysis") || !d?.periode) return "";
     if (!d.taches) return d.pannes.taches ? P.panne(T("seances.panne"), { "data-relire": "taches" }) : "";
@@ -108,7 +113,7 @@
     if (!a?.available) return "";
     const partiel = !a.sessionComplete || !a.assignmentComplete;
     return `<div class="co-bloc" data-co-analysis>${partiel ? P.phrase(T("bilan.partiel", { n: a.sessions, de: a.sessionTotal ?? "?", p: a.assignmentLoaded, sur: a.assignmentTotal ?? "?" }), { "data-ca-partial": true }) : ""}
-      <dl class="co-chiffres"><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.seances"))}</dt><dd data-ca-sessions>${UI.chiffre({ valeur: a.sessions, taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.duree"))}</dt><dd data-ca-minutes>${UI.chiffre({ valeur: duree(a.minutes), taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.jours"))}</dt><dd>${UI.chiffre({ valeur: a.activeDays, taille: "moyen" })}</dd></div></dl>
+      <dl class="co-chiffres"><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.seances"))}</dt><dd data-ca-sessions>${UI.chiffre({ valeur: a.sessions, taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.duree"))}</dt><dd data-ca-minutes>${UI.chiffre({ valeur: duree(a.minutes), taille: "moyen" })}</dd></div><div><dt class="t-secondaire">${ecrire(T("bilan.mesures.jours"))}</dt><dd>${UI.chiffre({ valeur: a.activeDays, taille: "moyen" })}</dd></div>${effortMoyen(d, a)}</dl>
       ${a.missingDuration ? P.phrase(T("bilan.sansDuree", { n: a.missingDuration })) : ""}
       ${a.sports.length ? P.tableau({ titre: T("bilan.sports"), colonnes: [T("seance.sport"), T("bilan.mesures.seances"), T("bilan.mesures.duree")], attrs: { "data-ca-sports": true }, lignes: a.sports.map((s) => ({ cases: [s.sport === "unknown" ? T("bilan.sansSport") : SP().label(s.sport), s.sessions, { dit: duree(s.minutes), note: s.measuredSessions < s.sessions ? T("bilan.renseignees", { n: s.measuredSessions, de: s.sessions }) : "" }] })) }) : ""}
       <div class="co-bloc"><h3 class="t-ligne">${ecrire(T("bilan.mesures.prevu"))}</h3><p class="t-texte" data-ca-adherence>${ecrire(!a.assignmentComplete ? T("bilan.prevuPartiel") : a.due ? T("bilan.prevuFait", { p: a.adherencePercent, n: a.completed, de: a.due }) : T("bilan.prevuRien"))}</p>${d.taches.rows.length < d.taches.total ? P.petit(T("bilan.lirePropositions"), { "data-taches-suite": true }, "texte") : ""}${P.phrase(T("bilan.prevuAide"))}</div>
@@ -117,7 +122,7 @@
   function ouvrirBilan() {
     const l = C.lien();
     if (!l || l.paused) return;
-    const d = C.feuille({ titre: T("bilan.titre", { nom: C.autre(l) }), large: true, contenu: '<div class="co-bloc" data-bilan></div>', pied: C.drapeau("screens.coachexport") ? '<div data-co-export></div>' : "", surFermeture: () => annuler(), attrs: { "data-feuille-bilan": l.id } });
+    const d = C.feuille({ titre: T("bilan.titre", { nom: C.autre(l) }), large: true, contenu: '<div class="co-bloc" data-bilan></div>', pied: `${C.reprise.motPossible() ? UI.bouton({ libelle: T("mot.bilan"), attrs: { "data-mot-bilan": true, "aria-haspopup": "dialog" } }) : ""}${C.drapeau("screens.coachexport") ? '<div data-co-export></div>' : ""}`, surFermeture: () => annuler(), attrs: { "data-feuille-bilan": l.id } });
     if (!d) return;
     const p = periodeDans(d.querySelector("[data-bilan]"), l, { dessus: analyse });
     d.addEventListener("titan:periode", () => { annuler(); dessinerFichier(); });

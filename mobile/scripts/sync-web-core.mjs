@@ -82,12 +82,14 @@ export const MODULES = [
   "js/core/coach-feedback.js",
   "js/core/coach-program.js",
   "js/core/coach-cycle.js",
+  "js/core/coach-analysis.js",
   "js/core/club-season.js",
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/app/aventure-carte.js",
   "js/app/coach-tableau.js",
   "js/app/coach-apres.js",
+  "js/core/coach-reprise.js",
 ];
 
 const manifest = { source: "Theo25460/TITAN_V0.5", sha, files: {} };

@@ -243,7 +243,7 @@ ${table("Tabelle", ["Daten", "Was bleibt", "Dauer"], [
     body: docLayout("/legal_privacy", {
       nav: legalNav,
       h1: "Datenschutzerklärung",
-      ref: "Version 27 des französischen Textes · aktualisiert am 26. Dezember 2026",
+      ref: "Version 28 des französischen Textes · aktualisiert am 26. Dezember 2026",
       body: `${legalNotice("/legal_privacy")}
 <h2>1. Kurz gesagt</h2>
 <ul><li>TITAN ist <strong>standardmäßig privat</strong>: Dein Trainingstagebuch, deine Notizen und deine Statistiken sind nur für dich sichtbar, solange du nichts anderes entscheidest.</li><li>Wir verkaufen keine Daten. <strong>Auf der Website wird keine Werbung geladen</strong>, aber die kostenlose Version der Android-App zeigt Werbung von Google AdMob: nur nachdem du das Einwilligungsformular von Google beantwortet hast, nie während einer Einheit und nie mit TITAN+ oder einem Coach-Angebot.</li><li>Nutzungsstatistiken werden nur mit deiner Einwilligung mit deinem Konto verknüpft; du kannst sie ganz ablehnen.</li><li>Du kannst alle deine Daten jederzeit unter Profil <strong>exportieren</strong> oder <strong>löschen</strong>.</li></ul>
@@ -281,6 +281,7 @@ ${table("Tabelle", ["Daten", "Du", "Deine angenommenen Freunde", "Coach (wenn du
   ["Notizen zu Einheiten", "Ja", "Nein", "Nur wenn du es erlaubst", "Nie"],
   ["Level, Aktivität der Woche", "Ja", "Je nach deinen Datenschutzeinstellungen", "—", "Wenn du es einschaltest"],
   ["Momente", "Ja", "Die, die du teilst", "—", "Nein"],
+  ["Belastungsnote (von 1 bis 10)", "Ja", "Nein", "Nur wenn du es erlaubst, für jeden Coach einzeln", "Nie"],
   ["Wöchentlicher Check-in (Müdigkeit, Energie, Schlaf, Motivation)", "Ja", "Nein", "Nur der Check-in, den du teilen willst", "Nie"],
   ["Herzfrequenz, Beschwerden, Gewicht, GPS", "Ja (wenn eingegeben)", "Nie", "Nie", "Nie"],
   ["Trainingsvorlagen und eigene Übungen", "Ja", "Nie", "Nie", "Nie"],
@@ -291,6 +292,7 @@ ${table("Tabelle", ["Daten", "Du", "Deine angenommenen Freunde", "Coach (wenn du
 <p>Dein Trainingstagebuch kann Informationen über deine körperliche Verfassung verraten. Sie dienen nur deinem Trainingstagebuch, deinen Analysen und deinem Fortschritt. Sie werden nie für Werbung verwendet, nie verkauft und nie in den sozialen Bereichen angezeigt. Vermeide es, Diagnosen, Behandlungen oder medizinische Dokumente in die Notizen einzutragen. TITAN ist kein Medizinprodukt.</p>
 <p><strong>Drei freiwillige Angaben sind Gesundheitsdaten</strong>: die Herzfrequenz, von dir notiert oder aus einer Uhrendatei gelesen, die vor und nach einer Einheit notierten Beschwerden und der wöchentliche Check-in. TITAN fragt gesondert nach deiner Einwilligung, vor der ersten Angabe. Wenn du ablehnst, werden sie nicht gesendet und alles andere funktioniert. Du kannst deine Meinung unter Einstellungen &gt; Datenschutz ändern und dabei die bereits notierten Werte in deinen Einheiten und Strecken löschen. Wenn eine Einheit korrigiert wird, bewahrt TITAN auch ihre vorherige Fassung auf: Um dort einen Wert oder einen früheren Check-in zu löschen, schreib uns. Eine ältere Version der Android-App stellt diese Frage noch nicht: Aktualisiere sie.</p>
 <p>Der wöchentliche Check-in einer Begleitung (Müdigkeit, Energie, Schlaf und Motivation, von 1 bis 5 bewertet, mit einer kurzen Notiz) ist eine freiwillige Selbsteinschätzung. Er wird nur an deinen Coach übermittelt, wenn du es wählst, Check-in für Check-in, und du kannst dieses Teilen widerrufen.</p>
+<p>Die Belastung, die du nach einer Einheit von 1 bis 10 bewertest, wird nicht an deinen Coach übermittelt. Sobald die Funktion offen ist, kannst du sie teilen, für jeden Coach einzeln: Diese Wahl ist am Anfang ausgeschaltet. Sie umfasst auch die Einheiten, die du seit dem Beginn deines Teilens schon bewertet hast. Du kannst sie jederzeit widerrufen, dann wird die Belastung nicht mehr übermittelt.</p>
 <p>„Meine Sportkarriere“ wird aus deinem eigenen Trainingstagebuch berechnet: Sie sendet nichts weiter. TITAN erfasst und schätzt deine Kalorien nicht. Schritte sind nie Einheiten oder Kilometer einer Einheit, und eine Einheit wird nur einmal gezählt, unabhängig von ihrer Quelle.</p>
 <h2>6. Nutzungsstatistiken</h2>
 <p>Diese Statistiken betreffen die Website und die Web-App; die Android-App sendet keine. Drei Fälle. Die Registrierung per E-Mail beginnt mit der Ablehnung; du änderst diese Wahl jederzeit unter Profil &gt; Einstellungen:</p>

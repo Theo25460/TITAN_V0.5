@@ -212,6 +212,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F2", old: null, version: "20270105140100", name: "swim_distance", oldPackage: null,
       note: "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself." }],
   },
+  {
+    name: "v2-24", title: "L'effort ressenti, partagé avec un coach si le sportif le choisit (mission F9)", by: "F9 (le coach va plus vite, 26/12/2026)",
+    requires: "v2-09, dont il enveloppe le portail du coach. Les applications marchent avec et sans ce paquet : sans lui, l'effort ne sort jamais du serveur et l'interrupteur n'est pas montré. Avec lui, il reste fermé pour chaque suivi. Aucun drapeau",
+    migrations: [{ lot: "F9", old: null, version: "20270105180100", name: "coach_effort", oldPackage: null,
+      note: "Written by F9: one more setting of the coach share, coach_links.share_effort, false for every existing and new follow. Only the athlete opens it, follow by follow; the portal checks it at every read of the sessions and gives the effort alone. An application that does not send it closes it. The choice is in the account export. No session, no XP and no other share is read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
