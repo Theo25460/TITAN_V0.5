@@ -1,6 +1,6 @@
 /* Prévoir une séance (L4 : PLA-02, PLA-06) : les mesures proposées, les mots, ce qui est refusé. Les mêmes choix que le site
    (js/app/prevoir-seance.js) ; ce qui s'écrit dans le planning est décidé par core/planning.ts. */
-import { Format, Progress, Sports } from "../core";
+import { Format, Progress, Sports, Structure } from "../core";
 import type { Mesure } from "../core/planning";
 import type { TrainingLog } from "../core/types";
 import { formatDate, getLocale, t } from "../i18n";
@@ -45,7 +45,7 @@ const entre = (i: number, a: number, b: number) => Math.min(b, Math.max(a, i));
 
 /** Trois durées autour de celle d'habitude ; deux distances pour un sport qui se compte en kilomètres. */
 export function mesures(sport: string, logs: TrainingLog[] = []): Choix[] {
-  const siennes = logs.filter((l) => l?.sport === sport).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 8);
+  const siennes = Structure.duSport(logs, sport).sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).slice(0, 8);
   const temps = siennes.map((l) => Progress.minutesOf(l)).filter((m) => m.minutes && !m.estimated).map((m) => m.minutes);
   const i = entre(proche(DUREES, milieu(temps) || 45), 1, DUREES.length - 2);
   const liste = [i - 1, i, i + 1].map((k): Choix => ({ minutes: DUREES[k]!, km: null, libelle: Format.duration(DUREES[k]!), habitude: k === i }));
@@ -65,7 +65,7 @@ export function septSports(choisi: string, { logs = [], favoris = [] }: { logs?:
 /* ---------- La réponse en cours ---------- */
 export type Reponse = { jour: string; sport: string; minutes: number | null; km: number | null; note: string; chaque: boolean; /** La mesure est écrite à la main. */ autre: boolean };
 
-/** Ce que la feuille montre au départ : la séance prévue qu'on change, sinon la dernière habitude. */
+/** Ce que la feuille montre au départ : la séance prévue qu'on change (ou le modèle qu'on prévoit), sinon la dernière habitude. */
 export function depart({ jour, prevue = null, sport = "", logs = [], favoris = [], chaque = false }: { jour: string; prevue?: Seance | null; sport?: string; logs?: TrainingLog[]; favoris?: string[]; chaque?: boolean }): Reponse {
   const voulu = prevue?.sport || sport, choisi = connu(voulu) ? voulu : septSports("", { logs, favoris })[0] ?? "";
   const v: Reponse = { jour, sport: choisi, minutes: prevue?.minutes ?? null, km: prevue?.km ?? null, note: prevue?.note ?? "", chaque, autre: false };

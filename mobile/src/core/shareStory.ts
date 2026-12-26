@@ -4,6 +4,7 @@
 import { Format, Sports, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
+import { nomSeance } from "../lib/structure";
 import { METRIC_FR, metricName, recordText, sessionMetrics, sessionRecords, type MetricId } from "./moment";
 import { metricLabel, metricOptionLabel } from "./sportMetrics";
 import { Program } from "./program";
@@ -229,7 +230,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
   const values = (log.details?.extras || null) as Record<string, unknown> | null;
   const catalog = ((Sports.conf(log.sport) as { extraFields?: unknown[] } | null)?.extraFields || []) as unknown[];
   return {
-    sport: Sports.label(log.sport),
+    sport: nomSeance(log),
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,

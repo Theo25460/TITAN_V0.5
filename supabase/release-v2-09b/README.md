@@ -8,7 +8,7 @@ Généré par `node tools/db/build-production-bundle.mjs --bundle v2-09b` depuis
 `node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
 `tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
 
-Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → **v2-09b** → v2-10 → v2-11 → v2-12 → v2-13 → v2-14. Ce paquet suppose : v2-09. Ces huit fichiers gardent le numéro sous lequel la production les a inscrits, y compris ceux dont les minutes sont à zéro.
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → **v2-09b** → v2-10 → v2-11 → v2-12 → v2-13 → v2-14 → v2-15. Ce paquet suppose : v2-09. Ces huit fichiers gardent le numéro sous lequel la production les a inscrits, y compris ceux dont les minutes sont à zéro.
 
 | Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
 |---|---|---|---|---|

@@ -55,6 +55,7 @@
     ["screens.ranking", [S, A], "Classement entre amis."],
     ["screens.routes", [S], "Mes parcours, et la carte dans le détail d'une séance."],
     ["screens.seasons", [S, A], "Saisons de 28 jours."],
+    ["screens.structure", [S, A], "Séances structurées : modèles, exercices et plusieurs sports dans une séance."],
     ["screens.worldgoal", [S, A], "Objectif mondial."],
   ].map(([cle, ou, texte]) => ({ cle, ou, texte }));
 

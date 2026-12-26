@@ -19,6 +19,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { missionSentence } from "./Mission";
+import { nomSeance } from "../../lib/structure";
 
 export const longDate = (d: string) => formatDate(d, { day: "numeric", month: "long", year: "numeric" });
 export const Mark = ({ name, color = colors.tx2 }: { name: IconName; color?: string }) => <View style={styles.mark}><Icon name={name} size={24} color={color} /></View>;
@@ -82,7 +83,7 @@ export function BeaconSheet({ snapshot, world, n, onClose, onSession }: Shut & {
               {ids.map((id, i) => {
                 const l = logs.find((x) => String(x.id) === String(id) || x.client_event_id === id);
                 return <ListRow key={id} last={i === ids.length - 1} visual={l ? <Sport icon={Sports.iconOf(l.sport) as IconName} family={Sports.familyOf(l.sport)} /> : <Mark name="journal" />}
-                  title={l ? Sports.label(l.sport) : t("adventure.beacon.session")} detail={l ? longDate(l.date) : undefined} onPress={l ? () => onSession(String(l.id)) : undefined} testID={`beacon-session-${i + 1}`} />;
+                  title={l ? nomSeance(l) : t("adventure.beacon.session")} detail={l ? longDate(l.date) : undefined} onPress={l ? () => onSession(String(l.id)) : undefined} testID={`beacon-session-${i + 1}`} />;
               })}
             </View>
           </Section>

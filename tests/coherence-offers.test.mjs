@@ -371,6 +371,9 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_club_match_members: ["rencontres entre clubs (ta participation choisie, ton départ, tes jours actifs comptés jusqu’à ta part et ton avis sur le score", "tes participations aux rencontres entre clubs et tes avis"],
     // V1.8.6: an event keeps its history with no person (created_by, by_user on delete set null); answers, presences and links go with the account.
     titan_club_event_answers: ["rendez-vous du club (tes réponses, la place que tu attends quand c’est complet, tes rappels si tu les demandes, ta présence déclarée", "tes réponses aux rendez-vous de club, tes présences déclarées et les séances que tu y as associées"],
+    // N2: a removed one leaves its identifier and its date for 90 days (private.titan_retention_rules), said in the policy.
+    titan_session_templates: ["Modèles de séance que tu gardes : leur nom, leurs sports, leurs exercices et ce que tu prévois", "tes modèles de séance"],
+    titan_custom_exercises: ["Exercices que tu crées : leur nom, le muscle, le matériel et ta note (200 caractères au plus)", "les exercices que tu as créés"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];

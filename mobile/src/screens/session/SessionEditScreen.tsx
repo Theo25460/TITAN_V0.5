@@ -8,7 +8,7 @@ import { Screen } from "../../components/Screen";
 import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Accords, Format, Progress, Sports, Training } from "../../core";
+import { Accords, Format, Progress, Sports, Structure, Training } from "../../core";
 import { accords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
@@ -23,6 +23,7 @@ import { ExerciseEditor } from "./ExerciseEditor";
 import { SportMetricsEditor } from "./SportMetricsEditor";
 import { useOnline } from "../../lib/network";
 import { useOwner } from "../../data/auth";
+import { nomSeance } from "../../lib/structure";
 
 /** Correction of a synchronised session through titan_update_training_session (revision check, server validation). */
 export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<RootParams, "SessionEdit">) {
@@ -37,12 +38,14 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
   const log = [...logs, ...archived].find((l) => l.id === route.params.id);
   const d = log?.details || {};
   const hasExercises = !!d.exercises?.length;
+  // Several sports on one line (N2): its minutes or its kilometres come from its parts, whatever is corrected in the sets.
+  const byTime = log?.unit === "min" && (!hasExercises || Structure.estCombinee(log));
   // The date is corrected on the clock of the place of the session, the one the screens show (Training.shown).
   const shift = log ? Training.shown(log).getTime() - new Date(log.date).getTime() || 0 : 0;
   const [date, setDate] = useState(log ? new Date(new Date(log.date).getTime() + shift) : new Date());
   const [value, setValue] = useState(log && !hasExercises ? String(log.val).replace(".", ",") : "");
   const initialDur = Number(d.duration || d.val2) || 0;
-  const [durM, setDurM] = useState(initialDur ? String(initialDur) : log?.unit === "min" && !hasExercises ? String(log.val) : "");
+  const [durM, setDurM] = useState(initialDur ? String(initialDur) : byTime ? String(log!.val) : "");
   const [note, setNote] = useState(String(d.note || ""));
   // V1.6.6: the positive elevation (details.elevation) of a session measured in km, corrected like the website.
   const initialElev = d.elevation === undefined || d.elevation === null || String(d.elevation) === "" ? null : Number(d.elevation);
@@ -89,7 +92,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (v !== Number(log.val)) patch.val = v;
     }
     const dm = num(durM);
-    if (unit === "min" && !hasExercises) {
+    if (byTime) {
       if (!(dm && dm > 0 && dm <= 1440)) return setError(t("session.edit.durationRange"));
       if (dm !== Number(log.val)) patch.val = dm;
     } else if ((dm ?? 0) !== initialDur) {
@@ -127,7 +130,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     // corrected to 1 minute used to be sent, and became a record when the server accepted it.
     {
       const finalVal = patch.val !== undefined ? patch.val : Number(log.val);
-      const finalMinutes = patch.duration !== undefined ? patch.duration : unit === "min" && !hasExercises ? finalVal : Training.duration(log);
+      const finalMinutes = patch.duration !== undefined ? patch.duration : byTime ? finalVal : Training.duration(log);
       const issue = Training.measureIssues({ km: unit === "km" ? finalVal : null, meters: unit === "m" ? finalVal : null, minutes: finalMinutes })[0];
       if (issue) return setError(issue.message);
     }
@@ -156,7 +159,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
         </View>
       }
     >
-      <T variant="h2">{Sports.label(log.sport)}</T>
+      <T variant="h2">{nomSeance(log)}</T>
       <View style={{ flexDirection: "row", gap: space.s2 }}>
         <Button kind="secondary" icon="calendar" label={Format.longDate(date)} onPress={() => pick("date")} style={{ flex: 1.5 }} />
         <Button kind="secondary" icon="clock" label={Format.time(date)} onPress={() => pick("time")} style={{ flex: 1 }} />

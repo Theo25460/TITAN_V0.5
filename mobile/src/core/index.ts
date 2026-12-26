@@ -1,6 +1,7 @@
 /* Loads the website's pure business modules (src/core/web, synchronised by scripts/sync-web-core.mjs) in their
    original order and exposes them with types. The server remains the authority for XP, credits and rewards: these
    modules only explain, preview and summarise, exactly as on titan-app.fr. */
+import type { ExercicesApi, ModelesApi, SchemasApi, StructureApi } from "./structureTypes";
 import type { AdventureSnapshot, Goal, TrainingLog } from "./types";
 import { localizeFormat, localizeSports } from "../i18n/localize";
 
@@ -11,6 +12,7 @@ require("./web/effort.js");
 require("./web/sports-catalog.js");
 require("./web/sports.js");
 require("./web/sport-contracts.js");
+require("./web/structure.js");
 require("./web/sport-insights.js");
 require("./web/progress.js");
 require("./web/progression.js");
@@ -33,6 +35,9 @@ require("./web/week-plan.js");
 require("./web/week-review.js");
 require("./web/training-block.js");
 require("./web/block-scenario.js");
+require("./web/modeles.js");
+require("./web/exercices.js");
+require("./web/schemas.js");
 require("./web/discipline-analysis.js");
 require("./web/gps-engine.js");
 require("./web/gps-nav.js");
@@ -783,3 +788,9 @@ export const Carte = g.TitanCarte as {
   ouvertes(lines: QuestLine[]): number;
   accorder(text: unknown, language?: string): string;
 };
+
+/** N2 — the structured session, the templates, the library of exercises and its drawings: the same rules as the website. */
+export const Structure = g.TitanStructure as StructureApi;
+export const Modeles = g.TitanModeles as ModelesApi;
+export const Exercices = g.TitanExercices as ExercicesApi;
+export const Schemas = g.TitanSchemas as SchemasApi;

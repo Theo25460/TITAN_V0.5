@@ -44,6 +44,9 @@ do $$ declare r record; m jsonb; ch jsonb; g jsonb; begin
   perform public.titan_adventure_action('start','aube','rhythm',null,0,null,'Europe/Paris');
   perform public.titan_save_profile_state('{"campaign":{"qa":1}}'::jsonb,'qa_delete_a',null,null,null,null,null,null);
   perform public.titan_coach_portal('invite');
+  perform public.titan_session_library_save_v1(jsonb_build_array(
+    jsonb_build_object('do','template','id',gen_random_uuid(),'title','Modèle A','structure','{"v":1,"parts":[{"sport":"running","plan":{"min":30}}]}'::jsonb,'at',1),
+    jsonb_build_object('do','exercise','id',gen_random_uuid(),'name','Exercice A','muscle','dos','equipment','barre','kind','weighted','at',1)));
   insert into public.analytics_events(user_id,event_name,page,metadata)
     values(auth.uid(),'first_session','/journal','{"consent":"granted","v":300}');
   g:=public.titan_create_guild('Escouade A','Tenir la ligne');
@@ -137,6 +140,8 @@ begin
     'private notes and their revisions are gone';
   assert not exists(select 1 from public.admin_messages where content='QA legacy admin message'),'messages addressed to A are gone';
   assert not exists(select 1 from private.titan_appeals where message='QA appeal by the deleted account'),'A''s appeals are gone';
+  assert not exists(select 1 from private.titan_session_templates where title='Modèle A') and not exists(select 1 from private.titan_custom_exercises where name='Exercice A'),
+    'A''s templates and exercises are gone';
   assert exists(select 1 from private.titan_appeals where message='QA appeal decided by A' and decided_by is null and status='declined'),'B''s appeal survives, detached from A';
   assert exists(select 1 from public.analytics_events where user_id is null and event_name='first_session' and page='/journal'),
     'a consented usage event survives only as an anonymous count';

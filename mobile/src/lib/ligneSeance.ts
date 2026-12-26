@@ -6,6 +6,7 @@ import { climbLabel, exerciseKey as sansAccent, exerciseLabel } from "../core/se
 import type { TrainingLog } from "../core/types";
 import { formatDate, getLocale, t } from "../i18n";
 import { ecrireValeur } from "./progresPhrases";
+import { nomSeance } from "./structure";
 
 const majuscule = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
 
@@ -38,6 +39,6 @@ export function correspond(log: TrainingLog, cherche: string): boolean {
   const mots = sansAccent(cherche).split(/\s+/).filter(Boolean);
   if (!mots.length) return true;
   const d = log.details ?? {}, x = d.extras ?? {};
-  const texte = sansAccent([Sports.label(log.sport), ...(d.exercises ?? []).flatMap((e) => (e?.name ? [e.name, exerciseLabel(e.name)] : [])), d.note, x.max_done, ...[x.location, x.climbing_discipline].flatMap((v) => (typeof v === "string" ? [v, climbLabel(v)] : []))].filter((v) => typeof v === "string").join(" "));
+  const texte = sansAccent([nomSeance(log), ...(d.exercises ?? []).flatMap((e) => (e?.name ? [e.name, exerciseLabel(e.name)] : [])), d.note, x.max_done, ...[x.location, x.climbing_discipline].flatMap((v) => (typeof v === "string" ? [v, climbLabel(v)] : []))].filter((v) => typeof v === "string").join(" "));
   return mots.every((mot) => texte.includes(mot));
 }

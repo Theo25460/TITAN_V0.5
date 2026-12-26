@@ -151,3 +151,18 @@ test("SEA-20 : le GPS s'ajoute au même « En direct » quand le drapeau, le spo
   assert.doesNotMatch(coupe, /role="switch"[^>]* checked/);
   for (const html of [sans, avec, coupe]) assert.equal(html.match(/data-direct="demarrer"/g).length, 1, "un seul départ");
 });
+
+test("N2 (6.4) : au retour, « Terminer à » la dernière mesure connue, seulement si le drapeau est ouvert ; le temps d'absence ne compte pas", () => {
+  const s = L.step(depart("running"), { type: "tick" }, T0 + 40 * MIN).state, retour = T0 + 130 * MIN;
+  const r = L.resume(JSON.parse(JSON.stringify(s)), retour), absence = r.out.find((o) => o.type === "interrupted");
+  assert.equal(absence.since, T0 + 40 * MIN);
+  globalThis.TitanNouvelle = { structuree: () => false };
+  assert.doesNotMatch(D.ecran(r.state, retour, {}, { absence }), /terminer-a/);
+  globalThis.TitanNouvelle = { structuree: () => true };
+  const html = D.ecran(r.state, retour, {}, { absence });
+  assert.match(html, /data-direct="terminer-a"/);
+  assert.match(plat(html), new RegExp(`Garder ce temps Retirer ce temps Terminer à ${TitanFormat.time(new Date(absence.since))}`));
+  delete globalThis.TitanNouvelle;
+  const saisie = D.versSaisie(L.trimGap(r.state, absence.since, retour), retour);
+  assert.deepEqual([saisie.durH, saisie.durM], ["", "40"]);
+});
