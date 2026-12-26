@@ -1,6 +1,7 @@
 /* The result of a session (L2, SEA-21 to SEA-25): the sport first, only what the server confirmed, one filled button, and the beacon that
    lights up once, after « Terminer ». */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 type Send = { action: string; params: Record<string, unknown> };
@@ -44,7 +45,9 @@ const refused = { key: "owner-a:event-1", ownerId: "owner-a", status: "error", c
 let shift = 0;
 const clock = Date.now;
 const show = (params: Record<string, unknown> = {}) => { const view = open(params); shift += 1000; return view; };
-const open = (params: Record<string, unknown> = {}) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider>);
+/** The question about the session of a coach (F3, coachQuestion.test) reads what this phone remembers: the screen has the cache of the app. */
+const qc = new QueryClient();
+const open = (params: Record<string, unknown> = {}) => render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider></QueryClientProvider>);
 const press = async (id: string) => { const target = await screen.findByTestId(id); await act(async () => { fireEvent.press(target); }); };
 beforeEach(() => {
   jest.spyOn(Date, "now").mockImplementation(() => clock() + shift);
@@ -231,7 +234,7 @@ describe("the beacon that lights up", () => {
     mockState.days = 2;
     const view = show();
     await waitFor(() => expect(within(screen.getByTestId("result-beacon")).getByText("Balise 2 allumée")).toBeTruthy());
-    view.rerender(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1" } } as never} /></SafeAreaProvider>);
+    view.rerender(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1" } } as never} /></SafeAreaProvider></QueryClientProvider>);
     expect(mockState.claim.mock.calls).toEqual([[{ action: "claim", params: { world: "aube", chapter: 2 } }]]);
     expect(screen.queryByTestId("beacon-moment")).toBeNull();
     await press("result-done");

@@ -245,7 +245,8 @@ test("advertising: the texts describe what the Android ad code and the website r
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
   const claiming = mobileSources("mobile/src/screens").filter(([, text]) => adClaim.test(text));
   // L9 (ABO-05): the welcome, the sign-up and the visit no longer speak of ads. The list is closed: another screen that does fails here.
-  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx"], "the screens that talk about ads");
+  // F3: « Arrêter TITAN+ » lists what stops with the subscription, ads included, behind the same SHOWS_ADS as the offer.
+  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/Arret.tsx", "settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx"], "the screens that talk about ads");
   // E3: SHOWS_ADS is the same question asked for either phone (the Android switch, or the iPhone one on an iPhone).
   assert.match(read("mobile/src/ads/iosAdIds.ts"), /export const SHOWS_ADS = ADS_BUILD \|\| \(Platform\.OS === "ios" && IOS_ADS_BUILD\);/);
   for (const [file, text] of claiming) assert.match(text, /\b(?:ADS_BUILD|IOS_ADS_BUILD|SHOWS_ADS)\b/, `${file}: a sentence about ads is shown whatever the build`);

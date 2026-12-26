@@ -30,3 +30,26 @@ export async function audit(page, selecteur) {
 export const tient = (page) => page.evaluate(() => [document.documentElement, ...document.querySelectorAll("dialog[open] .feuille-corps")].every((x) => x.scrollWidth <= x.clientWidth + 1));
 /** Le texte tel qu'il se lit : les espaces insécables sont des espaces. */
 export const lu = async (zone) => (await zone.innerText()).replace(/[\u00a0\u202f]/g, " ");
+
+/* Trente sportifs (F3). Trois absents, loin dans l'alphabet : Omar et Xavier depuis 22 jours, Yanis depuis 13. Les autres ont couru avant-hier.
+   Inès a écrit. Karim a refusé la séance de jeudi. Chacun avait trois séances prévues la semaine passée et en a fait deux, les absents
+   aucune ; tous, sauf Karim, en ont une à venir. leger : le serveur connaît la lecture légère des dernières séances. */
+export const NOMS_TRENTE = ["Alix", "Bruno", "Camille", "Dora", "Elio", "Fanny", "Gaël", "Hugo", "Inès", "Jade", "Karim", "Lina", "Malo", "Nora", "Omar", "Paul", "Quentin", "Rose", "Sami", "Tess", "Ugo", "Vera", "Wael", "Xavier", "Yaël", "Yanis", "Zélie", "Zineb", "Zoé", "Zora"];
+const ABSENTS = { Omar: 22, Xavier: 22, Yanis: 13 }, uid = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+export function trente(d, now, { leger = true } = {}) {
+  const JOUR = 86400000, il = (n, h = 0) => new Date(now.getTime() - n * JOUR - h * 3600000), cle = (x) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(x), cas = d.rpc.titan_coach_portal.cases;
+  const recul = (new Date(`${cle(now)}T12:00:00Z`).getUTCDay() + 6) % 7, passe = (n) => cle(il(recul + 7 - n)); // n : 0 pour le lundi de la semaine passée
+  const liens = NOMS_TRENTE.map((nom, k) => ({ id: uid(7100 + k), athlete_id: uid(7200 + k), coach_id: d.owner, coach_name: d.profile.username, athlete_name: nom, since_date: cle(il(200)), accepted_at: il(200).toISOString(), revision: 1, sport: null, share_details: false, share_notes: false }));
+  cas.snapshot = { capacity: 30, seatsUsed: 30, plan: { plan: "coach_pro", seats: 30, endsAt: il(-24).toISOString() }, invites: [], links: liens };
+  cas.sessions.cases = {}; cas.assignments.cases = {};
+  liens.forEach((l, k) => {
+    const dernier = ABSENTS[l.athlete_name] ?? 2, rows = Array.from({ length: 6 }, (_, i) => ({ id: uid(73000 + k * 100 + i), sport: "running", date: il(dernier + i * 3, 1).toISOString(), val: 8, unit: "km", details: { duration: 50 } }));
+    cas.sessions.cases[l.id] = { revision: 1, total: rows.length, rows };
+    const t = (i, status, title, planned_date) => ({ id: uid(74000 + k * 10 + i), status, title, sport: "running", planned_date, created_at: il(9).toISOString(), revision: 1, instructions: "Échauffement 15 min" });
+    const fait = ABSENTS[l.athlete_name] ? "accepted" : "completed", taches = [t(0, fait, "Footing", passe(0)), t(1, fait, "Côtes", passe(2)), t(2, "accepted", "Sortie longue", passe(5)), l.athlete_name === "Karim" ? t(3, "declined", "Fractionné 10 × 300 m", cle(il(-2))) : t(3, "accepted", "Fractionné 10 × 300 m", cle(il(-2)))];
+    cas.assignments.cases[l.id] = { revision: 1, total: taches.length, rows: taches };
+  });
+  d.rpc.titan_coach_unread_v1 = { [liens[8].id]: 2 };
+  if (leger) d.rpc.titan_coach_last_sessions_v1 = Object.fromEntries(liens.map((l) => [l.id, cas.sessions.cases[l.id].rows[0].date]));
+  return liens;
+}

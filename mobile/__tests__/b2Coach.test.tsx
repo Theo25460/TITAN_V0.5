@@ -4,13 +4,13 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { Linking, Platform } from "react-native";
 import { linking } from "../src/navigation/linking";
-import { appels, envois, message, MOI, montrer, partir, serveur, sportif, suivi } from "../test-fixtures/coach";
+import { appels, envois, jour, message, MOI, montrer, partir, serveur, sportif, suivi, tache } from "../test-fixtures/coach";
 import { plain } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
 const mockGo = jest.fn();
-jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: jest.requireActual("../test-fixtures/coach").serveur.compte }, access_token: "t" } } }) }, rpc: (n: string, p: never) => jest.requireActual("../test-fixtures/coach").repondre(n, p) } }));
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: jest.requireActual("../test-fixtures/coach").serveur.compte }, access_token: "t" } } }) }, rpc: (n: string, p: never) => jest.requireActual("../test-fixtures/coach").repondre(n, p), from: (n: string) => jest.requireActual("../test-fixtures/coach").lireTable(n) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => jest.requireActual("../test-fixtures/coach").serveur.compte }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => jest.requireActual("../test-fixtures/coach").serveur.enLigne, isOnline: () => true }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: mockGo }), useIsFocused: () => true }));
@@ -54,8 +54,9 @@ test("the coach space: the athletes, the places, the offer, what is to decide, a
   expect(texte("coach-paused")).toMatch(/^1 suivi en pause Ton offre compte 5 places\. Rien n’est supprimé\./);
   fireEvent.press(screen.getByTestId("coach-site"));
   expect(open).toHaveBeenCalledWith("https://titan-app.fr/coaching");
-  // Nothing is decided from here: no follow-up action is sent, only the two reads and the queue.
-  expect(appels.map((a) => a.nom).filter((n) => n !== "titan_feature_flags_v1").sort()).toEqual(["queue", "snapshot", "titan_coach_unread_v1"]);
+  // Nothing is decided from here: no follow-up action is sent. The two reads, the queue, then (F3) what tells who to see first, in one read for
+  // everybody: the last session of each one, and what is planned.
+  expect(appels.map((a) => a.nom).filter((n) => n !== "titan_feature_flags_v1").sort()).toEqual(["coach_assignments", "queue", "snapshot", "titan_coach_last_sessions_v1", "titan_coach_unread_v1"]);
   open.mockRestore();
 });
 
@@ -156,4 +157,68 @@ test("titan://coach for somebody without an account: one sentence, never a page 
 test("titan://coach opens the coach space", () => {
   const state = linking.getStateFromPath!("coach", linking.config as never)!;
   expect(state.routes.map((r) => r.name)).toEqual(["Tabs", "Coach"]); // the tabs are under it: Back has somewhere to go
+});
+
+/* ---------- F3: thirty athletes, on a Monday at 8. The same cases as the website's (tests/e2e/coach-juste.e2e.mjs). ---------- */
+const LUNDI = new Date(2026, 11, 28, 8), MERCREDI = new Date(2026, 11, 30, 8);
+/** Only the date is invented: the reads and the screens keep their real delays. */
+const quand = (now: Date) => jest.useFakeTimers({ now, doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "nextTick", "queueMicrotask", "performance", "hrtime", "requestAnimationFrame", "cancelAnimationFrame", "requestIdleCallback", "cancelIdleCallback"] });
+const ilYA = (jours: number) => { const d = new Date(); d.setDate(d.getDate() - jours); d.setHours(7, 0, 0, 0); return d.toISOString(); };
+/** « Sportif 01 » to « Sportif 30 »: 28, 29 and 30 share nothing any more, and the alphabet puts them last. */
+const trente = () => {
+  const ids = Array.from({ length: 30 }, (_, i) => String(i + 1).padStart(2, "0"));
+  serveur.links = ids.map((id) => sportif(id)); serveur.plus = { capacity: 30, seatsUsed: 30, plan: { plan: "coach_pro", seats: 30 } };
+  for (const id of ids) serveur.taches[id] = [tache(`a-${id}`, { planned_date: jour(2), status: "accepted" })];
+  serveur.dernieres = Object.fromEntries(ids.map((id) => [id, id === "28" ? ilYA(41) : id === "29" ? null : id === "30" ? ilYA(23) : ilYA(1)]));
+};
+const premiers = (n: number) => screen.getAllByTestId(/^coach-athlete-/).slice(0, n).map((x) => String(x.props.testID).replace("coach-athlete-", ""));
+afterEach(() => jest.useRealTimers());
+
+test("F3: thirty athletes, a Monday at 8: those who give no news come first, without anybody's sessions being read for it", async () => {
+  quand(LUNDI); trente();
+  montrer(<CoachScreen />);
+  await waitFor(() => expect(premiers(3)).toEqual(["28", "30", "29"]), slow); // the longest silence first; never anything shared, after
+  expect(screen.getAllByTestId(/^coach-athlete-/)).toHaveLength(30);
+  expect(texte("coach-open-28")).toMatch(/Pas de séance depuis 41 jours/);
+  expect(texte("coach-open-29")).toMatch(/Pas encore de séance/);
+  expect(texte("coach-open-30")).toMatch(/Pas de séance depuis 23 jours/);
+  // One read for the thirty, one for what is planned, and the past week of the first five only.
+  await waitFor(() => expect(envois("sessions")).toHaveLength(5), slow);
+  expect(envois("titan_coach_last_sessions_v1")).toHaveLength(1);
+  expect(envois("coach_assignments")).toMatchObject([{ colonnes: "link_id,title,sport,planned_date,status", depuis: "2026-12-21" }]);
+});
+
+test("F3: before the migration, the server does not have that read: the order of before stays, nothing breaks, it is not asked again", async () => {
+  quand(LUNDI); trente(); serveur.dernieres = undefined;
+  montrer(<CoachScreen />);
+  await waitFor(() => expect(envois("sessions")).toHaveLength(5), slow);
+  expect(premiers(3)).toEqual(["01", "02", "03"]);
+  expect(envois("titan_coach_last_sessions_v1")).toHaveLength(1);
+  expect(screen.queryByText(/n’a pas|erreur/i)).toBeNull();
+});
+
+test("F3: on Monday and Tuesday the week that is over is said, done and planned; from Wednesday on, the last session", async () => {
+  const semaine = () => {
+    serveur.links = [sportif("1"), sportif("2")]; serveur.dernieres = { 1: "2026-12-27T09:00:00Z", 2: "2026-12-26T09:00:00Z" };
+    serveur.taches = { 1: [tache("a", { planned_date: "2026-12-22", status: "completed" }), tache("b", { planned_date: "2026-12-24", status: "accepted" }), tache("c", { planned_date: "2026-12-31", status: "accepted" })], 2: [tache("d", { planned_date: "2026-12-31", status: "accepted" })] };
+    serveur.seances = { 1: [{ id: "s1", date: "2026-12-22T09:00:00Z", sport: "running", details: { duration: 50 } }, { id: "s2", date: "2026-12-27T09:00:00Z", sport: "running", details: { duration: 35 } }] as never };
+  };
+  quand(LUNDI); semaine();
+  const v = montrer(<CoachScreen />);
+  await waitFor(() => expect(texte("coach-open-1")).toMatch(/1 h 25 la semaine passée, 1 faite sur 2/), slow);
+  expect(envois("sessions")).toMatchObject([{ link_id: "2", from_date: "2026-12-21" }, { link_id: "1", from_date: "2026-12-21" }]); // the longest silence first
+  v.unmount();
+  jest.useRealTimers(); quand(MERCREDI); partir(quatre() as never); semaine();
+  montrer(<CoachScreen />);
+  await waitFor(() => expect(texte("coach-open-1")).toMatch(/Dernière séance/), slow);
+  expect(texte("coach-open-1")).not.toMatch(/semaine passée/);
+  expect(envois("sessions")).toEqual([]);
+});
+
+test("F3: a session declined is seen, and comes before the other ones who have nothing planned", async () => {
+  serveur.links = [sportif("1"), sportif("2")]; serveur.dernieres = { 1: ilYA(1), 2: ilYA(1) };
+  serveur.taches = { 2: [tache("x", { title: "Seuil 3 × 10 min", planned_date: jour(1), status: "declined" })] };
+  montrer(<CoachScreen />);
+  await waitFor(() => expect(texte("coach-open-2")).toMatch(/A refusé « Seuil 3 × 10 min »/), slow);
+  expect(premiers(2)).toEqual(["2", "1"]);
 });

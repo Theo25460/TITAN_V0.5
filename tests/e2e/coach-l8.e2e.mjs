@@ -62,7 +62,8 @@ test("Mon coach : « En discuter » met la séance dans la réponse, « Ajouter 
 });
 
 test("COA-02 : cinq sportifs se comparent sans défiler, « à voir d'abord » en haut, et chaque action dit quoi faire", async () => {
-  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { width: 1440, height: 900 });
+  // Un jeudi : le lundi et le mardi, la colonne montre la semaine passée (F3, coach-juste.e2e.mjs).
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { width: 1440, height: 900, now: new Date("2027-01-14T10:00:00Z") });
   try {
     const rangs = page.locator("[data-co-tableau] tbody tr");
     await page.waitForFunction(() => { const r = [...document.querySelectorAll("[data-co-tableau] tbody tr")]; return r.length === 5 && r.every((x) => !x.querySelector(".co-attend")); });
@@ -286,10 +287,19 @@ test("ENT-02 : un coach sans nom choisi le choisit avant de créer un code ; dem
 });
 
 test("COA-06 : sans coach, rien dans la navigation ; le Profil propose « Inviter mon coach », et l'espace coach ne se montre qu'à un coach", async () => {
+  // Le coaching ne répond pas : rien n'a été lu, la ligne garde son nom.
+  const muet = await ouvrir("nouveau", "/profile", { changer: (d) => { delete d.rpc.titan_coach_portal.cases.snapshot; } });
+  try {
+    await muet.page.waitForFunction(() => window.__connected.rpcCalls.some(([, a]) => a?.p_action === "snapshot"));
+    assert.equal(await muet.page.evaluate(() => window.TitanCoachMemoire.lire(window.state.user.id)), null);
+    assert.equal(await muet.page.locator('[data-rangee="coach"]').innerText().then((t) => t.trim()), "Mon coach", "tant que rien n'a été lu, la ligne garde son nom");
+    assert.equal(await muet.page.locator('[data-rangee="espace-coach"]').count(), 0);
+  } finally { await muet.context.close(); }
   for (const [nom, width] of [["nouveau", 390], ["nouveau", 1440]]) {
     const { page, context, aller, erreurs } = await ouvrir(nom, "/profile", { width, height: 900 });
     try {
-      assert.equal(await page.locator('[data-rangee="coach"]').innerText().then((t) => t.trim()), "Mon coach", "tant que rien n'a été lu, la ligne garde son nom");
+      // F3 : le Profil d'un appareil neuf demande lui-même, sans attendre une visite de Coaching.
+      await page.locator('[data-rangee="coach"]').getByText("Inviter mon coach", { exact: true }).waitFor();
       await page.locator('[data-rangee="coach"]').click(); await page.locator("[data-sans-coach]").waitFor();
       assert.equal(await titre(page), "Inviter mon coach");
       assert.equal(await page.locator('nav a[href^="/coaching"]').filter({ visible: true }).count(), 0, "ni « Mon coach » ni « Espace coach » dans la navigation");
@@ -368,13 +378,15 @@ test("une panne se dit, se réessaie, et ne ferme aucune porte", async () => {
 
 test("les appels : jamais plus qu'avant ; l'accueil du coach lit cinq sportifs, trois à la fois", async () => {
   // Avant la reconstruction, relevé sur le même serveur simulé : 9 appels pour Mon coach, 11 pour l'espace coach, 1 sans coach.
-  for (const [nom, chemin, plafond, attente] of [["nouveau", "/coaching", 1, "[data-sans-coach]"], ["regulier", "/coaching", 5, "[data-tache]"], ["coach", "/coaching?vue=coach", 8, "[data-suite-sportifs]"]]) {
+  // F3 : un appel de plus pour le coach, un seul pour tous les suivis, la date de leur dernière séance. Sans lui, un absent restait en bas.
+  for (const [nom, chemin, plafond, attente] of [["nouveau", "/coaching", 1, "[data-sans-coach]"], ["regulier", "/coaching", 5, "[data-tache]"], ["coach", "/coaching?vue=coach", 9, "[data-suite-sportifs]"]]) {
     const { page, context } = await ouvrir(nom, chemin, { changer: () => {} });
     try {
       await page.locator(attente).first().waitFor(); await page.waitForTimeout(900);
       const lus = await appels(page), tables = await page.evaluate(() => window.__connected.fromCalls.filter((t) => /coach/.test(t)).length);
       assert.ok(lus.length + tables <= plafond, `${nom} ${chemin} : ${lus.length + tables} appels, ${plafond} au plus : ${lus}`);
       if (nom === "coach") assert.equal(lus.filter((x) => x.endsWith(":sessions")).length, 5);
+      assert.equal(lus.filter((x) => x.startsWith("titan_coach_last_sessions_v1")).length, nom === "coach" ? 1 : 0);
     } finally { await context.close(); }
   }
 });

@@ -5,13 +5,13 @@ import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
-import { Prevision } from "../../core/planning";
+import { Alert } from "../../components/Dialog";
+import { Prevision, type Prevue } from "../../core/planning";
 import type { TrainingLog } from "../../core/types";
-import { coachFollowup } from "../../data/api";
-import { type CoachMemory, dayOf, followLine, intactLine, linkLine, memoryKey, takenLines } from "../../data/coachMemory";
+import { type CoachMemory, dayOf, followLine, intactLine, linkLine, memoryKey, spotOf, takenLines } from "../../data/coachMemory";
 import { useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
-import { connu, jourLong, majuscule } from "../../lib/prevoir";
+import { connu, jourLong, majuscule, mesureDite, nomPrevue } from "../../lib/prevoir";
 import { minuscule } from "../../lib/progresPhrases";
 import type { RootParams } from "../../navigation/types";
 import { Button, ButtonRow } from "../../ui/Button";
@@ -21,9 +21,9 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { Confirmer, type DemandeConfirmer, Erreur, VisuelSport } from "../planning/Commun";
 import { usePlanning } from "../planning/donnees";
-import { useCoachTidy } from "./coachPlaces";
+import { putSession, useCoachTidy } from "./coachPlaces";
 import { Values, Waiting, Words } from "./CoachParts";
-import { type CoachLink, measureOf, nameOf, planned, portal, sportName, type Task, useGesture, type useTasks } from "./coachReads";
+import { type CoachLink, linkSession, measureOf, nameOf, planned, portal, sportName, type Task, useGesture, type useTasks } from "./coachReads";
 import { Failed, useLast } from "./parts";
 import { Format } from "../../core";
 import { contientSport } from "../../lib/structure";
@@ -43,27 +43,40 @@ const toCome = (rows: Task[], today: string) => rows.filter((x) => x.status === 
 /* ---------- Answering ---------- */
 /* i18n-dynamic: "coach.seances." (posee, deja, passee, pleine, non: what accepting did to the week; suit, reste: what a new day did) */
 type Placed = "posee" | "deja" | "passee" | "pleine" | "non";
+/** « Footing, 45 min »: the session of the person, as their planning names it. */
+export const named = (p: Prevue) => [nomPrevue(p), mesureDite(p)].filter(Boolean).join(", ");
+/** This sport is already planned that day: one answer per session of the person, and first the one that touches nothing. Closed without an
+    answer, both stay. Gives back the session to replace, or "". */
+const choose = (x: Asked, others: Prevue[], weekly: (p: Prevue) => boolean) => new Promise<string>((done) => Alert.alert(
+  t("coach.planning.deCoach.dejaCeSport", { jour: jourLong(dayOf(x)) }), others.some(weekly) ? t("planning.cetteFois") : undefined,
+  [{ text: t("coach.planning.deCoach.garder"), onPress: () => done("") }, ...others.map((p) => ({ text: t("coach.planning.deCoach.remplacer", { quoi: named(p) }), onPress: () => done(p.id) }))], { onDismiss: () => done("") }));
 /** One path for every answer to a suggested session, whichever list shows it. */
 export function useAnswers(owner: string) {
   const plan = usePlanning(), { run, busy, say } = useGesture(owner);
   useCoachTidy(plan);
-  const now = useRef(plan), qc = useQueryClient();
+  const now = useRef(plan), qc = useQueryClient(), alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   now.current = plan;
   const held = () => qc.getQueryData<CoachMemory>(memoryKey(owner));
   const week = (day: string) => now.current.lire(day).s.jours, dayIn = (day: string) => week(day).find((j) => j.jour === day);
-  /** « déjà »: the same sport is already planned that day, the line in place is enough. The phone keeps which line is the session's. */
-  async function place(x: Asked): Promise<Placed> {
-    const p = now.current;
-    if (!p.pret || !connu(x.sport)) return "non";
-    if (x.planned_date < p.today) return "passee";
-    try {
-      const taken = takenLines(held(), p.schedule), there = dayIn(x.planned_date)?.prevues.find((y) => y.sport === x.sport && !taken.includes(y.id));
-      if (there) { linkLine(qc, owner, x, there.id, p.schedule, false); return "deja"; }
-      const { schedule, id } = Prevision.prevoir(p.schedule, { jour: x.planned_date, sport: x.sport, note: x.title }, { today: p.today });
-      if (await p.ecrire({ schedule }, "")) return "non";
-      linkLine(qc, owner, x, id, schedule, true);
-      return "posee";
-    } catch (e) { return /PLEINE/.test(String((e as { message?: string })?.message)) ? "pleine" : "non"; }
+  /** An accepted session takes its day, under the title of the coach. When the person already has this sport that day, they choose: nothing of
+      theirs is lost without them. before: what must leave the screen before the question. Gives back what to say, "" when the screen is gone. */
+  async function place(x: Asked, before?: () => Promise<void>): Promise<string> {
+    const done = (how: Placed) => t(`coach.seances.${how}`, { jour: jourLong(dayOf(x)) }), spot = () => spotOf(held(), now.current.schedule, week, x, now.current.today);
+    if (!now.current.pret || !connu(x.sport)) return done("non");
+    const { state, line, others } = spot();
+    if (state === "past") return done("passee");
+    if (state === "here") { if (!held()?.sessions.find((s) => s.id === x.id)?.line) linkLine(qc, owner, x, line, now.current.schedule, false); return done("deja"); }
+    let taken: Prevue | undefined;
+    if (state === "busy") {
+      await before?.();
+      const answer = await choose(x, others, (p) => Prevision.chaqueSemaine(now.current.schedule, p.id));
+      if (!alive.current) return "";
+      // The planning may have changed during the question: only a session still there is replaced.
+      taken = spot().others.find((p) => p.id === answer);
+    }
+    const how = await putSession(qc, owner, now.current, x, taken);
+    return taken && how === "posee" ? t("coach.planning.deCoach.remplacee", { seance: x.title, quoi: named(taken) }) : done(how);
   }
   /** Declined afterwards, on a phone that does not know which line is its own: the intact one of that day goes away. When the phone knows,
       useCoachTidy takes care of it. */
@@ -91,10 +104,9 @@ export function useAnswers(owner: string) {
   const answer = (x: Asked, status: "accepted" | "declined", read: string[][]) => run(x.id + status, () => portal(owner, "assignment_status", { id: x.id, revision: x.revision, status }), { read });
   return {
     today: plan.today, active: plan.active, busy, run, say, place, unplace, follow,
-    accept: async (x: Asked, read: string[][]) => {
-      const refused = await answer(x, "accepted", read);
-      if (refused) say({ text: refused });
-      else say({ text: t(`coach.seances.${await place(x)}`, { jour: jourLong(x.planned_date) }) });
+    accept: async (x: Asked, read: string[][], before?: () => Promise<void>) => {
+      const refused = await answer(x, "accepted", read), text = refused || await place(x, before);
+      if (text) say({ text });
       return refused;
     },
     /** Declining asks first: what the coach will see, what does not change. */
@@ -125,7 +137,7 @@ export function Tasks({ owner, link, read, discuss }: { owner: string; link: Coa
   if (!read.rows) return <Section title={t("coach.seances.titre")}>{read.failed ? <Failed text={t("coach.seances.panne")} onRetry={() => { void read.refetch(); }} /> : <Waiting away={read.away} rows={2} />}</Section>;
   const waits = waiting(read.rows, a.today), one = waits[0], next = one ?? toCome(read.rows, a.today)[0];
   const others = read.rows.filter((x) => x !== next), shown = all ? others : others.slice(0, SHOWN), more = all ? read.more : others.length > shown.length || read.more;
-  const own = (x: Task) => ({ ...x, link: link.id }), accept = (x: Task) => a.accept(own(x), parts);
+  const own = (x: Task) => ({ ...x, link: link.id }), accept = (x: Task, before?: () => Promise<void>) => a.accept(own(x), parts, before);
   const talk = (x: Task) => discuss?.(t("coach.seances.aPropos", { seance: x.title }));
   const leave = async () => { setOpen(null); await sheetsClosed(); };
   return (
@@ -148,7 +160,7 @@ export function Tasks({ owner, link, read, discuss }: { owner: string; link: Coa
         </Section>
       ) : null}
       <TaskSheet task={open} link={link} today={a.today} busy={a.busy} onClose={() => setOpen(null)}
-        accept={async (x) => { if (!(await accept(x))) setOpen(null); }} discuss={discuss ? async (x) => { await leave(); talk(x); } : undefined}
+        accept={async (x) => { if (!(await accept(x, leave))) setOpen(null); }} discuss={discuss ? async (x) => { await leave(); talk(x); } : undefined}
         decline={async (x) => { await leave(); setAsked(a.declining(own(x), nameOf(link, "athlete"), parts)); }} done={async (x) => { await leave(); setLinking(x); }} onLog={() => setOpen(null)} />
       <LinkSheet owner={owner} link={link} task={linking} logs={a.active} onClose={() => setLinking(null)} />
       <Confirmer demande={asked} occupe={!!a.busy} onClose={() => setAsked(null)} />
@@ -196,12 +208,7 @@ function LinkSheet({ owner, link, task, logs, onClose }: { owner: string; link: 
   const chosen = mine.find((l) => l.id === picked) ?? mine[0];
   const send = async () => {
     if (!x || !chosen) return;
-    const refused = await run(`link ${x.id}`, async () => {
-      if (!followup) return portal(owner, "assignment_status", { id: x.id, revision: x.revision, status: "completed", session_id: chosen.id });
-      const r = await coachFollowup<{ ok?: boolean; code?: string } | null>(owner, "link", { id: x.id, revision: x.revision, session_id: chosen.id });
-      if (r && r.ok === false) throw new Error(r.code);
-      return r;
-    }, { done: t("coach.seances.reliee", { nom: nameOf(link, "athlete") }), read: [[link.id, "seances"]] });
+    const refused = await run(`link ${x.id}`, () => linkSession(owner, followup, x, chosen.id), { done: t("coach.seances.reliee", { nom: nameOf(link, "athlete") }), read: [[link.id, "seances"]] });
     if (refused) setError(refused); else onClose();
   };
   return (

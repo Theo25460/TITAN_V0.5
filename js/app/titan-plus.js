@@ -9,6 +9,8 @@
   const { esc, ecrire, texte, icone, bouton, rangee } = UI;
   const T = (cle, v) => texte(`profil.offre.${cle}`, v);
   const BOUTIQUE = "https://play.google.com/store/apps/details?id=fr.titanapp.app", CAISSE = "https://play.google.com/billing";
+  /** Où un abonnement s'arrête et se rembourse : les adresses des conditions (/legal_cgu, 4.3 et 4.4), et celle de l'App Store. */
+  const ABONNEMENTS = "https://play.google.com/store/account/subscriptions", REMBOURSER = "https://support.google.com/googleplay/answer/2479637?hl=fr", APPLE = "https://apps.apple.com/account/subscriptions";
   const RECU = "titan_checkout_started_v3:";
   const guest = () => root.TitanData.isGuest();
   const dire = (phrase, action) => UI.message({ texte: phrase, ...(action ? { action } : {}) });
@@ -201,12 +203,12 @@
 
   /* ---------- L'écran ---------- */
   const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
-  /** L'année de cette personne, en deux moitiés ; sans séance, un dessin d'exemple qui le dit. */
+  /** Les semaines de cette personne, en deux périodes de même longueur que son historique remplit ; trop peu, un dessin d'exemple qui le dit. */
   function dessin() {
-    const a = root.TitanProfil.annee(), vraie = a.seances > 0;
+    const { minutes } = root.TitanProfil.annee(), n = root.TitanProfil.deuxPeriodes(minutes), vraie = n > 0, de = vraie ? n : EXEMPLE.length;
     const nom = vraie ? T("dessin") : texte("profil.exemple");
     // Une image : les valeurs se lisent dans le Profil et les Statistiques, pas ici.
-    return `<figure class="pf-deux" role="img" aria-label="${esc(nom)}"><figcaption><span class="t-legende">${ecrire(T("avant"))}</span><span class="t-legende">${ecrire(T("recentes"))}</span></figcaption><div inert>${UI.crete({ nom, minutes: vraie ? a.minutes : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</div></figure>`;
+    return `<figure class="pf-deux" role="img" aria-label="${esc(nom)}"><figcaption><span class="t-legende">${ecrire(T("avant", { n: de }))}</span><span class="t-legende">${ecrire(T("recentes", { n: de }))}</span></figcaption><div inert>${UI.crete({ nom, minutes: vraie ? minutes.slice(-2 * n) : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</div>${vraie ? "" : `<p class="t-legende pf-exemple">${ecrire(nom)}</p>`}</figure>`;
   }
   const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
   const avantages = () => `<div class="pf-avantages">${AVANTAGES.map(([id, dessinIcone]) => rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`), detail: id === "pub" ? "" : T(`avantages.${id}Detail`), attrs: { "data-avantage": id } })).join("")}</div>`;
@@ -216,10 +218,37 @@
       const p = lu() || {};
       return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
         ${dessin()}${avantages()}<p class="t-secondaire">${ecrire(T("aussi"))} ${ecrire(T("equite"))}</p>
-        <div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: "/stats" })}<a class="bt t" href="/legal_cgu">${ecrire(T("resilier"))}</a></div></section>`;
+        <div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: "/stats" })}${bouton({ libelle: T("resilier"), genre: "texte", attrs: { "data-resilier": true, "aria-haspopup": "dialog" } })}</div></section>`;
     }
     return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin()}${avantages()}
       <p class="t-secondaire">${ecrire(T("aussi"))}</p><div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
+  }
+
+  /* ---------- Partir : une feuille ----------
+     La date, ce qui s'arrête, ce qui reste, et la porte du magasin. TITAN n'arrête pas l'abonnement lui-même : le magasin l'encaisse. */
+  const futur = (v) => Boolean(v) && Date.parse(v) > Date.now();
+  function arretHtml(p, source) {
+    const A = (cle, v) => T(`arret.${cle}`, v), lien = (libelle, href, genre = "texte", attrs = {}) => bouton({ libelle, href, genre, attrs: { ...(href.startsWith("http") ? { rel: "noopener" } : {}), ...attrs } });
+    const liste = (titre, cles, dessinIcone) => `<section class="pf-arret"><h3 class="t-ligne">${ecrire(A(titre))}</h3><ul>${cles.map((cle) => `<li>${icone(dessinIcone)}<span class="t-texte">${ecrire(A(cle))}</span></li>`).join("")}</ul></section>`;
+    const parCoach = source?.own === false && source.viaCoach === true;
+    const quand = parCoach ? A("coach", { coach: source.coachName || A("tonCoach") }) : futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
+    const surIphone = iphone();
+    return `<p class="t-texte" data-arret="${parCoach ? "coach" : "date"}">${ecrire(quand)}</p>
+      ${liste("finit", ["comparaisons", "places", "pieces", "pub"], "close")}${liste("reste", ["journal", "aventure", "acquises"], "check")}
+      ${parCoach ? lien(A("voirCoach"), "/coaching", "second") : `<div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${surIphone ? lien(A("apple"), APPLE, "principal", { "data-magasin": "apple" }) : lien(A("play"), ABONNEMENTS, "principal", { "data-magasin": "play" })}
+        <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${surIphone ? "" : lien(A("demander"), REMBOURSER) + lien(A("appleAussi"), APPLE)}${lien(A("conditions"), "/legal_cgu")}</div></div>`}`;
+  }
+  /** D'où vient l'accès : un abonnement à soi, ou la place offerte par un coach. Sans réponse, la feuille parle de l'abonnement. */
+  async function arreter(b) {
+    const c = contexte();
+    if (b.getAttribute("aria-busy") === "true" || !tient(c)) return;
+    b.setAttribute("aria-busy", "true");
+    let source = null;
+    try {
+      const r = navigator.onLine ? await Promise.race([Promise.resolve(c.client.rpc("titan_my_plan_v1")), new Promise((ok) => setTimeout(ok, 2500))]) : null;
+      if (r && !r.error) source = r.data;
+    } catch { /* la feuille s'ouvre sans */ } finally { b.removeAttribute("aria-busy"); }
+    if (tient(c) && b.isConnected) UI.feuille({ titre: T("arret.titre"), contenu: arretHtml(lu() || {}, source) });
   }
 
   /* Paddle annonce un paiement fini ; le serveur ouvre l'accès quelques secondes plus tard. On relit un peu. */
@@ -236,6 +265,6 @@
   root.TitanPlus = {
     id: "titan-plus", titre: () => T("nom"), html, actif, etat: lu, contexte, tient, recevoir, lireProfil,
     ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true || attendu()) void lire(); },
-    toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); },
+    toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); else if ("resilier" in b.dataset) void arreter(b); },
   };
 })(window);

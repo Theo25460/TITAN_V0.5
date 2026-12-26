@@ -238,6 +238,16 @@
       ]
     },
     {
+      "name": "v2-19",
+      "applied": null,
+      "title": "Dernière séance de chaque suivi, pour le tableau du coach (mission F3)",
+      "requires": "v2-18. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
+      "out": "supabase/release-v2-19",
+      "versions": [
+        "20270105130100"
+      ]
+    },
+    {
       "name": "v2-20",
       "applied": null,
       "title": "La distance des nages dans les défis (mission F2)",
@@ -1374,6 +1384,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read.",
+      "edit": null
+    },
+    {
+      "lot": "F3",
+      "bundle": "v2-19",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105130100_coach_last_sessions.sql",
+        "version": "20270105130100",
+        "package": "supabase/release-v2-19",
+        "present": true,
+        "sha256": "e0b53101d63a71370ca9b74d1ec0eea59376ba8e10ae2f98215b686fb3018c68"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself.",
       "edit": null
     },
     {

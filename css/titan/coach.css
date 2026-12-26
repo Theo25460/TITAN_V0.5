@@ -82,6 +82,7 @@
 .titan .co-table thead th { height: 44px; color: var(--encre-2); white-space: nowrap; }
 .titan .co-table .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .co-table td.t-texte { font-weight: 650; }
+.co-table td > .t-secondaire { display: block; font-weight: 400; }
 .titan .co-table :is(th, td):last-child { padding-inline-end: 0; }
 .titan .co-table th > a { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); color: var(--encre); text-decoration: none; }
 .co-table th > a > .c { display: grid; grid-template-columns: minmax(min-content, 1fr); overflow-wrap: break-word; }
