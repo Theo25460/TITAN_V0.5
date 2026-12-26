@@ -133,7 +133,7 @@
 .cm-club-semaine { display: grid; gap: 12px; }
 
 /* ---------- La discussion : des messages, et de quoi écrire en bas ---------- */
-.cm-discussion ol { display: grid; gap: 12px; }
+.cm-discussion ol { display: grid; gap: 12px; container-type: inline-size; }
 .cm-jour { text-align: center; padding-block: 8px; }
 .cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: max(86%, min(100%, (1rem - 18px) * 999)); }
 .cm-message:has(> .ib) { max-width: 100%; }
@@ -142,6 +142,8 @@
 .cm-message:not(.moi).suite { padding-inline-start: 36px; }
 .cm-message.moi { justify-self: end; text-align: end; }
 .cm-message > div { display: grid; gap: 4px; justify-items: start; }
+/* En grand texte, le portrait et « Signaler » passent au-dessus : le message garde toute la largeur. */
+@container (max-width: 12rem) { .cm-message:has(> .ib) { flex-wrap: wrap; } .cm-message:has(> .ib) > div { order: 1; flex: 1 1 100%; } .cm-message > .ib { margin-inline-start: auto; } .cm-message:has(> .ib).suite { padding-inline-start: 0; } }
 .cm-message.moi > div { justify-items: end; }
 .cm-bulle { padding: 10px 14px; border-radius: var(--r-grand); background: var(--creux); overflow-wrap: anywhere; font-size: min(var(--t-16), 8.7vw); text-align: start; }
 .cm-message.moi .cm-bulle { background: var(--espace-doux); }
