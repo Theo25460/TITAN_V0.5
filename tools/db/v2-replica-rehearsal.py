@@ -193,13 +193,13 @@ print(f'Seed: {len(seeded)} tables seeded ({sum(seeded.values())} rows), {len(sk
 check('seed covers most empty tables', len(seeded) >= 0.6 * len(order), f'{len(seeded)}/{len(order)}')
 
 # ----------------------------------------------------------------------------------------------------------- 2. photograph
-def photograph(columns=None):
+def photograph(columns=None, without=None):
     rels = sorted(tables)
     snap = {}
     for rel in rels:
         cols = columns[rel] if columns else [c['name'] for c in tables[rel]['cols']]
         proj = ', '.join(f'"{c}"' for c in cols)
-        snap[rel] = q(f"select count(*) || ':' || md5(coalesce(string_agg(r::text, E'\\n' order by r::text collate \"C\"), '')) from (select row({proj}) r from {rel}) x")
+        snap[rel] = q(f"select count(*) || ':' || md5(coalesce(string_agg(r::text, E'\\n' order by r::text collate \"C\"), '')) from (select row({proj}) r from {rel}{(without or {}).get(rel, '')}) x")
     return snap
 COLUMNS = {rel: [c['name'] for c in tables[rel]['cols']] for rel in tables}
 FUNCS_SQL = r"""select jsonb_object_agg(p.oid::regprocedure::text, jsonb_build_object('result', pg_get_function_result(p.oid), 'secdef', p.prosecdef,
@@ -244,7 +244,15 @@ for pkg in packages:
 check('a refused replay changes nothing', photograph(COLUMNS) == after_once)
 
 # ----------------------------------------------------------------------------------------------------------- 5. invariants
-after = photograph(COLUMNS)
+# Rows a package adds to a table of settings that already exists, one identifier each. They are left out of the comparison and nothing else is:
+# an older rule lost or altered, or another row added, is still a failure.
+ADDED = {
+    # N2 (v2-15): the daily purge forgets a removed template or exercise after 90 days (sql/tests/300_retention_purge.sql).
+    'private.titan_retention_rules': ['session_templates_removed', 'custom_exercises_removed'],
+}
+present = {rel: q(f"select count(*) from {rel} where id in ({', '.join(repr(i) for i in ids)})") == str(len(ids)) for rel, ids in ADDED.items()}
+check('every row declared in ADDED is there', all(present.values()), ', '.join(rel for rel, ok in present.items() if not ok))
+after = photograph(COLUMNS, {rel: f" where id not in ({', '.join(repr(i) for i in ids)})" for rel, ids in ADDED.items()})
 changed = [r for r in before if before[r] != after[r]]
 check('no row lost or altered in any pre-existing table (pre-existing columns)', not changed, ', '.join(changed)[:800])
 

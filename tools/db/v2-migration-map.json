@@ -206,6 +206,16 @@
       "versions": [
         "20261226090100"
       ]
+    },
+    {
+      "name": "v2-15",
+      "applied": null,
+      "title": "Séance structurée, modèles et exercices à soi (mission N2)",
+      "requires": "v2-14. Les applications marchent avec et sans ce paquet : sans lui, les modèles et les exercices restent sur l'appareil. Le drapeau `screens.structure` n'est ni créé ni ouvert",
+      "out": "supabase/release-v2-15",
+      "versions": [
+        "20270102010100"
+      ]
     }
   ],
   "migrations": [
@@ -1265,6 +1275,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it.",
+      "edit": null
+    },
+    {
+      "lot": "N2",
+      "bundle": "v2-15",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270102010100_structured_session.sql",
+        "version": "20270102010100",
+        "package": "supabase/release-v2-15",
+        "present": true,
+        "sha256": "b72a6581f41ae50a5af5b4c693f8bd18f8bd2442c2ed09f8802e464f5bff3707"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself.",
       "edit": null
     }
   ]

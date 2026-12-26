@@ -183,6 +183,12 @@ export const BUNDLES = [
     migrations: [{ lot: "R9", old: null, version: "20261226090100", name: "complete_session", oldPackage: null,
       note: "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it." }],
   },
+  {
+    name: "v2-15", title: "Séance structurée, modèles et exercices à soi (mission N2)", by: "N2 (séance structurée, 26/12/2026)",
+    requires: "v2-14. Les applications marchent avec et sans ce paquet : sans lui, les modèles et les exercices restent sur l'appareil. Le drapeau `screens.structure` n'est ni créé ni ouvert",
+    migrations: [{ lot: "N2", old: null, version: "20270102010100", name: "structured_session", oldPackage: null,
+      note: "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
