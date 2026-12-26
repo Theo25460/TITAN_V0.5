@@ -52,7 +52,7 @@
     memo = { id, vue: { pack: v.pack, etat: v.etat, journal: v.journal, base: p.base, attend: v.gardees.length } };
     return memo.vue;
   }
-  const semaine = () => (vue() ? P().semaine(vue().base, aujourdhui()) : null);
+  const semaine = () => (vue() ? P().semaine(vue().base, seances(), aujourdhui()) : null);
   const halte = () => P().halte(seances(), aujourdhui());
 
   /** Pour le résultat d'une séance : { n, quoi } une fois l'Élan compté, sinon null. « quoi » : où il peut servir, d'ici. */
@@ -80,7 +80,7 @@
     if (!invite(id)) return pousser({ lire: true });
     const p = partieDe(id), jour = aujourdhui();
     try {
-      if (!p) garder(id, P().naitre(pack(), seances(), { aujourdhui: jour, maintenant: new Date().toISOString() }));
+      if (!p) garder(id, P().naitre(pack(), seances(), { aujourdhui: jour }));
       else {
         const c = P().crediter(p.base, seances(), jour);
         if (c.base !== p.base) garder(id, { ...p, base: c.base });
@@ -122,8 +122,8 @@
         if (lu || (p && !demandee)) break;
         // Une partie neuve peut ramener ce qui a été joué sans compte : on repasse alors par la file.
         lu = true;
-        const depuis = !p && visiteur(c.id)?.base.depuis;
-        poserBase(c.id, await appeler(c, "titan_atlas_v1", depuis ? { p_since: depuis } : {}));
+        const premier = !p && visiteur(c.id)?.base.ouvert;
+        poserBase(c.id, await appeler(c, "titan_atlas_v1", premier ? { p_opened: premier } : {}));
         annoncer();
         continue;
       }

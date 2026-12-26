@@ -6,7 +6,7 @@
   const { esc } = root.TitanUI;
   const P = () => root.TitanAtlasPartie;
   const T = (cle, v) => root.TitanUI.texte(`atlas.${cle}`, v);
-  const PRES = 2.2, OUVERTURE = 1.05, DOSSIER = "/assets/atlas/";
+  const PRES = 2.2, OUVERTURE = 1.05, MARGE = 48, DOSSIER = "/assets/atlas/";
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fil = (points) => `M${points.map((q) => q.join(" ")).join("L")}`;
 
@@ -19,9 +19,9 @@
   /** hote : l'élément à remplir. surLieu(lieu) : un lieu touché. cadre() : { haut, bas, gauche } déjà pris par le titre et la feuille, en pixels. */
   function creer(hote, { pack, surLieu, cadre }) {
     const [L, H] = pack.carte.taille;
-    hote.innerHTML = `<div class="at-plan" style="width:${L}px;height:${H}px"><img class="at-nuit" src="${DOSSIER}carte/nuit.webp" alt="" width="${L}" height="${H}" decoding="async"><div class="at-pieces"></div>
+    hote.innerHTML = `<div class="at-plan" style="width:${L}px;height:${H}px"><img class="at-nuit" src="${DOSSIER}carte/nuit.webp" alt="" width="${L}" height="${H}" decoding="async"><div class="at-pieces"></div><div class="at-lueurs"></div>
       <svg class="at-chemins" viewBox="0 0 ${L} ${H}" aria-hidden="true"></svg></div><div class="at-pion"></div><ol class="at-lieux"></ol>`;
-    const plan = hote.querySelector(".at-plan"), zone = hote.querySelector(".at-pieces"), svg = hote.querySelector(".at-chemins"), lieux = hote.querySelector(".at-lieux"), pion = hote.querySelector(".at-pion");
+    const plan = hote.querySelector(".at-plan"), zone = hote.querySelector(".at-pieces"), lueurs = hote.querySelector(".at-lueurs"), svg = hote.querySelector(".at-chemins"), lieux = hote.querySelector(".at-lieux"), pion = hote.querySelector(".at-pion");
     const cam = { x: 0, y: 0, z: 1 };
     let raf = 0, place = [0, 0], marche = false, poses = [], premier = true;
 
@@ -132,6 +132,8 @@
         zone.append(img);
       }
       for (const vieille of presentes.values()) vieille.remove();
+      // Ce que les choix payants ont laissé : de petites lumières, dessinées sans image.
+      root.TitanUI.poser(lueurs, P().marques(pack, etat).flatMap((m) => m.lueurs.map(([x, y, r]) => `<i data-marque="${m.id}" style="left:${x}px;top:${y}px;--r:${r}px"></i>`)).join(""));
       const liste = P().chemins(pack, etat);
       svg.innerHTML = [["fait", "bord"], ["fait", "fait"], ["ferme", "ferme"], ["suite", "suite"]].flatMap(([e, classe]) => liste.filter((c) => c.etat === e).map((c) => `<path class="${classe}" data-chemin="${c.id}" d="${fil(c.points)}"/>`)).join("");
       const points = P().points(pack, etat), actif = lieux.contains(document.activeElement) ? document.activeElement.dataset.lieu : "";
@@ -139,7 +141,7 @@
       poses = points.map((q, i) => ({ xy: q.xy, el: lieux.children[i] }));
       if (actif) lieux.querySelector(`[data-lieu="${actif}"]`)?.focus({ preventScroll: true });
       root.TitanUI.poser(pion, porteur(etat.perso, pack, "pion"));
-      if (!marche) place = pack.carte.lieux[etat.regions[pack.id].lieu];
+      if (!marche) place = pack.carte.lieux[root.TitanAtlas.ici(pack, etat).lieu];
       if (premier) { cam.z = OUVERTURE; premier = false; voler(place, OUVERTURE, 0); } else placer();
     }
     /** Le porte-atlas marche le long du chemin. Rien à attendre quand les animations sont réduites. */
@@ -171,8 +173,12 @@
       plan.append(halo);
     }
     const allerA = (lieu, z) => voler(pack.carte.lieux[lieu], z);
-    /** Deux lieux ensemble : celui où l'on est, et celui que l'on regarde. */
-    const montrer = (a, b) => { const p = pack.carte.lieux[a], q = pack.carte.lieux[b]; return voler([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); };
+    /** Deux lieux ensemble : celui où l'on est, et celui que l'on regarde. Trop loin pour tenir à l'écran : celui que l'on regarde. */
+    function montrer(a, b) {
+      const p = pack.carte.lieux[a], q = pack.carte.lieux[b], m = cadre();
+      const tient = Math.abs(p[0] - q[0]) * cam.z < large() - m.gauche - 2 * MARGE && Math.abs(p[1] - q[1]) * cam.z < haut() - m.haut - m.bas - 2 * MARGE;
+      return voler(tient ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : q);
+    }
     return { dessiner, marcher, eclairer, allerA, montrer, rapprocher, placer };
   }
 

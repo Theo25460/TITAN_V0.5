@@ -53,7 +53,7 @@
   {"v":"voyager","chemin":"pre~archive"},
   {"v":"voyager","chemin":"pre~cercle"},
   {"v":"parler","scene":"cercle","choix":"observer"},
-  {"v":"tenter","gestes":["avancer","tenir","souffler","avancer","tenir","souffler","tenir","avancer","souffler","tenir"]},
+  {"v":"tenter","gestes":["avancer","tenir","souffler","avancer","tenir","souffler","tenir","avancer","souffler","outil"]},
   {"v":"allumer"},
   {"v":"equiper","savoir":"reperage"},
   {"v":"voyager","chemin":"pre~cercle"},

@@ -1,7 +1,8 @@
 // N5 : le moteur de l'Atlas, la région 1, l'Élan et le robot. Les nombres viennent de « PRODUCT EVOLUTION II », partie 3 (tableaux 4 et 5).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AUBE, Atlas, PROFILS, STYLES, annee, explorer, gagner, hasard, region } from "../tools/atlas/robot.mjs";
+import { AUBE, Atlas, PROFILS, STYLES, annee, explorer, gagner, hasard, reactions, region } from "../tools/atlas/robot.mjs";
+import { sansSuite } from "../tools/atlas/controle.mjs";
 
 const neuf = (elan = 0) => ({ ...Atlas.nouveau(AUBE), elan });
 const joue = (s, ...actions) => actions.reduce((e, a) => Atlas.agir(AUBE, e, a).etat, s);
@@ -100,9 +101,10 @@ test("le pont : même prix, deux suites différentes ; la corde ouvre la gorge, 
 
 test("les épreuves : les nombres vérifiés de l'étude, et la lecture des gestes suffit toujours", () => {
   const v = explorer(AUBE.epreuves.veilleur);
-  assert.deepEqual([v.franchi, v.reconnu], [492, 496]);
-  assert.equal(Math.round(v.chance * 1000) / 10, 1.3);
-  assert.equal(Math.round(explorer(AUBE.epreuves.renard).chance * 100), 17);
+  // 492 suites franchissent, comme dans l'étude. Être reconnu demande aussi des pas (« appui ») : 604 suites au lieu de 496.
+  assert.deepEqual([v.franchi, v.reconnu], [492, 604]);
+  assert.equal(Math.round(v.chance * 1000) / 10, 0.9);
+  assert.equal(Math.round(explorer(AUBE.epreuves.renard).chance * 100), 14);
   for (const [id, ep] of Object.entries(AUBE.epreuves)) {
     assert.ok(ep.tours >= 7 && ep.tours <= 13, "de sept à treize tours");
     let e = Atlas.epreuveDebut(ep), fin = null;
@@ -116,6 +118,54 @@ test("les épreuves : les nombres vérifiés de l'étude, et la lecture des gest
     assert.notEqual(fin, "rate", `${id} : suivre les gestes annoncés réussit`);
     assert.ok(gagner(ep, null, "franchi") && gagner(ep, null, "reconnu"), `${id} : deux façons de gagner sans outil`);
   }
+});
+
+test("les 81 réactions fixes : on ne gagne partout qu'en lisant le calme, et rester immobile ne suffit jamais", () => {
+  const eps = Object.values(AUBE.epreuves), partout = reactions().filter((r) => eps.every((ep) => r.jouer(ep) !== "rate"));
+  assert.equal(reactions().length, 81);
+  assert.deepEqual(partout.map((r) => r.nom).sort(), ["avancer avancer souffler souffler", "tenir avancer souffler souffler", "tenir avancer tenir souffler"], "rafale, calme, regard, ronces");
+  const immobile = reactions().find((r) => r.nom === "souffler souffler tenir souffler");
+  assert.ok(eps.every((ep) => immobile.jouer(ep) === "rate"), "tenir sous le regard et souffler le reste du temps perd les quatre épreuves");
+  for (const [id, ep] of Object.entries(AUBE.epreuves)) {
+    const x = explorer(ep);
+    assert.ok(ep.appui >= 1 && ep.appui < ep.pas, id);
+    assert.ok(Math.min(x.franchi, x.reconnu) / Math.max(x.franchi, x.reconnu) > 0.8, `${id} : les deux victoires ont presque autant de solutions (${x.franchi}, ${x.reconnu})`);
+  }
+  const ep = AUBE.epreuves.veilleur, loin = { ...Atlas.epreuveDebut(ep), confiance: ep.confiance };
+  assert.equal(Atlas.issue(ep, { ...loin, pas: ep.appui - 1 }), null, "la confiance seule ne suffit pas");
+  assert.equal(Atlas.issue(ep, { ...loin, pas: ep.appui }), "reconnu");
+});
+
+test("un choix payant a toujours une suite, dans la région ou dans une autre que le paquet nomme", () => {
+  assert.deepEqual(sansSuite(AUBE), []);
+  const c = JSON.parse(JSON.stringify(AUBE));
+  c.scenes.echos.reponses.appeler.cout = 2;
+  assert.deepEqual(sansSuite(c), ["scene.echos=appeler"]);
+  c.scenes.echos.reponses.appeler.suite = "marees";
+  assert.deepEqual(sansSuite(c), []);
+  c.scenes.echos.reponses.appeler.suite = "aube";
+  assert.deepEqual(sansSuite(c), ["scene.echos=appeler"], "nommer sa propre région ne suffit pas");
+  c.scenes.echos.reponses.appeler.suite = "marees";
+  delete c.carte.marques["pierres-soleil"];
+  c.ouvrages.refuge.choix.paille = {};
+  assert.deepEqual(sansSuite(c), ["scene.pierres=soleil", "ouvrage.refuge=paille"]);
+});
+
+test("une condition peut lire une autre région, et une seconde lecture n'écrase pas la première", () => {
+  const s = avec(neuf(20), { "ouvrage.pont": "pierre", "balise.hameau": 1, "balise.pont": 1 }), marees = { ...AUBE, id: "marees" };
+  const la = { ...s, region: "marees", regions: { ...s.regions, marees: { version: 1, lieu: "hameau", chapitres: 0, faits: { "vu.hameau": 1 } } } };
+  for (const [jeton, attendu] of [["aube:ouvrage.pont=pierre", true], ["aube:ouvrage.pont=cordes", false], ["!aube:ouvrage.pont=cordes", true], ["aube:ouvrage.pont", true], ["ouvrage.pont", false], ["aube:balises.2", true], ["aube:balises.3", false], ["balises.1", false], ["cime:vu.porte", false], ["!cime:vu.porte", true], [["cime:vu.porte", "aube:vu.hameau"], true]])
+    assert.equal(Atlas.vrai(marees, la, jeton), attendu, JSON.stringify(jeton));
+  assert.equal(Atlas.motif(marees, la, "aube:balises.3").n, 1);
+  // La seconde lecture : la même région, une autre clé. Ce qui s'y passe ne touche pas à la première.
+  const deux = { ...s, region: "aube#2", regions: { aube: { ...s.regions.aube, chapitres: 3 }, "aube#2": { version: 1, lieu: "hameau", chapitres: 0, faits: { "vu.hameau": 1 } } } };
+  const r = Atlas.agir(AUBE, deux, { v: "allumer" });
+  assert.deepEqual(r.etat.regions.aube, deux.regions.aube);
+  assert.equal(r.etat.regions["aube#2"].faits["balise.hameau"], 1);
+  assert.equal(Atlas.ici(AUBE, r.etat).lieu, "hameau");
+  assert.ok(Atlas.vrai(AUBE, r.etat, "aube:ouvrage.pont=pierre") && !Atlas.vrai(AUBE, r.etat, "ouvrage.pont"));
+  r.etat.regions["aube#2"].chapitres = 2;
+  assert.equal(Atlas.rangsLibres(r.etat), 3, "relire un chapitre ne donne pas un second rang");
 });
 
 test("tenter : seule une victoire rejouée est acceptée, elle coûte 2 ou 4, et rien n'est pris sinon", () => {
@@ -211,26 +261,44 @@ test("le serment se grave et s'efface sans rien coûter", () => {
 test("l'Élan d'une semaine : 6, 4, 2, 1, 1, puis rien ; ni durée, ni sport, ni intensité", () => {
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(Atlas.elanDe), [0, 6, 10, 12, 13, 14, 14, 14]);
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(Atlas.elanDuJour), [6, 4, 2, 1, 1, 0, 0]);
-  const cadre = { depuis: "2027-01-04", commence: "2027-01-05T10:00:00Z", aujourdhui: "2027-01-10" };
+  const cadre = { ouvert: "2027-01-04", aujourdhui: "2027-01-10" };
   const s = (jour, minutes, cree = `${jour}T18:00:00Z`) => ({ jour, minutes, cree });
   assert.deepEqual(Atlas.semaines([s("2027-01-04", 4), s("2027-01-04", 6), s("2027-01-05", 9.9), s("2027-01-06", 180)], cadre), { "2027-01-04": ["2027-01-04", "2027-01-06"] });
   assert.equal(Atlas.elanDe(Atlas.semaines([s("2027-01-06", 10)], cadre)["2027-01-04"].length), Atlas.elanDe(Atlas.semaines([s("2027-01-06", 900)], cadre)["2027-01-04"].length));
 });
 
-test("une séance ajoutée après coup compte jusqu'à trente jours ; une vieille séance d'avant l'Atlas ne compte pas", () => {
-  const cadre = { depuis: "2027-01-04", commence: "2027-01-05T10:00:00Z", aujourdhui: "2027-02-20" };
+test("une séance ajoutée après coup compte jusqu'à trente jours ; rien ne compte de plus de trente jours avant l'ouverture", () => {
+  const cadre = { ouvert: "2027-01-05", aujourdhui: "2027-02-20" };
   const un = (jour, cree) => Object.keys(Atlas.semaines([{ jour, minutes: 30, cree }], cadre)).length;
-  assert.equal(un("2026-12-20", "2026-12-20T09:00:00Z"), 0, "séance d'avant le départ, déjà là");
-  assert.equal(un("2026-12-20", "2027-01-06T09:00:00Z"), 1, "ajoutée après le départ");
+  assert.equal(un("2026-12-20", "2026-12-20T09:00:00Z"), 1, "dans les trente jours d'avant l'ouverture");
+  assert.equal(un("2026-12-06", "2026-12-06T09:00:00Z"), 1, "trente jours avant");
+  assert.equal(un("2026-12-05", "2026-12-05T09:00:00Z"), 0, "trente et un jours avant");
   assert.equal(un("2027-01-10", "2027-02-09T09:00:00Z"), 1, "trente jours de retard");
   assert.equal(un("2027-01-10", "2027-02-10T09:00:00Z"), 0, "trente et un jours");
   assert.equal(un("2027-02-21", "2027-02-20T09:00:00Z"), 0, "un jour à venir");
-  assert.equal(Atlas.depart([{ jour: "2026-12-23", minutes: 30 }, { jour: "2026-12-29", minutes: 5 }], "2027-01-06"), "2026-12-21");
-  assert.equal(Atlas.depart([{ jour: "2026-11-02", minutes: 30 }], "2027-01-06"), "2027-01-04");
+});
+
+test("les séances d'avant l'ouverture donnent quatorze Élan au plus, importées avant ou après", () => {
+  const jour = (n) => new Date(Date.UTC(2027, 1, 10) + n * 864e5).toISOString().slice(0, 10), ouvert = jour(0); // un mercredi
+  const s = (n, cree = `${jour(n)}T18:00:00Z`) => ({ jour: jour(n), minutes: 45, cree });
+  const compte = (livre, solde, aujourdhui, ...seances) => Atlas.solder(livre, Atlas.cibles(Atlas.semaines(seances, { ouvert, aujourdhui }), ouvert), solde, aujourdhui);
+  const mois = Array.from({ length: 30 }, (_, i) => s(i - 30, `${ouvert}T18:00:00Z`));
+  assert.equal(compte({}, 0, ouvert, ...mois).elan, 14, "trente jours importés d'un coup");
+  assert.equal(compte({}, 0, ouvert, s(-9), s(-8)).elan, 10, "deux jours la semaine d'avant");
+  assert.equal(compte({}, 0, ouvert, s(-9), s(-8), s(-16), s(-15)).elan, 14, "et deux autres encore avant : le plafond");
+  // Ouvert avec dix Élan, tout dépensé ; l'import qui suit complète jusqu'à quatorze, jamais au-delà, quelle que soit la semaine.
+  let l = compte({}, 0, ouvert, s(-9), s(-8));
+  l = compte(l.livre, 0, ouvert, s(-9), s(-8), ...mois.filter((x) => ![jour(-9), jour(-8)].includes(x.jour)));
+  assert.equal(l.elan, 4);
+  assert.equal(Object.values(l.livre).reduce((x, y) => x + y), 14);
+  // Les jours d'après l'ouverture comptent en entier, y compris dans la semaine de l'ouverture : elle a déjà deux jours, le troisième vaut deux.
+  assert.equal(compte(l.livre, 0, jour(1), ...mois, s(0)).elan, 2);
+  const plein = compte({}, 0, jour(11), ...mois, s(0), s(1), s(5), s(6));
+  assert.deepEqual([plein.elan, plein.livre[Atlas.lundi(jour(5))]], [14 + 2 + 1 + 10, 10]);
 });
 
 test("le livre d'Élan : un jour de plus donne la différence, une séance retirée ne reprend que ce qui reste", () => {
-  const j = (...jours) => ({ "2027-01-04": jours }), t = "2027-01-10";
+  const c = (actifs) => Atlas.cibles(actifs, "2027-01-04"), j = (...jours) => c({ "2027-01-04": jours }), t = "2027-01-10";
   let l = Atlas.solder({}, j("2027-01-05"), 0, t);
   assert.deepEqual([l.elan, l.livre, l.mouvements], [6, { "2027-01-04": 6 }, [{ semaine: "2027-01-04", n: 6 }]]);
   l = Atlas.solder(l.livre, j("2027-01-04", "2027-01-05"), l.elan, t);
@@ -243,7 +311,7 @@ test("le livre d'Élan : un jour de plus donne la différence, une séance retir
   assert.deepEqual([r.elan, r.livre["2027-01-04"]], [0, 9]);
   r = Atlas.solder(r.livre, j("2027-01-04", "2027-01-05"), 0, t);
   assert.equal(r.elan, 1, "aucun Élan gagné en effaçant puis en refaisant");
-  r = Atlas.solder(r.livre, { ...j("2027-01-04"), "2027-01-11": ["2027-01-12"] }, 0, "2027-01-12");
+  r = Atlas.solder(r.livre, { ...j("2027-01-04"), ...c({ "2027-01-11": ["2027-01-12"] }) }, 0, "2027-01-12");
   assert.equal(r.elan, 6, "la semaine suivante repart sans dette");
   assert.deepEqual(Atlas.solder({ "2026-01-05": 10 }, {}, 10, t).mouvements, [], "une vieille semaine n'est plus relue");
 });

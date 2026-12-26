@@ -21,7 +21,7 @@ export type AtlasEtatJeu = {
   savoirs: Record<string, number>; perso: AtlasPerso; regions: Record<string, { lieu: string; faits: Record<string, string | boolean | number> }>;
 };
 type Condition = unknown;
-export type AtlasEpreuve = { tours: number; pas: number; souffle: number; confiance: number };
+export type AtlasEpreuve = { tours: number; pas: number; souffle: number; confiance: number; /** Steps needed before being recognised. */ appui: number };
 export type AtlasDuel = { tour: number; pas: number; souffle: number; confiance: number };
 type Point = [number, number];
 export type AtlasPack = {
@@ -33,13 +33,13 @@ export type AtlasPack = {
   objets: Record<string, { genre: AtlasGenre }>;
   capes: Record<string, { couleur: string; motif?: string; si?: Condition }>;
   couts: Record<string, number>; libres: string[];
-  carte: { taille: Point; lieux: Record<string, Point>; traces: Record<string, Point[]>; places: Record<string, [number, number, number, number]> };
+  carte: { taille: Point; lieux: Record<string, Point>; traces: Record<string, Point[]>; places: Record<string, [number, number, number, number]>; marques: Record<string, { lieu: string; si: Condition; lueurs: [number, number, number][] }> };
 };
 /** One line of the chronicle: what was done, the day, and what it cost (n). `attend`: played here, not confirmed yet. */
-export type AtlasNote = { t: string; le: string; n?: number; lieu?: string; id?: string; choix?: string; issue?: string; attend?: boolean };
+export type AtlasNote = { t: string; le: string; /** The region, or « aube#2 » for a second reading. */ region?: string; n?: number; lieu?: string; id?: string; choix?: string; issue?: string; attend?: boolean };
 export type AtlasAction = { v: "voyager" | "allumer" | "construire" | "tenter" | "parler" | "equiper"; [key: string]: unknown };
 export type AtlasEvent = { t: string; id?: string; lieu?: string; [key: string]: unknown };
-export type AtlasBase = { etat: AtlasEtatJeu; depuis: string; commence: string; livre: Record<string, number>; journal: AtlasNote[] };
+export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the Atlas. */ ouvert: string; livre: Record<string, number>; journal: AtlasNote[] };
 export type AtlasAttente = { id: string; action: AtlasAction; le: string };
 export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[] };
 export type AtlasChose = { k: "scene" | "epreuve" | "ouvrage" | "balise" | "libre" | "raccourci" | "serment"; id?: string; qui?: string; cout: number; ok: boolean; riche: boolean; raison: unknown; choix?: string[] | null; refaire?: boolean };
@@ -59,6 +59,8 @@ export const Atlas = g.TitanAtlas as {
   si(pack: AtlasPack, etat: AtlasEtatJeu, condition: Condition): boolean;
   faits(pack: AtlasPack, etat: AtlasEtatJeu): Record<string, string | boolean | number>;
   balises(pack: AtlasPack, etat: AtlasEtatJeu): number;
+  /** The region being played: where the bearer stands, and what was done there. */
+  ici(pack: AtlasPack, etat: AtlasEtatJeu): AtlasEtatJeu["regions"][string];
   sorties(pack: AtlasPack, etat: AtlasEtatJeu): Sortie[];
   relais(pack: AtlasPack, etat: AtlasEtatJeu): string[];
   gestes(pack: AtlasPack, etat: AtlasEtatJeu): { raccourcis: string[] };
@@ -82,14 +84,18 @@ export const AtlasPartie = g.TitanAtlasPartie as {
   jouer(partie: AtlasPartieGardee, action: AtlasAction, how: { id: string; le: string; compte: boolean }): { partie: AtlasPartieGardee; evenements: AtlasEvent[]; cout: number };
   verdict(error: unknown): "jeter" | "ferme" | "garder";
   pieces(pack: AtlasPack, etat: AtlasEtatJeu): string[];
+  /** What the paid choices left on the map. */
+  marques(pack: AtlasPack, etat: AtlasEtatJeu): { id: string; lieu: string; lueurs: [number, number, number][] }[];
   chemins(pack: AtlasPack, etat: AtlasEtatJeu): AtlasChemin[];
   points(pack: AtlasPack, etat: AtlasEtatJeu): AtlasPoint[];
   choses(pack: AtlasPack, etat: AtlasEtatJeu): AtlasChose[];
   idee(pack: AtlasPack, etat: AtlasEtatJeu): { k: "epreuve" | "ouvrage" | "balise" | "chemin"; id: string } | null;
   halte(seances: AtlasSeance[], today: string): { scene: number; dabord: boolean } | null;
-  semaine(base: AtlasBase, today: string): { jours: number; gagne: number; prochain: number };
+  semaine(base: AtlasBase, seances: AtlasSeance[], today: string): { jours: number; prochain: number };
   dire(pack: AtlasPack, note: AtlasNote, say: Dire): string;
-  decrire(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): string;
+  decrire(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): string[];
+  /** What it takes to win, on the first turn; then the steps still missing once trust is earned. */
+  consigne(ep: AtlasEpreuve, duel: AtlasDuel, say: Dire): string;
   effets(ep: AtlasEpreuve, duel: AtlasDuel, geste: string): { pas: number; confiance: number; souffle: number };
   pourquoi(pack: AtlasPack, etat: AtlasEtatJeu, raison: unknown, say: Dire): string;
 };
@@ -98,8 +104,8 @@ export const AtlasPartie = g.TitanAtlasPartie as {
 // i18n-dynamic: "atlas."
 export const dit: Dire = (key, params) => t(`atlas.${key}` as MessageKey, params as { count: number });
 
-/** What a place looks like now. */
-export const decrire = (pack: AtlasPack, etat: AtlasEtatJeu, lieu: string) => dit(AtlasPartie.decrire(pack, etat, lieu));
+/** What a place looks like now, then what the choices left there. */
+export const decrire = (pack: AtlasPack, etat: AtlasEtatJeu, lieu: string) => AtlasPartie.decrire(pack, etat, lieu).map((key) => dit(key)).join(" ");
 
 /** Some scenes have one line, others three; some answers are followed by a sentence. */
 export const existe = (key: string) => CATALOGS.fr[`atlas.${key}`] !== undefined;

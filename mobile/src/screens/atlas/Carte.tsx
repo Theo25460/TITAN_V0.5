@@ -6,7 +6,7 @@ import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureRe
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
-import { AtlasPartie, dit, type AtlasChemin, type AtlasEtatJeu, type AtlasPack, type AtlasPoint } from "../../core/atlas";
+import { Atlas, AtlasPartie, dit, type AtlasChemin, type AtlasEtatJeu, type AtlasPack, type AtlasPoint } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { useReducedMotion } from "../../lib/motion";
 import { colors, radius, spaces } from "../../theme/tokens";
@@ -17,10 +17,10 @@ type Pt = readonly [number, number];
 /** What the title and the sheet cover of the map, in points. */
 export type Cadre = { haut: number; bas: number; gauche: number };
 export type CarteRef = {
-  allerA(lieu: string, zoom?: number): Promise<void>; /** Two places together: where the person stands, and the one looked at. */ montrer(a: string, b: string): Promise<void>;
+  allerA(lieu: string, zoom?: number): Promise<void>; /** Two places together: where the person stands, and the one looked at; the second alone when they do not fit. */ montrer(a: string, b: string): Promise<void>;
   /** The bearer walks along the path; nothing to wait for when animations are reduced. */ marcher(chemin: string, vers: string): Promise<void>; eclairer(lieu: string): void;
 };
-const PRES = 2.2, OUVERTURE = 1.05, RONDE = 36, HALO = 200;
+const PRES = 2.2, OUVERTURE = 1.05, RONDE = 36, HALO = 200, MARGE = 48;
 const borne = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 const accent = spaces.aventure.accent;
 
@@ -34,7 +34,7 @@ export function nommer(pack: AtlasPack, q: AtlasPoint) {
 
 export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEtatJeu; choisi: string; cadre: Cadre; taille: { width: number; height: number }; onLieu: (lieu: string) => void }>(
   function AtlasCarte({ pack, etat, choisi, cadre, taille, onLieu }, ref) {
-    const reduced = useReducedMotion(), [L, H] = pack.carte.taille, ici = pack.carte.lieux[etat.regions[pack.id]!.lieu]!;
+    const reduced = useReducedMotion(), [L, H] = pack.carte.taille, ici = pack.carte.lieux[Atlas.ici(pack, etat).lieu]!;
     const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current, z = useRef(new Animated.Value(OUVERTURE)).current;
     const px = useRef(new Animated.Value(ici[0])).current, py = useRef(new Animated.Value(ici[1])).current;
     const cam = useRef({ x: 0, y: 0, z: OUVERTURE }), vol = useRef<{ a: { x: number; y: number; z: number }; but: { x: number; y: number; z: number }; debut: number; ms: number; courbe: (k: number) => number; anim: Animated.CompositeAnimation } | null>(null);
@@ -93,7 +93,11 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
 
     useImperativeHandle(ref, () => ({
       allerA: (lieu, zoom) => voler(pack.carte.lieux[lieu]!, zoom),
-      montrer: (a, b) => { const p = pack.carte.lieux[a]!, q = pack.carte.lieux[b]!; return voler([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); },
+      montrer: (a, b) => {
+        const p = pack.carte.lieux[a]!, q = pack.carte.lieux[b]!, { taille: { width: w, height: h }, cadre: m } = now.current, k = cam.current.z;
+        const fits = Math.abs(p[0] - q[0]) * k < w - m.gauche - 2 * MARGE && Math.abs(p[1] - q[1]) * k < h - m.haut - m.bas - 2 * MARGE;
+        return voler(fits ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : q);
+      },
       async marcher(chemin, vers) {
         const but = pack.carte.lieux[vers]!, trace = pack.carte.traces[chemin] ?? [], [a, b] = chemin.split("~");
         if (now.current.reduced) { px.setValue(but[0]); py.setValue(but[1]); await voler(but); return; }
@@ -142,7 +146,7 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
     }, [arreter, cadrer, filer, poser, relire]);
 
     /* ---------- The drawing ---------- */
-    const pieces = useMemo(() => AtlasPartie.pieces(pack, etat), [pack, etat]), chemins = useMemo(() => AtlasPartie.chemins(pack, etat), [pack, etat]), points = useMemo(() => AtlasPartie.points(pack, etat), [pack, etat]);
+    const pieces = useMemo(() => AtlasPartie.pieces(pack, etat), [pack, etat]), marques = useMemo(() => AtlasPartie.marques(pack, etat), [pack, etat]), chemins = useMemo(() => AtlasPartie.chemins(pack, etat), [pack, etat]), points = useMemo(() => AtlasPartie.points(pack, etat), [pack, etat]);
     const dabord = useRef(new Set(pieces)).current, tailleDuPion = useMemo(() => z.interpolate({ inputRange: [0.8, 1.4], outputRange: [0.8, 1.4], extrapolate: "clamp" }), [z]);
     const pion = useMemo(() => ({ transform: [{ translateX: Animated.add(x, Animated.multiply(z, px)) }, { translateY: Animated.add(y, Animated.multiply(z, py)) }] }), [x, y, z, px, py]);
     return (
@@ -150,6 +154,7 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
         <Animated.View style={[styles.plan, { width: L, height: H, transform: [{ translateX: x }, { translateY: y }, { scale: z }] }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Image source={ATLAS_IMAGES["carte/nuit"]} style={{ width: L, height: H }} fadeDuration={0} />
           {pieces.map((nom) => <Piece key={nom} nom={nom} place={pack.carte.places[nom]!} neuve={!dabord.has(nom) && !reduced} />)}
+          {marques.flatMap((m) => m.lueurs.map((l, i) => <Lueur key={`${m.id}-${i}`} id={m.id} place={l} />))}
           {(["fait", "ferme", "suite"] as const).flatMap((e) => chemins.filter((c) => c.etat === e).map((c) => <Fil key={c.id} chemin={c} zoom={pas} />))}
           {halo ? <Halo key={halo.join()} xy={halo} onEnd={() => setHalo(null)} /> : null}
         </Animated.View>
@@ -174,6 +179,15 @@ const Fil = memo(function Fil({ chemin: { id, etat, points }, zoom }: { chemin: 
     <Svg width={width} height={height} viewBox={`${left} ${top} ${width} ${height}`} style={{ position: "absolute", left, top }} testID={`chemin-${id}`}>
       {etat === "fait" ? <><Path {...trait} stroke={colors.bg} strokeOpacity={0.55} strokeWidth={6.5 / zoom} /><Path {...trait} stroke={colors.tx} strokeWidth={3 / zoom} /></>
         : <Path {...trait} stroke={etat === "suite" ? accent : colors.tx2} strokeOpacity={etat === "suite" ? 1 : 0.7} strokeWidth={(etat === "suite" ? 4 : 3) / zoom} strokeDasharray={pointille} />}
+    </Svg>
+  );
+});
+
+/** A small light a paid choice left on the map, drawn without a picture. */
+const Lueur = memo(function Lueur({ id, place: [x, y, r] }: { id: string; place: readonly [number, number, number] }) {
+  return (
+    <Svg width={2 * r} height={2 * r} style={{ position: "absolute", left: x - r, top: y - r }} testID={`marque-${id}`}>
+      <Defs><RadialGradient id="lueur"><Stop offset="0" stopColor={colors.am} stopOpacity={1} /><Stop offset="0.7" stopColor={colors.am} stopOpacity={0} /></RadialGradient></Defs><Circle cx={r} cy={r} r={r} fill="url(#lueur)" />
     </Svg>
   );
 });

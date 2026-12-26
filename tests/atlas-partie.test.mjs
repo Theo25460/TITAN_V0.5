@@ -10,21 +10,26 @@ globalThis.TITAN_TEXTES.atlas = require("../js/textes/atlas.js");
 const t = (cle, v) => { const s = globalThis.titanTexte(`atlas.${cle}`, v); assert.ok(!s.startsWith("atlas."), `texte absent : ${s}`); assert.doesNotMatch(s, /\{\w+\}/, `valeur absente dans « ${s} »`); return s; };
 const jour = (n) => new Date(Date.UTC(2026, 11, 21) + n * 864e5).toISOString().slice(0, 10), LUNDI = jour(0);
 const seances = (...jours) => jours.map((n) => ({ jour: jour(n), minutes: 30, cree: `${jour(n)}T10:00:00.000Z` }));
-const neuve = (elan = 0) => { const p = Partie.naitre(AUBE, [], { aujourdhui: LUNDI, maintenant: `${LUNDI}T12:00:00.000Z` }); p.base.etat.elan = elan; return p; };
-const serveur = (partie) => ({ version: 1, state: partie.base.etat, since: LUNDI, startedAt: `${LUNDI}T12:00:00Z`, weeks: {}, journal: partie.base.journal });
+const neuve = (elan = 0) => { const p = Partie.naitre(AUBE, [], { aujourdhui: LUNDI }); p.base.etat.elan = elan; return p; };
+const serveur = (partie) => ({ version: 1, state: partie.base.etat, opened: LUNDI, weeks: {}, journal: partie.base.journal });
 let n = 0;
 const faire = (partie, compte, ...actions) => actions.reduce((p, action) => Partie.jouer(p, action, { id: `a${++n}`, le: LUNDI, compte }).partie, partie);
 
 test("sans compte : les jours déjà actifs donnent l'Élan, une seule fois, et une nouvelle séance donne la suite", () => {
-  const p = Partie.naitre(AUBE, seances(0, 1), { aujourdhui: jour(2), maintenant: `${jour(2)}T08:00:00.000Z` });
+  const p = Partie.naitre(AUBE, seances(0, 1), { aujourdhui: jour(2) });
   assert.equal(p.base.etat.elan, 10);
-  assert.deepEqual(p.base.livre, { [LUNDI]: 10 });
+  assert.deepEqual(p.base.livre, { [Atlas.semaineAccueil(jour(2))]: 10 }, "les jours d'avant l'ouverture : la ligne de l'accueil");
   const meme = Partie.crediter(p.base, seances(0, 1), jour(2));
   assert.equal(meme.gain, 0); assert.equal(meme.base, p.base, "rien ne change : la même base est rendue");
   const plus = Partie.crediter(p.base, seances(0, 1, 2), jour(2));
   assert.equal(plus.gain, 2); assert.equal(plus.base.etat.elan, 12);
-  assert.deepEqual(Partie.semaine(plus.base, jour(2)), { jours: 3, gagne: 12, prochain: 1 });
-  assert.deepEqual(Partie.semaine({ livre: { [LUNDI]: 14 } }, jour(6)), { jours: 5, gagne: 14, prochain: 0 }, "semaine pleine");
+  assert.deepEqual(Partie.semaine(plus.base, seances(0, 1, 2), jour(2)), { jours: 3, prochain: 1 });
+  assert.deepEqual(Partie.semaine(plus.base, seances(0, 1, 2, 3, 4, 5), jour(6)), { jours: 5, prochain: 0 }, "semaine pleine");
+  assert.deepEqual(Partie.semaine({ ouvert: LUNDI, livre: { [LUNDI]: 14 } }, seances(0), jour(6)), { jours: 1, prochain: 0 }, "ce que la semaine a déjà donné n'est pas promis deux fois");
+  // Un import après l'ouverture complète l'accueil jusqu'à quatorze, pas plus.
+  const importees = [...seances(0, 1, 2), ...Array.from({ length: 20 }, (_, i) => ({ jour: jour(-1 - i), minutes: 40, cree: `${jour(2)}T09:00:00.000Z` }))];
+  const c = Partie.crediter(plus.base, importees, jour(2));
+  assert.equal(c.gain, 4); assert.equal(Partie.crediter(c.base, importees, jour(2)).gain, 0);
 });
 
 test("avec un compte : l'action s'affiche, attend, puis devient la base ; sans compte, elle est gardée pour plus tard", () => {
@@ -85,7 +90,7 @@ test("la carte montre les pièces, les chemins et les lieux d'une partie entièr
     for (const c of Partie.chemins(AUBE, e)) assert.ok(c.points.length >= 2 && c.points.every((q) => q.length === 2), c.id);
     const pts = Partie.points(AUBE, e);
     assert.equal(pts.filter((q) => q.ici).length, 1);
-    for (const q of pts) { assert.equal(q.xy.length, 2); t(`lieu.${q.lieu}`); t(`type.${AUBE.lieux[q.lieu].type}`); if (q.vu) t(Partie.decrire(AUBE, e, q.lieu)); }
+    for (const q of pts) { assert.equal(q.xy.length, 2); t(`lieu.${q.lieu}`); t(`type.${AUBE.lieux[q.lieu].type}`); if (q.vu) Partie.decrire(AUBE, e, q.lieu).forEach((k) => t(k)); }
     for (const c of Partie.choses(AUBE, e)) if (!c.ok) assert.ok(Partie.pourquoi(AUBE, e, c.raison, t).length > 5);
     for (const s of Atlas.sorties(AUBE, e)) if (!s.ok) assert.ok(Partie.pourquoi(AUBE, e, s.raisons[0], t).length > 5);
     const i = Partie.idee(AUBE, e);
@@ -140,11 +145,38 @@ test("un geste d'épreuve annonce exactement ce qu'il fait", () => {
 
 test("ce qu'une séance rapporte se dit une fois comptée : un deuxième passage le même jour ne donne rien", () => {
   const seances = [{ id: "a", jour: "2027-01-04", minutes: 30, cree: "2027-01-04T18:00:00Z" }, { id: "b", jour: "2027-01-05", minutes: 45, cree: "2027-01-05T18:00:00Z" }, { id: "c", jour: "2027-01-05", minutes: 20, cree: "2027-01-05T20:00:00Z" }, { id: "d", jour: "2027-01-06", minutes: 5, cree: "2027-01-06T08:00:00Z" }];
-  const p = Partie.naitre(AUBE, seances, { aujourdhui: "2027-01-06", maintenant: "2027-01-06T09:00:00Z" });
+  const p = Partie.naitre(AUBE, seances, { aujourdhui: "2027-01-04" });
+  p.base = Partie.crediter(p.base, seances, "2027-01-06").base;
   assert.equal(p.base.etat.elan, 10);
   assert.equal(Partie.gain(p.base, seances, "a", "2027-01-06"), 4, "sans elle, la semaine n'a qu'un jour actif");
   assert.equal(Partie.gain(p.base, seances, "b", "2027-01-06"), null, "l'autre séance du 5 suffit déjà");
   assert.equal(Partie.gain(p.base, seances, "d", "2027-01-06"), null, "cinq minutes ne font pas un jour actif");
   assert.equal(Partie.gain(p.base, seances, "inconnue", "2027-01-06"), null);
   assert.equal(Partie.gain({ ...p.base, livre: {} }, seances, "a", "2027-01-06"), null, "le compte ne l'a pas encore comptée : rien n'est annoncé");
+});
+
+test("un choix payant se voit : une phrase de plus au lieu, et ses lueurs sur la carte", () => {
+  const [L, H] = AUBE.carte.taille;
+  for (const [id, m] of Object.entries(AUBE.carte.marques)) {
+    const e = Atlas.nouveau(AUBE), [scene, choix] = id.split("-");
+    assert.deepEqual(Partie.marques(AUBE, e), []);
+    e.regions.aube.faits[`scene.${scene}`] = choix;
+    assert.deepEqual(Partie.marques(AUBE, e).map((x) => [x.id, x.lieu]), [[id, AUBE.scenes[scene].lieu]]);
+    const dites = Partie.decrire(AUBE, e, m.lieu);
+    assert.equal(dites.at(-1), `marque.${id}`);
+    assert.ok(t(dites.at(-1)).length > 15);
+    for (const [x, y, r] of m.lueurs) assert.ok(x > 0 && x < L && y > 0 && y < H && r > 0 && r <= 30, id);
+  }
+});
+
+test("la chronique garde la région de chaque ligne : une seconde lecture s'écrit à côté", () => {
+  const p = neuve(12), base = p.base.etat;
+  p.base.etat = { ...base, region: "aube#2", regions: { ...base.regions, "aube#2": structuredClone(base.regions.aube) } };
+  assert.ok(Partie.lisible(p.base.etat));
+  const q = faire(p, false, { v: "allumer" });
+  assert.deepEqual(q.base.journal.map((x) => [x.t, x.region]), [["balise", "aube#2"]]);
+  assert.deepEqual(q.base.etat.regions.aube, base.regions.aube);
+  assert.equal(Partie.points(AUBE, q.base.etat).find((x) => x.ici).balise, true);
+  const r = faire(neuve(12), true, { v: "allumer" });
+  assert.deepEqual(Partie.projeter(r).journal.map((x) => x.region), ["aube"]);
 });

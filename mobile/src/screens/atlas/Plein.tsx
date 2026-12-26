@@ -124,18 +124,18 @@ function Creation({ vue, jouer, onFin }: Suite) {
 
 /* ---------- A trial: read the guardian, then choose ---------- */
 const signe = (n: number) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
-function Jauge({ nom, n, total, color = colors.tx }: { nom: "pas" | "souffle" | "confiance"; n: number; total: number; color?: string }) {
+function Jauge({ nom, n, total, color = colors.tx, appui = 0 }: { nom: "pas" | "souffle" | "confiance"; n: number; total: number; color?: string; /** The step from which trust is enough. */ appui?: number }) {
   return (
     <View style={{ gap: 6 }} accessible accessibilityLabel={dit("duel.jauge", { nom: dit(`duel.${nom}`), n, total })} testID={`jauge-${nom}`}>
       <Txt as="label">{dit(`duel.${nom}`)}</Txt>
-      <View style={styles.crans}>{Array.from({ length: total }, (_, i) => <View key={i} style={[styles.cran, i < n && { backgroundColor: color }]} />)}</View>
+      <View style={styles.crans}>{Array.from({ length: total }, (_, i) => <View key={i} style={[styles.cran, i < n && { backgroundColor: color }]}>{i === appui - 1 ? <View style={styles.appui} /> : null}</View>)}</View>
     </View>
   );
 }
 function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
   const insets = useSafeAreaInsets(), reduced = useReducedMotion();
   // What the trial needs is read once: winning it changes the place, not the end that is being read.
-  const { id, ep, outil, loin } = useRef((() => { const id = pack.lieux[etat.regions[pack.id]!.lieu]!.epreuve!; return { id, ep: pack.epreuves[id]!, outil: etat.outil, loin: Atlas.vrai(pack, etat, "savoir.reperage.3") ? 3 : 2 }; })()).current;
+  const { id, ep, outil, loin } = useRef((() => { const id = pack.lieux[Atlas.ici(pack, etat).lieu]!.epreuve!; return { id, ep: pack.epreuves[id]!, outil: etat.outil, loin: Atlas.vrai(pack, etat, "savoir.reperage.3") ? 3 : 2 }; })()).current;
   const [duel, setDuel] = useState<AtlasDuel>(() => Atlas.epreuveDebut(ep, outil)), [gestes, setGestes] = useState<string[]>([]), [fin, setFin] = useState<{ issue: "franchi" | "reconnu" | "rate"; events: AtlasEvent[] } | null>(null);
   const g = Atlas.annonce(ep, duel.tour), regarde = !fin && g === "regard", oeil = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (reduced) oeil.setValue(regarde ? 1 : 0); else Animated.timing(oeil, { toValue: regarde ? 1 : 0, duration: motion.ridge, useNativeDriver: true }).start(); }, [regarde, reduced, oeil]);
@@ -178,10 +178,10 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
           <>
             <View accessibilityLiveRegion="polite" style={{ gap: 4 }} testID="atlas-geste">
               <Txt as="opening" accessibilityRole="text">{dit(`geste.${g}`)}</Txt>
-              <Txt>{gestes.length ? dit(`gesteAide.${g}`) : `${dit(`gesteAide.${g}`)} ${dit("duel.regle")}`}</Txt>
+              <Txt>{[dit(`gesteAide.${g}`), AtlasPartie.consigne(ep, duel, dit)].filter(Boolean).join(" ")}</Txt>
               {apres.map((x) => <Txt key={x} as="secondary">{x}</Txt>)}
             </View>
-            <Jauge nom="pas" n={duel.pas} total={ep.pas} color={colors.am} />
+            <Jauge nom="pas" n={duel.pas} total={ep.pas} color={colors.am} appui={ep.appui} />
             <View style={{ flexDirection: "row", gap: 18 }}><View style={{ flex: 3 }}><Jauge nom="souffle" n={duel.souffle} total={ep.souffle} /></View><View style={{ flex: 2 }}><Jauge nom="confiance" n={duel.confiance} total={ep.confiance} color={spaces.aventure.accent} /></View></View>
             <View style={styles.coups}>
               {coups.map((c, i) => {
@@ -210,6 +210,7 @@ const styles = StyleSheet.create({
   haut: { position: "absolute", left: 0, right: 0, top: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, paddingHorizontal: layout.margin, paddingBottom: 40 },
   crans: { flexDirection: "row", gap: 4 },
   cran: { flex: 1, height: 8, borderRadius: 8 / 2, backgroundColor: colors.bg4 },
+  appui: { position: "absolute", left: 0, right: 0, top: 11, height: 2, backgroundColor: spaces.aventure.accent },
   coups: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   coup: { flexGrow: 1, flexBasis: "45%", minHeight: 64, justifyContent: "center", gap: 2, paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.r2, backgroundColor: colors.bg2, overflow: "hidden" },
   seul: { flexBasis: "100%" },

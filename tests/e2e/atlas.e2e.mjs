@@ -163,6 +163,7 @@ test("une épreuve se gagne avec les gestes annoncés, et son issue est la même
     await feuilleDuLieu(page).locator('[data-at="epreuve"]').click();
     const duel = plein(page, "epreuve");
     await duel.locator("[data-coup]").first().waitFor();
+    assert.match(await duel.locator(".at-geste").innerText(), /Fais \d+ pas, ou gagne sa confiance après \d+ pas au moins\./);
     await axe(page, "épreuve");
     await tient(page, "épreuve");
     for (const g of gestes) await duel.locator(`[data-coup="${g}"]`).click();

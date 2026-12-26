@@ -64,9 +64,23 @@ export function gagner(ep, outil = null, voulu = null) {
   return f(Atlas.epreuveDebut(ep, outil));
 }
 
+/** Les 81 réactions fixes : toujours le même geste devant la même annonce (rafale, calme, regard, ronces), souffler quand le souffle manque. */
+export function reactions() {
+  const G = ["avancer", "tenir", "souffler"], out = [];
+  for (const rafale of G) for (const calme of G) for (const regard of G) for (const ronces of G) {
+    const choix = { rafale, calme, regard, ronces };
+    out.push({ nom: `${rafale} ${calme} ${regard} ${ronces}`, jouer(ep) {
+      let e = Atlas.epreuveDebut(ep), fin = null;
+      while (!(fin = Atlas.issue(ep, e))) { const g = choix[Atlas.annonce(ep, e.tour)]; e = Atlas.epreuveTour(ep, e, Atlas.permis(ep, e, g) ? g : "souffler"); }
+      return fin;
+    } });
+  }
+  return out;
+}
+
 /** Le chemin le moins cher vers chaque lieu joignable, premier pas compris. */
 export function routes(pack, s) {
-  const depart = Atlas.sorties(pack, s).length ? s.regions[pack.id].lieu : null, d = { [depart]: { cout: 0, pas: [] } }, file = [depart];
+  const depart = Atlas.sorties(pack, s).length ? Atlas.ici(pack, s).lieu : null, d = { [depart]: { cout: 0, pas: [] } }, file = [depart];
   while (file.length) {
     file.sort((x, y) => d[x].cout - d[y].cout || d[x].pas.length - d[y].pas.length);
     const u = file.shift();
@@ -81,7 +95,7 @@ export function routes(pack, s) {
 
 /** Ce qu'il reste à faire à un lieu, dans l'ordre où le robot le ferait. Rend des actions prêtes à jouer. */
 function aFaire(pack, s, style) {
-  const g = Atlas.gestes(pack, s), out = [], lieu = s.regions[pack.id].lieu;
+  const g = Atlas.gestes(pack, s), out = [], lieu = Atlas.ici(pack, s).lieu;
   for (const id of g.scenes) {
     const r = Atlas.reponses(pack, s, id).filter((x) => !x.attendre), choix = r[style.choix % r.length] || r[0];
     if (!choix || (choix.cout && !style.complet && !choix.construire)) continue;
@@ -115,7 +129,7 @@ export function jouer(pack, etat, style) {
       continue;
     }
     // Rien ici : aller au plus proche lieu où il reste quelque chose, chemins compris quand on veut tout voir.
-    const d = routes(pack, s), but = Object.keys(d).filter((l) => l && l !== s.regions[pack.id].lieu && reste(pack, s, l, style)).sort((x, y) => d[x].cout - d[y].cout || (x < y ? -1 : 1))[0];
+    const d = routes(pack, s), but = Object.keys(d).filter((l) => l && l !== Atlas.ici(pack, s).lieu && reste(pack, s, l, style)).sort((x, y) => d[x].cout - d[y].cout || (x < y ? -1 : 1))[0];
     if (!but) {
       if (!style.complet) return { etat: s, joue, manque: false };
       const ferme = Object.keys(d).flatMap((l) => Atlas.sorties(pack, s, l).filter((o) => o.ok && !o.ouvert).map((o) => ({ l, id: o.id, cout: o.cout })))[0];
@@ -133,8 +147,8 @@ export function jouer(pack, etat, style) {
 }
 function reste(pack, s, lieu, style) {
   const la = JSON.parse(JSON.stringify(s));
-  la.regions[pack.id].lieu = lieu;
-  la.regions[pack.id].faits[`vu.${lieu}`] = 1;
+  Atlas.ici(pack, la).lieu = lieu;
+  Atlas.ici(pack, la).faits[`vu.${lieu}`] = 1;
   return (style.complet && !Atlas.vrai(pack, s, `vu.${lieu}`)) || aFaire(pack, la, style).length > 0;
 }
 

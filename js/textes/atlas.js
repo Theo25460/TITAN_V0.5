@@ -74,6 +74,16 @@
       cercle: "Les dix pierres gardent la chaleur du jour.",
       porte: "La porte est ouverte. Derrière, il y a la mer."
     },
+    marque: {
+      "lucioles-ouvrir": "Des lucioles bordent le chemin des deux côtés.",
+      "lucioles-suspendre": "Le bocal pend près de la balise, et les lucioles y rentrent.",
+      "roue-ensemble": "Deux lampes brûlent près de la roue : la sienne et la tienne.",
+      "roue-laisser": "Une seule lampe brûle près de la roue. Balt n’a plus besoin d’aide.",
+      "pierres-soleil": "Au matin, elle va jusqu’au hameau.",
+      "pierres-porte": "Elle monte vers le cercle et la porte.",
+      "lettres-donner": "Isaure garde une lampe allumée pour Aurel.",
+      "lettres-bruler": "Sur la place, il reste un rond de cendres tièdes."
+    },
     ouvrage: {
       puits: "Relever le puits",
       salle: "Rouvrir la salle commune",
@@ -441,7 +451,11 @@
       puis: "Puis : {geste}",
       tour: "Tour {n} sur {total}",
       jauge: "{nom} : {n} sur {total}",
-      regle: "Fais assez de pas, ou gagne sa confiance.",
+      regle: "Fais {pas} pas, ou gagne sa confiance après {appui} pas au moins.",
+      presque: {
+        un: "Il te fait confiance. Encore {n} pas vers lui.",
+        plusieurs: "Il te fait confiance. Encore {n} pas vers lui."
+      },
       franchi: "Tu es passé.",
       franchiSuite: "Tu as franchi le passage, pas après pas.",
       reconnu: "Il te reconnaît.",

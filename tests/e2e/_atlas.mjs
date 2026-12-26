@@ -35,7 +35,7 @@ function serveurAtlas({ depart, mode }) {
           ecrire(s);
         } catch (e) { return { data: null, error: { code: "22023", message: e.code } }; }
       }
-      return { data: structuredClone({ version: 1, state: s.etat, since: A.lundi(jour), startedAt: `${jour}T00:00:00Z`, today: jour, weeks: { [A.lundi(jour)]: 15 }, journal: s.journal }), error: null };
+      return { data: structuredClone({ version: 1, state: s.etat, opened: A.lundi(jour), today: jour, weeks: { [A.lundi(jour)]: 14 }, journal: s.journal }), error: null };
     };
     const r = faire(), q = { setHeader: () => q, then: (oui, non) => r.then(oui, non), catch: (non) => r.catch(non) };
     return q;

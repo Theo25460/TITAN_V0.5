@@ -2,7 +2,8 @@
    Sans interface et sans réseau : le site et l'application s'en servent tous les deux (copie dans mobile/src/core/web/).
 
    Une partie : { base, file, actes }
-   - base : ce que le serveur a confirmé, ou la vérité de l'appareil pour une personne sans compte. { etat, depuis, commence, livre, journal } ;
+   - base : ce que le serveur a confirmé, ou la vérité de l'appareil pour une personne sans compte. { etat, ouvert, livre, journal },
+     où « ouvert » est le jour où la personne a ouvert l'Atlas ;
    - file : les actions jouées ici et pas encore confirmées, dans l'ordre : [{ id, action, le }] ;
    - actes : sans compte seulement, tout ce qui a été joué, pour le rejouer à la création du compte.
    Une action s'affiche tout de suite. Si le serveur la refuse, elle disparaît, et ses conséquences avec elle : l'Élan revient de lui-même. */
@@ -12,34 +13,37 @@
   const JOURNAL_MAX = 400;
 
   /** Sans compte : une partie neuve, avec l'Élan des jours déjà actifs. */
-  function naitre(pack, seances, { aujourdhui, maintenant }) {
-    const base = { etat: A().nouveau(pack), depuis: A().depart(seances, aujourdhui), commence: maintenant, livre: {}, journal: [] };
+  function naitre(pack, seances, { aujourdhui }) {
+    const base = { etat: A().nouveau(pack), ouvert: aujourdhui, livre: {}, journal: [] };
     return { base: crediter(base, seances, aujourdhui).base, file: [], actes: [] };
   }
+  const valeurs = (base, seances, aujourdhui) => A().cibles(A().semaines(seances, { ouvert: base.ouvert, aujourdhui }), base.ouvert);
   /** Sans compte : les comptes d'Élan mis d'accord avec les séances de l'appareil. */
   function crediter(base, seances, aujourdhui) {
-    const actifs = A().semaines(seances, { depuis: base.depuis, commence: base.commence, aujourdhui });
-    const r = A().solder(base.livre, actifs, base.etat.elan, aujourdhui), gain = r.elan - base.etat.elan;
+    const r = A().solder(base.livre, valeurs(base, seances, aujourdhui), base.etat.elan, aujourdhui), gain = r.elan - base.etat.elan;
     return { base: r.mouvements.length ? { ...base, livre: r.livre, etat: { ...base.etat, elan: r.elan } } : base, gain };
   }
-  /** Ce qu'une séance ajoute à sa semaine. Null tant que la base ne l'a pas comptée, ou si elle n'ajoute rien (un jour déjà actif, une semaine pleine).
+  /** Ce qu'une séance ajoute. Null tant que la base ne l'a pas comptée, ou si elle n'ajoute rien (un jour déjà actif, une semaine pleine).
       Une séance : { id, jour, minutes, cree }. */
   function gain(base, seances, id, aujourdhui) {
     const x = seances.find((l) => l.id === id);
     if (!x) return null;
-    const semaine = A().lundi(x.jour), jours = (liste) => (A().semaines(liste, { depuis: base.depuis, commence: base.commence, aujourdhui })[semaine] || []).length;
-    const avec = A().elanDe(jours(seances)), n = avec - A().elanDe(jours(seances.filter((l) => l !== x)));
-    return n > 0 && (base.livre[semaine] || 0) >= avec ? n : null;
+    // Une séance ne change qu'une ligne du livre : sa semaine, ou l'accueil si elle date d'avant l'ouverture.
+    const ligne = x.jour < base.ouvert ? A().semaineAccueil(base.ouvert) : A().lundi(x.jour);
+    const avec = valeurs(base, seances, aujourdhui)[ligne] || 0, n = avec - (valeurs(base, seances.filter((l) => l !== x), aujourdhui)[ligne] || 0);
+    return n > 0 && (base.livre[ligne] || 0) >= avec ? n : null;
   }
   /** Un état que cet écran sait montrer : sa région est connue ici, et la partie y est. */
-  const lisible = (etat) => Boolean(etat && typeof etat === "object" && etat.regions?.[etat.region] && A().paquets[etat.region]);
+  const lisible = (etat) => Boolean(etat && typeof etat === "object" && etat.regions?.[etat.region] && paquet(etat));
   /** La réponse du serveur devient la base ; null si elle n'est pas lisible. */
   function lireServeur(vue) {
     if (!lisible(vue?.state)) return null;
-    return { etat: vue.state, depuis: String(vue.since || ""), commence: String(vue.startedAt || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [] };
+    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [] };
   }
 
-  const paquet = (etat) => A().paquets[etat.region];
+  const paquet = (etat) => A().paquets[A().nomRegion(etat.region)];
+  /** Une ligne de la chronique. Elle garde sa région : une autre région, ou une seconde lecture, s'écrit à côté. */
+  const ligneDe = (r, le) => ({ ...r.note, region: r.etat.region, le, n: -r.cout });
   /** L'état affiché : la base, puis chaque action en attente. Une action devenue impossible est écartée et rendue dans « perdues ». */
   function projeter({ base, file }) {
     let etat = base.etat;
@@ -49,7 +53,7 @@
         const r = A().agir(pack, etat, x.action);
         etat = r.etat;
         gardees.push(x);
-        if (r.note) notes.unshift({ ...r.note, le: x.le, n: -r.cout, attend: true });
+        if (r.note) notes.unshift({ ...ligneDe(r, x.le), attend: true });
       } catch (e) { perdues.push({ ...x, code: e.code || "ATLAS_INCONNU" }); }
     }
     return { pack, etat, journal: [...notes, ...base.journal], gardees, perdues };
@@ -58,7 +62,7 @@
   function jouer(partie, action, { id, le, compte }) {
     const vu = projeter(partie), r = A().agir(vu.pack, vu.etat, action);
     if (compte) return { partie: { ...partie, file: [...vu.gardees, { id, action, le }] }, evenements: r.evenements, cout: r.cout };
-    const journal = r.note ? [{ ...r.note, le, n: -r.cout }, ...partie.base.journal].slice(0, JOURNAL_MAX) : partie.base.journal;
+    const journal = r.note ? [ligneDe(r, le), ...partie.base.journal].slice(0, JOURNAL_MAX) : partie.base.journal;
     return { partie: { ...partie, base: { ...partie.base, etat: r.etat, journal }, actes: [...(partie.actes || []), { id, action, le }] }, evenements: r.evenements, cout: r.cout };
   }
   /** Le compte vient d'être créé sur cet appareil : ce que le visiteur a joué part au serveur, si l'Atlas du compte n'a encore rien reçu. */
@@ -86,6 +90,8 @@
     }
     return [...bas, ...haut];
   }
+  /** Ce que les choix payants ont laissé, sur la carte et dans la phrase de leur lieu : [{ id, lieu, lueurs }]. */
+  const marques = (pack, etat) => Object.entries(pack.carte.marques || {}).filter(([, m]) => A().si(pack, etat, m.si)).map(([id, m]) => ({ id, lieu: m.lieu, lueurs: m.lueurs }));
   const trace = (pack, id) => pack.carte.traces[id] || id.split("~").map((l) => pack.carte.lieux[l]);
   /** Les chemins dessinés : « fait » (ouvert), « suite » (possible d'ici), « ferme » (d'ici, mais bloqué). */
   function chemins(pack, etat) {
@@ -95,7 +101,7 @@
   }
   /** Les lieux dessinés, et ce qu'un toucher y fait. */
   function points(pack, etat) {
-    const r = etat.regions[pack.id], d = new Map(A().sorties(pack, etat).map((s) => [s.vers, s])), rel = new Set(A().relais(pack, etat));
+    const r = A().ici(pack, etat), d = new Map(A().sorties(pack, etat).map((s) => [s.vers, s])), rel = new Set(A().relais(pack, etat));
     const longuevue = etat.talisman === "longuevue", boussole = etat.talisman === "boussole" ? prochaineBalise(pack, etat) : "";
     const out = [];
     for (const lieu of Object.keys(pack.lieux)) {
@@ -119,7 +125,7 @@
   }
   /** La balise éteinte la plus proche, à vol d'oiseau. */
   function prochaineBalise(pack, etat) {
-    const L = pack.carte.lieux, ici = L[etat.regions[pack.id].lieu];
+    const L = pack.carte.lieux, ici = L[A().ici(pack, etat).lieu];
     return Object.keys(pack.lieux).filter((l) => pack.lieux[l].balise && !A().vrai(pack, etat, `balise.${l}`) && L[l] !== ici)
       .sort((x, y) => Math.hypot(L[x][0] - ici[0], L[x][1] - ici[1]) - Math.hypot(L[y][0] - ici[0], L[y][1] - ici[1]))[0] || "";
   }
@@ -127,7 +133,7 @@
   /* ------------------------------------------------------------------ ce qu'il y a à faire ici */
   /** Les actions du lieu, la plus importante d'abord. « ok » : permise ; « riche » : l'Élan suffit ; « raison » : le premier motif de refus. */
   function choses(pack, etat) {
-    const g = A().gestes(pack, etat), lieu = etat.regions[pack.id].lieu, out = [];
+    const g = A().gestes(pack, etat), lieu = A().ici(pack, etat).lieu, out = [];
     const ligne = (k, x) => out.push({ k, ok: true, raison: null, ...x, riche: etat.elan >= (x.cout || 0) });
     for (const id of g.scenes) ligne("scene", { id, qui: pack.scenes[id].qui, cout: 0 });
     // Un chantier dont quelqu'un parle ici se décide en lui parlant.
@@ -160,12 +166,11 @@
     for (let i = 1; i <= 7; i++) if (actif(new Date((n - i) * 864e5).toISOString().slice(0, 10))) charge++;
     return { scene: (n % 7) + 1, dabord: charge >= 5 };
   }
-  /** Ce que donne le prochain jour actif de cette semaine, et les jours déjà comptés. */
-  function semaine(base, aujourdhui) {
-    const elan = base.livre[A().lundi(aujourdhui)] || 0;
-    let n = 0;
-    while (n < A().SEMAINE.length && A().elanDe(n) < elan) n++;
-    return { jours: n, gagne: elan, prochain: A().elanDuJour(n + 1) };
+  /** Les jours actifs de cette semaine, et ce que donnera le prochain. Ce que la semaine a déjà donné n'est pas promis deux fois. */
+  function semaine(base, seances, aujourdhui) {
+    const lundi = A().lundi(aujourdhui), jours = A().semaines(seances, { ouvert: base.ouvert, aujourdhui })[lundi] || [], n = jours.length;
+    const avant = A().elanDe(jours.filter((j) => j < base.ouvert).length), acquis = Math.max(A().elanDe(n) - avant, base.livre[lundi] || 0);
+    return { jours: Math.min(n, A().SEMAINE.length), prochain: Math.max(0, A().elanDe(n + 1) - avant - acquis) };
   }
 
   /* ------------------------------------------------------------------ la chronique, en mots */
@@ -180,8 +185,9 @@
     return note.t === "raccourci" ? t("journal.raccourci") : "";
   }
   const bas = (s) => s.charAt(0).toLowerCase() + s.slice(1);
-  /** La clé de la phrase d'un lieu : ce qu'il est, ou ce qu'il est devenu, dans la manière choisie. */
-  function decrire(pack, etat, lieu) {
+  /** Les clés des phrases d'un lieu : ce qu'il est ou ce qu'il est devenu, dans la manière choisie, puis ce que les choix y ont laissé. */
+  const decrire = (pack, etat, lieu) => [visage(pack, etat, lieu), ...marques(pack, etat).filter((m) => m.lieu === lieu).map((m) => `marque.${m.id}`)];
+  function visage(pack, etat, lieu) {
     if (!pack.lieux[lieu].releve?.length || A().etatDuLieu(pack, etat, lieu) !== "releve") return `vue.${lieu}`;
     const o = Object.keys(pack.ouvrages).find((k) => pack.ouvrages[k].lieu === lieu && pack.ouvrages[k].choix && A().vrai(pack, etat, `ouvrage.${k}`));
     return o ? `refait.${lieu}-${A().faits(pack, etat)[`ouvrage.${o}`]}` : `refait.${lieu}`;
@@ -198,7 +204,13 @@
     return t(`ferme.${m.cle}`, m.n ? { n: m.n, count: m.n } : undefined);
   }
 
-  const api = { JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, pourquoi };
+  /** Ce qu'il faut pour gagner, au premier tour ; puis, quand la confiance est là, les pas qui manquent encore pour être reconnu. */
+  function consigne(ep, duel, t) {
+    if (!duel.tour) return t("duel.regle", { pas: ep.pas, appui: ep.appui });
+    const n = ep.appui - duel.pas;
+    return duel.confiance >= ep.confiance && n > 0 ? t("duel.presque", { n, count: n }) : "";
+  }
+  const api = { JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, marques, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, consigne, pourquoi };
   root.TitanAtlasPartie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

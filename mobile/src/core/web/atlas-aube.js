@@ -81,12 +81,12 @@
       archive: { lieu: "archive", cout: 5, choix: { tuiles: {}, verre: {}, chaume: { si: ["savoir.ouvrage.1"] } } },
     },
 
-    // Deux façons de gagner : « pas » (franchir) ou « confiance » (être reconnu).
+    // Deux façons de gagner : « pas » (franchir), ou « confiance » une fois « appui » pas faits (être reconnu).
     epreuves: {
-      renard: { tours: 7, pas: 6, confiance: 2, depart: 3, souffle: 6, suite: ["rafale", "calme", "regard"] },
-      cerf: { tours: 10, pas: 7, confiance: 3, depart: 3, souffle: 6, suite: ["regard", "rafale", "ronces", "calme"], donne: ["graine"] },
-      pierres: { tours: 10, pas: 7, confiance: 4, depart: 3, souffle: 6, suite: ["rafale", "regard", "ronces", "calme", "regard"] },
-      veilleur: { gardien: true, tours: 13, pas: 14, confiance: 4, depart: 3, souffle: 6, suite: ["calme", "regard", "calme", "ronces", "regard", "rafale"] },
+      renard: { tours: 7, pas: 6, confiance: 2, appui: 2, depart: 3, souffle: 6, suite: ["rafale", "calme", "regard"] },
+      cerf: { tours: 10, pas: 7, confiance: 3, appui: 2, depart: 3, souffle: 6, suite: ["regard", "rafale", "ronces", "calme"], donne: ["graine"] },
+      pierres: { tours: 10, pas: 8, confiance: 2, appui: 6, depart: 3, souffle: 6, suite: ["rafale", "regard", "ronces", "calme", "regard"] },
+      veilleur: { gardien: true, tours: 13, pas: 14, confiance: 4, appui: 4, depart: 3, souffle: 6, suite: ["calme", "regard", "calme", "ronces", "regard", "rafale"] },
     },
 
     objets: {
@@ -98,6 +98,7 @@
     },
 
     // « auto » : la scène s'ouvre en arrivant. « discret » : rien ne l'annonce, il faut regarder le lieu.
+    // Une réponse qui coûte de l'Élan laisse toujours une trace : « carte.marques », ou « suite », la région qui la relira (tools/atlas/controle.mjs).
     // Une réponse « attendre » ferme la scène sans rien décider ; « construire » bâtit l'ouvrage au lieu de noter une réponse.
     scenes: {
       debut: { lieu: "hameau", qui: "isaure", image: "debut", auto: true, reponses: { commencer: {}, passeurs: {} } },
@@ -130,7 +131,7 @@
       gorge: { lieu: "gorge", image: "bivouac", auto: true, donne: ["lettres", "cloche"], reponses: { ramasser: {} } },
       barque: { lieu: "ponton", image: "belvedere", si: ["ouvrage.barque"], donne: ["lettres"], reponses: { ramasser: {} } },
       vigie: { lieu: "vigie", image: "belvedere", si: ["epreuve.vigie"], donne: ["lettres"], reponses: { ramasser: {} } },
-      lettres: { lieu: "hameau", qui: "isaure", image: "debut", si: ["scene.gorge", "scene.barque", "scene.vigie"], reponses: { donner: { cout: 4 }, bruler: { cout: 4 } } },
+      lettres: { lieu: "hameau", qui: "isaure", image: "debut", si: ["scene.gorge", "scene.barque", "scene.vigie"], reponses: { donner: { cout: 4, suite: "cime" }, bruler: { cout: 4, suite: "cime" } } },
       cercle: { lieu: "cercle", image: "cercle", auto: true, si: ["!epreuve.cercle"], reponses: { observer: {} } },
       porte: { lieu: "porte", qui: "veilleur", image: "porte", auto: true, si: ["!epreuve.porte"], reponses: { tenir: {} } },
       ouvert: { lieu: "porte", qui: "veilleur", image: "ouvert", auto: true, si: ["balise.porte"], donne: ["broche"], reponses: { page: {}, mer: {} } },
@@ -172,6 +173,17 @@
     carte: {
       places: {"hameau": [946.4, 813.6, 528.0, 528.0], "hameau-r": [1078.4, 937.6, 264.0, 264.0], "pont": [1186.4, 820.8, 432.0, 432.0], "pont-r": [1266.4, 892.8, 272.0, 272.0], "halte": [1318.4, 686.4, 432.0, 432.0], "halte-r": [1434.4, 794.4, 200.0, 200.0], "clairiere": [768.0, 929.6, 432.0, 432.0], "clairiere-r": [884.0, 1037.6, 200.0, 200.0], "refuge": [509.6, 888.8, 432.0, 432.0], "refuge-r": [625.6, 996.8, 200.0, 200.0], "refuge-ardoises": [625.6, 996.8, 200.0, 200.0], "refuge-mousse": [625.6, 996.8, 200.0, 200.0], "guet": [276.0, 921.6, 432.0, 432.0], "guet-r": [392.0, 1029.6, 200.0, 200.0], "ponton": [885.6, 716.8, 432.0, 432.0], "ponton-r": [1001.6, 824.8, 200.0, 200.0], "ilot": [657.6, 750.4, 432.0, 432.0], "ilot-r": [773.6, 858.4, 200.0, 200.0], "passerelle": [380.8, 812.8, 432.0, 432.0], "montee": [92.8, 624.8, 432.0, 432.0], "montee-r": [208.8, 732.8, 200.0, 200.0], "belvedere": [0.0, 396.0, 380.0, 432.0], "belvedere-r": [64.0, 504.0, 200.0, 200.0], "escalier": [236.8, 242.4, 432.0, 432.0], "corniche": [516.8, 190.4, 432.0, 432.0], "cascade": [1052.8, 177.6, 432.0, 432.0], "atelier": [1392.0, 244.0, 432.0, 432.0], "atelier-r": [1508.0, 352.0, 200.0, 200.0], "gue": [1352.0, 462.4, 432.0, 432.0], "pre": [1566.4, 296.0, 432.0, 432.0], "pre-r": [1682.4, 404.0, 200.0, 200.0], "archive": [1553.6, 454.4, 432.0, 432.0], "archive-r": [1669.6, 562.4, 200.0, 200.0], "archive-verre": [1669.6, 562.4, 200.0, 200.0], "archive-chaume": [1669.6, 562.4, 200.0, 200.0], "vigie": [1608.0, 768.8, 432.0, 432.0], "vigie-r": [1724.0, 876.8, 200.0, 200.0], "gorge": [1236.8, 944.8, 432.0, 420.8], "cercle": [1608.0, 145.6, 432.0, 432.0], "cercle-r": [1724.0, 253.6, 200.0, 200.0], "porte": [1777.6, 20.0, 270.4, 432.0], "porte-r": [1857.6, 92.0, 190.4, 272.0]},
       taille: [2048, 1366],
+      // Ce que laisse un choix payant : une phrase de plus au lieu (atlas.marque.…), et des lueurs sur la carte [x, y, rayon].
+      marques: {
+        "lucioles-ouvrir": { lieu: "montee", si: ["scene.lucioles=ouvrir"], lueurs: [[286, 838, 8], [268, 826, 7], [251, 818, 8], [235, 801, 7], [219, 797, 6], [203, 781, 8], [185, 783, 7], [167, 776, 6], [149, 791, 8], [128, 790, 6], [104, 797, 7], [303, 868, 7], [281, 863, 8], [259, 873, 6], [238, 881, 8], [218, 887, 7], [208, 908, 6], [190, 926, 8], [170, 951, 6]] },
+        "lucioles-suspendre": { lieu: "montee", si: ["scene.lucioles=suspendre"], lueurs: [[343, 828, 30], [356, 812, 7], [330, 846, 6], [362, 838, 7]] },
+        "roue-ensemble": { lieu: "atelier", si: ["scene.roue=ensemble"], lueurs: [[1566, 441, 15], [1568, 464, 15]] },
+        "roue-laisser": { lieu: "atelier", si: ["scene.roue=laisser"], lueurs: [[1567, 453, 22]] },
+        "pierres-soleil": { lieu: "pre", si: ["scene.pierres=soleil"], lueurs: [[1762, 512, 18], [1751, 531, 14], [1737, 553, 12], [1721, 577, 10], [1703, 603, 8]] },
+        "pierres-porte": { lieu: "pre", si: ["scene.pierres=porte"], lueurs: [[1795, 490, 18], [1803, 469, 14], [1810, 447, 12], [1815, 424, 10], [1819, 400, 8]] },
+        "lettres-donner": { lieu: "hameau", si: ["scene.lettres=donner"], lueurs: [[1186, 1072, 16], [1172, 1080, 10]] },
+        "lettres-bruler": { lieu: "hameau", si: ["scene.lettres=bruler"], lueurs: [[1170, 1106, 20], [1170, 1106, 9]] },
+      },
       lieux: {
       hameau: [1211, 1078],
       pont: [1403, 1037],

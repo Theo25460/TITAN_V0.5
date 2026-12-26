@@ -52,24 +52,35 @@ begin
   assert pg_temp.err('select public.titan_atlas_v1()') = 'AUTH_REQUIRED', 'nobody without an account';
 end $$;
 
--- 3. The first visit: the week of the last active day counts, the older ones do not; ten minutes make a day; TITAN+ and effort change nothing.
+-- 3. The first visit: the active days of the past thirty days give fourteen at most; ten minutes make a day; TITAN+ and effort change nothing.
+create function pg_temp.welcome(p_opened date default pg_temp.today()) returns text language sql as $$ select private.titan_atlas_week(p_opened - 30)::text $$;
 do $$
-declare u uuid := pg_temp.player(); e uuid := pg_temp.player(); r jsonb; m date := pg_temp.monday(1);
+declare u uuid := pg_temp.player(); e uuid := pg_temp.player(); r jsonb; m date := pg_temp.monday(1); k integer;
 begin
   perform pg_temp.session(u, m - 5, 60), pg_temp.session(u, m, 30), pg_temp.session(u, m + 1, 9), pg_temp.session(u, m + 2, 10), pg_temp.session(u, m + 2, 90);
   perform pg_temp.session(e, m, 240), pg_temp.session(e, m + 3, 240);
   update public.profiles set is_elite = true, elite_ends_at = now() + interval '30 days' where id = e;
   perform pg_temp.as_user(u);
   r := public.titan_atlas_v1();
-  assert (r #>> '{state,elan}')::int = 10, 'two active days of last week: 6 + 4, got ' || (r #>> '{state,elan}');
-  assert r ->> 'since' = m::text and r -> 'weeks' = jsonb_build_object(m, 10), 'counted from the Monday of that week: ' || r::text;
+  assert (r #>> '{state,elan}')::int = 14, 'two active days of last week and one of the week before: 6 + 4 + 6, fourteen at most, got ' || (r #>> '{state,elan}');
+  assert r ->> 'opened' = pg_temp.today()::text and r -> 'weeks' = jsonb_build_object(pg_temp.welcome(), 14), 'one line, before every other week: ' || r::text;
   assert r #>> '{state,regions,aube,lieu}' = 'hameau' and r -> 'journal' = '[]'::jsonb, 'at the hamlet, with an empty chronicle';
-  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 10, 'a second visit gives nothing more';
+  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 14, 'a second visit gives nothing more';
   perform pg_temp.as_user(e);
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 10, 'the same with TITAN+ and four times the minutes';
   perform pg_temp.as_user(pg_temp.player());
   r := public.titan_atlas_v1();
-  assert (r #>> '{state,elan}')::int = 0 and r ->> 'since' = pg_temp.monday()::text, 'a new account starts at zero, from this week';
+  assert (r #>> '{state,elan}')::int = 0 and r ->> 'opened' = pg_temp.today()::text, 'a new account starts at zero, from today';
+  -- The Atlas is opened first, then a month arrives from a watch: it completes the fourteen and adds nothing else.
+  for k in 1..extract(isodow from pg_temp.today())::integer - 1 loop perform pg_temp.session(e, pg_temp.today() - k, 60); end loop;
+  foreach k in array array[9, 13, 16, 20, 25, 30] loop perform pg_temp.session(e, pg_temp.today() - k, 60, now()); end loop;
+  perform pg_temp.as_user(e);
+  r := public.titan_atlas_v1();
+  assert (r #>> '{state,elan}')::int = 14 and r -> 'weeks' = jsonb_build_object(pg_temp.welcome(), 14), 'a month imported after the opening: ' || r::text;
+  -- Today is after the opening: it counts in full, at its rank in the week.
+  perform pg_temp.session(e, pg_temp.today(), 30);
+  k := extract(isodow from pg_temp.today())::integer;
+  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 14 + private.titan_atlas_week_elan(k) - private.titan_atlas_week_elan(k - 1), 'day ' || k || ' of its week';
 end $$;
 
 -- 4. The weekly scale, a late entry, a withdrawn session: never a debt, never given twice.
@@ -79,7 +90,7 @@ begin
   assert array(select private.titan_atlas_week_elan(n) from generate_series(-1, 7) n) = array[0, 0, 6, 10, 12, 13, 14, 14, 14], '6, 4, 2, 1, 1, then nothing';
   perform pg_temp.session(u, m, 30);
   perform pg_temp.as_user(u);
-  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 6, 'one day';
+  assert (public.titan_atlas_v1(m) #>> '{state,elan}')::int = 6, 'one day';
   for d in 1..6 loop ids := ids || pg_temp.session(u, m + d, 20, now()); end loop;
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 14, 'seven days, entered later: the whole week is 14';
   update public.training_logs set archived_at = now() where id = any (ids);
@@ -98,7 +109,8 @@ begin
   k := pg_temp.session(u, pg_temp.today() - 31, 40, now() + interval '1 second');
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 3, 'thirty-one days late: nothing';
   perform pg_temp.session(u, pg_temp.today() - 29, 40, now() + interval '1 second');
-  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 9, 'twenty-nine days late, entered after the first visit: counted';
+  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 9, 'twenty-nine days late, before the opening: six, in the line of the welcome';
+  assert (select days from private.atlas_elan where user_id = u and week = pg_temp.welcome(m)::date) = array[pg_temp.today() - 29], 'a day is written on one line only';
   -- A flagged session counts for nothing.
   k := pg_temp.session(u, pg_temp.monday(1), 40);
   update public.training_logs set is_suspicious = true where id = k;
@@ -165,7 +177,8 @@ begin
     and not exists (select 1 from private.atlas_elan where user_id = u) and not exists (select 1 from private.atlas_marks where user_id = u), 'nothing stays after the account';
 end $$;
 
--- 6 bis. A game begun without an account: its weeks count when the Atlas of the account is born, thirty days back at most, once, never invented.
+-- 6 bis. A game begun without an account: its days count in full since its opening when the Atlas of the account is born, thirty days back at most, once,
+-- never invented.
 do $$
 declare u uuid := pg_temp.player(); v uuid := pg_temp.player(); w uuid := pg_temp.player(); p uuid; k integer;
 begin
@@ -174,15 +187,32 @@ begin
     for k in 1..3 loop perform pg_temp.session(p, pg_temp.monday(k) + 5, 30, now() - interval '1 minute'), pg_temp.session(p, pg_temp.monday(k) + 6, 30, now() - interval '1 minute'); end loop;
   end loop;
   perform pg_temp.as_user(u);
-  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 10, 'nothing said: the last active week';
-  assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 10, 'said too late: nothing changes';
+  assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 14, 'nothing said: fourteen at most';
+  assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 14, 'said too late: nothing changes';
   perform pg_temp.as_user(v);
   assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 30, 'the three weeks of the game';
   assert (public.titan_atlas_v1(pg_temp.monday(3)) #>> '{state,elan}')::int = 30, 'once';
-  assert (select since from private.atlas_state where user_id = v) = pg_temp.monday(3), 'since the first day of the game';
+  assert (select opened from private.atlas_state where user_id = v) = pg_temp.monday(3), 'since the first day of the game';
   perform pg_temp.as_user(w);
   assert (public.titan_atlas_v1('2020-01-06') #>> '{state,elan}')::int = 0, 'no session, no Élan';
-  assert (select since from private.atlas_state where user_id = w) >= pg_temp.today() - 36, 'thirty days back, to its Monday';
+  assert (select opened from private.atlas_state where user_id = w) = pg_temp.today() - 30, 'thirty days back, no more';
+  perform pg_temp.as_user(pg_temp.player());
+  assert public.titan_atlas_v1(pg_temp.today() + 5) ->> 'opened' = pg_temp.today()::text, 'never a day to come';
+end $$;
+
+-- 6 ter. A second reading of the region keeps its own key: the first one is not touched, the chronicle says which is which, the state is rebuilt.
+do $$
+declare u uuid := pg_temp.player(); r jsonb; v_first jsonb;
+begin
+  perform pg_temp.session(u, pg_temp.today(), 30), pg_temp.session(u, pg_temp.today() - 1, 30);
+  perform pg_temp.as_user(u);
+  perform public.titan_atlas_act_v1(gen_random_uuid(), '{"v":"allumer"}');
+  select state #> '{regions,aube}' into v_first from private.atlas_state where user_id = u;
+  update private.atlas_state set state = jsonb_set(jsonb_set(state, '{region}', '"aube#2"'), '{regions,aube#2}', private.titan_atlas_new((select pack from private.atlas_packs where region = 'aube' and version = 1)) #> '{regions,aube}') where user_id = u;
+  r := public.titan_atlas_act_v1(gen_random_uuid(), '{"v":"allumer"}');
+  assert r #> '{state,regions,aube}' = v_first and r #>> '{state,regions,aube#2,faits,balise.hameau}' = '1', 'the first reading is intact: ' || r::text;
+  assert r #>> '{journal,0,region}' = 'aube#2' and r #>> '{journal,1,region}' = 'aube', 'each line keeps its reading';
+  assert (select count(*) from private.atlas_events where user_id = u and region = 'aube#2') = 1, 'in the journal too';
 end $$;
 
 -- 7. A new version of the region does not move a player who has begun; the first version is the one of the shared module.

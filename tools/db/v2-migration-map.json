@@ -218,11 +218,11 @@
       ]
     },
     {
-      "name": "v2-16",
+      "name": "v2-17",
       "applied": null,
       "title": "L'Atlas des passeurs, première région (mission N5)",
       "requires": "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
-      "out": "supabase/release-v2-16",
+      "out": "supabase/release-v2-17",
       "versions": [
         "20270105010100"
       ]
@@ -1312,7 +1312,7 @@
     },
     {
       "lot": "N5",
-      "bundle": "v2-16",
+      "bundle": "v2-17",
       "old": {
         "file": null,
         "version": null,
@@ -1324,9 +1324,9 @@
       "new": {
         "file": "20270105010100_atlas.sql",
         "version": "20270105010100",
-        "package": "supabase/release-v2-16",
+        "package": "supabase/release-v2-17",
         "present": true,
-        "sha256": "c447b573fd3390521aefaa3d8eabcfa542d4e14156390a1248f6959d67577dcd"
+        "sha256": "d9ac90d5d7bbd060d18e25481f697cdc4c0cb56443370c088fbdcd8c09803817"
       },
       "identical": null,
       "written_by_a2": true,

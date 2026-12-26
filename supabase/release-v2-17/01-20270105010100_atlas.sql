@@ -16,11 +16,11 @@ end $titan_guard$;
 --     rewritten), atlas_elan (what each week of active days gave), atlas_works (the works of a rope team, empty until mission N8) and
 --     atlas_marks (the free works a player leaves on the map). No client reads or writes them directly;
 --   * public.titan_atlas_v1(date): the state, after counting the active days since the last visit; the date serves once, to a person who
---     played without an account first;
+--     opened the Atlas without an account first;
 --   * public.titan_atlas_act_v1(action_id, action): one of the six verbes. The rules are those of js/core/atlas-moteur.js applied to the same
 --     pack; tests/atlas-parite.test.mjs plays the same games on both sides. A trial is sent as the list of its moves and played again here;
 --   * Élan: 6, 4, 2, 1 and 1 for the first five active days of a civil week, whatever the sport, the duration or the intensity. A session
---     added later counts for thirty days. An archived or flagged session takes back only what is not spent. TITAN+ changes nothing.
+--     added later counts for thirty days. Everything dated before the day the Atlas was opened gives 14 at most, imported later or not. An archived or flagged session takes back only what is not spent. TITAN+ changes nothing.
 --
 -- The new adventure is behind the server flag « screens.atlas », which is not created here: absent means closed, and both functions then answer
 -- FEATURE_DISABLED. The applications work with and without this file: without it, the current adventure stays as it is.
@@ -31,7 +31,7 @@ end $titan_guard$;
 -- alter function private.titan_export_extras_before_atlas_v1(uuid) rename to titan_export_extras_v1; drop function private.titan_atlas_view(uuid),
 -- private.titan_atlas_rebuild(uuid), private.titan_atlas_sync(uuid), private.titan_atlas_open(uuid, date), private.titan_atlas_apply(jsonb, jsonb, jsonb),
 -- private.titan_atlas_give(jsonb, jsonb, jsonb), private.titan_atlas_trial(jsonb, jsonb, text), private.titan_atlas_chapters(jsonb, jsonb),
--- private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_new(jsonb),
+-- private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_key(jsonb, jsonb), private.titan_atlas_new(jsonb),
 -- private.titan_atlas_week(date), private.titan_atlas_week_elan(integer); drop table private.atlas_marks, private.atlas_works,
 -- private.atlas_elan, private.atlas_events, private.atlas_state, private.atlas_packs; drop function private.titan_atlas_event_guard().
 
@@ -46,7 +46,7 @@ create table if not exists private.atlas_packs (
 create table if not exists private.atlas_state (
   user_id uuid primary key references auth.users (id) on delete cascade,
   state jsonb not null check (jsonb_typeof(state) = 'object'),
-  since date not null,
+  opened date not null,
   started_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -116,7 +116,14 @@ revoke all on function private.titan_atlas_event_guard() from public, anon, auth
 drop trigger if exists atlas_events_final on private.atlas_events;
 create trigger atlas_events_final before update on private.atlas_events for each row execute function private.titan_atlas_event_guard();
 
--- 2. The conditions of a pack: every token true; a token that is a list is true when one of its own is; « ! » reverses.
+-- 2. The conditions of a pack: every token true; a token that is a list is true when one of its own is; « ! » reverses; « aube:ouvrage.pont=pierre »
+-- reads another region. The key of a region is its name, or « aube#2 » for a second reading, kept beside the first one.
+create or replace function private.titan_atlas_key(p_pack jsonb, p_state jsonb)
+returns text
+language sql
+immutable
+set search_path = ''
+as $function$ select case when split_part(p_state ->> 'region', '#', 1) = p_pack ->> 'id' then p_state ->> 'region' else p_pack ->> 'id' end; $function$;
 create or replace function private.titan_atlas_true(p_pack jsonb, p_state jsonb, p_token jsonb)
 returns boolean
 language plpgsql
@@ -129,6 +136,7 @@ declare
   v_value text;
   v_kind text;
   v_name text;
+  v_region text;
   v_facts jsonb;
   v_one jsonb;
 begin
@@ -142,9 +150,15 @@ begin
   if left(v_token, 1) = '!' then return not private.titan_atlas_true(p_pack, p_state, to_jsonb(substr(v_token, 2))); end if;
   v_key := split_part(v_token, '=', 1);
   v_value := nullif(split_part(v_token, '=', 2), '');
+  if position(':' in v_key) > 0 then
+    v_region := split_part(v_key, ':', 1);
+    v_key := substr(v_key, length(v_region) + 2);
+  else
+    v_region := private.titan_atlas_key(p_pack, p_state);
+  end if;
   v_kind := split_part(v_key, '.', 1);
   v_name := split_part(v_key, '.', 2);
-  v_facts := p_state #> array['regions', p_pack ->> 'id', 'faits'];
+  v_facts := coalesce(p_state #> array['regions', v_region, 'faits'], '{}'::jsonb);
   if v_kind = 'balises' then
     return (select count(*) from jsonb_object_keys(v_facts) k where left(k, 7) = 'balise.') >= v_name::integer;
   elsif v_kind = 'savoir' then
@@ -218,7 +232,7 @@ begin
 end;
 $function$;
 
--- 4. A trial, played again move by move. The victory must come with the last move. Same rules as epreuveTour() in the shared module.
+-- 4. A trial, played again move by move. The victory must come with the last move. To be recognised also takes some steps (« appui »). Same rules as epreuveTour() in the shared module.
 create or replace function private.titan_atlas_trial(p_trial jsonb, p_moves jsonb, p_tool text)
 returns text
 language plpgsql
@@ -265,7 +279,7 @@ begin
     else
       raise exception 'ATLAS_EPREUVE' using errcode = '22023';
     end if;
-    v_end := case when v_steps >= (p_trial ->> 'pas')::integer then 'franchi' when v_trust >= (p_trial ->> 'confiance')::integer then 'reconnu' end;
+    v_end := case when v_steps >= (p_trial ->> 'pas')::integer then 'franchi' when v_trust >= (p_trial ->> 'confiance')::integer and v_steps >= (p_trial ->> 'appui')::integer then 'reconnu' end;
   end loop;
   if v_end is null then raise exception 'ATLAS_EPREUVE' using errcode = '22023'; end if;
   return v_end;
@@ -281,7 +295,7 @@ set search_path = ''
 as $function$
 declare
   s jsonb := p_state;
-  v_region text := p_pack ->> 'id';
+  v_region text := private.titan_atlas_key(p_pack, p_state);
   v_verb text := p_action ->> 'v';
   v_here text;
   v_place jsonb;
@@ -454,7 +468,9 @@ begin
     else
       if v_value not in ('reperage', 'traversee', 'ouvrage', 'parole') then raise exception 'ATLAS_INCONNU' using errcode = '22023'; end if;
       if (s #>> array['savoirs', v_value])::integer >= 3 then raise exception 'ATLAS_DEJA' using errcode = '22023'; end if;
-      select coalesce((select sum(coalesce((r.value ->> 'chapitres')::integer, 0)) from jsonb_each(s -> 'regions') r), 0)
+      -- A chapter gives a rank once, whatever the reading.
+      select coalesce((select sum(m.done) from (select max(coalesce((r.value ->> 'chapitres')::integer, 0)) as done
+                                                  from jsonb_each(s -> 'regions') r group by split_part(r.key, '#', 1)) m), 0)
            - coalesce((select sum(k.value::integer) from jsonb_each_text(s -> 'savoirs') k), 0) into v_free;
       if v_free <= 0 then raise exception 'ATLAS_FERME' using errcode = '22023'; end if;
       s := jsonb_set(s, array['savoirs', v_value], to_jsonb((s #>> array['savoirs', v_value])::integer + 1));
@@ -490,6 +506,8 @@ immutable
 set search_path = ''
 as $function$ select (array[0, 6, 10, 12, 13, 14])[least(greatest(p_days, 0), 5) + 1]; $function$;
 
+-- The days before the opening share one line, 14 at most, kept under the Monday of the first of those thirty days: no later week can take it.
+-- The days since the opening count in full, at their rank in their week. Same rules as cibles() and solder() in the shared module.
 create or replace function private.titan_atlas_sync(p_user uuid)
 returns void
 language plpgsql
@@ -512,16 +530,24 @@ begin
       select c.day, sum(c.minutes) as minutes
         from private.titan_counted_sessions(p_user, (v_low - 1)::timestamp at time zone 'UTC', now() + interval '1 day', '-infinity') c
         join public.training_logs l on l.id = c.log_id
-       where c.day between v_low and v_today and (c.day >= s.since or l.created_at > s.started_at)
-         and c.day >= (l.created_at at time zone 'UTC')::date - 30
+       where c.day between greatest(v_low, s.opened - 30) and v_today and c.day >= (l.created_at at time zone 'UTC')::date - 30
        group by c.day),
     weeks as (
-      select private.titan_atlas_week(day) as week, array_agg(day order by day) as days from sessions where private.titan_day_is_active(minutes) group by 1)
-    select coalesce(w.week, e.week) as week, coalesce(w.days, '{}'::date[]) as days, coalesce(e.elan, 0) as before, e.days as known
-      from weeks w full join (select * from private.atlas_elan where user_id = p_user and week >= v_low) e on e.week = w.week
+      select private.titan_atlas_week(day) as week, array_agg(day order by day) as days, count(*)::integer as n, (count(*) filter (where day < s.opened))::integer as early
+        from sessions where private.titan_day_is_active(minutes) group by 1),
+    lines as (
+      select private.titan_atlas_week(s.opened - 30) as week, array_agg(d.day order by d.day) as days,
+             least(14, (select sum(private.titan_atlas_week_elan(w.early)) from weeks w))::integer as worth
+        from weeks w cross join unnest(w.days) d(day) where d.day < s.opened having count(*) > 0
+      union all
+      select w.week, array(select d.day from unnest(w.days) d(day) where d.day >= s.opened order by 1),
+             private.titan_atlas_week_elan(w.n) - private.titan_atlas_week_elan(w.early)
+        from weeks w where w.n > w.early)
+    select coalesce(w.week, e.week) as week, coalesce(w.days, '{}'::date[]) as days, coalesce(w.worth, 0) as worth, coalesce(e.elan, 0) as before, e.days as known
+      from lines w full join (select * from private.atlas_elan where user_id = p_user and week >= v_low) e on e.week = w.week
      order by 1
   loop
-    v_delta := private.titan_atlas_week_elan(cardinality(v_week.days)) - v_week.before;
+    v_delta := v_week.worth - v_week.before;
     -- A withdrawn session takes back what is not spent, never more: no debt, and what is built stays built.
     if v_delta < 0 then v_delta := -least(v_balance, -v_delta); end if;
     if v_delta = 0 and v_week.known is not distinct from v_week.days then continue; end if;
@@ -539,10 +565,10 @@ begin
 end;
 $function$;
 
--- The first visit. Sessions count from the Monday of the last active week of the past thirty days, so nobody waits for their next session.
--- p_since: a person who played without an account says since when. Their weeks count here too, thirty days back at most, because what they
--- did has spent that Élan. It only ever counts active days that exist, and only when the Atlas of the account is born.
-create or replace function private.titan_atlas_open(p_user uuid, p_since date default null)
+-- The first visit. The active days of the past thirty days are welcome, so nobody waits for their next session.
+-- p_opened: a person who played without an account says which day they opened the Atlas. Their days count in full since then, thirty days back
+-- at most, because what they did has spent that Élan. It only ever counts active days that exist, and only when the Atlas of the account is born.
+create or replace function private.titan_atlas_open(p_user uuid, p_opened date default null)
 returns void
 language plpgsql
 security definer
@@ -550,16 +576,11 @@ set search_path = ''
 as $function$
 declare
   v_today date := private.titan_user_today(p_user);
-  v_last date;
   v_pack jsonb;
 begin
   if exists (select 1 from private.atlas_state where user_id = p_user) then return; end if;
   select pack into strict v_pack from private.atlas_packs where region = 'aube' order by version desc limit 1;
-  select max(d.day) into v_last from (
-    select c.day from private.titan_counted_sessions(p_user, (v_today - 31)::timestamp at time zone 'UTC', now() + interval '1 day', '-infinity') c
-     where c.day between v_today - 30 and v_today group by c.day having private.titan_day_is_active(sum(c.minutes))) d;
-  insert into private.atlas_state (user_id, state, since) values (p_user, private.titan_atlas_new(v_pack),
-    private.titan_atlas_week(least(coalesce(v_last, v_today), case when p_since is not null then greatest(p_since, v_today - 30) end)))
+  insert into private.atlas_state (user_id, state, opened) values (p_user, private.titan_atlas_new(v_pack), greatest(least(p_opened, v_today), v_today - 30))
     on conflict (user_id) do nothing;
   if found then
     insert into private.atlas_events (user_id, kind, action, delta, region, version, day)
@@ -582,7 +603,7 @@ declare
   v_pack jsonb;
 begin
   for e in select * from private.atlas_events where user_id = p_user order by id loop
-    if e.region is not null then select pack into strict v_pack from private.atlas_packs where region = e.region and version = e.version; end if;
+    if e.region is not null then select pack into strict v_pack from private.atlas_packs where region = split_part(e.region, '#', 1) and version = e.version; end if;
     if e.kind = 'start' then v := private.titan_atlas_new(v_pack);
     elsif e.kind = 'elan' then v := jsonb_set(v, '{elan}', to_jsonb((v ->> 'elan')::integer + e.delta));
     else v := private.titan_atlas_apply(v_pack, v, e.action) -> 'state';
@@ -600,19 +621,19 @@ security definer
 set search_path = ''
 as $function$
   select jsonb_build_object(
-    'version', 1, 'state', s.state, 'since', s.since, 'startedAt', s.started_at, 'today', private.titan_user_today(p_user),
+    'version', 1, 'state', s.state, 'opened', s.opened, 'today', private.titan_user_today(p_user),
     'weeks', coalesce((select jsonb_object_agg(e.week, e.elan) from private.atlas_elan e where e.user_id = p_user), '{}'::jsonb),
-    'journal', coalesce((select jsonb_agg(j.note || jsonb_build_object('le', j.day, 'n', j.delta) order by j.id desc)
-      from (select id, note, day, delta from private.atlas_events where user_id = p_user and note is not null order by id desc limit 400) j), '[]'::jsonb))
+    'journal', coalesce((select jsonb_agg(j.note || jsonb_build_object('region', j.region, 'le', j.day, 'n', j.delta) order by j.id desc)
+      from (select id, note, region, day, delta from private.atlas_events where user_id = p_user and note is not null order by id desc limit 400) j), '[]'::jsonb))
   from private.atlas_state s where s.user_id = p_user;
 $function$;
-revoke all on function private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_chapters(jsonb, jsonb),
+revoke all on function private.titan_atlas_key(jsonb, jsonb), private.titan_atlas_true(jsonb, jsonb, jsonb), private.titan_atlas_all(jsonb, jsonb, jsonb), private.titan_atlas_chapters(jsonb, jsonb),
   private.titan_atlas_new(jsonb), private.titan_atlas_give(jsonb, jsonb, jsonb), private.titan_atlas_trial(jsonb, jsonb, text),
   private.titan_atlas_apply(jsonb, jsonb, jsonb), private.titan_atlas_week(date), private.titan_atlas_week_elan(integer), private.titan_atlas_sync(uuid),
   private.titan_atlas_open(uuid, date), private.titan_atlas_rebuild(uuid), private.titan_atlas_view(uuid) from public, anon, authenticated;
 
 -- 7. The two functions a player calls.
-create or replace function public.titan_atlas_v1(p_since date default null)
+create or replace function public.titan_atlas_v1(p_opened date default null)
 returns jsonb
 language plpgsql
 security definer
@@ -624,7 +645,7 @@ begin
   if not private.titan_flag_on('screens.atlas') then raise exception 'FEATURE_DISABLED' using errcode = '42501'; end if;
   perform 1 from public.profiles where id = u and is_suspended is not true for update;
   if not found then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
-  perform private.titan_atlas_open(u, p_since);
+  perform private.titan_atlas_open(u, p_opened);
   perform private.titan_atlas_sync(u);
   return private.titan_atlas_view(u);
 end;
@@ -663,7 +684,7 @@ begin
   perform private.titan_atlas_sync(u);
   select state into strict v_state from private.atlas_state where user_id = u for update;
   v_region := v_state ->> 'region';
-  select pack into strict v_pack from private.atlas_packs where region = v_region and version = (v_state #>> array['regions', v_region, 'version'])::integer;
+  select pack into strict v_pack from private.atlas_packs where region = split_part(v_region, '#', 1) and version = (v_state #>> array['regions', v_region, 'version'])::integer;
   v_place := v_state #>> array['regions', v_region, 'lieu'];
   v_result := private.titan_atlas_apply(v_pack, v_state, p_action);
   insert into private.atlas_events (user_id, action_id, kind, action, note, delta, region, version, day)
@@ -709,9 +730,9 @@ insert into private.atlas_packs (region, version, pack) values ('aube', 1, $atla
 "lieux":{"hameau":{"type":"village","balise":[],"releve":["balise.hameau"]},"pont":{"type":"pont","balise":["ouvrage.pont"],"releve":["ouvrage.pont"]},"halte":{"type":"camp","balise":[],"releve":["balise.halte"]},"clairiere":{"type":"bois","releve":["scene.clairiere"]},"refuge":{"type":"refuge","balise":[],"releve":["ouvrage.refuge"]},"guet":{"type":"guet","epreuve":"cerf","releve":["epreuve.guet"]},"ponton":{"type":"ponton","releve":["ouvrage.barque"]},"ilot":{"type":"lac","balise":[],"releve":["balise.ilot"]},"passerelle":{"type":"passerelle","releve":[]},"montee":{"type":"sentier","balise":[],"releve":["balise.montee"]},"belvedere":{"type":"tour","releve":["ouvrage.tour"]},"escalier":{"type":"escalier","releve":[]},"corniche":{"type":"corniche","releve":[]},"cascade":{"type":"cascade","releve":[]},"atelier":{"type":"moulin","balise":[],"releve":["ouvrage.roue"]},"gue":{"type":"gue","releve":[]},"pre":{"type":"pierres","releve":["scene.pierres"]},"archive":{"type":"archive","releve":["ouvrage.archive"]},"vigie":{"type":"guet","epreuve":"renard","releve":["epreuve.vigie"]},"gorge":{"type":"gorge","releve":[]},"cercle":{"type":"pierres","balise":["epreuve.cercle"],"epreuve":"pierres","releve":["balise.cercle"]},"porte":{"type":"porte","balise":["epreuve.porte"],"epreuve":"veilleur","releve":["balise.porte"]}},
 "chemins":{"hameau~pont":{"a":"hameau","b":"pont","cout":1},"hameau~ponton":{"a":"hameau","b":"ponton","cout":1},"hameau~clairiere":{"a":"hameau","b":"clairiere","cout":1},"hameau~gorge":{"a":"hameau","b":"gorge","cout":2,"si":["objet.corde"]},"ponton~ilot":{"a":"ponton","b":"ilot","cout":2,"si":["ouvrage.barque"]},"clairiere~refuge":{"a":"clairiere","b":"refuge","cout":1},"refuge~guet":{"a":"refuge","b":"guet","cout":1},"guet~passerelle":{"a":"guet","b":"passerelle","cout":1},"passerelle~montee":{"a":"passerelle","b":"montee","cout":1},"montee~belvedere":{"a":"montee","b":"belvedere","cout":2},"belvedere~escalier":{"a":"belvedere","b":"escalier","cout":2,"cache":["savoir.reperage.1","talisman.lanterne","scene.clairiere=lanterne"]},"passerelle~escalier":{"a":"passerelle","b":"escalier","cout":2},"escalier~corniche":{"a":"escalier","b":"corniche","cout":1},"corniche~cascade":{"a":"corniche","b":"cascade","cout":2,"si":["ouvrage.barque"]},"pont~halte":{"a":"pont","b":"halte","cout":1,"si":["ouvrage.pont"]},"halte~gue":{"a":"halte","b":"gue","cout":1},"gue~atelier":{"a":"gue","b":"atelier","cout":1},"gue~pre":{"a":"gue","b":"pre","cout":1},"atelier~cascade":{"a":"atelier","b":"cascade","cout":1},"atelier~cercle":{"a":"atelier","b":"cercle","cout":2},"pre~cercle":{"a":"pre","b":"cercle","cout":1},"pre~archive":{"a":"pre","b":"archive","cout":1},"archive~vigie":{"a":"archive","b":"vigie","cout":1},"vigie~gorge":{"a":"vigie","b":"gorge","cout":2,"si":["objet.corde"],"cache":["savoir.reperage.1","talisman.lanterne"]},"halte~vigie":{"a":"halte","b":"vigie","cout":2},"cercle~porte":{"a":"cercle","b":"porte","cout":2,"si":["balises.6"]}},
 "ouvrages":{"puits":{"lieu":"hameau","cout":3},"salle":{"lieu":"hameau","cout":5},"forge":{"lieu":"hameau","cout":5},"pont":{"lieu":"pont","cout":6,"choix":{"pierre":{},"cordes":{"donne":["corde"]},"bois":{"si":["savoir.ouvrage.1"]}}},"refuge":{"lieu":"refuge","cout":5,"choix":{"bardeaux":{},"ardoises":{},"mousse":{"si":["savoir.ouvrage.1"]}}},"barque":{"lieu":"ponton","cout":3},"tour":{"lieu":"belvedere","cout":5},"roue":{"lieu":"atelier","cout":6,"si":["scene.roue"]},"archive":{"lieu":"archive","cout":5,"choix":{"tuiles":{},"verre":{},"chaume":{"si":["savoir.ouvrage.1"]}}}},
-"epreuves":{"renard":{"tours":7,"pas":6,"confiance":2,"depart":3,"souffle":6,"suite":["rafale","calme","regard"]},"cerf":{"tours":10,"pas":7,"confiance":3,"depart":3,"souffle":6,"suite":["regard","rafale","ronces","calme"],"donne":["graine"]},"pierres":{"tours":10,"pas":7,"confiance":4,"depart":3,"souffle":6,"suite":["rafale","regard","ronces","calme","regard"]},"veilleur":{"gardien":true,"tours":13,"pas":14,"confiance":4,"depart":3,"souffle":6,"suite":["calme","regard","calme","ronces","regard","rafale"]}},
+"epreuves":{"renard":{"tours":7,"pas":6,"confiance":2,"appui":2,"depart":3,"souffle":6,"suite":["rafale","calme","regard"]},"cerf":{"tours":10,"pas":7,"confiance":3,"appui":2,"depart":3,"souffle":6,"suite":["regard","rafale","ronces","calme"],"donne":["graine"]},"pierres":{"tours":10,"pas":8,"confiance":2,"appui":6,"depart":3,"souffle":6,"suite":["rafale","regard","ronces","calme","regard"]},"veilleur":{"gardien":true,"tours":13,"pas":14,"confiance":4,"appui":4,"depart":3,"souffle":6,"suite":["calme","regard","calme","ronces","regard","rafale"]}},
 "objets":{"corde":{"genre":"outil"},"gourde":{"genre":"outil"},"cloche":{"genre":"outil"},"lanterne":{"genre":"talisman"},"boussole":{"genre":"talisman"},"longuevue":{"genre":"talisman"},"renard":{"genre":"compagnon"},"lettres":{"genre":"trouvaille"},"engrenage":{"genre":"trouvaille"},"page":{"genre":"trouvaille"},"bocal":{"genre":"trouvaille"},"graine":{"genre":"trouvaille"},"broche":{"genre":"trouvaille"},"pierre":{"genre":"trouvaille"},"cle":{"genre":"trouvaille"}},
-"scenes":{"debut":{"lieu":"hameau","qui":"isaure","image":"debut","auto":true,"reponses":{"commencer":{},"passeurs":{}}},"pont":{"lieu":"pont","qui":"osmin","image":"pont","auto":true,"si":["!ouvrage.pont"],"reponses":{"pierre":{"construire":["pont","pierre"]},"cordes":{"construire":["pont","cordes"]},"bois":{"construire":["pont","bois"]},"attendre":{"attendre":true}}},"clairiere":{"lieu":"clairiere","image":"clairiere","auto":true,"donne":["renard"],"reponses":{"asseoir":{},"lanterne":{}}},"halte":{"lieu":"halte","qui":"osmin","image":"halte","auto":true,"donne":["gourde"],"reponses":{"lire":{},"demander":{},"rester":{"si":["savoir.parole.1"]}}},"marche":{"lieu":"hameau","image":"debut","si":["ouvrage.pont=pierre"],"reponses":{"soleil":{},"vague":{}}},"salle":{"lieu":"hameau","qui":"isaure","image":"debut","si":["ouvrage.salle"],"reponses":{"feu":{},"table":{},"chant":{"si":["savoir.parole.1"]}}},"copeaux":{"lieu":"halte","qui":"osmin","image":"halte","si":["ouvrage.pont=bois"],"reponses":{"garder":{},"offrir":{}}},"hameau":{"lieu":"halte","qui":"osmin","image":"halte","si":["savoir.parole.2","scene.halte"],"reponses":{"inviter":{}}},"frere":{"lieu":"refuge","image":"refuge","si":["ouvrage.refuge"],"reponses":{"lire":{},"recopier":{}}},"echos":{"lieu":"ilot","image":"belvedere","auto":true,"reponses":{"appeler":{},"taire":{}}},"lac":{"lieu":"ilot","image":"bivouac","si":["savoir.traversee.3"],"reponses":{"veiller":{}}},"sentier":{"lieu":"montee","image":"clairiere","auto":true,"reponses":{"chercher":{}}},"bocal":{"lieu":"clairiere","image":"clairiere","si":["scene.sentier"],"donne":["bocal"],"reponses":{"ramasser":{}}},"lucioles":{"lieu":"montee","image":"clairiere","si":["objet.bocal"],"reponses":{"ouvrir":{"cout":3},"suspendre":{"cout":3}}},"belvedere":{"lieu":"belvedere","qui":"solenne","image":"belvedere","auto":true,"reponses":{"phare":{},"mer":{},"solitude":{"si":["savoir.parole.1"]}}},"tour":{"lieu":"belvedere","qui":"solenne","image":"belvedere","si":["ouvrage.tour"],"donne":["longuevue"],"reponses":{"regarder":{},"ecouter":{}}},"nuit":{"lieu":"belvedere","qui":"solenne","image":"bivouac","si":["savoir.traversee.3","ouvrage.tour"],"reponses":{"compter":{}}},"marches":{"lieu":"escalier","image":"belvedere","discret":true,"donne":["cle"],"reponses":{"ramasser":{}}},"rouleau":{"lieu":"corniche","image":"belvedere","discret":true,"si":["!objet.corde"],"donne":["corde"],"reponses":{"prendre":{}}},"dent":{"lieu":"cascade","image":"atelier","auto":true,"donne":["engrenage"],"reponses":{"prendre":{}}},"atelier":{"lieu":"atelier","qui":"balt","image":"atelier","auto":true,"reponses":{"aider":{},"regarder":{}}},"roue":{"lieu":"atelier","qui":"balt","image":"atelier","si":["scene.atelier","objet.engrenage"],"reponses":{"ensemble":{"cout":4},"laisser":{"cout":4}}},"forge":{"lieu":"hameau","qui":"balt","image":"debut","si":["ouvrage.forge","scene.atelier"],"reponses":{"rester":{},"partir":{}}},"pierres":{"lieu":"pre","image":"cercle","auto":true,"donne":["pierre"],"reponses":{"soleil":{"cout":4},"porte":{"cout":4},"attendre":{"attendre":true}}},"coffret":{"lieu":"archive","image":"refuge","discret":true,"si":["objet.cle"],"donne":["boussole"],"reponses":{"ouvrir":{}}},"archive":{"lieu":"archive","image":"refuge","si":["ouvrage.archive"],"donne":["page"],"reponses":{"lire":{},"ranger":{}}},"gorge":{"lieu":"gorge","image":"bivouac","auto":true,"donne":["lettres","cloche"],"reponses":{"ramasser":{}}},"barque":{"lieu":"ponton","image":"belvedere","si":["ouvrage.barque"],"donne":["lettres"],"reponses":{"ramasser":{}}},"vigie":{"lieu":"vigie","image":"belvedere","si":["epreuve.vigie"],"donne":["lettres"],"reponses":{"ramasser":{}}},"lettres":{"lieu":"hameau","qui":"isaure","image":"debut","si":["scene.gorge","scene.barque","scene.vigie"],"reponses":{"donner":{"cout":4},"bruler":{"cout":4}}},"cercle":{"lieu":"cercle","image":"cercle","auto":true,"si":["!epreuve.cercle"],"reponses":{"observer":{}}},"porte":{"lieu":"porte","qui":"veilleur","image":"porte","auto":true,"si":["!epreuve.porte"],"reponses":{"tenir":{}}},"ouvert":{"lieu":"porte","qui":"veilleur","image":"ouvert","auto":true,"si":["balise.porte"],"donne":["broche"],"reponses":{"page":{},"mer":{}}},"recit":{"lieu":"porte","qui":"veilleur","image":"porte","si":["savoir.parole.3","scene.ouvert"],"reponses":{"ecouter":{}}}},
+"scenes":{"debut":{"lieu":"hameau","qui":"isaure","image":"debut","auto":true,"reponses":{"commencer":{},"passeurs":{}}},"pont":{"lieu":"pont","qui":"osmin","image":"pont","auto":true,"si":["!ouvrage.pont"],"reponses":{"pierre":{"construire":["pont","pierre"]},"cordes":{"construire":["pont","cordes"]},"bois":{"construire":["pont","bois"]},"attendre":{"attendre":true}}},"clairiere":{"lieu":"clairiere","image":"clairiere","auto":true,"donne":["renard"],"reponses":{"asseoir":{},"lanterne":{}}},"halte":{"lieu":"halte","qui":"osmin","image":"halte","auto":true,"donne":["gourde"],"reponses":{"lire":{},"demander":{},"rester":{"si":["savoir.parole.1"]}}},"marche":{"lieu":"hameau","image":"debut","si":["ouvrage.pont=pierre"],"reponses":{"soleil":{},"vague":{}}},"salle":{"lieu":"hameau","qui":"isaure","image":"debut","si":["ouvrage.salle"],"reponses":{"feu":{},"table":{},"chant":{"si":["savoir.parole.1"]}}},"copeaux":{"lieu":"halte","qui":"osmin","image":"halte","si":["ouvrage.pont=bois"],"reponses":{"garder":{},"offrir":{}}},"hameau":{"lieu":"halte","qui":"osmin","image":"halte","si":["savoir.parole.2","scene.halte"],"reponses":{"inviter":{}}},"frere":{"lieu":"refuge","image":"refuge","si":["ouvrage.refuge"],"reponses":{"lire":{},"recopier":{}}},"echos":{"lieu":"ilot","image":"belvedere","auto":true,"reponses":{"appeler":{},"taire":{}}},"lac":{"lieu":"ilot","image":"bivouac","si":["savoir.traversee.3"],"reponses":{"veiller":{}}},"sentier":{"lieu":"montee","image":"clairiere","auto":true,"reponses":{"chercher":{}}},"bocal":{"lieu":"clairiere","image":"clairiere","si":["scene.sentier"],"donne":["bocal"],"reponses":{"ramasser":{}}},"lucioles":{"lieu":"montee","image":"clairiere","si":["objet.bocal"],"reponses":{"ouvrir":{"cout":3},"suspendre":{"cout":3}}},"belvedere":{"lieu":"belvedere","qui":"solenne","image":"belvedere","auto":true,"reponses":{"phare":{},"mer":{},"solitude":{"si":["savoir.parole.1"]}}},"tour":{"lieu":"belvedere","qui":"solenne","image":"belvedere","si":["ouvrage.tour"],"donne":["longuevue"],"reponses":{"regarder":{},"ecouter":{}}},"nuit":{"lieu":"belvedere","qui":"solenne","image":"bivouac","si":["savoir.traversee.3","ouvrage.tour"],"reponses":{"compter":{}}},"marches":{"lieu":"escalier","image":"belvedere","discret":true,"donne":["cle"],"reponses":{"ramasser":{}}},"rouleau":{"lieu":"corniche","image":"belvedere","discret":true,"si":["!objet.corde"],"donne":["corde"],"reponses":{"prendre":{}}},"dent":{"lieu":"cascade","image":"atelier","auto":true,"donne":["engrenage"],"reponses":{"prendre":{}}},"atelier":{"lieu":"atelier","qui":"balt","image":"atelier","auto":true,"reponses":{"aider":{},"regarder":{}}},"roue":{"lieu":"atelier","qui":"balt","image":"atelier","si":["scene.atelier","objet.engrenage"],"reponses":{"ensemble":{"cout":4},"laisser":{"cout":4}}},"forge":{"lieu":"hameau","qui":"balt","image":"debut","si":["ouvrage.forge","scene.atelier"],"reponses":{"rester":{},"partir":{}}},"pierres":{"lieu":"pre","image":"cercle","auto":true,"donne":["pierre"],"reponses":{"soleil":{"cout":4},"porte":{"cout":4},"attendre":{"attendre":true}}},"coffret":{"lieu":"archive","image":"refuge","discret":true,"si":["objet.cle"],"donne":["boussole"],"reponses":{"ouvrir":{}}},"archive":{"lieu":"archive","image":"refuge","si":["ouvrage.archive"],"donne":["page"],"reponses":{"lire":{},"ranger":{}}},"gorge":{"lieu":"gorge","image":"bivouac","auto":true,"donne":["lettres","cloche"],"reponses":{"ramasser":{}}},"barque":{"lieu":"ponton","image":"belvedere","si":["ouvrage.barque"],"donne":["lettres"],"reponses":{"ramasser":{}}},"vigie":{"lieu":"vigie","image":"belvedere","si":["epreuve.vigie"],"donne":["lettres"],"reponses":{"ramasser":{}}},"lettres":{"lieu":"hameau","qui":"isaure","image":"debut","si":["scene.gorge","scene.barque","scene.vigie"],"reponses":{"donner":{"cout":4,"suite":"cime"},"bruler":{"cout":4,"suite":"cime"}}},"cercle":{"lieu":"cercle","image":"cercle","auto":true,"si":["!epreuve.cercle"],"reponses":{"observer":{}}},"porte":{"lieu":"porte","qui":"veilleur","image":"porte","auto":true,"si":["!epreuve.porte"],"reponses":{"tenir":{}}},"ouvert":{"lieu":"porte","qui":"veilleur","image":"ouvert","auto":true,"si":["balise.porte"],"donne":["broche"],"reponses":{"page":{},"mer":{}}},"recit":{"lieu":"porte","qui":"veilleur","image":"porte","si":["savoir.parole.3","scene.ouvert"],"reponses":{"ecouter":{}}}},
 "chapitres":[{"id":"signal","si":["balises.2"]},{"id":"pages","si":["balises.5"]},{"id":"porte","si":["balise.porte"]}],
 "quetes":[{"id":"signal","genre":"principale","etapes":[{"id":"puits","si":["ouvrage.puits"]},{"id":"hameau","si":["balise.hameau"]},{"id":"deux","si":["balises.2"]}]},{"id":"pages","genre":"principale","si":["balises.2"],"etapes":[{"id":"trois","si":["balises.3"]},{"id":"quatre","si":["balises.4"]},{"id":"cinq","si":["balises.5"]}]},{"id":"porte","genre":"principale","si":["balises.5"],"etapes":[{"id":"six","si":["balises.6"]},{"id":"veilleur","si":["epreuve.porte"]},{"id":"balise","si":["balise.porte"]}]},{"id":"renard","genre":"secondaire","si":[["scene.clairiere","vu.clairiere"]],"etapes":[{"id":"rencontre","si":["scene.clairiere"]}]},{"id":"lettres","genre":"secondaire","si":[["scene.gorge","scene.barque","scene.vigie"]],"etapes":[{"id":"gorge","si":["scene.gorge"]},{"id":"barque","si":["scene.barque"]},{"id":"vigie","si":["scene.vigie"]},{"id":"remise","si":["scene.lettres"]}]},{"id":"roue","genre":"secondaire","si":[["scene.atelier","objet.engrenage"]],"etapes":[{"id":"balt","si":["scene.atelier"]},{"id":"dent","si":["objet.engrenage"]},{"id":"pose","si":["scene.roue"]},{"id":"tourne","si":["ouvrage.roue"]}]},{"id":"pierres","genre":"secondaire","si":["vu.pre"],"etapes":[{"id":"releve","si":["scene.pierres"]}]},{"id":"lucioles","genre":"secondaire","si":["scene.sentier"],"etapes":[{"id":"bocal","si":["objet.bocal"]},{"id":"sentier","si":["scene.lucioles"]}]},{"id":"frere","genre":"secondaire","si":["ouvrage.refuge"],"etapes":[{"id":"mur","si":["scene.frere"]}]}],
 "capes":{"sarcelle":{"couleur":"#1F5560"},"garance":{"couleur":"#7A2A2A"},"ocre":{"couleur":"#9A6B22"},"mousse":{"couleur":"#46562E"},"ardoise":{"couleur":"#3A4657","si":["balises.2"]},"ivoire":{"couleur":"#B9AE96","si":["ouvrage.salle"]},"soleil":{"couleur":"#B5762A","motif":"soleil","si":["scene.marche=soleil"]},"vague":{"couleur":"#2F6B7E","motif":"vague","si":["scene.marche=vague"]},"tresse":{"couleur":"#6B5236","motif":"tresse","si":["ouvrage.pont=cordes"]},"cedre":{"couleur":"#5A3A28","motif":"cedre","si":["scene.copeaux"]},"braise":{"couleur":"#8C3B1E","motif":"braise","si":["ouvrage.forge"]},"aube":{"couleur":"#A8596A","motif":"aube","si":["balise.porte"]}}}$atlas$::jsonb)

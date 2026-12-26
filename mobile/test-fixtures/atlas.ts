@@ -20,7 +20,7 @@ export const debut = () => ({ etat: { ...Moteur.nouveau(AUBE), elan: 12 }, journ
 /** One account's Atlas on the server. `mode`: "" works; "echec" no network; "absente" functions unknown; anything else, the refusal of every action. */
 export function serveurAtlas(depart: { etat: AtlasEtatJeu; journal: AtlasNote[] } = debut()) {
   const s = { ...depart, mode: "", appels: [] as string[], recus: new Set<string>(), semaine: 10 };
-  const repondre = () => ({ version: 1, state: s.etat, since: Moteur.lundi(aujourdhui()), startedAt: `${aujourdhui()}T00:00:00Z`, today: aujourdhui(), weeks: { [Moteur.lundi(aujourdhui())]: s.semaine }, journal: s.journal });
+  const repondre = () => ({ version: 1, state: s.etat, opened: Moteur.lundi(aujourdhui()), today: aujourdhui(), weeks: { [Moteur.lundi(aujourdhui())]: s.semaine }, journal: s.journal });
   return Object.assign(s, {
     rpc(name: string, args: Record<string, unknown>): { data: unknown; error: { code: string; message: string } | null } {
       const action = args.p_action as AtlasAction | undefined;

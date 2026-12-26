@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MIGRATION, avecRegles } from "../tools/build-atlas-sql.mjs";
-import { SORTIE, essai, parties } from "../tools/atlas/parite.mjs";
+import { PARTIE, SORTIE, essai, parties, regionEntiere } from "../tools/atlas/parite.mjs";
 import { AUBE, Atlas } from "../tools/atlas/robot.mjs";
 const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), sql = lire(MIGRATION);
 
@@ -15,6 +15,7 @@ test("la migration porte les règles de la région telles que l'écran les joue"
 
 test("les parties comparées sont à jour, longues, et passent par toutes les réponses possibles", () => {
   assert.equal(essai(), lire(SORTIE), "node tools/atlas/parite.mjs, puis pnpm run test:db");
+  assert.equal(lire(PARTIE), regionEntiere(), "la région entière des essais de l'application : node tools/atlas/parite.mjs");
   const p = parties(), coups = p.flatMap((x) => x.coups), codes = new Set(coups.map((c) => c[1]));
   assert.ok(coups.length > 2000);
   assert.deepEqual([...codes].sort(), ["ATLAS_CHOIX", "ATLAS_DEJA", "ATLAS_ELAN", "ATLAS_EPREUVE", "ATLAS_FERME", "ATLAS_INCONNU", "ATLAS_OBJET", "ok"]);

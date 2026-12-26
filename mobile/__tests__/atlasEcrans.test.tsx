@@ -144,6 +144,7 @@ test("a trial is won with the gestures announced, and the account keeps the same
   await carte();
   await touch("geste-epreuve");
   expect(screen.getAllByTestId(/^jauge-/).map((j) => j.props.accessibilityLabel)).toHaveLength(3);
+  expect(textIn("atlas-geste")).toMatch(/Fais \d+ pas, ou gagne sa confiance après \d+ pas au moins\./);
   for (const g of ACTIONS[EPREUVE]!.gestes as string[]) await touch(`coup-${g}`);
   await touch("atlas-fin");
   const ici = mockServer.etat.regions.aube!.lieu;
@@ -193,6 +194,9 @@ test("the whole region, finished: every place is a button of 48 points, and the 
   expect(textIn("atlas-avancee")).toBe("La vallée de l’Aube est relevée.");
   for (const b of screen.getAllByTestId(/^lieu-/)) expect(Number((StyleSheet.flatten(b.props.style) as { minWidth?: number }).minWidth)).toBeGreaterThanOrEqual(TARGET);
   expect(screen.getAllByTestId(/^piece-/, { includeHiddenElements: true }).length).toBeGreaterThan(20);
+  // Every paid choice left its light on the map, and one sentence more in its place.
+  const marques = new Set(screen.getAllByTestId(/^marque-/, { includeHiddenElements: true }).map((p) => String(p.props.testID).replace("marque-", "").split("-")[0]));
+  expect([...marques].sort()).toEqual(["lettres", "lucioles", "pierres", "roue"]);
 });
 
 test("the character: a free rank is placed, a cape changes, the name is cleaned", async () => {

@@ -80,19 +80,19 @@ function lignes(nom: string, place: number, echelle: number) {
 
 /** What is in hand, the world, the notebook. */
 function Outils({ vue: { etat, base } }: { vue: AtlasVue }) {
-  const navigation = useNavigation(), [open, setOpen] = useState(false), rangs = Atlas.rangsLibres(etat) > 0;
+  const navigation = useNavigation(), [open, setOpen] = useState(false), rangs = Atlas.rangsLibres(etat) > 0, { active } = useLogs(), seances = useMemo(() => seancesDe(active), [active]);
   return (
     <>
       <Tap onPress={() => setOpen(true)} accessibilityLabel={elan(etat.elan)} style={styles.elan} testID="atlas-elan"><Txt as="figureRow" tone="space" maxFontSizeMultiplier={1.4}>{String(etat.elan)}</Txt><Txt as="legend" tone="space" maxFontSizeMultiplier={1.4}>{dit("carte.elan", { n: "" }).trim()}</Txt></Tap>
       <IconButton icon="map" label={dit("carte.monde")} onPress={() => navigation.navigate("AtlasMonde")} testID="atlas-monde" />
       <IconButton icon="journal" label={dit("carte.carnet")} dot={rangs} onPress={() => navigation.navigate("Carnet")} testID="atlas-carnet" />
-      <AdventureSheet visible={open} title={dit("carte.semaine")} onClose={() => setOpen(false)}><Semaine {...AtlasPartie.semaine(base, aujourdhui())} onSession={() => { setOpen(false); navigation.navigate("NewSession"); }} /></AdventureSheet>
+      <AdventureSheet visible={open} title={dit("carte.semaine")} onClose={() => setOpen(false)}><Semaine {...AtlasPartie.semaine(base, seances, aujourdhui())} onSession={() => { setOpen(false); navigation.navigate("NewSession"); }} /></AdventureSheet>
     </>
   );
 }
 
 function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { owner: string; vue: AtlasVue; size: { width: number; height: number }; haut: number; bas: number; setBas: (n: number) => void; wide: boolean; focused: boolean; online: boolean }) {
-  const { pack, etat, journal, base } = vue, ici = etat.regions[pack.id]!.lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
+  const { pack, etat, journal, base } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
   const carte = useRef<CarteRef>(null), [regarde, setRegarde] = useState(""), choisi = regarde === ici ? "" : regarde, [moment, setMoment] = useState<Moment | null>(null), [choix, setChoix] = useState<Choix | null>(null);
   const [halteFaite, setHalteFaite] = useState(""), occupe = useRef(false), racontees = useRef(new Set<string>()), accueilli = useRef(false), aDire = useRef<AtlasEvent[]>([]);
   const seances = useMemo(() => seancesDe(active), [active]), jour = aujourdhui(), repos = useMemo(() => AtlasPartie.halte(seances, jour), [seances, jour]), halte = halteFaite === jour ? null : repos;
@@ -102,7 +102,7 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
   const raconter = useCallback(() => {
     const v = vueAtlas(owner);
     if (!v) return false;
-    const { pack: p, etat: e } = v, id = Atlas.scenesDe(p, e, e.regions[p.id]!.lieu).find((x) => p.scenes[x]!.auto && !racontees.current.has(x));
+    const { pack: p, etat: e } = v, id = Atlas.scenesDe(p, e, Atlas.ici(p, e).lieu).find((x) => p.scenes[x]!.auto && !racontees.current.has(x));
     if (!id) return false;
     racontees.current.add(id);
     setMoment({ nom: "scene", id });
@@ -190,7 +190,7 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
         <InsetContext.Provider value={wide ? size.width - aside : 0}>
           <ScrollView bounces={false} contentContainerStyle={styles.panneau}>
             {vue.attend && !online ? <Txt as="legend" style={{ marginBottom: 8 }} testID="atlas-hors-ligne">{dit("fait.attente")}</Txt> : null}
-            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, jour)} objectif={objectif} liste={liste} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
+            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
           </ScrollView>
         </InsetContext.Provider>
       </View>

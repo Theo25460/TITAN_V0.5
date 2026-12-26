@@ -1,21 +1,36 @@
 // Les mêmes parties jouées par le moteur partagé et par le serveur. Ce script joue ici, note chaque réponse, et écrit un essai SQL qui rejoue
 // tout avec private.titan_atlas_apply : le même Élan à chaque coup, le même refus, le même état à la fin.
-//   node tools/atlas/parite.mjs           → écrit sql/tests/300_atlas_parity.sql (lancé par « pnpm run test:db »)
+//   node tools/atlas/parite.mjs           → écrit sql/tests/300_atlas_parity.sql (lancé par « pnpm run test:db ») et mobile/test-fixtures/atlas-region.json
 //   node tools/atlas/parite.mjs --check   → refuse une différence (tests/atlas-parite.test.mjs)
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { AUBE, Atlas, STYLES, gagner, hasard, region } from "./robot.mjs";
 const RACINE = fileURLToPath(new URL("../..", import.meta.url));
-export const SORTIE = "sql/tests/300_atlas_parity.sql";
+export const SORTIE = "sql/tests/300_atlas_parity.sql", PARTIE = "mobile/test-fixtures/atlas-region.json";
+/** La région jouée d'un bout à l'autre, pour les essais et l'aperçu de l'application. */
+export const regionEntiere = () => `[\n${region(AUBE, { jours: () => 5 }, { ...STYLES.COMPLET, choix: 1 }).actions.map((x) => `  ${JSON.stringify(x)}`).join(",\n")}\n]\n`;
 
-/** Une partie notée : [action ou Élan reçu, « ok » ou code du refus, Élan après, note de la chronique]. */
-function noter(actions) {
-  let s = Atlas.nouveau(AUBE);
+/** Une partie notée : [action ou Élan reçu, « ok » ou code du refus, Élan après, note de la chronique]. « debut » : l'état de départ, s'il n'est pas neuf. */
+function noter(actions, debut = null) {
+  let s = debut || Atlas.nouveau(AUBE);
   const coups = actions.map((x) => {
     if (typeof x === "number") { s = { ...s, elan: s.elan + x }; return [x, "ok", s.elan]; }
     try { const r = Atlas.agir(AUBE, s, x); s = r.etat; return [x, "ok", s.elan, r.note]; } catch (e) { return [x, e.code, s.elan]; }
   });
-  return { coups, fin: s };
+  return { ...(debut ? { debut } : {}), coups, fin: s };
+}
+/** Une seconde lecture de la région, à côté de la première : la même carte, une autre clé. */
+function relecture(premiere) {
+  const neuf = Atlas.nouveau(AUBE).regions.aube, debut = { ...premiere.fin, elan: 0, region: "aube#2", regions: { ...premiere.fin.regions, "aube#2": neuf } };
+  return noter([140, { v: "equiper", savoir: "ouvrage" }, ...region(AUBE, { jours: () => 5 }, { ...STYLES.COMPLET, choix: 1 }).actions, { v: "equiper", savoir: "ouvrage" }], debut);
+}
+/** Des conditions qui lisent une autre région, et ce que le moteur en répond : { etats, cas: [[numéro de l'état, région du paquet, jeton, vrai ou faux]] }. */
+function ailleurs(fin) {
+  const avec = (region, cle, faits) => ({ ...fin, region, regions: { ...fin.regions, [cle]: { version: 1, lieu: "hameau", chapitres: 0, faits } } });
+  const etats = [fin, avec("marees", "marees", { "vu.hameau": 1, "ouvrage.pont": "bois" }), avec("aube#2", "aube#2", { "balise.hameau": 1 })];
+  const jetons = ["aube:ouvrage.pont", ...["pierre", "cordes", "bois"].flatMap((x) => [`aube:ouvrage.pont=${x}`, `!aube:ouvrage.pont=${x}`, `ouvrage.pont=${x}`]), "aube:balises.6", "aube:balises.10",
+    "balises.1", "cime:vu.porte", "!cime:vu.porte", "cime:balises.1", ["cime:vu.porte", "aube:vu.porte"], "aube#2:balise.hameau", "aube:objet.lanterne"];
+  return { etats, cas: etats.flatMap((s, i) => ["aube", "marees"].flatMap((id) => jetons.map((j) => [i, id, j, Atlas.vrai({ ...AUBE, id }, s, j)]))) };
 }
 /** Une partie au hasard, avec des coups impossibles, des valeurs absurdes et des Élan trop courts. */
 function auHasard(graine, longueur) {
@@ -67,25 +82,29 @@ export function parties() {
     return [...debut, { v: "construire", libre: "banc" }, { v: "construire", libre: "cairn" }, { v: "construire", raccourci: "guet" }, { v: "voyager", vers: "hameau" }, ...marcher(s, "pont"),
       { v: "construire", ouvrage: "pont", choix: "bois" }, { v: "construire", ouvrage: "pont", choix: "pierre" }, { v: "construire", ouvrage: "pont", choix: "cordes" }, ...marcher(s, "halte", "pont"), { v: "parler", scene: "copeaux", choix: "offrir" }, ...marcher(s, "pont", "halte"), { v: "construire", raccourci: "vigie" }, { v: "voyager", chemin: "pont~vigie" }];
   });
-  return [...robots, ...branches, ...Array.from({ length: 12 }, (_, i) => auHasard(i + 1, 110))].map(noter);
+  const jouees = [...robots, ...branches, ...Array.from({ length: 12 }, (_, i) => auHasard(i + 1, 110))].map((x) => noter(x));
+  return [...jouees, relecture(jouees[0])];
 }
 export function essai() {
   const p = parties(), json = p.map((x) => JSON.stringify(x));
-  const coups = p.reduce((t, x) => t + x.coups.length, 0), codes = [...new Set(p.flatMap((x) => x.coups.map((c) => c[1])))].sort();
+  const coups = p.reduce((t, x) => t + x.coups.length, 0), codes = [...new Set(p.flatMap((x) => x.coups.map((c) => c[1])))].sort(), conditions = ailleurs(p[0].fin);
   return `-- Produit par tools/atlas/parite.mjs : ${p.length} parties de l'Atlas jouées par js/core/atlas-moteur.js, ${coups} coups, rejouées ici par le serveur.
 -- Réponses rencontrées : ${codes.join(", ")}.
 -- Ne pas le modifier à la main : relancer « node tools/atlas/parite.mjs » après tout changement de règle.
 begin;
 create temporary table atlas_games (n integer generated always as identity, game jsonb) on commit drop;
+create temporary table atlas_conditions (pack text, state jsonb, token jsonb, answer boolean) on commit drop;
+insert into atlas_conditions select t.x ->> 1, d.c -> 'etats' -> (t.x ->> 0)::integer, t.x -> 2, (t.x ->> 3)::boolean
+  from (select $g$${JSON.stringify(conditions)}$g$::jsonb as c) d, jsonb_array_elements(d.c -> 'cas') t(x);
 insert into atlas_games (game) values
 ${json.map((j) => `($g$${j}$g$)`).join(",\n")};
 do $$
 declare
-  g record; m record; v_pack jsonb; s jsonb; r jsonb; v_answer text; v_moves integer := 0;
+  g record; m record; c record; v_pack jsonb; s jsonb; r jsonb; v_answer text; v_moves integer := 0;
 begin
   select pack into strict v_pack from private.atlas_packs where region = 'aube' and version = ${AUBE.version};
   for g in select n, game from atlas_games order by n loop
-    s := private.titan_atlas_new(v_pack);
+    s := coalesce(g.game -> 'debut', private.titan_atlas_new(v_pack));
     for m in select value as move, ordinality as i from jsonb_array_elements(g.game -> 'coups') with ordinality loop
       v_answer := 'ok';
       if jsonb_typeof(m.move -> 0) = 'number' then
@@ -108,6 +127,13 @@ begin
     if s <> g.game -> 'fin' then raise exception 'partie % : état final différent : % au lieu de %', g.n, s, g.game -> 'fin'; end if;
   end loop;
   assert v_moves = ${coups}, 'tous les coups sont rejoués';
+  -- Les conditions qui lisent une autre région, ou une autre lecture de la même.
+  assert (select count(*) from atlas_conditions) = ${conditions.cas.length}, 'toutes les conditions sont relues';
+  for c in select * from atlas_conditions loop
+    if private.titan_atlas_true(jsonb_build_object('id', c.pack), c.state, c.token) is distinct from c.answer then
+      raise exception 'dans %, la condition % devrait donner %', c.state ->> 'region', c.token, c.answer;
+    end if;
+  end loop;
 end $$;
 rollback;
 `;
@@ -115,7 +141,7 @@ rollback;
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const neuf = essai();
   if (process.argv.includes("--check")) {
-    if (readFileSync(RACINE + SORTIE, "utf8") !== neuf) { console.error(`${SORTIE} n'est plus à jour : node tools/atlas/parite.mjs`); process.exit(1); }
+    if (readFileSync(RACINE + SORTIE, "utf8") !== neuf || readFileSync(RACINE + PARTIE, "utf8") !== regionEntiere()) { console.error(`${SORTIE} n'est plus à jour : node tools/atlas/parite.mjs`); process.exit(1); }
     console.log(`${SORTIE} est à jour`);
-  } else { writeFileSync(RACINE + SORTIE, neuf); console.log(`${SORTIE} écrit, ${Math.round(neuf.length / 1024)} Ko`); console.log(neuf.split("\n").slice(0, 2).join("\n")); }
+  } else { writeFileSync(RACINE + PARTIE, regionEntiere()); writeFileSync(RACINE + SORTIE, neuf); console.log(`${SORTIE} écrit, ${Math.round(neuf.length / 1024)} Ko`); console.log(neuf.split("\n").slice(0, 2).join("\n")); }
 }

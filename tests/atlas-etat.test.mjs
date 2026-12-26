@@ -25,7 +25,7 @@ function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveu
   for (const f of FICHIERS) f.runInContext(ctx);
   const A = w.TitanAtlas, pack = w.TitanAtlasAube;
   srv.etat ||= { state: { ...A.nouveau(pack), elan: srv.elan ?? 12 }, journal: [] };
-  const reponse = () => ({ data: pur({ version: 1, since: LUNDI, startedAt: `${LUNDI}T00:00:00Z`, weeks: { [LUNDI]: 12 }, ...srv.etat }), error: null });
+  const reponse = () => ({ data: pur({ version: 1, opened: LUNDI, weeks: { [LUNDI]: 12 }, ...srv.etat }), error: null });
   w.titanClient = {
     auth: { getSession: async () => ({ data: { session: { access_token: "jeton", user: { id: w.state.user.id } } } }) },
     rpc: (nom, p) => ({ setHeader: async (h, v) => {
@@ -33,7 +33,7 @@ function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveu
       assert.equal(v, "Bearer jeton");
       if (srv.panne) throw new TypeError("Failed to fetch");
       if (srv.absente) return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
-      if (nom === "titan_atlas_v1") { srv.depuis = p.p_since; return reponse(); }
+      if (nom === "titan_atlas_v1") { srv.ouvert = p.p_opened; return reponse(); }
       if (srv.illisible) return { data: {}, error: null };
       assert.match(p.p_action_id, /^[0-9a-f-]{36}$/);
       if (srv.refus[p.p_action.v]) return { data: null, error: { code: "22023", message: srv.refus[p.p_action.v] } };
@@ -61,7 +61,7 @@ test("sans compte : l'Atlas naît avec l'Élan des jours actifs, se joue sans r�
   assert.equal(f.E.vue(), null);
   await f.E.relire();
   assert.equal(f.E.vue().etat.elan, 10, "un jour de cinq minutes ne compte pas");
-  assert.deepEqual(pur(f.E.semaine()), { jours: 2, gagne: 10, prochain: 2 });
+  assert.deepEqual(pur(f.E.semaine()), { jours: 2, prochain: 2 });
   f.E.agir({ v: "allumer" });
   const apres = f.E.vue().etat.elan;
   assert.ok(apres < 10);
@@ -143,11 +143,11 @@ test("la partie du visiteur : le compte compte les mêmes semaines, et elle suit
   const garde = { ...Object.fromEntries(v.disque), titan_guest_device_id_v1: VISITEUR }, repris = JSON.stringify({ account: COMPTE, ids: ["a"] });
   const direct = page({ appareil: { ...garde, titan_guest_imported_v1: repris } });
   await direct.E.relire(); await calme();
-  assert.equal(direct.srv.depuis, LUNDI, "le compte sait depuis quand le visiteur jouait");
+  assert.equal(direct.srv.ouvert, JOUR, "le compte sait quel jour le visiteur a ouvert l'Atlas");
   // L'Atlas du compte est ouvert d'abord, sans rien y faire ; les séances suivent ensuite, puis attendent d'être confirmées.
   const attente = [], f = page({ appareil: garde, attente });
   await f.E.relire(); await calme();
-  assert.deepEqual(f.appels, ["lire"]); assert.equal(f.srv.depuis, undefined);
+  assert.deepEqual(f.appels, ["lire"]); assert.equal(f.srv.ouvert, undefined);
   f.disque.set("titan_guest_imported_v1", repris);
   attente.push({ status: "pending", payload: { details: { client_event_id: "a" } } });
   f.envoyer("titan:history-updated"); await calme();

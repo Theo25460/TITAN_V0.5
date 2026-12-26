@@ -5,15 +5,18 @@
 
    L'état d'un joueur tient dans un objet simple. Dans une région, tout ce qui est arrivé est un « fait » : « vu.pont », « chemin.hameau~pont »,
    « balise.hameau », « ouvrage.pont » = « pierre », « epreuve.porte » = « reconnu », « scene.halte » = « lire ». Une condition est une liste de
-   jetons tous vrais ; un jeton qui est lui-même une liste est vrai dès qu'un des siens l'est ; « ! » inverse. */
+   jetons tous vrais ; un jeton qui est lui-même une liste est vrai dès qu'un des siens l'est ; « ! » inverse. « aube:ouvrage.pont=pierre » lit
+   une autre région que celle du paquet. La clé d'une région est son nom, ou « aube#2 » pour une seconde lecture, à côté de la première. */
 (function (root) {
   "use strict";
 
   const VERSION = 1;
   /** L'Élan d'une semaine civile, jour actif après jour actif. Au-delà du cinquième, rien : bouger tous les jours n'apporte rien de plus. */
   const SEMAINE = Object.freeze([6, 4, 2, 1, 1]);
-  /** Une séance ajoutée après coup compte si elle date de trente jours au plus. */
+  /** Une séance ajoutée après coup compte si elle date de trente jours au plus. Avant l'ouverture de l'Atlas, trente jours comptent aussi. */
   const RETARD_JOURS = 30;
+  /** Ce que donnent, au plus, toutes les séances d'avant l'ouverture, importées après comprises : une semaine pleine. */
+  const ACCUEIL = 14;
   /** Au-delà, une semaine n'est plus relue : ce qui y a été gagné reste. */
   const RELECTURE_JOURS = 120;
   const ACTIF_MINUTES = 10;
@@ -47,20 +50,28 @@
       regions: { [pack.id]: nouvelleRegion(pack) },
     };
   }
-  const ici = (pack, s) => s.regions[pack.id];
+  const nomRegion = (cle) => String(cle).split("#")[0];
+  /** La clé de la partie en cours dans cette région : « aube », ou « aube#2 » pendant une seconde lecture. */
+  const lecture = (pack, s) => (nomRegion(s.region) === pack.id ? s.region : pack.id);
+  const ici = (pack, s) => s.regions[lecture(pack, s)];
   const faits = (pack, s) => ici(pack, s)?.faits || {};
-  const balises = (pack, s) => Object.keys(faits(pack, s)).filter((k) => k.startsWith("balise.")).length;
+  const compter = (f) => Object.keys(f).filter((k) => k.startsWith("balise.")).length;
+  const balises = (pack, s) => compter(faits(pack, s));
+  /** Un jeton : { f, cle, famille, nom, rang, valeur }, où « f » est la liste des faits de la région qu'il lit. */
+  function decouper(pack, s, jeton) {
+    const [tout, valeur] = jeton.split("="), i = tout.indexOf(":"), cle = tout.slice(i + 1), [famille, nom, rang] = cle.split(".");
+    return { f: i < 0 ? faits(pack, s) : s.regions[tout.slice(0, i)]?.faits || {}, cle, famille, nom, rang, valeur };
+  }
 
   /* ------------------------------------------------------------------ les conditions */
   function vrai(pack, s, jeton) {
     if (Array.isArray(jeton)) return jeton.some((j) => vrai(pack, s, j));
     if (jeton[0] === "!") return !vrai(pack, s, jeton.slice(1));
-    const [cle, valeur] = jeton.split("="), [famille, nom, rang] = cle.split(".");
-    if (famille === "balises") return balises(pack, s) >= Number(nom);
+    const { f, cle, famille, nom, rang, valeur } = decouper(pack, s, jeton);
+    if (famille === "balises") return compter(f) >= Number(nom);
     if (famille === "savoir") return (s.savoirs[nom] || 0) >= Number(rang);
     if (famille === "objet") return s.objets.includes(nom);
     if (famille === "talisman") return s.talisman === nom;
-    const f = faits(pack, s);
     return a(f, cle) && (valeur === undefined || String(f[cle]) === valeur);
   }
   const si = (pack, s, liste) => (liste || []).every((j) => vrai(pack, s, j));
@@ -68,8 +79,8 @@
 
   /** Pourquoi c'est fermé : la clé du texte (atlas.ferme.…) et, pour les balises, combien il en manque. */
   function motif(pack, s, jeton) {
-    const j = Array.isArray(jeton) ? jeton[0] : jeton, [famille, nom] = j.replace("!", "").split("=")[0].split(".");
-    if (famille === "balises") return { cle: "balises", n: Math.max(1, Number(nom) - balises(pack, s)) };
+    const { f, famille, nom } = decouper(pack, s, (Array.isArray(jeton) ? jeton[0] : jeton).replace("!", ""));
+    if (famille === "balises") return { cle: "balises", n: Math.max(1, Number(nom) - compter(f)) };
     return { cle: famille === "epreuve" ? "epreuve" : nom };
   }
 
@@ -106,10 +117,11 @@
     }
     return n;
   }
-  /** « franchi » : assez de pas ; « reconnu » : assez de confiance ; « rate » : plus de tours ; null : l'épreuve continue. */
+  /** « franchi » : tous les pas ; « reconnu » : assez de confiance, et assez approché (« appui », en pas) ; « rate » : plus de tours ; null : l'épreuve
+      continue. Sans « appui », rester immobile et tenir sous le regard gagnait partout : tests/atlas-moteur.test.mjs, les 81 réactions fixes. */
   function issue(ep, e) {
     if (e.pas >= ep.pas) return "franchi";
-    if (e.confiance >= ep.confiance) return "reconnu";
+    if (e.confiance >= ep.confiance && e.pas >= ep.appui) return "reconnu";
     return e.tour >= ep.tours ? "rate" : null;
   }
   /** Rejoue une suite de gestes : la victoire doit arriver au dernier geste, ni avant, ni jamais. */
@@ -128,7 +140,12 @@
   /* ------------------------------------------------------------------ les savoirs et les chapitres */
   const chapitresFinis = (pack, s) => pack.chapitres.filter((c) => si(pack, s, c.si)).length;
   const rangsPlaces = (s) => SAVOIRS.reduce((t, k) => t + (s.savoirs[k] || 0), 0);
-  const rangsGagnes = (s) => Object.values(s.regions).reduce((t, r) => t + (r.chapitres || 0), 0);
+  /** Un chapitre donne un rang une seule fois, quelle que soit la lecture. */
+  function rangsGagnes(s) {
+    const m = {};
+    for (const [cle, r] of Object.entries(s.regions)) m[nomRegion(cle)] = Math.max(m[nomRegion(cle)] || 0, r.chapitres || 0);
+    return Object.values(m).reduce((t, n) => t + n, 0);
+  }
   const rangsLibres = (s) => Math.max(0, rangsGagnes(s) - rangsPlaces(s));
 
   /* ------------------------------------------------------------------ une action, l'un des six verbes */
@@ -139,7 +156,7 @@
   /** Applique une action. Rend { etat, cout, evenements } sans toucher à l'état reçu ; lève ATLAS_… quand l'action est impossible. */
   function agir(pack, etat, action) {
     if (!action || !VERBES.includes(action.v)) throw refus("ATLAS_INCONNU");
-    if (!etat?.regions?.[pack.id]) throw refus("ATLAS_INCONNU");
+    if (!etat?.regions || !ici(pack, etat)) throw refus("ATLAS_INCONNU");
     const s = copie(etat), r = ici(pack, s), f = r.faits, lieu = pack.lieux[r.lieu], evenements = [];
     let cout = 0;
     const exiger = (ok, code) => { if (!ok) throw refus(code); };
@@ -386,13 +403,6 @@
   /** Ce que rapporte le n-ième jour actif d'une semaine (1 pour le premier). */
   const elanDuJour = (n) => SEMAINE[n - 1] || 0;
 
-  /** Le jour où l'Atlas commence à compter : le lundi de la dernière semaine active des trente derniers jours, sinon celui d'aujourd'hui.
-      Une personne déjà active n'attend donc pas sa prochaine séance pour jouer. */
-  function depart(seances, aujourdhui) {
-    const bas = jourCle(jourNombre(aujourdhui) - RETARD_JOURS);
-    const jours = [...parJour(seances.filter((x) => x.jour >= bas && x.jour <= aujourdhui))].filter(([, m]) => m >= ACTIF_MINUTES).map(([j]) => j).sort();
-    return lundi(jours.length ? jours[jours.length - 1] : aujourdhui);
-  }
   function parJour(seances) {
     const m = new Map();
     for (const x of seances) m.set(x.jour, (m.get(x.jour) || 0) + (Number(x.minutes) || 0));
@@ -400,27 +410,38 @@
     return m;
   }
   /** Les jours actifs qui comptent, rangés par semaine. Une séance : { jour, minutes, cree } ; « cree » est le moment où elle a été ajoutée.
-      Une séance d'avant le départ ne compte que si elle a été ajoutée après, et jamais au-delà de trente jours de retard. */
-  function semaines(seances, { depuis, commence, aujourdhui }) {
+      « ouvert » : le jour où la personne a ouvert l'Atlas. Les trente jours d'avant comptent, et une séance ajoutée avec trente jours de retard au plus. */
+  function semaines(seances, { ouvert, aujourdhui }) {
     const bas = jourCle(jourNombre(aujourdhui) - RELECTURE_JOURS), out = {};
-    const bonnes = seances.filter((x) => {
-      if (!x.jour || x.jour > aujourdhui || lundi(x.jour) < lundi(bas)) return false;
-      const cree = String(x.cree || x.jour);
-      if (x.jour < depuis && !(cree > commence)) return false;
-      return jourNombre(x.jour) >= jourNombre(cree.slice(0, 10)) - RETARD_JOURS;
-    });
+    const bonnes = seances.filter((x) => x.jour && x.jour <= aujourdhui && lundi(x.jour) >= lundi(bas) && jourNombre(x.jour) >= jourNombre(ouvert) - RETARD_JOURS
+      && jourNombre(x.jour) >= jourNombre(String(x.cree || x.jour).slice(0, 10)) - RETARD_JOURS);
     for (const [jour, minutes] of parJour(bonnes)) if (minutes >= ACTIF_MINUTES) (out[lundi(jour)] ||= []).push(jour);
     for (const k of Object.keys(out)) out[k].sort();
     return out;
   }
-  /** Met le livre d'Élan d'accord avec les jours actifs. « livre » : { lundi: Élan gardé }. Une semaine qui gagne un jour donne la différence.
-      Une séance archivée ou signalée reprend ce qui n'est pas dépensé, jamais plus : aucune dette, et ce qui est construit reste. */
-  function solder(livre, actifs, solde, aujourdhui) {
+  /** La ligne du livre où s'écrit l'accueil : le lundi de la première des trente journées d'avant l'ouverture. Aucune semaine d'après ne la prend. */
+  const semaineAccueil = (ouvert) => lundi(jourCle(jourNombre(ouvert) - RETARD_JOURS));
+  /** Ce que vaut chaque ligne du livre : { lundi: Élan }. Les jours d'avant l'ouverture vont ensemble dans la ligne de l'accueil, ACCUEIL au plus ;
+      ceux d'après comptent en entier, à leur rang dans la semaine. */
+  function cibles(actifs, ouvert) {
+    const out = {};
+    let accueil = 0;
+    for (const [semaine, jours] of Object.entries(actifs)) {
+      const avant = elanDe(jours.filter((j) => j < ouvert).length), apres = elanDe(jours.length) - avant;
+      accueil += avant;
+      if (apres) out[semaine] = apres;
+    }
+    if (accueil) out[semaineAccueil(ouvert)] = Math.min(ACCUEIL, accueil);
+    return out;
+  }
+  /** Met le livre d'Élan d'accord avec ces valeurs. « livre » : { lundi: Élan gardé }. Une semaine qui gagne un jour donne la différence. Une séance
+      archivée ou signalée reprend ce qui n'est pas dépensé, jamais plus : aucune dette, et ce qui est construit reste. */
+  function solder(livre, valeurs, solde, aujourdhui) {
     const bas = lundi(jourCle(jourNombre(aujourdhui) - RELECTURE_JOURS)), neuf = { ...livre }, mouvements = [];
     let elan = solde;
-    for (const semaine of [...new Set([...Object.keys(livre), ...Object.keys(actifs)])].sort()) {
+    for (const semaine of [...new Set([...Object.keys(livre), ...Object.keys(valeurs)])].sort()) {
       if (semaine < bas) continue;
-      const avant = livre[semaine] || 0, cible = elanDe((actifs[semaine] || []).length), delta = cible >= avant ? cible - avant : -Math.min(elan, avant - cible);
+      const avant = livre[semaine] || 0, cible = valeurs[semaine] || 0, delta = cible >= avant ? cible - avant : -Math.min(elan, avant - cible);
       if (!delta) continue;
       elan += delta;
       neuf[semaine] = avant + delta;
@@ -430,11 +451,11 @@
   }
 
   const api = {
-    VERSION, SEMAINE, RETARD_JOURS, RELECTURE_JOURS, ACTIF_MINUTES, SAVOIRS, RANG_MAX, AIDES, VERBES, GESTES, NOM_MAX,
-    paquets, nouveau, agir, vrai, si, manques, motif, balises, faits,
+    VERSION, SEMAINE, ACCUEIL, RETARD_JOURS, RELECTURE_JOURS, ACTIF_MINUTES, SAVOIRS, RANG_MAX, AIDES, VERBES, GESTES, NOM_MAX,
+    paquets, nouveau, nomRegion, ici, agir, vrai, si, manques, motif, balises, faits,
     epreuveDebut, epreuveTour, annonce, permis, issue, rejouer,
     sorties, relais, gestes, scenesDe, reponses, etatDuLieu, quetes, chapitreEnCours, chapitresFinis, capes, rangsLibres, nomPropre, totaux,
-    lundi, elanDe, elanDuJour, depart, semaines, solder,
+    lundi, elanDe, elanDuJour, semaineAccueil, semaines, cibles, solder,
   };
   root.TitanAtlas = api;
   if (typeof module !== "undefined") module.exports = api;

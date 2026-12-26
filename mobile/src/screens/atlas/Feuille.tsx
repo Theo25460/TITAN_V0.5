@@ -39,7 +39,7 @@ const nomDeLaChose = (x: AtlasChose, objectif: Props["objectif"]) => {
 export function Feuille(props: Props) { return props.choisi ? <Ailleurs {...props} /> : <Ici {...props} />; }
 
 function Ici({ vue: { pack, etat }, halte, semaine, objectif, liste, onGeste, onLieu }: Props) {
-  const lieu = etat.regions[pack.id]!.lieu, choses = AtlasPartie.choses(pack, etat), first = choses[0];
+  const lieu = Atlas.ici(pack, etat).lieu, choses = AtlasPartie.choses(pack, etat), first = choses[0];
   const suite = first && first.ok && ["scene", "epreuve", "ouvrage", "balise"].includes(first.k) && !first.refaire ? first : null, autres = choses.filter((x) => x !== suite);
   const neufs = Atlas.sorties(pack, etat).filter((s) => s.ok && !s.ouvert), moins = Math.min(...neufs.map((s) => s.cout));
   const rows = [

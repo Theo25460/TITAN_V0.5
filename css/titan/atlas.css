@@ -12,6 +12,8 @@
 .at-nuit { inset: 0; }
 .at-pieces > img { transition: opacity 1.2s ease; }
 .at-pieces > .haut { z-index: 1; }
+.at-lueurs { position: absolute; z-index: 1; inset: 0; }
+.at-lueurs > i { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); margin: calc(var(--r) * -1); border-radius: 50%; background: radial-gradient(var(--ambre), transparent 70%); }
 .at-chemins { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .at-chemins > path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: calc(3px / var(--z, 1)); }
 .at-chemins > .bord { stroke: var(--fond); stroke-opacity: .55; stroke-width: calc(6.5px / var(--z, 1)); }
@@ -103,6 +105,8 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 .at-pas > i { flex: 1; height: 8px; border-radius: var(--r-petit); background: var(--creux-2); }
 .at-pas > .fait { background: var(--encre); }
 .at-jauge.pas .fait { background: var(--ambre); }
+.at-pas > .appui { position: relative; }
+.at-pas > .appui::after { content: ""; position: absolute; inset: 11px 0 auto; height: 2px; background: var(--espace); }
 .at-jauge.confiance .fait { background: var(--espace); }
 .at-coups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .titan .at-coups > button { display: grid; gap: 2px; align-content: center; min-height: 64px; padding: 10px 14px; border-radius: var(--r-moyen); background: var(--creux); }

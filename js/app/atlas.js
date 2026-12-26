@@ -31,6 +31,8 @@
     else if (de("objet").length) UI.message({ texte: T("fait.objet", { objet: de("objet").map((e) => T(`objet.${e.id}`)).join(", ") }) });
     else if (de("balise").length) UI.message({ texte: T("fait.balise") });
   }
+  /** Ce qu'est un lieu maintenant, puis ce que tes choix y ont laissé. */
+  const phrases = (pack, etat, lieu) => P().decrire(pack, etat, lieu).map((k) => T(k)).join(" ");
   const aller = (hash) => { const a = document.createElement("a"); a.href = `#${hash}`; page.append(a); a.click(); a.remove(); };
 
   /* ---------- La carte ---------- */
@@ -54,8 +56,8 @@
   }
 
   function iciHtml(v) {
-    const { pack, etat } = v, lieu = etat.regions[pack.id].lieu, liste = P().choses(pack, etat), repos = E().halte();
-    const tete = `<h2 class="t-section" tabindex="-1">${ecrire(T(`lieu.${lieu}`))}</h2><p class="t-texte">${ecrire(T(P().decrire(pack, etat, lieu)))}</p>`;
+    const { pack, etat } = v, lieu = A().ici(pack, etat).lieu, liste = P().choses(pack, etat), repos = E().halte();
+    const tete = `<h2 class="t-section" tabindex="-1">${ecrire(T(`lieu.${lieu}`))}</h2><p class="t-texte">${ecrire(phrases(pack, etat, lieu))}</p>`;
     const [premiere] = liste, suite = premiere && premiere.ok && ["scene", "epreuve", "ouvrage", "balise"].includes(premiere.k) && !premiere.refaire ? premiere : null;
     const bivouac = repos && faitHalte !== E().aujourdhui() ? repos : null;
     const lignes = [];
@@ -76,7 +78,7 @@
   function ailleursHtml(v) {
     const { pack, etat } = v, s = A().sorties(pack, etat).find((x) => x.vers === choisi), vu = A().vrai(pack, etat, `vu.${choisi}`), relais = A().relais(pack, etat).includes(choisi);
     const nom = vu ? T(`lieu.${choisi}`) : T(`type.${pack.lieux[choisi].type}`);
-    const phrase = vu ? T(P().decrire(pack, etat, choisi)) : s && !s.ok ? P().pourquoi(pack, etat, s.raisons[0], T) : T("carte.inconnu");
+    const phrase = vu ? phrases(pack, etat, choisi) : s && !s.ok ? P().pourquoi(pack, etat, s.raisons[0], T) : T("carte.inconnu");
     const geste = s?.ok ? grand({ libelle: T(s.ouvert ? "feuilleBas.aller" : "feuilleBas.ouvrir"), cout: s.ouvert ? null : s.cout, inactif: s.cout > etat.elan, attrs: { "data-at": "voyager", "data-id": s.id } }) + (s.cout > etat.elan ? manque(s.cout - etat.elan) : "")
       : relais ? grand({ libelle: T("feuilleBas.rejoindre"), attrs: { "data-at": "rejoindre", "data-id": choisi } }) : "";
     return `<div class="at-tete"><h2 class="t-section" tabindex="-1">${ecrire(nom)}</h2>${boutonIcone({ icone: "close", nom: T("feuilleBas.fermer"), attrs: { "data-at": "ici" } })}</div><p class="t-texte">${ecrire(phrase)}</p>
@@ -113,7 +115,7 @@
     }
     if (!hote.querySelector("[data-at-carte]")) carteHtml(hote);
     titrer(T(`feuille.${v.pack.id}`), avancee(v), outilsHtml(v.etat));
-    if (choisi === v.etat.regions[v.pack.id].lieu) choisi = "";
+    if (choisi === A().ici(v.pack, v.etat).lieu) choisi = "";
     poser(feuille, `${v.attend && !enLigne() ? `<p class="t-legende" data-at-attente>${ecrire(T("fait.attente"))}</p>` : ""}${choisi ? ailleursHtml(v) : iciHtml(v)}`);
     carte.dessiner(v.etat, { choisi });
     if (accueilli !== compte() && !document.querySelector("dialog[open]")) { accueilli = compte(); racontees.clear(); accueillir(v); }
@@ -121,7 +123,7 @@
   function regarder(lieu) {
     const v = E().vue();
     if (!v || occupe) return;
-    const ici = v.etat.regions[v.pack.id].lieu;
+    const ici = A().ici(v.pack, v.etat).lieu;
     choisi = lieu === ici ? "" : lieu;
     dessiner();
     if (choisi) carte.montrer(ici, choisi); else carte.allerA(ici);
@@ -144,7 +146,7 @@
   /** Une histoire qui commence seule, une fois par visite : remise à plus tard, elle attend dans la feuille du lieu. */
   const racontees = new Set();
   function raconter() {
-    const v = E().vue(), id = v && A().scenesDe(v.pack, v.etat, v.etat.regions[v.pack.id].lieu).find((x) => v.pack.scenes[x].auto && !racontees.has(x));
+    const v = E().vue(), id = v && A().scenesDe(v.pack, v.etat, A().ici(v.pack, v.etat).lieu).find((x) => v.pack.scenes[x].auto && !racontees.has(x));
     if (id && !document.querySelector("dialog[open]")) scene(id);
   }
   /** Première ouverture : qui porte l'Atlas, puis la première scène. Tout se change plus tard. */
@@ -223,9 +225,9 @@
 
   /* ---------- Une épreuve ---------- */
   const signe = (n) => `${n > 0 ? "+" : "−"}${Math.abs(n)}`;
-  const jauge = (nom, n, total, classe) => `<div class="at-jauge ${classe}" role="img" aria-label="${esc(T("duel.jauge", { nom: T(`duel.${nom}`), n, total }))}"><span class="t-etiquette" aria-hidden="true">${ecrire(T(`duel.${nom}`))}</span><span class="at-pas" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i < n ? ' class="fait"' : ""}></i>`).join("")}</span></div>`;
+  const jauge = (nom, n, total, classe, appui = 0) => `<div class="at-jauge ${classe}" role="img" aria-label="${esc(T("duel.jauge", { nom: T(`duel.${nom}`), n, total }))}"><span class="t-etiquette" aria-hidden="true">${ecrire(T(`duel.${nom}`))}</span><span class="at-pas" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < n ? "fait" : ""}${i === appui - 1 ? " appui" : ""}"></i>`).join("")}</span></div>`;
   function epreuve() {
-    const v = E().vue(), lieu = v.etat.regions[v.pack.id].lieu, id = v.pack.lieux[lieu].epreuve, ep = v.pack.epreuves[id], outil = v.etat.outil;
+    const v = E().vue(), lieu = A().ici(v.pack, v.etat).lieu, id = v.pack.lieux[lieu].epreuve, ep = v.pack.epreuves[id], outil = v.etat.outil;
     const d = pleinEcran("epreuve", T(`epreuve.${id}`)), loin = A().vrai(v.pack, v.etat, "savoir.reperage.3") ? 3 : 2;
     let e, gestes;
     const recommencer = () => { e = A().epreuveDebut(ep, outil); gestes = []; montrer(); };
@@ -238,8 +240,8 @@
       const coups = ["avancer", "tenir", "souffler", ...(outil ? ["outil"] : [])].map((c) => { const ok = A().permis(ep, e, c); return `<button type="button" data-coup="${c}"${ok ? "" : " disabled"}><span class="t-ligne">${ecrire(c === "outil" ? T(`objet.${outil}`) : T(`coup.${c}`))}</span><span class="t-secondaire">${ok ? ecrire(effet(c)) : ""}</span></button>`; }).join("");
       const apres = Array.from({ length: loin - 1 }, (_, i) => (e.tour + 1 + i < ep.tours ? T(i ? "duel.puis" : "duel.ensuite", { geste: T(`geste.${A().annonce(ep, e.tour + 1 + i)}`) }) : "")).filter(Boolean);
       zone.innerHTML = `<header><h2 class="t-section">${ecrire(T(`epreuve.${id}`))}</h2><p class="t-secondaire">${ecrire(T("duel.tour", { n: e.tour + 1, total: ep.tours }))}</p></header>
-        <div class="at-bas"><div class="at-geste" aria-live="polite"><p class="hors-ecran">${esc(dit)}</p><p class="t-ouverture">${ecrire(T(`geste.${g}`))}</p><p class="t-texte">${ecrire(gestes.length ? T(`gesteAide.${g}`) : `${T(`gesteAide.${g}`)} ${T("duel.regle")}`)}</p><p class="t-secondaire">${apres.map(ecrire).join("<br>")}</p></div>
-        ${jauge("pas", e.pas, ep.pas, "pas")}<div class="at-jauges">${jauge("souffle", e.souffle, ep.souffle, "")}${jauge("confiance", e.confiance, ep.confiance, "confiance")}</div><div class="at-coups">${coups}</div></div>`;
+        <div class="at-bas"><div class="at-geste" aria-live="polite"><p class="hors-ecran">${esc(dit)}</p><p class="t-ouverture">${ecrire(T(`geste.${g}`))}</p><p class="t-texte">${ecrire([T(`gesteAide.${g}`), P().consigne(ep, e, T)].filter(Boolean).join(" "))}</p><p class="t-secondaire">${apres.map(ecrire).join("<br>")}</p></div>
+        ${jauge("pas", e.pas, ep.pas, "pas", ep.appui)}<div class="at-jauges">${jauge("souffle", e.souffle, ep.souffle, "")}${jauge("confiance", e.confiance, ep.confiance, "confiance")}</div><div class="at-coups">${coups}</div></div>`;
       const b = (actif && zone.querySelector(`[data-coup="${actif}"]:not(:disabled)`)) || (gestes.length ? zone.querySelector("[data-coup]:not(:disabled)") : null);
       b?.focus({ preventScroll: true });
     }
@@ -450,7 +452,7 @@
     const quoi = b.dataset.at, id = b.dataset.id || "";
     if (!quoi) return false;
     if (occupe) return true;
-    const v = E().vue(), ici = v?.etat.regions[v.pack.id].lieu;
+    const v = E().vue(), ici = v && A().ici(v.pack, v.etat).lieu;
     const faire = {
       ici: () => { choisi = ""; dessiner(); carte.allerA(ici); feuille.querySelector("h2")?.focus({ preventScroll: true }); },
       recentrer: () => carte.allerA(ici, 1.05), plus: () => carte.rapprocher(1.35), moins: () => carte.rapprocher(1 / 1.35),

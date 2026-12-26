@@ -4,12 +4,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { sansSuite } from "./atlas/controle.mjs";
 const require = createRequire(import.meta.url), RACINE = fileURLToPath(new URL("..", import.meta.url));
 export const MIGRATION = "supabase/migrations/20270105010100_atlas.sql";
 const DEBUT = "-- BEGIN GENERATED SEED (tools/build-atlas-sql.mjs)\n", FIN = "-- END GENERATED SEED";
 
 export function regles() {
-  const { carte, ...pack } = require("../js/core/atlas-aube.js");
+  const { carte, ...pack } = require("../js/core/atlas-aube.js"), oublies = sansSuite({ ...pack, carte });
+  if (oublies.length) throw new Error(`Choix payants sans suite : ${oublies.join(", ")}`);
   return pack;
 }
 export function avecRegles(sql) {
