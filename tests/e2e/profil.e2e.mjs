@@ -33,7 +33,9 @@ const tenir = (page) => page.evaluate(() => {
 const large = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test("Profil : un écran, 55 mots, 11 commandes au plus, tout ce que la mission demande et rien en double", async (t) => {
-  const { page } = await compte(t);
+  // Ce compte n'accompagne personne : depuis F3, un appareil neuf le demande et montre l'espace coach à qui en a un (coach-juste.e2e.mjs).
+  const { page } = await compte(t, "regulier", "/profile", { changer: (d) => { const s = d.rpc.titan_coach_portal.cases.snapshot; s.links = s.links.filter((l) => l.coach_id !== d.owner); s.plan = null; } });
+  await page.waitForFunction(() => window.TitanCoachMemoire.lire(window.state.user.id));
   const r = await releve(page);
   assert.ok(r.mots <= 55, `${r.mots} mots`);
   assert.ok(r.ecrans <= 1, `${r.ecrans} écran`);

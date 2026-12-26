@@ -320,7 +320,8 @@
       rendre();
       ouvrirAdresse();
     } else rendre();
-    void S.lire();
+    // Un appareil neuf ne sait pas si la personne accompagne des sportifs : une lecture, une seule fois, après les autres (coach-memoire.js).
+    void Promise.resolve(S.lire()).then(() => root.TitanCoachMemoire?.apprendre()).then((su) => { if (su) plusTard(); });
   }
   let prevu = false;
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };

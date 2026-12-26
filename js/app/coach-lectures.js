@@ -59,12 +59,15 @@
   const points = (l, { force = false, j = C.job() } = {}) => (!outils() ? Promise.resolve() : lire(l, "points", async () => (await C.rpc("", { p_link: l.id }, j, "titan_coach_checkins_v1", true))?.rows || [], { j, force }));
   /** Montré à l'écran, donc lu : le serveur n'est prévenu que s'il restait un message de l'autre. Il marque tout le suivi : s'il peut rester
       des messages non lus avant la page reçue, il attend que toute la conversation soit ouverte (entier). */
+  const compter = (n) => root.titanShellNav?.avis?.(C.compte(), { messages: Object.values(n).filter((x) => Number(x) > 0).length });
   function lus(l, j = C.job(), { entier = false } = {}) {
     const d = de(l), siens = d.messages?.rows.filter((m) => !m.mine) || [];
     if (!outils() || document.hidden || !siens.some((m) => !m.read)) return;
     if (d.messages.more && !entier && !d.tout && !siens.some((m) => m.read)) return;
     for (const m of d.messages.rows) if (!m.mine) m.read = true;
-    if (ensemble.nonLus) delete ensemble.nonLus[l.id];
+    // La cloche suit : ce qui reste, quand cette page le sait ; sinon, une conversation de moins.
+    if (ensemble.nonLus) { delete ensemble.nonLus[l.id]; compter(ensemble.nonLus); }
+    else root.titanShellNav?.conversationLue?.(C.compte());
     C.rpc("", { p_link: l.id }, j, "titan_coach_messages_read_v1", true).catch(() => {});
   }
   /** Une période choisie : la liste exacte, page après page. */
@@ -96,7 +99,7 @@
     if (!actifs.length) return;
     const rangees = (r) => r && typeof r === "object" && !Array.isArray(r);
     await Promise.all([
-      outils() && (force || !e.nonLus) ? C.rpc("", {}, j, "titan_coach_unread_v1", true).then((r) => { if (C.courant(j) && e === ensemble) e.nonLus = rangees(r) ? r : {}; }).catch(() => { if (e === ensemble) e.nonLus ||= false; }) : null,
+      outils() && (force || !e.nonLus) ? C.rpc("", {}, j, "titan_coach_unread_v1", true).then((r) => { if (C.courant(j) && e === ensemble) compter(e.nonLus = rangees(r) ? r : {}); }).catch(() => { if (e === ensemble) e.nonLus ||= false; }) : null,
       // Lecture seule, permise par « coach_assignments_participants » à chacun des deux ; seulement les suivis actifs, seulement ces colonnes.
       force || !e.prevus ? C.lireTable("coach_assignments", `select=link_id,title,sport,planned_date,status&link_id=in.(${actifs.map((l) => encodeURIComponent(l.id)).join(",")})&planned_date=gte.${TB.debut()}&order=planned_date`, j)
         .then((r) => { if (C.courant(j) && e === ensemble) e.prevus = Array.isArray(r) ? Object.groupBy ? Object.groupBy(r, (t) => t.link_id) : r.reduce((g, t) => ((g[t.link_id] ||= []).push(t), g), {}) : false; }).catch(() => { if (e === ensemble) e.prevus ||= false; }) : null,
