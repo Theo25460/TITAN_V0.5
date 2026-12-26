@@ -156,8 +156,8 @@
   "hash": "ed944019b6005603"
  },
  "/changelog": {
-  "date": "2026-12-25",
-  "hash": "0d5bd2a08f83c68c"
+  "date": "2026-12-26",
+  "hash": "05d8cf250d9cdadb"
  },
  "/service": {
   "date": "2026-12-25",
@@ -169,7 +169,7 @@
  },
  "/legal_privacy": {
   "date": "2026-12-26",
-  "hash": "86848c53ed946852"
+  "hash": "59e82f6862906e4c"
  },
  "/legal_cgu": {
   "date": "2026-12-25",
@@ -209,7 +209,7 @@
  },
  "/en/privacy": {
   "date": "2026-12-26",
-  "hash": "cd52c9418018c026"
+  "hash": "dbc6dfcf4a192a4b"
  },
  "/de/": {
   "date": "2026-12-25",
@@ -229,6 +229,6 @@
  },
  "/de/datenschutz": {
   "date": "2026-12-26",
-  "hash": "85a4b20bc6f28392"
+  "hash": "49aa3812f9e00732"
  }
 }

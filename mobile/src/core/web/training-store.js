@@ -319,7 +319,8 @@
         key !== "titan_guest_device_id_v1" &&
         key !== "titan_guest_imported_v1" &&
         // E4.1 (M1-28): the cookie choice belongs to this browser, not to an account or a discovery: erasing data never asks it again.
-        key !== "titan_ga4_consent_v1"
+        key !== "titan_ga4_consent_v1" &&
+        key !== "titan_ga4_scope_v1"
       )
         localStorage.removeItem(key);
     }

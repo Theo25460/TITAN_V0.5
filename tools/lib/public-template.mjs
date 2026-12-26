@@ -150,8 +150,9 @@ export function breadcrumbTrail(route, label, parent) {
 const footer = makeFooter("");
 
 function page({ route, title, description, body, schema = [], indexable = true, breadcrumb, styles = [], scripts = [], lang = "fr", source = route, gabarit = "guide", header: entete = header(route), footer: pied, ogImageAlt = "TITAN — Ton sport réel. Une progression qui dure." }) {
-  // Only install and subscription entry points need the store script.
-  const showStore = PLAY && (route === "/" || route === "/titan-plus");
+  // R10: every page a search engine can show ends with the discreet Google Play link. The bar of Android phones stays on the two entry
+  // points that had it; elsewhere « data-sans-barre » tells js/play-store.js to keep to the link.
+  const showStore = PLAY && indexable, barre = route === "/" || route === "/titan-plus";
   const url = `${SITE}${route}`;
   const alternates = indexable ? alternatesOf(source) : null;
   if (lang !== "fr" && alternates?.[lang] !== route) throw new Error(`public-template: ${route} is not the ${lang} translation of ${source} (TRANSLATIONS)`);
@@ -182,7 +183,7 @@ function page({ route, title, description, body, schema = [], indexable = true, 
 <link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/image/apple-touch-icon.png"><link rel="manifest" href="/manifest.json">
 <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/css/titan/jetons.css?v=1"><link rel="stylesheet" href="/css/titan/public.css?v=1">${styles.map(h => `<link rel="stylesheet" href="${h}">`).join("")}
-<script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
+<script src="/js/pwa.js?v=${V}" defer></script>${scripts.map(h => `\n<script src="${h}" defer></script>`).join("")}${showStore ? `<meta name="titan-play-store" content="${esc(PLAY)}"${barre ? "" : " data-sans-barre"}><script src="/js/play-store.js?v=300.0" defer></script>` : ""}
 <script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replaceAll("<", "\\u003c")}</script>
 <script src="/js/passage.js?v=1"></script>
 </head>

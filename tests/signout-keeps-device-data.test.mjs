@@ -32,6 +32,8 @@ test("sign-out cache cleaning keeps pending sessions, drafts and guest markers, 
     titan_profile_edits_v2_user_a_snapshot: "{\"preferences\":{}}",
     // E4.1 (M1-28): the browser's cookie choice is not account data: erasing the discovery or signing out never asks it again.
     titan_ga4_consent_v1: "denied",
+    // R10: what that choice covered goes with it, otherwise signing out would ask the question again.
+    titan_ga4_scope_v1: "2",
   };
   const removed = {
     titan_supabase_auth_v1: "token",
