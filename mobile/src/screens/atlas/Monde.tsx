@@ -21,7 +21,7 @@ function Monde({ vue: { pack, etat } }: { vue: AtlasVue }) {
         {MONDES.map((id) => {
           const ouverte = id === pack.id, nom = dit(`feuille.${id}`), dedans = (
             <>
-              <Image source={ATLAS_IMAGES[`monde/${id}`]} style={[styles.image, !ouverte && styles.nuit]} resizeMode="contain" accessible={false} />
+              <View style={styles.cadre}><Image source={ATLAS_IMAGES[`monde/${id}`]} style={[styles.image, !ouverte && styles.nuit]} resizeMode="contain" accessible={false} /></View>
               <Txt as="section" center color={ouverte ? undefined : colors.tx2}>{nom}</Txt><Txt as="secondary" center>{ouverte ? etatDe : dit("monde.nuit")}</Txt>
             </>
           );
@@ -33,4 +33,4 @@ function Monde({ vue: { pack, etat } }: { vue: AtlasVue }) {
     </Screen>
   );
 }
-const styles = StyleSheet.create({ region: { alignItems: "center", gap: 2 }, image: { width: "100%", maxWidth: 420, aspectRatio: 640 / 486, marginBottom: -8 }, nuit: { opacity: 0.72 } });
+const styles = StyleSheet.create({ region: { alignItems: "center", gap: 2 }, cadre: { width: "100%", maxWidth: 420, aspectRatio: 640 / 486, marginBottom: -8 }, image: { width: "100%", height: "100%" }, nuit: { opacity: 0.72 } });
