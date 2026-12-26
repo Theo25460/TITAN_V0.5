@@ -72,6 +72,7 @@ import { PrivacyScreen } from "../screens/settings/PrivacyScreen";
 import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { SportsScreen } from "../screens/settings/SportsScreen";
 import { TitanPlusScreen } from "../screens/settings/TitanPlusScreen";
+import { InvitationGardee, useInvitationSansSession } from "./invitationGardee";
 import { Tabs } from "./Tabs";
 import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
@@ -112,6 +113,7 @@ export function RootNavigator() {
   const reduced = useReducedMotion();
   const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
   const ready = status !== "loading";
+  useInvitationSansSession(status);
   // Another account closes everything: the container keeps its routes when the navigator below starts again, and a result, a sheet or a
   // conversation belongs to the account that opened it. The effect runs once the new navigator listens to the container.
   const container = useContext(NavigationContainerRefContext);
@@ -216,6 +218,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="TitanPlus" component={TitanPlusScreen} options={{ title: "TITAN+" }} />
       <Stack.Screen name="DeleteAccount" component={DeleteAccountScreen} options={{ title: t("common.nav.deleteAccount") }} />
     </Stack.Navigator>
+    <InvitationGardee />
     </>
   );
 }
