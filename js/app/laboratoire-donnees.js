@@ -97,7 +97,7 @@
   function oublierCoeur() {
     if (accord()) return;
     moi().vues = null;
-    if (Object.keys(gardes().r).length) garderResumes({});
+    if (Object.values(gardes().r).some((r) => R().porteSante(r))) garderResumes({});
   }
 
   const demander = async (c, nom, args, arret) => {

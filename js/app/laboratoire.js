@@ -26,6 +26,8 @@
     const faits = L.sports(logs()), voulu = demande.get("sport"), filtre = V.lireFiltre(compte(), "").sport, analyse = demande.get("analyse") || "";
     const sport = voulu === "tous" ? null : voulu && S().conf(voulu) ? voulu : faits.includes(filtre) ? filtre : faits[0] || null;
     vue = { sport, analyse: Object.prototype.hasOwnProperty.call(L.ANALYSES, analyse) || UUID.test(analyse) || analyse === NEUVE ? analyse : "", comparer: false, options: {}, def: null };
+    // L'accord a pu être retiré sur un autre appareil.
+    DO.oublierCoeur();
     void DO.accorder();
   }
   const plus = () => DO.plus();
