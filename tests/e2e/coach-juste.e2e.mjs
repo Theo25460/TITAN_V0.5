@@ -79,13 +79,41 @@ test("à l'ordinateur, le tableau tient dans sa page à toutes les largeurs, un 
             zone.style.width = `${l}px`;
             await pose();
             const t = document.querySelector("table[data-co-tableau]");
-            if (t && t.offsetWidth > t.parentElement.clientWidth) dit.push([l, t.offsetWidth - t.parentElement.clientWidth]);
+            if (!t) continue;
+            // Le texte est plus ou moins large d'un ordinateur à l'autre, selon ses polices : le tableau le plus serré garde 24 px de reste.
+            t.style.width = "0";
+            const reste = t.parentElement.clientWidth - t.offsetWidth;
+            t.style.width = "";
+            if (reste < 24) dit.push([l, reste]);
           }
           zone.style.width = "";
           return dit;
         }, taille);
         assert.deepEqual(trop, [], `${now.toISOString()}, texte à ${taille} %`);
         await page.locator("table[data-co-tableau]").waitFor();
+      }
+    } finally { await context.close(); }
+  }
+});
+
+test("dans le menu de l'ordinateur, « Espace coach » tient sur une ligne, même en gras et avec un texte deux fois plus grand", async () => {
+  for (const width of [1100, 1440]) {
+    const { page, context } = await ouvrir("coach", "/coaching?vue=coach", { width, height: 900 });
+    try {
+      await page.locator(".asc-rail-link[aria-current]").filter({ hasText: "Espace coach" }).waitFor();
+      for (const taille of [100, 150, 200]) {
+        // Le menu peut se redessiner entre deux tailles : le lien se cherche dans le même geste que la mesure.
+        const reste = await page.evaluate((taille) => {
+          document.documentElement.style.fontSize = `${taille}%`;
+          const a = [...document.querySelectorAll(".asc-rail-link[aria-current]")].find((l) => l.textContent.includes("Espace coach"));
+          const nom = [...a.querySelectorAll("*")].findLast((e) => !e.children.length && e.textContent.trim());
+          nom.style.cssText = "white-space: nowrap; width: max-content";
+          const { left, width } = nom.getBoundingClientRect(), fin = a.getBoundingClientRect().right - parseFloat(getComputedStyle(a).paddingInlineEnd);
+          nom.style.cssText = "";
+          return fin - left - width;
+        }, taille);
+        // Les polices changent d'un ordinateur à l'autre : il reste toujours un peu de place.
+        assert.ok(reste >= 8, `${width} px, texte à ${taille} % : ${reste.toFixed(1)} px de reste`);
       }
     } finally { await context.close(); }
   }
