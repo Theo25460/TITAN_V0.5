@@ -1182,6 +1182,7 @@ direct: {
       manquee: "non faite",
       prevue: "prévue",
       duCoach: "proposée par {nom}",
+      avec: "et {quoi}",
       aAccepter: "À accepter",
       acceptee: "Acceptée",
       autres: { un: "{n} autre", plusieurs: "{n} autres" },
