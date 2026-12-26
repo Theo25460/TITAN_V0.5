@@ -44,8 +44,8 @@ const Said = ({ title, sentence, guardian }: { title: string; sentence?: string;
 
 export type Asked = { busy: boolean; /** Why the server said no, for this beacon only. */ refusal: string | null };
 
-export function Mission({ world, part, access, started, waiting, asked, next, quests, onSession, onQuests, onStart, onLight, onWorld, onRetry }: {
-  world: World; part: Campaign | undefined; access: "open" | "unavailable"; started: boolean; /** The start did not go through: it will, with the next session. */ waiting: boolean;
+export function Mission({ world, part, access, started, waiting, restart, asked, next, quests, onSession, onQuests, onStart, onLight, onWorld, onRetry }: {
+  world: World; part: Campaign | undefined; access: "open" | "unavailable"; started: boolean; /** The start did not go through: it will, with the next session. */ waiting: boolean; /** Ask for the start again without waiting for the next try. */ restart: { busy: boolean; go: () => void } | null;
   asked: Asked; next: World | null; quests: number;
   onSession: () => void; onQuests: () => void; onStart: (route: "rhythm" | "journal") => void; onLight: () => void; onWorld: (id: string) => void; onRetry: () => void;
 }) {
@@ -57,7 +57,7 @@ export function Mission({ world, part, access, started, waiting, asked, next, qu
   if (m.etat === "preparation") return (
     <View style={styles.box} testID="mission-preparation">
       <Said title={m.titre} sentence={t(waiting ? "adventure.mission.waiting" : "adventure.mission.arriving")} />
-      <View style={styles.gestures}>{session}{link}</View>
+      <View style={styles.gestures}>{session}{restart ? <Button kind="secondary" label={t("common.retry")} disabled={restart.busy} onPress={restart.go} testID="mission-restart" /> : null}{link}</View>
     </View>
   );
   if (m.etat === "choix") return (

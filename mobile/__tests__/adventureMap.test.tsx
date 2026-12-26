@@ -186,6 +186,60 @@ test("a start that fails holds nothing back: the session button stays, and the n
   await screen.findByTestId("mission-depart");
 });
 
+describe("a start that keeps failing (F1)", () => {
+  /** The real waits are 30 seconds, 2 minutes and 10 minutes: each one is noted here, then shortened. */
+  let wait: jest.SpyInstance<number, [number]>, real: number[] = [];
+  const rest = (ms: number) => act(async () => { await new Promise((go) => setTimeout(go, ms)); });
+  const shorten = (ms: number) => { const attente = Carte.attente; real = []; wait = jest.spyOn(Carte, "attente").mockImplementation((n) => { real.push(attente(n)); return ms; }); };
+  beforeEach(() => { mockServer.snapshot = snap(four(), { level: 1, xp: 0 }); mockServer.fail = { start: "NETWORK" }; });
+  afterEach(() => wait.mockRestore());
+
+  test("it is asked again by itself after 30 seconds, 2 minutes, then every 10 minutes, and stops once the adventure has begun", async () => {
+    shorten(40);
+    opened(<AdventureScreen />);
+    await waitFor(() => expect(asked()).toHaveLength(4));
+    expect([...new Set(real)]).toEqual([30_000, 120_000, 600_000]);
+    mockServer.fail = {};
+    await screen.findByTestId("mission-depart");
+    const n = asked().length;
+    await rest(120);
+    expect(asked()).toHaveLength(n);
+    expect(screen.queryByTestId("mission-restart")).toBeNull();
+  });
+
+  test("« Réessayer » asks at once, one call per gesture; without a gesture nothing leaves before its turn", async () => {
+    shorten(600_000);
+    opened(<AdventureScreen />);
+    const again = await screen.findByTestId("mission-restart");
+    await rest(80);
+    expect(asked()).toHaveLength(1);
+    expect(screen.getByTestId("mission-session")).toBeTruthy();
+    fireEvent.press(again); fireEvent.press(again);
+    await waitFor(() => expect(asked()).toHaveLength(2));
+    await rest(80);
+    expect(asked()).toHaveLength(2);
+    mockServer.fail = {};
+    fireEvent.press(screen.getByTestId("mission-restart"));
+    await screen.findByTestId("mission-depart");
+  });
+
+  test("a screen that is no longer in front, or offline, asks for nothing", async () => {
+    shorten(40);
+    const view = opened(<AdventureScreen />);
+    await screen.findByTestId("mission-restart");
+    mockOnline = false;
+    view.rerender(<AdventureScreen />);
+    await rest(20);
+    const n = asked().length;
+    await rest(150);
+    expect(asked()).toHaveLength(n);
+    expect(screen.queryByTestId("mission-restart")).toBeNull();
+    view.unmount();
+    await rest(100);
+    expect(asked()).toHaveLength(n);
+  });
+});
+
 test("a beacon that is ready lights by itself, once, on the full-screen moment; a refusal brings the button back", async () => {
   mockServer.snapshot = snap(four(part("aube", 4, { evidence: { days: 3, effort: 90, source_ids: [] } })));
   await show();

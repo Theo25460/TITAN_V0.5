@@ -417,11 +417,15 @@
     const all = (logs || []).filter((l) => l && Number.isFinite(new Date(l.date).getTime()));
     const inWeek = [];
     const byId = new Map();
+    const first = Date.parse(`${w}T00:00:00Z`) - 172800000, last = Date.parse(`${to}T00:00:00Z`) + 259200000;
     for (const l of all) {
       const id = sessionId(l);
       if (!id) continue;
+      byId.set(id, l);
+      // The instant first, two days wide around the week (no zone is further from UTC): the day of a session is only read near it.
+      const t = new Date(l.date).getTime();
+      if (t < first || t > last) continue;
       const day = sessionDay(l);
-      byId.set(id, { log: l, day });
       if (day && day >= w && day <= to && counted(l)) inWeek.push({ id, log: l, day, sport: l.sport, time: new Date(l.date).getTime(), noted: Date.parse(l.created_at || l.date) });
     }
     inWeek.sort((x, y) => x.time - y.time || (x.id < y.id ? -1 : 1));
@@ -453,8 +457,8 @@
         o.link = { session: s.id, how: "manual" };
         taken.add(s.id);
       } else {
-        const other = byId.get(o.decision.session);
-        o.notice = !other ? "removed" : !counted(other.log) ? "not-counted" : other.day < w || other.day > to ? "other-week" : "taken";
+        const other = byId.get(o.decision.session), day = other ? sessionDay(other) : null;
+        o.notice = !other ? "removed" : !counted(other) ? "not-counted" : day < w || day > to ? "other-week" : "taken";
       }
     }
 

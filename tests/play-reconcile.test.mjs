@@ -23,7 +23,7 @@ const answers = {
     'tok-licence-0123456789a': { status: 200, data: { ...sub('SUBSCRIPTION_STATE_ACTIVE', future()), testPurchase: {} } },
     'tok-pending-0123456789a': { status: 200, data: { ...sub('SUBSCRIPTION_STATE_ACTIVE', future()), acknowledgementState: 'ACKNOWLEDGEMENT_STATE_PENDING', externalAccountIdentifiers: { obfuscatedExternalAccountId: '00000000-0000-4000-8000-0000000000a6' } } },
 };
-async function run(callback, { env = {}, rows = due, inbox = [], owner = null } = {}) {
+async function run(callback, { env = {}, rows = due, inbox = [], owner = null, claim = null, finish = null } = {}) {
     const pn = globalThis.Netlify, pf = globalThis.fetch;
     const calls = [];
     globalThis.Netlify = { env: { get: name => ({ ...ENV, ...env })[name] || '' } };
@@ -32,6 +32,8 @@ async function run(callback, { env = {}, rows = due, inbox = [], owner = null } 
         calls.push({ host: u.host, path: u.pathname, body });
         if (u.host === 'oauth2.googleapis.com') return Response.json({ access_token: 'google-access-token-synthetic' });
         if (u.pathname.endsWith('/titan_play_entitlements_due_v1')) return Response.json(rows);
+        if (claim && u.pathname.endsWith('/titan_play_notifications_due_v1')) return Response.json(claim[1], { status: claim[0] });
+        if (finish && u.pathname.endsWith('/titan_finish_play_notification_v1')) return Response.json({}, { status: finish });
         if (u.pathname.endsWith('/titan_play_notifications_due_v1')) return Response.json(inbox.splice(0, body?.p_limit ?? 25));
         if (u.pathname.endsWith('/titan_finish_play_notification_v1')) return Response.json(true);
         if (u.pathname.endsWith('/titan_entitlement_owner_v1')) return Response.json(owner);
@@ -125,4 +127,28 @@ test('the hourly sweep keeps a verified license-test subscription active and mar
         assert.equal(b.p_is_active, true);
         assert.equal(b.p_is_test, true);
     }, { rows, env: { SUPABASE_URL: 'https://oubmftfufwwzwpgvrcag.supabase.co' } });
+});
+
+// F1: the hourly run said « 200 » whatever had failed, so neither Netlify's error log nor anybody else knew that a purchase was waiting.
+test('a run that leaves a purchase or a subscription behind does not answer « success », and says how many in the log', async () => {
+    const kept = token => [{ message_id: `m-${token}`, purchase_token: token, kind: 'subscription', notification_type: 4, authenticated: true, attempts: 1 }];
+    const answer = async options => {
+        const lines = [], { error } = console;
+        console.error = line => lines.push(String(line));
+        try { return await run(async () => { const r = await handler(new Request('https://x.test')); return { status: r.status, body: await r.json(), lines }; }, options); } finally { console.error = error; }
+    };
+    const down = due.filter(d => d.external_id.startsWith('tok-down')), fine = due.filter(d => d.external_id.startsWith('tok-active'));
+    const entitlement = await answer({ rows: down });
+    assert.equal(entitlement.status, 503, 'Google did not answer for a subscription');
+    assert.deepEqual(entitlement.body, { checked: 1, updated: 0, failed: 1 });
+    assert.deepEqual(entitlement.lines.map(l => JSON.parse(l)), [{ fn: 'play-reconcile', checked: 1, updated: 0, failed: 1 }], 'figures only: no token, no account');
+    const purchase = await answer({ rows: [], inbox: kept('tok-down-0123456789abcd') });
+    assert.deepEqual([purchase.status, purchase.body.notifications, purchase.body.notificationsFailed, purchase.lines.length], [503, 1, 1, 1], 'a kept purchase is still waiting');
+    assert.equal((await answer({ rows: fine, inbox: kept('tok-down-0123456789abcd') })).status, 503, 'one failure is enough');
+    assert.deepEqual([(await answer({ rows: [], claim: [500, {}] })).status, (await answer({ rows: fine, claim: [200, null] })).status], [503, 503], 'the inbox cannot be read');
+    assert.equal((await answer({ rows: [], inbox: kept('tok-pending-0123456789a'), finish: 500 })).status, 503, 'the outcome could not be written');
+    for (const options of [{ rows: fine }, { rows: [] }, { rows: fine, inbox: kept('tok-pending-0123456789a') }, { rows: fine, claim: [404, { code: 'PGRST202' }] }]) {
+        const r = await answer(options);
+        assert.deepEqual([r.status, r.lines], [200, []], `everything went through: ${JSON.stringify(r.body)}`);
+    }
 });

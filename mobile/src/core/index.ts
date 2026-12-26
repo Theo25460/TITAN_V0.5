@@ -795,6 +795,8 @@ export const Carte = g.TitanCarte as {
   allumees(p: { chapter: number } | null | undefined): number;
   balises(p: { chapter: number } | null | undefined): ("allumee" | "ici" | "suite")[];
   mission(of: { monde: World; p: unknown; acces?: string; lancee?: boolean }): Mission;
+  /** How long to wait before the next try, after this many failed starts in a row. */
+  attente(failures: number): number;
   lieux<P extends FoundPlace>(model: { earned: P[]; next: P | null } | null, world: string): { trouves: P[]; prochain: P | null };
   quetes(of: { semaine?: unknown; mois?: unknown; libre?: unknown }): QuestLine[];
   ouvertes(lines: QuestLine[]): number;

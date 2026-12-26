@@ -34,8 +34,10 @@
     noter(id, "a-refaire");
     try {
       await A().action("start", { world: "aube", route: "rhythm" });
-    } catch {
-      // Parti au même moment sur un autre appareil : le relevé suivant le dit.
+    } catch (e) {
+      // Parti au même moment sur un autre appareil : le relevé suivant le dit. Pour tout autre échec, relire n'apprend rien : si le
+      // départ est bien arrivé sans sa réponse, l'essai suivant tombe sur ce même conflit.
+      if (e?.message !== "ADVENTURE_CONFLICT") return "echec";
       if (owner() === id) await A().refresh({ force: true });
       if (owner() !== id || !lance(releve(id))) return "echec";
     }
