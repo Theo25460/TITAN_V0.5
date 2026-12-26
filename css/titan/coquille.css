@@ -1,0 +1,304 @@
+/* TITAN · La coquille des pages de l'application (HUMAN DESIGN III, lot L1) : navigation, cadre et en-tête.
+   Chargée en dernier par chaque page qui a la navigation (tests/shell-nav.test.mjs). Les valeurs viennent de jetons.css.
+
+   Téléphone (moins de 700 px)   : barre du bas, cloche et portrait en haut à droite.
+   Tablette (700 à 1 099 px)     : rail d'icônes de 88 px à gauche, cloche en haut à droite, portrait en bas du rail.
+   Ordinateur (1 100 px et plus) : colonne de 232 px, cloche en haut à droite.
+   Un seul cadre de 1 160 px, centré dans la zone utile. Le titre commence toujours à son bord gauche, à la même hauteur ; une page de
+   lecture garde ses lignes dans 720 px à partir de ce même bord. */
+:root { --rail: 0px; --topbar: 56px; --tabbar: 64px; --cadre: 1160px; --lecture: 720px; --marge: var(--m-marge); --haut: 0px; --outils: 84px; }
+@media (min-width: 700px) { :root { --rail: clamp(88px, 5.5rem, 132px); --tabbar: 0px; --marge: var(--m-marge-large); --haut: 24px; --outils: 56px; } }
+@media (min-width: 1100px) { :root { --rail: 232px; --marge: 48px; --haut: 32px; } }
+@media (max-width: 1099.98px) { .coq-large { display: none !important; } }
+@media (min-width: 1100px) { .coq-etroit { display: none !important; } }
+
+/* ---------- Le cadre ---------- */
+.asc-main {
+  --pad: max(var(--marge), calc((100vw - var(--rail) - var(--cadre)) / 2));
+  --content: var(--cadre);
+  width: auto;
+  min-width: 0;
+  margin: 0 0 0 var(--rail);
+  padding: calc(var(--safe-t) + var(--haut)) var(--pad) calc(var(--tabbar) + var(--safe-b) + 48px);
+}
+/* Une ligne se lit : jamais plus de 75 caractères. « ch » est la largeur d'un zéro ; un texte français d'Archivo tient à peu près
+   1,45 caractère dans cette largeur, d’où 51. Une feuille plus ancienne ne peut pas élargir la ligne. */
+.asc .asc-main :is(p, dd, li > span:not(:has(*)), li > span:has(> :is(strong, small, br)), li:not(:has(a, button, img, svg, div))) { max-inline-size: min(100%, 51ch); }
+[data-gabarit="lecture"] .asc-main > :not(header) { max-inline-size: var(--lecture); }
+
+/* ---------- L'en-tête ----------
+   Une rangée de 56 px : le retour s'il y en a un, le titre, les segments, les actions. La place des outils est réservée à droite. */
+.asc-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  background: none;
+  color: var(--encre);
+}
+.asc-page-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-width: 0; }
+:is(.asc-page-head, .asc-page-head > div, .av-head, .asc-art-copy) > h1 {
+  display: flex;
+  align-items: center;
+  flex: 1 0 100%;
+  min-height: var(--topbar);
+  margin: 0;
+  padding-inline-end: var(--outils);
+  color: var(--encre);
+  font: 800 var(--t-28)/1.107 var(--police);
+  font-stretch: 84%;
+  letter-spacing: 0;
+}
+.asc-page-head.fille > h1 { flex: 1 0 0; font-size: var(--t-20); }
+.coq-retour {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--m-cible);
+  height: var(--m-cible);
+  margin-inline: -12px -12px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-moyen);
+  background: none;
+  color: var(--encre);
+}
+button.coq-retour { cursor: pointer; }
+.coq-retour svg { width: 24px; height: 24px; }
+/* Texte agrandi : quand le titre et les actions ne tiennent pas sur une ligne, les actions gardent la première et le titre prend la suivante,
+   en entier. « wrap-reverse » pose la seconde ligne au-dessus ; les vues passent d'abord, donc en bas. Un mot plus large que l'écran rapetisse. */
+@media (max-width: 699.98px) {
+  .asc .asc-page-head:not(:has(> div > h1)) { flex-wrap: wrap-reverse; }
+  .asc .asc-page-head > h1 { flex: 1 0 0; min-inline-size: min-content; padding-inline-end: 0; hyphens: manual; overflow-wrap: break-word; font-size: min(var(--t-28), 14.4vw); }
+  .asc .asc-page-head.fille > h1 { font-size: min(var(--t-20), 11vw); }
+  .asc .asc-page-head.fille { position: relative; padding-inline-start: 36px; }
+  .asc .asc-page-head.fille > :is(.coq-retour, [data-retour], [data-geste="revenir"]) { position: absolute; inset: 6px auto auto -12px; margin: 0; }
+  .asc .asc-page-head:not(:has(> [data-outils], > div > h1))::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; }
+  .asc .asc-page-head > nav { order: -1; }
+  /* Un titre sur plusieurs lignes ne touche pas le haut de l'écran. */
+  .asc .asc-page-head > h1 { padding-block: clamp(0px, (1rem - 17px) * 999, 8px); }
+}
+/* La ligne des actions a la hauteur de la cloche : le titre qui passe dessous ne la touche pas. */
+@media (min-width: 360px) and (max-width: 699.98px) { .asc .cm-main > .asc-page-head:not(.fille) > [data-outils] { min-height: var(--topbar); } }
+/* Les vues d'une même page gardent leur titre au même pixel, à toute taille de texte : Statistiques et Records réservent la place des trois
+   actions de Séances, même avant d'être chargées. */
+@media (min-width: 360px) and (max-width: 699.98px) { .asc .pg-main > .asc-page-head:not(.fille) > [data-outils] { min-width: calc(3 * var(--m-cible)); min-height: var(--topbar); justify-content: flex-end; } }
+/* À 320 px, le titre et trois actions sont déjà sur deux lignes au texte normal : le titre garde la première, au même pixel que partout.
+   Dès 125 %, il passerait sous la cloche : il laisse sa ligne aux actions. « 999 » fait de l'écart une marche, sans dépendre de @media. */
+@media (max-width: 359.98px) {
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) { --agrandi: calc((1rem - 20px) * 999); flex-wrap: wrap; }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > h1 { margin-block-start: clamp(0px, var(--agrandi), 50px); }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > [data-outils] { align-self: flex-start; min-width: clamp(0px, var(--agrandi), 3 * var(--m-cible)); justify-content: flex-end; margin-block-start: calc(-1 * clamp(0px, var(--agrandi), 100px)); }
+  .asc .pg-main > .asc-page-head:not(.fille) > [data-outils]:not(:has(> :nth-child(3))) { position: relative; top: clamp(0px, (20px - 1rem) * 999, 6px); }
+  .asc :is(.cm-main, .pg-main) > .asc-page-head:not(.fille) > nav { order: 0; }
+}
+@media (min-width: 700px) {
+  .asc-page-head { padding-inline-end: var(--outils); }
+  :is(.asc-page-head, .asc-page-head > div) > h1, .asc-page-head.fille > h1 { flex: none; max-inline-size: 100%; padding-inline-end: 0; font-size: var(--t-28); }
+  .asc-page-head > .coq-actions { margin-inline-start: auto !important; }
+}
+/* De 700 à 1 099 px, la flèche dessinée par un script se pose comme celle de la page : le titre d'une page fille garde son pixel. */
+@media (min-width: 700px) and (max-width: 1099.98px) {
+  .asc .asc-page-head.fille:has(> :is([data-retour], [data-geste="revenir"]):not(.coq-retour)) { position: relative; padding-inline-start: 36px; }
+  .asc .asc-page-head.fille > :is([data-retour], [data-geste="revenir"]):not(.coq-retour) { position: absolute; inset: 6px auto auto -12px; margin: 0; }
+}
+@media (min-width: 1100px) {
+  .asc-page-head.fille { position: relative; }
+  .asc-page-head.fille > :is(.coq-retour, [data-retour], [data-geste="revenir"]) { position: absolute; inset: 6px auto auto -44px; margin: 0; }
+}
+/* Choisir un sport : la recherche garde son écart avec les deux boutons du dessus. */
+.asc-page-head.seance-field { row-gap: 12px; }
+/* Le formulaire d'un sport : le titre d'abord, puis une seconde rangée, sa famille à gauche et l'étoile à droite, loin des outils. */
+.asc .asc-main .seance-head > .seance-contract { order: 1; flex: 1 0 calc(100% - 60px); max-inline-size: none; }
+.seance-head > .seance-fav { order: 2; }
+@media (min-width: 700px) {
+  .seance-head > .seance-fav { order: 0; }
+  .asc .asc-main .seance-head > .seance-contract { flex-basis: 100%; }
+}
+/* L'en-tête de l'Accueil a une image de bord à bord. Le titre reste sur la même rangée. */
+.asc-art-head {
+  min-height: 0;
+  margin: calc(-1 * (var(--safe-t) + var(--haut))) calc(-1 * var(--pad)) 16px;
+  padding: calc(var(--safe-t) + var(--haut)) var(--pad) 16px;
+}
+.asc-art-head { justify-content: flex-start; }
+.asc-art-copy { gap: 0; }
+.av-head, .av-main .av-head { display: block; padding: 0; margin: 0 0 16px; }
+
+/* ---------- Segments : les vues d'un même écran ---------- */
+.asc-subnav { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--creux); border-radius: var(--r-moyen); }
+.asc-subnav a {
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+  min-height: var(--m-cible);
+  padding: 4px 8px;
+  border-radius: var(--r-petit);
+  color: var(--encre-2);
+  font: 650 var(--t-14)/1.3 var(--police);
+  text-align: center;
+}
+@media (max-width: 699.98px) { .asc-subnav a { min-width: max-content; } }
+.asc-subnav a[aria-current="page"] { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
+@media (min-width: 700px) {
+  .asc-subnav { flex: none; }
+  .asc-subnav a { min-width: 112px; padding-inline: 16px; }
+}
+
+/* ---------- En haut : une cloche et un portrait ---------- */
+.asc-topbar {
+  position: absolute;
+  z-index: 40;
+  inset: calc(var(--safe-t) + var(--haut) + 6px) 8px auto auto;
+  display: flex;
+}
+.coq-outil { position: relative; display: grid; place-items: center; width: var(--m-cible); height: var(--m-cible); border-radius: var(--r-moyen); color: var(--encre); }
+.coq-outil .t-icon { width: 24px; height: 24px; }
+.coq-outil .asc-avatar { width: 32px; height: 32px; }
+.coq-outil .pt { position: absolute; top: 8px; right: 9px; width: 13px; height: 13px; border-radius: 50%; background: var(--espace); border: 2px solid var(--fond); }
+@media (min-width: 700px) {
+  .asc-topbar { right: calc(max(var(--marge), (100vw - var(--rail) - var(--cadre)) / 2) - 10px); }
+  .coq-portrait { display: none; }
+}
+@media (min-width: 1100px) { .coq-roue { display: none; } }
+
+/* ---------- La barre du bas ---------- */
+.asc-tabbar {
+  position: fixed;
+  z-index: 40;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(max-content, 1fr));
+  height: calc(var(--tabbar) + var(--safe-b));
+  padding: 0 4px var(--safe-b);
+  background: var(--fond);
+  border-top: 1px solid var(--trait);
+}
+.asc-tab, .asc-rail-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 56px;
+  border-radius: var(--r-moyen);
+  color: var(--encre-2);
+  font: 600 var(--t-12)/1.333 var(--police);
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.asc-tab .t-icon, .asc-rail-link .t-icon { width: 24px; height: 24px; }
+/* Texte agrandi par la personne : les cinq noms grandissent tant qu'ils tiennent côte à côte, entiers, sur une ligne. « Communauté » prend
+   alors la place que les autres n'utilisent pas. */
+.asc-tab { justify-content: flex-start; padding: 10px clamp(0px, (1rem - 17px) * 999, 4px) 0; font-size: min(var(--t-12), 4.1vw); line-height: 1.2; white-space: nowrap; }
+:is(.asc-tab, .asc-rail-link)[aria-current] { color: var(--espace); font-weight: 700; }
+/* Le citron dit « j'enregistre », dans tous les espaces. */
+:is(.asc-tab-record, .coq-seance) > .t-icon { box-sizing: border-box; width: 48px; height: 30px; margin-block: -3px; padding: 3px 12px; border-radius: var(--r-moyen); background: var(--citron); color: var(--sur-citron); stroke-width: 2.4; }
+@media (max-width: 1099.98px) { .asc-tab, .asc-rail-link { font-stretch: 88%; } }
+@media (max-width: 379px) { .asc-tab { font-size: min(var(--t-12), 4.7vw); font-stretch: 78%; } }
+/* À 320 px, « Communauté » remplit sa case au demi-pixel près : selon le navigateur, le mot passait à la ligne et sortait de la barre. */
+@media (max-width: 340px) { .asc-tabbar { padding-inline: 0; } .asc-tab { letter-spacing: -.02em; } }
+@media (min-width: 700px) { .asc-tabbar { display: none; } }
+
+/* ---------- Le rail, puis la colonne ---------- */
+.asc-rail { display: none; }
+@media (min-width: 700px) {
+  .asc-rail {
+    position: fixed;
+    z-index: 30;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--rail);
+    padding: 24px 8px 16px;
+    overflow-y: auto;
+    background: var(--fond);
+    border-right: 1px solid var(--trait);
+  }
+  .asc-rail .asc-brand { justify-content: center; min-height: var(--m-cible); margin-bottom: 16px; }
+  .asc-rail .asc-brand > span { display: none; }
+  .asc-rail-nav, .asc-rail-sub { display: grid; gap: 4px; }
+  .asc-rail-sub { margin-top: auto; padding-top: 16px; }
+  .asc-rail-link[aria-current] { background: var(--espace-doux); }
+  /* Texte agrandi : le rail s'élargit, et le nom grandit jusqu'à son bord, en entier. */
+  .asc-rail-link { font-size: min(var(--t-12), var(--rail) * .145); white-space: nowrap; }
+  .coq-seance[aria-current] { background: none; }
+  .asc-rail-foot { display: grid; place-items: center; min-height: 56px; border-radius: var(--r-moyen); color: var(--encre); }
+  .asc-rail-foot[aria-current] { background: var(--espace-doux); color: var(--espace); }
+  .asc-rail-foot .asc-avatar { width: 36px; height: 36px; }
+  .coq-nom { display: none; }
+}
+@media (min-width: 1100px) {
+  .asc-rail { padding: 32px 16px 24px; }
+  .asc-rail .asc-brand { justify-content: flex-start; padding-inline: 12px; margin-bottom: 12px; }
+  .asc-rail .asc-brand > span { display: inline; }
+  .coq-nouvelle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
+    margin-bottom: 16px;
+    padding-inline: 12px;
+    border-radius: var(--r-moyen);
+    background: var(--citron);
+    color: var(--sur-citron);
+    font: 700 var(--t-16)/1.375 var(--police);
+  }
+  .coq-nouvelle .t-icon { width: 20px; height: 20px; }
+  .asc-rail-link, .asc-rail-foot {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: var(--m-cible);
+    padding-inline: 12px;
+    font: 600 var(--t-16)/1.375 var(--police);
+    text-align: start;
+  }
+  /* Texte agrandi : « Communauté » grandit jusqu'au bord de la colonne. */
+  .asc-rail-link { font-size: min(var(--t-16), var(--rail) * .095); white-space: normal; }
+  .asc-rail-link .t-icon { width: 20px; height: 20px; }
+  .asc-rail-foot { min-height: 52px; padding-inline: 8px 12px; }
+  .coq-nom { display: block; min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* ---------- Le bandeau d'une ligne : hors ligne, ou des séances à envoyer ---------- */
+.coq-bandeau {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--m-cible);
+  margin: 0 calc(-1 * var(--marge)) 16px;
+  padding-inline: var(--marge) 8px;
+  background: var(--creux);
+  color: var(--encre);
+  font: 400 var(--t-14)/1.43 var(--police);
+}
+.coq-bandeau > p { position: relative; max-inline-size: none; padding-block: 10px; padding-inline-start: 18px; }
+.coq-bandeau > p::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
+.coq-bandeau[data-etat="error"] > p::before { background: var(--erreur); }
+.coq-bandeau > a { flex: none; display: grid; place-items: center; min-height: var(--m-cible); padding-inline: 12px; color: var(--espace); font-weight: 700; }
+@media (min-width: 700px) { .coq-bandeau { margin-inline: 0; padding-inline-start: 16px; border-radius: var(--r-moyen); } }
+/* Une alerte posée avant l'en-tête ne passe pas sous la cloche. */
+.asc-main > :is([data-verify-alert], #titan-profile-recovery):first-child { margin-top: var(--topbar); }
+
+.asc-toasts { left: calc(50% + var(--rail) / 2); }
+
+/* ---------- Souris, clavier, contraste, mouvement ---------- */
+@media (hover: hover) {
+  :is(.asc-rail-link, .asc-rail-foot):not([aria-current]):hover, :is(.coq-outil, .coq-retour):hover { background: var(--creux); color: var(--encre); }
+  .coq-seance:not([aria-current]):hover { background: var(--creux); }
+  .coq-nouvelle:hover { background: var(--encre); }
+  .asc-subnav a:not([aria-current]):hover { color: var(--encre); }
+}
+:is(.asc-tab, .asc-rail-link, .asc-rail-foot, .coq-outil, .coq-retour, .coq-nouvelle, .asc-subnav a, .coq-bandeau a):focus-visible { outline: 3px solid var(--espace); outline-offset: -3px; }
+.coq-nouvelle:focus-visible { outline-color: var(--encre); outline-offset: 2px; }
+.asc-tab, .asc-rail-link, .coq-outil, .asc-subnav a { transition: color var(--d-fondu) linear, background-color var(--d-fondu) linear; }
+@media (prefers-reduced-motion: reduce) { .asc-tab, .asc-rail-link, .coq-outil, .asc-subnav a { transition: none; } }
+[data-motion="reduced"] :is(.asc-tab, .asc-rail-link, .coq-outil, .asc-subnav a) { transition: none; }
+@media (forced-colors: active) { :is(.asc-tab, .asc-rail-link, .asc-rail-foot, .asc-subnav a)[aria-current] { outline: 2px solid Highlight; outline-offset: -2px; } }
+@media print { .asc-rail, .asc-topbar, .asc-tabbar { display: none; } .asc-main { margin: 0; } }

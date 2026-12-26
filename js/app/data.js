@@ -6,9 +6,12 @@
   let goalContext = null;
   let goalReadSequence = 0;
   let goalCache = null;
+  // The last read gave nothing and this device has no copy: « unknown », which goals() alone cannot tell from « none ».
+  let goalFailed = false;
 
   function invalidateGoals() {
     goalContext = null;
+    goalFailed = false;
     goalCache = null;
     goalReadSequence++;
   }
@@ -92,12 +95,14 @@
       }
     };
     let list = fromCache();
+    let read = isGuest(id) || localStorage.getItem(key) !== null;
     if (!isGuest(id) && client && navigator.onLine) {
       try {
         const { data, error } = await client.from("sport_goals").select("*").eq("user_id", id).order("id").limit(500);
         if (!current()) return [];
         if (!error && Array.isArray(data)) {
           list = data;
+          read = true;
           try {
             localStorage.setItem(key, JSON.stringify(data));
           } catch {}
@@ -106,14 +111,34 @@
     }
     if (!current()) return [];
     goalCache = list;
+    goalFailed = !read;
     return list;
   }
 
+  /** Les jours visés : null tant que la personne ne les a pas choisis (R8). `choisie` : ils se montrent même sur un compte tout neuf ; un 3
+      écrit par une ancienne version y attend deux semaines, comme avant (js/core/accueil.js). */
   function cadenceSettings() {
-    const u = window.state?.user || {};
-    const target = Math.min(7, Math.max(1, parseInt(u.weeklyGoalSessions, 10) || 3));
+    const u = window.state?.user || {}, brut = parseInt(u.weeklyGoalSessions, 10);
+    const target = Number.isFinite(brut) ? Math.min(7, Math.max(1, brut || 3)) : null, choisie = target !== null && (target !== 3 || premieres().choisie === true);
     const pauses = Array.isArray(u.cadencePauses) ? u.cadencePauses.filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) : [];
-    return { target, pauses };
+    return { target, choisie, pauses };
+  }
+
+  /* ---------- La première semaine (R8) ----------
+     Ce que la personne a répondu à « Ta prochaine séance, c'est quand ? » et « Combien de jours par semaine te conviennent ? », gardé sur
+     cet appareil pour ce compte : { jour, but } sont les heures de « Je ne sais pas » et de « Plus tard » (js/core/prochaine.js), choisie dit
+     que les jours visés viennent d'elle. */
+  const PREMIERES = "titan_premiere_semaine_v1:", NOTEE = "titan_vient_de_noter_v1", RECENTE = 3600000;
+  function premieres() {
+    try { const v = JSON.parse(localStorage.getItem(PREMIERES + owner()) || "null"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch { return {}; }
+  }
+  function repondrePremiere(patch) {
+    try { localStorage.setItem(PREMIERES + owner(), JSON.stringify({ ...premieres(), ...patch })); } catch { /* la question reviendra : sans gravité */ }
+  }
+  // Une séance vient d'être notée, même datée d'hier : l'Accueil le sait à l'arrivée depuis l'écran de résultat.
+  window.addEventListener("titan:session-stored", (e) => { try { sessionStorage.setItem(NOTEE, JSON.stringify({ compte: e.detail?.ownerId || owner(), at: Date.now() })); } catch { /* le jour de la séance suffit */ } });
+  function vientDeNoter() {
+    try { const v = JSON.parse(sessionStorage.getItem(NOTEE) || "null"); return Boolean(v) && v.compte === owner() && Date.now() - v.at >= 0 && Date.now() - v.at < RECENTE; } catch { return false; }
   }
 
   function saveSettings(patch) {
@@ -124,6 +149,7 @@
   }
 
   function setCadenceTarget(n) {
+    repondrePremiere({ choisie: true });
     saveSettings({ weeklyGoalSessions: Math.min(7, Math.max(1, Math.round(n))) });
   }
 
@@ -313,7 +339,7 @@
       const perDay = new Map();
       for (const l of P ? P.activeLogs(logs()) : []) {
         if (E.isHistorical(l.date, new Date(l.created_at || Date.now()).getTime())) continue;
-        const day = window.TitanFormat.dateKey(l.date);
+        const day = window.TitanTraining.dayOf(l);
         const xp = P.effortOf(l).xp || 0;
         perDay.set(day, Math.min(E.DAILY_XP_CAP, (perDay.get(day) || 0) + xp));
       }
@@ -364,6 +390,8 @@
     if (isGuest(id)) throw new Error("ACCOUNT_REQUIRED");
     const list = await guestCandidates();
     const done = importedIds();
+    if (list.length) await window.TitanAccordsCompte?.reprendre(id); // R7 : la réponse donnée pendant l'essai suit ses séances
+    if (list.length) await window.TitanDepart?.avant(id); // D3 : le départ passe avant la reprise des séances
     let queued = 0; // B3: the toast tells what really joined the queue, never a session skipped for want of an event id
     for (const l of list) {
       const eventId = l.client_event_id || l.details?.client_event_id || l.id;
@@ -390,5 +418,5 @@
     return queued;
   }
 
-  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
+  window.TitanData = { owner, isGuest, logs, archived, pending, sessionDraftKey, sessionDraft, discardSessionDraft, outingKey, outing, goals, goalsFailed: () => goalFailed, premieres, repondrePremiere, vientDeNoter, cadenceSettings, setCadenceTarget, togglePause, plan, planToday, setPlanDay, weekPlan, weekPlanSports, decideOccurrence, weekReview, previewAdjustment, applyAdjustment, undoAdjustment, adjustments, blocks, blockContext, blockChange, blockMeasure, blockOptions: blockOpts, scenarios, scenarioCompare, scenarioFollowUp, scenarioSave, scenarioMeasure, progression, rulesV300, guestCandidates, importGuestSessions };
 })();

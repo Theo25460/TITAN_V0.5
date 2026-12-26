@@ -1,4 +1,4 @@
-// TITAN — static Android app shortcuts (AUD-14): a long press on the launcher icon offers « Nouvelle séance », « Journal » and
+// TITAN — static Android app shortcuts (AUD-14): a long press on the launcher icon offers « Nouvelle séance », « Séances » and
 // « Progrès ». Each opens an existing titan:// route handled by src/navigation/linking.ts; nothing new is exposed.
 const fs = require("fs");
 const path = require("path");
@@ -6,7 +6,7 @@ const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins")
 
 const SHORTCUTS = [
   { id: "seance", labels: { fr: ["Séance", "Nouvelle séance"], en: ["Session", "New session"], de: ["Einheit", "Neue Einheit"] }, url: "titan://seance" },
-  { id: "journal", labels: { fr: ["Journal", "Mon journal"], en: ["Log", "My log"], de: ["Tagebuch", "Mein Tagebuch"] }, url: "titan://journal" },
+  { id: "journal", labels: { fr: ["Séances", "Mes séances"], en: ["Sessions", "My sessions"], de: ["Einheiten", "Meine Einheiten"] }, url: "titan://journal" },
   { id: "progres", labels: { fr: ["Progrès", "Mes progrès"], en: ["Progress", "My progress"], de: ["Fortschritt", "Mein Fortschritt"] }, url: "titan://progres" },
 ];
 

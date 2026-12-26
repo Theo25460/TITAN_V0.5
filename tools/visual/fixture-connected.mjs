@@ -15,6 +15,7 @@
 // The fixture only supplies data. A block that looks wrong with it is a finding, not something to trim here.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { analysesDemo } from "./analyses-demo.mjs";
 
 export const OWNER = "7c1f2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
 const uid = n => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -43,6 +44,8 @@ export function installConnected(fx) {
        { __rows, __range: { field, from, to } } keeps the rows whose field lies between two arguments. */
     function answer(name, args) {
       C.rpcCalls.push([name, args || {}]);
+      // Un abonné : ses analyses sont calculées sur son historique (analyses-demo.mjs).
+      if (w.__analysesDemo && Object.prototype.hasOwnProperty.call(w.__analysesDemo, name)) return clone(w.__analysesDemo[name](args || {}));
       if (!Object.prototype.hasOwnProperty.call(fx.rpc, name)) { w.__unmockedRpc.add(name); return NOT_FOUND(name); }
       let value = fx.rpc[name];
       while (value && typeof value === "object" && value.__by) {
@@ -52,6 +55,11 @@ export function installConnected(fx) {
         else { w.__unmockedRpc.add(`${name}(${value.__by}=${key})`); return NOT_FOUND(name); }
       }
       if (value && typeof value === "object" && value.__error) return { data: null, error: clone(value.__error) };
+      // Les séances partagées avec un coach : la période et la page demandées, comme le serveur.
+      if (name === "titan_coach_portal" && args?.p_action === "sessions" && value?.rows) {
+        const p = args.p_data, du = p.offset || 0, vues = value.rows.filter(s => (!p.from_date || s.date.slice(0, 10) >= p.from_date) && (!p.to_date || s.date.slice(0, 10) <= p.to_date));
+        return { data: clone({ ...value, total: vues.length, rows: vues.slice(du, du + 100) }), error: null };
+      }
       if (value && typeof value === "object" && value.__rows) {
         const r = value.__range, from = r && args ? args[r.from] : null, to = r && args ? args[r.to] : null;
         return { data: clone(value.__rows.filter(row => !r || ((from == null || row[r.field] >= from) && (to == null || row[r.field] <= to)))), error: null };
@@ -89,12 +97,14 @@ export function installConnected(fx) {
       shop_history: () => clone(fx.shopHistory || []),
       social_challenges: () => [],
       analytics_events: () => [],
+      // Ce qu'un coach lit d'un coup pour ses sportifs : les mêmes propositions que titan_coach_portal, rangées par suivi.
+      coach_assignments: () => Object.entries(fx.rpc.titan_coach_portal?.cases?.assignments?.cases || {}).flatMap(([link_id, v]) => v.rows.map(t => ({ link_id, ...clone(t) }))),
     };
     client.from = table => {
       C.fromCalls.push(table);
       const known = Object.prototype.hasOwnProperty.call(tables, table);
       if (!known && !fx.offlineTables.includes(table)) w.__unmockedFrom.add(table);
-      const q = { rows: known ? tables[table]() : null, filters: [], range: null, limit: null, one: false, write: false, head: false };
+      const q = { rows: known ? tables[table]() : null, filters: [], tris: [], range: null, limit: null, one: false, write: false, head: false };
       const b = {
         select(_cols, opts) { if (opts && opts.head) q.head = true; return b; },
         eq(col, val) { q.filters.push(r => !(col in r) || String(r[col]) === String(val)); return b; },
@@ -105,7 +115,14 @@ export function installConnected(fx) {
         lte(col, val) { q.filters.push(r => !(col in r) || String(r[col]) <= String(val)); return b; },
         gt(col, val) { q.filters.push(r => !(col in r) || String(r[col]) > String(val)); return b; },
         lt(col, val) { q.filters.push(r => !(col in r) || String(r[col]) < String(val)); return b; },
-        order(col, opts) { if (q.rows && q.rows.length && col in q.rows[0]) { const dir = opts && opts.ascending === false ? -1 : 1; q.rows = q.rows.slice().sort((x, y) => (String(x[col]) < String(y[col]) ? -dir : String(x[col]) > String(y[col]) ? dir : 0)); } return b; },
+// Comme PostgREST : le premier tri commande, les suivants départagent.
+        order(col, opts) { if (q.rows && q.rows.length && col in q.rows[0]) q.tris.push([col, opts && opts.ascending === false ? -1 : 1]); return b; },
+        // La seule forme que l'application emploie ici : la suite d'une page (js/core/history-window.js, keyFilter).
+        or(expression) {
+          const cle = /^(\w+)\.lt\."([^"]*)",and\(\1\.eq\."\2",(\w+)\.lt\.([^)]*)\)$/.exec(String(expression));
+          if (cle) { const [, a, va, c, vc] = cle; q.filters.push(r => String(r[a]) < va || (String(r[a]) === va && String(r[c]) < vc)); }
+          return b;
+        },
         range(from, to) { q.range = [from, to]; return b; },
         limit(n) { q.limit = n; return b; },
         single() { q.one = true; return b; },
@@ -118,6 +135,7 @@ export function installConnected(fx) {
           else {
             let rows = q.rows.filter(r => q.filters.every(f => f(r)));
             const count = rows.length;
+            if (q.tris.length) rows = rows.slice().sort((x, y) => { for (const [col, dir] of q.tris) { const a = String(x[col]), c = String(y[col]); if (a !== c) return a < c ? -dir : dir; } return 0; });
             if (q.range) rows = rows.slice(q.range[0], q.range[1] + 1);
             if (q.limit != null) rows = rows.slice(0, q.limit);
             out = { data: q.head ? null : q.one ? (rows[0] ?? null) : rows, error: null, count, status: 200, statusText: "OK" };
@@ -125,7 +143,7 @@ export function installConnected(fx) {
           return Promise.resolve(out).then(resolve, reject);
         },
       };
-      for (const m of ["or", "not", "filter", "match", "like", "ilike", "contains", "containedBy", "overlaps", "textSearch", "abortSignal", "returns", "throwOnError", "setHeader", "csv", "explain", "rollback", "overrideTypes"]) b[m] = () => b;
+      for (const m of ["not", "filter", "match", "like", "ilike", "contains", "containedBy", "overlaps", "textSearch", "abortSignal", "returns", "throwOnError", "setHeader", "csv", "explain", "rollback", "overrideTypes"]) b[m] = () => b;
       b.catch = fn => b.then(undefined, fn); b.finally = fn => b.then(v => (fn(), v), e => { fn(); throw e; });
       return b;
     };
@@ -184,7 +202,7 @@ export function installConnected(fx) {
 }
 
 /** The text appended to the served js/config.js: the client exists by then and nothing has asked it anything yet. */
-export const connectedScript = data => `\n;(${installConnected.toString()})(${JSON.stringify(data)});\n`;
+export const connectedScript = data => `\n${data.analyses ? `;window.__analysesDemo = (${analysesDemo.toString()})(${JSON.stringify({ owner: data.owner, history: data.history })});\n` : ""};(${installConnected.toString()})(${JSON.stringify(data)});\n`;
 
 /* ---------- The data (built in Node, dates relative to the day of the capture) ---------- */
 function prng(seed) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
@@ -213,7 +231,7 @@ export function buildHistory(now, count = 120) {
     else if (sport === "cycling") { val = round(between(18, 86), 0.5); minutes = Math.round((val / between(21, 27)) * 60); unit = "km"; details.elevation = Math.round(between(120, 1100)); }
     else if (sport === "hiking") { val = round(between(8, 19), 0.5); minutes = Math.round(val * between(15, 21)); unit = "km"; details.elevation = Math.round(between(300, 1100)); }
     else if (sport === "swimming") { val = round(between(1200, 2800), 50); minutes = Math.round(val / between(38, 46)); unit = "m"; details.extras.pool = "25"; }
-    else if (sport === "bouldering") { minutes = Math.round(between(60, 120)); val = minutes; unit = "min"; const tries = Math.round(between(14, 34)); Object.assign(details.extras, { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau", attempts: tries, successful_routes: Math.round(tries * between(0.4, 0.75)), max_done: pick(["6a", "6a+", "6b", "6b", "6b+", "6c"]) }); }
+    else if (sport === "bouldering") { minutes = Math.round(between(60, 120)); val = minutes; unit = "min"; const tries = Math.round(between(14, 34)); Object.assign(details.extras, { climbing_discipline: "Bloc", location: "Salle", grade_system: "Fontainebleau bloc", attempts: tries, successful_routes: Math.round(tries * between(0.4, 0.75)), max_done: pick(["6a", "6a+", "6b", "6b", "6b+", "6c"]) }); }
     else if (sport === "yoga") { minutes = Math.round(between(25, 60)); val = minutes; unit = "min"; }
     else { // muscu_gym
       minutes = Math.round(between(45, 85)); unit = "kg";
@@ -466,7 +484,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
   const tasksCoach = [task(11, "proposed", "Séance dévers : 5 blocs à travailler, 4 essais chacun", "bouldering", 3, "Repos complet entre les essais. Arrête si la peau lâche."), task(12, "completed", "Volume facile : 15 blocs en dessous de ton niveau", "bouldering", -6, null)];
   const coachPortal = { __by: "p_action", cases: {
     snapshot: { capacity: 3, seatsUsed: 1, plan: null, invites: [{ id: uid(631), created_at: iso(-2), expires_at: iso(5) }], links: [linkAthlete, linkCoach] },
-    sessions: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: shared.length, rows: shared.slice(0, 20) }, [linkCoach.id]: { revision: linkCoach.revision, total: 3, rows: [0, 1, 2].map(i => ({ id: uid(640 + i), sport: "bouldering", date: iso(-2 - i * 4, 19), val: 75 + i * 10, unit: "min", details: { duration: 75 + i * 10 } })) } } },
+    sessions: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: shared.length, rows: shared }, [linkCoach.id]: { revision: linkCoach.revision, total: 3, rows: [0, 1, 2].map(i => ({ id: uid(640 + i), sport: "bouldering", date: iso(-2 - i * 4, 19), val: 75 + i * 10, unit: "min", details: { duration: 75 + i * 10 } })) } } },
     assignments: { __by: "p_data.link_id", cases: { [linkAthlete.id]: { revision: linkAthlete.revision, total: tasksAthlete.length, rows: tasksAthlete }, [linkCoach.id]: { revision: linkCoach.revision, total: tasksCoach.length, rows: tasksCoach } } },
   } };
   const messages = { more: true, rows: [
@@ -505,8 +523,12 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     titan_adventure_rpg_snapshot_v1: { __by: "p_world", cases: { aube: rpg("aube", 45, 11, 31, 520), marees: rpg("marees", 45, 3, 9, 170), forge: rpgOff("forge"), aurores: rpgOff("aurores") } },
     titan_journey_snapshot_v1: journey,
     titan_periodic_quests_v1: periodic,
+    titan_periodic_quest_claim_v1: { __by: "p_scope", cases: { week: { ...periodic, week: { ...periodic.week, claimed: true } }, month: { ...periodic, month: { ...periodic.month, claimed: true } } } },
     titan_daily_activity_v1: { __rows: steps, __range: { field: "day", from: "p_from", to: "p_to" } },
     titan_buddy_v1: buddy, titan_season_v1: season, titan_common_quest_v1: commonQuest, titan_world_goal_v1: worldGoal, titan_intents_v1: intents, titan_ranking_v1: ranking,
+    titan_social_digest_v1: {}, // rien de neuf depuis la dernière visite
+    titan_route_for_event_v1: null, // aucun tracé gardé pour la séance que Séances ouvre à droite, sur grand écran
+    titan_cordees_v1: { cordees: [], titles: [] }, // aucune Grande Cordée en cours : la fonction est ouverte en production
     titan_social_overview: social, titan_get_my_guild: guild, titan_challenge_links_v1: duels,
     titan_club_trophy_sync_v1: 0, titan_club_my_v1: clubs, titan_club_discover_v1: clubsFound,
     // Social lot B: each club's common goal of the week (a total, never a name).
@@ -528,7 +550,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     titan_coach_portal: coachPortal,
     titan_coach_messages_v1: { __by: "p_link", cases: { [linkAthlete.id]: messages }, default: { more: false, rows: [] } },
     titan_coach_checkins_v1: { __by: "p_link", cases: { [linkAthlete.id]: checkins }, default: { rows: [checkins.rows[1]] } },
-    titan_coach_templates_v1: templates, titan_coach_messages_read_v1: ok,
+    titan_coach_templates_v1: templates, titan_coach_messages_read_v1: ok, titan_coach_unread_v1: {},
     // TITAN+ analyses (Progrès): this account has no subscription, and that is what the server tells a free account.
     titan_practice_report: premium, titan_compare_periods: premium, titan_analysis_views: { ...premium, limit: 10, count: 0, views: [] },
   };

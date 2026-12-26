@@ -12,10 +12,12 @@ export type AdsSdk = {
   consent: ConsentApi;
   configure(): Promise<void>; // request configuration (content rating, no child-directed treatment) then initialize()
 };
-export type Phase = "idle" | "starting" | "ready" | "denied" | "error";
+/** unasked: Google says that no consent is required while the phone is in Europe. Nobody was asked, so no ad is requested. */
+export type Phase = "idle" | "starting" | "ready" | "denied" | "unasked" | "error";
 export type AdsState = { phase: Phase; canRequestAds: boolean; privacyOptions: boolean };
 
-export function createAdsManager(load: () => AdsSdk, now: () => number = Date.now) {
+export function createAdsManager(load: () => AdsSdk, now: () => number = Date.now, inEurope: () => boolean = () => false) {
+  const unasked = (i: ConsentInfo) => i.status === "NOT_REQUIRED" && inEurope();
   let state: AdsState = { phase: "idle", canRequestAds: false, privacyOptions: false };
   let starting: Promise<AdsState> | null = null;
   let failedAt = 0;
@@ -35,6 +37,10 @@ export function createAdsManager(load: () => AdsSdk, now: () => number = Date.no
       await sdk.consent.requestInfoUpdate({ tagForUnderAgeOfConsent: false });
       const info = await sdk.consent.loadAndShowConsentFormIfRequired();
       if (current !== operation) return state;
+      if (unasked(info)) {
+        set({ phase: "unasked", canRequestAds: false, privacyOptions: false });
+        return state;
+      }
       if (!info.canRequestAds) {
         set(fromInfo(info, "denied"));
         return state;
@@ -58,7 +64,7 @@ export function createAdsManager(load: () => AdsSdk, now: () => number = Date.no
     },
     /** Idempotent. After an error, tries again at most once a minute. A refusal is not retried: the user can change it in the privacy settings. */
     start(): Promise<AdsState> {
-      if (state.phase === "ready" || state.phase === "denied") return Promise.resolve(state);
+      if (state.phase === "ready" || state.phase === "denied" || state.phase === "unasked") return Promise.resolve(state);
       if (state.phase === "error" && now() - failedAt < 60_000) return Promise.resolve(state);
       return (starting ??= run().finally(() => {
         starting = null;
@@ -72,7 +78,8 @@ export function createAdsManager(load: () => AdsSdk, now: () => number = Date.no
         await sdk.consent.showPrivacyOptionsForm();
         const info = await sdk.consent.getConsentInfo();
         if (current !== operation) return state;
-        if (info.canRequestAds && state.phase !== "ready") {
+        if (unasked(info)) set({ phase: "unasked", canRequestAds: false, privacyOptions: false });
+        else if (info.canRequestAds && state.phase !== "ready") {
           await sdk.configure();
           if (current !== operation) return state;
           set(fromInfo(info, "ready"));

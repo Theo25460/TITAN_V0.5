@@ -14,9 +14,9 @@
     local: { label: "Sur cet appareil", short: "Sur cet appareil", tone: "muted", text: "Mode découverte : cette séance est enregistrée seulement sur cet appareil. Crée ton compte pour la retrouver ailleurs." },
     stored: { label: "Sur cet appareil", short: "Sur cet appareil", tone: "warn", text: "Enregistrée sur cet appareil, pas encore envoyée à ton compte. Elle part dès que la connexion le permet." },
     sending: { label: "Envoi en cours", short: "Envoi…", tone: "warn", text: "Envoi vers ton compte en cours. Elle reste enregistrée sur cet appareil jusqu’à la confirmation." },
-    pending: { label: "En attente d’envoi", short: "En attente", tone: "warn", text: "Enregistrée sur cet appareil. Le dernier envoi n’a pas abouti : elle repart automatiquement au retour du réseau." },
-    confirmed: { label: "Confirmée dans ton compte", short: "Confirmée", tone: "ok", text: "Le serveur l’a enregistrée : tu retrouves cette même séance sur le site et sur tes autres appareils." },
-    refused: { label: "Refusée : à corriger", short: "À corriger", tone: "err", text: "Le serveur ne l’a pas acceptée. Ta saisie reste conservée sur cet appareil." },
+    pending: { label: "En attente d’envoi", short: "En attente", tone: "warn", text: "Enregistrée sur cet appareil. Le dernier envoi n’a pas abouti : elle repart automatiquement dès que possible." },
+    confirmed: { label: "Confirmée dans ton compte", short: "Confirmée", tone: "ok", text: "Tu la retrouves sur le site et sur tes autres appareils." },
+    refused: { label: "Refusée : à corriger", short: "À corriger", tone: "err", text: "Elle a été refusée. Ta saisie reste sur cet appareil." },
   };
 
   /** The recovery actions each client already has; the label is shared, the client wires its own existing flow. */
@@ -29,7 +29,7 @@
 
   /* Why a refused session was refused decides how it is recovered (server: titan_submit_training_session). */
   const REFUSAL = {
-    validation: { text: "Le serveur a refusé une valeur de cette séance. Ta saisie est conservée : corrige-la, la séance corrigée remplace celle-ci sans créer de doublon.", actions: ["correct", "discard"] },
+    validation: { text: "Une valeur de cette séance a été refusée. Corrige-la : la séance corrigée remplace celle-ci.", actions: ["correct", "discard"] },
     conflict: { text: "Une autre version de cette séance est déjà dans ton compte. Vérifie ton journal : si elle y figure, retire celle-ci de cet appareil.", actions: ["discard"] },
     account: { text: "Ce compte n’a pas pu enregistrer la séance. Reconnecte-toi puis renvoie-la : elle reste conservée ici.", actions: ["send", "discard"] },
   };
@@ -77,7 +77,7 @@
     let actions = [];
     if (state === "stored" || state === "pending") actions = ["send"];
     if (kind === "deferred") {
-      text = "Séance de plus de 30 jours : le serveur ne l’accepte pas encore. Elle reste ici et repart automatiquement ; tu peux en exporter une copie.";
+      text = "Séance de plus de 30 jours, pas encore acceptée. Elle reste ici et repartira toute seule. Tu peux en exporter une copie.";
       actions = ["export"];
     }
     if (refused) ({ text, actions } = REFUSAL[kind] || REFUSAL.validation);
@@ -92,7 +92,7 @@
       const r = log?.details?.serverReward;
       const receipt = r && typeof r === "object" ? r : {};
       const xp = Number(receipt.xp ?? log?.xp) || 0;
-      facts.push({ label: "Reçu du serveur", value: log?.details?.historical ? "séance historique, sans XP" : receipt.reward_held ? "récompense en vérification" : `+${xp} XP` });
+      facts.push({ label: "Reçu du compte", value: log?.details?.historical ? "séance historique, sans XP" : receipt.reward_held ? "récompense en vérification" : `+${xp} XP` });
     }
     const ref = eventOf(log, item);
     if (ref && state !== "local") facts.push({ label: "Référence", value: ref.slice(0, 8) });

@@ -16,7 +16,7 @@ before(async()=>{
  assert.ok(ready);browser=await chromium.launch();
 });
 after(async()=>{await browser?.close();server?.kill();});
-async function fixture(width=360,blocked=false){
+async function fixture(width=360,{blocked=false,query=''}={}){
  const context=await browser.newContext({viewport:{width,height:900},serviceWorkers:'block'});
  await context.route('**/*',async route=>{
   if(new URL(route.request().url()).hostname!=='127.0.0.1')return route.abort('internetdisconnected');
@@ -26,17 +26,19 @@ async function fixture(width=360,blocked=false){
    await route.fulfill({response,headers});
   }catch{/* a request still in flight when the page navigates or the context closes is already settled */}
  });
- if(blocked)await context.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('titan_onboarding_draft_v1:'))throw Error('Synthetic draft storage failure');return set.call(this,k,v);};});
+ if(blocked)await context.addInitScript(()=>{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(k.startsWith('titan_onboarding_'))throw Error('Synthetic storage failure');return set.call(this,k,v);};});
  const page=await context.newPage(),errors=[];page.setDefaultTimeout(2500);
  page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(/Content Security Policy/i.test(m.text()))errors.push(m.text());});
- // B2 SIM-03: a first visit opens on « Par quoi commences-tu ? »; the four steps are one touch away (« Régler d'abord… »).
- await page.goto(BASE+'/onboarding');await page.locator('[data-customize]').click();await page.locator('[data-next]').waitFor();
+ await page.goto(BASE+'/onboarding'+query);await page.locator(query?'.ob-cap':'.ob-start').waitFor();
  const owner=await page.evaluate(()=>window.state.user.id);
  return {page,context,errors,owner};
 }
 async function close(context){await context.unrouteAll({behavior:'wait'});await context.close();}
-async function step(page,n){assert.equal(await page.locator('[role="progressbar"]').getAttribute('aria-valuenow'),String(n));}
-async function go(page){for(let i=0;i<3;i++)await page.locator('[data-next]').click();}
+const CAP={query:'?cap=1'};
+const jour=(page,n)=>page.locator(`[data-jours] [data-choix="${n}"]`);
+// R8 : un compte qui n'a pas choisi ses jours n'en a aucun de coché ; celui qui en a 3 les retrouve.
+const coche=page=>page.locator('[data-jours] [data-choix][aria-checked="true"]').evaluateAll(l=>l.map(e=>e.dataset.choix));
+const choisis=page=>page.locator('[data-cap-sport][aria-pressed="true"]').evaluateAll(l=>l.map(e=>e.dataset.capSport));
 async function switchTo(page,id,user){
  await page.evaluate(({id,user})=>{
   window.titanAccountTransition={active:true,owner:id,epoch:(window.titanAccountTransition?.epoch||0)+1};
@@ -45,153 +47,137 @@ async function switchTo(page,id,user){
   window.titanAccountTransition.active=false;window.dispatchEvent(new Event('titan:account-changed'));
  },{id,user});
 }
+// L9 (ENT-03) : les quatre étapes et leur brouillon ont disparu. Ce qui les protégeait se rejoue ici sur l'objectif facultatif (« ?cap ») et
+// sur le premier écran : rien n'est appliqué avant la réponse, un ancien brouillon s'efface sans jamais servir, un geste fait pour un compte
+// ne vaut jamais pour un autre.
 for(const width of [360,1280]){
- test(`onboarding resume: sports/rhythm/step survive reload without applying preferences or draft consent at ${width}px`,async()=>{
-  const {page,context,errors,owner}=await fixture(width);
+ test(`onboarding resume: choices apply nothing before the answer and a reload starts again from the account's settings at ${width}px`,async()=>{
+  const {page,context,errors}=await fixture(width,CAP);
   try{
-   const before=await page.evaluate(()=>({sports:window.state.user.favoriteSports,target:window.state.user.weeklyGoalSessions}));
-   await page.locator('[data-pick="running"]').click();await page.locator('[data-next]').click();
-   await page.locator('[data-target="2"]').click();await page.locator('[data-next]').click();
-   await page.locator('[data-analytics]').check();
-   assert.equal(await page.evaluate(()=>window.TitanAnalytics.consent()==='granted'),false,'draft checkbox grants nothing');
-   assert.deepEqual(await page.evaluate(()=>({sports:window.state.user.favoriteSports,target:window.state.user.weeklyGoalSessions})),before);
-   const draft=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),PREFIX+owner);
-   assert.equal(draft.ownerId,owner);assert.equal(Object.hasOwn(draft,'analytics'),false,'consent is never in the draft');
-   await page.reload();await page.locator('[data-analytics]').waitFor();await step(page,3);
-   assert.equal(await page.locator('[data-analytics]').isChecked(),false,'current consent, not stale provisional choice');
-   await page.locator('[data-back]').click();assert.equal(await page.locator('[data-target="2"]').getAttribute('aria-checked'),'true');
-   await page.locator('[data-back]').click();assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'true');
+   const before=await page.evaluate(()=>({sports:window.state.user.favoriteSports,target:window.state.user.weeklyGoalSessions,consent:window.TitanAnalytics.consent()}));
+   await page.locator('[data-cap-sport="running"]').click();await jour(page,2).click();
+   const lire=()=>page.evaluate(()=>({sports:window.state.user.favoriteSports,target:window.state.user.weeklyGoalSessions,consent:window.TitanAnalytics.consent()}));
+   assert.deepEqual(await lire(),before);
+   await page.reload();await jour(page,3).waitFor();
+   assert.deepEqual(await coche(page),[]);assert.deepEqual(await choisis(page),[]);
+   assert.deepEqual(await lire(),before);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(errors,[]);
   }finally{await close(context);}
  });
- test(`onboarding resume: return from another page then finish clears the draft; sport and adventure remain optional at ${width}px`,async()=>{
-  const {page,context,errors,owner}=await fixture(width);
+ test(`onboarding resume: return from another page keeps the first screen; the first door ends it at ${width}px`,async()=>{
+  const {page,context,errors}=await fixture(width);
   try{
-   await go(page);await page.goto(BASE+'/service');await page.goto(BASE+'/onboarding');
-   await page.locator('[data-finish]').first().waitFor();await step(page,4);
-   assert.equal(await page.locator('[data-finish][href="/training"]').count(),1,'no sport choice mandatory');
-   assert.equal(await page.locator('[data-finish][href="/adventure"]').count(),1,'adventure is an independent choice');
-   await page.locator('[data-finish][href="/aujourdhui"]').click();await page.waitForURL('**/aujourdhui');
-   assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null);
-   await page.goto(BASE+'/onboarding?again=1');await page.locator('[data-next]').waitFor();await step(page,1);
+   await page.goto(BASE+'/service');await page.goto(BASE+'/onboarding');await page.locator('.ob-start').waitFor();
+   assert.equal(await page.locator('#onboarding a[href^="/adventure"]').count(),0,'the adventure starts by itself: it is not a step');
+   await page.locator('.entree-sports a[data-sport="running"]').click();await page.waitForURL('**/training?sport=running');
+   assert.ok(await page.evaluate(()=>Date.parse(window.state.user.onboardedAt)>0));
+   await page.goto(BASE+'/onboarding?again=1');await page.locator('.ob-start').waitFor();
    assert.deepEqual(errors,[]);
   }finally{await close(context);}
  });
 }
-test('onboarding resume: expired, future, malformed and foreign drafts never supply choices',async()=>{
+test('onboarding resume: a draft of the former four steps, valid or not, is erased and never supplies a choice',async()=>{
  const {page,context,errors,owner}=await fixture();
  try{
-  for(const bad of ['syntax','expired','future','owner','basis','version','step','target','sport','duplicate']){
-   await page.evaluate(({key,owner,bad})=>{
+  for(const kind of ['valid','syntax','expired','owner','version','sport'])for(const [query,ready] of [['','.ob-start'],['?cap=1','.ob-cap']]){
+   await page.evaluate(({key,owner,kind})=>{
     const d={version:1,ownerId:owner,basis:'',updatedAt:Date.now(),step:2,sports:['running'],target:2};
-    if(bad==='expired')d.updatedAt-=48*3600000+1;if(bad==='future')d.updatedAt+=3600000;
-    if(bad==='owner')d.ownerId='foreign';if(bad==='basis')d.basis='different';if(bad==='version')d.version=999;
-    if(bad==='step')d.step=99;if(bad==='target')d.target=0;if(bad==='sport')d.sports=['invented'];if(bad==='duplicate')d.sports=['running','running'];
-    localStorage.setItem(key,bad==='syntax'?'{':JSON.stringify(d));
-   },{key:PREFIX+owner,owner,bad});
-   // B2 SIM-03: without a usable draft the page opens on its first screen; the bad draft is already discarded there, and
-   // entering the four steps (which writes a fresh draft of its own) restores none of its choices.
-   await page.reload();await page.locator('[data-customize]').waitFor();
-   assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null,bad);
-   await page.locator('[data-customize]').click();await page.locator('[data-next]').waitFor();await step(page,1);
-   assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'false',bad);
+    if(kind==='expired')d.updatedAt-=48*3600000+1;if(kind==='owner')d.ownerId='foreign';if(kind==='version')d.version=999;if(kind==='sport')d.sports=['invented'];
+    localStorage.setItem(key,kind==='syntax'?'{':JSON.stringify(d));
+   },{key:PREFIX+owner,owner,kind});
+   await page.goto(BASE+'/onboarding'+query);await page.locator(ready).waitFor();
+   assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null,kind);
+   assert.deepEqual(await page.evaluate(()=>window.state.user.favoriteSports||[]),[],kind);
+   if(query){assert.deepEqual(await choisis(page),[],kind);assert.deepEqual(await coche(page),[],kind);}
   }
   assert.deepEqual(errors,[]);
  }finally{await close(context);}
 });
-test('onboarding resume: blocked storage is explained and does not prevent a local finish',async()=>{
- const {page,context,errors}=await fixture(360,true);
- try{
-  await page.locator('[data-pick="running"]').click();
-  await page.getByRole('status').filter({hasText:/reprise.*indisponible/i}).waitFor();
-  await go(page);await page.locator('[data-finish][href="/aujourdhui"]').click();await page.waitForURL('**/aujourdhui');
-  assert.deepEqual(errors,[]);
- }finally{await close(context);}
+test('onboarding resume: blocked storage does not prevent the session nor the objective',async()=>{
+ for(const [options,door,url] of [[{blocked:true},'.entree-sports a[data-sport="running"]','**/training?sport=running'],[{blocked:true,...CAP},'[data-finish][href="/aujourdhui"]','**/aujourdhui'],[{blocked:true,...CAP},'[data-later]','**/aujourdhui']]){
+  const {page,context,errors}=await fixture(360,options);
+  try{await page.locator(door).click();await page.waitForURL(url);assert.deepEqual(errors,[]);}finally{await close(context);}
+ }
 });
-test('onboarding resume: A→B→A restores only each owner’s draft',async()=>{
- const {page,context,errors,owner}=await fixture();
+test('onboarding resume: A→B→A never carries the choices of one account to the other',async()=>{
+ const {page,context,errors,owner}=await fixture(360,CAP);
  try{
   const user=await page.evaluate(()=>structuredClone(window.state.user));
-  await page.locator('[data-pick="running"]').click();await page.locator('[data-next]').click();
-  await switchTo(page,B);await page.locator('[data-pick="running"]').waitFor();await step(page,1);
-  assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'false');
-  await page.locator('[data-pick]').first().click();await page.locator('[data-next]').click();await page.locator('[data-target="7"]').click();
-  await switchTo(page,owner,user);await page.locator('[data-target="3"]').waitFor();await step(page,2);
-  assert.equal(await page.locator('[data-target="3"]').getAttribute('aria-checked'),'true');
-  await page.locator('[data-back]').click();assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'true');
-  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).target,PREFIX+B),7);assert.deepEqual(errors,[]);
+  await page.locator('[data-cap-sport="running"]').click();await jour(page,7).click();
+  await switchTo(page,B);await jour(page,3).waitFor();
+  assert.deepEqual(await choisis(page),[]);assert.deepEqual(await coche(page),['3']);
+  await page.locator('[data-cap-sport="cycling"]').click();await jour(page,5).click();
+  await switchTo(page,owner,user);await jour(page,3).waitFor();
+  assert.deepEqual(await choisis(page),[]);assert.deepEqual(await coche(page),[]);assert.deepEqual(errors,[]);
+ }finally{await close(context);}
+});
+test('onboarding resume: the search opened for A closes when the account changes and opens nothing for B',async()=>{
+ const {page,context,errors}=await fixture();
+ try{
+  await page.locator('[data-chercher]').click();await page.locator('dialog[open] [data-recherche]').waitFor();
+  await switchTo(page,B);await page.locator('.ob-start').waitFor();
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  assert.equal(await page.evaluate(()=>window.state.user.onboardedAt),null);assert.equal(new URL(page.url()).pathname,'/onboarding');assert.deepEqual(errors,[]);
  }finally{await close(context);}
 });
 test('onboarding resume: a silent owner change invalidates the old click instead of applying it to B',async()=>{
- const {page,context,errors}=await fixture();
- try{
-  await page.locator('[data-pick="running"]').click();
-  await page.evaluate(id=>{window.state.user={...window.state.user,id,favoriteSports:[],weeklyGoalSessions:3,onboardingComplete:false};},B);
-  await page.locator('[data-next]').click();await step(page,1);
-  assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'false');assert.deepEqual(errors,[]);
- }finally{await close(context);}
+ for(const [options,door] of [[{},'.entree-sports a[data-sport="running"]'],[CAP,'[data-finish][href="/aujourdhui"]']]){
+  const {page,context,errors}=await fixture(360,options);
+  try{
+   if(options===CAP)await page.locator('[data-cap-sport="running"]').click();
+   await page.evaluate(id=>{window.state.user={...window.state.user,id,favoriteSports:[],weeklyGoalSessions:3,onboardingComplete:false};},B);
+   await page.locator(door).click();await page.locator(options===CAP?'.ob-cap':'.ob-start').waitFor();
+   assert.deepEqual(await page.evaluate(()=>[window.state.user.favoriteSports,Boolean(window.state.user.onboardedAt),location.pathname]),[[],false,'/onboarding']);
+   if(options===CAP)assert.deepEqual(await choisis(page),[]);
+   assert.deepEqual(errors,[]);
+  }finally{await close(context);}
+ }
 });
-test('onboarding resume: a late finish cannot navigate, finish or clear the new owner',async()=>{
- const {page,context,errors}=await fixture();
- try{
-  await go(page);await page.evaluate(()=>{window.saveState=()=>new Promise(resolve=>{window.releaseOldOnboarding=resolve;});window.TitanAnalytics.setConsent=()=>true;});
-  await page.locator('[data-finish]').first().click();await page.locator('#onboarding[aria-busy="true"]').waitFor();
-  await switchTo(page,B);await page.locator('[data-next]').waitFor();
-  await page.evaluate(async()=>{window.releaseOldOnboarding();await new Promise(resolve=>setTimeout(resolve,100));});
-  assert.equal(new URL(page.url()).pathname,'/onboarding');await step(page,1);
-  assert.equal(await page.evaluate(()=>window.state.user.onboardingComplete),false);
-  assert.equal(await page.locator('#onboarding').getAttribute('aria-busy'),null);assert.deepEqual(errors,[]);
- }finally{await close(context);}
-});
-test('onboarding resume: silent owner replacement during finish unlocks a fresh journey',async()=>{
- const {page,context,errors}=await fixture();
- try{
-  await go(page);await page.evaluate(()=>{window.saveState=()=>new Promise(resolve=>{window.releaseOldOnboarding=resolve;});window.TitanAnalytics.setConsent=()=>true;});
-  await page.locator('[data-finish]').first().click();await page.locator('#onboarding[aria-busy="true"]').waitFor();
-  await page.evaluate(id=>{window.state.user={...window.state.user,id,favoriteSports:[],weeklyGoalSessions:3,onboardingComplete:false,onboardedAt:null};window.releaseOldOnboarding();},B);
-  await page.locator('[data-next]').waitFor();await step(page,1);
-  assert.equal(new URL(page.url()).pathname,'/onboarding');
-  assert.equal(await page.evaluate(()=>window.state.user.onboardingComplete),false);
-  assert.equal(await page.locator('#onboarding').getAttribute('aria-busy'),null);assert.deepEqual(errors,[]);
- }finally{await close(context);}
-});
+for(const [name,options,door] of [['session',{},'.entree-sports a[data-sport="running"]'],['objective',CAP,'[data-finish][href="/aujourdhui"]']]){
+ test(`onboarding resume: a late finish cannot navigate, finish or mark the new owner (${name})`,async()=>{
+  const {page,context,errors}=await fixture(360,options);
+  try{
+   await page.evaluate(()=>{window.saveState=()=>new Promise(resolve=>{window.releaseOldOnboarding=resolve;});});
+   await page.locator(door).click();await page.locator('#onboarding[aria-busy="true"]').waitFor();
+   await switchTo(page,B);await page.locator(options===CAP?'.ob-cap':'.ob-start').waitFor();
+   await page.evaluate(async()=>{window.releaseOldOnboarding();await new Promise(resolve=>setTimeout(resolve,100));});
+   assert.equal(new URL(page.url()).pathname,'/onboarding');
+   assert.deepEqual(await page.evaluate(()=>[window.state.user.onboardingComplete,window.state.user.onboardedAt]),[false,null]);
+   assert.equal(await page.locator('#onboarding').getAttribute('aria-busy'),null);assert.deepEqual(errors,[]);
+  }finally{await close(context);}
+ });
+ test(`onboarding resume: silent owner replacement during finish unlocks a fresh page (${name})`,async()=>{
+  const {page,context,errors}=await fixture(360,options);
+  try{
+   await page.evaluate(()=>{window.saveState=()=>new Promise(resolve=>{window.releaseOldOnboarding=resolve;});});
+   await page.locator(door).click();await page.locator('#onboarding[aria-busy="true"]').waitFor();
+   await page.evaluate(id=>{window.state.user={...window.state.user,id,favoriteSports:[],weeklyGoalSessions:3,onboardingComplete:false,onboardedAt:null};window.releaseOldOnboarding();},B);
+   await page.locator('#onboarding:not([aria-busy]) '+(options===CAP?'.ob-cap':'.ob-start')).waitFor();
+   assert.equal(new URL(page.url()).pathname,'/onboarding');
+   assert.deepEqual(await page.evaluate(()=>[window.state.user.onboardingComplete,window.state.user.onboardedAt]),[false,null]);assert.deepEqual(errors,[]);
+  }finally{await close(context);}
+ });
+}
 test('onboarding resume: same-owner client and epoch replacements discard stale clicks',async()=>{
- const {page,context,errors}=await fixture();
+ const {page,context,errors}=await fixture(360,CAP);
  try{
-  await page.locator('[data-pick="running"]').click();
   for(const replacement of ['client','epoch']){
+   await page.locator('[data-cap-sport="running"]').click();
    await page.evaluate(kind=>{if(kind==='client')window.titanClient={};else window.titanAccountTransition={active:false,epoch:(window.titanAccountTransition?.epoch||0)+1};},replacement);
-   await page.locator('[data-next]').click();await step(page,1);
-   assert.equal(await page.locator('[data-pick="running"]').getAttribute('aria-pressed'),'true');
+   await page.locator('[data-finish][href="/aujourdhui"]').click();await page.locator('.ob-cap').waitFor();
+   assert.deepEqual(await choisis(page),[]);assert.equal(new URL(page.url()).pathname,'/onboarding');
    assert.deepEqual(await page.evaluate(()=>window.state.user.favoriteSports||[]),[]);
   }
   assert.deepEqual(errors,[]);
  }finally{await close(context);}
 });
-
-test('onboarding first victory: a resumed demo opens the real form for the chosen sport',async()=>{
- const {page,context,errors,owner}=await fixture();
+test('onboarding first victory: the sport touched opens its real form, invents no session and gives nothing',async()=>{
+ const {page,context,errors}=await fixture();
  try{
-  const before=await page.evaluate(()=>({history:window.state.history,xp:window.state.user.xp,credits:window.state.user.credits}));
-  await page.locator('[data-pick="swimming"]').click();
-  await page.locator('[data-pick="running"]').click();
-  await page.locator('[data-first-victory]').click();
-  await step(page,4);
-  await page.reload();
-  const demo=page.locator('[data-adventure-demo]');
-  await demo.waitFor();
-  assert.equal(await demo.count(),1);
-  assert.match(await demo.innerText(),/Démo.*Aventure/is);
-  assert.match(await demo.innerText(),/Natation/);
-  assert.deepEqual(await page.evaluate(()=>({history:window.state.history,xp:window.state.user.xp,credits:window.state.user.credits})),before);
-  await page.locator('[data-back]').click();await step(page,1);
-  assert.equal(await page.locator('[data-pick="swimming"]').getAttribute('aria-pressed'),'true');
-  await page.locator('[data-first-victory]').click();
-  assert.equal(await page.locator('[data-finish][href="/aujourdhui"]').count(),1,'session remains optional');
-  await page.getByRole('link',{name:/saisir.*natation/i}).click();
-  await page.waitForURL('**/training?sport=swimming');
-  await page.locator('[data-k="meters"]').waitFor();
-  assert.equal(await page.evaluate(key=>localStorage.getItem(key),PREFIX+owner),null);
-  assert.deepEqual(errors,[]);
+  const lire=()=>page.evaluate(()=>({history:window.state.history,xp:window.state.user.xp,credits:window.state.user.credits}));
+  const before=await lire();
+  await page.locator('.entree-sports a[data-sport="swimming"]').click();
+  await page.waitForURL('**/training?sport=swimming');await page.locator('[data-k="meters"]').waitFor();
+  assert.deepEqual(await lire(),before);assert.deepEqual(errors,[]);
  }finally{await close(context);}
 });

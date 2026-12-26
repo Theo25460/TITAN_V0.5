@@ -14,7 +14,7 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `support_general` | demandes d'assistance : bug, compte, communauté, autre | 6 mois | aucune durée légale minimale ; le temps de traiter et de retrouver une récidive | supprimées avec le compte |
 | `support_payment` | demandes d'assistance : paiement et remboursement | 13 mois | couvre le délai de 13 mois dont dispose un client pour signaler une opération de paiement non autorisée (art. L133-24 du Code monétaire et financier) et le suivi d'un remboursement | supprimées avec le compte |
 | `support_rights` | demandes d'assistance : exercice des droits | 12 mois | garder la preuve que la demande a été traitée ; durée à valider (LEG32) | supprimées avec le compte |
-| `bug_reports` | anciens signalements de bug | 12 mois | ancienne table, usage actuel à confirmer ; durée courte | supprimés à la suppression du compte |
+| `bug_reports` | anciens signalements de bug | 12 mois | ancienne table : plus aucune application n'y écrit (droit retiré par la migration `20261226010100`, à appliquer) ; durée courte | supprimés à la suppression du compte |
 | `contact_messages` | anciens messages de contact | 12 mois | idem | supprimés à la suppression du compte |
 | `billing_events` | copie locale des événements de facturation Paddle | 13 mois | réconciliation d'un abonnement et délai de signalement d'une opération de paiement non autorisée (13 mois) ; Paddle est marchand officiel (**à confirmer, LEG25** : si TITAN était vendeur, l'obligation comptable serait bien plus longue et cette règle devrait changer) | contenu (`payload`) vidé, identifiant joueur détaché ; ligne purgée à 13 mois |
 | `admin_audit` | journal d'audit administrateur | 12 mois | traçabilité des actions d'administration ; aligné sur la conservation d'un an des données d'identification des hébergeurs (**à confirmer**) | contenu vidé pour la cible, identité détachée |
@@ -30,6 +30,13 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `social_action_log` | journal des actions sociales | 90 jours | limitation de débit et diagnostic | identité détachée |
 | `social_action_limits` | compteurs des limites sociales (invitations Duo, relances, liens de défi et d'ami, intentions, cordées) : neuf actions du même journal | 30 jours | leur plus longue fenêtre de limite est d'un jour ; migration `20261120090000` (non appliquée) | supprimés avec le compte (auteur en `ON DELETE CASCADE`) |
 | `cache_reconciliation` | rapports techniques de cohérence entre l'appareil et le compte (résumés chiffrés, au plus 20 par compte et par jour) | 90 jours | diagnostic d'un écart de synchronisation ; migration `20261116100000` | supprimés avec le compte |
+
+## Comptages sans donnée personnelle (mission R6, migrations préparées, non appliquées)
+
+| Table | Contenu | Durée |
+|---|---|---|
+| `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur | 90 jours |
+| `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
 
 ## Conservé volontairement, sans purge
 

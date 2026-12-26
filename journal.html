@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Journal — TITAN</title>
-    <meta name="description" content="Toutes tes séances : recherche, calendrier, détails, comparaison et corrections, sans jamais perdre une donnée." />
+    <title>Séances, Progrès — TITAN</title>
+    <meta name="description" content="Toutes tes séances, mois par mois : recherche, calendrier, détail et corrections." />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="canonical" href="https://titan-app.fr/journal" />
     <meta name="theme-color" content="#090c10" />
@@ -13,24 +13,22 @@
     <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
-    <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/one-seance-progres.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/seance.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/progres.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc" data-territory="progres" data-title="Progrès">
+  <body class="asc titan" data-territory="progres">
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="asc-main jr-main" id="contenu">
-      <header class="asc-page-head"><div><h1>Journal</h1></div><div class="jr-add" role="group" aria-label="Actions du journal" hidden></div></header>
-      <nav class="asc-subnav" data-subnav aria-label="Pages de Progrès"><a href="/stats">Semaine</a><a href="/journal" aria-current="page">Journal</a><a href="/records">Records</a><a href="/carriere">Carrière</a><a href="/objectifs">Objectifs</a></nav>
-      <script src="/js/app/hints.js?v=300.2"></script>
-      <div id="journal" aria-busy="true">
-        <div class="asc-skeleton" style="height: 56px; border-radius: 16px"></div>
-        <div class="asc-skeleton" style="height: 320px; margin-top: 24px"></div>
-      </div>
+    <main class="asc-main pg-main" id="contenu">
+      <header class="asc-page-head"><h1>Progrès</h1><div class="pg-outils" data-outils></div><nav class="asc-subnav" aria-label="Vues de Progrès"><a href="/journal" aria-current="page">Séances</a><a href="/stats">Statistiques</a><a href="/records">Records</a></nav></header>
+      <div id="seances" aria-busy="true"></div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
@@ -40,9 +38,11 @@
     <script src="/js/core/history-window.js?v=1"></script>
     <script src="/js/state.js?v=301.profile-sync.20261105.2"></script>
     <script src="/js/titan_features.js?v=300.3"></script>
+    <script src="/js/core/accords.js?v=1"></script>
     <script src="/js/main.js?v=301.31.3"></script>
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
     <script src="/js/renaissance-engine.js?v=301.44"></script>
+    <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
@@ -51,8 +51,6 @@
     <script src="/js/core/sync-state.js?v=1"></script>
     <script src="/js/core/session-match.js?v=1"></script>
     <script src="/js/core/history-ledger.js?v=1"></script>
-    <script src="/js/core/history-migration.js?v=1"></script>
-    <script src="/js/core/gpx-view.js?v=300.1"></script>
     <script src="/js/core/gpx.js?v=300.2"></script>
     <script src="/js/core/gps-engine.js?v=1"></script>
     <script src="/js/core/gps-nav.js?v=1"></script>
@@ -61,21 +59,38 @@
     <script src="/js/core/progress.js?v=301.48"></script>
     <script src="/js/core/progression.js?v=2"></script>
     <script src="/js/app/data.js?v=301.qg"></script>
-    <script src="/js/app/shell.js?v=300.10"></script>
+    <script src="/js/app/accords-compte.js?v=1"></script>
+    <script src="/js/textes/fr.js?v=1"></script>
+    <script src="/js/ui/base.js?v=1"></script>
+    <script src="/js/ui/commandes.js?v=1"></script>
+    <script src="/js/ui/retour.js?v=301.0"></script>
+    <script src="/js/app/shell.js?v=301.0"></script>
+    <script src="/js/ui/feuille.js?v=1"></script>
+    <script src="/js/app/nouvelle-seance.js?v=1"></script>
+    <script src="/js/app/nom.js?v=1"></script>
     <script src="/js/app/analytics.js?v=300.5"></script>
     <script src="/js/app/share.js?v=300.2"></script>
-    <script src="/js/session-export.js?v=300.1"></script>
+    <script src="/js/app/sessions.js?v=300.6"></script>
     <script src="/js/core/program-grid.js?v=1"></script>
     <script src="/js/core/share-story.js?v=2"></script>
     <script src="/js/app/story.js?v=2"></script>
-    <script src="/js/app/moment.js?v=302.1"></script>
-    <script src="/js/app/sessions.js?v=300.6"></script>
-    <script src="/js/app/matches.js?v=2"></script>
-    <script src="/js/app/migration.js?v=1"></script>
-    <script src="/js/app/parcours.js?v=301.0"></script>
+    <script src="/js/core/questions.js?v=300.1"></script>
+    <script src="/js/core/career.js?v=300.0"></script>
+    <script src="/js/core/reponses.js?v=1"></script>
+    <script src="/js/ui/graphiques.js?v=1"></script>
+    <script src="/js/app/progres.js?v=1"></script>
+    <script src="/js/app/moment.js?v=400"></script>
+    <script src="/js/app/matches.js?v=3"></script>
+    <script src="/js/app/completer.js?v=1"></script>
+    <script src="/js/app/parcours.js?v=302.0"></script>
     <script src="/js/app/lieux.js?v=1"></script>
     <script src="/js/app/planifier.js?v=1"></script>
-    <script src="/js/app/journal.js?v=302.3"></script>
+    <script src="/js/app/seance-vues.js?v=1"></script>
+    <script src="/js/app/fiche.js?v=1"></script>
+    <script src="/js/app/corriger-seance.js?v=1"></script>
+    <script src="/js/app/detail-seance.js?v=1"></script>
+    <script src="/js/app/calendrier.js?v=1"></script>
+    <script src="/js/app/seances.js?v=1"></script>
     <script src="/js/pwa.js?v=300.1" defer></script>
   </body>
 </html>

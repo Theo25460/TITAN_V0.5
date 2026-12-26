@@ -32,7 +32,7 @@ const { iosCadence, cadenceConfig, createCadence } = require("../src/ads/iosCade
 const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
+const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
 const status = (over: Record<string, unknown> = {}) => ({ today: 0, dailyMax: 3, left: 3, bonusCredits: 25, lastAt: null, lastCredits: null, lastOutcome: null, ...over });
 const show = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RpgBonusCard confirmTries={3} confirmEveryMs={5} /></QueryClientProvider>);
 const fire = (k: string) => act(() => mockAds.at(-1)!.listeners[k]!.forEach((l) => l()));
@@ -61,7 +61,7 @@ test("offered only to a free account that may see ads, behind its own switch, an
 test("the card says what the bonus is and is not; nothing is loaded before the athlete asks", async () => {
   show();
   expect(await screen.findByText("Bonus RPG")).toBeTruthy();
-  expect(screen.getByText(/25 crédits d’Atelier\. Aucun XP, aucun avantage sportif, aucun effet sur les classements\. Tu peux refuser sans rien perdre\./)).toBeTruthy();
+  expect(screen.getByText(/25 crédits\. Aucun XP, aucun avantage sportif, aucun effet sur les classements\. Tu peux refuser sans rien perdre\./)).toBeTruthy();
   expect(screen.getByText("Bonus restants aujourd’hui : 3")).toBeTruthy();
   expect(mockAds).toHaveLength(0);
 });

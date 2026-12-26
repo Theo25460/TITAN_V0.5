@@ -3,9 +3,9 @@
 // PostgreSQL by sql/tests/300_history_reconcile.sql (revision + 1 and a snapshot per change, no reward change, a rejoined session
 // cannot be restored from the journal). Scenario: correct the typed run (only the changed fields leave), archive the Garmin duplicate,
 // the record moves to the corrected run, export journal and archives, restore without a second reward. No external request.
+import { plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
@@ -77,7 +77,7 @@ function changes(id) {
 }
 
 async function device() {
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block", timezoneId: "Europe/Paris", acceptDownloads: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, serviceWorkers: "block", timezoneId: "Europe/Paris" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   const json = (route, r) => route.fulfill({ status: r.status, contentType: "application/json", body: JSON.stringify(r.body) });
   await context.route("**/rest/v1/rpc/titan_update_training_session", (route) => json(route, update(JSON.parse(route.request().postData() || "{}"))));
@@ -97,9 +97,9 @@ async function device() {
   return { context, page, errors };
 }
 
-async function signIn(page) {
-  await page.goto(BASE + "/journal");
-  await page.waitForFunction(() => ["ready", "error"].includes(window.TitanAdventure?.status) && window.TitanQueue && window.state?.user && window.TitanLedger);
+async function signIn(page, chemin = "/journal") {
+  await page.goto(BASE + chemin);
+  await page.waitForFunction(() => ["ready", "error"].includes(window.TitanAdventure?.status) && window.TitanQueue && window.state?.user);
   await page.evaluate(async ({ owner, logs }) => {
     window.state.user.id = owner;
     window.titanClient.auth.getSession = async () => ({ data: { session: { user: { id: owner }, access_token: "synthetic-token" } }, error: null });
@@ -110,23 +110,21 @@ async function signIn(page) {
   }, { owner: OWNER, logs: cloud.logs });
 }
 const sheet = (page) => page.locator("dialog[open]").last();
+/** Une séance ouverte depuis la liste où l'on est (les séances, ou leurs archives). */
 async function open(page, id) {
-  await page.locator(`[data-open="${id}"]`).click();
-  await sheet(page).locator(".jr-actions").waitFor();
-  return sheet(page);
+  await page.locator(`[data-liste] [data-open="${id}"]`).click();
+  await page.locator(`[data-fiche="${id}"][data-pret="true"]`).waitFor();
 }
-const close = (page) => page.evaluate(() => document.querySelectorAll("dialog[open]").forEach((d) => d.close()));
+const retour = async (page) => { await page.goBack(); await page.waitForFunction(() => !new URLSearchParams(location.search).has("session")); };
+const menu = async (page, id) => { await page.locator('[data-action="menu"]').click(); await sheet(page).locator(`[data-menu="${id}"]`).click(); };
+const fermer = async (page) => { await sheet(page).locator("[data-fermer]").click(); await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche); };
+const dit = (page, texte) => page.locator(".toast", { hasText: texte }).last().waitFor();
 const controls = (page) => page.evaluate(() => {
   const all = [...window.state.history, ...window.state.archivedHistory];
   const c = window.TitanLedger.controls(all, { now: Date.now() });
   const rec = Object.fromEntries(c.records.map((r) => [r.id, [r.value, r.ref]]));
   return { journal: c.journal, archives: c.archives, sessions: c.period.sessions, minutes: c.period.minutes, km: c.period.km, distance: rec["distance:running"], xp: all.reduce((s, l) => s + (Number(l.xp) || 0), 0) };
 });
-async function download(page, selector) {
-  const [file] = await Promise.all([page.waitForEvent("download"), page.locator(selector).click()]);
-  return readFileSync(await file.path(), "utf8").replace(/^﻿/, "").split("\r\n");
-}
-
 test("correct, archive the duplicate, export, restore: the journal, its totals, records and exports follow, nothing is credited twice", async () => {
   cloud = cloudState();
   const { page, context, errors } = await device();
@@ -135,69 +133,69 @@ test("correct, archive the duplicate, export, restore: the journal, its totals, 
     assert.deepEqual(await controls(page), { journal: 3, archives: 1, sessions: 3, minutes: 154, km: 30.8, distance: [10.6, GARMIN.slice(0, 8)], xp: 235 });
 
     // 1. Correction: 10,4 → 10 km and 52 → 50 min. Only those two fields leave; the date (no seconds in the form) and the note stay.
-    let s = await open(page, RUN);
-    await s.locator("[data-edit]").click();
-    const form = sheet(page);
-    await form.locator('input[name="val"]').fill("10");
-    await form.locator('input[name="duration"]').fill("50");
-    await form.locator('[type="submit"]').click();
+    await open(page, RUN);
+    await menu(page, "corriger");
+    const form = page.locator("dialog[open] form[data-corriger]"), envoyer = page.locator("dialog[open] [data-enregistrer]");
+    await form.locator('[data-k="distance"]').fill("10");
+    await form.locator('[data-k="durM"]').fill("50");
+    await envoyer.click();
     await page.waitForFunction((id) => window.state.history.find((l) => l.id === id)?.revision === 2, RUN);
     assert.deepEqual(cloud.patches.at(-1), { id: RUN, keys: ["duration", "val"] });
-    assert.match(await page.locator(".asc-toast, [role=status]").allTextContents().then((t) => t.join(" ")), /Distance : 10,4 → 10 km · Durée : 52 → 50 min/);
+    await dit(page, "Séance corrigée");
+    await form.waitFor({ state: "detached" });
     // An unchanged form sends nothing.
-    s = await open(page, RUN);
-    await s.locator("[data-edit]").click();
-    await sheet(page).locator('[type="submit"]').click();
-    assert.match(await sheet(page).locator(".jr-edit-error").textContent(), /Rien n’a changé/);
-    await close(page);
+    await menu(page, "corriger");
+    await envoyer.click();
+    // Le refus se lit au-dessus du bouton, dans le pied de la feuille (L10).
+    await sheet(page).locator('.feuille-pied [role="alert"]', { hasText: "Rien n’a changé" }).waitFor();
+    await fermer(page);
     assert.equal(cloud.patches.length, 1);
 
-    // 2. The sheet shows what changed and the canonical reference.
-    s = await open(page, RUN);
-    await s.locator("[data-changes]").waitFor();
-    const changesText = await s.locator("[data-changes]").textContent();
-    assert.match(changesText, /Distance : 10,4 → 10 km · Durée : 52 → 50 min/);
-    assert.match(changesText, new RegExp(`Référence ${RUN.slice(0, 8)}`));
-    await close(page);
+    // 2. Son menu garde l'histoire de ce qui a changé.
+    await menu(page, "modifications");
+    assert.match(plat(await sheet(page).innerText()), /Distance : 10,4 → 10 km, Durée : 52 → 50 min/);
+    await fermer(page);
+    await retour(page);
     assert.deepEqual(await controls(page), { journal: 3, archives: 1, sessions: 3, minutes: 152, km: 30.4, distance: [10.6, GARMIN.slice(0, 8)], xp: 235 });
 
     // 3. The Garmin duplicate: its sources say a later Garmin edit does not come back; it is archived.
-    s = await open(page, GARMIN);
-    await s.locator("[data-source-limit]").waitFor();
-    assert.match(await s.locator("[data-source-limit]").textContent(), /modification faite ensuite dans Garmin ne revient pas dans TITAN/);
-    await s.locator("[data-toggle-archive]").click();
-    await page.locator("dialog.asc-sheet[open] [data-ok]").click();
+    await open(page, GARMIN);
+    await menu(page, "sources");
+    assert.match(plat(await sheet(page).innerText()), /Un changement fait dans Garmin ne revient pas ici\./);
+    await fermer(page);
+    await menu(page, "archiver");
     await page.waitForFunction((id) => window.state.archivedHistory.some((l) => l.id === id), GARMIN);
+    await page.waitForFunction(() => !location.search);
     assert.deepEqual(await controls(page), { journal: 2, archives: 2, sessions: 2, minutes: 99, km: 19.8, distance: [10, RUN.slice(0, 8)], xp: 235 });
 
-    // 4. Exports: the journal view, then the archives view, each row with its state and reference.
-    const journalCsv = await download(page, "[data-export]");
-    assert.equal(journalCsv.length, 3);
-    assert.match(journalCsv[0], /"État";"Référence"$/);
-    assert.ok(journalCsv.some((l) => l.includes('"10"') && l.includes(`"Confirmée";"${RUN.slice(0, 8)}"`)), journalCsv.join("\n"));
-    await page.locator("[data-archived]").click();
-    const archiveCsv = await download(page, "[data-export]");
-    assert.equal(archiveCsv.length, 3);
-    assert.ok(archiveCsv.slice(1).every((l) => l.includes('"Archivée"')), archiveCsv.join("\n"));
+    // 4. L'export des Réglages dit l'état de chaque séance, archives comprises.
+    await signIn(page, "/reglages");
+    const csv = await page.evaluate(() => new Promise((lu) => { const vrai = URL.createObjectURL; URL.createObjectURL = (b) => { b.text().then(lu); URL.createObjectURL = vrai; return vrai.call(URL, b); }; window.titanExportSessionsCSV([...window.state.history, ...window.state.archivedHistory]); }));
+    const lignes = csv.replace(/^\uFEFF/, "").split("\r\n");
+    assert.equal(lignes.length, 5);
+    assert.match(lignes[0], /"État";"Référence"$/);
+    assert.ok(lignes.some((l) => l.includes('"10"') && l.includes(`"Confirmée";"${RUN.slice(0, 8)}"`)), csv);
+    assert.equal(lignes.filter((l) => l.includes('"Archivée"')).length, 2, csv);
 
-    // 5. A session archived by a rejoin cannot be restored from the journal: the message points at « Séparer ».
-    s = await open(page, JOINED);
-    await s.locator("[data-toggle-archive]").click();
-    await page.locator("dialog.asc-sheet[open] [data-ok]").click();
-    await page.getByText(/la restaurer la compterait deux fois/).first().waitFor();
-    await close(page);
+    await signIn(page);
+
+    // 5. A session archived by a rejoin cannot be restored: the message points at « Séparer ».
+    await page.locator('[data-outil="menu"]').click(); await sheet(page).locator('[data-menu="archives"]').click();
+    await page.waitForURL(/archives=1/);
+    await open(page, JOINED);
+    await menu(page, "archiver");
+    await dit(page, /la restaurer la compterait deux fois/);
     assert.equal(await page.evaluate((id) => window.state.archivedHistory.some((l) => l.id === id), JOINED), true);
+    await retour(page);
 
     // 6. Restore the duplicate: totals come back to step 2, the XP total is unchanged.
-    s = await open(page, GARMIN);
-    await s.locator("[data-toggle-archive]").click();
-    await page.locator("dialog.asc-sheet[open] [data-ok]").click();
+    await open(page, GARMIN);
+    await menu(page, "archiver");
     await page.waitForFunction((id) => window.state.history.some((l) => l.id === id), GARMIN);
     assert.deepEqual(await controls(page), { journal: 3, archives: 1, sessions: 3, minutes: 152, km: 30.4, distance: [10.6, GARMIN.slice(0, 8)], xp: 235 });
-    await page.locator("[data-archived]").click().catch(() => {});
-    s = await open(page, GARMIN);
-    await s.locator("[data-changes]").waitFor();
-    assert.match(await s.locator("[data-changes]").textContent(), /Restaurée[\s\S]*Archivée/);
+    await page.locator('[data-action="menu"]').click();
+    await sheet(page).locator('[data-menu="modifications"]').click();
+    assert.match(plat(await sheet(page).innerText()), /Restaurée.*Archivée/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

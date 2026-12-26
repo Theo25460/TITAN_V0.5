@@ -215,7 +215,7 @@ describe("the preview screen", () => {
     open({ kind: "achievement", input: { type: "milestone", title: "Ma 100e séance", value: "100" } });
     expect(screen.queryByTestId("story-option-route")).toBeNull();
     fireEvent.press(screen.getByTestId("story-invite"));
-    expect(nav.navigate).toHaveBeenCalledWith("Community", { sheet: "invite" });
+    expect(nav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Community", params: { sheet: "invite" } });
   });
 });
 
@@ -241,4 +241,22 @@ describe("C2-P2-5 (E3): a translated line is fitted to its box, never cut by an 
       setLocaleForTests("fr");
     }
   });
+});
+
+test("the athlete's own name is drawn as typed: never translated, whatever it looks like", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { storyLayout } = require("../src/core/shareStory");
+  const { setLocaleForTests } = require("../src/i18n");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  try {
+    for (const locale of ["en", "de"]) {
+      setLocaleForTests(locale);
+      for (const name of ["Séance, du matin", "Sam, avant midi"]) {
+        const plan = storyLayout(buildStory({ kind: "achievement", input: { type: "record", title: "Nouveau record", value: "42,2 km", sport: "Course à pied", sportId: "running", date: "2026-12-08", name } } as StoryRequest, { name: true }), "champ");
+        expect(plan.ops.filter((op: { t: string; text?: string }) => op.t === "text").map((op: { text: string }) => op.text)).toContain(name);
+      }
+    }
+  } finally {
+    setLocaleForTests("fr");
+  }
 });

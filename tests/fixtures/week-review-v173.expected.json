@@ -925,17 +925,17 @@
       },
       "words": {
         "observation": {
-          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et non fait 1 fois sur 4 semaines suivies",
+          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et est resté vide 1 fois sur 4 semaines suivies",
           "text": "Faite mercredi 2 fois.",
           "lines": [
-            "Course à pied du mardi : 1/4 comme prévu (dont 1 au jour choisi au bilan), 2 déplacées, 1 non faite.",
+            "Course à pied du mardi : 1/4 comme prévu (dont 1 au jour choisi au bilan), 2 déplacées, 1 sans séance.",
             "Escalade bloc du jeudi : 4/4 comme prévu.",
             "Musculation en salle du samedi : 4/4 comme prévu."
           ]
         },
         "followUp": {
           "decided": "Décidé au bilan de la semaine du 2026-11-16 : déplacer Course à pied du mardi au mercredi la semaine suivante.",
-          "observed": "Observé après : la séance du mercredi n’a pas été faite ; une séance Course à pied hors programme a eu lieu le mardi.",
+          "observed": "Observé après : la séance du mercredi n’a pas été faite ; une séance Course à pied en plus a eu lieu le mardi.",
           "tone": "warn"
         }
       },
@@ -1641,10 +1641,10 @@
       },
       "words": {
         "observation": {
-          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et non fait 1 fois sur 4 semaines suivies",
+          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et est resté vide 1 fois sur 4 semaines suivies",
           "text": "Faite mercredi 2 fois.",
           "lines": [
-            "Course à pied du mardi : 1/4 comme prévu, 2 déplacées, 1 non faite.",
+            "Course à pied du mardi : 1/4 comme prévu, 2 déplacées, 1 sans séance.",
             "Escalade bloc du jeudi : 4/4 comme prévu.",
             "Musculation en salle du samedi : 4/4 comme prévu."
           ]
@@ -2023,7 +2023,7 @@
         },
         "followUp": {
           "decided": "Décidé au bilan de la semaine du 2026-11-16 : mettre la semaine en pause (semaine du 2026-11-23).",
-          "observed": "Observé après : semaine en pause, 1 séance faite, aucun écart compté.",
+          "observed": "Observé après : semaine en pause, 1 séance faite.",
           "tone": "ok"
         }
       },
@@ -2375,17 +2375,17 @@
       },
       "words": {
         "observation": {
-          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et non fait 1 fois sur 4 semaines suivies",
+          "title": "Le créneau du mardi (Course à pied) a été déplacé 2 fois et est resté vide 1 fois sur 4 semaines suivies",
           "text": "Faite mercredi 2 fois.",
           "lines": [
-            "Course à pied du mardi : 1/4 comme prévu, 2 déplacées, 1 non faite.",
+            "Course à pied du mardi : 1/4 comme prévu, 2 déplacées, 1 sans séance.",
             "Escalade bloc du jeudi : 4/4 comme prévu.",
             "Musculation en salle du samedi : 4/4 comme prévu."
           ]
         },
         "followUp": {
           "decided": "Décidé au bilan de la semaine du 2026-11-16 : reconduire le plan (semaine du 2026-11-23).",
-          "observed": "Observé après : 2/3 faites comme prévu, 1 écart.",
+          "observed": "Observé après : 2/3 faites comme prévu.",
           "tone": "ok"
         }
       },

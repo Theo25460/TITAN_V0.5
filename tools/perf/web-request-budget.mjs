@@ -11,6 +11,7 @@ import { createServer } from 'node:net';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { chromium } from 'playwright';
+import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
@@ -83,7 +84,7 @@ const base = `http://127.0.0.1:${port}`;
 const server = spawn(process.execPath, ['tools/serve-public.mjs', String(port)], { cwd: ROOT, stdio: 'ignore' });
 try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch { /* not ready */ } await new Promise(r => setTimeout(r, 100)); }
-  const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+  const browser = await chromium.launch({ args: HORS_LIGNE, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
   const result = { tool: 'tools/perf/web-request-budget.mjs', sha: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT }).toString().trim(), date: new Date().toISOString(), chromium: browser.version(), viewport: '390x844', network: 'local loopback, no throttling', state: 'cold context per repetition (no HTTP cache, no localStorage catalogue)', reps: REPS, returns: RETURNS, pages: {} };
   for (const page of PAGES) {
     const runs = [];

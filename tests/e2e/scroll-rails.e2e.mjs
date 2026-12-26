@@ -12,10 +12,12 @@ import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 import { buildConnectedData, connectedScript, installConnected } from "../../tools/visual/fixture-connected.mjs";
+import { completer } from "./_completer.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
-// Explicit sideways carousels and tables: they scroll inside their own frame and nowhere else.
-const CAROUSELS = ["av-worlds", "cm-rope", "jr-fams", "da-series", "pv-week", "rt-table-wrap", "compare-table-wrap", "co-analysis-table", "co-cy-scroll", "co-people", "gps-table", "pf-jump"];
+// Explicit sideways carousels and tables: they scroll inside their own frame and nowhere else. cr-carte is the map of the adventure (L5): a
+// finger moves it in every direction, it fills the page and takes the place of the row of worlds (av-worlds) that used to slide there.
+const CAROUSELS = ["refaire", "cr-carte", "cm-rope", "jr-fams", "da-series", "pv-week", "rt-table-wrap", "compare-table-wrap", "co-analysis-table", "co-cy-scroll", "co-people", "gps-table", "pf-jump"];
 const APP = ["/aujourdhui", "/training", "/journal", "/stats", "/records", "/carriere", "/objectifs", "/prevoir", "/adventure", "/social", "/coaching", "/profile", "/boutique"];
 const PUBLIC = ["/", "/fonctionnalites", "/tarifs", "/login"];
 const PHONES = [320, 390, 430];
@@ -37,8 +39,7 @@ async function open(width, signedIn) {
   const host = new URL(BASE).host;
   await context.route((url) => url.host !== host, (route) => route.abort("internetdisconnected"));
   if (signedIn) await context.route((url) => url.host === host && /\/js\/config\.js$/.test(url.pathname), async (route) => {
-    const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + connectedScript(connected) });
+    await completer(route, connectedScript(connected));
   });
   return context;
 }

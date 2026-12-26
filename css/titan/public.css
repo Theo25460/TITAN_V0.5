@@ -1,0 +1,335 @@
+/* TITAN · Le site public (HUMAN DESIGN III, lot L9, PUB-02 à PUB-09, NAV-25, NAV-26) : le cadre commun, puis trois gabarits.
+   pub-vitrine : une image du produit, un bouton citron. pub-guide : lire, avec l'écran dont on parle à côté. pub-legal : lire et retrouver.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+@font-face {
+  font-family: "Archivo"; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap;
+  src: url(../fonts/archivo-latin-variable.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
+[data-netlify-deploy-id] { display: none !important; }
+
+/* Les noms attendus par les petites feuilles des outils (calculs, feuilles à imprimer, barre Google Play). */
+:root {
+  --bg: var(--fond); --bg-1: var(--fond-feuille); --bg-2: var(--creux); --bg-3: var(--creux-2);
+  --tx: var(--encre); --tx-2: var(--encre-2); --tx-3: var(--encre-2); --line: var(--trait); --line-2: var(--trait); --line-4: var(--trait-ctl);
+  --cy: var(--cyan); --cy-2: var(--cyan); --rule: 1px solid var(--trait);
+}
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+html { background: var(--fond); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 72px; }
+.pub { box-sizing: border-box; margin: 0; min-height: 100dvh; overflow-wrap: break-word; background: var(--fond); color: var(--encre); font-family: var(--police); font-size: var(--t-16); line-height: 1.44; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+:where(.pub) *, :where(.pub) *::before, :where(.pub) *::after { box-sizing: border-box; }
+:where(.pub) :where(h1, h2, h3, p, figure) { margin: 0; }
+:where(.pub) :where(a) { color: inherit; text-decoration: none; }
+:where(.pub) :where(img, svg) { display: block; }
+:where(.pub) :where(button, input, select, textarea) { font: inherit; color: inherit; }
+.pub [hidden] { display: none !important; }
+.pub :focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.pub .t-icon { flex: none; width: 1.25em; height: 1.25em; }
+.pub .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.asc-skip { position: fixed; z-index: 100; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 650; transform: translateY(-200%); }
+.asc-skip:focus { transform: none; }
+.pub-wrap { width: 100%; max-width: 1200px; margin-inline: auto; padding-inline: var(--m-marge); }
+
+/* ---------- Le cadre : en-tête, menu, pied de page ---------- */
+.pub-header { position: sticky; top: 0; z-index: 50; background: var(--fond); }
+.pub-header .pub-wrap { display: flex; align-items: center; gap: 8px; min-height: 64px; }
+.pub .pub-brand { display: inline-flex; align-items: center; gap: 8px; min-height: var(--m-cible); margin-inline-end: auto; color: var(--encre); font-size: min(var(--t-20), 6.4vw); font-weight: 800; font-stretch: 118%; }
+.pub-brand svg { width: 28px; height: 28px; color: var(--cyan); }
+.pub-nav { display: none; gap: 28px; }
+.pub-nav a, .pub .pub-header .pub-login { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre); font-size: var(--t-16); font-weight: 600; }
+.pub-nav a[aria-current="page"] { box-shadow: inset 0 -3px var(--cyan); }
+.pub-actions { display: flex; align-items: center; gap: 8px; }
+.pub .pub-header .pub-login { display: none; padding: 0; border: 0; background: none; }
+.pub .pub-header .asc-btn-primary { min-height: var(--m-cible); padding: 4px 16px; border: 0; background: var(--cyan); color: var(--sur-cyan); font-size: min(var(--t-14), 4.6vw); }
+.pub-menu { position: relative; }
+/* L'icône est centrée dans sa cible, au doigt comme à la souris (NAV-25). */
+.pub .pub-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: -10px; padding: 0; list-style: none; cursor: pointer; }
+.pub-menu > summary::-webkit-details-marker { display: none; }
+.pub .pub-menu > summary .t-icon { display: block; width: 24px; height: 24px; margin: 0; }
+.pub-menu > nav { position: absolute; top: 52px; inset-inline-end: 0; display: grid; width: min(300px, calc(100vw - 40px)); padding: 8px 16px; border-radius: var(--r-grand); background: var(--creux); }
+.pub-menu > nav > a { display: flex; align-items: center; min-height: 48px; font-weight: 650; }
+.pub-langues { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; color: var(--encre-2); font-size: var(--t-14); }
+.pub-langues > * { display: inline-flex; align-items: center; min-height: var(--m-cible); }
+.pub-langues a { text-decoration: underline; text-underline-offset: 3px; }
+.pub-langues [aria-current] { color: var(--encre); font-weight: 650; }
+.pub-menu .pub-langues { margin-top: 4px; border-top: 1px solid var(--trait); }
+.pub-footer { margin-top: var(--m-section); padding-block: 20px max(12px, env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--trait); }
+.pub-footer .pub-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+.pub-footer-cols { flex: 1 0 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); gap: 4px 24px; }
+.pub-footer .pub-foot-title { margin: 0; color: var(--encre); font-family: var(--police); font-size: var(--t-14); line-height: 1.43; font-weight: 650; font-stretch: 100%; }
+.pub-footer nav:not(.pub-langues) { display: grid; }
+.pub-footer nav:not(.pub-langues) a { display: flex; align-items: center; min-height: 44px; color: var(--encre-2); font-size: min(var(--t-14), 7.5vw); }
+.pub-footer nav a:hover { color: var(--encre); }
+.pub-footer :is(small, .pub-fine) { color: var(--encre-2); font-size: var(--t-12); }
+.pub-footer .pub-fine a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-14); text-decoration: underline; text-underline-offset: 3px; }
+.pub-footer .pub-langues { margin-inline-end: auto; }
+@media (min-width: 980px) {
+  .pub-header .pub-wrap { gap: 28px; }
+  .pub-nav { display: flex; }
+  .pub .pub-header .pub-login { display: inline-flex; }
+  .pub-actions { gap: 28px; }
+  .pub-menu { display: none; }
+  .pub-footer { margin-top: 48px; }
+  .pub-footer-cols { grid-template-columns: repeat(4, 1fr); }
+}
+@media (hover: hover) and (min-width: 980px) { .pub-footer nav:not(.pub-langues) a { min-height: 30px; } }
+
+/* ---------- Textes et boutons ---------- */
+/* Un mot plus large que l'écran (l'allemand, le texte à 200 %) passe à la ligne sans pousser la colonne qui le porte, dans tout texte à lire.
+   La marque, les boutons, les champs et les tableaux gardent leurs mots entiers. */
+.pub :is(h1, h2, h3, p, li, figcaption, summary, .pub-toc a, .pub-footer a) { overflow-wrap: anywhere; }
+.pub :is(h1, h2, h3) { font-family: var(--police); font-weight: 800; font-stretch: 84%; text-wrap: balance; }
+/* Le grand texte (200 %) grandit jusqu'à ce que le mot le plus long tienne encore sur la ligne d'un téléphone. */
+.pub h1 { font-size: min(var(--t-44), 17vw); line-height: 1.023; }
+:is(.pub-guide, .pub-legal) h1 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
+.pub h2 { font-size: min(var(--t-28), 12vw); line-height: 1.107; }
+.pub h3 { font-size: min(var(--t-20), 10vw); line-height: 1.2; font-weight: 750; }
+.pub-lead { max-width: 60ch; color: var(--encre-2); line-height: 1.5; }
+.pub-fine { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
+.pub-fine a { text-decoration: underline; text-underline-offset: 3px; }
+.pub :is(sup, sub) { font-size: var(--t-12); line-height: 0; }
+.pub-eyebrow { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; font-weight: 650; }
+.pub-eyebrow .t-icon { display: none; }
+.pub a.pub-link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-cible); color: var(--cyan); font-weight: 650; }
+.asc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--m-bouton); padding: 6px 24px; border: 0; border-radius: var(--r-moyen); font-size: min(var(--t-16), 7vw); line-height: 1.375; font-weight: 700; text-align: center; cursor: pointer; }
+.asc-btn-primary { background: var(--cyan); color: var(--sur-cyan); }
+/* Citron : ce bouton mène à une séance. */
+main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: var(--sur-citron); }
+.asc-btn-secondary { background: var(--creux-2); color: var(--encre); }
+.asc-btn-ghost { background: none; color: var(--encre); }
+.asc-btn:active { opacity: .82; }
+.asc-btn .t-icon { width: 20px; height: 20px; }
+.pub-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.asc-input { width: 100%; min-height: var(--m-bouton); padding: 0 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font-size: var(--t-16); }
+.asc-input::placeholder { color: var(--encre-2); }
+
+/* ---------- Une page : sa tête, ses sections ---------- */
+.pub-section { padding-block: 16px; }
+.pub-head { display: grid; gap: 8px; max-width: 760px; margin-bottom: 16px; }
+.pub-ecran { display: block; width: 100%; height: auto; border: 6px solid var(--creux-2); border-radius: var(--r-grand); }
+.pub-page-head { padding-block: 12px 24px; }
+.pub-page-head .pub-wrap { display: grid; align-content: center; justify-items: start; gap: 16px; }
+.pub-page-head .pub-wrap > * { min-width: 0; max-width: 100%; }
+.pub-page-head .pub-ecran { width: 100%; max-width: 440px; aspect-ratio: 39 / 30; object-fit: cover; object-position: top; }
+.pub-breadcrumb ol { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; padding: 0; list-style: none; color: var(--encre-2); font-size: var(--t-14); }
+.pub-breadcrumb li { display: flex; align-items: center; gap: 8px; }
+.pub-breadcrumb a { display: inline-flex; align-items: center; min-height: var(--m-cible); text-decoration: underline; text-underline-offset: 3px; }
+.pub-toc { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.pub-toc a { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--cyan); font-size: var(--t-14); font-weight: 650; }
+.pub-sample { display: grid; gap: 4px; color: var(--encre-2); }
+.pub-sample strong { color: var(--encre); font-size: var(--t-28); font-weight: 800; font-stretch: 84%; line-height: 1.107; }
+@media (min-width: 980px) {
+  .pub { --m-marge: var(--m-marge-large); }
+  .pub h1 { font-size: var(--t-72); line-height: 1; }
+  .pub:not(.pub-vitrine) h1, .pub-catalogue h1 { font-size: var(--t-44); line-height: 1.023; }
+  .pub-section { padding-block: 40px; }
+  .pub-head { margin-bottom: 20px; }
+  .pub-page-head { padding-block: 24px 40px; }
+  .pub-page-head .pub-wrap:has(> .pub-ecran) { grid-template-columns: minmax(0, 1fr) 320px; column-gap: 72px; }
+  .pub-page-head .pub-wrap > * { grid-column: 1; }
+  .pub-page-head .pub-wrap > .pub-ecran { grid-area: 1 / 2 / 9 / 3; align-self: center; aspect-ratio: 39 / 46; }
+}
+
+/* Listes : des lignes et un filet, pas de cartes. */
+.pub-grid { display: grid; gap: 0 40px; }
+.pub-card, .pub-q { display: grid; align-content: start; gap: 6px; padding-block: 14px; border-top: 1px solid var(--trait); }
+.pub-card > .t-icon { display: none; }
+.pub-card p, .pub-q span { color: var(--encre-2); }
+.pub-card :is(ul, ol) { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--encre-2); }
+.pub-card li { display: flex; gap: 10px; }
+.pub-card li .t-icon { width: 20px; height: 20px; margin-top: 1px; color: var(--cyan); }
+.pub-card .asc-btn { justify-self: start; margin-top: 8px; }
+.pub-price { font-size: var(--t-20); font-weight: 750; font-stretch: 84%; }
+.pub .pub-card .pub-price { color: var(--encre); }
+.pub-price small { color: var(--encre-2); font-size: var(--t-14); font-weight: 400; font-stretch: 100%; }
+a.pub-card:hover h3 { color: var(--cyan); }
+.pub-q strong { font-weight: 650; }
+.pub-world { display: grid; align-content: start; gap: 6px; padding-block: 12px; }
+.pub-world img { width: 100%; height: auto; border-radius: var(--r-grand); }
+.is-plus .pub-eyebrow { color: var(--encre); }
+.pub-tier { color: var(--cyan); font-size: var(--t-14); font-weight: 650; }
+.pub-table { overflow-x: auto; }
+.pub-table table { width: 100%; border-collapse: collapse; font-size: var(--t-14); line-height: 1.43; }
+.pub-table :is(th, td) { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--trait); text-align: start; vertical-align: top; }
+.pub-table th { font-weight: 650; }
+.pub-table td { color: var(--encre-2); }
+.pub-table .num { color: var(--encre); font-weight: 700; font-variant-numeric: tabular-nums; }
+.pub-note, .pub-formula { padding: 14px 16px; border-radius: var(--r-grand); background: var(--creux); color: var(--encre); }
+.pub-formula { font-size: var(--t-20); font-weight: 750; font-stretch: 84%; }
+.pub-loop { display: grid; gap: 0 40px; margin: 0; padding: 0; list-style: none; counter-reset: etape; }
+.pub-loop li { display: grid; grid-template-columns: 28px 1fr; padding-block: 14px; border-top: 1px solid var(--trait); }
+.pub-loop li::before { counter-increment: etape; content: counter(etape); color: var(--cyan); font-weight: 750; }
+.pub-loop strong { display: block; font-weight: 650; }
+.pub-loop span { color: var(--encre-2); }
+@media (min-width: 720px) {
+  .pub-grid:is(.cols-2, .cols-4) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pub-grid.cols-3, .pub-loop { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Questions et textes longs : une ligne qui s'ouvre. */
+.pub-faq { max-width: 760px; }
+.pub-faq details, .pub-expand { border-top: 1px solid var(--trait); }
+.pub :is(.pub-faq details, .pub-expand, .m1-info) > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 0; list-style: none; font-size: min(var(--t-16), 8vw); font-weight: 650; line-height: 1.375; text-wrap: balance; cursor: pointer; }
+.pub :is(.pub-faq details, .pub-expand, .m1-info) > summary::-webkit-details-marker { display: none; }
+.pub :is(.pub-faq details, .pub-expand, .m1-info) > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid var(--encre-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pub :is(.pub-faq details, .pub-expand, .m1-info)[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.pub-faq details p { max-width: 65ch; padding-bottom: 16px; color: var(--encre-2); }
+.pub-faq details p a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
+.pub-expand > :not(summary) { margin-bottom: 20px; }
+.pub-expand > h3 { margin-top: 20px; margin-bottom: 8px; }
+.pub-final { display: grid; justify-items: start; gap: 12px; padding-top: 24px; border-top: 1px solid var(--trait); }
+.pub-final .pub-ecran { max-width: 440px; margin-bottom: 8px; aspect-ratio: 39 / 24; object-fit: cover; object-position: top; }
+
+/* ---------- Gabarit 1 · Vitrine ---------- */
+.pub-accueil .pub-footer { margin-top: 0; }
+.pub-accueil .pub-header { position: absolute; inset: 0 0 auto; background: none; }
+.pub-hero { position: relative; overflow: hidden; }
+.pub-hero-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .62; }
+.pub-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--fond), transparent 45%), linear-gradient(to right, var(--fond) 8%, transparent 82%); }
+.pub-hero .pub-wrap { position: relative; z-index: 1; display: grid; gap: 20px; padding-top: 80px; }
+.pub-hero-copy { display: grid; gap: 14px; }
+.pub-hero .pub-lead { max-width: 34em; }
+.pub-hero .pub-fine { margin-top: 4px; }
+.pub-hero .pub-fine a { display: inline-flex; align-items: center; min-height: var(--m-cible); }
+/* Deux écrans du produit, le premier entier devant l'autre. Sur un téléphone on en voit le haut. */
+.pub-ecrans { width: 100%; max-width: 480px; height: clamp(240px, calc(100svh - 568px), 360px); margin-inline: auto; object-fit: cover; object-position: top; }
+.pub-accueil main > .pub-wrap { container-type: inline-size; }
+.pub-atouts { display: grid; gap: 4px 16px; padding-top: 16px; color: var(--encre-2); font-size: var(--t-14); }
+/* En grand texte (200 %), une colonne : la mesure en em suit la taille du texte. */
+@container (min-width: 17em) { .pub-atouts { grid-template-columns: fit-content(42%) minmax(0, 1fr); } }
+.pub-monde { display: grid; gap: 16px; }
+.pub-monde > div { display: grid; justify-items: start; gap: 8px; }
+.pub-monde p { max-width: 52ch; color: var(--encre-2); }
+.pub-monde img { width: 100%; height: auto; aspect-ratio: 16 / 6; object-fit: cover; border-radius: var(--r-grand); }
+.pub-chapitre .pub-wrap { display: grid; }
+.pub-chapitre .pub-head { order: -1; }
+.pub-chapitre .pub-ecran { max-width: 440px; margin-bottom: 16px; aspect-ratio: 39 / 30; object-fit: cover; object-position: top; }
+@media (min-width: 980px) {
+  .pub-hero .pub-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); align-items: center; gap: 40px; padding-top: 88px; }
+  .pub-hero-copy { gap: 24px; }
+  .pub-hero .pub-lead { font-size: var(--t-20); line-height: 1.45; }
+  .pub-ecrans { max-width: none; height: min(600px, calc(100svh - 140px)); align-self: end; }
+  .pub-atouts { display: flex; gap: 32px; }
+  .pub-monde { grid-template-columns: 1fr 1.2fr; align-items: center; gap: 56px; }
+  .pub-questions .pub-wrap { display: grid; grid-template-columns: 1fr 2fr; gap: 56px; }
+  .pub-chapitre .pub-head { order: 0; }
+  .pub-chapitre .pub-wrap { grid-template-columns: 320px minmax(0, 1fr); gap: 0 72px; align-items: start; }
+  .pub-chapitre .pub-wrap > * { grid-column: 2; }
+  .pub-chapitre .pub-wrap > img { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 1; }
+}
+/* La liste des sports : la recherche et le premier sport avant tout. */
+.pub-catalogue .pub-page-head { padding-block: 16px 4px; }
+.pub-catalogue .pub-page-head .pub-wrap { justify-items: stretch; gap: 8px; }
+#catalog-search { max-width: 36rem; }
+#catalog-search label { display: block; margin-bottom: 4px; font-size: var(--t-14); font-weight: 650; }
+#catalog-search [role="status"]:not(:empty) { margin-top: 8px; color: var(--encre-2); font-size: var(--t-14); }
+.catalog-family { padding-block: 12px; }
+.catalog-family .pub-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin-bottom: 0; }
+.catalog-family .pub-prose { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 0 24px; margin: 0; }
+.pub-catalogue .catalog-family .pub-prose a { display: flex; align-items: center; min-height: 48px; border-bottom: 1px solid var(--trait); color: var(--encre); font-weight: 650; text-decoration: none; }
+.pub-catalogue .catalog-family .pub-prose a:hover { color: var(--cyan); }
+.pub-catalogue .catalog-family [data-family-toggle] { flex: none; min-height: var(--m-cible); padding-inline: 0; color: var(--cyan); }
+.catalog-family .pub-lead { margin-top: 10px; }
+.catalog-family .pub-link { margin-inline-end: 24px; }
+.catalog-filtered .catalog-family :is(.pub-lead, .pub-link) { display: none; }
+@media (min-width: 980px) {
+  .pub-final:has(.pub-ecran) { grid-template-columns: minmax(0, 1fr) 440px; column-gap: 72px; }
+  .pub-final > * { grid-column: 1; }
+  .pub-final .pub-ecran { grid-area: 1 / 2 / 5 / 3; margin: 0; }
+  .catalog-family .pub-wrap { display: grid; grid-template-columns: 1fr 2.4fr; gap: 56px; }
+  .catalog-family .pub-head { flex-direction: column; align-items: start; justify-content: start; gap: 8px; }
+}
+
+/* L'exemple par sport (tools/lib/m1-preview.mjs) : des choix en HTML, aucun script, rien d'enregistré. */
+.m1-try, .m1-result { display: grid; gap: 14px; min-width: 0; }
+.m1-choices { display: grid; min-width: 0; margin: 0; padding: 0; border: 0; }
+.m1-choices legend { margin-bottom: 6px; padding: 0; font-size: var(--t-14); font-weight: 650; }
+.m1-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 6.4rem), 1fr)); gap: 8px; }
+/* Les boutons natifs restent dans la page et au clavier ; seul leur aspect est remplacé par le nom à côté. */
+.m1-in { position: absolute; width: 24px; height: 24px; margin: 0; opacity: 0; pointer-events: none; }
+.m1-chip { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--m-cible); padding: 4px 6px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); font-size: var(--t-14); line-height: 1.2; font-weight: 650; text-align: center; cursor: pointer; }
+.m1-chip .t-icon { display: none; }
+.m1-sport .pub-fine { margin-top: 8px; }
+.m1-in:checked + .m1-chip { border-color: var(--cyan); background: var(--espace-doux); color: var(--cyan); }
+.m1-in:focus-visible + label { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.m1-card { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-grand); background: var(--creux); }
+.m1-card-tag, .m1-card-head p { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
+.m1-figure { color: var(--cyan); font-size: var(--t-20); line-height: 1.2; font-weight: 750; font-stretch: 84%; }
+.pub .m1-info > summary { min-height: var(--m-cible); padding: 4px 0; font-size: var(--t-14); }
+.m1-info p { margin-bottom: 12px; }
+.m1-info p, .m1-gets, .m1-rpg-layer { color: var(--encre-2); font-size: var(--t-14); line-height: 1.43; }
+.m1-gets { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.m1-gets .t-icon { display: none; }
+.m1-gets strong, .m1-rpg-layer strong { color: var(--encre); }
+.m1-rpg-layer { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--trait); }
+.m1-switch label { display: flex; align-items: center; gap: 12px; min-height: var(--m-cible); font-weight: 650; cursor: pointer; }
+.m1-switch label::before { content: ""; flex: none; width: 44px; height: 26px; border-radius: var(--r-grand); background: radial-gradient(circle at 13px 50%, var(--encre) 0 9px, transparent 10px) var(--creux-2); }
+.m1-switch .m1-in:checked + label::before { background: radial-gradient(circle at 31px 50%, var(--sur-cyan) 0 9px, transparent 10px) var(--cyan); }
+.m1-next { display: grid; justify-items: start; gap: 6px; }
+.m1-next .pub-fine a { display: inline-flex; align-items: center; min-height: 24px; }
+@media (min-width: 980px) {
+  .m1-try { grid-template: "sport resultat" "effort resultat" "xp resultat" 1fr / minmax(0, 4fr) minmax(0, 7fr); gap: 20px 72px; }
+  .m1-try.is-single { grid-template: "effort resultat" "xp resultat" 1fr / minmax(0, 4fr) minmax(0, 7fr); }
+  .m1-sport { grid-area: sport; }
+  .m1-effort { grid-area: effort; }
+  .m1-switch { grid-area: xp; }
+  .m1-result { grid-area: resultat; }
+}
+/* Un sport, un effort, la ligne d'XP sur demande : le reste est masqué. Sans :has(), le premier exemple seul, sans les choix. */
+@supports selector(:has(*)) {
+  .m1-rpg-layer { display: none; }
+  .m1-try:has(#m1-rpg:checked) .m1-rpg-layer { display: grid; }
+  .m1-try:has(#m1-sport-running:checked) [data-m1-for]:not([data-m1-for="running"]),
+  .m1-try:has(#m1-sport-cycling:checked) [data-m1-for]:not([data-m1-for="cycling"]),
+  .m1-try:has(#m1-sport-muscu_gym:checked) [data-m1-for]:not([data-m1-for="muscu_gym"]),
+  .m1-try:has(#m1-sport-swimming:checked) [data-m1-for]:not([data-m1-for="swimming"]),
+  .m1-try:has(#m1-sport-bouldering:checked) [data-m1-for]:not([data-m1-for="bouldering"]),
+  .m1-try:has(#m1-sport-hiking:checked) [data-m1-for]:not([data-m1-for="hiking"]),
+  .m1-try:has(#m1-effort-3:checked) [data-effort]:not([data-effort="3"]),
+  .m1-try:has(#m1-effort-6:checked) [data-effort]:not([data-effort="6"]),
+  .m1-try:has(#m1-effort-8:checked) [data-effort]:not([data-effort="8"]) { display: none; }
+}
+@supports not selector(:has(*)) { .m1-sport, .m1-effort, .m1-switch, .m1-try [data-m1-alt], .m1-try [data-effort]:not([data-effort="6"]) { display: none; } }
+
+/* ---------- Gabarit 2 · Guide : une colonne de lecture ---------- */
+.pub-article { display: grid; gap: 32px; max-width: 760px; padding-block: 16px; }
+.pub-article section { display: grid; gap: 12px; }
+.pub-prose { display: grid; gap: 14px; max-width: 68ch; color: var(--encre-2); line-height: 1.6; }
+.pub-prose strong { color: var(--encre); font-weight: 650; }
+.pub-prose :is(ul, ol) { display: grid; gap: 8px; margin: 0; padding-inline-start: min(1.2em, 24px); }
+.pub-prose a:not(.asc-btn, .pub-link), .pub-doc a { color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; }
+.help-topics .pub-card h3 { font-size: var(--t-16); font-weight: 650; font-stretch: 100%; }
+.help-topic .pub-cta { margin-top: 12px; }
+.help-topic .pub-faq + p { margin-top: 12px; }
+.help-contact-copy { display: grid; gap: 12px; max-width: 68ch; overflow-wrap: anywhere; }
+.help-contact-copy p > a[href^="mailto:"]:only-child { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--cyan); }
+@media (min-width: 720px) { .help-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Gabarit 3 · Texte légal : le texte, et à côté les documents et l'écran où cela se règle ---------- */
+.pub-legal .pub-page-head { padding-block: 16px 8px; }
+/* Un calcul s'aligne sur l'en-tête et le pied de la page. */
+.pub-wrap.st { max-width: 1200px; }
+.pub-doc { max-width: 68ch; color: var(--encre-2); line-height: 1.6; overflow-wrap: break-word; }
+.pub-doc :is(h2, h3) { color: var(--encre); }
+.pub-doc :is(p, ul, ol, .pub-table, .pub-grid) { margin: 0 0 14px; }
+.pub-doc :is(ul, ol) { padding-inline-start: min(1.2em, 24px); }
+.pub-doc li { margin-bottom: 6px; }
+.pub-doc strong { color: var(--encre); font-weight: 650; }
+.pub-doc h2 { margin: 28px 0 8px; font-size: var(--t-20); line-height: 1.2; }
+.pub-doc h3 { margin: 20px 0 6px; font-size: var(--t-16); line-height: 1.375; font-weight: 650; font-stretch: 100%; }
+.pub-doc > :first-child { margin-top: 0; }
+.pub-doc-cote { display: grid; gap: 20px; align-content: start; padding-block: 20px 8px; }
+.pub-doc-cote .pub-toc { display: grid; }
+.pub-doc-cote figure { display: grid; gap: 6px; max-width: 320px; }
+.pub-doc-cote .pub-ecran { aspect-ratio: 39 / 34; object-fit: cover; object-position: top; }
+@media (min-width: 980px) {
+  .pub-doc-page { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 72px; align-items: start; }
+  .pub-doc-cote { position: sticky; top: 72px; padding-block: 0; }
+}
+
+/* ---------- Page introuvable : un écran, sans pied de page (NAV-26) ---------- */
+.pub-perdu { display: flex; flex-direction: column; }
+.pub-perdu main { flex: 1; display: grid; align-items: center; padding-bottom: min(64px, 8dvh); }
+.pub-perdu .titan-ga4-settings { display: none; }

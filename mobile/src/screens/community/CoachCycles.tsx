@@ -1,4 +1,5 @@
-/* V1.9.5 — Bilans de cycle partageables, athlete side on Android (Communauté › « Mes suivis de coaching »). Behind screens.coach_cycle_report.
+/* V1.9.5 — Bilans de cycle partageables, athlete side of the app (« Mon coach », from Profil). Behind screens.coach_cycle_report,
+   closed in production.
    The athlete reads the report their coach proposes, validates it item by item (measures, notes and check-ins ticked one by one — never
    for them —, each decision approved or not, a file allowed or not), then reads exactly what the coach sees, retracts an item or the whole
    access, and shares their own file. Paused and ended shares stay readable (ended: one year). One validation is sent at a time, whatever
@@ -6,22 +7,23 @@
    (src/core/web/coach-cycle.js). */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { Share, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Chip } from "../../components/Chip";
+import { Share, StyleSheet, View } from "react-native";
 import { Alert, ask } from "../../components/Dialog";
-import { Field } from "../../components/Field";
-import { T } from "../../components/Text";
 import { CoachCycle as C, type AthleteReports, type Choice, type CycleSession, type Published, type Report } from "../../core/coachCycle";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
-import { space } from "../../theme/tokens";
+import { Button } from "../../ui/Button";
+import { Chip, TextField } from "../../ui/Controls";
+import { Section } from "../../ui/Rows";
+import { Skeleton } from "../../ui/Skeleton";
+import { Txt } from "../../ui/Txt";
+import { Actions, Piece, Standing, Words } from "./CoachParts";
+import { coachRefusal } from "./coachReads";
+import { Failed } from "./parts";
 
 const key = (owner: string) => ["coach-cycles", owner] as const;
 const codeOf = (e: unknown) => String((e as { message?: string })?.message ?? "");
-const tone = (x: string) => (x === "done" ? "ok" : x === "wait" ? "amber" : "default") as "ok" | "amber" | "default";
 
 type Draft = { report: Report; choice: Choice; decisions: Record<string, string>; allowExport: boolean; note: string; understood?: string; op: string };
 
@@ -35,8 +37,8 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
   const [busy, setBusy] = useState<string | null>(null);
   const lock = useRef(false);
   if (!enabled || !online) return null;
-  if (q.isError) return <View style={{ gap: space.s2 }}><T>{C.message(codeOf(q.error)) || t("community.cycles.unavailable")}</T><Button label={t("common.retry")} kind="secondary" small onPress={() => q.refetch()} /></View>;
-  if (!q.data) return <T accessibilityLiveRegion="polite">{t("community.cycles.loading")}</T>;
+  if (q.isError) return <Failed text={C.message(codeOf(q.error)) || t("community.cycles.unavailable")} onRetry={() => { void q.refetch(); }} />;
+  if (!q.data) return <Section title={t("community.cycles.title")}><Skeleton rows={2} /></Section>;
   if (q.data.owner !== owner || !q.data.reports.length) return null;
 
   async function run(label: string, fn: () => Promise<void>, failTitle: string) {
@@ -44,7 +46,7 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
     lock.current = true;
     setBusy(label);
     try { await fn(); } catch (e) {
-      Alert.alert(failTitle, C.message(codeOf(e)) || t("community.coachTools.failed"));
+      Alert.alert(failTitle, C.message(codeOf(e)) || coachRefusal(e));
     } finally {
       lock.current = false;
       setBusy(null);
@@ -89,19 +91,17 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
   function sessionRow(s: CycleSession, report: Report | null) {
     const v = C.session(s);
     return (
-      <View key={s.key} style={{ gap: space.s1, paddingVertical: space.s1 }} testID={`cy-session-${s.key}`}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2, alignItems: "center" }}>
-          <T variant="bodyStrong" style={{ flexShrink: 1 }}>{v.title}</T>
-          <Chip label={v.label} tone={tone(v.tone)} />
-        </View>
-        <T variant="small" tone="muted">{v.dates.map((d) => `${d.label} ${d.text}`).join(" · ")}</T>
-        {v.measure ? <T variant="small" testID={`cy-measure-${s.key}`}>{v.measure}</T> : null}
-        {v.text ? <T variant="small" tone="muted">{v.text}</T> : null}
-        {v.note ? <T variant="small" testID={`cy-note-${s.key}`}>{t("community.cycles.note", { note: v.note })}</T> : null}
-        {report && report.can_act !== undefined && (v.note || v.measure) ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
-          {v.note ? <Button label={t("community.cycles.retractNote")} kind="ghost" small loading={busy === `retract-note-${s.key}`} onPress={() => retract(report, "note", s.key)} testID={`cy-retract-note-${s.key}`} /> : null}
-          {v.measure ? <Button label={t("community.cycles.retractMeasure")} kind="ghost" small loading={busy === `retract-measure-${s.key}`} onPress={() => retract(report, "measure", s.key)} testID={`cy-retract-measure-${s.key}`} /> : null}
-        </View> : null}
+      <View key={s.key} style={styles.session} testID={`cy-session-${s.key}`}>
+        <Txt as="row">{v.title}</Txt>
+        <Standing label={v.label} tone={v.tone} />
+        <Txt as="secondary">{v.dates.map((d) => `${d.label} ${d.text}`).join(", ")}</Txt>
+        {v.measure ? <Txt testID={`cy-measure-${s.key}`}>{v.measure}</Txt> : null}
+        {v.text ? <Txt as="secondary">{v.text}</Txt> : null}
+        {v.note ? <Txt testID={`cy-note-${s.key}`}>{t("community.cycles.note", { note: v.note })}</Txt> : null}
+        {report && report.can_act !== undefined && (v.note || v.measure) ? <Actions>
+          {v.note ? <Button label={t("community.cycles.retractNote")} kind="text" loading={busy === `retract-note-${s.key}`} onPress={() => retract(report, "note", s.key)} testID={`cy-retract-note-${s.key}`} /> : null}
+          {v.measure ? <Button label={t("community.cycles.retractMeasure")} kind="text" loading={busy === `retract-measure-${s.key}`} onPress={() => retract(report, "measure", s.key)} testID={`cy-retract-measure-${s.key}`} /> : null}
+        </Actions> : null}
       </View>
     );
   }
@@ -109,31 +109,31 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
   function publishedView(r: Report, pub: Published) {
     const tot = C.totals(pub.totals, pub.sessions);
     return (
-      <View style={{ gap: space.s2 }} testID={`cy-published-${r.id}`}>
-        <T variant="bodyStrong">{r.hosted === "online" ? t("community.cycles.coachSees") : t("community.cycles.myVersion")}</T>
-        <T variant="small" tone="muted">{t("community.cycles.period", { period: tot.period, weeks: tot.weeksCount })}</T>
+      <View style={styles.block} testID={`cy-published-${r.id}`}>
+        <Txt as="row">{r.hosted === "online" ? t("community.cycles.coachSees") : t("community.cycles.myVersion")}</Txt>
+        <Txt as="secondary">{t("community.cycles.period", { period: tot.period, count: tot.weeksCount })}</Txt>
         {tot.figures.map((f) => (
-          <View key={f.id + (f.unit ?? "")} style={{ gap: 2 }} testID={`cy-figure-${f.id}${f.unit ? "-" + f.unit : ""}`}>
-            <T variant="bodyStrong">{f.label} · {f.value}</T>
-            <T variant="caption" tone="muted">{f.count ? `${f.count} · ` : ""}{f.period}</T>
-            <T variant="caption" tone="faint">{f.sources.length ? t("community.cycles.sourceSessions", { source: f.source, sessions: f.sources.map((s) => s.text).join(" ; ") }) : f.source}</T>
+          <View key={f.id + (f.unit ?? "")} style={styles.lines} testID={`cy-figure-${f.id}${f.unit ? "-" + f.unit : ""}`}>
+            <Txt>{`${f.label} : ${f.value}`}</Txt>
+            <Txt as="secondary">{[f.count, f.period].filter(Boolean).join(", ")}</Txt>
+            <Txt as="secondary">{f.sources.length ? t("community.cycles.sourceSessions", { source: f.source, sessions: f.sources.map((s) => s.text).join(" ; ") }) : f.source}</Txt>
           </View>
         ))}
-        {tot.weeks.map((w) => <T key={w.week} variant="small" testID={`cy-week-${w.week}`}>{t("community.cycles.week", { label: w.label, period: w.period, planned: w.planned, done: w.done, moved: w.moved })}</T>)}
-        <T variant="bodyStrong">{t("community.cycles.sessions")}</T>
+        {tot.weeks.map((w) => <Txt key={w.week} testID={`cy-week-${w.week}`}>{t("community.cycles.week", { label: w.label, period: w.period, planned: w.planned, done: w.done, moved: w.moved })}</Txt>)}
+        <Txt as="row">{t("community.cycles.sessions")}</Txt>
         {pub.sessions.map((s) => sessionRow(s, r))}
         {pub.checkins.map((c) => C.checkin(c)).map((c) => (
-          <View key={c.week} style={{ gap: space.s1 }} testID={`cy-checkin-${c.week}`}>
-            <T variant="small">{c.note ? t("community.cycles.checkinNote", { label: c.label, scores: c.scores, note: c.note }) : `${c.label} · ${c.scores}`}</T>
-            <Button label={t("community.cycles.retractCheckin")} kind="ghost" small onPress={() => retract(r, "checkin", c.week)} />
+          <View key={c.week} style={styles.lines} testID={`cy-checkin-${c.week}`}>
+            <Txt>{c.note ? t("community.cycles.checkinNote", { label: c.label, scores: c.scores, note: c.note }) : `${c.label} : ${c.scores}`}</Txt>
+            <Button label={t("community.cycles.retractCheckin")} kind="text" onPress={() => retract(r, "checkin", c.week)} />
           </View>
         ))}
-        {pub.observations.map((o) => C.observation(o, pub.sessions)).map((o) => <T key={o.key} variant="small" testID={`cy-observation-${o.key}`}>{o.sources.length ? t("community.cycles.observationSources", { text: o.text, sessions: o.sources.map((s) => s.text).join(" ; ") }) : t("community.cycles.observation", { text: o.text })}</T>)}
-        {pub.decisions.map((d) => C.decision(d)).map((d) => <T key={d.key} variant="small" testID={`cy-decision-${d.key}`}>{d.kindLabel} · {d.text} — {d.stateLabel}</T>)}
-        {pub.athlete_note ? <View style={{ gap: space.s1 }}><T variant="small">{t("community.cycles.myWord", { note: pub.athlete_note })}</T><Button label={t("community.cycles.retractWord")} kind="ghost" small onPress={() => retract(r, "word", "word")} /></View> : null}
-        {pub.retracted.length ? <T variant="caption" tone="muted" testID={`cy-retracted-${r.id}`}>{t("community.cycles.retractedSince", { items: pub.retracted.map((x) => C.retractedLine(x)).join(" ; ") })}</T> : null}
-        <T variant="caption" tone="faint">{C.SHARE_NOTICE}</T>
-        {(r.exports ?? []).map((x, i) => <T key={i} variant="caption" tone="muted" testID={`cy-export-${i}`}>{C.exportLine(x)}</T>)}
+        {pub.observations.map((o) => C.observation(o, pub.sessions)).map((o) => <Txt key={o.key} testID={`cy-observation-${o.key}`}>{o.sources.length ? t("community.cycles.observationSources", { text: o.text, sessions: o.sources.map((s) => s.text).join(" ; ") }) : t("community.cycles.observation", { text: o.text })}</Txt>)}
+        {pub.decisions.map((d) => C.decision(d)).map((d) => <Txt key={d.key} testID={`cy-decision-${d.key}`}>{`${d.kindLabel} : ${d.text}. ${d.stateLabel}`}</Txt>)}
+        {pub.athlete_note ? <View style={styles.lines}><Txt>{t("community.cycles.myWord", { note: pub.athlete_note })}</Txt><Button label={t("community.cycles.retractWord")} kind="text" onPress={() => retract(r, "word", "word")} /></View> : null}
+        {pub.retracted.length ? <Txt as="secondary" testID={`cy-retracted-${r.id}`}>{t("community.cycles.retractedSince", { items: pub.retracted.map((x) => C.retractedLine(x)).join(" ; ") })}</Txt> : null}
+        <Txt as="secondary">{C.SHARE_NOTICE}</Txt>
+        {(r.exports ?? []).map((x, i) => <Txt as="secondary" key={i} testID={`cy-export-${i}`}>{C.exportLine(x)}</Txt>)}
       </View>
     );
   }
@@ -148,79 +148,86 @@ export function CoachCycles({ owner, online }: { owner: string; online: boolean 
       set({ choice });
     };
     return (
-      <View style={{ gap: space.s2 }} testID="cy-validate">
-        <T variant="bodyStrong">{t("community.cycles.decisions")}</T>
+      <View style={styles.block} testID="cy-validate">
+        <Txt as="row">{t("community.cycles.decisions")}</Txt>
         {p.decisions.map((x) => C.decision(x)).map((x) => (
-          <View key={x.key} style={{ gap: space.s1 }}>
-            <T variant="small">{x.kindLabel} · {x.text}</T>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
+          <View key={x.key} style={styles.lines}>
+            <Txt>{`${x.kindLabel} : ${x.text}`}</Txt>
+            <Actions>
               <Chip label={t("community.cycles.approve")} selected={d.decisions[x.key] === "approve"} onPress={() => set({ decisions: { ...d.decisions, [x.key]: "approve" } })} testID={`cy-approve-${x.key}`} />
               <Chip label={t("community.cycles.decline")} selected={d.decisions[x.key] === "decline"} onPress={() => set({ decisions: { ...d.decisions, [x.key]: "decline" } })} testID={`cy-decline-${x.key}`} />
-            </View>
+            </Actions>
           </View>
         ))}
-        <T variant="bodyStrong">{t("community.cycles.whatIShare")}</T>
-        <T variant="small" tone="muted">{t("community.cycles.whatIShareHint")}</T>
+        <Txt as="row">{t("community.cycles.whatIShare")}</Txt>
+        <Txt as="secondary">{t("community.cycles.whatIShareHint")}</Txt>
         {p.sessions.filter((s) => s.measure).map((s) => {
           const v = C.session(s);
           return (
-            <View key={s.key} style={{ gap: space.s1 }}>
-              <T variant="small">{v.name} · {v.measure}</T>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
+            <View key={s.key} style={styles.lines}>
+              <Txt>{`${v.name} : ${v.measure}`}</Txt>
+              <Actions>
                 <Chip label={t("community.cycles.shareMeasure")} selected={!!d.choice.measures[s.key]} onPress={() => tick("measures", s.key)} testID={`cy-pick-measure-${s.key}`} />
                 {s.note && d.choice.measures[s.key] ? <Chip label={t("community.cycles.shareNote", { note: s.note })} selected={!!d.choice.notes[s.key]} onPress={() => tick("notes", s.key)} testID={`cy-pick-note-${s.key}`} /> : null}
-              </View>
+              </Actions>
             </View>
           );
         })}
         {p.checkins.map((c) => C.checkin(c)).map((c) => (
-          <Chip key={c.week} label={c.note ? t("community.cycles.checkinNote", { label: c.label, scores: c.scores, note: c.note }) : `${c.label} · ${c.scores}`} selected={!!d.choice.checkins[c.week]} onPress={() => tick("checkins", c.week)} testID={`cy-pick-checkin-${c.week}`} />
+          <Chip key={c.week} label={c.note ? t("community.cycles.checkinNote", { label: c.label, scores: c.scores, note: c.note }) : `${c.label} : ${c.scores}`} selected={!!d.choice.checkins[c.week]} onPress={() => tick("checkins", c.week)} testID={`cy-pick-checkin-${c.week}`} />
         ))}
-        <T variant="small" testID="cy-share-summary" accessibilityLiveRegion="polite">{C.shareSummary(p, d.choice)}</T>
+        <Txt testID="cy-share-summary" accessibilityLiveRegion="polite">{C.shareSummary(p, d.choice)}</Txt>
         <Chip label={t("community.cycles.allowExport", { coach: d.report.coach_name || t("community.cycles.myCoachLower") })} selected={d.allowExport} onPress={() => set({ allowExport: !d.allowExport })} testID="cy-allow-export" />
-        <T variant="caption" tone="faint">{C.SHARE_NOTICE}</T>
-        <Field label={t("community.cycles.wordLabel")} maxLength={300} value={d.note} onChangeText={(note) => set({ note })} testID="cy-note" />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.s2 }}>
+        <Txt as="secondary">{C.SHARE_NOTICE}</Txt>
+        <TextField label={t("community.cycles.wordLabel")} maxLength={300} value={d.note} onChangeText={(note) => set({ note })} testID="cy-note" />
+        <Actions>
           <Chip label={t("community.cycles.clear")} selected={d.understood === "clear"} onPress={() => set({ understood: "clear" })} testID="cy-understood-clear" />
           <Chip label={t("community.cycles.unsure")} selected={d.understood === "unsure"} onPress={() => set({ understood: "unsure" })} />
-        </View>
+        </Actions>
         <Button label={t("community.cycles.validate")} loading={busy === "validate"} onPress={() => validate(d)} testID="cy-validate-go" />
-        <Button label={t("common.cancel")} kind="ghost" small onPress={() => setDraft(null)} />
+        <Button label={t("common.cancel")} kind="text" onPress={() => setDraft(null)} />
       </View>
     );
   }
 
-  function card(row: Report) {
+  function card(row: Report, i: number, list: Report[]) {
     const r = open[row.id] ?? row;
     const h = C.head(r, "athlete");
     const asks = r.can_act && (r.state === "proposed" || r.hosted === "withdrawn" || r.hosted === "revalidate");
     return (
-      <Card key={r.id} style={{ gap: space.s2 }} testID={`cy-report-${r.id}`}>
-        <T variant="eyebrow">{`${row.coach_name || t("community.follows.myCoach")} · ${h.hostedLabel || h.stateLabel}`}</T>
-        <T variant="title">{t("community.cycles.reportTitle", { title: h.title })}</T>
-        <T variant="small" tone="muted">{h.dates}</T>
-        {h.versionText ? <T variant="small">{h.versionText}</T> : null}
-        {h.hostedText ? <T variant="small" testID={`cy-hosted-${r.id}`}>{h.hostedText}</T> : null}
-        {h.link ? <T variant="small" tone="muted" testID={`cy-readonly-${r.id}`}>{h.link}</T> : null}
-        {h.next ? <T variant="small">{h.next}</T> : null}
+      <Piece key={r.id} last={i === list.length - 1} testID={`cy-report-${r.id}`}>
+        <Txt as="row">{t("community.cycles.reportTitle", { title: h.title })}</Txt>
+        <Words>{[row.coach_name || t("coach.mien"), h.hostedLabel || h.stateLabel].join(", ")}</Words>
+        <Words>{h.dates}</Words>
+        {h.versionText ? <Txt>{h.versionText}</Txt> : null}
+        {h.hostedText ? <Txt testID={`cy-hosted-${r.id}`}>{h.hostedText}</Txt> : null}
+        {h.link ? <Txt as="secondary" testID={`cy-readonly-${r.id}`}>{h.link}</Txt> : null}
+        {h.next ? <Txt>{h.next}</Txt> : null}
         {draft?.report.id === r.id ? validationView(draft) : <>
           {r.published ? publishedView(r, r.published) : null}
-          {!open[row.id] ? <Button label={asks ? (r.state === "proposed" ? t("community.cycles.review") : t("community.cycles.revalidate")) : t("community.cycles.open")} kind={asks ? "primary" : "secondary"} small loading={busy === "open" + r.id}
+          {!open[row.id] ? <Button label={asks ? (r.state === "proposed" ? t("community.cycles.review") : t("community.cycles.revalidate")) : t("community.cycles.open")} kind={asks ? "primary" : "secondary"} loading={busy === "open" + r.id}
             onPress={() => (asks ? startValidation(r) : detail(r))} testID={`cy-open-${r.id}`} /> : null}
-          {open[row.id] && r.proposal && r.can_act ? <Button label={asks ? (r.state === "proposed" ? t("community.cycles.review") : t("community.cycles.revalidate")) : t("community.cycles.edit")} kind={asks ? "primary" : "secondary"} small
+          {open[row.id] && r.proposal && r.can_act ? <Button label={asks ? (r.state === "proposed" ? t("community.cycles.review") : t("community.cycles.revalidate")) : t("community.cycles.edit")} kind={asks ? "primary" : "secondary"}
             onPress={() => setDraft({ report: r, choice: C.choices(r.proposal!), decisions: {}, allowExport: !!r.allow_export, note: "", op: C.opId() })} testID={`cy-revalidate-${r.id}`} /> : null}
-          {open[row.id] && r.published ? <Button label={t("community.cycles.shareFile")} kind="secondary" small loading={busy === "export" + r.id} onPress={() => share(r)} testID={`cy-share-${r.id}`} /> : null}
-          {open[row.id] && r.published && r.hosted === "online" ? <Button label={t("community.cycles.withdraw")} kind="ghost" small loading={busy === "withdraw" + r.id} onPress={() => withdraw(r)} testID={`cy-withdraw-${r.id}`} /> : null}
+          {open[row.id] && r.published ? <Button label={t("community.cycles.shareFile")} kind="secondary" loading={busy === "export" + r.id} onPress={() => share(r)} testID={`cy-share-${r.id}`} /> : null}
+          {open[row.id] && r.published && r.hosted === "online" ? <Button label={t("community.cycles.withdraw")} kind="text" loading={busy === "withdraw" + r.id} onPress={() => withdraw(r)} testID={`cy-withdraw-${r.id}`} /> : null}
         </>}
-      </Card>
+      </Piece>
     );
   }
 
   return (
-    <View style={{ gap: space.s3 }} testID="coach-cycles">
-      <T variant="h3">{t("community.cycles.title")}</T>
-      {q.data.reports.map(card)}
-      <T variant="caption" tone="faint">{t("community.cycles.footer")}</T>
+    <View testID="coach-cycles">
+      <Section title={t("community.cycles.title")}>
+        <View>{q.data.reports.map(card)}</View>
+        <Words>{t("community.cycles.footer")}</Words>
+      </Section>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  session: { gap: 6, paddingVertical: 10 },
+  lines: { gap: 4 },
+  block: { gap: 12 },
+});

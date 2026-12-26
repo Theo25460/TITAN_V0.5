@@ -138,6 +138,45 @@ test('analytics: concurrent once-only calls send one accepted row',async()=>{
   await Promise.resolve();delivery.resolve({error:null});
   assert.deepEqual(await Promise.all([first,second]),[true,false]);assert.equal(writes.length,1);
 });
+const JOUR=86400000,LUNDI=Date.parse('2026-12-28T09:00:00+01:00');
+const horloge=(context,t)=>{context.Date=class extends Date{constructor(...a){super(...(a.length?a:[context.heure]));}static now(){return context.heure;}};context.heure=t;};
+test('R8: five openings of « Progrès » on one day count once, whatever the server answers; the next day counts again',async()=>{
+  for(const answer of [{error:null},{error:{message:'new row violates row-level security policy'}}]){
+    const {context,analytics,writes,storage}=fixture({insert:async()=>answer});horloge(context,LUNDI);
+    for(let i=0;i<5;i++){context.heure=LUNDI+i*3600000;await analytics.track('progress_opened',{notes:'PRIVATE',family:'cardio'});}
+    assert.equal(writes.length,1);
+    assert.deepEqual(JSON.parse(JSON.stringify(writes[0])),{user_id:A,event_name:'progress_opened',page:'/stats',source:null,referrer:null,metadata:{consent:'granted',v:300}});
+    context.heure=LUNDI+JOUR;await Promise.all([1,2,3].map(()=>analytics.track('progress_opened')));
+    assert.equal(writes.length,2,'the next day, once, even for simultaneous calls');
+    assert.deepEqual(Object.values(JSON.parse(storage.get('titan_analytics_day_v1'))),['2026-12-29'],'one day kept, not a history');
+  }
+});
+test('R8: the daily count is by account; an unanswered choice counts without the account, a refusal counts nothing',async()=>{
+  const two=fixture();horloge(two.context,LUNDI);
+  await two.analytics.track('progress_opened');
+  two.context.window.state.user.id=B;two.context.window.titanClient.auth.getSession=async()=>({data:{session:{user:{id:B},access_token:'token-B'}}});
+  await two.analytics.track('progress_opened');
+  assert.deepEqual(two.writes.map(r=>r.user_id),[A,B]);
+  const none=fixture({consent:null});horloge(none.context,LUNDI);
+  for(let i=0;i<5;i++)await none.analytics.track('progress_opened');
+  assert.deepEqual(none.writes.map(r=>[r.user_id,r.metadata.consent]),[[null,'anonymous']]);
+  const refused=fixture({consent:'denied'});assert.equal(await refused.analytics.track('progress_opened'),false);
+  assert.deepEqual([refused.writes.length,refused.storage.has('titan_analytics_day_v1')],[0,false]);
+});
+test('R8: an opening prevented before the send (offline, account changed) does not use the day',async()=>{
+  const {context,analytics,writes}=fixture();horloge(context,LUNDI);
+  context.navigator.onLine=false;assert.equal(await analytics.track('progress_opened'),false);
+  context.navigator.onLine=true;assert.equal(await analytics.track('progress_opened'),true);assert.equal(writes.length,1);
+});
+test('R8: the first session of a guest has its own name, sent once, with the family only; an account keeps first and second session',async()=>{
+  const {context,analytics,writes}=fixture();
+  assert.deepEqual([1,2,3].map(n=>analytics.sessionEvent(n)),['first_session','second_session',null]);
+  context.window.TitanData={isGuest:()=>true};context.window.state.user.id='guest_abc';context.window.titanClient.auth.getSession=async()=>({data:{session:null}});
+  assert.deepEqual([1,2,3].map(n=>analytics.sessionEvent(n)),['guest_first_session',null,null]);
+  for(let i=0;i<2;i++)await analytics.track('guest_first_session',{family:'cardio',sport:'running',count:4});
+  assert.equal(writes.length,1);
+  assert.deepEqual(JSON.parse(JSON.stringify(writes[0])),{user_id:null,event_name:'guest_first_session',page:'/stats',source:null,referrer:null,metadata:{family:'cardio',consent:'granted',v:300}});
+});
 test('analytics: unknown event names remain rejected',async()=>{
   const {analytics,writes}=fixture();assert.equal(await analytics.track('unplanned_private_event',{notes:'private'}),false);assert.deepEqual(writes,[]);
 });

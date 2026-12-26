@@ -22,3 +22,6 @@ jest.mock("expo-localization", () => {
     clearInterval: (t) => globalThis.clearInterval(t),
   });
 }
+/* L2: on an iPhone a sheet waits for the end of the one before it (src/ui/modalTurn.ts). The mocked Modal has no closing animation and
+   announces nothing: nothing waits in the suite. __tests__/sheetTurn.test.tsx puts the real time back and proves the wait. */
+require("./src/ui/modalTurn").timing.closingMs = 0;

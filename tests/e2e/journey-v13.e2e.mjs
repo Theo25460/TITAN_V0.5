@@ -1,134 +1,85 @@
-import { test, before, after } from 'node:test';
-import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:net';
-import { mkdirSync } from 'node:fs';
-let browser, server, base;
-const ROOT = new URL('../..', import.meta.url).pathname;
-before(async () => {
-  const port = await new Promise(resolve => { const s = createServer(); s.listen(0, () => { const p = s.address().port; s.close(() => resolve(p)); }); });
-  base = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ['tools/local-static-server.mjs'], { cwd: ROOT, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' });
-  for (let i = 0; i < 60; i++) { try { if ((await fetch(base + '/')).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
-async function fixture({ slow = false, missing = false, width = 390 } = {}) {
-  const context = await browser.newContext({ viewport: { width, height: 850 }, serviceWorkers: 'block' });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-  const page = await context.newPage(), errors = [];
-  page.on('pageerror', e => errors.push(e.message));
-  await page.goto(base + '/adventure');
-  await page.waitForFunction(() => window.TitanAdventure?.status === 'ready');
-  await page.evaluate(({ slow, missing }) => {
-    const owner = '00000000-0000-4000-8000-000000000123', at = '2026-11-05T12:00:00Z';
-    window.state.user.id = owner;
-    window.titanClient.auth.getSession = async () => ({ data: { session: { user: { id: state.user.id }, access_token: `token-${state.user.id}` } } });
-    window.journeyCalls = [];
-    window.journeyData = { version: 1, owner, configVersion: 1, totalSteps: 35000, goal: 30000000, today: { day: '2026-11-05', steps: 5000, sources: ['health_connect'], updatedAt: at }, discoveries: [
-      { id: 'a', steps: 10000, world: 'aube', name: 'La première trace', story: 'La brume se lève.', kind: 'milestone', earnedAt: at },
-      { id: 'b', steps: 30000, world: 'aube', name: 'Le refuge des cèdres', story: 'Une lumière attend au refuge.', kind: 'milestone', earnedAt: null },
-      { id: 'c', steps: 75000, world: 'aube', name: 'La source', story: 'Le chemin rejoint la source.', kind: 'milestone', earnedAt: null },
-    ], career: { level: 8, milestones: [
-      { id: 'c5', level: 5, title: 'Premier souvenir', description: 'La mémoire de tes premières séances.', earnedAt: at },
-      { id: 'c10', level: 10, title: 'Passeur', description: 'Le prochain souvenir.', earnedAt: null },
-    ] } };
-    window.titanClient.rpc = name => ({ setHeader: async (header, token) => {
-      journeyCalls.push({ name, header, token });
-      if (slow) await new Promise(resolve => { window.releaseJourney = resolve; });
-      if (missing) return { data: null, error: { code: 'PGRST202', message: 'missing' } };
-      if (name === 'titan_journey_sync_v1') journeyData.discoveries[1].earnedAt = new Date().toISOString();
-      return { data: structuredClone(journeyData), error: null };
-    } });
-    window.TitanJourneyPanel.reset();
-    const host = document.createElement('section');
-    host.dataset.journeyHost = '';
-    host.id = 'journey-test';
-    document.querySelector('main')?.replaceChildren(host);
-    if (!host.isConnected) document.body.replaceChildren(host);
-    window.TitanJourneyPanel.mount(host);
-  }, { slow, missing });
-  return { context, page, errors };
-}
-test('campaign receipts restore the correct world and clear on account change', async () => {
-  const context = await browser.newContext({ viewport: { width: 320, height: 850 }, serviceWorkers: 'block' });
+// Les lieux que les pas font apparaître, sur la vraie page Aventure, avec un serveur simulé. Lire ne donne rien ; un lieu atteint se note
+// une seule fois ; rien d'un compte ne passe au suivant.
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { test } from "node:test";
+import { changerDeCompte, demarrer, feuille, ouvrir, plat, posee, visiteur } from "./_aventure.mjs";
+demarrer();
+const appels = (page) => page.evaluate(() => window.srv.appels.filter(a => a.startsWith("lieux")));
+/** Un lieu et un jalon atteints, pas encore notés. */
+const atteints = (d) => { const j = d.rpc.titan_journey_snapshot_v1; j.discoveries.find(x => x.id === "d3").earnedAt = null; for (const x of j.discoveries) if (x.steps > j.totalSteps) x.earnedAt = null; };
+
+test("campaign receipts light the correct world and clear on account change", async () => {
+  const { page, context, erreurs } = await visiteur({ chapter: 2, target: 2, evidence: { days: 0 } }, { width: 320 });
   try {
-    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-    const page = await context.newPage();
-    await page.goto(base + '/adventure');
-    const story = page.locator('[data-world-story]');
-    await story.getByText('Balise 1', { exact: true }).waitFor();
-    assert.equal(await story.locator('.is-restored').count(), 0);
-    await page.evaluate(() => {
-      const previous = window.TitanAdventure.snapshot;
-      window.TitanAdventure.snapshot = { ...previous, rewards: [
-        { world: 'aube', chapter: 1, earned_at: '2026-11-05T12:00:00Z' },
-      ] };
-      // Persist it where publish() does: a guest refresh during boot rebuilds the snapshot from this copy, so the receipt
-      // must survive it (it otherwise raced the injected in-memory value under load).
-      localStorage.setItem(`titan_adventure_v1:${previous.owner}`, JSON.stringify(window.TitanAdventure.snapshot));
-      dispatchEvent(new Event('titan:adventure-updated'));
-    });
-    await story.getByText('Les lanternes du sentier', { exact: true }).waitFor();
-    assert.equal(await story.locator('.is-restored').count(), 1);
+    assert.equal(await page.locator('[data-etat="allumee"]').count(), 1);
+    assert.match(plat(await page.locator("[data-compte]").innerText()), /^1 balise sur 9$/);
+    await page.locator('[data-ouvrir="mondes"]').click();
+    assert.deepEqual(await feuille(page).locator("[data-etat]").evaluateAll(l => l.map(x => x.dataset.etat)), ["encours", "avenir", "avenir", "avenir"], "no other world gets the beacon");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.evaluate(() => {
-      window.titanAccountTransition = { active: true };
-      dispatchEvent(new Event('titan:account-changing'));
-      return document.querySelectorAll('[data-world-story]').length;
-    }), 0);
+    await changerDeCompte(page, "00000000-0000-4000-8000-000000000456");
+    assert.equal(await page.locator('[data-etat="allumee"], dialog[open]').count(), 0);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
-test('the direct Sentiers link scrolls after the adventure has loaded', async () => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 850 }, serviceWorkers: 'block' });
-  try {
-    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
-    const page = await context.newPage();
-    await page.goto(base + '/adventure#sentiers');
-    await page.waitForFunction(() => {
-      const target = document.querySelector('#sentiers');
-      return target && scrollY > 0 && target.getBoundingClientRect().top < innerHeight / 2;
-    });
-  } finally { await context.close(); }
+test("the direct Sentiers link opens the places once the adventure has loaded, for an account and for a guest", async () => {
+  for (const [nom, attendu] of [["regulier", /Prochain lieu/], [null, /Avec un compte, tes pas font apparaître des lieux/]]) {
+    const { page, context, erreurs } = await ouvrir(nom, "/adventure#sentiers");
+    try {
+      await feuille(page).getByRole("heading", { name: "Lieux découverts" }).waitFor();
+      await page.waitForFunction(motif => new RegExp(motif).test(document.querySelector("dialog[open]").innerText.replace(/\s+/g, " ")), attendu.source);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
 });
-test('320px map, explicit single reveal, dated album and separate career', async () => {
-  const { context, page, errors } = await fixture({ width: 320 });
+test("320 px: a reached place is written down once, by itself, then told; the far total is never announced", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/adventure", { width: 320, changer: atteints });
   try {
-    const panel = page.locator('#journey-test');
-    await panel.getByText('Révéler mes découvertes').waitFor();
-    assert.match((await panel.innerText()).replace(/\s/g, ' '), /30 000 000/);
-    assert.equal(await page.evaluate(() => journeyCalls.some(n => n.name.includes('sync'))), false);
-    await panel.getByRole('button', { name: 'Révéler mes découvertes' }).dblclick();
-    await page.getByText('Découverte confirmée', { exact: true }).waitFor();
-    assert.equal(await page.evaluate(() => journeyCalls.filter(n => n.name.includes('sync')).length), 1);
-    await page.getByRole('button', { name: 'Continuer l’aventure' }).click();
-    await panel.getByText(/Journal de voyage/).click();
-    assert.match(await panel.innerText(), /Une lumière attend au refuge/);
-    assert.match(await panel.innerText(), /Niveau 10 · Passeur/);
+    await posee(page);
+    await page.getByText(/Nouveau lieu\s: La source/).first().waitFor();
+    assert.deepEqual(await appels(page), ["lieux", "lieux notes"], "one read, one write");
+    await page.locator("button.cr-lieu").click();
+    const d = feuille(page);
+    const lu = plat(await d.innerText());
+    assert.match(lu, /La source.*Le chemin rejoint la source/, "the album keeps the story");
+    assert.match(lu, /Prochain lieu.*Encore [\d ]+ pas/);
+    assert.doesNotMatch(lu, /30 000 000/, "AVE-09: no total nobody can reach in a month");
+    assert.doesNotMatch(lu, /La passerelle de cuivre|Le col des cinq millions/, "only the next place is announced");
+    assert.doesNotMatch(lu, /Niveau \d/, "career stays apart, in the Carnet");
+    await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+    await page.waitForTimeout(150);
+    assert.deepEqual(await appels(page), ["lieux", "lieux notes"], "never asked again for the same reading");
+    const entetes = await page.evaluate(() => window.srv.entetes.filter(([n]) => n.startsWith("titan_journey")));
+    assert.equal(entetes.length, 2);
+    assert.ok(entetes.every(([, h, v]) => h === "Authorization" && /^Bearer .+/.test(v)));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-    assert.equal(await page.evaluate(() => journeyCalls.every(r => r.header === 'Authorization' && r.token === 'Bearer token-00000000-0000-4000-8000-000000000123')), true);
-    assert.deepEqual(errors, []);
-    if (process.env.TITAN_EVIDENCE) { mkdirSync(process.env.TITAN_EVIDENCE, { recursive: true }); await panel.screenshot({ path: `${process.env.TITAN_EVIDENCE}/sentiers-web-320.png` }); }
+    assert.deepEqual(erreurs, []);
+    if (process.env.TITAN_EVIDENCE) { mkdirSync(process.env.TITAN_EVIDENCE, { recursive: true }); await page.screenshot({ path: `${process.env.TITAN_EVIDENCE}/sentiers-web-320.png` }); }
   } finally { await context.close(); }
 });
-test('missing RPC retries only on action and never writes', async () => {
-  const { context, page } = await fixture({ missing: true });
+test("missing RPC retries only on action and never writes", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/adventure#sentiers", { modes: { lieux: "absente" } });
   try {
-    const panel = page.locator('#journey-test');
-    await panel.locator('[data-journey-status]').waitFor();
-    await panel.getByRole('button', { name: 'Réessayer' }).click();
-    await panel.locator('[data-journey-status]').waitFor();
-    assert.equal(await page.evaluate(() => journeyCalls.length), 2);
-    assert.equal(await page.evaluate(() => journeyCalls.some(n => n.name.includes('sync'))), false);
+    const d = feuille(page), alerte = d.locator('[data-lieux-etat="erreur"]');
+    await alerte.waitFor();
+    assert.deepEqual(await appels(page), ["lieux"]);
+    await d.getByRole("button", { name: "Réessayer" }).click();
+    await page.waitForFunction(() => window.srv.appels.filter(a => a.startsWith("lieux")).length === 2);
+    await alerte.waitFor();
+    assert.deepEqual(await appels(page), ["lieux", "lieux"]);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
-test('old-owner in-flight response cannot repaint after account transition', async () => {
-  const { context, page } = await fixture({ slow: true });
+test("old-owner in-flight response cannot repaint after account transition", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/adventure#sentiers", { modes: { lieux: 700 } });
   try {
-    await page.waitForFunction(() => typeof releaseJourney === 'function');
-    await page.evaluate(() => { state.user.id = '00000000-0000-4000-8000-000000000456'; dispatchEvent(new Event('titan:account-changing')); releaseJourney(); });
-    await page.waitForTimeout(80);
-    assert.doesNotMatch(await page.locator('#journey-test').innerText(), /première trace|Passeur|refuge des cèdres/);
+    await feuille(page).waitFor();
+    await page.waitForFunction(() => window.srv.appels.includes("lieux"));
+    await changerDeCompte(page, "00000000-0000-4000-8000-000000000456");
+    await page.waitForTimeout(900);
+    assert.equal(await page.evaluate(() => window.TitanJourneyPanel.lire()), null);
+    assert.equal(await page.locator(".cr-lieu, [data-lieu], dialog[open]").count(), 0);
+    assert.doesNotMatch(await page.locator("main").innerText(), /première trace|refuge des cèdres/);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

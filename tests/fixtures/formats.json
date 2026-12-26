@@ -1,0 +1,34 @@
+{
+  "regle": "TXT-04 : une seule écriture des nombres, la même sur le Web, Android et iOS. Ce fichier est lu par tests/formats.test.mjs et par le test natif formats.test.ts.",
+  "duree": [
+    [0.5, "30 s"], [1, "1 min"], [45, "45 min"], [57.4, "57 min"], [60, "1 h"], [65, "1 h 05"], [82, "1 h 22"], [119.7, "2 h"], [144, "2 h 24"], [600, "10 h"], [1505, "25 h 05"],
+    [0, "—"], [null, "—"]
+  ],
+  "distance": [
+    [0.4, "400 m"], [5, "5 km"], [8.24, "8,2 km"], [27.1, "27,1 km"], [42.195, "42,2 km"], [128.4, "128 km"], [1204, "1 204 km"],
+    [0, "—"], [null, "—"]
+  ],
+  "allure": [
+    [10, 51.8333, "5:11 /km"], [11.3, 60, "5:19 /km"], [10, 50, "5:00 /km"], [5, 30.05, "6:01 /km"],
+    [0, 30, "—"], [10, 0, "—"]
+  ],
+  "poids": [
+    [82.5, "82,5 kg"], [80, "80 kg"], [6400, "6,4 t"], [12800, "13 t"]
+  ],
+  "nombre": [
+    [1240, 0, "1 240"], [15.8, 1, "15,8"], [18, 1, "18"]
+  ],
+  "insecables": [
+    ["L’ancienne : 14,2 km.", "L’ancienne~: 14,2~km."],
+    ["Tu cours plus : 18 km par semaine, contre 13 cet été", "Tu cours plus~: 18~km par semaine, contre 13 cet été"],
+    ["2 h 24, 5:11 /km", "2~h~24, 5:11~/km"],
+    ["80 kg × 8, encore 45 min", "80~kg × 8, encore 45~min"],
+    ["Prêt ? Oui !", "Prêt~? Oui~!"],
+    ["Ouvre « Une feuille »", "Ouvre «~Une feuille~»"],
+    ["3 semaines, 12 blocs, 5 meilleurs", "3 semaines, 12 blocs, 5 meilleurs"],
+    ["Mieux que le 16 décembre et le 1er mai", "Mieux que le 16~décembre et le 1er~mai"],
+    ["620 XP à 62 %", "620~XP à 62~%"],
+    ["https://titan.example/a?b=1", "https://titan.example/a?b=1"],
+    ["", ""]
+  ]
+}

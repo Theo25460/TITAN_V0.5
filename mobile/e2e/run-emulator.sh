@@ -14,13 +14,38 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 if adb root >/dev/null 2>&1; then
   adb wait-for-device
   adb shell setprop persist.sys.locale fr-FR
+  # A session saved « now » starts its duration earlier: just after midnight it belongs to the day before, and an adventure started today
+  # rightly leaves it out. Around midnight the phone therefore lives where it is still the evening.
+  zone=""
+  case "$(date -u +%H)" in 23|00|01) zone=America/New_York;; esac
+  # Restarting the framework leaves sys.boot_completed at the « 1 » of the first start: read too early, it let the install begin while the
+  # package manager was not there yet. The value is cleared first, so that a « 1 » can only come from the new start.
+  adb shell setprop sys.boot_completed 0
   adb shell setprop ctl.restart zygote
   sleep 5
   adb wait-for-device
-  for _ in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && break; sleep 2; done
+  ready=0
+  for _ in $(seq 1 150); do
+    if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && adb shell pm path android >/dev/null 2>&1; then ready=1; break; fi
+    sleep 2
+  done
+  [ "$ready" = 1 ] || { echo "::error::Android has not restarted in French after five minutes"; exit 1; }
   adb shell settings put global hide_error_dialogs 1 || true
+  # Set once Android is up: a setting written just before the restart is lost, and the emulated network then gives the phone the machine's
+  # own time zone. It is read again after a moment, so that the journeys never start on the wrong day.
+  if [ -n "$zone" ]; then
+    for _ in $(seq 1 10); do
+      adb shell settings put global auto_time_zone 0 || true
+      adb shell cmd alarm set-timezone "$zone" || true
+      sleep 3
+      now="$(adb shell getprop persist.sys.timezone | tr -d '\r')"
+      [ "$now" = "$zone" ] && break
+    done
+    [ "$now" = "$zone" ] || { echo "::error::the phone's time zone is « $now », not « $zone »"; exit 1; }
+  fi
 fi
 adb shell getprop persist.sys.locale
+echo "phone clock: $(adb shell date | tr -d '\r')"
 adb install -r "$APK"
 # Belt and braces on Android 13+: the app's own language is French too (no effect where the system locale already is).
 adb shell cmd locale set-app-locales fr.titanapp.app --locales fr-FR >/dev/null 2>&1 || true
@@ -74,6 +99,10 @@ if [ "$status" -eq 0 ]; then
 fi
 if [ "$status" -eq 0 ]; then
   "$maestro" test "$journeys/social.yaml" --test-output-dir "$OUT/social" || status=$?
+fi
+# HUMAN DESIGN III: the shared components in the six colours of the spaces, and the back gesture that closes a sheet first.
+if [ "$status" -eq 0 ]; then
+  "$ROOT/mobile/e2e/demonstration-android.sh" "$OUT/demonstration" || status=$?
 fi
 # On failure, print what the device was showing and the app's errors, so the cause is readable in the job log itself.
 if [ "$status" -ne 0 ]; then

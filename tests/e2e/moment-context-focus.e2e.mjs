@@ -35,7 +35,7 @@ async function fixture(width=360,paused=false,open=true) {
   page.setDefaultTimeout(2500);
   const errors=[];page.on("pageerror",error=>errors.push(error.message));
   await page.clock.install({time:new Date("2026-10-18T12:00:00Z")});
-  await page.goto(BASE+"/journal");
+  await page.goto(BASE+"/training");
   await page.waitForFunction(()=>window.TitanAdventure?.status==="ready"&&window.TitanAdventure.snapshot?.owner===window.state.user.id);
   if(paused)await page.clock.pauseAt(new Date("2026-10-18T12:01:00Z"));
   await page.evaluate(({A,B,open})=>{
@@ -57,15 +57,16 @@ async function fixture(width=360,paused=false,open=true) {
   if(open){await recap(page).waitFor();if(!paused)await page.clock.runFor(50);}
   return {...result,errors};
 }
-const recap=page=>page.locator("dialog.moment-sheet[open]");
-const done=page=>recap(page).locator('[data-moment="done"]');
-const share=page=>recap(page).locator('[data-moment="share"]');
-const journal=page=>recap(page).getByRole("link",{name:"Voir dans le journal",exact:true});
+const recap=page=>page.locator('[data-test="resultat"][open]');
+const done=page=>recap(page).locator('[data-resultat="terminer"]');
+const share=page=>recap(page).locator('[data-resultat="partager"]');
+const title=page=>recap(page).locator("#resultat-titre");
+/** The icon first asks: a picture, or friends. */
+async function withFriends(page){await share(page).click();await page.locator('dialog[open] [data-partage="amis"]').click();}
 async function focused(locator){const state=await locator.evaluate(el=>({same:document.activeElement===el,actual:document.activeElement.outerHTML.slice(0,260)}));assert.equal(state.same,true,"Focus remains on the chosen live control: "+state.actual);}
+/** Only the lines that changed are redrawn, in the event itself. */
 async function refresh(page,event="titan:history-updated"){
-  const old=await recap(page).locator(".moment").elementHandle();
   await page.evaluate(event=>window.dispatchEvent(new Event(event)),event);
-  await page.waitForFunction(el=>!el.isConnected,old);await old.dispose();
 }
 async function closed(page,node){await page.waitForFunction(el=>!el.isConnected,node);await node.dispose();}
 
@@ -74,10 +75,10 @@ test("recap context: account transition removes private recap and a retained sha
     const {page,context,errors}=await fixture(width);
     try{
       const node=await recap(page).elementHandle();
-      await page.evaluate(()=>{window.retainedMomentShare=window.recap.querySelector('[data-moment="share"]');window.momentSwitch();});
+      await page.evaluate(()=>{window.retainedMomentShare=window.recap.querySelector('[data-resultat="partager"]');window.momentSwitch();});
       await closed(page,node);
       await page.evaluate(()=>{window.retainedMomentShare.click();window.dispatchEvent(new Event("titan:history-updated"));window.dispatchEvent(new Event("titan:adventure-updated"));});
-      assert.equal(await page.locator(".moment-sheet").count(),0);assert.equal(await page.evaluate(()=>window.shareOpenCalls.length),0);assert.deepEqual(errors,[]);
+      assert.equal(await page.locator('[data-test="resultat"]').count(),0);assert.equal(await page.evaluate(()=>window.shareOpenCalls.length),0);assert.deepEqual(errors,[]);
     }finally{await context.close();}
   }
 });
@@ -114,7 +115,7 @@ test("recap context: an inactive or missing owner cannot open a new recap",async
     const {page,context,errors}=await fixture(360,false,false);
     try{
       await page.evaluate(change=>{if(change==="missing")window.state.user.id=null;else window.titanAccountTransition.active=true;window.TitanMoment.open(window.momentLog);},change);
-      assert.equal(await page.locator(".moment-sheet").count(),0);assert.deepEqual(errors,[]);
+      assert.equal(await page.locator('[data-test="resultat"]').count(),0);assert.deepEqual(errors,[]);
     }finally{await context.close();}
   }
 });
@@ -123,7 +124,7 @@ test("recap focus: history and adventure refreshes preserve each active action a
   for(const width of [360,1280]){
     const {page,context,errors}=await fixture(width);
     try{
-      for(const locator of [done(page),share(page),journal(page)])for(const event of ["titan:history-updated","titan:adventure-updated"]){
+      for(const locator of [done(page),share(page),title(page)])for(const event of ["titan:history-updated","titan:adventure-updated"]){
         await locator.focus();await refresh(page,event);await focused(locator);
       }
       assert.deepEqual(errors,[]);
@@ -137,7 +138,7 @@ test("recap focus: server receipt updates the displayed reward once while retain
     await done(page).focus();
     await page.evaluate(()=>{window.momentLog={...window.momentLog,syncStatus:"confirmed",xp:300,details:{...window.momentLog.details,serverReward:{xp:300,requested_xp:300}}};window.state.history=[window.momentLog];});
     await refresh(page);await focused(done(page));
-    assert.equal(await recap(page).locator(".moment-xp").innerText(),"+300 XP");
+    assert.match(await recap(page).locator('[data-xp="confirmee"]').innerText(),/\+300\sXP/);
     assert.equal(await page.evaluate(()=>window.momentRefreshes),1);
     await refresh(page,"titan:adventure-updated");await focused(done(page));assert.equal(await page.evaluate(()=>window.momentRefreshes),1);assert.deepEqual(errors,[]);
   }finally{await context.close();}
@@ -149,36 +150,34 @@ test("recap: a held reward is explained instead of showing a hollow +0 XP",async
     await page.evaluate(()=>{window.momentLog={...window.momentLog,syncStatus:"confirmed",xp:0,details:{...window.momentLog.details,serverReward:{xp:0,credits:0,requested_xp:300,reward_held:true,held_xp:300,held_credits:30,release_at:new Date(Date.now()+23*3600000).toISOString()}}};window.state.history=[window.momentLog];});
     await refresh(page);
     const text=await recap(page).innerText();
-    assert.match(text,/Récompense en vérification/);
-    assert.match(text,/300 XP/);
-    assert.match(text,/30 crédits/);
-    assert.match(text,/24 h|23 h/);
-    assert.doesNotMatch(await recap(page).locator(".moment-xp").innerText(),/\+0 XP/);
+    assert.match(text,/300\sXP\sen\svérification/);
+    assert.match(text,/2[34]\sh\sau\splus/);
+    assert.doesNotMatch(text,/\+0\sXP/);
     assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
-test("recap focus: delayed initial focus cannot replace a user-selected journal link",async()=>{
+test("recap focus: nothing delayed takes the focus from the action a person chose",async()=>{
   const {page,context,errors}=await fixture(360,true);
   try{
-    await journal(page).focus();await page.clock.runFor(50);await focused(journal(page));assert.deepEqual(errors,[]);
+    await share(page).focus();await page.clock.runFor(50);await focused(share(page));assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
-test("recap focus: normal initial focus still reaches Done when no other action was chosen",async()=>{
+test("recap focus: the result opens on its title, read first by a screen reader",async()=>{
   const {page,context,errors}=await fixture(360,true);
   try{
-    await page.clock.runFor(50);await focused(done(page));assert.deepEqual(errors,[]);
+    await page.clock.runFor(50);await focused(title(page));assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
 test("recap focus: a nested share draft keeps focus and content during parent refreshes",async()=>{
   const {page,context,errors}=await fixture(360,true);
   try{
-    await share(page).click();const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true});
-    const title=child.locator('[name="title"]');await title.fill("Brouillon conservé");await title.focus();
-    await refresh(page);await page.clock.runFor(50);await focused(title);assert.equal(await title.inputValue(),"Brouillon conservé");
-    const childNode=await child.elementHandle();await child.locator('[data-close]').click();await closed(page,childNode);
+    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true});
+    const draft=child.locator('[name="title"]');await draft.fill("Brouillon conservé");await draft.focus();
+    await refresh(page);await page.clock.runFor(50);await focused(draft);assert.equal(await draft.inputValue(),"Brouillon conservé");
+    const childNode=await child.elementHandle();await child.locator('[data-fermer]').click();await closed(page,childNode);
     await focused(share(page));
     assert.equal(await recap(page).count(),1);assert.deepEqual(errors,[]);
   }finally{await context.close();}
@@ -187,18 +186,18 @@ test("recap focus: a nested share draft keeps focus and content during parent re
 test("recap context: switching accounts closes both recap and its nested share draft",async()=>{
   const {page,context,errors}=await fixture();
   try{
-    await share(page).click();const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true});
+    await withFriends(page);const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true});
     await child.locator('[name="title"]').fill("Privé A");
     const parentNode=await recap(page).elementHandle(),childNode=await child.elementHandle();
     await page.evaluate(()=>window.momentSwitch());await closed(page,parentNode);await closed(page,childNode);
-    assert.equal(await page.locator(".moment-sheet").count(),0);assert.equal(await page.locator('dialog[open]').count(),0);assert.deepEqual(errors,[]);
+    assert.equal(await page.locator('[data-test="resultat"]').count(),0);assert.equal(await page.locator('dialog[open]').count(),0);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
 test("recap context: closing unregisters refresh listeners and prevents delayed focus",async()=>{
   const {page,context,errors}=await fixture(360,true);
   try{
-    const node=await recap(page).elementHandle();await done(page).click();await closed(page,node);
+    const node=await recap(page).elementHandle();await page.evaluate(()=>window.recap.close());await closed(page,node);
     await page.evaluate(()=>{window.nextDialog=window.titanShell.sheet({title:"Autre action",body:'<input aria-label="Autre saisie">'});});
     const input=page.getByRole("textbox",{name:"Autre saisie",exact:true});await input.focus();
     await page.evaluate(()=>{window.momentLog.syncStatus="confirmed";window.state.history=[window.momentLog];window.dispatchEvent(new Event("titan:history-updated"));});
@@ -210,28 +209,32 @@ test("recap context: closing unregisters refresh listeners and prevents delayed 
 test("recap focus: returning from share does not take focus from a newly opened dialog",async()=>{
   const {page,context,errors}=await fixture();
   try{
-    await share(page).click();await refresh(page);
-    const child=page.getByRole("dialog",{name:"Partager un Moment",exact:true}),childNode=await child.elementHandle();
-    await page.evaluate(()=>{document.querySelector('dialog[aria-label="Partager un Moment"]').close();const next=window.titanShell.sheet({title:"Autre fenêtre",body:'<input aria-label="Saisie suivante">'});next.querySelector("input").focus();});
+    await withFriends(page);await refresh(page);
+    const child=page.getByRole("dialog",{name:"Partager avec mes amis",exact:true}),childNode=await child.elementHandle();
+    await page.evaluate(()=>{[...document.querySelectorAll("dialog[open]")].at(-1).close();const next=window.titanShell.sheet({title:"Autre fenêtre",body:'<input aria-label="Saisie suivante">'});next.querySelector("input").focus();});
     await closed(page,childNode);await focused(page.getByRole("textbox",{name:"Saisie suivante",exact:true}));assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
 
-test("recap focus: a removed share action falls back to Done after the log becomes historical",async()=>{
+test("recap focus: once the log is historical, the icon keeps the focus and only offers the picture",async()=>{
   const {page,context,errors}=await fixture();
   try{
     await share(page).focus();
     await page.evaluate(()=>{window.momentLog={...window.momentLog,date:"2026-08-01T10:00:00Z"};window.state.history=[window.momentLog];});
-    await refresh(page);assert.equal(await share(page).count(),0);await focused(done(page));assert.deepEqual(errors,[]);
+    await refresh(page);await focused(share(page));
+    assert.match(await recap(page).locator('[data-xp="ancienne"]').innerText(),/Sans\sXP[\s\S]*Plus\sde\s30\sjours/);
+    await share(page).click();
+    assert.equal(await page.locator('[data-partage="amis"]').count(),0);assert.equal(await page.evaluate(()=>window.shareOpenCalls.length),0);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
 
-test("recap context: guest recaps confirm local storage without displaying XP or friend sharing",async()=>{
+test("recap context: guest recaps say the session stays on this device, without XP won or friend sharing",async()=>{
   const {page,context,errors}=await fixture(360,false,false);
   try{
     await page.evaluate(()=>{window.state.user.id="guest_recap_fixture";window.recap=window.TitanMoment.open(window.momentLog);});
-    await recap(page).waitFor();assert.equal(await recap(page).locator(".moment").getAttribute("data-state"),"local");
-    assert.equal(await share(page).count(),0);assert.equal(await recap(page).locator(".moment-xp").innerText(),"Gardée sur cet appareil");assert.deepEqual(errors,[]);
+    await recap(page).waitFor();
+    assert.match(await recap(page).locator('[data-xp="appareil"]').innerText(),/Sur\scet\sappareil/);assert.doesNotMatch(await recap(page).innerText(),/\+\d/);
+    await share(page).click();assert.equal(await page.locator('[data-partage="amis"]').count(),0);assert.equal(await page.evaluate(()=>window.shareOpenCalls.length),0);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });

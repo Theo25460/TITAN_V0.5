@@ -11,7 +11,7 @@
       active.close(true);
     }
     const dialog = document.createElement('dialog'); dialog.className = 'asc-sheet help-report'; dialog.setAttribute('aria-label', 'Envoyer un rapport');
-    dialog.innerHTML = '<div class="asc-sheet-body"><div class="asc-sheet-head"><div><p class="asc-eyebrow">Assistance</p><h2 class="asc-h2">Envoyer un rapport</h2></div><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-report-close aria-label="Fermer le rapport">×</button></div><p class="asc-small">Décris l’erreur de chargement de Communauté. Tu choisis le contenu et confirmes avant l’envoi.</p><div id="help-form" data-support-enabled="true"></div><p class="asc-small" data-report-fallback><a href="/service#help-communaute">Ouvrir Assistance</a> · <a href="mailto:titanteam.app@gmail.com?subject=TITAN%20%E2%80%94%20Assistance%20%E2%80%94%20Communaut%C3%A9">Écrire un e-mail à l’équipe</a></p></div>';
+    dialog.innerHTML = '<div class="asc-sheet-body"><div class="asc-sheet-head"><div><h2 class="asc-h2">Envoyer un rapport</h2></div><button type="button" class="asc-btn asc-btn-ghost asc-btn-icon" data-report-close aria-label="Fermer le rapport">×</button></div><p class="asc-small">Décris l’erreur de chargement de Communauté. Tu choisis le contenu et confirmes avant l’envoi.</p><div id="help-form" data-support-enabled="true"></div><p class="asc-small" data-report-fallback><a href="/service#help-communaute">Ouvrir Assistance</a> · <a href="mailto:titanteam.app@gmail.com?subject=TITAN%20%E2%80%94%20Assistance%20%E2%80%94%20Communaut%C3%A9">Écrire un e-mail à l’équipe</a></p></div>';
     const root = dialog.querySelector('#help-form'), closeButton = dialog.querySelector('[data-report-close]');
     const lifetime = new AbortController(); let handle = null, closed = false;
     const listen = (target, name, fn) => target.addEventListener(name, fn, { signal: lifetime.signal });
@@ -33,6 +33,7 @@
     });
     for (const name of ['titan:account-changing', 'titan:account-changed', 'pagehide']) listen(window, name, () => close(true));
     document.body.append(dialog); dialog.showModal();
+    window.TitanUI?.suivreRetour(dialog, { peutFermer: () => !handle || handle.canDismiss() });
     handle = window.TitanAssistance.mount(root, {
       owner: job.owner, isCurrent: () => current(job), onInvalidated: () => close(true),
       captureDiagnostics: () => window.TitanSupportDiagnostics.capture({

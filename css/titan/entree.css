@@ -1,0 +1,91 @@
+/* TITAN · L'entrée : connexion, création de compte, mot de passe, premier écran (HUMAN DESIGN III, lot L9, ENT-01 à ENT-04, ENT-07).
+   La vallée en haut du téléphone, à gauche sur ordinateur ; le reste vient des composants. Aucune valeur hors de jetons.css. */
+/* Netlify ajoute son volet de relecture aux aperçus ; la sécurité du site refuse son cadre, et il reste une barre grise sur la page. */
+[data-netlify-deploy-id] { display: none !important; }
+
+.titan .evite { position: absolute; z-index: 5; inset: 8px auto auto 8px; padding: 10px 16px; border-radius: var(--r-moyen); background: var(--creux-2); font-weight: 650; transform: translateY(-200%); }
+.titan .evite:focus { transform: none; }
+.entree [hidden] { display: none !important; }
+.titan .marque { display: inline-flex; align-items: center; gap: 10px; min-height: var(--m-cible); font-size: var(--t-20); font-weight: 800; font-stretch: 84%; }
+.marque svg { width: 32px; height: 32px; color: var(--cyan); }
+
+/* ---------- La page : une image, une colonne ---------- */
+/* L'image : le voile du fond la relie au formulaire et porte le nom. */
+.auth-image { height: clamp(88px, calc(100dvh - 548px), 260px); padding: max(8px, env(safe-area-inset-top, 0px)) var(--m-marge) 0; background: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 72px), url(/assets/renaissance/valley-xs.webp) center 30% / cover no-repeat var(--creux); }
+/* La question sur la mesure d'audience est affichée : l'image rend la place pour que le bouton principal reste en vue (ENT-04). */
+.titan-ga4-open .auth-image { height: clamp(52px, calc(100dvh - 548px - var(--ga4-h, 0px)), 260px); }
+.auth-image { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.titan .auth-image .bt { margin-inline-end: -16px; color: var(--encre); }
+.entree h1 { font-size: min(var(--t-28), 11vw); overflow-wrap: break-word; }
+.auth-card { display: grid; align-content: start; gap: 16px; width: 100%; max-width: 440px; margin-inline: auto; padding: 4px var(--m-marge) max(8px, env(safe-area-inset-bottom, 0px)); }
+#auth { display: grid; gap: 12px; }
+#auth form, .auth-sent, .auth-form { display: grid; gap: 12px; }
+
+/* Google d'abord : sa place est gardée tant que le serveur n'a pas dit s'il l'ouvre ; rien ne bouge sous le doigt. */
+.auth-google { display: grid; gap: 6px; }
+.auth-google[data-attente] { visibility: hidden; }
+.titan .auth-google a, .titan .auth-accord a { text-decoration: underline; text-underline-offset: 3px; }
+
+.auth-champ { display: grid; gap: 4px; }
+.titan .auth-champ input { width: 100%; min-height: var(--m-bouton); padding: 0 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font-size: var(--t-16); }
+.titan .auth-champ input:focus-visible { outline-offset: 0; }
+.titan .auth-champ input[aria-invalid="true"] { border-color: var(--erreur); }
+.auth-pass { position: relative; display: block; }
+.titan .auth-pass input { padding-inline-end: 56px; }
+.titan .auth-pass .ib { position: absolute; inset: 4px 4px auto auto; color: var(--encre-2); }
+.auth-accord { display: flex; align-items: center; gap: 12px; min-height: var(--m-cible); font-size: var(--t-14); line-height: 1.43; cursor: pointer; }
+.titan .auth-accord input { appearance: none; flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: 0; border: 2px solid var(--trait-ctl); border-radius: var(--r-petit); background: var(--creux); cursor: pointer; }
+.titan .auth-accord input:checked { background: var(--espace); border-color: var(--espace); }
+.titan .auth-accord input:checked::before { content: ""; width: 6px; height: 12px; margin-top: -3px; border: solid var(--sur-espace); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+.titan .auth-accord input[aria-invalid="true"] { outline: 2px solid var(--erreur); outline-offset: 2px; }
+
+/* R7 : l'âge, deux réponses côte à côte, à la taille d'un champ. */
+.auth-age { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.auth-age legend { margin-bottom: 4px; padding: 0; }
+.auth-age label { position: relative; flex: 1 1 8.5rem; display: grid; place-items: center; min-height: var(--m-cible); padding: 6px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: center; cursor: pointer; }
+/* L'accord d'un parent se dit à qui il concerne : le bouton principal reste visible sur un petit téléphone (ENT-04). */
+.auth-age:not(:has([value="13-14"]:checked)) + .auth-age-note { display: none; }
+.auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 650; }
+.auth-age label:has(:focus-visible) { outline: 2px solid var(--espace); outline-offset: 2px; }
+.titan .auth-age input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.titan .auth-age:has([aria-invalid="true"]) label { border-color: var(--erreur); }
+
+.auth-msg { font-size: var(--t-14); line-height: 1.43; font-weight: 650; color: var(--erreur); }
+.auth-msg[data-kind="ok"] { color: var(--ok); }
+.auth-msg:empty, .auth-msg[hidden] { display: none; }
+.auth-note { padding: 12px 14px; border-radius: var(--r-moyen); background: var(--creux); }
+div.auth-note { display: grid; gap: 12px; }
+.titan p.auth-note a, .titan .auth-sent a { color: var(--espace); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.auth-liens { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.titan .auth-liens .bt { width: auto; padding-inline: 0; font-size: var(--t-14); }
+.auth-legal { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.titan .auth-legal a { display: inline-flex; align-items: center; min-height: var(--m-cible); }
+.auth-sent ul { display: grid; gap: 6px; }
+.auth-sent [aria-disabled="true"] { opacity: .45; cursor: default; }
+
+/* ---------- Le premier écran : neuf sports, une recherche, Importer (ENT-03) ---------- */
+.ob-start, .ob-cap { display: grid; gap: 20px; }
+/* Trois par rangée ; deux quand le texte est très agrandi, pour qu'aucun nom ne se coupe. */
+.entree-sports { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(30%, 5.1rem), 1fr)); gap: 14px 10px; }
+.titan .entree-sports a { display: grid; justify-items: center; align-content: start; gap: 6px; color: var(--encre); text-align: center; text-decoration: none; overflow-wrap: anywhere; }
+.entree-sports .sp.cadre { width: 100%; height: 60px; }
+.titan .entree-sports a:active .sp { background: var(--creux-2); }
+.entree-bloc { display: grid; gap: 10px; }
+.entree-actions { display: grid; gap: 8px; }
+.entree-suite { display: grid; }
+.titan.entree a[aria-disabled="true"] { opacity: .45; cursor: default; }
+.entree-etat { position: fixed; z-index: 2; inset: auto 0 0; padding: 14px var(--m-marge) max(14px, env(safe-area-inset-bottom, 0px)); background: var(--fond); text-align: center; }
+
+@media (min-width: 1000px) {
+  .auth-layout { display: grid; grid-template-columns: 1fr 1fr; min-height: 100dvh; }
+  .auth-image { height: auto; padding: 32px 40px; background: linear-gradient(var(--voile), transparent 160px), linear-gradient(to right, transparent 78%, var(--fond)), url(/assets/renaissance/valley.webp) center / cover no-repeat var(--creux); }
+  .auth-card { align-content: center; }
+  .auth-layout { position: relative; }
+  .titan .auth-image .bt { position: absolute; inset: 32px 40px auto auto; margin: 0; }
+}
+@media (min-width: 700px) and (max-width: 999.98px) {
+  .auth-image { height: 34dvh; background-image: linear-gradient(to bottom, transparent 30%, var(--fond)), linear-gradient(var(--voile), transparent 96px), url(/assets/renaissance/valley.webp); }
+  .auth-card { padding-top: 24px; }
+}
+@media (forced-colors: active) { .titan .auth-accord input:checked::before { border-color: Highlight; } }
+@media (hover: hover) { .titan .auth-liens .bt:hover, .titan .auth-legal a:hover { text-decoration: underline; text-underline-offset: 3px; } }

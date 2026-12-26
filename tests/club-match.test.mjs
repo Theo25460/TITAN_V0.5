@@ -11,8 +11,13 @@ const M = require("../js/core/club-match.js");
 const sql = readFileSync(new URL("../supabase/migrations/20261130104500_club_match.sql", import.meta.url), "utf8");
 
 test("the rule of the module is the rule of the migration", () => {
-  assert.match(sql, /having least\(90, sum\(x\.effort_minutes\)\) >= 12/);
-  assert.equal(M.RULE.activeMinutes, 12);
+  // R4: the active day of the clubs is the one of the whole product, ten minutes of practice (migration 20261226040100).
+  const day = readFileSync(new URL("../supabase/migrations/20261226040100_session_day.sql", import.meta.url), "utf8");
+  const days = day.slice(day.search(/function private\.titan_club_match_days\(/i));
+  assert.match(days.slice(0, days.indexOf("$function$;")), /titan_active_day_count\(/);
+  assert.match(day.slice(day.search(/function private\.titan_active_day_count\(/)), /having private\.titan_day_is_active\(/);
+  assert.match(day, /function private\.titan_day_is_active[\s\S]*?round\([^;]*\) >= 10/);
+  assert.equal(M.RULE.activeMinutes, 10);
   assert.equal(M.RULE.dailyCap, 90);
   // Each participant counts up to their own share (cap 1 ×), the rate is rounded down, from 3 participants still in.
   assert.match(sql, /coalesce\(sum\(least\(m\.days, m\.share\)\), 0\)/);
@@ -47,7 +52,7 @@ test("the rule of the module is the rule of the migration", () => {
   assert.equal(M.share(3, 3 / 7), 2);
   assert.equal(M.share(3, 6 / 7), 3);
   assert.equal(M.counted(5, 3), 3);
-  assert.ok(M.isActiveDay(12) && !M.isActiveDay(11.5) && M.isActiveDay(400));
+  assert.ok(M.isActiveDay(10) && !M.isActiveDay(9.5) && M.isActiveDay(400));
 });
 
 test("the score model: rates by club, common score, comparison", () => {

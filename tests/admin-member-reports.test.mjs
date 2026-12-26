@@ -5,7 +5,7 @@ import test from 'node:test';
 
 const admin = fs.readFileSync(new URL('../js/admin.js', import.meta.url), 'utf8');
 const sql = ['20261208220000_e3_content_moderation.sql', '20261207110100_guild_message_report.sql']
-    .map(f => fs.readFileSync(new URL(`../supabase/proposed/${f}`, import.meta.url), 'utf8')).join('\n');
+    .map(f => fs.readFileSync(new URL(`../supabase/migrations/${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('the admin page has a view for the members’ reports, reached from the menu', () => {
     assert.match(admin, /\{ id: 'member-reports', label: 'Signalements des membres', icon: '[^']+', custom: 'memberReports' \}/);
@@ -15,7 +15,7 @@ test('the admin page has a view for the members’ reports, reached from the men
 test('it reads both queues and calls each resolver with an action the server accepts', () => {
     for (const fn of ['titan_content_reports_admin_list_v1', 'titan_guild_message_reports_admin_list_v1', 'titan_content_report_resolve_v1', 'titan_guild_message_report_resolve_v1']) {
         assert.ok(admin.includes(`'${fn}'`), `${fn} is called`);
-        assert.ok(sql.includes(`function public.${fn}(`), `${fn} exists in a proposed migration`);
+        assert.ok(sql.includes(`function public.${fn}(`), `${fn} exists in a migration`);
     }
     assert.match(sql, /p_action not in \('dismiss', 'hide'\)/);
     assert.match(sql, /p_action not in \('dismiss', 'hide_message'\)/);

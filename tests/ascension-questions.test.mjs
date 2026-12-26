@@ -35,7 +35,8 @@ test("weekly series ends with the current week and counts minutes", () => {
 
 test("question weeks include a late Sunday but never the following Monday", () => {
   for (const [now, sunday, next] of [["2026-10-26T12:00:00", "2026-10-25", "2026-10-26"], ["2026-11-02T12:00:00", "2026-11-01", "2026-11-02"]]) {
-    const logs = [{ ...run(1, 5, 30), date: `${sunday}T23:30:00` }, { ...run(1, 5, 40), date: `${next}T00:00:00` }];
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone; // recorded with each session by the website and the applications
+    const logs = [{ ...run(1, 5, 30), date: `${sunday}T23:30:00`, details: { duration: 30, timezone } }, { ...run(1, 5, 40), date: `${next}T00:00:00`, details: { duration: 40, timezone } }];
     const s = Q.weeklySeries(logs, { weeks: 2, now: new Date(now) });
     assert.deepEqual(Array.from(s, (w) => w.minutes), [30, 40]);
   }
@@ -82,18 +83,20 @@ test("family share splits time by family", () => {
   assert.equal(f.families[0].share, 0.5);
 });
 
-test("E4.1 (E1-R-04): a journal two weeks old is not divided by four, and Wednesday is compared with three days of a usual week", () => {
-  // Wednesday NOW. Two full weeks of history (load 300 each: one session of 60 min at RPE 5), then this week: 0, 1 and 2 days in.
+test("E4.1 (E1-R-04), R3: a journal two weeks old is not divided by four, and Wednesday is compared with what the previous weeks had done by Wednesday", () => {
+  // Wednesday NOW. Two full weeks of history (load 300 each: one session of 60 min at RPE 5, on the Wednesday), then this week: 0, 1 and 2 days in.
   const two = [run(7, 5, 60, 5), run(14, 5, 60, 5)];
   const a = Q.load([...two, run(0, 5, 60, 2), run(1, 5, 30, 5)], { now: NOW });
   assert.equal(a.enough, true);
   assert.equal(a.base, 300, "average of the two weeks the journal covers, not 600 / 4");
   assert.equal(a.weeks, 2);
   assert.equal(a.partial, true);
-  // 120 + 150 = 270 in three days against 300 × 3/7 ≈ 129: well above a usual pace for this point of the week.
-  assert.equal(a.level, "high");
-  // The same 270 compared with a full week would have read « usual »: the partial week is not judged against full weeks.
-  assert.ok(Math.abs(a.ratio - 270 / (300 * 3 / 7)) < 1e-9);
+  // Two weeks are too few to call anything usual: the value alone.
+  assert.deepEqual([a.week, a.usual, a.ratio, a.level], [270, null, null, null]);
+  // With a third week: 120 + 150 = 270 against the 300 those weeks had reached by Wednesday, not against 300 × 3/7 (which read « 210 % »).
+  const b = Q.load([...two, run(21, 5, 60, 5), run(0, 5, 60, 2), run(1, 5, 30, 5)], { now: NOW });
+  assert.deepEqual([b.weeks, b.base, b.usual, b.level], [3, 300, 300, "usual"]);
+  assert.ok(Math.abs(b.ratio - 270 / 300) < 1e-9);
 });
 
 test("E4.1 (E1-R-03): cycling above 30 km/h is kept and answered in km/h, not dropped as a running typo", () => {

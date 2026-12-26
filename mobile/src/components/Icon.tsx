@@ -17,7 +17,8 @@ export const Icon = memo(function Icon({ name, size = 22, color = colors.tx2, st
     <Svg width={size} height={size} style={ICON} viewBox="0 0 24 24" fill="none" stroke={color} color={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" accessible={false}>
       {parts.map(([tag, props], i) => {
         const C = TAGS[tag] as React.ComponentType<Record<string, unknown>>;
-        return <C key={i} {...props} />;
+        // On iOS, react-native-svg forgets `fillOpacity` when the fill is `currentColor`: the tint of an icon became a solid blot.
+        return <C key={i} {...props} {...("fill" in props && props.fill === "currentColor" ? { fill: color } : null)} />;
       })}
     </Svg>
   );

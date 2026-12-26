@@ -67,7 +67,7 @@ static instances on Android (`tools/fonts/build-archivo-instances.py`). Three wi
 | Voice | Width | Weight | Use | Web | Android |
 |---|---|---|---|---|---|
 | Text | 100 | 400, 600, 700, 800 | everything that is read | `--font`, `--w-text` | `TitanText-*` |
-| Title | 75 | 800 | headings, the name of a block | `--font-display`, `--w-title` | `TitanDisplay-Heavy` |
+| Title | 84 | 800, 750 | headings, the name of a block | `--font-display`, `--w-title` | `TitanDisplay-Heavy` |
 | Figure | 62 | 300 when large (48 px and more), 700 when small | times, distances, levels, counts | `--w-figure`, `.asc-num`, `.asc-figure` | `TitanFigure-Light` / `-Bold` |
 
 Figures always use tabular numerals. Scale on the web: page title `clamp(36px, 9.5vw, 64px)`; section heading 21 px; block
@@ -255,9 +255,10 @@ They apply from the QG onwards. Keep public layouts, including the index, indepe
   Preserve larger touch targets during GPS and LIVE sessions. Put common app rules in `css/signature.css` and
   change feature rules in their owning sheet. Check the index independently after shared changes.
 
-The sheets of the spaces, each linked after `signature.css` on its own pages only: `one-entree.css` (QG, onboarding, sign-in),
+The sheets of the spaces, each linked after `signature.css` on its own pages only:
 `one-seance-progres.css` (Séance, Prévoir, Journal, Progrès, Records, Carrière, Objectifs), `one-aventure-live.css` (Aventure,
-TITAN LIVE), `one-communaute.css` (Communauté, défi, coaching, athlete page), `one-profil-atelier.css` (Atelier, Profil, TITAN+).
+TITAN LIVE). The public pages load only `css/titan/jetons.css` and `css/titan/public.css`, plus their own sheet: `offre.css`
+(/titan-plus), `aide.css` (/service), `css/sports-tools.css` (the tools).
 
 Illustrations (see `design/titan-visual-library/global-v2/registry/fusion-20261117.json` for each decision): the four approved
 crests are untouched; three true-alpha objects from the owner's Drive are in use (`assets/objects/`: the chest is the reserve

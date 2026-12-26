@@ -111,7 +111,7 @@
     const W = WP();
     const list = (logs || [])
       .filter((l) => l && W.counted(l) && (!def.sport || l.sport === def.sport))
-      .map((l) => ({ l, day: W.sessionDay(l, zone), id: W.sessionId(l), t: new Date(l.date).getTime() }))
+      .map((l) => ({ l, day: W.sessionDay(l), id: W.sessionId(l), t: new Date(l.date).getTime() }))
       .filter((x) => x.id && x.day && x.day >= from && x.day <= to)
       .sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1));
     if (def.metric === "sessions") {
@@ -383,7 +383,8 @@
   function commit(schedule, block, { today }) {
     const next = clone(schedule);
     next.blocks = { ...blocksOf(next), [block.id]: block };
-    return prune(next, today);
+    // HUMAN DESIGN III, L4: what was planned by hand in the weeks to come stays (js/core/week-plan.js keepPoses).
+    return prune(WP().keepPoses(schedule, next, { today, at: block.at, decisions: true }), today);
   }
 
   /** Create a block (from a model the athlete adapted, or a copy). Returns { schedule, block, from, preview } — new values. */

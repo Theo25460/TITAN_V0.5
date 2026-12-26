@@ -11,7 +11,7 @@ La clé d'envoi décrite dans `docs/ANDROID.md` (alias `titan`, PKCS12, empreint
 `8E:35:9E:DE:A7:2E:48:F0:76:0D:1B:7F:F6:64:94:43:9B:BA:4B:5F:73:85:DE:44:C7:CF:A5:92:9D:EC:20:5C`) sert aussi à l'application
 native : avec Play App Signing, Google re-signe l'application, seule la clé d'envoi doit correspondre.
 
-Secrets GitHub (Settings › Secrets and variables › Actions), à créer à la main, jamais dans le dépôt :
+Secrets GitHub de l'environnement **`play-upload`** (Settings › Environments, voir `docs/GITHUB_PROTECTIONS.md`), à créer à la main, jamais dans le dépôt :
 
 | Secret | Contenu |
 |---|---|
@@ -23,13 +23,17 @@ Secrets GitHub (Settings › Secrets and variables › Actions), à créer à la
 
 Actions › **Android natif (React Native)** › *Run workflow* :
 
-- `signing` = **upload** (refuse de démarrer si les secrets manquent) ;
-- `version_code` = un entier supérieur au dernier code signé (`docs/last-version-code.txt` : 1304 au 18/11/2026) ; **obligatoire** avec `signing=upload` (vide = `1000 + numéro d'exécution`, réservé aux essais) ;
+- `signing` = **upload**, depuis `main` ;
+- `version_code` = un entier supérieur au dernier code signé (`docs/last-version-code.txt` : 2000 au 10/12/2026) ; **obligatoire** avec `signing=upload` (vide = `1000 + numéro d'exécution`, réservé aux essais) ;
 - `version_name` = x.y.z explicite (`1.0.0` refusé avec `signing=upload`).
 
 Le job vérifie l'identifiant, le `versionCode`, la cible SDK (≥ 35, actuellement 36), les permissions (liste fermée),
 la signature, l'adresse Supabase de production et l'absence de trafic HTTP en clair, puis publie l'artefact
 `titan-android-<code>-upload` : `titan-<version>-<code>-upload.aab` (Play Console) et `.apk` (installation directe).
+
+Le build lui-même est toujours signé avec une clé jetable (artefact `candidat-<code>-ne-pas-envoyer`, gardé un jour). Quand le parcours sur émulateur a réussi, le travail
+« AAB signé pour Play » attend l'accord du propriétaire, puis `mobile/scripts/sign-release.sh` remplace la signature jetable par la clé d'envoi, vérifie l'empreinte des deux fichiers et
+vérifie que leur contenu n'a pas changé. C'est le seul travail qui lit les secrets, et il ne construit rien. Chaque build répète ce script avec une clé jetable.
 
 Sans `signing = upload`, les builds sont signés avec une **clé jetable** et marqués `essai-NE-PAS-PUBLIER` :
 installables pour tester, refusés par Play Console.
@@ -77,3 +81,20 @@ la sonde « Sonde production » (bloquante sur ces points), puis Play Console �
 `adb shell pm verify-app-links --re-verify fr.titanapp.app` puis `adb shell pm get-app-links fr.titanapp.app`
 (`titan-app.fr: verified`). Tant que le lien n'est pas vérifié, Android ouvre le site, qui pré-remplit le même code :
 rien ne casse.
+
+## 5. Demander la mise à jour aux anciennes versions
+
+À partir de la première version qui contient la mission R6, une application trop ancienne affiche « Mets TITAN à jour », avec le nombre de
+séances en attente et un lien vers Google Play. « Plus tard » rend l'application ; rien n'est bloqué ni perdu. Les versions publiées avant ne
+connaissent pas cet écran.
+
+1. Attendre que la nouvelle version soit à **100 %** dans la Play Console, sinon des personnes seraient envoyées vers une mise à jour absente.
+2. Avec l'accord écrit du propriétaire, créer dans titan-app.fr/admin › Drapeaux un drapeau nommé `min_android_version.431`, où 431 est le plus
+   petit numéro de build encore accepté (`mobile/docs/last-version-code.txt` donne le dernier publié), et l'ouvrir. Un pourcentage le montre peu à peu.
+3. Pour revenir en arrière, fermer le drapeau. Le plus grand numéro ouvert compte.
+
+## 6. Lire les rapports d'erreur
+
+Éditeur SQL de Supabase, une fois la migration `20261226060300_app_error_counter` appliquée :
+`select * from private.titan_app_errors order by day desc, reports desc limit 50;`. Les plantages complets de l'application restent dans la
+Play Console › Android vitals.

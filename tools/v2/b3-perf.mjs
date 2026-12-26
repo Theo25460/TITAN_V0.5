@@ -3,7 +3,7 @@
 // Serves <root>/dist on a free local port, Chromium headless, outside network cut, guest/local mode, reduced motion, clock fixed
 // at 30/11/2026 09:00 UTC. Injects 10 000 sessions over 12 sports into window.state.history exactly as tools/v2/b2-ux-capture.mjs
 // injects its 400, then for each query and each of RUNS repetitions measures, in the page:
-//   felt   — from the input event in #jr-q to the first DOM change of the journal after it (debounce of 120 ms included: what a person waits);
+//   felt   — from the input event in the search field to the first DOM change of the journal after it (debounce of 120 ms included: what a person waits);
 //   filter — the cost of TitanHistoryWindow.select on the cached index (the work itself, without the debounce);
 //   index  — the first build of the index for the 10 000 sessions (once per history change).
 // Usage: pnpm run build && node tools/v2/b3-perf.mjs [--root <repo copy with dist/>] [--label apres] [--out docs/v2/b3/B3_PERF.json]
@@ -57,13 +57,14 @@ try {
     window.dispatchEvent(new Event("titan:history-updated"));
     return { buildMs: Math.round(ms * 10) / 10, size: n };
   }, N);
-  await page.waitForSelector("#jr-q", { timeout: 15000 });
+  await page.locator('[data-outil="chercher"]').click({ timeout: 15000 });
+  await page.waitForSelector("[data-champ]", { timeout: 15000 });
   await page.waitForTimeout(800);
   for (const q of QUERIES) {
     const felt = [], filter = [];
     for (let r = 0; r < RUNS; r++) {
       const m = await page.evaluate(async (query) => {
-        const input = document.getElementById("jr-q");
+        const input = document.querySelector("[data-champ]");
         input.value = "";
         input.dispatchEvent(new Event("input", { bubbles: true }));
         await new Promise((res) => setTimeout(res, 300));

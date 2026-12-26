@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#090C10" />
+    <title>Composants de TITAN</title>
+    <meta name="description" content="Page de démonstration des composants de TITAN, réservée aux préversions." />
+    <!-- Page de démonstration (HUMAN DESIGN III, lot L0). Données inventées, aucun appel au serveur. Elle n'est jamais publiée en
+         production : tools/build-public.mjs ne la copie que dans les préversions Netlify, à l'adresse /apercu/composants.html. -->
+    <link rel="preload" href="/css/fonts/archivo-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/titan/jetons.css" />
+    <link rel="stylesheet" href="/css/titan/composants.css" />
+    <style>
+      /* Sur un ordinateur, les composants se regardent dans des colonnes, comme dans l'application, et non étirés sur tout l'écran. */
+      @media (min-width: 1000px) {
+        #demonstration { max-width: 1120px; margin-inline: auto; }
+        .demo-vue { columns: 2; column-gap: 0; }
+        .demo-vue > * { break-inside: avoid; }
+        .demo-vue > :first-child { margin-top: 0; }
+      }
+    </style>
+    <script src="/js/app/icons.js" defer></script>
+    <script src="/js/app/sport-icons.js" defer></script>
+    <script src="/js/textes/fr.js" defer></script>
+    <script src="/js/ui/base.js" defer></script>
+    <script src="/js/ui/commandes.js" defer></script>
+    <script src="/js/ui/graphiques.js" defer></script>
+    <script src="/js/ui/retour.js" defer></script>
+    <script src="/js/ui/feuille.js" defer></script>
+    <script src="demonstration.js" defer></script>
+  </head>
+  <body class="titan" data-space="qg">
+    <div id="demonstration"></div>
+  </body>
+</html>

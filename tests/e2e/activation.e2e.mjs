@@ -35,6 +35,9 @@ for(const width of [360,1280]){
    await page.goto(BASE+'/');
    const offers=page.locator('#offres');
    assert.doesNotMatch(await offers.textContent(),/ouvre plus de monde/);
+   // L9 (PUB-03): the offers are folded under their own question, one touch away.
+   assert.equal(await offers.locator('[data-availability="now"]').isVisible(),false);
+   await offers.locator('summary').click();
    await offers.locator('[data-availability="now"]').waitFor();
    assert.match(await offers.locator('[data-availability="now"]').textContent(),/journal|Journal/);
    // The Android offer is available, with no checkout on the web.
@@ -51,24 +54,24 @@ for(const width of [360,1280]){
   const {context,page,errors}=await fixture(width);
   try{
    await page.goto(BASE+'/onboarding');
-   // B2 SIM-03: the four steps are behind « Régler d'abord… » on the first screen (which opens on the session itself).
-   await page.locator('[data-customize]').click();
-   for(let i=0;i<3;i++)await page.locator('[data-next]').click();
-   assert.doesNotMatch(await page.locator('#onboarding h1').textContent(),/débloque.*balise/);
-   assert.match(await page.locator('#onboarding').textContent(),/avant ta prochaine séance/);
-   const adventure=page.locator('[data-finish][href="/adventure"]');await adventure.waitFor();
+   // L9 (ENT-03) : le premier écran ne parle plus de l'aventure ; elle se trouve à sa place, dans la barre et sur l'Accueil.
+   await page.locator('.ob-start').waitFor();
+   assert.doesNotMatch(await page.locator('#onboarding').textContent(),/balise|aventure/i);
    if(process.env.TITAN_QA_SCREENSHOTS)await page.screenshot({path:`/tmp/titan-activation-onboarding-${width}.png`,fullPage:true});
    const history=await page.evaluate(()=>window.state.history.length);
-   await adventure.click();await page.waitForURL('**/adventure');
+   await page.goto(BASE+'/adventure');
    await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
-   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0)),false,'no campaign starts without explicit choice');
+   // D3 (L5): the first world starts by itself when the page opens, with nothing lit and nothing counted from before.
+   await page.waitForFunction(()=>window.TitanAdventure.snapshot.campaigns.some(c=>c.chapter>0));
+   assert.deepEqual(await page.evaluate(()=>window.TitanAdventure.snapshot.campaigns.filter(c=>c.chapter>0).map(c=>[c.id,c.chapter,c.route,c.evidence.days])),[['aube',1,'rhythm',0]]);
+   assert.equal(await page.evaluate(()=>window.TitanAdventure.snapshot.rewards.length),0,'no badge without a session');
    assert.equal(await page.evaluate(()=>window.state.history.length),history,'no activity or retroactive reward invented');
    await page.goto(BASE+'/aujourdhui');
-   await page.getByRole('link',{name:/Commencer l’aventure/}).waitFor();
-   assert.equal(await page.locator('.qg-hero .asc-btn-primary').getAttribute('href'),'/training','first QG action is recording');
-   // B2 D-1: the Profil link follows the action tile (.qg-ascent-foot) so the tile stays in the first view; same assertion.
-   assert.equal(await page.locator('.qg-ascent-foot a[href="/profile"]').isVisible(),true,'progression remains a secondary path');
-   assert.match(await page.getByRole('link',{name:/Commencer l’aventure/}).textContent(),/avant ta prochaine séance/);
+   await page.locator('#qg[aria-busy="false"]').waitFor();
+   assert.equal(await page.locator('#qg .bt.s').getAttribute('href'),'/training','first Accueil action is recording');
+   assert.equal(await page.locator('.asc-topbar .coq-portrait, .asc-rail a[href="/profile"]').filter({visible:true}).count()>=1,true,'progression remains a secondary path');
+   // D3 : l'aventure démarre seule à la première séance ; l'Accueil n'annonce aucun gain avant.
+   assert.doesNotMatch(await page.locator('#qg').textContent(),/débloque|balise 1/);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
    assert.deepEqual(errors,[]);
   }finally{await context.unrouteAll({behavior:'wait'});await context.close();}
@@ -81,16 +84,17 @@ for(const width of [360,1280]){
    await page.locator('[data-k="distance"]').fill('5');
    await page.locator('[data-k="durM"]').fill('30');
    await page.locator('[data-act="save"]').click();
-   await page.locator('dialog.moment-sheet[open]').waitFor();
+   await page.locator('[data-test="resultat"][open]').waitFor();
    const saved=await page.evaluate(()=>({id:window.state.history[0].id,owner:window.state.user.id,count:window.state.history.length}));
-   const dialog=page.locator('dialog.moment-sheet[open]');
-   const signup=dialog.getByRole('link',{name:'Créer un compte et garder ma séance',exact:true});await signup.waitFor();
+   const dialog=page.locator('[data-test="resultat"][open]');
+   const signup=dialog.getByRole('link',{name:'Créer mon compte',exact:true});await signup.waitFor();
    assert.equal(await signup.getAttribute('href'),'/login?mode=signup');
    assert.match(await dialog.textContent(),/cet appareil/);
    if(process.env.TITAN_QA_SCREENSHOTS)await page.screenshot({path:`/tmp/titan-activation-moment-${width}.png`,fullPage:true});
    await signup.click();await page.waitForURL('**/login?mode=signup');
-   await page.locator('[name="name"]').waitFor();
-   assert.equal(await page.locator('[name="name"]').isVisible(),true,'real signup form selected');
+   await page.locator('[name="terms"]').waitFor();
+   assert.equal(await page.locator('[name="terms"]').isVisible(),true,'real signup form selected');
+   assert.equal(await page.locator('[data-a-garder]').innerText(),'Crée ton compte pour garder ta course de 5\u00a0km.','ENT-07: the session just recorded is recalled');
    await page.goto(BASE+'/journal');await page.waitForFunction(id=>window.state?.history?.some(l=>l.id===id),saved.id);
    assert.equal(await page.evaluate(()=>window.state.history.length),saved.count,'signup navigation never erases the guest activity');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
@@ -100,18 +104,20 @@ for(const width of [360,1280]){
 }
 
 for (const width of [360, 390, 1280]) {
- test(`activation: onboarding navigation never covers the sport selection status at ${width}px`, async () => {
+ test(`activation: nothing covers the sports of the first screen, nor what follows them, at ${width}px`, async () => {
   const {context, page} = await fixture(width);
   try {
    await page.setViewportSize({width, height:844});
    await page.goto(BASE+'/onboarding?again=1');
-   const status=page.getByText('Aucun sport choisi pour l’instant.', {exact:true});
-   await status.waitFor();
-   const note=await status.boundingBox(), next=await page.locator('[data-next]').boundingBox();
-   assert.ok(note && next);
-   assert.ok(next.y >= note.y + note.height, 'navigation must follow the full status text');
-   await page.locator('[data-next]').click();
-   await page.getByRole('heading', {name:/Combien de jours actifs/i}).waitFor();
+   await page.locator('.ob-start').waitFor();
+   const couverts = await page.locator('.entree-sports a, .duo .bt').evaluateAll((liste) => liste.filter((el) => {
+     el.scrollIntoView({block:'nearest'});
+     const r = el.getBoundingClientRect(), dessus = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+     return !(dessus && el.contains(dessus));
+   }).map((el) => el.textContent));
+   assert.deepEqual(couverts, []);
+   await page.locator('.entree-sports a').last().click();
+   await page.waitForURL('**/training?sport=*');
   } finally {await context.unrouteAll({behavior:'wait'});await context.close();}
  });
 }

@@ -11,6 +11,7 @@ jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-nav
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn" }) }));
 jest.mock("../src/data/hooks", () => ({
   useLogs: () => ({ logs: [], active: [], confirmed: [] }),
+  usePrefs: () => ({ routines: [] }),
   useProfile: () => ({ data: null }),
   useRecordSession: () => ({ mutate: jest.fn(), mutateAsync: jest.fn(async () => ({})), isPending: false }),
 }));
@@ -65,6 +66,7 @@ test("opened to import (Séance › Importer un fichier GPX), the file chooser o
 test("without the parameter nothing opens by itself; the button still imports", async () => {
   pickFile("sortie.gpx", gpx(true));
   show({ sport: "running" });
+  await act(async () => { fireEvent.press(await screen.findByTestId("add-other")); });
   await screen.findByTestId("gpx-import");
   expect(picker.getDocumentAsync).not.toHaveBeenCalled();
   await act(async () => { fireEvent.press(screen.getByTestId("gpx-import")); });
@@ -77,7 +79,7 @@ test("a timed GPX: the preview shows the sport, the date, the moving time and th
   const preview = await screen.findByTestId("gpx-preview");
   expect(within(preview).getByText(/à vérifier avant d’enregistrer/)).toBeTruthy();
   expect(screen.getByTestId("gpx-preview-sport").props.accessibilityLabel).toBe("Sport : Course à pied");
-  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toMatch(/^Date : .+ · \d\d:\d\d$/);
+  expect(screen.getByTestId("gpx-preview-date").props.accessibilityLabel).toMatch(/^Date : .+, \d\d:\d\d$/);
   expect(screen.getByTestId("gpx-preview-duration").props.accessibilityLabel).toMatch(/^Durée : 5 min en mouvement/);
   expect(screen.getByTestId("gpx-preview-distance").props.accessibilityLabel).toMatch(/^Distance : 1,1\d? km$/);
   expect(screen.getByTestId("duration-m").props.value).toBe("5");
@@ -145,12 +147,12 @@ test("C2-10: a draft kept from before (no distance read) says « Distance saisie
   expect(gpxKindLabel({ kind: "incomplete" })).toBe("Trace à l’horodatage incomplet");
 });
 
-test.each(["sortie.fit", "activity.tcx", "trace.kml", "export.xml"])("a file of another format (%s) says which format TITAN reads, and is not read", async (name) => {
+test.each(["photo.jpg", "trace.kml", "export.xml"])("a file of another format (%s) says which formats TITAN reads, and is not read", async (name) => {
   const read = pickFile(name, "binary");
   show({ sport: "running", importGpx: true });
-  // E4.1 (E2 R-29): the website's words, with the refused extension.
-  const ext = name.slice(name.lastIndexOf("."));
-  expect(await screen.findByText(`Format non pris en charge (${ext}). Format attendu : un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.`)).toBeTruthy();
+  // R9: FIT and TCX are read too; the words are the website's.
+  expect(await screen.findByText("Choisis un fichier GPX, FIT ou TCX.")).toBeTruthy();
+  // The route library still reads GPX only, and says so (routeLibrary.test.tsx).
   expect(GPX_FORMAT).toBe("Choisis un fichier GPX (.gpx). Les formats FIT et TCX ne sont pas pris en charge.");
   expect(read).not.toHaveBeenCalled();
   expect(screen.queryByTestId("gpx-preview")).toBeNull();
@@ -209,4 +211,40 @@ test("« chrono » leaves a running stopwatch running, never restarted (C2-11)",
   expect(set).not.toHaveBeenCalled();
   expect(screen.getByText("Pause")).toBeTruthy();
   drafts.setStopwatch("owner-a", { elapsed: 0, started: null });
+});
+
+/* R3: what the file did not record is said before the session is saved. */
+const cut = (gap: number, jump: number, points = [21, 21]) => {
+  let at = Date.now() - 86400_000, lat = 45, body = "";
+  points.forEach((count, k) => {
+    if (k) { at += gap * 1000; lat += jump; }
+    for (let i = 0; i < count; i++) { if (i) { at += 30_000; lat += 0.001; } body += `<trkpt lat="${lat.toFixed(6)}" lon="6"><time>${new Date(at).toISOString()}</time></trkpt>`; }
+  });
+  return `<gpx><trk><trkseg>${body}</trkseg></trk></gpx>`;
+};
+const plain = (node: { props: { children?: unknown } }) => String([node.props.children].flat().join("")).replace(/[\u00a0\u202f]/g, " ");
+test.each([
+  ["a pause", cut(1800, 0.00003), "Coupure de 30 min exclue : pause ou perte de signal, corrige si besoin.", "20"],
+  ["a missed stretch", cut(900, 0.01), "Coupure de 15 min exclue : pause ou perte de signal, corrige si besoin. 1,1 km sans trace ne sont pas comptés.", "20"],
+  ["cuts longer than the track", cut(3600, 0.2, [3, 3]), "Coupure de 1 h : ton temps en mouvement est inconnu. Écris la durée.", ""],
+])("R3: %s is announced under the file", async (_, text, said, minutes) => {
+  pickFile("sortie.gpx", text);
+  show({ sport: "running", importGpx: true });
+  await screen.findByTestId("gpx-preview");
+  expect(plain(screen.getByTestId("gpx-gap"))).toBe(said);
+  expect(screen.getByTestId("duration-m").props.value).toBe(minutes);
+  expect(screen.queryByText("Pas de données de temps dans ce GPX.")).toBeNull();
+});
+
+test("R3: the announcement exists in English and in German", () => {
+  const { gpxGapText } = require("../src/screens/session/GpxPreview"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const { setLocaleForTests } = require("../src/i18n"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const said = (locale: string, missedKm: number, movingMinutes: number | null, count = 1) => { setLocaleForTests(locale); return gpxGapText({ movingMinutes, longGaps: { count, seconds: 1800, missedCount: missedKm ? 1 : 0, missedKm } }).replace(/[\u00a0\u202f]/g, " "); };
+  try {
+    expect(said("en", 1.1, 20)).toBe("30 min gap left out: pause or lost signal, correct if needed. 1.1 km without a track are not counted.");
+    expect(said("en", 0, 20, 3)).toBe("3 gaps left out, 30 min in total. Pauses or lost signal, correct if needed.");
+    expect(said("en", 5, null)).toBe("30 min gap: your moving time is unknown. Enter the duration.");
+    expect(said("de", 1.1, 20)).toBe("Lücke von 30 Min. nicht mitgezählt: Pause oder Signalverlust, korrigiere bei Bedarf. 1,1 km ohne Aufzeichnung zählen nicht mit.");
+    expect(said("de", 5, null, 2)).toBe("2 Lücken, insgesamt 30 Min.: Deine Zeit in Bewegung ist unbekannt. Trage die Dauer ein.");
+  } finally { setLocaleForTests("fr"); }
 });

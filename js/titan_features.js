@@ -751,6 +751,9 @@
             for(const [key,options] of Object.entries(selections))if(options.includes(raw[key]))clean[key]=raw[key];
             for(const key of ['attempts','successful_routes']){const n=parseInt(raw[key],10);if(Number.isFinite(n))clean[key]=Math.max(0,Math.min(n,500));}
             for(const key of ['max_done','max_tried']){const g=String(raw[key]||'').trim().slice(0,6);if(/^(V(B|\d{1,2})|[1-9][abc]?\+?)$/i.test(g))clean[key]=g;}
+            // L2 : combien de chaque cotation (« 6A ×4, 6B ×3 »). Le total et la meilleure gardent leurs champs ; aucun calcul ne lit celui-ci.
+            const cotes=String(raw.grades||'').split(',').map(c=>c.trim()).filter(c=>/^(V(B|\d{1,2})|[1-9][abc]?\+?) ×\d{1,3}$/i.test(c)).slice(0,30);
+            if(cotes.length)clean.grades=cotes.join(', ');
         }
         fields.forEach(field => {
             if (!Object.prototype.hasOwnProperty.call(raw, field.id)) return;
@@ -879,6 +882,8 @@
                     profile: Array.isArray(sourceStats.profile) ? sourceStats.profile.slice(0,160).filter(p=>p&&numeric(p.distanceKm)&&p.distanceKm>=0&&p.distanceKm<=1000).map(p=>({distanceKm:p.distanceKm,altitude:numeric(p.altitude)&&p.altitude>=-500&&p.altitude<=10000?p.altitude:null,segment:Math.max(0,Math.min(parseInt(p.segment,10)||0,100160))})) : [],
                     splits: Array.isArray(sourceStats.splits) ? sourceStats.splits.slice(0,1000).filter(s=>s&&numeric(s.distanceKm)&&s.distanceKm>0&&s.distanceKm<=1&&numeric(s.durationSeconds)&&s.durationSeconds>=0&&s.durationSeconds<=86400).map((s,i)=>({index:i+1,distanceKm:s.distanceKm,durationSeconds:s.durationSeconds})) : [],
                 });
+                // The duration was typed or corrected by the athlete: said as such, never as a measure of the file.
+                if (sourceStats.durationSource === 'declared') details.gpxStats.durationSource = 'declared';
                 if (sourceStats.terrainVersion === 'gpx-terrain-v1') {
                     const bounded = (v,min,max) => numeric(v) && v >= min && v <= max;
                     const c = sourceStats.primaryClimb, p = sourceStats.pauses;

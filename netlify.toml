@@ -89,16 +89,15 @@ status = 301
 force = true
 
 [[redirects]]
-from = "/notifications"
-to = "/aujourdhui"
+from = "/notifications.html"
+to = "/notifications"
 status = 301
 force = true
 
 [[redirects]]
-from = "/notifications.html"
-to = "/aujourdhui"
-status = 301
-force = true
+from = "/notifications"
+to = "/notifications.html"
+status = 200
 
 [[redirects]]
 from = "/disciplines"
@@ -206,28 +205,31 @@ from = "/objectifs"
 to = "/objectifs.html"
 status = 200
 
-# B2: « Toutes les fonctions », the directory of what TITAN does (searchable, synonyms).
+# L'annuaire « Toutes les fonctions » a laissé la place à l'Aide (NAV-08).
 [[redirects]]
 from = "/fonctions.html"
-to = "/fonctions"
+to = "/service"
 status = 301
 force = true
 
 [[redirects]]
 from = "/fonctions"
-to = "/fonctions.html"
-status = 200
+to = "/service"
+status = 301
+force = true
 
+# La Carrière est devenue la période « Depuis le début » des Statistiques (PRO-30).
 [[redirects]]
 from = "/carriere.html"
-to = "/carriere"
+to = "/stats?periode=tout"
 status = 301
 force = true
 
 [[redirects]]
 from = "/carriere"
-to = "/carriere.html"
-status = 200
+to = "/stats?periode=tout"
+status = 301
+force = true
 
 [[redirects]]
 from = "/records.html"
@@ -440,6 +442,13 @@ status = 200
   to = "/dynamic-page.html"
   status = 200
 
+# R9: a file shared with the installed site is taken by sw.js, on the device. Without it (first seconds after the installation), the page opens.
+[[redirects]]
+from = "/partage"
+to = "/training"
+status = 302
+force = true
+
 [[redirects]]
 from = "/training.html"
 to = "/training"
@@ -626,6 +635,17 @@ force = true
 [[redirects]]
 from = "/login"
 to = "/login.html"
+status = 200
+
+[[redirects]]
+from = "/reglages.html"
+to = "/reglages"
+status = 301
+force = true
+
+[[redirects]]
+from = "/reglages"
+to = "/reglages.html"
 status = 200
 
 [[redirects]]
@@ -1241,6 +1261,16 @@ status = 200
     Cache-Control = "public, max-age=3600"
 
 [[headers]]
+  for = "/reglages.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/reglages"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
   for = "/profile.html"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
@@ -1414,12 +1444,12 @@ status = 200
 [[headers]]
   for = "/notifications.html"
   [headers.values]
-    X-Robots-Tag = "noindex, follow"
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/notifications"
   [headers.values]
-    X-Robots-Tag = "noindex, follow"
+    X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
   for = "/login.html"
@@ -1473,16 +1503,6 @@ X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
 for = "/objectifs"
-[headers.values]
-X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-for = "/fonctions"
-[headers.values]
-X-Robots-Tag = "noindex, nofollow"
-
-[[headers]]
-for = "/fonctions.html"
 [headers.values]
 X-Robots-Tag = "noindex, nofollow"
 

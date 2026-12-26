@@ -1,0 +1,65 @@
+/* What the bell gathers (NAV-24): a friend request, an invitation to a challenge, a beacon ready to be lit, a session a coach suggests,
+   the credits of a held week, imports to check, and the cheers received. Everything comes from answers this phone already holds: the reads below are the ones of the
+   other screens with `enabled: false`, so looking at them never calls the server. The list screen refreshes the community, and what a known coach suggests, on opening. */
+import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { Progress, type SessionMatchRow } from "../core";
+import type { AthleteInbox } from "../core/coachFollowup";
+import type { AdventureSnapshot } from "../core/types";
+import { proposalsQuery } from "../screens/community/coachReads";
+import { cadenceQuery, heldWeeks } from "../screens/community/reads";
+import type { CadenceStatus, SocialOverview } from "./api";
+import { useOwner } from "./auth";
+import { type FromCoach, proposedTo, useCoachMemory } from "./coachMemory";
+import { flagsQuery } from "./flags";
+import { adventureQuery, matchesQuery, socialQuery } from "./hooks";
+
+/** `waits`: an answer is expected, so the bell has its dot. A cheer is only good news. `at`: the day it is about. */
+export type InboxItem = { id: string; waits: boolean; at: string | null } & (
+  | { kind: "friend"; user: string; name: string; avatar: string }
+  | { kind: "challenge"; title: string }
+  | { kind: "beacon"; world: string; chapter: number }
+  | { kind: "coach"; coach: string; title: string }
+  | { kind: "match"; count: number; log: string }
+  | { kind: "week"; week: string; now: boolean; days: number; goal: number; reward: number }
+  | { kind: "cheer"; title: string; count: number }
+);
+export type InboxData = { owner: string; social?: SocialOverview | null; adventure?: AdventureSnapshot | null; matches?: SessionMatchRow[] | null; coaching?: AthleteInbox | null; /** What this phone remembers, when that answer is not here. */ proposed?: readonly FromCoach[]; cadence?: CadenceStatus };
+
+/** A cheer is news for a week, then the feed keeps it. */
+const NEWS_MS = 7 * 86_400_000;
+const later = (a: InboxItem, b: InboxItem) => (Date.parse(b.at ?? "") || 0) - (Date.parse(a.at ?? "") || 0);
+
+export function inboxItems({ owner, social, adventure, matches, coaching, proposed = [], cadence }: InboxData, now = Date.now()): InboxItem[] {
+  const waiting: InboxItem[] = [];
+  for (const r of social?.requests_in ?? []) waiting.push({ id: `friend-${r.id}`, waits: true, at: r.at, kind: "friend", user: r.id, name: r.name, avatar: r.avatar });
+  for (const c of social?.challenges ?? []) if (c.my_status === "invited" && c.status === "active") waiting.push({ id: `challenge-${c.id}`, waits: true, at: c.ends_at, kind: "challenge", title: c.title });
+  if (coaching?.owner === owner) for (const r of coaching.rows) if (r.link_state === "active" && r.can_act && (r.state === "awaiting" || r.state === "reproposed")) waiting.push({ id: `coach-${r.id}`, waits: true, at: r.planned_date, kind: "coach", coach: r.coach_name ?? "", title: r.title });
+  if (!coaching) for (const s of proposed) waiting.push({ id: `coach-${s.id}`, waits: true, at: s.day, kind: "coach", coach: s.coach, title: s.title });
+  const review = (matches ?? []).filter((m) => m.needs_review);
+  if (review.length) waiting.push({ id: "matches", waits: true, at: null, kind: "match", count: review.length, log: String(review[0]!.log_id) });
+  if (adventure?.owner === owner) for (const c of adventure.campaigns) if (c.chapter > 0 && c.chapter < 10 && Progress.campaignProgress(c).ready) waiting.push({ id: `beacon-${c.id}`, waits: true, at: null, kind: "beacon", world: c.id, chapter: c.chapter });
+  for (const w of heldWeeks(cadence)) waiting.push({ id: `week-${w.week}`, waits: true, at: null, kind: "week", week: w.week, now: w.now, days: w.days, goal: w.target, reward: w.reward });
+  const news: InboxItem[] = (social?.moments ?? []).filter((m) => m.mine && m.cheers > 0 && now - Date.parse(m.created_at) < NEWS_MS)
+    .map((m) => ({ id: `cheer-${m.id}`, waits: false, at: m.created_at, kind: "cheer", title: m.title, count: m.cheers }));
+  // Friend requests come first: someone is waiting. Then the rest in the order above, then the good news, the latest first.
+  const friends = waiting.filter((i) => i.kind === "friend").sort(later);
+  return [...friends, ...waiting.filter((i) => i.kind !== "friend"), ...news.sort(later)];
+}
+
+/** The list as this phone knows it, without asking the server anything. */
+export function useInbox(): { items: InboxItem[]; waiting: number } {
+  const owner = useOwner();
+  const social = useQuery({ ...socialQuery(owner), enabled: false }).data;
+  const adventure = useQuery({ ...adventureQuery(owner), enabled: false }).data;
+  const matches = useQuery({ ...matchesQuery(owner), enabled: false }).data;
+  const inbox = useQuery({ ...proposalsQuery(owner), enabled: false }).data;
+  const cadence = useQuery({ ...cadenceQuery(owner), enabled: false }).data;
+  // A closed flag hides what it hides on the other screens, even when an older answer is still on the phone.
+  const flags = useQuery({ ...flagsQuery(owner), enabled: false }).data?.flags;
+  const coaching = flags?.["screens.coach_followup"] === true ? inbox : null, memory = useCoachMemory(owner);
+  return useMemo(() => {
+    const items = inboxItems({ owner, social, adventure, matches: Array.isArray(matches) ? matches : null, coaching, proposed: proposedTo(memory), cadence });
+    return { items, waiting: items.filter((i) => i.waits).length };
+  }, [owner, social, adventure, matches, coaching, memory, cadence]);
+}

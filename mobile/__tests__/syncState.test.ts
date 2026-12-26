@@ -104,7 +104,7 @@ test("network lost after the server commit, then app restart: the retry gets the
   expect(online.filter((l) => l.client_event_id === "g-2")).toHaveLength(1);
   const there = SyncState.describe({ log: online[0] });
   expect(there).toMatchObject({ state: "confirmed", label: "Confirmée dans ton compte" });
-  expect(there.facts).toEqual([{ label: "Reçu du serveur", value: "+120 XP" }, { label: "Référence", value: "g-2" }]);
+  expect(there.facts).toEqual([{ label: "Reçu du compte", value: "+120 XP" }, { label: "Référence", value: "g-2" }]);
   // Replaying the frozen request again cannot create a second entry.
   await queue.enqueue("athlete-a", gravel("g-2"));
   await queue.flushQueue("athlete-a");

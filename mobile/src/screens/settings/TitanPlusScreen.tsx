@@ -1,34 +1,20 @@
-import { ADS_BUILD } from "../../ads/adIds";
 import { useQueryClient } from "@tanstack/react-query";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
-import { Button } from "../../components/Button";
-import { Card } from "../../components/Card";
-import { Icon } from "../../components/Icon";
+import { Platform } from "react-native";
 import { Screen } from "../../components/Screen";
-import { T } from "../../components/Text";
 import { fetchMyPlan, fetchProfile } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
-import type { MessageKey } from "../../i18n/messages";
-import { BILLING_BUILD, BillingError, buy, FREE_PLAN, mentionsAds, visiblePerks, loadCurrentPlayProduct, loadOffers, manageInPlay, messageFor, PLANS, restore, type Offer } from "../../lib/playBilling";
+import { BILLING_BUILD, BillingError, buy, loadCurrentPlayProduct, loadOffers, manageInPlay, messageFor, PLANS, restore, type Offer } from "../../lib/playBilling";
 import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { supabase } from "../../lib/supabase";
-import { colors } from "../../theme/tokens";
+import type { RootParams } from "../../navigation/types";
+import { Button } from "../../ui/Button";
+import { Txt } from "../../ui/Txt";
+import { Offre, type AvantageOuvert, type Plan } from "./Offre";
 import { TitanPlusIos } from "./TitanPlusIos";
-
-/* C2: the offer texts of playBilling.ts (French, the reference wording, also used by mentionsAds) are shown through these keys, in
-   the same order: plan.perks[i] ↔ PERKS[plan][i]. */
-const PERKS: Record<string, MessageKey[]> = {
-  free: ["settings.plus.freePerk1", "settings.plus.freePerk2", "settings.plus.freePerk3", "settings.plus.freePerk4"],
-  titan_plus: ["settings.plus.plusPerk1", "settings.plus.plusPerk2", "settings.plus.noAds"],
-  coach: ["settings.plus.coachPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.coachPerk4"],
-  coach_pro: ["settings.plus.proPerk1", "settings.plus.forYou", "settings.plus.noAds", "settings.plus.proPerk4"],
-};
-const TAGLINES: Record<string, MessageKey> = { titan_plus: "settings.plus.plusTagline", coach: "settings.plus.coachTagline", coach_pro: "settings.plus.proTagline" };
-/** The perks a build may show (visiblePerks on the French reference), in the app language. */
-const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => ({ p, i })).filter(({ p }) => visiblePerks([p], ADS_BUILD).length > 0).map(({ p, i }) => (PERKS[plan]?.[i] ? t(PERKS[plan][i]!) : p));
 
 /** C2 (iOS, App Store rules 3.1.1 and 3.1.3(b)): an iPhone build WITHOUT the App Store billing switch sells nothing. This page then shows
     no price, no purchase button, no store name and no way to buy elsewhere: only a neutral fact about the account.
@@ -37,25 +23,23 @@ const perksOf = (plan: string, perks: readonly string[]) => perks.map((p, i) => 
 function IosPlanStatus({ active }: { active: boolean }) {
   return (
     <Screen>
-      <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
-        <Icon name="crown" size={44} color={colors.am} />
-        <T variant="h1" center>TITAN+</T>
-      </View>
-      <Card tone={active ? "accent" : "flat"} testID="plus-ios-status">
-        <T variant="bodyStrong">{active ? t("settings.plus.iosActive") : t("settings.plus.iosNone")}</T>
-      </Card>
-      {active ? null : <T variant="caption" tone="faint">{t("settings.plus.iosFree")}</T>}
+      <Txt as="opening" testID="plus-ios-status">{active ? t("settings.plus.iosActive") : t("settings.plus.iosNone")}</Txt>
+      {active ? null : <Txt as="secondary">{t("settings.plus.iosFree")}</Txt>}
     </Screen>
   );
 }
 
-/** TITAN+ and the Coach offers. Without the billing build flag this is the honest "coming soon" page (no price, no payment).
-    With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase with Google. */
-export function TitanPlusScreen({ navigation }: { navigation?: { navigate: (screen: "SaveAccount") => void } } = {}) {
-  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay />;
+/** TITAN+ and the Coach offers (L7: one screen, Offre.tsx). Without the billing build flag nothing is sold and the page says so (no price, no
+    payment). With it, the offers and their prices come from Google Play; access is granted by our server after it has checked the purchase
+    with Google. */
+export function TitanPlusScreen({ navigation }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate"> } = {}) {
+  const onStats = navigation ? () => navigation.navigate("Analyse", { kind: "comparison" }) : undefined;
+  // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
+  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onAvantage={onAvantage} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} onAvantage={onAvantage} />;
 }
 
-function TitanPlusPlay() {
+function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
   useLocale();
   // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
@@ -181,67 +165,28 @@ function TitanPlusPlay() {
   const canChange = !!profile && !profile.is_suspended && typeof currentPlayProduct === "string";
   const manage = () => manageInPlay(currentPlayProduct ?? undefined).catch(() => setNote(t("settings.plus.openPlayFallback")));
   if (iosNoStore) return <IosPlanStatus active={profile?.is_elite === true} />;
+  const actif = profile?.is_elite === true;
+  const prix = (id: string) => offerOf(id)?.price ?? (live ? t("settings.plus.notOffered") : t("settings.plus.soon"));
+  const plans = PLANS.map((p): Plan => {
+    const o = offerOf(p.id), change = canChange && p.id !== currentPlayProduct;
+    return {
+      plan: p.plan, name: p.name, prix: prix(p.id), detecte: p.id === currentPlayProduct ? t("settings.plus.detected") : undefined,
+      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id, onPress: () => void subscribe(o) } : null,
+    };
+  });
+  const achetable = plans[0]?.geste;
   return (
-    <Screen>
-      <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
-        <Icon name="crown" size={44} color={colors.am} />
-        <T variant="h1" center>
-          {live ? "TITAN+" : t("settings.plus.titleSoon")}
-        </T>
-        {/* One description of the offer, the reference wording of docs/v131/vocabulaire.md: what it adds, and what it never gives. */}
-        <T tone="muted" center>
-          {ADS_BUILD ? t("settings.plus.descriptionAds") : t("settings.plus.description")}
-        </T>
-        <T variant="bodyStrong" center testID="plus-fairplay">
-          {t("settings.plus.fairplay")}
-        </T>
-        <T variant="small" tone="muted" center>
-          {live ? t("settings.plus.priceNote") : t("settings.plus.notForSale")}
-        </T>
-      </View>
-      <T variant="caption" tone="faint">{t("settings.plus.freeNote")}</T>
-      {profile?.is_elite ? (
-        <Card tone="accent">
-          <T variant="bodyStrong">{seatOnly ? t("settings.plus.seatTitle") : t("settings.plus.activeTitle")}</T>
-          <T variant="small" tone="muted">{seatOnly ? t("settings.plus.seatBody") : t("settings.plus.activeBody")}</T>
-          {BILLING_BUILD ? <Button small kind="secondary" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} /> : null}
-        </Card>
+    <Offre
+      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
+      phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : t("profil.offre.origine")) : undefined}
+      plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
+      pied={BILLING_BUILD ? (
+        <>
+          {actif || (live && currentPlayProduct !== null) ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
+          <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
+        </>
       ) : null}
-      <Card style={{ gap: 6 }} testID="plan-free">
-        <T variant="h3">{t("settings.plus.freeName")}</T>
-        <T variant="caption" tone="faint">{t("settings.plus.freeTagline")}</T>
-        {perksOf("free", FREE_PLAN.perks).map((p) => (
-          <T key={p} variant="small">• {p}</T>
-        ))}
-      </Card>
-      {PLANS.map((plan) => {
-        const o = offerOf(plan.id);
-        const change = canChange && plan.id !== currentPlayProduct;
-        return (
-          <Card key={plan.id} tone={plan.kind === "coach" ? "amber" : "accent"} style={{ gap: 6 }} testID={`plan-${plan.plan}`}>
-            <T variant="h3">{plan.name}</T>
-            {ADS_BUILD || !mentionsAds(plan.tagline) ? <T variant="caption" tone="faint">{TAGLINES[plan.plan] ? t(TAGLINES[plan.plan]!) : plan.tagline}</T> : null}
-            <T variant="bodyStrong">{o ? o.price : live ? t("settings.plus.notOffered") : t("settings.plus.soon")}</T>
-            {perksOf(plan.plan, plan.perks).map((p) => (
-              <T key={p} variant="small">• {p}</T>
-            ))}
-            {plan.id === currentPlayProduct ? <T variant="caption" tone="muted">{t("settings.plus.detected")}</T> : null}
-            {o && (change || canSubscribe) ? (
-              <Button
-                label={busy === o.id ? t("settings.plus.buying") : change ? t("settings.plus.switchTo", { plan: plan.name }) : t("settings.plus.subscribe", { plan: plan.name })}
-                loading={busy === o.id}
-                disabled={!!busy}
-                onPress={() => subscribe(o)}
-                testID={`${change ? "change" : "subscribe"}-${plan.plan}`}
-              />
-            ) : null}
-          </Card>
-        );
-      })}
-      {live && !profile?.is_elite && currentPlayProduct !== null ? <Button kind="ghost" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} /> : null}
-      {BILLING_BUILD ? <Button kind="ghost" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" /> : null}
-      {note ? <T variant="small" tone="muted" accessibilityRole="alert">{note}</T> : null}
-      {live ? <T variant="caption" tone="faint">{t("settings.plus.legal")}</T> : null}
-    </Screen>
+      legal={live ? <Txt as="legend">{t("settings.plus.legal")}</Txt> : null}
+    />
   );
 }

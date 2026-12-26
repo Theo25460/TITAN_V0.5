@@ -35,7 +35,7 @@ async function centerPage(center) {
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
   const page = await context.newPage();
   const errors = []; page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(BASE + "/profile", { waitUntil: "load" });
+  await page.goto(BASE + "/reglages", { waitUntil: "load" });
   await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.TitanSources);
   await page.evaluate(({ owner, center }) => {
     const h = 3600000, now = Date.now(), at = (hours) => new Date(now - hours * h).toISOString();
@@ -75,7 +75,7 @@ async function centerPage(center) {
     window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
     dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { owner: OWNER, center });
-  await page.locator('[data-profile-group="account"] > summary').click();
+  await page.locator('[data-reglage="sources"]').click();
   await page.locator("[data-source-center]").waitFor();
   return { page, context, errors };
 }
@@ -110,23 +110,20 @@ test("the four situations are four labels; « Connecté » is never said without
     assert.equal(await hc.getAttribute("data-source-state"), "expired");
     const block = page.locator("[data-source-center]");
     const text = await block.innerText();
-    assert.match(text, /Centre des sources/);
     assert.match(text, /Autorisation expirée/);
     assert.match(text, /Android n’accorde plus la lecture à TITAN/);
     assert.match(text, /Retirée chez Garmin/);
     assert.match(text, /Garmin a signalé/);
     assert.match(text, /Import en pause/);
-    assert.match(text, /ligne 301 sur 5000/);
+    assert.match(text, /ligne\s+301\s+sur\s+5000/);
     assert.doesNotMatch(text, /\bConnecté\b/, "no access works here: « Connecté » is never said");
-    assert.match(text, /Non transmis\s+Distance \(Santé Connect ne transmet pas encore de distance à TITAN\)/);
-    assert.match(text, /Elle se fait dans l’application Android/);
-    assert.match(text, /Garmin ne renvoie pas une période passée/);
-    assert.match(text, /Exclues à la dernière lecture\s+1 type d’exercice ambigu ou non reconnu/);
-    assert.match(text, /1 type d’exercice ambigu ou non reconnu, 1 moins d’une minute/);
-    assert.match(text, /Sports reçus\s+Course à pied \(9\), Vélo \(6\)|Sports reçus\s+.+\(9\), .+\(6\)/);
+    // L1: one line per source, its state in a word, why it stopped, what the last reading left out. The full contract of a source is
+    // the business of the help page, not of a setting.
+    assert.match(await hc.locator("[data-source-exclusions]").innerText(), /Non reprises\s*: 1\s+type d’exercice ambigu ou non reconnu/);
+    assert.match(await page.locator('[data-source="garmin"] [data-source-exclusions]').innerText(), /1\s+type d’exercice ambigu ou non reconnu, 1\s+moins d’une minute/);
     assert.equal(await page.locator('[data-source-revoke="garmin"]').count(), 0, "a withdrawn source offers no « Retirer »");
     assert.equal(await page.locator('[data-source-archive="garmin"]').count(), 1, "what Garmin brought can still be archived");
-    assert.equal(await page.locator("[data-source-import]").getAttribute("href"), "/journal");
+    assert.match(await page.locator("[data-source-import]").innerText(), /Reprendre l’import/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, "no horizontal scroll at 390 px");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
@@ -144,11 +141,12 @@ test("a working source says « Connecté », shows its conflict, and the withdra
     const hc = page.locator('[data-source="health_connect"]');
     assert.equal(await hc.getAttribute("data-source-state"), "ok");
     assert.match(await hc.innerText(), /Connecté/);
-    assert.match(await hc.innerText(), /2 séances reçues/);
+    assert.match(await hc.innerText(), /Dernière séance/);
+    assert.equal(await hc.locator("[data-source-raison]").count(), 0, "a source that works has nothing to explain");
     const review = page.locator('[data-source-review="health_connect"]');
-    assert.match(await review.innerText(), /Vérifier dans le journal \(1\)/);
+    assert.match(await review.innerText(), /Vérifier dans le journal\s+\(1\)/);
     await page.locator('[data-source-revoke="health_connect"]').click();
-    const dialog = page.locator("dialog[open]");
+    const dialog = page.locator("dialog[open]").last();
     await dialog.waitFor();
     const said = await dialog.innerText();
     assert.match(said, /Retirer Santé Connect/);
@@ -162,8 +160,11 @@ test("a working source says « Connecté », shows its conflict, and the withdra
     await page.locator('[data-source="health_connect"][data-source-state="withdrawn"]').waitFor();
     const row = await page.locator('[data-source="health_connect"]').innerText();
     assert.match(row, /Retirée/);
-    assert.match(row, /12 séances déjà importées restent/);
+    assert.match(row, /12\s+séances déjà importées restent/);
     assert.equal(await page.locator('[data-source-revoke="health_connect"]').count(), 0);
+    // « Accès retiré… » passe quelques secondes au-dessus de la liste, et du bouton : le toucher d'abord viserait le message.
+    const dit = page.locator(".messages .toast").filter({ hasText: "Accès retiré" });
+    await dit.waitFor(); await dit.waitFor({ state: "detached" });
     await page.locator('[data-source-archive="health_connect"]').click();
     await page.waitForFunction(() => window.calls.length === 2);
     assert.deepEqual(await page.evaluate(() => window.calls[1]), ["titan_archive_imported_v1", { p_source: "health_connect" }]);

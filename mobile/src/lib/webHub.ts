@@ -1,23 +1,6 @@
-/* What lives on the website (the complete TITAN) and is not rebuilt in the Android app (the pocket companion). The phone keeps a door
-   to each of them: nothing of TITAN is out of reach from the app, it just opens where it is at its best (a large screen). */
-import { getLocale, t, type Locale } from "../i18n";
+/* The addresses of the website that the application opens in the browser: the help, the legal pages, and the few things done there. */
+import { getLocale, type Locale } from "../i18n";
 import { SITE_URL } from "./config";
-
-export type WebFeature = { id: string; icon: "chart" | "group" | "layers" | "route" | "target"; title: string; text: string; path: string };
-
-/* FF-11: each door lands on the section it names (#analyses on /stats, #compte on /profile, where the export lives).
-   FF-06: the website's Communauté holds what the app has no screen for (factions, Panthéon, consultations, results of challenges
-   shared by link). /social and /defi are claimed by the app's intent filter (app.config.ts), so that door uses the site's other address
-   of the same page, /chat (a permanent redirect to /social on the server): Android does not hand it back to the app. To check on a
-   device: Chrome follows the redirect without proposing the app. */
-export const WEB_FEATURES: readonly WebFeature[] = [
-  { id: "stats", icon: "chart", get title() { return t("settings.webHub.statsTitle"); }, get text() { return t("settings.webHub.statsText"); }, path: "/stats#analyses" },
-  { id: "coaching", icon: "group", get title() { return t("settings.webHub.coachingTitle"); }, get text() { return t("settings.webHub.coachingText"); }, path: "/coaching" },
-  { id: "communaute", icon: "group", get title() { return t("settings.webHub.communityTitle"); }, get text() { return t("settings.webHub.communityText"); }, path: "/chat#communaute-extras" },
-  { id: "gpx", icon: "route", get title() { return t("settings.webHub.gpxTitle"); }, get text() { return t("settings.webHub.gpxText"); }, path: "/training?mode=hub" },
-  { id: "export", icon: "layers", get title() { return t("settings.webHub.exportTitle"); }, get text() { return t("settings.webHub.exportText"); }, path: "/profile#compte" },
-  { id: "plan", icon: "target", get title() { return t("settings.webHub.planTitle"); }, get text() { return t("settings.webHub.planText"); }, path: "/prevoir" },
-];
 
 /** FF-12: the rules of the Communauté (reporting, blocking, what is not accepted), the website's official text. */
 export const COMMUNITY_RULES_URL = `${SITE_URL}/regles-communaute`;

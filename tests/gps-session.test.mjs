@@ -54,7 +54,7 @@ test('today’s planned occurrence of the week plan is offered as a time goal, f
 test('a structured session runs on recording time and measured distance, moves on by itself or by hand, and survives an interruption', () => {
   const plan = S.buildPlan({ warmup: { by: 'time', value: 600 }, reps: 3, work: { by: 'distance', value: 1000 }, recover: { by: 'time', value: 120 }, cooldown: { by: 'manual' } });
   assert.deepEqual(plan.map((s) => s.kind), ['warmup', 'work', 'recover', 'work', 'recover', 'work', 'cooldown']);
-  assert.equal(S.describeStep(plan[1]), 'Effort 1/3 · 1,00 km'); assert.equal(S.describeStep(plan[6]), 'Retour au calme · au signal');
+  assert.equal(S.describeStep(plan[1]), 'Effort 1/3, 1,00 km'); assert.equal(S.describeStep(plan[6]), 'Retour au calme, au signal');
   let r = S.runPlan(plan, null, a({ recordingS: 300, distanceM: 900 }));
   assert.equal(r.step.kind, 'warmup'); assert.equal(r.remaining.value, '5:00'); assert.equal(r.changed, false); assert.equal(r.position, '1/7');
   r = S.runPlan(plan, r.cursor, a({ recordingS: 605, distanceM: 1900 }));
@@ -87,7 +87,7 @@ test('the adventure line reads the server snapshots only: effort gained once, mi
   const ms = (ready) => [1, 2, 3].map((ordinal) => ({ ordinal, arc: 1, kind: ['discovery', 'lore', 'monster'][ordinal - 1], effortTarget: ordinal * 100, daysTarget: ordinal, ready: ready.includes(ordinal), earned: false }));
   const before = { effort: 150, days: 2, milestones: ms([1]) }, after = { effort: 215, days: 2, milestones: ms([1, 2]) };
   const x = S.expedition('marees', before, after);
-  assert.match(x.title, /Îles des Marées/); assert.match(x.line, /65 min d’effort/);
+  assert.match(x.title, /archipel des Marées/); assert.match(x.line, /65 min d’effort/);
   assert.equal(x.opened.length, 1); assert.match(x.opened[0].text, /fragment de chronique/); assert.match(x.next, /85 min d’effort et 1 jour/);
   assert.ok(!/\d+[.,]\d{3,}/.test(JSON.stringify(x)), 'no coordinate-like figure');
   // the same session read again (a second synchronisation) gains nothing more and opens nothing

@@ -1,10 +1,10 @@
 /* Preview only: the screen and data state come from the URL hash, e.g. #World?id=aube or #QG&state=empty. */
 const hash = typeof window !== "undefined" ? decodeURIComponent(window.location.hash.slice(1)) : "";
 const [route, query = ""] = hash.split("?");
-const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "")));
+const params = Object.fromEntries(new URLSearchParams(query.replace(/&state=[^&]*/, "").replace(/&lang=[^&]*/, "").replace(/&(texte|clavier)=[^&]*/g, "")));
 const state = (hash.match(/[?&]state=([a-z]+)/) || [])[1] || "full";
 
-export const AUTH_SCREENS = ["Tour", "Welcome", "Login", "Signup", "Forgot"];
+export const AUTH_SCREENS = ["Welcome", "Login", "Signup", "Forgot"];
 export const previewState = {
   route: (route.split("&")[0] || "QG") as string,
   /** C2: language of the capture (`&lang=en|de`), applied by preview/boot.ts before any screen loads. */
@@ -13,5 +13,10 @@ export const previewState = {
   empty: state === "empty" || state === "new",
   fresh: state === "new", // account never onboarded
   loading: state === "loading",
+  visitor: ["visitor", "guest"].includes(params.eventId ?? ""),
   signedOut: AUTH_SCREENS.includes(route.split("&")[0]),
 };
+/** #Analyse?kind=comparison, &state=refus : le serveur simulé des analyses (test-fixtures/analyses.ts) ne répond qu'à son propre compte. */
+export const ANALYSE = previewState.route === "Analyse";
+export const REFUS = state === "refus";
+export const OWNER = ANALYSE ? "00000000-0000-4000-8000-000000000123" : "owner-a";

@@ -1,10 +1,12 @@
 name: Qualite
 
 on:
+  # design/hd3 is not listed here: its pull request to main (175) already checks every push to it, and each merge into it was checked in its
+  # own pull request. Listing it ran the whole suite twice on the same commit. If 175 is ever closed before the launch, put it back.
   push:
     branches: [main]
   pull_request:
-    branches: [main, "claude/titan-finition-web", "codex/v11-finalization-20261102"]
+    branches: [main, "design/hd3"]
 
 permissions:
   contents: read
@@ -21,18 +23,18 @@ jobs:
 
     steps:
       - name: Recuperer le depot (historique complet pour la recherche de secrets)
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Installer pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: 11.19.0
           run_install: false
 
       - name: Installer Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
@@ -52,7 +54,7 @@ jobs:
         run: pnpm run history-scan
 
       - name: Archiver le site vérifié sans déploiement
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: titan-public-${{ github.sha }}
           path: dist/
@@ -61,7 +63,7 @@ jobs:
 
       - name: Archiver le rapport du bouclier SEO
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: seo-guard-${{ github.sha }}
           path: test-results/seo-guard/
@@ -78,7 +80,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.diff.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - id: diff
@@ -93,31 +95,76 @@ jobs:
             echo "docs_only=false" >> "$GITHUB_OUTPUT"
           fi
 
+  # The browser journeys, shared between parallel jobs: the whole suite took 53 min one file at a time (25 December 2026, 1 900 journeys).
+  # tools/run-tests.mjs finds the files and balances the parts with tools/parcours-durees.json; inside a part, still one file at a time.
+  # Nothing is chosen from the changed files: every journey runs, and « e2e-bilan » below refuses a missing file.
   e2e:
-    name: Parcours navigateur (Playwright)
+    name: Parcours, lot ${{ matrix.lot }}
     needs: changes
     if: ${{ needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
-    # 1 093 journeys run one at a time (24.4 min on 18 Nov 2026, the consolidated release added journeys): room to grow without a silent cut.
-    # E5: the E4 journeys took the suite past 45 min: on PR #170 it was cut at 45 min (cancelled, not failed; #169 failed at 39 min). Same
-    # suite, same order, nothing skipped: only the ceiling moves, to the iOS workflow's 75 min.
-    timeout-minutes: 75
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
         with:
           version: 11.19.0
           run_install: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: pnpm
       - name: Installer les dependances verrouillees
         run: pnpm install --frozen-lockfile
+      # No --with-deps: the GitHub image already has every library Chromium needs. That option only added Asian and Cyrillic fonts from an
+      # Ubuntu mirror, and a slow mirror once cost one part four minutes (25/12/2026).
       - name: Installer Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Parcours de bout en bout
-        run: pnpm run test:e2e
+        run: pnpm run test:e2e --lot ${{ matrix.lot }}/${{ strategy.job-total }} --rapport test-results/parcours/lot-${{ matrix.lot }}.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: parcours-lot-${{ matrix.lot }}
+          path: test-results/parcours/
+          retention-days: 14
+          if-no-files-found: ignore
+          overwrite: true # « Re-run failed jobs » replays one part under the same name
+
+  # The single result to read, and the one to require: it keeps the name the whole suite had.
+  e2e-bilan:
+    name: Parcours navigateur (Playwright)
+    needs: [changes, e2e]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: parcours-lot-*
+          path: test-results/parcours
+      - name: Chaque parcours a tourné une fois, et tous sont verts
+        run: node tools/run-tests.mjs bilan parcours test-results/parcours --durees test-results/durees.json
+      - name: Aucun lot en échec
+        env:
+          LOTS: ${{ needs.e2e.result }}
+        run: test "$LOTS" = success
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: parcours-durees
+          path: test-results/durees.json
+          retention-days: 14
+          if-no-files-found: ignore
+          overwrite: true
 
   # The Netlify Deploy Preview of the EXACT head commit of the pull request (build-info.json names it), checked as Google would read it:
   # statuses and redirects on the real platform, X-Robots-Tag: noindex everywhere, canonicals and sitemap on titan-app.fr only. Read-only,
@@ -130,8 +177,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - name: Attendre la preview du commit testé, puis la contrôler
@@ -144,7 +191,7 @@ jobs:
           code=$?
           if [ "$code" = 3 ]; then echo "::warning title=Preview SEO non concluante::$PREVIEW n'a pas servi $HEAD_SHA à temps (preview désactivée, build Netlify en échec ou en attente). Le contrôle de l'artefact reste la garantie bloquante."; exit 0; fi
           exit $code
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: seo-preview-${{ github.event.pull_request.head.sha }}
@@ -165,11 +212,11 @@ jobs:
         shell: bash
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Installer Python pour les contrats concurrents
         run: apt-get update && apt-get install -y --no-install-recommends python3
       # V1.6.4 added a Node proof to tools/db/test-migrations.sh (tools/db/test-history-migration.mjs): the PostgreSQL image has no Node.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Rejouer les migrations en attente et les tests SQL

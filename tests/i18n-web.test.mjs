@@ -44,17 +44,23 @@ test("hreflang is the same complete set on the French source and on each transla
   }
 });
 
-test("each page of a translated set links to its other languages with plain links (no script)", () => {
+// L9 (PUB-09): the switcher left the top of <main>, where it filled the first screen. It is in the footer and in the menu, both on every page
+// of the set; tests/e2e/public-gabarits.e2e.mjs measures its 44 px targets and its absence from the first screen.
+test("each page of a translated set links to its other languages with plain links (no script), in the footer and in the menu", () => {
   for (const [source, alternates] of Object.entries(TRANSLATIONS)) {
     for (const [lang, path] of [["fr", source], ["en", alternates.en], ["de", alternates.de]]) {
-      const switcher = main(read(path)).match(/^<nav class="pub-wrap pub-fine" aria-label="[^"]+"[^>]*>([\s\S]*?)<\/nav>/);
-      assert.ok(switcher, `${path}: language switcher at the top of <main>`);
-      for (const other of ["fr", "en", "de"].filter((l) => l !== lang)) {
-        const target = other === "fr" ? source : alternates[other];
-        // The link carries its 44 px touch size in a style attribute (tests/e2e/personas.e2e.mjs measures it): matched up to its language.
-        assert.ok(switcher[1].includes(`<a href="${target}" hreflang="${other}" lang="${other}"`), `${path}: link to ${target}`);
+      const html = read(path);
+      const [head, foot] = [html.split('<main id="contenu">')[0], html.split("</main>")[1]];
+      assert.doesNotMatch(main(html), /class="pub-langues"/, `${path}: no language switcher in <main>`);
+      for (const [place, part] of [["menu", head], ["footer", foot]]) {
+        const switchers = [...part.matchAll(/<nav class="pub-langues" aria-label="[^"]+">([\s\S]*?)<\/nav>/g)];
+        assert.equal(switchers.length, 1, `${path}: one language switcher in the ${place}`);
+        for (const other of ["fr", "en", "de"].filter((l) => l !== lang)) {
+          const target = other === "fr" ? source : alternates[other];
+          assert.ok(switchers[0][1].includes(`<a href="${target}" hreflang="${other}" lang="${other}"`), `${path}: link to ${target} in the ${place}`);
+        }
+        assert.match(switchers[0][1], new RegExp(`<span lang="${lang}" aria-current="page"`), `${path}: current language named, not linked, in the ${place}`);
       }
-      assert.match(switcher[1], new RegExp(`<span lang="${lang}" aria-current="page"`), `${path}: current language named, not linked`);
     }
   }
 });

@@ -85,7 +85,7 @@ async function device(a,{width=390}={}){
 async function open(d,a,world,hash=''){
  const page=await d.context.newPage();page.on('pageerror',e=>d.errors.push(e.message));
  await page.goto(`${base}/adventure?world=${world}${hash}`);
- await page.waitForFunction(()=>window.TitanAdventure?.status==='ready'&&document.querySelector('[data-quest-map]')&&window.TitanQuestPanel);
+ await page.waitForFunction(()=>window.TitanAdventure?.status==='ready'&&window.TitanQuestPanel&&document.querySelector('main')?.dataset.vue);
  const snapshot=await page.evaluate(owner=>JSON.stringify({...window.TitanAdventure.snapshot,owner,local:undefined}),a.owner);
  await page.route('**/rest/v1/rpc/titan_adventure_snapshot',r=>r.fulfill({status:200,contentType:'application/json',body:snapshot}));
  await page.evaluate(({owner})=>{
@@ -94,10 +94,12 @@ async function open(d,a,world,hash=''){
    rpc:(name,args)=>{const p=window.fakeQuestServer(name,args||{});p.setHeader=()=>p;return p;}};
   window.TitanQuestPanel.reset();window.TitanAdventure.refresh({force:true});
  },{owner:a.owner});
- await page.waitForFunction(owner=>window.TitanAdventure.status==='ready'&&window.TitanAdventure.snapshot?.owner===owner&&document.querySelector('[data-quest-host]')?.dataset.owner===owner,a.owner);
+ await page.waitForFunction(owner=>window.TitanAdventure.status==='ready'&&window.TitanAdventure.snapshot?.owner===owner&&(!location.hash||document.querySelector('[data-quest-host]')?.dataset.owner===owner),a.owner);
  await page.waitForTimeout(150);
  return page;
 }
+// Les espaces insécables du français valent une espace ordinaire pour comparer deux phrases.
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
 const writes=a=>a.calls.filter(([n])=>n==='titan_adventure_quest_action_v1').map(([,x])=>[x.p_chain,x.p_action,...(x.p_answer||[]),...(x.p_manner?[x.p_manner]:[])]);
 const chain=(page,id)=>page.locator(`#quete-${id}`);
 const stateOf=(page,id)=>chain(page,id).getAttribute('data-quest-state');
@@ -111,62 +113,55 @@ test('l’atelier oublié by the ruins: from the map of the Vallée to the noteb
  const d=await device(a);
  try{
   const page=await open(d,a,'aube');
-  // The map of the world: one button, on the chain that leaves this world.
-  const map=page.locator('.av-map [data-quest-map] .av-map-quest');
-  await map.waitFor();
-  assert.match(await map.innerText(),/Carnet d’indices\s+1 indice\(s\) · 1 piste\(s\)/);
-  assert.match(await map.getAttribute('aria-label'),/Piste vers la Forge des Titans : L’atelier oublié \(indice trouvé\)/);
-  assert.equal(await map.getAttribute('data-quest-goto'),'quete-atelier-oublie','the button leads to the chain of this world');
-  await shot(page,'01-carte-vallee','.av-map');
-  assert.equal(await page.locator('[data-av-view="carnet"]').isHidden(),true,'the notebook starts hidden under the Chapitre view');
-  await map.click();
-  await page.waitForFunction(()=>document.activeElement?.id==='quete-atelier-oublie');
-  assert.equal(await page.locator('[data-av-view="carnet"]').isVisible(),true,'the map opened the Carnet view');
-  assert.equal(new URL(page.url()).hash,'#carnet');
-  // The clue: origin, state, destination.
+  // La carte ne porte plus de bouton : un point sur l'icône du Carnet dit qu'une histoire attend, le Carnet mène aux Rencontres.
+  await page.waitForFunction(()=>/rencontre/i.test(document.querySelector('[data-vers="carnet"]').getAttribute('aria-label')));
+  assert.equal(await page.locator('[data-vers="carnet"] .pt').count(),1);
+  await page.locator('[data-vers="carnet"]').click();
+  await page.locator('[data-ligne="rencontres"]').click();
+  // L'indice trouvé : son nom, ce qu'il dit, et il mène à son histoire.
   const clue=page.locator('[data-quest-clue="symbole-cerf"]');
+  await clue.waitFor();
+  assert.equal(new URL(page.url()).hash,'#rencontres');
   assert.equal(await clue.getAttribute('data-clue-state'),'found');
-  const text=await clue.innerText();
-  assert.match(text,/Le symbole du cerf/);assert.match(text,/Origine : la Vallée de l’Aube · voie des ruines · salle annexe de l’archive/);
-  assert.match(text,/Destination : la Forge des Titans · L’atelier oublié/);
+  assert.match(await clue.innerText(),/Le symbole du cerf[\s\S]*trouvé/);
+  await clue.click();
+  await page.waitForFunction(()=>document.activeElement?.id==='quete-atelier-oublie');
   assert.equal(await stateOf(page,'atelier-oublie'),'available');assert.equal(await stateOf(page,'feux-cote'),'locked');
-  assert.match(await chain(page,'feux-cote').innerText(),/Le feu du chenal · franchis le chenal[\s\S]*Le couplet de l’étoile · prends le large/,'a locked chain says which clues open it');
+  assert.match(plat(await chain(page,'feux-cote').innerText()),/Le feu du chenal\s+Franchis le chenal[\s\S]*Le couplet de l’étoile\s+Prends le large/,'a locked chain says which clues open it');
   await shot(page,'02-carnet-indice','#indices');
   await act(page,a,'[data-quest-action="start"][data-quest-id="atelier-oublie"]');
   assert.equal(await stateOf(page,'atelier-oublie'),'link');assert.equal(await clue.getAttribute('data-clue-state'),'followed');
   // A wrong engraving: concrete feedback tied to the clue, correctable.
   await act(page,a,'#quete-atelier-oublie [data-quest-answer="roue"]');
   assert.equal(await stateOf(page,'atelier-oublie'),'link');
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-feedback="wrong"]').innerText(),/Cherche les bois qui entourent l’enclume/);
-  assert.equal(await page.locator('#quete-atelier-oublie [data-quest-mark="roue"]').getAttribute('class'),'is-chosen');
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-feedback="wrong"]').innerText()),/Cherche les bois qui entourent l’enclume/);
+  assert.match(await page.locator('#quete-atelier-oublie [data-quest-mark="roue"]').getAttribute('class'),/\bchoisie\b/);
   await shot(page,'03-lien-erreur','#quete-atelier-oublie');
   await act(page,a,'#quete-atelier-oublie [data-quest-answer="cerf"]');
   assert.equal(await stateOf(page,'atelier-oublie'),'choose');assert.equal(await clue.getAttribute('data-clue-state'),'linked');
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-scene]').innerText(),/Les passeurs de la Vallée y forgeaient leurs repères/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-scene]').innerText()),/Les passeurs de la vallée y forgeaient leurs repères/);
   // The manner: local until the explicit confirmation.
   const n=writes(a).length;
   await page.locator('#quete-atelier-oublie [data-quest-action="select"][data-quest-manner="cle"]').click();
   assert.equal(writes(a).length,n,'selecting sends nothing');
-  assert.match(await page.locator('#quete-atelier-oublie .av-branch-confirm').innerText(),/définitif/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-confirmer]').innerText()),/définitif/);
   await shot(page,'04-atelier-choix','#quete-atelier-oublie');
   await act(page,a,'#quete-atelier-oublie [data-quest-action="choose"]');
   assert.equal(await stateOf(page,'atelier-oublie'),'waiting');
   assert.equal(await page.locator('#quete-atelier-oublie [data-quest-action="resolve"]').isDisabled(),true);
-  const wait=await page.locator('#quete-atelier-oublie [data-quest-encounter]').innerText();
-  assert.match(wait,/À la rencontre suivante, ta clé cherchera sa serrure/);assert.match(wait,/0\/1 jour actif confirmé depuis ton choix/);
-  assert.match(wait,/n’importe quel sport, à l’heure qui te convient/);
+  const wait=plat(await page.locator('#quete-atelier-oublie [data-quest-encounter]').innerText());
+  assert.match(wait,/À la rencontre suivante, ta clé cherchera sa serrure/);assert.match(wait,/La scène s’ouvre à ta prochaine séance, dans n’importe quel sport\./);
   await shot(page,'05-attente','#quete-atelier-oublie');
   // A session is confirmed later: the app reopened on the Forge (the chain's destination) finds the scene ready.
   a.days=1;await page.close();
   const forge=await open(d,a,'forge','#quete-atelier-oublie');
   await forge.waitForFunction(()=>document.activeElement?.id==='quete-atelier-oublie');
-  assert.equal(await forge.locator('[data-av-view="carnet"]').isVisible(),true,'the address of the chain opens the Carnet view');
-  assert.match(await forge.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis la Vallée de l’Aube : L’atelier oublié/);
+  assert.equal(await forge.locator('main').getAttribute('data-vue'),'rencontres','the address of the chain opens the Rencontres page');
   assert.equal(await stateOf(forge,'atelier-oublie'),'ready');
   await act(forge,a,'#quete-atelier-oublie [data-quest-action="resolve"]');
   assert.equal(await stateOf(forge,'atelier-oublie'),'resolved');
   const out=await forge.locator('#quete-atelier-oublie [data-quest-outcome="cle_forgee"]').innerText();
-  assert.match(out,/La porte s’ouvre/);assert.match(out,/Indice : Le symbole du cerf · manière : Forger la clé des passeurs/);
+  assert.match(out,/La porte s’ouvre/);assert.match(plat(await forge.locator('#quete-atelier-oublie [data-quest-chosen]').innerText()),/Ton choix : Forger la clé des passeurs/);
   assert.equal(await forge.locator('[data-quest-clue="symbole-cerf"]').getAttribute('data-clue-state'),'used');
   await shot(forge,'06-scene-resolue','#quete-atelier-oublie');
   assert.deepEqual(writes(a),[['atelier-oublie','start'],['atelier-oublie','link','roue'],['atelier-oublie','link','cerf'],['atelier-oublie','choose','cle'],['atelier-oublie','resolve']]);
@@ -180,13 +175,13 @@ test('the alternative route at 320 px: the corniche player reaches the same work
  try{
   const page=await open(d,a,'aube','#indices');
   await page.waitForFunction(()=>document.activeElement?.id==='indices-title');
-  assert.match(await page.locator('[data-quest-clue="cairn-fendu"]').innerText(),/voie de la corniche · raccourci du belvédère/);
+  assert.match(plat(await page.locator('[data-quest-clue="cairn-fendu"]').innerText()),/^Le cairn fendu/);
   await act(page,a,'[data-quest-action="start"][data-quest-id="atelier-oublie"]');
   assert.deepEqual(await page.locator('#quete-atelier-oublie [data-quest-mark]').evaluateAll(l=>l.map(x=>x.dataset.questMark)),['cerf','cairn','roue','vague'],'the same board');
   await act(page,a,'#quete-atelier-oublie [data-quest-answer="cerf"]');
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-feedback="wrong"]').innerText(),/marteau posé sur une pierre/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-feedback="wrong"]').innerText()),/marteau posé sur une pierre/);
   await act(page,a,'#quete-atelier-oublie [data-quest-answer="cairn"]');
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-feedback="right"]').innerText(),/La pierre au marteau reprend la marque de ton cairn/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-feedback="right"]').innerText()),/La pierre au marteau reprend la marque de ton cairn/);
   await page.locator('#quete-atelier-oublie [data-quest-action="select"][data-quest-manner="motifs"]').click();
   await act(page,a,'#quete-atelier-oublie [data-quest-action="choose"]');
   assert.equal(await page.locator('#quete-atelier-oublie [data-quest-action="resolve"]').isDisabled(),true,'no scene before a confirmed session');
@@ -196,8 +191,8 @@ test('the alternative route at 320 px: the corniche player reaches the same work
   await page.waitForFunction(()=>document.querySelector('#quete-atelier-oublie')?.dataset.questState==='ready');
   await act(page,a,'#quete-atelier-oublie [data-quest-action="resolve"]');
   const out=await page.locator('#quete-atelier-oublie [data-quest-outcome="motifs_transmis"]').innerText();
-  assert.match(out,/La Forge lit désormais la langue des passeurs/);
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-encounter]').innerText(),/Un forgeron déchiffre les motifs recopiés/);
+  assert.match(out,/La forge lit désormais la langue des passeurs/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-encounter]').innerText()),/Un forgeron déchiffre les motifs recopiés/);
   assert.equal(await noScroll(page),true,'no horizontal scroll at 320 px');
   await shot(page,'07-corniche-320-resolue','#quete-atelier-oublie');
   assert.deepEqual(writes(a).map(w=>w.slice(1).join(' ')),['start','link cerf','link cairn','choose motifs','resolve']);
@@ -212,19 +207,14 @@ test('les feux de la côte, both routes of the Marées; two devices of one accou
   const a=account(owner,[fact]);
   const laptop=await device(a,{width:1280}),phone=await device(a,{width:390});
   try{
-   const page=await open(laptop,a,'marees');
-   assert.match(await page.locator('.av-map-quest').getAttribute('aria-label'),/Piste vers les Hauts des Aurores : Les feux de la côte/);
-   await page.locator('.av-map-quest').click();
-   await page.waitForFunction(()=>document.activeElement?.id==='quete-feux-cote');
+   const page=await open(laptop,a,'marees','#rencontres');
    assert.equal(await page.locator(`[data-quest-clue="${clue}"]`).count(),1);
    assert.equal(await stateOf(page,'atelier-oublie'),'locked');
    await act(page,a,'[data-quest-action="start"][data-quest-id="feux-cote"]');
    await act(page,a,`#quete-feux-cote [data-quest-answer="${mark}"]`);
    assert.equal(await stateOf(page,'feux-cote'),'choose');
    // The phone resumes on the same step, from the Aurores (the destination).
-   const other=await open(phone,a,'aurores');
-   assert.match(await other.locator('.av-map-quest').getAttribute('aria-label'),/Piste depuis les Îles des Marées : Les feux de la côte/);
-   await other.locator('.av-map-quest').click();
+   const other=await open(phone,a,'aurores','#quete-feux-cote');
    await other.waitForFunction(()=>document.activeElement?.id==='quete-feux-cote');
    assert.equal(await stateOf(other,'feux-cote'),'choose');
    const otherManner=manner==='lanterne'?'livre':'lanterne';
@@ -233,8 +223,8 @@ test('les feux de la côte, both routes of the Marées; two devices of one accou
    await page.locator(`#quete-feux-cote [data-quest-action="select"][data-quest-manner="${manner}"]`).click();
    await act(page,a,'#quete-feux-cote [data-quest-action="choose"]');
    await act(other,a,'#quete-feux-cote [data-quest-action="choose"]');
-   assert.match(await other.locator('#quete-feux-cote [data-quest-notice]').innerText(),/déjà choisie depuis un autre appareil/);
-   assert.match(await other.locator('#quete-feux-cote [data-quest-chosen]').innerText(),new RegExp(Q.t(`feux-cote.manner.${manner}.label`)));
+   assert.match(plat(await other.locator('#quete-feux-cote [data-quest-notice]').innerText()),/déjà choisi sur un autre appareil/);
+   assert.match(plat(await other.locator('#quete-feux-cote [data-quest-chosen]').innerText()),new RegExp(Q.t(`feux-cote.manner.${manner}.label`)));
    if(manner==='lanterne')await shot(other,'08-conflit-deux-appareils','#quete-feux-cote');
    a.days=1;await other.evaluate(()=>window.dispatchEvent(new Event('online')));
    await other.waitForFunction(()=>document.querySelector('#quete-feux-cote')?.dataset.questState==='ready');
@@ -253,10 +243,9 @@ test('prerequisites and fallbacks: no clue, offline, a server without the migrat
   // The Veilleur resolved but the annex room never discovered: no clue, both chains explain what opens them.
   const page=await open(d,a,'aube','#indices');
   await page.waitForFunction(()=>document.activeElement?.id==='indices-title');
-  assert.match(await page.locator('[data-quest-empty]').innerText(),/Aucun indice pour l’instant/);
+  assert.match(plat(await page.locator('[data-quest-empty]').innerText()),/Aucun indice pour l’instant/);
   assert.equal(await stateOf(page,'atelier-oublie'),'locked');assert.equal(await stateOf(page,'feux-cote'),'locked');
   assert.equal(await page.locator('[data-quest-action]').count(),0,'nothing to press without a clue');
-  assert.match(await page.locator('.av-map-quest small').innerText(),/0 indice\(s\) · 0 piste\(s\)/);
   await shot(page,'09-sans-indice','#indices');
   // Offline: nothing is sent; back online the server state is read again.
   a.facts.push('aube:ruines:serment_restitue:access');
@@ -267,7 +256,7 @@ test('prerequisites and fallbacks: no clue, offline, a server without the migrat
   await d.context.setOffline(true);
   await page.locator('[data-quest-action="start"]').click();
   await page.locator('#quete-atelier-oublie [data-quest-notice]').waitFor();
-  assert.match(await page.locator('#quete-atelier-oublie [data-quest-notice]').innerText(),/Hors ligne/);
+  assert.match(plat(await page.locator('#quete-atelier-oublie [data-quest-notice]').innerText()),/Tu es hors ligne/);
   assert.deepEqual(writes(a),[],'nothing sent offline');
   await d.context.setOffline(false);
   assert.deepEqual(d.errors,[]);
@@ -275,8 +264,7 @@ test('prerequisites and fallbacks: no clue, offline, a server without the migrat
  const old=account('00000000-0000-4000-8000-000000000406',['aube:ruines:serment_restitue','aube:ruines:serment_restitue:access'],{missing:true});
  const o=await device(old);
  try{
-  const page=await open(o,old,'aube');
-  assert.equal(await page.locator('[data-quest-map]').innerHTML(),'','no map access without the migration');
+  const page=await open(o,old,'aube','#rencontres');
   assert.equal(await page.locator('[data-quest-host]').innerHTML(),'','no notebook without the migration');
   assert.deepEqual(o.errors,[]);
  }finally{await o.context.close();}
@@ -284,6 +272,6 @@ test('prerequisites and fallbacks: no clue, offline, a server without the migrat
  const g=await device(guest);
  try{
   const page=await open(g,guest,'aube');
-  assert.equal(await page.locator('[data-quest-map]').innerHTML(),'');assert.equal(guest.calls.length,0,'a guest calls nothing');
+  assert.equal(await page.locator('[data-vers="carnet"] .pt').count(),0);assert.equal(guest.calls.length,0,'a guest calls nothing');
  }finally{await g.context.close();}
 });

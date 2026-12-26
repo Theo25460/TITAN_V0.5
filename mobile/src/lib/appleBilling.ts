@@ -51,6 +51,7 @@ export type AppleIap = {
   initConnection(): Promise<boolean>;
   fetchProducts(a: { skus: string[]; type: "subs" }): Promise<AppleProduct[] | null | undefined>;
   requestPurchase(a: { request: { apple: { sku: string; appAccountToken: string; andDangerouslyFinishTransactionAutomatically: false } }; type: "subs" }): Promise<unknown>; // the dispatched purchase payload
+  restorePurchases?(): Promise<void>;
   getAvailablePurchases(options?: { onlyIncludeActiveItemsIOS?: boolean }): Promise<ApplePurchase[]>;
   finishTransaction(a: { purchase: ApplePurchase; isConsumable: boolean }): Promise<unknown>;
   purchaseUpdatedListener(l: (p: ApplePurchase) => void): { remove(): void };
@@ -94,10 +95,20 @@ export function applePriceLabel(p: AppleProduct): string {
   return recurring;
 }
 
+// Bound individual reads, never race an entire checkout: a late readiness reply must not start a payment.
+export async function appleRead<T>(read: Promise<T>, code: BillingError["code"] = "STORE_UNAVAILABLE", ms = BILLING_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([read, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new BillingError(code)), ms);
+    })]);
+  } finally { clearTimeout(timer); }
+}
+
 /** The offers the App Store actually returns for this storefront. A product Apple does not know is simply absent (nothing is guessed). */
 export async function loadAppleOffers(l: AppleIap = appleIap()): Promise<AppleOffer[]> {
-  if (!(await l.initConnection())) throw new BillingError("STORE_UNAVAILABLE");
-  const products = (await l.fetchProducts({ skus: IOS_PLANS.map((p) => p.id), type: "subs" })) ?? [];
+  if (!(await appleRead(l.initConnection()))) throw new BillingError("STORE_UNAVAILABLE");
+  const products = (await appleRead(l.fetchProducts({ skus: IOS_PLANS.map((p) => p.id), type: "subs" }))) ?? [];
   const out: AppleOffer[] = [];
   for (const plan of IOS_PLANS) {
     const p = products.find((x) => x.id === plan.id);
@@ -114,7 +125,7 @@ const usable = (p: ApplePurchase) => !!p.purchaseToken && known(p.productId) && 
 export async function loadCurrentAppleProduct(owner: string, l: AppleIap = appleIap()): Promise<string | null> {
   let purchases: ApplePurchase[];
   try {
-    purchases = await l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
+    purchases = await appleRead(l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }));
   } catch {
     throw new BillingError("STORE_UNAVAILABLE");
   }
@@ -251,41 +262,55 @@ async function appleCheckout(offer: AppleOffer, owner: string, getAccessToken: (
   return new Promise<AppleOutcome>((resolve) => {
     let done = false;
     let verifying = false;
+    let u: { remove(): void } | undefined;
+    let e: { remove(): void } | undefined;
+    // A native call can return null with no event. Never infer cancellation or payment from silence.
+    const noConfirmation = () => finish({ kind: "error", error: new BillingError("VERIFICATION_UNAVAILABLE") });
+    const timer = setTimeout(noConfirmation, 90_000);
+    let emptyResultTimer: ReturnType<typeof setTimeout> | undefined;
     const finish = (o: AppleOutcome) => {
       if (done) return;
       done = true;
-      u.remove();
-      e.remove();
+      clearTimeout(timer);
+      clearTimeout(emptyResultTimer);
       resolve(o);
+      u?.remove();
+      e?.remove();
     };
     const handle = async (p: ApplePurchase) => {
       if (done || verifying || !p || p.productId !== offer.id) return;
       if (p.purchaseState && p.purchaseState.toLowerCase() === "pending") return finish({ kind: "pending" });
       if (!p.purchaseToken) return finish({ kind: "error", error: new BillingError("REFUSED") });
       verifying = true;
+      clearTimeout(emptyResultTimer);
       try {
         const access = await getAccessToken();
         if (!access) return finish({ kind: "error", error: new BillingError("AUTH") });
         const verdict = await verify(p.purchaseToken, p.productId, access);
+        if (done) return;
         if (!(await getAccessToken())) return finish({ kind: "error", error: new BillingError("AUTH") });
         // Finished only once the server has recorded the transaction: an unfinished transaction is delivered again by StoreKit at the next launch.
-        if (recorded(verdict)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
+        if (recorded(verdict)) await appleRead(l.finishTransaction({ purchase: p, isConsumable: false })).catch(() => {});
         finish({ kind: "active", verdict });
       } catch (err) {
         finish({ kind: "error", error: err as Error });
       }
     };
-    const u = l.purchaseUpdatedListener((p) => { void handle(p); });
     const reportStoreError = (err: { code?: string; message?: string }) => { if (!verifying) finish(purchaseFailure(err)); };
-    const e = l.purchaseErrorListener(reportStoreError);
-    // The listener is the documented channel; the dispatched payload is handled too (same guard), so a missed event never leaves the
-    // sheet's caller waiting forever.
-    l.requestPurchase({ request: { apple: { sku: offer.id, appAccountToken: owner, andDangerouslyFinishTransactionAutomatically: false } }, type: "subs" })
-      .then((r) => {
-        const p = (Array.isArray(r) ? r[0] : r) as ApplePurchase | null | undefined;
-        if (p && typeof p === "object" && typeof p.productId === "string" && p.purchaseToken) void handle(p);
-      })
-      .catch(reportStoreError);
+    try {
+      u = l.purchaseUpdatedListener((p) => { void handle(p); });
+      e = l.purchaseErrorListener(reportStoreError);
+      l.requestPurchase({ request: { apple: { sku: offer.id, appAccountToken: owner, andDangerouslyFinishTransactionAutomatically: false } }, type: "subs" })
+        .then((r) => {
+          const p = (Array.isArray(r) ? r : [r]).find((item) => item?.productId === offer.id);
+          if (p) void handle(p);
+          // expo-iap 6.4.1 maps a nil native subscription result to []. Allow its separate event to arrive first.
+          else if (!done && !verifying && (r === null || Array.isArray(r))) emptyResultTimer = setTimeout(noConfirmation, 3_000);
+        })
+        .catch(reportStoreError);
+    } catch (err) {
+      reportStoreError(err as Error);
+    }
   });
 }
 
@@ -297,8 +322,12 @@ export async function restoreApple(getAccessToken: () => Promise<string | null>,
   checkouts++;
   try {
     if (!(await getAccessToken())) throw new BillingError("AUTH");
-    if (!(await l.initConnection())) throw new BillingError("STORE_UNAVAILABLE");
-    const purchases = ((await l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? []).filter(usable);
+    if (!(await appleRead(l.initConnection()))) throw new BillingError("STORE_UNAVAILABLE");
+    // Only an explicit restore may prompt the user to sign in to the App Store.
+    if (l.restorePurchases) await appleRead(l.restorePurchases(), "STORE_UNAVAILABLE", 90_000);
+    const available = await appleRead(l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }));
+    if (!Array.isArray(available)) throw new BillingError("STORE_UNAVAILABLE");
+    const purchases = available.filter(usable);
     let active = 0;
     let failed = 0;
     let test = 0;
@@ -309,7 +338,7 @@ export async function restoreApple(getAccessToken: () => Promise<string | null>,
         const v = await verify(p.purchaseToken as string, p.productId, access);
         if (!(await getAccessToken())) throw new BillingError("AUTH");
         if (v.active) active++;
-        if (recorded(v)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
+        if (recorded(v)) await appleRead(l.finishTransaction({ purchase: p, isConsumable: false })).catch(() => {});
       } catch (err) {
         // A subscription bought for another TITAN account, or without this account's id, is not ours to attach.
         if (transient(err)) throw err;
@@ -337,8 +366,8 @@ export async function recoverApplePurchases(
   if (appleCheckoutInFlight() || hasAccess === true) return 0;
   let recovered = 0;
   try {
-    if (!(await getAccessToken()) || !(await l.initConnection())) return 0;
-    const purchases = (await l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? [];
+    if (!(await getAccessToken()) || !(await appleRead(l.initConnection()))) return 0;
+    const purchases = (await appleRead(l.getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }))) ?? [];
     for (const p of purchases) {
       if (appleCheckoutInFlight()) break;
       if (!usable(p) || !sameAccount(p.appAccountToken, owner)) continue;
@@ -349,7 +378,7 @@ export async function recoverApplePurchases(
         const verdict = await verify(p.purchaseToken as string, p.productId, access);
         if (!(await getAccessToken())) break;
         if (verdict.active) recovered++;
-        if (recorded(verdict)) await l.finishTransaction({ purchase: p, isConsumable: false }).catch(() => {});
+        if (recorded(verdict)) await appleRead(l.finishTransaction({ purchase: p, isConsumable: false })).catch(() => {});
       } catch (err) {
         // The service is down or the session ended: the next foreground tries again. Any other refusal concerns this transaction only.
         if (transient(err)) break;

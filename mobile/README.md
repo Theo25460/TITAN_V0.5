@@ -12,7 +12,7 @@ alternatives : [docs/ADR-002-android-natif.md](docs/ADR-002-android-natif.md). P
 | `src/core/` | Façade typée, construction des séances (`session.ts`), cosmétiques, images RPG |
 | `src/data/` | Supabase (API), authentification, file d'envoi hors ligne, cache, hooks React Query |
 | `src/components/` | Design system Ascension natif (texte, boutons, cartes, graphiques, feuilles, toasts…) |
-| `src/screens/` | Écrans : accès, QG, séance, progrès, aventure, profil, communauté, réglages |
+| `src/screens/` | Écrans : accès, accueil, progrès, séance, aventure, communauté, profil, réglages |
 | `src/navigation/` | Pile native, onglets, liens `titan://` |
 | `e2e/` | Parcours Maestro sur émulateur + réplique locale du backend (CI) |
 | `plugins/` | Plugin de configuration : signature release par variables d'environnement |
@@ -40,7 +40,7 @@ fictives (`preview/`) : l'adresse `#World?id=aube`, `#QG&state=empty`, `#Onboard
 
 ```bash
 TITAN_PREVIEW=1 EXPO_OFFLINE=1 npx expo export --platform web --output-dir /tmp/preview
-node scripts/preview-shots.mjs /tmp/preview /tmp/shots QG "World?id=aube" "Progress|click=Tendances"
+node scripts/preview-shots.mjs /tmp/preview /tmp/shots QG "World?id=aube" "Progress?tab=stats|click=Tendances"
 PLAY_STORE=1 node scripts/preview-shots.mjs ...   # captures 1080×2160 pour la fiche Play
 ```
 

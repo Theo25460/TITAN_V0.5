@@ -121,7 +121,31 @@ begin
 end $$;
 reset role;
 
--- 3. Legacy bug report intake: bounded, intake defaults only.
+-- 3. Legacy bug report intake. R1: no client role writes there any more (nothing in the applications does); the bounds stay as a
+--    second line, proved below with the grant put back for the length of this rolled-back transaction.
+do $$
+declare r text; t text; refused boolean;
+begin
+  foreach r in array array['anon', 'authenticated'] loop
+    foreach t in array array['bug_reports', 'contact_messages'] loop
+      assert not has_table_privilege(r, format('public.%I', t), 'INSERT') and not has_any_column_privilege(r, format('public.%I', t), 'INSERT'),
+        format('%s cannot write %s directly', r, t);
+    end loop;
+    perform set_config('request.jwt.claims', case r when 'anon' then '{"role":"anon"}'
+      else json_build_object('sub', current_setting('titan.sa_a'), 'role', 'authenticated')::text end, true);
+    execute format('set local role %I', r);
+    refused := false;
+    begin insert into public.bug_reports(title, description) values ('Bouton inactif', 'Le bouton ne répond pas.');
+    exception when insufficient_privilege then refused := true; end;
+    assert refused, r || ' still writes bug_reports';
+    refused := false;
+    begin insert into public.contact_messages(name, email, subject, message) values ('QA', 'qa@example.test', 'Sujet', 'Message de contact de test.');
+    exception when insufficient_privilege then refused := true; end;
+    assert refused, r || ' still writes contact_messages';
+    reset role;
+  end loop;
+end $$;
+grant insert on public.bug_reports to anon, authenticated;
 set local role anon;
 select set_config('request.jwt.claims', '{"role":"anon"}', true);
 do $$
@@ -162,7 +186,5 @@ begin
   assert (select count(*) from public.bug_reports where title in ('Bouton inactif', 'Signalement d''un compte')) = 2, 'ordinary reports still arrive';
   assert exists (select 1 from pg_policy where polrelid = 'public.bug_reports'::regclass and polname = 'bug_reports_intake_bounds_v131' and not polpermissive and polcmd = 'a'),
     'the bounds are a restrictive INSERT policy';
-  assert has_table_privilege('anon', 'public.bug_reports', 'INSERT') and has_table_privilege('anon', 'public.contact_messages', 'INSERT'),
-    'the intake grants themselves are unchanged';
 end $$;
 rollback;

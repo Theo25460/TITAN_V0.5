@@ -58,18 +58,23 @@
     );
   }
 
+  /** The effort the server stored. A corrected session (revision above 1) is computed again from its corrected values, the corrected
+      duration before the one of its file, and keeps the XP it was granted: same rule as private.titan_update_training_session (mission
+      R4, 20261226040300), so the screens are right before and after that migration. */
   function effortOf(log) {
-    const meta = sportMeta(log.sport);
-    const fromServer = log.details?.effort;
-    if (fromServer && Number.isFinite(Number(fromServer.effort_minutes))) {
+    const meta = sportMeta(log.sport), details = log.details || {}, fromServer = details.effort;
+    const stored = Boolean(fromServer) && Number.isFinite(Number(fromServer.effort_minutes));
+    if (stored && !(Number(log.revision) > 1)) {
       return {
-        minutes: Number(fromServer.minutes),
+        minutes: Number(fromServer.minutes ?? fromServer.effort_minutes),
         estimated: !!fromServer.estimated,
         effortMinutes: Number(fromServer.effort_minutes),
         xp: Number(fromServer.xp),
       };
     }
-    return E().effort({ sport: log.sport, profile: meta.profile, unit: log.unit, val: log.val, details: log.details || {} });
+    const read = (d) => E().effort({ sport: log.sport, profile: meta.profile, unit: log.unit, val: log.val, details: d });
+    const declared = T()?.declared?.(log), e = read(declared ? { ...details, gpxStats: undefined, val2: declared } : details);
+    return { ...e, xp: stored ? Number(fromServer.xp) : read(details).xp };
   }
 
   /** Declared minutes when available, else the transparent estimate. */
@@ -81,6 +86,10 @@
   }
 
   const weekKey = (date) => F().dateKey(F().weekStart(date));
+  /** The session's own clock and day (js/training-store.js): the zone it was recorded in, never the one of the device reading it. */
+  const clock = (l) => (T()?.at ? T().at(l) : new Date(l.date));
+  /** The active days of a list, as YYYY-MM-DD: ten minutes of practice in the day, all sports together. */
+  const activeDays = (list) => T().activeDays(list, (l) => minutesOf(l).minutes);
 
   /* ---------- Cadence ---------- */
   /**
@@ -92,10 +101,10 @@
     // A YYYY-MM-DD pause is a local calendar date, not UTC midnight.
     const paused = new Set((pauses || []).map((p) => weekKey(typeof p === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p) ? `${p}T12:00:00` : p)));
     const days = new Map();
-    for (const l of activeLogs(logs, now)) {
-      const wk = weekKey(l.date);
+    for (const day of activeDays(activeLogs(logs, now))) {
+      const wk = weekKey(`${day}T12:00:00`);
       if (!days.has(wk)) days.set(wk, new Set());
-      days.get(wk).add(F().dateKey(l.date));
+      days.get(wk).add(day);
     }
     const current = F().weekStart(now);
     const weeks = [];
@@ -183,7 +192,7 @@
       g.minutes += m.minutes || 0;
       if (m.estimated) g.estimatedMinutes += m.minutes || 0;
       g.sessions++;
-      g.weeks.add(weekKey(l.date));
+      g.weeks.add(weekKey(clock(l)));
       if (!g.last || new Date(l.date) > new Date(g.last)) g.last = l.date;
       map.set(l.sport, g);
     }
@@ -213,10 +222,8 @@
   /* ---------- Weeks ---------- */
   function summarize(list) {
     const out = { sessions: 0, activeDays: 0, minutes: 0, estimatedMinutes: 0, distance: 0, effortMinutes: 0, xp: 0, bySport: {} };
-    const days = new Set();
     for (const l of list) {
       out.sessions++;
-      days.add(F().dateKey(l.date));
       const m = minutesOf(l);
       out.minutes += m.minutes || 0;
       if (m.estimated) out.estimatedMinutes += m.minutes || 0;
@@ -227,7 +234,7 @@
       s.sessions++;
       s.minutes += m.minutes || 0;
     }
-    out.activeDays = days.size;
+    out.activeDays = activeDays(list).size;
     out.minutes = Math.round(out.minutes);
     out.estimatedMinutes = Math.round(out.estimatedMinutes);
     out.effortMinutes = Math.round(out.effortMinutes);
@@ -240,24 +247,25 @@
     const from = monday.getTime();
     const to = F().addDays(monday, 7).getTime();
     return activeLogs(logs, now).filter((l) => {
-      const t = new Date(l.date).getTime();
+      const t = clock(l).getTime();
       return t >= from && t < to;
     });
   }
 
-  /** Records whose source session belongs to [from, to[ and beat a previous mark. */
+  /** Records set in [from, to[, read from the journal as it stood at `to`: a mark beaten since still belongs to its period. Each one is
+      either beaten (strictly better than the mark held before `from`, TitanInsights.beats) or a first mark (`first`): callers count
+      them apart, a first mark beats nothing. `to` = Infinity keeps only the marks that still stand. */
   function newRecords(logs, from, to, now = Date.now()) {
     if (!I()?.records) return [];
     const at = now instanceof Date ? now.getTime() : now;
-    const pool = activeLogs(logs, at);
-    const all = I().records(pool, "all", at);
-    const earlier = I().records(pool.filter((l) => new Date(l.date).getTime() < from), "all", at);
+    const when = (l) => clock(l).getTime();
+    const known = activeLogs(logs, at).filter((l) => when(l) < to);
+    const held = new Map(I().records(known.filter((l) => when(l) < from), "all", at).map((r) => [r.id, r]));
     const out = [];
-    for (const r of all) {
-      const t = new Date(r.log.date).getTime();
-      if (t < from || t >= to) continue;
-      const before = earlier.find((p) => p.id === r.id);
-      out.push({ ...r, previous: before || null, first: !before });
+    for (const r of I().records(known, "all", at)) {
+      const before = held.get(r.id) || null;
+      if (when(r.log) < from || (before && !I().beats(r, before))) continue;
+      out.push({ ...r, previous: before, first: !before });
     }
     return out.filter((r) => !r.first || r.kind === "strength" || r.kind === "climbing" || r.kind === "time");
   }
@@ -273,11 +281,11 @@
     const previous = [1, 2, 3, 4].map((k) => {
       const wFrom = F().addDays(start, -k * 7);
       const cutoff = current ? F().addDays(now, -k * 7).getTime() : F().addDays(wFrom, 7).getTime();
-      return summarize(weekLogs(logs, wFrom, now).filter((l) => new Date(l.date).getTime() <= cutoff));
+      return summarize(weekLogs(logs, wFrom, now).filter((l) => clock(l).getTime() <= cutoff));
     });
     const history = [1, 2, 3, 4].map((k) => summarize(weekLogs(logs, F().addDays(start, -k * 7), now)));
     // Weeks before the very first session are not "rest weeks": they are excluded from the baseline.
-    const firstAt = Math.min(...activeLogs(logs, now).map((l) => new Date(l.date).getTime()));
+    const firstAt = Math.min(...activeLogs(logs, now).map((l) => clock(l).getTime()));
     const withData = previous.filter((_, i) => Number.isFinite(firstAt) && F().addDays(start, -i * 7).getTime() > firstAt);
     const avg = (key) => (withData.length ? withData.reduce((n, w) => n + w[key], 0) / withData.length : null);
     const baseline = { sessions: avg("sessions"), minutes: avg("minutes"), distance: avg("distance"), weeks: withData.length, partial: current };
@@ -287,7 +295,7 @@
       .filter((g) => !g.archived_at && I()?.goalProgress)
       .map((g) => {
         const end = I().goalProgress(g, logs, new Date(to - 1));
-        const startState = I().goalProgress(g, logs.filter((l) => new Date(l.date).getTime() < from), new Date(from - 1));
+        const startState = I().goalProgress(g, logs.filter((l) => clock(l).getTime() < from), new Date(from - 1));
         return { goal: g, value: end.value, before: startState.value, ratio: end.ratio, complete: end.complete, completedThisWeek: end.complete && !startState.complete };
       })
       .filter((g) => g.value > g.before);
@@ -321,11 +329,11 @@
     const partial = weekKey(from) === weekKey(now);
     const inChapter = (date) => date >= from && date < end && date <= now;
     const journal = weekChapterLogs(activeLogs(logs, now), owner);
-    const rows = journal.filter((l) => inChapter(new Date(l.date)));
+    const rows = journal.filter((l) => clock(l) >= from && clock(l) < end && new Date(l.date) <= now);
     const previousStart = f.addDays(from, -7);
     const previousCutoff = partial ? f.addDays(now, -7) : from;
     const previous = journal.filter((l) => {
-      const date = new Date(l.date);
+      const date = clock(l);
       return date >= previousStart && date < from && date <= previousCutoff;
     });
     function measuredBySport(list) {
@@ -348,7 +356,7 @@
     const next = paused && partial ? { label: "Voir ma cadence", href: "/prevoir" }
       : rows.length || !partial ? { label: "Retrouver mon journal", href: "/journal" }
         : { label: "Enregistrer une séance", href: "/training" };
-    return { sessions: rows.length, activeDays: new Set(rows.map((l) => f.dateKey(l.date))).size, comparison, story, next };
+    return { sessions: rows.length, activeDays: activeDays(rows).size, comparison, story, next };
   }
 
   /* ---------- TITAN DNA ---------- */
@@ -362,7 +370,7 @@
       const meta = sportMeta(l.sport);
       const m = minutesOf(l).minutes || 0;
       families[meta.family] = (families[meta.family] || 0) + m;
-      const d = new Date(l.date);
+      const d = clock(l);
       const h = d.getHours();
       if (!(h === 12 && d.getMinutes() === 0)) slots[h < 11 ? "matin" : h < 14 ? "midi" : h < 18 ? "après-midi" : "soir"] += 1;
       weekdays[(d.getDay() + 6) % 7] += 1;
@@ -374,7 +382,7 @@
     const slotEntries = Object.entries(slots).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
     const dayNames = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
     const favDay = weekdays.some((n) => n > 0) ? dayNames[weekdays.indexOf(Math.max(...weekdays))] : null;
-    const weeks = new Set(list.map((l) => weekKey(l.date)));
+    const weeks = new Set(list.map((l) => weekKey(clock(l))));
     const sorted = list.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
     return {
       sessions: total.sessions,
@@ -456,7 +464,7 @@
     // What the athlete planned for today, until a session of that day exists.
     if (plan?.sport) {
       const todayKey = f.dateKey(now);
-      const doneToday = list.filter((l) => f.dateKey(l.date) === todayKey);
+      const doneToday = list.filter((l) => f.dateKey(clock(l)) === todayKey);
       if (!doneToday.length) {
         const label = sportMeta(plan.sport).label;
         const dayName = new Date(now).toLocaleDateString("fr-FR", { weekday: "long" });
@@ -474,9 +482,8 @@
     }
 
     // Recent records (last 7 days).
-    const recent = newRecords(logs, nowT - 7 * DAY, nowT + DAY, nowT).filter((r) => !r.first);
-    const fmtRecord = (r) =>
-      r.unit === "km" ? f.distance(r.value) : r.unit === "min" ? f.duration(r.value) : r.unit === "kg" ? f.weight(r.value) : `${r.value} ${r.unit}`.trim();
+    const recent = newRecords(logs, f.addDays(nowT, -7).getTime(), Infinity, nowT).filter((r) => !r.first);
+    const fmtRecord = (r) => f.recordValue(r.unit, r.value);
     const RECORD_WEIGHT = { time: 78, strength: 77, climbing: 77, distance: 74, duration: 55 };
     for (const r of recent.slice().sort((a, b) => (RECORD_WEIGHT[b.kind] || 60) - (RECORD_WEIGHT[a.kind] || 60)).slice(0, 2)) {
       const sport = sportMeta(r.sport).label;
@@ -718,7 +725,7 @@
     const weekday = (new Date(now).getDay() + 6) % 7;
     const habit = new Map();
     for (const l of list) {
-      if ((new Date(l.date).getDay() + 6) % 7 !== weekday) continue;
+      if ((clock(l).getDay() + 6) % 7 !== weekday) continue;
       habit.set(l.sport, (habit.get(l.sport) || 0) + 1);
     }
     const [sport, n] = [...habit.entries()].sort((a, b) => b[1] - a[1])[0] || [];
@@ -761,6 +768,7 @@
     cadence,
     masteryLevel,
     mastery,
+    activeDays,
     summarize,
     weekLogs,
     newRecords,

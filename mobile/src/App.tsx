@@ -8,9 +8,13 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import "./core";
 import { GpsAccountGuard } from "./components/GpsAccountGuard";
-import { DialogHost } from "./components/Dialog";
+import { ChoisirNom } from "./components/ChoisirNom";
+import { DialogHost, openRoute } from "./components/Dialog";
+import { OfflineVoice } from "./components/OfflineBanner";
 import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { AgeNotice } from "./components/AgeNotice";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { ToastProvider } from "./components/Toast";
 import { AuthProvider } from "./data/auth";
 import { IosAdsClock } from "./ads/IosAdsClock";
@@ -21,6 +25,7 @@ import "./lib/network";
 import "./lib/prefsLocal";
 import { linking } from "./navigation/linking";
 import { RootNavigator } from "./navigation/RootNavigator";
+import { spaceOfRoute } from "./theme/space";
 import { colors, fonts } from "./theme/tokens";
 import { LiveSync } from "./data/live";
 import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
@@ -66,12 +71,16 @@ export default function App() {
                 <IosAdsClock />
                 <GpsAccountGuard />
                 <LiveSync />
-                <ErrorBoundary>
+                <OfflineVoice />
+                <UpdateNotice />
+                <AgeNotice />
+                <ErrorBoundary screen={() => openRoute(navState.current)}>
                   <RootNavigator />
                 </ErrorBoundary>
               </NavigationContainer>
-              <DialogHost />
+              <DialogHost here={() => spaceOfRoute(openRoute(navState.current))} />
               <PickerHost />
+              <ChoisirNom />
             </ToastProvider>
           </AuthProvider>
         </PersistQueryClientProvider>

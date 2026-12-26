@@ -69,8 +69,8 @@ test("explain says the common goal, my part, the group, what is open, and never 
   assert.match(e.goal, /30 longueurs ensemble, soit 10 par membre/);
   assert.match(e.mine, /4 longueurs sur 10/);
   assert.match(e.group, /18 \/ 30 \(dont 2 grâce à la variété/);
-  assert.match(e.variety, /Acier, Souffle/);
-  assert.match(e.unlocked, /La halle des souffleurs · Le pont des enclumes/);
+  assert.match(e.variety, /Force, Endurance/);
+  assert.match(e.unlocked, /La halle des souffleurs, Le pont des enclumes/);
   assert.equal(e.next.name, "La porte du Colosse");
   const done = C.explain({ route: "aube", status: "summited", target: 20, camps: 4, me: { counted: 12, strand: true } });
   assert.match(done.unlocked, /Titre « Brin de l’Aube »/);
@@ -127,13 +127,13 @@ test("relay: the shared state names only who the server names, with a family lab
   assert.equal(waiting.label, "Transmettre le relais");
   assert.deepEqual(waiting.steps.map((s) => s.done), [false, false]);
   const own = C.relay({ relay: { status: "opened", hint: "own", can: null, opener: { name: "Moi", me: true, family: "technique" } } });
-  assert.equal(own.shared, "Tu as ouvert le passage (Prisme).");
+  assert.equal(own.shared, "Tu as ouvert le passage (Technique).");
   assert.equal(own.can, null, "the opener is never offered to receive their own relay");
   const other = C.relay({ relay: { status: "opened", hint: "confirm", can: "confirm", opener: { name: "Léa", me: false, family: "technique" } } });
-  assert.equal(other.shared, "Passage ouvert par Léa (Prisme). Le relais attend un autre membre.");
+  assert.equal(other.shared, "Passage ouvert par Léa (Technique). Le relais attend un autre membre.");
   assert.equal(other.label, "Confirmer le relais");
   const done = C.relay({ relay: { status: "confirmed", hint: "done", can: null, opener: { name: "Léa", me: false, family: "technique" }, receiver: { name: "Membre de la cordée", me: false, family: null } } });
-  assert.equal(done.shared, "Relais passé : Léa (Prisme) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
+  assert.equal(done.shared, "Relais passé : Léa (Technique) → Membre de la cordée. La Sentinelle laisse passer la cordée.");
   assert.match(done.mine, /À ton tour/);
   assert.equal(C.relay({ relay: { status: "opened", hint: "own", can: "hack" } }).can, null, "an unknown action is never offered");
   assert.deepEqual(C.relayResult({ changed: false }, "confirm").title, "Déjà fait");
@@ -229,7 +229,7 @@ test("suite: the next pace is never harder than what the group lived", () => {
   assert.equal(C.nextPace("reguliere", false), "douce");
   assert.equal(C.nextPace("douce", false), "douce");
   assert.equal(C.nextPace("inconnue", false), "douce");
-  assert.equal(C.itinerary({ route: "marees", pace: "douce", days: 14 }), "« La passe des Marées » · allure douce · 14 jours");
+  assert.equal(C.itinerary({ route: "marees", pace: "douce", days: 14 }), "« La passe des Marées », allure douce, 14 jours");
 });
 
 test("suite: proposals as the server sends them — answers offered, acceptances named under the rule, refusals counted only", () => {
@@ -245,14 +245,14 @@ test("suite: proposals as the server sends them — answers offered, acceptances
   assert.match(w.choice, /une acceptation à la fois/);
   const [p1, p2, p3] = w.proposals;
   assert.deepEqual(p1.actions.map((a) => a.action), ["accept", "decline"], "unknown answers are never offered");
-  assert.equal(p1.counts, "2 sur 5 ont accepté · 1 a décliné · 2 n’ont pas encore répondu");
+  assert.equal(p1.counts, "2 sur 5 ont accepté, 1 a décliné, 2 n’ont pas encore répondu");
   assert.equal(p1.accepted, "Ont accepté : Léa et 1 autre membre.");
   assert.equal(p1.by, "Proposée par Léa");
   assert.equal(p2.by, "Ta proposition");
   assert.deepEqual(p2.actions.map((a) => a.label), ["Retirer ma proposition"]);
   assert.equal(p3.by, "Repartie à 2");
-  assert.deepEqual(p3.actions.map((a) => a.label), ["S’encorder", "Décliner"]);
-  assert.match(p3.mine, /La cordée est partie : tu peux encore t’encorder ou décliner/);
+  assert.deepEqual(p3.actions.map((a) => a.label), ["Rejoindre", "Décliner"]);
+  assert.match(p3.mine, /La cordée est partie : tu peux encore la rejoindre ou décliner/);
   assert.doesNotMatch(JSON.stringify(w), /décliné par|a refusé :|pourquoi/i, "a refusal is never named or explained");
   assert.equal(C.suite({}), null);
   assert.equal(C.suiteResult({ changed: true, started: "n1" }, "accept").title, "La cordée repart");
@@ -273,11 +273,11 @@ test("suite: the story tells shareable steps and the group's decisions only; the
   ] }).map((l) => l.text);
   assert.deepEqual(lines, [
     "La cordée se forme à 5 sur « Les crêtes de l’Aube ».",
-    "Léa (Prisme) ouvre le passage de la Sentinelle.",
+    "Léa (Technique) ouvre le passage de la Sentinelle.",
     "Tu reçois le relais : la Sentinelle laisse passer la cordée.",
-    "2 camps atteints : Le gué des premiers pas · La terrasse des bergers.",
+    "2 camps atteints : Le gué des premiers pas, La terrasse des bergers.",
     "La cordée s’arrête à 52 / 80 longueurs. Ce qui est fait reste fait.",
-    "Sam propose « La passe des Marées » · allure douce · 14 jours — 3 acceptations, 1 refus, le groupe repart.",
+    "Sam propose « La passe des Marées », allure douce, 14 jours : 3 acceptations, 1 refus, le groupe repart.",
     "Le groupe repart à 2 sur « La passe des Marées », compteurs à zéro.",
   ], "an unknown event (a session) is never shown");
   assert.equal(C.follows({ follows: { route: "aube", summited: false, total: 52, target: 80, group: 5, proposedBy: { name: "Sam" } } }),

@@ -35,7 +35,7 @@ test("each state carries the facts and the existing recovery action that fits it
   assert.deepEqual(refused("42501").actions.map((a) => a.id), ["send", "discard"]);
   assert.deepEqual(S.describe({ item: item({ status: "error", deferred: true, reason: "trop ancienne" }) }).actions.map((a) => a.id), ["export"]);
   const confirmed = S.describe({ log: { syncStatus: "confirmed", client_event_id: "e1234567-aaaa", xp: 90, details: { serverReward: { xp: 90 } } } });
-  assert.deepEqual(confirmed.facts, [{ label: "Reçu du serveur", value: "+90 XP" }, { label: "Référence", value: "e1234567" }]);
+  assert.deepEqual(confirmed.facts, [{ label: "Reçu du compte", value: "+90 XP" }, { label: "Référence", value: "e1234567" }]);
   assert.deepEqual(confirmed.actions, []);
 });
 
@@ -47,4 +47,12 @@ test("only a refused session can be replaced by its correction", () => {
 
 test("the Android app ships this exact module", () => {
   assert.equal(readFileSync(new URL("../mobile/src/core/web/sync-state.js", import.meta.url), "utf8"), readFileSync(new URL("../js/core/sync-state.js", import.meta.url), "utf8"));
+});
+
+test("PRO-22 : aucun texte d'envoi ne parle de serveur", async () => {
+  const { readFileSync } = await import("node:fs");
+  for (const f of ["js/core/sync-state.js", "js/textes/fr.js"]) {
+    const dits = [...readFileSync(new URL(`../${f}`, import.meta.url), "utf8").matchAll(/"([^"\n]*)"/g)].map((m) => m[1]).filter((t) => /serveur|officiel/i.test(t));
+    assert.deepEqual(dits, [], f);
+  }
 });

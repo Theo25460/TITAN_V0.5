@@ -1,15 +1,18 @@
 /* React Query hooks: every key starts with [scope, owner] so cached data can never cross accounts. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useMemo } from "react";
 import { buildSession, toPayload, type SessionDraft } from "../core/session";
+import { routinesOf, type Routine } from "../core/routines";
 import type { Goal, Profile, TrainingLog } from "../core/types";
 import { isOnline } from "../lib/network";
 import { flushRoutes, pendingLinks } from "../lib/routeSync";
 import { flushLibraryRoutes } from "../lib/routeLibrary";
 import * as api from "./api";
 import { useOwner } from "./auth";
+import { beforeFirstSend } from "./depart";
 import { HistoryWindow, type Schedule } from "../core";
+import { Prochaine } from "../core/planning";
 import { historyViews } from "./history";
 import { coverageOf, setCoverage, useCoverage } from "./historyCoverage";
 import { saveLogsCache } from "./logsCache";
@@ -31,24 +34,32 @@ export const keys = {
   card: (o: string) => ["card", o] as const,
 };
 
+/* The reads several screens share. Written once, so that a screen that only looks at what is already on the phone (data/inbox.ts, the
+   portrait at the top of the tabs) names exactly the same read: it adds `enabled: false` and asks the server nothing. */
+export const profileQuery = (o: string) => queryOptions({ queryKey: keys.profile(o), queryFn: () => api.fetchProfile(o) });
+export const adventureQuery = (o: string) => queryOptions({ queryKey: keys.adventure(o), queryFn: () => api.fetchAdventure(o) });
+export const socialQuery = (o: string) => queryOptions({ queryKey: keys.social(o), queryFn: () => api.fetchSocial(o), staleTime: 30_000 });
+export const matchesQuery = (o: string) => queryOptions({ queryKey: ["session-matches", o, "recent"] as const, queryFn: () => api.sessionMatches(o), staleTime: 120_000 });
+
 export function useProfile() {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.profile(owner), queryFn: () => api.fetchProfile(owner) });
+  return useQuery(profileQuery(owner));
 }
 
-export type Prefs = { weeklyGoalSessions: number; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown> };
+export type Prefs = { /** Les jours visés ; null tant que la personne ne les a pas choisis (R8). */ weeklyGoalSessions: number | null; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, shared with the website; changed by data/routines.ts. */ routines: Routine[] };
 
 export function prefsOf(profile: Profile | null | undefined): Prefs {
   const u = (profile?.game_state?.user ?? {}) as Record<string, unknown>;
   const pauses = Array.isArray(u.cadencePauses) ? (u.cadencePauses as string[]).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) : [];
   const fav = Array.isArray(u.favoriteSports) ? (u.favoriteSports as string[]) : Array.isArray(u.preferredSports) ? (u.preferredSports as string[]) : [];
   return {
-    weeklyGoalSessions: Math.min(7, Math.max(1, parseInt(String(u.weeklyGoalSessions ?? 3), 10) || 3)),
+    weeklyGoalSessions: Prochaine.cible(u.weeklyGoalSessions),
     cadencePauses: pauses,
     favoriteSports: fav.filter((s) => typeof s === "string").slice(0, 12),
     schedule: (u.schedule && typeof u.schedule === "object" ? u.schedule : {}) as Prefs["schedule"],
     onboardedAt: typeof u.onboardedAt === "string" ? u.onboardedAt : u.onboardingComplete === true ? "legacy" : null,
     notifications: (u.notifications && typeof u.notifications === "object" ? u.notifications : {}) as Record<string, unknown>,
+    routines: routinesOf(u.gymRoutines),
   };
 }
 
@@ -160,7 +171,7 @@ export function useSaveGoal() {
 
 export function useAdventure() {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.adventure(owner), queryFn: () => api.fetchAdventure(owner), select: (s) => (s && s.owner === owner ? s : null) });
+  return useQuery({ ...adventureQuery(owner), select: (s) => (s && s.owner === owner ? s : null) });
 }
 
 export function useAtelier() {
@@ -168,9 +179,9 @@ export function useAtelier() {
   return useQuery({ queryKey: keys.atelier(owner), queryFn: () => api.fetchAtelier(owner) });
 }
 
-export function useSocial() {
+export function useSocial(enabled = true) {
   const owner = useOwner();
-  return useQuery({ queryKey: keys.social(owner), queryFn: () => api.fetchSocial(owner), staleTime: 30_000 });
+  return useQuery({ ...socialQuery(owner), enabled });
 }
 
 export function useCardSettings() {
@@ -181,6 +192,8 @@ export function useCardSettings() {
 /** Invalidate what a confirmed session changes: journal, XP/credits, campaign evidence, social progress. */
 export function invalidateAfterSession(qc: ReturnType<typeof useQueryClient>, owner: string) {
   for (const k of [keys.logs(owner), keys.profile(owner), keys.adventure(owner), keys.atelier(owner), keys.social(owner), keys.journey(owner)]) qc.invalidateQueries({ queryKey: k });
+  // Read again when the Aventure tab comes back in front, not now (data/periodicQuests.ts).
+  qc.invalidateQueries({ queryKey: ["periodic-quests", owner], refetchType: "none" });
 }
 
 /** Records a session: durable write on the device first, then sending. Resolves once the session is safe locally. */
@@ -205,7 +218,9 @@ export function useRecordSession() {
 }
 
 export function syncNow(qc: ReturnType<typeof useQueryClient>, owner: string) {
-  return flushQueue(owner, (eventId, receipt) => rememberReceipt(owner, eventId, receipt)).then((r) => {
+  // D3: the adventure starts by itself just before the first session is sent (data/depart.ts). It never fails and never waits more than six seconds.
+  const known = (qc.getQueryData<TrainingLog[]>(keys.logs(owner)) ?? []).some((l) => !l.archived_at && (!l.syncStatus || l.syncStatus === "confirmed"));
+  return beforeFirstSend(qc, owner, adventureQuery(owner), known).then(() => flushQueue(owner, (eventId, receipt) => rememberReceipt(owner, eventId, receipt))).then((r) => {
     if (r.sent > 0) invalidateAfterSession(qc, owner);
     // D1: the route lists (and every open route detail under the same prefix, with its full trace) are read again only when this
     // flush could have changed them: a route sent, one still waiting (its attempts moved), or a route-to-session link that was waiting.

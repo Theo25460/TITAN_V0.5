@@ -1,57 +1,66 @@
-/* AUD-18: keeps the local training reminders in step with the journal. Whenever the active days change (a session saved, synced
-   or edited) or the app comes back to the foreground on a new day, the next two weeks are re-planned so that no reminder rings on a
-   day already trained. Nothing happens for a person who never turned reminders on. */
+/* AUD-18: keeps what this phone will say in step with the account. Whenever the active days change (a session saved, synced or edited) or the
+   app comes back to the foreground on a new day, the next two weeks of reminders are re-planned so that none rings on a day already trained.
+   The letters to oneself are planned again from the server (R8), and the reminder of a planned session leaves with it. Nothing happens for a
+   person who never turned anything on, and nothing is ever asked here. */
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Notifications from "expo-notifications";
 import { useEffect, useMemo, useState } from "react";
 import { AppState } from "react-native";
-import { applyReminders, DEFAULT_REMINDERS, localDayOf, type ReminderSettings, type WeekStats } from "../lib/reminders";
-import { Progress, Questions, Sports } from "../core";
-import { comebackDates, plannedFor } from "../lib/habits";
-import { readIntention } from "../lib/intention";
-import { ownerKey, readJSON } from "../lib/storage";
+import { Prochaine } from "../core/planning";
+import type { Schedule } from "../core";
+import { quand, rappelQuery, retirerRappel } from "../lib/rappelSeance";
+import { localDayOf, planLetters, planSession, readReminders } from "../lib/reminders";
+import { deviceZone } from "../lib/weekPlan";
 import { useOwner } from "./auth";
-import { useLogs, usePrefs } from "./hooks";
+import { capsulesQuery } from "./capsules";
+import { prefsOf, useLogs, useProfile } from "./hooks";
+import { useReminderPlan } from "./reminderPlan";
 
 export function ReminderSync() {
-  const owner = useOwner();
-  const { active } = useLogs();
-  const prefs = usePrefs();
-  const target = prefs.weeklyGoalSessions;
-  // The seven days only: a decision of the week (V1.7.2, schedule.weeks) does not re-plan the reminders.
-  const scheduleKey = JSON.stringify(["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].map((k) => prefs.schedule?.[k] ?? null));
-  const lastSession = useMemo(() => active.reduce((m, l) => Math.max(m, new Date(l.date).getTime() || 0), 0), [active]);
-  // AUD-47: this week's figures, for the Monday recap planned now and re-planned after every session.
-  const week = useMemo<WeekStats | null>(() => {
-    const cur = Questions.weeklySeries(Progress.activeLogs(active), { weeks: 1 }).find((w) => w.current);
-    return cur ? { sessions: cur.sessions, minutes: Math.round(cur.minutes), activeDays: cur.activeDays } : null;
-  }, [active]);
-  const weekKey = week ? `${week.sessions}:${week.minutes}:${week.activeDays}` : "none";
+  const owner = useOwner(), garde = useQueryClient();
+  const profile = useProfile().data, journal = useLogs();
+  const prefs = useMemo(() => prefsOf(profile), [profile]);
   const [today, setToday] = useState(() => localDayOf(new Date()));
+  // Without the permission of the phone nothing would ring: the letters are not even asked for.
+  const [allowed, setAllowed] = useState(false);
   useEffect(() => {
+    const look = () => { void Notifications.getPermissionsAsync().then((p) => setAllowed(p?.granted === true), () => {}); };
+    look();
     const sub = AppState.addEventListener("change", (s) => {
-      if (s === "active") setToday(localDayOf(new Date()));
+      if (s !== "active") return;
+      setToday(localDayOf(new Date()));
+      look();
     });
     return () => sub.remove();
   }, []);
-  // Only the days from today on matter; the key changes only when one of them gains or loses a session.
-  // From the Monday of this week: earlier days of the week shape what the reminder says (AUD-32), later ones skip a reminder.
-  const monday = useMemo(() => { const t = new Date(`${today}T12:00:00`); t.setDate(t.getDate() - ((t.getDay() + 6) % 7)); return localDayOf(t); }, [today]);
-  const key = useMemo(() => [...new Set(active.map((l) => localDayOf(l.date)).filter((d) => d >= monday))].sort().join(","), [active, monday]);
+
+  const plan = useReminderPlan(today), account = JSON.stringify(prefs.notifications), known = Boolean(profile);
   useEffect(() => {
     let alive = true;
-    readJSON<ReminderSettings>(ownerKey("reminders", owner), DEFAULT_REMINDERS)
-      .then(async (s) => {
-        if (!alive || (!s.training && !s.weeklyRecap)) return;
-        const intention = await readIntention(owner);
-        return applyReminders(s, {
-          activeDays: new Set(key ? key.split(",") : []), weekTarget: target, week,
-          habits: { planned: (day) => plannedFor(prefs.schedule ?? {}, day, Sports.label), intention, comeback: comebackDates(active) },
-        });
-      })
+    readReminders(owner, known ? (JSON.parse(account) as Record<string, unknown>) : null)
+      .then((s) => (alive && (s.training || s.weeklyRecap) ? plan.apply(s) : undefined))
       .catch(() => {});
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [owner, key, today, target, weekKey, scheduleKey, lastSession]);
+  }, [plan.key, account, known]);
+
+  const letters = useQuery({ ...capsulesQuery(owner), staleTime: 12 * 3600_000, enabled: allowed }).data;
+  useEffect(() => {
+    // The one of today has already arrived for the server: until nine, its notification still waits.
+    if (allowed && letters) void planLetters([...letters.waiting, ...letters.delivered.filter((l) => !l.opened)]).catch(() => {});
+  }, [allowed, letters, today]);
+
+  const rappel = useQuery(rappelQuery(owner)).data, sait = Boolean(profile && journal.data);
+  const tient = useMemo(() => {
+    if (!rappel || !sait) return true;
+    return Prochaine.avenir(prefs.schedule as Schedule, journal.active, { today, zone: deviceZone(), pauses: prefs.cadencePauses }).some((p) => p.id === rappel.id);
+  }, [rappel, sait, prefs, journal.active, today]);
+  useEffect(() => {
+    if (!rappel) return;
+    if (!tient || rappel.jour < today) void retirerRappel(garde, owner).catch(() => {});
+    else if (quand(rappel).getTime() > Date.now()) void planSession({ at: quand(rappel), title: rappel.titre }).catch(() => {});
+  }, [rappel, tient, today, garde, owner]);
   return null;
 }

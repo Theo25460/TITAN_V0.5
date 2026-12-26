@@ -67,7 +67,7 @@ test("the coach sees which sessions were accepted, declined or are to discuss", 
   const w3 = P.session(byKey(FX.plan_answered, "w3-sat"), "coach");
   assert.equal(w3.label, "À discuter");
   assert.equal(w3.discuss, "Je préfère des côtes ce samedi-là");
-  assert.equal(w3.text, "Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là ». Tu peux la modifier ; il peut toujours l’accepter ou la décliner.");
+  assert.equal(w3.text, "Le sportif souhaite en discuter : « Je préfère des côtes ce samedi-là ». Tu peux la modifier ; l’accepter ou la décliner reste possible.");
   assert.equal(P.session(byKey(FX.plan_answered, "w4-thu"), "coach").label, "Déclinée");
   const answers = FX.answer.results.map((r) => P.answerText(r));
   assert.equal(answers.filter((t) => t === "Acceptée").length, 9);
@@ -107,15 +107,15 @@ test("two weeks later: week 1 played, week 2 current; shifting week 2 keeps the 
   assert.deepEqual(v.effects.map((e) => `${e.key}:${e.effect}`), ["w2-tue:kept_done", "w2-sat:change_proposed", "w2-thu:change_proposed"]);
   assert.equal(v.effects[0].text, "Faite et liée à une séance : conservée telle quelle.");
   assert.equal(v.effects[1].text, "Acceptée : le changement attend sa réponse, la version acceptée reste en vigueur.");
-  assert.equal(v.counts, "2 changement(s) proposé(s) au sportif · 1 conservée(s)");
+  assert.equal(v.counts, "2 changements proposés au sportif · 1 conservée");
   assert.equal(v.note, "Déplacement pro dimanche");
   assert.equal(FX.revise_week.version, 3);
   assert.equal(FX.revise_week_again.already, true, "the same op_id replays the version, nothing more");
   assert.equal(FX.revise_week_again.version, 3);
   assert.deepEqual(FX.plan_week.versions.map((x) => P.version(x).text), [
     "Envoyé : 11 séances, 4 adaptations du modèle",
-    "Une séance modifiée : 1 mise(s) à jour (« Côtes comme demandé »)",
-    "Semaine 2 décalée de 2 jours : 2 changement(s) proposé(s), 1 faite(s) conservée(s) (« Déplacement pro dimanche »)",
+    "Une séance modifiée : 1 mise à jour (« Côtes comme demandé »)",
+    "Semaine 2 décalée de 2 jours : 2 changements proposés, 1 faite conservée (« Déplacement pro dimanche »)",
   ]);
 });
 
@@ -150,7 +150,7 @@ test("pause, revocation and closing: read-only, the athlete keeps her own sessio
   assert.equal(revoked.state, "sent");
   assert.equal(FX.close.plan.state, "closed");
   assert.equal(P.head(FX.close.plan).stateLabel, "Clos");
-  assert.match(P.version(FX.plan_closed.versions.at(-1)).text, /^Cycle clos : \d+ acceptée\(s\), 2 liée\(s\)/);
+  assert.match(P.version(FX.plan_closed.versions.at(-1)).text, /^Cycle clos : \d+ acceptées, 2 liées/);
   assert.equal(FX.athlete_closed.plans[0].versions.length, 5, "the athlete reads every version (sent, three revisions, closing)");
 });
 

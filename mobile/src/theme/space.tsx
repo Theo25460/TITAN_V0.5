@@ -5,14 +5,14 @@ import { spaces, type SpaceId, type SpaceTheme } from "./tokens";
    chip, the links. A screen pushed on the stack keeps the colour of the space it was opened from by its route, so a person always
    knows where they are: lime is « I record », azure is « I measure », moss is the adventure, chalk is me, coral is the others. */
 const ROUTE_SPACE: Record<string, SpaceId> = {
-  QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg", Tour: "qg",
-  Record: "seance", SessionForm: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance",
-  Progress: "progres", Journal: "progres", Records: "progres", Career: "progres", Goals: "progres", Plan: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
-  Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure",
+  QG: "qg", Tabs: "qg", Welcome: "qg", Login: "qg", Signup: "qg", Forgot: "qg", Onboarding: "qg",
+  Record: "seance", NewSession: "seance", AllSports: "seance", SessionForm: "seance", Routines: "seance", GpsRecord: "seance", LiveSession: "seance", SessionResult: "seance", SessionEdit: "seance", Routes: "seance", Route: "seance", Pending: "seance", RoutePlanner: "seance", Places: "seance", ShareStory: "seance",
+  Progress: "progres", Journal: "progres", Records: "progres", Measure: "progres", RecordPage: "progres", Compare: "progres", Analyse: "progres", Discipline: "progres", Moments: "progres", Goals: "progres", Plan: "progres", Programmes: "progres", ProgrammeNouveau: "progres", Programme: "progres", Comparaison: "progres", SessionDetail: "progres", Retro: "progres", Steps: "progres",
+  Adventure: "aventure", World: "aventure", Sentiers: "aventure", Camp: "aventure", Carnet: "aventure", Rencontres: "aventure",
   Profile: "profil", Atelier: "profil", PublicCard: "profil", Capsules: "profil", Settings: "profil", Account: "profil", Privacy: "profil", Notifications: "profil", Sports: "profil",
-  Help: "profil", Guide: "profil", HealthConnect: "profil", Sources: "profil", WebHub: "profil", Garmin: "profil", Feedback: "profil", Legal: "profil", About: "profil", TitanPlus: "profil",
+  Help: "profil", HealthConnect: "profil", Sources: "profil", Garmin: "profil", Feedback: "profil", Legal: "profil", About: "profil", TitanPlus: "profil",
   DeleteAccount: "profil", SaveAccount: "profil", HistoryImport: "profil",
-  Community: "cercle", Events: "cercle", CommunityTab: "cercle", JournalTab: "progres", Fonctions: "qg",
+  Community: "cercle", Friends: "cercle", Team: "cercle", Club: "cercle", Cordee: "cercle", Inbox: "qg", MyCoach: "cercle", Coach: "cercle", CoachTalk: "cercle", Password: "profil", DataExport: "profil", Language: "profil", WeekGoal: "profil",
 };
 
 export function spaceOfRoute(name: string | undefined): SpaceTheme {
@@ -25,5 +25,5 @@ export function SpaceProvider({ space, children }: { space: SpaceTheme | SpaceId
   return <SpaceContext.Provider value={typeof space === "string" ? spaces[space] : space}>{children}</SpaceContext.Provider>;
 }
 
-/** The space the component is drawn in (the QG's cyan outside any screen: dialogs, toasts). */
+/** The space the component is drawn in (the cyan of Accueil outside any screen: dialogs, toasts). */
 export const useSpace = () => useContext(SpaceContext);

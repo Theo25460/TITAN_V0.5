@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 237 fichiers physiques, 19 familles en code, 343 glyphes, 260 entrées sport du catalogue hors ligne et 229 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 278 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 327 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,15 +9,15 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 24 | 545843 | 545843 |
+| brand | 68 | 1851839 | 1851839 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 5 | 350839 | 350839 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 15 | 6257727 | 0 |
-| subscription | 4 | 154842 | 154842 |
-| typography | 11 | 563599 | 563599 |
+| store-listing | 9 | 5039884 | 0 |
+| subscription | 6 | 214604 | 214604 |
+| typography | 12 | 604239 | 604239 |
 | world-map-decoration | 1 | 28400 | 28400 |
 | worlds | 18 | 2480758 | 2480758 |
 
@@ -36,10 +36,8 @@ Le builder public écarte les originaux avatar, mob et boss lorsqu’un WebP exi
 | crest-web | ranks, badges | `js/app/crest.js` |
 | crest-native | ranks, badges | `mobile/src/components/Crest.tsx` |
 | profile | badges, avatars | `js/app/profil.js` |
-| world-map-native | worlds, beacons, fog | `mobile/src/components/WorldPathMap.tsx` |
 | world-web | worlds, beacons, guardians | `js/app/aventure.js` |
 | journey-web | worlds, fog, beacons | `js/app/journey.js` |
-| journey-native | worlds, fog, beacons | `mobile/src/components/JourneyCard.tsx` |
 | notification-channels | notifications | `mobile/src/lib/notificationChannels.ts` |
 | avatar-native | avatars | `mobile/src/components/Avatar.tsx` |
 | brand-native | brand, auth, menu | `mobile/src/components/Brand.tsx` |
@@ -75,11 +73,11 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
 | `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
-| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | retain |
-| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | retain |
+| `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | fix |
+| `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | fix |
 | `assets/objects/coffre-tactique-96.webp` | brand | 3630 | 96×96 | fix |
-| `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | retain |
-| `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | retain |
+| `assets/objects/relique-maitrise-256.webp` | brand | 26090 | 256×256 | fix |
+| `assets/objects/relique-maitrise-512.webp` | brand | 74324 | 512×512 | fix |
 | `assets/objects/relique-maitrise-96.webp` | brand | 6306 | 96×96 | fix |
 | `assets/objects/sceau-exploration-256.webp` | brand | 21422 | 256×256 | retain |
 | `assets/objects/sceau-exploration-512.webp` | brand | 65432 | 512×512 | fix |
@@ -132,14 +130,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
 | `css/fonts/archivo-latin-variable.woff2` | typography | 90104 | sans dimension raster | retain |
 | `css/fonts/remixicon.woff2` | typography | 143720 | sans dimension raster | retain |
-| `docs/play-store/README.md` | store-listing | 4879 | sans dimension raster | fix |
+| `docs/play-store/README.md` | store-listing | 3827 | sans dimension raster | fix |
 | `docs/play-store/feature-graphic-1024x500.png` | store-listing | 353883 | 1024×500 | fix |
-| `docs/play-store/phone-01-qg.png` | store-listing | 171459 | 1080×1920 | fix |
-| `docs/play-store/phone-02-seance.png` | store-listing | 185815 | 1080×1920 | fix |
-| `docs/play-store/phone-03-stats.png` | store-listing | 205243 | 1080×1920 | fix |
-| `docs/play-store/phone-04-aventure.png` | store-listing | 1215228 | 1080×1920 | fix |
-| `docs/play-store/phone-05-journal.png` | store-listing | 234860 | 1080×1920 | fix |
-| `docs/play-store/phone-06-records.png` | store-listing | 169892 | 1080×1920 | fix |
 | `favicon.ico` | brand | 1335 | 48×48 | retain |
 | `image/apple-touch-icon.png` | brand | 2447 | 180×180 | retain |
 | `image/avatar/avatar_1.png` | avatars | 4386874 | 1600×1600 | retain |
@@ -253,6 +245,52 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
 | `image/og-titan.jpg` | public-auth-hero | 96943 | 1200×630 | retain |
+| `image/produit/accueil-petite.webp` | brand | 40890 | 760×834 | retain |
+| `image/produit/accueil.webp` | brand | 58434 | 1240×1360 | retain |
+| `image/produit/accueilConnecte-petite.webp` | brand | 27396 | 440×722 | retain |
+| `image/produit/accueilConnecte.webp` | brand | 48730 | 780×1280 | retain |
+| `image/produit/accueilDe-petite.webp` | brand | 38724 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 59258 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 36788 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 59022 | 1240×1360 | fix |
+| `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
+| `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
+| `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
+| `image/produit/coach.webp` | subscription | 39954 | 780×1280 | retain |
+| `image/produit/communaute-petite.webp` | brand | 19538 | 440×722 | retain |
+| `image/produit/communaute.webp` | brand | 39080 | 780×1280 | retain |
+| `image/produit/course-petite.webp` | brand | 15454 | 440×722 | retain |
+| `image/produit/course.webp` | brand | 29378 | 780×1280 | retain |
+| `image/produit/defis-petite.webp` | brand | 19530 | 440×722 | retain |
+| `image/produit/defis.webp` | brand | 39034 | 780×1280 | retain |
+| `image/produit/escalade-petite.webp` | brand | 15430 | 440×722 | retain |
+| `image/produit/escalade.webp` | brand | 29554 | 780×1280 | retain |
+| `image/produit/monCoach-petite.webp` | brand | 18552 | 440×722 | retain |
+| `image/produit/monCoach.webp` | brand | 36042 | 780×1280 | retain |
+| `image/produit/muscu-petite.webp` | brand | 15510 | 440×722 | retain |
+| `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
+| `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
+| `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
+| `image/produit/profil-petite.webp` | brand | 18092 | 440×722 | retain |
+| `image/produit/profil.webp` | brand | 38368 | 780×1280 | retain |
+| `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
+| `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
+| `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
+| `image/produit/reglagesDe.webp` | brand | 42022 | 780×1280 | fix |
+| `image/produit/reglagesEn-petite.webp` | brand | 18820 | 440×722 | fix |
+| `image/produit/reglagesEn.webp` | brand | 39014 | 780×1280 | fix |
+| `image/produit/saisie-petite.webp` | brand | 10086 | 440×722 | retain |
+| `image/produit/saisie.webp` | brand | 19296 | 780×1280 | retain |
+| `image/produit/saisieDe-petite.webp` | brand | 9960 | 440×722 | fix |
+| `image/produit/saisieDe.webp` | brand | 19656 | 780×1280 | fix |
+| `image/produit/saisieEn-petite.webp` | brand | 9798 | 440×722 | fix |
+| `image/produit/saisieEn.webp` | brand | 19168 | 780×1280 | fix |
+| `image/produit/seances-petite.webp` | brand | 19734 | 440×722 | retain |
+| `image/produit/seances.webp` | brand | 38928 | 780×1280 | retain |
+| `image/produit/statistiques-petite.webp` | brand | 18574 | 440×722 | retain |
+| `image/produit/statistiques.webp` | brand | 35142 | 780×1280 | retain |
+| `image/produit/velo-petite.webp` | brand | 14596 | 440×722 | retain |
+| `image/produit/velo.webp` | brand | 28332 | 780×1280 | retain |
 | `image/shop/titan-plus-v89.webp` | subscription | 143870 | 1844×853 | fix |
 | `image/titan-coach-logo.svg` | subscription | 4404 | 1024×1024 | fix |
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
@@ -265,14 +303,15 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/brand/notification.png` | notifications | 1382 | 96×96 | retain |
 | `mobile/assets/brand/relief.png` | brand | 180158 | 1200×900 | retain |
 | `mobile/assets/brand/splash-mark.png` | brand | 18018 | 1024×1024 | retain |
-| `mobile/assets/fonts/TitanDisplay-Bold.ttf` | typography | 40768 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40648 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanDisplay-Bold.ttf` | typography | 40620 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanDisplay-Heavy.ttf` | typography | 40624 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanFigure-Bold.ttf` | typography | 40456 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanFigure-Light.ttf` | typography | 40448 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Bold.ttf` | typography | 40696 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-ExtraBold.ttf` | typography | 40740 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanText-Medium.ttf` | typography | 40808 | sans dimension raster | retain |
 | `mobile/assets/fonts/TitanText-Regular.ttf` | typography | 40796 | sans dimension raster | retain |
-| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40720 | sans dimension raster | retain |
+| `mobile/assets/fonts/TitanText-SemiBold.ttf` | typography | 40724 | sans dimension raster | retain |
 | `mobile/assets/fonts/archivo-OFL.txt` | typography | 4503 | sans dimension raster | fix |
 | `mobile/assets/rank/champion-256.webp` | ranks | 20294 | 256×256 | retain |
 | `mobile/assets/rank/champion-512.webp` | ranks | 55180 | 512×512 | retain |
@@ -303,13 +342,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/rpg/scout-s.webp` | avatars | 10936 | 192×192 | retain |
 | `mobile/assets/rpg/sentinel-s.webp` | avatars | 8926 | 192×192 | retain |
 | `mobile/assets/rpg/valley-small.webp` | worlds | 83722 | 800×450 | retain |
-| `mobile/docs/play-store/README.md` | store-listing | 1174 | sans dimension raster | fix |
-| `mobile/docs/play-store/phone-01-qg.png` | store-listing | 767035 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-02-apres-seance.png` | store-listing | 136127 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-03-tes-questions.png` | store-listing | 195028 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-04-monde.png` | store-listing | 856811 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 1570677 | 1080×2160 | fix |
-| `mobile/docs/play-store/phone-06-records.png` | store-listing | 189616 | 1080×2160 | fix |
+| `mobile/docs/play-store/README.md` | store-listing | 1593 | sans dimension raster | fix |
+| `mobile/docs/play-store/phone-01-accueil.png` | store-listing | 1063337 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-02-seance.png` | store-listing | 80919 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-03-statistiques.png` | store-listing | 132566 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-04-records.png` | store-listing | 117701 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-05-aventure.png` | store-listing | 3093621 | 1080×2160 | fix |
+| `mobile/docs/play-store/phone-06-communaute.png` | store-listing | 192437 | 1080×2160 | fix |
 
 ## Contrôles de rendu restant ouverts
 

@@ -108,7 +108,7 @@ test("validation: notes and check-ins are never ticked for the athlete; a note g
   assert.equal(v.share.measures.length, 6);
   assert.deepEqual(v.decisions, [{ key: "d1", answer: "approve" }, { key: "d2", answer: "decline" }, { key: "d3", answer: "approve" }]);
   assert.equal(v.preview_key, p.preview_key);
-  assert.match(CY.shareSummary(p, c), /^Ton coach verra : 6 mesure\(s\) sur 8, 2 notes, 1 check-in\./);
+  assert.match(CY.shareSummary(p, c), /^Ton coach verra : 6 mesures sur 8, 2 notes, 1 point de la semaine\./);
   // A later validation starts from what was validated last.
   const again = CY.choices(FX.report_ines_withdrawn.proposal);
   assert.equal(again.measures["w1-thu"], false);
@@ -127,7 +127,7 @@ test("retracted: gone from the hosted version and the next file; the earlier fil
   assert.equal(CY.retractedLine(after.retracted[0]).startsWith("une note · retiré le "), true);
   const log = FX.report_ines_retracted.exports.map(CY.exportLine);
   assert.equal(log.length, 3);
-  assert.match(log[2], /^Ton coach · .* · version 1 · 7 mesure\(s\), 2 note\(s\), 1 check-in\(s\)$/);
+  assert.match(log[2], /^Ton coach · .* · version 1 · 7 mesures, 2 notes, 1 point de la semaine$/);
   assert.match(log[0], /^Toi · /);
   assert.equal(FX.report_retracted.exports, undefined, "the log belongs to the athlete");
 });

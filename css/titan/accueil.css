@@ -1,0 +1,88 @@
+/* TITAN · L'Accueil (HUMAN DESIGN III, lot L4). Le tableau du monde s'assombrit et se fond dans la nuit ; la semaine se lit dessus.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+.ac-main { position: relative; isolation: isolate; }
+.asc .ac-tete { position: static; }
+.ac-tete > h1 { flex: 1 1 auto; }
+.ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; opacity: .55; mask-image: linear-gradient(var(--fond) 45%, transparent); }
+
+.ac { display: grid; gap: var(--m-section); }
+.ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
+.ac [data-partie]:empty, .ac-suite[data-vide] { display: none; }
+.ac-haut { display: grid; gap: 16px; margin-bottom: -12px; }
+.ac-cote { display: grid; gap: 20px; }
+
+/* ---------- La semaine ---------- */
+.ac-chiffres { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.ac-jours { min-height: var(--m-cible); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+.ac-temps { display: flex; flex-direction: column; margin: 0 0 6px; text-align: end; }
+.ac-premier { margin: 0 0 8px; text-align: end; }
+@media (max-width: 999.98px) { .ac-chiffres > :is(.ac-temps, .ac-premier) { flex: 1 1 min-content; } }
+.ac-habitude { margin: 8px 0 0; }
+.ac-crete { display: block; margin-inline: calc(-1 * var(--pad)); padding-inline: 2px; color: inherit; }
+.ac-crete > .gr { display: block; }
+.ac-crete .gr-dessin { display: block; }
+.ac-crete .gr-x { display: block; }
+.ac-haut:has(.ac-crete.vide) { margin-top: 36px; }
+.ac-crete.vide { height: 96px; padding: 0; }
+.ac-crete.vide svg { width: 100%; height: 100%; }
+.ac-crete.vide path { fill: none; stroke: var(--encre); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.ac-crete.vide .promis { stroke-dasharray: 6 5; }
+
+/* Texte agrandi : « 3 jours sur 4 » grandit jusqu'au bord du téléphone, pas au-delà. */
+@media (max-width: 699.98px) { .ac-jours .t-tres-grand-chiffre small { font-size: min(var(--t-28), calc(13vw - 6px)); } }
+
+/* ---------- Aujourd'hui ---------- */
+.ac-quoi { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.ac-quoi > .c { flex: 1; min-width: 0; }
+.ac-quoi p, .ac-quoi h2 { margin: 0; }
+.ac-quoi > .sp { width: 44px; height: 44px; border-radius: var(--r-moyen); background: var(--fond); }
+.ac-premiere { display: grid; gap: 10px; }
+.ac-premiere > :is(h2, p) { margin: 0; }
+.ac-premiere > p { margin-block: -6px 6px; }
+.ac-reunir { display: grid; gap: 8px; justify-items: start; }
+.ac-reunir > :is(h2, p) { margin: 0; }
+
+/* Une question, des réponses en une touche (R8). */
+.ac-question { display: grid; gap: 12px; }
+.ac-question > :is(h2, p) { margin: 0; }
+.titan .ac-question .puce { color: var(--encre); text-decoration: none; }
+.titan .ac-posee > button.c:not(.bt) { min-height: var(--m-cible); justify-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+/* La séance prévue est la première rangée de la liste qui suit. */
+.ac-cote > :has(> .ac-posee) { margin-bottom: -20px; border-bottom: 1px solid var(--trait); }
+
+/* ---------- Objectif, aventure, séances, ami ---------- */
+.ac-monde { width: 56px; height: 56px; flex: none; border-radius: var(--r-moyen); object-fit: cover; }
+.ac-suite > * + * > .lig { border-top: 1px solid var(--trait); }
+.ac-suite > [data-partie="objectif"]:empty + * > .lig { border-top: 0; }
+.ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.ac-dernieres h2 { margin: 0; }
+.ac [data-partie="dernieres"]:has(> .seule) { margin-top: -12px; }
+.ac-tout { display: inline-flex; align-items: center; min-height: var(--m-cible); color: var(--encre-2); font: 650 var(--t-14)/1.3 var(--police); }
+.ac-ami .deux { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ac-ami > .lig > a.c { min-height: var(--m-cible); justify-content: center; color: inherit; }
+
+/* Deux colonnes dès 1 000 px (NAV-21) ; plus de place à partir de 1 100 px, quand la colonne de navigation s'ouvre. */
+@media (min-width: 1000px) {
+  .ac-main { --colonne: 340px; --entre: 40px; }
+  .ac { grid-template-columns: minmax(0, 1fr) var(--colonne); grid-template-rows: auto 1fr; gap: 32px var(--entre); align-items: start; }
+  .ac-haut { grid-area: 1 / 1; margin-bottom: 0; }
+  .ac-cote { grid-area: 1 / 2 / span 2; }
+  .ac > [data-partie="dernieres"] { grid-area: 2 / 1; }
+  .ac-cote > [data-partie="aujourdhui"] { order: -1; }
+  /* Sans bloc pour aujourd'hui, les jours descendent sous le tableau, là où ils se lisent. */
+  .ac-cote[data-sans-bloc] { padding-top: 64px; }
+  .ac-cote > [data-partie="ami"]:not(:empty) { margin-top: -20px; border-top: 1px solid var(--trait); }
+  .ac-crete { margin-inline: 0; padding-inline: 0; }
+  .ac-chiffres { justify-content: flex-start; gap: 32px; }
+  .ac-temps { text-align: start; }
+  .ac-dernieres { container-type: inline-size; }
+  .ac-dernieres table { width: 100%; border-collapse: collapse; }
+  .ac-dernieres :is(th, td) { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--trait); text-align: end; font-size: min(var(--t-16), 4cqi); font-weight: 500; white-space: nowrap; }
+  .ac-dernieres :is(th, td):is(:first-child, :nth-child(2)) { text-align: start; }
+  .ac-dernieres :is(th, td):last-child { padding-inline-end: 0; }
+  .ac-dernieres thead th, .ac-dernieres td:nth-child(2) { color: var(--encre-2); font-size: min(var(--t-14), 3.5cqi); }
+  .ac-dernieres tbody a { display: flex; align-items: center; gap: 14px; min-height: 24px; color: inherit; white-space: normal; }
+}
+
+@media (min-width: 1100px) { .ac-main { --colonne: 380px; --entre: 56px; } }

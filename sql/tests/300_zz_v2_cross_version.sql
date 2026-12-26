@@ -181,24 +181,28 @@ set local role authenticated;
 do $$
 declare
   e uuid := current_setting('titan.xv_e')::uuid; s jsonb; r jsonb; typed record; before jsonb; rev int; err text;
+  -- The effort is one hour old and an adventure counts from the day it starts: just after midnight in Paris that hour belongs to the day before,
+  -- so the adventure and its session (R4: a day is read on the clock of the session) then follow a clock where it is still the evening.
+  -- The server rule itself is not touched.
+  tz text := case when extract(hour from now() at time zone 'Europe/Paris') < 2 then 'America/New_York' else 'Europe/Paris' end;
 begin
   perform public.zz_xv_as(e);
   perform public.titan_set_source_consent_v1('health_connect', true);
-  s := public.titan_adventure_action('start','aube','rhythm',null,0,null,'Europe/Paris');
+  s := public.titan_adventure_action('start','aube','rhythm',null,0,null,tz);
   rev := (s->>'revision')::int;
   -- The effort is typed, then the watch brings it: one session, one day of evidence.
-  select * into typed from public.titan_submit_training_session('running','cardio',5,'km',jsonb_build_object('duration',30),date_trunc('minute', now()) - interval '1 hour');
+  select * into typed from public.titan_submit_training_session('running','cardio',5,'km',jsonb_build_object('duration',30,'timezone',tz),date_trunc('minute', now()) - interval '1 hour');
   r := public.titan_import_activity_v1('health_connect','xv-e-run','running',date_trunc('minute', now()) - interval '58 minutes',30,5);
   assert r->>'status' = 'linked', 'E1: linked: '||r::text;
   assert (public.titan_adventure_evidence('aube')->>'days')::int = 1, 'E1: one day of evidence for one effort: '||public.titan_adventure_evidence('aube')::text;
   before := public.zz_xv_ledger(e);
-  s := public.titan_adventure_action('claim','aube','rhythm',null,rev,1,'Europe/Paris');
+  s := public.titan_adventure_action('claim','aube','rhythm',null,rev,1,tz);
   assert jsonb_array_length(s->'rewards') = 1, 'E2: one reward: '||s::text;
   assert public.zz_xv_ledger(e) = before, 'E2: the chapter mints no XP and no credit';
   -- Replays: the same request (stale revision), then the current revision for the same chapter.
-  err := public.zz_xv_err(format('select public.titan_adventure_action(%L,%L,%L,null,%s,1,%L)', 'claim','aube','rhythm', rev, 'Europe/Paris'));
+  err := public.zz_xv_err(format('select public.titan_adventure_action(%L,%L,%L,null,%s,1,%L)', 'claim','aube','rhythm', rev, tz));
   assert err = 'ADVENTURE_CONFLICT', 'E3: a replayed claim is refused: '||err;
-  err := public.zz_xv_err(format('select public.titan_adventure_action(%L,%L,%L,null,%s,1,%L)', 'claim','aube','rhythm', (s->>'revision')::int, 'Europe/Paris'));
+  err := public.zz_xv_err(format('select public.titan_adventure_action(%L,%L,%L,null,%s,1,%L)', 'claim','aube','rhythm', (s->>'revision')::int, tz));
   assert err = 'ADVENTURE_CONFLICT', 'E3: a claim of the same chapter with the fresh revision is refused: '||err;
   assert (select count(*) from public.adventure_rewards where user_id = e) = 1, 'E3: still one reward';
   assert public.zz_xv_ledger(e) = before, 'E3: no XP and no credit moved by the replays';

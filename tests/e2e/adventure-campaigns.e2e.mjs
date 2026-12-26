@@ -101,17 +101,24 @@ async function device(a,{width=390,reducedMotion='no-preference'}={}){
   window.state.user.id=owner;window.state.meta={...window.state.meta,firstRunGuideSeen:true,firstRunGuideVersion:'v2'};window.titanCloseFirstRunGuide?.();
   window.titanClient.auth.getSession=async()=>({data:{session:{user:{id:window.state.user.id},access_token:`token-${window.state.user.id}`}}});
   window.titanClient.rpc=(name,args)=>({setHeader:async()=>window.fakeCampaignServer(name,args)});
-  window.TitanRpgPanel.reset();const host=document.createElement('section');host.dataset.rpgHost='';host.id='rpg-test';document.body.replaceChildren(host);
+  document.body.dataset.shell='none';window.TitanRpgPanel.reset();const host=document.createElement('section');host.dataset.rpgHost='';host.id='rpg-test';document.body.replaceChildren(host);
   window.TitanRpgPanel.mount(host,world);
  },{owner:a.owner,world:a.world});
- await page.locator('[data-rpg-secondary]>summary').click();
  await page.locator('[data-rpg-action="sync"]').waitFor();
  return {context,page,errors};
 }
+const plat=t=>t.replace(/[\u00a0\u202f]/g,' ');
+/* L5 : une étape à la fois ; ce qui est acquis et les dix-huit étapes se relisent dans la feuille « Le chemin ». */
+const chemin=async page=>{
+ await page.locator('[data-rpg-chemin]').click();const d=page.locator('dialog[open][data-feuille="chemin"]');await d.waitFor();
+ const lu={jalons:(await d.locator('[data-jalon]').allInnerTexts()).map(plat),etats:await d.locator('[data-jalon]').evaluateAll(l=>l.map(x=>x.dataset.etat)),acquis:await d.locator('[data-guardian-resume]').count()?plat(await d.locator('[data-guardian-resume]').innerText()):'',betes:await d.locator('[data-bestiaire] .lig').count()};
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);
+ return lu;
+};
 const writes=a=>a.calls.filter(([,args])=>args.p_action).map(([,args])=>args.p_action+(args.p_ordinal?`:${args.p_ordinal}`:''));
 const shot=async(page,selector,name)=>{if(!SHOTS)return;await page.evaluate(()=>document.querySelectorAll('body *').forEach(el=>{if(getComputedStyle(el).position==='fixed')el.style.visibility='hidden';}));
  await page.locator(selector).first().screenshot({path:`${SHOTS}/${name}.png`});};
-const gstate=page=>page.locator('.av-guardian').getAttribute('data-guardian-state');
+const gstate=page=>page.locator('[data-guardian-state]').getAttribute('data-guardian-state');
 const noScroll=page=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
 async function syncAfterSession(page,a){session(a);await page.locator('[data-rpg-action="sync"]').click();await page.waitForFunction(()=>document.querySelector('#rpg-test')?.getAttribute('aria-busy')==='false');}
 async function setBoard(page,answer,slots){for(let i=0;i<slots.length;i++)await page.locator(`[data-mech-slot="${slots[i].id}"] input[value="${answer[i]}"]`).check();}
@@ -124,63 +131,62 @@ async function playArc(world,routeId,{width=390,shots=false,wrong}={}){
  const run={};
  try{
   // Entry and choice: explicit, local until confirmed.
-  await page.locator('.av-branch[data-branch-state="available"]').waitFor();
-  run.equal=await page.locator('.av-branch .asc-small').first().innerText();
+  await page.locator('[data-branch-state="available"]').waitFor();
   await page.locator('[data-rpg-action="enter"]').click();
-  await page.locator('.av-branch[data-branch-state="entered"]').waitFor();
+  await page.locator('[data-branch-state="entered"]').waitFor();
   await page.locator(`[data-rpg-action="select"][data-branch-route="${routeId}"]`).click();
-  if(shots)await shot(page,'.av-branch',p('01-choix'));
+  if(shots)await shot(page,'[data-branch-state]',p('01-choix'));
   await page.locator('[data-rpg-action="confirm"]').click();
-  await page.locator(`.av-branch[data-branch-followed="${routeId}"]`).waitFor();
+  await page.locator(`[data-branch-followed="${routeId}"]`).waitFor();
   // Route scene and clue: one new session each, any sport.
+  run.sceneProgress=plat(await page.locator('[data-branch-progress]').innerText());
   await syncAfterSession(page,a);
-  run.scene=await page.locator('.av-branch [data-branch-step] h4').innerText();
-  run.sceneProgress=await page.locator('.av-branch [data-branch-step] .asc-small').first().innerText();
-  if(shots)await shot(page,'.av-branch',p('02-scene'));
-  await page.locator('.av-branch [data-rpg-action="claim"]').click();
+  run.scene=plat(await page.locator('[data-branch-state] [data-branch-step] h2').innerText());
+  if(shots)await shot(page,'[data-branch-state]',p('02-scene'));
+  await page.locator('[data-branch-state] [data-rpg-action="claim"]').click();
   await page.locator('[data-branch-clue][data-clue-state="found"]').waitFor();
   await syncAfterSession(page,a);
-  await page.locator('.av-branch [data-rpg-action="claim"]').click();
+  await page.locator('[data-branch-state] [data-rpg-action="claim"]').click();
   await page.locator('[data-branch-clue][data-clue-state="usable"]').waitFor();
-  run.clue=await page.locator('[data-branch-clue] p:last-child').innerText();
+  run.clue=plat(await page.locator('[data-branch-clue] p:last-child').innerText());
   // Observation (frozen milestone 5), then the world's mechanic.
-  assert.equal(await gstate(page),'observe');run.observe=await page.locator('[data-guardian-threshold]').innerText();
-  await page.locator('.av-guardian [data-rpg-action="claim"]').click();
-  await page.locator('.av-guardian[data-guardian-state="prepare"]').waitFor();
-  run.mechanic=await page.locator('.av-guardian').getAttribute('data-mechanic');
-  run.phase=await page.locator('.av-guardian-phases li[aria-current="step"]').innerText();
+  assert.equal(await gstate(page),'observe');run.observe=plat(await page.locator('[data-guardian-threshold]').innerText());
+  await page.locator('[data-guardian-state] [data-rpg-action="claim"]').click();
+  await page.locator('[data-guardian-state="prepare"]').waitFor();
+  run.mechanic=await page.locator('[data-guardian-state]').getAttribute('data-mechanic');
+  run.phase=plat(await page.locator('[data-phase][aria-current="step"]').innerText());
   if(world==='aube'){
    // The Vallée keeps its three signs: each button is the one-slot answer of the common action.
    await page.locator(`[data-rpg-action="prepare"][data-guardian-sign="${wrong[0]}"]`).click();
-   await page.locator('[data-guardian-feedback="wrong"]').waitFor();run.wrong=await page.locator('[data-guardian-feedback]').innerText();
+   await page.locator('[data-guardian-feedback="wrong"]').waitFor();run.wrong=plat(await page.locator('[data-guardian-feedback]').innerText());
    await page.locator(`[data-rpg-action="prepare"][data-guardian-sign="${route.answer[0]}"]`).click();
   }else{
   // An incomplete board is not sent.
   const before=a.calls.length;await page.locator('[data-rpg-action="solve"]').click();
   await page.locator('[data-rpg-error]',{hasText:'Choisis une réponse pour chaque case'}).waitFor();assert.equal(a.calls.length,before,'nothing sent');
   await setBoard(page,wrong,route.slots);
-  run.board=await page.locator('[data-mech-board]').innerText();
+  run.board=plat(await page.locator('[data-mech-board]').innerText());
   await page.locator('[data-rpg-action="solve"]').click();
   await page.locator('[data-guardian-feedback="wrong"]').waitFor();
-  run.wrong=await page.locator('[data-guardian-feedback]').innerText();run.wrongSlot=await page.locator('[data-guardian-feedback]').getAttribute('data-feedback-slot');
+  run.wrong=plat(await page.locator('[data-guardian-feedback]').innerText());run.wrongSlot=await page.locator('[data-guardian-feedback]').getAttribute('data-feedback-slot');
   assert.equal(await gstate(page),'prepare');
   assert.deepEqual(await page.locator('[data-mech-slot] input:checked').evaluateAll(x=>x.map(i=>i.value)),wrong,'the last answer stays on the board');
-  if(shots)await shot(page,'.av-guardian',p('03-mecanique-erreur'));
+  if(shots)await shot(page,'[data-guardian-state]',p('03-mecanique-erreur'));
   await setBoard(page,route.answer,route.slots);
   await page.locator('[data-rpg-action="solve"]').click();
   }
-  await page.locator('.av-guardian[data-guardian-state="waiting"]').waitFor();
-  run.right=await page.locator('[data-guardian-feedback]').innerText();
+  await page.locator('[data-guardian-state="waiting"]').waitFor();
+  run.right=plat(await page.locator('[data-guardian-feedback]').innerText());
   assert.equal(await page.locator('[data-rpg-action="resolve"]').isDisabled(),true);
-  run.waiting=await page.locator('[data-guardian-threshold]').innerText();
-  if(shots)await shot(page,'.av-guardian',p('04-attente'));
+  run.waiting=plat(await page.locator('[data-guardian-threshold]').innerText());
+  if(shots)await shot(page,'[data-guardian-state]',p('04-attente'));
   await syncAfterSession(page,a);
-  await page.locator('.av-guardian[data-guardian-state="ready"]').waitFor();
+  await page.locator('[data-guardian-state="ready"]').waitFor();
   await page.locator('[data-rpg-action="resolve"]').click();
   await page.locator(`[data-guardian-outcome="${route.outcome}"]`).waitFor();
-  run.outcome=await page.locator('.av-guardian-outcome').innerText();run.caption=await page.locator('[data-guardian-caption]').innerText();
-  run.resume=await page.locator('[data-guardian-resume]').innerText();
-  if(shots)await shot(page,'.av-guardian',p('05-issue'));
+  run.outcome=plat(await page.locator('[data-guardian-outcome]').innerText());run.caption=plat(await page.locator('[data-guardian-caption]').innerText());
+  run.resume=(await chemin(page)).acquis;
+  if(shots)await shot(page,'[data-guardian-state]',p('05-issue'));
   run.noScroll=await noScroll(page);run.writes=writes(a);run.errors=errors;
   return {run,a};
  }finally{await context.close();}
@@ -194,15 +200,14 @@ test('Marées first: the full arc on both routes, same sessions, same thresholds
  for(const route of ['carte','gardienne'])runs[route]=(await playArc('marees',route,{width:route==='carte'?390:320,shots:true,wrong:WRONG[route]})).run;
  const [a,b]=[runs.carte,runs.gardienne];
  for(const r of [a,b]){assert.deepEqual(r.errors,[]);assert.equal(r.noScroll,true,'no horizontal scroll');assert.equal(r.mechanic,'chart');assert.match(r.phase,/^Tracer la carte/);}
- assert.equal(a.equal,b.equal);assert.match(a.equal,/30 points d’effort confirmés et 2 jours actifs.*N’importe quel sport compte, à l’heure qui te convient/);
  assert.equal(a.sceneProgress,b.sceneProgress);assert.equal(a.observe,b.observe);assert.equal(a.waiting,b.waiting);
- assert.match(a.observe,/^75\/75 points · 4\/3 jours actifs|^75\/75 points · 3\/3 jours actifs/);
+ assert.equal(a.sceneProgress,'Encore 1 jour de sport.');assert.equal(a.waiting,'Encore 10 points d’effort.');assert.match(a.observe,/observe la Gardienne/);
  assert.deepEqual(a.writes,b.writes,'same server actions in the same order');
  assert.notEqual(a.scene,b.scene);assert.equal(a.scene,'La crique des cartes');assert.equal(b.scene,'Le ponton des pêcheurs');
  assert.match(a.clue,/au nord, le courant porte vers l’est.*Au sud, les bouées dérivent vers l’ouest/);
  assert.equal(a.wrongSlot,'sud');assert.match(a.wrong,/bouées du sud/);assert.equal(b.wrongSlot,'passage');
- assert.match(a.board,/Courant au nord de la crique : vers l’est · Courant au sud de la crique : vers l’est · Passage vers l’île : le chenal du nord/);
- assert.match(a.outcome,/le chenal ouvert/);assert.match(b.outcome,/le large franchi/);assert.notEqual(a.caption,b.caption);
+ assert.match(a.board,/Courant au nord de la crique : vers l’est, Courant au sud de la crique : vers l’est, Passage vers l’île : le chenal du nord/);
+ assert.match(a.outcome,/^Le chenal ouvert/);assert.match(b.outcome,/^Le large franchi/);assert.notEqual(a.caption,b.caption);
  assert.match(a.resume,/Carte tracée : vers l’est, vers l’ouest, le chenal du nord/);
 });
 
@@ -214,18 +219,19 @@ test('the same engine in the Forge and the Aurores: order of pieces and beacons 
  assert.equal(out.soufflet.mechanic,'sequence');assert.equal(out.constellations.mechanic,'link');
  assert.match(out.soufflet.phase,/^Assembler/);assert.match(out.histoire.phase,/^Relier les balises/);
  assert.deepEqual(out.soufflet.writes,out.histoire.writes,'same engine, same server actions');
- assert.equal(out.soufflet.observe,out.constellations.observe,'same thresholds in two worlds');
- assert.match(out.soufflet.board,/1\. la charnière → 2\. la buse → 3\. le cuir/);assert.equal(out.soufflet.wrongSlot,'p2');
- assert.match(out.artisans.wrong,/tout commence/);assert.match(out.constellations.board,/la balise du cairn — la balise du rocher — la balise du col/);
+ for(const k of ['sceneProgress','waiting'])assert.equal(out.soufflet[k],out.constellations[k],`same thresholds in two worlds (${k})`);
+ for(const r of [out.soufflet,out.constellations])assert.match(r.observe,/^La suite est ouverte/);
+ assert.match(out.soufflet.board,/1\. la charnière, 2\. la buse, 3\. le cuir/);assert.equal(out.soufflet.wrongSlot,'p2');
+ assert.match(out.artisans.wrong,/tout commence/);assert.match(out.constellations.board,/la balise du cairn, la balise du rocher, la balise du col/);
  assert.equal(out.histoire.wrongSlot,'arrivee');
- assert.match(out.soufflet.outcome,/le foyer ranimé/);assert.match(out.artisans.outcome,/l’enclume qui chante/);
- assert.match(out.constellations.outcome,/les balises rallumées/);assert.match(out.histoire.outcome,/le récit transmis/);
+ assert.match(out.soufflet.outcome,/^Le foyer ranimé/);assert.match(out.artisans.outcome,/^L’enclume qui chante/);
+ assert.match(out.constellations.outcome,/^Les balises rallumées/);assert.match(out.histoire.outcome,/^Le récit transmis/);
  assert.match(out.artisans.resume,/Ordre de montage : l’axe → le ressort → la tête du marteau/);
 });
 
 test('the Vallée keeps its routes and clues: the Veilleur is played through the common API (solve = one sign)',async()=>{
  const {run,a}=await playArc('aube','ruines',{wrong:['fissure']}).catch(e=>{throw e;});
- assert.deepEqual(run.errors,[]);assert.equal(run.scene,'Le poste des passeurs');assert.match(run.outcome,/le serment restitué/);
+ assert.deepEqual(run.errors,[]);assert.equal(run.scene,'Le poste des passeurs');assert.match(run.outcome,/^Le serment restitué/);
  const solves=a.calls.filter(([n,x])=>x.p_action==='solve').map(([n,x])=>[n,x.p_answer]);
  assert.deepEqual(solves,[['titan_adventure_campaign_action_v1',['fissure']],['titan_adventure_campaign_action_v1',['gravure']]]);
 });
@@ -240,18 +246,18 @@ test('another device resumes the same board; a late answer is not counted; offli
   await one.page.locator('[data-guardian-feedback="wrong"]').waitFor();
   // The second device opens later: same feedback, the last answer already placed.
   await two.page.locator('[data-rpg-action="sync"]').click();await two.page.locator('[data-guardian-feedback="wrong"]').waitFor();
-  assert.equal(await two.page.locator('[data-guardian-feedback]').innerText(),await one.page.locator('[data-guardian-feedback]').innerText());
+  assert.equal(plat(await two.page.locator('[data-guardian-feedback]').innerText()),await one.page.locator('[data-guardian-feedback]').innerText());
   assert.deepEqual(await two.page.locator('[data-mech-slot] input:checked').evaluateAll(x=>x.map(i=>i.value)),['charniere','buse','cuir']);
   await setBoard(two.page,['charniere','cuir','buse'],slots);await two.page.locator('[data-rpg-action="solve"]').click();
-  await two.page.locator('.av-guardian[data-guardian-state="waiting"]').waitFor();
+  await two.page.locator('[data-guardian-state="waiting"]').waitFor();
   // The first device, still on the board, sends a wrong order: the server keeps the solution and does not count it.
-  await one.page.locator('[data-rpg-action="solve"]').click();await one.page.locator('.av-guardian[data-guardian-state="waiting"]').waitFor();
+  await one.page.locator('[data-rpg-action="solve"]').click();await one.page.locator('[data-guardian-state="waiting"]').waitFor();
   assert.equal(a.g.attempts,2);assert.deepEqual(a.g.lastAnswer,['charniere','cuir','buse']);
-  assert.match(await one.page.locator('[data-guardian-resume]').innerText(),/Ordre de montage : la charnière → le cuir → la buse/);
+  assert.match((await chemin(one.page)).acquis,/Ordre de montage : la charnière → le cuir → la buse/);
   // Offline: nothing is sent, the last confirmed state stays shown.
   await one.context.setOffline(true);const calls=a.calls.length;
   await one.page.locator('[data-rpg-action="sync"]').click();
-  await one.page.locator('[data-rpg-error]',{hasText:'Hors ligne'}).waitFor();assert.equal(a.calls.length,calls);
+  await one.page.locator('[data-rpg-error]',{hasText:'Tu es hors ligne'}).waitFor();assert.equal(a.calls.length,calls);
   assert.equal(await gstate(one.page),'waiting');
   assert.deepEqual([...one.errors,...two.errors],[]);
  }finally{await one.context.close();await two.context.close();}
@@ -261,16 +267,16 @@ test('old chapters and old servers: a legacy Marées journey keeps its version; 
  const legacy=account('00000000-0000-4000-8000-00000000f002','marees',{legacy:true});
  const l=await device(legacy);
  try{
-  await l.page.locator('.av-branch[data-branch-state="legacy"]').waitFor();
-  assert.match(await l.page.locator('.av-branch').innerText(),/version d’origine et tous ses acquis/);
+  await l.page.locator('[data-branch-state="legacy"]').waitFor();
+  assert.match(plat(await l.page.locator('[data-branch-state]').innerText()),/Tout ce que tu as gagné reste à toi/);
   assert.equal(await l.page.locator('[data-rpg-action="enter"]').count(),0);
-  assert.match(await l.page.locator('.av-rpg-path').first().innerText(),/acquis/);
+  assert.ok((await chemin(l.page)).etats.includes('fait'),'the steps already earned stay earned');
  }finally{await l.context.close();}
  const old=account('00000000-0000-4000-8000-00000000f003','aurores',{noCampaign:true});
  const o=await device(old);
  try{
-  assert.equal(await o.page.locator('.av-branch').count(),0,'no arc shown without the server contract');
-  assert.match(await o.page.locator('.av-rpg-scene h3').innerText(),/Deux pistes se dessinent/);
+  assert.equal(await o.page.locator('[data-branch-state]').count(),0,'no arc shown without the server contract');
+  assert.match(plat(await o.page.locator('[data-rencontre] h2').innerText()),/Deux chemins se dessinent/);
   const names=old.calls.map(([n])=>n);
   assert.equal(names[0],'titan_adventure_campaign_snapshot_v1');assert.equal(names[1],'titan_adventure_guardian_snapshot_v1','silent fallback');
   assert.deepEqual(o.errors,[]);
@@ -282,12 +288,12 @@ test('reduced motion: the guardian takes its pose at once and the caption descri
  Object.assign(a,{entered:true,route:'histoire',effort:100,days:5,effortSince:60,daysSince:3,earned:new Set([1,2,3,4,5]),g:{attempts:1,lastAnswer:['rocher','pin','col'],preparedAt:'2026-11-19T09:00:00Z'}});
  const {context,page,errors}=await device(a,{reducedMotion:'reduce',width:320});
  try{
-  await page.locator('.av-guardian[data-guardian-state="ready"]').waitFor();
-  assert.ok(parseFloat(await page.locator('.av-guardian-figure').evaluate(el=>getComputedStyle(el).transitionDuration))<0.001,'no transition');
+  await page.locator('[data-guardian-state="ready"]').waitFor();
+  assert.ok(parseFloat(await page.locator('[data-guardian-figure]').evaluate(el=>getComputedStyle(el).transitionDuration))<0.001,'no transition');
   await page.locator('[data-rpg-action="resolve"]').click();await page.locator('[data-guardian-outcome="recit_transmis"]').waitFor();
-  assert.equal(await page.locator('.av-guardian-scene').getAttribute('data-pose'),'resolved');
-  assert.match(await page.locator('[data-guardian-caption]').innerText(),/Le récit de la voyageuse est au registre/);
-  assert.equal(await page.locator('.av-guardian-stage').getAttribute('aria-hidden'),'true');
+  assert.equal(await page.locator('[data-pose]').getAttribute('data-pose'),'resolved');
+  assert.match(plat(await page.locator('[data-guardian-caption]').innerText()),/Le récit de la voyageuse est au registre/);
+  assert.equal(await page.locator('[data-pose]>span').getAttribute('aria-hidden'),'true');
   assert.equal(await noScroll(page),true);assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

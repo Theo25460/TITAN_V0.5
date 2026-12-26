@@ -1,5 +1,5 @@
-/* V1.5.2 — Camp et conséquences on Android: same server contract and view model as the website. From the Camp de base (the
-   return point) one tap opens the World screen on the access, the interaction is the next tap. La corniche: two landmarks
+/* V1.5.2 — Camp et conséquences on Android: same server contract and view model as the website. From the Camp (the
+   return point) one tap opens the page of encounters on the access, the interaction is the next tap. La corniche: two landmarks
    align a shortcut (wrong answer then correction); les ruines: one engraving opens the annex room. App closed and reopened
    (a new query cache), a second device answering late, an account without the pilot arc, a server without V1.5.2, offline.
    The fake server below follows the SQL rules (one discovery, stable afterwards, visits counted); the real data layer runs. */
@@ -58,13 +58,13 @@ const device = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const wrap = (client: QueryClient, node: React.ReactNode) => render(
   <QueryClientProvider client={client}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{node}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
 const writes = () => mockServer.calls.filter(([n]) => n === "titan_adventure_consequence_action_v1").map(([, a]) => [a.p_action, ...((a.p_marks as string[]) ?? [])]);
-/** The return point: the Camp de base. One tap on its card = action 1; the World screen then shows the access first. */
+/** The return point: the Camp. One tap on its card = action 1; the page of encounters then shows the access. */
 async function fromCamp(client: QueryClient) {
   const camp = wrap(client, <CampScreen navigation={nav} />);
   const card = await screen.findByTestId(`camp-retour-${mockServer.outcome}`);
   const text = card.props.accessibilityLabel as string;
   fireEvent.press(card);
-  expect(nav.navigate).toHaveBeenLastCalledWith("World", { id: "aube", focus: "retour" });
+  expect(nav.navigate).toHaveBeenLastCalledWith("Rencontres", { id: "aube", focus: "retour" });
   camp.unmount();
   wrap(client, <AdventureConsequence owner="owner-a" world="aube" />);
   await screen.findByTestId("consequence");
@@ -93,7 +93,7 @@ test("la corniche: from the Camp, two landmarks align the shortcut; next visit, 
   expect(await fromCamp(phone)).toMatch(/Emprunter le raccourci$/);
   await act(async () => { fireEvent.press(screen.getByTestId("consequence-visit")); });
   expect((await screen.findByTestId("consequence-vignette")).props.children).toMatch(/Tu descends la sente entre le cairn et le pin/);
-  expect(screen.getByTestId("consequence-visits").props.children).toMatch(/1 passage/);
+  expect(screen.getByTestId("consequence-visits").props.children).toMatch(/^1 passage depuis ta découverte/);
   expect(mockServer.calls.every(([n]) => !/titan_live_build|titan_adventure_rpg|guardian/.test(n))).toBe(true);
 });
 
@@ -128,7 +128,7 @@ test("app closed and reopened, then a second device answering late: the same acc
   expect(await fromCamp(reopened)).toMatch(/Emprunter le raccourci$/);
   expect(screen.getByTestId("consequence-access")).toBeTruthy();
   expect(screen.queryByTestId("consequence-mark-cairn")).toBeNull();
-  expect(screen.getByTestId("consequence-visits").props.children).toMatch(/1 passage/);
+  expect(screen.getByTestId("consequence-visits").props.children).toMatch(/^1 passage depuis ta découverte/);
 });
 
 test("no pilot arc, or a server without V1.5.2: no card in the Camp, no access in the Vallée, no error", async () => {
@@ -137,7 +137,7 @@ test("no pilot arc, or a server without V1.5.2: no card in the Camp, no access i
     const client = device();
     const camp = wrap(client, <CampScreen navigation={nav} />);
     await waitFor(() => expect(mockServer.calls.some(([n]) => n.startsWith("titan_adventure_consequence"))).toBe(true));
-    await screen.findByText("Bâtiments");
+    await screen.findByTestId("camp-lines");
     expect(screen.queryByTestId(/camp-retour-/)).toBeNull();
     camp.unmount();
     wrap(client, <AdventureConsequence owner="owner-a" world="aube" />);
@@ -157,7 +157,7 @@ test("offline: nothing is sent; back online the access reads the server again", 
   screen.unmount();
   wrap(phone, <AdventureConsequence owner="owner-a" world="aube" />);
   fireEvent.press(await screen.findByTestId("consequence-mark-cerf"));
-  expect(screen.getByTestId("consequence-notice").props.children).toMatch(/Hors ligne/);
+  expect(screen.getByTestId("consequence-notice").props.children).toMatch(/^Tu es hors ligne/);
   expect(writes()).toEqual([]);
   mockServer.c = { attempts: 1, lastAnswer: ["cerf"], discoveredAt: "2026-11-19T10:00:00Z", visits: 0 };
   mockOnline = true;

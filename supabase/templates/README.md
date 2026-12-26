@@ -12,8 +12,11 @@ seule mise en page ; `manifest.json` donne l'objet de chaque e-mail et le champ 
 1. **Publier d'abord le site** qui contient la page `/update-password` de E1 (commit `5673e96` ou suivant). Le nouvel
    e-mail « mot de passe » pointe vers `https://titan-app.fr/update-password?token_hash=…&type=recovery` ; la page
    publiée avant E1 ne sait pas lire ce lien et dirait « lien expiré ».
-2. Ensuite seulement, remplacer le modèle **Reset password**. Les quatre autres modèles ne dépendent pas du site et
-   peuvent être remplacés à tout moment.
+2. Ensuite seulement, remplacer le modèle **Reset password**.
+3. Le modèle **Confirm sign up** dépend aussi du site : son lien ouvre `https://titan-app.fr/onboarding?token_hash=…&type=email`,
+   que seule la page de la mission R8 sait lire. Publier d'abord cette version, puis coller le modèle le même jour. Avant cela,
+   garder l'ancien modèle : la page R8 lit aussi l'ancien lien.
+4. Les trois autres modèles ne dépendent pas du site et peuvent être remplacés à tout moment.
 
 ## Appliquer un modèle (tableau de bord)
 
@@ -36,11 +39,14 @@ de lien, l'ancien comme le nouveau : aucun changement de code n'est nécessaire 
 
 | Modèle | Variables | Lien du bouton |
 |---|---|---|
-| `confirmation` | `{{ .ConfirmationURL }}` | lien de vérification Supabase, retour sur `/onboarding` |
+| `confirmation` | `{{ .TokenHash }}` | `https://titan-app.fr/onboarding?token_hash={{ .TokenHash }}&type=email` |
 | `recovery` | `{{ .TokenHash }}`, `{{ .Email }}` | `https://titan-app.fr/update-password?token_hash={{ .TokenHash }}&type=recovery` |
 | `email_change` | `{{ .ConfirmationURL }}`, `{{ .NewEmail }}` | lien de vérification Supabase |
 | `password_changed_notification` | `{{ .Email }}` | aucun bouton (avis) |
 | `email_changed_notification` | `{{ .Email }}`, `{{ .OldEmail }}` | aucun bouton (avis) |
+
+L'ancien lien de confirmation n'ouvrait le compte que dans le navigateur de l'inscription, jamais pour une inscription faite dans
+l'application. Le nouveau marche sur tout appareil, après un toucher sur « Confirmer mon adresse ».
 
 Le lien « mot de passe » ne passe plus par le lien de vérification direct : les messageries qui ouvrent les liens avant
 leur lecteur (Outlook « Liens fiables », passerelles d'entreprise) consommaient ce lien à usage unique. La page

@@ -15,9 +15,10 @@ const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
 test("five stable primary destinations including Journal and Community, coaching stays secondary", async () => {
   // The navigation model lives in shell-nav.js (drawn on the first frame of a page); shell.js reads it from there.
   const shell = await read("js/app/shell-nav.js");
-  const block = (name) => shell.match(new RegExp(`const ${name} = \\[(.*?)\\n  \\];`, "s"))?.[1] || "";
-  assert.deepEqual([...block("TERRITORIES_B1").matchAll(/href: "([^"]+)"/g)].map((m) => m[1]), ["/aujourdhui", "/journal", "/training", "/adventure", "/social"]);
-  assert.deepEqual([...block("SECONDARY").matchAll(/href: "([^"]+)"/g)].map((m) => m[1]), ["/coaching", "/boutique", "/service"]);
+  const lire = (texte) => [...texte.matchAll(/label: "([^"]+)", href: "([^"]+)"/g)].map(([, label, href]) => [label, href]);
+  const entrees = lire(shell.match(/const ENTREES = \[(.*?)\n  \];/s)[1]);
+  assert.deepEqual(entrees, [["Accueil", "/aujourdhui"], ["Progrès", "/journal"], ["Séance", "/training"], ["Aventure", "/adventure"], ["Communauté", "/social"]]);
+  assert.deepEqual(lire(shell.match(/const COACH = .*/)[0]), [["Espace coach", "/coaching?vue=coach"]]);
 });
 
 test("sport families are practice families, never Olympic metadata", () => {

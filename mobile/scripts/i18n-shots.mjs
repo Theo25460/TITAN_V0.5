@@ -9,6 +9,7 @@ import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { extname, join, resolve } from "node:path";
+import { HORS_LIGNE } from "../../tools/lib/hors-ligne.mjs";
 
 const [dist, out] = process.argv.slice(2);
 if (!dist || !out) throw new Error("usage: i18n-shots.mjs <exportDir> <outDir>");
@@ -23,17 +24,17 @@ try {
 // support and account deletion.
 export const SCREENS = [
   "Welcome", "Login", "Signup", "Forgot", "Onboarding&state=new",
-  "QG", "QG&state=empty", "Record", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record",
+  "QG", "QG&state=empty", "NewSession", "AllSports", "SessionForm?sport=running", "SessionForm?sport=muscu_gym", "SessionResult?eventId=record",
   "SessionResult?eventId=levelup", "SessionDetail?id=p0000000-0000-4000-8000-000000000001", "Pending",
-  "Journal", "Progress", "Records", "Adventure", "World?id=aube", "Profile",
-  "Settings", "Account", "Privacy", "Notifications", "Help", "DeleteAccount",
+  "Progress?tab=sessions", "Progress?tab=stats", "Progress?tab=records", "Adventure", "World?id=aube", "Community", "Inbox", "Profile",
+  "Settings", "Language", "WeekGoal", "Account", "Password", "DataExport", "Privacy", "Notifications", "Help", "DeleteAccount",
 ];
 const LANGS = ["fr", "en", "de"];
 const DEVICES = [
   { id: "se", width: 375, height: 667, dsf: 2, all: true },
   { id: "promax", width: 440, height: 956, dsf: 1, all: false },
 ];
-const BIG_SUBSET = new Set(["Welcome", "QG", "SessionForm?sport=running", "SessionResult?eventId=record", "Journal", "Adventure", "Settings", "DeleteAccount"]);
+const BIG_SUBSET = new Set(["Welcome", "QG", "SessionForm?sport=running", "SessionResult?eventId=record", "Progress?tab=sessions", "Adventure", "Profile", "Settings", "DeleteAccount"]);
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".webp": "image/webp", ".png": "image/png" };
 const server = createServer((req, res) => {
@@ -46,7 +47,7 @@ const port = server.address().port;
 
 mkdirSync(out, { recursive: true });
 // PW_CHROMIUM: a Chromium binary to use instead of the one this Playwright version downloads (same switch as tests/e2e).
-const browser = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined, args: HORS_LIGNE });
 const errors = [];
 const layout = [];
 // SHOTS_ONLY=<text>: retake only the screens whose spec contains it (index.json then lists only those).
@@ -58,6 +59,8 @@ for (const dev of DEVICES) {
     if (only && !spec.includes(only)) continue;
     for (const lang of LANGS) {
       const page = await browser.newPage({ viewport: { width: dev.width, height: dev.height }, deviceScaleFactor: dev.dsf });
+      // Production is the only Supabase project: a preview never leaves this machine.
+      await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, (route) => route.abort("internetdisconnected"));
       page.on("pageerror", (e) => errors.push(`${spec} ${lang}: ${e.message}`));
       await page.goto(`http://127.0.0.1:${port}/#${spec}&lang=${lang}`);
       await page.waitForSelector("body[data-preview-ready]", { timeout: 20000 }).catch(() => errors.push(`${spec} ${lang}: not ready`));

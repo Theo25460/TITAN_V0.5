@@ -65,11 +65,11 @@ test("around me: nothing is read or sent before the search; results show distanc
   expect(mockApi.siteFunction.mock.calls[0]!.slice(0, 3)).toEqual(["o1", "poi-nearby", { kinds: ["water", "toilets"], around: { lat: 48.584, lon: 7.746, radiusM: 2000 } }]);
   expect(screen.getByTestId("poi-source").props.children).toBe("Source : OpenStreetMap (ODbL), relevé du 25/11 à 14:05");
   // Nearest first, each with what the map says and nothing more.
-  expect(screen.getByText("à 240 m · Point d’eau · fiche modifiée en 2024")).toBeTruthy();
+  expect(screen.getByText("à 240 m\nPoint d’eau, fiche modifiée en 2024")).toBeTruthy();
   expect(screen.getByText("Horaires indiqués : Mo-Su 08:00-20:00 (non vérifiés)")).toBeTruthy();
-  expect(screen.getByText("accès indiqué : yes · tarif indiqué : no (non vérifié)")).toBeTruthy();
+  expect(screen.getByText("accès indiqué : yes, tarif indiqué : no (non vérifié)")).toBeTruthy();
   expect(screen.getAllByText("Toilettes")).toHaveLength(2); // the chip, and the unnamed point called by its kind
-  expect(screen.getByText("à 1,0 km · fraîcheur inconnue")).toBeTruthy();
+  expect(screen.getByText("à 1,0 km\nfraîcheur inconnue")).toBeTruthy();
   expect(texts()).not.toMatch(/\bouverte?s?\b/i);
   fireEvent.press(screen.getByTestId("poi-save-node/1"));
   await waitFor(async () => expect(await listPlaces("o1")).toEqual([expect.objectContaining({ name: "Fontaine Saint-Martin", kind: "water", lat: 48.5861, lon: 7.7455, note: "Repris d’OpenStreetMap le 25/11/2026" })]));
@@ -145,9 +145,9 @@ test("along a route: asked on a tap with a thinned line, answered in kilometre o
   fireEvent.press(screen.getByTestId("along-search"));
   expect(await screen.findByText("Abri du pont")).toBeTruthy();
   expect(screen.queryByTestId("along-state")).toBeNull();
-  expect(screen.getByText("km 1,1 · à 12 m du tracé · fraîcheur inconnue")).toBeTruthy();
+  expect(screen.getByText("km 1,1, à 12 m du tracé\nfraîcheur inconnue")).toBeTruthy();
   expect(screen.getByText("Horaires indiqués : 24/7 (non vérifiés)")).toBeTruthy();
-  expect(screen.getByText("km 7,2 · à 30 m du tracé · Abri · fiche modifiée en 2021")).toBeTruthy();
+  expect(screen.getByText("km 7,2, à 30 m du tracé\nAbri, fiche modifiée en 2021")).toBeTruthy();
   expect(screen.queryByText("Trop loin")).toBeNull();
   const order = screen.getAllByTestId(/^poi-node\//).map((n) => n.props.testID);
   expect(order).toEqual(["poi-node/1", "poi-node/7"]);

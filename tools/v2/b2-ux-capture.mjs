@@ -17,9 +17,9 @@ mkdirSync(out, { recursive: true });
 const env = (k, d) => (process.env[k] ? process.env[k].split(",").filter(Boolean) : d);
 const PAGES = [
   ["qg", "/aujourdhui"], ["seance", "/training"], ["live", "/seance-live"], ["sortie-gps", "/sortie"], ["prevoir", "/prevoir"],
-  ["progres", "/stats"], ["journal", "/journal"], ["records", "/records"], ["objectifs", "/objectifs"], ["carriere", "/carriere"],
+  ["progres", "/stats"], ["journal", "/journal"], ["records", "/records"], ["objectifs", "/objectifs"], ["carriere", "/stats?periode=tout"],
   ["aventure", "/adventure"], ["profil", "/profile"], ["communaute", "/social"], ["coaching", "/coaching"], ["atelier", "/boutique"],
-  ["assistance", "/service"], ["onboarding", "/onboarding"], ["fonctions", "/fonctions"],
+  ["assistance", "/service"], ["onboarding", "/onboarding"],
 ];
 const ONLY = env("ONLY", []);
 const WIDTHS = env("WIDTHS", ["320", "390", "1440"]).map(Number);
@@ -83,7 +83,7 @@ async function shoot(name, path, state, width) {
     const rail = [...document.querySelectorAll(".asc-rail a")].filter(visible).map((a) => (a.textContent || "").trim().replace(/\s+/g, " ")).filter(Boolean);
     const interactive = [...document.querySelectorAll("a[href], button, input, select, textarea, summary, [role=button]")].filter(visible);
     const small = interactive.filter((el) => { const r = el.getBoundingClientRect(); return phone && (r.height < 44 && r.width < 44) && !el.closest("p, li, .asc-small") && el.tagName !== "INPUT"; }).map((el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40));
-    const hero = document.querySelector("#qg-hero-cta");
+    const hero = document.querySelector("#qg [data-partie=aujourdhui] .bt");
     const steps = document.querySelector("[data-steps-glance]");
     const fold = innerHeight - (document.querySelector(".asc-tabbar")?.getBoundingClientRect().height || 0);
     return {
@@ -91,7 +91,7 @@ async function shoot(name, path, state, width) {
       tabs: nav, rail, smallTargets: small.slice(0, 12), smallCount: small.length,
       heroInFirstView: hero ? hero.getBoundingClientRect().bottom <= fold : null, heroBottom: hero ? Math.round(hero.getBoundingClientRect().bottom) : null,
       stepsInFirstView: steps ? steps.getBoundingClientRect().bottom <= fold : null,
-      heroTitle: (document.querySelector("#qg-hero-title")?.textContent || "").trim(),
+      heroTitle: (document.querySelector("#ac-titre")?.textContent || "").trim(),
     };
   }, width < 768).catch((e) => ({ error: String(e).slice(0, 120) }));
   let axe = null;

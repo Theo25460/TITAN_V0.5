@@ -61,7 +61,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T variant="bodyStrong">{t("home.steps.today")}</T>
-            <T variant="caption" tone="muted">{reason}</T>
+            <T variant="small" tone="muted">{reason}</T>
           </View>
           <Icon name="chevron" size={18} color={colors.tx3} />
         </Card>
@@ -75,7 +75,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <T variant="bodyStrong">{t("home.steps.invite")}</T>
-          <T variant="caption" tone="muted">{t("home.steps.inviteHint")}</T>
+          <T variant="small" tone="muted">{t("home.steps.inviteHint")}</T>
         </View>
         <Icon name="chevron" size={18} color={colors.tx3} />
       </Card>
@@ -113,7 +113,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
           </View>
           <Button label={t("home.steps.enable")} icon="check" onPress={() => s.own.enable(() => ask(PERMISSION_COPY.steps.title, PERMISSION_COPY.steps.message, { confirmLabel: PERMISSION_COPY.steps.confirmLabel }))} testID="steps-start-open" />
           {s.own.permission === "denied" || s.own.permission === "blocked" ? (
-            <T variant="caption" tone="warn" accessibilityRole="alert">
+            <T variant="small" tone="warn" accessibilityRole="alert">
               {s.own.permission === "blocked" ? t(Platform.OS === "ios" ? "home.steps.blockedIos" : "home.steps.blocked") : t("home.steps.denied")}
             </T>
           ) : null}
@@ -138,7 +138,7 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
   const label = v.today === null ? t("home.steps.noNumber") : t("home.steps.todayCount", { steps: stepsNum(v.today) });
   // R-9: a number kept on this phone while the account cannot be read (failed read or offline) is named as such, like the website.
   // TITAN's own counter is read on the phone itself: its number is never stale for that reason.
-  const late = (s.readFailed || !online) && s.source !== "titan" ? ` · ${t("home.steps.lastKnown")}` : "";
+  const late = (s.readFailed || !online) && s.source !== "titan" ? `, ${t("home.steps.lastKnown")}` : "";
   return (
     <Card onPress={() => go(navigation, "Steps")} testID="steps-card" accessibilityLabel={v.goal ? t("home.steps.cardA11yGoal", { label, goal: stepsNum(v.goal), status: `${status.text}${late}` }) : t("home.steps.cardA11y", { label, status: `${status.text}${late}` })}>
       <View style={styles.row}>
@@ -147,13 +147,13 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
         </Ring>
         <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
           <View style={styles.head}>
-            <T variant="caption" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+            <T variant="small" tone="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
               {t("home.steps.today")}
             </T>
             {status.live ? (
               <View style={styles.live} testID="steps-live">
                 <View style={styles.dot} />
-                <T variant="caption" tone="accent">
+                <T variant="small" tone="accent">
                   {t("home.steps.live")}
                 </T>
               </View>
@@ -166,16 +166,16 @@ export function StepsCardView({ s, quiet = false }: { s: StepsState; quiet?: boo
           ) : (
             <T tone="muted">{t("home.steps.noNumberYet")}</T>
           )}
-          <T variant="caption" tone="faint" numberOfLines={2}>
+          <T variant="small" tone="faint" numberOfLines={2}>
             {v.goal && v.today !== null ? t("home.steps.goalLine", { goal: stepsNum(v.goal), distance: kmText(v.today) }) : v.today !== null ? t("home.steps.noGoalLine", { distance: kmText(v.today) }) : ""}
           </T>
         </View>
         <Icon name="chevron" size={20} color={colors.tx3} />
       </View>
-      <T variant="caption" tone={status.level === "fresh" ? "faint" : "warn"} style={{ marginTop: space.s2 }} testID="steps-freshness">
+      <T variant="small" tone={status.level === "fresh" ? "faint" : "warn"} style={{ marginTop: space.s2 }} testID="steps-freshness">
         {status.text}
         {late}
-        {s.own.partialFirstDay && s.source === "titan" && s.own.startedAt ? ` · ${t("home.steps.countedSince", { time: formatTime(s.own.startedAt) })}` : ""}
+        {s.own.partialFirstDay && s.source === "titan" && s.own.startedAt ? `\n${t("home.steps.countedSince", { time: formatTime(s.own.startedAt) })}` : ""}
       </T>
     </Card>
   );

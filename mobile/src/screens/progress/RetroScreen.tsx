@@ -10,13 +10,13 @@ import { useToast } from "../../components/Toast";
 import { EffortRules, Progress } from "../../core";
 import { useLogs, usePrefs, useProfile } from "../../data/hooks";
 import { useNavigation } from "@react-navigation/native";
-import { t, useLocale } from "../../i18n";
+import { formatDate, t, useLocale } from "../../i18n";
 import { errorMessage } from "../../lib/errors";
 import { buildRetro, periodBounds, retroYear } from "../../lib/retro";
 import { shareCardImage } from "../../lib/shareImage";
 import { space } from "../../theme/tokens";
 
-export function RetroScreen({ route }: { route?: { params?: { year?: number; month?: number } } } = {}) {
+export function RetroScreen({ route }: { route?: { params?: { year?: number; month?: number; week?: number } } } = {}) {
   const { active } = useLogs();
   const locale = useLocale();
   const navigation = useNavigation();
@@ -26,14 +26,16 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
   const { width } = useWindowDimensions();
   const year = route?.params?.year ?? retroYear() ?? new Date().getFullYear();
   const month = route?.params?.month ?? null;
-  const { label } = periodBounds({ year, month });
+  const week = route?.params?.week;
+  const period = useMemo(() => (week === undefined ? { year, month } : { week }), [week, year, month]);
+  const { label, from } = periodBounds(period);
   const [busy, setBusy] = useState<number | null>(null);
   const cards = useMemo(() => {
-    const cadence = Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses });
+    const cadence = prefs.weeklyGoalSessions ? Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses }) : null;
     const level = Number(profile?.level) || 0;
     const rank = level ? { name: EffortRules.rank(level).name, level } : null;
-    return buildRetro(active, { year, month, cadence, rank });
-  }, [active, prefs, profile?.level, year, month, locale]);
+    return buildRetro(active, { ...period, cadence, rank });
+  }, [active, prefs, profile?.level, period, locale]);
   const refs = useMemo(() => cards.map(() => createRef<View>()), [cards]);
   const scale = Math.min(1, (width - space.s4 * 2) / SHARE_CARD_SIZE.width);
 
@@ -56,7 +58,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
     );
   return (
     <Screen>
-      <T variant="h1">{month == null ? t("progress.retro.myYear", { year }) : t("progress.retro.myMonth", { period: label })}</T>
+      <T variant="h1">{week !== undefined ? t("progress.retro.myWeek", { date: formatDate(from, { day: "numeric", month: "long" }) }) : month == null ? t("progress.retro.myYear", { year }) : t("progress.retro.myMonth", { period: label })}</T>
       <T tone="muted">{t("progress.retro.intro")}</T>
       {cards.map((c, i) => (
         <View key={i} style={{ gap: space.s2, alignItems: "center" }} testID={`retro-card-${i}`}>

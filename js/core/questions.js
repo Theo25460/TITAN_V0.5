@@ -30,7 +30,7 @@
       const from = monday.getTime();
       const to = F().addDays(monday, 7).getTime();
       const inWeek = list.filter((l) => {
-        const t = new Date(l.date).getTime();
+        const t = T().at(l).getTime();
         return t >= from && t < to;
       });
       const s = P().summarize(inWeek);
@@ -87,7 +87,7 @@
     for (const l of mine) {
       const pace = (T().duration(l) * 60) / Number(l.val);
       if (pace < fastest || pace > slowest) continue; // outside these bounds: a typo
-      const k = monthKey(l.date);
+      const k = monthKey(T().at(l));
       if (!byMonth.has(k)) byMonth.set(k, []);
       byMonth.get(k).push(pace);
     }
@@ -117,7 +117,7 @@
       const ex = (s.log.details?.exercises || []).filter((e) => e.name && (g.key ? I().exerciseKey(e) === g.key : e.name.trim().toLocaleLowerCase("fr-FR") === g.name.trim().toLocaleLowerCase("fr-FR")));
       const best = Math.max(0, ...ex.flatMap((e) => I().sets(e).map((r) => r.weight)));
       if (!(best > 0)) continue;
-      const k = monthKey(s.log.date);
+      const k = monthKey(T().at(s.log));
       byMonth.set(k, Math.max(byMonth.get(k) || 0, best));
     }
     const points = [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => ({ month: k, label: monthLabel(k), weight: v }));
@@ -139,7 +139,7 @@
     for (const l of list.filter((x) => x.details.extras.grade_system === system && new Date(x.date) >= since)) {
       const g = I().grade(l.details.extras.max_done, system);
       if (!g) continue;
-      const k = monthKey(l.date);
+      const k = monthKey(T().at(l));
       const prev = byMonth.get(k);
       if (!prev || g.score > prev.score) byMonth.set(k, g);
     }
@@ -147,36 +147,31 @@
     return { system, points, enough: points.length >= 2, up: points.length >= 2 && points[points.length - 1].score > points[0].score };
   }
 
-  /** Training load (minutes × RPE) of the week against the 4 previous weeks. Needs RPE on most sessions. */
+  const COMPARABLE_WEEKS = 3; // below that, « usual » says nothing: the value is shown alone
+  /** Training load (minutes × RPE) of the week, next to the load the previous weeks (four at most) had reached on the same day: two
+      identical weeks read 100 % every day. The comparison stops at yesterday until today has a rated session (`until`): the one usually done
+      tonight is not missing this morning. A number and its usual value, never advice. Needs RPE on most sessions.
+      `usual` and `ratio` are null when there is nothing to compare; `base` is a usual full week. */
   function load(logs, { now = new Date() } = {}) {
-    const list = P().activeLogs(logs, now);
-    const current = F().weekStart(now).getTime();
-    const weekLoad = (from) => {
-      const to = F().addDays(new Date(from), 7).getTime();
-      const inWeek = list.filter((l) => {
-        const t = new Date(l.date).getTime();
-        return t >= from && t < to;
-      });
-      const rated = inWeek.filter((l) => T().load(l) !== null);
-      return { load: rated.reduce((n, l) => n + T().load(l), 0), sessions: inWeek.length, rated: rated.length };
+    const f = F(), list = P().activeLogs(logs, now), monday = f.weekStart(now);
+    const between = (from, to) => list.filter((l) => T().at(l) >= from && T().at(l) < to);
+    const total = (rows) => rows.reduce((n, l) => n + (T().load(l) || 0), 0);
+    const mondays = [0, 1, 2, 3, 4].map((k) => f.addDays(monday, -7 * k));
+    const weeks = mondays.map((from) => between(from, f.addDays(from, 7)));
+    const sessions = weeks.flat(), rated = sessions.filter((l) => T().load(l) !== null).length;
+    if (!sessions.length || rated / sessions.length < 0.6) return { enough: false, coverage: sessions.length ? rated / sessions.length : 0 };
+    // E4.1 (E1-R-04): only the weeks the journal really covers count, a journal two weeks old is not divided by four.
+    const firstWeek = f.weekStart(new Date(Math.min(...list.map((l) => T().at(l).getTime()))));
+    const covered = [1, 2, 3, 4].filter((k) => mondays[k] >= firstWeek), average = (sum) => (covered.length ? covered.reduce((n, k) => n + sum(k), 0) / covered.length : 0);
+    const week = total(weeks[0]), today = f.startOfDay(now), until = weeks[0].some((l) => T().at(l) >= today && T().load(l) !== null) ? today : f.addDays(today, -1);
+    const day = until < monday ? -1 : (until.getDay() + 6) % 7; // Monday = 0, -1 while the week has nothing to compare
+    const comparable = covered.length >= COMPARABLE_WEEKS && sessions.length >= 4 && day >= 0;
+    const usual = comparable ? average((k) => total(between(mondays[k], f.addDays(mondays[k], day + 1)))) : null;
+    const ratio = usual ? week / usual : null;
+    return {
+      enough: true, week: Math.round(week), usual: usual === null ? null : Math.round(usual), base: Math.round(average((k) => total(weeks[k]))), ratio, until: day < 0 ? null : until,
+      partial: day < 6, weeks: covered.length, level: ratio === null ? null : ratio > 1.5 ? "high" : ratio < 0.6 ? "low" : "usual",
     };
-    const thisWeek = weekLoad(current);
-    const previous = [1, 2, 3, 4].map((k) => weekLoad(F().addDays(new Date(current), -k * 7).getTime()));
-    const sessions = previous.reduce((n, w) => n + w.sessions, 0) + thisWeek.sessions;
-    const rated = previous.reduce((n, w) => n + w.rated, 0) + thisWeek.rated;
-    if (sessions < 4 || rated / sessions < 0.6) return { enough: false, coverage: sessions ? rated / sessions : 0 };
-    // E4.1 (E1-R-04): the base is the average of the weeks the journal really covers (a journal two weeks old is not divided by four),
-    // and the week in progress is compared with the same share of a usual week (on Monday, one day's worth), never with full weeks.
-    const firstDay = Math.min(...list.map((l) => new Date(l.date).getTime()).filter(Number.isFinite));
-    const firstWeek = F().weekStart(new Date(firstDay)).getTime();
-    const covered = [1, 2, 3, 4].filter((k) => F().addDays(new Date(current), -k * 7).getTime() >= firstWeek).length;
-    if (!covered) return { enough: false, coverage: rated / sessions };
-    const base = previous.slice(0, covered).reduce((n, w) => n + w.load, 0) / covered;
-    if (!(base > 0)) return { enough: false, coverage: rated / sessions };
-    const elapsed = Math.min(7, Math.max(1, Math.floor((new Date(now).getTime() - current) / DAY) + 1));
-    const expected = (base * elapsed) / 7;
-    const ratio = thisWeek.load / expected;
-    return { enough: true, week: Math.round(thisWeek.load), base: Math.round(base), ratio, partial: elapsed < 7, weeks: covered, level: ratio > 1.5 ? "high" : ratio < 0.6 ? "low" : "usual" };
   }
 
   /** Where the time goes, by family, over a period. */

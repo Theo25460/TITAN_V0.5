@@ -1,129 +1,88 @@
-// QG: the common quest of the week (COM-B1). Optional, collective, aggregates only, nothing granted. Behind the server flag screens.commonquest.
+// La quête commune de la semaine (V11-62, COM-B1), dans la feuille « Avec tout TITAN » : des totaux, sa part, jamais celle d'un autre.
+// Aucune récompense promise. Derrière screens.commonquest. Réseau coupé, serveur simulé.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
-import { createServer } from "node:net";
-import { after, before, test } from "node:test";
-import { chromium } from "playwright";
-const ROOT = new URL("../..", import.meta.url).pathname;
-const OWNER = "00000000-0000-4000-8000-000000000621";
-let server, browser, BASE;
-before(async () => {
-  const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
-  BASE = `http://127.0.0.1:${port}`;
-  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
-  let ready = false;
-  for (let i = 0; i < 50 && !ready; i++) { try { ready = (await fetch(BASE + "/")).ok; } catch {} if (!ready) await new Promise(r => setTimeout(r, 100)); }
-  assert.ok(ready);
-  browser = await chromium.launch();
-});
-after(async () => { await browser?.close(); server?.kill(); });
+import { test } from "node:test";
+import { demarrer, envoye, fautes, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
+demarrer();
+const QUETE = { id: "q1", title: "Mille minutes ensemble", detail: "90 minutes au plus par jour.", weekStart: "2026-12-21", endsAt: "2026-12-27T23:00:00Z", target: 1000, minutes: 400, members: 12, joined: false, mine: 0, state: "open" };
+const serveur = ({ quete }) => {
+  window.quete = quete;
+  window.reponses = {
+    titan_world_goal_v1: () => null,
+    titan_common_quest_v1: () => window.quete,
+    titan_common_quest_join_v1: ({ p_join }) => { if (window.refus) throw new Error("NOT_ELIGIBLE"); window.quete = { ...window.quete, joined: p_join, mine: p_join ? 25 : 0 }; return p_join; },
+  };
+};
+const defis = (quete = QUETE, plus = {}) => servi("/social?vue=defis", { serveur, donnees: { quete }, changer: (d) => { d.rpc.titan_social_overview.expedition = null; }, ...plus });
+const ouvre = async (page) => { await page.locator('[data-geste="communs"]').click(); await feuille(page).locator('[data-commun="quete"]').waitFor(); return feuille(page).locator('[data-commun="quete"]'); };
 
-const QUEST = { id: "q1", title: "Mille minutes ensemble", detail: "Tous les sports comptent.", weekStart: "2026-10-26", endsAt: "2026-11-01T23:00:00Z", target: 1000, minutes: 400, members: 12, joined: false, mine: 0, state: "open" };
-async function qg({ quest = QUEST, flag = true, missing = false, signedIn = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 900 }, timezoneId: "UTC", serviceWorkers: "block" });
-  // The optional blocks of the QG are folded rows (js/app/qg.js); these journeys read inside them, as a sportsman who keeps them open.
-  await context.addInitScript(() => { try { localStorage.setItem("titan_qg_open_v1", JSON.stringify(["pas", "rv", "cq", "wg", "bd", "ss", "rk"])); } catch {} });
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
-  const page = await context.newPage();
-  const errors = []; page.on("pageerror", e => errors.push(e.message));
-  await page.clock.setFixedTime(new Date("2026-10-29T12:00:00Z"));
-  await page.goto(BASE + "/aujourdhui");
-  await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && window.TitanCommonQuest);
-  await page.evaluate(({ quest, flag, missing, signedIn, owner }) => {
-    window.calls = []; window.quest = quest;
-    if (signedIn) {
-      window.titanClient.rpc = (name, args = {}) => {
-        window.calls.push([name, args]);
-        let out = { data: null, error: { code: "PGRST202", message: "Could not find" } };
-        if (!missing) {
-          if (name === "titan_common_quest_v1") out = { data: window.quest, error: null };
-          if (name === "titan_common_quest_join_v1") {
-            if (window.refuse) out = { data: null, error: { code: "42501", message: "NOT_ELIGIBLE" } };
-            else { window.quest = { ...window.quest, joined: args.p_join, members: window.quest.members + (args.p_join ? 1 : -1), mine: args.p_join ? 25 : 0 }; out = { data: {}, error: null }; }
-          }
-        }
-        const result = Promise.resolve(out); result.setHeader = () => result; return result;
-      };
-      window.state.user.id = owner;
-    }
-    window.titanFlags = { enabled: (key, fallback) => key === "screens.commonquest" ? flag : fallback, refresh: async () => {} };
-    window.dispatchEvent(new CustomEvent("titan:account-changed"));
-  }, { quest, flag, missing, signedIn, owner: OWNER });
-  return { page, context, errors };
-}
-
-test("common quest: shown as totals, joined on purpose, the player sees only its own share; no reward is promised", async () => {
-  const { page, context, errors } = await qg();
+test("quête commune : des totaux, on y entre exprès, on ne voit que sa part ; aucune récompense promise", async () => {
+  const { page, context, erreurs } = await defis();
   try {
-    const card = page.locator("[data-cq]");
-    await card.waitFor();
-    assert.match(await card.innerText(), /400 \/ 1\s?000 min d’effort · 12 participants/);
-    assert.doesNotMatch(await card.innerText(), /ta part/);
-    assert.match(await card.innerText(), /Aucun XP ni crédit à gagner/);
-    assert.equal(await card.locator("[role=progressbar]").getAttribute("aria-valuenow"), "40");
-    await card.getByRole("button", { name: "Rejoindre la quête" }).click();
-    await page.waitForFunction(() => /ta part : 25 min/.test(document.querySelector("[data-cq]")?.innerText || ""));
-    assert.deepEqual(await page.evaluate(() => window.calls.find(c => c[0] === "titan_common_quest_join_v1")[1]), { p_quest: "q1", p_join: true });
-    await page.getByRole("button", { name: "Quitter la quête" }).click();
-    await page.waitForFunction(() => !/ta part/.test(document.querySelector("[data-cq]")?.innerText || ""));
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
-    const axe = await page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }).then(r => r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(" ")).join("|")}`)));
-    assert.deepEqual(axe, []);
-    assert.deepEqual(errors, []);
+    const bloc = await ouvre(page), texte = plat(await bloc.innerText());
+    assert.match(texte, /12 personnes/); assert.doesNotMatch(texte, /Ta part/);
+    assert.doesNotMatch(plat(await feuille(page).innerText()), /XP|crédit|récompense|gagne/i);
+    const barre = bloc.getByRole("progressbar");
+    assert.deepEqual([await barre.getAttribute("aria-valuenow"), await barre.getAttribute("aria-valuemax")], ["400", "1000"]);
+    await bloc.getByRole("button", { name: `Rejoindre : ${QUETE.title}`, exact: true }).click();
+    assert.deepEqual(await envoye(page, "titan_common_quest_join_v1"), { p_quest: "q1", p_join: true });
+    await bloc.getByText("Ta part", { exact: false }).waitFor();
+    assert.match(plat(await bloc.innerText()), /Ta part : 25 min/);
+    assert.deepEqual(await fautes(page), []);
+    await bloc.locator('[data-geste="commun-participer"][data-oui="false"]').click();
+    assert.deepEqual(await envoye(page, "titan_common_quest_join_v1", 2), { p_quest: "q1", p_join: false });
+    await bloc.getByText("Ta part", { exact: false }).waitFor({ state: "detached" });
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
-test("common quest: a finished goal and an ended week are said plainly; a refusal is explained", async () => {
-  const done = await qg({ quest: { ...QUEST, minutes: 1200, state: "done", joined: true, mine: 60 } });
+test("quête commune : un but atteint et une semaine finie se disent ; un refus s'explique", async () => {
+  const fait = await defis({ ...QUETE, minutes: 1200, state: "done", joined: true, mine: 60 });
   try {
-    await done.page.locator("[data-cq][data-state=done]").waitFor();
-    assert.match(await done.page.locator("[data-cq]").innerText(), /Objectif atteint ensemble/);
-    assert.equal(await done.page.locator("[aria-valuenow='100']").count(), 1, "the bar stops at one hundred per cent");
-  } finally { await done.context.close(); }
-  const closed = await qg({ quest: { ...QUEST, state: "closed" } });
+    const bloc = await ouvre(fait.page), barre = bloc.getByRole("progressbar");
+    assert.match(plat(await bloc.innerText()), /objectif atteint Atteint ensemble/);
+    assert.equal(await barre.getAttribute("aria-valuenow"), await barre.getAttribute("aria-valuemax"), "la barre s'arrête au but");
+  } finally { await fait.context.close(); }
+  const fini = await defis({ ...QUETE, state: "closed" });
   try {
-    await closed.page.locator("[data-cq][data-state=closed]").waitFor();
-    assert.equal(await closed.page.locator("[data-cq-join]").count(), 0, "no join once the week ended");
-  } finally { await closed.context.close(); }
-  const refused = await qg();
+    const bloc = await ouvre(fini.page);
+    assert.equal(await bloc.locator('[data-geste="commun-participer"]').count(), 0, "on n'entre plus une fois la semaine finie");
+  } finally { await fini.context.close(); }
+  const refus = await defis();
   try {
-    await refused.page.locator("[data-cq]").waitFor();
-    await refused.page.evaluate(() => { window.refuse = true; });
-    await refused.page.getByRole("button", { name: "Rejoindre la quête" }).click();
-    await refused.page.locator("[data-cq-notice]").waitFor();
-    assert.match(await refused.page.locator("[data-cq-notice]").innerText(), /un jour après la création du compte/);
-  } finally { await refused.context.close(); }
+    await refus.page.evaluate(() => { window.refus = true; });
+    await (await ouvre(refus.page)).locator('[data-geste="commun-participer"]').click();
+    await refus.page.getByText(/un jour après/i).waitFor();
+  } finally { await refus.context.close(); }
 });
 
-test("common quest: nothing when the flag is off, for a guest, without a quest, or on a server without the function", async () => {
-  for (const options of [{ flag: false }, { signedIn: false }, { quest: null }, { missing: true }]) {
-    const { page, context } = await qg(options);
+test("quête commune : rien quand le drapeau est fermé, sans compte, sans quête ou sans la fonction du serveur", async () => {
+  for (const [quete, plus, lu] of [[QUETE, { drapeaux: { "screens.commonquest": false } }, 0], [null, {}, 1]]) {
+    const { page, context } = await defis(quete, plus);
     try {
-      await page.waitForTimeout(600);
-      assert.equal(await page.locator("[data-cq]").count(), 0);
+      await page.waitForTimeout(300);
+      assert.equal(await page.locator('[data-geste="communs"]').count(), 0);
+      assert.equal(await nombre(page, "titan_common_quest"), lu);
     } finally { await context.close(); }
   }
+  const visiteur = await ouvrir(null, "/social?vue=defis");
+  try { assert.equal(await visiteur.page.locator('[data-geste="communs"]').count(), 0); } finally { await visiteur.context.close(); }
+  const absent = await servi("/social?vue=defis", { changer: (d) => { d.rpc.titan_social_overview.expedition = null; }, serveur: () => { const manque = () => { throw Object.assign(new Error("Could not find the function"), { code: "PGRST202" }); }; window.reponses = { titan_world_goal_v1: manque, titan_common_quest_v1: manque }; } });
+  try { await absent.page.waitForTimeout(300); assert.equal(await absent.page.locator('[data-geste="communs"]').count(), 0); } finally { await absent.context.close(); }
 });
 
-test("common quest: a finished goal can be shared as an image that shows no name until the athlete ticks it (COM-E1)", async () => {
-  const { page, context, errors } = await qg({ quest: { ...QUEST, minutes: 1200, state: "done", joined: true, mine: 60 } });
+test("quête commune : un but atteint se partage en image, sans nom tant qu'on ne l'a pas coché (COM-E1)", async () => {
+  const { page, context, erreurs } = await defis({ ...QUETE, minutes: 1200, state: "done", joined: true, mine: 60 });
   try {
-    await page.evaluate(() => { window.state.user.name = "Camille"; });
-    await page.waitForFunction(() => window.TitanCard && document.querySelector("[data-cq-card]"));
-    await page.locator("[data-cq-card]").click();
-    const sheet = page.locator("dialog[open] .cd-sheet");
-    await sheet.waitFor();
-    const nameBox = sheet.locator("[data-name]");
+    await (await ouvre(page)).getByRole("button", { name: "Partager", exact: true }).click();
+    const image = () => page.locator(".cd-preview img").getAttribute("src"), nom = page.locator("dialog[open] [data-name]");
     await page.waitForFunction(() => document.querySelector(".cd-preview img")?.getAttribute("src")?.startsWith("data:image/png"));
-    const first = await page.locator(".cd-preview img").getAttribute("src");
-    if (await nameBox.count()) {
-      assert.equal(await nameBox.isChecked(), false);
-      await nameBox.check();
-      await page.waitForFunction(old => document.querySelector(".cd-preview img")?.getAttribute("src") !== old && document.querySelector(".cd-preview img")?.getAttribute("src")?.startsWith("data:image/png"), first);
-    }
-    assert.equal(await sheet.locator("[data-qr]").count() ? await sheet.locator("[data-qr]").isChecked() : false, false);
-    assert.deepEqual(errors, []);
+    const premiere = await image();
+    assert.equal(await nom.isChecked(), false);
+    await nom.check();
+    await page.waitForFunction((avant) => { const s = document.querySelector(".cd-preview img")?.getAttribute("src"); return s && s !== avant && s.startsWith("data:image/png"); }, premiere);
+    const code = page.locator("dialog[open] [data-qr]");
+    if (await code.count()) assert.equal(await code.isChecked(), false);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

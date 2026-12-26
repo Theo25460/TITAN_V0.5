@@ -32,8 +32,8 @@ const int = (text, re, what) => {
   return Number(m[1]);
 };
 const NBSP = /[  ]/g;
-/** Visible text of a page: no scripts, styles or tags; entities and non-breaking spaces normalised. */
-const visible = (html) => html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
+/** Visible text of a page: no scripts, styles or tags; entities, non-breaking spaces and break points (L9: &shy;, <wbr>, never seen) normalised. */
+const visible = (html) => html.replace(/&shy;|<wbr>/g, "").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ")
   .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(NBSP, " ").replace(/\s+/g, " ");
 
 /* ---------- The generated public pages, rebuilt from their generators (the committed copies equal them: public-generators.test.mjs). ---------- */
@@ -63,9 +63,17 @@ const ANDROID_PLANS = [...billing.matchAll(/\{ id: [^,]+, plan: "([a-z_]+)", kin
   .map((m) => ({ plan: m[1], kind: m[2], name: m[3], tagline: m[4], perks: [...m[5].matchAll(/"([^"]+)"/g)].map((p) => p[1]) }));
 const androidPlan = (key) => ANDROID_PLANS.find((p) => p.plan === key);
 const plusScreen = read("mobile/src/screens/settings/TitanPlusScreen.tsx");
-const tour = read("mobile/src/lib/tour.ts");
-const atelier = read("js/app/atelier.js");
-const coaching = read("js/app/coaching.js");
+// L7 : TitanPlusScreen (Google Play) et TitanPlusIos (App Store) donnent leurs prix et leurs gestes à la même vue.
+const offre = read("mobile/src/screens/settings/Offre.tsx");
+// L7 : l'offre de l'application est dans le Profil (js/app/titan-plus.js) et ses phrases dans js/textes/fr.js, bloc « offre ».
+const textes = read("js/textes/fr.js");
+const atelier = [read("js/app/atelier.js"), read("js/app/titan-plus.js"), textes.slice(textes.indexOf("      offre: {"))].join("\n");
+assert.match(atelier, /refusPlay/, "the block of the offer moved in js/textes/fr.js");
+// L8 : l'espace coach est dans js/app/coach-espace.js et ses phrases dans js/textes/fr.js, bloc « coach ».
+const espace = read("js/app/coach-espace.js");
+const phrasesCoach = textes.slice(textes.indexOf("\n    coach: {"), textes.indexOf("\n    },", textes.indexOf("\n    coach: {")));
+assert.match(phrasesCoach, /SEAT_CHURN_LIMIT/, "the block of the coaching moved in js/textes/fr.js");
+const coaching = [read("js/app/coaching.js"), espace, phrasesCoach].join("\n");
 const seance = read("js/app/seance.js");
 
 test("the server's plans are the ones Android sells, under the same keys", () => {
@@ -77,8 +85,9 @@ test("the server's plans are the ones Android sells, under the same keys", () =>
 });
 
 test("the higher coach offer has one public name everywhere: Coach Ultra", () => {
-  assert.match(coaching, /snapshot\.plan\.plan === "coach_pro" \? "Coach Ultra" : "Coach"/, "the coach workspace names the server plan like the store");
-  const texts = { ...PAGES, "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching };
+  assert.match(espace, /a\.offre\.plan === "coach_pro" \? "places\.ultra" : "places\.coach"/, "the coach workspace names the server plan like the store");
+  assert.match(phrasesCoach, /\n        coach: "Coach",\n        ultra: "Coach Ultra",/);
+  const texts = { ...PAGES, "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "atelier.js": atelier, "coaching.js": coaching };
   for (const [name, text] of Object.entries(texts)) assert.doesNotMatch(text, /Coach Pro\b|Coach Premium|TITAN Coach Pro/, `${name}: the offer is called Coach Ultra`);
 });
 
@@ -86,12 +95,11 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.deepEqual(SEATS, { coach: 5, coach_pro: 15, plus: 20, free: 3 }, "a capacity changed on the server: every text below must change with it");
   const { coach, coach_pro: ultra, plus, free } = SEATS;
 
-  // Android: the offer cards and the first-use tour.
+  // Android: the offer cards.
   assert.equal(androidPlan("coach").tagline, `Pour accompagner ${coach} sportifs`);
   assert.ok(androidPlan("coach").perks.includes(`${coach} sportifs suivis bénéficient de TITAN+`));
   assert.equal(androidPlan("coach_pro").tagline, `Pour accompagner ${ultra} sportifs`);
   assert.ok(androidPlan("coach_pro").perks.includes(`${ultra} sportifs suivis bénéficient de TITAN+`));
-  assert.ok(tour.includes(`d’accompagner ${coach} ou ${ultra} sportifs`), "tour: coach capacities");
 
   // Public offer pages (landing and /titan-plus share one source).
   for (const name of ["index.html", "titan-plus.html"]) {
@@ -126,14 +134,13 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.ok(page("partenariats.html").includes(`${words[free]} sportifs suivis sans abonnement, ${words[plus]} avec TITAN+ ; ${words[coach]} avec Coach et ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.ok(atelier.includes(`<strong>${plus} sportifs</strong> suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier offer");
-  assert.ok(atelier.includes(`Espace coach : ${plus} sportifs suivis avec TITAN+ seul ; ${coach} ou ${ultra} avec une offre Coach`), "Atelier active offer");
-  assert.ok(coaching.includes(`<strong>${free} sportifs suivis gratuitement</strong>, ${plus} avec TITAN+`), "coach workspace");
+  assert.ok(atelier.includes(`Avec aussi ${plus} sportifs suivis`), "the offer in the Profil");
+  assert.ok(phrasesCoach.includes(`${free} sportifs suivis gratuitement, ${plus} avec TITAN+`), "coach workspace");
 
   // No other number of coached athletes anywhere an offer is described.
   const allowed = new Set(Object.values(SEATS));
   const offerTexts = { ...Object.fromEntries(["index.html", "titan-plus.html", "pour-les-coachs.html", "legal_cgu.html", "partenariats.html", "fonctionnalites.html"].map((n) => [n, page(n)])),
-    "playBilling.ts": billing, "tour.ts": tour, "TitanPlusScreen.tsx": plusScreen, "atelier.js": atelier, "coaching.js": coaching };
+    "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "atelier.js": atelier, "coaching.js": coaching };
   for (const [name, text] of Object.entries(offerTexts)) {
     for (const m of text.replace(NBSP, " ").matchAll(/(\d+) (?:sportifs|athlètes)\b/g)) assert.ok(allowed.has(Number(m[1])), `${name}: « ${m[0]} » is not a capacity the server knows`);
   }
@@ -145,17 +152,21 @@ test("the seat rotation limit of the server is published in the terms and explai
   assert.ok(rule, "the rotation rule moved: update the terms with it");
   assert.deepEqual(rule.slice(1).map(Number), [30, 2, 6]);
   assert.ok(page("legal_cgu.html").includes("le nombre de suivis acceptés sur 30 jours glissants est limité à deux fois sa capacité (6 au moins)"));
-  assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis ces 30 derniers jours/);
+  assert.match(coaching, /SEAT_CHURN_LIMIT: "Trop de nouveaux suivis en 30 jours/);
 });
 
 test("no price is written by hand: Google Play shows it (Android texts, web application, every public page)", () => {
   const amount = /\d+(?:[,.]\d{1,2})? ?(?:€|euros?\b|EUR\b)(?: ?(?:\/|par) ?(?:mois|an))?/g;
-  for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier, "coaching.js": coaching })) {
+  for (const [name, text] of Object.entries({ ...PAGES, "playBilling.ts": billing.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "atelier.js": atelier, "coaching.js": coaching })) {
     const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
   assert.match(billing, /The PRICE is never written here: it comes from Google Play/);
-  assert.match(plusScreen, /Le prix et les conditions sont ceux que Google Play affiche avant toute validation\./);
+  // The Android screen shows the price Google Play gave, or a sentence without a number, and says where the renewal is stopped.
+  assert.match(plusScreen, /const prix = \(id: string\) => offerOf\(id\)\?\.price \?\? \(live \? "[^"\d€]+" : "[^"\d€]+"\);/);
+  assert.match(plusScreen, /prix: prix\(p\.id\)/);
+  assert.match(offre, /testID=\{`price-\$\{p\.plan\}`\}>\{p\.prix\}</);
+  assert.match(plusScreen, /legal=\{live \? <Txt as="legend">\{"Renouvellement automatique\. Résiliation dans Google Play\."\}/);
   for (const name of ["index.html", "titan-plus.html", "pour-les-coachs.html"]) assert.match(page(name), /Tarif affiché par Google Play/, name);
   assert.ok(page("legal_cgu.html").includes("le prix applicable, les taxes, la période facturée, les conditions d’une éventuelle offre et le renouvellement sont ceux affichés par Google Play"));
 });
@@ -164,7 +175,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const comparisons = sql(MIGRATIONS.filter((f) => /p_weeks not in \(/.test(sql(f))).at(-1)).match(/p_weeks not in \((\d+),(\d+),(\d+)\)/).slice(1).map(Number);
   assert.deepEqual(comparisons, [4, 12, 26]);
   const [a, b, c] = comparisons;
-  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`) && p.includes("titan-app.fr")), "Android says where the comparisons are read");
+  assert.ok(androidPlan("titan_plus").perks.some((p) => p.includes(`Comparaisons sur ${a}, ${b} ou ${c} semaines`)) && !androidPlan("titan_plus").perks.some((p) => /titan-app|\bsite\b/i.test(p)), "Android names the comparisons and sends nobody to the website");
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`Comparaisons de ${a}, ${b} ou ${c} semaines`), name);
 
   const views = int(sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'VIEW_LIMIT'")).at(-1)), /titan_analysis_views where user_id=u\)>=(\d+) then\s+raise exception 'VIEW_LIMIT'/, "the saved views limit");
@@ -172,15 +183,33 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${views} vues d’analyse privées`), name);
   assert.ok(page("titan-plus.html").includes(`Retrouve ${views} vues privées`) && page("titan-plus.html").includes(`Nomme jusqu’à ${views} vues`));
 
-  const routines = seance.match(/const limit = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
+  const routines = seance.match(/const limite = window\.titanIsElite\?\.\(\) \? (\d+) : (\d+);/);
   assert.ok(routines, "the routine limit moved in js/app/seance.js");
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, coaching`), name);
-  assert.ok(atelier.includes(`<strong>${plus} routines</strong> nommées au lieu de ${free}`));
-  // Routines exist on the website only: the Android card must say where the benefit is used.
+  assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
+  assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
+  // Since R12 the routines are kept and filled in the application too, with the same two limits.
+  assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
-  assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}, sur titan-app.fr`);
+  assert.equal(routinePerk, `${plus} routines nommées au lieu de ${free}`);
+});
+
+test("R12: every TITAN+ advantage opens in the application, none sends to the website", () => {
+  const SITE = /titan-app|\bsite\b|\bwebsite\b|\bwebseite\b|https?:/i;
+  assert.deepEqual(androidPlan("titan_plus").perks.filter((p) => SITE.test(p)), [], "the perks of the purchase card");
+  const said = [...read("mobile/src/i18n/messages/profil.ts").matchAll(/"(profil\.offre\.avantages\.\w+)":\s*"([^"]*)"/g)];
+  assert.equal(said.length, 21, "seven advantage texts in three languages");
+  assert.deepEqual(said.filter(([, , text]) => SITE.test(text)).map(([, key, text]) => `${key} : ${text}`), []);
+  // Each row of the offer has a destination in the application, and the file opens no web address.
+  const screen = read("mobile/src/screens/settings/TitanPlusScreen.tsx"), offer = read("mobile/src/screens/settings/Offre.tsx");
+  const ids = offer.match(/export type AvantageOuvert = ([^;]+);/)[1].match(/\w+/g);
+  const listed = [...offer.match(/const AVANTAGES[^=]*= \[(.+)\];/)[1].matchAll(/\["(\w+)", "/g)].map((m) => m[1]).filter((id) => id !== "pub");
+  assert.deepEqual(listed, ids, "an advantage of the card without a destination");
+  assert.match(screen, /navigate\("Routines"\)/);
+  assert.match(screen, /navigate\("Analyse", \{ kind: id === "bilans" \? "report" : "comparison" \}\)/);
+  for (const [name, code] of [["Offre", offer], ["TitanPlusScreen", screen]]) assert.doesNotMatch(code, /Linking|siteUrl|openBrowser/, name);
 });
 
 test("advertising: the texts describe what the Android ad code and the website really do", () => {
@@ -214,12 +243,12 @@ test("advertising: the texts describe what the Android ad code and the website r
 
   // Android: a sentence that promises or announces ads is always chosen by the build (a build without ads never sells « no ads », AUD-03).
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
-  const claiming = [...mobileSources("mobile/src/screens"), ["tour.ts", tour]].filter(([, text]) => adClaim.test(text));
-  assert.ok(claiming.length >= 5, "the screens that talk about ads are found");
+  const claiming = mobileSources("mobile/src/screens").filter(([, text]) => adClaim.test(text));
+  // L9 (ABO-05): the welcome, the sign-up and the visit no longer speak of ads. The list is closed: another screen that does fails here.
+  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx"], "the screens that talk about ads");
   // E3: SHOWS_ADS is the same question asked for either phone (the Android switch, or the iPhone one on an iPhone).
   assert.match(read("mobile/src/ads/iosAdIds.ts"), /export const SHOWS_ADS = ADS_BUILD \|\| \(Platform\.OS === "ios" && IOS_ADS_BUILD\);/);
   for (const [file, text] of claiming) assert.match(text, /\b(?:ADS_BUILD|IOS_ADS_BUILD|SHOWS_ADS)\b/, `${file}: a sentence about ads is shown whatever the build`);
-  assert.match(tour, /adsBuild \? "TITAN\+ retire les publicités et ajoute des analyses\.[^"]*" : "TITAN\+ ajoute des analyses\./);
   assert.match(billing, /visiblePerks = \(perks: readonly string\[\], adsBuild: boolean\) => perks\.filter\(\(p\) => adsBuild \|\| !mentionsAds\(p\)\)/);
 });
 
@@ -231,6 +260,9 @@ test("advertising: the Android release being shipped shows ads, and every public
   assert.ok(releaseRow, "the Play Console guide no longer names the build options of the release being shipped");
   assert.equal(releaseRow.match(/`ads=([a-z]+)`/)?.[1], "live", "the release shipped now shows no ads: say so in CGU § 3, the privacy policy and the offers, then update this test");
   assert.match(read("mobile/src/ads/adIds.ts"), /export const ADS_BUILD = process\.env\.EXPO_PUBLIC_TITAN_ADS === "1";/, "the build option really decides whether the app has ads");
+  // The code still has the sentences of a build without ads, for the day one is made again (L9, ABO-05): they never sell that absence.
+  assert.match(read("mobile/src/screens/settings/PrivacyScreen.tsx"), /"L’application Android ne collecte aucune statistique d’usage et n’affiche aucune publicité dans cette version\."/, "a build without ads says it has none");
+  assert.match(read("mobile/src/screens/settings/LegalScreen.tsx"), /: "TITAN est gratuit\. Tes données/, "the summary of a build without ads neither announces ads nor sells their absence");
 
   // Present fact, with the three limits the code enforces (mobile/src/ads/policy.ts): after the consent form, never during a session, never for a paid right.
   const terms = page("legal_cgu.html");
@@ -253,33 +285,37 @@ test("advertising: the Android release being shipped shows ads, and every public
   assert.match(translated["de/datenschutz.html"], /die kostenlose Version der Android-App zeigt Werbung von Google AdMob/);
 
   // The Play listing of a build with ads never says « no ads » (Google Play: the listing must match the app).
-  const listing = read("mobile/docs/PUBLIER_PLAY_CONSOLE.md").split("## 3.")[1].split("## 4.")[0].split("\n").filter((line) => /^- \*\*Description courte|^ {2}>/.test(line)).join("\n");
-  assert.match(listing, /La version gratuite affiche des publicités/);
-  for (const [name, text] of [["PUBLIER_PLAY_CONSOLE.md", listing], ...["en", "de"].map((lang) => [`play-store.${lang}.md`, [...read(`mobile/docs/store/play-store.${lang}.md`).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]).join("\n")])]) {
+  // R10: the French listing has one file, next to the two translations. Each language states the ads and what removes them.
+  const champs = (lang) => [...read(`mobile/docs/store/play-store.${lang}.md`).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]).join("\n");
+  for (const [lang, ads] of [["fr", /La version gratuite peut afficher des publicités\. L'abonnement facultatif TITAN\+ les retire/], ["en", /The free version may show ads\. The optional TITAN\+ subscription removes them/], ["de", /Die kostenlose Version kann Werbung anzeigen\. Das freiwillige Abo TITAN\+ entfernt sie/]]) assert.match(champs(lang), ads, `play-store.${lang}.md states the ads`);
+  for (const [name, text] of ["fr", "en", "de"].map((lang) => [`play-store.${lang}.md`, champs(lang)])) {
     assert.doesNotMatch(text, /sans pub|no ads|ad-free|ohne Werbung|werbefrei/i, `${name}: the Play listing promises an application without ads`);
   }
 });
 
 test("TITAN LIVE is off by default and never presented as available to everyone", () => {
   // Defaults in the code: off unless the server answers true for this account.
-  assert.match(read("js/app/live.js"), /enabled\?\.\("screens\.live", false\) === true/);
-  assert.match(seance, /enabled\?\.\("screens\.live", false\) === true/);
+  assert.match(read("js/app/camp.js"), /enabled\?\.\("screens\.live", false\) === true/);
+  assert.match(seance, /const drapeau = \(nom\) => window\.titanFlags\?\.enabled\?\.\(nom, false\) === true;/);
+  assert.match(seance, /const avecDirect = \(\) => drapeau\("screens\.live"\);/);
   assert.match(read("mobile/src/data/live.ts"), /enabled: flags\?\.flags\?\.\["screens\.live"\] === true/);
   assert.match(sql("20261117090000_live_rpg_v1.sql"), /->>'screens\.live'\)::boolean,false\)/, "the settlement itself refuses when the flag is absent");
   for (const f of MIGRATIONS) assert.doesNotMatch(sql(f), /insert into private\.titan_feature_flags[^;]*'screens\.live'/, `${f} switches TITAN LIVE on for everyone`);
-  // The page exists for the accounts that have it, out of the index and of the sitemap, and says « Bientôt disponible » to the others.
+  // The page exists for the accounts that have it, out of the index and of the sitemap; the others are sent to the session page,
+  // with no message (HUMAN DESIGN III § 4, « Fonctions derrière un drapeau »; both states: tests/e2e/en-direct.e2e.mjs).
   assert.match(read("seance-live.html"), /<meta name="robots" content="noindex,nofollow" \/>/);
   assert.doesNotMatch(readFileSync(join(output, "sitemap.xml"), "utf8"), /seance-live/);
-  assert.match(read("js/app/live.js"), /if \(!flagOn\(\)\) \{[\s\S]{0,400}Bientôt disponible/);
-  // No public page, offer text or tour step promises it. Pages about data may name it, with its condition.
+  assert.doesNotMatch(read("js/app/camp.js") + read("js/app/en-direct.js") + seance, /Bientôt disponible/);
+  assert.match(seance, /modes: S\.replaces \|\| S\.gpx \|\| !avecDirect\(\) \? null/);
+  // No public page, offer text promises it. Pages about data may name it, with its condition.
   const promise = /TITAN LIVE|séance en direct|Vivre la séance|Camp de base/i;
   for (const [name, text] of Object.entries(PAGES)) if (!LEGAL_DATA_PAGES.includes(name)) assert.doesNotMatch(text, promise, `${name} presents TITAN LIVE while screens.live is off by default`);
-  for (const [name, text] of Object.entries({ "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "tour.ts": tour, "atelier.js": atelier })) assert.doesNotMatch(text, promise, `${name}`);
+  for (const [name, text] of Object.entries({ "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "Offre.tsx": offre, "atelier.js": atelier })) assert.doesNotMatch(text, promise, `${name}`);
   assert.ok(page("legal_privacy.html").includes("Séance en direct (TITAN LIVE, seulement si elle est ouverte pour ton compte)"));
 });
 
 test("Garmin is behind its flag: the public changelog and the Android screen say so", () => {
-  assert.match(read("js/app/profil.js"), /enabled\?\.\("screens\.garmin", false\) === true/);
+  assert.match(read("js/app/reglages.js"), /enabled\?\.\("screens\.garmin", false\) === true/);
   assert.match(read("mobile/src/lib/nativeConnections.ts"), /enabled: flags\?\.flags\?\.\["screens\.garmin"\] === true/);
   assert.match(read("mobile/src/lib/sources.ts"), /label: "Bientôt", tone: "default", detail: "Pas encore activé pour cette version\."/);
   for (const [name, text] of Object.entries(PAGES)) {
@@ -301,11 +337,11 @@ test("credits: the weekly reward of the server is the one the rules and the term
   assert.ok(page("niveaux-et-xp.html").includes(`Semaine tenue ${reward} crédits, une fois par semaine, à réclamer dans l’application Android lorsqu’elle le propose ; aucune XP`));
   assert.ok(page("legal_cgu.html").includes(`avec une semaine tenue (${reward} crédits, une fois par semaine, à réclamer)`));
   // Android shows the amount the server sends, never its own.
-  assert.match(readFileSync(join(root, "mobile/src/screens/community/EventsScreen.tsx"), "utf8"), /t\("community\.events\.claimCredits", \{ reward: w\.reward \}\)/);
+  assert.match(readFileSync(join(root, "mobile/src/screens/inbox/InboxScreen.tsx"), "utf8"), /t\("community\.events\.claimCredits", \{ reward: item\.reward \}\)/);
   assert.equal(frenchCatalogue()["community.events.claimCredits"], "Récupérer +{reward} crédits");
   for (const [name, text] of Object.entries(PAGES)) assert.doesNotMatch(text, /crédits se gagnent uniquement avec les séances/, `${name}: a held week also earns credits`);
   assert.ok(page("legal_cgu.html").includes("ne s’achètent pas, ne se vendent pas, ne s’échangent pas"));
-  assert.match(plusScreen, /Il ne donne ni XP, ni crédits, ni avance\./);
+  assert.match(offre, /testID="plus-fairplay">\{"Aucun avantage dans l’aventure ni dans les défis\."\}/);
   assert.ok(page("titan-plus.html").includes("Pas d’XP en plus, pas de crédits en plus, pas de plafond relevé"));
 });
 
@@ -314,6 +350,8 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
      player's data must add its line here, in the policy (tools/build-public-docs.mjs) and on the deletion page: the test fails until then. */
   const KNOWN = {
     titan_cadence_claims: ["Semaines tenues réclamées : la semaine, tes jours actifs, ta cadence et les crédits reçus", "semaines tenues réclamées"],
+    // E3 (R4): the optional ad of the iPhone Atelier; its table came to supabase/migrations with the files applied on 9 December 2026.
+    titan_ad_rewards: ["Publicité facultative de l’Atelier (application iPhone, si la fonction est activée)", "tes publicités facultatives regardées"],
     titan_time_capsules: ["Lettres à toi-même : le message", "lettres à toi-même"],
     titan_life_chapters: ["Chapitres de vie : le titre", "chapitres de vie"],
     titan_live_settlements: ["Séance en direct (TITAN LIVE", "monde TITAN LIVE"],
@@ -401,6 +439,13 @@ test("privacy: the limits and the device-side features the policy quotes are the
   // Health Connect: the two data types the policy names are the only ones the application may read.
   const granted = config.slice(config.indexOf("permissions: ["), config.indexOf("blockedPermissions: ["));
   assert.deepEqual([...granted.matchAll(/android\.permission\.health\.([A-Z_]+)/g)].map((m) => m[1]).sort(), ["READ_EXERCISE", "READ_STEPS"]);
+  // R9: a third one, the distance, exists only in a build that asks for it by name. No build does by default, and the packaging check
+  // refuses it otherwise: the day the default changes, the policy must name the distance first.
+  assert.match(config, /const HEALTH_DISTANCE = process\.env\.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1" \? \["android\.permission\.health\.READ_DISTANCE"\] : \[\];/);
+  assert.equal([...config.matchAll(/android\.permission\.health\.(?!READ_EXERCISE|READ_STEPS)/g)].length, 1, "no other health permission anywhere in the configuration");
+  const build = read(".github/workflows/android-native.yml");
+  assert.match(build, /health_distance:\n(?: {8}.*\n)*? {8}default: false\n/);
+  assert.match(build, /android\.permission\.health\.\(READ_STEPS\|READ_EXERCISE\)\\b/, "the package check still refuses any other health permission");
   assert.ok(privacy.includes("TITAN ne lit ni le rythme cardiaque, ni le sommeil, ni les calories, ni le poids, ni la position, et n’écrit rien dans Santé Connect"));
   // GPS library: the two ceilings of the server.
   const routes = sql(MIGRATIONS.filter((f) => sql(f).includes("raise exception 'ROUTE_LIMIT'")).at(-1));

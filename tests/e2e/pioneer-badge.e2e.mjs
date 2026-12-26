@@ -53,16 +53,16 @@ async function profile(granted) {
 test("pioneer badge: the player reads its own badge on the Profil, and nothing when it has none", async () => {
   const yes = await profile(true);
   try {
-    const chip = yes.page.locator("[data-pf-pioneer]");
+    const chip = yes.page.locator("[data-pionnier]");
     await chip.waitFor();
-    assert.match(await chip.innerText(), /Pionnier · Fondateurs 2026/);
+    assert.match(await chip.innerText(), /Pionnier, Fondateurs 2026/);
     assert.equal(await yes.page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.deepEqual(yes.errors, []);
   } finally { await yes.context.close(); }
   const no = await profile(false);
   try {
     await no.page.waitForTimeout(800);
-    assert.equal(await no.page.locator("[data-pf-pioneer]").count(), 0);
+    assert.equal(await no.page.locator("[data-pionnier]").count(), 0);
   } finally { await no.context.close(); }
 });
 

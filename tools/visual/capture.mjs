@@ -11,6 +11,9 @@
 // Flags: `--flags production` (default) answers the feature-flag request with tools/visual/flags-production.json, the set a real visitor
 // receives; `--flags none` leaves every flag off (what the network-cut e2e journeys see); `--flags live` adds screens.live to production.
 //
+// `--profile nouveau|occasionnel|regulier|avance|abonne|coach` with `--state connected` picks one of the demo accounts of profils.mjs;
+// `--flags all` then opens every flag. `--density 2` writes captures a person will look at closely.
+//
 // States: `visitor` (first visit, discovery mode, no session), `populated` (the same discovery account holding about 400 sessions in a dozen
 // sports, injected in the page like tests/e2e/populated-accounts.e2e.mjs does), `connected` (a simulated signed-in, established account:
 // fixture-connected.mjs plays the server inside the page, so the blocks behind the production flags are drawn; the manifest lists in
@@ -21,11 +24,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { buildConnectedData, connectedScript, installConnected } from "./fixture-connected.mjs";
+import { DRAPEAUX, profil } from "./profils.mjs";
+import { HORS_LIGNE } from "../lib/hors-ligne.mjs";
 
 export const PAGES = {
   // application
-  qg: "/aujourdhui", seance: "/training", journal: "/journal", progres: "/stats", records: "/records", carriere: "/carriere",
-  aventure: "/adventure", communaute: "/social", profil: "/profile", atelier: "/boutique", plus: "/titan-plus", coaching: "/coaching",
+  qg: "/aujourdhui", seance: "/training", journal: "/journal", progres: "/stats", records: "/records", carriere: "/stats?periode=tout",
+  aventure: "/adventure", communaute: "/social", profil: "/profile", reglages: "/reglages", notifications: "/notifications", atelier: "/boutique", plus: "/titan-plus", coaching: "/coaching",
   objectifs: "/objectifs", prevoir: "/prevoir", service: "/service", recours: "/recours", defi: "/defi", athlete: "/athlete",
   // entry
   accueil: "/", connexion: "/login", onboarding: "/onboarding", motdepasse: "/update-password",
@@ -37,15 +42,15 @@ export const PAGES = {
   seoSuivi: "/suivi-sportif", seoAventures: "/aventures-sportives", seoMotivation: "/motivation-sport", seoProgression: "/progression-sportive",
   introuvable: "/cette-page-n-existe-pas", horsligne: "/network-error",
   // states of a page that a signed-in account reaches by a link or a tab (not in the default list: ask for them with --pages)
-  profilIdentite: "/profile#identite", profilSport: "/profile#cadence", profilCompte: "/profile#sources", profilPreferences: "/profile#preferences",
-  coachingCoach: "/coaching",
+  profilIdentite: "/profile#identite", profilSport: "/profile#maitrise", reglagesSources: "/reglages#sources", reglagesCompte: "/reglages#compte",
+  coachingCoach: "/coaching?vue=coach",
   // the session form itself: an endurance sport (distance, time), strength (exercises and sets) and climbing (attempts)
   seanceCourse: "/training?sport=running", seanceMuscu: "/training?sport=muscu_gym", seanceBloc: "/training?sport=bouldering",
   journalCalendrier: "/journal", aventureAube: "/adventure?world=aube"
 };
-const VARIANTS = new Set(["profilIdentite", "profilSport", "profilCompte", "profilPreferences", "coachingCoach", "seanceCourse", "seanceMuscu", "seanceBloc", "journalCalendrier", "aventureAube"]);
+const VARIANTS = new Set(["profilIdentite", "profilSport", "reglagesSources", "reglagesCompte", "coachingCoach", "seanceCourse", "seanceMuscu", "seanceBloc", "journalCalendrier", "aventureAube"]);
 // A control pressed once the page is ready, for the states no address leads to.
-const PRESS = { coachingCoach: "#co-tab-coach" };
+const PRESS = {};
 
 const args = {};
 for (let i = 2; i < process.argv.length; i++) { const key = process.argv[i]; if (!key.startsWith("--")) continue; const next = process.argv[i + 1]; args[key.slice(2)] = next && !next.startsWith("--") ? (i++, next) : "1"; }
@@ -55,11 +60,13 @@ const WIDTHS = (args.widths || "390,1440").split(",").map(Number);
 const STATE = args.state || "visitor";
 const NAMES = args.pages ? args.pages.split(",") : Object.keys(PAGES).filter(name => !VARIANTS.has(name));
 const OPEN = args.details === "open"; // `--details open`: every <details> is opened before the captures (file names end in --open)
+const DENSITY = Number(args.density || 1);
 const ZOOM = Number(args.zoom || 1); // 2 = the text-at-200 % check: same CSS width, half the layout viewport
 const SHA = args.sha || (() => { try { return execFileSync("git", ["rev-parse", "--short", "HEAD"]).toString().trim(); } catch { return "unknown"; } })();
 const FLAGS = args.flags || "production";
-const flagBody = (() => { if (FLAGS === "none") return null; const set = JSON.parse(readFileSync(new URL("./flags-production.json", import.meta.url), "utf8")); if (FLAGS === "live") set.flags["screens.live"] = true; return JSON.stringify({ flags: set.flags, version: set.version }); })();
-const connected = STATE === "connected" ? buildConnectedData({ live: FLAGS === "live", flags: FLAGS !== "none" }) : null;
+const flagBody = (() => { if (FLAGS === "none") return null; const set = JSON.parse(readFileSync(new URL("./flags-production.json", import.meta.url), "utf8")); if (FLAGS === "live") set.flags["screens.live"] = true; if (FLAGS === "all") Object.assign(set.flags, DRAPEAUX); return JSON.stringify({ flags: set.flags, version: set.version }); })();
+const PROFILE = args.profile || null; // `--profile coach` (with --state connected): one of the six accounts of profils.mjs
+const connected = STATE === "connected" ? PROFILE ? profil(PROFILE, { flags: FLAGS === "all" ? "tous" : "production" }) : buildConnectedData({ live: FLAGS === "live", flags: FLAGS !== "none" }) : null;
 const heightFor = w => (w < 600 ? 844 : w < 1100 ? 1024 : 900);
 
 function measure() {
@@ -91,10 +98,10 @@ function populate(count) {
 
 mkdirSync(OUT, { recursive: true });
 const remote = BASE.startsWith("https://");
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined), ...(remote && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+const browser = await chromium.launch({ args: remote ? [] : HORS_LIGNE, executablePath: process.env.PW_CHROMIUM || (existsSync("/opt/pw-browsers/chromium") ? "/opt/pw-browsers/chromium" : undefined), ...(remote && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
 const manifest = [];
 for (const width of WIDTHS) {
-  const context = await browser.newContext({ viewport: { width: Math.round(width / ZOOM), height: Math.round(heightFor(width) / ZOOM) }, deviceScaleFactor: ZOOM, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: Math.round(width / ZOOM), height: Math.round(heightFor(width) / ZOOM) }, deviceScaleFactor: ZOOM * DENSITY, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
   await context.addInitScript(() => { try { if (localStorage.getItem("titan_ga4_consent_v1") === null) localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch (_) { /* storage blocked */ } });
   const host = new URL(BASE).host;
   // --network live (visitor only): the page talks to the real server as an anonymous visitor would — the real flags, the real
@@ -134,7 +141,7 @@ for (const width of WIDTHS) {
       await page.waitForTimeout(1500);
       await page.evaluate(() => document.fonts && document.fonts.ready);
       entry.finalUrl = page.url().replace(BASE, ""); entry.title = await page.title();
-      const stem = `${name}--${width}${ZOOM !== 1 ? "z" + ZOOM : ""}--${STATE}${OPEN ? "--open" : ""}`;
+      const stem = `${name}--${width}${ZOOM !== 1 ? "z" + ZOOM : ""}--${PROFILE || STATE}${OPEN ? "--open" : ""}`;
       await page.screenshot({ path: join(OUT, stem + "--fold.png") });
       Object.assign(entry, await page.evaluate(measure));
       entry.height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -166,4 +173,4 @@ for (const width of WIDTHS) {
   await context.close();
 }
 await browser.close();
-writeFileSync(join(OUT, `manifest--${STATE}${OPEN ? "-open" : ""}${ZOOM !== 1 ? "-z" + ZOOM : ""}--${WIDTHS.join("-")}.json`), JSON.stringify(manifest, null, 2));
+writeFileSync(join(OUT, `manifest--${PROFILE || STATE}${OPEN ? "-open" : ""}${ZOOM !== 1 ? "-z" + ZOOM : ""}--${WIDTHS.join("-")}.json`), JSON.stringify(manifest, null, 2));

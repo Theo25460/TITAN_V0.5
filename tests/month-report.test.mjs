@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-const { build, describe } = createRequire(import.meta.url)("../js/core/month-report.js");
+const require = createRequire(import.meta.url);
+require("../js/training-store.js"); // the day of a session and the active days
+const { build, describe } = require("../js/core/month-report.js");
+const HERE = Intl.DateTimeFormat().resolvedOptions().timeZone; // the zone a session is recorded in: this machine's, as the applications do
 
 const minutesOf = (l) => ({ minutes: l.details?.duration ?? 30, estimated: l.details?.duration === undefined });
-const log = (date, sport = "running", extra = {}) => ({ date, sport, unit: "km", val: 10, details: { duration: 60 }, ...extra });
+const log = (date, sport = "running", extra = {}) => ({ date, sport, unit: "km", val: 10, details: { duration: 60, timezone: HERE }, ...extra });
 const NOW = new Date(2026, 9, 15, 12);
 const opts = { now: NOW, minutesOf, label: (s) => s.toUpperCase() };
 
@@ -61,12 +64,16 @@ test("a quieter month is described, never judged", () => {
   assert.match(describe(build([], { ...opts, offset: 1 })).title, /repos/);
 });
 
-test("records and adventure highlights of the month come from the caller, capped, and a record count joins the notes", () => {
+test("records and adventure highlights of the month come from the caller, capped, and the count of the notes is taken before the cut", () => {
   const recs = Array.from({ length: 7 }, (_, i) => ({ sport: "running", label: `r${i}` }));
   const r = build([log(new Date(2026, 9, 2, 8))], { ...opts, recordsOf: (from, to) => (from < to ? recs : []), adventureOf: () => [{ label: "Insigne", detail: "Aube · chapitre 1" }] });
   assert.equal(r.records.length, 5);
+  assert.deepEqual([r.recordCount, r.firsts, r.firstCount], [7, [], 0]);
   assert.equal(r.adventure.length, 1);
-  assert.ok(describe(r).notes.some((n) => /5 records battus/.test(n)));
+  assert.ok(describe(r).notes.some((n) => /7 records battus/.test(n)), "R3: seven records are seven, five are listed");
+  const mixed = build([log(new Date(2026, 9, 2, 8))], { ...opts, recordsOf: () => [...recs.map((x) => ({ ...x, first: true })), { sport: "running", label: "battu", first: false }] });
+  assert.deepEqual([mixed.records.map((x) => x.label), mixed.recordCount, mixed.firsts.length, mixed.firstCount], [["battu"], 1, 5, 7], "R3: a first mark is not a beaten record");
+  assert.deepEqual(describe(mixed).notes.filter((n) => /record|repère/.test(n)), ["1 record battu ce mois-ci.", "7 premiers repères ce mois-ci."]);
   assert.deepEqual(build([log(new Date(2026, 9, 2, 8))], opts).records, []);
 });
 

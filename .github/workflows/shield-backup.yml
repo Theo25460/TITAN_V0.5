@@ -1,0 +1,124 @@
+name: TITAN Shield — sauvegarde
+
+# Encrypted backup of the production Supabase project to Cloudflare R2 (EU jurisdiction): every day, whenever a migration reaches
+# main (at merge time: before pasting SQL by hand in Supabase, run it on demand, kind « premigration »), and on demand. Production is only read (pg_dump in a read-only transaction, one catalogue query);
+# nothing is written to Supabase. Plain scripts (tools/shield/), no AI and no token consumption. Documentation: docs/TITAN_SHIELD.md.
+# The repository is public: the run log and the summary hold no identifier, no e-mail and no total of users.
+on:
+  schedule:
+    - cron: "17 2 * * *"   # every day at 02:17 UTC (03:17 Paris in winter), off-peak
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/release-*/**"
+      - "supabase/release-*.sql"
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: "premigration : juste avant d'appliquer une migration ; manual : sauvegarde ponctuelle ; daily : rattrapage"
+        type: choice
+        options: [premigration, manual, daily]
+        default: premigration
+      reason:
+        description: "Motif (ex. « migration 20261210090000 ») — pas de donnée personnelle"
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      kind:
+        type: string
+        default: premigration
+      reason:
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: titan-shield-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Sauvegarde chiffrée vers R2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    services:
+      # Disposable Postgres, same version as production: the dump is restored here to prove it restores, then read.
+      verify:
+        image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust   # throwaway container reachable only from this job: no password at all
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      SHIELD_VERIFY_PG_URL: postgresql://postgres@127.0.0.1:5432/postgres
+      KIND: ${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'push' && 'premigration' || inputs.kind || 'manual' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # Before the owner's set-up (docs/TITAN_SHIELD.md §3) nothing can run: the job stops here, green and without a ticket.
+      - name: Vérifier la configuration
+        id: ready
+        env:
+          SHIELD_DB_URL: ${{ secrets.SHIELD_DB_URL }}
+          SHIELD_AGE_RECIPIENTS: ${{ secrets.SHIELD_AGE_RECIPIENTS }}
+          SHIELD_ID_HMAC_KEY: ${{ secrets.SHIELD_ID_HMAC_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+        run: bash tools/shield/ready.sh backup
+
+      - name: Installer le client PostgreSQL 17 et age
+        if: ${{ steps.ready.outputs.ready == 'true' }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common age >/dev/null
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
+          sudo apt-get install -y -qq postgresql-client-17 >/dev/null
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: ${{ steps.ready.outputs.ready == 'true' }}
+        with:
+          node-version: 24
+
+      - name: Sauvegarder
+        id: backup
+        if: ${{ steps.ready.outputs.ready == 'true' }}
+        env:
+          SHIELD_DB_URL: ${{ secrets.SHIELD_DB_URL }}
+          SHIELD_AGE_RECIPIENTS: ${{ secrets.SHIELD_AGE_RECIPIENTS }}
+          SHIELD_ID_HMAC_KEY: ${{ secrets.SHIELD_ID_HMAC_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SHIELD_SUPABASE_SERVICE_ROLE_KEY }}
+          SHIELD_EXCLUDE_TABLE_DATA: ${{ vars.SHIELD_EXCLUDE_TABLE_DATA }}
+          SHIELD_MAX_UNREGISTERED_DELETIONS: ${{ vars.SHIELD_MAX_UNREGISTERED_DELETIONS }}
+          SHIELD_REASON: ${{ inputs.reason || (github.event_name == 'push' && format('migration poussée sur main ({0})', github.sha)) || '' }}
+          SHIELD_OUT: ${{ runner.temp }}/shield-out
+        run: bash tools/shield/backup.sh "$KIND"
+
+      # A backup that no longer runs cannot say so. The outside service writes to the owner when this call does not come.
+      - name: Prévenir la surveillance externe
+        if: ${{ steps.ready.outputs.ready == 'true' && steps.backup.outcome == 'success' }}
+        env:
+          SHIELD_HEARTBEAT_URL: ${{ secrets.SHIELD_HEARTBEAT_URL }}
+        run: bash tools/shield/heartbeat.sh
+
+      - name: Alerter
+        if: ${{ always() && steps.ready.outputs.ready != 'false' && (failure() || steps.backup.outputs.status == 'alert' || steps.backup.outputs.status == 'warn') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHIELD_ALERT_WEBHOOK: ${{ secrets.SHIELD_ALERT_WEBHOOK }}
+          STATUS: ${{ steps.backup.outcome == 'failure' && 'failure' || steps.backup.outputs.status }}
+        run: bash tools/shield/alert.sh backup "${STATUS:-failure}" "${{ runner.temp }}/shield-out"

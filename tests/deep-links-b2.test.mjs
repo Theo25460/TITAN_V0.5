@@ -8,17 +8,19 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("FF-10: no link of the shared core points to the missing #maitrises section of the profile", () => {
   assert.doesNotMatch(read("js/core/progress.js"), /#maitrises\b/);
-  assert.match(read("js/app/profil.js"), /id="maitrise"|id=\\?"maitrise/);
+  // L7 : #maitrise ouvre la feuille du niveau, un niveau par sport (tests/e2e/profil.e2e.mjs, « Niveau »).
+  assert.match(read("js/app/profil.js"), /"#maitrise"/);
 });
 
-test("FF-10 / FF-03: the journal reads ?sport= (filter by the sport's name) and ?log= (open that session)", () => {
-  const j = read("js/app/journal.js");
-  assert.match(j, /params\.get\("sport"\)[^\n]*TitanSports\.label/);
-  assert.match(j, /params\.get\("session"\) \|\| params\.get\("log"\)/);
+// The two addresses are also played in a browser: tests/e2e/seances.e2e.mjs (the sport filter, the old links).
+test("FF-10 / FF-03: Séances reads ?sport= (a sport this account knows) and ?log= (open that session)", () => {
+  const j = read("js/app/seances.js");
+  assert.match(j, /connu\(q\.get\("sport"\)\)/);
+  assert.match(j, /q\.get\("session"\) \|\| q\.get\("log"\)/);
 });
 
 test("FF-02: /training?mode=hub (the Android doors) opens the same import hub as ?mode=import", () => {
-  assert.match(read("js/app/seance.js"), /params\.get\("mode"\) === "import" \|\| params\.get\("mode"\) === "hub"/);
+  assert.match(read("js/app/seance.js"), /if \(\["import", "hub"\]\.includes\(params\.get\("mode"\)\) && drapeau\("screens\.activityhub"\)\)/);
 });
 
 /* B2 C2-04: a link to a session says only what was searched. js/app/sessions.js lookup() runs on a synthetic account. */

@@ -1,4 +1,4 @@
-# Connexion avec un compte existant, onboarding et première séance confirmée par le serveur
+# Connexion avec un compte existant, premier écran et première séance confirmée par le serveur
 appId: fr.titanapp.app
 ---
 - launchApp:
@@ -8,35 +8,12 @@ appId: fr.titanapp.app
         visible: ".*isn't responding.*"
     commands:
       - tapOn: "Wait"
-# Première ouverture : depuis B2 (SIM-03), l'accueil s'ouvre directement et la visite guidée y est proposée (« La visite guidée »).
-# On l'ouvre et on la parcourt jusqu'au bout (quatre étapes) ; elle ne crée rien et ramène à l'accueil (E4.1, REPO-C3-09).
-- extendedWaitUntil:
-    visible:
-      id: "welcome-tour"
-    timeout: 60000
-- tapOn:
-    id: "welcome-tour"
-- extendedWaitUntil:
-    visible:
-      id: "tour"
-    timeout: 20000
-- takeScreenshot: 00-visite-qg
-- tapOn:
-    id: "tour-next"
-- assertVisible: "Une séance, une minute."
-- tapOn:
-    id: "tour-next"
-- assertVisible: "Chaque effort fait avancer ton monde."
-- takeScreenshot: 00-visite-aventure
-- tapOn:
-    id: "tour-next"
-- assertVisible: "Ton parcours t’appartient."
-- tapOn:
-    id: "tour-next"
+# L9 (NAV-12) : Bienvenue s'ouvre directement, sans visite guidée : une image, une phrase, deux boutons.
 - extendedWaitUntil:
     visible:
       id: "welcome-login"
-    timeout: 20000
+    timeout: 60000
+- assertVisible: "Tous tes sports. Un seul carnet."
 - takeScreenshot: 01-accueil
 - tapOn:
     id: "welcome-login"
@@ -49,29 +26,31 @@ appId: fr.titanapp.app
 - takeScreenshot: 02-connexion
 - tapOn:
     id: "login-submit"
-# Depuis B2 (SIM-03), l'accueil du compte demande d'abord l'intention (« J'ai fini une séance », démarrer, importer). Ce parcours
-# passe par « Régler d'abord mes sports et mon rythme » pour couvrir le choix des sports, l'aperçu et la démo (E4.1, REPO-C3-09).
+# R7 : ce compte n'a jamais dit son âge ; la question passe avant tout le reste, et verify-backend.sh relit la réponse sur le serveur.
 - extendedWaitUntil:
     visible:
-      id: "onboarding-customize"
+      id: "age-15\\+"
     timeout: 30000
-- takeScreenshot: 03a-onboarding-intention
+- assertVisible: "Ton âge"
+- takeScreenshot: 02b-age
 - tapOn:
-    id: "onboarding-customize"
+    id: "age-15\\+"
+- tapOn:
+    id: "age-save"
+# « Par quoi commences-tu ? » (L9) : neuf sports, Chercher, Importer, « Plus tard ». Le sport touché ouvre sa saisie ; le compte garde
+# `onboardedAt` et ce sport en premier favori, ce que verify-backend.sh relit sur le serveur.
 - extendedWaitUntil:
     visible:
-      id: "onboarding-next"
-    timeout: 10000
-- takeScreenshot: 03-onboarding-sports
+      id: "sport-running"
+    timeout: 30000
+- assertVisible: "Par quoi commences-tu.*"
+- assertVisible:
+    id: "onboarding-search"
+- assertVisible:
+    id: "onboarding-intent-import"
+- takeScreenshot: 03-par-quoi-commences-tu
 - tapOn:
     id: "sport-running"
-- tapOn:
-    id: "onboarding-preview"
-- assertVisible:
-    id: "onboarding-adventure-demo"
-- takeScreenshot: 04-onboarding-demo
-- tapOn:
-    id: "onboarding-finish"
 - extendedWaitUntil:
     visible:
       id: "distance"
@@ -85,24 +64,38 @@ appId: fr.titanapp.app
 - tapOn:
     id: "duration-m"
 - inputText: "55"
+# Every digit typed is there: the field once lost the first one on Android (« 55 » became « 5 »).
+- assertVisible:
+    id: "duration-m"
+    text: "55"
 - takeScreenshot: 05-saisie-seance
 - tapOn:
     id: "session-save"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
 - takeScreenshot: 06-resultat-serveur
+# The adventure starts by itself with the first session (owner's decision D3): beacon 1 lights, and its moment follows « Terminer ». Only a
+# reward still under review lights later; 02-progress-adventure.yaml checks the beacon on the map either way.
+- waitForAnimationToEnd
 - tapOn:
     id: "result-done"
+- runFlow:
+    when:
+        visible:
+          id: "beacon-continue"
+    commands:
+      - takeScreenshot: 06b-balise-1-allumee
+      - tapOn:
+          id: "beacon-continue"
+# L4: the first session is on Accueil, with the figure of the week above it.
 - extendedWaitUntil:
-    visible: ".*Athlete A.*"
+    visible:
+      id: "accueil-jours"
     timeout: 20000
-- takeScreenshot: 07-qg
+- takeScreenshot: 07-accueil
 - scrollUntilVisible:
     element:
-      id: "qg-details"
+      id: "accueil-dernieres"
     direction: DOWN
-- tapOn:
-    id: "qg-details"
-- scroll
-- takeScreenshot: 07b-suivi-personnel
+- takeScreenshot: 07b-accueil-seance

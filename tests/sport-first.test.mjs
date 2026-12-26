@@ -4,14 +4,14 @@ import test from 'node:test';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('the journal keeps the full personal history and offers list/calendar views', async () => {
-  const journal = await read('journal.html');
-  const logic = await read('js/app/journal.js');
-  assert.match(journal, /id="journal"/);
-  assert.match(logic, /\["list", "Liste"\], \["calendar", "Calendrier"\]/);
-  // No premium gate and no truncation of the personal history.
-  assert.doesNotMatch(logic, /is_elite|titanIsElite|slice\s*\(\s*0\s*,\s*\d+\s*\)\.map\(\(l\) => rowHtml/);
-  assert.match(logic, /window\.state\?\.archivedHistory/);
+test('Séances keeps the full personal history and offers a list and a calendar', async () => {
+  const page = await read('journal.html');
+  const logic = await read('js/app/seances.js');
+  assert.match(page, /id="seances"/);
+  assert.match(page, /js\/app\/calendrier\.js/);
+  // No premium gate and no truncation of the personal history (tests/e2e/seances.e2e.mjs reads 600 sessions to the last).
+  assert.doesNotMatch(logic, /is_elite|titanIsElite/);
+  assert.match(logic, /root\.state\?\.archivedHistory/);
 });
 
 test('legacy activities route is fused into the journal', async () => {
@@ -59,8 +59,8 @@ test('public discovery pages are indexable, canonical and content-rich', async (
     assert.equal((html.match(/<h1\b/g) || []).length, 1);
     assert.match(html, /class="pub-faq"/);
     assert.match(html, /"@type":"FAQPage"/);
-    assert.match(html, /ascension\.css\?v=300\.\d+/);
-    assert.match(html, /<link rel="stylesheet" href="\/css\/public\.css\?v=300\.\d+">/);
+    // L9 (PUB-04): the public pages load the design tokens, then their own sheet.
+    assert.match(html, /<link rel="stylesheet" href="\/css\/titan\/jetons\.css\?v=\d+"><link rel="stylesheet" href="\/css\/titan\/public\.css\?v=\d+">/);
     assert.match(sitemap, new RegExp(`<loc>https://titan-app\\.fr${route}</loc>`));
   }
 });

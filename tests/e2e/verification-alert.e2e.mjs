@@ -1,4 +1,5 @@
-// BOT06: while an administrator's verification request is open, every signed-in app page shows an alert that links to /recours.
+// BOT06: while an administrator's verification request is open, the Accueil and Réglages say so in one line that links to /recours, as the app
+// does; no other page asks for it or moves its content (mission, « Où va chaque fonction »).
 // It informs and never blocks; guests, answered requests and older servers show nothing. Fake client, local server.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -19,7 +20,7 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 const USER = "00000000-0000-4000-8000-0000000000d1";
 
-async function open({ path = "/stats", signedIn = true, guest = false, mode = "open" } = {}) {
+async function open({ path = "/aujourdhui", signedIn = true, guest = false, mode = "open" } = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
   const page = await context.newPage();
@@ -46,26 +47,38 @@ async function open({ path = "/stats", signedIn = true, guest = false, mode = "o
   return { page, context, errors };
 }
 
-test("an open request shows an alert with a link to the answer page, on an app page", async () => {
-  const { page, context, errors } = await open();
+for (const [nom, path] of [["l'Accueil", "/aujourdhui"], ["Réglages", "/reglages"]]) test(`an open request is said in one line, with a link to the answer page, on ${nom}`, async () => {
+  const { page, context, errors } = await open({ path });
   const alert = page.locator("[data-verify-alert]");
   await alert.waitFor();
   assert.equal(await alert.getAttribute("role"), "alert");
-  assert.match(await alert.innerText(), /Une vérification t’est demandée par l’équipe TITAN/);
-  assert.match(await alert.innerText(), /Aucune sanction automatique/);
+  assert.equal((await alert.innerText()).replace(/\s+/g, " "), "L’équipe attend une réponse de ta part. Répondre");
   assert.equal(await alert.locator("a").getAttribute("href"), "/recours#verification");
+  assert.ok((await alert.boundingBox()).height <= 64, "a band, not a card");
+  assert.ok((await alert.locator("a").boundingBox()).height >= 44, "the link is a finger wide");
+  await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
+  await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
   assert.equal(await page.locator("[data-verify-alert]").count(), 1, "one alert only, even after several refreshes");
-  await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
-  await page.evaluate(() => window.dispatchEvent(new Event("titan:history-updated")));
-  assert.equal(await page.locator("[data-verify-alert]").count(), 1);
   assert.equal(await page.evaluate(() => window.__verify.calls.filter((c) => c === "titan_my_verification_requests_v1").length), 1, "rechecked at most every five minutes");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
+test("no other page asks for it, not even when forced: the fields of a session never move down under the finger", async () => {
+  for (const path of ["/training?sport=running", "/journal", "/stats", "/prevoir", "/adventure", "/social", "/profile", "/recours"]) {
+    const { page, context, errors } = await open({ path });
+    await page.evaluate(() => { window.dispatchEvent(new Event("titan:history-updated")); return window.titanRefreshVerificationAlert(); });
+    assert.equal(await page.locator("[data-verify-alert]").count(), 0, path);
+    // /recours reads the requests for its own list.
+    if (path !== "/recours") assert.deepEqual(await page.evaluate(() => window.__verify.calls.filter((c) => c === "titan_my_verification_requests_v1")), [], `${path} sends nothing`);
+    assert.deepEqual(errors, [], path);
+    await context.close();
+  }
+});
+
 test("several open requests are announced in the plural; answering removes the alert", async () => {
   const { page, context } = await open({ mode: "many" });
-  await page.locator("[data-verify-alert]").getByText(/Des vérifications te sont demandées/).waitFor();
+  await page.locator("[data-verify-alert]").getByText("L’équipe attend 2 réponses de ta part.").waitFor();
   await page.evaluate(() => { window.__verify.open = 0; return window.titanRefreshVerificationAlert(); });
   await page.locator("[data-verify-alert]").waitFor({ state: "detached" });
   await context.close();

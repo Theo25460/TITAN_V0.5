@@ -30,17 +30,17 @@ test("a full digest: celebration first, then what we do together, the circle, a 
   const text = l.map((x) => x.text);
   assert.equal(l[0].kind, "celebrate");
   assert.match(text[0], /Sommet atteint : Les crêtes de l’Aube\. Le titre « Brin de l’Aube » t’attend/);
-  assert.match(text[1], /Les cols d’Obsidienne : 2 camps atteints sur 4, 64 % de l’objectif commun — ta part : 6 longueurs/);
-  assert.match(text[2], /TITAN Duo avec Léa : 8 \/ 12 jours actifs à deux/);
+  assert.match(text[1], /Les cols d’Obsidienne : 2 camps atteints sur 4, 64 % de l’objectif commun, ta part : 6 longueurs/);
+  assert.match(text[2], /^Duo avec Léa : 8 jours actifs sur 12 à deux/);
   assert.match(text[3], /Défi « Semaine d’effort » : objectif atteint/);
-  assert.match(text[4], /Léa et Sam ont partagé 3 Moments, dont « Premier 10 km »/);
-  assert.match(text[5], /2 encouragements reçus/);
+  assert.match(text[4], /Léa et Sam ont partagé 3 nouvelles, dont « Premier 10 km »/);
+  assert.match(text[5], /2 bravos reçus dans le Fil/);
   assert.match(text[6], /1 demande d’ami à regarder quand tu veux/);
   assert.match(text[7], /Léa, Sam, Zoé et 1 autre ami ont bougé/);
   assert.match(text[8], /Souvenir : il y a 50 jours, vous atteigniez La voûte des Aurores à 4/);
   assert.ok(D.hasNews({ cheersReceived: 1 }, NOW));
-  assert.match(D.lines({ friendMoments: { count: 2, latest: [{ author: "Léa", title: "A" }, { author: "Léa", title: "B" }] } }, NOW)[0].text, /^Léa a partagé 2 Moments/);
-  assert.match(D.lines({ friendMoments: { count: 2, latest: [] } }, NOW)[0].text, /^Tes amis ont partagé 2 Moments/);
+  assert.match(D.lines({ friendMoments: { count: 2, latest: [{ author: "Léa", title: "A" }, { author: "Léa", title: "B" }] } }, NOW)[0].text, /^Léa a partagé 2 nouvelles/);
+  assert.match(D.lines({ friendMoments: { count: 2, latest: [] } }, NOW)[0].text, /^Tes amis ont partagé 2 nouvelles/);
 });
 
 test("a finished Duo that was not reached is told kindly; the wording never pressures", () => {
@@ -56,7 +56,7 @@ test("a proposal to set off again: the answer that waits, a choice between two, 
   const one = D.lines({ suites: [{ id: "k1", route: "aube", waiting: 1, proposals: [
     { id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Léa", mine: false, myAnswer: null, yes: 1, eligible: 4, turn: ["accept", "decline"] }] }] }, NOW);
   assert.equal(one.length, 1);
-  assert.equal(one[0].text, "Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « La passe des Marées » · allure douce · 14 jours. Accepte ou décline quand tu veux.");
+  assert.equal(one[0].text, "Léa propose à ta cordée de « Les crêtes de l’Aube » de repartir sur « La passe des Marées », allure douce, 14 jours. Accepte ou décline quand tu veux.");
   assert.equal(one[0].href, "#cordee");
   assert.equal(one[0].kind, "together");
   assert.ok(D.hasNews({ suites: [{ id: "k1", route: "aube", proposals: [{ id: "p1", route: "marees", pace: "douce", days: 14, status: "open", by: "Membre de la cordée", turn: ["accept", "decline"] }] }] }, NOW));
@@ -70,7 +70,7 @@ test("a proposal to set off again: the answer that waits, a choice between two, 
   const mine = D.lines({ suites: [{ id: "k1", route: "aube", proposals: [{ id: "p2", route: "forge", pace: "douce", days: 14, status: "open", mine: true, yes: 2, eligible: 5, turn: ["withdraw"] }] }] }, NOW);
   assert.deepEqual(mine.map((l) => l.text), ["Ta proposition pour repartir sur « Les cols d’Obsidienne » : 2 sur 5 ont accepté."]);
   const started = D.lines({ cordees: [{ id: "n1", route: "marees", status: "active", myStatus: "invited", follows: "aube", percent: 0, camps: 0 }] }, NOW);
-  assert.deepEqual(started.map((l) => l.text), ["Ton groupe de « Les crêtes de l’Aube » est reparti sur « La passe des Marées », compteurs à zéro. Tu peux t’encorder ou décliner."]);
+  assert.deepEqual(started.map((l) => l.text), ["Ton groupe de « Les crêtes de l’Aube » est reparti sur « La passe des Marées », compteurs à zéro. Tu peux le rejoindre ou décliner."]);
   const all = JSON.stringify([one, two, mine, started]);
   for (const bad of [/derni[eè]re chance/i, /tu vas perdre/i, /dépêche/i, /plus que \d/i, /a décliné/i]) assert.doesNotMatch(all, bad);
 });

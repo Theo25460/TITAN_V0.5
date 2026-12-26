@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { findSecrets, findPlaceholders, checkAndroidManifest, checkIgnoredPaths } from '../tools/lib/release-safety.mjs';
+import { findSecrets, findPlaceholders, checkIgnoredPaths } from '../tools/lib/release-safety.mjs';
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (role) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: 'supabase', ref: 'abcdefghijklmnopqrst', role, iat: 1, exp: 2 })}.${'s'.repeat(43)}`;
@@ -61,35 +61,9 @@ test('placeholders: test ad units, sandbox tokens and demo content are found, re
   for (const [label, text] of Object.entries(negatives)) assert.deepEqual(findPlaceholders(text, 'x.html'), [], `ignored: ${label}`);
 });
 
-const manifest = () => ({
-  packageId: 'fr.titanapp.app', host: 'titan-app.fr', enableNotifications: false, features: {},
-  signingKey: { path: './android.keystore', alias: 'titan' }, alphaDependencies: { enabled: false },
-  additionalTrustedOrigins: [], fallbackType: 'customtabs',
-});
-
-test('android: the TWA keeps the minimum permissions and no secret', () => {
-  assert.deepEqual(checkAndroidManifest(manifest()), []);
-  const bad = {
-    notifications: { enableNotifications: true },
-    location: { features: { locationDelegation: { enabled: true } } },
-    'billing alone': { features: { playBilling: { enabled: true } } },
-    'billing without alpha dependencies': { enableNotifications: true, features: { playBilling: { enabled: true } } },
-    'billing without notifications': { features: { playBilling: { enabled: true } }, alphaDependencies: { enabled: true } },
-    alpha: { alphaDependencies: { enabled: true } },
-    'absolute key path': { signingKey: { path: '/home/me/android.keystore', alias: 'titan' } },
-    'password in manifest': { signingKey: { path: './android.keystore', alias: 'titan', password: 'x' } },
-    'foreign origin': { additionalTrustedOrigins: ['evil.example'] },
-    'plain http host': { host: 'http://titan-app.fr' },
-  };
-  for (const [label, patch] of Object.entries(bad)) assert.ok(checkAndroidManifest({ ...manifest(), ...patch }).length > 0, `refused: ${label}`);
-  // The approved Play Billing configuration (decision of 21/10/2026): the three settings together, nothing else.
-  assert.deepEqual(checkAndroidManifest({ ...manifest(), enableNotifications: true, features: { playBilling: { enabled: true } }, alphaDependencies: { enabled: true } }), []);
-  assert.ok(checkAndroidManifest({ ...manifest(), enableNotifications: true, features: { playBilling: { enabled: true }, locationDelegation: { enabled: true } }, alphaDependencies: { enabled: true } }).length > 0, 'billing does not approve location')
-});
-
 test('ignored paths: keystores and build outputs can never be tracked', () => {
   const ignore = 'android/*.keystore\nandroid/*.aab\nandroid/*.apk\n.env\n.env.*\n!.env.example\n';
-  assert.deepEqual(checkIgnoredPaths(ignore, ['android/twa-manifest.json', 'js/app/a.js', '.env.example']), []);
+  assert.deepEqual(checkIgnoredPaths(ignore, ['mobile/app.config.ts', 'js/app/a.js', '.env.example']), []);
   assert.ok(checkIgnoredPaths(ignore, ['android/android.keystore']).length > 0, 'a tracked keystore is refused');
   assert.ok(checkIgnoredPaths(ignore, ['android/app.aab']).length > 0, 'a tracked bundle is refused');
   assert.ok(checkIgnoredPaths(ignore, ['.env.production']).length > 0, 'a tracked env file is refused');
@@ -131,15 +105,6 @@ test('ignore rules: equivalent patterns are accepted, other secret file types ar
   assert.ok(checkIgnoredPaths('android/*.keystore\n', []).length > 0, 'a missing rule is still reported');
 });
 
-test('android: trusted origins are compared by parsed hostname', () => {
-  const ok = (origin) => checkAndroidManifest({ ...manifest(), additionalTrustedOrigins: [origin] });
-  assert.deepEqual(ok('https://TITAN-APP.fr'), []);
-  assert.deepEqual(ok('https://www.titan-app.fr/path?x=1'), []);
-  assert.deepEqual(ok('titan-app.fr'), []);
-  assert.ok(ok('https://evil.com?x=.titan-app.fr').length > 0);
-  assert.ok(ok('https://titan-app.fr.evil.com').length > 0);
-});
-
 function sandbox(files, { git = true } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'titan-release-'));
   for (const [name, content] of Object.entries(files)) {
@@ -156,7 +121,7 @@ const gate = (dir) => spawnSync(process.execPath, [new URL('../tools/check-relea
 const base = { '.gitignore': 'android/*.keystore\nandroid/*.aab\nandroid/*.apk\n.env\n', 'js/config.js': 'window.x = { adsEnabled: false };', 'index.html': '<p>TITAN</p>' };
 
 test('release gate: passes a clean checkout and fails closed on anything it cannot judge', () => {
-  const clean = sandbox({ ...base, 'android/twa-manifest.json': JSON.stringify(manifest()) });
+  const clean = sandbox(base);
   assert.equal(gate(clean).status, 0, gate(clean).stderr);
   const leak = sandbox({ ...base, 'js/a.js': 'const k = "sb_secret_abcdefghijklmnopqrstuvwxyz012345";' });
   const leaked = gate(leak);
@@ -164,8 +129,8 @@ test('release gate: passes a clean checkout and fails closed on anything it cann
   assert.ok(!leaked.stderr.includes('abcdefghijklmnopqrstuvwxyz012345'), 'the output never repeats the secret');
   const noGit = sandbox(base, { git: false });
   assert.equal(gate(noGit).status, 1, 'no checkout, no pass'); assert.match(gate(noGit).stderr, /cannot be listed/);
-  const missing = sandbox({ ...base, 'android/README.md': 'x' });
-  assert.equal(gate(missing).status, 1); assert.match(gate(missing).stderr, /twa-manifest\.json is missing/);
+  const shell = sandbox({ ...base, 'android/twa-manifest.json': '{}' });
+  assert.equal(gate(shell).status, 1, 'the old Android shell does not come back unnoticed'); assert.match(gate(shell).stderr, /android\/twa-manifest\.json: the Android application lives in mobile\//);
   const opaque = sandbox({ ...base, 'data/blob.dat': 'a\0b' });
   assert.equal(gate(opaque).status, 1); assert.match(gate(opaque).stderr, /not scanned: data\/blob\.dat/);
   const image = sandbox({ ...base, 'image/p.png': 'a\0b' });
@@ -176,7 +141,7 @@ test('release gate: passes a clean checkout and fails closed on anything it cann
   assert.equal(gate(adsOn).status, 0, 'real publisher ids are allowed once ads are enabled');
   const testAd = sandbox({ ...base, 'js/config.js': 'window.x = { adsEnabled: true, unit: "ca-app-pub-3940256099942544/6300978111" };' });
   assert.equal(gate(testAd).status, 1, 'Google test units are never allowed');
-  for (const dir of [clean, leak, noGit, missing, opaque, image, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
+  for (const dir of [clean, leak, noGit, shell, opaque, image, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
 });
 
 
@@ -192,7 +157,7 @@ test('public build excludes hidden image editor files and directories while pres
     'image/boss/guardian.webp':'real-image', 'image/boss/plain.png':'real-png',
     'image/boss/.guardian.png.editor-temp':'temporary-original', 'image/.draft/hidden.webp':'temporary-draft',
   };
-  for(const page of ['aujourdhui','training','journal','stats','records','carriere','objectifs','prevoir','sortie','adventure','profile','social','coaching','boutique','onboarding','login','service','fonctions']) files[page+'.html']='<h1>Page</h1>';
+  for(const page of ['aujourdhui','training','journal','stats','records','objectifs','prevoir','sortie','adventure','profile','reglages','notifications','social','coaching','boutique','onboarding','login','service']) files[page+'.html']='<h1>Page</h1>';
   for(const asset of ['scout-s','ranger-s','keeper-s','artisan-s','navigator-s','sentinel-s','guardian-aube-s','guardian-marees-s','guardian-forge-s','guardian-aurores-s','valley-small','valley-xs','archipelago-xs','forge-xs','aurora-xs']) files['assets/renaissance/'+asset+'.webp']='image';
   for(const rank of ['eclaireur','explorateur','sentinelle','gardien','champion','titan','legende']) files['assets/ranks/'+rank+'-256.webp']='rank-badge';
   const dir=sandbox(files,{git:false});

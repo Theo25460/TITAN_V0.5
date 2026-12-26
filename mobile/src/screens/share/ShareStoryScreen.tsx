@@ -12,7 +12,7 @@ import { Card } from "../../components/Card";
 import { Icon } from "../../components/Icon";
 import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
-import { Segmented } from "../../components/Segmented";
+import { Segmented } from "../../ui/Controls";
 import { StoryCard } from "../../components/StoryCard";
 import { T } from "../../components/Text";
 import { ToggleRow } from "../../components/Toggle";
@@ -116,7 +116,7 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
         </View>
       </View>
       <Segmented<StoryStyle>
-        accessibilityLabel={t("session.share.styleA11y")}
+        label={t("session.share.styleA11y")}
         options={ShareStory.STYLES.map((s) => ({ value: s, label: storyStyleLabel(s) }))}
         value={options.style}
         onChange={(style) => setOptions((o) => ({ ...o, style }))}
@@ -133,11 +133,11 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
       ) : null}
       <View style={styles.note}>
         <Icon name="lock" size={16} color={colors.tx3} />
-        <T variant="caption" tone="faint" style={{ flex: 1 }}>
+        <T variant="small" tone="faint" style={{ flex: 1 }}>
           {t("session.share.privacy")}
         </T>
       </View>
-      <T variant="caption" tone="faint">
+      <T variant="small" tone="faint">
         {Platform.OS === "ios" ? t("session.share.pickerIos") : t("session.share.pickerAndroid")}
       </T>
 
@@ -155,7 +155,7 @@ export function ShareStoryScreen({ navigation, route }: NativeStackScreenProps<R
             onPress={() => Share.share({ message: t("session.share.linkMessage") }).catch(() => {})}
             testID="story-link"
           />
-          <Button small kind="ghost" icon="userPlus" label={t("session.share.invite")} disabled={busy} onPress={() => navigation.navigate("Community", { sheet: "invite" })} testID="story-invite" />
+          <Button small kind="ghost" icon="userPlus" label={t("session.share.invite")} disabled={busy} onPress={() => navigation.navigate("Tabs", { screen: "Community", params: { sheet: "invite" } })} testID="story-invite" />
         </View>
       </Section>
 

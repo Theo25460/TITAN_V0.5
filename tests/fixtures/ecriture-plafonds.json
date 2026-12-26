@@ -1,0 +1,212 @@
+{
+ "js/app/assistance.js": {
+  "longues": 4
+ },
+ "js/app/crest.js": {
+  "longues": 2
+ },
+ "js/app/lieux.js": {
+  "bannies": 1,
+  "longues": 10,
+  "choix": 4
+ },
+ "js/app/migration.js": {
+  "longues": 11,
+  "volets": 1,
+  "choix": 6
+ },
+ "js/app/parcours.js": {
+  "longues": 27,
+  "choix": 2
+ },
+ "js/app/planifier.js": {
+  "longues": 15,
+  "choix": 3
+ },
+ "js/app/recours.js": {
+  "bannies": 1,
+  "longues": 4
+ },
+ "js/app/sessions.js": {
+  "bannies": 1,
+  "longues": 3
+ },
+ "js/app/sortie-map.js": {
+  "longues": 1
+ },
+ "js/app/sortie-model.js": {
+  "longues": 5
+ },
+ "js/app/sortie.js": {
+  "bannies": 1,
+  "longues": 45,
+  "volets": 2,
+  "choix": 4
+ },
+ "js/app/story.js": {
+  "longues": 3
+ },
+ "js/core/adventure-branches.js": {
+  "longues": 2
+ },
+ "js/core/adventure-campaigns.js": {
+  "longues": 36
+ },
+ "js/core/adventure-consequence.js": {
+  "bannies": 1,
+  "longues": 16
+ },
+ "js/core/adventure-guardian.js": {
+  "longues": 8
+ },
+ "js/core/adventure-quests.js": {
+  "longues": 20
+ },
+ "js/core/adventure-rpg.js": {
+  "longues": 2
+ },
+ "js/core/block-scenario.js": {
+  "bannies": 2,
+  "longues": 7
+ },
+ "js/core/campaign-encounters.js": {
+  "bannies": 9,
+  "longues": 5
+ },
+ "js/core/campaign-quests.js": {
+  "bannies": 14
+ },
+ "js/core/club-agenda.js": {
+  "longues": 14
+ },
+ "js/core/club-match.js": {
+  "bannies": 2,
+  "longues": 14
+ },
+ "js/core/club-season.js": {
+  "longues": 11
+ },
+ "js/core/coach-cycle.js": {
+  "longues": 16
+ },
+ "js/core/coach-feedback.js": {
+  "longues": 20
+ },
+ "js/core/coach-followup.js": {
+  "longues": 12
+ },
+ "js/core/coach-group.js": {
+  "longues": 6
+ },
+ "js/core/coach-program.js": {
+  "longues": 7
+ },
+ "js/core/coach-review.js": {
+  "longues": 3
+ },
+ "js/core/cordee.js": {
+  "longues": 42
+ },
+ "js/core/discipline-analysis.js": {
+  "bannies": 2,
+  "longues": 15
+ },
+ "js/core/gps-engine.js": {
+  "longues": 3
+ },
+ "js/core/gps-nav.js": {
+  "bannies": 1,
+  "longues": 3
+ },
+ "js/core/gps-session.js": {
+  "longues": 3
+ },
+ "js/core/gpx-view.js": {
+  "longues": 6,
+  "volets": 2
+ },
+ "js/core/history-ledger.js": {
+  "longues": 1
+ },
+ "js/core/history-migration.js": {
+  "longues": 6
+ },
+ "js/core/live-engine.js": {
+  "bannies": 3,
+  "longues": 8
+ },
+ "js/core/live-prepare.js": {
+  "longues": 1
+ },
+ "js/core/live-voies.js": {
+  "bannies": 11,
+  "longues": 132
+ },
+ "js/core/live-world.js": {
+  "bannies": 1,
+  "longues": 37
+ },
+ "js/core/periodic-quests.js": {
+  "longues": 1
+ },
+ "js/core/progress.js": {
+  "bannies": 1,
+  "longues": 7
+ },
+ "js/core/progression.js": {
+  "bannies": 1,
+  "longues": 12
+ },
+ "js/core/session-match.js": {
+  "longues": 9
+ },
+ "js/core/share-story.js": {
+  "longues": 2
+ },
+ "js/core/social-digest.js": {
+  "longues": 3
+ },
+ "js/core/source-center.js": {
+  "bannies": 1,
+  "longues": 21
+ },
+ "js/core/sport-contracts.js": {
+  "longues": 1
+ },
+ "js/core/training-block.js": {
+  "longues": 8
+ },
+ "js/core/week-plan.js": {
+  "bannies": 1,
+  "longues": 4
+ },
+ "js/core/week-review.js": {
+  "longues": 11
+ },
+ "mobile/src/i18n/messages/adventure.ts": {
+  "bannies": 10,
+  "longues": 104
+ },
+ "mobile/src/i18n/messages/auth.ts": {
+  "longues": 4
+ },
+ "mobile/src/i18n/messages/common.ts": {
+  "longues": 15
+ },
+ "mobile/src/i18n/messages/community.ts": {
+  "longues": 1
+ },
+ "mobile/src/i18n/messages/live.ts": {
+  "bannies": 6,
+  "longues": 95
+ },
+ "mobile/src/i18n/messages/progress.ts": {
+  "longues": 9
+ },
+ "mobile/src/i18n/messages/session.ts": {
+  "longues": 11
+ },
+ "mobile/src/i18n/messages/settings.ts": {
+  "longues": 84
+ }
+}

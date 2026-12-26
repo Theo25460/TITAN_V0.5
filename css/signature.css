@@ -1,18 +1,8 @@
 /* Application only. Colour marks interaction and progression.
    Artwork belongs to landscapes, sporting scenes and earned objects. */
 :root {
-  --cut: 18px;
-  --cut-sm: 10px;
-  --relief: url(/assets/ascension/contours.svg);
   /* Steel: the material of crests and plates (three tones and a highlight). */
-  --steel-1: #1b232c;
-  --steel-2: #131920;
-  --steel-3: #0d1116;
-  --steel-hi: rgba(226, 234, 236, 0.14);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-@media (min-width: 960px) {
-  :root { --cut: 28px; --cut-sm: 12px; }
 }
 
 /* ---------- 1. Le passage : page to page ----------
@@ -41,28 +31,11 @@ html[data-motion="reduced"]::view-transition-old(*),
 html[data-motion="reduced"]::view-transition-new(*) { animation: none !important; }
 
 /* Page headings and controls */
-body.asc:has(.asc-page-head) {
-  --head-ink: var(--tx);
-  --head-line: var(--line-3);
-  --head-wash: var(--bg-2);
-}
 .asc-page-head {
   position: relative;
   isolation: isolate;
   --space-ink: var(--tx);
-  background: var(--bg);
-  color: var(--tx);
-  gap: var(--s3);
 }
-.asc-page-head h1, .asc-main > .asc-art-head h1 {
-  font-size: clamp(1.625rem, 3vw, 2.125rem);
-  font-weight: 720;
-  line-height: 1.15;
-  letter-spacing: -.025em;
-}
-.asc-page-head { padding-bottom: var(--s4); }
-.asc-subnav { min-height: 44px; margin-bottom: var(--s4); }
-.asc-subnav a { min-height: 44px; border-bottom-width: 2px; }
 .asc-main:where(:not(.gps-main, .live-main)) .asc-btn:where(:not(.asc-btn-sm, .asc-btn-icon, .rt-tap)) {
   min-height: 44px;
   padding-inline: var(--s4);
@@ -72,153 +45,12 @@ body.asc:has(.asc-page-head) {
 .asc-sheet .asc-sheet-head h2 { font-size: 1.25rem; line-height: 1.18; }
 .asc-sheet .asc-sheet-body { padding-top: var(--s4); }
 .asc-sheet .asc-sheet-head { margin-bottom: var(--s3); align-items: center; }
-.asc-sheet .asc-more-list .asc-row { min-height: 46px; padding-block: var(--s2); }
-.asc-sheet .asc-more-list .asc-row-icon { background: none; color: var(--tx-2); }
-.asc-sheet .asc-more-list [aria-current] { color: var(--space); }
 .asc-page-head .asc-btn-primary { background: var(--space); color: var(--bg); }
 .asc-page-head .asc-btn-primary:hover { background: var(--space-hi); }
 .asc-page-head :is(.asc-btn-ghost,.asc-btn-secondary) { border-color: var(--line-3); }
-.asc-page-head .asc-eyebrow { color: var(--space); }
-.asc-page-head .asc-field-figures dd { color: var(--space); }
-.asc-page-head .asc-field-figures dt { color: var(--tx-2); }
 .asc-page-head :focus-visible { outline-color: var(--space); }
-@media (min-width:960px) {
-  .asc-page-head { padding-block: var(--s7) var(--s6); }
-}
-/* A field that holds a control whose list opens below it (the sport search) keeps its straight edge: nothing may be clipped. */
-.asc-page-head.is-open-edge { clip-path: none; }
-
-/* Mobile navigation. The account label stays available on the link
-   even when space is tight. The tab bar never obscures text with blur. */
-body[data-nav] { --topbar: 50px; --tabbar: 62px; }
-.asc-topbar .asc-me { padding: 2px; border: 0; background: none; gap: 6px; }
-[data-territory="qg"] .asc-me { background: var(--head-wash); border-radius: var(--r2); padding-inline: var(--s2); }
-.asc-topbar .asc-me-level { font-size: .8125rem; font-weight: 600; font-stretch: 95%; }
-.asc-topbar .asc-topbar-title { font-weight: 550; font-size: .9375rem; }
-.asc-topbar .asc-sync { width: 9px; height: 9px; border-width: 1px; }
-.asc-tabbar { background: var(--bg-1); border-top-color: var(--line-2); }
-.asc-tab { gap: 4px; -webkit-tap-highlight-color: transparent; }
-.asc-tab[aria-current="page"] { border-top-color: currentColor; }
-.asc-tab-record .asc-tab-plus { width: 40px; height: 28px; }
-.asc-tab-record .asc-tab-plus .t-icon { width: 21px; height: 21px; }
-@media (max-width: 359px) {
-  .asc-topbar .asc-me-level { display: none; }
-}
-
-/* The rank worn in the navigation. */
-.asc-nav-crest {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  margin-left: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-}
-@media (min-width: 960px) {
-  /* Keep the fallback links if the first-frame script did not mount. */
-  .asc-rail ~ .asc-main [data-subnav] { display: none; }
-  .asc-rail { background: var(--bg-1); padding: 20px 12px 12px; }
-  .asc-rail .asc-brand { margin-bottom: 24px; }
-  .asc-rail .asc-rail-link {
-    position: relative; gap: 10px; padding: 5px 10px;
-    min-height: 40px; font-size: .9375rem; font-weight: 550;
-    line-height: 1.25; border-radius: var(--r1);
-  }
-  .asc-rail-link .t-icon { width: 18px; height: 18px; }
-  .asc-rail .asc-rail-record { color: var(--signal); background: none; margin: 0; justify-content: start; }
-  .asc-rail .asc-rail-record:hover, .asc-rail .asc-rail-record[aria-current] { background: var(--bg-3); }
-  .asc-rail-group { margin-block: 10px; padding-block: 10px; border-block: 1px solid var(--line); }
-  .asc-rail .asc-rail-sub { padding-top: 10px; margin-block: 10px 16px; border-color: var(--line); }
-  .asc-rail .asc-rail-sub a { font-size: .875rem; }
-  .asc-rail-foot { gap: var(--s2); padding-left: var(--s2); padding-right: var(--s2); }
-  .asc-rail-foot > span:not(.asc-avatar) { min-width: 0; flex: 1; }
-  .asc-rail-foot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .asc-rail-foot small { white-space: nowrap; }
-}
-
-@media (min-width: 960px) and (max-height: 790px) {
-  .asc-rail .asc-rail-link { min-height: 35px; }
-  .asc-rail .asc-brand { margin-bottom: 12px; }
-  .asc-rail-group { margin-block: 6px; padding-block: 6px; }
-}
-
-/* Open sections. A panel groups controls, never a stack of sections. */
-.asc-section-head { border-top: 1px solid var(--line-2); padding-top: var(--s3); }
-.asc-section-head h2 { font-size: 1.125rem; font-weight: 700; }
-.sig-plate, .asc-slab { position: relative; isolation: isolate; border-radius: var(--r2); }
-.sig-plate { background: var(--bg-2); }
-
-/* An object stands on the ground: its own shadow under it, never a ring around it. */
-.sig-object {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: var(--obj, 96px);
-  aspect-ratio: 1;
-}
-.sig-object::after {
-  content: "";
-  position: absolute;
-  left: 14%;
-  right: 14%;
-  bottom: -2%;
-  height: 12%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
-  z-index: -1;
-}
-.sig-object > img,
-.sig-object > svg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
-}
-.sig-object.is-locked > img,
-.sig-object.is-locked > svg { filter: grayscale(1) brightness(0.55) contrast(0.9); opacity: 0.8; }
-.sig-object.is-float > img,
-.sig-object.is-float > svg { animation: sig-float 5.2s ease-in-out infinite; }
-@keyframes sig-float {
-  50% { transform: translateY(-4px); }
-}
-
-/* The three states of something one can own, said in words and in shape, never by colour alone. */
-.sig-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  padding: 0 var(--s2);
-  border-radius: var(--r1);
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  background: var(--bg-3);
-  color: var(--tx-2);
-}
-.sig-state .t-icon { width: 14px; height: 14px; }
-.sig-state.is-worn { background: var(--space); color: var(--space-ink); }
-.sig-state.is-owned { background: var(--cy-soft); color: var(--cy-2); }
-.sig-state.is-locked { background: transparent; box-shadow: inset 0 0 0 1px var(--line-3); color: var(--tx-2); }
-.sig-state.is-rare { background: var(--am-soft); color: var(--am); }
 
 /* ---------- 6. Empty, loading, error ---------- */
-.sig-empty {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  justify-items: start;
-  gap: var(--s3);
-  padding: var(--s6) var(--s5);
-  border-radius: var(--r3);
-  background: var(--bg-2);
-  overflow: hidden;
-}
-.sig-empty h3 { margin: 0; font-size: 19px; }
-.sig-empty p { margin: 0; color: var(--tx-2); max-width: 46ch; }
-.sig-empty > .t-icon { width: 28px; height: 28px; color: var(--space); }
 
 .asc-skeleton {
   background: linear-gradient(100deg, var(--bg-2) 30%, var(--bg-3) 50%, var(--bg-2) 70%);
@@ -238,8 +70,3 @@ button.asc-row:active { background: var(--bg-2); }
 .seance-field .seance-search .asc-input:focus { border-color: var(--signal); }
 .asc-page-head .seance-modes { border: 0; padding: 0; background: var(--bg-1); }
 .asc-page-head .seance-modes button[aria-pressed=true] { color: var(--signal); background: var(--space-soft); }
-/* One set of five destinations, including on the first frame before the flag cache. */
-.asc-tabbar .asc-tab { font-stretch: 87%; overflow-wrap: anywhere; }
-@media (max-width: 379px) {
-  .asc-tabbar .asc-tab { font-stretch: 77%; font-size: .6875rem; }
-}

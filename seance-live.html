@@ -2,9 +2,9 @@
 <html lang="fr" class="asc-root">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Séance live — TITAN</title>
-    <meta name="description" content="Vis ta séance avec TITAN LIVE : une Voie propre à ton sport, des missions au bon moment, un accompagnement qui respecte ton effort." />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content" />
+    <title>En direct — TITAN</title>
+    <meta name="description" content="Ta séance en direct : le temps en grand, une touche pour noter une série ou un tour, puis l’enregistrement." />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="canonical" href="https://titan-app.fr/seance-live" />
     <meta name="theme-color" content="#090c10" />
@@ -14,50 +14,76 @@
     <link rel="stylesheet" href="/css/ascension.css?v=300.12" />
     <link rel="stylesheet" href="/css/ascension-app.css?v=302.2" />
     <link rel="stylesheet" href="/css/signature.css?v=1" />
-    <link rel="stylesheet" href="/css/live.css?v=302.3" />
-    <link rel="stylesheet" href="/css/one-aventure-live.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/jetons.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/composants.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/coquille.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/seance.css?v=1" />
+    <link rel="stylesheet" href="/css/titan/aventure.css?v=1" />
     <script src="/js/passage.js?v=1"></script>
   </head>
-  <body class="asc" data-territory="seance" data-title="Séance live">
+  <body class="asc titan" data-territory="seance">
     <a class="asc-skip" href="#contenu">Aller au contenu</a>
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
-    <main class="asc-main live-main" id="contenu">
-      <div id="live" aria-live="polite">
-        <div class="asc-skeleton live-skeleton"></div>
-      </div>
+    <main class="asc-main" id="contenu">
+      <div id="seance" aria-busy="true"></div>
+      <div id="live" hidden></div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
     <script src="/js/data.js?v=300.0"></script>
-    <script src="/js/ui.js?v=300.1"></script>
+    <script src="/js/ui.js?v=301.31.2"></script>
     <script src="/js/training-store.js?v=301.profile-sync.20261105.2"></script>
     <script src="/js/core/history-window.js?v=1"></script>
     <script src="/js/state.js?v=301.profile-sync.20261105.2"></script>
     <script src="/js/titan_features.js?v=300.3"></script>
-    <script src="/js/main.js?v=301.session"></script>
+    <script src="/js/core/accords.js?v=1"></script>
+    <script src="/js/main.js?v=301.31.3"></script>
     <script src="/js/renaissance-catalog.js?v=300.1-v12"></script>
-    <script src="/js/renaissance-engine.js?v=300.4"></script>
+    <script src="/js/renaissance-engine.js?v=301.44"></script>
+    <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
     <script src="/js/core/sport-contracts.js?v=1"></script>
     <script src="/js/core/format.js?v=300.1"></script>
+    <script src="/js/core/sync-state.js?v=1"></script>
+    <script src="/js/core/session-match.js?v=1"></script>
     <script src="/js/core/effort.js?v=300.0-v12"></script>
-    <script src="/js/core/progress.js?v=300.4"></script>
+    <script src="/js/core/progress.js?v=301.48"></script>
+    <script src="/js/core/gpx.js?v=300.2"></script>
+    <script src="/js/core/gpx-view.js?v=300.2"></script>
+    <script src="/js/core/gps-engine.js?v=1"></script>
+    <script src="/js/app/data.js?v=301.qg"></script>
+    <script src="/js/app/accords-compte.js?v=1"></script>
+    <script src="/js/textes/fr.js?v=1"></script>
+    <script src="/js/ui/base.js?v=1"></script>
+    <script src="/js/ui/commandes.js?v=1"></script>
+    <script src="/js/ui/retour.js?v=301.0"></script>
+    <script src="/js/app/shell.js?v=301.0"></script>
+    <script src="/js/ui/feuille.js?v=1"></script>
+    <script src="/js/app/nouvelle-seance.js?v=1"></script>
+    <script src="/js/app/nom.js?v=1"></script>
+    <script src="/js/app/analytics.js?v=300.5"></script>
+    <script src="/js/app/share.js?v=300.2"></script>
+    <script src="/js/core/program-grid.js?v=1"></script>
+    <script src="/js/core/share-story.js?v=2"></script>
+    <script src="/js/app/story.js?v=2"></script>
+    <script src="/js/app/moment.js?v=400"></script>
+    <script src="/js/app/seance-vues.js?v=1"></script>
     <script src="/js/core/live-voies.js?v=2"></script>
     <script src="/js/core/live-engine.js?v=2"></script>
-    <script src="/js/core/live-world.js?v=2"></script>
     <script src="/js/core/live-prepare.js?v=1"></script>
+    <script src="/js/core/live-world.js?v=2"></script>
     <script src="/js/core/live-scene.js?v=1"></script>
-    <script src="/js/app/data.js?v=301.qg"></script>
-    <script src="/js/app/shell.js?v=300.10"></script>
-    <script src="/js/app/analytics.js?v=300.4"></script>
     <script src="/js/core/adventure-consequence.js?v=1"></script>
+    <script src="/js/app/aventure-carte.js?v=1"></script>
     <script src="/js/app/aventure-retour.js?v=1"></script>
-    <script src="/js/app/live.js?v=5"></script>
+    <script src="/js/app/camp.js?v=1"></script>
+    <script src="/js/app/en-direct.js?v=1"></script>
+    <script src="/js/app/seance.js?v=303.0"></script>
     <script src="/js/pwa.js?v=300.1" defer></script>
   </body>
 </html>

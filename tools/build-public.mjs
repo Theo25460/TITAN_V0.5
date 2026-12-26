@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildContext, previewHeaders } from './lib/build-context.mjs';
@@ -24,7 +24,7 @@ const publicFiles = [
 ];
 // Pages replaced by the Ascension app (301 in netlify.toml); kept in the repository for reference only.
 // Retired v200 pages were deleted in v300 (301 redirects in netlify.toml); the list guards against a stray copy.
-const retiredHtml = ['personnage.html', 'trophies.html', 'talents.html', 'bilan.html', 'health.html', 'notifications.html', 'disciplines.html', 'sport_details.html', 'chat.html', 'activities.html', 'guide.html', 'algorithme.html'];
+const retiredHtml = ['personnage.html', 'trophies.html', 'talents.html', 'bilan.html', 'health.html', 'disciplines.html', 'sport_details.html', 'chat.html', 'activities.html', 'guide.html', 'algorithme.html'];
 const excludedHtml = new Set(['sys_core_override_99.html', ...retiredHtml]);
 const blockedDistEntries = [
   'sql',
@@ -146,9 +146,9 @@ function stampReferences(path, chain) {
         if (target.origin !== ASSET_ORIGIN || !OWN_SHEET.test(target.pathname)) return match;
         return `${prefix}${quote}${stamp(`${href}${query}`, target.pathname)}${quote}`;
       });
-    // Drop indentation before hashing the two shared stylesheets. Keep line breaks (selector whitespace)
+    // Drop indentation before hashing the shared stylesheets. Keep line breaks (selector whitespace)
     // and leave any sheet with escaped newlines alone, as indenting a continued string can be significant.
-    const compact = (path === '/css/public.css' || path === '/css/ascension.css') && !/\\\r?\n/.test(text)
+    const compact = (path === '/css/public.css' || path === '/css/ascension.css' || path === '/css/titan/public.css') && !/\\\r?\n/.test(text)
       ? text.replace(/^[ \t]+/gm, '') : text;
     if (compact !== source) writeFileSync(file, compact);
   }
@@ -177,8 +177,8 @@ for (const entry of readdirSync(root)) {
   if (!entry.endsWith('.html') || excludedHtml.has(basename(entry))) continue;
   const target = join(dist, entry);
   let html = readFileSync(target, 'utf8');
-  // The deferred manager only contacts Google after explicit consent.
-  if (html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
+  // The deferred manager only contacts Google after explicit consent. The offline page has no network to ask for: no banner there (AID-04).
+  if (entry !== 'network-error.html' && html.includes('</head>') && !html.includes('/js/ga4-consent.js')) {
     html = html.replace('</head>', '  <script src="/js/ga4-consent.js?v=300.9" defer></script>\n</head>');
   }
   writeFileSync(target, versionScripts(html));
@@ -192,7 +192,7 @@ for (const entry of translatedHtml) {
 
 // Offline shell: every local asset the app pages load, plus the pages themselves.
 // Public help and its assets are available offline even before the first help visit.
-const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'carriere', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service', 'fonctions'];
+const APP_PAGES = ['aujourdhui', 'training', 'journal', 'stats', 'records', 'objectifs', 'prevoir', 'sortie', 'adventure', 'profile', 'reglages', 'notifications', 'social', 'coaching', 'boutique', 'onboarding', 'login', 'service'];
 const precache = new Set(['/', '/network-error.html', '/manifest.json', '/favicon.ico', '/image/logo-192.png', '/css/fonts/archivo-latin-variable.woff2', '/js/vendor/qrcode-generator-1.4.4.js']);
 // The GPX worker is started by code (js/app/seance.js), so no page names it. It is precached under the stamped address that code now
 // requests, together with what it loads itself (its importScripts, stamped above), so a GPX import also works offline.
@@ -203,8 +203,9 @@ const withReferences = (url, into = new Set()) => {
   return into;
 };
 for (const url of withReferences(versionScriptUrl('/js/core/gpx-worker.js'))) precache.add(url);
-for (const page of APP_PAGES) {
-  precache.add(`/${page}`);
+// The offline page is the one shown when nothing else is there: everything it names must be there too.
+for (const page of [...APP_PAGES, 'network-error']) {
+  if (page !== 'network-error') precache.add(`/${page}`);
   const html = readFileSync(join(dist, `${page}.html`), 'utf8');
   for (const [, url] of html.matchAll(/(?:src|href)="(\/(?:css|js)\/[^"]+)"/g)) precache.add(url);
 }
@@ -253,7 +254,15 @@ if (twaFingerprints.length) {
 const build = buildContext(process.env, { cwd: root });
 writeFileSync(join(dist, 'build-info.json'), `${JSON.stringify(build, null, 2)}\n`);
 const noindexHeaders = previewHeaders(build);
-if (noindexHeaders) writeFileSync(join(dist, '_headers'), noindexHeaders);
+if (noindexHeaders) {
+  writeFileSync(join(dist, '_headers'), noindexHeaders);
+  // HUMAN DESIGN III, lot L0: the demonstration of the shared components, so that the owner can touch it on a phone. Previews only: a
+  // production build, a local build and an unknown context never hold it (tests/apercu-composants.test.mjs).
+  mkdirSync(join(dist, 'apercu'), { recursive: true });
+  const demonstration = readFileSync(join(root, 'design/demonstration/index.html'), 'utf8').replace('src="demonstration.js"', 'src="/apercu/demonstration.js"');
+  writeFileSync(join(dist, 'apercu', 'composants.html'), versionScripts(demonstration));
+  copyFileSync(join(root, 'design/demonstration/demonstration.js'), join(dist, 'apercu', 'demonstration.js'));
+}
 
 failIfBlocked();
 

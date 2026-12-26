@@ -1,358 +1,276 @@
+/* Le Profil (L7 : PRF-01, 02, 03, 05, AVE-16), le même que js/app/profil.js sur le site : le portrait, l'année, la vitrine, puis une rangée par
+   endroit qui m'appartient. Le niveau, le titre porté et la vitrine s'ouvrent dans une feuille ; les réglages sont derrière la roue. */
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Platform, Share, StyleSheet, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Alert } from "../../components/Dialog";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
+import { CoverageNote } from "../../components/CoverageNote";
 import { RankCrest, rankIdOf } from "../../components/Crest";
 import { Icon, type IconName } from "../../components/Icon";
-import { CareerMilestones } from "../../components/JourneyCard";
 import { Tap } from "../../components/Pressable";
-import { ProgressBar } from "../../components/Progress";
 import { Screen } from "../../components/Screen";
-import { Sheet } from "../../components/Sheet";
-import { T } from "../../components/Text";
-import { useToast } from "../../components/Toast";
-import { CareerRules, Codex, EffortRules, Format, Progress, Sports } from "../../core";
+import { TitanSwitch } from "../../components/Toggle";
+import { EffortRules, Format, Progress as Regles, Sports } from "../../core";
+import type { AdventureSnapshot } from "../../core/types";
 import { useAuth } from "../../data/auth";
-import { useAdventure, useAdventureAction, useAtelier, useLogs, usePrefs, useProfile, useSocial } from "../../data/hooks";
-import { useQueue } from "../../data/queue";
+import { useCoachMemory } from "../../data/coachMemory";
+import { useAdventure, useLogs, useProfile } from "../../data/hooks";
+import { useMontrer, usePionnier, usePorte, usePorter, useTitres, useVitrine } from "../../data/profil";
+import { formatDate, t, useLocale } from "../../i18n";
+import { rankName } from "../../lib/adventureAccess";
+import { annee, reperes } from "../../lib/annee";
+import { offreVisible } from "../../lib/offreVisible";
 import { errorMessage } from "../../lib/errors";
+import { dessiner, gagnes, type Gagne } from "../../lib/insignes";
 import { useOnline } from "../../lib/network";
-import { ownerKey, readJSON, writeJSON } from "../../lib/storage";
-import { Program } from "../../core/program";
-import { ProgramGrid } from "../../components/ProgramGrid";
-import { colors, space, spaces } from "../../theme/tokens";
-import { getLocale, t, useLocale } from "../../i18n";
-import { localAvatar, rankName } from "../../lib/adventureAccess";
-import { recordLabel } from "../../lib/recordBook";
+import { colors, layout } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { GhostRidge, Ridge } from "../../ui/Charts";
+import { useMessage } from "../../ui/Message";
+import { Empty, ListRow, Progress, Section, Sport, Table } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
+import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { Trio } from "./Vitrine";
 
-const INK = spaces.profil.ink;
-
-const METRIC_KEYS = ["sessions", "time", "weeks", "favorite"] as const;
-type Metric = (typeof METRIC_KEYS)[number];
-/** The stored ids stay the same in every language; only their caption follows the app language. */
-const METRICS = (): Record<Metric, string> => ({ sessions: t("progress.profile.metricSessions"), time: t("progress.profile.metricTime"), weeks: t("progress.profile.metricWeeks"), favorite: t("progress.profile.metricFavorite") });
-/** A sport label from a website module: as written in French, the localized name otherwise. */
-const sportName = (id: string | undefined, fr: string) => (getLocale() === "fr" || !id ? fr : Sports.label(id));
-const DEFAULT_METRICS: Metric[] = ["sessions", "time", "weeks"];
-const validMetrics = (value: unknown): value is Metric[] =>
-  Array.isArray(value) && value.length === 3 && new Set(value).size === 3 && value.every(key => (METRIC_KEYS as readonly unknown[]).includes(key));
-
-function ProfileRow({ title, subtitle, icon, onPress, testID, disabled, compact = false, fill = false, onField = false }: {
-  title: string; subtitle?: string; icon?: IconName; onPress: () => void; testID?: string; disabled?: boolean; compact?: boolean;
-  /** Share a row with a sibling (the two actions under the character). */
-  fill?: boolean;
-  /** The row sits on the chalk field: its icon and text take the field's ink, whatever the layout (side by side or stacked). */
-  onField?: boolean;
-}) {
-  return (
-    <Tap testID={testID} onPress={onPress} disabled={disabled} accessibilityState={{ disabled: !!disabled }}
-      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title} style={[compact ? styles.action : styles.row, fill && styles.fill]}>
-      {icon ? <Icon name={icon} color={onField ? INK : colors.tx2} size={20} /> : null}
-      <View style={styles.rowText}>
-        <T variant="bodyStrong" color={onField ? INK : undefined}>{title}</T>
-        {subtitle ? <T variant="small" color={onField ? INK : undefined} style={onField ? { opacity: 0.76 } : undefined}>{subtitle}</T> : null}
-      </View>
-      {compact ? null : <Icon name="chevron" size={18} color={colors.tx3} />}
-    </Tap>
-  );
-}
-
-function PassportGroup({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={styles.group}>
-      <Tap onPress={() => setOpen(!open)} accessibilityLabel={title} accessibilityState={{ expanded: open }} style={styles.groupHead}>
-        <View style={styles.rowText}><T variant="title">{title}</T><T variant="small">{subtitle}</T></View>
-        <Icon name={open ? "minus" : "plus"} size={20} color={colors.tx} />
-      </Tap>
-      {open ? children : null}
-    </View>
-  );
-}
+const VITRINE = 3;
+type Feuille = "niveau" | "titre" | "vitrine" | null;
+const grade = (level: number) => { const r = EffortRules.rank(level); return rankName(r.level, r.name); };
+const nomNiveau = (level: number) => t("profil.niveau", { n: level, grade: grade(level) });
 
 export function ProfileScreen() {
   useLocale();
-  const METRIC_LABELS = METRICS();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { signOut, email, owner, isDiscovery } = useAuth();
+  const { owner } = useAuth();
+  const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
-  const adventureQuery = useAdventure();
-  const adventure = adventureQuery.data;
-  const atelier = useAtelier();
-  const avatarAction = useAdventureAction();
-  const online = useOnline();
-  const social = useSocial();
-  const prefs = usePrefs();
-  const queue = useQueue();
-  const toast = useToast();
-  const { width, fontScale } = useWindowDimensions();
+  const adventure = useAdventure();
   const logs = useLogs();
-  const { active } = logs;
-  const dna = useMemo(() => Progress.dna(active), [active]);
-  const cadence = useMemo(() => Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses }), [active, prefs]);
-  const p = profile.data;
-  const level = adventure?.level ?? p?.level;
-  const xp = adventure?.xp ?? p?.xp ?? 0;
-  const need = adventure?.next_level_xp ?? (level !== undefined ? EffortRules.levelRequirement(level) : 0);
-  const code = social.data?.me.friend_code ?? p?.friend_code ?? null;
-  const stacked = width < 360 || fontScale > 1.3;
-  // The character sheet shows what the journal already proves: the sports practised and the personal records, computed by the site's rules.
-  const sports = (dna.topSports ?? []) as { sport?: string; label: string; sessions?: number; minutes?: number }[];
-  const records = useMemo(() => {
-    try {
-      return active.length ? CareerRules.build(active, { range: "all" }).records.slice(0, 3) : [];
-    } catch {
-      return [];
-    }
-  }, [active]);
-  const span = useMemo(() => Program.span(active, { weeks: 8, maxRows: 4 }), [active]);
-  const insignia = adventure?.rewards?.length ?? null;
-  const values: Record<Metric, string> = {
-    sessions: Format.number(dna.sessions),
-    time: Format.hours(dna.minutes),
-    weeks: String(cadence.lifetimeHeld),
-    favorite: dna.topSports[0] ? sportName((dna.topSports[0] as { sport?: string }).sport, dna.topSports[0].label) : t("progress.profile.favoriteNone"),
-  };
+  const porte = usePorte(), vitrine = useVitrine(), pionnier = usePionnier();
+  const [feuille, setFeuille] = useState<Feuille>(null);
+  useEffect(() => setFeuille(null), [owner]);
 
-  const [personalise, setPersonalise] = useState(false);
-  const [metricState, setMetricState] = useState<{ owner: string | null; choices: Metric[] }>({ owner: null, choices: DEFAULT_METRICS });
-  const choices = metricState.owner === owner ? metricState.choices : DEFAULT_METRICS;
-  const currentOwner = useRef(owner);
-  currentOwner.current = owner;
-  const metricRevision = useRef(0);
-  const metricJob = useRef<symbol | null>(null);
-  const [metricBusy, setMetricBusy] = useState(false);
+  const large = useWindowDimensions().fontScale > LARGE;
+  const p = profile.data, a = adventure.data, level = a?.level ?? p?.level;
+  const recompenses = a?.rewards ?? [];
+  const titres = useTitres(feuille === "titre" || feuille === "vitrine");
+  const liste = useMemo(() => gagnes(recompenses, titres.data), [recompenses, titres.data]);
+  const porteNom = dessiner(porte.data?.key ? { key: porte.data.key, label: porte.data.label } : null).nom;
+  const an = useMemo(() => annee(logs.active), [logs.active]);
+  const pleine = an.seances > 0;
 
-  useEffect(() => {
-    let active = true;
-    const revision = ++metricRevision.current;
-    metricJob.current = null;
-    setMetricBusy(false);
-    setPersonalise(false);
-    if (owner) {
-      readJSON<unknown>(ownerKey("profile-metrics", owner), DEFAULT_METRICS).then(value => {
-        if (active && currentOwner.current === owner && revision === metricRevision.current) {
-          setMetricState({ owner, choices: validMetrics(value) ? value : DEFAULT_METRICS });
-        }
-      });
-    }
-    return () => { active = false; };
-  }, [owner]);
+  useLayoutEffect(() => {
+    navigation.setOptions({ headerRight: () => (
+      <View style={styles.outils}>
+        {pleine ? <IconButton icon="share" label={t("profil.partager")} onPress={() => navigation.navigate("Retro", { year: new Date().getFullYear() })} testID="profile-share" /> : null}
+        <IconButton icon="settings" label={t("common.nav.settings")} onPress={() => navigation.navigate("Settings")} testID="profile-settings" />
+      </View>
+    ) });
+  }, [navigation, pleine]);
 
-  async function chooseMetric(slot: number, metric: Metric) {
-    if (!owner || metricJob.current) return;
-    const next = choices.map((value, i) => i === slot ? metric : value);
-    if (!validMetrics(next)) return;
-    const job = Symbol("profile-metrics");
-    metricJob.current = job;
-    metricRevision.current++;
-    setMetricBusy(true);
-    try {
-      await writeJSON(ownerKey("profile-metrics", owner), next);
-      if (currentOwner.current === owner) setMetricState({ owner, choices: next });
-    } catch {
-      if (currentOwner.current === owner) toast({ kind: "err", title: t("progress.profile.choiceNotSaved"), message: t("progress.profile.choiceNotSavedText") });
-    } finally {
-      if (metricJob.current === job) {
-        metricJob.current = null;
-        if (currentOwner.current === owner) setMetricBusy(false);
-      }
-    }
-  }
-
-  // An active entitlement can come from a grant or a subscription.
-  const access = atelier.data?.plus.active;
-  // iOS (C1 decision A1): no mention of Google Play, and no purchase announced while the App Store adapter does not exist.
-  const subscription = access === true ? t("progress.profile.subscriptionActive")
-    : access === false ? (Platform.OS === "ios" ? t("progress.profile.subscriptionInactiveIos") : t("progress.profile.subscriptionOffers"))
-    : atelier.isLoading ? t("progress.profile.subscriptionChecking") : t("progress.profile.subscriptionUnknown");
-
-  function logout() {
-    const pending = queue.items.length;
-    // AUD-33: a discovery account has no e-mail or password: signing out loses it for good, so saving comes first.
-    if (isDiscovery) {
-      Alert.alert(
-        t("progress.profile.discoveryTitle"),
-        t("progress.profile.discoveryText"),
-        [
-          { text: t("progress.profile.discoverySave"), onPress: () => navigation.navigate("SaveAccount") },
-          { text: t("common.cancel"), style: "cancel" },
-          { text: t("progress.profile.discoveryLose"), style: "destructive", onPress: () => signOut().catch(() => toast({ kind: "err", title: t("progress.profile.logoutFailed") })) },
-        ],
-      );
-      return;
-    }
-    Alert.alert(
-      t("progress.profile.logoutTitle"),
-      pending ? t("progress.profile.logoutPending", { count: pending }) : t("progress.profile.logoutText"),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        { text: t("progress.profile.logout"), style: "destructive", onPress: () => signOut().catch(() => toast({ kind: "err", title: t("progress.profile.logoutFailed") })) },
-      ],
-    );
-  }
+  const lectures = [profile, adventure, logs, porte, vitrine, pionnier];
+  // Un iPhone qui ne vend rien ne propose pas l'offre ; un accès déjà actif garde sa rangée (D6).
+  const plus = a?.plus ?? p?.is_elite === true, offre = offreVisible(plus);
+  const visuel = (name: IconName) => <Icon name={name} size={24} color={colors.tx2} />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <Screen tab padded={false} refreshing={profile.isRefetching || adventureQuery.isRefetching || logs.isRefetching || social.isRefetching || atelier.isRefetching}
-        onRefresh={() => { profile.refetch(); adventureQuery.refetch(); logs.refetch(); social.refetch(); atelier.refetch(); }}>
-        {/* Who I am, on the chalk field of this space: the face, the name, the rank and its crest, and the XP towards the next level. */}
-        <View style={[styles.field, { paddingTop: insets.top + space.s5 }]} testID="profile-identity">
-          <View style={[styles.head, stacked && styles.stacked]}>
-            <Avatar id={adventure?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={76} />
-            <View style={[styles.rowText, stacked && styles.intrinsic]}>
-              <T variant="h1" color={INK}>{p?.username || t("progress.profile.athlete")}</T>
-              <T variant="title" color={INK} style={{ opacity: 0.78 }} accessibilityLiveRegion="polite">{level !== undefined ? t("common.levelRank", { level, rank: rankName(EffortRules.rank(level).level, EffortRules.rank(level).name) }) : profile.isLoading || adventureQuery.isLoading ? t("progress.profile.loadingProgress") : t("progress.profile.progressPending")}</T>
+      <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
+        <View style={styles.corps}>
+          <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
+            <Avatar id={a?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
+            <View style={large ? undefined : { flex: 1 }}>
+              <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
+              {porteNom || (porte.data && recompenses.length) ? (
+                <Tap onPress={() => setFeuille("titre")} accessibilityLabel={porteNom ? t("profil.porte", { titre: porteNom }) : t("profil.porterTitre")} style={styles.porte} testID="profile-title">
+                  <Txt as="secondary">{porteNom || t("profil.porterTitre")}</Txt>
+                  <Icon name="chevronDown" size={18} color={colors.tx2} />
+                </Tap>
+              ) : null}
+              {pionnier.data ? <Txt as="secondary" testID="profile-pioneer">{t("profil.pionnier", { cohorte: pionnier.data })}</Txt> : null}
             </View>
-            {level !== undefined ? <RankCrest rank={rankIdOf(level)} size={width < 360 ? 48 : 76} /> : null}
           </View>
-          {level !== undefined ? <View style={{ gap: 6 }}>
-            <ProgressBar value={xp / Math.max(1, need)} height={4} color={INK} track="rgba(14,18,22,0.16)" accessibilityLabel={t("progress.profile.nextLevelA11y")} />
-            <View style={styles.between}>
-              <T variant="caption" color={INK} style={{ opacity: 0.78 }}>{t("progress.profile.towardsLevel", { level: level + 1 })}</T>
-              <T variant="caption" color={INK}>{Format.number(xp)} / {Format.number(need)} XP</T>
-            </View>
-          </View> : null}
-          <View style={[styles.actions, stacked && styles.stacked]}>
-            <ProfileRow compact onField fill={!stacked} title={t("progress.profile.personalise")} icon="settings" onPress={() => setPersonalise(true)} />
-            {code ? <ProfileRow compact onField fill={!stacked} title={t("progress.profile.friendCode")} subtitle={t("progress.profile.friendCodeShare", { code })} icon="share"
-              onPress={() => { Share.share({ message: t("progress.profile.friendCodeMessage", { code }) }).catch(() => {}); }} /> : null}
-          </View>
-        </View>
-
-        <View style={styles.body}>
-        {logs.data !== undefined ? <View testID="profile-metrics" style={[styles.metrics, stacked && styles.stacked]}>
-          {choices.map(metric => (
-            <View key={metric} style={[styles.metric, stacked && styles.intrinsic]} accessible accessibilityLabel={t("progress.profile.metricA11y", { label: METRIC_LABELS[metric], value: values[metric] })}>
-              <T variant={metric === "favorite" ? "h2" : "figure"} numberOfLines={metric === "favorite" ? 2 : 1} adjustsFontSizeToFit={metric !== "favorite"}>{values[metric]}</T><T variant="caption">{METRIC_LABELS[metric]}</T>
-            </View>
-          ))}
-        </View> : <T variant="small" accessibilityLiveRegion="polite">{logs.isLoading ? t("progress.profile.loadingMetrics") : t("progress.profile.metricsPending")}</T>}
-
-        {/* My sports, as my programme of the last eight weeks: which ones, how often. The figures themselves live in Progrès. */}
-        <Tap onPress={() => navigation.navigate("Tabs", { screen: "Progress" })} accessibilityLabel={t("progress.profile.sportsA11y", { list: sports.length ? sports.map(sp => (sp.sessions ? `${sportName(sp.sport, sp.label)}, ${t("common.sessions", { count: sp.sessions })}` : sportName(sp.sport, sp.label))).join(". ") : t("progress.profile.noSessionYet") })} style={styles.block} testID="profile-sports">
-          <View style={styles.between}>
-            <T variant="h3">{t("progress.profile.mySports")}</T>
-            <T variant="caption" tone="accent">{t("progress.profile.seeProgress")}</T>
-          </View>
-          {sports.length ? <ProgramGrid grid={span} /> : <T variant="small">{t("progress.profile.sportsEmpty")}</T>}
-        </Tap>
-
-        {/* What the effort earned, one line each: the best record (amber is the colour of records), the insignia, the credits. */}
-        <View style={styles.earned}>
-          {records.length ? (
-            <Tap onPress={() => navigation.navigate("Records")} accessibilityLabel={t("progress.profile.recordsA11y", { list: records.map(r => `${recordLabel(r)}, ${sportName(r.sport, r.sportLabel)}`).join(". ") })} style={styles.earnedRow} testID="profile-records">
-              <Icon name="trophy" size={20} color={colors.am} />
-              <View style={styles.rowText}>
-                <T variant="title">{recordLabel(records[0]!)} · {sportName(records[0]!.sport, records[0]!.sportLabel)}</T>
-                <T variant="caption">{records.length > 1 ? t("progress.profile.otherRecords", { count: records.length - 1 }) : t("progress.profile.latestRecord")}</T>
+          {level !== undefined ? (
+            <Tap onPress={() => setFeuille("niveau")} accessibilityLabel={nomNiveau(level)} style={styles.niveau} testID="profile-level">
+              <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><RankCrest rank={rankIdOf(level)} size={52} glow={false} /></View>
+              <View style={{ flex: 1, gap: 8 }}>
+                <Txt as="row" beside={100}>{nomNiveau(level)}</Txt>
+                {a ? <Progress value={a.xp} max={a.next_level_xp} label={t("profil.vers", { n: level + 1 })} /> : null}
               </View>
-              <T variant="num" tone="amber">{typeof records[0]!.value === "number" ? Format.recordValue(records[0]!.unit, records[0]!.value) : records[0]!.value}</T>
+              <Icon name="chevron" size={20} color={colors.tx2} />
             </Tap>
           ) : null}
-          {adventure ? (
-            <View style={styles.distinctions} testID="profile-distinctions">
-              <Tap onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} style={styles.distinction} accessibilityLabel={t("progress.profile.insigniaA11y", { count: insignia ?? 0, total: Codex.worlds?.length ? Codex.worlds.length * 9 : 36 })}>
-                <T variant="num">{insignia ?? 0}<T variant="small" tone="faint"> / {Codex.worlds?.length ? Codex.worlds.length * 9 : 36}</T></T>
-                <T variant="caption">{t("progress.profile.insignia")}</T>
-              </Tap>
-              {/* E4.1 (REPO-B1-19, owner's decision 09/12): one way into the Atelier from the Profile, the « Mon atelier » row below; the
-                  credits are shown here, no longer a second door. */}
-              <View style={styles.distinction} accessible accessibilityLabel={t("progress.profile.creditsA11y", { credits: Format.number(adventure.credits ?? 0) })} testID="profile-credits">
-                <T variant="num">{Format.number(adventure.credits ?? 0)}</T>
-                <T variant="caption">{t("progress.profile.credits")}</T>
-              </View>
-            </View>
-          ) : null}
-        </View>
 
-        <PassportGroup title={t("progress.profile.groupIdentity")} subtitle={t("progress.profile.groupIdentityText")}>
-          <ProfileRow icon="user" title={t("progress.profile.myCharacter")} onPress={() => setPersonalise(true)} />
-          <ProfileRow icon="star" title={t("progress.profile.collection")} subtitle={t("progress.profile.collectionText")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} />
-          <ProfileRow icon="star" title={t("progress.profile.myWorkshop")} subtitle={atelier.data?.items?.filter(item => item.owned && atelier.data.appearance?.[item.slot] === item.cosmetic).map(item => item.name).join(" · ") || t("progress.profile.myWorkshopText")} onPress={() => navigation.navigate("Atelier")} />
-          <ProfileRow icon="qr" title={t("progress.profile.publicCard")} subtitle={t("progress.profile.publicCardText")} onPress={() => navigation.navigate("PublicCard")} />
-          <View style={styles.inGroup}><CareerMilestones owner={owner ?? ""} /></View>
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupSport")} subtitle={t("progress.profile.groupSportText")}>
-          <ProfileRow icon="journal" title={t("progress.profile.myLog")} subtitle={logs.data !== undefined ? t("progress.profile.loggedSessions", { count: dna.sessions }) : undefined} onPress={() => navigation.navigate("Journal")} testID="profile-journal" />
-          <ProfileRow icon="run" title={t("progress.profile.favourites")} subtitle={prefs.favoriteSports.length ? prefs.favoriteSports.map(sport => Sports.label(sport)).join(", ") : t("progress.profile.favouritesText")} onPress={() => navigation.navigate("Sports")} />
-          {/* B2 FF-04: the Progress tab ignored `tab`, so « Mes objectifs » landed on the week: open the Goals screen itself. */}
-          <ProfileRow icon="target" title={t("progress.profile.myGoals")} onPress={() => navigation.navigate("Goals")} />
-          <ProfileRow icon="trophy" title={t("progress.profile.myRecords")} onPress={() => navigation.navigate("Records")} />
-          <ProfileRow icon="group" title={t("progress.profile.myCommunity")} onPress={() => navigation.navigate("Community")} />
-          <ProfileRow icon="send" title={t("progress.profile.letters")} onPress={() => navigation.navigate("Capsules")} />
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupAccount")} subtitle={t("progress.profile.groupAccountText")}>
-          <ProfileRow icon="cloud" title={t("progress.profile.sources")} subtitle={Platform.OS === "ios" ? t("progress.profile.sourcesTextIos") : t("progress.profile.sourcesText")} onPress={() => navigation.navigate("Sources")} testID="profile-sources" />
-          <ProfileRow icon="crown" title={t("progress.profile.subscription")} subtitle={subscription} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" />
-          <ProfileRow icon="user" title={t("progress.profile.account")} subtitle={email ?? undefined} onPress={() => navigation.navigate("Account")} />
-          <ProfileRow icon="lock" title={t("progress.profile.privacy")} onPress={() => navigation.navigate("Privacy")} />
-          <ProfileRow icon="globe" title={t("progress.profile.web")} subtitle={t("progress.profile.webText")} onPress={() => navigation.navigate("WebHub")} testID="profile-web" />
-        </PassportGroup>
-        <PassportGroup title={t("progress.profile.groupHelp")} subtitle={t("progress.profile.groupHelpText")}>
-          <ProfileRow icon="bell" title={t("progress.profile.reminders")} onPress={() => navigation.navigate("Notifications")} />
-          <ProfileRow icon="settings" title={t("progress.profile.display")} onPress={() => navigation.navigate("Settings")} />
-          <ProfileRow icon="help" title={t("progress.profile.help")} onPress={() => navigation.navigate("Help")} />
-          <ProfileRow icon="shield" title={t("progress.profile.legal")} onPress={() => navigation.navigate("Legal")} />
-          <ProfileRow icon="info" title={t("progress.profile.about")} onPress={() => navigation.navigate("About")} />
-        </PassportGroup>
-        <ProfileRow compact title={t("progress.profile.logout")} icon="logout" onPress={logout} testID="logout" />
+          <View style={styles.annee} testID="profile-year">
+            {logs.isLoading && !logs.data ? <Section first title={t("profil.annee")}><Skeleton rows={2} /></Section>
+              : logs.error && !logs.data ? <Section first title={t("profil.annee")}><Empty sentence={t("profil.anneeErreur")} action={t("common.retry")} onAction={() => void logs.refetch()} /></Section>
+                : pleine ? (
+                  <>
+                    <Ridge sentence={t("profil.annee")} height={64} minutes={an.minutes} labels={an.debuts.map((d) => t("profil.semaineDu", { jour: formatDate(d, { day: "numeric", month: "long" }) }))}
+                      marks={reperes(an.debuts, (d) => formatDate(d, { month: "short" }))}
+                      action={<IconButton icon="chart" label={t("common.tab.stats")} color={colors.tx2} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "stats" } })} testID="profile-stats" />} />
+                    <Chiffres an={an} />
+                    <CoverageNote coverage={logs.coverage} loading={logs.isFetching} />
+                  </>
+                ) : (
+                  <Section first title={t("profil.annee")}>
+                    <Empty image={<GhostRidge height={64} />} sentence={t("profil.anneeVide")} action={t("profil.noter")} onAction={() => navigation.navigate("NewSession")} />
+                  </Section>
+                )}
+          </View>
+
+          {vitrine.data ? (
+            <View style={styles.vitrine} testID="profile-showcase">
+              <View style={styles.tete}>
+                <Txt as="section" style={{ flex: 1 }}>{t("profil.vitrine")}</Txt>
+                {vitrine.data.length || recompenses.length ? <Button kind="text" label={vitrine.data.length ? t("profil.vitrineModifier") : t("profil.vitrineChoisir")} onPress={() => setFeuille("vitrine")} testID="profile-showcase-edit" /> : null}
+              </View>
+              {vitrine.data.some((x) => dessiner(x).nom) ? <Trio insignes={vitrine.data} /> : <Txt as="secondary">{recompenses.length ? t("profil.vitrineVide") : t("profil.vitrineAucun")}</Txt>}
+            </View>
+          ) : vitrine.error ? (
+            <View style={styles.vitrine}><Section first title={t("profil.vitrine")}><Empty sentence={t("profil.vitrinePanne")} action={t("common.retry")} onAction={() => void vitrine.refetch()} /></Section></View>
+          ) : null}
+
+          <View style={styles.rangees} testID="profile-rows">
+            {/* This phone has read that there is no coach: the row invites one. Without that reading, it keeps its name (L8, COA-06). */}
+            <ListRow visual={visuel("shield")} title={t(coaching?.coaches.length === 0 ? "coach.inviter.titre" : "coach.mien")} onPress={() => navigation.navigate("MyCoach")} testID="profile-coach" />
+            {coaching?.space ? <ListRow visual={visuel("group")} title={t("coach.espace")} onPress={() => navigation.navigate("Coach")} testID="profile-coach-space" /> : null}
+            <ListRow visual={visuel("sparkle")} title={t("common.nav.atelier")} note={a ? t("profil.credits", { count: Math.round(a.credits ?? 0), n: Format.number(a.credits ?? 0) }) : undefined} onPress={() => navigation.navigate("Atelier")} testID="profile-atelier" />
+            <ListRow visual={visuel("eye")} title={t("common.nav.publicCard")} onPress={() => navigation.navigate("PublicCard")} testID="profile-card" last={!offre} />
+            {offre ? <ListRow visual={visuel("star")} title="TITAN+" note={plus ? t("profil.plusActif") : undefined} onPress={() => navigation.navigate("TitanPlus")} testID="profile-subscription" last /> : null}
+          </View>
         </View>
       </Screen>
-      <Sheet visible={personalise} onClose={() => setPersonalise(false)} title={t("progress.profile.personaliseTitle")}>
-        <T variant="h3">{t("progress.profile.threeMetrics")}</T>
-        <T variant="small">{t("progress.profile.threeMetricsText")}</T>
-        {choices.map((metric, slot) => (
-          <View key={slot} style={{ gap: space.s2 }}>
-            <T variant="small">{t("progress.profile.metricSlot", { slot: slot + 1, label: METRIC_LABELS[metric] })}</T>
-            {[...METRIC_KEYS].filter(key => !choices.includes(key)).map(key => (
-              <ProfileRow compact key={key} disabled={metricBusy} title={t("progress.profile.showMetric", { label: METRIC_LABELS[key], slot: slot + 1 })} onPress={() => { chooseMetric(slot, key); }} />
+
+      <LocalSheet visible={feuille === "niveau" && level !== undefined} onClose={() => setFeuille(null)} title={level !== undefined ? nomNiveau(level) : ""} tall>
+        {level !== undefined ? <Niveau a={a} level={level} logs={logs.active} depuis={p?.created_at} /> : null}
+      </LocalSheet>
+      <FeuilleTitre visible={feuille === "titre"} onClose={() => setFeuille(null)} liste={liste} porte={porte.data?.key ?? null} attente={titres.isLoading} />
+      <FeuilleVitrine visible={feuille === "vitrine"} onClose={() => setFeuille(null)} liste={liste} montres={(vitrine.data ?? []).map((x) => x.key)} attente={titres.isLoading} />
+    </View>
+  );
+}
+
+/** Les trois chiffres de l'année : leur valeur, puis leur nom. */
+function Chiffres({ an }: { an: ReturnType<typeof annee> }) {
+  const large = useWindowDimensions().fontScale > LARGE;
+  const [heures = "0", unite = ""] = Format.hours(an.total).split(/\s/);
+  const chiffres = [
+    { id: "seances", valeur: Format.number(an.seances), nom: t("profil.seances", { count: an.seances }) },
+    { id: "temps", valeur: heures, nom: t("profil.heures", { unite }) },
+    { id: "semaines", valeur: Format.number(an.actives), nom: t("profil.actives", { count: an.actives }) },
+  ];
+  return (
+    <View style={[styles.chiffres, large && { flexDirection: "column", gap: 8 }]}>
+      {chiffres.map((c) => (
+        <View key={c.id} style={large ? undefined : { flexShrink: 1 }} accessible accessibilityLabel={`${c.valeur} ${c.nom}`} testID={`year-${c.id}`}>
+          <Figure value={c.valeur} />
+          <Txt as="secondary">{c.nom}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Le niveau : où j'en suis, le grade qui vient, puis un niveau pour chaque sport. */
+function Niveau({ a, level, logs, depuis }: { a?: AdventureSnapshot | null; level: number; logs: Parameters<typeof Regles.mastery>[0]; depuis?: string | null }) {
+  const sports = useMemo(() => Regles.mastery(logs), [logs]);
+  const suivant = EffortRules.RANKS.find((r) => r.level > level), membre = depuis ? new Date(depuis) : null;
+  return (
+    <View style={{ gap: layout.section, paddingBottom: 8 }}>
+      <View style={{ gap: 8 }}>
+        {a ? (
+          <>
+            <Txt as="row">{t("profil.encoreXp", { xp: Format.number(Math.max(0, a.next_level_xp - a.xp)), n: level + 1 })}</Txt>
+            <Progress value={a.xp} max={a.next_level_xp} label={t("profil.vers", { n: level + 1 })} />
+            <Txt as="secondary">{t("profil.surXp", { xp: Format.number(a.xp), total: Format.number(a.next_level_xp) })}</Txt>
+          </>
+        ) : <Txt as="secondary">{t("profil.niveauAttente")}</Txt>}
+        <Txt>{suivant ? t("profil.gradeSuivant", { grade: rankName(suivant.level, suivant.name), n: suivant.level }) : t("profil.gradeDernier")}</Txt>
+        {membre && Number.isFinite(membre.getTime()) ? <Txt as="secondary">{t("profil.membre", { mois: formatDate(membre, { month: "long", year: "numeric" }) })}</Txt> : null}
+      </View>
+      <Section first title={t("profil.parSport")}>
+        {sports.length ? (
+          <View testID="level-sports">
+            {sports.map((m, i) => (
+              <View key={m.sport} style={[styles.sport, i < sports.length - 1 && styles.trait]} testID={`level-sport-${m.sport}`}>
+                <Sport icon={Sports.iconOf(m.sport)} family={m.family} />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Txt as="row">{Sports.label(m.sport)}</Txt>
+                  <Txt as="secondary">{t("profil.pratique", { duree: Format.duration(m.minutes), semaines: t("common.weeks", { count: m.weeks }) })}</Txt>
+                  <Progress value={m.progress} max={1} label={m.next ? t("profil.sportVers", { sport: Sports.label(m.sport), n: m.level + 1 }) : t("profil.sportMax", { sport: Sports.label(m.sport) })} />
+                </View>
+                <Txt as="row">{t("common.level", { level: m.level })}</Txt>
+              </View>
             ))}
           </View>
-        ))}
-        <T variant="h3">{t("progress.profile.yourCharacter")}</T>
-        {!online ? <T variant="small">{t("progress.profile.characterOffline")}</T> : null}
-        {Codex.avatars.map(localAvatar).map(avatar => (
-          <ProfileRow compact key={avatar.id} title={avatar.name}
-            subtitle={level === undefined ? t("progress.profile.progressUnavailable") : avatar.level > level ? t("progress.profile.levelRequired", { level: avatar.level }) : adventure?.avatar === avatar.id ? t("progress.profile.currentCharacter") : t("progress.profile.chooseCharacter")}
-            disabled={level === undefined || avatar.level > level || !online || !adventure || avatarAction.isPending}
-            onPress={() => {
-              avatarAction.mutateAsync({ action: "avatar", params: { avatar: avatar.id } })
-                .then(() => { if (currentOwner.current === owner) toast({ kind: "ok", title: t("progress.profile.characterChosen", { name: avatar.name }) }); })
-                .catch(error => { if (currentOwner.current === owner) toast({ kind: "err", title: t("progress.profile.changeFailed"), message: errorMessage(error) }); });
-            }} />
-        ))}
-        <ProfileRow compact icon="user" title={t("progress.profile.editName")} onPress={() => { setPersonalise(false); navigation.navigate("Account"); }} />
-      </Sheet>
+        ) : <Txt as="secondary">{t("profil.parSportVide")}</Txt>}
+      </Section>
+      {sports.length ? (
+        <Section first title={t("profil.paliers")}>
+          <Txt as="secondary">{t("profil.paliersAide")}</Txt>
+          <Table head={[t("profil.colonnes.niveau"), t("profil.colonnes.heures"), t("profil.colonnes.semaines")]} rows={Regles.MASTERY.slice(1).map((m) => [String(m.level), `${m.hours} h`, String(m.weeks)])} testID="level-steps" />
+        </Section>
+      ) : null}
     </View>
+  );
+}
+
+const refus = (e: unknown) => {
+  const m = String((e as { message?: unknown })?.message ?? "");
+  return m.includes("RATE_LIMITED") ? t("profil.trop") : m.includes("NOT_EARNED") ? t("profil.pasGagne") : errorMessage(e);
+};
+
+/** Porter un titre gagné, ou n'en porter aucun. Le serveur vérifie qu'il est gagné. */
+function FeuilleTitre({ visible, onClose, liste, porte, attente }: { visible: boolean; onClose: () => void; liste: Gagne[]; porte: string | null; attente: boolean }) {
+  const online = useOnline(), dire = useMessage(), porter = usePorter();
+  const choisir = (key: string | null) => {
+    onClose();
+    if (key === porte || porter.isPending) return;
+    if (!online) return dire({ text: t("profil.reseau") });
+    porter.mutate(key, { onSuccess: (d) => dire({ text: d?.key ? t("profil.titreMis", { titre: dessiner({ key: d.key, label: d.label }).nom }) : t("profil.titreRetire") }), onError: (e) => dire({ text: refus(e) }) });
+  };
+  return (
+    <LocalSheet visible={visible} onClose={onClose} title={t("profil.titres")}>
+      <ListRow title={t("profil.sansTitre")} selected={!porte} onPress={() => choisir(null)} testID="title-none" />
+      {liste.map((x, i) => { const d = dessiner(x); return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} selected={x.key === porte} onPress={() => choisir(x.key)} last={i === liste.length - 1} testID={`title-${x.key}`} />; })}
+      {attente ? <Skeleton rows={1} /> : null}
+    </LocalSheet>
+  );
+}
+
+function FeuilleVitrine({ visible, onClose, liste, montres, attente }: { visible: boolean; onClose: () => void; liste: Gagne[]; montres: string[]; attente: boolean }) {
+  const online = useOnline(), dire = useMessage(), montrer = useMontrer();
+  const changer = (key: string) => {
+    if (!online) return dire({ text: t("profil.reseau") });
+    montrer.mutate(montres.includes(key) ? montres.filter((k) => k !== key) : [...montres, key], { onError: (e) => dire({ text: refus(e) }) });
+  };
+  return (
+    <LocalSheet visible={visible} onClose={onClose} title={t("profil.vitrine")}>
+      <Txt as="secondary">{t("profil.vitrineAide")}</Txt>
+      {liste.map((x, i) => {
+        const d = dessiner(x), on = montres.includes(x.key);
+        return <ListRow key={x.key} visual={<Icon name={d.icon} size={24} color={colors.tx2} />} title={x.nom} detail={x.detail || undefined} last={i === liste.length - 1} testID={`showcase-row-${x.key}`}
+          control={<TitanSwitch value={on} label={x.nom} disabled={montrer.isPending || (!on && montres.length >= VITRINE)} onValueChange={() => changer(x.key)} testID={`showcase-${x.key}`} />} />;
+      })}
+      {attente ? <Skeleton rows={1} /> : null}
+    </LocalSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  field: { backgroundColor: spaces.profil.accent, paddingHorizontal: space.s5, paddingBottom: space.s5, gap: space.s4 },
-  body: { paddingHorizontal: space.s5, paddingTop: space.s5, gap: space.s5 },
-  head: { flexDirection: "row", alignItems: "center", gap: space.s4 },
-  stacked: { flexDirection: "column", alignItems: "stretch", flexWrap: "nowrap" },
-  // Explicit (not `flex: 0`): the stacked cells keep their content height on every platform.
-  intrinsic: { flexGrow: 0, flexShrink: 0, flexBasis: "auto" },
-  action: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: space.s2, paddingVertical: space.s2, paddingHorizontal: space.s3, borderRadius: 8, borderWidth: 1.5, borderColor: "rgba(14,18,22,0.26)" },
-  // The two actions share a row when both fit and wrap otherwise (long name of an action at a large text size): never squeezed letter by letter.
-  actions: { flexDirection: "row", flexWrap: "wrap", gap: space.s2 },
-  fill: { flexGrow: 1, flexShrink: 0, flexBasis: "auto" },
-  between: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space.s2 },
-  row: { minHeight: 60, flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, borderTopWidth: 1, borderTopColor: colors.line },
-  rowText: { flex: 1, minWidth: 0, gap: 4 },
-  metrics: { flexDirection: "row", flexWrap: "wrap", gap: space.s5 },
-  metric: { flex: 1, minWidth: 80, gap: 2 },
-  block: { gap: space.s3, borderTopWidth: 2, borderTopColor: colors.tx, paddingTop: space.s3 },
-  earned: { borderTopWidth: 2, borderTopColor: colors.tx },
-  earnedRow: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3, borderBottomWidth: 1, borderBottomColor: colors.line },
-  distinctions: { flexDirection: "row", gap: space.s5 },
-  distinction: { flex: 1, minHeight: 68, justifyContent: "center", gap: 2, paddingVertical: space.s3 },
-  group: { borderTopWidth: 1, borderTopColor: colors.line2 },
-  groupHead: { minHeight: 68, flexDirection: "row", alignItems: "center", gap: space.s3, paddingVertical: space.s3 },
-  inGroup: { paddingVertical: space.s3, borderTopWidth: 1, borderTopColor: colors.line },
+  outils: { flexDirection: "row" },
+  corps: { paddingHorizontal: layout.margin, paddingTop: 12 },
+  moi: { flexDirection: "row", alignItems: "center", gap: 18 },
+  // Un grand texte : le nom passe sous le portrait, sur toute la largeur. Il n'est jamais coupé.
+  dessous: { flexDirection: "column", alignItems: "flex-start" },
+  porte: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 48, alignSelf: "flex-start" },
+  niveau: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, marginTop: 8 },
+  annee: { marginTop: 16, gap: 4 },
+  chiffres: { flexDirection: "row", justifyContent: "space-between", gap: 12, marginTop: 4 },
+  vitrine: { marginTop: 16, gap: 8 },
+  tete: { flexDirection: "row", alignItems: "center" },
+  rangees: { marginTop: 12, borderTopWidth: 1, borderTopColor: colors.line2 },
+  sport: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: layout.row, paddingVertical: 10 },
+  trait: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
 });

@@ -16,7 +16,7 @@ function device(initial) {
   const factory = new IDBFactory();
   const window = { state: { user: { id: "user-a" } }, indexedDB: factory, dispatchEvent() {} };
   vm.runInNewContext(source, { window, indexedDB: factory, CustomEvent, crypto, structuredClone, localStorage: store, sessionStorage: { clear() { sessionCleared = true; } } });
-  return { window, store, cleared: () => sessionCleared };
+  return { window, store, factory, cleared: () => sessionCleared };
 }
 
 test("sign-out cache cleaning keeps pending sessions, drafts and guest markers, and removes the rest", () => {
@@ -32,6 +32,8 @@ test("sign-out cache cleaning keeps pending sessions, drafts and guest markers, 
     titan_profile_edits_v2_user_a_snapshot: "{\"preferences\":{}}",
     // E4.1 (M1-28): the browser's cookie choice is not account data: erasing the discovery or signing out never asks it again.
     titan_ga4_consent_v1: "denied",
+    // R10: what that choice covered goes with it, otherwise signing out would ask the question again.
+    titan_ga4_scope_v1: "2",
   };
   const removed = {
     titan_supabase_auth_v1: "token",
@@ -72,3 +74,54 @@ test("account erasure and sign-out remove the onboarding heading keys of that ow
   signedOut.window.titanSafeClearCache();
   for (const key of Object.keys(own)) assert.equal(Object.hasOwn(signedOut.store, key), false, `${key} is cleared at sign-out`);
 });
+
+// R6 (F5) : la fin de session vide l'appareil dans tous les onglets (js/state.js titanEndLostSession). Ce qui n'existe que là doit y survivre.
+const SEUL_ICI = (id) => ({
+  [`titan_live_v1:${id}`]: "{\"state\":{}}", [`titan_live_settle_v1:${id}`]: "[]", [`titan.gps.marker.v1:${id}`]: "{}", [`titan.gps.rec.v2:${id}`]: "{}",
+  [`titan.gps.follow.v1:${id}`]: "{}", [`titan.routes.meta.v1:${id}`]: "{}", [`titan.places.v1:${id}`]: "[{\"id\":\"p\",\"dirty\":true}]",
+  [`titan.routes.offline.v1:${id}`]: "{\"items\":[{\"id\":\"r\",\"queued\":true}]}", [`titan.routes.offline.v1:${id}:r`]: "{}",
+});
+const COPIES = (id) => ({ [`titan.gps.prefs.v1:${id}`]: "{}", [`titan_goals_v1:${id}`]: "[]", titan_data_cache_v2: "{}" });
+
+test("la fin de session garde la séance en direct, la sortie GPS et ce que le serveur n'a pas reçu, pour chaque compte de l'appareil", () => {
+  const gardes = { ...SEUL_ICI("user-a"), ...SEUL_ICI("user-b"), titan_pending_training_logs_v1_aside_17: "[]", "titan_goals_v1:guest_1": "[]", "titan_adventure_v1:guest_1": "{}" };
+  const { window, store } = device({ ...gardes, ...COPIES("user-a"), titan_supabase_auth_v1: "token" });
+  window.titanSafeClearCache();
+  assert.deepEqual(Object.keys(store).sort(), Object.keys(gardes).sort());
+});
+
+test("vider le cache d'un compte ne garde que ses données à lui ; un point déjà envoyé n'est qu'une copie", () => {
+  const envoye = { "titan.places.v1:user-a": "[{\"id\":\"p\",\"serverId\":\"s\"}]" };
+  const { window, store } = device({ ...SEUL_ICI("user-a"), ...SEUL_ICI("user-b"), ...envoye });
+  window.titanSafeClearCache({ only: "user-a" });
+  const attendu = Object.keys(SEUL_ICI("user-a")).filter((k) => !(k in envoye));
+  assert.deepEqual(Object.keys(store).sort(), attendu.sort());
+});
+
+test("effacer un compte supprime aussi sa séance en direct, sa sortie GPS et sa trace, et rien d'un autre compte", async () => {
+  const autres = { ...SEUL_ICI("user-b"), ...SEUL_ICI("user-a2") };
+  const { window, store, factory } = device({ ...SEUL_ICI("user-a"), ...COPIES("user-a"), ...autres,
+    titan_pending_training_logs_v1_aside_17: JSON.stringify([{ ownerId: "user-a" }, { ownerId: "user-b" }]), titan_pending_training_logs_v1_aside_18: "{illisible" });
+  const traces = await ouvrirTraces(factory);
+  for (const owner of ["user-a", "user-b"]) await fini(traces.transaction("recordings", "readwrite").objectStore("recordings").put({ owner, rec: { v: 2 } }));
+  await window.TitanQueue.deleteOwner("user-a");
+  window.titanSafeClearCache();
+  assert.deepEqual(Object.keys(store).filter((k) => k.endsWith(":user-a") || k.includes(":user-a:")), []);
+  for (const cle of Object.keys(autres)) assert.equal(store[cle], autres[cle], cle);
+  assert.deepEqual(JSON.parse(store.titan_pending_training_logs_v1_aside_17), [{ ownerId: "user-b" }]);
+  assert.equal(store.titan_pending_training_logs_v1_aside_18, undefined, "illisible : elle peut contenir le compte effacé");
+  assert.deepEqual((await fini(traces.transaction("recordings").objectStore("recordings").getAll())).map((r) => r.owner), ["user-b"]);
+});
+
+test("effacer un compte qui n'a jamais enregistré de sortie ne crée pas la base des traces", async () => {
+  const { window, factory } = device({});
+  await window.TitanQueue.deleteOwner("user-a");
+  assert.equal((await factory.databases()).some((b) => b.name === "titan_gps_web_v1"), false);
+});
+
+const fini = (demande) => new Promise((oui, non) => { demande.onsuccess = () => oui(demande.result); demande.onerror = () => non(demande.error); });
+function ouvrirTraces(factory) {
+  const demande = factory.open("titan_gps_web_v1", 1);
+  demande.onupgradeneeded = () => demande.result.createObjectStore("recordings", { keyPath: "owner" });
+  return fini(demande);
+}

@@ -30,16 +30,18 @@ La migration additive `20261013074320_analytics_support_metadata_v300.sql`, gén
 
 | Nom stable | Déclenchement actuel | Propriétés du caller |
 | --- | --- | --- |
-| `signup` | Réponse réussie à la création de compte, propriétaire attendu provenant de cette réponse | Aucune ; contexte d’attribution séparé, jamais ajouté aux propriétés |
-| `onboarding_completed` | Fin de l’onboarding | `count` des sports choisis |
-| `first_session` | Premier enregistrement de séance du parcours actuel | `family` |
-| `second_session` | Deuxième enregistrement de séance | `family` |
+| `signup` | Réponse réussie à la création de compte, propriétaire attendu provenant de cette réponse ; jamais pour une adresse déjà inscrite (`identities` vide). Au retour de Google, seulement si le compte a moins de cinq minutes | Aucune ; contexte d’attribution séparé, jamais ajouté aux propriétés. `utm_source` suit les liens vers `/onboarding` et `/login` (`js/passage.js`), sans rien écrire sur l’appareil |
+| `onboarding_completed` | Fin de l’onboarding : une porte du premier écran ou la fin des réglages | `count` des sports choisis ; `source` si la personne a répondu à « Comment as-tu connu TITAN ? » : `google`, `reseaux`, `bouche-a-oreille`, `store`, `ia` ou `autre`. La question n’est pas posée après un refus |
+| `first_session` | Premier enregistrement de séance d’un compte | `family` |
+| `guest_first_session` | Premier enregistrement de séance d’une personne sans compte ; sa deuxième n’envoie rien | `family` |
+| `second_session` | Deuxième enregistrement de séance d’un compte | `family` |
 | `goal_created` | Création d’un objectif, après réponse réussie | `kind`, `family` facultative |
 | `record_unlocked` | Moment indiquant un nouveau record | `kind`, `family` |
 | `campaign_started` | Démarrage de campagne reconnu par le parcours | `world` |
 | `campaign_progress` | Progression reconnue par le parcours | `world`, `chapter` |
 | `challenge_joined` | Réponse réussie à l’acceptation du défi | Aucune |
-| `weekly_recap_viewed` | Consultation du récapitulatif hebdomadaire | Aucune |
+| `weekly_recap_viewed` | N’est plus envoyé depuis R8 : il partait à chaque chargement de « Progrès ». Le nom reste réservé à son historique | Aucune |
+| `progress_opened` | Ouverture de « Progrès », une fois par jour et par compte dans ce navigateur | Aucune |
 | `premium_checkout_started` | Action de souscription dans l’Atelier | `source = atelier` |
 | `premium_activated` | Statut actif frais du serveur après un marqueur de checkout propre au compte et au navigateur | `source = atelier` |
 | `sport_navigation_searched` | Recherche dans Records/Maîtrise | `source`, `count` ; aucun texte de recherche |
@@ -72,7 +74,7 @@ Chaque appel à `setConsent` remplace la révision locale de la préférence, m�
 
 L’insertion emploie une instance éphémère du même SDK, avec `accessToken` capturé et un `global.fetch` qui refuse tout contexte obsolète juste avant `fetch`. Elle ne lit pas une seconde session du client partagé, ne persiste pas d’authentification, ne démarre pas de boucle de refresh et ne modifie pas ce client. Les retries SDK sont désactivés pour cette écriture. Sans accord ou session, aucun jeton de compte n’est utilisé. Une requête déjà envoyée ne peut pas être retirée rétroactivement.
 
-`signup`, `onboarding_completed`, `first_session`, `second_session`, `premium_activated` sont dédupliqués dans ce navigateur et pour la clé de compte capturée. Avec accord, une session authentifiée fournit cette clé ; pour une inscription sans session, le propriétaire du receipt fournit seulement la clé locale. Le troisième argument `track('signup', {}, {owner})` provient de `signUp`, ne sert pas à autoriser un compte et n’est jamais copié dans la ligne. Une session étrangère est refusée. Deux comptes distincts sur `/login` ne partagent donc plus `anon:signup`.
+`signup`, `onboarding_completed`, `first_session`, `guest_first_session`, `second_session`, `premium_activated` sont dédupliqués dans ce navigateur et pour la clé de compte capturée. Avec accord, une session authentifiée fournit cette clé ; pour une inscription sans session, le propriétaire du receipt fournit seulement la clé locale. Le troisième argument `track('signup', {}, {owner})` provient de `signUp`, ne sert pas à autoriser un compte et n’est jamais copié dans la ligne. Une session étrangère est refusée. Deux comptes distincts sur `/login` ne partagent donc plus `anon:signup`.
 
 La clé n’est mémorisée qu’après une insertion acceptée ; hors ligne/échec laisse une tentative explicite ultérieure possible. Deux appels simultanés de la même clé n’insèrent pas deux lignes. Le collecteur ne fait aucun replay automatique et ne possède aucune file d’attente persistante ou mécanisme global exactement-une-fois : une réponse perdue après commit peut provoquer un doublon lors d’une nouvelle tentative, et un autre appareil dispose de sa propre mémoire. Ces événements mesurent l’usage, jamais une preuve comptable ou d’accès.
 
@@ -87,6 +89,16 @@ Une ligne doit porter le même `user_id` que l’UID authentifié, avec égalit�
 Ce contrôle valide une déclaration et son format ; il ne prouve pas la préférence du navigateur. Un appel fabriqué peut encore annoncer un accord et un événement valide. Le serveur ne connaît pas la révision de consentement locale ; pas de registre durable de consentement, limite de débit, rapprochement financier ni garantie exactement-une-fois ajoutés. Les champs publicitaires historiques des événements habituels restent des chaînes bornées ; ce lot ne prétend pas vérifier la signification de chaque valeur ou l’exactitude d’une mesure cliente. Les rôles privilégiés/BYPASSRLS et la rétention existante restent distincts de l’entrée API.
 
 Les anciennes lignes ne sont ni scannées, ni réécrites, ni supprimées ou revalidées ; aucune contrainte CHECK rétroactive n’est créée. La lecture admin existante reste identique. Réapplication de la migration, préservation des lignes historiques/transaction du caller, résistance à une policy permissive supplémentaire et retour arrière sont testés sur réplique. Le retour arrière retire seulement la nouvelle policy et le prédicat, dans une transaction ; il rétablit l’ancien niveau de validation et conserve les lignes, l’ownership permissif et la lecture admin. Il ne faut pas appliquer cette migration avant le collecteur actuel : les vieux payloads CMS bruts et les anciens envois anonymes avec JWT de compte seront refusés. Sauvegarde et restauration réelles à vérifier avant un futur déploiement ; aucune production modifiée ici.
+
+### Première semaine (R8, 26 décembre 2026)
+
+La migration `20261226080100_analytics_first_week.sql` (préparée, non appliquée) accepte `progress_opened`, sans propriété, et `guest_first_session`, avec `family` au plus, tous deux sans source de campagne. Tant qu’elle n’est pas appliquée, le serveur refuse ces deux noms et le collecteur n’insiste pas : `progress_opened` retient le jour dans `titan_analytics_day_v1` dès que le serveur a répondu, refus compris, soit une demande par jour au plus. Seul le dernier jour est gardé, pas un historique.
+
+Ces évènements dépendent du choix de la personne et ne voient pas l’application Android : ils ne disent pas combien de comptes commencent. Les six chiffres des premières semaines (`public.titan_admin_first_weeks_v1()`, migration `20261226080200_admin_first_weeks.sql`, non appliquée) sont calculés sur les séances enregistrées. La console d’administration les affiche, sous « Premières semaines », sans aucun compte.
+
+### Plafond de la table (R1, 25 décembre 2026)
+
+La migration `20261226010100_least_privilege_intake.sql` (préparée, non appliquée) refuse toute nouvelle ligne avec `INTAKE_FULL` (HTTP 429) quand `public.analytics_events` dépasse 50 Mo sur le disque, index compris. La mesure s’arrête alors ; le reste du site et de l’application continue. Le collecteur traite ce refus comme un envoi non fait et ne réessaie pas. Pour rouvrir : supprimer les lignes en cause, puis `vacuum full public.analytics_events;` (une suppression seule ne réduit pas le fichier). La purge à 13 mois reste celle de `docs/DATA_RETENTION.md`.
 
 ## Attribution du checkout dans l’Atelier
 

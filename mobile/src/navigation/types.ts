@@ -1,35 +1,59 @@
 import type { NavigatorScreenParams } from "@react-navigation/native";
 import type { StoryRequest } from "../core/shareStory";
+import type { MesureId, Periode } from "../core/reponses";
 import type { TrainingPayload } from "../core/types";
+import type { DirectSettings } from "../lib/direct";
+import type { SharedFile } from "../lib/sharedFile";
 
+/** The three views of Progrès: Séances, Statistiques, Records. */
+export type ProgressView = "sessions" | "stats" | "records";
+
+/** The three views of Communauté, and its pages, under the names of the website's addresses (/social?vue=…). */
+export type CommunityPlace = "fil" | "defis" | "clubs" | "amis" | "equipe" | "club" | "cordee";
+/** What an opened link or another screen asks of Communauté. `vue`: the view or the page to show, `id` its club or cordée; without it, Fil. */
+export type CommunityParams = { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite"; vue?: CommunityPlace; id?: string };
+
+/** The five tabs, in the order of the bar. */
 export type TabParams = {
   QG: undefined;
-  Progress: { tab?: "week" | "journal" | "records" | "goals" } | undefined;
+  /** `sport` et `periode` : un lien choisit le filtre, qui reste ensuite celui de la personne (lib/progresFiltre.ts). */
+  Progress: { tab?: ProgressView; sport?: string; periode?: Periode } | undefined;
   Record: undefined;
   Adventure: undefined;
-  Profile: undefined;
-  /** B2 navigation A (screens.nav_b1): the Journal and the Communauté as tabs. */
-  JournalTab: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
-  CommunityTab: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
+  Community: CommunityParams | undefined;
 };
 
 export type RootParams = {
   // Signed out
-  /** The guided visit before sign-up. `replay`: opened again on purpose, from Help or the welcome screen. */
-  Tour: { replay?: boolean } | undefined;
   Welcome: undefined;
   Login: { email?: string } | undefined;
   Signup: undefined;
   Forgot: { email?: string } | undefined;
   // Signed in
   Onboarding: undefined;
+  /** Behind the portrait of every tab. */
+  Profile: undefined;
+  /** Behind the bell of every tab: what waits for an answer, and the good news. */
+  Inbox: undefined;
+  /** `partage` : le suivi dont on ouvre « Ce que mon coach voit ». */
+  MyCoach: { partage?: string } | undefined;
   Tabs: NavigatorScreenParams<TabParams> | undefined;
+  /** The sheet of the centre button: Nouvelle séance, over the current screen. */
+  NewSession: undefined;
+  /** Every sport, searched by name. `change`: opened from the form of this sport, which it replaces. */
+  AllSports: { change?: string } | undefined;
   /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
-      B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle (sheet of a sport). */
-  SessionForm: { sport: string; duplicateOf?: string; quickMinutes?: number; replaces?: string; importGpx?: boolean; chrono?: boolean } ;
+      B2 (R-5): `importGpx` opens the file chooser at once, or reads `file`, a file shared with TITAN (R9); `chrono` starts the form's stopwatch if it is idle.
+      `routine`: id of a strength routine of the profile, whose exercises fill the form. `from`: the sport that was changed for this
+      one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
+      `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait ». */
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
-  GpsRecord: { sport: string; follow?: string };
-  LiveSession: { sport: string };
+  GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
+  /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */
+  LiveSession: { sport: string; start?: DirectSettings };
+  /** Les séances de musculation gardées sous un nom. */
+  Routines: undefined;
   Camp: undefined;
   /** `importGpx`: opened to import a file at once (from the planner, when no routing service exists). */
   Routes: { importGpx?: boolean } | undefined;
@@ -46,38 +70,71 @@ export type RootParams = {
   SessionEdit: { id: string };
   Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
   Records: undefined;
-  Career: undefined;
-  Goals: undefined;
-  Plan: undefined;
-  World: { id: string; focus?: "retour" | "indices" | "chroniques" };
+  /** L'histoire d'un record : un sport, et l'identifiant que lui donnent les règles. */
+  RecordPage: { sport: string; id: string };
+  /** L'ancienne page Carrière : Statistiques, depuis le début. */
+  /** Une autre mesure de Progrès, en courbe et en tableau. */
+  Measure: { id: MesureId };
+  Compare: undefined;
+  /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
+  Analyse: { kind: "comparison" | "report" };
+  Discipline: undefined;
+  Moments: undefined;
+  /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */
+  Goals: { objectif?: string; nouveau?: boolean; archives?: boolean } | undefined;
+  /** The planning. `ouvrir`: the sheet that plans a session is open at once, on the first free day. `semaine`: a day of the week to show. */
+  Plan: { ouvrir?: "prevoir" | "demain"; /** Le sport de la feuille « demain ». */ sport?: string; semaine?: string } | undefined;
+  /** Les programmes et leurs trois questions ; `modele` : l'un des trois programmes prêts. */
+  Programmes: undefined;
+  ProgrammeNouveau: { modele?: string } | undefined;
+  Programme: { id: string };
+  /** Deux versions d'un programme : `id` une comparaison gardée, `de` le programme dont elle part. */
+  Comparaison: { id?: string; de?: string } | undefined;
+  /** The map of one world, opened by a link, a news item or Accueil. */
+  World: { id: string };
+  /** The same map with the places found on foot already open. */
   Sentiers: undefined;
+  /** The notebook of the adventure. `sheet`: a link that names one of its collections. */
+  Carnet: { sheet?: "badges" | "season" } | undefined;
+  /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
+  Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
-  Community: { ami?: string; guilde?: string; invitation?: string; defi?: string; rdv?: string; sheet?: "invite" } | undefined;
-  Events: undefined;
-  Retro: { year?: number; month?: number } | undefined;
+  /** Behind the friends of Communauté. `ami`, `invitation`: what a link brought; `sheet`: opened to invite. */
+  Friends: { ami?: string; invitation?: string; sheet?: "invite" } | undefined;
+  /** The conversation of the team, and its settings. */
+  Team: undefined;
+  /** `rdv`: the code of a meeting's invitation link. */
+  Club: { id: string; rdv?: string };
+  Cordee: { id: string };
+  /** `week` : le début d'une semaine. */
+  Retro: { year?: number; month?: number; week?: number } | undefined;
   SaveAccount: undefined;
   Capsules: undefined;
   HistoryImport: undefined;
   Settings: undefined;
   Account: undefined;
+  Password: undefined;
+  DataExport: undefined;
+  Language: undefined;
+  WeekGoal: undefined;
   Privacy: undefined;
+  /** The reminders of this phone; what is received is in Inbox. */
   Notifications: undefined;
   Sports: undefined;
   PublicCard: undefined;
   Help: undefined;
-  Guide: undefined;
   HealthConnect: undefined;
   Steps: undefined;
   Sources: undefined;
-  WebHub: undefined;
   Garmin: undefined;
-  Feedback: undefined;
+  /** `seance` : la séance dont on signale une anomalie ; sa référence part dans le message, jamais à l'écran. */
+  Feedback: { seance?: { id: string; sport: string; date: string } } | undefined;
   Legal: undefined;
   About: undefined;
-  /** B2: « Toutes les fonctions », the directory with synonyms. */
-  Fonctions: undefined;
-  /** B2 P0-4: the minimal native coach space (read-only; decisions on the website). */
+  /** L8 : les sportifs que ce compte accompagne ; proposer et inviter se font sur un grand écran. */
   Coach: undefined;
+  /** L8 : la conversation d'un suivi, des deux côtés. */
+  CoachTalk: { suivi: string };
   TitanPlus: undefined;
   DeleteAccount: undefined;
   Pending: undefined;

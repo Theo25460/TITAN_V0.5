@@ -1,6 +1,102 @@
+/* L'Aide (/service, L7, AID-01) : la recherche, les anciennes adresses « #help-… », le sujet de l'e-mail et « Voter pour la suite ».
+   La page se lit entière sans ce script. À l'ouverture, rien n'est demandé au serveur : la rangée des votes vient de ce que l'appareil
+   sait déjà (session gardée, réponse des drapeaux gardée par js/app/shell.js) ; les votes se lisent quand la personne les ouvre. */
+(function () {
+  "use strict";
+  const questions = [...document.querySelectorAll("[data-questions] > details")];
+  if (!questions.length) return;
+  const SUJETS = { bug: "Bug ou problème technique", compte: "Compte et connexion", titanplus: "TITAN+ et remboursement", donnees: "Données et confidentialité", communaute: "Communauté et signalement", autre: "Autre question" };
+  const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle) || "null"); } catch { return null; } };
+
+  /* ---------- La recherche ---------- */
+  const champ = document.getElementById("aide-q"), etat = document.querySelector("[data-aide-etat]"), liens = [...document.querySelectorAll("[data-liens] > li")];
+  const simple = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[’']/g, " ").replace(/\s+/g, " ").trim();
+  const VIDES = new Set("a|au|aux|avec|c|ce|ces|comment|d|de|des|du|en|est|et|il|j|je|l|la|le|les|ma|mes|mon|n|ne|on|ou|par|pas|pour|qu|que|quel|quelle|qui|s|sa|se|ses|si|son|sur|t|ta|tes|ton|tu|un|une|y".split("|"));
+  const textes = new Map([...questions, ...liens].map((e) => [e, simple(`${e.textContent} ${e.dataset.mots || ""}`)]));
+  const mots = (t) => simple(t).split(/[^\p{L}\p{N}+]+/u).filter(Boolean);
+  function chercher() {
+    const tous = mots(champ.value), utiles = tous.filter((m) => !VIDES.has(m)), cherches = utiles.length ? utiles : tous;
+    let trouves = 0;
+    for (const [e, texte] of textes) {
+      const ici = !cherches.length || cherches.every((m) => texte.includes(m));
+      e.toggleAttribute("data-hors", !ici);
+      if (ici && !e.hidden) trouves++;
+    }
+    etat.textContent = !cherches.length ? "" : trouves ? `${trouves} réponse${trouves > 1 ? "s" : ""}` : "Aucune réponse. Essaie un autre mot, ou écris-nous.";
+  }
+  champ.addEventListener("input", chercher);
+  window.addEventListener("pageshow", chercher);
+
+  /* ---------- L'e-mail porte le sujet de la dernière question ouverte ---------- */
+  const ecrire = document.querySelector("[data-ecrire]");
+  let sujet = "autre";
+  for (const q of questions) q.addEventListener("toggle", () => {
+    if (!q.open) return;
+    sujet = q.dataset.sujet;
+    const url = new URL(ecrire.href);
+    // Une séance signalée depuis sa page garde son propre message (plus bas).
+    if (!url.searchParams.has("body")) ecrire.href = `${ecrire.href.split("?")[0]}?subject=${encodeURIComponent(`TITAN — Assistance — ${SUJETS[sujet]}`)}`;
+  });
+  window.TitanAide = { sujet: () => sujet };
+
+  /* ---------- Une adresse mène à sa réponse, déjà ouverte ---------- */
+  function viser() {
+    const cible = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!cible) return;
+    if (cible.matches("[data-questions] > details")) { champ.value = ""; chercher(); cible.open = true; cible.scrollIntoView({ block: "start", behavior: "auto" }); }
+    else if (cible.id === "voter") ouvrirLesVotes();
+  }
+
+  /* ---------- Une personne qui a un compte : son retour, et les votes s'ils sont ouverts ---------- */
+  const compte = lire("titan_supabase_auth_v1")?.user?.id || null;
+  if (compte) {
+    document.body.dataset.compte = "";
+    const retour = document.createElement("a");
+    retour.className = "asc-btn asc-btn-secondary";
+    retour.href = "/reglages";
+    retour.textContent = "Retour";
+    retour.dataset.retour = "";
+    retour.addEventListener("click", (e) => {
+      let ici = false;
+      try { ici = new URL(document.referrer).origin === location.origin; } catch { /* ouverte par un lien d'ailleurs : vers les Réglages */ }
+      if (ici && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    document.querySelector(".pub-actions")?.prepend(retour);
+  }
+  const votes = document.getElementById("voter"), rangee = document.querySelector("[data-voter]");
+  const ouverts = () => Boolean(compte) && lire(`titan_flags_v1:${compte}`)?.flags?.["screens.consultations"] === true;
+  rangee.hidden = !ouverts();
+  const script = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); non(Error("SCRIPT")); }; document.head.append(s); });
+  let demande = null;
+  function ouvrirLesVotes() {
+    if (!ouverts()) return;
+    votes.hidden = false;
+    demande ||= (async () => {
+      if (!window.TitanConsultations) await script("/js/app/consultations.js?v=301.1");
+      window.TitanConsultations.monter(votes, { compte, client: async () => {
+        if (typeof window.initTitanSupabaseClient !== "function") { await script("/js/vendor/supabase-2.111.0.js"); await script("/js/config.js?v=300.0"); }
+        return window.initTitanSupabaseClient();
+      } });
+    })().catch(() => {
+      // Le fichier n'est pas venu (hors ligne) : la rangée reste, un nouvel appui recommence.
+      demande = null; votes.hidden = true;
+      etat.textContent = navigator.onLine ? "Les votes ne répondent pas. Réessaie dans un instant." : "Tu es hors ligne. Les votes demandent le réseau.";
+    });
+    return demande;
+  }
+  rangee.querySelector("a").addEventListener("click", () => { if (location.hash === "#voter") ouvrirLesVotes(); });
+  window.addEventListener("hashchange", viser);
+  viser();
+})();
+
 /* TITAN — voluntary support, prepared behind an explicit deployment flag. No automatic report. */
 (function () {
   'use strict';
+  /* Une séance signalée depuis sa page (js/app/detail-seance.js) : lue une fois, effacée aussitôt, écrite dans la demande. */
+  let signalee = null;
+  try { signalee = JSON.parse(sessionStorage.getItem('titan_signaler_seance')); sessionStorage.removeItem('titan_signaler_seance'); } catch { signalee = null; }
+  if (typeof signalee?.seance !== 'string' || typeof signalee.reference !== 'string') signalee = null;
+  const nommee = () => `Séance : ${signalee.seance.slice(0, 120)} (${signalee.reference.slice(0, 80)}).\n\n`;
   function mount(root, options = {}) {
   if (!root || root.dataset.supportEnabled !== 'true') return null;
   if (root._titanSupportMount) return root._titanSupportMount;
@@ -29,7 +125,7 @@
   const TOKEN = /^[A-Za-z0-9._~-]{20,8192}$/;
   const CATEGORIES = { bug: 'Bug ou problème technique', compte: 'Compte et connexion', titanplus: 'TITAN+ et remboursement', donnees: 'Données et confidentialité', communaute: 'Communauté et signalement', autre: 'Autre question' };
   let client = null, owner = null, verified = null, epoch = 0, checks = 0, pending = false, controller = null;
-  const fresh = () => ({ phase: 'editing', draft: { category: report ? 'bug' : 'autre', message: '', reply: false, diagnostics: null }, request: null, receipt: null, notice: '', error: false });
+  const fresh = () => ({ phase: 'editing', draft: { category: report ? 'bug' : Object.hasOwn(CATEGORIES, options.category) ? options.category : 'autre', message: '', reply: false, diagnostics: null }, request: null, receipt: null, notice: '', error: false });
   let state = fresh();
   const ownerOf = session => typeof session?.user?.id === 'string' && UUID.test(session.user.id) ? session.user.id : null;
   const accountValid = user => typeof user?.id === 'string' && UUID.test(user.id) && user.is_anonymous === false && !!user.email_confirmed_at
@@ -47,13 +143,12 @@
   });
   function notice(text, error = false) { state.notice = text; state.error = error; }
   function focus(selector) { root.querySelector(selector)?.focus(); }
+  /** La personne a ouvert le formulaire elle-même : la première réponse lui rend la main au bon endroit, une seule fois. */
+  function arrive(selector) { if (!options.focus) return; options = { ...options, focus: false }; focus(selector); }
   function render(checking = false) {
     if (!usable()) return;
     root.hidden = false;
     root.dataset.supportState = checking ? 'checking' : !verified ? 'unavailable' : state.phase;
-    if (!report) document.querySelectorAll('[data-support-category]').forEach(button => {
-      button.hidden = !verified; button.disabled = pending || (!state.receipt && state.request?.attempted === true);
-    });
     root.replaceChildren();
     root.dispatchEvent(new CustomEvent('titan:support-state', { detail: { phase: root.dataset.supportState, canDismiss: canDismiss() } }));
     const announcement = document.createElement('p'); announcement.className = 'help-notice';
@@ -71,7 +166,7 @@
     // Only fixed markup is parsed. Message, address, status and reference use textContent/value.
     const card = document.createElement('div'); card.className = 'pub-card help-form-card';
     card.innerHTML = `<form id="support-form" novalidate><fieldset id="support-fields"><legend>Ta demande</legend>
-      <label for="support-category">Catégorie</label><select id="support-category" name="category"></select>
+      <fieldset id="support-category" class="help-sujets"><legend>Sujet</legend></fieldset>
       <label for="support-message">Décris ta demande</label><textarea id="support-message" name="message" rows="7" maxlength="8000" autocomplete="off" aria-describedby="support-guidance support-count" required></textarea>
       <p id="support-count" class="pub-fine"></p><p id="support-guidance" class="pub-fine">De 10 à 4 000 caractères. N’ajoute ni données de santé, GPS, mot de passe, token, numéro de carte ou clé secrète. Aucune donnée de ton appareil n’est ajoutée automatiquement.</p>
       <label class="help-choice"><input id="support-reply" type="checkbox" name="reply_allowed">J’autorise l’équipe à me répondre à l’adresse vérifiée de mon compte.</label>
@@ -80,9 +175,11 @@
     const form = root.querySelector('#support-form'), fields = root.querySelector('#support-fields');
     fields.hidden = state.phase !== 'editing'; fields.disabled = pending || (!state.receipt && state.request?.attempted === true);
     if (pending) form.setAttribute('aria-busy', 'true');
-    const category = root.querySelector('#support-category');
-    for (const [value, label] of Object.entries(CATEGORIES)) { const option = document.createElement('option'); option.value = value; option.textContent = label; category.append(option); }
-    category.value = state.draft.category;
+    for (const [value, label] of Object.entries(CATEGORIES)) {
+      const choice = document.createElement('label'), input = document.createElement('input'); choice.className = 'help-choice';
+      input.type = 'radio'; input.name = 'category'; input.value = value; input.checked = value === state.draft.category;
+      choice.append(input, label); root.querySelector('#support-category').append(choice);
+    }
     root.querySelector('#support-message').value = state.draft.message;
     root.querySelector('#support-reply').checked = state.draft.reply;
     if (report) {
@@ -91,7 +188,7 @@
       const detail = document.createElement('p'); detail.className = 'help-message asc-small'; detail.dataset.supportDiagnosticsPreview = '';
       detail.textContent = state.draft.diagnostics ? window.TitanSupportDiagnostics.format(state.draft.diagnostics).trim() : 'Aucun diagnostic ajouté. Version, module, plateforme, navigateur, type d’appareil, écran, horodatage, réseau et code local uniquement.';
       choice.querySelector('input').checked = !!state.draft.diagnostics;
-      fields.insertBefore(choice, fields.querySelector('.help-choice')); fields.insertBefore(detail, choice.nextSibling);
+      fields.insertBefore(choice, fields.querySelector(':scope > .help-choice')); fields.insertBefore(detail, choice.nextSibling);
     }
     counter();
     if (state.phase !== 'editing' && !state.receipt) {
@@ -115,6 +212,7 @@
     }
   }
   function button(parent, label, data) { const node = document.createElement('button'); node.type = 'button'; node.className = 'asc-btn asc-btn-secondary'; node.dataset[data] = ''; node.textContent = label; node.disabled = pending; parent.append(node); }
+  const chosen = () => root.querySelector('#support-category input:checked')?.value || state.draft.category;
   function counter() { const input = root.querySelector('#support-message'), output = root.querySelector('#support-count'); if (input && output) output.textContent = `${Array.from(composed(input.value)).length} / 4 000 caractères${state.draft.diagnostics ? ', diagnostics inclus' : ''}`; }
   function invalidate(id, recheck = true) {
     if (!expectedOwner(id)) return;
@@ -136,8 +234,10 @@
       const auth = await timed(client.auth.getUser(session.access_token));
       if (sequence !== checks || generation !== epoch || client !== window.titanClient || !usable()) return;
       if (auth?.error || !accountValid(auth?.data?.user) || auth.data.user.id !== id) throw Error('AUTH_UNAVAILABLE');
-      verified = auth.data.user; state.phase = 'editing'; notice(''); render();
-    } catch { if (sequence === checks) { verified = null; render(); } }
+      verified = auth.data.user; state.phase = 'editing'; notice('');
+      if (signalee && !report) { if (signalee.compte === id && !state.draft.message) state.draft = { ...state.draft, category: 'bug', message: nommee() }; signalee = null; }
+      render(); arrive('#support-message');
+    } catch { if (sequence === checks) { verified = null; render(); arrive('.help-notice'); } }
   }
   async function sessionFor(job, verify = false) {
     const result = await timed(job.client.auth.getSession());
@@ -155,7 +255,7 @@
   }
   function preview() {
     if (!usable() || !verified || pending || state.phase !== 'editing') return;
-    const message = root.querySelector('#support-message').value.trim(), category = root.querySelector('#support-category').value;
+    const message = root.querySelector('#support-message').value.trim(), category = chosen();
     state.draft = { ...state.draft, message, category, reply: root.querySelector('#support-reply').checked };
     const payload = composed(), points = Array.from(payload);
     if (!Object.hasOwn(CATEGORIES, category) || Array.from(message).length < 10 || points.length > 4000 || new TextEncoder().encode(payload).length > 16384
@@ -218,10 +318,10 @@
   listen(root, 'submit', event => { event.preventDefault(); preview(); });
   listen(root, 'input', event => { if (event.target.id === 'support-message') counter(); });
   listen(root, 'change', event => {
-    if (usable() && verified && !pending && state.phase === 'editing' && event.target.id === 'support-category') metric('support_category_selected', { category: event.target.value });
+    if (usable() && verified && !pending && state.phase === 'editing' && event.target.name === 'category') metric('support_category_selected', { category: event.target.value });
     if (!usable() || !report || pending || state.phase !== 'editing' || event.target.id !== 'support-diagnostics') return;
     state.draft.message = root.querySelector('#support-message').value;
-    state.draft.category = root.querySelector('#support-category').value;
+    state.draft.category = chosen();
     state.draft.reply = root.querySelector('#support-reply').checked;
     state.draft.diagnostics = event.target.checked ? options.captureDiagnostics() : null;
     render(); focus('#support-diagnostics');
@@ -233,15 +333,6 @@
     else if (button.hasAttribute('data-support-send')) send();
     else if (button.hasAttribute('data-support-edit') && !state.request?.attempted) { state.request = null; state.phase = 'editing'; notice(''); render(); focus('#support-message'); }
     else if (button.hasAttribute('data-support-new') && state.receipt) { state = fresh(); render(); focus('#support-message'); }
-  });
-  if (!report) listen(document, 'click', event => {
-    const button = event.target.closest('[data-support-category]');
-    if (!button || button.hidden || button.disabled || !verified || pending || (!state.receipt && state.request?.attempted)) return;
-    if (state.receipt) state = fresh();
-    if (state.phase === 'editing') { state.draft.message = root.querySelector('#support-message').value; state.draft.reply = root.querySelector('#support-reply').checked; }
-    state.draft.category = button.dataset.supportCategory; state.phase = 'editing'; state.request = null; notice(''); render(); focus('#support-message');
-    metric('support_category_selected', { category: state.draft.category });
-    root.scrollIntoView({ block: 'start', behavior: 'auto' });
   });
   listen(window, 'beforeunload', event => { if (!canDismiss()) { event.preventDefault(); event.returnValue = ''; } });
   listen(window, 'pagehide', () => report ? dispose() : invalidate(null, false));
@@ -268,5 +359,15 @@
   return root._titanSupportMount;
   }
   window.TitanAssistance = Object.freeze({ mount });
-  mount(document.getElementById('help-form'));
+  // L'Aide (L7) : un seul bouton « Nous écrire ». Formulaire ouvert, il l'ouvre avec le sujet de la dernière question lue ; fermé, c'est l'e-mail.
+  const formulaire = document.getElementById('help-form'), ecrire = document.querySelector('[data-ecrire]');
+  if (formulaire?.dataset.supportEnabled === 'true' && ecrire) {
+    const ouvrir = focus => { ecrire.hidden = true; mount(formulaire, { category: window.TitanAide?.sujet(), focus }); };
+    ecrire.addEventListener('click', event => { event.preventDefault(); ouvrir(true); });
+    if (signalee) ouvrir(false);
+  }
+  // Le formulaire fermé, l'e-mail de l'équipe porte la même phrase.
+  if (signalee && formulaire?.dataset.supportEnabled !== 'true') document.getElementById('help-contact')?.closest('section')?.querySelectorAll('a[href^="mailto:"]').forEach((lien) => {
+    lien.setAttribute('href', `${lien.getAttribute('href').split('?')[0]}?subject=${encodeURIComponent('TITAN — Assistance — Bug ou problème technique')}&body=${encodeURIComponent(nommee())}`);
+  });
 })();

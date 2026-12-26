@@ -1,7 +1,7 @@
 // The table and the quick lookup share the same source. Keep every pair available without JS.
 export const grades = [
-  ["4", "V0"], ["5", "V1"], ["5+", "V2"], ["6A · 6A+", "V3"], ["6B · 6B+", "V4"],
-  ["6C · 6C+", "V5"], ["7A", "V6"], ["7A+", "V7"], ["7B · 7B+", "V8"],
+  ["4", "V0"], ["5", "V1"], ["5+", "V2"], ["6A ou 6A+", "V3"], ["6B ou 6B+", "V4"],
+  ["6C ou 6C+", "V5"], ["7A", "V6"], ["7A+", "V7"], ["7B ou 7B+", "V8"],
   ["7C", "V9"], ["7C+", "V10"], ["8A", "V11"],
 ];
 
@@ -9,13 +9,13 @@ export const grades = [
 // (6c+), both neighbours are given. UIAA is left out on purpose: the same tables put 6a at VI or at VI+.
 export const routeGrades = [
   ["5a", "5.7"], ["5b", "5.8"], ["5c", "5.9"], ["6a", "5.10a"], ["6a+", "5.10b"], ["6b", "5.10c"], ["6b+", "5.10d"], ["6c", "5.11a"],
-  ["6c+", "5.11b · 5.11c"], ["7a", "5.11d"], ["7a+", "5.12a"], ["7b", "5.12b"], ["7b+", "5.12c"], ["7c", "5.12d"], ["7c+", "5.13a"], ["8a", "5.13b"],
+  ["6c+", "5.11b ou 5.11c"], ["7a", "5.11d"], ["7a+", "5.12a"], ["7b", "5.12b"], ["7b+", "5.12c"], ["7c", "5.12d"], ["7c+", "5.13a"], ["8a", "5.13b"],
 ];
 
 const lookup = ({ rows, start, note, label, left, right, anchor }) => {
-  const options = (from, to) => rows.map((r) => r[from].split(" · ").map((g) => `<option value="${g}" data-match="${r[to]}"${g === start ? " selected" : ""}>${g}</option>`).join("")).join("");
+  const options = (from, to) => rows.map((r) => r[from].split(" ou ").map((g) => `<option value="${g}" data-match="${r[to]}"${g === start ? " selected" : ""}>${g}</option>`).join("")).join("");
   return `<div class="pub-sample quick-grade">
-  <strong>${start} ≈ ${rows.find((r) => r[0].split(" · ").includes(start))[1]}</strong>
+  <strong>${start} ≈ ${rows.find((r) => r[0].split(" ou ").includes(start))[1]}</strong>
   <span>${note}</span>
   <div hidden data-grade-picker>
     <label for="grade-choice">${label}</label>
@@ -32,8 +32,8 @@ export const routeGradeLookup = lookup({ rows: routeGrades, start: "6a", note: "
 
 const series = [10, 9, 8].map((reps, i) => `<div class="load-row">
   <span>${i+1}</span>
-  <input class="asc-input" inputmode="numeric" aria-label="Répétitions, série ${i+1}" maxlength="4" value="${reps}">
-  <input class="asc-input" inputmode="decimal" aria-label="Charge totale en kg, série ${i+1}" maxlength="7" value="50">
+  <input class="asc-input" inputmode="numeric" aria-label="Répétitions, série ${i+1}" maxlength="5" value="${reps}">
+  <input class="asc-input" inputmode="decimal" aria-label="Charge totale en kg, série ${i+1}" maxlength="8" value="50">
   <button type="button" class="asc-btn asc-btn-ghost" aria-label="Retirer la série ${i+1}">×</button>
 </div>`).join("");
 

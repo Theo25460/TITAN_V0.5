@@ -1,0 +1,97 @@
+{
+  "lire": "Source unique des valeurs de la charte TITAN. Après une modification : node tools/build-jetons.mjs. Les couleurs de la charte ne changent pas sans accord écrit du propriétaire (décision D1).",
+  "couleurs": {
+    "fond": { "valeur": "#090C10", "natif": "bg", "usage": "Fond des écrans" },
+    "fond-feuille": { "valeur": "#0D1116", "natif": "bg1", "usage": "Fond d’une feuille ouverte" },
+    "creux": { "valeur": "#131920", "natif": "bg2", "usage": "Ce qui se touche ou se remplit" },
+    "creux-2": { "valeur": "#232D39", "natif": "bg4", "usage": "État pressé, piste d’une barre, segment actif" },
+    "encre": { "valeur": "#F1F3EF", "natif": "tx", "usage": "Texte principal" },
+    "encre-2": { "valeur": "#AEB7BD", "natif": "tx2", "usage": "Tout texte secondaire" },
+    "massif": { "valeur": "#5F6E7B", "natif": "massif", "usage": "Montagnes des semaines passées" },
+    "trait": { "valeur": "rgba(226,234,236,0.17)", "natif": "line2", "usage": "Ligne entre deux rangées" },
+    "trait-ctl": { "valeur": "rgba(226,234,236,0.42)", "natif": "line4", "usage": "Contour d’un champ ou d’une case" },
+    "voile": { "valeur": "rgba(2,4,6,0.72)", "natif": "scrim", "usage": "Derrière une feuille ouverte" },
+    "cyan": { "valeur": "#3DD9E8", "natif": "cy", "usage": "Je progresse : niveau, XP, objectif" },
+    "sur-cyan": { "valeur": "#02181B", "natif": "cyInk", "usage": "Encre sur le cyan" },
+    "citron": { "valeur": "#D7F25A", "natif": "signal", "usage": "J’enregistre : tout bouton qui note ou démarre une séance" },
+    "sur-citron": { "valeur": "#161C00", "natif": "signalInk", "usage": "Encre sur le citron" },
+    "ambre": { "valeur": "#F4BB54", "natif": "am", "usage": "Un record ou un moment rare" },
+    "sur-ambre": { "valeur": "#1D1302", "natif": "amInk", "usage": "Encre sur l’ambre" },
+    "ok": { "valeur": "#57D39B", "natif": "ok", "usage": "Confirmation" },
+    "attention": { "valeur": "#F0A24A", "natif": "warn", "usage": "Envoi en attente, droit manquant" },
+    "erreur": { "valeur": "#F2665F", "natif": "err", "usage": "Erreur, suppression" },
+    "erreur-douce": { "valeur": "rgba(242,102,95,0.12)", "natif": "errSoft", "usage": "Fond d’un bouton de suppression" }
+  },
+  "espaces": {
+    "qg": { "accent": "#3DD9E8", "encre": "#02181B", "doux": "rgba(61,217,232,0.12)", "contour": "rgba(61,217,232,0.38)", "champ": "#0A1B21", "territoires": ["qg"] },
+    "seance": { "accent": "#D7F25A", "encre": "#161C00", "doux": "rgba(215,242,90,0.12)", "contour": "rgba(215,242,90,0.40)", "champ": "#14190A", "territoires": ["seance"] },
+    "progres": { "accent": "#9CC3FF", "encre": "#06142E", "doux": "rgba(156,195,255,0.13)", "contour": "rgba(156,195,255,0.42)", "champ": "#0C1526", "territoires": ["progres"] },
+    "aventure": { "accent": "#7FE0B0", "encre": "#032012", "doux": "rgba(127,224,176,0.12)", "contour": "rgba(127,224,176,0.40)", "champ": "#0A1B16", "territoires": ["aventure"] },
+    "cercle": { "accent": "#FF9B7A", "encre": "#2A0B02", "doux": "rgba(255,155,122,0.12)", "contour": "rgba(255,155,122,0.42)", "champ": "#20120E", "territoires": ["communaute", "coaching"] },
+    "profil": { "accent": "#E9EDE8", "encre": "#0E1216", "doux": "rgba(233,237,232,0.10)", "contour": "rgba(233,237,232,0.36)", "champ": "#14181D", "territoires": ["profil", "atelier", "aide"] }
+  },
+  "familles": { "endurance": "#3DD9E8", "force": "#7C93FF", "technique": "#B693FF", "jeu": "#57D39B", "mobilite": "#8EA2B3" },
+  "tailles": [12, 14, 16, 20, 28, 44, 72, 104],
+  "polices": {
+    "display": { "fichier": "TitanDisplay-Heavy", "graisse": 800, "largeur": 84 },
+    "displayBold": { "fichier": "TitanDisplay-Bold", "graisse": 750, "largeur": 84 },
+    "text": { "fichier": "TitanText-Regular", "graisse": 400, "largeur": 100 },
+    "textMedium": { "fichier": "TitanText-Medium", "graisse": 500, "largeur": 100 },
+    "textSemi": { "fichier": "TitanText-SemiBold", "graisse": 650, "largeur": 100 },
+    "textBold": { "fichier": "TitanText-Bold", "graisse": 700, "largeur": 100 },
+    "textHeavy": { "fichier": "TitanText-ExtraBold", "graisse": 800, "largeur": 100 },
+    "figure": { "fichier": "TitanFigure-Light", "graisse": 300, "largeur": 62 },
+    "figureBold": { "fichier": "TitanFigure-Bold", "graisse": 700, "largeur": 62 }
+  },
+  "textes": {
+    "titre": { "taille": 28, "ligne": 31, "graisse": 800, "largeur": 84, "natif": "screen", "usage": "Titre d’écran, un par écran" },
+    "ouverture": { "taille": 44, "ligne": 45, "graisse": 800, "largeur": 84, "natif": "opening", "usage": "Bienvenue, balise allumée" },
+    "section": { "taille": 20, "ligne": 24, "graisse": 750, "largeur": 84, "natif": "section", "usage": "Titre de section, réponse d’un graphique" },
+    "ligne": { "taille": 16, "ligne": 22, "graisse": 650, "largeur": 100, "natif": "row", "usage": "Nom d’une rangée" },
+    "bouton": { "taille": 16, "ligne": 22, "graisse": 700, "largeur": 100, "natif": "button", "usage": "Libellé d’un bouton" },
+    "texte": { "taille": 16, "ligne": 23, "graisse": 400, "largeur": 100, "natif": "text", "usage": "Phrase" },
+    "secondaire": { "taille": 14, "ligne": 20, "graisse": 400, "largeur": 100, "natif": "secondary", "usage": "Détail sous une ligne" },
+    "etiquette": { "taille": 14, "ligne": 20, "graisse": 650, "largeur": 100, "natif": "label", "usage": "Segment, filtre, petit bouton" },
+    "legende": { "taille": 12, "ligne": 16, "graisse": 500, "largeur": 100, "natif": "legend", "usage": "Axe, onglet, jour" },
+    "chiffre-rangee": { "taille": 28, "ligne": 28, "graisse": 700, "largeur": 62, "natif": "figureRow", "usage": "Distance d’une séance, record" },
+    "chiffre": { "taille": 44, "ligne": 44, "graisse": 300, "largeur": 62, "natif": "figureMid", "usage": "Mesure secondaire" },
+    "grand-chiffre": { "taille": 72, "ligne": 72, "graisse": 300, "largeur": 62, "natif": "figureBig", "plafond": 1.3, "usage": "Accueil, résultat, dernier record" },
+    "tres-grand-chiffre": { "taille": 104, "ligne": 104, "graisse": 300, "largeur": 62, "natif": "figureHuge", "plafond": 1.3, "usage": "Séance en direct, objectif" }
+  },
+  "rayons": { "petit": 4, "moyen": 8, "grand": 12 },
+  "mesures": {
+    "marge": { "valeur": 20, "natif": "margin" },
+    "marge-large": { "valeur": 24, "natif": "marginWide" },
+    "section": { "valeur": 32, "natif": "section" },
+    "titre-contenu": { "valeur": 12, "natif": "titleGap" },
+    "rangee": { "valeur": 68, "natif": "row" },
+    "rangee-tableau": { "valeur": 56, "natif": "tableRow" },
+    "bouton": { "valeur": 52, "natif": "button" },
+    "cible": { "valeur": 44, "natif": "target" },
+    "cible-android": { "valeur": 48, "natif": "targetAndroid" },
+    "filtre": { "valeur": 40, "natif": "chip" },
+    "jour": { "valeur": 40, "natif": "day" },
+    "barre": { "valeur": 8, "natif": "bar" },
+    "graphique": { "valeur": 160, "natif": "chart" },
+    "graphique-large": { "valeur": 220, "natif": "chartWide" }
+  },
+  "durees": {
+    "geste": { "valeur": 160, "natif": "gesture" },
+    "fondu": { "valeur": 120, "natif": "fade" },
+    "crete": { "valeur": 400, "natif": "ridge" },
+    "balise": { "valeur": 1200, "natif": "beacon" },
+    "attente": { "valeur": 300, "natif": "wait" },
+    "message": { "valeur": 5000, "natif": "toast" }
+  },
+  "heritage": {
+    "lire": "Valeurs lues seulement par les anciens écrans natifs. Elles partent avec eux, au plus tard au lot L10. tx3 valait #838E97 dans les applications et #96A4AD sur le Web : la valeur du Web, plus lisible, est gardée.",
+    "couleurs": {
+      "bg3": "#1A222C", "line": "rgba(226,234,236,0.09)", "line3": "rgba(226,234,236,0.30)", "tx3": "#96A4AD", "tx4": "#525C66",
+      "cy2": "#8CEAF2", "cySoft": "rgba(61,217,232,0.12)", "cyLine": "rgba(61,217,232,0.38)",
+      "amSoft": "rgba(244,187,84,0.12)", "amLine": "rgba(244,187,84,0.40)", "okSoft": "rgba(87,211,155,0.12)", "warnSoft": "rgba(240,162,74,0.12)",
+      "azur": "#9CC3FF", "craie": "#E9EDE8", "corail": "#FF9B7A", "mousse": "#7FE0B0"
+    },
+    "rayons": { "r4": 18, "pill": 999 },
+    "espace": { "s1": 4, "s2": 8, "s3": 12, "s4": 16, "s5": 20, "s6": 24, "s7": 32, "s8": 40, "s9": 56 }
+  }
+}

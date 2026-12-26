@@ -214,7 +214,7 @@ function renderAcquisitionPage(file, page) {
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>${escapeHtml(page.title)}</title>
   <meta name="description" content="${escapeHtml(page.description)}">
-  <meta name="theme-color" content="#071019">
+  <meta name="theme-color" content="#090c10">
   <link rel="icon" href="./favicon.ico" sizes="any">
   <link rel="manifest" href="./manifest.json">
   <link rel="stylesheet" href="./css/style.css?v=${version}">
@@ -485,8 +485,8 @@ const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 manifest.name = 'TITAN OS Sport — suivi multisport';
 manifest.short_name = 'TITAN Sport';
 manifest.description = "Journal multisport, statistiques lisibles et progression motivante pour plus de 260 disciplines.";
-manifest.theme_color = '#071019';
-manifest.background_color = '#03080d';
+manifest.theme_color = "#090c10";
+manifest.background_color = '#090c10';
 writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
 
 console.log(`TITAN v${version}: ${Object.keys(acquisitionPages).length} pages d'acquisition et ${htmlFiles.length} pages harmonisées.`);

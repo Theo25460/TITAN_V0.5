@@ -1,12 +1,14 @@
 /* The offers screen reads store prices and gates new purchases and replacements on the account and Play inventory. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import type * as RN from "react-native";
+import { StyleSheet } from "react-native";
 
 process.env.EXPO_PUBLIC_TITAN_BILLING = "1";
 const mockProfile = { data: { is_elite: false } as { is_elite: boolean } | undefined };
 const mockFetchProfile = jest.fn(async () => mockProfile.data ?? null);
 let mockSessionOwner = "owner-a";
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
-jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile }));
+jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useLogs: () => ({ active: [] }) }));
 const mockPlan = { own: true, viaCoach: false };
 const mockFetchMyPlan = jest.fn(async () => ({ titanPlus: true, ...mockPlan }));
 jest.mock("../src/data/api", () => ({ fetchProfile: () => mockFetchProfile(), fetchMyPlan: () => mockFetchMyPlan() }));
@@ -20,7 +22,13 @@ const billing = require("../src/lib/playBilling");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const show = () => render(<SafeAreaProvider initialMetrics={metrics}><TitanPlusScreen /></SafeAreaProvider>);
+const go = jest.fn();
+const show = () => render(<SafeAreaProvider initialMetrics={metrics}><TitanPlusScreen navigation={{ navigate: go }} /></SafeAreaProvider>);
+/** Les offres pour les coachs tiennent dans une feuille, ouverte par le bouton du bas. */
+const coachs = async () => fireEvent.press(await screen.findByTestId("plus-coachs"));
+const texts = () => { const out: string[] = []; const walk = (n: unknown): void => { if (typeof n === "string") out.push(n); else if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === "object") walk((n as { children?: unknown }).children); }; walk(screen.toJSON()); return out.join(" ").replace(/\s/g, " "); };
+/** Counted exactly like the site's ceiling (tests/e2e/_progres.mjs, « releve »): « l’année » is two words. */
+const words = () => (texts().match(/[\p{L}\p{N}]+/gu) ?? []).length;
 const fake = (products: { id: string; price: string }[], overrides = {}) =>
   billing._setIapForTests({
     initConnection: async () => true,
@@ -37,30 +45,37 @@ const fake = (products: { id: string; price: string }[], overrides = {}) =>
 beforeEach(() => { mockProfile.data = { is_elite: false }; mockSessionOwner = "owner-a"; mockFetchProfile.mockClear(); Object.assign(mockPlan, { own: true, viaCoach: false }); });
 afterAll(() => billing._setIapForTests(null));
 
-test("four cards; each price is exactly what Google Play returned; a missing product says so; no price is invented", async () => {
+test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's own price, one button, fairness last", async () => {
   fake([{ id: "titan01", price: "4,99 € / mois" }, { id: "titan02", price: "19,99 € / mois" }]);
   show();
   expect(await screen.findByText("4,99 € / mois")).toBeTruthy();
-  expect(screen.getByText("19,99 € / mois")).toBeTruthy();
-  // The offer is described once, loyally: what it adds, what it never gives, and what stays free.
-  expect(screen.getByText("Il ne donne ni XP, ni crédits, ni avance.")).toBeTruthy();
-  expect(screen.getByText(/sont gratuits, sans limite de durée/)).toBeTruthy();
-  expect(screen.queryByText(/analyses plus poussées et davantage de confort/i)).toBeNull();
-  expect(screen.getByTestId("plan-free")).toBeTruthy();
-  expect(screen.getByTestId("plan-coach_pro")).toBeTruthy();
-  expect(screen.getByText("Pas encore proposé")).toBeTruthy();
-  expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy();
-  expect(screen.getByTestId("subscribe-coach")).toBeTruthy();
-  expect(screen.queryByTestId("subscribe-coach_pro")).toBeNull();
+  expect(screen.getByTestId("plus-dessin").props.accessibilityRole).toBe("image");
+  expect(screen.getByText("26 semaines d’avant")).toBeTruthy();
+  // A build without ads never sells « no ads »: three advantages here, four in a build that shows ads.
+  expect(screen.getAllByTestId(/^plus-avantage-/).map((x) => x.props.testID)).toEqual(["comparer", "bilans", "routines"].map((k) => `plus-avantage-${k}`));
+  expect(texts()).not.toMatch(/publicit/i);
+  // Fairness is said once, in one sentence.
+  expect(screen.getByTestId("plus-fairplay").props.children).toBe("Aucun avantage dans l’aventure ni dans les défis.");
+  expect(screen.getByRole("button", { name: "S’abonner" }).props.testID).toBe("subscribe-titan_plus");
   expect(screen.getByTestId("restore-purchases")).toBeTruthy();
+  // 80 with « Aucune publicité », which this build does not show.
+  expect(`${words()} ${words() <= 78 ? "" : texts()}`).toMatch(/^\d+ $/);
+  // The coach offers wait in a sheet: each price is what Google Play returned, a missing product says so, no price is invented.
+  expect(screen.queryByText("19,99 € / mois")).toBeNull();
+  await coachs();
+  expect(screen.getByTestId("price-coach").props.children).toBe("19,99 € / mois");
+  expect(screen.getByTestId("subscribe-coach")).toBeTruthy();
+  expect(screen.getByTestId("price-coach_pro").props.children).toBe("Pas encore proposé");
+  expect(screen.queryByTestId("subscribe-coach_pro")).toBeNull();
 });
 
-test("coach cards state the shared suite and the capacity, Coach and Coach Ultra differ only by capacity", async () => {
+test("coach offers state the shared suite and the capacity, Coach and Coach Ultra differ only by capacity", async () => {
   fake([{ id: "titan02", price: "x" }, { id: "titan03", price: "y" }]);
   show();
-  await screen.findByText("x");
-  expect(screen.getByText("• 5 sportifs suivis bénéficient de TITAN+")).toBeTruthy();
-  expect(screen.getByText("• 15 sportifs suivis bénéficient de TITAN+")).toBeTruthy();
+  await coachs();
+  expect(screen.getByText("x")).toBeTruthy();
+  expect(screen.getByText("5 sportifs suivis bénéficient de TITAN+")).toBeTruthy();
+  expect(screen.getByText("15 sportifs suivis bénéficient de TITAN+")).toBeTruthy();
   expect(screen.getByText(/tu paies la capacité, pas des fonctions/)).toBeTruthy();
 });
 
@@ -68,9 +83,30 @@ test("an account that already has access sees no buy button, only a way to manag
   mockProfile.data = { is_elite: true };
   fake([{ id: "titan01", price: "4,99 € / mois" }]);
   show();
-  await screen.findByText("4,99 € / mois");
+  expect(await screen.findByText("Ouvrir mes abonnements Google Play")).toBeTruthy();
+  expect(screen.getByText("TITAN+ est actif")).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
-  expect(screen.getByText("Ouvrir mes abonnements Google Play")).toBeTruthy();
+  expect(screen.queryByText("4,99 € / mois")).toBeNull();
+  fireEvent.press(screen.getByTestId("plus-stats"));
+  // « Comparer mes périodes » opens the comparison itself (R12), no longer the tab from which it had to be looked for.
+  expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison" });
+});
+
+test("R12: with TITAN+ each advantage of the card opens in the app; without it the card is only read; none opens the website", async () => {
+  const open = jest.spyOn(require("react-native").Linking, "openURL").mockResolvedValue(true);
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("subscribe-titan_plus");
+  for (const id of ["comparer", "bilans", "routines"]) expect(screen.getByTestId(`plus-avantage-${id}`).props.accessibilityRole).toBeUndefined();
+  screen.unmount();
+  mockProfile.data = { is_elite: true };
+  show();
+  await screen.findByTestId("plus-stats");
+  go.mockClear();
+  for (const id of ["comparer", "bilans", "routines"]) fireEvent.press(screen.getByTestId(`plus-avantage-${id}`));
+  expect(go.mock.calls).toEqual([["Analyse", { kind: "comparison" }], ["Analyse", { kind: "report" }], ["Routines"]]);
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
 });
 
 test("an athlete whose TITAN+ is only a coach seat can still buy an offer of their own, Coach included", async () => {
@@ -83,9 +119,9 @@ test("an athlete whose TITAN+ is only a coach seat can still buy an offer of the
   try {
     show();
     expect(await screen.findByText("Ton TITAN+ est inclus par ton coach.")).toBeTruthy();
-    const coach = await screen.findByTestId("subscribe-coach");
-    expect(screen.getByTestId("subscribe-titan_plus")).toBeTruthy();
-    await act(async () => { fireEvent.press(coach); });
+    expect(await screen.findByTestId("subscribe-titan_plus")).toBeTruthy();
+    await coachs();
+    await act(async () => { fireEvent.press(screen.getByTestId("subscribe-coach")); });
     expect(requestPurchase).toHaveBeenCalledTimes(1);
   } finally { fetcher.mockRestore(); }
 });
@@ -103,11 +139,12 @@ test("an access of the account's own (offered or paid outside Play) still offers
   mockProfile.data = { is_elite: true };
   fake([{ id: "titan01", price: "Plus offer" }, { id: "titan02", price: "Coach offer" }]);
   show();
-  await screen.findByText("Plus offer");
+  await coachs();
+  expect(screen.getByText("Coach offer")).toBeTruthy();
   await act(async () => {});
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByTestId("subscribe-coach")).toBeNull();
-  expect(screen.getByText("Ton compte bénéficie déjà d’un accès TITAN+.")).toBeTruthy();
+  expect(screen.getByText("TITAN+ est actif")).toBeTruthy();
 });
 
 test("a loading profile never exposes a new subscription action", async () => {
@@ -128,7 +165,8 @@ test("a current Google Play subscriber can replace their plan instead of startin
     .mockResolvedValueOnce(new Response(JSON.stringify({ active: true, acknowledged: true, status: "active", ends_at: null }), { status: 200 }));
   try {
     show();
-    const change = await screen.findByRole("button", { name: "Passer à Coach" });
+    await coachs();
+    const change = screen.getByRole("button", { name: "Passer à Coach" });
     expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
     expect(screen.queryByTestId("subscribe-coach")).toBeNull();
     await act(async () => { fireEvent.press(change); });
@@ -152,7 +190,7 @@ test("a stale free profile cannot start a separate subscription when TITAN repor
     const subscribe = await screen.findByTestId("subscribe-titan_plus");
     await act(async () => { fireEvent.press(subscribe); });
     expect(requestPurchase).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/Restaurer mes achats/);
+    expect(screen.getByTestId("plus-note")).toHaveTextContent(/Restaurer mes achats/);
   } finally { fetcher.mockRestore(); }
 });
 
@@ -163,6 +201,15 @@ test("when Google Play is unreachable the screen stays honest: coming soon, noth
   expect(await screen.findByText(/Google Play n’est pas joignable/)).toBeTruthy();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.getAllByText("Bientôt disponible").length).toBeGreaterThan(0);
+});
+
+test("a price reads as a figure; the sentence that replaces it stays a sentence", async () => {
+  fake([{ id: "titan02", price: "19,99 € / mois" }]);
+  show();
+  await coachs();
+  const police = (id: string) => (StyleSheet.flatten(screen.getByTestId(id).props.style) as { fontFamily?: string; fontSize?: number });
+  expect(police("price-titan_plus")).toEqual(police("price-coach_pro"));
+  expect(police("price-coach").fontSize).toBeGreaterThan(police("price-coach_pro").fontSize!);
 });
 
 test("restore is available even while the store is still loading prices", async () => {
@@ -194,6 +241,7 @@ test("two plans pressed before the screen can update still start only one checko
   try {
     show();
     await screen.findByText("Plus offer");
+    await coachs();
     const plus = screen.getByTestId("subscribe-titan_plus"), coach = screen.getByTestId("subscribe-coach");
     await act(async () => { fireEvent.press(plus); fireEvent.press(coach); });
     expect(purchase).toHaveBeenCalledTimes(1);
@@ -205,10 +253,16 @@ test("an access flag is not payment proof and a yearly offer is never relabelled
   mockProfile.data = { is_elite: true };
   fake([{ id: "titan01", price: "Store offer / year" }]);
   show();
-  await screen.findByText("Store offer / year");
-  expect(screen.getByText(/Un accès offert, de test ou inclus par un coach ne prouve pas un abonnement payé/)).toBeTruthy();
-  expect(screen.queryByText(/Abonnement mensuel renouvelé automatiquement/)).toBeNull();
+  expect(await screen.findByText("Ton accès vient d’un abonnement, d’une offre ou d’un coach.")).toBeTruthy();
+  expect(screen.queryByText(/mensuel|par mois/)).toBeNull();
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
+});
+
+test("a yearly price is shown exactly as the store writes it", async () => {
+  fake([{ id: "titan01", price: "Store offer / year" }]);
+  show();
+  expect(await screen.findByText("Store offer / year")).toBeTruthy();
+  expect(screen.queryByText(/mensuel|par mois/)).toBeNull();
 });
 
 test.each([
@@ -225,4 +279,14 @@ test.each([
     expect(await screen.findByText(expected)).toBeTruthy();
     expect(screen.queryByText(/Merci ! Ton abonnement est actif/)).toBeNull();
   } finally { result.mockRestore(); }
+});
+
+test("deux noms côte à côte : au plus grand texte du téléphone, à 320 points, « dernières » reste d'un seul morceau", () => {
+  const taille = jest.spyOn(jest.requireActual<typeof RN>("react-native"), "useWindowDimensions").mockReturnValue({ width: 320, height: 640, scale: 2, fontScale: 3.1 });
+  fake([]);
+  show();
+  const borne = screen.getByText("26 dernières semaines").props.maxFontSizeMultiplier as number;
+  expect(borne).toBeGreaterThan(1.3);
+  expect(borne * 12 * 0.47 * "dernières".length).toBeLessThanOrEqual((320 - 2 * 20 - 6) / 2 + 0.1);
+  taille.mockRestore();
 });

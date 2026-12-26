@@ -1,4 +1,4 @@
-# Statistiques, journal, campagne de l'Aventure et validation d'un chapitre côté serveur
+# Séances, statistiques, records, campagne de l'Aventure et validation d'un chapitre côté serveur
 appId: fr.titanapp.app
 ---
 - launchApp
@@ -11,57 +11,81 @@ appId: fr.titanapp.app
     visible:
       id: "tab-progress"
     timeout: 30000
+# L4: the seven days of Accueil open the Planning, where today already shows the session of the previous journey.
+- scrollUntilVisible:
+    element:
+      id: "accueil-semaine"
+    direction: DOWN
+- tapOn:
+    id: "accueil-semaine"
+- extendedWaitUntil:
+    visible:
+      id: "planning-titre"
+    timeout: 20000
+- scrollUntilVisible:
+    element: ".*Course à pied.*10.{1,2}km.*"
+    direction: DOWN
+    timeout: 45000
+- takeScreenshot: 08-planning-semaine
+- tapOn: ".*Course à pied.*10.{1,2}km.*"
+- extendedWaitUntil:
+    visible:
+      id: "detail-retour"
+    timeout: 20000
+- takeScreenshot: 08b-seance-depuis-le-planning
+- tapOn:
+    id: "detail-retour"
+- back
 - tapOn:
     id: "tab-progress"
+- tapOn:
+    id: "progress-view-stats"
+# One session is not enough for an answer: an example, what is missing, one button.
 - extendedWaitUntil:
-    visible: "Cette semaine"
+    visible:
+      id: "progres-vide"
     timeout: 20000
-- takeScreenshot: 08-progres-semaine
+- takeScreenshot: 09-statistiques-vides
+- tapOn:
+    id: "progress-view-sessions"
+- assertVisible: ".*Course à pied.*10.{1,2}km.*"
+- takeScreenshot: 11-seances
+- tapOn: ".*Course à pied.*10.{1,2}km.*"
 - scrollUntilVisible:
     element:
-      id: "progress-current-journal"
+      id: "detail-refaire"
     direction: DOWN
+- takeScreenshot: 11a-detail
 - tapOn:
-    id: "progress-current-journal"
-- assertVisible: "Voir tout le journal"
-- assertVisible: ".*Course à pied.*10 km.*"
-- takeScreenshot: 08b-journal-de-la-semaine
-- back
-- scrollUntilVisible:
-    element: "Tendances"
-    direction: UP
-- tapOn: "Tendances"
-- takeScreenshot: 09-progres-tendances
-- tapOn: "Maîtrise"
-- takeScreenshot: 10-progres-maitrise
-- tapOn: "Journal"
-- assertVisible: ".*Course à pied.*10 km.*"
-- takeScreenshot: 11-journal
-- back
+    id: "detail-retour"
+- tapOn:
+    id: "progress-view-records"
+- takeScreenshot: 11b-records
 - tapOn:
     id: "tab-adventure"
-# The space opens on the world in progress; the four worlds sit under it and may start below the fold.
-- scrollUntilVisible:
-    element:
-      id: "world-aube"
-    direction: DOWN
+# One map, one mission: nothing to start, the first session has already lit beacon 1.
+- extendedWaitUntil:
+    visible:
+      id: "map-count"
     timeout: 45000
+- waitForAnimationToEnd
 - takeScreenshot: 12-aventure
+- assertVisible: "Balise 1, .*, allumée"
+- assertVisible: "1.{1,2}balise sur 9"
+# The worlds are one touch away; choosing the one already open changes nothing.
+- tapOn:
+    id: "map-worlds"
+- extendedWaitUntil:
+    visible:
+      id: "world-aube"
+    timeout: 20000
+- takeScreenshot: 13-mondes
 - tapOn:
     id: "world-aube"
-- scrollUntilVisible:
-    element:
-      id: "world-start"
-    direction: DOWN
-    timeout: 45000
-- tapOn:
-    id: "world-start"
-- scrollUntilVisible:
-    element: "Chapitre 1/9.*"
-    direction: UP
+- extendedWaitUntil:
+    visible:
+      id: "map-count"
     timeout: 20000
-- takeScreenshot: 13-campagne-chapitre-1
-- back
 - tapOn:
     id: "tab-record"
 - takeScreenshot: 13b-seance-acces-direct
@@ -76,45 +100,62 @@ appId: fr.titanapp.app
 - tapOn:
     id: "duration-m"
 - inputText: "30"
+- assertVisible:
+    id: "duration-m"
+    text: "30"
 - tapOn:
     id: "session-save"
 # Both fixture runs are entered at the current time and can overlap.
 - runFlow:
     when:
-        visible: '.*(déjà dans ton journal|Même séance \? À vérifier).*'
+        visible: '.*(déjà dans ton journal|Même séance.{1,2}\? À vérifier).*'
     commands:
       - tapOn: "Ce sont deux séances"
 - extendedWaitUntil:
-    visible: ".*(TITAN a confirmé|Récompense en vérification).*"
+    visible: ".*(\\+.*XP|XP en vérification).*"
     timeout: 30000
+# L2: when the confirmed session lights the beacon, the result makes the existing call itself, and the moment follows « Terminer », once.
+- waitForAnimationToEnd
 - tapOn:
     id: "result-done"
+- runFlow:
+    when:
+        visible:
+          id: "beacon-continue"
+    commands:
+      - takeScreenshot: 14-balise-allumee
+      - tapOn:
+          id: "beacon-continue"
 - tapOn:
     id: "tab-adventure"
-- scrollUntilVisible:
-    element:
-      id: "world-aube"
-    direction: DOWN
-    timeout: 30000
-- tapOn:
-    id: "world-aube"
-# On smaller viewports the chapter action sits below its objectives.
-- scrollUntilVisible:
-    element:
-      id: "world-claim"
-    direction: DOWN
-    timeout: 45000
-- takeScreenshot: 14-chapitre-pret
-- tapOn:
-    id: "world-claim"
+# A beacon reached lights by itself when the map opens, also when its reward had been under review: same moment, nothing to collect.
 - extendedWaitUntil:
-    visible: "Insigne obtenu"
-    timeout: 20000
-- takeScreenshot: 15-insigne-revele
-- tapOn: "Continuer l’aventure"
-- scrollUntilVisible:
-    element: "Chapitre 2/9.*"
-    direction: UP
+    visible:
+      id: "(map-count|beacon-continue)"
+    timeout: 45000
+- waitForAnimationToEnd
+- runFlow:
+    when:
+        visible:
+          id: "beacon-continue"
+    commands:
+      - takeScreenshot: 15-balise-allumee-sur-la-carte
+      - tapOn:
+          id: "beacon-continue"
+- extendedWaitUntil:
+    visible: "Balise 1, .*, allumée"
     timeout: 30000
-- takeScreenshot: 15b-chapitre-valide
-- back
+# Written after beacon 1 lit, the second session of the day counts for beacon 2; two runs that overlap can be put under review first.
+- assertVisible: "[1-9].{1,2}balises? sur 9"
+- takeScreenshot: 15b-balises
+# « Ce sont deux séances » was answered above: the session is saved, so nothing is left to finish on the home screen.
+- tapOn:
+    id: "tab-qg"
+# The tab keeps its place: this journey left it scrolled down to the week, the banner is above.
+- scrollUntilVisible:
+    element:
+      id: "accueil-jours"
+    direction: UP
+    timeout: 20000
+- assertNotVisible:
+    id: "accueil-effacer"

@@ -49,8 +49,10 @@ for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await open(width);
     try {
       await page.goto(BASE + "/");
-      assert.equal(await page.locator('.pub-hero .pub-cta a[href="#essayer"]').textContent(), "Essayer un exemple");
-      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/play-store.js", "/js/public-worlds.js", "/js/pwa.js"], "only the local landscape and Play listing loaders in addition to the shared scripts");
+      // L9 (PUB-02): the first button logs a session; the example is the next section, without a button to reach it.
+      assert.equal(await page.locator('.pub-hero .pub-cta a[href="/onboarding"]').textContent(), "Noter ma première séance");
+      assert.equal(await page.evaluate(() => document.querySelector(".pub-hero ~ .pub-section").id), "essayer");
+      assert.deepEqual(await page.evaluate(() => [...document.scripts].filter((s) => s.src).map((s) => new URL(s.src).pathname).sort()), ["/js/ga4-consent.js", "/js/passage.js", "/js/play-store.js", "/js/pwa.js"], "only the Play listing loader in addition to the shared scripts");
       const requests = [];
       page.on("request", (r) => requests.push(r.url()));
       // Default: the first sport, a moderate effort, the adventure layer closed (sport value first).
@@ -62,7 +64,7 @@ for (const width of [320, 390, 1440]) {
       assert.deepEqual(await shown(page, "#essayer a[data-m1-cta=record]"), ["Enregistrer une vraie séance de vélo"]);
       assert.equal(await page.locator("#essayer a[data-m1-cta=record][data-m1-for=cycling]").getAttribute("href"), "/onboarding?sport=cycling");
       assert.equal(await page.locator("#essayer a[data-m1-cta=login][data-m1-for=cycling]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
-      assert.match((await shown(page, "#essayer [data-m1-label]"))[0], /Exemple · données fictives · rien n’est enregistré/i);
+      assert.match((await shown(page, "#essayer [data-m1-label]"))[0], /Exemple fictif, rien n’est enregistré/i);
       // The adventure layer: one estimate, the server rule's number, said to be an estimate that credits nothing.
       await page.locator('#essayer label[for="m1-rpg"]').click();
       const xp = await shown(page, "#essayer [data-m1-xp] > span");
@@ -93,18 +95,25 @@ test("example: every sport and effort of the home page matches the server rule m
   } finally { await context.close(); }
 });
 
-test("sport page: the guide carries its sport; the first screen opens on it, says « sans compte » in its first view, ignores a sport that is not in the catalogue", async () => {
+test("sport page: the guide carries its sport and says it works without an account; the first screen opens on that sport, then its form, with no account; a sport that is not in the catalogue is ignored", async () => {
   const { page, context, errors } = await open(390);
   try {
     await page.goto(BASE + "/suivi-velo");
     assert.deepEqual(await shown(page, "#essayer .m1-card-head h3 [data-m1-for]"), ["Vélo"], "the example is the page's sport");
+    assert.ok((await page.locator("#essayer").innerText()).includes("Sans compte, ta séance reste sur cet appareil."), "the page says what happens without an account");
     await Promise.all([page.waitForURL("**/onboarding?sport=cycling"), page.locator("header.pub-page-head .pub-cta a.asc-btn-primary").click()]);
     await page.locator("[data-intent-sport=cycling] a").waitFor();
     assert.equal(await page.locator("[data-intent-sport=cycling] a").getAttribute("href"), "/training?sport=cycling");
-    assert.equal(await page.locator('.ob-start a.seance-chip[href="/training?sport=cycling"]').count(), 0, "no second button for the same sport");
-    assert.ok(await inFirstView(page, "[data-discovery-status]"), "the discovery status is in the first view");
+    assert.equal(await page.locator('.entree-sports a[href="/training?sport=cycling"]').count(), 0, "no second button for the same sport");
+    assert.ok(await inFirstView(page, "[data-connexion]"), "the way in for an existing account is in the first view");
     assert.ok(await inFirstView(page, "[data-intent-sport]"), "the sport asked for is in the first view");
-    assert.equal(await page.locator("[data-discovery-status] a").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+    assert.equal(await page.locator("[data-connexion]").getAttribute("href"), "/login?next=%2Ftraining%3Fsport%3Dcycling");
+    // Without an account, nothing stands between the person and the form of the sport: no sign-in, no account asked.
+    await page.locator("[data-intent-sport=cycling] a").click();
+    await page.waitForURL("**/training?sport=cycling");
+    await page.locator('[data-k="distance"]').waitFor();
+    assert.equal(await page.evaluate(() => String(window.state.user.id).startsWith("guest_")), true, "still without an account");
+    assert.equal(await page.locator('[type="password"], [name="email"]').count(), 0);
     for (const bad of ["unknown_sport", "%3Cscript%3E", "running%22onmouseover", ""]) {
       await page.goto(BASE + "/onboarding?sport=" + bad);
       await page.getByRole("heading", { level: 1, name: /Par quoi commences-tu/ }).waitFor();
@@ -122,16 +131,16 @@ test("sport intent: someone who already recorded a session goes straight to that
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/onboarding?sport=cycling");
     await page.waitForURL("**/training?sport=cycling");
     await page.goto(BASE + "/onboarding?cap=1");
-    await page.getByRole("heading", { level: 1, name: /Un cap pour la suite/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Un objectif pour la suite/ }).waitFor();
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("account offer: the QG of discovery asks for an account with a return to the QG; the profile says how long sessions stay and erases them on request", async () => {
+test("account offer: the Accueil of discovery asks for an account with a return to the Accueil; Réglages says where the sessions are and erases them on request", async () => {
   const { page, context, errors } = await open(390);
   try {
     await page.goto(BASE + "/training?sport=running");
@@ -141,18 +150,19 @@ test("account offer: the QG of discovery asks for an account with a return to th
     await page.locator('[data-k="distance"]').fill("5");
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').click();
-    await page.locator("dialog.moment-sheet[open]").waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     await page.goto(BASE + "/aujourdhui");
-    assert.equal(await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
-    await page.goto(BASE + "/profile#compte");
-    await page.locator("[data-guest-retention]").waitFor();
-    assert.match(await page.locator("[data-guest-retention]").textContent(), /restent sur cet appareil jusqu’à ce que tu les ajoutes à un compte, que tu les effaces/);
+    await page.locator("[data-compte]").waitFor();
+    assert.equal(await page.locator("[data-compte]").getAttribute("href"), "/login?mode=signup&next=%2Faujourdhui");
+    await page.goto(BASE + "/reglages#compte");
+    await page.locator('[data-reglage="effacer"]').waitFor();
+    assert.match(await page.locator('[data-groupe="compte"]').innerText(), /Tes séances restent sur cet appareil\.\s+Rien n’est envoyé sans compte\./);
     assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1);
     // Cancel first: nothing changes.
-    await page.locator("[data-guest-erase]").click();
+    await page.locator('[data-reglage="effacer"]').click();
     await page.locator("[data-cancel]").click();
     assert.equal((await page.evaluate((id) => window.TitanQueue.readHistory(id), guestId)).length, 1, "cancel erases nothing");
-    await page.locator("[data-guest-erase]").click();
+    await page.locator('[data-reglage="effacer"]').click();
     await Promise.all([page.waitForURL(BASE + "/"), page.locator("[data-ok]").click()]);
     await page.goto(BASE + "/journal");
     await page.waitForFunction(() => window.TitanQueue && window.state?.user?.id);
@@ -174,10 +184,10 @@ test("account creation: back to the page asked for (same site only); without it,
         client.auth.signUp = async () => ({ data: { user, session: { user, access_token: "fixture-token" } }, error: null });
         client.auth.getSession = async () => ({ data: { session: null } });
       });
-      // The form asks for three fields and two boxes, none ticked in advance.
-      assert.equal(await page.locator("#auth-form input[type=checkbox]:checked").count(), 0);
-      await page.fill("[name=name]", "Test M1"); await page.fill("[name=email]", "fixture@example.test");
-      await page.fill("[name=password]", "synthetic-password"); await page.check("[name=terms]");
+      // The form asks for two fields, an age band and one box, nothing chosen in advance.
+      assert.equal(await page.locator("#auth-form :is([type=checkbox], [type=radio]):checked").count(), 0);
+      await page.fill("[name=email]", "fixture@example.test");
+      await page.fill("[name=password]", "synthetic-password"); await page.check("[name=age][value='15+']"); await page.check("[name=terms]");
       await page.route("**/*", (r) => (new URL(r.request().url()).origin === BASE ? r.continue() : r.abort()));
       const nav = page.waitForRequest((r) => r.isNavigationRequest() && !r.url().includes("/login"));
       await page.click(".auth-submit");
@@ -207,7 +217,10 @@ for (const [consent, expected] of [["granted", ["m1_example_used", "m1_example_a
   });
 }
 
-test("the world links remain usable without JavaScript and the four illustrations load on approach", async () => {
+// L9 (PUB-03): the four world links left the home page, whose adventure section shows one landscape and one link. The four worlds, their
+// anchors and their illustrations are on /aventures-sportives: the same protections (no script needed, nothing loaded before it is near)
+// are checked there, from the home page's link.
+test("the four worlds are one link away from the home page, without JavaScript, and their illustrations load on approach", async () => {
   for (const javaScriptEnabled of [true, false]) {
     const context = await browser.newContext({ javaScriptEnabled, viewport:{ width:390, height:844 }, serviceWorkers:"block" });
     try {
@@ -218,14 +231,20 @@ test("the world links remain usable without JavaScript and the four illustration
         if (r.ok() && /\/renaissance\/[^/]+-xs\.webp$/.test(r.url())) scenes.add(r.url());
       });
       await page.goto(BASE + "/");
-      const links = page.locator(".pub-realms a");
-      assert.equal(await links.count(), 4);
-      if (javaScriptEnabled) assert.equal(scenes.size, 0);
-      await links.first().scrollIntoViewIfNeeded();
+      const link = page.locator('#aventure a[href="/aventures-sportives"]');
+      assert.equal(await link.count(), 1);
+      if (javaScriptEnabled) assert.equal(scenes.size, 0, "the home page asks for none of the four illustrations");
+      await link.click();
+      await page.waitForURL(BASE + "/aventures-sportives");
+      const images = page.locator(".pub-world img");
+      assert.equal(await images.count(), 4);
+      assert.deepEqual(await images.evaluateAll((l) => l.map((i) => i.loading)), Array(4).fill("lazy"));
+      for (const image of await images.all()) await image.scrollIntoViewIfNeeded();
       for (let n=0; n<50 && scenes.size<4; n++) await page.waitForTimeout(50);
       assert.equal(scenes.size, 4);
-      await links.nth(1).click();
-      assert.equal(new URL(page.url()).hash, "#marees");
+      await page.goto(BASE + "/aventures-sportives#marees");
+      const top = (await page.locator("#marees").boundingBox()).y;
+      assert.ok(top >= 0 && top < 844, `the world asked for is in view (${top} px)`);
     } finally { await context.close(); }
   }
 });
@@ -235,7 +254,7 @@ test("catalogue filters accents, recovers from no matches, and keeps sport URLs"
   try {
     const scenes = [];
     page.on("response", r => {
-      if (r.ok() && r.url().endsWith("/assets/renaissance/valley-small.webp")) scenes.push(r.url());
+      if (r.ok() && /\/image\/produit\/saisie(-petite)?\.webp$/.test(r.url())) scenes.push(r.url()); // L9 (PUB-04): the closing picture is the product
     });
     await page.goto(BASE + "/sports");
     const rows = page.locator(".catalog-family .pub-prose a:visible");

@@ -1,6 +1,7 @@
-// V1.7.1 — Comparaisons justes, in the journal sheet: the rule applied, the sample, the sources (each opens its own sheet), the
-// sessions set aside and why, and a precise limit when the data is missing. History: the shared test set of Web and Android
-// (tests/fixtures/comparables-v171.json). Local history only, nothing is sent. Screenshots go to $COMPARABLES_SHOTS when set.
+// V1.7.1, HD III L3 (PRO-17, PRO-18) — Comparaisons justes dans la page d'une séance : les séances retenues par la règle commune au Web et
+// à Android (tests/fixtures/comparables-v171.json) se lisent dans le menu, dans l'ordre, et chacune s'ouvre. Quand les données manquent, la
+// page ne dit rien : ni phrase, ni entrée. Les raisons de chaque choix sont vérifiées par tests/comparables.test.mjs. Rien n'est envoyé.
+import { plat } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -10,7 +11,6 @@ import { chromium } from "playwright";
 const ROOT = new URL("../..", import.meta.url).pathname;
 const FIXTURE = JSON.parse(readFileSync(new URL("../fixtures/comparables-v171.json", import.meta.url), "utf8"));
 const EXPECTED = JSON.parse(readFileSync(new URL("../fixtures/comparables-v171.expected.json", import.meta.url), "utf8"));
-const SHOTS = process.env.COMPARABLES_SHOTS || "";
 let server, browser, BASE;
 before(async () => {
   const port = await new Promise(resolve => { const probe = createServer(); probe.listen(0, () => { const p = probe.address().port; probe.close(() => resolve(p)); }); });
@@ -34,92 +34,41 @@ async function open() {
   await page.evaluate((h) => { window.state.history = h; window.dispatchEvent(new Event("titan:history-updated")); }, FIXTURE.history);
   return { context, page, errors };
 }
-const sheet = (page) => page.locator("dialog[open] [data-comparison]");
-const flat = async (loc) => (await loc.innerText()).replace(/\s+/g, " ");
+const montrer = async (page, id) => { await page.goto(`${BASE}/journal?session=${id}`); await page.waitForFunction(() => window.TitanAdventure?.status === "ready"); await page.evaluate((h) => { window.state.history = h; window.dispatchEvent(new Event("titan:history-updated")); }, FIXTURE.history); await page.locator(`[data-fiche="${id}"][data-pret="true"]`).waitFor(); };
+const menu = async (page) => { await page.locator('[data-action="menu"]').click(); return page.locator("dialog[open]").last(); };
 
-test("a conclusive run: the rule, the three road runs kept, the trail and the hilly run set aside, a source opens its sheet", async () => {
+test("Les séances comparables d'une course, d'une séance de force et d'un bloc sont celles de la règle commune, et s'ouvrent", async () => {
   const { context, page, errors } = await open();
   try {
-    await page.locator('[data-open="run-today"]').first().click();
-    const block = sheet(page);
-    await block.waitFor();
-    assert.equal(await block.getAttribute("data-status"), "ok");
-    await block.locator("[data-comparables] summary").click();
-    const text = await flat(block);
-    assert.match(text, /Par rapport à ta séance du 1 novembre/);
-    assert.match(text, /Allure 5:12 \/km avant 5:27 \/km · en progrès/);
-    assert.match(text, /Médiane de tes 3 séances retenues : 5:31 \/km/);
-    assert.match(text, /Règle appliquée · Distance voisine et même parcours \(Route\) \(règles 2026\.11-v1\)/);
-    assert.match(text, /Parcours \(Surface\) : Route/);
-    assert.match(text, /Échantillon · 3 séances retenues sur 10 examinées/);
-    assert.match(text, /autre parcours \(Chemin\)/);
-    assert.match(text, /dénivelé trop différent \(38 m\/km contre 4\)/);
-    assert.match(text, /Non prises en compte : 1 en attente d’envoi, 1 en vérification/);
-    assert.equal(await block.locator("[data-rule]").getAttribute("data-rule"), "distance.taille-parcours@2026.11-v1");
-    // The sources listed are exactly the shared expected ones, in the same order (the Android test checks the same file).
-    const ids = await block.locator("[data-retained] [data-open-source]").evaluateAll((els) => els.map((e) => e.getAttribute("data-open-source")));
-    assert.deepEqual(ids, EXPECTED.cases["run-today"].selection.retained.map((r) => r.id));
-    if (SHOTS) { await page.setViewportSize({ width: 390, height: 2400 }); await block.screenshot({ path: `${SHOTS}/web-run-today.png` }); }
-    await block.locator('[data-retained] [data-open-source="run-road-3"]').click();
-    await page.waitForFunction(() => /10,1 km|10\.1 km/.test(document.querySelector("dialog[open]")?.innerText || "") && /1 novembre/.test(document.querySelector("dialog[open]")?.innerText || ""));
+    for (const id of ["run-today", "lift-today", "boulder-today"]) {
+      await montrer(page, id);
+      const attendues = EXPECTED.cases[id].selection.retained.map((r) => r.id);
+      assert.ok(attendues.length >= 1);
+      const feuille = await menu(page);
+      assert.match(plat(await feuille.locator('[data-menu="comparables"]').innerText()), new RegExp(`Séances comparables ${attendues.length}$`));
+      await feuille.locator('[data-menu="comparables"]').click();
+      const rangs = page.locator("dialog[open] [data-open]");
+      await rangs.first().waitFor();
+      assert.deepEqual(await rangs.evaluateAll((xs) => xs.map((x) => x.dataset.open)), attendues, id);
+    }
+    await montrer(page, "run-today");
+    await (await menu(page)).locator('[data-menu="comparables"]').click();
+    await page.locator('dialog[open] [data-open="run-road-3"]').click();
+    await page.locator('[data-fiche="run-road-3"][data-pret="true"]').waitFor();
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    assert.match(plat(await page.locator("[data-fiche]").innerText()), /10,1\s?km/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("strength and climbing: homonymous exercise variants and a second scale are set aside with their reason", async () => {
+test("Une comparaison impossible ne dit rien : échelle inconnue, course sans durée", async () => {
   const { context, page, errors } = await open();
   try {
-    await page.locator('[data-open="lift-today"]').first().click();
-    let block = sheet(page);
-    await block.waitFor();
-    await block.locator("[data-comparables] summary").click();
-    let text = await flat(block);
-    assert.match(text, /Même exercice, même variante et même matériel : Squat \(Barre\)/);
-    assert.match(text, /même nom, autre variante \(Squat · Front\)/);
-    assert.match(text, /variante non renseignée \(squat · sans variante\)/);
-    assert.match(text, /séries non mesurées/);
-    assert.match(text, /2 séances retenues sur 6 examinées/);
-    await page.keyboard.press("Escape");
-    await page.locator('[data-open="boulder-today"]').first().click();
-    block = sheet(page);
-    await block.waitFor();
-    await block.locator("[data-comparables] summary").click();
-    text = await flat(block);
-    assert.match(text, /Meilleure cotation réussie 6B\+ avant 6B · en progrès/);
-    assert.match(text, /autre échelle de cotation \(V-scale bloc\)/);
-    assert.match(text, /aucune réussite cotée \(tentée 7A\)/);
-    assert.match(text, /TITAN ne convertit pas les cotations/);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test("the limit of the data is said precisely: an unknown scale, a run without duration, a run without route", async () => {
-  const { context, page, errors } = await open();
-  try {
-    await page.locator('[data-open="boulder-yds"]').first().click();
-    let block = sheet(page);
-    await block.waitFor();
-    assert.equal(await block.getAttribute("data-status"), "insufficient");
-    let text = await flat(block);
-    assert.match(text, /Comparaison · données insuffisantes/);
-    assert.match(text, /TITAN ne sait pas ordonner les cotations de l’échelle « YDS »/);
-    assert.doesNotMatch(text, /Par rapport à ta séance/);
-    if (SHOTS) await block.screenshot({ path: `${SHOTS}/web-boulder-yds.png` });
-    await page.keyboard.press("Escape");
-    await page.locator('[data-open="run-noduration"]').first().click();
-    block = sheet(page);
-    await block.waitFor();
-    text = await flat(block);
-    assert.match(text, /Sans durée saisie, TITAN ne compare rien : la durée de 60 min est une estimation pour l’XP, jamais comparée/);
-    await page.keyboard.press("Escape");
-    await page.locator('[data-open="run-plain"]').first().click();
-    block = sheet(page);
-    await block.waitFor();
-    assert.equal(await block.getAttribute("data-status"), "limited");
-    text = await flat(block);
-    assert.match(text, /Comparaison élargie/);
-    assert.match(text, /Le parcours de cette séance n’est pas renseigné \(Surface\)/);
-    if (SHOTS) await block.screenshot({ path: `${SHOTS}/web-run-plain.png` });
+    for (const id of ["boulder-yds", "run-noduration"]) {
+      await montrer(page, id);
+      assert.equal(await page.locator("[data-phrase]").count(), 0, id);
+      assert.equal(await (await menu(page)).locator('[data-menu="comparables"]').count(), 0, id);
+    }
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

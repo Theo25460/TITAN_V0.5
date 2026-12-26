@@ -1,0 +1,62 @@
+// L1 (NAV-24) : la liste de la cloche. Une ligne, une action ; rien n'est inventé, rien ne presse.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { readFileSync } from "node:fs";
+const require = createRequire(import.meta.url);
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+globalThis.titanIcon = (n, c = "") => `<svg class="t-icon ${c}" data-i="${n}"></svg>`;
+require("../js/textes/fr.js");
+globalThis.TitanSocialDigest = require("../js/core/social-digest.js");
+Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"));
+const { lignes, compte } = require("../js/app/notifications.js");
+const now = Date.parse("2026-12-24T12:00:00Z");
+const defi = { id: "c1", title: "Duel du week-end", metric: "distance_km", target: 30, status: "active", my_status: "invited", ends_at: "2026-12-29T12:00:00Z" };
+const vue = { requests_in: [{ id: "u1", name: "Nadia", avatar: "artisan" }], challenges: [defi, { ...defi, id: "c2", my_status: "joined" }, { ...defi, id: "c3", status: "ended" }] };
+const coach = { liens: [{ id: "l1", coach_name: "Hélène", taches: [{ id: "t1", title: "Fractionné", status: "proposed" }, { id: "t2", title: "Faite", status: "completed" }], messages: [{ id: "m1", mine: false, read: false }, { id: "m2", mine: false, read: true }, { id: "m3", mine: true, read: false }] }] };
+
+test("une demande d'ami : le nom, et « Accepter » à droite", () => {
+  const [l] = lignes({ vue, now });
+  assert.deepEqual([l.id, l.avatar, l.titre, l.action.libelle, l.action.geste, l.action.cible], ["ami-u1", "artisan", "Nadia te demande en ami", "Accepter", "ami", "u1"]);
+});
+
+test("un défi reçu se relève depuis la liste ; un défi déjà rejoint ou terminé n'y est pas", () => {
+  const l = lignes({ vue, now }).filter((x) => x.id.startsWith("defi"));
+  assert.equal(l.length, 1);
+  assert.equal(l[0].titre, "Défi reçu : Duel du week-end");
+  assert.match(l[0].detail, /30 km.*29 déc/);
+  assert.deepEqual([l[0].action.libelle, l[0].action.geste, l[0].action.cible], ["Relever", "defi", "c1"]);
+});
+
+test("le coach : une séance proposée et un message non lu, jamais une séance faite ni mon propre message", () => {
+  const l = lignes({ vue: null, coach, now });
+  assert.deepEqual(l.map((x) => x.titre), ["Hélène te propose Fractionné", "Hélène t’a écrit"]);
+  assert.ok(l.every((x) => x.action.href === "/coaching"));
+});
+
+test("les nouvelles remplacent « Depuis ta dernière visite » : ni suggestion, ni doublon des demandes d'ami, un lien vers la Communauté", () => {
+  const nouvelles = { requestsIn: 1, cheersReceived: 2, friendMoments: { count: 0, latest: [] }, friendsActive: [], cordees: [], duo: { status: "invited", partner: "Inès" }, challengesEnded: [], memories: [], suggestion: { kind: "cordee", pace: "douce", activeDays28: 2, friends: 1 } };
+  const l = lignes({ vue, nouvelles, now });
+  assert.deepEqual(l.map((x) => x.id), ["ami-u1", "defi-c1", "duo-invited", "cheers"]);
+  assert.equal(l[3].action.href, "/social#moments");
+  assert.equal(l[2].action.href, "/social#duo");
+});
+
+test("le point de la cloche compte ce qui attend une réponse, pas les nouvelles", () => {
+  const nouvelles = { cheersReceived: 5, duo: { status: "invited", partner: "Inès" }, cordees: [{ id: "k", route: "aube", status: "active", myStatus: "invited" }] };
+  assert.deepEqual(compte({ vue, nouvelles, coach }), { communaute: 4, coach: 2 });
+  assert.deepEqual(compte({ vue: null, nouvelles: null, coach: null }), {}, "une lecture manquée ne vide pas la mémoire de la cloche");
+  assert.deepEqual(compte({ vue, nouvelles, coach }, ["coach"]), { communaute: 4 }, "un message illisible n'est pas zéro message");
+  assert.deepEqual(compte({ vue, nouvelles: null, coach }, ["nouvelles"]), { coach: 2 }, "une invitation de Cordée ou de Duo a pu manquer");
+});
+
+test("les noms reçus sont du texte ; l'écran n'écrit aucun mot lui-même", () => {
+  const piege = "<img src=x onerror=alert(1)>";
+  const script = read("js/app/notifications.js"), page = read("notifications.html");
+  assert.ok(lignes({ vue: { requests_in: [{ id: "u", name: piege, avatar: "../../x" }], challenges: [] }, now })[0].avatar === "scout");
+  assert.match(script, /ecrire\(/);
+  assert.match(page, /<h1[^>]*>Notifications<\/h1>/);
+  assert.match(page, /<meta name="robots" content="noindex/);
+  assert.doesNotMatch(read("social.html") + read("js/app/communaute.js"), /id="retour"|#retour|app\/retour\.js/);
+  assert.match(read("netlify.toml"), /from = "\/notifications"\nto = "\/notifications\.html"\nstatus = 200/);
+});

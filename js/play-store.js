@@ -2,7 +2,7 @@
    listing URL (tools/data/play-store.json); until then no page references it.
    - GP13: nothing is shown unless the page carries a valid listing URL.
    - GP14: nothing is shown inside the Android app (Trusted Web Activity), where the application is already installed.
-   - GP15: on Android phones in a browser, a slim dismissible bar at the bottom of the page; the web stays fully usable.
+   - GP15: on Android phones in a browser, a slim dismissible bar at the bottom of the home page; the web stays fully usable.
    - GP12: the link carries a Play "referrer" with the page, without any personal data. */
 (function () {
   "use strict";
@@ -34,8 +34,8 @@
     a.removeAttribute("hidden");
   });
 
-  // The offer already has a visible link in its header.
-  if (document.querySelector(".tp-head [data-play-store]")) return;
+  // The offer already has a visible link in its header; the other pages keep to the link of their footer (R10).
+  if (meta.hasAttribute("data-sans-barre") || document.querySelector(".tp-head [data-play-store]")) return;
 
   const dismissed = () => {
     try {

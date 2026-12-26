@@ -121,8 +121,15 @@ begin
     perform public.titan_save_profile_state(jsonb_build_object('padding',repeat('x',350001))); assert false,'oversized state must fail';
   exception when program_limit_exceeded then assert sqlerrm='STATE_TOO_LARGE',sqlerrm; end;
 
-  -- Retired combat cannot mint rewards even with extreme client reward parameters.
+  -- R1: the retired combat RPC is closed to players. Called by the server for the same account, it still mints nothing,
+  -- even with extreme reward parameters.
+  begin
+    perform public.titan_submit_combat_victory('qa_forged','BOSS','boss','Forged boss',500,1000000,10000000,'{"reward_xp":999999,"reward_credits":999999}');
+    assert false,'retired combat must not be callable by a player';
+  exception when insufficient_privilege then assert sqlerrm like 'permission denied for function%',sqlerrm; end;
+  reset role;
   select * into r from public.titan_submit_combat_victory('qa_forged','BOSS','boss','Forged boss',500,1000000,10000000,'{"reward_xp":999999,"reward_credits":999999}');
+  set local role authenticated;
   assert r.reward_xp=0 and r.reward_credits=0 and r.xp_after=1800 and r.credits_after=1250
     and r.level_after=3,'combat earns no economy';
   j:=public.titan_submit_cache_reconciliation(jsonb_build_object('user',jsonb_build_object('id',current_setting('titan.qa_b'),

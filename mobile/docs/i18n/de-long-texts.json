@@ -1,5 +1,9 @@
 [
  {
+  "key": "session.complete.name.avg_hr",
+  "ratio": 2.5
+ },
+ {
   "key": "adventure.encounter.forge.7.name",
   "ratio": 2.38
  },
@@ -16,10 +20,6 @@
   "ratio": 2.07
  },
  {
-  "key": "home.since.close",
-  "ratio": 1.94
- },
- {
   "key": "adventure.web.quests.feux-cote.manner.lanterne.outcome.name",
   "ratio": 1.93
  },
@@ -28,11 +28,23 @@
   "ratio": 1.93
  },
  {
+  "key": "coach.accepter.fait",
+  "ratio": 1.93
+ },
+ {
   "key": "settings.sources.accessBack",
   "ratio": 1.92
  },
  {
+  "key": "community.link.title",
+  "ratio": 1.88
+ },
+ {
   "key": "progress.figure.speed",
+  "ratio": 1.87
+ },
+ {
+  "key": "progress.analysis.row.speed",
   "ratio": 1.87
  },
  {
@@ -44,14 +56,6 @@
   "ratio": 1.86
  },
  {
-  "key": "settings.directory.group.suivi",
-  "ratio": 1.83
- },
- {
-  "key": "settings.directory.hint.guide",
-  "ratio": 1.83
- },
- {
   "key": "adventure.web.campaigns.aurores-arc1.token.pin",
   "ratio": 1.81
  },
@@ -60,7 +64,23 @@
   "ratio": 1.8
  },
  {
+  "key": "community.friends.request",
+  "ratio": 1.76
+ },
+ {
+  "key": "community.challenge.invitesSomebody",
+  "ratio": 1.76
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.answer.title",
+  "ratio": 1.75
+ },
+ {
+  "key": "community.cycles.retractCheckin",
+  "ratio": 1.75
+ },
+ {
+  "key": "comparer.annuler",
   "ratio": 1.75
  },
  {
@@ -72,28 +92,20 @@
   "ratio": 1.73
  },
  {
+  "key": "community.challenge.invites",
+  "ratio": 1.73
+ },
+ {
+  "key": "adventure.web.campaigns.forge-arc1.route.artisans.watching",
+  "ratio": 1.72
+ },
+ {
   "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
   "ratio": 1.71
  },
  {
-  "key": "home.journey.observedEyebrow",
-  "ratio": 1.7
- },
- {
-  "key": "progress.plan.toastReset",
-  "ratio": 1.69
- },
- {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
- },
- {
-  "key": "session.result.seeJournal",
-  "ratio": 1.67
- },
- {
-  "key": "adventure.encounters.canRetry",
-  "ratio": 1.67
  },
  {
   "key": "adventure.encounter.marees.2.name",
@@ -116,6 +128,10 @@
   "ratio": 1.67
  },
  {
+  "key": "accueil.nonFelicite",
+  "ratio": 1.67
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.map.clue",
   "ratio": 1.65
  },
@@ -124,15 +140,15 @@
   "ratio": 1.65
  },
  {
-  "key": "progress.plan.reset",
-  "ratio": 1.63
- },
- {
   "key": "adventure.chapter.marees-2.name",
   "ratio": 1.63
  },
  {
   "key": "adventure.chapter.aurores-9.name",
+  "ratio": 1.63
+ },
+ {
+  "key": "community.link.cordeeTitle",
   "ratio": 1.63
  },
  {
@@ -146,5 +162,13 @@
  {
   "key": "adventure.web.quests.feux-cote.mark.phare.name",
   "ratio": 1.61
+ },
+ {
+  "key": "comparer.annulerTitre",
+  "ratio": 1.61
+ },
+ {
+  "key": "adventure.refusal.elsewhere",
+  "ratio": 1.6
  }
 ]

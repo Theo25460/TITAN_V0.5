@@ -1,8 +1,8 @@
 // V1.6.6 — Journal longue durée, website. The real built site, the real Supabase SDK and the real journal, signed in on a synthetic
 // account of 2 300 sessions (tools/journal-profile/dataset.mjs) served by the in-memory PostgREST of the benchmark. Scenario: the journal
-// reads its rows page by page by key and lists 100 rows then « Afficher plus »; the old ride is found and its elevation corrected (only
+// reads its rows page by page by key and draws more months as one scrolls; the old ride is found and its elevation corrected (only
 // the elevation leaves); a reload refreshes by manifest and reads only what changed, an old session corrected on another device included;
-// offline, the journal says it holds the whole history; a reading cut after its first page shows a partial copy and partial totals.
+// offline, the whole history is there and nothing claims otherwise; a reading cut after its first page shows a partial copy and partial totals.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -82,29 +82,36 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
     assert.equal(await page.evaluate(() => window.state.history.length), active);
     assert.ok(cloud.reads.every((q) => !/offset=/.test(q)), "no offset page");
     assert.equal(cloud.reads.filter((q) => /select=\*/.test(q)).length, Math.ceil(N / 500));
-    await page.locator("#journal [data-more]").waitFor();
-    assert.equal(await page.locator("#journal .jr-row[data-open]").count(), 100);
-    assert.match(await page.locator("#journal .jr-more").textContent(), new RegExp(`100 sur ${active.toLocaleString("fr-FR").replace(/\s/g, "\\s")}`));
-    await page.locator("#journal [data-more]").click();
-    assert.equal(await page.locator("#journal .jr-row[data-open]").count(), 200);
-    assert.equal(await page.locator("#journal [data-coverage]").count(), 0, "online and complete: nothing to say");
-    // A family filter starts again from the first page and keeps only that family.
-    await page.locator("#jr-family").selectOption("force");
-    assert.ok(await page.locator("#journal .jr-row[data-open]").count() <= 100);
-    assert.deepEqual([...new Set(await page.locator("#journal .jr-row[data-open]").evaluateAll((rows) => rows.map((r) => r.dataset.family)))], ["force"]);
-    await page.locator("#jr-family").selectOption("all");
+    const rangs = page.locator("[data-liste] [data-open]");
+    await rangs.first().waitFor();
+    const debut = await rangs.count();
+    assert.ok(debut >= 50 && debut < 200, `la liste ne dessine pas tout d'un coup : ${debut}`);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForFunction((n) => document.querySelectorAll("[data-liste] [data-open]").length > n, debut);
+    assert.equal(await page.locator("[data-coverage]").count(), 0, "en ligne et complet : rien à dire");
+    // Un sport filtré repart du début et ne garde que lui.
+    await page.goto(BASE + "/journal?sport=muscu_gym");
+    await loaded(page);
+    await rangs.first().waitFor();
+    assert.deepEqual(await page.evaluate(() => [...new Set([...document.querySelectorAll("[data-liste] [data-open]")].map((r) => window.TitanSessions.find(r.dataset.open).sport))]), ["muscu_gym"]);
 
-    // 2. The old ride is found by its note and its elevation corrected: only the elevation leaves, the sheet names the change.
-    await page.locator("#jr-q").fill("galibier");
-    await page.locator(`#journal [data-open="${oldId}"]`).click();
-    await page.locator("dialog[open] [data-edit]").click();
-    const elevation = page.locator('dialog[open] form.jr-edit [name="elevation"]');
-    assert.equal(await elevation.inputValue(), "1450");
+    // 2. The old ride is found by its note and its elevation corrected: only the elevation leaves, and the page shows it.
+    cloud.patches = [];
+    await page.locator('[data-outil="chercher"]').click();
+    await page.locator("[data-champ]").fill("galibier");
+    await page.locator("[data-tous-sports]").click(); // le filtre gardé la cachait
+    await page.locator(`[data-liste] [data-open="${oldId}"]`).click();
+    await page.locator('[data-fiche][data-pret="true"]').waitFor();
+    await page.locator('[data-action="menu"]').click();
+    await page.locator('dialog[open] [data-menu="corriger"]').click();
+    const elevation = page.locator('dialog[open] form[data-corriger] [data-k="elevation"]');
+    assert.equal((await elevation.inputValue()).replace(/\s/g, ""), "1450");
     await elevation.fill("1650");
-    await page.locator('dialog[open] form.jr-edit [type="submit"]').click();
+    await page.locator("dialog[open] [data-enregistrer]").click();
     await page.waitForFunction((id) => window.state.history.find((l) => l.id === id)?.details?.elevation === 1650, oldId);
     assert.deepEqual(cloud.patches, [{ elevation: 1650 }]);
-    assert.match(await page.locator(".asc-toast, [role=status]").allTextContents().then((t) => t.join(" ")), /Dénivelé : 1450 → 1650 m/);
+    await page.waitForFunction(() => /1\s?650/.test([...document.querySelectorAll("[data-mesure]")].map((m) => m.textContent).join(" ")));
+    await page.goto(BASE + "/journal");
 
     // 3. Another device corrects a session of four years ago; a reload reads the manifest and only the two changed rows.
     const old = cloud.logs.find((l) => l.sport === "hiking" && Date.parse(l.date) < Date.parse("2022-06-01"));
@@ -125,8 +132,11 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
     cloud.offline = true;
     await context.addInitScript(() => { Object.defineProperty(Navigator.prototype, "onLine", { configurable: true, get: () => false }); });
     await page.reload();
-    await page.locator("#journal [data-coverage='complete']").waitFor();
-    assert.match(await page.locator("#journal [data-coverage]").textContent(), new RegExp(`Hors ligne : tout ton journal est sur cet appareil \\(${N.toLocaleString("fr-FR").replace(/\s/g, "\\s")} séances, vérifié le`));
+    await page.locator("[data-liste] [data-open]").first().waitFor();
+    // Les séances récentes s'affichent d'abord ; la copie entière de l'appareil arrive juste après.
+    await page.waitForFunction((n) => window.state.history.length === n && window.titanHistoryCoverage?.complete === true, active);
+    assert.match(await page.locator(".coq-bandeau").innerText(), /Hors ligne/);
+    assert.equal(await page.locator("[data-coverage]").count(), 0, "la copie de l'appareil est entière : rien d'autre à dire");
     assert.equal(await page.evaluate(() => window.state.history.length), active);
   } finally { await context.close(); }
 
@@ -135,18 +145,13 @@ test("a long journal: paged list, old elevation corrected, refresh by manifest, 
   const second = await device(cut);
   try {
     await second.page.goto(BASE + "/journal");
-    await second.page.locator("#journal [data-coverage='partial']").waitFor();
-    const text = await second.page.locator("#journal [data-coverage]").textContent();
-    assert.match(text, new RegExp(`cet appareil a tes séances du .+ à aujourd’hui \\(500 sur ${N.toLocaleString("fr-FR").replace(/\s/g, "\\s")}\\)`));
-    assert.match(text, /Les totaux qui commencent avant le .+ sont partiels\./);
-    assert.match(await second.page.locator("#journal [data-coverage-partial]").textContent(), /Totaux partiels : cet appareil n’a pas encore les séances d’avant le/);
-    assert.equal(await second.page.locator("#journal .jr-summary[data-partial='true']").count(), 1);
+    await second.page.locator("[data-coverage='partial']").waitFor();
+    assert.match(await second.page.locator("[data-coverage]").innerText(), /Tes séances plus anciennes arrivent\./);
     assert.equal(await second.page.evaluate(() => window.titanHistoryCoverage.complete), false);
-    // E4.1 (V166-05): statistics, career and goals say the copy is partial too, as the journal and the records do.
-    for (const [path, root] of [["/stats", "#semaine"], ["/carriere", "#carriere"], ["/objectifs", "#objectifs"]]) {
+    // E4.1 (V166-05): statistics, records and goals say the copy is partial too, as the journal does.
+    for (const path of ["/stats", "/records", "/stats?periode=tout", "/objectifs"]) {
       await second.page.goto(BASE + path);
-      await second.page.locator(`${root} [data-coverage='partial']`).waitFor();
-      assert.match(await second.page.locator(`${root} [data-coverage]`).textContent(), /\(500 sur /, path);
+      await second.page.locator("[data-coverage='partial']").waitFor();
     }
   } finally { await second.context.close(); }
   assert.deepEqual(errors, []);

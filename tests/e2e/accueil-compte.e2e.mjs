@@ -1,0 +1,230 @@
+// L4 — L'Accueil et le changement de compte : rien d'un compte ne se montre ni ne s'écrit dans l'autre. Le vrai écran, des lectures et des
+// gestes simulés ; aucun compte réel, aucune écriture. (Repris de qg-context.e2e.mjs, avec les mêmes protections.)
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+const ROOT = new URL("../..", import.meta.url).pathname;
+let server, browser, BASE;
+before(async () => {
+  const port = await new Promise(resolve => {
+    const probe = createServer();
+    probe.listen(0, () => { const port = probe.address().port; probe.close(() => resolve(port)); });
+  });
+  BASE = `http://127.0.0.1:${port}`;
+  server = spawn(process.execPath, ["tools/serve-public.mjs", String(port)], { cwd: ROOT, stdio: "ignore" });
+  let ready = false;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { if ((await fetch(BASE + "/")).ok) { ready = true; break; } } catch {}
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.ok(ready, "local athlete server started");
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.kill(); });
+async function newPage(width = 360) {
+  const context = await browser.newContext({ viewport: { width, height: 900 }, serviceWorkers: "block" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+  const page = await context.newPage();
+  const errors = []; page.on("pageerror", error => errors.push(error.message));
+  return { context, page, errors };
+}
+
+const A='00000000-0000-4000-8000-000000000921',B='00000000-0000-4000-8000-000000000922';
+async function fixture({width=360,held=false,adventureHeld=false}={}){
+ const f=await newPage(width),{page}=f;page.setDefaultTimeout(2500);
+ await page.route('**/js/app/accueil.js?*',r=>r.fulfill({contentType:'text/javascript',body:''}));
+ await page.goto(BASE+'/aujourdhui');await page.waitForFunction(()=>window.TitanAdventure?.status==='ready');
+ await page.evaluate(({A,B,held,adventureHeld})=>{
+  window.state.user.id=A;window.state.user.name='Compte A';window.titanCloudHistoryLoadedAt=Date.now();window.state.history=[1,3].map(d=>({id:'s'+d,client_event_id:'s'+d,sport:'yoga',date:new Date(Date.now()-d*86400000).toISOString(),val:30,unit:'min',details:{duration:30}}));
+  window.qgA=A;window.qgB=B;window.qgHold=held;window.qgReads=[];window.qgImports=[];window.qgSettings=[];window.qgNotices=[];window.qgFail=false;
+  window.qgGoal=id=>({id:'goal-'+id,title:'Objectif privé '+(id===A?'A':'B'),metric:'sessions',target:5,start_date:'2026-01-01',end_date:'2030-12-31'});
+  const d=window.TitanData;window.TitanData={...d,
+   goals:()=>{const id=window.state.user.id;return new Promise((resolve,reject)=>{const job={id,release:()=>resolve([window.qgGoal(id)]),fail:()=>reject(Error('Unavailable'))};window.qgReads.push(job);if(!window.qgHold)window.qgFail?job.fail():job.release();});},
+   guestCandidates:async()=>adventureHeld&&!window.qgAdventureReady?[]:[{},{}],
+   importGuestSessions:()=>new Promise((resolve,reject)=>window.qgImports.push({id:window.state.user.id,release:()=>resolve(2),fail:()=>reject(Error('Unavailable'))})),
+   setCadenceTarget:n=>window.qgSettings.push({id:window.state.user.id,n}),togglePause:week=>{window.qgSettings.push({id:window.state.user.id,week});return true;}};
+  // La page relit aussi l'aventure d'elle-même, 150 ms après l'ouverture : chaque demande en attente reçoit sa réponse, pas seulement la dernière.
+  const attentes=[];
+  window.TitanAdventure.refresh=()=>!adventureHeld||window.qgAdventureReady?Promise.resolve():new Promise(resolve=>{attentes.push(resolve);window.qgAdventureRelease=()=>{window.qgAdventureReady=true;attentes.splice(0).forEach(repondre=>repondre());};});
+  window.TitanUI.message=notice=>window.qgNotices.push(notice);
+  window.qgSwitch=(id=B)=>{window.titanAccountTransition={active:true,owner:id,epoch:(window.titanAccountTransition?.epoch||0)+1};window.dispatchEvent(new Event('titan:account-changing'));window.state.user.id=id;window.state.user.name=id===A?'Compte A':'Compte B';window.titanAccountTransition.active=false;window.dispatchEvent(new Event('titan:account-changed'));};
+ },{A,B,held,adventureHeld});
+ await page.addScriptTag({path:ROOT+'/js/app/accueil.js'});
+ if(adventureHeld){await page.waitForFunction(()=>Boolean(window.qgAdventureRelease));return f;}
+ await page.waitForFunction(()=>window.qgReads.length>0);
+ if(!held)await page.getByText('Objectif privé A',{exact:true}).first().waitFor();
+ return f;
+}
+async function visibleGoal(page,label){await page.getByText('Objectif privé '+label,{exact:true}).first().waitFor();}
+async function settle(page){await page.evaluate(()=>new Promise(requestAnimationFrame));}
+
+test('ACC-01 : une saisie commencée est la seule proposition, et elle est celle du compte ouvert', async () => {
+ const {page,context,errors}=await fixture();try{
+  await page.evaluate(()=>{
+   localStorage.setItem(`titan_seance_draft_v3:${window.qgA}`,JSON.stringify({sport:'yoga',durM:'25',updatedAt:Date.now()}));
+   window.dispatchEvent(new Event('titan:history-updated'));
+  });
+  const reprendre=page.locator('[data-reprendre="brouillon"]');await reprendre.waitFor();
+  assert.equal(await page.locator('#qg .bt.s').count(),1,'un seul bouton citron');
+  assert.equal(await reprendre.getAttribute('href'),'/training?sport=yoga');
+  await page.evaluate(()=>window.qgSwitch());
+  await visibleGoal(page,'B');
+  assert.equal(await reprendre.count(),0,'la saisie de A ne se propose pas à B');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('Un visiteur reprend sa saisie avec ses mesures', async () => {
+ const {page,context,errors}=await newPage();try{
+  await page.goto(BASE+'/training?sport=yoga');
+  await page.locator('[data-k="durM"]').fill('25');
+  await page.waitForFunction(()=>{
+   const id=window.state?.user?.id;
+   return id?.startsWith('guest_') && JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${id}`))?.durM==='25';
+  });
+  await page.goto(BASE+'/aujourdhui');
+  await page.getByRole('link',{name:'Reprendre'}).click();
+  await page.getByText(/Séance commencée/).waitFor();
+  assert.equal(await page.locator('[data-k="durM"]').inputValue(),'25');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('ACC-21 : une séance refusée se dit dans le bandeau, une seule fois, avec un chemin pour la corriger', async () => {
+ const {page,context,errors}=await fixture();try{
+  assert.equal(await page.locator('[data-bandeau]').count(),0,'aucun message quand tout est à jour');
+  await page.evaluate(()=>{
+   window.TitanQueue={...(window.TitanQueue||{}),list:()=>[{status:'error',reason:'Mesures invalides',ownerId:window.state.user.id}]};
+   window.TitanData.pending=()=>[{status:'error',reason:'Mesures invalides',ownerId:window.state.user.id}];
+   window.dispatchEvent(new Event('titan:pending-changed'));
+  });
+  const bandeau=page.locator('[data-bandeau]');await bandeau.waitFor();
+  assert.equal(await bandeau.count(),1);
+  assert.match((await bandeau.textContent()).replace(/\s/g,' '),/à corriger/);
+  assert.equal(await bandeau.getByRole('link',{name:'Voir'}).getAttribute('href'),'/reglages#envois');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('Accueil, compte : account change clears private goals before the new read completes',async()=>{
+ for(const width of [360,1280]){
+  const {page,context,errors}=await fixture({width});try{
+   await page.evaluate(()=>{window.qgHold=true;window.qgSwitch();});
+   assert.doesNotMatch(await page.locator('#qg').textContent(),/Objectif privé A/);
+   await page.waitForFunction(()=>window.qgReads.some(r=>r.id===window.qgB));
+   await page.evaluate(()=>window.qgReads.filter(r=>r.id===window.qgB).at(-1).release());await visibleGoal(page,'B');
+   assert.doesNotMatch(await page.locator('#qg').textContent(),/Objectif privé A/);assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ }
+});
+test('Accueil, compte : a late old-account read cannot replace the new goals',async()=>{
+ const {page,context,errors}=await fixture({held:true});try{
+  await page.evaluate(()=>{window.qgHold=false;window.qgSwitch();});await visibleGoal(page,'B');
+  await page.evaluate(()=>window.qgReads[0].release());await settle(page);
+  assert.doesNotMatch(await page.locator('#qg').textContent(),/Objectif privé A/);await visibleGoal(page,'B');assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : A to B to A rejects the original epoch read',async()=>{
+ const {page,context,errors}=await fixture({held:true});try{
+  await page.evaluate(()=>{window.qgSwitch();window.qgHold=false;window.qgSwitch(window.qgA);});await visibleGoal(page,'A');
+  await page.evaluate(()=>{window.qgGoal=()=>({id:'old',title:'OLD EPOCH',metric:'sessions',target:5,start_date:'2026-01-01',end_date:'2030-12-31'});window.qgReads[0].release();});await settle(page);
+  assert.doesNotMatch(await page.locator('#qg').textContent(),/OLD EPOCH/);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : an open cadence sheet closes on account transition',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-cadence]').click();await page.getByRole('dialog',{name:'Ta semaine'}).waitFor();
+  await page.evaluate(()=>{window.qgDetached=document.querySelector('dialog [data-choix="4"]');window.qgSwitch();});
+  assert.equal(await page.locator('dialog[open]').count(),0);
+  await page.evaluate(()=>window.qgDetached.click());assert.deepEqual(await page.evaluate(()=>window.qgSettings),[]);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : silent owner mismatch blocks a cadence action',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-cadence]').click();
+  await page.evaluate(()=>{window.state.user.id=window.qgB;document.querySelector('dialog [data-semaine-pause]').click();});
+  assert.deepEqual(await page.evaluate(()=>window.qgSettings),[]);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : current cadence and pause retain their settings contract',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-cadence]').click();await page.locator('dialog [data-choix="4"]').click();await page.locator('dialog [data-semaine-pause]').click();
+  const calls=await page.evaluate(()=>window.qgSettings);assert.equal(calls[0].id,A);assert.equal(calls[0].n,4);assert.equal(calls[1].id,A);assert.match(calls[1].week,/^\d{4}-\d{2}-\d{2}$/);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : history reads are refreshed beyond the first event',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.evaluate(()=>window.dispatchEvent(new Event('titan:history-updated')));
+  await page.waitForFunction(()=>window.qgReads.length===2);
+  await page.evaluate(()=>window.dispatchEvent(new Event('titan:history-updated')));
+  await page.waitForFunction(()=>window.qgReads.length===3);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : latest history read wins in the same account',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.evaluate(()=>{window.qgHold=true;window.dispatchEvent(new Event('titan:history-updated'));window.dispatchEvent(new Event('titan:history-updated'));});
+  await page.waitForFunction(()=>window.qgReads.length===3);
+  await page.evaluate(()=>window.qgReads[2].release());await visibleGoal(page,'A');
+  await page.evaluate(()=>{window.qgGoal=()=>({id:'old',title:'STALE READ',metric:'sessions',target:5,start_date:'2026-01-01',end_date:'2030-12-31'});window.qgReads[1].release();});await settle(page);
+  assert.doesNotMatch(await page.locator('#qg').textContent(),/STALE READ/);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : pending import survives rerender without a second invocation',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-reunir]').click();await page.evaluate(()=>window.dispatchEvent(new Event('titan:pending-changed')));await settle(page);
+  assert.equal(await page.locator('[data-reunir]').isDisabled(),true);
+  await page.evaluate(()=>document.querySelector('[data-reunir]').click());
+  assert.equal(await page.evaluate(()=>window.qgImports.length),1);
+  await page.evaluate(()=>window.qgImports[0].release());await settle(page);
+  assert.equal(await page.locator('[data-reunir]').count(),0);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+for(const mode of ['release','fail'])test(`Accueil, compte : old import ${mode} has no feedback under the new account`,async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-reunir]').click();await page.evaluate(()=>window.qgSwitch());await visibleGoal(page,'B');
+  await page.locator('[data-reunir]').click();
+  await page.evaluate(mode=>window.qgImports[0][mode](),mode);await settle(page);
+  assert.deepEqual(await page.evaluate(()=>window.qgNotices),[]);assert.equal(await page.locator('[data-reunir]').isDisabled(),true);
+  await page.evaluate(()=>window.qgImports[1].release());await settle(page);assert.equal(await page.evaluate(()=>window.qgNotices.length),1);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+test('Accueil, compte : failed current import can be retried explicitly',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.locator('[data-reunir]').click();await page.evaluate(()=>window.qgImports[0].fail());await settle(page);
+  assert.equal(await page.locator('[data-reunir]').isEnabled(),true);assert.equal(await page.evaluate(()=>window.qgNotices.length),1);
+  await page.locator('[data-reunir]').click();assert.equal(await page.evaluate(()=>window.qgImports.length),2);assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('Accueil, compte : les séances sans compte se lisent après les règles de l’aventure',async()=>{
+ const {page,context,errors}=await fixture({adventureHeld:true});try{
+  await visibleGoal(page,'A');
+  assert.equal(await page.locator('[data-reunir]').count(),0,'l\'objectif n\'attend pas l\'aventure ; les séances à réunir, si');
+  await page.evaluate(()=>window.qgAdventureRelease());
+  await page.locator('[data-reunir]').waitFor();assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('Accueil, compte : failed reads settle without leaking old goals and a later event retries',async()=>{
+ const {page,context,errors}=await fixture();try{
+  await page.evaluate(()=>{window.qgFail=true;window.dispatchEvent(new Event('titan:history-updated'));});
+  await page.waitForFunction(()=>window.qgReads.length===2);await settle(page);
+  assert.doesNotMatch(await page.locator('#qg').textContent(),/Objectif privé A/);
+  await page.evaluate(()=>{window.qgFail=false;window.dispatchEvent(new Event('titan:history-updated'));});await visibleGoal(page,'A');assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});
+
+test('Une lecture de fond garde les mêmes éléments et le clavier où il était, même quand son bloc est redessiné',async()=>{
+ const {page,context,errors}=await fixture({width:1280});try{
+  await page.evaluate(()=>{window.qgStables=[...document.querySelectorAll('#qg [data-partie]')].map(e=>e.firstElementChild);document.querySelector('[data-objectif]').focus();});
+  for(const ev of ['titan:pending-changed','titan:adventure-updated','titan:flags-updated'])await page.evaluate(e=>window.dispatchEvent(new Event(e)),ev);
+  await settle(page);await settle(page);
+  assert.equal(await page.evaluate(()=>[...document.querySelectorAll('#qg [data-partie]')].every((e,i)=>e.firstElementChild===window.qgStables[i])),true);
+  await page.evaluate(()=>{window.state.history=[{id:'s9',client_event_id:'s9',sport:'yoga',date:new Date().toISOString(),val:30,unit:'min',details:{duration:30}},...window.state.history];window.dispatchEvent(new Event('titan:history-updated'));});
+  await page.waitForFunction(()=>window.qgReads.length>=2);await settle(page);await settle(page);
+  assert.match(await page.evaluate(()=>document.activeElement.dataset.objectif||''),/^goal-/,'la rangée a changé, le clavier est resté sur elle');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+});

@@ -70,3 +70,25 @@ test('sports catalogue version: a missing server function costs one request per 
   answer = { data: [], error: null };
   assert.equal(await h.w.titanReadSportsCatalogVersion(), '', 'an unexpected shape means "read the table"');
 });
+
+test('the shared data never reads the monsters of the first game: no screen shows them', async () => {
+  for (const pathname of ['/boutique', '/adventure', '/admin', '/aujourdhui']) {
+    const h = harness(), asked = [], rows = {
+      talents: [{ id: 't1', name: 'Souffle' }], sports: [{ id: 'running', label: 'Course' }], achievements_config: [{ id: 'dist_1', title: 'Dix', target_value: 10 }],
+      global_config: [], user_achievements: [{ achievement_id: 'dist_1' }], shop_items: [{ id: 's1', name: 'Cape' }], shop_history: [{ item_id: 's1', purchased_at: 'hier' }], social_challenges: [{ id: 'c1' }],
+    };
+    Object.assign(h.w, { location: { pathname }, CACHE_KEY: 'cache', CustomEvent: class {}, setTimeout: () => 0, dispatchEvent() {}, state: { user: { id: 'a' } } });
+    h.w.titanClient.from = (table) => { asked.push(table); const q = { then: (ok, ko) => Promise.resolve({ data: rows[table] ?? null, error: null }).then(ok, ko) }; for (const m of ['select', 'eq', 'or', 'order']) q[m] = () => q; return q; };
+    await h.w.loadServerData();
+    assert.deepEqual(asked.filter((t) => ['mobs', 'bosses', 'creatures', 'fun_stats'].includes(t)), [], pathname);
+    // The other tables still land in their own place.
+    const game = pathname !== '/aujourdhui';
+    assert.equal(h.w.SPORTS_CONFIG.running.label, 'Course', pathname);
+    assert.equal(h.w.ACHIEVEMENTS_DB[0].title, 'Dix', pathname);
+    assert.equal(h.w.ACTIVE_CHALLENGES[0].id, 'c1', pathname);
+    assert.equal(h.w.TALENT_TREE.t1?.name, game ? 'Souffle' : undefined, pathname);
+    assert.equal(h.w.SHOP_DB[0]?.name, game ? 'Cape' : undefined, pathname);
+    assert.equal(h.w.PURCHASE_HISTORY[0]?.item_id, game ? 's1' : undefined, pathname);
+    assert.deepEqual(Object.keys(JSON.parse(h.w.localStorage.getItem('cache')).data).filter((k) => /mobs|bosses|creatures|funStats/.test(k)), [], pathname);
+  }
+});

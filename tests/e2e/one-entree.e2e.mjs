@@ -37,10 +37,11 @@ test("the navigation is drawn without shell.js, from what the device remembers, 
     const tabs = page.locator(".asc-tabbar a");
     await tabs.first().waitFor();
     assert.equal(await tabs.count(), 5);
-    assert.equal(await page.locator('.asc-tabbar a[aria-current="page"]').getAttribute("href"), "/journal");
-    assert.match(await page.locator(".asc-topbar .asc-me").innerText(), /NIV 14/);
-    assert.equal(await page.locator(".asc-rail-foot strong").textContent(), "Camille R.");
-    assert.equal(await page.locator(".asc-rail-foot .asc-nav-crest").getAttribute("src"), "/assets/ranks/gardien-256.webp");
+    assert.equal(await page.locator(".asc-tabbar a[aria-current]").getAttribute("href"), "/journal");
+    assert.match(await page.locator(".asc-topbar .coq-portrait img").getAttribute("src"), /\/ranger-s\.webp$/);
+    assert.equal(await page.locator(".asc-rail-foot .coq-nom").textContent(), "Camille R.");
+    // DES-13: the crest belongs to the Carnet and the Profil, never to the navigation.
+    assert.equal(await page.locator('.asc-rail img[src*="/ranks/"], .asc-topbar img[src*="/ranks/"]').count(), 0);
   } finally { await context.close(); }
 });
 
@@ -48,21 +49,20 @@ test("a first visit draws the visitor's navigation; the tab bar ends the documen
   const { page, context } = await open("/aujourdhui", { width: 1440, height: 900 });
   try {
     await page.waitForFunction(() => window.titanShell && document.readyState === "complete");
-    assert.equal(await page.locator(".asc-rail-foot strong").textContent(), "Découverte");
-    assert.equal(await page.locator(".asc-rail-foot .asc-nav-crest").count(), 0);
+    assert.equal(await page.locator(".asc-rail-foot .coq-nom").textContent(), "Découverte");
     await page.waitForFunction(() => document.querySelector(".asc-tabbar")?.dataset.placed === "1");
     assert.equal(await page.evaluate(() => { const order = [...document.body.children].filter(el => el.matches("main, .asc-tabbar")).map(el => el.tagName); return order.join(">"); }), "MAIN>NAV");
     assert.equal(await page.locator(".asc-rail, .asc-topbar, .asc-tabbar").count(), 3);
   } finally { await context.close(); }
 });
 
-test("the pages of Progrès and Séance are links in the page itself, the current one marked, scripts or not", async () => {
-  for (const [path, count] of [["/journal", 5], ["/records", 5], ["/prevoir", 2]]) {
+test("the three views of Progrès are links in the page itself, the current one marked, scripts or not", async () => {
+  for (const [path, count] of [["/journal", 3], ["/stats", 3], ["/records", 3]]) {
     const { page, context } = await open(path, { js: false });
     try {
-      const links = page.locator("nav[data-subnav] a");
+      const links = page.locator(".asc-page-head nav.asc-subnav a");
       assert.equal(await links.count(), count, path);
-      assert.equal(await page.locator('nav[data-subnav] a[aria-current="page"]').getAttribute("href"), path);
+      assert.equal(await page.locator('.asc-page-head nav.asc-subnav a[aria-current="page"]').getAttribute("href"), path);
     } finally { await context.close(); }
   }
 });
@@ -75,14 +75,13 @@ test("TITAN's own « Animations réduites » is on the document before the shell
   } finally { await context.close(); }
 });
 
-test("QG: the rank is a plate with its crest; nothing leaves a 320 px screen", async () => {
+test("Accueil : ni grade ni écusson, le portrait mène au Profil ; rien ne sort d'un écran de 320 px", async () => {
   const { page, context } = await open("/aujourdhui", { width: 320, height: 700 });
   try {
-    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && document.querySelector(".qg-ascent"));
-    const crest = page.locator(".qg-ascent .qg-crest .crest");
-    await crest.waitFor();
-    assert.ok((await crest.boundingBox()).width >= 48);
-    assert.match(await page.locator("#qg-ascent").textContent(), /Niveau 1/);
+    await page.waitForFunction(() => window.TitanAdventure?.status === "ready" && window.state?.user && document.querySelector('#qg[aria-busy="false"]'));
+    assert.equal(await page.locator('main .crest, main img[src*="/ranks/"]').count(), 0);
+    assert.doesNotMatch(await page.locator("main").innerText(), /Niveau|XP/);
+    assert.equal(await page.locator('.asc-topbar a[href="/profile"]').isVisible(), true);
     assert.ok(await overflow(page) <= 0);
   } finally { await context.close(); }
 });
@@ -91,16 +90,15 @@ test("onboarding and sign-in open on the valley, usable at 320 px and on a wide 
   for (const [width, height] of [[320, 640], [1440, 900]]) {
     const ob = await open("/onboarding", { width, height });
     try {
-      // B2 SIM-03: the first screen opens on the session itself; the four steps are one touch away.
-      await ob.page.locator(".ob-start [data-customize]").click();
-      await ob.page.locator(".ob-steps[role=progressbar]").waitFor();
-      assert.ok(await ob.page.evaluate(async () => { const img = document.querySelector(".ob-art > img"); await img.decode().catch(() => {}); return img.naturalWidth > 0; }));
+      // L9 (ENT-03) : la vallée est l'image de fond de la page ; les neuf sports se touchent dessous, ou à côté sur ordinateur.
+      await ob.page.locator(".ob-start").waitFor();
+      const valley = await ob.page.evaluate(() => getComputedStyle(document.querySelector(".auth-image")).backgroundImage.match(/valley[\w-]*\.webp/)?.[0]);
+      assert.equal(valley, width >= 1000 ? "valley.webp" : "valley-xs.webp");
+      assert.equal(await ob.page.evaluate(async (f) => (await fetch("/assets/renaissance/" + f)).ok, valley), true);
       assert.ok(await overflow(ob.page) <= 0, `onboarding ${width}`);
-      assert.equal(await ob.page.locator(".ob-art-copy").isVisible(), width >= 960);
-      // The first step is still fully operable on the painting: a sport can be chosen and the flow goes on.
-      await ob.page.locator(".ob-body button, .ob-body [role=option], .ob-body .seance-chip").first().click();
-      await ob.page.locator(".ob-nav [data-next]").click();
-      await ob.page.waitForFunction(() => document.querySelector(".ob-steps")?.getAttribute("aria-valuenow") === "2");
+      const art = await ob.page.locator(".auth-image").boundingBox(), sports = await ob.page.locator(".entree-sports").boundingBox();
+      assert.ok(width >= 1000 ? sports.x >= art.x + art.width : sports.y >= art.y + art.height, "the painting never covers the sports");
+      await Promise.all([ob.page.waitForURL("**/training?sport=*"), ob.page.locator(".entree-sports a").first().click()]);
     } finally { await ob.context.close(); }
     const auth = await open("/login", { width, height });
     try {

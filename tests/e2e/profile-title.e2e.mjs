@@ -66,55 +66,8 @@ async function profilePage({ holdTitle = false } = {}) {
     window.TitanAdventure = { snapshot, status: "ready", refresh: async () => snapshot };
     dispatchEvent(new CustomEvent("titan:history-updated"));
   }, { owner: OWNER, holdTitle });
-  await page.locator('[data-profile-group="identity"] > summary').click();
-  await page.locator('[data-profile-group="account"] > summary').click();
   return f;
 }
-
-test('an earned insignia or expedition title can be worn, shown on the profile and taken off', async () => {
-  const { page, context, errors } = await profilePage();
-  try {
-    const plus = page.locator('#profil a').filter({has:page.locator('.asc-row-title', {hasText:/^TITAN\+$/})});
-    assert.equal(await plus.getAttribute('href'), '/titan-plus', 'inactive TITAN+ opens the coming-soon page');
-    assert.doesNotMatch(await plus.textContent(), /campagnes/);
-    const block = page.locator('[data-title-block]');
-    await block.waitFor();
-    assert.ok(await page.locator('#profil a[href="/service"]').count() >= 1, 'Assistance is reachable from the profile settings (UX12)');
-    assert.match(await block.locator('[data-worn-title]').innerText(), /Aucun titre porté/);
-    const buttons = block.locator('[data-wear-title]:not([data-wear-title=""])');
-    assert.equal(await buttons.count(), 2, 'one insignia and one expedition title');
-    await block.locator('[data-wear-title="exp:automne-2026"]').click();
-    await page.waitForFunction(() => document.querySelector('[data-pf-title]')?.textContent.includes('Passe-brume'));
-    assert.deepEqual(await page.evaluate(() => window.titanSetCalls), ['exp:automne-2026']);
-    assert.equal(await block.locator('[data-wear-title="exp:automne-2026"]').getAttribute('aria-pressed'), 'true');
-    await block.locator('[data-wear-title="chapter:aube:1"]').click();
-    await page.waitForFunction(() => window.titanWornKey === 'chapter:aube:1');
-    assert.match(await page.locator('[data-pf-title]').innerText(), /\S/);
-    await block.locator('[data-wear-title=""]').click();
-    await page.waitForFunction(() => window.titanWornKey === null);
-    assert.equal(await page.locator('[data-pf-title]').count(), 0);
-    assert.match(await block.locator('[data-worn-title]').innerText(), /Aucun titre porté/);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test('a refusal from the server never changes the worn title nor the profile', async () => {
-  const { page, context, errors } = await profilePage();
-  try {
-    await page.locator('[data-title-block]').waitFor();
-    // The server refuses an insignia that is not earned: the profile keeps its state and says so.
-    // The button is injected by the test, so a redraw of the profile (a late load) removes it for good, unlike a real one that is
-    // drawn again: inject it again until the click lands (it failed in CI with "element was detached from the DOM").
-    for (let attempt = 0; attempt < 5; attempt++) {
-      await page.evaluate(() => { if (!document.querySelector('[data-wear-title="chapter:aube:2"]')) document.querySelector('[data-title-block] ul').insertAdjacentHTML('beforeend', '<li><button type="button" data-wear-title="chapter:aube:2">x</button></li>'); });
-      try { await page.locator('[data-wear-title="chapter:aube:2"]').click({ timeout: 2000 }); break; } catch (error) { if (attempt === 4) throw error; }
-    }
-    await page.waitForFunction(() => window.titanSetCalls.includes('chapter:aube:2'));
-    assert.equal(await page.evaluate(() => window.titanWornKey), null);
-    assert.equal(await page.locator('[data-pf-title]').count(), 0);
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
 
 test('a silent SDK session rollover during the worn-title read discards the private title', async () => {
   const { page, context, errors } = await profilePage({ holdTitle: true });
@@ -125,31 +78,9 @@ test('a silent SDK session rollover during the worn-title read discards the priv
       window.titanReleaseTitle();
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
-    assert.equal(await page.locator('[data-pf-title]').count(), 0, 'the old account title cannot render under the new SDK session');
-    assert.equal(await page.locator('[data-title-block]').count(), 0, 'no title picker for an obsolete session');
-    assert.deepEqual(errors, []);
-  } finally { await context.close(); }
-});
-
-test('an ultra-distance session shows its endurance souvenirs in the Collection, decorative only', async () => {
-  const { page, context, errors } = await profilePage();
-  try {
-    await page.locator('[data-title-block]').waitFor();
-    assert.equal(await page.locator('[data-endurance-block]').count(), 0, 'nothing before a long effort');
-    await page.evaluate(() => {
-      window.state.history = [{ id: 'long-1', client_event_id: 'long-1', sport: 'cycling', unit: 'km', val: 320, xp: 1800, date: new Date(Date.now() - 86400000).toISOString(), syncStatus: 'confirmed', details: { duration: 1200, elevation: 4200, serverReward: true } }];
-      dispatchEvent(new CustomEvent('titan:history-updated'));
-    });
-    const block = page.locator('[data-endurance-block]');
-    await block.waitFor();
-    const text = await block.innerText();
-    assert.match(text, /Ultra : 300 km/);
-    assert.match(text, /3 000 m de dénivelé/);
-    assert.match(text, /sans XP en plus/);
-    assert.equal(await block.locator('[data-endurance="endurance:distance:300"]').count(), 1);
-    await block.locator('[data-endurance-card]').click();
-    await page.getByRole('dialog', { name: 'Image à partager', exact: true }).waitFor();
-    await page.waitForFunction(() => document.querySelector('.cd-preview img')?.src.startsWith('data:image/png'));
+    assert.doesNotMatch(await page.locator('.pf-moi').innerText(), /Passe-brume/, 'the old account title cannot render under the new SDK session');
+    assert.equal(await page.evaluate(() => window.TitanProfilServeur.etat().porte?.key ?? null), null, 'nothing of it is kept');
+    assert.equal(await page.locator('[data-titre]').count(), 0, 'no title picker for an obsolete session');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

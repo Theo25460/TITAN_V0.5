@@ -16,7 +16,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 |---|---|
 | Identifiant et clé | `fr.titanapp.app`, même clé d'envoi que la TWA (empreinte SHA-256 `8E:35:9E:DE:…:20:5C`) : Play verra une mise à jour, pas une nouvelle application |
 | Numéro de version | Registre : `1301` (1.2.1) distribué en test fermé ; `1302`, `1303` (deux fois), `1304` (1.3.2, 17/11) signés mais non distribués — à confirmer dans l'explorateur d'App Bundles. Dernier code signé : `mobile/docs/last-version-code.txt`. Un build `upload` **refuse** un `version_code` vide ou inférieur ou égal, et un `version_name` vide ou `1.0.0` |
-| Secrets GitHub | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` sont créés : le build signé avec la vraie clé a déjà réussi (artefact `titan-android-1011-upload`) et le workflow **refuse** une clé dont l'empreinte n'est pas la bonne |
+| Secrets GitHub | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` sont créés : le build signé avec la vraie clé a déjà réussi (artefact `titan-android-1011-upload`). Ils passent dans l'environnement `play-upload` (`docs/GITHUB_PROTECTIONS.md`) : chaque signature attend l'accord du propriétaire. Le workflow **refuse** une clé dont l'empreinte n'est pas la bonne |
 | Contrôles du paquet | identifiant, `versionCode`, cible API ≥ 36, permissions en liste fermée, Play Billing 9.1.0 unique, `AD_ID` présent avec annonces et absent sans, signature de l'APK **et de l'AAB** par la clé d'envoi, adresse Supabase de production, aucun trafic en clair ; l'AAB signé n'est publié que si le parcours émulateur a réussi (job « AAB signé pour Play ») |
 | Visuels | 6 captures 1080 × 2160 dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
 
@@ -42,23 +42,11 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 ## 3. Fiche de l'application
 
-Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'application). **La version 2.0.0 est construite avec `ads=live` : ne jamais écrire « sans publicité » dans la fiche** (la phrase n'était vraie que pour la version 1.4.0, `ads=off`). « Gratuit » reste vrai : les offres TITAN+, Coach et Coach Ultra sont facultatives et Play affiche « Achats intégrés » :
-
-- **Nom** (30 max) : `TITAN — Ton sport réel` (22)
-- **Description courte** (80 max) : `Ton sport réel devient une progression qui dure. Journal multisport gratuit.` (76)
-- **Description longue** :
-
-  > TITAN transforme ton sport réel en progression. Tu fais du sport, TITAN le comprend et le met en valeur.
-  >
-  > • Enregistre une séance en moins d'une minute, même sans réseau : course, vélo, natation, musculation, escalade… plus de 260 sports.
-  > • Comprends ta progression : ta semaine, tes records, ta maîtrise de chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
-  > • Vis une aventure : tes jours actifs allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
-  > • Fixe tes objectifs, planifie ta semaine, importe tes traces GPX.
-  > • Personnalise ton personnage avec des cosmétiques gagnés avec tes séances. Rien ne s'achète avec de l'argent.
-  > • Défie tes amis, rejoins une guilde, partage un moment si tu le veux. Tu choisis ce qui est visible.
-  >
-  > Gratuit. La version gratuite affiche des publicités, jamais pendant une séance ; l'abonnement facultatif TITAN+ les retire. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
-
+- **Nom, description courte, description longue** : [`store/play-store.fr.md`](store/play-store.fr.md), la seule fiche française du dépôt.
+  Anglais et allemand, à relire avant de les coller : [`store/play-store.en.md`](store/play-store.en.md) et
+  [`store/play-store.de.md`](store/play-store.de.md). Contrôle : `node mobile/docs/store/check-store-limits.mjs`.
+- **La version publiée est construite avec `ads=live` : ne jamais écrire « sans publicité » dans la fiche.** Les offres TITAN+, Coach et Coach
+  Ultra sont facultatives et Play affiche « Achats intégrés ».
 - **Catégorie** : Santé et remise en forme.
 - **E-mail de contact public** : celui de ton choix (le site utilise `titanteam.app@gmail.com`). Site : `https://titan-app.fr`.
 - **Politique de confidentialité** : `https://titan-app.fr/legal_privacy` (publique, sans connexion).
@@ -73,10 +61,10 @@ Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'applicati
 | Identifiant publicitaire | **Non** avec `ads=off` (permission `AD_ID` absente du paquet) ; **Oui** (finalité publicité) avec `ads=live` | la réponse doit suivre le manifeste du build envoyé (`permissions.txt` de l'artefact) |
 | Achats intégrés / abonnements | **Oui** avec `billing=true` (`titan01`, `titan02`, `titan03`) | la feuille de paiement ne s'ouvre qu'après le feu vert du serveur (`GET play-billing` = 204) ; sans `PLAY_BILLING_ENABLED=true` sur Netlify, aucun achat n'est possible |
 | Accès à l'application | Compte nécessaire. **Fournis un compte de test** | crée un compte dédié (pas un vrai) sur titan-app.fr, confirme son e-mail, finis son accueil, et saisis l'identifiant et le mot de passe dans le formulaire |
-| Public cible | **à décider** : 13+ ou 18+ ; éviter « moins de 13 ans » | fonctions sociales entre amis, pseudos, messages de guilde |
-| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages de guilde) ; violence, sexe, jeux d'argent, substances : non | blocage et signalement existent côté serveur |
-| Application de santé | Suivi de forme physique ; pas un dispositif médical, aucun conseil médical **(à vérifier dans la console : le formulaire « Applications de santé »)** | le texte de l'application le dit dans la charge d'entraînement |
-| Suppression de compte | Dans l'application : Profil › Compte et sécurité › Supprimer. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
+| Public cible | **13-15, 16-17 et 18 et plus** ; aucune tranche sous 13 ans (décision du 26/12/2026 : 13 ans au minimum, comme les conditions d'utilisation) | l'inscription demande la tranche d'âge et refuse les moins de 13 ans ; aucune publicité n'est demandée sans une déclaration de 15 ans ou plus |
+| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | « Signaler » et « Bloquer » sont à côté de chaque contenu ; un signalement est lu sous 24 heures (règles de la communauté, version 3). **Prérequis : ouvrir les deux drapeaux du § 4 ter**, sinon le bouton renvoie vers les règles et l'e-mail |
+| Application de santé | Activité et forme physique ; pas un dispositif médical, aucun conseil médical **(à vérifier dans la console : le formulaire « Applications de santé »)**. Dire que l'application traite des données de santé : fréquence cardiaque, gêne, check-in | elles demandent un accord à part (écran « Noter des données de santé ? »), retirable dans Réglages › Confidentialité |
+| Suppression de compte | Dans l'application : Profil › Réglages › Supprimer mon compte. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
 
 ### Sécurité des données
 
@@ -87,18 +75,21 @@ Principe : décris ce que l'application collecte ; tout est **chiffré en transi
 | Adresse e-mail | Oui | Non | Oui (compte) | gestion du compte, connexion |
 | Identifiant d'utilisateur | Oui | Non | Oui | compte, fonctions sociales |
 | Nom / pseudo | Oui | Non (visible des amis choisis) | Oui | fonctionnement de l'application |
+| Autres informations personnelles : tranche d'âge déclarée (13-14, ou 15 et plus) | Oui | Non | Oui (création du compte) | gestion du compte, conformité à l'âge minimum |
+| **Informations sur la santé : fréquence cardiaque moyenne, gêne avant et après, check-in (fatigue, énergie, sommeil, motivation)** | Oui | Non : le check-in n'est vu du coach que si la personne le choisit ; la fréquence cardiaque et la gêne ne lui sont jamais envoyées | Non (accord à part, retirable) | fonctionnement de l'application |
 | Informations de forme physique (séances, durées, distances, notes) | Oui | Non | Non | fonctionnement de l'application |
 | **Localisation précise** | **Oui** | Non | Non (seulement si tu utilises le suivi GPS) | fonctionnement de l'application : pendant un enregistrement GPS (permission `ACCESS_FINE_LOCATION`, service de premier plan « localisation »), la trace est envoyée sur le compte (`titan_route_save_v1`, bibliothèque privée « Mes parcours ») ; elle n'est jamais partagée et se supprime une par une ou avec le compte. Corrigé le 15/11/2026 (AUD-02) : l'ancienne ligne « Non » était fausse depuis l'ajout du GPS natif |
 | Santé et remise en forme : pas et séances lus dans Santé Connect | Oui | Non | Non (consentement par source, révocable) | fonctionnement de l'application : import des séances et des pas du jour (`READ_EXERCISE`, `READ_STEPS`) |
-| Messages (guilde) | Oui | Non | Non | fonctionnement de l'application |
+| Messages (équipe) | Oui | Non | Non | fonctionnement de l'application |
 | Photos, contacts, appareil photo, stockage | **Non** | — | — | aucune permission correspondante |
-| Activité dans l'application, journaux d'erreurs | **Non** | — | — | aucune mesure d'audience ni envoi automatique de plantage dans l'application Android |
+| Activité dans l'application | **Non** | — | — | aucune mesure d'audience dans l'application Android |
+| Journaux d'erreurs (« Journaux de plantage ») | **Oui**, dès la première version qui contient « Envoyer un rapport » (mission R6) | Non | Non (la personne touche le bouton) | analyse : version, écran et type d'erreur, comptés sans compte ni identifiant (`private.titan_app_errors`). Aucun envoi automatique |
 | Historique d'achats (jeton d'achat, statut) | **Oui** avec `billing=true` | Non | Oui | gestion de l'abonnement (`functions/play-billing.mjs`, table privée) |
 | Identifiant publicitaire, interactions, diagnostics, position approximative (IP) | **Oui, par le kit AdMob**, seulement avec `ads=live` | **Oui** (Google) | selon le consentement | publicité — reprendre la déclaration type de Google pour son kit (`docs/v131/lot6-textes-juridique.md` § 6) |
 
 Prestataires de traitement à indiquer si le formulaire le demande : Supabase (hébergement des données, région
-`eu-west-1`). Les durées de conservation ne sont **pas fixées** dans le cahier (décision Q-002) : ne rien affirmer de
-précis tant qu'elle n'est pas prise.
+`eu-west-1`). Les durées de conservation sont celles du § 8 de la politique de confidentialité, appliquées chaque jour par
+`20261020030000_retention_purge.sql`.
 
 ## 4 bis. Options du build et déclarations correspondantes
 
@@ -108,6 +99,33 @@ précis tant qu'elle n'est pas prise.
 | `ads=live`, `billing=true` (**release 2.0.0**) | **Oui** | Oui, publicité | Oui | lignes AdMob (identifiant, interactions, diagnostics, position approximative) partagées avec Google |
 | `ads=off`, `billing=false`, `partial_release=true` | Non | Non | Non | — |
 | `ads=test` | **interdit** pour un build `upload` (bannières « Test Ad » chez de vrais utilisateurs) | | | |
+
+## 4 ter. Signalement : ouvrir les deux drapeaux (accord écrit du propriétaire)
+
+Les fonctions sont en production, les deux drapeaux sont fermés. Tant qu'ils le sont, « Signaler » ouvre les règles de la communauté.
+L'ouverture se fait connecté en administrateur, dans le centre de contrôle, rubrique Drapeaux : `content_report_v1` et `guild_report_v1`, à
+100 %. L'appel équivalent est écrit ci-dessous ; il exige une session administrateur, l'éditeur SQL de Supabase le refuse. Avant de les
+ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 24 heures.
+Ce délai s'écrit à un seul endroit, `SIGNALEMENT_HEURES` dans `js/core/accords.js` ; le changer demande de régénérer les pages et de recopier le module.
+
+```sql
+select public.titan_admin_feature_flag_set_v1('content_report_v1', true, 100, null, null, false); -- Moments, défis, équipes, personnes, demandes d'ami
+select public.titan_admin_feature_flag_set_v1('guild_report_v1', true, 100, null, null, false);   -- messages d'équipe
+```
+
+Retour en arrière : les mêmes lignes avec `false, 0`. Contrôle : signaler depuis un compte de recette, puis retrouver le signalement dans la file.
+
+## 4 quater. Statut de commerçant (à déclarer avant le 1er février 2027, viser le 20 janvier)
+
+Avec des abonnements et de la publicité, le compte sera très probablement « commerçant » dans l'Espace économique européen. Le nom, l'adresse,
+le téléphone et l'e-mail déclarés sont alors **affichés sur la fiche**. Il faut donc, dans cet ordre :
+
+1. choisir la structure, une adresse qui n'est pas le domicile et un téléphone dédié (démarche du propriétaire) ;
+2. choisir un médiateur de la consommation ;
+3. remplir `vendeur` et `mediateur` dans `tools/content/etat-commercial.json`, régénérer les pages : les mentions et les conditions les nomment, et
+   « projet étudiant » disparaît tout seul (`tests/etat-commercial.test.mjs`) ;
+4. déclarer les **mêmes** valeurs dans la Play Console, puis relire les conditions avec un juriste : à partir du 1er mars 2027, le vendeur affiché
+   change (onglet « Textes légaux », constat sur Google Play).
 
 ## 5. Test interne (l'étape qui prouve que tout marche)
 

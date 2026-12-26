@@ -108,11 +108,11 @@ function RpgBonusCardLive({ confirmTries = 6, confirmEveryMs = 2000 }: Props) {
       <T variant="small" tone="muted">{t("adventure.bonus.body", { credits: s.bonusCredits })}</T>
       {s.left > 0 ? (
         <>
-          <T variant="caption" tone="faint">{t("adventure.bonus.left", { n: s.left })}</T>
+          <T variant="small" tone="faint">{t("adventure.bonus.left", { n: s.left })}</T>
           <Button small kind="secondary" label={busy ? t("adventure.bonus.loading") : t("adventure.bonus.watch")} loading={busy} disabled={busy} onPress={watch} testID="rpg-bonus-watch" />
         </>
       ) : (
-        <T variant="caption" tone="faint" testID="rpg-bonus-done">{t("adventure.bonus.doneToday")}</T>
+        <T variant="small" tone="faint" testID="rpg-bonus-done">{t("adventure.bonus.doneToday")}</T>
       )}
       {note ? <T variant="small" accessibilityRole="alert" testID="rpg-bonus-note">{note}</T> : null}
     </Card>

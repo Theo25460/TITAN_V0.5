@@ -34,21 +34,24 @@ describe("iOS-only messages", () => {
 describe("screens reachable on iOS pick the iOS wording", () => {
   test.each([
     ["src/screens/settings/DeleteAccountScreen.tsx", "settings.delete.subscriptionIos"],
-    ["src/screens/progress/CareerScreen.tsx", "progress.career.caloriesIos"],
     ["src/screens/settings/TitanPlusScreen.tsx", "settings.plus.iosFree"],
-    ["src/screens/progress/CareerScreen.tsx", "progress.career.stepsDaysIos"],
-    ["src/screens/settings/FonctionsScreen.tsx", "settings.directory.hintIos."],
     ["src/screens/settings/HistoryImportScreen.tsx", "Ios.${code}"],
   ])("%s uses %s on iOS", (file, key) => {
     const src = read(file);
     expect(src).toContain(key);
     expect(src).toMatch(/Platform\.OS === "ios"/);
   });
-  // E3 (C2-P2-7): the dynamic iOS variants (directory hints, import reasons) are not named *Ios at the end of the key.
+  // L3 : Carrière est devenue une période de Statistiques ; les mots de Progrès sont les mêmes sur les deux téléphones et ne nomment aucune plateforme.
+  test.each(["fr", "en", "de"] as const)("%s: Progrès names no store or platform, whatever the phone", (lang) => {
+    const mots = Object.entries(CATALOGS[lang] as Record<string, unknown>).filter(([k]) => k.startsWith("progres."));
+    expect(mots.length).toBeGreaterThan(150);
+    expect(mots.filter(([, v]) => OTHER_PLATFORM.test(JSON.stringify(v))).map(([k]) => k)).toEqual([]);
+  });
+  // E3 (C2-P2-7): the dynamic iOS variants (import reasons) are not named *Ios at the end of the key.
   test.each(["fr", "en", "de"] as const)("%s: dynamic iOS variants name no other store or platform", (lang) => {
     const cat = CATALOGS[lang] as Record<string, unknown>;
-    const keys = Object.keys(cat).filter((k) => /\.(hintIos|reasonIos)\./.test(k));
-    expect(keys.length).toBeGreaterThanOrEqual(2);
+    const keys = Object.keys(cat).filter((k) => /\.reasonIos\./.test(k));
+    expect(keys.length).toBeGreaterThanOrEqual(1);
     expect(keys.filter((k) => OTHER_PLATFORM.test(JSON.stringify(cat[k])))).toEqual([]);
   });
 });

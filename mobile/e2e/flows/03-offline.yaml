@@ -20,22 +20,37 @@ appId: fr.titanapp.app
     timeout: 20000
 - tapOn:
     id: "record-choose-sport"
-- scrollUntilVisible:
-    element:
-      id: "sport-yoga"
-    direction: DOWN
+# L2 (SEA-28): 167 sports, nobody scrolls to « Yoga ». Three letters find it, offline too: the catalogue is in the application.
 - tapOn:
-    id: "sport-yoga"
+    id: "sport-search"
+- inputText: "yog"
+- extendedWaitUntil:
+    visible:
+      id: "sport-result-yoga"
+    timeout: 20000
+- takeScreenshot: 16-recherche-hors-ligne
+- tapOn:
+    id: "sport-result-yoga"
 - waitForAnimationToEnd
 - tapOn:
     id: "duration-m"
 - tapOn:
     id: "duration-m"
 - inputText: "20"
+- assertVisible:
+    id: "duration-m"
+    text: "20"
+# L2 (SEA-05): the note is one of the « + » buttons; its field opens at the first touch, with the focus.
 - scrollUntilVisible:
     element:
-      id: "session-note"
+      id: "add-note"
     direction: DOWN
+- tapOn:
+    id: "add-note"
+- extendedWaitUntil:
+    visible:
+      id: "session-note"
+    timeout: 10000
 # The optional note is typed through adb, which on CI sometimes lands before the field has focus or leaves the text hidden behind the keyboard
 # (seen in several runs). It must not decide whether the OFFLINE SESSION itself works: the server check identifies that session by its sport and
 # counts it exactly once, and reports the note as information. The text is still entered, checked when visible, and photographed for diagnosis.
@@ -56,22 +71,32 @@ appId: fr.titanapp.app
     direction: DOWN
     timeout: 30000
     visibilityPercentage: 100
+- takeScreenshot: 16b-avant-enregistrer
 - tapOn:
     id: "session-save"
+- takeScreenshot: 16c-apres-enregistrer
 - extendedWaitUntil:
-    visible: "Gardée sur ce téléphone"
+    visible: "XP comptée à la prochaine connexion"
     timeout: 30000
 - takeScreenshot: 16-hors-ligne-garde
 - tapOn:
     id: "result-done"
 - stopApp
 - launchApp
+# L'Accueil garde la séance et dit où elle est ; l'onglet Progrès compte ce qui attend, à voix haute aussi.
 - extendedWaitUntil:
-    visible: ".*en attente d’envoi.*"
+    visible: ".*séance en attente"
     timeout: 30000
+- assertVisible: "Yoga.*"
+- assertVisible: "(.*, )?(Sur cet appareil|En attente)"
 - takeScreenshot: 17-relance-en-attente
 - setAirplaneMode: disabled
+# Envoyée : plus rien n'attend, et la séance est toujours là.
 - extendedWaitUntil:
-    notVisible: ".*en attente d’envoi.*"
+    notVisible: ".*séance en attente"
     timeout: 90000
+- extendedWaitUntil:
+    notVisible: "(.*, )?(Sur cet appareil|En attente|Envoi…)"
+    timeout: 30000
+- assertVisible: "Yoga.*"
 - takeScreenshot: 18-synchronise

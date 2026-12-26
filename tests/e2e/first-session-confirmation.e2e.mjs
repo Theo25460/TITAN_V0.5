@@ -59,22 +59,22 @@ for(const width of [360,1280])for(const held of [false,true]){
    await page.locator('[data-k="distance"]').fill('5');
    await page.locator('[data-k="durM"]').fill('30');
    await page.locator('[data-act="save"]').click();
-   const recap=page.locator('dialog.moment-sheet[open]');await recap.waitFor();
+   const recap=page.locator('[data-test="resultat"][open]');await recap.waitFor();
    await page.waitForFunction(()=>window.TitanQueue.list().length===1);
-   assert.match(await recap.locator('.moment-reward').innerText(),/Confirmation du serveur en cours/);
-   assert.doesNotMatch(await recap.locator('.moment-xp').innerText(),/XP/);
-   assert.match(await recap.locator('.moment-metrics').innerText(),/5\s*km/);
-   assert.match(await recap.locator('.moment-metrics').innerText(),/30/);
+   assert.match(await recap.locator('[data-xp]').innerText(),/XP\sà\sconfirmer/);
+   assert.doesNotMatch(await recap.innerText(),/\+\s*\d/);
+   assert.match(await recap.locator('[data-mesure]').innerText(),/5\s*km/);
+   assert.match(await recap.locator('.resultat-mesures').innerText(),/30/);
    assert.deepEqual(await page.evaluate(()=>({xp:window.state.user.xp,credits:window.state.user.credits})),{xp:7,credits:5},'no provisional reward');
    release();
    await page.waitForFunction(()=>window.state.history[0]?.syncStatus==='confirmed'&&window.TitanQueue.list().length===0);
-   await page.waitForFunction(()=>!document.querySelector('.moment-reward')?.textContent.includes('Confirmation du serveur en cours'));
+   await recap.locator('[data-xp="attente"]').waitFor({state:'detached'});
    await page.waitForFunction(expected=>window.titanGetProgressionSnapshot()?.xp===expected.xp_after,receipt);
-   assert.match(await recap.locator('.moment-xp').innerText(),held?/Récompense en vérification/:/\+300 XP/);
+   assert.match(await recap.locator('[data-xp]').innerText(),held?/300\sXP\sen\svérification/:/\+300\sXP/);
    assert.equal(await recap.evaluate(dialog => {
-    const metrics = dialog.querySelector('.moment-metrics');
-    const reward = dialog.querySelector('.moment-reward');
-    const next = dialog.querySelector('.moment-actions');
+    const metrics = dialog.querySelector('[data-mesure]');
+    const reward = dialog.querySelector('[data-xp]');
+    const next = dialog.querySelector('[data-resultat="terminer"]');
     return Boolean(metrics.compareDocumentPosition(reward) & Node.DOCUMENT_POSITION_FOLLOWING)
       && Boolean(reward.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING);
    }), true);
@@ -86,9 +86,9 @@ for(const width of [360,1280])for(const held of [false,true]){
    assert.equal(durable.logs[0].details.serverReward.reward_held,held);
    assert.equal(durable.xp,receipt.xp_after);assert.equal(durable.credits,receipt.credits_after);
    if(held){
-    assert.match(await recap.locator('.moment-reward').innerText(),/300 XP et 30 crédits/);
-    assert.doesNotMatch(await recap.locator('.moment-xp').innerText(),/\+0 XP|\+300 XP/);
-   }else assert.match(await recap.locator('.moment-reward').innerText(),/Confirmée par le serveur/);
+    assert.match(await recap.locator('[data-xp="verification"]').innerText(),/2[34]\sh\sau\splus/);
+    assert.doesNotMatch(await recap.innerText(),/\+0\sXP|\+300\sXP/);
+   }else assert.equal(await recap.locator('[data-xp="confirmee"]').count(),1);
    assert.equal(await page.locator('dialog[open]').count(),1,'one recap, no popup sequence');
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    assert.deepEqual(errors,[]);

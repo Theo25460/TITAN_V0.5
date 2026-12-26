@@ -1,6 +1,7 @@
 // V1.3.1 web UX and stability checks: a signed-in new account is not covered by a modal, the session page follows the Back button,
 // one double click sends one session, and the result says what was done, what changed (confirmed only) and what comes next.
 // Synthetic account and mocked Supabase: no real account, no real write.
+import { RESULTAT, chercherSport } from "./_seance.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -66,20 +67,20 @@ async function account(width = 360) {
 }
 const count = (calls, name) => calls.filter(c => c.path.endsWith(name)).length;
 
-test("a signed-in new account lands on a readable QG: no modal over it, one primary action, no profile write", async () => {
+test("a signed-in new account lands on a readable Accueil: no modal over it, one primary action, no profile write", async () => {
   for (const width of [360, 1280]) {
     const { context, page, errors, calls } = await account(width);
     try {
       await page.goto(BASE + "/aujourdhui");
       await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
-      await page.locator(".qg-hero .asc-btn-primary").waitFor();
+      await page.locator("#qg .bt.s").waitFor();
       await page.waitForTimeout(900); // the retired welcome modal used to open about half a second after the sync
       assert.equal(await page.locator("#titan-first-run-guide").count(), 0, "the legacy « Bienvenue dans TITAN OS » modal is gone");
-      assert.equal(await page.locator('[role="dialog"], dialog[open]').count(), 0, "nothing covers the QG");
-      assert.equal(await page.locator("#qg .asc-btn-primary").count(), 1);
-      assert.equal(await page.locator(".qg-hero .asc-btn-primary").getAttribute("href"), "/training");
-      await page.getByRole("heading", { name: "Comment ça marche" }).waitFor();
-      assert.equal(count(calls, "titan_save_profile_state"), 0, "reading the QG never writes the profile");
+      assert.equal(await page.locator('[role="dialog"], dialog[open]').count(), 0, "nothing covers the Accueil");
+      assert.equal(await page.locator("#qg .bt.s").count(), 1);
+      assert.equal(await page.locator("#qg .bt.s").getAttribute("href"), "/training");
+      await page.locator(".ac-premiere h2").waitFor(); // une phrase et un bouton (ACC-09)
+      assert.equal(count(calls, "titan_save_profile_state"), 0, "reading the Accueil never writes the profile");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.deepEqual(errors, []);
     } finally { await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); }
@@ -90,17 +91,19 @@ test("session page: Back returns from the form to the list of sports and keeps t
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/aujourdhui");
-    await page.locator(".qg-hero .asc-btn-primary").click();
-    await page.waitForURL("**/training");
-    await page.locator('#seance [data-sport="yoga"]').first().press("Enter");
+    // « Commencer » de l'Accueil mène à la page Séance ; la page est aussi un lien ordinaire.
+    await page.goto(BASE + "/training");
+    await page.locator("[data-tous]").click();
+    await page.locator("#sport-q").fill("yoga");
+    await page.keyboard.press("Enter");
     await page.waitForURL("**/training?sport=yoga");
     assert.equal(await page.evaluate(() => document.activeElement?.matches("[data-form-title]")), true, "the keyboard continues from the title of the form");
     await page.locator('[data-k="durM"]').fill("25");
     await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.durM === "25");
 
     await page.goBack();
-    await page.locator("#sport-q").waitFor();
-    assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/training", "Back shows the list of sports, on the same page");
+    await page.locator("[data-tous]").waitFor();
+    assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, "/training", "Back shows the choice of sports, on the same page");
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`) || "null")?.durM), "25", "the draft stays on the device");
 
     await page.goForward();
@@ -108,60 +111,59 @@ test("session page: Back returns from the form to the list of sports and keeps t
     assert.equal(await page.locator('[data-k="durM"]').inputValue(), "25", "Forward reopens the form with its measurements");
 
     await page.locator('[data-act="save"]').click();
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
     await page.waitForFunction(() => location.pathname + location.search === "/training");
-    await recap.locator('[data-moment="done"]').click();
+    await page.keyboard.press("Escape");
+    // Like a person: Back is pressed once the sheet and its history step are gone (some 20 ms). Presses in between: retour.e2e.mjs.
+    await page.waitForFunction(() => !document.querySelector("dialog[open], dialog.feuille") && !history.state?.titanCouche);
     await page.goBack();
     await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("session page: the in-page « Changer de sport » button and Back agree, without a dead history step", async () => {
+test("session page: the back arrow of the form and Back agree, without a dead history step; the draft waits in the list", async () => {
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/aujourdhui");
     await page.goto(BASE + "/training");
-    await page.locator('#seance [data-sport="yoga"]').first().click();
-    await page.locator('[data-k="durM"]').waitFor();
+    await chercherSport(page, "yoga", "yoga");
+    await page.locator('[data-k="durM"]').fill("35");
     await page.locator('[data-act="back"]').click();
-    await page.locator("#sport-q").waitFor();
-    assert.equal(await page.evaluate(() => localStorage.getItem(`titan_seance_draft_v3:${window.state.user.id}`)), null, "changing sport on purpose drops the draft, as before");
+    await page.locator("[data-tous]").waitFor();
+    // Une saisie commencée ne disparaît plus d'un toucher sur la flèche : elle attend en tête de la page.
+    assert.match(await page.locator('[data-attend="brouillon"]').innerText(), /Yoga/);
     await page.goBack();
     await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
 
-test("a double click on Enregistrer sends one session, and the result reads: done, changed (confirmed), next", async () => {
+test("a double click on Enregistrer sends one session, and the result reads: sport, measure, confirmed XP", async () => {
   const { context, page, errors, calls } = await account();
   try {
     await page.goto(BASE + "/training?sport=yoga");
     await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
     await page.locator('[data-k="durM"]').fill("30");
     await page.locator('[data-act="save"]').dblclick({ delay: 40 });
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
-    await recap.locator('.moment-gain.has-ring').waitFor(); // the server receipt arrived
+    await recap.locator('[data-xp="confirmee"]').waitFor(); // the server receipt arrived
     assert.equal(count(calls, "titan_submit_training_session"), 1, "one request for one session");
     assert.equal(await page.evaluate(() => !!document.activeElement?.closest("dialog[open]")), true, "the focus is inside the result");
     assert.equal(await page.evaluate(() => window.state.history.length), 1);
 
-    assert.deepEqual(await recap.locator("h3").allInnerTexts().then(list => list.map(t => t.trim().toLowerCase())), ["tu as fait", "ce que ça change", "et ensuite ?"]);
-    assert.equal(await recap.locator(".moment-xp").innerText(), "+300 XP", "the confirmed figure stays available to assistive technology");
-    const box = await recap.locator(".moment-xp").boundingBox();
-    assert.ok(box.width <= 2 && box.height <= 2, "and is drawn once, in the ring");
-    assert.match(await recap.locator(".moment-reward").innerText(), /Confirmée par le serveur/);
-    assert.ok((await recap.locator(".moment-next").innerText()).trim().length > 20, "one next step is written out");
-    assert.equal(await recap.locator(".asc-btn-primary").count(), 1, "one primary action");
-    await recap.locator('[data-moment="done"]').press("Enter");
-    await page.waitForFunction(() => !document.querySelector("dialog[open]") && document.activeElement?.matches("[data-pick-title]"));
+    const texte = (await recap.innerText()).replace(/\s+/g, " ");
+    assert.ok(texte.indexOf("Yoga") >= 0 && texte.search(/30\s?min/) > texte.indexOf("Yoga") && texte.indexOf("+300 XP") > texte.search(/30\s?min/), texte);
+    assert.equal(await recap.locator(".bt.j").count(), 1, "one primary action");
+    await recap.locator('[data-resultat="terminer"]').press("Enter");
+    await page.waitForURL("**/aujourdhui");
     assert.deepEqual(errors, []);
   } finally { await context.unrouteAll({ behavior: "ignoreErrors" }); await context.close(); }
 });
 
-test("a session the server has not confirmed shows no XP figure at all", async () => {
+test("a session the server has not confirmed never says its XP is won", async () => {
   const { context, page, errors } = await guest();
   try {
     await page.goto(BASE + "/training");
@@ -171,47 +173,10 @@ test("a session the server has not confirmed shows no XP figure at all", async (
       window.state.user.id = "00000000-0000-4000-8000-000000001313"; window.state.history = [log];
       window.TitanMoment.open(log);
     });
-    const recap = page.locator("dialog.moment-sheet[open]");
+    const recap = page.locator(RESULTAT);
     await recap.waitFor();
-    assert.equal(await recap.locator(".moment-ring").count(), 0, "no gain animation before confirmation");
     assert.doesNotMatch(await recap.innerText(), /\+\s?\d+\s?XP/);
-    assert.match(await recap.locator(".moment-xp").innerText(), /Confirmation en attente/);
-    assert.match(await recap.locator(".moment-next").innerText(), /Rien à faire/);
+    assert.match(await recap.locator('[data-xp="attente"]').innerText(), /à\sconfirmer/);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
-});
-
-test("adventure: the mission card comes before the map, starting a campaign by keyboard lands on the mission, WCAG 2.2 target size holds", async () => {
-  for (const width of [360, 1280]) {
-    const { context, page, errors } = await guest(width);
-    try {
-      await page.goto(BASE + "/adventure");
-      await page.waitForFunction(() => window.TitanAdventure?.status === "ready");
-      await page.locator("[data-start]").waitFor();
-      assert.equal(await page.locator("main h1").innerText(), "Mondes");
-      assert.equal(await page.evaluate(() => { const grid = document.querySelector(".av-grid"); return grid.firstElementChild.matches(".av-panel") && grid.lastElementChild.matches(".av-map"); }), true, "mission first, map second, in the page order too");
-      await page.addScriptTag({ path: ROOT + "node_modules/axe-core/axe.min.js" });
-      const violations = () => page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }).then(r => r.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(" ")).join(" | ")}`)));
-      await page.emulateMedia({ reducedMotion: "reduce" });
-      assert.deepEqual(await violations(), []);
-
-      await page.locator("[data-start]").focus();
-      await page.keyboard.press("Enter");
-      await page.locator("#av-mission-title").waitFor();
-      await page.waitForFunction(() => document.activeElement?.id === "av-mission-title");
-      const mission = page.locator(".av-mission");
-      assert.match(await mission.locator(".asc-eyebrow").first().innerText(), /Ta mission · Chapitre 1 \/ 9/i);
-      assert.match(await mission.locator(".av-todo").innerText(), /À faire/i);
-      assert.match(await mission.locator("[data-rpg-remaining]").innerText(), /jour/);
-      assert.equal(await mission.locator(".asc-btn-primary").count(), 1, "one primary action in the mission");
-      assert.equal(await mission.locator(".asc-btn-primary").getAttribute("href"), "/training");
-      assert.match(await mission.innerText(), /Ce que ça apporte/);
-      const todo = await mission.locator(".av-todo").boundingBox(), cta = await mission.locator(".asc-btn-primary").boundingBox(), story = await mission.locator(".av-story").boundingBox();
-      assert.ok(todo.y < cta.y && cta.y < story.y, "what to do, then the action, then the story");
-      await page.waitForTimeout(400);
-      assert.deepEqual(await violations(), []);
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      assert.deepEqual(errors, []);
-    } finally { await context.close(); }
-  }
 });

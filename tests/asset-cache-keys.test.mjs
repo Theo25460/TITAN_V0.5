@@ -29,7 +29,7 @@ test("every first-party stylesheet and script of every built page is addressed b
 });
 
 // Code and stylesheets request first-party files too, and those requests hit the same seven-day cache: a script added at runtime
-// (assistance.js loads config.js, moment.js the live scene, play-store.js its sheet), a worker (seance.js starts the GPX worker, which
+// (assistance.js loads config.js, moment.js the beacon that lights up, play-store.js its sheet), a worker (seance.js starts the GPX worker, which
 // importScripts the parser) and a CSS @import (design-system.css imports fonts.css). Before the build stamped them, each kept a stale copy
 // for a week after a deployment, the incident class this file exists for.
 const distFiles = (dir, ext) => readdirSync(ROOT + "dist/" + dir, { recursive: true }).map(String).filter(f => f.endsWith(ext)).map(f => `${dir}/${f.split("\\").join("/")}`);
@@ -57,7 +57,7 @@ test("every first-party address written in a built script or stylesheet carries 
       found.push(`${file} -> ${target.pathname}`);
     }
   }
-  for (const expected of ["js/app/seance.js -> /js/core/gpx-worker.js", "js/core/gpx-worker.js -> /js/core/gpx.js", "js/app/moment.js -> /js/core/live-scene.js", "js/app/assistance.js -> /js/config.js", "js/play-store.js -> /css/play-store.css", "css/design-system.css -> /css/fonts.css"]) {
+  for (const expected of ["js/app/seance.js -> /js/core/gpx-worker.js", "js/core/gpx-worker.js -> /js/core/gpx.js", "js/core/gpx-worker.js -> /js/core/activity-file.js", "js/core/gpx-worker.js -> /js/core/fit.js", "js/app/moment.js -> /js/app/balise.js", "js/app/assistance.js -> /js/config.js", "js/play-store.js -> /css/play-store.css", "css/design-system.css -> /css/fonts.css"]) {
     assert.ok(found.includes(expected), `${expected} is no longer found: the scan lost a reference the code still makes`);
   }
   // Vendor files are versioned by their file name and left as written.
@@ -72,6 +72,8 @@ test("the offline shell holds the stamped addresses the code requests, and every
   assert.ok(precache.includes(worker), "the worker is precached under the address seance.js requests");
   const parser = readFileSync(ROOT + "dist/js/core/gpx-worker.js", "utf8").match(/importScripts\('([^']+)'\)/)[1];
   assert.ok(precache.includes(parser), "what the worker imports is precached under the address it requests");
+  // Le lecteur de montre aussi, et le lecteur FIT que le travailleur ne demande qu'à l'ouverture d'un tel fichier : hors ligne, il doit être là.
+  for (const [, demande] of readFileSync(ROOT + "dist/js/core/gpx-worker.js", "utf8").matchAll(/importScripts\('([^']+)'\)/g)) assert.ok(precache.includes(demande), `${demande} is precached`);
   for (const url of precache) {
     const path = url.split("?")[0];
     const file = path === "/" ? "index.html" : path.includes(".") ? path.slice(1) : `${path.slice(1)}.html`;
@@ -87,6 +89,9 @@ test("the cache policy that makes the digest necessary is the one this test assu
 });
 
 test("the review drawer Netlify adds to deploy previews cannot cover the navigation", () => {
-  for (const sheet of ["css/ascension.css", "css/design-system.css"]) assert.match(readFileSync(ROOT + sheet, "utf8"), /\[data-netlify-deploy-id\]\s*\{\s*display:\s*none\s*!important;?\s*\}/, sheet);
-  for (const page of pages.filter(p => !/^google/.test(p))) assert.match(readFileSync(ROOT + "dist/" + page, "utf8"), /css\/(ascension|design-system)\.css/, `${page} loads one of the two base sheets`);
+  // The public site and the entry have their own sheets since HUMAN DESIGN III (L9): every page loads one sheet that hides the drawer.
+  const sheets = ["css/ascension.css", "css/design-system.css", "css/titan/public.css", "css/titan/entree.css"];
+  for (const sheet of sheets) assert.match(readFileSync(ROOT + sheet, "utf8"), /\[data-netlify-deploy-id\]\s*\{\s*display:\s*none\s*!important;?\s*\}/, sheet);
+  const every = [...pages, ...["en", "de"].flatMap(l => readdirSync(ROOT + "dist/" + l).filter(f => f.endsWith(".html")).map(f => `${l}/${f}`))];
+  for (const page of every.filter(p => !/^google/.test(p))) { const html = readFileSync(ROOT + "dist/" + page, "utf8"); assert.ok(sheets.some(sheet => html.includes(sheet + "?")), `${page} loads one of the base sheets`); }
 });

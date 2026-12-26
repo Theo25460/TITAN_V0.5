@@ -50,3 +50,19 @@ test("with the listing set, pages get a hidden link, the meta tag and the script
     { cwd: root.pathname, env: { ...process.env, TITAN_PLAY_STORE_URL: LISTING } }).toString();
   assert.ok(!other.includes("MobileApplication"), "only the home page declares the application");
 });
+
+// R10, point 6: a discreet link at the end of every page a search engine can show, in the language of the page. The bar of Android phones stays
+// on the two pages that had it.
+test("every indexable page ends with one hidden Google Play link; only the home page and the offer may show the Android bar", () => {
+  const pages = [...readFileSync(new URL("sitemap.xml", root), "utf8").matchAll(/<loc>https:\/\/titan-app\.fr([^<]*)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(pages.length > 40, `${pages.length} pages`);
+  for (const route of pages) {
+    const file = route.endsWith("/") ? `${route.slice(1)}index.html` : `${route.slice(1)}.html`, html = readFileSync(new URL(file, root), "utf8");
+    const footer = html.slice(html.lastIndexOf("<footer")), links = [...footer.matchAll(/<a data-play-store hidden href="([^"]+)" rel="noopener">([^<]+)<\/a>/g)];
+    assert.equal(links.length, 1, `${file}: one link in the footer`);
+    assert.equal(links[0][1], LISTING, file);
+    assert.match(links[0][2], /Google Play/, file);
+    assert.equal(html.split('<script src="/js/play-store.js').length, 2, `${file}: the script that shows the link`);
+    assert.equal(new RegExp(`<meta name="titan-play-store" content="${LISTING.replace(/[.?]/g, "\\$&")}" data-sans-barre>`).test(html), !["/", "/titan-plus"].includes(route), `${file}: the bar`);
+  }
+});

@@ -14,17 +14,18 @@
         Number.isFinite(new Date(l.date).getTime()) &&
         new Date(l.date).getTime() <= now,
     );
-  const dateKey = (value) =>
-    root.TitanTraining?.dateKey(value) ||
-    new Date(value).toLocaleDateString("sv-SE");
+  // The day of a session and the active days follow the one rule of js/training-store.js.
+  const clock = (l) => (root.TitanTraining?.at ? root.TitanTraining.at(l) : new Date(l.date));
+  const dayOf = (l) => (root.TitanTraining?.dayOf ? root.TitanTraining.dayOf(l) : new Date(l.date).toLocaleDateString("sv-SE"));
+  const activeDays = (list) => root.TitanTraining.activeDays(list, (l) => (root.TitanProgress?.minutesOf ? root.TitanProgress.minutesOf(l).minutes : root.TitanTraining.duration(l) ?? 15)); // 15 minutes: the estimate of js/core/effort.js
   function weeklyQuests(logs, goal = 3, now = new Date(), prefs = {}) {
     const start = new Date(now);
     start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
     start.setHours(0, 0, 0, 0);
     const week = activeLogs(logs, now.getTime()).filter(
-      (l) => new Date(l.date) >= start,
+      (l) => clock(l) >= start,
     );
-    const days = new Set(week.map((l) => dateKey(l.date))).size;
+    const days = activeDays(week).size;
     const noted = week.filter(
       (l) =>
         String(l.details?.note || l.details?.notes || "").trim().length >= 10,
@@ -82,7 +83,7 @@
       ? [...new Set(prefs.favoriteSports.filter((s) => typeof s === "string" && s.trim()))] : [];
     if (favorites.length) {
       const since = new Date(start); since.setDate(since.getDate() - 28);
-      const recent = activeLogs(logs, now.getTime()).filter((l) => new Date(l.date) >= since && new Date(l.date) < start);
+      const recent = activeLogs(logs, now.getTime()).filter((l) => clock(l) >= since && clock(l) < start);
       const counts = new Map(favorites.map((sport) => [sport, recent.filter((l) => l.sport === sport).length]));
       const sport = [...favorites].sort((a, b) => counts.get(b) - counts.get(a))[0];
       const target = Math.min(2, Math.max(1, Math.ceil(counts.get(sport) / 4)), Math.max(1, Math.floor(Number(goal)) || 1));
@@ -146,7 +147,7 @@
     for (const l of activeLogs(logs)) {
       const created = new Date(l.created_at || Date.now()).getTime();
       if (E?.isHistorical(l.date, created)) continue;
-      const day = dateKey(l.date);
+      const day = dayOf(l);
       const reward = E
         ? E.effort({ sport: l.sport, profile: root.SPORTS_CONFIG?.[l.sport]?.balanceProfile, unit: l.unit, val: l.val, details: l.details }).xp
         : Math.floor((root.TitanTraining?.duration(l) || 15) * 10);
@@ -211,20 +212,21 @@
               (l) =>
                 !consumed.has(l.id) &&
                 new Date(l.created_at || l.date) >= new Date(old.started_at) &&
-                dateKey(l.date) >= dateKey(old.started_at) &&
+                dayOf(l) >= dayOf({ ...l, date: old.started_at }) &&
                 (old.route !== "journal" ||
                   String(l.details?.note || l.details?.notes || "").trim()
                     .length >= 10),
             )
           : [];
+      const active = activeDays(eligible);
       const unique = [
-        ...new Map(eligible.map((l) => [dateKey(l.date), l])).values(),
+        ...new Map(eligible.filter((l) => active.has(dayOf(l))).map((l) => [dayOf(l), l])).values(),
       ];
       // Guardian trial (chapter 9): 150 effort minutes, at most 90 counted per day.
       const effortByDay = new Map();
       for (const l of eligible) {
         const m = root.TitanProgress?.effortOf(l)?.effortMinutes || 0;
-        effortByDay.set(dateKey(l.date), (effortByDay.get(dateKey(l.date)) || 0) + m);
+        effortByDay.set(dayOf(l), (effortByDay.get(dayOf(l)) || 0) + m);
       }
       const effort = Math.round([...effortByDay.values()].reduce((n, m) => n + Math.min(90, m), 0));
       return {

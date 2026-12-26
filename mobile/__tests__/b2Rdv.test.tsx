@@ -1,11 +1,12 @@
-/* B2 FF-07: a meeting's invitation link (https://titan-app.fr/social?rdv=CODE, claimed by the app) opens the club's meeting on Android,
+/* B2 FF-07: a meeting's invitation link (https://titan-app.fr/social?rdv=CODE, claimed by the app) opens the page of its club with the meeting,
    only while screens.clubs and screens.club_agenda are open — the same read as the website (titan_club_agenda_invite_v1). Nothing is
    answered for the player; a spent or unknown link says so without a title, a time or a place. */
-import { render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
+import { Alone, plain } from "../test-fixtures/stack";
 import { linking } from "../src/navigation/linking";
 
 jest.setTimeout(20000);
@@ -19,7 +20,8 @@ jest.mock("../src/data/hooks", () => {
   return { keys: { social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] }, useSocial: () => ({ data: social, refetch: jest.fn() }), useSavePrefs: () => ({ mutateAsync: jest.fn() }) };
 });
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { ClubsPanel, rdvCode } = require("../src/components/CommunityPanels");
+const { rdvCode } = require("../src/screens/community/ClubTogether");
+const { ClubScreen } = require("../src/screens/community/ClubScreen");
 const { CommunityScreen } = require("../src/screens/community/CommunityScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -51,43 +53,50 @@ const wrap = (ui: React.ReactElement) => {
 const inviteCalls = () => mockRpc.mock.calls.filter((c) => c[0] === "titan_club_agenda_invite_v1");
 
 test("the link of the website (/social or /social.html ?rdv=) reaches Communauté with its code, cleaned as the website does", () => {
-  const route = (path: string) => (linking.getStateFromPath!(path, linking.config as never)!.routes[0] as { name: string; params?: Record<string, string> });
+  const route = (path: string) => (linking.getStateFromPath!(path, linking.config as never)!.routes[0] as unknown as { state: { routes: { name: string; params?: Record<string, string> }[] } }).state.routes.at(-1)!;
   expect(route("/social?rdv=ab12-cd")).toMatchObject({ name: "Community", params: { rdv: "ab12-cd" } });
   expect(route("/social.html?rdv=AB12CD#clubs")).toMatchObject({ name: "Community", params: { rdv: "AB12CD" } });
   expect(rdvCode("ab12-cd")).toBe("AB12CD");
   expect(rdvCode(undefined)).toBe("");
 });
 
-test("flags open: the meeting of the link comes first in its club's agenda, nothing answered for the player", async () => {
-  wrap(<ClubsPanel invite="ab12-cd" />);
-  expect(await screen.findByTestId("club-agenda-invited-k", undefined, slow)).toBeTruthy();
-  expect(screen.getByTestId("club-agenda-k-s9")).toBeTruthy();
-  expect(screen.getByTestId("club-agenda-k-s1")).toBeTruthy();
+test("flags open: the meeting of the link opens by itself on its club's page, first in its agenda, nothing answered for the player", async () => {
+  wrap(<Alone screen={ClubScreen} params={{ id: "k", rdv: "ab12-cd" }} />);
+  expect(await screen.findByTestId("club-agenda-slot-s9", undefined, slow)).toBeTruthy();
+  expect(screen.getAllByTestId(/^club-slot-/).map((x) => x.props.testID)).toEqual(["club-slot-s9", "club-slot-s1"]);
+  // Closed, it stays closed: a link opens its meeting once.
+  fireEvent.press(screen.getByTestId("sheet-close"));
+  await waitFor(() => expect(screen.queryByTestId("club-agenda-slot-s9")).toBeNull(), slow);
   expect(inviteCalls()).toEqual([["titan_club_agenda_invite_v1", { p_code: "AB12CD" }]]);
   expect(mockRpc.mock.calls.some((c) => c[0] === "titan_club_agenda_act_v1")).toBe(false);
 });
 
 test("a spent or unknown link says so, without a title, a time or a place", async () => {
   invite = { status: "expired" };
-  const view = wrap(<ClubsPanel invite="ab12cd" />);
-  expect((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children).toBe("Cette invitation a expiré : le rendez-vous est passé ou la série a été annulée.");
+  const view = wrap(<CommunityScreen route={{ params: { rdv: "ab12cd" } }} />);
+  expect(plain((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children)).toBe("Cette invitation a expiré : le rendez-vous est passé ou la série a été annulée.");
   view.unmount();
   invite = { status: "unavailable" };
-  wrap(<ClubsPanel invite="ab12cd" />);
-  expect((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children).toMatch(/^Ce lien ne mène à aucun rendez-vous de tes clubs/);
+  wrap(<CommunityScreen route={{ params: { rdv: "ab12cd" } }} />);
+  expect(plain((await screen.findByTestId("club-agenda-invite-notice", undefined, slow)).props.children)).toMatch(/^Ce lien ne mène à aucun rendez-vous de tes clubs/);
 });
 
 test("agenda flag closed (the default): the link is not read, nothing is added", async () => {
   flags = { "screens.clubs": true };
-  wrap(<ClubsPanel invite="ab12cd" />);
+  wrap(<CommunityScreen route={{ params: { rdv: "ab12cd" } }} />);
+  // The link leads nowhere yet: Communauté opens where it was, and Clubs is as usual.
+  fireEvent.press(await screen.findByTestId("community-view-clubs", undefined, slow));
   expect(await screen.findByText("Les Rouleurs du jeudi", undefined, slow)).toBeTruthy();
   await new Promise((r) => setTimeout(r, 50));
   expect(inviteCalls()).toEqual([]);
   expect(screen.queryByTestId("club-agenda-invite-notice")).toBeNull();
 });
 
-test("Communauté opened by the link lands on Guilde, where the clubs are, and reads the link once", async () => {
-  wrap(<CommunityScreen route={{ params: { rdv: "ab12-cd" } }} />);
-  expect(await screen.findByTestId("club-agenda-invited-k", undefined, slow)).toBeTruthy();
+test("Communauté opened by the link shows Clubs, asks for the page of the club with its meeting, and reads the link once", async () => {
+  const navigate = jest.fn();
+  wrap(<Alone screen={CommunityScreen} params={{ rdv: "ab12-cd" }} navigate={navigate} />);
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith("Club", { id: "k", rdv: "AB12CD" }), slow);
+  expect(navigate).toHaveBeenCalledTimes(1);
+  expect(screen.getByTestId("clubs")).toBeTruthy();
   await waitFor(() => expect(inviteCalls()).toHaveLength(1));
 });

@@ -1,0 +1,72 @@
+/* TITAN · Les offres (/titan-plus, HUMAN DESIGN III, lot L9) : ce que public.css ne dit pas déjà. L'ambre veut dire « un record » : une offre
+   se lit à l'encre et au trait ordinaires, son bouton est cyan comme ailleurs. */
+.pub-offre .tp-head { position: relative; isolation: isolate; overflow: hidden; padding-block: 24px 32px; }
+.tp-head::before, .tp-head::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.tp-head::before { background: url(/assets/renaissance/aurora-xs.webp) center top / 100% auto no-repeat; opacity: .5; }
+.tp-head::after { background: linear-gradient(to top, var(--fond) 45%, transparent); }
+.tp-head .pub-lead { max-width: 44ch; color: var(--encre); }
+.tp-head .pub-fine { max-width: 57ch; }
+.tp-head-actions { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+.tp-sub { margin-top: 40px; }
+.tp-plans, .tp-avail, .tp-limits { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 40px; }
+.tp-plans .pub-card { gap: 8px; }
+.tp-plans .pub-price { font-size: var(--t-16); font-weight: 650; font-stretch: 100%; }
+.tp-never { display: flex; gap: 12px; max-width: 70ch; padding-block: 16px; }
+.tp-never .t-icon { width: 24px; height: 24px; color: var(--encre); }
+.tp-never h3 { margin-bottom: 4px; }
+.tp-seat { max-width: 90ch; margin-top: 12px; }
+
+#concret .pub-price { font-size: var(--t-28); line-height: 1.107; }
+#concret .pub-price small { display: block; margin-top: 4px; line-height: 1.43; }
+#concret .pub-link { justify-self: start; }
+.pub-benefit-meter { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin-block: 4px; }
+.pub-benefit-meter span { height: 14px; border-radius: var(--r-petit); background: var(--encre); }
+.pub-benefit-meter .is-free { background: var(--cyan); }
+.pub-benefit-worlds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 12px; margin-block: 4px; }
+.pub-benefit-worlds a { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.pub-benefit-worlds img { width: 100%; height: auto; border-radius: var(--r-moyen); }
+
+/* La comparaison : ce qu'un abonnement ajoute, puis ce qui ne change pas. La place compte en taille de texte (em) : un écran large lit un
+   tableau ; un téléphone, une fonction puis ses trois réponses ; un téléphone en grand texte, une réponse par ligne. Rien ne défile de côté. */
+.pub .tp-compare { container-type: inline-size; overflow: visible; }
+.tp-compare th[scope="row"] { color: var(--encre); }
+.tp-compare thead th { color: var(--encre-2); }
+.tp-compare thead th:nth-child(3), .tp-compare td[data-label="TITAN+"]::before { color: var(--encre); }
+.tp-compare .tp-group th { padding-top: 32px; border-bottom: 2px solid var(--encre); font-size: var(--t-20); line-height: 1.2; font-weight: 750; font-stretch: 84%; }
+.tp-compare .is-added td:nth-child(n + 3) { color: var(--encre); font-weight: 650; }
+@container (max-width: 44.99em) {
+  .tp-compare :is(table, tbody) { display: block; }
+  .tp-compare thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .tp-compare tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 12px; padding-block: 14px; border-bottom: 1px solid var(--trait); }
+  .pub .tp-compare :is(th, td) { min-width: 0; padding: 0; border: 0; }
+  .tp-compare :is(th[scope="row"], .tp-group th) { grid-column: 1 / -1; }
+  .tp-compare .tp-group { padding: 28px 0 0; border: 0; }
+  .pub .tp-compare .tp-group th { padding-bottom: 8px; border-bottom: 2px solid var(--encre); }
+  .tp-compare td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--encre-2); font-size: var(--t-12); font-weight: 650; }
+  /* La même réponse trois fois se dit une fois. */
+  .tp-compare .tp-all { gap: 2px; padding-block: 10px; }
+  .tp-compare .tp-all td:nth-child(n + 3) { display: none; }
+  .tp-compare .tp-all td::before { content: none; }
+}
+@container (min-width: 16em) and (max-width: 44.99em) {
+  .tp-compare tr:not(.tp-all) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Une réponse longue prend la ligne entière ; les deux autres gardent leur colonne. */
+  .tp-compare .tp-long td:nth-child(2) { grid-column: 1 / -1; }
+  .tp-compare .tp-long td:nth-child(3) { grid-column: 2; }
+}
+
+@media (min-width: 720px) {
+  .tp-plans, .tp-avail, .tp-limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tp-limits [data-benefit="worlds"] { grid-column: 1 / -1; }
+}
+@media (min-width: 980px) {
+  .pub-offre .tp-head { padding-block: 72px; }
+  .tp-head::before { background: url(/assets/renaissance/aurora-small.webp) right 54% / 74% auto no-repeat; opacity: .8; }
+  .tp-head::after { background: linear-gradient(to right, var(--fond) 26%, transparent 88%); }
+  #concret .pub-wrap > .pub-card { grid-template-columns: 1fr 2fr; column-gap: 72px; padding-block: 20px; }
+  #concret .pub-wrap > .pub-card > :is(p:not(.pub-price), a) { grid-column: 2; }
+  #concret .pub-wrap > .pub-card > h3 { grid-area: 1 / 1; }
+  #concret .pub-wrap > .pub-card > .pub-price { grid-area: 2 / 1 / 4; }
+  #concret .pub-wrap > .pub-card > p:not(.pub-price, .pub-fine) { grid-row: 1; }
+}

@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
-const source = readFileSync(new URL("../js/app/profil.js", import.meta.url), "utf8");
-const code = source.slice(source.indexOf("  const GARMIN_RESULTS ="), source.indexOf("  function start()"));
+const source = readFileSync(new URL("../js/app/reglages.js", import.meta.url), "utf8");
+const code = source.slice(source.indexOf("  const GARMIN_RESULTS ="), source.indexOf("  /* ---------- Adresses"));
 
 function harness(query, { linked = true, guest = false, hold = false } = {}) {
   const notices = [], requests = [], urls = [];
@@ -26,9 +26,9 @@ function harness(query, { linked = true, guest = false, hold = false } = {}) {
   };
   const api = vm.runInNewContext(code + "\n({ garminReturn, linked: () => garminLinked })", {
     URLSearchParams, setTimeout, clearTimeout,
-    location: { search: query, pathname: "/profile", hash: "#sources" },
+    location: { search: query, pathname: "/reglages", hash: "#sources" },
     history: { replaceState: (_, __, url) => urls.push(url) },
-    window: { titanShell: { toast: notice => notices.push(notice) } },
+    root: { titanShell: { toast: notice => notices.push(notice) } },
     guest: () => guest,
     bitsContext: context,
     bitsCurrent: job => job.context === context && owner === context.owner,
@@ -45,7 +45,7 @@ test("Garmin error stage gives a support code and removes the callback query", a
     const h = harness("?garmin=error&garmin_reason=" + reason);
     await h.garminReturn();
     assert.match(h.notices[0].message, new RegExp("GARMIN_" + reason.toUpperCase()));
-    assert.deepEqual(h.urls, ["/profile#sources"]);
+    assert.deepEqual(h.urls, ["/reglages#sources"]);
     assert.equal(h.requests.length, 0);
   }
   for (const reason of ["secret-value", "__proto__"]) {

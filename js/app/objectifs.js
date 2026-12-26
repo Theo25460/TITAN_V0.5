@@ -1,411 +1,332 @@
-/* TITAN 300 — Objectifs: simple, honest goals (sessions, active days, minutes, distance) over a period.
-   Accounts write to sport_goals (RLS + guard trigger, revision check); discovery keeps them on the device. */
-(function () {
+/* TITAN · Les objectifs (/objectifs ; HUMAN DESIGN III, lot L4 : PLA-08 à PLA-11). La liste, la page d'un objectif (?objectif=<id>), les
+   archivés (?archives), et la feuille qui en crée un (?nouveau). js/sport-insights.js compte, js/core/accueil.js dit ce qu'il reste ;
+   un compte écrit dans sport_goals (droits et révision vérifiés par le serveur), la découverte garde ses objectifs sur l'appareil. */
+(function (root) {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  // E4.1 (V166-05): while this device holds only part of the history, the figures say so, as the journal and the records do.
-  const coverageNote = () => { const c = window.TitanHistoryWindow?.describe?.(window.titanHistoryCoverageOf?.(window.state?.user?.id), { online: navigator.onLine, loading: window.titanHistoryLoading === true }); return c ? `<p class="asc-note${c.tone === "warn" ? " warn" : ""}" data-coverage="${esc(c.state)}" role="status">${icon(navigator.onLine ? "cloud" : "offline")}<span>${esc(c.text)}</span></p>` : ""; };
-  const F = () => window.TitanFormat;
-  const SP = () => window.TitanSports;
-  const I = () => window.TitanInsights;
-  const D = () => window.TitanData;
-  const DAY = 86400000;
-  const METRICS = {
-    sessions: { label: "Séances", unit: (n) => (n > 1 ? "séances" : "séance"), step: 1, fmt: (v) => F().number(v) },
-    days: { label: "Jours actifs", unit: (n) => (n > 1 ? "jours actifs" : "jour actif"), step: 1, fmt: (v) => F().number(v) },
-    minutes: { label: "Temps", unit: () => "min", step: 15, fmt: (v) => (v > 0 ? F().duration(v) : "0 min") },
-    distance: { label: "Distance", unit: () => "km", step: 1, fmt: (v) => (v > 0 ? F().distance(v) : "0 km") },
-  };
-  const TEMPLATES = [
-    { title: "Un mois en mouvement", metric: "days", target: 12, days: 28, text: "12 jours actifs en 4 semaines, tous sports." },
-    { title: "Mes 100 km du mois", metric: "distance", target: 100, days: 30, sport: "running", text: "Course, à ajuster à ton niveau." },
-    { title: "10 heures pour moi", metric: "minutes", target: 600, days: 30, text: "Du temps cumulé, seules les durées renseignées comptent." },
-    { title: "Retour régulier", metric: "sessions", target: 8, days: 28, text: "8 séances en 4 semaines." },
-  ];
+  const UI = root.TitanUI;
+  const { esc, ecrire, texte } = UI;
+  const T = (cle, v) => texte(`objectifs.${cle}`, v);
+  const F = () => root.TitanFormat, S = () => root.TitanSports, A = () => root.TitanAccueil, O = () => root.TitanObjectif, D = () => root.TitanData, V = () => root.TitanPrevoir, N = () => root.TitanNouvelle, K = () => root.TitanFiche;
+  const JOUR = 86400000, MESURES = ["distance", "minutes", "days", "sessions"];
+  const date = (k) => new Date(`${k}T12:00:00`);
+  const jour = (k) => date(k).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/^1 /, "1er ");
+  const connu = (id) => Boolean(id && root.SPORTS_CONFIG?.[id]);
 
-  let root = null;
-  let goals = [];
-  let showArchived = false;
-  let editorNumber = 0;
-  let context = null, readSequence = 0;
-  const dialogs = new Set();
-  function isCurrent(ctx) {
-    return !!ctx && context === ctx && ctx.owner === owner() && ctx.data === D() && ctx.client === window.titanClient
-      && ctx.epoch === window.titanAccountTransition?.epoch && !window.titanAccountTransition?.active;
+  /* ---------- La page d'un objectif ---------- */
+  function phraseHtml(g, e) {
+    if (e.etat === "atteint") return T("atteint");
+    if (e.etat === "fini") return T("fini", { jour: jour(g.end_date) });
+    return e.etat === "avenir" ? T("avenir", { jour: jour(g.start_date) }) : O().resteConcret(e);
   }
-  function invalidate() {
-    context = null; readSequence++; goals = []; showArchived = false;
-    if (root) { root.innerHTML = '<p class="asc-small asc-muted">Synchronisation du compte…</p>'; root.setAttribute("aria-busy", "true"); }
-    const old = [...dialogs]; dialogs.clear(); old.forEach(d => { if (d.open) d.close(); });
+  function courbeHtml(g, e, logs, now) {
+    if (e.etat === "avenir") return "";
+    const c = A().cumul(g, logs, { now }), dire = (v) => O().valeur(g.metric, v), court = (v) => (g.metric === "minutes" ? (v > 0 ? F().duration(v) : "0") : F().number(v, v < 10 ? 1 : 0));
+    // Au départ, l'écart s'arrondit à zéro, ou le nombre attendu à ce qui est déjà fait : c'est être dans le rythme.
+    const pas = g.metric === "distance" ? 10 : 1, ecart = Math.round((e.valeur - c.aujourdhui) * pas) / pas, regulier = Math.round(c.aujourdhui);
+    const phrase = e.etat !== "encours" ? T("finaleCourbe", { fait: dire(e.valeur) }) : c.rythme === "avance" && ecart > 0 ? T("avance", { ecart: dire(ecart) }) : c.rythme === "apres" && regulier > e.valeur ? T("apres", { valeur: dire(regulier) }) : T("dedans");
+    const n = c.jours.length, repere = (i) => ({ index: i, texte: date(c.jours[i]).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) });
+    return `<section class="oj-courbe">${UI.ligne({ phrase, valeurs: c.valeurs, attendu: c.attendu, libelles: c.jours.map(jour), reperes: n > 2 ? [repere(0), repere(Math.floor((n - 1) / 2)), repere(n - 1)] : [], famille: g.sport ? S().familyOf(g.sport) : "", format: dire, court })}</section>`;
   }
-  function adopt() {
-    if (isCurrent(context)) return context;
-    invalidate();
-    if (!owner() || window.titanAccountTransition?.active) return null;
-    context = { owner: owner(), data: D(), client: window.titanClient, epoch: window.titanAccountTransition?.epoch };
-    return context;
+  const DERNIERES = 5;
+  function compteesHtml(g, logs, now, toutes) {
+    const p = root.TitanInsights.goalProgress(g, logs, new Date(now)), liste = [...p.contributors].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)), sans = p.sources.length - p.contributors.length;
+    if (!liste.length) return p.upcoming ? "" : `<p class="t-secondaire">${ecrire(T("aucune"))}</p>`;
+    return `<section class="oj-comptees"><h2 class="t-section">${ecrire(T("comptees"))}</h2><div>${(toutes ? liste : liste.slice(0, DERNIERES)).map((l) => K().rangee(l, { now: new Date(now) })).join("")}</div>${g.metric === "minutes" && sans > 0 ? `<p class="t-secondaire">${ecrire(T("sansDuree", { n: sans }))}</p>` : ""}${!toutes && liste.length > DERNIERES ? UI.bouton({ libelle: T("toutes"), genre: "texte", attrs: { "data-toutes": true } }) : ""}</section>`;
   }
-  function trackDialog(d) {
-    if (!d) return;
-    dialogs.add(d); d.addEventListener("close", () => dialogs.delete(d), { once: true });
+  function pageHtml(g, logs, { now = new Date(), toutes = false } = {}) {
+    const e = A().objectif(g, logs, { now }), [, nombre, unite] = O().valeur(g.metric, e.valeur).match(/^(.*?)(?:\s(\D+))?$/) || [], cible = g.metric === "distance" ? F().number(e.cible, 2) : O().valeur(g.metric, e.cible);
+    const grand = g.metric === "minutes" ? UI.chiffre({ valeur: O().valeur(g.metric, e.valeur), unite: T("sur", { unite: "", cible }).trim(), taille: "tres-grand" }) : UI.chiffre({ valeur: nombre, unite: g.metric === "distance" ? T("sur", { unite: unite || "km", cible }) : T("sur", { unite: "", cible }).trim(), taille: "tres-grand" });
+    const geste = g.archived_at ? ["restaurer", "data-restaurer"] : e.etat === "atteint" ? ["nouvel", "data-nouveau"] : e.etat === "fini" ? ["recommencer", "data-recommencer"] : ["prevoir", "data-prevoir"];
+    return `<div class="oj-page"><p class="oj-chiffre">${grand}</p>${UI.barre({ valeur: e.valeur, max: e.cible, nom: g.title })}<p class="t-texte">${ecrire(g.archived_at ? T("archive") : phraseHtml(g, e))}</p>${courbeHtml(g, e, logs, now)}${compteesHtml(g, logs, now, toutes)}</div><div class="oj-pied">${UI.bouton({ libelle: T(geste[0]), attrs: { [geste[1]]: true } })}</div>`;
   }
 
-  const owner = () => window.state?.user?.id;
-  const guest = () => String(owner() || "").startsWith("guest_");
-  const iso = (d) => F().dateKey(d);
-  function restorePageFocus(target, preventScroll = true) {
-    if (target?.isConnected && document.activeElement === document.body && !document.querySelector("dialog[open]")) target.focus({ preventScroll });
+  /* ---------- La liste ---------- */
+  /** Quatre propositions, la première dans le sport le plus pratiqué. */
+  const PAR_MOIS = { running: 100, trail: 80, cycling: 300, gravel: 250, mountain_bike: 150, walking: 60, hiking: 60 };
+  function modeles({ logs = [], favoris = [], now = new Date() } = {}) {
+    const compte = new Map();
+    for (const l of logs) if (connu(l?.sport)) compte.set(l.sport, (compte.get(l.sport) || 0) + 1);
+    const sien = [...compte.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || (favoris || []).find(connu) || "";
+    const liste = sien ? [root.SPORTS_CONFIG[sien].unit === "km" ? { metric: "distance", target: PAR_MOIS[sien] || 50, days: 30, sport: sien } : { metric: "sessions", target: 12, days: 28, sport: sien }] : [];
+    liste.push({ metric: "days", target: 12, days: 28, sport: "" }, { metric: "minutes", target: 600, days: 30, sport: "" }, { metric: "sessions", target: 8, days: 28, sport: "" });
+    const debut = F().dateKey(new Date(now));
+    return liste.map((m) => { const v = { ...m, start_date: debut, end_date: F().dateKey(F().addDays(new Date(now), m.days - 1)) }; return { ...v, title: nomPropose(v) }; });
+  }
+  /** « 100 km de course en décembre », « 12 jours de sport » */
+  function nomPropose({ metric, target, sport, start_date, end_date }) {
+    const n = Number(target) || 0, nom = T(`noms.${metric}`, { valeur: O().valeur(metric, n), de: connu(sport) ? V().de(N().nomCourt(sport)) : T("noms.sport") });
+    const a = date(start_date), b = date(end_date), plein = start_date && end_date && a.getDate() === 1 && a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() && new Date(b.getFullYear(), b.getMonth() + 1, 0).getDate() === b.getDate();
+    return (plein ? T("noms.mois", { nom, mois: a.toLocaleDateString("fr-FR", { month: "long" }) }) : nom).replace(/\s/g, " ");
+  }
+  const modelesHtml = (o) => `<section class="oj-proposees"><p class="t-secondaire">${ecrire(T("ajuster"))}</p><div>${modeles(o).map((m, i) => UI.rangee({ visuel: `<span class="sp"${m.sport ? ` data-famille="${UI.famille(S().familyOf(m.sport))}"` : ""}>${UI.icone(m.sport ? S().iconOf(m.sport) : m.metric === "minutes" ? "clock" : m.metric === "days" ? "calendar" : "target")}</span>`, titre: m.title, detail: m.days % 7 ? T("modeleMois", { n: m.days }) : T("modeleDetail", { semaines: m.days / 7 }), action: true, attrs: { "data-modele": i, "aria-haspopup": "dialog" } })).join("")}</div></section>`;
+  function listeHtml(goals, logs, { now = new Date(), archives = false, favoris = [] } = {}) {
+    const tous = (goals || []).map((g) => ({ objectif: g, etat: A().objectif(g, logs, { now }) })), par = (a, b) => String(a.objectif.end_date).localeCompare(String(b.objectif.end_date));
+    const ranges = tous.filter((x) => x.objectif.archived_at).sort((a, b) => String(b.objectif.archived_at).localeCompare(String(a.objectif.archived_at))), actifs = tous.filter((x) => !x.objectif.archived_at);
+    const fini = (x) => ["atteint", "fini"].includes(x.etat.etat), encours = actifs.filter((x) => !fini(x)).sort(par), termines = actifs.filter(fini).sort((a, b) => par(b, a));
+    const total = (x) => (x.etat.mesure === "distance" ? T("compte", { fait: O().valeur("distance", x.etat.valeur), cible: F().number(x.etat.cible, 2) }) : T("compte", { fait: x.etat.mesure === "minutes" ? O().valeur("minutes", x.etat.valeur) : F().number(x.etat.valeur), cible: O().valeur(x.etat.mesure, x.etat.cible) }));
+    const rang = (x) => O().rangeeHtml(x, x.etat.etat === "encours" ? undefined : x.etat.etat === "avenir" ? T("avenir", { jour: jour(x.objectif.start_date) }) : total(x));
+    if (archives) return ranges.length ? `<div>${ranges.map(rang).join("")}</div>` : `<p class="t-secondaire">${ecrire(T("aucunArchive"))}</p>`;
+    return `${encours.length ? `<div>${encours.map(rang).join("")}</div>` : modelesHtml({ logs, favoris, now })}${termines.length ? `<section><h2 class="t-section">${ecrire(T("termines"))}</h2><div>${termines.map(rang).join("")}</div></section>` : ""}${ranges.length ? `<div>${UI.rangee({ titre: T("archives"), detail: T("nombre", { n: ranges.length }), href: "/objectifs?archives", attrs: { "data-archives": true } })}</div>` : ""}`;
   }
 
-  async function load(force = false, ctx = context) {
-    if (!isCurrent(ctx)) return;
-    const request = ++readSequence;
-    let next;
-    try { next = await ctx.data.goals({ force }); } catch { next = []; }
-    if (!isCurrent(ctx) || request !== readSequence) return;
-    goals = Array.isArray(next) ? next : [];
-    render();
+  const PERIODES = ["semaine", "mois4", "mois", "trimestre"];
+  /** Les dates d'une période : à partir d'aujourd'hui, ou le mois entier. */
+  function datesDe(id, now = new Date()) {
+    const t = new Date(now), n = { semaine: 7, mois4: 28, trimestre: 90 }[id];
+    return { start_date: F().dateKey(n ? t : new Date(t.getFullYear(), t.getMonth(), 1)), end_date: F().dateKey(n ? F().addDays(t, n - 1) : new Date(t.getFullYear(), t.getMonth() + 1, 0)) };
+  }
+  const periodeDe = (v, now = new Date()) => PERIODES.find((id) => { const d = datesDe(id, now); return d.start_date === v.start_date && d.end_date === v.end_date; }) || "";
+  /** @returns {null | { champ: string, phrase: string }} */
+  function verifier(v) {
+    const non = (champ, cle) => ({ champ, phrase: T(`erreurs.${cle}`) }), jourValide = (k) => /^\d{4}-\d{2}-\d{2}$/.test(k || "");
+    if (!(v.target > 0)) return non("target", "cible");
+    if (v.target > 1000000) return non("target", "cibleHaute");
+    if (["sessions", "days"].includes(v.metric) && v.target !== Math.trunc(v.target)) return non("target", "entier");
+    if (!jourValide(v.start_date)) return non("start_date", "debut");
+    if (!jourValide(v.end_date)) return non("end_date", "fin");
+    if (v.end_date < v.start_date) return non("end_date", "ordre");
+    if ((date(v.end_date).getTime() - date(v.start_date).getTime()) / JOUR > 730) return non("end_date", "longue");
+    return String(v.title || "").trim() ? null : non("title", "nom");
   }
 
-  async function save(fields, old, ctx) {
-    if (!isCurrent(ctx)) throw new Error("La session a changé. Rouvre cet objectif.");
-    const id = ctx.owner;
-    const active = goals.filter((g) => !g.archived_at && g.id !== old?.id).length;
-    if (!fields.archived_at && (!old || old.archived_at) && active >= 50) throw new Error("Tu as déjà 50 objectifs actifs. Archive ceux que tu n’utilises plus.");
-    if (guest()) {
-      const row = { ...old, ...fields, id: old?.id || crypto.randomUUID(), user_id: id, revision: (old?.revision || 0) + 1, created_at: old?.created_at || new Date().toISOString() };
-      const next = [row, ...goals.filter((g) => g.id !== row.id)];
-      localStorage.setItem(`titan_goals_v1:${id}`, JSON.stringify(next));
-      await load(true, ctx);
-      if (!isCurrent(ctx)) throw new Error("La session a changé. Rouvre cet objectif.");
-      return row;
+  const api = { pageHtml, listeHtml, modeles, nomPropose, verifier, datesDe, periodeDe };
+  root.TitanObjectifs = api;
+  if (typeof module !== "undefined") module.exports = api;
+  if (typeof document === "undefined") return;
+
+  /* ---------- La page ---------- */
+  const zone = document.getElementById("objectifs"), outils = document.querySelector("[data-outils]"), h1 = document.querySelector(".asc-page-head h1");
+  if (!zone) return;
+  const q = new URLSearchParams(location.search);
+  let ou = { id: q.get("objectif") || "", archives: q.has("archives"), toutes: false }, aCreer = q.has("nouveau");
+  let contexte = null, goals = null, panne = false, sequence = 0, attendu = false, feuille = null, vus = "";
+  const compte = () => D()?.owner(), visiteur = () => String(compte() || "").startsWith("guest_");
+  const courant = (c) => Boolean(c) && contexte === c && c.compte === compte() && c.data === D() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
+  function oublier() {
+    contexte = null; sequence++; goals = null; panne = false;
+    zone.setAttribute("aria-busy", "true");
+    zone.innerHTML = UI.squelette({ nombre: 3 });
+    if (outils) outils.innerHTML = "";
+    if (feuille?.open) feuille.close();
+  }
+  function adopter() {
+    if (courant(contexte)) return contexte;
+    oublier();
+    if (!compte() || root.titanAccountTransition?.active) return null;
+    contexte = { compte: compte(), data: D(), client: root.titanClient, epoque: root.titanAccountTransition?.epoch };
+    // L'objectif ouvert appartient au compte d'avant : le nouveau commence par sa liste.
+    if (vus && vus !== contexte.compte) aller("/objectifs", { id: "", archives: false });
+    vus = contexte.compte;
+    return contexte;
+  }
+  function aller(adresse, plus) { Object.assign(ou, { toutes: false }, plus); history.replaceState(history.state, "", adresse); }
+  async function lire(force = false, c = contexte) {
+    if (!courant(c)) return;
+    const n = ++sequence;
+    let lus, rate = false;
+    try { lus = await c.data.goals({ force }); rate = c.data.goalsFailed?.() === true; } catch { rate = true; }
+    if (!courant(c) || n !== sequence) return;
+    // Une lecture refusée, sans copie ici, n'est pas une liste vide : ni propositions de débutant, ni « n'existe plus ».
+    panne = rate; goals = rate ? null : Array.isArray(lus) ? lus : [];
+    dessiner();
+  }
+  async function relire() {
+    const c = contexte;
+    zone.setAttribute("aria-busy", "true");
+    UI.poser(zone, UI.squelette({ nombre: 3 }));
+    await lire(true, c);
+    if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
+  }
+
+  function dessiner() {
+    if (!courant(contexte)) return;
+    if (panne) {
+      UI.poser(zone, `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire-objectifs": true } } })}</div>`);
+      return zone.setAttribute("aria-busy", "false");
     }
-    if (!navigator.onLine) throw new Error("Hors ligne : les objectifs se synchronisent dès le retour du réseau. Réessaie dans un instant.");
-    const q = old ? ctx.client.from("sport_goals").update(fields).eq("id", old.id).eq("user_id", id).eq("revision", old.revision) : ctx.client.from("sport_goals").insert({ ...fields, user_id: id });
-    const { data, error } = await q.select().single();
-    if (!isCurrent(ctx)) throw new Error("La session a changé. Rouvre cet objectif.");
-    if (error) {
-      if (error.code === "PGRST116") throw new Error("Cet objectif a changé sur un autre écran. Recharge la page.");
-      throw new Error(String(error.message).includes("GOAL_LIMIT") ? "Tu as déjà 50 objectifs actifs." : "La modification n’a pas été confirmée. Vérifie ta connexion et réessaie.");
+    if (!goals) return;
+    const logs = root.state?.history || [], g = ou.id ? goals.find((x) => x.id === ou.id) : null;
+    if (ou.id && !g) { aller("/objectifs", { id: "", archives: false }); UI.message({ texte: T("disparu") }); }
+    const titre = g ? g.title : T(ou.archives ? "archives" : "titre");
+    if (h1) h1.innerHTML = ecrire(titre);
+    document.querySelector("[data-retour]")?.setAttribute("href", g || ou.archives ? "/objectifs" : "/prevoir");
+    if (outils) UI.poser(outils, g ? UI.boutonIcone({ icone: "more", nom: texte("progres.menu"), attrs: { "data-menu": true, "aria-haspopup": "dialog" } }) : UI.boutonIcone({ icone: "plus", nom: T("nouvel"), attrs: { "data-nouveau": true, "aria-haspopup": "dialog" } }));
+    UI.poser(zone, `${partielle()}${g ? pageHtml(g, logs, { toutes: ou.toutes }) : listeHtml(goals, logs, { archives: ou.archives, favoris: root.state?.user?.favoriteSports })}`);
+    zone.dataset.vue = g ? "objectif" : ou.archives ? "archives" : "liste";
+    zone.setAttribute("aria-busy", "false");
+    if (aCreer) { aCreer = false; history.replaceState(history.state, "", "/objectifs"); requestAnimationFrame(() => editer()); }
+  }
+  /** Tant que cet appareil n'a qu'une partie de l'historique, les nombres le disent. */
+  function partielle() {
+    const c = root.TitanHistoryWindow?.describe?.(root.titanHistoryCoverageOf?.(compte()), { online: navigator.onLine, loading: root.titanHistoryLoading === true });
+    return c && c.state !== "complete" ? UI.bandeau({ texte: texte("progres.partielle"), attrs: { "data-coverage": c.state } }) : "";
+  }
+
+  /* ---------- Écrire ---------- */
+  /** @returns {Promise<any>} */
+  async function enregistrer(champs, ancien, c) {
+    const non = (cle) => { throw new Error(T(`erreurs.${cle}`)); };
+    if (!courant(c)) non("compte");
+    if (!champs.archived_at && (!ancien || ancien.archived_at) && (goals || []).filter((g) => !g.archived_at && g.id !== ancien?.id).length >= 50) non("limite");
+    if (visiteur()) {
+      const ligne = { ...ancien, ...champs, id: ancien?.id || crypto.randomUUID(), user_id: c.compte, revision: (ancien?.revision || 0) + 1, created_at: ancien?.created_at || new Date().toISOString() };
+      localStorage.setItem(`titan_goals_v1:${c.compte}`, JSON.stringify([ligne, ...(goals || []).filter((g) => g.id !== ligne.id)]));
+      await lire(true, c);
+      if (!courant(c)) non("compte");
+      return ligne;
     }
-    if (!data || data.user_id !== id) throw new Error("La réponse de l’objectif n’a pas pu être vérifiée.");
-    await load(true, ctx);
-    if (!isCurrent(ctx)) throw new Error("La session a changé. Rouvre cet objectif.");
+    if (!navigator.onLine) non("horsLigne");
+    const table = c.client.from("sport_goals"), { data, error } = await (ancien ? table.update(champs).eq("id", ancien.id).eq("user_id", c.compte).eq("revision", ancien.revision) : table.insert({ ...champs, user_id: c.compte })).select().single();
+    if (!courant(c)) non("compte");
+    if (error) non(error.code === "PGRST116" ? "ailleurs" : String(error.message).includes("GOAL_LIMIT") ? "limite" : "refus");
+    if (!data || data.user_id !== c.compte) non("refus");
+    await lire(true, c);
+    if (!courant(c)) non("compte");
     return data;
   }
 
-  /** Where the goal stands, and what it takes to finish. */
-  function status(g) {
-    const p = I().goalProgress(g, window.state?.history || [], new Date());
-    const m = METRICS[g.metric];
-    const target = Number(g.target);
-    const from = new Date(`${g.start_date}T00:00:00`).getTime();
-    const to = new Date(`${g.end_date}T23:59:59`).getTime();
-    const now = Date.now();
-    const daysLeft = Math.max(0, Math.ceil((to - now) / DAY));
-    const elapsed = Math.min(1, Math.max(0, (now - from) / Math.max(DAY, to - from)));
-    let line, state;
-    if (p.complete) {
-      state = "done";
-      line = "Objectif atteint.";
-    } else if (p.upcoming) {
-      state = "upcoming";
-      line = `Commence ${new Date(from).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}.`;
-    } else if (p.ended) {
-      state = "ended";
-      line = `Période terminée à ${Math.round(p.ratio * 100)} %. Prolonge-la ou garde-la comme repère.`;
-    } else {
-      const expected = target * elapsed;
-      const left = target - p.value;
-      state = p.value >= expected * 1.05 ? "ahead" : p.value >= expected * 0.85 ? "on" : "behind";
-      const leftTxt = g.metric === "minutes" ? F().duration(left) : g.metric === "distance" ? F().distance(left) : `${F().number(left)} ${m.unit(left)}`;
-      const per = daysLeft > 0 ? left / daysLeft : left;
-      const perTxt = daysLeft >= 7 ? `≈ ${g.metric === "minutes" ? F().duration(per * 7) : g.metric === "distance" ? F().distance(per * 7) : F().number(per * 7, 1)} par semaine` : "";
-      line = `${state === "ahead" ? "En avance. " : state === "on" ? "Dans le rythme. " : ""}Reste ${leftTxt} en ${daysLeft} jour${daysLeft > 1 ? "s" : ""}${perTxt ? ` (${perTxt})` : ""}.`;
-    }
-    return { ...p, state, line, daysLeft, target, elapsed };
-  }
-
-  function goalCard(g) {
-    const s = status(g);
-    const m = METRICS[g.metric];
-    const pct = Math.round(s.ratio * 100);
-    const live = !s.complete && !s.ended && !s.upcoming;
-    const pace = Math.round(s.elapsed * 100);
-    // Where it stands, in a word and a shape (never by colour alone); the sentence under the bar keeps what remains to do.
-    const tag = s.state === "done" ? ["is-worn", "Atteint", "check"] : s.state === "ahead" ? ["is-owned", "En avance", "up"] : s.state === "on" ? ["is-owned", "Dans le rythme", "check"] : s.state === "upcoming" ? ["is-locked", "À venir", ""] : s.state === "ended" ? ["", "Période terminée", ""] : ["", "En cours", ""];
-    const nextStep = s.line.replace(/^(En avance|Dans le rythme)\. /, "");
-    return `<article class="ob-card" data-state="${s.state}">
-      <div class="asc-between"><span class="asc-chip">${esc(g.sport ? SP().label(g.sport) : "Tous les sports")}</span><span class="asc-small asc-muted">${g.archived_at ? "Archivé" : s.ended || s.complete ? `du ${esc(new Date(g.start_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))} au ${esc(new Date(g.end_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }))}` : `jusqu’au ${esc(new Date(g.end_date + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}`}</span></div>
-      <h3 tabindex="-1">${esc(g.title)}</h3>
-      <div class="ob-figure"><p class="ob-value"><strong class="asc-num">${esc(m.fmt(s.value))}</strong><span class="asc-muted"> / ${esc(m.fmt(s.target))}${g.metric === "sessions" || g.metric === "days" ? " " + esc(m.unit(s.target)) : ""}</span></p>
-        <span class="sig-state ${tag[0]} ob-state">${tag[2] ? icon(tag[2]) : ""}${tag[1]}</span></div>
-      <div class="ob-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(g.title)} : ${pct} %"><span style="--p:${pct}%"></span>${!s.complete && !s.ended && !s.upcoming ? `<i style="--p:${Math.round(s.elapsed * 100)}%" title="Où en serait un rythme régulier aujourd’hui"></i>` : ""}</div>
-      <p class="ob-scale" aria-hidden="true"><span><strong class="asc-num">${pct} %</strong> fait</span>${live ? `<span>repère d’un rythme régulier : ${pace} %</span>` : ""}</p>
-      <p class="ob-line">${s.state === "done" ? icon("check") : ""}${esc(nextStep)}</p>
-      <details class="ob-sources"><summary>${s.contributors.length} séance${s.contributors.length > 1 ? "s" : ""} prise${s.contributors.length > 1 ? "s" : ""} en compte</summary>${s.contributors.length ? `<div class="asc-list">${s.contributors
-        .slice()
-        .sort((a, b) => new Date(b.date) - new Date(a.date))
-        .slice(0, 12)
-        .map((l) => `<a class="asc-row" href="/journal?session=${encodeURIComponent(window.TitanSessions?.idOf(l) || l.id)}"><span class="asc-row-icon" data-family="${esc(SP().familyOf(l.sport))}">${icon(SP().iconOf(l.sport))}</span><span class="asc-row-main"><span class="asc-row-title">${esc(SP().label(l.sport))}</span><span class="asc-row-sub">${esc(F().relativeDay(l.date))}</span></span>${icon("chevron")}</a>`)
-        .join("")}</div>` : '<p class="asc-small asc-muted">Aucune séance sur la période pour le moment.</p>'}${g.metric === "minutes" && s.sources.length > s.contributors.length ? `<p class="asc-small asc-faint">${s.sources.length - s.contributors.length} séance(s) sans durée ne comptent pas.</p>` : ""}</details>
-      <div class="ob-actions"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-edit="${esc(g.id)}">${icon("edit")} Ajuster</button><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-archive="${esc(g.id)}">${icon(g.archived_at ? "restore" : "archive")} ${g.archived_at ? "Restaurer" : "Archiver"}</button></div>
-    </article>`;
-  }
-
-  function render() {
-    if (!root) return;
-    if (!isCurrent(context)) { invalidate(); queue(); return; }
-    const focused = document.activeElement;
-    const focusedView = root.contains(focused) && focused.matches("[data-goals-view]") ? focused.dataset.goalsView : null;
-    const active = goals.filter((g) => !g.archived_at);
-    const archived = goals.filter((g) => g.archived_at);
-    const current = active.filter((g) => {
-      const s = status(g);
-      return !s.complete && !s.ended;
+  /* ---------- La feuille : créer, modifier ---------- */
+  const mesSports = () => { const c = new Map(); for (const l of D().logs()) if (connu(l.sport)) c.set(l.sport, (c.get(l.sport) || 0) + 1); return [...c.entries()].sort((a, b) => b[1] - a[1]).map(([s]) => s).slice(0, 6); };
+  function editer(ancien = null, modele = null) {
+    if (feuille?.open || document.querySelector("dialog[open]") || !courant(contexte)) return;
+    const c = contexte, aujourdhui = new Date(), base = ancien || modele || { metric: "distance", target: "", sport: "", start_date: F().dateKey(aujourdhui), end_date: F().dateKey(F().addDays(aujourdhui, 27)), title: "" };
+    const v = { metric: base.metric, target: base.target, sport: connu(base.sport) ? base.sport : "", start_date: base.start_date, end_date: base.end_date, title: base.title || "" };
+    let nomEcrit = Boolean(ancien), envoi = false;
+    const sportHtml = () => UI.rangee({ visuel: v.sport ? UI.sport({ icone: S().iconOf(v.sport), famille: S().familyOf(v.sport) }) : "", titre: T("sport"), complement: v.sport ? S().label(v.sport) : T("tousSports"), action: true, attrs: { "data-sport": true, "aria-haspopup": "dialog" } });
+    const d = UI.feuille({
+      titre: T(ancien ? "modifier" : "nouvel"), espace: "planning", surFermeture: () => { if (feuille === d) feuille = null; },
+      contenu: `<form class="oj-form" novalidate><div><p class="t-ligne">${ecrire(T("mesure"))}</p>${UI.choix({ nom: T("mesure"), actif: v.metric, options: MESURES.map((id) => ({ id, libelle: T(`mesures.${id}`) })) })}</div>
+        <div data-champ="cible">${UI.champ({ id: "oj-target", libelle: T("combien"), valeur: v.target === "" ? "" : String(v.target).replace(".", ","), unite: T(`unites.${v.metric}`), taille: "grand", attrs: { name: "target" } })}</div>
+        <div data-champ="sport">${sportHtml()}</div>
+        <div class="oj-periode"><p class="t-ligne">${ecrire(T("periode"))}</p>${UI.choix({ nom: T("periode"), actif: periodeDe(v), options: PERIODES.map((id) => ({ id, libelle: T(`periodes.${id}`) })) })}
+        <div class="oj-dates">${UI.champ({ id: "oj-start_date", libelle: T("debut"), valeur: v.start_date, type: "date", taille: "texte", attrs: { name: "start_date" } })}${UI.champ({ id: "oj-end_date", libelle: T("fin"), valeur: v.end_date, type: "date", taille: "texte", attrs: { name: "end_date" } })}</div></div>
+        ${UI.champ({ id: "oj-title", libelle: T("nom"), valeur: v.title, taille: "texte", clavier: "text", attrs: { name: "title", maxlength: 100 } })}
+        <button type="submit" hidden></button></form>`,
+      // La phrase d'un refus se lit au-dessus du bouton : dans la forme, le bouton la couvrait.
+      pied: `<p class="pv-erreur" id="oj-erreur" role="alert"></p>${UI.bouton({ libelle: T(ancien ? "enregistrer" : "creer"), attrs: { "data-enregistrer": true } })}`,
     });
-    const finished = active.filter((g) => !current.includes(g));
-    const list = showArchived ? archived : current;
-    root.innerHTML = `${coverageNote()}
-      <div class="asc-between ob-top"><p class="asc-small asc-muted">${showArchived ? `${archived.length} archivé${archived.length > 1 ? "s" : ""}` : `${current.length} en cours`}${guest() ? " · sur cet appareil" : ""}</p>
-        <button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-new>${icon("plus")} Nouvel objectif</button></div>
-      <div class="asc-seg ob-top" role="group" aria-label="Vue des objectifs"><button type="button" data-goals-view="current" aria-pressed="${!showArchived}" aria-controls="ob-results">Mes objectifs</button><button type="button" data-goals-view="archived" aria-pressed="${showArchived}" aria-controls="ob-results">Archives (${archived.length})</button></div>
-      <div id="ob-results">${list.length ? `<div class="ob-grid">${list.map(goalCard).join("")}</div>` : showArchived ? '<p class="asc-small asc-muted">Aucun objectif archivé.</p>' : templatesHtml()}
-      ${!showArchived && finished.length ? `<section class="asc-section"><div class="asc-section-head"><h2>Terminés</h2></div><div class="ob-grid">${finished.map(goalCard).join("")}</div></section>` : ""}
-      </div><footer class="jr-foot">
-      <p class="asc-small asc-faint">La cadence hebdomadaire se règle depuis le QG ; les objectifs servent aux défis sur une période.</p></footer>`;
-    root.setAttribute("aria-busy", "false");
-    if (focusedView) restorePageFocus(root.querySelector(`[data-goals-view="${CSS.escape(focusedView)}"]`));
-  }
-
-  function templatesHtml() {
-    return `<section class="asc-section ob-templates"><div class="sig-empty ob-none">${icon("flag")}<h2>Aucun objectif en cours</h2><p>Un objectif te situe sur une période : où tu en es, ce qu’il reste, à quel rythme. Il ne donne pas d’XP et ne retire rien s’il n’est pas atteint.</p></div>
-      <div class="asc-section-head"><h2>Pour commencer</h2><span class="asc-small asc-muted">À ajuster avant de valider</span></div>
-      <div class="ob-grid">${TEMPLATES.map((t, i) => `<button type="button" class="ob-template" data-template="${i}"><strong>${esc(t.title)}</strong><span class="asc-small asc-muted">${esc(t.text)}</span><span class="asc-chip">${esc(METRICS[t.metric].label)} · ${t.days} jours</span></button>`).join("")}</div></section>`;
-  }
-
-  /* ---------- Editor ---------- */
-  function sportOptions(selected) {
-    const recent = [...new Set((window.state?.history || []).slice().sort((a, b) => new Date(b.date) - new Date(a.date)).map((l) => l.sport))].filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 12);
-    const popular = SP().POPULAR.filter((s) => window.SPORTS_CONFIG?.[s] && !recent.includes(s));
-    const opt = (s) => `<option value="${esc(s)}" ${selected === s ? "selected" : ""}>${esc(SP().label(s))}</option>`;
-    return `<option value="">Tous les sports</option>${recent.length ? `<optgroup label="Tes sports">${recent.map(opt).join("")}</optgroup>` : ""}<optgroup label="Populaires">${popular.map(opt).join("")}</optgroup>${selected && !recent.includes(selected) && !popular.includes(selected) ? opt(selected) : ""}`;
-  }
-
-  function autoTitle(metric, target, sport) {
-    const n = Number(target) || 0;
-    const what = metric === "minutes" ? F().duration(n) : metric === "distance" ? `${F().number(n)} km` : `${F().number(n)} ${METRICS[metric].unit(n)}`;
-    return `${what}${sport ? ` · ${SP().label(sport)}` : ""}`;
-  }
-
-  function openEditor(old, template) {
-    if (!isCurrent(context)) { invalidate(); queue(); return; }
-    if ([...dialogs].some(d => d.open)) return;
-    const ctx = context;
-    const start = new Date();
-    const base = old || {
-      title: template?.title || "",
-      metric: template?.metric || "days",
-      target: template?.target || 12,
-      sport: template?.sport && window.SPORTS_CONFIG?.[template.sport] ? template.sport : "",
-      start_date: iso(start),
-      end_date: iso(F().addDays(start, (template?.days || 28) - 1)),
+    feuille = d;
+    const forme = d.querySelector("form"), champ = (n) => /** @type {HTMLInputElement} */ (forme.querySelector(`#oj-${n}`)), erreur = d.querySelector("#oj-erreur"), bouton = /** @type {HTMLButtonElement} */ (d.querySelector("[data-enregistrer]"));
+    const permis = () => { if (d.open && courant(c)) return true; if (d.open) d.close(); return false; };
+    const lireForme = () => { const n = champ("target").value.trim().replace(/\s/g, "").replace(",", "."); Object.assign(v, { target: n === "" ? NaN : Number(n), start_date: champ("start_date").value, end_date: champ("end_date").value, title: champ("title").value.trim() }); };
+    const renommer = () => { lireForme(); if (!nomEcrit) champ("title").value = v.target > 0 ? nomPropose(v) : ""; };
+    const effacer = () => { erreur.textContent = ""; for (const x of forme.querySelectorAll("[aria-invalid]")) { x.removeAttribute("aria-invalid"); x.removeAttribute("aria-errormessage"); x.closest(".champ")?.classList.remove("e"); } };
+    const refuser = (nom, dit) => {
+      effacer();
+      erreur.textContent = UI.insecables(dit);
+      const el = nom ? champ(nom) : null;
+      if (!el) return;
+      el.setAttribute("aria-invalid", "true"); el.setAttribute("aria-errormessage", "oj-erreur"); el.closest(".champ")?.classList.add("e");
+      el.focus();
     };
-    const form = document.createElement("form");
-    form.className = "asc-stack ob-form";
-    form.noValidate = true;
-    let titleTouched = Boolean(old || template);
-    form.innerHTML = `
-      <div class="asc-field"><span>Mesure</span><div class="asc-seg ob-metric" role="group" aria-label="Mesure">${Object.entries(METRICS).map(([k, m]) => `<button type="button" data-metric="${k}" aria-pressed="${base.metric === k}">${m.label}</button>`).join("")}</div></div>
-      <div class="asc-form-grid">
-        <label class="asc-field"><span>Cible <small class="asc-faint" data-unit>${esc(base.metric === "minutes" ? "en minutes" : base.metric === "distance" ? "en km" : "")}</small></span><input class="asc-input" type="number" inputmode="decimal" name="target" min="1" max="1000000" step="${base.metric === "distance" ? "0.1" : "1"}" value="${esc(base.target)}" required></label>
-        <label class="asc-field"><span>Sport</span><select name="sport">${sportOptions(base.sport || "")}</select></label>
-      </div>
-      <div class="asc-field"><span>Période</span><div class="asc-seg ob-period" role="group" aria-label="Durée">${[["7", "1 semaine"], ["28", "4 semaines"], ["month", "Ce mois"], ["90", "3 mois"]].map(([k, l]) => `<button type="button" data-period="${k}">${l}</button>`).join("")}</div></div>
-      <div class="asc-form-grid"><label class="asc-field"><span>Début</span><input class="asc-input" type="date" name="start_date" value="${esc(base.start_date)}" required></label><label class="asc-field"><span>Fin</span><input class="asc-input" type="date" name="end_date" value="${esc(base.end_date)}" required></label></div>
-      <label class="asc-field"><span>Nom</span><input class="asc-input" name="title" maxlength="100" value="${esc(base.title || autoTitle(base.metric, base.target, base.sport))}" required></label>
-      <p class="asc-small asc-faint">Les séances déjà enregistrées sur la période comptent. Un objectif ne donne pas d’XP : il sert à te situer.</p>
-      <p class="asc-small jr-edit-error" id="ob-error-${++editorNumber}" role="alert" hidden></p>
-      <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cancel>Annuler</button><button type="submit" class="asc-btn asc-btn-primary">${old ? "Enregistrer" : "Créer l’objectif"}</button></div>`;
-    let metric = base.metric;
-    const opener = document.activeElement;
-    const returnTo = opener.hasAttribute("data-new") ? "[data-new]"
-      : opener.dataset.edit ? `[data-edit="${CSS.escape(opener.dataset.edit)}"]`
-      : opener.dataset.template ? `[data-template="${CSS.escape(opener.dataset.template)}"]` : null;
-    let savedGoal = null;
-    const d = window.titanShell.sheet({ title: old ? "Ajuster l’objectif" : "Nouvel objectif", eyebrow: "Objectifs", body: form, onClose: () => {
-      if (!isCurrent(ctx)) return;
-      const heading = savedGoal && root.querySelector(`[data-edit="${CSS.escape(savedGoal.id)}"]`)?.closest("article")?.querySelector("h3");
-      restorePageFocus(heading || (returnTo && root.querySelector(returnTo)), false);
-    } });
-    trackDialog(d);
-    let pending = false;
-    const allowed = () => {
-      if (!d.open || !d.isConnected || !form.isConnected || !d.contains(form)) return false;
-      if (isCurrent(ctx)) return true;
-      invalidate(); queue(); return false;
-    };
-    const field = (n) => form.querySelector(`[name="${n}"]`);
-    const err = form.querySelector(".jr-edit-error");
-    let invalidField = null;
-    const isDate = el => ["start_date", "end_date"].includes(el?.name);
-    const clearError = () => {
-      if (invalidField) {
-        const ids = (invalidField.getAttribute("aria-describedby") || "").split(/\s+/).filter(id => id && id !== err.id);
-        if (ids.length) invalidField.setAttribute("aria-describedby", ids.join(" ")); else invalidField.removeAttribute("aria-describedby");
-        invalidField.removeAttribute("aria-invalid");
+    renommer();
+    forme.addEventListener("titan:choix", (e) => {
+      if (!permis()) return;
+      const id = /** @type {CustomEvent} */ (e).detail.choix;
+      if (PERIODES.includes(id)) {
+        const d = datesDe(id);
+        champ("start_date").value = d.start_date; champ("end_date").value = d.end_date;
+        effacer(); return renommer();
       }
-      invalidField = null;
-      err.textContent = "";
-      err.hidden = true;
-    };
-    const showError = (input, text) => {
-      clearError();
-      err.textContent = text;
-      err.hidden = false;
-      if (!input) return;
-      invalidField = input;
-      const ids = new Set((input.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
-      ids.add(err.id);
-      input.setAttribute("aria-describedby", [...ids].join(" "));
-      input.setAttribute("aria-invalid", "true");
-      input.focus();
-    };
-    const retitle = () => {
-      if (!titleTouched) field("title").value = autoTitle(metric, field("target").value, field("sport").value);
-    };
-    form.addEventListener("input", (e) => {
-      if (!allowed()) return;
-      if (e.target === invalidField || (isDate(e.target) && isDate(invalidField))) clearError();
-      if (e.target.name === "title") titleTouched = true;
-      else retitle();
+      v.metric = id;
+      const u = forme.querySelector("#oj-target-unite"); if (u) u.textContent = T(`unites.${v.metric}`);
+      effacer(); renommer();
     });
-    form.addEventListener("change", () => { if (allowed()) retitle(); });
-    form.addEventListener("click", (e) => {
-      if (!allowed()) return;
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.hasAttribute("data-cancel")) return d.close();
-      if (b.dataset.metric) {
-        metric = b.dataset.metric;
-        form.querySelectorAll("[data-metric]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        form.querySelector("[data-unit]").textContent = metric === "minutes" ? "en minutes" : metric === "distance" ? "en km" : "";
-        field("target").step = metric === "distance" ? "0.1" : "1";
-        if (invalidField === field("target")) clearError();
-        retitle();
-      }
-      if (b.dataset.period) {
-        const start = new Date();
-        let end;
-        if (b.dataset.period === "month") {
-          start.setDate(1);
-          end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
-        } else end = F().addDays(start, Number(b.dataset.period) - 1);
-        field("start_date").value = iso(start);
-        field("end_date").value = iso(end);
-        if (isDate(invalidField)) clearError();
-      }
+    forme.addEventListener("input", (e) => {
+      if (!permis() || !(e.target instanceof HTMLInputElement)) return;
+      if (e.target.name === "title") nomEcrit = e.target.value.trim() !== "";
+      effacer(); if (e.target.name !== "title") renommer();
+      if (e.target.type === "date") { const ici = periodeDe(v), radios = [...forme.querySelectorAll('.oj-periode [role="radio"]')]; radios.forEach((r, i) => { const on = /** @type {HTMLElement} */ (r).dataset.choix === ici; r.setAttribute("aria-checked", String(on)); /** @type {HTMLElement} */ (r).tabIndex = on || (!ici && !i) ? 0 : -1; }); }
     });
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (pending || !allowed()) return;
-      clearError();
-      const target = Number(String(field("target").value).replace(",", "."));
-      const fields = { title: field("title").value.trim(), metric, target, sport: field("sport").value || null, start_date: field("start_date").value, end_date: field("end_date").value };
-      if (!fields.title) return showError(field("title"), "Donne un nom à ton objectif.");
-      if (field("target").validity.badInput || !(target > 0) || target > 1000000) return showError(field("target"), "Choisis une cible supérieure à zéro, au maximum 1 000 000.");
-      if ((metric === "sessions" || metric === "days") && target !== Math.trunc(target)) return showError(field("target"), "Les séances et jours actifs se comptent en nombres entiers.");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.start_date)) return showError(field("start_date"), "Choisis une date de début.");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.end_date)) return showError(field("end_date"), "Choisis une date de fin.");
-      if (fields.end_date < fields.start_date) return showError(field("end_date"), "La fin doit suivre le début.");
-      if ((new Date(fields.end_date) - new Date(fields.start_date)) / DAY > 730) return showError(field("end_date"), "Une période dure au maximum deux ans.");
-      const submit = form.querySelector("[type=submit]");
-      pending = true; submit.disabled = true;
+    const choisirSport = (id) => { v.sport = id; forme.querySelector('[data-champ="sport"]').innerHTML = sportHtml(); renommer(); /** @type {HTMLElement} */ (forme.querySelector("[data-sport]"))?.focus(); };
+    d.addEventListener("click", async (e) => {
+      const b = e.target instanceof Element ? e.target.closest("[data-sport], [data-enregistrer]") : null;
+      if (!(b instanceof HTMLElement) || !permis()) return;
+      if (b.hasAttribute("data-sport")) {
+        const liste = [...new Set([v.sport, ...mesSports()].filter(Boolean))], r = await UI.choisir({ titre: T("sport"), espace: "planning", actif: v.sport || "tous", options: [{ id: "tous", libelle: T("tousSports") }, ...liste.map((id) => ({ id, libelle: S().label(id) })), { id: "autre", libelle: T("autreSport") }] });
+        if (!r || !permis()) return;
+        if (r === "autre") return void requestAnimationFrame(() => N().tous({ choisir: (id) => { if (permis()) choisirSport(id); } }));
+        return choisirSport(r === "tous" ? "" : r);
+      }
+      void soumettre();
+    });
+    forme.addEventListener("submit", (e) => { e.preventDefault(); if (permis()) void soumettre(); });
+    async function soumettre() {
+      if (envoi) return;
+      lireForme();
+      const faute = verifier(v);
+      if (faute) return refuser(faute.champ, faute.phrase);
+      effacer();
+      envoi = true; bouton.disabled = true;
       try {
-        const row = await save(fields, old, ctx);
-        if (!isCurrent(ctx)) return;
-        if (!old) window.TitanAnalytics?.track("goal_created", { kind: fields.metric, family: fields.sport ? SP().familyOf(fields.sport) : undefined });
-        if (!allowed()) return;
-        savedGoal = row;
-        if (!old && showArchived) { showArchived = false; render(); }
+        const ligne = await enregistrer({ title: v.title, metric: v.metric, target: v.target, sport: v.sport || null, start_date: v.start_date, end_date: v.end_date }, ancien, c);
+        if (!courant(c)) return;
+        if (!ancien) root.TitanAnalytics?.track("goal_created", { kind: v.metric, family: v.sport ? S().familyOf(v.sport) : undefined });
+        // La feuille a été fermée pendant l'envoi : la liste est à jour, rien ne vient couper ce que la personne fait maintenant.
+        if (!d.open) return;
         d.close();
-        window.titanShell.toast({ type: "ok", title: old ? "Objectif ajusté" : "Objectif créé", message: fields.title });
-      } catch (error) {
-        if (allowed()) showError(null, error.message);
+        if (!ancien && (ou.archives || ou.id)) { aller("/objectifs", { id: "", archives: false }); dessiner(); }
+        UI.message({ texte: T(ancien ? "modifie" : "cree") });
+        requestAnimationFrame(() => /** @type {HTMLElement | null} */ (zone.querySelector(`[data-objectif="${CSS.escape(ligne.id)}"]`))?.focus({ preventScroll: true }));
+      } catch (x) {
+        if (d.open && courant(c)) refuser("", x.message);
       } finally {
-        pending = false;
-        if (allowed()) submit.disabled = false;
+        envoi = false; bouton.disabled = false;
       }
-    });
+    }
   }
 
-  let booted = false;
-  function start() {
-    root = document.getElementById("objectifs");
-    if (!root || !window.TitanInsights) return;
-    if (!booted) {
-      booted = true;
-      SP().ensure();
-      root.addEventListener("click", async (e) => {
-        const b = e.target.closest("button");
-        if (!b) return;
-        if (!isCurrent(context)) { invalidate(); queue(); return; }
-        const ctx = context;
-        if (b.hasAttribute("data-new")) return openEditor(null);
-        if (b.dataset.template) return openEditor(null, TEMPLATES[Number(b.dataset.template)]);
-        if (b.dataset.goalsView) {
-          const nextArchived = b.dataset.goalsView === "archived";
-          if (nextArchived !== showArchived) { showArchived = nextArchived; render(); }
-          return;
-        }
-        const g = goals.find((x) => x.id === (b.dataset.edit || b.dataset.archive));
-        if (!g) return;
-        if (b.dataset.edit) return openEditor(g);
-        if (b.dataset.archive) {
-          if ([...dialogs].some(d => d.open)) return;
-          const before = new Set(document.querySelectorAll("dialog"));
-          const confirmation = window.titanShell.confirm({
-            title: g.archived_at ? "Restaurer cet objectif ?" : "Archiver cet objectif ?",
-            message: g.archived_at ? "Il revient dans tes objectifs en cours." : "Il quitte la liste et reste dans les archives, avec sa progression.",
-            confirmLabel: g.archived_at ? "Restaurer" : "Archiver",
-            action: () => save({ archived_at: g.archived_at ? null : new Date().toISOString() }, g, ctx),
-          });
-          const opened = [...document.querySelectorAll("dialog")].find(d => !before.has(d));
-          trackDialog(opened);
-          confirmation.then(confirmed => {
-            // The save invalidates the page context and re-renders it: the logical control is looked up again once the dialog has really left,
-            // and only while nothing else holds the focus.
-            if (!confirmed) return;
-            const target = showArchived ? "archived" : "current";
-            const idle = () => document.activeElement === document.body || !!document.activeElement?.closest?.("dialog");
-            const settle = (tries = 0) => {
-              const button = root?.isConnected ? root.querySelector(`[data-goals-view="${target}"]`) : null;
-              if (button && idle() && !document.querySelector("dialog[open]")) button.focus({ preventScroll: true });
-              else if (tries < 20 && (!button || idle())) setTimeout(() => settle(tries + 1), 50);
-            };
-            if (opened?.isConnected) opened.addEventListener("close", () => settle(), { once: true });
-            else settle();
-          });
-        }
-      });
-    }
-    const previous = context, ctx = adopt();
-    if (!ctx) return;
-    if (ctx !== previous) load(false, ctx); else render();
+  async function ranger(g, archiver) {
+    const c = contexte;
+    if (archiver && (await UI.demander({ titre: T("archiverTitre"), phrase: T("archiverTexte"), oui: T("archiver"), espace: "planning" })) !== true) return;
+    try { await enregistrer({ archived_at: archiver ? new Date().toISOString() : null }, g, c); } catch (x) { if (courant(c)) UI.message({ texte: x.message }); return; }
+    if (archiver) { aller("/objectifs", { id: "", archives: false }); dessiner(); }
+    UI.message({ texte: T(archiver ? "archiveFait" : "restaureFait") });
+    requestAnimationFrame(() => /** @type {HTMLElement | null} */ (h1)?.focus({ preventScroll: true }));
   }
-  let queued = false;
-  const queue = () => {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(() => {
-      queued = false;
-      start();
-    });
+  async function menu(g) {
+    const c = contexte, options = [["modifier"], [g.archived_at ? "restaurer" : "archiver"], ["tous"], ["nouvel"]].map(([id]) => ({ id, libelle: T(id) }));
+    const r = await UI.choisir({ titre: g.title, actif: "", espace: "planning", options });
+    if (!r || !courant(c)) return;
+    if (r === "tous") return location.assign("/objectifs");
+    requestAnimationFrame(() => (r === "modifier" ? editer(g) : r === "nouvel" ? editer() : void ranger(g, r === "archiver")));
+  }
+  h1?.setAttribute("tabindex", "-1");
+  const clic = (e) => {
+    const b = e.target instanceof Element ? e.target.closest("button") : null;
+    if (!b || !courant(contexte)) return;
+    if ("relireObjectifs" in b.dataset) return void relire();
+    if (!goals) return;
+    const g = goals.find((x) => x.id === ou.id), d = b.dataset;
+    if ("nouveau" in d) return editer();
+    if (d.modele) return editer(null, modeles({ logs: root.state?.history || [], favoris: root.state?.user?.favoriteSports })[Number(d.modele)]);
+    if (!g) return;
+    if ("menu" in d) return void menu(g);
+    if ("toutes" in d) { ou.toutes = true; dessiner(); return void /** @type {HTMLElement | null} */ (zone.querySelectorAll(".oj-comptees .lig")[DERNIERES])?.focus({ preventScroll: true }); }
+    if ("restaurer" in d) return void ranger(g, false);
+    if ("prevoir" in d) return void V().ouvrir({ sport: g.sport || "" });
+    if ("recommencer" in d) {
+      const jours = Math.round((date(g.end_date).getTime() - date(g.start_date).getTime()) / JOUR), v = { metric: g.metric, target: Number(g.target), sport: g.sport || "", start_date: F().dateKey(new Date()), end_date: F().dateKey(F().addDays(new Date(), jours)) };
+      return editer(null, { ...v, title: "" });
+    }
   };
-  window.addEventListener("titan:history-updated", queue);
-  window.addEventListener("titan:account-changing", invalidate);
-  window.addEventListener("titan:account-changed", queue);
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
-  else setTimeout(start, 0);
-})();
+  zone.addEventListener("click", clic);
+  outils?.addEventListener("click", clic);
+
+  function partir() {
+    if (!root.TitanInsights) return;
+    S().ensure();
+    const avant = contexte, c = adopter();
+    if (!c) return;
+    if (c !== avant) void lire(false, c); else dessiner();
+  }
+  function redemander() {
+    if (attendu) return;
+    attendu = true;
+    requestAnimationFrame(() => { attendu = false; partir(); });
+  }
+  root.addEventListener("titan:history-updated", redemander);
+  root.addEventListener("titan:account-changing", oublier);
+  root.addEventListener("titan:account-changed", redemander);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
+})(typeof window === "undefined" ? globalThis : window);

@@ -46,6 +46,9 @@ Aucun autre script, pixel, SDK d'analyse ou de publicité tiers n'est chargé **
 | `titan_checkout_started_v3:<compte>` (et anciennes `_v2:<compte>`, `_v1`) | marqueur d'ouverture du paiement | réconcilier un paiement interrompu | oui |
 | `titan_privacy_v1` | préférence de mesure d'audience (accordée / refusée) | mémoriser le choix | oui (préférence) ; ce n'est pas une preuve horodatée du consentement (LEG41) |
 | `titan_analytics_once_v1` | marqueurs `<compte ou anon>:<événement>` (contient l'identifiant de compte) | éviter les doublons de mesure | lié à la mesure ; écrit seulement quand un événement unique est effectivement envoyé |
+| `titan_analytics_day_v1` | `{<compte ou anon>:progress_opened: jour}` (contient l'identifiant de compte) | compter une ouverture de « Progrès » par jour, pas chacune | lié à la mesure ; écrit seulement si la mesure n'est pas refusée ; le dernier jour seulement |
+| `titan_premiere_semaine_v1:<compte>` | date de « Je ne sais pas » et de « Plus tard », jours visés choisis ou non | ne pas reposer une question refusée avant 30 jours | oui (préférence) ; reste sur l'appareil |
+| `sessionStorage` : `titan_vient_de_noter_v1` | heure de la dernière séance notée | proposer la suivante au retour sur l'Accueil | oui ; effacé à la fermeture de l'onglet |
 | `titan_front_errors_v1`, `titan_front_perf_v1`, `titan_profile_sync_diag_v1`, `titan_training_sync_diag_v1` | diagnostics locaux d'erreurs et de performance | aide au support ; **restent sur l'appareil** (aucun envoi automatique relevé ; un rapport d'assistance volontaire peut en reprendre des extraits, à confirmer) | à confirmer |
 | Cache du service worker (`titan-os-v300-ascension`) | pages et ressources du site | fonctionnement hors ligne | oui |
 

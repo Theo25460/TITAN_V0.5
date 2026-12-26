@@ -40,7 +40,8 @@ async function cardPage(width = 360, mode = "normal") {
     window.state.history = [{ id: "image-run", sport: "running", date: "2026-10-15T12:00:00Z", val: 10, unit: "km", details: { duration: 60 } }];
     window.dispatchEvent(new Event("titan:history-updated"));
   });
-  await page.locator("[data-week-card]").click();
+  await page.locator("[data-partager]").click();
+  await page.locator("dialog[open] [data-image]").click();
   const dialog = page.getByRole("dialog", { name: "Image à partager", exact: true });
   await page.waitForFunction(() => document.querySelector(".cd-preview img")?.src.startsWith("data:image/png"));
   await page.evaluate(mode => {
@@ -183,7 +184,7 @@ test("image export: closing during encoding prevents a later download and retain
     await page.locator("[data-save]").click();
     await page.evaluate(() => { window.retainedImageSave = document.querySelector("[data-save]"); });
     const node = await dialog.elementHandle();
-    await dialog.locator("[data-close]").click();
+    await dialog.locator("[data-fermer]").click();
     await page.waitForFunction(el => !el.isConnected, node); await node.dispose();
     await page.evaluate(() => window.imageEncodings[0]());
     await page.waitForFunction(() => !window.retainedImageSave.disabled);
@@ -198,9 +199,12 @@ test("image export: download preparation failure does not show success and can r
   const { page, context, errors } = await cardPage(360, "url-error");
   try {
     await page.locator("[data-save]").click(); await imageError(page); await ready(page);
-    assert.equal(await page.locator('.asc-toast').filter({ hasText: "Image enregistrée" }).count(), 0);
+    assert.equal(await page.getByText("Image enregistrée").count(), 0);
     await page.evaluate(() => { window.imageMode = "normal"; });
     await page.locator("[data-save]").click(); await saved(page);
+    // The success is said inside the sheet: a floating message would cover « Enregistrer » (L7).
+    assert.match(await page.locator("dialog[open] [data-card-status]").innerText(), /Image enregistrée/);
+    assert.equal(await page.locator(".messages .toast").count(), 0);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

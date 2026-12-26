@@ -8,13 +8,6 @@ name: iOS natif (C1-C3, compilation sans signature)
 # C3 adds: a secret scan of the compiled app, and simulator screenshots of the REAL build in fr/en/de on a large and a small iPhone and
 # with the largest accessibility text size (evidence for the UX acceptance; not App Store screenshots until checked on a device).
 on:
-  push:
-    branches: [claude/festive-mayer-z48rc1, ccr-6654920d-rftcni]
-    paths:
-      - "mobile/**"
-      - "!mobile/docs/**"
-      - "!mobile/**/*.md"
-      - ".github/workflows/ios-native.yml"
   # Pushes from the agent sandbox do not start workflows: a pull request (even a draft that is never merged) or a manual run does.
   pull_request:
     paths:
@@ -46,9 +39,12 @@ jobs:
       fail-fast: false
       matrix:
         target: [device, simulator]
+    env:
+      # The demonstration screen of the shared components (mobile/demo) exists only in the simulator build.
+      EXPO_PUBLIC_TITAN_DEMO: ${{ matrix.target == 'simulator' && '1' || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -97,6 +93,11 @@ jobs:
           echo "APP=$APP" >> "$GITHUB_ENV"
       - name: Aucun secret serveur dans l'application compilée (C3)
         run: node scripts/binary-secrets.mjs "$APP" | tee ../ios-out/secrets-${{ matrix.target }}.txt
+      - name: Écran de démonstration absent de l'application pour iPhone, présent dans celle du simulateur
+        run: |
+          N=$(grep -c "titan-demonstration" "$APP/main.jsbundle" || true)
+          echo "bundle ${{ matrix.target }}: $N" | tee -a ../ios-out/app-${{ matrix.target }}.txt
+          if [ "${{ matrix.target }}" = "device" ]; then [ "$N" = "0" ]; else [ "$N" != "0" ]; fi
       - name: Lancement dans le simulateur
         if: matrix.target == 'simulator'
         run: |
@@ -117,6 +118,16 @@ jobs:
           grep -iE "error|exception|fatal|javascript|ReactNative|RCTLog|keychain|34018|secitem|unhandled|splash" ../ios-out/simulator-log.txt | cut -c1-400 | tail -n 80 || true
           echo "--- end of excerpt ---"
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found"; exit 1; } || echo "no crash report" | tee -a ../ios-out/simulator.txt
+      - name: Démonstration des composants, six couleurs d'espace et plus grande police (HUMAN DESIGN III, lot L0)
+        if: matrix.target == 'simulator'
+        run: |
+          UDID=$(xcrun simctl list devices booted -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;console.log(Object.values(d).flat().find((x)=>x.state==="Booted").udid)')
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          e2e/demonstration-ios.sh "$UDID" ../ios-out/demonstration
+          for f in ../ios-out/demonstration/*.png; do
+            sips -s format jpeg -s formatOptions 45 -Z 900 "$f" --out /tmp/demo.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f") $(shasum -a 256 "$f" | cut -c1-12)"; base64 -i /tmp/demo.jpg | fold -w 1000; echo "THUMB-END"
+          done
       - name: Captures du build réel FR/EN/DE, petit écran et grande police (C3)
         if: matrix.target == 'simulator'
         run: |
@@ -161,7 +172,7 @@ jobs:
           ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i titan && { echo "crash report found after screenshots"; exit 1; } || echo "no crash report after screenshots" | tee -a ../ios-out/simulator.txt
       - name: Preuves
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios-c3-${{ matrix.target }}
           path: ios-out/

@@ -465,10 +465,13 @@
     },
     {
       "path": "/fonctions",
-      "group": "app",
-      "variants": [
-        "html"
-      ]
+      "group": "redirect",
+      "location": "/service"
+    },
+    {
+      "path": "/fonctions.html",
+      "group": "redirect",
+      "location": "/service"
     },
     {
       "path": "/journal",
@@ -493,10 +496,13 @@
     },
     {
       "path": "/carriere",
-      "group": "app",
-      "variants": [
-        "html"
-      ]
+      "group": "redirect",
+      "location": "/stats?periode=tout"
+    },
+    {
+      "path": "/carriere.html",
+      "group": "redirect",
+      "location": "/stats?periode=tout"
     },
     {
       "path": "/objectifs",
@@ -556,6 +562,20 @@
     },
     {
       "path": "/admin",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
+      "path": "/notifications",
+      "group": "app",
+      "variants": [
+        "html"
+      ]
+    },
+    {
+      "path": "/reglages",
       "group": "app",
       "variants": [
         "html"
@@ -724,16 +744,6 @@
       "path": "/health.html",
       "group": "redirect",
       "location": "/stats"
-    },
-    {
-      "path": "/notifications",
-      "group": "redirect",
-      "location": "/aujourdhui"
-    },
-    {
-      "path": "/notifications.html",
-      "group": "redirect",
-      "location": "/aujourdhui"
     },
     {
       "path": "/disciplines",

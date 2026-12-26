@@ -64,6 +64,11 @@
       "blob": "85d3e5975c",
       "kind": "private key block",
       "reason": "Reviewed by Codex on 18/12/2026 at 69293f78. The template in functions/apple-api.mjs wraps runtime input in PEM delimiters. It contains no key material."
+    },
+    {
+      "blob": "0145095963",
+      "kind": "keystore password assigned a literal",
+      "reason": "Reviewed on 25/12/2026 (mission R1): false positive in mobile/scripts/sign-release.sh, line 8, commit b2dc36df. The match is a sentence of the header comment about the default of an optional variable; no value is written. The sentence was reworded in the next commit."
     }
   ]
 }

@@ -42,7 +42,7 @@ const firstView = (page) => page.evaluate(() => {
     preview: !!document.querySelector("#essayer"),
     previewInView: !!document.querySelector("#essayer") && inView(document.querySelector("#essayer")),
     discoveryNoticeInView: [...document.querySelectorAll(".ob-guest,[data-discovery-status]")].some(inView),
-    consentBannerInView: [...document.querySelectorAll(".titan-ga4-banner,[class*=consent],[id*=consent],[aria-label*=Statistiques]")].some(inView),
+    consentBannerInView: [...document.querySelectorAll(".titan-ga4-banner,[class*=consent],[id*=consent]")].some(inView),
     overflow: document.documentElement.scrollWidth > innerWidth,
   };
 });
@@ -139,13 +139,13 @@ for (const width of [390, 1440]) {
     await page.locator('[data-k="distance"]').fill("5"); actions++;
     await page.locator('[data-k="durM"]').fill("30"); actions++;
     await page.locator('[data-act="save"]').click(); actions++;
-    await page.locator("dialog.moment-sheet[open]").waitFor();
-    e.steps.push({ step: "first-real-session", actions, msOnThisMachine: Date.now() - t0, sheet: (await page.locator("dialog.moment-sheet[open]").innerText()).replace(/\s+/g, " ").slice(0, 400) });
+    await page.locator("[data-test='resultat'][open]").waitFor();
+    e.steps.push({ step: "first-real-session", actions, msOnThisMachine: Date.now() - t0, sheet: (await page.locator("[data-test='resultat'][open]").innerText()).replace(/\s+/g, " ").slice(0, 400) });
     await shot(page, `J5-seance-${width}`);
     await page.goto(BASE + "/aujourdhui");
-    await page.locator(".qg-guest").first().waitFor();
-    const signup = await page.locator('.qg-guest a[href^="/login"]').first().getAttribute("href");
-    e.steps.push({ step: "qg-guest", text: (await page.locator(".qg-guest").first().innerText()).replace(/\s+/g, " "), signupHref: signup });
+    await page.locator("#qg [data-compte]").waitFor();
+    const signup = await page.locator("#qg [data-compte]").getAttribute("href");
+    e.steps.push({ step: "accueil-compte", text: (await page.locator("#qg [data-compte]").innerText()).replace(/\s+/g, " "), signupHref: signup });
     await shot(page, `J5-qg-${width}`);
     await page.goto(BASE + "/profile#compte");
     await page.locator("#compte").waitFor();

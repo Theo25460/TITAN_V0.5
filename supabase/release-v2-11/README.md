@@ -1,0 +1,36 @@
+# Paquet canonique v2-11 — Calculs justes sur le serveur (mission R4) — NON APPLIQUÉ
+
+> **Statut** : préparé par la mission R4 (calculs, 25/12/2026) sur la branche d'intégration. **Aucune application en production**
+> sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
+
+Généré par `node tools/db/build-production-bundle.mjs --bundle v2-11` depuis `supabase/migrations/` (fichiers SQL) et par
+`node tools/db/v2-canonical.mjs readmes` (ce texte). **Ne pas modifier à la main** : `tests/production-bundle.test.mjs` et
+`tests/v2-migration-map.test.mjs` échouent si un fichier diffère de sa source.
+
+Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2-08 → v2-09 → v2-09b → v2-10 → **v2-11** → v2-12 → v2-13 → v2-14. Ce paquet suppose : v2-10. Les applications marchent avec et sans ce paquet.
+
+| Fichier | Lot | Origine (fichier et paquet du lot) | SHA du lot | Corps |
+|---|---|---|---|---|
+| `01-20261226040100_session_day.sql` | R4 | nouvelle migration écrite par R4 | — | One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed. |
+| `02-20261226040200_reports_like_the_journal.sql` | R4 | nouvelle migration écrite par R4 | — | The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only. |
+| `03-20261226040300_corrected_effort.sql` | R4 | nouvelle migration écrite par R4 | — | A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten. |
+
+## Procédure
+
+1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20261226010100`) : `private` 276 fonctions, droits `f0e21f41b9de`, corps `7c35a19ce787` ; `public` 389 fonctions, droits `05c54005f851`, corps `3c6702cfda5d`.
+2. Les fichiers `01-…` à `03-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
+   rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 290 fonctions, droits `35080c75c455`, corps `135ad8966202` ; `public` 389 fonctions, droits `05c54005f851`, corps `3a117227c98c`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+
+Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
+Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).
+
+## Retour arrière
+
+Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
+l'en-tête de chaque fichier. Les en-têtes citent les **anciennes** versions des lots : se reporter au tableau de correspondance.
+Les fonctions d'export `private.titan_export_extras_v1` sont des enveloppes successives : les retirer dans l'ordre inverse.
+
+## Notes d'origine des paquets remplacés
+
+Aucun : ce paquet est écrit par la mission R4.

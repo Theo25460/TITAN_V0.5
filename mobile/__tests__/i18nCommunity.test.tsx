@@ -1,13 +1,14 @@
 /* C2 — the community domain in English and German: the Community screen and the coach space are read in the app language, with no
    French sentence left; on iOS the coach space has no button towards the website's Coach offers (App Store rule 3.1.1, anomaly P1-2),
    Android keeps it. */
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Platform, Share } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { ToastProvider } from "../src/components/Toast";
 import { setLocaleForTests } from "../src/i18n";
+import { Alone } from "../test-fixtures/stack";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -16,17 +17,16 @@ const mockRpc = jest.fn();
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }) }, rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true, isOnline: () => true }));
+jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn() }) }));
 jest.mock("../src/data/hooks", () => ({
   ...jest.requireActual("../src/data/hooks"),
   keys: { ...jest.requireActual("../src/data/hooks").keys, social: (o: string) => ["social", o], profile: (o: string) => ["profile", o] },
   useSocial: () => ({ data: mockSocial(), refetch: jest.fn() }),
   useSavePrefs: () => ({ mutateAsync: jest.fn() }),
 }));
-jest.mock("../src/screens/community/CoachPrograms", () => ({ CoachPrograms: () => null }));
-jest.mock("../src/screens/community/CoachCycles", () => ({ CoachCycles: () => null }));
-jest.mock("../src/screens/community/CoachProposals", () => ({ CoachProposals: () => null }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { CommunityScreen } = require("../src/screens/community/CommunityScreen");
+const { FriendsScreen } = require("../src/screens/community/FriendsScreen");
 const { CoachScreen } = require("../src/screens/community/CoachScreen");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -63,38 +63,52 @@ function show(ui: React.ReactElement) {
   );
 }
 
-const FRENCH = ["Ajouter ou inviter un ami", "Amis", "Défis", "Guilde", "Règles de la communauté", "Rubrique de la communauté", "Partager mon code", "Envoyer la demande"];
+const FRENCH = ["Inviter quelqu’un", "Défis", "Fil", "Ton équipe", "Règles de la communauté", "Vues de la Communauté", "Envoyer un lien", "Lancer un défi", "Chercher quelqu’un"];
+const noFrench = () => { for (const fr of FRENCH) expect(screen.queryByText(fr)).toBeNull(); };
 
 test.each([
-  ["en", ["Add or invite a friend", "Challenges", "Guild"], "Community section"],
-  ["de", ["Freund hinzufügen oder einladen", "Challenges", "Gilde"], "Community-Bereich"],
-] as const)("the Community screen in %s", async (locale, texts, tabsLabel) => {
+  ["en", { label: "Views of the community", views: ["Feed", "Challenges", "Clubs"], launch: "Start a challenge", team: "Your team", invite: "Invite someone", rules: "Community rules" }],
+  ["de", { label: "Ansichten der Community", views: ["Feed", "Challenges", "Clubs"], launch: "Challenge starten", team: "Dein Team", invite: "Jemanden einladen", rules: "Regeln der Community" }],
+] as const)("Communauté and Amis in %s", async (locale, words) => {
   setLocaleForTests(locale);
-  show(<CommunityScreen route={{ params: undefined }} />);
-  expect(await screen.findByText(texts[0], undefined, slow)).toBeTruthy();
-  for (const x of texts.slice(1)) expect(screen.getAllByText(x).length).toBeGreaterThan(0);
-  expect(screen.getByLabelText(tabsLabel)).toBeTruthy();
-  for (const fr of FRENCH) expect(screen.queryByText(fr)).toBeNull();
+  mockSocial.mockReturnValue({ ...social, friends: [], moments: [], challenges: [], me: { ...social.me, findable: false } });
+  const view = show(<CommunityScreen route={{ params: undefined }} />);
+  expect(await screen.findByLabelText(words.label, undefined, slow)).toBeTruthy();
+  for (const x of words.views) expect(screen.getAllByText(x).length).toBeGreaterThan(0);
+  expect(screen.getByText(words.invite)).toBeTruthy();
+  noFrench();
+  fireEvent.press(screen.getByTestId("community-view-defis"));
+  expect(await screen.findByText(words.launch, undefined, slow)).toBeTruthy();
+  noFrench();
+  fireEvent.press(screen.getByTestId("community-view-clubs"));
+  expect(await screen.findByText(words.team, undefined, slow)).toBeTruthy();
+  noFrench();
+  view.unmount();
+  show(<Alone screen={FriendsScreen} />);
+  fireEvent.press(await screen.findByTestId("friends-options", undefined, slow));
+  expect(await screen.findByText(words.rules, undefined, slow)).toBeTruthy();
+  noFrench();
 });
 
-test("the Community screen keeps its French", async () => {
+test("Communauté keeps its French", async () => {
   show(<CommunityScreen route={{ params: undefined }} />);
-  expect(await screen.findByText("Ajouter ou inviter un ami", undefined, slow)).toBeTruthy();
-  expect(screen.getByLabelText("Rubrique de la communauté")).toBeTruthy();
+  expect(await screen.findByLabelText("Vues de la Communauté", undefined, slow)).toBeTruthy();
+  expect(screen.getByText("Fil")).toBeTruthy();
 });
 
 test.each([
-  ["en", "2 follow-ups paused. Without an active Coach plan, you have 3 places; follow-ups beyond that are paused. Nothing is deleted: they resume on their own as soon as a place frees up or the plan returns.", "2 / 3 places · 2 paused", "Stopping a follow-up also frees a place.", "I coach"],
-  ["de", "2 Begleitungen pausiert. Ohne aktives Coach-Angebot hast du 3 Plätze; Begleitungen darüber hinaus sind pausiert. Nichts wird gelöscht: Sie laufen von selbst weiter, sobald ein Platz frei wird oder das Angebot zurückkommt.", "2 / 3 Plätze · 2 pausiert", "Eine Begleitung zu beenden macht auch einen Platz frei.", "Ich begleite"],
-] as const)("the coach space in %s, on iOS without the Coach offers button", async (locale, note, places, frees, eyebrow) => {
+  ["en", "2 athletes paused Without a Coach plan, you have 3 places. Nothing is deleted. They resume as soon as a place frees up.", "Coaching paused", "Open the coach space on the website"],
+  ["de", "2 Begleitungen pausiert Ohne Coach-Angebot hast du 3 Plätze. Nichts wird gelöscht. Sie laufen weiter, sobald ein Platz frei wird.", "Begleitung pausiert", "Coach-Bereich auf der Website öffnen"],
+] as const)("the coach space in %s, on iOS without the Coach offers button", async (locale, note, paused, site) => {
   setLocaleForTests(locale);
   show(<CoachScreen />);
-  expect((await screen.findByTestId("coach-paused-note", undefined, slow)).props.children).toBe(note);
-  expect(screen.getByTestId("coach-places").props.children).toBe(places);
-  expect(screen.getByText(frees)).toBeTruthy();
-  expect(screen.getByText(eyebrow)).toBeTruthy();
+  await screen.findByTestId("coach-paused-note", undefined, slow);
+  const words = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : words(c as never))).join(" ");
+  expect(words(screen.getByTestId("coach-paused") as never).replace(/[\u00a0\u202f]/g, " ")).toBe(note);
+  expect(screen.getAllByText(paused)).toHaveLength(2);
+  expect(screen.getByText(site)).toBeTruthy();
   expect(screen.queryByTestId("coach-offers")).toBeNull();
-  for (const fr of ["Voir les offres Coach", "Sportifs", "J’accompagne", "Arrêter un suivi libère aussi une place."]) expect(screen.queryByText(fr)).toBeNull();
+  for (const fr of ["Voir les offres Coach", "Suivi en pause", "Ouvrir l’espace coach sur le site", "Séances à proposer, codes et programmes se préparent sur un grand écran."]) expect(screen.queryByText(fr)).toBeNull();
 });
 
 test("the coach space on iOS has no Coach offers button; Android keeps it", async () => {

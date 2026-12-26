@@ -7,28 +7,35 @@ appId: fr.titanapp.app
       id: "tab-qg"
     timeout: 30000
 - tapOn:
-    id: "tab-qg"
-- scrollUntilVisible:
-    element:
-      id: "qg-community"
-    direction: DOWN
-- tapOn:
-    id: "qg-community"
+    id: "tab-community"
+# The friends have their page, behind the icon of the title.
 - extendedWaitUntil:
     visible:
-      id: "community-invite"
+      id: "tab-friends-button"
+    timeout: 30000
+- tapOn:
+    id: "tab-friends-button"
+- extendedWaitUntil:
+    visible:
+      id: "friends-search"
     timeout: 30000
 - takeScreenshot: cercle-amis
 - tapOn:
-    id: "community-invite"
+    id: "friends-search"
 - tapOn:
     id: "community-friend-code"
 - inputText: "TN-TITAN"
 - hideKeyboard
 - tapOn:
     id: "community-friend-request"
-- scrollUntilVisible:
-    element: "Demandes envoyées"
-    direction: DOWN
-- assertVisible: "Demandes envoyées"
+# The sheet closes once the server has said yes; the request waits in the same sheet.
+- extendedWaitUntil:
+    notVisible:
+      id: "community-friend-code"
+    timeout: 30000
+- tapOn:
+    id: "friends-search"
+- extendedWaitUntil:
+    visible: "Demandes envoyées"
+    timeout: 15000
 - takeScreenshot: demande-envoyee

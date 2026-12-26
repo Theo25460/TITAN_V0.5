@@ -6,11 +6,16 @@
   const output = editor.querySelector("output");
   const template = list.firstElementChild.cloneNode(true);
   const kg = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 });
+  /* « 1 500 » : l'espace des milliers, simple ou insécable, se lit ; deux nombres séparés restent refusés. */
+  const typed = field => {
+    const text = field.value.trim();
+    return (/^[1-9]\d{0,2}(?:[ \u00a0\u202f]\d{3})+(?:[.,]\d+)?$/.test(text) ? text.replace(/[ \u00a0\u202f]/g, "") : text).replace(",", ".");
+  };
   function calculate() {
     let count = 0, centiKg = 0, error = "";
     for (const row of list.children) {
       const [reps, load] = row.querySelectorAll("input");
-      const r = reps.value.trim(), w = load.value.trim().replace(",", ".");
+      const r = typed(reps), w = typed(load);
       const blank = !r && !w;
       const validCount = /^[1-9]\d{0,3}$/.test(r);
       const validWeight = /^\d{1,4}(?:\.\d{1,2})?$/.test(w) && Number(w) > 0;
@@ -26,7 +31,7 @@
       count += Number(r);
       centiKg += Number(r) * Math.round(Number(w) * 100);
     }
-    output.textContent = error || (count ? kg.format(centiKg / 100) + " kg · " + count +
+    output.textContent = error || (count ? kg.format(centiKg / 100) + " kg, " + count +
       (count === 1 ? " répétition" : " répétitions") : "Renseigne au moins une série.");
   }
   function refresh() {

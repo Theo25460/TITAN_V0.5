@@ -45,3 +45,10 @@ test("a shorter run sets no record", () => {
   const logs = [run("old", 20, 12, 65), run("new", 2, 8, 40)];
   expect(sessionRecords(logs, logs[1]).filter((r) => r.kind === "distance")).toEqual([]);
 });
+
+test("R3: matching a mark breaks no record, and a session logged afterwards does not announce a mark already beaten since", () => {
+  const same = [run("old", 20, 12, 65), run("new", 2, 12, 65)];
+  expect(sessionRecords(same, same[1])).toEqual([]);
+  const beatenSince = [run("old", 20, 12, 65), run("late", 10, 14, 76), run("new", 2, 15, 80)];
+  expect(sessionRecords(beatenSince, beatenSince[1]).filter((r) => r.kind === "distance")).toEqual([]);
+});

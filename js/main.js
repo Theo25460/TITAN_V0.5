@@ -176,14 +176,17 @@ function queuePendingTrainingLog(payload, reason = '', replaces = null) {
 }
 async function submitTrainingSessionToCloud(payload, session) {
     if(!session?.access_token||session.user?.id!==window.state?.user?.id)return {error:new Error('NO_CLOUD_SESSION')};
+    // R7 : une donnée de santé ne part qu'avec l'accord enregistré sur le compte (js/app/accords-compte.js). Si ce fichier manque, la séance attend.
+    let details=payload.details;
+    if(/"(?:avg_hr|pain_before|pain_after)":/.test(JSON.stringify(details)))try{details=await window.TitanAccordsCompte.pourEnvoi(details,session);}catch(error){return {error};}
     // Bind this queued operation to the captured owner's token even if another tab signs in meanwhile.
     const response=await fetch(`${window.TITAN_SUPABASE_URL}/rest/v1/rpc/titan_submit_training_session`,{
         method:'POST',headers:{'Content-Type':'application/json',apikey:window.TITAN_SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`},
-        body:JSON.stringify({p_sport:payload.sport,p_category:payload.category,p_val:payload.val,p_unit:payload.unit,p_details:payload.details,p_date:payload.date}),
+        body:JSON.stringify({p_sport:payload.sport,p_category:payload.category,p_val:payload.val,p_unit:payload.unit,p_details:details,p_date:payload.date}),
         signal:AbortSignal.timeout(20000)
     });
     // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».
-    const body=await response.json().catch(()=>({message:`HTTP_${response.status}`,code:`HTTP_${response.status}`}));const result=response.ok?{data:body}:{error:body};
+    const body=await response.json().catch(()=>({message:`HTTP_${response.status}`,code:`HTTP_${response.status}`}));const result=response.ok?{data:body}:{error:{...body,status:response.status}};
     const row=Array.isArray(result.data)?result.data[0]:result.data;
     return result.error?{error:result.error}:row?.log_id?{data:{id:row.log_id,serverReward:row}}:{error:new Error('SERVER_AUTHORITY_REQUIRED')};
 }
@@ -226,11 +229,13 @@ window.flushPendingTrainingLogs = function(options = {}) {
     const job = { client, epoch, rescan: false, retry: options.retry === true, promise: null };
 
     /** What the athlete reads: never a raw server code. */
-    const refusalReason = (error, rateLimited) => {
+    const refusalReason = (error, failure) => {
         const m = String(error?.message || '');
-        if (rateLimited) return 'Beaucoup de séances envoyées en peu de temps : envoi repris automatiquement dans un moment';
+        if (failure.rate) return 'Beaucoup de séances envoyées en peu de temps : envoi repris automatiquement dans un moment';
         // V1.6.1: a lost connection reached the session sheet as « Failed to fetch »; it reads as on Android.
         if (error instanceof TypeError || error?.name === 'TimeoutError' || error?.name === 'AbortError' || /Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Connexion indisponible';
+        // R6: a fault of the server (right removed, missing function, internal error) is never told as a refusal, nor in its raw words.
+        if (!failure.refused) return error?.code || error?.status ? 'TITAN n’a pas pu l’enregistrer pour le moment' : 'Connexion indisponible';
         if (m.includes('TRAINING_REJECTED')) return 'une valeur sort des limites acceptées (distance, durée, vitesse ou date)';
         if (m.includes('TRAINING_DATE_OUT_OF_RANGE')) return 'la date est hors de la période acceptée';
         // V1.6.1: the same reasons as the Android app (mobile/src/lib/errors.ts) for the refusals the server names.
@@ -238,15 +243,14 @@ window.flushPendingTrainingLogs = function(options = {}) {
         if (m.includes('TRAINING_DURATION_OUT_OF_RANGE')) return 'une séance dure au maximum 24 h';
         if (m.includes('EVENT_CONTENT_CONFLICT')) return 'cette séance a déjà été envoyée avec un contenu différent';
         if (error?.code === '42501') return 'ce compte n’a pas le droit d’enregistrer cette séance';
-        if (['22023', '22P02', '23514', '23505'].includes(error?.code)) return 'données refusées par le serveur';
-        return m && !/^[A-Z_]+$/.test(m) ? m : 'Connexion indisponible';
+        return 'données refusées par le serveur';
     };
 
     const sendPass = async (items, session, retry) => {
         let sent = 0;
         for (const item of items) {
             if (!current()) break;
-            if (item.ownerId !== ownerId || (item.status === 'error' && !item.deferred && !retry)) continue;
+            if (item.ownerId !== ownerId || (item.status === 'error' && !item.deferred && !retry && !window.TitanTraining?.wronglyRefused?.(item))) continue;
             const eventId = item.payload.details.client_event_id;
             const matchesEvent = log => log.client_event_id === eventId || log.details?.client_event_id === eventId;
             let result;
@@ -258,8 +262,10 @@ window.flushPendingTrainingLogs = function(options = {}) {
                 if (!current()) break;
                 // A rate limit is temporary even though the server raises it with SQLSTATE 23514: it used to mark every session
                 // after the 12th of the hour « refused », until the athlete retried by hand or typed them again (duplicates).
-                const rateLimited = /RATE_LIMIT|rate limit|too many/i.test(String(error.message || '')) || error.status === 429;
-                const permanent = !rateLimited && ['22023', '22P02', '23514', '23505', '42501'].includes(error.code);
+                // R6: so is a fault of the server. The rule is shared with the application (js/training-store.js, sendFailure).
+                const failure = window.TitanTraining?.sendFailure?.(error) || { refused: false, stop: true, rate: false };
+                const rateLimited = failure.rate;
+                const permanent = !rateLimited && failure.refused;
                 const tooOld = String(error.message || '').includes('TRAINING_DATE_OUT_OF_RANGE')
                     && new Date(item.payload.date).getTime() < Date.now() - 30 * 86400000;
                 const status = permanent ? 'error' : 'pending';
@@ -267,11 +273,11 @@ window.flushPendingTrainingLogs = function(options = {}) {
                 await window.TitanQueue.put({ ...item, status, deferred: tooOld,
                     attempts: (Number(item.attempts) || 0) + 1, lastAttemptAt: new Date().toISOString(),
                     code: String(error.message || error.code || '').slice(0, 80),
-                    reason: tooOld ? 'Séance de plus de 30 jours : pas encore acceptée par le serveur' : refusalReason(error, rateLimited) });
+                    reason: tooOld ? 'Séance de plus de 30 jours : pas encore acceptée par le serveur' : refusalReason(error, failure) });
                 if (!current()) break;
                 const failedLocal = window.state.history.find(matchesEvent);
                 if (failedLocal) failedLocal.syncStatus = status;
-                if (!permanent) return { sent, blocked: true };
+                if (failure.stop) return { sent, blocked: true };
                 continue;
             }
             // Let the next sign-in reconcile with the same idempotency key if the receipt crossed a transition.
@@ -298,6 +304,9 @@ window.flushPendingTrainingLogs = function(options = {}) {
         await window.TitanQueue.migrate();
         const { data: { session } = {} } = await client.auth.getSession();
         if (!current() || session?.user?.id !== ownerId) return empty();
+        // D3 : l'aventure démarre avant l'envoi de la première séance. Un départ manqué n'empêche ni l'envoi ni l'enregistrement.
+        if ((await window.TitanQueue.refresh(ownerId)).some(item => item.ownerId === ownerId)) await window.TitanDepart?.avant(ownerId);
+        if (!current()) return empty();
         let sent = 0;
         let remaining = 0;
         let seen = 0;
@@ -342,7 +351,7 @@ function titanBuildPostSessionSummary(log, rewardResult, analysis = {}, titanRes
     const weekStart = new Date();
     weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
     weekStart.setHours(0, 0, 0, 0);
-    const weekSessions = history.filter(item => new Date(item.date) >= weekStart).length;
+    const weekSessions = history.filter(item => (window.TitanTraining?.at ? window.TitanTraining.at(item) : new Date(item.date)) >= weekStart).length;
     const remainingWeek = Math.max(0, weekGoal - weekSessions);
     const records = (titanResult.records || []).map(item => item.label).slice(0, 3);
     const badges = (titanResult.badges || []).map(item => item.label).slice(0, 3);
@@ -529,6 +538,8 @@ window.logActivity = async function(sportKey, dataInput, options = {}) {
     const value=Number(details.val1)||(weighted>0?weighted:reps);
     if(!Number.isFinite(value)||value<=0)throw new Error('Renseigne une valeur supérieure à zéro.');
     details.client_event_id=details.client_event_id||crypto.randomUUID();details.schemaVersion=2;
+    // D3 : sans compte, l'aventure démarre sur l'appareil avant la première séance, pour qu'elle compte.
+    if(String(owner).startsWith('guest_'))await window.TitanDepart?.avant(owner);
     details.timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
     const date=details.performedAt||new Date().toISOString();
     if(!details.unitOverride&&details.exercises?.length&&!details.exercises.some(e=>Number(e.volume)>0))details.unitOverride='reps';

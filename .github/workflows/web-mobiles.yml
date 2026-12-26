@@ -1,0 +1,138 @@
+name: Web sur téléphone (retour et composants)
+
+# HUMAN DESIGN III, PLT-01 : « le retour ferme d'abord la feuille, sur Chrome Android et Safari iOS ». Chromium sur un ordinateur ne le
+# prouve pas : ce contrôle utilise Chrome dans un émulateur Android (vrai bouton retour), Safari dans un simulateur iOS, et le moteur
+# WebKit pour rejouer tous les parcours. La page est servie sur la machine de contrôle ; aucun appel à la base de production.
+on:
+  pull_request:
+    branches: [main, "design/hd3"]
+    paths:
+      - "css/titan/**"
+      - "js/ui/**"
+      - "js/textes/**"
+      - "js/app/shell.js"
+      - "design/**"
+      - "tests/mobiles/**"
+      - "tests/e2e/retour.e2e.mjs"
+      - "tests/e2e/composants.e2e.mjs"
+      - ".github/workflows/web-mobiles.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-mobiles-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webkit:
+    name: WebKit (moteur de Safari)
+    # Playwright 1.56 fournit WebKit jusqu'à Ubuntu 24.04 ; ubuntu-latest est plus récent.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps webkit
+      - name: Retour et composants
+        env:
+          TITAN_NAVIGATEUR: webkit
+        run: |
+          node tools/build-public.mjs
+          node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs tests/e2e/composants.e2e.mjs
+      - name: Retour, comme sur iPhone (Safari n'y annonce pas les départs)
+        env:
+          TITAN_NAVIGATEUR: webkit
+          TITAN_IPHONE: "1"
+        run: node --test --import ./tests/e2e/_no-consent-banner.mjs --test-concurrency=1 tests/e2e/retour.e2e.mjs
+
+  chrome-android:
+    name: Chrome Android ${{ matrix.api }} (émulateur)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Un Chrome ancien et un Chrome récent : depuis CloseWatcher, le bouton retour n'y suit pas le même chemin.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Émulateur Android (téléchargement repris s'il arrive abîmé)
+        run: |
+          for essai in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator --channel=0 > /dev/null && exit 0
+            echo "Téléchargement $essai abîmé, nouvel essai."
+            rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/.temp"
+            sleep 10
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node tests/mobiles/chrome-android.mjs captures
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 mobile/e2e/captures-dans-le-journal.py captures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: chrome-android-${{ matrix.api }}
+          path: captures/
+          retention-days: 30
+
+  safari-ios:
+    name: Safari iOS (simulateur)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - name: Simulateur
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0,"utf8")).devices;const t=Object.entries(d).filter(([r])=>/iOS/.test(r)).flatMap(([,v])=>v).filter((x)=>/^iPhone/.test(x.name));console.log((t.find((x)=>/^iPhone \d+$/.test(x.name))||t[0]).udid)')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          sudo safaridriver --enable
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+      - name: Retour dans Safari
+        run: node tests/mobiles/safari-ios.mjs "$UDID" captures
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          for f in captures/*.png; do
+            [ -e "$f" ] || continue
+            sips -s format jpeg -s formatOptions 45 -Z 900 "$f" --out /tmp/t.jpg > /dev/null
+            echo "THUMB-BEGIN $(basename "$f")"; base64 -i /tmp/t.jpg | fold -w 1000; echo "THUMB-END"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: safari-ios
+          path: captures/
+          retention-days: 30

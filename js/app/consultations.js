@@ -1,52 +1,62 @@
-/* V11-57 (COM-F3, COM-F4): votes and the public roadmap, shown under the Communauté. A vote is a preference, never a promise: no reward,
-   no ranking, no date. Results of a poll appear only after it closes. Shown only when the server flag screens.consultations is on
-   (publication is selective), only to a signed-in account, and only if the server has the functions. Every answer is applied only
-   if the account, the client and the epoch are still the ones that asked. */
+/* « Voter pour la suite » (V11-57 : COM-F3, COM-F4 ; L7 : dans l'Aide). Un vote est une préférence, jamais une promesse : ni récompense, ni
+   classement, ni date. Le résultat d'un vote s'affiche seulement après sa clôture. L'Aide l'ouvre quand la personne touche la rangée
+   (js/app/assistance.js appelle monter), pour un compte connecté et si le drapeau serveur screens.consultations est ouvert. Chaque réponse est
+   appliquée seulement si le compte, le client et l'époque sont encore ceux qui ont demandé. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const FLAG = "screens.consultations";
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const STATUS = { doing: "En chantier", planned: "Planifié", study: "À l’étude", wish: "Souhaité", shipped: "Livré" };
   const ORDER = ["doing", "planned", "study", "wish", "shipped"];
+  const PANNE = "Les votes ne répondent pas. Réessaie dans un instant.";
   const MESSAGES = {
     NOT_ELIGIBLE: "Les votes s’ouvrent un jour après la création du compte.",
-    VOTE_LIMIT_5: "Tu soutiens déjà cinq idées. Retires-en une pour en soutenir une autre.",
+    VOTE_LIMIT_5: "Tu soutiens déjà cinq idées. Retires-en une pour en choisir une autre.",
     POLL_CLOSED: "Ce vote est terminé.",
     POLL_NOT_OPEN: "Ce vote n’est pas encore ouvert.",
     ITEM_SHIPPED: "Cette idée est déjà livrée.",
     RATE_LIMITED: "Beaucoup de votes en peu de temps. Réessaie dans un instant.",
   };
 
-  let polls = null;
-  let roadmap = null;
-  let owner = null;
-  let flight = null;
-  let missing = false;
-  let busy = null;
-  let notice = "";
-  let root = null;
+  let polls = null, roadmap = null, owner = null, flight = null, missing = false, busy = null, notice = "", failed = false;
+  let root = null, aide = null; // aide : { compte, client }, donnés par l'Aide
+  let link = null, epoch = 0, deconnecte = false;
 
-  const context = () => ({ owner: window.state?.user?.id || null, client: window.titanClient || null, epoch: window.titanAccountTransition?.epoch });
-  const same = (a, b) => a && b && a.owner === b.owner && a.client === b.client && a.epoch === b.epoch && !window.titanAccountTransition?.active;
+  const context = () => ({ owner: deconnecte ? null : aide.compte, client: link, epoch });
+  const same = (a, b) => a.owner === b.owner && a.client === b.client && a.epoch === b.epoch;
   const guest = () => !context().owner || String(context().owner).startsWith("guest_");
-  const on = () => !guest() && window.titanFlags?.enabled?.(FLAG, false) === true;
 
-  function reset() { polls = null; roadmap = null; flight = null; missing = false; busy = null; notice = ""; }
+  function reset() { polls = null; roadmap = null; flight = null; missing = false; busy = null; notice = ""; failed = false; }
   function sync() {
     const id = guest() ? null : context().owner;
     if (id !== owner) { owner = id; reset(); }
   }
-  const failure = (error) => {
-    const code = Object.keys(MESSAGES).find((k) => String(error?.message || "").includes(k));
-    return code ? MESSAGES[code] : "Le serveur ne répond pas pour l’instant. Réessaie dans un moment.";
-  };
+  const failure = (error) => MESSAGES[Object.keys(MESSAGES).find((k) => String(error?.message || "").includes(k))] || PANNE;
+
+  /** L'Aide : la bibliothèque et la session, une fois, quand la personne ouvre les votes. */
+  async function connecter() {
+    if (link) return;
+    const client = await aide.client();
+    if (!client?.auth) throw Error("CLIENT");
+    const { data } = await client.auth.getSession();
+    if (data?.session?.user?.id !== aide.compte) deconnecte = true;
+    link = client;
+    client.auth.onAuthStateChange?.((event, session) => {
+      const id = event === "SIGNED_OUT" ? null : session?.user?.id || null;
+      if (id === aide.compte && !deconnecte) return;
+      epoch++; deconnecte = true; owner = null; reset(); render();
+    });
+  }
 
   async function refresh() {
-    sync();
-    if (!root || guest() || missing || !navigator.onLine) return render();
-    if (!on()) return render();
     if (flight) return flight;
+    if (!link) {
+      flight = connecter().then(() => { flight = null; failed = false; return refresh(); }, () => { flight = null; failed = true; render(); });
+      render();
+      return flight;
+    }
+    sync();
+    if (guest() || missing) return render();
+    if (!navigator.onLine) { failed = !polls && !roadmap; return render(); }
     const ask = context();
     flight = (async () => {
       try {
@@ -54,100 +64,109 @@
         if (!same(ask, context())) return;
         const absent = (e) => e && (e.code === "PGRST202" || /Could not find/.test(e.message || ""));
         if (absent(p.error) || absent(r.error)) { missing = true; return; }
-        if (p.error || r.error) { notice = "Les votes ne répondent pas pour l’instant."; return; }
+        if (p.error || r.error) { failed = true; return; }
         if (Array.isArray(p.data)) polls = p.data;
         if (Array.isArray(r.data)) roadmap = r.data;
-        notice = "";
+        failed = false;
       } catch {
-        if (same(ask, context())) notice = "Les votes ne répondent pas pour l’instant.";
+        if (same(ask, context())) failed = true;
       } finally { flight = null; if (same(ask, context())) render(); }
     })();
+    render();
     return flight;
   }
 
+  /** Un envoi à la fois : pendant l'envoi les boutons le disent (aria-disabled) sans perdre la place du clavier. */
   async function act(key, name, args) {
     sync();
     if (busy || guest()) return;
     const ask = context();
     busy = key; notice = ""; render();
+    let message = "";
     try {
       const { error } = await ask.client.rpc(name, args);
-      if (!same(ask, context())) return;
-      if (error) { notice = failure(error); }
-    } catch (error) {
-      if (!same(ask, context())) return;
-      notice = failure(error);
-    } finally {
-      if (same(ask, context())) { const message = notice; busy = null; await refresh(); if (same(ask, context())) { notice = message || notice; render(); } } else busy = null;
-    }
+      if (error) message = failure(error);
+    } catch (error) { message = failure(error); }
+    if (!same(ask, context())) { if (busy === key) busy = null; return; }
+    busy = null;
+    await refresh();
+    if (same(ask, context())) { notice = message; render(); }
   }
 
-  const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : window.TitanFormat.longDate(d); };
+  const when = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }); };
+  const nombre = (n, un, plusieurs) => `${n} ${n > 1 ? plusieurs : un}`;
 
   function pollHtml(p) {
-    const open = p.state === "open";
-    const total = (p.options || []).reduce((n, o) => n + (Number(o.votes) || 0), 0);
-    const options = (p.options || []).map((o) => {
-      if (open) return `<label class="cs-option"><input type="radio" name="poll-${esc(p.id)}" value="${o.position}" ${p.myVote === o.position ? "checked" : ""} ${busy ? "disabled" : ""}> <span>${esc(o.label)}</span></label>`;
-      const share = total ? Math.round(((Number(o.votes) || 0) / total) * 100) : 0;
-      return `<div class="cs-result"><div class="asc-between"><span>${esc(o.label)}${p.myVote === o.position ? " <span class=\"asc-chip cy\">ton vote</span>" : ""}</span><strong>${Number(o.votes) || 0}</strong></div><span class="asc-ascent thin" role="img" aria-label="${share} %"><span style="--p:${share}%"></span></span></div>`;
+    const open = p.state === "open", options = p.options || [];
+    const total = options.reduce((n, o) => n + (Number(o.votes) || 0), 0);
+    const lignes = options.map((o) => {
+      const mien = p.myVote === o.position;
+      if (open) return `<label class="cs-option"><input type="radio" name="poll-${esc(p.id)}" value="${Number(o.position)}"${mien ? " checked" : ""}> <span>${esc(o.label)}</span></label>`;
+      const voix = Number(o.votes) || 0, part = total ? Math.round((voix / total) * 100) : 0;
+      return `<div class="cs-result"><p><span>${esc(o.label)}${mien ? ", ton vote" : ""}</span> <strong>${voix}</strong></p><span class="cs-part" aria-hidden="true"><span style="--p:${part}%"></span></span></div>`;
     }).join("");
-    return `<article class="asc-panel cs-poll" data-poll="${esc(p.id)}" data-state="${esc(p.state)}">
-      <p class="asc-eyebrow">${open ? `Vote ouvert jusqu’au ${esc(when(p.closesAt))}` : `Vote terminé le ${esc(when(p.closesAt))}`}</p>
-      <h3>${esc(p.title)}</h3>${p.detail ? `<p class="asc-small asc-muted">${esc(p.detail)}</p>` : ""}
-      ${open ? `<fieldset class="cs-options" ${busy ? "disabled" : ""}><legend class="sr-only">${esc(p.title)}</legend>${options}</fieldset>
-        <button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-poll-vote="${esc(p.id)}" ${busy ? "disabled" : ""}>${p.myVote ? "Changer mon vote" : "Voter"}</button>
-        <p class="asc-small asc-faint">Une voix par compte, modifiable jusqu’à la clôture. Le résultat s’affiche une fois le vote terminé.</p>`
-        : `<div class="asc-stack-sm">${options}</div><p class="asc-small asc-faint">${total} voix au total. L’équipe décide en dernier ressort : un vote éclaire, il n’engage pas.</p>`}
+    return `<article class="cs-poll" data-poll="${esc(p.id)}" data-state="${esc(p.state)}">
+      <h3>${esc(p.title)}</h3>${p.detail ? `<p>${esc(p.detail)}</p>` : ""}
+      ${open ? `<fieldset class="cs-options"${busy ? " disabled" : ""}><legend class="sr-only">${esc(p.title)}</legend>${lignes}</fieldset>
+        <button type="button" class="asc-btn asc-btn-primary" data-poll-vote="${esc(p.id)}"${busy ? ' aria-disabled="true"' : ""}>${p.myVote ? "Changer mon vote" : "Voter"}</button>
+        <p class="cs-note">Ouvert jusqu’au ${esc(when(p.closesAt))}. Le résultat s’affiche ensuite.</p>`
+        : `<div class="cs-options">${lignes}</div><p class="cs-note">Terminé le ${esc(when(p.closesAt))}, ${nombre(total, "voix", "voix")} au total.</p>`}
     </article>`;
   }
 
   function itemHtml(i) {
-    const shipped = i.status === "shipped";
-    return `<li class="cs-item" data-item="${esc(i.id)}" data-status="${esc(i.status)}"><div class="asc-between"><div class="asc-stack-sm"><strong>${esc(i.title)}</strong>${i.detail ? `<span class="asc-small asc-muted">${esc(i.detail)}</span>` : ""}
-      <span class="asc-small asc-faint">${esc(STATUS[i.status] || i.status)} · ${Number(i.votes) || 0} soutien${(Number(i.votes) || 0) > 1 ? "s" : ""}</span></div>
-      ${shipped ? `<span class="asc-chip cy">${icon("check")} Livré</span>` : `<button type="button" class="asc-btn ${i.mine ? "asc-btn-primary" : "asc-btn-secondary"} asc-btn-sm" data-roadmap-vote="${esc(i.id)}" data-on="${i.mine ? "false" : "true"}" aria-pressed="${i.mine ? "true" : "false"}" ${busy ? "disabled" : ""}>${i.mine ? "Je soutiens" : "Soutenir"}</button>`}
-      </div></li>`;
+    const votes = Number(i.votes) || 0;
+    return `<li class="cs-item" data-item="${esc(i.id)}" data-status="${esc(i.status)}"><div><strong>${esc(i.title)}</strong>${i.detail ? `<span>${esc(i.detail)}</span>` : ""}
+      <span class="cs-note">${esc(STATUS[i.status] || i.status)}, ${nombre(votes, "soutien", "soutiens")}</span></div>
+      ${i.status === "shipped" ? "" : `<button type="button" class="asc-btn ${i.mine ? "asc-btn-primary" : "asc-btn-secondary"}" data-roadmap-vote="${esc(i.id)}" data-on="${i.mine ? "false" : "true"}" aria-pressed="${i.mine ? "true" : "false"}" aria-label="Soutenir ${esc(i.title)}"${busy ? ' aria-disabled="true"' : ""}>${i.mine ? "Soutenue" : "Soutenir"}</button>`}</li>`;
+  }
+
+  function corps() {
+    if (deconnecte) return `<p>Reconnecte-toi pour voter.</p><a class="asc-btn asc-btn-primary" href="/login?next=%2Fservice%23voter">Se connecter</a>`;
+    if (!polls && !roadmap && !missing) {
+      return failed ? `<p role="alert">${navigator.onLine ? PANNE : "Tu es hors ligne. Les votes demandent le réseau."}</p><button type="button" class="asc-btn asc-btn-secondary" data-cs-relire>Réessayer</button>` : '<p role="status">Lecture des votes…</p>';
+    }
+    const groups = ORDER.map((st) => (roadmap || []).filter((i) => i.status === st)).flat();
+    if (!(polls || []).length && !groups.length) return "<p>Aucun vote en ce moment. Le prochain s’affichera ici.</p>";
+    return `<p>Ton vote dit ta préférence. L’équipe décide ensuite.</p>
+      ${notice ? `<p role="alert" data-cs-notice>${esc(notice)}</p>` : ""}
+      ${(polls || []).length ? `<div class="cs-polls" data-polls>${polls.map(pollHtml).join("")}</div>` : ""}
+      ${groups.length ? `<div data-roadmap><h3>Les idées</h3><p class="cs-note">Tu peux en soutenir cinq à la fois.</p><ul class="cs-items">${groups.map(itemHtml).join("")}</ul></div>` : ""}`;
   }
 
   function render() {
     if (!root) return;
     sync();
-    if (!on() || missing || (!polls && !roadmap)) { root.innerHTML = ""; root.hidden = true; return; }
     root.hidden = false;
-    const groups = ORDER.map((st) => ({ st, items: (roadmap || []).filter((i) => i.status === st) })).filter((g) => g.items.length);
-    root.innerHTML = `<section class="asc-section asc-appear" aria-labelledby="cs-title"><div class="asc-section-head"><h2 id="cs-title">Votes et feuille de route</h2></div>
-      <p class="asc-small asc-muted">Un vote est une préférence, jamais une promesse : il ne donne ni récompense ni avantage, et un statut n’est pas une date.</p>
-      ${notice ? `<p class="asc-small" role="status" data-cs-notice>${esc(notice)}</p>` : ""}
-      ${(polls || []).length ? `<div class="asc-stack" data-polls>${polls.map(pollHtml).join("")}</div>` : ""}
-      ${groups.length ? `<div class="asc-stack" data-roadmap><h3>Idées à l’étude</h3><p class="asc-small asc-faint">Tu peux soutenir jusqu’à cinq idées à la fois.</p>${groups.map((g) => `<div class="asc-stack-sm"><h4 class="asc-eyebrow">${esc(STATUS[g.st])}</h4><ul class="cs-items">${g.items.map(itemHtml).join("")}</ul></div>`).join("")}</div>` : ""}
-    </section>`;
+    const tenu = root.contains(document.activeElement) ? document.activeElement : null, repere = tenu && ["pollVote", "roadmapVote", "csRelire"].find((k) => k in tenu.dataset);
+    const choisis = [...root.querySelectorAll("input:checked")].map((i) => [i.name, i.value]);
+    root.innerHTML = `<div class="pub-wrap cs-corps"><h2 id="cs-title" tabindex="-1">Voter pour la suite</h2>${corps()}</div>`;
+    root.setAttribute("aria-busy", String(Boolean(flight || busy)));
+    // Un choix pas encore envoyé et la place du clavier survivent à un nouveau dessin.
+    for (const [nom, valeur] of choisis) { const i = root.querySelector(`input[name="${CSS.escape(nom)}"][value="${CSS.escape(valeur)}"]`); if (i) i.checked = true; }
+    if (repere) {
+      const attribut = repere.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`), valeur = tenu.dataset[repere];
+      (root.querySelector(`[data-${attribut}="${CSS.escape(valeur)}"]`) || root.querySelector("#cs-title")).focus({ preventScroll: true });
+    }
   }
 
   document.addEventListener("click", (e) => {
-    const v = e.target.closest?.("[data-poll-vote]");
-    if (v && root?.contains(v)) {
-      const id = v.dataset.pollVote;
-      const checked = root.querySelector(`[data-poll="${CSS.escape(id)}"] input:checked`);
-      if (!checked) { notice = "Choisis une option avant de voter."; render(); return; }
+    const bouton = root?.contains(e.target) ? e.target.closest("button") : null;
+    if (!bouton) return;
+    if ("csRelire" in bouton.dataset) { failed = false; missing = false; refresh(); return; }
+    if (bouton.dataset.pollVote) {
+      const id = bouton.dataset.pollVote, checked = root.querySelector(`[data-poll="${CSS.escape(id)}"] input:checked`);
+      if (!checked) { notice = "Choisis une réponse avant de voter."; render(); return; }
       act(`poll:${id}`, "titan_poll_vote_v1", { p_poll: id, p_option: Number(checked.value) });
-      return;
-    }
-    const r = e.target.closest?.("[data-roadmap-vote]");
-    if (r && root?.contains(r)) act(`item:${r.dataset.roadmapVote}`, "titan_roadmap_vote_v1", { p_item: r.dataset.roadmapVote, p_on: r.dataset.on === "true" });
+    } else if (bouton.dataset.roadmapVote) act(`item:${bouton.dataset.roadmapVote}`, "titan_roadmap_vote_v1", { p_item: bouton.dataset.roadmapVote, p_on: bouton.dataset.on === "true" });
   });
-  window.addEventListener("titan:account-changing", () => { owner = null; reset(); render(); });
-  window.addEventListener("titan:account-changed", () => { sync(); refresh(); });
-  window.addEventListener("online", () => refresh());
-  window.addEventListener("titan:flags-updated", () => refresh());
+  window.addEventListener("online", () => { if (aide) refresh(); });
 
-  function boot() {
-    root = document.getElementById("consultations");
-    if (!root) return;
-    root.hidden = true;
-    setTimeout(refresh, 0);
+  /** L'Aide : la personne a ouvert la rangée. */
+  function monter(zone, { compte, client }) {
+    root = zone; aide = { compte, client };
+    refresh();
+    root.querySelector("#cs-title")?.focus({ preventScroll: true });
   }
-  window.TitanConsultations = { refresh };
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
-  else boot();
+  window.TitanConsultations = { monter };
 })();

@@ -7,7 +7,8 @@ import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
 import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
-import { HistoryWindow } from "../core";
+import { Accords, HistoryWindow } from "../core";
+import { completionToSend, detailsToSend, patchToSend } from "./accords";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -46,6 +47,10 @@ export async function fetchPublicFlags(): Promise<Record<string, boolean>> {
     return {};
   }
 }
+
+/** One more in the anonymous counter of broken screens (lib/appErrors.ts): never called without a touch on « Envoyer un rapport ». */
+export const reportAppError = (r: { platform: string; version: string; screen: string; code: string }) =>
+  rpc<{ counted?: boolean }>("titan_report_app_error_v1", { p_platform: r.platform, p_version: r.version, p_screen: r.screen, p_code: r.code }, 8000);
 
 /** Ensures the request runs for the account that asked for it (no cross-account leak after a switch). */
 export async function assertOwner(owner: string) {
@@ -86,6 +91,8 @@ export type Preferences = {
   onboardingComplete?: boolean;
   notifications?: Record<string, unknown>;
   name?: string;
+  /** Written by data/routines.ts only: the server keeps the stored list when this one is longer than the offer allows. */
+  gymRoutines?: Record<string, unknown>[];
 };
 
 // Reserve synchronously: a second intent must not be mistaken for an unchanged profile.
@@ -159,12 +166,14 @@ export type SubmitReceipt = {
 
 /** Idempotent: the server keeps a receipt per client_event_id and replays it for an identical retry. */
 export async function submitSession(owner: string, payload: TrainingPayload): Promise<SubmitReceipt> {
+  // R7: heart rate and discomfort leave with the agreement of the account only (data/accords.ts).
+  const details = Accords.porteSante(payload.details) ? await detailsToSend(owner, (await assertOwner(owner)).user.user_metadata, payload.details) : payload.details;
   const data = await ownerRpc<SubmitReceipt[] | SubmitReceipt>(owner, "titan_submit_training_session", {
     p_sport: payload.sport,
     p_category: payload.category,
     p_val: payload.val,
     p_unit: payload.unit,
-    p_details: payload.details,
+    p_details: details,
     p_date: payload.date,
   });
   const row = Array.isArray(data) ? data[0] : data;
@@ -174,7 +183,12 @@ export async function submitSession(owner: string, payload: TrainingPayload): Pr
 
 export type SessionPatch = { val?: number; date?: string; note?: string; duration?: number | null; elevation?: number | null; exercises?: unknown[]; extras?: Record<string, unknown>; archived?: boolean };
 
-export async function updateSession(log: TrainingLog, patch: SessionPatch): Promise<TrainingLog> {
+export async function updateSession(log: TrainingLog, asked: SessionPatch): Promise<TrainingLog> {
+  let patch = asked;
+  if (Accords.porteSante({ extras: asked.extras })) {
+    const user = (await supabase.auth.getSession()).data.session?.user;
+    if (user) patch = await patchToSend(user.id, user.user_metadata, asked);
+  }
   const data = await rpc<TrainingLog>("titan_update_training_session", { p_id: log.id, p_revision: log.revision || 1, p_patch: patch });
   return { ...data, cat: data.category, syncStatus: "confirmed" };
 }
@@ -218,7 +232,7 @@ export function adventureAction(snapshot: AdventureSnapshot, action: "start" | "
 }
 
 /* ---------- Atelier (cosmetics only, bought with credits earned by training) ---------- */
-export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean };
+export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean; /** false : prêté tant que TITAN+ est actif. */ permanent?: boolean; plus_access?: boolean };
 export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean }; appearance: Record<string, string>; items: AtelierItem[] };
 export const fetchAtelier = (owner: string) => ownerRpc<Atelier>(owner, "titan_atelier", {});
 export async function purchaseItem(owner: string, itemId: string) {
@@ -256,7 +270,8 @@ export const friendLinkAccept = (owner: string, token: string) => ownerRpc<{ sta
 export type BlockedAccount = { id: string; name: string; at: string };
 export const fetchBlocks = (owner: string) => ownerRpc<BlockedAccount[]>(owner, "titan_blocks_v1", {});
 export const unblockUser = (owner: string, user: string) => ownerRpc<boolean>(owner, "titan_unblock_user", { p_blocked_id: user });
-export const momentCheer = (id: string) => rpc("titan_moment_cheer", { p_id: id });
+/* The server toggles: a second cheer takes the first one back. */
+export const momentCheer = (id: string) => rpc<{ cheered?: boolean; count?: number } | null>("titan_moment_cheer", { p_id: id });
 export const momentDelete = (id: string) => rpc("titan_moment_delete", { p_id: id });
 export const momentShare = (p: { kind: string; title: string; detail?: string | null; sport?: string | null; logId?: string | null; visibility?: "friends" | "private" }) =>
   rpc("titan_moment_share", { p_kind: p.kind, p_title: p.title, p_detail: p.detail ?? null, p_sport: p.sport ?? null, p_log_id: p.logId ?? null, p_visibility: p.visibility ?? "friends" });
@@ -352,26 +367,22 @@ export const guildSend = (content: string) => rpc("titan_send_guild_message", { 
 /* ---------- Events (AUD-23): the server layer the website already shows ---------- */
 export type PeriodicQuests = { version: number; week: unknown; month: unknown; souvenirs: { weeks: number; months: number } };
 export type CommonQuest = { id: string; title: string; detail: string | null; weekStart: string; endsAt: string; target: number; minutes: number; members: number; joined: boolean; mine: number; state: "open" | "done" | "closed" } | null;
-export type SeasonState = { current: { id: string; name: string; rules: string | null; startsOn: string; endsOn: string; state: "upcoming" | "running"; participants: number; joined: boolean; myMinutes: number; myDays: number } | null; archive: unknown[] };
+export type SeasonState = { current: { id: string; name: string; rules: string | null; startsOn: string; endsOn: string; state: "upcoming" | "running"; participants: number; joined: boolean; myMinutes: number; myDays: number } | null; archive: PastSeason[] };
+export type PastSeason = { id: string; name: string; startsOn: string; endsOn: string; participants: number; minutes: number; mine: { minutes: number; days: number } | null };
 export type WorldGoal = { id: string; title: string; detail: string | null; startsOn: string; endsOn: string; levels: number[]; minutes: number; members: number; joined: boolean; mine: number; level: number; state: "open" | "upcoming" | "closed" } | null;
 export type CadenceWeek = { week: string; days: number; target: number; held: boolean; claimed: boolean; reward: number };
 export type CadenceStatus = { current: CadenceWeek; previous: CadenceWeek } | null;
 export type ExpeditionTitle = { id: string; title: string; expedition: string; ended_at: string };
-export type EventsState = { quests: PeriodicQuests | null; common: CommonQuest; season: SeasonState | null; goal: WorldGoal; cadence: CadenceStatus; titles: ExpeditionTitle[] };
 
-/** Each piece is optional: an RPC missing on an older server only hides its card. */
-export async function fetchEvents(owner: string): Promise<EventsState> {
-  const safe = <T,>(p: Promise<T>) => p.catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));
-  const [quests, common, season, goal, cadence, titles] = await Promise.all([
-    safe(ownerRpc<PeriodicQuests>(owner, "titan_periodic_quests_v1", {})),
-    safe(ownerRpc<CommonQuest>(owner, "titan_common_quest_v1", {})),
-    safe(ownerRpc<SeasonState>(owner, "titan_season_v1", {})),
-    safe(ownerRpc<WorldGoal>(owner, "titan_world_goal_v1", {})),
-    safe(ownerRpc<CadenceStatus>(owner, "titan_cadence_week_status_v1", {})),
-    safe(ownerRpc<ExpeditionTitle[]>(owner, "titan_expedition_titles", {})),
-  ]);
-  return { quests: quests ?? null, common: common ?? null, season: season ?? null, goal: goal ?? null, cadence: cadence ?? null, titles: Array.isArray(titles) ? titles : [] };
-}
+/** The season alone, for the notebook of the adventure. An older server without it: none. */
+export const fetchSeason = (owner: string) =>
+  ownerRpc<SeasonState>(owner, "titan_season_v1", {}).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));
+/** The titles won on expeditions, for the badges of the notebook. */
+export const fetchTitles = (owner: string) =>
+  ownerRpc<ExpeditionTitle[]>(owner, "titan_expedition_titles", {}).then((list) => (Array.isArray(list) ? list : [])).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? [] : Promise.reject(e)));
+/** The quests of the week and of the month alone, for the Aventure tab. An older server without them: none. */
+export const fetchPeriodicQuests = (owner: string) =>
+  ownerRpc<PeriodicQuests>(owner, "titan_periodic_quests_v1", {}).catch((e) => (toAppError(e).code === "UNAVAILABLE" ? null : Promise.reject(e)));
 /** AUD-25: +50 cosmetic credits for a held week (current or previous), once. */
 export const cadenceClaim = (owner: string, week: string) => ownerRpc<{ week: string; credits: number; balance: number }>(owner, "titan_cadence_week_claim_v1", { p_week: week });
 export const questClaim = (owner: string, scope: "week" | "month") => ownerRpc(owner, "titan_periodic_quest_claim_v1", { p_scope: scope });
@@ -471,14 +482,14 @@ export const sourceCenter = (owner: string, current?: () => boolean) =>
 export const reportSourceRun = (owner: string, run: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<import("../core").SourceRun>(owner, "titan_source_run_v1", { p_source: "health_connect", p_run: run }, current);
 export type ImportResult = { status: "imported" | "linked" | "duplicate"; log_id?: string; needs_review?: boolean };
-export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number }, current?: () => boolean) =>
-  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: null }, current);
+export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number }, current?: () => boolean) =>
+  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null }, current);
 export async function importDailySteps(owner: string, day: string, steps: number, current?: () => boolean) {
   const result = await ownerRpc<{ day: string; steps: number }>(owner, "titan_import_daily_activity_v1", { p_source: "health_connect", p_day: day, p_steps: steps }, current);
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");
   return result;
 }
-/** E4.1 (D1 #12): the days read on the phone in one call (supabase/proposed/20261209140000_e4_daily_activity_batch.sql). `null` when the
+/** E4.1 (D1 #12): the days read on the phone in one call (supabase/migrations/20261209140000_e4_daily_activity_batch.sql). `null` when the
     server does not have the function yet: the caller then imports day by day, as before. Each day must come back as sent. */
 let batchMissing = false;
 export async function importDailyStepsBatch(owner: string, days: { day: string; steps: number }[], current?: () => boolean): Promise<boolean | null> {
@@ -513,8 +524,9 @@ export type RouteFull = RouteMeta & { track: import("../lib/gpsTrack").EncodedTr
 export async function ownerRpc<T>(owner: string, name: string, params: Record<string, unknown>, current?: () => boolean, timeout?: number): Promise<T> {
   const session = await assertOwner(owner);
   if (current && !current()) throw Object.assign(new Error("AUTH_REQUIRED"), { code: "AUTH_REQUIRED" });
-  const { data, error } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
-  if (error) throw error;
+  const { data, error, status } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
+  // The HTTP status travels with the error: it tells a service that is down (503) from one request in error (500).
+  if (error) throw status ? Object.assign(error, { status }) : error;
   return data as T;
 }
 /** A recorded trace joins the private library. With the v2 library (V1.7.7) it carries the summary of the GPS engine, so outings on the
@@ -562,6 +574,22 @@ async function newerRpc<T>(owner: string, name: string, params: Record<string, u
     missingAt.set(name, Date.now());
     return { ok: false };
   }
+}
+
+/* ---------- R9: completing a session already in the journal ---------- */
+/** What is empty in this session (« distance », « elevation », « avg_hr »); null when the server does not know how to complete one yet. */
+export async function sessionGaps(owner: string, id: string): Promise<string[] | null> {
+  const r = await newerRpc<string[] | null>(owner, "titan_session_gaps_v1", { p_id: id });
+  return r.ok ? r.data : null;
+}
+/** Fills these values only, and keeps the source of each. The server refuses to replace a value that is there. */
+export async function completeSession(owner: string, log: TrainingLog, values: import("../core").Completion, ref: string | null): Promise<TrainingLog> {
+  // R7: the heart rate leaves with the agreement of the account only, whatever screen completes.
+  const sent = Accords.porteSante({ extras: values }) ? await completionToSend(owner, (await assertOwner(owner)).user.user_metadata, values) : values;
+  if (!Object.keys(sent).length) throw new Error("NOTHING_TO_COMPLETE");
+  const data = await ownerRpc<TrainingLog>(owner, "titan_complete_session_v1", { p_id: log.id, p_revision: log.revision || 1, p_values: sent, p_ref: ref });
+  if (data?.id !== log.id) throw new Error("SESSION_NOT_FOUND");
+  return { ...data, cat: data.category, syncStatus: "confirmed" };
 }
 
 export type RouteOrigin = "recorded" | "imported" | "planned";

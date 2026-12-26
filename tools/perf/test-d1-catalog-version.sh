@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # D1 — replays the production structure (tools/db/baseline, no data) and the migrations on a throwaway local Postgres, applies the
-# proposed sports catalogue version migration twice, and checks: every kind of change to public.sports moves the version, a
+# sports catalogue version migration (in production since 9 December 2026) twice, and checks: every kind of change to public.sports moves the version, a
 # read does not, anon can call the RPC but cannot read the private table. Never touches a remote database.
 # Usage: tools/perf/test-d1-catalog-version.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
 PORT="${PGPORT_TEST:-54329}"; DIR="${TITAN_PG_DIR:-/tmp/titan-pg}"; DB="titan_test_d1v_$$"
-MIG="$ROOT/supabase/proposed/20261208150000_d1_sports_catalog_version.sql"
+MIG="$ROOT/supabase/migrations/20261208150000_d1_sports_catalog_version.sql"
 if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
   rm -rf "$DIR"; mkdir -p "$DIR"; id postgres >/dev/null 2>&1 || useradd -m postgres; chown postgres:postgres "$DIR"
   su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null && $PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR' -l $DIR/log.txt start >/dev/null"; sleep 2
@@ -17,7 +17,7 @@ PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 trap '"${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1 || true' EXIT
 "${PSQL[@]}" -d "$DB" -f "$ROOT/tools/db/supabase-shim.sql" >/dev/null
 for f in "$ROOT"/tools/db/baseline/*.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null; done
-for f in "$ROOT"/supabase/migrations/*.sql; do v="$(basename "$f" | cut -d_ -f1)"; [[ "$v" < "20261005150000" ]] && continue; "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
+for f in "$ROOT"/supabase/migrations/*.sql; do v="$(basename "$f" | cut -d_ -f1)"; [[ "$v" < "20261005150000" || "$f" == "$MIG" ]] && continue; "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null 2>&1 || { echo "migration $f failed"; exit 1; }; done
 q() { "${PSQL[@]}" -d "$DB" -At -c "$1"; }
 fail() { echo "FAIL: $1"; exit 1; }
 "${PSQL[@]}" -d "$DB" -1 -f "$MIG" >/dev/null

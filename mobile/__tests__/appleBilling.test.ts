@@ -248,3 +248,65 @@ describe("E3 review: store answers that used to be lost", () => {
     expect(finished).toEqual(["t1"]);
   });
 });
+
+test("no StoreKit event or result releases both listeners and allows retry without granting access", async () => {
+  jest.useFakeTimers();
+  try {
+    const store = fakeStore();
+    const verify = jest.fn(async () => active);
+    const first = buyApple(offer, OWNER, token, { store: store.lib, check: ready, verify });
+    await store.requested;
+    const late = store.updated[0]!;
+    jest.advanceTimersByTime(90_000);
+    expect(await first).toMatchObject({ kind: "error", error: { code: "VERIFICATION_UNAVAILABLE" } });
+    expect(store.updated).toHaveLength(0);
+    expect(store.errored).toHaveLength(0);
+    expect(appleCheckoutInFlight()).toBe(false);
+    late(bought());
+    expect(verify).not.toHaveBeenCalled();
+    store.lib.requestPurchase = async () => bought();
+    expect(await buyApple(offer, OWNER, token, { store: store.lib, check: ready, verify })).toMatchObject({ kind: "active" });
+    expect(verify).toHaveBeenCalledTimes(1);
+  } finally { jest.useRealTimers(); }
+});
+
+test("a stuck initialization times out, a failed native dispatch removes listeners", async () => {
+  jest.useFakeTimers();
+  try {
+    const store = fakeStore({ initConnection: () => new Promise<boolean>(() => {}) });
+    const read = loadAppleOffers(store.lib);
+    jest.advanceTimersByTime(20_000);
+    await expect(read).rejects.toMatchObject({ code: "STORE_UNAVAILABLE" });
+    store.lib.requestPurchase = () => { throw new Error("unavailable"); };
+    expect(await buyApple(offer, OWNER, token, { store: store.lib, check: ready })).toMatchObject({ kind: "error" });
+    expect(store.updated).toHaveLength(0);
+    expect(store.errored).toHaveLength(0);
+  } finally { jest.useRealTimers(); }
+});
+
+test("manual restore syncs with Apple before reading entitlements, automatic recovery never prompts", async () => {
+  const calls: string[] = [];
+  const store = fakeStore({
+    restorePurchases: async () => { calls.push("sync"); },
+    getAvailablePurchases: async () => { calls.push("read"); return [bought()]; },
+  });
+  const verify = async () => active;
+  expect(await restoreApple(token, store.lib, verify)).toMatchObject({ active: 1 });
+  await recoverApplePurchases(OWNER, token, { store: store.lib, verify });
+  expect(calls).toEqual(["sync", "read", "read"]);
+});
+
+test("expo-iap empty subscription result allows a late event, otherwise reports an unconfirmed purchase", async () => {
+  jest.useFakeTimers();
+  try {
+    for (const withEvent of [true, false]) {
+      const store = fakeStore({ requestPurchase: async () => [] });
+      const result = buyApple(offer, OWNER, token, { store: store.lib, check: ready, verify: async () => active });
+      await jest.advanceTimersByTimeAsync(500);
+      if (withEvent) store.errored[0]!({ code: "user-cancelled" });
+      await jest.advanceTimersByTimeAsync(3_000);
+      expect(await result).toMatchObject(withEvent ? { kind: "cancelled" } : { kind: "error", error: { code: "VERIFICATION_UNAVAILABLE" } });
+      expect(store.updated).toHaveLength(0);
+    }
+  } finally { jest.useRealTimers(); }
+});

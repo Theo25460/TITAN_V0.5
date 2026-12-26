@@ -5,9 +5,9 @@
   let saving = false;
   let interacted = false;
   let localError = null;
-  document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = window.titanMark?.() || ""));
+  document.querySelectorAll("[data-mark]").forEach((el) => (el.innerHTML = window.titanMark?.("") || ""));
   const reveal = document.querySelector("[data-reveal]");
-  reveal.innerHTML = window.titanIcon?.("eye") || "";
+  reveal.innerHTML = window.titanIcon?.("eye", "i") || "";
   reveal.addEventListener("click", () => {
     if (saving || reveal.disabled) return;
     const show = $("pw").type === "password";
@@ -16,7 +16,7 @@
   });
   // B2 SIM-03: an expired or used link says what happened and gives the way out at once: a new link from the sign-in page.
   const renew = document.createElement("a");
-  renew.className = "asc-btn asc-btn-secondary";
+  renew.className = "bt c";
   renew.id = "pw-renew";
   renew.href = "/login?forgot=1";
   renew.hidden = true;
@@ -65,7 +65,7 @@
   });
   const client = () => window.initTitanRecoveryClient?.();
   const account = document.createElement("p");
-  account.className = "asc-small asc-muted";
+  account.className = "t-secondaire";
   account.hidden = true;
   $("pw-form").before(account);
   const showAccount = (session) => {
@@ -93,10 +93,10 @@
     const form = $("pw-form");
     form.hidden = true;
     const gate = document.createElement("div");
-    gate.className = "asc-stack";
+    gate.className = "auth-form";
     gate.id = "pw-gate";
     gate.innerHTML = `<p>Ce lien est personnel et ne sert qu’une fois. Continue pour choisir ton nouveau mot de passe.</p>
-      <button type="button" class="asc-btn asc-btn-primary" id="pw-open">Continuer</button>
+      <button type="button" class="bt j" id="pw-open">Continuer</button>
       <p class="auth-msg" id="pw-gate-msg" role="alert" hidden></p>`;
     form.before(gate);
     const gateSay = (text, renewLink = false) => {
@@ -116,7 +116,7 @@
       gate.setAttribute("aria-busy", "true");
       gateSay("");
       const notice = document.createElement("p");
-      notice.className = "asc-small asc-muted";
+      notice.className = "t-secondaire";
       notice.setAttribute("role", "status");
       notice.textContent = "Vérification du lien…";
       gate.after(notice);
@@ -192,7 +192,7 @@
     const busy = form.getAttribute("aria-busy");
     form.setAttribute("aria-busy", "true");
     const notice = document.createElement("p");
-    notice.className = "asc-small asc-muted";
+    notice.className = "t-secondaire";
     notice.setAttribute("role", "status");
     notice.textContent = "Enregistrement en cours…";
     form.after(notice);

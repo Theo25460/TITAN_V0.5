@@ -124,14 +124,13 @@ test("flag off: an honest « bientôt » state, no position asked, and the entry
   const f = await fixture({ flag: false }), { page } = f;
   try {
     assert.equal(await page.locator("[data-gps-state]").getAttribute("data-gps-state"), "gate");
-    assert.match(await page.locator("#sortie").innerText(), /Sortie GPS : bientôt disponible sur le Web\. L’application Android enregistre déjà tes sorties\./);
+    assert.match(await page.locator("#sortie").innerText(), /^L’application Android enregistre déjà tes sorties GPS\. Le site, bientôt\.\s+En attendant, note ta séance ou importe la trace de ta montre\./);
     assert.equal(await page.locator('[data-act="start"]').count(), 0);
     assert.equal(await page.evaluate(() => window.__gps.watches), 0);
-    assert.equal(await page.locator('[data-subnav] a[href="/sortie"][aria-current="page"]').count(), 1, "the page names itself");
+    assert.equal(await page.locator("main h1").innerText(), "Sortie GPS", "the page names itself");
     await page.goto(BASE + "/prevoir");
-    await page.locator('[data-subnav] a[href="/prevoir"]').waitFor();
     await page.waitForFunction(() => window.titanShell && document.querySelector("#prevoir")?.getAttribute("aria-busy") === "false");
-    assert.equal(await page.locator('[data-subnav] a[href="/sortie"]').count(), 0);
+    assert.equal(await page.locator('main a[href="/sortie"], .asc-tabbar a[href="/sortie"], .asc-rail a[href="/sortie"]').count(), 0);
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
 });
@@ -140,7 +139,7 @@ test("preparation: the browser's limits before the start, GPS sports only, the s
   const f = await fixture({ vibrate: false }), { page } = f;
   try {
     assert.equal(await page.locator("[data-gps-state]").getAttribute("data-gps-state"), "prepare");
-    assert.match(await page.locator("[data-limits]").innerText(), /Garde cette page ouverte et l’écran allumé\..*écran verrouillé ou l’onglet en arrière-plan.*« sans position », jamais inventé.*application Android/s);
+    assert.match(await page.locator("[data-limits]").innerText(), /^Garde cette page ouverte et l’écran allumé\. Écran éteint, la trace s’interrompt\.$/);
     // B2 (SIM-08): the privacy of the position is folded before the start; opened, it says the same as before.
     assert.equal(await page.locator(".gps-prep-side [data-privacy]").evaluate((d) => d.open), false);
     await page.locator(".gps-prep-side [data-privacy] summary").click();
@@ -189,7 +188,7 @@ test("preparation: the browser's limits before the start, GPS sports only, the s
     await sheet.locator('[data-part="work"] [data-part-value]').fill("200");
     await sheet.locator('[data-part="recover"] [data-part-value]').fill("1");
     await sheet.locator('[data-part="cooldown"] [data-part-mode]').selectOption("manual");
-    assert.deepEqual(await sheet.locator("[data-plan-steps] li").allInnerTexts(), ["Échauffement · 2:00", "Effort 1/2 · 0,20 km", "Récupération 1/1 · 1:00", "Effort 2/2 · 0,20 km", "Retour au calme · au signal"]);
+    assert.deepEqual(await sheet.locator("[data-plan-steps] li").allInnerTexts(), ["Échauffement, 2:00", "Effort 1/2, 0,20 km", "Récupération 1/1, 1:00", "Effort 2/2, 0,20 km", "Retour au calme, au signal"]);
     assert.equal(await sheet.locator("[data-no-vibrate]").innerText(), "Vibration non disponible dans ce navigateur : le changement d’étape s’affiche à l’écran.");
     assert.equal(await sheet.locator("[data-plan-vibrate]").count(), 0);
     await sheet.locator('[data-plan="ok"]').click();
@@ -206,12 +205,15 @@ test("preparation: the browser's limits before the start, GPS sports only, the s
     assert.match(await sheet.locator("[data-auto-note]").innerText(), /^Désactivée : la durée de la séance garde les arrêts détectés/);
     await sheet.locator('[data-set="ok"]').click();
     await sheet.waitFor({ state: "detached" });
-    assert.match(await page.locator('[data-row-sub="settings"]').innerText(), /^Pause automatique désactivée · .*Heure$/);
+    assert.equal(await page.locator('[data-row-sub="settings"]').innerText(), "Pause automatique désactivée");
     // remembered per account on this device
     await page.reload();
     await page.locator('[data-gps-state="prepare"]').waitFor();
     assert.equal(await page.locator('[data-sport="gravel"]').getAttribute("aria-pressed"), "true");
-    assert.match(await page.locator('[data-row-sub="settings"]').innerText(), /^Pause automatique désactivée · .*Heure$/);
+    assert.equal(await page.locator('[data-row-sub="settings"]').innerText(), "Pause automatique désactivée");
+    // Le quatrième chiffre choisi se relit dans les réglages, pas dans la ligne qui y mène.
+    await page.locator('[data-open="settings"]').click();
+    assert.equal(await page.locator('[data-set-field="3"]').inputValue(), "clock");
     assert.deepEqual(f.errors, []);
   } finally { await f.context.close(); }
 });
@@ -514,15 +516,15 @@ test("a GPX is previewed then followed: distance to the route, remaining, off th
     assert.ok(await pixels(page, AMBER, "dialog[open]") > 60, "the preview draws the route");
     await shot(page, "web-gpx-apercu");
     await sheet.locator('[data-route="follow"]').click();
-    assert.equal(await page.locator('[data-row-sub="route"]').innerText(), "Canal du matin · 4,00 km");
+    assert.equal(await page.locator('[data-row-sub="route"]').innerText(), "Canal du matin, 4,00 km");
     const handed = await page.evaluate(() => JSON.parse(localStorage.getItem(`titan.gps.follow.v1:${window.state.user.id}`)));
     assert.equal(handed.id, null); assert.equal(handed.route.name, "Canal du matin"); assert.equal(handed.route.distanceM, 4000); assert.ok(handed.at > 0);
     // the hand-off survives a reload of the preparation, and can be removed
     await page.reload();
     await page.locator('[data-gps-state="prepare"]').waitFor();
-    assert.equal(await page.locator('[data-row-sub="route"]').innerText(), "Canal du matin · 4,00 km");
+    assert.equal(await page.locator('[data-row-sub="route"]').innerText(), "Canal du matin, 4,00 km");
     await page.locator('[data-open="route"]').click();
-    assert.match(await sheet.locator("[data-route-current]").innerText(), /Canal du matin\s+4,00 km · D\+ 78 m · 81 points\s+Retirer/);
+    assert.match(await sheet.locator("[data-route-current]").innerText(), /Canal du matin\s+4,00 km, D\+ 78 m\s+81 points\s+Retirer/);
     await sheet.locator("[data-close]").click();
 
     await begin(page);
@@ -547,7 +549,7 @@ test("a GPX is previewed then followed: distance to the route, remaining, off th
     const tones = [];
     for (let k = 0; k < 4; k++) { await ride(page, pos, 5, { bearing: 90, speed: 7.9 }); await page.clock.runFor(200); tones.push(await banner.getAttribute("data-tone")); }
     assert.deepEqual(tones, ["on", "on", "on", "off"]);
-    assert.equal(await banner.locator('[data-b="title"]').innerText(), "Hors parcours · 158 m");
+    assert.equal(await banner.locator('[data-b="title"]').innerText(), "Hors parcours, à 158 m");
     assert.match(await banner.locator('[data-b="line"]').innerText(), /^Écart supérieur à la marge de 40 m, précision du GPS comprise\./);
     assert.equal(await banner.evaluate((el) => getComputedStyle(el).borderLeftColor), "rgb(244, 187, 84)");
     assert.match(await page.locator("#sortie-annonce").innerText(), /^Hors parcours, à 158 mètres du tracé\.$/);
@@ -612,20 +614,20 @@ test("a structured session and a goal while moving: steps change by themselves o
     const pos = { north: 0, east: 0 };
     await emit(page, pos);
     await ride(page, pos, 30, { speed: 3 });
-    assert.equal(await step.locator('[data-b="title"]').innerText(), "Échauffement · 1/3");
+    assert.equal(await step.locator('[data-b="title"]').innerText(), "Échauffement, 1/3");
     assert.match(await step.locator('[data-b="value"]').innerText(), /^0:[23]\d$/);
-    assert.equal(await step.locator('[data-b="line"]').innerText(), "Ensuite : Effort · 0,20 km");
+    assert.equal(await step.locator('[data-b="line"]').innerText(), "Ensuite : Effort, 0,20 km");
     assert.equal(await goal.locator('[data-b="title"]').innerText(), "Objectif 0,5 km");
     assert.match(await goal.locator('[data-b="line"]').innerText(), /^Reste 0,4\d km Estimation disponible après 5 min de mouvement\.$/);
     await ride(page, pos, 35, { speed: 3 });
     await page.clock.runFor(1000);
-    assert.equal(await step.locator('[data-b="title"]').innerText(), "Effort · 2/3");
+    assert.equal(await step.locator('[data-b="title"]').innerText(), "Effort, 2/3");
     assert.deepEqual(await page.evaluate(() => window.__vibrations), [[200, 100, 200]]);
     assert.equal(await page.locator("#sortie-annonce").innerText(), "Étape : Effort.");
     await shot(page, "web-seance-structuree");
     await ride(page, pos, 70, { speed: 3 });
     await page.clock.runFor(1000);
-    assert.equal(await step.locator('[data-b="title"]').innerText(), "Retour au calme · 3/3");
+    assert.equal(await step.locator('[data-b="title"]').innerText(), "Retour au calme, 3/3");
     assert.match(await step.locator('[data-b="value"]').innerText(), /\(au signal\)$/);
     await ride(page, pos, 40, { speed: 3 });
     await page.clock.runFor(1000);
@@ -639,7 +641,7 @@ test("a structured session and a goal while moving: steps change by themselves o
     await page.locator('[data-gps-state="bilan"]').waitFor();
     const laps = await page.locator("[data-plan-summary] li").allInnerTexts();
     assert.equal(laps.length, 3);
-    assert.match(laps[0], /^Échauffement · 1:00 · 0,1\d km$/); assert.match(laps[1], /^Effort · 1:\d\d · 0,2\d km$/); assert.match(laps[2], /^Retour au calme · 0:\d\d · 0,1\d km · passé à la main$/);
+    assert.match(laps[0], /^Échauffement : 1:00 sur 0,1\d km$/); assert.match(laps[1], /^Effort : 1:\d\d sur 0,2\d km$/); assert.match(laps[2], /^Retour au calme : 0:\d\d sur 0,1\d km, passé à la main$/);
     assert.match(await page.locator("[data-plan-summary]").innerText(), /Toutes les étapes ont été faites\./);
     assert.equal(await page.locator("[data-goal-result]").getAttribute("data-goal-result"), "true");
     assert.deepEqual(f.errors, []);

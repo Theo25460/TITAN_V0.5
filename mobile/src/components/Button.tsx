@@ -68,7 +68,7 @@ export function Button({ label, onPress, kind = "primary", icon, loading = false
     >
       <View style={styles.row}>
         {loading ? <ActivityIndicator color={palette.fg} size="small" /> : icon ? <Icon name={icon} size={small ? 18 : 20} color={palette.fg} strokeWidth={2} /> : null}
-        <T variant="title" numberOfLines={lines} color={palette.fg}
+        <T variant="title" beside={(small ? 28 : 36) + (loading || icon ? 28 : 0)} numberOfLines={lines} color={palette.fg}
           onLayout={lines === undefined || tight ? undefined : (e) => { if (e.nativeEvent.layout.height > LABEL_LINE * fontScale * 1.5) setTightFor(label); }}
           style={[styles.label, small && { fontSize: 14 }, tight && (small ? styles.tightSmall : styles.tight)]}>
           {label}
@@ -87,6 +87,6 @@ const styles = StyleSheet.create({
   small: { minHeight: TOUCH, paddingHorizontal: 14 },
   row: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   label: { fontFamily: fonts.textBold, flexShrink: 1, textAlign: "center" },
-  tight: { fontSize: 14, lineHeight: 19 },
-  tightSmall: { fontSize: 12.5, lineHeight: 17 },
+  tight: { fontSize: 14, lineHeight: 20 },
+  tightSmall: { fontSize: 12, lineHeight: 16 },
 });

@@ -6,6 +6,9 @@ const PACKAGE = "fr.titanapp.app";
 const MIN_VERSION_CODE = 1000;
 const versionCode = Math.max(MIN_VERSION_CODE, Number.parseInt(process.env.TITAN_VERSION_CODE ?? "", 10) || MIN_VERSION_CODE);
 const version = process.env.TITAN_VERSION_NAME || "1.0.0";
+// R9: the distance of a Health Connect session. Off unless a person switches it on for a build, after the Play declaration and the privacy
+// policy that name it (mobile/docs/SANTE_CONNECT_PLAY.md). src/lib/healthConnect.ts reads the same variable.
+const HEALTH_DISTANCE = process.env.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1" ? ["android.permission.health.READ_DISTANCE"] : [];
 
 // V2.1 / C1 — iOS architecture prototype (docs/IOS_ARCHITECTURE_C1.md). The bundle identifier mirrors the Android package and stays a
 // PROPOSAL until the owner registers it in an Apple Developer account (no account exists yet: nothing is signed or uploaded from here).
@@ -128,6 +131,11 @@ const config: ExpoConfig = {
       monochromeImage: "./assets/brand/adaptive-monochrome.png",
       backgroundColor: BG,
     },
+    // PLT-03 — predictive back stays off with React Native 0.86.3, on purpose. ReactActivity registers its back callback on Android 16
+    // only (AndroidVersion.isAtLeastTargetSdk36): with the gesture on, Android 13 to 15 would leave the app from any screen instead of
+    // going back one, and on Android 16 the callback is always enabled, so no preview is drawn either. __tests__/retourPredictif.test.ts
+    // reads the installed version and fails the day this is no longer true: turn it on then, and check it on a phone.
+    predictiveBackGestureEnabled: false,
     // Session tokens and the pending-session queue must not be restored onto another device by Android backups.
     allowBackup: false,
     // AUD-12: invitation links (https://titan-app.fr/social?ami=… / ?guilde=…) open the app's Community screen once
@@ -143,7 +151,7 @@ const config: ExpoConfig = {
       },
     ],
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
+    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", ...HEALTH_DISTANCE, "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
     blockedPermissions: [
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
@@ -245,6 +253,7 @@ const config: ExpoConfig = {
           "./assets/fonts/TitanDisplay-Heavy.ttf",
           "./assets/fonts/TitanDisplay-Bold.ttf",
           "./assets/fonts/TitanText-Regular.ttf",
+          "./assets/fonts/TitanText-Medium.ttf",
           "./assets/fonts/TitanText-SemiBold.ttf",
           "./assets/fonts/TitanText-Bold.ttf",
           "./assets/fonts/TitanText-ExtraBold.ttf",
@@ -281,6 +290,9 @@ const config: ExpoConfig = {
         },
       },
     ],
+    // R9: a watch file shared from another application opens the session form (src/lib/sharedFile.ts). Android has no type for « .fit », which
+    // travels as application/octet-stream. One file at a time. iPhone: nothing (a share extension is another target to sign).
+    ["expo-sharing", { ios: { enabled: false }, android: { enabled: true, singleShareMimeTypes: ["application/gpx+xml", "application/vnd.garmin.tcx+xml", "application/vnd.ant.fit", "application/fit", "application/xml", "text/xml", "application/octet-stream"] } }],
     "./plugins/with-release-signing",
     "./plugins/with-play-billing",
     "./plugins/with-app-shortcuts",

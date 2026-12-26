@@ -34,10 +34,13 @@ test("regenerating the public pages changes nothing in the repository", () => {
   }
 });
 
-test("the help centre keeps its support form, categories and scripts", () => {
+test("the help centre keeps its support form, ten questions, old anchors and scripts", () => {
   const html = readFileSync(join(ROOT, "service.html"), "utf8");
   assert.match(html, /<script src="\/js\/app\/assistance\.js\?v=[\d.]+" defer><\/script>/);
   assert.match(html, /id="help-categories"/);
-  assert.match(html, /data-support-category="bug"/);
+  for (const id of ["help-bug", "help-compte", "help-titanplus", "help-donnees", "help-communaute", "help-contact"]) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(html, /id="help-form"/);
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  assert.equal(main.match(/<details\b/g).length, 10);
+  assert.equal(main.match(/data-ecrire/g).length, 1, "one way to write to the team");
 });

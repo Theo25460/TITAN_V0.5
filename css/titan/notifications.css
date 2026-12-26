@@ -1,0 +1,8 @@
+/* TITAN · Notifications (lot L1, NAV-24) : un portrait ou une icône, une phrase, une action à droite. */
+#notifications .lig { min-height: 76px; }
+#notifications .lig > .av { flex: none; }
+.nt-icone { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--creux); color: var(--encre-2); }
+.nt-manque { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding-block: 8px; }
+#notifications:focus { outline: none; }
+#notifications .vide { justify-items: start; padding-top: 24px; }
+#notifications .vide .bt { width: auto; }

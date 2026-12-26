@@ -24,6 +24,7 @@ require("./web/gpx.js");
 require("./web/career.js");
 require("./web/periodic-quests.js");
 require("./web/sync-state.js");
+require("./web/accords.js");
 require("./web/session-match.js");
 require("./web/history-ledger.js");
 require("./web/history-migration.js");
@@ -37,7 +38,7 @@ require("./web/gps-engine.js");
 require("./web/gps-nav.js");
 require("./web/gps-session.js");
 require("./web/source-center.js");
-require("./web/directory.js");
+require("./web/aventure-carte.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -98,6 +99,19 @@ export const SyncState = g.TitanSyncState as {
   reasonKind(code: string | null | undefined, refused?: boolean): string;
 };
 
+/** R7: the age said at sign-up and the agreement on health data (src/core/web/accords.js). */
+export type AgeBand = "15+" | "13-14";
+export type HealthAnswer = { granted: boolean; at: string; version: number };
+type Meta = Record<string, unknown> | null | undefined;
+type AccountLike = { is_anonymous?: unknown; created_at?: unknown; user_metadata?: Meta } | null | undefined;
+export const Accords = g.TitanAccords as {
+  AGE_MIN: number; AGE_PUBLICITE: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; SIGNALEMENT_HEURES: number; CHAMPS_SANTE: readonly string[];
+  ageDe(meta: Meta): AgeBand | null; declarerAge(band: AgeBand, at?: number): Record<string, unknown>; ageManque(account: AccountLike): boolean; ageObligatoire(account: AccountLike): boolean;
+  publicitePermise(meta: Meta): boolean; accepterConditions(at?: number): Record<string, unknown>;
+  santeDe(meta: Meta): HealthAnswer | null; santeAccordee(meta: Meta): boolean; repondreSante(agreed: boolean, at?: number): Record<string, unknown>; plusRecente(a: Meta, b: Meta): Record<string, unknown>;
+  porteSante(details: unknown): boolean; sansSante<T>(details: T): T; pourEnvoi<T>(details: T, meta: Meta): T; patchPourEnvoi<T>(patch: T, meta: Meta): T; ajoutPourEnvoi<T extends object>(values: T, meta: Meta): Partial<T>; effacerSante(details: unknown): { extras: Record<string, null> } | null;
+};
+
 /** V1.6.2: one link between a journal session and an import, as the server keeps it (titan_session_matches_v1). */
 export type SessionMatchRow = {
   source: string; external_id: string; status: "imported" | "linked"; log_id: string; linked_log_id?: string | null; split_log_id?: string | null;
@@ -115,6 +129,9 @@ export type MatchView = {
   rows: { field: string; label: string; value: string; from: "counted" | "other"; other: string; shownOnly: boolean }[];
   divergences: MatchResult["divergences"]; reasons: string[]; events: { text: string; by: string; at: string }[]; actions: { id: MatchDecision; label: string }[];
 };
+/** R9: what completes a session already in the journal, each value with its source (distance in km). */
+export type CompletionField = "distance" | "elevation" | "avg_hr";
+export type Completion = Partial<Record<CompletionField, { value: number; source: string }>>;
 /** V1.6.2 — Rapprochement des séances, the same rules and words as the website (src/core/web/session-match.js). */
 export const SessionMatch = g.TitanSessionMatch as {
   THRESHOLDS: Record<string, number>;
@@ -124,8 +141,14 @@ export const SessionMatch = g.TitanSessionMatch as {
   classify(candidate: Partial<TrainingLog> & { sport: string; date: string }, logs: TrainingLog[]): MatchResult | null;
   compare(a: unknown, b: unknown): MatchResult;
   describe(row: SessionMatchRow, log: TrainingLog | null, logs: TrainingLog[]): MatchView;
-  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null } | null | undefined): string | null;
+  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null; format?: "gpx" | "tcx" | "fit" } | null | undefined): string | null;
   toKm(val: unknown, unit: unknown): number | null;
+  facts(x: unknown): MatchFacts | null;
+  FILL: readonly CompletionField[];
+  mayComplete(log: unknown, values: Partial<Record<CompletionField, number | null>>): boolean;
+  complement(gaps: string[] | null, values: Partial<Record<CompletionField, number | null>>, file: ({ format: string } & Partial<Record<CompletionField, number | null>>) | null): Completion | null;
+  complementOf(gaps: string[] | null | undefined, row: SessionMatchRow): Completion | null;
+  completed(log: Partial<TrainingLog> | null): { field: CompletionField; source: string }[];
 };
 
 /** V1.6.3 — Contrôle et réconciliation: the state matrix and its controls, the same as the website (src/core/web/history-ledger.js). */
@@ -149,6 +172,7 @@ export const Ledger = g.TitanLedger as {
   gaps(expected: unknown, actual: unknown): string[];
   changes(before: Partial<TrainingLog>, after: Partial<TrainingLog>): LedgerChange[];
   changeText(change: LedgerChange): string;
+  changeLines(changes: LedgerChange[] | undefined): string[];
   sourceLimit(source: string | null | undefined): string | null;
 };
 
@@ -222,13 +246,26 @@ export const Sources = g.TitanSources as {
 
 export type MeasureIssue = { code: string; field: string; message: string };
 export const Training = g.TitanTraining as {
+  /** What a failed send means: `refused` is final (the session itself), otherwise it waits; `stop` ends the pass (it concerns every session). */
+  sendFailure(error: unknown): { refused: boolean; stop: boolean; rate: boolean; name: string | null };
+  /** A session an older version marked « refused » for a fault of the server. */
+  wronglyRefused(item: unknown): boolean;
   BOUNDS: { maxKm: number; kmWithoutDuration: number; maxKmh: number; maxMeters: number; maxMinutes: number; maxElevation: number; maxExercises: number };
   measureIssues(m: { km?: number | null; minutes?: number | null; meters?: number | null; exercises?: unknown[] | null }): MeasureIssue[];
   /** In the journal, not archived, not held or refused by the server's checks (status rejected / flagged / pending_review). */
   counted(log: Partial<TrainingLog>): boolean;
+  /** The duration given or corrected by the player, before any file. */
+  declared(log: Partial<TrainingLog>): number | null;
   duration(log: Partial<TrainingLog>): number | null;
   load(log: Partial<TrainingLog>): number | null;
   dateKey(d: string | Date): string;
+  /** R4: one rule for the day of a session (the zone it was recorded in, Paris otherwise) and for an active day (ten minutes of practice). */
+  ACTIVE_MINUTES: number;
+  /** The session's own clock, to read with local getters (getHours, dateKey, weekStart). Its instant stays log.date. */
+  at(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): Date;
+  /** The hour a screen prints: the session's own clock, the device's when no zone was recorded (an import). */
+  shown(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): Date;
+  dayOf(log: Pick<TrainingLog, "date"> & { details?: TrainingLog["details"] | null }): string;
   summarize(logs: TrainingLog[], days?: number, sport?: string, now?: Date): { sessions: number; minutes: number; measured: number; distance: number; distanceMeasured: number; counts: Record<string, number>; buckets: { date: string; minutes: number; sessions: number }[]; dominant: string | null };
   chartBuckets(buckets: { date: string; minutes: number; sessions: number }[], maxBars?: number): { date: string; endDate: string; minutes: number; sessions: number }[];
 };
@@ -335,6 +372,8 @@ export const Progress = g.TitanProgress as {
   minutesOf(log: TrainingLog): { minutes: number; estimated: boolean };
   cadence(logs: TrainingLog[], opts?: { target?: number; pauses?: string[]; now?: Date; window?: number }): Cadence;
   mastery(logs: TrainingLog[], now?: Date): Mastery[];
+  /** The active days of a list, YYYY-MM-DD: ten minutes of practice in the day, all sports together. */
+  activeDays(list: TrainingLog[]): Set<string>;
   summarize(list: TrainingLog[]): WeekSummary;
   weekLogs(logs: TrainingLog[], start: Date, now?: Date): TrainingLog[];
   recap(logs: TrainingLog[], opts?: { now?: Date; goals?: Goal[]; current?: boolean }): Recap;
@@ -362,7 +401,8 @@ export const Questions = g.TitanQuestions as {
   paceTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { sport: string; mode?: "pace" | "speed"; basis?: { rule: string; version: string; km: number } | null; points: (MonthPoint & { pace: number; sessions: number })[]; enough: boolean; first?: MonthPoint & { pace: number }; last?: MonthPoint & { pace: number }; delta?: number } | null;
   strengthTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { name: string; variant?: string; sessions: number; points: (MonthPoint & { weight: number })[]; enough: boolean; delta: number | null } | null;
   climbingTrend(logs: TrainingLog[], opts?: { now?: Date; months?: number }): { system: string; points: (MonthPoint & { grade: string; score: number })[]; enough: boolean; up: boolean } | null;
-  load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; base: number; ratio: number; level: "high" | "low" | "usual" };
+  load(logs: TrainingLog[], opts?: { now?: Date }): { enough: false; coverage: number } | { enough: true; week: number; usual: number | null; base: number; ratio: number | null; until: Date | null; partial: boolean; weeks: number; level: "high" | "low" | "usual" | null };
+  median(values: number[]): number | null;
   familyShare(logs: TrainingLog[], opts?: { now?: Date; days?: number }): { total: number; sessions: number; families: { id: Family; minutes: number; share: number }[]; sports: { sport: string; label: string; minutes: number; sessions: number }[] };
 };
 
@@ -381,7 +421,9 @@ export type EncounterPhase = { id: string; name: string; value: number; target: 
 export type Encounter = { kind: "obstacle" | "guardian"; name: string; text: string; phases: EncounterPhase[]; percent: number; ready: boolean; state: "ready" | "active" };
 export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unknown, progress: CampaignProgress): Encounter | null };
 
-export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null } | { ok: false; error: string; points: number };
+/** The silences of 5 minutes or more of a timed file; `missed` are those that hide a real displacement. */
+export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
+export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null; filledAltitudes?: number } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
 
 export type CareerRange = "7d" | "30d" | "year" | "all";
@@ -454,7 +496,7 @@ export const WeekPlan = g.TitanWeekPlan as {
   VERSION: number; MAX_WEEKS: number; DAY_KEYS: string[]; DAY_NAMES: string[]; RULES: Record<"reference" | "link" | "gap" | "pause", string>;
   addDays(key: string, n: number): string; weekOf(key: string): string; dayIndex(key: string): number;
   localKey(instant: string | number | Date, zone?: string | null): string | null;
-  sessionDay(log: Partial<TrainingLog>, zone?: string | null): string | null; sessionId(log: Partial<TrainingLog>): string;
+  sessionDay(log: Partial<TrainingLog>): string | null; sessionId(log: Partial<TrainingLog>): string;
   typeDays(schedule: Schedule): PlanDay[];
   revisions(schedule: Schedule): { from: string | null; days: PlanDay[]; at: string | null }[];
   reference(schedule: Schedule, week: string, opts?: { current?: string }): WeekPlanView["reference"];
@@ -501,6 +543,8 @@ export const TrainingBlock = g.TitanTrainingBlock as {
   suggest(template: string, opts: { weeks?: number; sport?: string; goal?: BlockInput["goal"]; type?: (PlanDay | null)[] }): NonNullable<BlockInput["milestones"]>;
   firstOpen(schedule: Schedule, today: string): string;
   weekLabel(week: BlockWeekPlan | undefined, index: number): string;
+  /** The layout the block follows now, with the detail of each day. */
+  latest(block: Schedule | undefined): { start: string; weeks: BlockWeekPlan[] } | null;
   create(schedule: Schedule, input: BlockInput, opts: BlockOpts): BlockResult;
   editWeek(schedule: Schedule, id: string, args: { index: number; days: (PlanDay | null)[] }, opts: BlockOpts): BlockResult;
   duplicateWeek(schedule: Schedule, id: string, args: { from: number; to: number }, opts: BlockOpts): BlockResult;
@@ -528,18 +572,20 @@ export const TrainingBlock = g.TitanTrainingBlock as {
 export type ScenarioSlot = { sport: string; minutes: number | null; note: string } | null;
 export type ScenarioSports = Record<string, { minutes: number; sessions: number; unknown: number }>;
 export type ScenarioConflict = { week: string; day: number; sport: string; kind: "pause" | "cadence" | "unavailable" | "decision"; occurrence?: string; moved?: string };
-export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name?: string; same?: boolean };
+export type ScenarioPlan = { sports: ScenarioSports; minutes: number; sessions: number; unknown: number; free: number; weeks: { week: string; minutes: number; sessions: number; unknown: number; free: number; days: ScenarioSlot[] }[]; conflicts: ScenarioConflict[]; exceptions: unknown[]; milestones: Record<string, string | null>; name: string; same: boolean };
 export type ScenarioApplied = { at: string; variant: "a" | "b"; name: string; from: string; block: string; created: boolean; undone: { at: string; from: string } | null };
 export type ScenarioComparison = {
   version: number; id: string; title: string; base: string | null; baseTitle: string | null; start: string; end: string; count: number; weeks: string[]; open: string;
   availability: { week: string; pause: boolean; days: boolean[] | null }[]; plans: { active: ScenarioPlan; a: ScenarioPlan; b: ScenarioPlan };
-  rows: { sport: string; delta: number | null }[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
+  rows: ({ sport: string; delta: number | null } & Record<"active" | "a" | "b", { minutes: number; sessions: number; unknown: number }>)[]; free: { active: number; a: number; b: number; delta: number }; conflicts: { active: number; a: number; b: number }; moved: { a: number; b: number };
   milestones: { id: string; title: string; active: string | null; a: string | null; b: string | null; moved: { a: boolean; b: boolean } }[]; hypotheses: string[]; applied: ScenarioApplied | null;
+  /** What was done over the last closed weeks. */ observed: { from: string; to: string; weeks: number; sessions: number; minutes: number; unknown: number };
 };
-export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; occurrences: { id: string; week: string; change: string }[]; kept: number; lived: string[] };
+export type ScenarioPreview = { kind: "apply" | "undo"; scenario: string; variant: string | null; name: string | null; from: string; weeks: { week: string; applies: boolean; changed: boolean; state: "closed" | "current" | "upcoming" }[]; occurrences: { id: string; week: string; change: string }[]; exceptions: { week: string; occurrence: string; kind: string; state: "gone" | "kept" | "changed"; overlap: boolean }[]; kept: number; lived: string[] };
 export type ScenarioFollowUp = { id: string; title: string; variant: string; name: string; week: string; undone: boolean; lived: boolean; summary: { planned: number; done: number; gaps: number } };
 type ScenarioOpts = { today: string; zone?: string | null; pauses?: string[]; at?: string };
 type ScenarioResult = { schedule: Schedule; scenario: Schedule; preview: ScenarioPreview };
+type ScenarioEdit = { schedule: Schedule; scenario: Schedule };
 type ScenarioWords = { label?: (s: string) => string; dayLong?: (k: string) => string };
 type Line = { active: string; a: string; b: string; delta: string };
 export const BlockScenario = g.TitanBlockScenario as {
@@ -548,7 +594,15 @@ export const BlockScenario = g.TitanBlockScenario as {
   compare(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioComparison;
   apply(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, args: { variant: "a" | "b"; from: string }, opts: ScenarioOpts): ScenarioResult;
   undo(schedule: Schedule, logs: Partial<TrainingLog>[], id: string, opts: ScenarioOpts): ScenarioResult;
-  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number }, opts: ScenarioOpts): { schedule: Schedule };
+  MIN_WEEKS: number; MAX_WEEKS: number; MAX_SCENARIOS: number;
+  create(schedule: Schedule, input: { id?: string; title: string; count: number; start: string; names?: Partial<Record<"a" | "b", string>> }, opts: ScenarioOpts): ScenarioEdit;
+  setDay(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all"; day: number; value: PlanDay }, opts: ScenarioOpts): ScenarioEdit;
+  rename(schedule: Schedule, id: string, args: { variant: "a" | "b"; name: string }, opts: ScenarioOpts): ScenarioEdit;
+  copyVariant(schedule: Schedule, id: string, args: { from: "a" | "b"; to: "a" | "b" }, opts: ScenarioOpts): ScenarioEdit;
+  placeMilestone(schedule: Schedule, id: string, args: { variant: "a" | "b"; milestone: string; week: number | null }, opts: ScenarioOpts): ScenarioEdit;
+  setAvailability(schedule: Schedule, id: string, args: { week: number; days: boolean[] | null; pause?: boolean }, opts: ScenarioOpts): ScenarioEdit;
+  fit(schedule: Schedule, id: string, args: { variant: "a" | "b"; week: number | "all" }, opts: ScenarioOpts): ScenarioEdit;
+  discard(schedule: Schedule, id: string, opts: ScenarioOpts): ScenarioEdit;
   followUp(schedule: Schedule, logs: Partial<TrainingLog>[], opts: ScenarioOpts & { week?: string }): ScenarioFollowUp | null;
   measure(schedule: Schedule): { scenarios: number; compared: number; applied: number; undone: number; decisions: number; conflictsAvoided: number };
   snapshot(c: ScenarioComparison | null): unknown;
@@ -711,15 +765,21 @@ export const GpsSession = g.TitanGpsSession as {
   expedition(world: string, before: unknown, after: unknown): GpsExpedition | null;
 };
 
-/** « Toutes les fonctions » (B2): the shared directory of js/core/directory.js. `app` is a native destination. */
-export type DirectoryEntry = {
-  id: string; group: string; label: string; hint: string; words: string[]; web?: string;
-  app?: { tab: string } | { screen: string; params?: Record<string, unknown> };
-  flag?: { web?: string; app?: string };
-};
-export const Directory = g.TitanDirectory as {
-  GROUPS: { id: string; label: string }[];
-  ENTRIES: DirectoryEntry[];
-  list(platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
-  search(query: string, platform: "web" | "app", enabled: (key: string) => boolean): DirectoryEntry[];
+/** L5 — the map of a world, its mission and the quests of the week: the same drawing and the same words as the website (src/core/web/aventure-carte.js). */
+export type MissionPhrase = "depart" | "jours" | "joursNote" | "reste" | "resteNote" | "effort" | "reunie";
+export type Mission =
+  | { etat: "ferme" } | { etat: "choix" } | { etat: "fini" }
+  | { etat: "preparation"; chapitre: number; titre: string }
+  | { etat: "pret" | "depart" | "encours"; chapitre: number; titre: string; gardien: boolean; phrase: MissionPhrase; valeurs: { b: number; n?: number }; segments: { fait: number; total: number } | null; barre: { valeur: number; max: number } | null };
+export type QuestLine = { genre: string; periode: "semaine" | "mois"; unite: string; valeur: number; max: number; etat: "ouverte" | "prete" | "gagnee"; recompense: boolean; sport?: string; focus: string[] };
+type FoundPlace = { id: string; name: string; world: string };
+export const Carte = g.TitanCarte as {
+  LARGEUR: number; HAUTEUR: number; BALISES: readonly [number, number][]; CHEMINS: readonly string[]; PROCHAIN: [number, number]; LIEUX: readonly [number, number][];
+  allumees(p: { chapter: number } | null | undefined): number;
+  balises(p: { chapter: number } | null | undefined): ("allumee" | "ici" | "suite")[];
+  mission(of: { monde: World; p: unknown; acces?: string; lancee?: boolean }): Mission;
+  lieux<P extends FoundPlace>(model: { earned: P[]; next: P | null } | null, world: string): { trouves: P[]; prochain: P | null };
+  quetes(of: { semaine?: unknown; mois?: unknown; libre?: unknown }): QuestLine[];
+  ouvertes(lines: QuestLine[]): number;
+  accorder(text: unknown, language?: string): string;
 };

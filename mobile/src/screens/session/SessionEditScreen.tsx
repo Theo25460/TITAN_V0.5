@@ -8,7 +8,9 @@ import { Screen } from "../../components/Screen";
 import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Format, Sports, Training } from "../../core";
+import { Accords, Format, Progress, Sports, Training } from "../../core";
+import { accords } from "../../data/accords";
+import { askHealth } from "../../lib/askHealth";
 import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
 import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import { t } from "../../i18n";
@@ -35,7 +37,9 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
   const log = [...logs, ...archived].find((l) => l.id === route.params.id);
   const d = log?.details || {};
   const hasExercises = !!d.exercises?.length;
-  const [date, setDate] = useState(log ? new Date(log.date) : new Date());
+  // The date is corrected on the clock of the place of the session, the one the screens show (Training.shown).
+  const shift = log ? Training.shown(log).getTime() - new Date(log.date).getTime() || 0 : 0;
+  const [date, setDate] = useState(log ? new Date(new Date(log.date).getTime() + shift) : new Date());
   const [value, setValue] = useState(log && !hasExercises ? String(log.val).replace(".", ",") : "");
   const initialDur = Number(d.duration || d.val2) || 0;
   const [durM, setDurM] = useState(initialDur ? String(initialDur) : log?.unit === "min" && !hasExercises ? String(log.val) : "");
@@ -74,9 +78,10 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     if (!online) return setError(t("session.edit.needsConnection"));
     setError(null);
     const patch: SessionPatch = {};
-    if (Math.abs(date.getTime() - new Date(log.date).getTime()) > 30000) {
-      if (date.getTime() > Date.now() + 60000) return setError(t("session.error.future"));
-      patch.date = date.toISOString();
+    const instant = date.getTime() - shift;
+    if (Math.abs(instant - new Date(log.date).getTime()) > 30000) {
+      if (instant > Date.now() + 60000) return setError(t("session.error.future"));
+      patch.date = new Date(instant).toISOString();
     }
     if (!hasExercises && unit !== "min") {
       const v = num(value);
@@ -107,6 +112,15 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
     }
     for (const f of metricFields(log.sport, plus)) if (extras[f.id] !== "" && extras[f.id] != null && metricVisible(f, extras) && metricValue(f, extras[f.id]) === undefined) return setError(metricCheck({ ...f, type: "text" }));
     const changedExtras = metricPatch(log.sport, d.extras || {}, extras, plus);
+    // R7: a health value is added with the agreement only; erasing one asks for nothing.
+    if (Accords.porteSante({ extras: changedExtras }) && !accords.get().healthAgreed) {
+      const agreed = await askHealth();
+      if (agreed === null || currentOwner.current !== owner) return;
+      if (!agreed) {
+        for (const id of Accords.CHAMPS_SANTE) if (changedExtras[id] != null) delete changedExtras[id];
+        setExtras((x) => ({ ...x, ...Object.fromEntries(Accords.CHAMPS_SANTE.filter((id) => id in x).map((id) => [id, d.extras?.[id]])) }));
+      }
+    }
     if (Object.keys(changedExtras).length) patch.extras = changedExtras;
     if (!Object.keys(patch).length) return navigation.goBack();
     // Same plausibility as creation and the website's correction (shared bounds), on the values the session would keep: a marathon
@@ -118,9 +132,11 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (issue) return setError(issue.message);
     }
     try {
-      await update.mutateAsync({ log, patch });
+      const row = await update.mutateAsync({ log, patch });
       if (currentOwner.current !== owner) return;
-      toast({ kind: "ok", title: t("session.edit.done") });
+      // What the correction changed: the time counted before and after, and the XP that does not move (same sentence as the website).
+      const [before, after] = [log, row?.id ? { ...log, ...row } : log].map((l) => Math.round(Progress.minutesOf(l).minutes || 0)) as [number, number];
+      toast({ kind: "ok", title: before && after && before !== after ? t("session.edit.doneTime", { after: Format.duration(after), before: Format.duration(before) }) : t("session.edit.done") });
       navigation.goBack();
     } catch (e) {
       if (currentOwner.current !== owner) return;
@@ -151,7 +167,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       {hasExercises ? <ExerciseEditor exercises={exercises} onChange={setExercises} bodyweight={Sports.formOf(log.sport) === "bodyweight"} /> : null}
       <SportMetricsEditor sport={log.sport} values={extras} onChange={setExtras} plus={plus} skip={[]} />
       <Field label={t("session.edit.note")} value={note} onChangeText={setNote} multiline style={{ minHeight: 84, textAlignVertical: "top" }} />
-      <T variant="caption" tone="faint">
+      <T variant="small" tone="faint">
         {t("session.edit.noRewardChange")}
       </T>
     </Screen>

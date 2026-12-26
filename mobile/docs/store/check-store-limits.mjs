@@ -33,6 +33,7 @@ const LISTINGS = [
   ["app-store.fr.md", "fr", APP_STORE],
   ["app-store.en.md", "en", APP_STORE],
   ["app-store.de.md", "de", APP_STORE],
+  ["play-store.fr.md", "fr", PLAY_STORE],
   ["play-store.en.md", "en", PLAY_STORE],
   ["play-store.de.md", "de", PLAY_STORE],
 ];

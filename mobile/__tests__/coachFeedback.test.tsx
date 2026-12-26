@@ -53,7 +53,7 @@ test("from the session: the coach's observation, then the proposal, then what th
   expect(adj.getByText("Consignes : 5 séries de 5 à 82,5 kg → 5 séries de 5 à 80 kg, RIR 2 sur chaque série")).toBeTruthy();
   expect(adj.queryByText(row.observation)).toBeNull();
   const shared = within(screen.getByTestId(`shared-${row.id}`));
-  expect(shared.getByText("Squat · 4 × 6 à 80 kg — 80 kg × 6 (RIR 2) · 80 kg × 6 (RIR 1) · 80 kg × 6 (RIR 1) · 80 kg × 5 (RIR 0)")).toBeTruthy();
+  expect(shared.getByText("Squat, 4 × 6 à 80 kg : 80 kg × 6 (RIR 2), 80 kg × 6 (RIR 1), 80 kg × 6 (RIR 1), 80 kg × 5 (RIR 0)")).toBeTruthy();
   expect(shared.getByText("Tu ne partages pas : la note.")).toBeTruthy();
   expect(within(card).queryByText(/Épaule/)).toBeNull();
 });
@@ -63,7 +63,7 @@ test("accepting sends one answer, whatever the number of taps, after confirmatio
   show(SESSION);
   const row = FX.athlete_session.rows[0];
   const card = await screen.findByTestId(`feedback-${row.id}`, undefined, slow);
-  const accept = within(card).getByText("Accepter l’ajustement");
+  const accept = within(card).getByText("Accepter");
   fireEvent.press(accept); fireEvent.press(accept); fireEvent.press(accept);
   await waitFor(() => expect(calls("answer").length).toBe(1), slow);
   await new Promise((r) => setTimeout(r, 400));
@@ -77,10 +77,10 @@ test("declining and « compris » send their own answer; a stale adjustment is r
   const row = FX.athlete_session.rows[0];
   const card = await screen.findByTestId(`feedback-${row.id}`, undefined, slow);
   state.answer = { ok: false, code: "ADJUSTMENT_STALE", row };
-  fireEvent.press(within(card).getByText("Décliner"));
+  fireEvent.press(within(card).getByText("Refuser"));
   await waitFor(() => expect(calls("answer").length).toBe(1), slow);
   expect(calls("answer")[0][1].p_data).toEqual({ id: row.id, revision: row.revision, accept: false });
-  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Ajustement non appliqué", "La proposition visée a changé ou a été annulée depuis : cet ajustement n’est plus applicable. Rien n’a été modifié."), slow);
+  await waitFor(() => expect(mockAlert).toHaveBeenCalledWith("Changement non appliqué", "La proposition visée a changé ou a été annulée depuis : cet ajustement n’est plus applicable. Rien n’a été modifié."), slow);
   state.answer = row;
   fireEvent.press(within(await screen.findByTestId(`feedback-${row.id}`, undefined, slow)).getByText("Compris"));
   await waitFor(() => expect(calls("read").length).toBe(1), slow);
@@ -96,7 +96,7 @@ test("the proposals screen lists every feedback, the new session to decide first
   expect(within(screen.getByTestId(`adjustment-${pending.id}`)).getByText("Ajouter « Décharge »")).toBeTruthy();
   expect(within(screen.getByTestId(`adjustment-${pending.id}`)).getByText("Nom : Décharge")).toBeTruthy();
   expect(within(screen.getByTestId(`adjustment-${accepted.id}`)).getByText("Acceptée")).toBeTruthy();
-  expect(within(screen.getByTestId(`feedback-${accepted.id}`)).queryByText("Accepter l’ajustement")).toBeNull();
+  expect(within(screen.getByTestId(`feedback-${accepted.id}`)).queryByText("Accepter")).toBeNull();
 });
 
 test("after revocation: read-only, no answer offered, and the coach no longer sees the session", async () => {
@@ -105,7 +105,7 @@ test("after revocation: read-only, no answer offered, and the coach no longer se
   const row = FX.athlete_revoked.rows[0];
   const card = await screen.findByTestId(`feedback-${row.id}`, undefined, slow);
   expect(within(card).getByText("Partage arrêté : lecture seule. Ton coach ne voit plus ce retour ni ta séance.")).toBeTruthy();
-  expect(within(card).queryByText("Accepter l’ajustement")).toBeNull();
+  expect(within(card).queryByText("Accepter")).toBeNull();
   expect(within(card).queryByText("Compris")).toBeNull();
   expect(within(card).getByText("Tu as archivé ou remplacé cette séance : ton coach ne voit plus ses mesures. Le retour reste lisible.")).toBeTruthy();
 });

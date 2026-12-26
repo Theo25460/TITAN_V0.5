@@ -72,7 +72,7 @@ test("the moment after a session offers « Partager »: the preview is a 1080 ×
   const { context, page, errors } = await journal();
   await page.evaluate(() => window.storyEvents.splice(0));
   await page.evaluate((log) => window.TitanMoment.open(log), LOG);
-  await page.locator("dialog[open] [data-moment='story']").click();
+  await page.locator('[data-test="resultat"][open] [data-resultat="partager"]').click();
   await sheet(page).waitFor();
   await painted(page);
   assert.equal(await page.locator("dialog[open] [data-option='name']").count(), 0, "a discovery account has no name to offer");
@@ -148,23 +148,11 @@ test("the preview stays inside a small phone and keeps the invitation separate f
   await context.close();
 });
 
-test("the journal sheet of a session offers « Partager », which opens the same preview", async () => {
+test("la page d'une séance propose « Partager », qui ouvre le même aperçu", async () => {
   const { context, page, errors } = await journal();
-  await page.evaluate((log) => {
-    window.state.history.push({ ...log, user_id: undefined });
-    const probe = document.createElement("button");
-    probe.type = "button";
-    probe.dataset.open = log.id;
-    probe.id = "story-probe";
-    probe.textContent = "Ouvrir";
-    document.getElementById("journal").append(probe);
-    // The probe stands in for a journal row (the list itself is covered by the journal tests); the bottom bar may cover it, so it is
-    // activated directly — in the same task as its insertion: the journal may redraw its list in between (CI, A3) and drop it.
-    probe.click();
-  }, LOG);
-  const detail = page.locator("dialog[open] .jr-detail");
-  await detail.waitFor();
-  await detail.getByRole("button", { name: "Partager", exact: true }).click();
+  await page.evaluate((log) => { window.state.history.push({ ...log, user_id: undefined, client_event_id: log.id }); window.dispatchEvent(new Event("titan:history-updated")); }, LOG);
+  await page.locator(`[data-liste] [data-open="${LOG.id}"]`).click();
+  await page.locator('[data-fiche][data-pret="true"] [data-action="partager"], [data-action="partager"]').first().click();
   await sheet(page).waitFor();
   await painted(page);
   assert.equal(await page.evaluate(() => window.storyEvents.filter(([n]) => n === "share_preview_opened").length), 1);
@@ -179,7 +167,7 @@ test("a session's route arrives after the preview opens, is drawn by default, an
     window.TitanRoutes = { ...(window.TitanRoutes || {}), shapeForSession: async (log) => { window.routeAsked.push(log.client_event_id); return { segs: [[[0, 0], [900, 60], [950, 1300], [2200, 1250], [2300, 2100], [3100, 2350], [3300, 900]]] }; } };
   });
   await page.evaluate((log) => window.TitanMoment.open(log), LOG);
-  await page.locator("dialog[open] [data-moment='story']").click();
+  await page.locator('[data-test="resultat"][open] [data-resultat="partager"]').click();
   await sheet(page).waitFor();
   await page.locator("dialog[open] [data-option='route']").waitFor();
   assert.equal(await page.locator("dialog[open] [data-option='route']").isChecked(), true, "the route is shown by default");

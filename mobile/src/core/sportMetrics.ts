@@ -72,9 +72,15 @@ export function entryMetricFields(sport: string, plus = false, values: MetricVal
 // i18n-dynamic: "session.option."
 // i18n-dynamic: "session.unit."
 export const catalogSlug = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+/** French words of the catalogue whose accents no message carries (several labels for one id), by slug. */
+const ACCENTS: Record<string, string> = {
+  amenes_au_sol: "Amenées au sol", repetitions: "Répétitions", series_utiles: "Séries utiles", zone_travaillee: "Zone travaillée", score_equipe: "Score équipe", reussites: "Réussites",
+  qualite_des_echanges: "Qualité des échanges", qualite_echanges: "Qualité des échanges", developpe_couche: "Développé couché", souleve_de_terre: "Soulevé de terre", epauler_jete: "Épaulé-jeté", reglage: "Réglage", serie: "Série", libero: "Libéro",
+};
 function translated(prefix: string, id: string, fallback: string): string {
-  if (getLocale() === "fr") return fallback;
   const key = `${prefix}${id}`;
+  // French: the catalogue's own words, with the accents some of them lack (« Resultat »).
+  if (getLocale() === "fr") return hasMessage(key) && catalogSlug(t(key as MessageKey)) === catalogSlug(fallback) ? t(key as MessageKey) : ACCENTS[catalogSlug(fallback)] ?? fallback;
   return hasMessage(key) ? t(key as MessageKey) : fallback;
 }
 /** The label of a catalogue field in the app language (French: the catalogue's own label for this sport). */

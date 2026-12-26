@@ -220,7 +220,7 @@
     const out = { from, to, weeks: WINDOW, sports: {}, sessions: 0, minutes: 0, unknown: 0 };
     for (const l of logs || []) {
       if (!l || !W.counted(l)) continue;
-      const day = W.sessionDay(l, zone);
+      const day = W.sessionDay(l);
       if (!day || day < from || day > to) continue;
       const s = (out.sports[l.sport] = out.sports[l.sport] || { sessions: 0, minutes: 0, unknown: 0 });
       const m = minutesOf(l);
@@ -359,7 +359,7 @@
       const t = (dec.kind === "move" || dec.kind === "replace") && isKey(dec.day) ? W.dayIndex(dec.day) : null;
       exceptions.push({ week: m, occurrence: occ, kind: dec.kind, state: !y ? "gone" : x && x.sport === y.sport ? "kept" : "changed", overlap: !!(y && t !== null && t !== o && after[i][t]) });
     }
-    const inPeriod = (logs || []).filter((l) => l && W.counted(l)).filter((l) => { const d = W.sessionDay(l, zone); return d && d >= sc.start && d <= W.addDays(lastMonday(sc), 6); });
+    const inPeriod = (logs || []).filter((l) => l && W.counted(l)).filter((l) => { const d = W.sessionDay(l); return d && d >= sc.start && d <= W.addDays(lastMonday(sc), 6); });
     return {
       kind, scenario: sc.id, variant: variant || null, name: name || null, from, weeks, occurrences, exceptions,
       kept: weeks.filter((w) => !w.applies).length,
@@ -454,7 +454,7 @@
     sc.applied = { at, variant, name: v.name, from, block: blockId, created, prior, written: at, stats, undone: null };
     sc.log = { ...keyed(sc.log), [`${at}#apply`]: { at, kind: "apply", variant, name: v.name, from, block: blockId } };
     sc.at = at;
-    return { schedule: prune(next, today), scenario: sc, preview: pv };
+    return { schedule: prune(W.keepPoses(schedule, next, { today, at }), today), scenario: sc, preview: pv };
   }
 
   /** Undo the application. The layout in force before is written back from the first week that has not begun; a week begun since keeps
@@ -492,7 +492,7 @@
     sc.applied = { ...ap, undone: { at, from: key } };
     sc.log = { ...keyed(sc.log), [`${at}#undo`]: { at, kind: "undo", variant: ap.variant, name: ap.name, from: key, block: ap.block } };
     sc.at = at;
-    return { schedule: next, scenario: sc, preview: pv };
+    return { schedule: W.keepPoses(schedule, next, { today, at }), scenario: sc, preview: pv };
   }
 
   /* ---------- At the bilan: the decision and what happened in the week ---------- */
@@ -509,7 +509,7 @@
       for (const o of v.occurrences) { const s = (planned[o.planned.sport] = planned[o.planned.sport] || { sessions: 0, minutes: 0, unknown: 0 }); s.sessions++; if (o.planned.minutes) s.minutes += o.planned.minutes; else s.unknown++; }
       for (const l of logs || []) {
         if (!l || !W.counted(l)) continue;
-        const d = W.sessionDay(l, zone);
+        const d = W.sessionDay(l);
         if (!d || d < w || d > W.addDays(w, 6)) continue;
         const s = (done[l.sport] = done[l.sport] || { sessions: 0, minutes: 0, unknown: 0, ids: [] });
         const m = minutesOf(l);

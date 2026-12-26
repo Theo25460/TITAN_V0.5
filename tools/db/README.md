@@ -18,3 +18,14 @@ tools/db/test-migrations.sh 20261005200000   # replay from a given version
 
 This bench never connects to the real project. A green run is required before applying a
 migration to production.
+
+## Production's place in the sequence
+
+- `production-head.txt` (`20261122090000`) is where the V2 plan of `v2-canonical.mjs` starts: every `supabase/release-v2-*` package is generated
+  from it. It is not today's head.
+- `REGISTRY` in `v2-canonical.mjs` is what the owner reads in production's registry: 177 migrations, head `20261209180000` (packages `v2-01` to
+  `v2-09b`, applied on 9 December 2026). A package marked `applied` is never edited, renamed nor replayed.
+- After a package is applied: add `applied` to it, move `REGISTRY`, then `node tools/db/v2-canonical.mjs build`.
+- A new or changed migration: `tools/db/measure-v2-fingerprints.sh`, then `node tools/db/v2-canonical.mjs build`.
+- `test-proposed.sh` tries a file laid in `supabase/proposed/` twice in a row without entering it in the plan (the folder is empty since
+  25 December 2026: its eight files are the package `v2-09b`).

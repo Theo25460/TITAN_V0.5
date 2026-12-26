@@ -57,11 +57,14 @@ async function fixture(width = 360) {
         return new Response(JSON.stringify(window.shareMode==="wrong-owner"?{...window.shareResponse(call.params),user_id:B}:window.shareResponse(call.params)),{status:200});
       }}
     });
+    // L'aventure relit aussi la session, quand elle veut : ce qui compte est ce qui se passe après la demande de partage, pas le rang de la lecture.
+    const attentes=[],rpc=client.rpc.bind(client);
+    client.rpc=(nom,...reste)=>{if(nom==="titan_moment_share")window.shareAsked=window.shareAuthCalls;return rpc(nom,...reste);};
     client.auth.getSession=async()=>{
       window.shareAuthCalls++;
       const receipt={data:{session:{user:{id:window.shareAuthOwner},access_token:"fixture-token-"+window.shareAuthOwner}}};
-      if(window.shareAuthMode==="hold")return new Promise(resolve=>{window.releaseShareAuth=()=>resolve(receipt);});
-      if(window.shareAuthMode==="sdk-switch" && window.shareAuthCalls>1)return {data:{session:{user:{id:B},access_token:"fixture-token-"+B}}};
+      if(window.shareAuthMode==="hold")return new Promise(resolve=>{attentes.push(()=>resolve(receipt));window.releaseShareAuth=()=>attentes.splice(0).forEach(rendre=>rendre());});
+      if(window.shareAuthMode==="sdk-switch" && window.shareAsked!==undefined)return {data:{session:{user:{id:B},access_token:"fixture-token-"+B}}};
       return receipt;
     };
     window.titanClient=client;
@@ -71,14 +74,14 @@ async function fixture(width = 360) {
   await sheet(page).waitFor();
   return {...result,errors};
 }
-const sheet = page => page.getByRole("dialog",{name:"Partager un Moment",exact:true});
+const sheet = page => page.getByRole("dialog",{name:"Partager avec mes amis",exact:true});
 const form = page => sheet(page).locator("form");
 const submit = page => sheet(page).getByRole("button",{name:"Partager",exact:true});
 async function calls(page,count) {await page.waitForFunction(count=>window.shareCalls.length===count,count,{timeout:2500});}
 async function settled(page) {await page.waitForFunction(()=>document.querySelector('dialog[open] form')?.getAttribute("aria-busy")==="false");}
 async function success(page) {await page.waitForFunction(()=>window.shareResult===true);}
-async function emptySuccess(page) {assert.equal(await page.getByText("Moment partagé",{exact:true}).count(),0);}
-async function close(page) {const node=await sheet(page).elementHandle();await sheet(page).locator("[data-close]").click();await page.waitForFunction(el=>!el.isConnected,node);await node.dispose();}
+async function emptySuccess(page) {assert.equal(await page.getByText("Partagé dans le fil.",{exact:true}).count(),0);}
+async function close(page) {const node=await sheet(page).elementHandle();await sheet(page).locator("[data-fermer]").click();await page.waitForFunction(el=>!el.isConnected,node);await node.dispose();}
 
 test("Moment share: successful explicit consent pins the owner token and sends only whitelisted fields",async()=>{
   for(const width of [360,1280]){
@@ -88,7 +91,7 @@ test("Moment share: successful explicit consent pins the owner token and sends o
       const c=await page.evaluate(()=>window.shareCalls);
       assert.equal(c.length,1);assert.equal(c[0].headers.authorization,"Bearer fixture-token-"+A);
       assert.deepEqual(c[0].params,{p_kind:"session",p_title:"Sortie privée A",p_detail:"30 min",p_sport:"running",p_log_id:"00000000-0000-4000-8000-000000000898",p_visibility:"friends"});
-      assert.equal(await page.getByText("Moment partagé",{exact:true}).count(),1);assert.deepEqual(errors,[]);
+      assert.equal(await page.getByText("Partagé dans le fil.",{exact:true}).count(),1);assert.deepEqual(errors,[]);
     }finally{await context.close();}
   }
 });
@@ -164,7 +167,7 @@ test("Moment share: the SDK's later session lookup cannot replace the pinned tok
   const {page,context,errors}=await fixture();
   try{
     await page.evaluate(()=>window.shareAuthMode="sdk-switch");await submit(page).click();await success(page);
-    assert.ok(await page.evaluate(()=>window.shareAuthCalls>=2));
+    assert.ok(await page.evaluate(()=>window.shareAuthCalls>window.shareAsked),"the SDK looks the session up again after the request is built");
     assert.equal(await page.evaluate(()=>window.shareCalls[0].headers.authorization),"Bearer fixture-token-"+A);assert.deepEqual(errors,[]);
   }finally{await context.close();}
 });
@@ -195,7 +198,7 @@ test("Moment share: a lost write response is uncertain and cannot be retried bli
     await page.clock.install();await page.evaluate(()=>window.shareMode="hold");await submit(page).click();await calls(page,1);
     await page.clock.runFor(15100);await settled(page);
     assert.equal(await submit(page).isDisabled(),true);assert.match(await sheet(page).getByRole("alert").innerText(),/confirm|Communauté/);
-    assert.equal(await sheet(page).getByRole("link",{name:/Communauté/}).getAttribute("href"),"/social#moments");
+    assert.equal(await sheet(page).getByRole("link",{name:/Communauté/}).getAttribute("href"),"/social");
     await page.evaluate(()=>{document.querySelector('dialog[open] form').dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));window.shareCalls[0].release();});
     await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,30)));
     assert.equal(await page.evaluate(()=>window.shareCalls.length),1);await emptySuccess(page);await close(page);

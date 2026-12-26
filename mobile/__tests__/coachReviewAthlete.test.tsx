@@ -1,5 +1,5 @@
 /* V1.9.3 — Revue de suivi, athlete side on Android. The coach prepared and sent Zoé's next proposal from the weekly review; she finds it in
-   « Mes suivis de coaching », reads where it comes from in its history and answers it there, once. Payloads are the server's own answers
+   « Mon coach », reads where it comes from in its history and answers it there, once. Payloads are the server's own answers
    (tests/fixtures/coach-review.json, printed by tools/db/coach-review/fixtures.sql on PostgreSQL 16). */
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -41,7 +41,7 @@ test("the proposal sent from the review waits for Zoé in her own space, with it
 test("Zoé accepts it once, whatever the number of taps; nothing else is sent", async () => {
   show();
   const card = await screen.findByTestId(`proposal-${SENT}`, undefined, slow);
-  const accept = within(card).getByText("Accepter");
+  const accept = within(card).getByTestId(`proposal-accept-${SENT}`);
   fireEvent.press(accept); fireEvent.press(accept); fireEvent.press(accept);
   await waitFor(() => expect(mockRpc.mock.calls.filter(([n]) => n === "titan_coach_portal")).toHaveLength(1));
   expect(mockRpc.mock.calls.find(([n]) => n === "titan_coach_portal")![1]).toEqual({ p_action: "assignment_status", p_data: { id: SENT, revision: 1, status: "accepted" } });

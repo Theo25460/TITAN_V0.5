@@ -8,11 +8,15 @@
       : Number.isFinite(Number(v))
         ? Number(v)
         : null;
+  /** The duration the player gave or corrected: it always comes before the one of a file. */
+  function declared(log) {
+    const d = log?.details || {};
+    return [d.duration, d.val2].map(number).find((n) => n !== null && n > 0) ?? null;
+  }
   function duration(log) {
     const d = log?.details || {};
     for (const v of [
-      d.duration,
-      d.val2,
+      declared(log),
       d.gpxStats?.movingMinutes,
       log?.unit === "min" ? log.val : null,
       log?.unit === "h" ? number(log.val) * 60 : null,
@@ -31,6 +35,74 @@
     const t = new Date(d);
     return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
   };
+  /* The day of a session (mission R4). One rule for the website, the applications and the server
+     (supabase/migrations/20261226040100_session_day.sql): the calendar of the zone the session was recorded in (details.timezone), Paris
+     when that zone is missing or unknown. Both sides replay the same cases: sql/tests/300_session_day.sql, tests/jour-actif.test.mjs. */
+  const HOME_ZONE = "Europe/Paris";
+  /** An active day: ten minutes of practice in the day, all sports together, in one or several times. */
+  const ACTIVE_MINUTES = 10;
+  /** The names the server accepts too: never a hand-written offset (« UTC+5 »), which PostgreSQL would read as a zone. */
+  const ZONE_NAME = /^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z_-]+){1,2}|Etc\/GMT(?:\+(?:\d|1[0-2])|-(?:\d|1[0-4])))$/;
+  const QUARTER = 900000;
+  const clocks = new Map(); // zone → its clock, null when the device does not know it
+  const offsets = new Map(); // zone + quarter of an hour → minutes ahead of UTC (a five-year journal asks for the same instants on every screen)
+  function clockOf(zone) {
+    if (!clocks.has(zone)) {
+      let clock = null;
+      try {
+        if (ZONE_NAME.test(zone)) clock = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
+      } catch (_) { /* unknown zone */ }
+      clocks.set(zone, clock);
+    }
+    return clocks.get(zone);
+  }
+  const recordedZone = (log) => {
+    const zone = log?.details?.timezone;
+    return typeof zone === "string" && clockOf(zone) ? zone : null;
+  };
+  const zoneOf = (log) => recordedZone(log) || HOME_ZONE;
+  /** Minutes ahead of UTC in the session's zone at that instant; the device's own offset when it knows no zone at all. */
+  function offsetOf(log, t) {
+    const zone = zoneOf(log), quarter = Math.floor(t / QUARTER), key = `${zone}|${quarter}`;
+    let offset = offsets.get(key);
+    if (offset === undefined) {
+      const clock = clockOf(zone);
+      if (!clock) return -new Date(t).getTimezoneOffset();
+      const part = {};
+      for (const p of clock.formatToParts(new Date(quarter * QUARTER))) part[p.type] = Number(p.value);
+      offset = (Date.UTC(part.year, part.month - 1, part.day, part.hour % 24, part.minute) - quarter * QUARTER) / 60000;
+      if (!Number.isFinite(offset)) return -new Date(t).getTimezoneOffset();
+      if (offsets.size > 20000) offsets.clear();
+      offsets.set(key, offset);
+    }
+    return offset;
+  }
+  /** The session's own clock, as a Date to read with local getters (getHours, getDate, TitanFormat.dateKey…): a run at 21:30 in
+      Martinique stays a run at 21:30 that day on a device back in Paris. For days and weeks only: its instant is log.date. */
+  function at(log) {
+    const date = new Date(log?.date), t = date.getTime();
+    if (!Number.isFinite(t)) return date;
+    const offset = offsetOf(log, t);
+    if (offset === -date.getTimezoneOffset()) return date;
+    const wall = new Date(t + offset * 60000);
+    return new Date(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds(), wall.getUTCMilliseconds());
+  }
+  /** The hour a screen prints: the session's own clock; the device's when no zone was recorded (a session imported from a watch). */
+  const shown = (log) => (recordedZone(log) ? at(log) : new Date(log?.date));
+  /** YYYY-MM-DD, "" when the session has no readable date. */
+  function dayOf(log) {
+    const t = new Date(log?.date).getTime();
+    return Number.isFinite(t) ? new Date(t + offsetOf(log, t) * 60000).toISOString().slice(0, 10) : "";
+  }
+  /** The active days of a list of sessions. minutesOf(log): the minutes of practice, declared or estimated (TitanProgress.minutesOf). */
+  function activeDays(logs, minutesOf) {
+    const days = new Map();
+    for (const log of logs || []) {
+      const day = dayOf(log);
+      if (day) days.set(day, (days.get(day) || 0) + (Number(minutesOf(log)) || 0));
+    }
+    return new Set([...days].filter(([, minutes]) => Math.round(minutes * 10) / 10 >= ACTIVE_MINUTES).map(([day]) => day));
+  }
   function summarize(logs, days = 30, sport = "all", now = new Date()) {
     const start = new Date(now);
     start.setHours(0, 0, 0, 0);
@@ -38,7 +110,7 @@
     const selected = logs.filter(
       (l) =>
         !l.archived_at &&
-        new Date(l.date) >= start &&
+        at(l) >= start &&
         new Date(l.date) <= now &&
         (sport === "all" || l.sport === sport),
     );
@@ -61,7 +133,7 @@
         distance += number(l.val);
         distanceMeasured++;
       }
-      const b = buckets.get(dateKey(l.date));
+      const b = buckets.get(dayOf(l));
       if (b) {
         b.sessions++;
         b.minutes += m || 0;
@@ -164,23 +236,80 @@
     if (log?.unit === "m" && number(log.val) !== null && number(log.val) > BOUNDS.maxMeters) return false;
     return true;
   }
+  /* What a failed send means for the session (mission R6). Only a refusal that TITAN's receiver names, or a value the database cannot
+     accept, is final. A right taken away by mistake, a missing function or an unknown error is a fault of the server: the session waits and
+     leaves again by itself. `stop`: the fault concerns every session (network, sign-in, limit, service down), so the pass ends there;
+     otherwise the next session is tried. Replayed by tests/file-attente.test.mjs and mobile/__tests__/queue.test.ts. */
+  const REFUSALS = ["TRAINING_REJECTED", "TRAINING_VALUE_OUT_OF_RANGE", "TRAINING_DURATION_OUT_OF_RANGE", "TRAINING_DATE_OUT_OF_RANGE", "TRAINING_DATE_REQUIRED",
+    "TRAINING_DETAILS_INVALID", "TRAINING_USER_MISMATCH", "EVENT_CONTENT_CONFLICT", "ACCOUNT_SUSPENDED", "PROFILE_UNAVAILABLE"];
+  const CONTENT_CODES = ["22023", "22P02", "23514", "23505"];
+  function sendFailure(error) {
+    const message = String(error?.message ?? error ?? ""), code = String(error?.code ?? ""), status = Number(error?.status) || 0;
+    const rate = status === 429 || code === "PT429" || /rate[ _]?limit|too many/i.test(message);
+    if (rate) return { refused: false, stop: true, rate, name: null };
+    const name = status >= 500 ? null : REFUSALS.find((n) => message.includes(n)) || null;
+    if (name || (status < 500 && CONTENT_CODES.includes(code))) return { refused: true, stop: false, rate, name };
+    const network = error instanceof TypeError || ["AbortError", "TimeoutError"].includes(error?.name) || code === "NETWORK" || /Failed to fetch|NetworkError|Load failed|network|timed out/i.test(message);
+    const signedOut = status === 401 || /AUTH_REQUIRED|JWT|NO_CLOUD_SESSION/i.test(message) || /^PGRST3/.test(code);
+    const down = status > 500 || /^PGRST(0|202)/.test(code) || /Could not find the function/i.test(message);
+    return { refused: false, stop: network || signedOut || down, rate, name: null };
+  }
+  /** A session an older version marked « refused » for a fault of the server: it leaves again like the others. */
+  const wronglyRefused = (item) => item?.status === "error" && !item.deferred
+    && /^(42501|P0001|PGRST202|UNAVAILABLE|AUTH_REQUIRED)$|permission denied|Could not find the function/i.test(String(item.code || ""));
   root.TitanTraining = {
     BOUNDS,
+    sendFailure,
+    wronglyRefused,
     measureIssues,
     counted,
     plausible,
     number,
+    declared,
     duration,
     load,
     dateKey,
+    ACTIVE_MINUTES,
+    zoneOf,
+    at,
+    shown,
+    dayOf,
+    activeDays,
     summarize,
     paginate,
     chartBuckets,
   };
   if (typeof module !== "undefined") module.exports = root.TitanTraining;
-  root.titanSafeClearCache = () => {
-    for (const key of Object.keys(localStorage)) {
+  /* R6 (F5) : ce qui n'existe que sur cet appareil, rangé sous « début:compte ». La séance en direct et sa récompense, la sortie GPS,
+     les noms donnés aux parcours ; un point ou un parcours seulement tant que le serveur ne l'a pas reçu. */
+  const DEVICE_ONLY = ["titan_live_v1:", "titan_live_settle_v1:", "titan.gps.marker.v1:", "titan.gps.rec.v2:", "titan.gps.follow.v1:", "titan.routes.meta.v1:",
+    "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
+  const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
+  const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", ASIDE = "titan_pending_training_logs_v1_aside_";
+  /** Les clés à ne pas prendre pour des copies : celles de tous les comptes, ou d'un seul (`only`). */
+  function deviceOnlyKeys(keys, read, only) {
+    const json = (key) => { try { return JSON.parse(read(key) || "null"); } catch { return null; } };
+    const under = (key, starts) => { const start = starts.find((x) => key.startsWith(x)), id = start && key.slice(start.length); return id && (only === undefined || id === String(only)) ? id : null; };
+    const found = new Set();
+    for (const key of keys) {
+      if (key.startsWith(ASIDE) || under(key, DEVICE_ONLY) || under(key, GUEST_ONLY)?.startsWith("guest_")) found.add(key);
+      else if (under(key, [PLACES])) { const points = json(key); if (Array.isArray(points) && points.some((p) => p?.dirty)) found.add(key); }
+      else if (under(key, [ROUTES])) {
+        const items = json(key)?.items;
+        if (Array.isArray(items) && items.some((r) => r?.queued)) { found.add(key); for (const r of items) found.add(`${key}:${r?.id}`); }
+      }
+    }
+    return keys.filter((key) => found.has(key));
+  }
+  root.titanDeviceOnlyKeys = deviceOnlyKeys;
+  /** Efface les copies de cet appareil. Une fin de session (titanEndLostSession, dans chaque onglet) garde ce qui n'existe qu'ici, pour
+      tous les comptes ; « Vider le cache » ne le garde que pour le compte ouvert (`only`). Un effacement voulu passe d'abord par
+      titanForgetOwnerDrafts, qui retire tout ce qui est au compte. */
+  root.titanSafeClearCache = ({ only } = {}) => {
+    const keys = Object.keys(localStorage), unique = new Set(deviceOnlyKeys(keys, (key) => localStorage.getItem(key), only));
+    for (const key of keys) {
       if (
+        !unique.has(key) &&
         !key.startsWith("titan_profile_edits_v2_") &&
         !key.startsWith("titan_profile_control_v2_") &&
         !key.startsWith("titan_training_draft_") &&
@@ -191,7 +320,8 @@
         key !== "titan_guest_device_id_v1" &&
         key !== "titan_guest_imported_v1" &&
         // E4.1 (M1-28): the cookie choice belongs to this browser, not to an account or a discovery: erasing data never asks it again.
-        key !== "titan_ga4_consent_v1"
+        key !== "titan_ga4_consent_v1" &&
+        key !== "titan_ga4_scope_v1"
       )
         localStorage.removeItem(key);
     }
@@ -213,6 +343,20 @@
         // Blocked storage must not stop the queue and history purge that follows.
       }
     }
+    // R6 (F5) : ce que titanSafeClearCache garde parce qu'il n'existe qu'ici part avec le compte.
+    try {
+      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, PLACES, ROUTES].map((start) => start + ownerId);
+      for (const key of Object.keys(localStorage)) {
+        if (mine.includes(key) || key.startsWith(`${ROUTES}${ownerId}:`)) localStorage.removeItem(key);
+        else if (key.startsWith(ASIDE)) {
+          // Une file mise de côté peut mêler des comptes ; illisible, elle peut contenir celui qu'on efface.
+          let items = null;
+          try { items = JSON.parse(localStorage.getItem(key)); } catch { /* unreadable: removed below */ }
+          const others = Array.isArray(items) ? items.filter((item) => item?.ownerId && item.ownerId !== ownerId) : [];
+          if (others.length) localStorage.setItem(key, JSON.stringify(others)); else localStorage.removeItem(key);
+        }
+      }
+    } catch { /* unavailable storage must not stop IndexedDB erasure */ }
     // The legacy pending-session blob is kept by titanSafeClearCache until migrate() moves it to IndexedDB: drop this
     // owner's entries from it so a later migration cannot bring a deleted account's sessions back. Unreadable content is left alone.
     try {
@@ -387,6 +531,12 @@
     await transaction("readwrite", (s) => s.delete(key));
     await refresh(ownerId);
   }
+  /** Audit 05, point 8: without an account these sessions exist in this browser only, which may erase them (Safari after seven days
+      without a visit). Asked once a session is written, and again at the next one after a no: a browser accepts a site it knows better. */
+  async function keepOnDevice() {
+    const storage = typeof navigator === "undefined" ? null : navigator.storage;
+    try { if (storage?.persist && !(await storage.persisted?.())) await storage.persist(); } catch { /* the session is written: the result says where it lives */ }
+  }
   async function saveGuestSession(ownerId, log) {
     if (!String(ownerId).startsWith("guest_") || ownerId !== owner())
       throw new Error("Session locale non autorisée.");
@@ -413,6 +563,7 @@
       tx.onabort = () => reject(erased ? Object.assign(new Error("Compte supprimé sur cet appareil."), { code: "TRAINING_OWNER_ERASED" }) : tx.error || new Error("STORAGE_ABORT"));
     });
     await refresh();
+    void keepOnDevice(); // the answer may take a click, or never come: the save does not wait for it
     return log;
   }
   async function migrate() {
@@ -451,6 +602,21 @@
     localStorage.removeItem("titan_pending_training_logs_v1");
     return refresh();
   }
+  /** La trace GPS d'un compte est dans sa propre base (js/app/sortie.js) : l'effacement du compte la retire, sans créer la base. */
+  const forgetTrace = (ownerId) => new Promise((resolve, reject) => {
+    const request = indexedDB.open("titan_gps_web_v1");
+    let missing = false;
+    request.onupgradeneeded = () => { missing = true; request.transaction.abort(); };
+    request.onerror = (event) => { event.preventDefault?.(); if (missing) resolve(); else reject(request.error); };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("recordings")) { db.close(); return resolve(); }
+      const tx = db.transaction("recordings", "readwrite");
+      tx.objectStore("recordings").delete(ownerId);
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || new Error("STORAGE_ABORT")); };
+    };
+  });
   root.TitanQueue = {
     refresh,
     put,
@@ -480,6 +646,7 @@
         tx.onabort = () => reject(tx.error || new Error("STORAGE_ABORT"));
       });
       await refresh(ownerId);
+      await forgetTrace(ownerId);
     },
     /* V1.6.6: the copy keeps its coverage (js/core/history-window.js): complete or not, from which date, checked when. A write
        without one keeps the coverage this page holds for the owner (a correction does not change what the device covers). */

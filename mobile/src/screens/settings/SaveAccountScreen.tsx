@@ -1,11 +1,14 @@
 /* AUD-20: a discovery account (Supabase anonymous sign-in) becomes a regular account without losing anything: same id, same sessions,
    same progress. Supabase sends a confirmation e-mail; the account stays usable meanwhile. */
 import { useState } from "react";
+import { AgeChoice } from "../../components/AgeChoice";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
+import type { AgeBand } from "../../core";
+import { useAccords } from "../../data/accords";
 import { useAuth } from "../../data/auth";
 import { t, useLocale } from "../../i18n";
 import { useOnline } from "../../lib/network";
@@ -18,7 +21,9 @@ export function SaveAccountScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; form?: string }>({});
+  const said = useAccords().age;
+  const [chosen, setAge] = useState<AgeBand | null>(null), age = chosen ?? said;
+  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; age?: string; form?: string }>({});
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
 
@@ -27,11 +32,12 @@ export function SaveAccountScreen() {
     if (name.trim().length < 2) next.name = t("settings.save.nameShort");
     if (!EMAIL_RE.test(email.trim())) next.email = t("settings.save.emailInvalid");
     if (password.length < 8) next.password = t("settings.save.passwordShort");
+    if (!age) next.age = t("accords.age.missing");
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (Object.keys(next).length || !age) return;
     setBusy(true);
     try {
-      const r = await saveDiscovery(name, email, password);
+      const r = await saveDiscovery(name, email, password, age);
       setSent(r.needsConfirmation ? email.trim().toLowerCase() : "");
     } catch (e) {
       setErrors({ form: e instanceof Error ? e.message : String(e) });
@@ -61,6 +67,7 @@ export function SaveAccountScreen() {
       <Field label={t("settings.save.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" testID="save-name" />
       <Field label={t("settings.save.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" testID="save-email" />
       <Field label={t("settings.save.password")} value={password} onChangeText={setPassword} error={errors.password} hint={t("settings.save.passwordHint")} secure autoComplete="new-password" testID="save-password" />
+      <AgeChoice value={age} onChange={setAge} error={errors.age} />
       {errors.form ? <T variant="small" tone="err" accessibilityRole="alert">{errors.form}</T> : null}
       <Button label={t("settings.save.submit")} loading={busy} disabled={!online} onPress={submit} testID="save-submit" />
     </Screen>
@@ -73,7 +80,6 @@ export function DiscoveryBanner({ onPress }: { onPress: () => void }) {
   if (!isDiscovery) return null;
   return (
     <Card tone="amber" onPress={onPress} accessibilityLabel={t("settings.save.bannerLabel")} testID="discovery-banner">
-      <T variant="eyebrow" tone="amber">{t("settings.save.bannerEyebrow")}</T>
       <T variant="bodyStrong">{t("settings.save.bannerTitle")}</T>
       <T variant="small">{t("settings.save.bannerBody")}</T>
     </Card>

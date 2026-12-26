@@ -1,4 +1,5 @@
 // V11-09: the sport's own measures are shown first, optional details after, dependent fields follow their condition.
+import { FEUILLE, RESULTAT, ajouter, chercherSport } from './_seance.mjs';
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
@@ -50,20 +51,22 @@ const SOCCER = [
 async function openWith(page, query, sport, fields) {
   await page.goto(BASE + '/training', { waitUntil: 'load' });
   await page.evaluate(([sport, fields]) => { window.SPORTS_CONFIG[sport].extraFields = fields; }, [sport, fields]);
-  await page.locator('#sport-q').fill(query);
-  await page.locator(`#sport-results [data-sport="${sport}"]`).click();
+  await chercherSport(page, query, sport);
 }
+const pick = (page, id, value) => page.locator(`[data-pick="extras.${id}"][data-v="${value}"]`).click();
 const lastLog = (page) => page.evaluate(() => { const h = window.state?.history || []; return h[h.length - 1] || null; });
 
 test('offline catalog exposes yoga measures without injected fixtures and saves absent values as absent', async () => {
   const { page, context, errors } = await newPage(360);
   try {
     await page.goto(BASE + '/training?sport=yoga', { waitUntil: 'load' });
-    await page.locator('[data-k="extras.style"]').selectOption('Yin');
+    await ajouter(page, 'style');
+    await pick(page, 'style', 'Yin');
+    await ajouter(page, 'poses');
     await page.locator('[data-k="extras.poses"]').fill('8');
     await page.locator('[data-k="durM"]').fill('25');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator(RESULTAT).waitFor();
     const log = await lastLog(page);
     assert.equal(log.details.extras.style, 'Yin');
     assert.equal(Number(log.details.extras.poses), 8);
@@ -76,10 +79,11 @@ test('strength form saves optional rest measures alongside structured sets', asy
   const { page, context } = await newPage(360);
   try {
     await page.goto(BASE + '/training?sport=muscu_gym', { waitUntil: 'load' });
+    await ajouter(page, 'rest_seconds');
     await page.locator('[data-k="extras.rest_seconds"]').fill('90');
     await page.locator('[data-k="durM"]').fill('40');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator(RESULTAT).waitFor();
     assert.equal(Number((await lastLog(page)).details.extras.rest_seconds), 90);
   } finally { await context.close(); }
 });
@@ -93,12 +97,13 @@ test('journal corrects sport metrics, clears an optional value and retains unrec
       window.dispatchEvent(new Event('titan:history-updated'));
     });
     await page.locator('[data-open="fixture-yoga-metrics"]').click();
-    await page.locator('dialog[open] [data-edit]').click();
-    const edit = page.locator('dialog[open] form.jr-edit');
-    await edit.locator('details.seance-more summary').click();
-    await edit.locator('[name="metric.style"]').selectOption('Hatha');
-    await edit.locator('[name="metric.poses"]').fill('');
-    await edit.locator('[type="submit"]').click();
+    await page.locator('[data-fiche][data-pret="true"]').waitFor();
+    await page.locator('[data-action="menu"]').click();
+    await page.locator('dialog[open] [data-menu="corriger"]').click();
+    const edit = page.locator('dialog[open] form[data-corriger]');
+    await edit.locator('[data-pick="extras.style"][data-v="Hatha"]').click();
+    await edit.locator('[data-k="extras.poses"]').fill('');
+    await page.locator('dialog[open] [data-enregistrer]').click();
     await page.waitForFunction(() => window.state.history[0]?.details.extras.style === 'Hatha');
     const extras = await page.evaluate(() => window.state.history[0].details.extras);
     assert.equal(extras.poses, null);
@@ -113,36 +118,38 @@ test('more than eleven optional measures remain reachable and checkbox false is 
     const fields = Array.from({length: 15}, (_, i) => ({ id: `m${i}`, label: `Mesure ${i}`, type: 'number', priority: i + 1, min: 0, max: 100, step: 1 }));
     fields.push({ id: 'on_course', label: 'Sur parcours', type: 'checkbox', priority: 20 });
     await openWith(page, 'golf', 'golf', fields);
-    const details = page.locator('details.seance-more');
-    await details.locator('summary').click();
+    assert.ok(await page.locator('[data-ajouter]').count() <= 4, 'four places at most, « Autre » included');
+    await ajouter(page, 'm14');
     await page.locator('[data-k="extras.m14"]').fill('12');
+    await ajouter(page, 'on_course');
     await page.locator('[data-k="extras.on_course"]').check();
     await page.locator('[data-k="extras.on_course"]').uncheck();
     await page.locator('[data-k="durM"]').fill('45');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator(RESULTAT).waitFor();
     const log = await lastLog(page);
     assert.equal(Number(log.details.extras.m14), 12);
     assert.equal(log.details.extras.on_course, false);
   } finally { await context.close(); }
 });
 
-test('golf shows its three main measures at once and keeps the rest in an optional section', async () => {
+test('golf proposes its main measures as buttons and keeps every other one behind « Autre » (SEA-05)', async () => {
   const { page, context, errors } = await newPage(390);
   try {
     await openWith(page, 'golf', 'golf', GOLF);
-    const primary = page.locator('[data-primary-measures]');
-    assert.equal(await primary.locator('[data-k^="extras."]').count(), 3);
-    assert.deepEqual(await primary.locator('label > span').allInnerTexts(), ['Trous joués', 'Coups', 'Putts']);
-    const more = page.locator('details.seance-more');
-    assert.equal(await more.locator('[data-k^="extras."]').count(), 2, 'the other measures stay optional');
-    assert.equal(await more.evaluate((el) => el.open), false);
-    await primary.locator('[data-k="extras.holes"]').fill('18');
-    await primary.locator('[data-k="extras.strokes"]').fill('84');
-    await primary.locator('[data-k="extras.putts"]').fill('31');
+    assert.equal(await page.locator('[data-k^="extras."]').count(), 0, 'no optional field before it is asked for');
+    assert.deepEqual(await page.locator('[data-ajouter]').allInnerTexts(), ['Trous joués', 'Coups', 'Note', 'Autre'], 'by priority, four places at most');
+    await page.locator('[data-ajouter=""]').click();
+    assert.deepEqual(await page.locator(`${FEUILLE} [data-ajouter]`).evaluateAll((l) => l.map((b) => b.dataset.ajouter)), ['holes', 'strokes', 'putts', 'on_course', 'quality_score', 'note'], 'every measure is one sheet away, in the same order');
+    await page.locator(`${FEUILLE} [data-ajouter="putts"]`).click();
+    await page.locator('[data-k="extras.putts"]').fill('31');
+    await ajouter(page, 'holes');
+    await page.locator('[data-k="extras.holes"]').fill('18');
+    await ajouter(page, 'strokes');
+    await page.locator('[data-k="extras.strokes"]').fill('84');
     await page.locator('[data-k="durH"]').fill('4');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator(RESULTAT).waitFor();
     const log = await lastLog(page);
     assert.equal(Number(log.details.extras.holes), 18);
     assert.equal(Number(log.details.extras.strokes), 84);
@@ -156,18 +163,21 @@ test('a measure that depends on another follows it and never leaves stale data',
   const { page, context, errors } = await newPage(390);
   try {
     await openWith(page, 'football', 'football', SOCCER);
-    assert.equal(await page.locator('[data-k="extras.goals"]').count(), 0, 'no goals before a position is chosen');
-    await page.locator('[data-k="extras.position"]').selectOption('Attaquant');
+    assert.equal(await page.locator('[data-ajouter="goals"]').count(), 0, 'no goals before a position is chosen');
+    await ajouter(page, 'position');
+    await pick(page, 'position', 'Attaquant');
+    await ajouter(page, 'goals');
     await page.locator('[data-k="extras.goals"]').waitFor();
-    assert.equal(await page.locator('[data-k="extras.saves"]').count(), 0);
+    assert.equal(await page.locator('[data-ajouter="saves"], [data-k="extras.saves"]').count(), 0);
     await page.locator('[data-k="extras.goals"]').fill('2');
-    await page.locator('[data-k="extras.position"]').selectOption('Gardien');
+    await pick(page, 'position', 'Gardien');
+    await ajouter(page, 'saves');
     await page.locator('[data-k="extras.saves"]').waitFor();
     assert.equal(await page.locator('[data-k="extras.goals"]').count(), 0);
     await page.locator('[data-k="extras.saves"]').fill('7');
     await page.locator('[data-k="durM"]').fill('90');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator(RESULTAT).waitFor();
     const log = await lastLog(page);
     assert.equal(log.details.extras.position, 'Gardien');
     assert.equal(Number(log.details.extras.saves), 7);
@@ -183,16 +193,16 @@ test('all 260 real catalog forms render on a narrow phone without page overflow'
       await page.goto(BASE + '/training?sport=' + encodeURIComponent(sport.id), { waitUntil: 'load' });
       await page.locator('[data-act="save"]').waitFor();
       const result = await page.evaluate(() => {
-        const inputs = [...document.querySelectorAll('[data-k^="extras."]')];
-        const primary = [...document.querySelectorAll('[data-primary-measures] [data-k]')];
+        const reachable = document.querySelectorAll('[data-ajouter]:not([data-ajouter="note"]), [data-mesure]:not([data-mesure="note"])').length;
+        const buttons = document.querySelectorAll('[data-ajouter]').length;
         const id = new URLSearchParams(location.search).get('sport');
         const expected = window.TITAN_SPORTS_SNAPSHOT.find(r => r[0] === id)[7];
         const actual = window.SPORTS_CONFIG[id].extraFields;
-        return { schemaReady: expected.every(f => actual.some(a => a.id === f.id)), extras: inputs.length, primary: primary.length, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+        return { schemaReady: expected.every(f => actual.some(a => a.id === f.id)), reachable, buttons, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
       });
-      assert.ok(result.extras >= 1, sport.id + ': sport details reachable');
+      assert.ok(result.reachable >= 1, sport.id + ': sport details reachable');
       assert.ok(result.schemaReady, sport.id + ': complete reviewed schema, including pre-existing fallback sports');
-      assert.ok(result.primary <= 3, sport.id + ': progressive disclosure');
+      assert.ok(result.buttons <= 4, sport.id + ': progressive disclosure');
       assert.equal(result.overflow, false, sport.id + ': 360px viewport');
     }
     assert.deepEqual(errors, []);

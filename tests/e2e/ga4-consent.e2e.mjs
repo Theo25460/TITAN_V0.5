@@ -1,4 +1,4 @@
-// Google Analytics 4 opt-in: nothing reaches Google before an explicit "Accepter"; "Refuser" and the "Statistiques" button keep the choice
+// Google Analytics 4 opt-in: nothing reaches Google before an explicit "Accepter"; "Refuser" and « Gérer la mesure d'audience » keep the choice
 // reversible; excluded pages never load the tag. Every request to Google is intercepted here: nothing leaves the machine.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
@@ -54,7 +54,7 @@ test("first visit: the banner asks, and nothing is requested from Google until t
   } finally { await context.close(); }
 });
 
-test("accepting sets sanitized stream defaults for every event and the choice can be taken back from the Statistiques button", async () => {
+test("accepting sets sanitized stream defaults for every event and the choice can be taken back from « Gérer la mesure d’audience »", async () => {
   const referer = BASE + "/?source=synthetic-referrer";
   const { page, context, google } = await visit("/?utm=secret#frag", { referer });
   try {
@@ -72,7 +72,7 @@ test("accepting sets sanitized stream defaults for every event and the choice ca
     assert.equal(stream?.page_location, BASE + "/", "conversion and automatic events use the sanitized URL");
     assert.equal(stream?.page_referrer, "", "the stream never falls back to document.referrer");
     assert.equal(stream?.page_title, "TITAN");
-    await page.getByRole("button", { name: "Gérer les statistiques Google Analytics" }).click();
+    await page.getByRole("button", { name: "Gérer la mesure d’audience", exact: true }).click();
     await page.locator(".titan-ga4-banner").getByRole("button", { name: "Refuser" }).click();
     await page.waitForFunction(() => localStorage.getItem("titan_ga4_consent_v1") === "denied");
   } finally { await context.close(); }
@@ -120,23 +120,116 @@ test("the banner and its button stay inside a phone screen and the banner does n
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.locator(".titan-ga4-banner").getByRole("button", { name: "Refuser" }).click();
     const button = await page.locator(".titan-ga4-settings").boundingBox();
-    assert.ok(button.height >= 24, "the reopening button is a usable target");
+    assert.ok(button.height >= 44, "the reopening button is a usable target");
   } finally { await context.close(); }
 });
 
-test("app screens: the floating button never covers the tab bar; the choice reopens from Profil and the banner sits above the tab bar", async () => {
+/* ---------- ENT-04, PUB-06 (L9) : la question ---------- */
+async function firstVisit(path, width, height) {
+  const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", hasTouch: width < 700, isMobile: width < 700 });
+  await context.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.removeItem("titan_ga4_consent_v1"); } });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  const page = await context.newPage();
+  await page.goto(BASE + path, { waitUntil: "load" });
+  await page.locator(".titan-ga4-banner").waitFor();
+  return { page, context };
+}
+// The main button of each page a visitor can land on. It is on screen and free under the question, at the smallest phone of the plan.
+const MAIN = [
+  ["/", 'main a[href="/onboarding"]'], ["/sports", "main .public-sport-option, main a[href^='/onboarding']"],
+  ["/login", ".auth-submit"], ["/login?mode=signup", ".auth-submit"], ["/onboarding", ".entree-sports a"], ["/onboarding?sport=cycling", "[data-intent-sport] a"],
+  ["/training?sport=running", '[data-act="save"]'],
+  ...["/journal-course-a-pied", "/suivi-velo", "/carnet-musculation", "/suivi-escalade", "/debuter-titan", "/journal-entrainement", "/fonctionnalites"].map((p) => [p, 'main a[href^="/onboarding"]']),
+];
+for (const [path, selector] of MAIN) {
+  test(`ENT-04: the question never covers the main button of ${path} at 360 × 640`, async () => {
+    const { page, context } = await firstVisit(path, 360, 640);
+    try {
+      await page.locator(selector).first().waitFor();
+      await page.waitForTimeout(300);
+      const seen = await page.evaluate((s) => {
+        const el = [...document.querySelectorAll(s)].find((e) => e.checkVisibility()), r = el.getBoundingClientRect(), banner = document.querySelector(".titan-ga4-banner").getBoundingClientRect();
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return { free: Boolean(top && (el.contains(top) || top.contains(el))), bottom: Math.round(r.bottom), banner: Math.round(banner.top), height: Math.round(banner.height) };
+      }, selector);
+      assert.ok(seen.free && seen.bottom <= seen.banner, JSON.stringify(seen));
+      assert.ok(seen.height <= 124, `two lines and their buttons: ${seen.height} px`);
+    } finally { await context.close(); }
+  });
+}
+
+test("ENT-04: a refusal and a yes weigh the same, in two lines, at every width; the end of the page stays reachable", async () => {
+  for (const width of [320, 360, 390, 768, 1440]) {
+    const { page, context } = await firstVisit("/", width, 800);
+    try {
+      const look = await page.locator(".titan-ga4-controls button").evaluateAll((l) => l.map((b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return [s.backgroundColor, s.color, s.fontWeight, s.fontSize, s.borderTopWidth, Math.round(r.width), Math.round(r.height)].join(" "); }));
+      assert.equal(look.length, 2);
+      assert.equal(look[0], look[1], "same colour, same weight, same size");
+      const lines = await page.locator(".titan-ga4-banner p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
+      assert.ok(lines <= (width < 360 ? 3 : 2), `${width}: ${lines} lines`);
+      assert.equal(await page.evaluate((w) => document.documentElement.scrollWidth > w, width), false);
+      const last = page.locator(".titan-ga4-settings");
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(100);
+      const [b, q] = await Promise.all([last.boundingBox(), page.locator(".titan-ga4-banner").boundingBox()]);
+      assert.ok(b.y + b.height <= q.y + 1, `${width}: the last line of the footer rises above the question`);
+    } finally { await context.close(); }
+  }
+});
+
+test("PUB-06: the footer says « Gérer la mesure d'audience », and the privacy policy names that button in its three languages", async () => {
+  const { page, context } = await firstVisit("/", 390, 844);
+  try {
+    assert.equal(await page.locator(".titan-ga4-banner a").getAttribute("href"), "/legal_privacy");
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Refuser", exact: true }).click();
+    await page.locator("footer").getByRole("button", { name: "Gérer la mesure d’audience", exact: true }).click();
+    await page.locator(".titan-ga4-banner").waitFor();
+    // The English and German pages load neither the question nor Google: they quote the button of the French site.
+    for (const policy of ["/legal_privacy", "/en/privacy", "/de/datenschutz"]) {
+      await page.goto(BASE + policy);
+      const said = await page.locator("main").innerText();
+      assert.ok(said.includes("Gérer la mesure d’audience"), `${policy} names the button`);
+      assert.doesNotMatch(said, /[«“„]\s?Statistiques\s?[»”“]/, policy);
+      if (policy !== "/legal_privacy") assert.equal(await page.locator('script[src*="ga4-consent"], .titan-ga4-settings, .titan-ga4-banner').count(), 0, policy);
+    }
+  } finally { await context.close(); }
+});
+
+test("a sign-up writes no audience choice: a yes given later, in the footer, holds after a reload", async () => {
+  const { page, context, google } = await visit("/login?mode=signup", { choice: "denied" });
+  try {
+    await page.evaluate(() => { window.initTitanSupabaseClient().auth.signUp = async () => ({ data: { user: { id: "private-fixture", identities: [{}] }, session: null }, error: null }); });
+    await page.locator("[name=email]").fill("synthetic@example.org"); await page.locator("[name=password]").fill("synthetic-password"); await page.locator("[name=age][value='15+']").check(); await page.locator("[name=terms]").check();
+    await page.locator(".auth-submit").click();
+    await page.locator(".auth-sent").waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "denied");
+    assert.deepEqual(asksGoogle(google), []);
+    await page.goto(BASE + "/");
+    await page.getByRole("button", { name: "Gérer la mesure d’audience", exact: true }).click();
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click();
+    await page.reload();
+    await page.waitForFunction(() => typeof window.gtag === "function");
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "granted");
+  } finally { await context.close(); }
+});
+
+test("app screens: the floating button never covers the tab bar; the choice reopens from Réglages and the banner sits above the tab bar", async () => {
   const { page, context } = await visit("/stats", { choice: "denied", width: 360 });
   try {
     await page.locator(".asc-tabbar").waitFor();
     assert.equal(await page.locator(".titan-ga4-settings").isVisible(), false);
-    await page.goto(BASE + "/profile");
-    await page.locator('[data-profile-group="account"] > summary').click();
+    await page.goto(BASE + "/reglages");
+    await page.locator('[data-reglage="confidentialite"]').click();
     await page.locator("[data-ga4-open]").waitFor();
     await page.locator("[data-ga4-open]").click();
     const banner = page.locator(".titan-ga4-banner");
     await banner.waitFor();
     const [b, bar] = await Promise.all([banner.boundingBox(), page.locator(".asc-tabbar").boundingBox()]);
     assert.ok(b.y + b.height <= bar.y + 1, "banner above the tab bar");
+    // L1 : la question s'ouvre depuis une feuille ; elle doit pouvoir recevoir la réponse, au doigt comme au clavier.
+    assert.equal(await page.evaluate(() => document.activeElement.closest(".titan-ga4-banner") !== null), true, "the focus is on the question");
+    await banner.getByRole("button", { name: "Accepter" }).click({ timeout: 3000 });
+    assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "granted");
   } finally { await context.close(); }
 });
 
@@ -206,18 +299,26 @@ test("Ascension: variable loads, decimals, invalid input and reset stay in the b
   const { page, context, errors } = await visit("/calcul-volume-musculation", { choice: "granted", width: 320 });
   try {
     const value = async () => (await page.locator("output").textContent()).replace(/\s/g, "");
-    assert.equal(await value(), "1350kg·27répétitions");
+    assert.equal(await value(), "1350kg,27répétitions");
     await page.locator("[data-clear]").click();
     await page.getByLabel("Répétitions, série 1").fill("8");
     await page.getByLabel("Charge totale en kg, série 1").fill("42,75");
-    assert.equal(await value(), "342kg·8répétitions");
+    assert.equal(await value(), "342kg,8répétitions");
     await page.locator("[data-add]").click();
     await page.getByLabel("Répétitions, série 2").fill("1");
     assert.match(await value(), /Série2/);
     await page.getByLabel("Charge totale en kg, série 2").fill("25");
-    assert.equal(await value(), "367kg·9répétitions");
+    assert.equal(await value(), "367kg,9répétitions");
     await page.getByLabel("Retirer la série 1").click();
-    assert.equal(await value(), "25kg·1répétition");
+    assert.equal(await value(), "25kg,1répétition");
+    // R3: « 1 500 » is a number written with its thousands space; « 15 00 » is not.
+    await page.getByLabel("Charge totale en kg, série 1").fill("1 500,5");
+    assert.equal(await value(), "1500,5kg,1répétition");
+    await page.getByLabel("Répétitions, série 1").fill("1\u00a0200");
+    assert.equal(await value(), "1800600kg,1200répétitions");
+    await page.getByLabel("Charge totale en kg, série 1").fill("15 00");
+    assert.match(await value(), /positive/);
+    await page.getByLabel("Répétitions, série 1").fill("1");
     await page.getByLabel("Charge totale en kg, série 1").fill("-23");
     assert.match(await value(), /positive/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -236,7 +337,7 @@ test("Ascension: grade lookup works in both directions and keeps every row witho
   const { page, context, google, errors } = await visit("/suivi-escalade", { choice: "denied", width: 320 });
   try {
     await page.selectOption("#grade-choice", "V5");
-    assert.equal(await page.locator(".quick-grade strong").textContent(), "V5 ≈ 6C · 6C+");
+    assert.equal(await page.locator(".quick-grade strong").textContent(), "V5 ≈ 6C ou 6C+");
     await page.selectOption("#grade-choice", "6A+");
     assert.equal(await page.locator(".quick-grade strong").textContent(), "6A+ ≈ V3");
     assert.deepEqual(asksGoogle(google), []);
@@ -282,10 +383,84 @@ test("calculator and registration start are separate, consented, anonymous signa
       assert.equal(await page.locator("output").textContent(), "199,5 W");
       assert.deepEqual(await readEvents(), choice === "granted" ? [["event","calculator_used"]] : []);
       await page.locator("main a[href*='mode=signup']").click();
-      await page.locator('#auth-form input[name="name"]').fill("synthetic-name");
       await page.locator('#auth-form input[name="email"]').fill("synthetic@example.org");
+      await page.locator('#auth-form input[name="password"]').fill("synthetic-password");
       assert.deepEqual(await readEvents(), choice === "granted" ? [["event","signup_start"]] : []);
       assert.doesNotMatch(await page.evaluate(() => JSON.stringify(window.dataLayer || [])), /synthetic|example\.org/);
     } finally { await context.close(); }
   }
+});
+
+/* ---------- R10, point 2 : d'où vient la visite, après accord seulement ---------- */
+const config = (page) => page.evaluate(() => (window.dataLayer || []).map((a) => Array.from(a)).find(([c]) => c === "config")?.[2]);
+const provenance = ({ campaign_source, campaign_medium, campaign_name, page_referrer }) => [campaign_source, campaign_medium, campaign_name, page_referrer];
+const accepter = async (page) => { await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click(); await page.waitForFunction(() => typeof window.gtag === "function"); };
+
+test("R10: after a yes, the campaign of the address and the bare domain of the site before; nothing else of either", async () => {
+  for (const [path, referer, attendu] of [
+    ["/?utm_source=club-test&utm_medium=affiche&utm_campaign=hiver_2026&utm_term=prive", "https://www.club-exemple.fr/membres/secret?nom=prive", ["club-test", "affiche", "hiver_2026", "https://www.club-exemple.fr/"]],
+    ["/fonctionnalites?utm_source=chatgpt.com", "https://chatgpt.com/c/secret", ["chatgpt.com", undefined, undefined, "https://chatgpt.com/"]],
+    // Une valeur qui n'a pas la forme d'une campagne ne part pas : nom, adresse e-mail, majuscules, plus de quarante signes.
+    ["/?utm_source=Prenom%20Prive&utm_medium=prive@example.test&utm_campaign=" + "a".repeat(41), "https://exemple.fr/", [undefined, undefined, undefined, "https://exemple.fr/"]],
+    ["/?utm_source=ok&gclid=prive", "https://exemple.fr/", ["ok", undefined, undefined, ""]],
+    ["/?utm_source=google&utm_medium=organic", "https://www.google.fr/search?q=prive", ["google", "organic", undefined, "https://www.google.com/"]],
+    // Ni un réseau privé, ni une adresse IP, ni un faux moteur, ni une page de l'application.
+    ["/", "https://intranet.entreprise.local/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://intranet/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://192.0.2.7/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://exemple.fr:8443/secret", [undefined, undefined, undefined, ""]],
+    ["/", "https://mail.google.com/secret", [undefined, undefined, undefined, ""]],
+    ["/journal", "https://exemple.fr/secret", [undefined, undefined, undefined, ""]],
+  ]) {
+    const { page, context, google } = await visit(path, { referer });
+    try {
+      assert.deepEqual(asksGoogle(google), [], "rien avant la réponse");
+      await accepter(page);
+      assert.deepEqual(provenance(await config(page)), attendu, `${path} depuis ${referer}`);
+      assert.doesNotMatch(await page.evaluate(() => JSON.stringify(window.dataLayer.map((a) => Array.from(a)))), /prive|secret|membres/i);
+    } finally { await context.close(); }
+  }
+});
+
+test("R10: a refusal sends nothing, whatever the address says", async () => {
+  const { page, context, google } = await visit("/?utm_source=club-test", { referer: "https://exemple.fr/" });
+  try {
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Refuser" }).click();
+    await page.goto(BASE + "/fonctionnalites?utm_source=club-test", { referer: "https://exemple.fr/" });
+    await page.locator(".titan-ga4-settings").waitFor();
+    assert.equal(await page.locator(".titan-ga4-banner").count(), 0);
+    assert.deepEqual(asksGoogle(google), []);
+    assert.equal(await page.evaluate(() => typeof window.gtag), "undefined");
+  } finally { await context.close(); }
+});
+
+test("R10: a yes given before is asked again, keeps only what it covered meanwhile, and a new answer closes the question", async () => {
+  const { page, context, google } = await visit("/?utm_source=club-test", { choice: "granted", referer: "https://exemple.fr/" });
+  try {
+    await page.locator(".titan-ga4-banner").waitFor();
+    assert.match(await page.locator(".titan-ga4-banner p").innerText(), /leur provenance/);
+    assert.deepEqual(provenance(await config(page)), [undefined, undefined, undefined, ""], "l'ancien accord ne couvrait pas la provenance");
+    assert.ok(asksGoogle(google).some((u) => u.includes("gtag/js")), "la mesure déjà acceptée continue");
+    await page.locator(".titan-ga4-banner").getByRole("button", { name: "Accepter" }).click();
+    await page.goto(BASE + "/?utm_source=club-test", { referer: "https://exemple.fr/" });
+    await page.waitForFunction(() => typeof window.gtag === "function");
+    assert.equal(await page.locator(".titan-ga4-banner").count(), 0, "la question ne revient plus");
+    assert.deepEqual(provenance(await config(page)), ["club-test", undefined, undefined, "https://exemple.fr/"]);
+  } finally { await context.close(); }
+});
+
+test("R10: the question and the privacy policy, in its three languages, say what is sent about the visit", async () => {
+  const { page, context } = await firstVisit("/", 390, 844);
+  try {
+    assert.equal(await page.locator(".titan-ga4-banner p").innerText(), "Mesurer les visites et leur provenance avec Google Analytics\u202f? Aucun suivi Google sans ton accord.");
+    for (const [politique, dits] of [
+      ["/legal_privacy", ["le nom de la campagne", "le seul domaine du site d’où tu viens", "Comment as-tu connu TITAN"]],
+      ["/en/privacy", ["the campaign name", "only the domain of the site you come from", "How did you hear about TITAN"]],
+      ["/de/datenschutz", ["den Namen der Kampagne", "nur die Domain der Website, von der du kommst", "Wie hast du von TITAN erfahren"]],
+    ]) {
+      await page.goto(BASE + politique);
+      const texte = (await page.locator("main").innerText()).replace(/[\u00ad]/g, "").replace(/\s+/g, " ");
+      for (const dit of dits) assert.ok(texte.includes(dit), `${politique} : ${dit}`);
+    }
+  } finally { await context.close(); }
 });

@@ -65,3 +65,39 @@ test('E4.1 (E1-R-07): reports: the « ; » CSV writes decimal numbers with a com
   const j=fixture();j.minutes=37.5;
   assert.match(R.csv(j,id=>id).split('\r\n')[1],/;"37,5";/);
 });
+test('R4: the answer with the own day of each session is read, the former one still is',()=>{
+  const own=(edit)=>{const j=fixture('month',1);j.day_rule=2;for(const s of j.sources)s.day=j.from;edit?.(j);return R.valid(j,options(j),owner);};
+  assert.equal(own(),true);
+  // The last evening there, already the next month for the reader in Paris.
+  const soir=(j)=>{j.sources[0]={...j.sources[0],date:'2024-03-01T01:30:00Z',day:'2024-02-29'};j.series[0]={...j.series[0],sessions:1,minutes:30};j.series[28]={...j.series[28],sessions:1,active_days:1,minutes:20};j.active_days=2;};
+  assert.equal(own(soir),true);
+  assert.equal(own(j=>{soir(j);delete j.day_rule;}),false,'without the rule, that same evening is out of the period');
+  // Two short sessions, or one of nine minutes: sessions without an active day.
+  const court=(j)=>{Object.assign(j,{active_days:0,minutes:9,sessions:1,estimated_sessions:0,sports:[{sport:'yoga',sessions:1,active_days:0,minutes:9,estimated_sessions:0}]});
+    j.series[0]={...j.series[0],sessions:1,active_days:0,minutes:9,estimated_sessions:0};j.sources=[{...j.sources[0],minutes:9}];};
+  assert.equal(own(court),true);
+  assert.equal(own(j=>{court(j);delete j.day_rule;}),false,'the former answer never had one');
+  for(const edit of [j=>j.sources[0].day='2024-02-30',j=>j.sources[0].day='2024-02-05',j=>delete j.sources[0].day,j=>j.active_days=2,j=>j.sports[0].active_days=2,j=>j.series[0].active_days=3])assert.equal(own(edit),false,edit.toString());
+});
+
+/* R12: the website and the application read the answer of « Comparer » with the same rule. */
+const comparison=(weeks=4,sport=null)=>{
+  const part=(from)=>({from,to:shift(from,weeks*7),sessions:3,active_days:2,minutes:95.5,estimated_sessions:1,series:Array.from({length:weeks},(_,k)=>({from:shift(from,k*7),to:shift(from,k*7+7),sessions:k?0:3,active_days:k?0:2,minutes:k?0:95.5})),sources:[]});
+  const recent=shift('2026-12-21',-weeks*7);
+  return {version:1,owner,available:true,as_of:'2026-12-26T06:00:00Z',timezone:'Europe/Paris',weeks,sport,recent:part(recent),previous:part(shift(recent,-weeks*7))};
+};
+const asked=j=>({p_weeks:j.weeks,p_sport:j.sport,p_timezone:j.timezone});
+test('comparison: the three lengths, with or without a sport, before and after the day rule of R4',()=>{
+  for(const weeks of [4,12,26])for(const sport of [null,'running']){
+    const j=comparison(weeks,sport);
+    assert.equal(R.validComparison(j,asked(j),owner),true);
+    assert.equal(R.validComparison({...j,day_rule:2},asked(j),owner),true);
+  }
+});
+test('comparison: another account, another choice, a missing week, touching periods or an impossible number are refused',()=>{
+  const edits=[j=>j.owner='00000000-0000-4000-8000-000000000001',j=>j.available=false,j=>j.version=2,j=>j.weeks=12,j=>j.sport='yoga',j=>j.timezone='UTC',j=>j.as_of='bad',
+    j=>j.recent.series.pop(),j=>j.recent.sessions=-1,j=>j.recent.sessions=1.5,j=>j.recent.minutes=NaN,j=>j.recent.active_days=29,j=>j.recent.estimated_sessions=4,
+    j=>j.previous.to='2026-11-22',j=>j.recent.from='2026-02-30',j=>j.previous=null,j=>j.recent.series[0].minutes='95'];
+  for(const edit of edits){const j=comparison(),opts=asked(j);edit(j);assert.equal(R.validComparison(j,opts,owner),false,edit.toString());}
+  for(const j of [null,undefined,{},[]])assert.equal(R.validComparison(j,asked(comparison()),owner),false);
+});

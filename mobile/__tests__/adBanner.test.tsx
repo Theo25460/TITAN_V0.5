@@ -1,6 +1,7 @@
 /* The banner is a policy-gated, labelled, collapsible slot: it renders nothing unless everything allows it, and gives its
    space back at once when there is no ad. The native SDK is replaced by a fake; no network, no real ad unit. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { declaredAdult, undeclared } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -37,7 +38,7 @@ jest.mock("../src/ads/sdk", () => ({
 }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
-const { AdBanner } = require("../src/components/AdBanner");
+const { AdBanner, AdVisible } = require("../src/components/AdBanner");
 const { LIVE_UNITS, TEST_UNITS, bannerUnit, interstitialUnit, ADS_LIVE } = require("../src/ads/adIds");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -50,7 +51,27 @@ const reset = () => {
   mockFlags["ads.android"] = true;
   mockSdk.broken = false;
 };
-beforeEach(reset);
+beforeEach(() => { reset(); declaredAdult("owner-a"); });
+
+test("an account that never said its age sees no advertisement, and Google's consent form is not even opened (R7)", async () => {
+  undeclared("owner-a");
+  render(<AdBanner placement="journal" />);
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+});
+
+test("a view of the Progrès tab that is mounted but not shown asks for no advertisement, and gives its slot back when it is left", async () => {
+  const view = (shown: boolean) => <AdVisible.Provider value={shown}><AdBanner placement="journal" /></AdVisible.Provider>;
+  render(view(false));
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+  screen.rerender(view(true));
+  expect(await screen.findByTestId("fake-banner")).toBeTruthy();
+  screen.rerender(view(false));
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+});
 
 test("a free account with consent gets a labelled banner on a TEST unit while the live switch is off", async () => {
   render(<AdBanner placement="hq" />);
@@ -112,22 +133,14 @@ test("the owner's production units are the ones configured, used only in live mo
   expect(src).not.toMatch(/nativeReserved/);
 });
 
-test("the interactive guide suppresses ads across its real-screen visits until closed", async () => {
-  const { GuideScreen } = require("../src/screens/settings/GuideScreen");
-  const { SafeAreaProvider } = require("react-native-safe-area-context");
-  const navigation = { navigate: jest.fn(), goBack: jest.fn() };
-  const frame = (guide: boolean) => <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
-    {guide ? <GuideScreen navigation={navigation} /> : null}
-    <AdBanner placement="journal" />
-  </SafeAreaProvider>;
-  const view = render(frame(true));
-  await screen.findByTestId("guide-step-concept");
+// L9: the guide that used it is gone. The rule stays: while a screen holds the suppression, no banner is asked, whatever is shown above it.
+test("a screen that holds the suppression keeps the banner away until it lets go", async () => {
+  const { adsSuppression } = require("../src/ads/suppression");
+  const release = adsSuppression.begin("owner-a");
+  render(<AdBanner placement="journal" />);
+  await act(async () => {});
   expect(screen.queryByTestId("fake-banner")).toBeNull();
-  fireEvent.press(screen.getByTestId("guide-next"));
-  fireEvent.press(screen.getByTestId("guide-open"));
-  expect(navigation.navigate).toHaveBeenCalledWith("Sports");
-  expect(screen.queryByTestId("fake-banner")).toBeNull();
-  view.rerender(frame(false));
+  await act(async () => { release(); });
   expect(await screen.findByTestId("fake-banner")).toBeTruthy();
 });
 

@@ -33,8 +33,9 @@ async function newPage(width = 360) {
 
 async function openSport(page, query, sport) {
   await page.goto(BASE + '/training', { waitUntil: 'load' });
+  await page.locator('[data-tous]').click();
   await page.locator('#sport-q').fill(query);
-  await page.locator(`#sport-results [data-sport="${sport}"]`).click();
+  await page.locator(`[data-resultats] [data-sport="${sport}"]`).click();
 }
 const lastLog = (page) => page.evaluate(() => { const h = window.state?.history || []; return h[h.length - 1] || null; });
 
@@ -44,7 +45,7 @@ test('a run logged by duration alone is saved as minutes, never as 0 km', async 
     await openSport(page, 'course', 'running');
     await page.locator('[data-k="durM"]').fill('40');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     const log = await lastLog(page);
     assert.equal(log.unit, 'min');
     assert.equal(Number(log.val), 40);
@@ -58,8 +59,8 @@ test('nothing at all (no distance, no duration) is refused with a clear message'
   try {
     await openSport(page, 'course', 'running');
     await page.locator('[data-act="save"]').click();
-    assert.match(await page.locator('#training, main').first().innerText(), /Indique la distance, ou au moins la durée/);
-    assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+    assert.match(await page.locator('#training, main').first().innerText(), /Écris la distance ou la durée/);
+    assert.equal(await page.locator('[data-test="resultat"][open]').count(), 0);
   } finally { await context.close(); }
 });
 
@@ -70,7 +71,7 @@ test('an ultra-distance effort beyond 300 km is accepted when its duration makes
     await page.locator('[data-k="distance"]').fill('420');
     await page.locator('[data-k="durH"]').fill('20');
     await page.locator('[data-act="save"]').click();
-    await page.locator('dialog.asc-sheet[open]').waitFor();
+    await page.locator('[data-test="resultat"][open]').waitFor();
     const log = await lastLog(page);
     assert.equal(log.unit, 'km');
     assert.equal(Number(log.val), 420);
@@ -79,15 +80,15 @@ test('an ultra-distance effort beyond 300 km is accepted when its duration makes
 });
 
 test('beyond 300 km without a duration, or at an impossible average speed, the entry is refused', async () => {
-  for (const [km, h, message] of [['420', '', /indique aussi la durée/], ['600', '1', /vitesse moyenne semble irréaliste/], ['1200', '24', /limitée à 1000 km/]]) {
+  for (const [km, h, message] of [['420', '', /écris aussi la durée/], ['600', '1', /vitesse paraît impossible/], ['1200', '24', /jusqu’à 1\s?000 km/]]) {
     const { page, context } = await newPage(390);
     try {
       await openSport(page, 'velo', 'cycling');
       await page.locator('[data-k="distance"]').fill(km);
       if (h) await page.locator('[data-k="durH"]').fill(h);
       await page.locator('[data-act="save"]').click();
-      assert.match(await page.locator('main').first().innerText(), message, `${km} km ${h} h`);
-      assert.equal(await page.locator('dialog.asc-sheet[open]').count(), 0);
+      assert.match((await page.locator('main').first().innerText()).replace(/\s+/g, ' '), message, `${km} km ${h} h`);
+      assert.equal(await page.locator('[data-test="resultat"][open]').count(), 0);
       assert.equal(await page.evaluate(() => (window.state?.history || []).length), 0, 'nothing is recorded');
     } finally { await context.close(); }
   }

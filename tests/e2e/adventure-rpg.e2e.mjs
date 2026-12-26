@@ -13,94 +13,60 @@ before(async()=>{
 });
 after(async()=>{await browser?.close();server?.kill();});
 
-test('weekly paths suggest a declared favorite and offer two routes open to any sport', async () => {
- const context = await browser.newContext({viewport:{width:320,height:760},serviceWorkers:'block'});
+// L5 (HUMAN DESIGN III) : les trois « pistes » de la semaine sont devenues une ligne de la feuille des quêtes, et les onglets de région
+// une feuille « Changer de monde ». Les deux essais gardent leurs protections : le sport favori, un seul choix par appui, le focus tenu.
+const pageAventure = async (chemin) => {
+ const context = await browser.newContext({viewport:{width:320,height:760},serviceWorkers:'block',reducedMotion:'reduce'});
+ await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
+ const page = await context.newPage();
+ await page.goto(base+chemin);
+ await page.locator('[data-mission="depart"]').waitFor();
+ return {context,page};
+};
+test('the free quest of the week suggests a declared favorite and opens its session', async () => {
+ const {context,page} = await pageAventure('/adventure');
  try {
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
-  await context.addInitScript(() => localStorage.setItem('titan_first_run_guide_v2','done'));
-  const page = await context.newPage();
-  await page.goto(base+'/adventure');
-  await page.getByRole('tablist', {name:'Régions'}).waitFor();
   await page.evaluate(() => {
    window.state.user.favoriteSports = ['swimming'];
    dispatchEvent(new Event('titan:adventure-updated'));
   });
-  // The pistes of the week are in the « Quêtes » view of the page (one view at a time under the scene).
-  await page.locator('[data-av-view-btn="quetes"]').click();
-  const paths = page.getByRole('region', {name:'Tes pistes de la semaine'});
-  await paths.waitFor({timeout:3000});
-  assert.equal(await paths.locator('[data-week-path="alternative"]').count(), 2);
-  assert.equal(await paths.getByRole('link', {name:/Natation/}).getAttribute('href'), '/training?sport=swimming');
-  assert.match(await paths.innerText(), /fait partie de tes favoris/);
+  await page.locator('[data-mission] [data-ouvrir="quetes"]').click();
+  const quetes = page.locator('dialog[open]');
+  await quetes.locator('[data-quete="libre"]').waitFor();
+  assert.ok(await quetes.locator('[data-quete]').count() <= 3);
+  const libre = quetes.locator('[data-quete="libre"]');
+  assert.equal(await libre.getAttribute('href'), '/training?sport=swimming');
+  assert.match(await libre.innerText(), /Natation/);
  } finally { await context.close(); }
 });
 
-test('region tabs use one keyboard stop and keep focus and the Sentiers anchor', async () => {
- const context = await browser.newContext({viewport:{width:320,height:760},serviceWorkers:'block'});
+test('changing world by keyboard: one press, one choice, the focus and the address follow', async () => {
+ const {context,page} = await pageAventure('/adventure?world=aube');
  try {
-  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/,route=>route.abort());
-  await context.addInitScript(() => localStorage.setItem('titan_first_run_guide_v2','done'));
-  const page = await context.newPage();
-  await page.goto(base+'/adventure?world=aube#sentiers');
-  const tabs = page.getByRole('tablist', {name:'Régions'}).getByRole('tab');
-  const first = tabs.first(), last = tabs.last(), panel = page.getByRole('tabpanel');
-  const selected = () => page.getByRole('tab', {selected:true}).getAttribute('data-world');
-  // Refreshes replace these nodes. Resolve and inspect the live tab stops in
-  // one browser task so a detached list cannot report its old focusout state.
-  const stops = () => page.evaluate(() => Array.from(
-    document.querySelectorAll('[role="tablist"][aria-label="Régions"] [role="tab"]'),
-    tab => tab.checkVisibility() ? tab.tabIndex : 'hidden'
-  ));
-  const focused = () => page.evaluate(() => document.activeElement.dataset.world);
-  assert.equal(await first.getAttribute('tabindex'), '0');
-  assert.deepEqual(await stops(), [0,-1,-1,-1]);
-  assert.equal(await first.getAttribute('aria-controls'), await panel.getAttribute('id'));
-  await first.focus();
-  await page.keyboard.press('ArrowLeft');
-  assert.equal(await focused(), await last.getAttribute('data-world'));
-  assert.equal(await selected(), 'aube');
-  await last.dispatchEvent('focusout', { bubbles: true, relatedTarget: null });
-  assert.deepEqual(await stops(), [-1,-1,-1,0]);
-  await page.evaluate(() => dispatchEvent(new Event('titan:periodic-quests-updated')));
-  assert.equal(await focused(), await last.getAttribute('data-world'));
-  assert.deepEqual(await stops(), [-1,-1,-1,0]);
-  await page.keyboard.press('Home');
-  assert.equal(await focused(), 'aube');
-  await page.keyboard.press('End');
-  await page.keyboard.press('Space');
-  assert.equal(await selected(), await last.getAttribute('data-world'));
-  assert.equal(await focused(), await selected());
-  assert.equal(await panel.getAttribute('aria-labelledby'), await last.getAttribute('id'));
-  assert.equal(new URL(page.url()).hash, '#sentiers');
-  assert.equal(new URL(page.url()).searchParams.get('world'), await selected());
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await focused(), 'aube');
-  // Keep the ordinary Space press above and also exercise a refresh mid-key.
-  await page.evaluate(() => {
-    window.regionClicks = 0;
-    document.addEventListener('click', e => {
-      if (e.target.closest('.av-worlds [role="tab"]')) window.regionClicks++;
-    });
-  });
+  const ouvrir = page.getByRole('button',{name:'Changer de monde'});
+  await ouvrir.focus();
+  await page.keyboard.press('Enter');
+  const feuille = page.locator('dialog[open][data-feuille="mondes"]');
+  await feuille.waitFor();
+  assert.deepEqual(await feuille.locator('[data-monde]').evaluateAll(l=>l.map(e=>e.dataset.monde)),['aube','marees','forge','aurores']);
+  assert.equal(await feuille.locator('[aria-current="true"]').getAttribute('data-monde'),'aube');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.ouvrir),'mondes');
+  // Une réponse qui arrive pendant l'appui ne redonne pas le bouton sous un autre doigt : un seul choix part.
+  await page.keyboard.press('Enter');
+  await feuille.waitFor();
+  await feuille.locator('[data-monde="aurores"]').focus();
+  await page.evaluate(()=>{ window.choix=0; document.addEventListener('click',e=>{ if(e.target.closest('[data-monde]')) window.choix++; },true); });
   await page.keyboard.down('Space');
-  await page.evaluate(() => dispatchEvent(new Event('titan:periodic-quests-updated')));
+  await page.evaluate(()=>dispatchEvent(new Event('titan:periodic-quests-updated')));
   await page.keyboard.down('Space'); // auto-repeat while held
   await page.keyboard.up('Space');
-  assert.equal(await page.evaluate(() => window.regionClicks), 1);
-  assert.equal(await selected(), 'aube');
-  assert.equal(await focused(), 'aube');
-  assert.equal(new URL(page.url()).hash, '#sentiers');
-  await page.keyboard.press('End');
-  await page.keyboard.press('Enter');
-  assert.equal(await selected(), await last.getAttribute('data-world'));
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await focused(), 'aube');
-  await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => {
-    const panels = document.querySelectorAll('[role="tabpanel"]');
-    return panels.length === 1 && panels[0].checkVisibility() && document.activeElement === panels[0];
-  }), true);
-  assert.deepEqual(await stops(), [-1,-1,-1,0]);
+  await page.waitForFunction(()=>document.querySelector('main h1').textContent==='La citadelle des Aurores');
+  assert.equal(await page.evaluate(()=>window.choix),1);
+  assert.equal(new URL(page.url()).searchParams.get('world'),'aurores');
+  await page.waitForFunction(()=>document.activeElement?.tagName==='H1');
+  assert.equal(await page.locator('[data-carte]').count(),1);
  } finally { await context.close(); }
 });
 
@@ -135,16 +101,19 @@ async function fixture({active=true,slow=false}={}){
 }
 test('18 real milestones, narrative choice, confirmed bestiary and narrow layout',async()=>{
  const {context,page,errors}=await fixture();try{
-  await page.locator('[data-rpg-secondary]').waitFor();
-  assert.equal(await page.locator('[data-rpg-secondary]').getAttribute('open'),null);
-  assert.equal(await page.locator('[data-rpg-action="claim"]').isVisible(),false);
-  await page.locator('[data-rpg-secondary]>summary').click();
-  await page.locator('.av-rpg-path li').first().waitFor();assert.equal(await page.locator('.av-rpg-path li').count(),18);
+  // Une seule étape à la fois ; les dix-huit sont dans la feuille du chemin.
+  await page.locator('[data-rpg-action="claim"]').waitFor();
+  const chemin=page.locator('dialog[open][data-feuille="chemin"]');
+  const voir=async()=>{await page.locator('[data-rpg-chemin]').click();await chemin.waitFor();};
+  const fermer=async()=>{await page.keyboard.press('Escape');await page.waitForFunction(()=>!document.querySelector('dialog[open], dialog.feuille')&&!history.state?.titanCouche);};
+  assert.equal(await page.locator('[data-rpg-action="claim"]').count(),1);
+  await voir();assert.equal(await chemin.locator('[data-jalon]').count(),18);assert.equal(await chemin.locator('[data-jalon][aria-current="step"]').count(),1);await fermer();
   await page.locator('[data-rpg-action="claim"]').click();
   await page.locator('[data-rpg-choice="1"]').click();
-  assert.match(await page.locator('#rpg-test').innerText(),/Tu prends le temps d’écouter/);
+  await voir();assert.match(await chemin.innerText(),/Tu prends le temps d’écouter/);assert.equal(await chemin.locator('[data-bestiaire]').count(),0);await fermer();
   await page.locator('[data-rpg-action="claim"]').click();
-  assert.match(await page.locator('summary').filter({hasText:'Bestiaire'}).innerText(),/Bestiaire · 1\/6/);
+  await page.waitForFunction(()=>window.rpgData.rewards.length===3&&document.querySelector('#rpg-test').getAttribute('aria-busy')!=='true');
+  await voir();assert.equal(await chemin.locator('[data-bestiaire] .lig').count(),1);assert.equal(await chemin.locator('[data-etat="fait"]').count(),3);await fermer();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   assert.equal(await page.evaluate(()=>window.rpgCalls.filter(([name,args])=>args.p_action==='claim').length),3);
   assert.equal(await page.evaluate(()=>window.rpgHeaders.every(([key,token])=>key==='Authorization'&&token==='Bearer token-00000000-0000-4000-8000-000000000123')),true);
@@ -153,10 +122,9 @@ test('18 real milestones, narrative choice, confirmed bestiary and narrow layout
 });
 test('opt-in is explicit and double-click never sends two start writes',async()=>{
  const {context,page,errors}=await fixture({active:false});try{
-  await page.locator('[data-rpg-secondary]>summary').click();
   const button=page.locator('[data-rpg-action="start"]');await button.waitFor();
   assert.equal(await page.evaluate(()=>window.rpgCalls.filter(([,a])=>a.p_action).length),0);
-  await button.dblclick();await page.locator('.av-rpg-path li').first().waitFor();
+  await button.dblclick();await page.locator('[data-rpg-chemin]').waitFor();
   assert.equal(await page.evaluate(()=>window.rpgCalls.filter(([,a])=>a.p_action==='start').length),1);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
@@ -166,7 +134,7 @@ test('account switch clears visible data and drops an in-flight foreign snapshot
   await page.waitForFunction(()=>typeof window.releaseRpg==='function');
   await page.evaluate(()=>{window.state.user.id='00000000-0000-4000-8000-000000000456';dispatchEvent(new Event('titan:account-changing'));window.releaseRpg();});
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('.av-rpg-path li').count(),0);
+  assert.equal(await page.locator('[data-rpg-chemin],[data-ordinal]').count(),0);
   assert(!/Renard|lucioles/.test(await page.locator('#rpg-test').innerText()));assert.deepEqual(errors,[]);
  }finally{await context.close();}
 });

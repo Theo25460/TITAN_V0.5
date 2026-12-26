@@ -22,8 +22,8 @@ beforeEach(() => {
 });
 test("edit timed set keeps kind and seconds in the actual correction patch", async () => {
   render(<SessionEditScreen {...props} />);
-  expect(screen.getByLabelText("Série 1, secondes").props.value).toBe("45");
-  fireEvent.changeText(screen.getByLabelText("Série 1, secondes"), "60");
+  expect(screen.getByLabelText("Secondes de la série 1").props.value).toBe("45");
+  fireEvent.changeText(screen.getByLabelText("Secondes de la série 1"), "60");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { exercises: [{ name: "Gainage", variant: "", kind: "hold", setRows: [{ weight: 0, seconds: 60, rir: null }] }] } }));
 });
@@ -54,7 +54,7 @@ test("audit: a correction is checked like the website's (shared bounds on the fi
 test("audit: a server refusal of a correction asks to correct the values, not to delete the session", async () => {
   mockSave.mockRejectedValue({ code: "23514", message: "TRAINING_REJECTED" });
   render(<SessionEditScreen {...props} />);
-  fireEvent.changeText(screen.getByLabelText("Série 1, secondes"), "60");
+  fireEvent.changeText(screen.getByLabelText("Secondes de la série 1"), "60");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   expect(await screen.findByText(/Corrige-la, puis réessaie/)).toBeTruthy();
   expect(screen.queryByText(/Supprime-la/)).toBeNull();
@@ -62,7 +62,7 @@ test("audit: a server refusal of a correction asks to correct the values, not to
 test("offline correction stays blocked", () => {
   mockOnline = false;
   render(<SessionEditScreen {...props} />);
-  fireEvent.changeText(screen.getByLabelText("Série 1, secondes"), "60");
+  fireEvent.changeText(screen.getByLabelText("Secondes de la série 1"), "60");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   expect(mockSave).not.toHaveBeenCalled();
 });
@@ -70,11 +70,21 @@ test("late correction after account change produces no success in the new accoun
   let finish!: () => void;
   mockSave.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
   const view = render(<SessionEditScreen {...props} />);
-  fireEvent.changeText(screen.getByLabelText("Série 1, secondes"), "60");
+  fireEvent.changeText(screen.getByLabelText("Secondes de la série 1"), "60");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   mockOwner = "owner-b";
   view.rerender(<SessionEditScreen {...props} />);
   await act(async () => finish());
   expect(mockToast).not.toHaveBeenCalled();
   expect(navigation.goBack).not.toHaveBeenCalled();
+});
+test("R4: a corrected duration says what counts now, and that the XP does not move", async () => {
+  mockLog = { ...mockLog, sport: "hiking", val: 12, unit: "km", details: { duration: 180, val2: 180, gpxStats: { movingMinutes: 180 }, effort: { minutes: 180, effort_minutes: 135, xp: 1350, estimated: false } } } as TrainingLog;
+  mockSave.mockResolvedValue({ ...mockLog, revision: 2, details: { ...mockLog.details, duration: 120, val2: 120 } });
+  render(<SessionEditScreen {...props} />);
+  fireEvent.changeText(screen.getByLabelText("Durée en minutes (facultatif)"), "120");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(mockToast).toHaveBeenCalled());
+  expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { duration: 120 } });
+  expect(mockToast.mock.calls[0]![0].title.replace(/\s/g, " ")).toBe("Séance corrigée : 2 h au lieu de 3 h. Ton XP ne change pas.");
 });

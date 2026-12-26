@@ -60,6 +60,6 @@ test("a sport without a hand-written line shows the Voie's name and promise outs
   expect(LiveText.signature(fr)).toBe(fr.signature);
   setLocaleForTests("en");
   const en = V.resolve(sport);
-  expect(LiveText.signature(en)).toBe(`${LiveText.voie(en.voie, "name", en.voieName)} · ${LiveText.voie(en.voie, "tagline", en.tagline)}`);
+  expect(LiveText.signature(en)).toBe(`${LiveText.voie(en.voie, "name", en.voieName)}: ${LiveText.voie(en.voie, "tagline", en.tagline)}`);
   expect(LiveText.signature(en)).not.toMatch(/ dans | au rythme | à la cloche /);
 });

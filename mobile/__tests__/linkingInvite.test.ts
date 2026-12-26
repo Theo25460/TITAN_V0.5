@@ -1,4 +1,4 @@
-/* AUD-12: a verified https invitation link lands on the native Community screen with its code; other paths are untouched. */
+/* AUD-12: a verified https invitation link lands on the Communauté tab with its code; other paths are untouched. */
 import { linking } from "../src/navigation/linking";
 
 const stateOf = (path: string) => linking.getStateFromPath!(path, linking.config as never);
@@ -28,7 +28,7 @@ test.each([
 });
 
 test("existing titan:// routes keep working", () => {
-  expect(leaf(stateOf("/journal"))?.name).toBe("Journal");
+  expect(leaf(stateOf("/journal"))).toMatchObject({ name: "Progress", params: { tab: "sessions" } });
   expect(leaf(stateOf("/aventure#sentiers"))?.name).toBe("Sentiers");
 });
 

@@ -897,9 +897,10 @@
 
     async function renderDashboard() {
         const stats = await fetchDashboardStats();
-        const [userTrend, activityTrend] = await Promise.all([
+        const [userTrend, activityTrend, firstWeeks] = await Promise.all([
             fetchTrend('profiles', 'created_at'),
-            fetchTrend('training_logs', 'date')
+            fetchTrend('training_logs', 'date'),
+            fetchFirstWeeks()
         ]);
 
         $('#admin-view').innerHTML = `
@@ -924,6 +925,48 @@
             <div class="grid-2">
                 ${trendPanel('Inscriptions', userTrend)}
                 ${trendPanel('Activites', activityTrend)}
+            </div>
+            ${firstWeeksMarkup(firstWeeks)}
+        `;
+    }
+
+    // R8: the first weeks of an account in six figures, counted by the server from the sessions of the site and of the application.
+    // Counts only: this screen receives no account.
+    async function fetchFirstWeeks() {
+        const { data, error } = await state.client.rpc('titan_admin_first_weeks_v1');
+        if (isSessionError(error)) throw sessionExpiredError();
+        if (error || !data) return { missing: ['PGRST202', '42883'].includes(error?.code) };
+        return { data };
+    }
+
+    function firstWeeksMarkup({ data, missing }) {
+        const head = sectionHead('Premières semaines', 'Comptes réels, hors administration, essai et comptes suspendus. Séances du site et de l’application.');
+        if (!data) {
+            const why = missing ? 'Ces chiffres arrivent avec la migration 20261226080200 à appliquer.' : 'Indisponible pour le moment. Ce n’est pas un zéro : actualise pour réessayer.';
+            return `${head}<p class="empty-state" data-first-weeks>${escapeHtml(why)}</p>`;
+        }
+        const weeks = Array.isArray(data.signups) ? data.signups : [];
+        const among = (part, whole) => `${safeNumber(part)} sur ${safeNumber(whole)}`;
+        const figure = (label, value, note) => `
+            <article class="stat-card">
+                <span>${escapeHtml(label)}</span>
+                <strong>${escapeHtml(value)}</strong>
+                <small>${escapeHtml(note)}</small>
+            </article>`;
+        const median = data.first_session?.median_hours;
+        const label = (week) => { const [, month, day] = String(week).split('-'); return `${day}/${month}`; };
+        return `${head}
+            <div class="stats-grid" data-first-weeks>
+                ${figure('Séance dans les 7 jours', among(data.activation?.active, data.activation?.accounts), 'Le chiffre principal. Comptes de plus de 7 jours')}
+                ${figure('Inscrits cette semaine', safeNumber(weeks[0]?.accounts), `Adresse non confirmée : ${safeNumber(weeks[0]?.unconfirmed)}`)}
+                ${figure('Délai avant la 1re séance', safeNumber(median) === '—' ? '—' : `${safeNumber(median)} h`, `Médiane. Après 24 h ou plus : ${among(data.first_session?.after_24_hours, data.first_session?.accounts)}`)}
+                ${figure('Retour un autre jour', among(data.comeback?.back, data.comeback?.accounts), 'Dans les 14 jours après la 1re séance')}
+                ${figure('Présents en semaine 4', among(data.fourth_week?.present, data.fourth_week?.accounts), 'Séance entre le 21e et le 28e jour')}
+                ${figure('Réguliers cette semaine', safeNumber(data.regular?.accounts), 'Deux jours différents sur 7 jours')}
+            </div>
+            <div class="grid-2">
+                ${trendPanel('Inscrits par semaine', weeks.map((w) => ({ label: label(w.week), count: Number(w.accounts) || 0 })).reverse())}
+                ${trendPanel('Dont adresse non confirmée', weeks.map((w) => ({ label: label(w.week), count: Number(w.unconfirmed) || 0 })).reverse())}
             </div>
         `;
     }
@@ -2711,7 +2754,7 @@
         const ends = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`;
         const { error } = await state.client.rpc('titan_world_goal_admin_save_v1', { p_id: null, p_starts: starts, p_ends: ends, p_title: value('title'), p_detail: value('detail') || null, p_level1: l1, p_level2: l2, p_level3: l3 });
         if (error) { notify('Objectif refusé', consultationError(error), 'danger'); return; }
-        notify('Objectif créé', 'Il apparaît au QG dès son début si le drapeau « screens.worldgoal » est actif.', 'success');
+        notify('Objectif créé', 'Il apparaît à l’Accueil dès son début si le drapeau « screens.worldgoal » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 
@@ -2738,7 +2781,7 @@
         if (!/^\d{4}-\d{2}-\d{2}$/.test(starts) || new Date(starts + 'T12:00:00').getDay() !== 1) { notify('Début', 'Choisis un lundi.', 'warning'); return; }
         const { error } = await state.client.rpc('titan_season_admin_save_v1', { p_id: null, p_starts: starts, p_name: value('name'), p_rules: value('rules') || null });
         if (error) { notify('Saison refusée', consultationError(error), 'danger'); return; }
-        notify('Saison créée', 'Elle apparaît au QG une semaine avant son début si le drapeau « screens.seasons » est actif.', 'success');
+        notify('Saison créée', 'Elle apparaît à l’Accueil une semaine avant son début si le drapeau « screens.seasons » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 
@@ -2752,7 +2795,7 @@
         if (!Number.isInteger(target) || target < 100 || target > 1000000) { notify('Objectif', 'Entre 100 et 1 000 000 minutes.', 'warning'); return; }
         const { error } = await state.client.rpc('titan_common_quest_admin_save_v1', { p_id: null, p_week: week, p_title: value('title'), p_detail: value('detail') || null, p_target: target });
         if (error) { notify('Quête refusée', consultationError(error), 'danger'); return; }
-        notify('Quête créée', 'Elle apparaît au QG le lundi si le drapeau « screens.commonquest » est actif.', 'success');
+        notify('Quête créée', 'Elle apparaît à l’Accueil le lundi si le drapeau « screens.commonquest » est actif.', 'success');
         if (state.currentView === 'consultations') await renderConsultations();
     }
 

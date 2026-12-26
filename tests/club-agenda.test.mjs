@@ -166,11 +166,14 @@ test("« Depuis ta dernière visite » asks only what waits for an answer, throu
   assert.ok(!l.some((x) => /manqué|retard|dernière chance|vite/i.test(x.text)), "no urgency, no reproach");
 });
 
-test("the Clubs page loads the agenda's module before the digest and the clubs", () => {
+test("the Clubs page loads the agenda's module before the clubs, the notifications page before the digest", () => {
   const html = readFileSync(new URL("../social.html", import.meta.url), "utf8");
   const at = (p) => html.indexOf(p);
-  assert.ok(at("/js/core/club-agenda.js") > 0 && at("/js/core/club-agenda.js") < at("/js/core/social-digest.js") && at("/js/core/club-agenda.js") < at("/js/app/clubs.js"));
-  const app = readFileSync(new URL("../js/app/clubs.js", import.meta.url), "utf8");
+  assert.ok(at("/js/core/club-agenda.js") > 0 && at("/js/core/club-agenda.js") < at("/js/app/clubs-ensemble.js") && at("/js/core/club-agenda.js") < at("/js/app/clubs.js"));
+  const cloche = readFileSync(new URL("../notifications.html", import.meta.url), "utf8");
+  assert.ok(cloche.indexOf("/js/core/club-agenda.js") > 0 && cloche.indexOf("/js/core/club-agenda.js") < cloche.indexOf("/js/core/social-digest.js"));
+  // HUMAN DESIGN III, lot L6 : l'agenda, la saison et la rencontre d'un club sont dans leur propre fichier.
+  const app = readFileSync(new URL("../js/app/clubs-ensemble.js", import.meta.url), "utf8");
   assert.match(app, /screens\.club_agenda/);
-  assert.ok(!/training_logs|titan_training_create|insert/.test(app.slice(app.indexOf("V1.8.6: the club's agenda"), app.indexOf("function clubHtml"))), "the agenda block never writes a session");
+  assert.ok(!/training_logs|titan_training_create|titan_submit_training|insert/.test(app), "the club's page never writes a session");
 });

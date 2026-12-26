@@ -1,6 +1,6 @@
 # Android — TITAN sur le Play Store (Trusted Web Activity)
 
-> **HISTORIQUE (02/11/2026).** Ce document décrit la coque TWA du test interne (`versionCode 300`). L'application Android actuelle est **native** : voir `mobile/docs/` (`RELEASE.md`, `PUBLIER_PLAY_CONSOLE.md`, `INVENTAIRE.md`, `PLAY_BILLING_PREP.md`) et `docs/PLAY_BILLING_GPS_OWNER_STEPS.md`. Le workflow « Android (TWA, essai sans secret) » existe encore mais ne produit plus l'application à publier ; c'est « Android natif (React Native) » qui la produit. Les achats TITAN+ passent par Google Play Billing dans l'application native (code livré, éteint, non essayé avec un vrai achat) ; la phrase « bientôt disponible, achats coupés » ci-dessous reste vraie tant que `EXPO_PUBLIC_TITAN_BILLING` et `PLAY_BILLING_ENABLED` ne sont pas activés.
+> **HISTORIQUE (02/11/2026).** Ce document décrit la coque TWA du test interne (`versionCode 300`). L'application Android actuelle est **native** : voir `mobile/docs/` (`RELEASE.md`, `PUBLIER_PLAY_CONSOLE.md`, `INVENTAIRE.md`, `PLAY_BILLING_PREP.md`) et `docs/PLAY_BILLING_GPS_OWNER_STEPS.md`. Les deux workflows « Android (TWA) » et `android/twa-manifest.json` sont retirés du dépôt depuis le 25/12/2026 ; « Android natif (React Native) » produit l'application. Les achats TITAN+ passent par Google Play Billing dans l'application native (code livré, éteint, non essayé avec un vrai achat) ; la phrase « bientôt disponible, achats coupés » ci-dessous reste vraie tant que `EXPO_PUBLIC_TITAN_BILLING` et `PLAY_BILLING_ENABLED` ne sont pas activés.
 
 TITAN est publié sur Android comme **Trusted Web Activity** : une coque Android minimale qui ouvre `https://titan-app.fr` en plein écran dans Chrome, avec le même compte, le même hors ligne et les mêmes mises à jour que le site. Aucun code métier n'est dupliqué. Choix fait plutôt que Capacitor : rien à maintenir côté natif tant qu'aucune API native (capteurs, notifications locales, Health Connect) n'est nécessaire.
 
@@ -24,7 +24,7 @@ Actions › **Android (TWA, essai sans secret)** › *Run workflow* : construit 
      -dname "CN=TITAN, OU=Android upload key, O=TITAN, C=FR"    # le mot de passe est demandé, jamais écrit en clair dans une commande partagée
    keytool -list -v -keystore titan-upload.keystore -alias titan | grep SHA256
    ```
-2. **Secrets GitHub** (Settings › Secrets and variables › Actions › New repository secret ; l'API des secrets n'est pas accessible depuis l'environnement cloud, ils se créent à la main) :
+2. **Secrets GitHub** de l'environnement `play-upload` (Settings › Environments, voir `docs/GITHUB_PROTECTIONS.md`) ; seul le travail de signature les lit, après l'accord du propriétaire (l'API des secrets n'est pas accessible depuis l'environnement cloud, ils se créent à la main) :
    - `ANDROID_KEYSTORE_BASE64` : le contenu de `base64 -w0 titan-upload.keystore` (une seule ligne)
    - `ANDROID_KEYSTORE_PASSWORD` et `ANDROID_KEY_PASSWORD` : le même mot de passe
    - Ne jamais les écrire dans un commit, une issue, une PR, un journal ou une conversation. Le workflow masque les valeurs ; un secret mal collé se corrige en le recréant.

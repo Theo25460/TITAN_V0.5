@@ -24,4 +24,13 @@ export const queryClient = new QueryClient({
    The training log has its own chunked cache (logsCache.ts). Every query key starts with the owner id. */
 export const persister = createAsyncStoragePersister({ storage: AsyncStorage, key: "titan.query-cache.v1", throttleTime: 2000 });
 export const PERSIST_BUSTER = "titan-android-1";
-export const shouldPersist = (key: readonly unknown[]) => key[0] !== "logs" && key[0] !== "export" && key[0] !== "duo";
+/* What a coach and an athlete share is never kept on the phone: a follow can be stopped from the other side at any moment. Only the short
+   memory of data/coachMemory.ts is ("mon-coach": names, titles, days). */
+const NEVER = [
+  // Written in their own place on the phone (lib/premiereSemaine.ts, lib/rappelSeance.ts): one copy, never two that disagree.
+  "premiere-semaine", "seance-notee", "rappel-seance",
+  "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
+  // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
+  "analyses",
+];
+export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

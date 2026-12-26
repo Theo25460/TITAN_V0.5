@@ -90,7 +90,21 @@ test("an invalid listing shows nothing and the real offer has only one installat
   assert.ok((await primary.getAttribute("href")).startsWith(LISTING + "&referrer="));
   assert.equal(await shipped.page.locator(".play-bar").count(), 0);
   await shipped.context.close();
-  const guide = await open({ ua: ANDROID, path: "/fonctionnalites" });
-  assert.equal(await guide.page.locator("a[data-play-store], .play-bar").count(), 0);
-  await guide.context.close();
+});
+
+test("R10: every other public page ends with a discreet link that names the page, without a bar", async () => {
+  for (const [path, campaign] of [["/fonctionnalites", "fonctionnalites"], ["/legal_privacy", "legal_privacy"], ["/en/", "en"], ["/de/erste-schritte", "de-erste-schritte"]]) {
+    const { page, context, errors } = await open({ ua: ANDROID, html: null, path });
+    const link = page.locator("footer a[data-play-store]");
+    await link.waitFor();
+    assert.equal(decodeURIComponent((await link.getAttribute("href")).split("&referrer=")[1]), `utm_source=titan-site&utm_medium=web&utm_campaign=${campaign}`);
+    assert.ok((await link.boundingBox()).height >= 44, `${path}: a usable target`);
+    assert.equal(await page.locator(".play-bar").count(), 0, `${path}: no bar`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, path);
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+  const app = await open({ ua: ANDROID, html: null, path: "/fonctionnalites", twa: true });
+  assert.equal(await app.page.locator("a[data-play-store]").count(), 0, "nothing inside the Android app");
+  await app.context.close();
 });

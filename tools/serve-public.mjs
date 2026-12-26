@@ -29,6 +29,8 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.svg': 'image/svg+xml', // sans ce type, le navigateur refuse de la dessiner
+  '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.webp': 'image/webp',
   '.xml': 'application/xml; charset=utf-8'
@@ -46,9 +48,17 @@ function publicPath(urlPath) {
   return target;
 }
 
-createServer((req, res) => {
+// Les anciennes adresses de l'application, comme netlify.toml les redirige.
+const REDIRECTIONS = { '/carriere': '/stats?periode=tout', '/carriere.html': '/stats?periode=tout', '/fonctions': '/service', '/fonctions.html': '/service' };
+
+const server = createServer((req, res) => {
+  const ailleurs = REDIRECTIONS[(req.url || '/').split('?')[0]];
+  if (ailleurs) { res.writeHead(301, { Location: ailleurs }); return res.end(); }
   const target = publicPath(req.url);
   const type = types[extname(target).toLowerCase()] || 'application/octet-stream';
   res.writeHead(200, { 'Content-Type': type });
   createReadStream(target).pipe(res);
-}).listen(port, '127.0.0.1', () => log(`listening http://127.0.0.1:${port}/`));
+});
+// Node ferme une connexion inactive après 5 s ; un essai qui la réutilise à cet instant précis reçoit « socket hang up ».
+server.keepAliveTimeout = 0;
+server.listen(port, '127.0.0.1', () => log(`listening http://127.0.0.1:${port}/`));

@@ -14,39 +14,44 @@ appId: fr.titanapp.app
       - tapOn: "Wait"
 - extendedWaitUntil:
     visible:
-      id: "tab-profile"
+      id: "tab-profile-button"
     timeout: 30000
+# The portrait opens Profil over the tab, whichever it is.
 - tapOn:
-    id: "tab-profile"
+    id: "tab-profile-button"
+- extendedWaitUntil:
+    visible:
+      id: "profile-atelier"
+    timeout: 20000
 - takeScreenshot: 19-profil
-- scrollUntilVisible:
-    element: "Mon identité"
-    direction: DOWN
-- tapOn: "Mon identité"
-- scrollUntilVisible:
-    element: "Mon Atelier.*"
-    direction: DOWN
-- tapOn: "Mon Atelier.*"
+- tapOn:
+    id: "profile-atelier"
+# « Mes objets » opens on the portraits: the frames are the second view.
+- tapOn:
+    id: "atelier-genre-frame"
 - scrollUntilVisible:
     element:
       id: "atelier-preview-cos_frame_neon"
     direction: DOWN
 - tapOn:
     id: "atelier-preview-cos_frame_neon"
-# A has already earned credits. The preview shows the real post-exchange balance.
-- assertVisible: "Solde après échange · .* crédits"
-- assertVisible: "Obtenir pour 450 crédits"
+# A has already earned credits: the price and what would be left are said before anything is spent.
+- assertVisible: "450.{1,2}crédits. Il t’en restera .*\\."
+- assertVisible:
+    id: "atelier-debloquer"
 - takeScreenshot: 19a-apercu-atelier
+# The preview lives on the page: one return, and it is Profil.
 - back
-- back
+# Three touches from Accueil to a setting: the portrait, the gear, the row.
+- tapOn:
+    id: "profile-settings"
 - scrollUntilVisible:
-    element: "Connexions & compte"
+    element:
+      id: "set-privacy"
     direction: DOWN
-- tapOn: "Connexions & compte"
-- scrollUntilVisible:
-    element: "Confidentialité"
-    direction: DOWN
-- tapOn: "Confidentialité"
+- takeScreenshot: 19c-reglages
+- tapOn:
+    id: "set-privacy"
 - extendedWaitUntil:
     visible:
       id: "privacy-publicProfile"
@@ -57,10 +62,10 @@ appId: fr.titanapp.app
 - back
 - scrollUntilVisible:
     element:
-      id: "logout"
+      id: "set-logout"
     direction: DOWN
 - tapOn:
-    id: "logout"
+    id: "set-logout"
 - tapOn: "(?i)se déconnecter"
 - extendedWaitUntil:
     visible:
@@ -76,30 +81,43 @@ appId: fr.titanapp.app
 - inputText: "TitanE2E-b-2026"
 - tapOn:
     id: "login-submit"
-# Depuis B2 (SIM-03), l'accueil du compte demande d'abord l'intention : le parcours passe par « Régler d'abord » puis remet le
-# reste à plus tard, comme avant (E4.1, REPO-C3-09).
+# R7 : ce compte n'a jamais dit son âge ; la question passe avant tout le reste, et verify-backend.sh relit la réponse sur le serveur.
 - extendedWaitUntil:
     visible:
-      id: "onboarding-customize"
+      id: "age-13-14"
     timeout: 30000
+- assertVisible: "Ton âge"
+- takeScreenshot: 19c-age-compte-b
 - tapOn:
-    id: "onboarding-customize"
+    id: "age-13-14"
+- tapOn:
+    id: "age-save"
+# « Par quoi commences-tu ? » est demandé à ce compte aussi (L9) : « Plus tard » mène à un Accueil vide, et rien ne part au serveur.
 - extendedWaitUntil:
     visible:
-      id: "onboarding-next"
-    timeout: 10000
-- tapOn:
-    id: "onboarding-next"
-- tapOn:
-    id: "onboarding-next"
+      id: "onboarding-later"
+    timeout: 30000
+- assertVisible: "Par quoi commences-tu.*"
 - tapOn:
     id: "onboarding-later"
 - extendedWaitUntil:
+    visible:
+      id: "accueil-premiere"
+    timeout: 20000
+- assertNotVisible: ".*Athlete A.*"
+# Accueil shows today's action, not the name: the portrait opens Profil, which says whose account this is.
+- tapOn:
+    id: "tab-profile-button"
+- extendedWaitUntil:
     visible: ".*Athlete B.*"
     timeout: 20000
-- assertVisible: "Ta première séance"
 - assertNotVisible: ".*Athlete A.*"
+- takeScreenshot: 20a-profil-compte-b
+- back
 - tapOn:
     id: "tab-progress"
-- assertVisible: "Tes statistiques commencent ici"
+- tapOn:
+    id: "progress-view-stats"
+- assertVisible:
+    id: "progres-vide"
 - takeScreenshot: 20-compte-b-vide

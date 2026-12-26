@@ -1,395 +1,296 @@
-/* TITAN — V1.9.5 Bilans de cycle partageables. Mounted by coaching.js into the selected link's slot when screens.coach_cycle_report is
-   open; every call goes through public.titan_coach_cycle_v1, which re-checks the link (scope, pause, revocation) each time.
-   Coach: the report of a cycle (a V1.9.4 programme sent or closed) — its figures with their period and sources, observations tied to
-   source sessions, decisions for what comes next; a draft, proposed to the athlete; the hosted version once validated; a file when the
-   athlete allowed it; the next cycle from the approved decisions. Athlete: what is proposed, the dedicated validation (measures, notes
-   and check-ins ticked one by one, each decision approved or not, a file allowed or not), then what the coach sees, with « retirer » on
-   every shared item, the withdrawal of the access, their own file and the log of files downloaded. Nothing here writes the journal. */
-(function () {
+/* TITAN · Les bilans de cycle (HUMAN DESIGN III, lot L8), derrière screens.coach_cycle_report : fermé, rien n'existe.
+   Chaque appel passe par titan_coach_cycle_v1, qui relit le partage à chaque fois. Le coach relit un programme envoyé : ses chiffres
+   et leurs sources, ses constats, ses décisions, puis il le propose. Le sportif choisit ce qu'il partage, élément par élément, et
+   valide ; il peut retirer un élément ou tout l'accès. js/core/coach-cycle.js décide ; ici, on montre et on envoie. */
+(function (root) {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
-  const CY = () => window.TitanCoachCycle;
-  const FU = () => window.TitanCoachFollowup;
+  const UI = root.TitanUI, P = root.TitanCoachUI;
+  const { esc, ecrire } = UI;
+  const T = (cle, v) => UI.texte(`coach.cycles.${cle}`, v);
+  const CY = () => root.TitanCoachCycle;
   const FN = "titan_coach_cycle_v1";
-  const human = (e) => CY()?.message?.(e?.message) || (navigator.onLine ? "La demande n’a pas été confirmée. Réessaie." : "Hors ligne : le bilan revient avec le réseau.");
-  const isoDay = () => new Date().toISOString().slice(0, 10);
-  const sportOptions = (sel) => (window.TitanSports?.all?.() || []).map((sp) => ({ id: sp.id, label: window.TitanSports.label(sp.id) }))
-    .sort((a, b) => a.label.localeCompare(b.label, "fr"))
-    .map((sp) => `<option value="${esc(sp.id)}"${sp.id === sel ? " selected" : ""}>${esc(sp.label)}</option>`).join("")
-    || `<option value="running"${sel === "running" ? " selected" : ""}>Course à pied</option><option value="muscu_home"${sel === "muscu_home" ? " selected" : ""}>Muscu Maison</option>`;
+  const titre = (dit) => `<h3 class="t-ligne">${ecrire(dit)}</h3>`;
+  const bloc = (dit, contenu, attrs = {}) => `<section class="co-bloc"${UI.attributs(attrs)}>${titre(dit)}${contenu}</section>`;
 
-  async function call(ctx, action, data = {}) {
-    if (!ctx.ok()) throw Error("STALE");
-    const r = await ctx.client.rpc(FN, { p_action: action, p_data: data });
-    if (!ctx.ok()) throw Error("STALE");
-    if (r.error) throw Error(r.error.message || "UNAVAILABLE");
-    return r.data;
-  }
-
-  /* ---------- A sheet whose content is redrawn in place; one action at a time, errors kept in the sheet ---------- */
-  function openSheet(ctx, { title, eyebrow = "Coaching · bilan de cycle" }) {
-    const body = document.createElement("div");
-    body.className = "asc-stack co-cy";
-    const d = window.titanShell.sheet({ title, eyebrow, body });
-    d.classList.add("co-cp-wide");
-    ctx.sheets?.add(d);
-    d.addEventListener("close", () => ctx.sheets?.delete(d), { once: true });
-    let pending = false;
-    d.addEventListener("cancel", (e) => { if (pending) e.preventDefault(); });
-    const run = async (fn) => {
-      if (pending || !d.open) return;
-      pending = true; body.setAttribute("aria-busy", "true");
-      const err = body.querySelector("[data-cy-error]"), prog = body.querySelector("[data-cy-progress]");
-      if (err) err.textContent = ""; if (prog) prog.textContent = "Envoi en cours…";
-      const buttons = [...body.querySelectorAll("button")]; buttons.forEach((b) => { b.disabled = true; });
-      try { await fn(); } catch (x) {
-        if (x.message === "STALE") { d.close(); return; }
-        const e2 = body.querySelector("[data-cy-error]"); if (e2) { e2.textContent = human(x); e2.focus?.(); }
-      } finally {
-        pending = false; body.setAttribute("aria-busy", "false");
-        const p2 = body.querySelector("[data-cy-progress]"); if (p2) p2.textContent = "";
-        body.querySelectorAll("button").forEach((b) => { b.disabled = false; });
-      }
-    };
-    return { d, body, run };
-  }
-  const statusHtml = `<p class="asc-small asc-muted" role="status" data-cy-progress></p><p class="asc-small jr-edit-error" role="alert" tabindex="-1" data-cy-error></p>`;
-
-  /* ---------- Rendering shared by the working copy, the proposal and the hosted version ---------- */
-  function figuresHtml(t, id) {
+  /* ---------- Ce que lisent le brouillon, la proposition et la version validée ---------- */
+  /** Les listes de séances d'un chiffre, ouvertes dans une feuille. */
+  const sources = [];
+  function chiffres(t) {
     if (!t.figures.length) return "";
-    return `<section aria-labelledby="${id}-fig"><h3 class="asc-h3" id="${id}-fig">Chiffres du cycle</h3>
-      <p class="asc-small asc-muted" data-cy-period>Période : ${esc(t.period)} · ${t.weeksCount} semaine(s). Chaque chiffre indique sa source.</p>
-      <ul class="co-cy-figures" data-cy-figures>${t.figures.map((f) => `<li class="co-cy-figure" data-cy-figure="${esc(f.id)}"${f.unit ? ` data-unit="${esc(f.unit)}"` : ""}>
-        <div class="asc-between"><span>${esc(f.label)}</span><strong data-cy-value>${esc(f.value)}</strong></div>
-        <p class="asc-small asc-muted">${f.count ? `${esc(f.count)} · ` : ""}${esc(f.period)}</p><p class="asc-small asc-faint" data-cy-source>${esc(f.source)}</p>
-        ${f.sources.length ? `<details class="co-cy-sources"><summary>Voir ${f.sources.length} séance(s) source(s)</summary><ul>${f.sources.map((s) => `<li data-key="${esc(s.key)}">${esc(s.text)}</li>`).join("")}</ul></details>` : ""}</li>`).join("")}</ul>
-      <div class="co-cy-scroll" tabindex="0" role="region" aria-label="Semaine par semaine"><table class="co-diff co-cy-weeks" data-cy-weeks><caption>Semaine par semaine (une séance reportée compte dans la semaine où elle se trouve maintenant)</caption>
-        <thead><tr><th scope="col">Semaine</th><th scope="col">Prévues</th><th scope="col">Réalisées</th><th scope="col">Reportées</th></tr></thead>
-        <tbody>${t.weeks.map((w) => `<tr data-week="${w.week}"><th scope="row">${esc(w.label)} <span class="asc-small asc-muted">${esc(w.period)}</span></th><td>${w.planned}</td><td>${w.done}</td><td>${w.moved}</td></tr>`).join("")}</tbody></table></div>
-      ${t.outside ? `<p class="asc-small" data-cy-outside>${esc(t.outside.text)}</p>` : ""}</section>`;
+    return `${bloc(T("chiffres"), `<p class="t-secondaire" data-cy-period>${ecrire(P.majuscule(t.period))}</p><ul class="cm-liste" data-cy-figures>${t.figures.map((f) => {
+      const dedans = `<span class="c"><span class="t-ligne">${ecrire(f.label)}</span><span class="t-secondaire" data-cy-source>${ecrire([f.count, f.source].filter(Boolean).join(". "))}</span></span><span class="t-chiffre-rangee" data-cy-value>${ecrire(f.value)}</span>`;
+      return `<li data-cy-figure="${esc(f.id)}"${f.unit ? ` data-unit="${esc(f.unit)}"` : ""}>${f.sources.length ? `<button type="button" class="lig" aria-haspopup="dialog" data-cy-sources="${sources.push({ nom: f.label, liste: f.sources }) - 1}">${dedans}${UI.icone("chevron", "fin")}</button>` : `<div class="lig">${dedans}</div>`}</li>`;
+    }).join("")}</ul>`)}
+      ${P.tableau({ titre: T("semaines"), colonnes: [T("semaine"), T("prevues"), T("faites"), T("reportees")], attrs: { "data-cy-weeks": true }, lignes: t.weeks.map((w) => ({ attrs: { "data-week": w.week }, cases: [{ dit: w.label, note: P.majuscule(w.period) }, w.planned, w.done, w.moved] })) })}
+      ${t.outside ? P.phrase(t.outside.text, { "data-cy-outside": true }) : ""}`;
   }
-  function sessionLine(v, extra = "") {
-    return `<li class="co-cp-session" data-cy-session="${esc(v.key)}" data-outcome="${esc(v.outcome)}" data-tone="${esc(v.tone)}">
-      <div class="asc-between"><span><strong>${esc(v.title)}</strong> <span class="asc-small asc-muted">${esc(v.sport)}</span></span><span class="asc-chip">${esc(v.label)}</span></div>
-      <dl class="co-dates">${v.dates.map((x) => `<div data-date="${esc(x.key)}"><dt>${esc(x.label)}</dt><dd>${esc(x.text)}</dd></div>`).join("")}</dl>
-      ${v.measure ? `<p class="asc-small" data-cy-measure>${esc(v.measure)}</p>` : ""}${v.text ? `<p class="asc-small asc-muted">${esc(v.text)}</p>` : ""}${extra}</li>`;
+  const seance = (v, plus = "") => `<li class="co-dossier" data-cy-session="${esc(v.key)}" data-outcome="${esc(v.outcome)}" data-tone="${esc(v.tone)}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(v.title)}</p>${P.etat(v.label, v.tone)}</div>
+    ${P.phrase(v.sport)}${P.valeurs([...v.dates.map((x) => [x.label, x.text, { "data-date": x.key }]), ...(v.measure ? [[T("mesure"), v.measure, { "data-cy-measure": true }]] : [])])}${v.text ? P.phrase(v.text) : ""}${plus}</li>`;
+  const note = (v) => (v.note ? `<p class="t-texte co-consignes" data-cy-note>${ecrire(T("saNote", { mot: v.note }))}</p>` : "");
+  const seances = (liste, plus = note) => bloc(T("seances"), `<ul class="co-dossiers" data-cy-sessions>${(liste || []).map((s) => { const v = CY().session(s); return seance(v, plus(v, s)); }).join("")}</ul>`);
+  const constats = (observations, liste) => bloc(T("constats"), observations?.length ? `<ul class="co-dossiers" data-cy-observations>${observations.map((o) => CY().observation(o, liste)).map((o) => `<li class="co-dossier" data-cy-observation="${esc(o.key)}"><p class="t-texte">${ecrire(o.text)}</p>${o.sources.length ? `<p class="t-secondaire">${o.sources.map((s) => `<span data-key="${esc(s.key)}">${ecrire(s.text)}</span>`).join(", ")}</p>` : ""}</li>`).join("")}</ul>` : P.phrase(T("aucunConstat")));
+  const decisions = (liste) => bloc(T("decisions"), liste?.length ? `<ul class="co-dossiers" data-cy-decisions>${liste.map((x) => CY().decision(x)).map((x) => `<li class="co-dossier" data-cy-decision="${esc(x.key)}" data-state="${esc(x.state || "")}"><div class="cm-ligne-tete"><p class="t-ligne">${ecrire(x.text)}</p>${x.stateLabel ? P.etat(x.stateLabel) : ""}</div>${P.phrase([x.kindLabel, x.sport].filter(Boolean).join(", "))}</li>`).join("")}</ul>` : P.phrase(T("aucuneDecision")));
+  const points = (liste, plus = () => "") => (liste?.length ? bloc(T("points"), `<ul class="co-dossiers" data-cy-checkins>${liste.map((c) => CY().checkin(c)).map((c) => `<li class="co-dossier" data-cy-checkin="${esc(c.week)}"><p class="t-ligne">${ecrire(c.label)}</p>${P.phrase(c.scores.replaceAll(" · ", ", "))}${c.note ? `<p class="t-texte">${ecrire(c.note)}</p>` : ""}${plus(c)}</li>`).join("")}</ul>`) : "");
+  /** La version validée, la même pour les deux. mien : le sportif peut en retirer chaque élément. */
+  function validee(pub, mien) {
+    const retirer = (genre, cle, dit) => (mien ? P.petit(dit, { "data-cy-retract": genre, "data-key": cle }, "texte") : "");
+    return `<div class="co-suite" data-cy-published="${pub.version}">${chiffres(CY().totals(pub.totals, pub.sessions))}
+      ${seances(pub.sessions, (v) => `${note(v)}${mien && (v.note || v.measure) ? P.boutons(v.note && retirer("note", v.key, T("retirerNote")), v.measure && retirer("measure", v.key, T("retirerMesure"))) : ""}`)}
+      ${points(pub.checkins, (c) => retirer("checkin", c.week, T("retirerPoint")))}${constats(pub.observations, pub.sessions)}${decisions(pub.decisions)}
+      ${pub.athlete_note ? bloc(T("motSportif"), `<p class="t-texte" data-cy-word>${ecrire(pub.athlete_note)}</p>${retirer("word", "word", T("retirerMot"))}`) : ""}
+      ${(pub.retracted || []).length ? P.phrase(T("retires", { liste: pub.retracted.map((x) => CY().retractedLine(x)).join(", ") }), { "data-cy-retracted": true }) : ""}</div>`;
   }
-  function sessionsHtml(sessions, id, extra) {
-    const views = (sessions || []).map((s) => CY().session(s));
-    return `<section aria-labelledby="${id}-ses"><h3 class="asc-h3" id="${id}-ses">Séances du cycle</h3><ul class="co-cp-sessions" data-cy-sessions>${views.map((v, i) => sessionLine(v, extra ? extra(v, sessions[i]) : (v.note ? `<p class="asc-small" data-cy-note>Note du sportif · « ${esc(v.note)} »</p>` : ""))).join("")}</ul></section>`;
-  }
-  function contentHtml(observations, decisions, sessions, id) {
-    const obs = (observations || []).map((o) => CY().observation(o, sessions)), dec = (decisions || []).map((x) => CY().decision(x));
-    return `<section aria-labelledby="${id}-obs"><h3 class="asc-h3" id="${id}-obs">Constats du coach</h3>${obs.length ? `<ul class="co-cy-list" data-cy-observations>${obs.map((o) => `<li data-cy-observation="${esc(o.key)}"><p>${esc(o.text)}</p>
-        ${o.sources.length ? `<p class="asc-small asc-muted">Séances sources : ${o.sources.map((s) => `<span data-key="${esc(s.key)}">${esc(s.text)}</span>`).join(" ; ")}</p>` : ""}</li>`).join("")}</ul>` : `<p class="asc-small asc-muted">Aucun constat.</p>`}</section>
-      <section aria-labelledby="${id}-dec"><h3 class="asc-h3" id="${id}-dec">Décisions pour la suite</h3>${dec.length ? `<ul class="co-cy-list" data-cy-decisions>${dec.map((x) => `<li data-cy-decision="${esc(x.key)}" data-state="${esc(x.state || "")}"><div class="asc-between"><span><span class="asc-small asc-muted">${esc(x.kindLabel)}${x.sport ? ` · ${esc(x.sport)}` : ""}</span><br>${esc(x.text)}</span>${x.stateLabel ? `<span class="asc-chip">${esc(x.stateLabel)}</span>` : ""}</div></li>`).join("")}</ul>` : `<p class="asc-small asc-muted">Aucune décision.</p>`}</section>`;
-  }
-  function checkinsHtml(checkins, extra) {
-    const list = (checkins || []).map((c) => CY().checkin(c));
-    return list.length ? `<section><h3 class="asc-h3">Check-ins partagés</h3><ul class="co-cy-list" data-cy-checkins>${list.map((c) => `<li data-cy-checkin="${esc(c.week)}"><strong>${esc(c.label)}</strong><p class="asc-small">${esc(c.scores)}</p>${c.note ? `<p class="asc-small">« ${esc(c.note)} »</p>` : ""}${extra ? extra(c) : ""}</li>`).join("")}</ul></section>` : "";
-  }
-  /** The hosted version, the same for both readers; `mine` adds the athlete's « retirer » buttons. */
-  function publishedHtml(pub, id, mine) {
-    const t = CY().totals(pub.totals, pub.sessions);
-    const take = (kind, key, label) => (mine ? `<button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cy-retract="${kind}" data-key="${esc(key)}">${esc(label)}</button>` : "");
-    return `<div class="asc-stack" data-cy-published="${pub.version}">${figuresHtml(t, id)}
-      ${sessionsHtml(pub.sessions, id, (v) => `${v.note ? `<p class="asc-small" data-cy-note>Note du sportif · « ${esc(v.note)} »</p>` : ""}${mine && (v.note || v.measure) ? `<div class="asc-row-flex">${v.note ? take("note", v.key, "Retirer cette note") : ""}${v.measure ? take("measure", v.key, "Retirer cette mesure") : ""}</div>` : ""}`)}
-      ${checkinsHtml(pub.checkins, (c) => take("checkin", c.week, "Retirer ce check-in"))}
-      ${contentHtml(pub.observations, pub.decisions, pub.sessions, id)}
-      ${pub.athlete_note ? `<section><h3 class="asc-h3">Mot du sportif</h3><p data-cy-word>« ${esc(pub.athlete_note)} »</p>${take("word", "word", "Retirer mon mot")}</section>` : ""}
-      ${(pub.retracted || []).length ? `<p class="asc-small asc-muted" data-cy-retracted>Retiré depuis la validation : ${pub.retracted.map((x) => esc(CY().retractedLine(x))).join(" ; ")}.</p>` : ""}</div>`;
-  }
-  function download(file) {
-    const url = URL.createObjectURL(new Blob([file.text], { type: file.mime }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: file.filename });
-    document.body.append(a); a.click(); a.remove();
+  function telecharger(fichier) {
+    const url = URL.createObjectURL(new Blob([fichier.text], { type: fichier.mime })), a = Object.assign(document.createElement("a"), { href: url, download: fichier.filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
+  const alerte = '<p class="t-secondaire e" role="alert" tabindex="-1" data-erreur></p><p class="t-secondaire" role="status" data-etat></p>';
 
-  function mount(slot, ctx) {
-    // ctx: { client, ok(), link: { id, athlete_name, coach_name, paused }, mode, onChanged(), onPlans() }
-    // ctx.ended (athlete only): the reports of links the athlete ended, read-only for a year, listed across coaches (« athlete » action).
-    if (!slot || !ctx?.link || !CY() || !FU()) return;
-    ctx.sheets = new Set();
-    const state = { cycles: null, reports: [], error: "" };
-    const coach = ctx.mode === "coach";
-    const ended = !coach && ctx.ended === true;
-    const name = (ended ? "" : coach ? ctx.link.athlete_name : ctx.link.coach_name) || (coach ? "le sportif" : "ton coach");
-    const toast = (o) => window.titanShell?.toast?.(o);
-    const reportOf = (planId) => state.reports.find((r) => r.plan_id === planId);
+  // ctx : { C, ok(), link, mode, onChanged(), onPlans() } ; ctx.ended : les bilans des suivis que le sportif a arrêtés, en lecture un an.
+  function mount(place, ctx) {
+    if (!place || !ctx?.link || !CY() || !root.TitanCoachFollowup) return null;
+    const { C } = ctx, coach = ctx.mode === "coach", finis = !coach && ctx.ended === true, nom = finis ? T("leCoach") : C.autre(ctx.link, ctx.mode);
+    let cycles = null, bilans = [], erreur = "", serie = 0;
+    const appeler = (action, donnees = {}, j = C.job()) => C.rpc(action, donnees, j, FN).catch((e) => { throw Object.assign(e, { dit: CY().message(e.message) || undefined }); });
+    const agir = (b, action) => C.faire(b, action, { relit: false });
+    const bilanDe = (id) => bilans.find((r) => r.plan_id === id);
 
-    function card(c) {
-      const r = reportOf(c.plan_id), h = r ? CY().head(r, ctx.mode) : null;
-      const b = [];
-      if (!r && coach && !ctx.link.paused) b.push(`<button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-cy-start="${esc(c.plan_id)}">${icon("edit")} Préparer le bilan</button>`);
-      if (r) b.push(`<button type="button" class="asc-btn ${!coach && r.state === "proposed" && r.can_act ? "asc-btn-primary" : "asc-btn-secondary"} asc-btn-sm" data-cy-open="${esc(r.id)}">${icon("eye")} ${!coach && r.state === "proposed" && r.can_act ? "Relire et valider" : "Ouvrir le bilan"}</button>`);
-      return `<article class="co-task co-plan" data-cy-cycle="${esc(c.plan_id)}" data-state="${esc(r?.state || "none")}" data-hosted="${esc(r?.hosted || "none")}">
-        <div class="asc-between"><span class="asc-chip">${esc(h?.stateLabel || (c.state === "closed" ? "Cycle clos" : "Cycle en cours"))}</span><span class="asc-small asc-muted">${esc(CY().period({ from: c.start_date, to: c.end_date }))}</span></div>
-        <h3>${esc(c.title)}</h3>
-        ${h?.hostedLabel ? `<p class="asc-small" data-cy-hosted>${esc(h.hostedLabel)}${h.versionText ? ` · ${esc(h.versionText)}` : ""}</p>` : ""}
-        ${h?.returned ? `<p class="asc-small" data-cy-returned>${esc(h.returned)}</p>` : ""}${h?.next ? `<p class="asc-small asc-muted" data-cy-next-plan>${esc(h.next)}</p>` : ""}
-        ${h?.link ? `<p class="asc-small" data-cy-readonly>${icon("info")} ${esc(h.link)}</p>` : ""}
-        ${!r && coach ? `<p class="asc-small asc-muted">Aucun bilan pour ce cycle.</p>` : ""}
-        ${b.length ? `<div class="asc-row-flex">${b.join("")}</div>` : ""}</article>`;
+    function carte(c) {
+      const r = bilanDe(c.plan_id), h = r ? CY().head(r, ctx.mode) : null, aValider = !coach && r?.state === "proposed" && r.can_act;
+      return `<li class="co-dossier" data-cy-cycle="${esc(c.plan_id)}" data-state="${esc(r?.state || "none")}" data-hosted="${esc(r?.hosted || "none")}"><div class="cm-ligne-tete"><h3 class="t-ligne">${ecrire(c.title)}</h3>${P.etat(h?.stateLabel || T(c.state === "closed" ? "cycleFini" : "cycleEnCours"))}</div>
+        ${P.phrase(P.majuscule(CY().period({ from: c.start_date, to: c.end_date })))}${h?.hostedLabel ? P.phrase([h.hostedLabel, h.versionText].filter(Boolean).join(", "), { "data-cy-hosted": true }) : ""}
+        ${h?.returned ? P.phrase(h.returned, { "data-cy-returned": true }) : ""}${h?.next ? P.phrase(h.next, { "data-cy-next-plan": true }) : ""}${h?.link ? P.phrase(h.link, { "data-cy-readonly": true }) : ""}${!r && coach ? P.phrase(T("sansBilan")) : ""}
+        ${P.boutons(!r && coach && !ctx.link.paused && P.petit(T("preparer"), { "data-cy-start": c.plan_id }), r && P.petit(T(aValider ? "relire" : "ouvrir"), { "data-cy-open": r.id }))}</li>`;
     }
-    function draw() {
+    function dessiner() {
       if (!ctx.ok()) return;
-      const list = (state.cycles || []).filter((c) => coach || reportOf(c.plan_id));
-      if (state.cycles !== null && !state.error && !list.length && !coach) { slot.innerHTML = ""; return; }
-      slot.innerHTML = `<section class="asc-section co-cy-section" data-cy${ended ? "-ended" : ""} aria-labelledby="cy-title-${esc(ctx.link.id)}"><div class="asc-section-head"><h2 id="cy-title-${esc(ctx.link.id)}">${ended ? "Bilans de suivis arrêtés" : "Bilans de cycle"}</h2></div>
-        <p class="asc-small asc-muted">${ended ? "Tu as arrêté ces partages : ton coach ne lit plus rien. Tu gardes la lecture de tes bilans pendant un an." : coach ? `En fin de cycle : les séances proposées, réalisées et reportées, tes constats et les décisions pour la suite. ${esc(name)} choisit ce qui est partagé et valide avant toute publication.` : "Ton coach te propose un bilan de fin de cycle. Tu choisis ce que tu partages, tu valides, et tu peux retirer un élément ou l’accès ensuite."}</p>
-        ${state.error ? `<p class="asc-note err">${icon("alert")}<span>${esc(state.error)}</span></p>` : ""}
-        ${state.cycles === null && !state.error ? '<div class="asc-skeleton" style="height:64px"></div>' : list.length ? `<div class="co-tasks" data-cy-list>${list.map(card).join("")}</div>` : state.error ? "" : `<p class="asc-small asc-muted" data-cy-empty>Un bilan se prépare sur un programme envoyé ou clos.</p>`}</section>`;
+      const liste = (cycles || []).filter((c) => coach || bilanDe(c.plan_id));
+      // Un sportif sans bilan ne voit rien : ni titre, ni attente.
+      if (!coach && !erreur && !liste.length) return void C.poser(place, "");
+      C.poser(place, P.section(T(finis ? "titreFinis" : "titre"), `${P.phrase(finis ? T("aideFinis") : coach ? T("aide", { nom }) : T("aideSportif"))}${erreur ? P.panne(erreur, { "data-cy-relire": true }) : ""}
+        ${cycles === null ? (erreur ? "" : P.sablier(1)) : liste.length ? `<ul class="co-dossiers" data-cy-list>${liste.map(carte).join("")}</ul>` : erreur ? "" : P.phrase(T("aucun"), { "data-cy-empty": true })}`, { attrs: { [finis ? "data-cy-ended" : "data-cy"]: true } }));
     }
-    async function load() {
+    async function lire() {
+      const n = ++serie;
       try {
-        if (ended) {
-          const r = await call(ctx, "athlete");
-          state.reports = (r?.reports || []).filter((x) => x.link_state === "revoked");
-          state.cycles = state.reports.map((x) => ({ plan_id: x.plan_id, title: `${x.plan?.title || ""}${x.coach_name ? ` · ${x.coach_name}` : ""}`, start_date: x.plan?.start_date, end_date: x.plan?.end_date, state: x.plan?.state }));
-        } else {
-          const r = await call(ctx, "link", { link_id: ctx.link.id });
-          state.cycles = r?.cycles || []; state.reports = r?.reports || [];
-        }
-        state.error = "";
+        const r = await (finis ? appeler("athlete") : appeler("link", { link_id: ctx.link.id }));
+        if (n !== serie || !ctx.ok()) return;
+        if (finis) {
+          bilans = (r?.reports || []).filter((x) => x.link_state === "revoked");
+          cycles = bilans.map((x) => ({ plan_id: x.plan_id, title: [x.plan?.title, x.coach_name].filter(Boolean).join(", "), start_date: x.plan?.start_date, end_date: x.plan?.end_date, state: x.plan?.state }));
+        } else { cycles = r?.cycles || []; bilans = r?.reports || []; }
+        erreur = "";
       } catch (e) {
-        if (e.message === "STALE") return;
-        if (e.message === "FEATURE_DISABLED") { slot.innerHTML = ""; return; }
-        state.cycles = []; state.reports = []; state.error = human(e);
+        if (n !== serie || !ctx.ok()) return;
+        if (e.message === "FEATURE_DISABLED") { cycles = null; bilans = []; erreur = ""; return void C.poser(place, ""); }
+        // Un partage arrêté ou en pause ne laisse rien de ce qui était lu ; une panne de réseau ne retire rien.
+        if (["SHARING_UNAVAILABLE", "COACH_CAPACITY_PAUSED"].includes(e.message)) { cycles = null; bilans = []; }
+        erreur = C.dire(e);
       }
-      draw();
+      dessiner();
     }
-    const changed = () => { load(); ctx.onChanged?.(); };
+    const change = () => { lire(); ctx.onChanged?.(); };
+    const ouvrirSources = (b) => { const s = sources[Number(b.dataset.cySources)]; if (s) C.feuille({ titre: s.nom, contenu: `<ul class="co-dossiers" data-cy-source-list>${s.liste.map((x) => `<li class="t-texte" data-key="${esc(x.key)}">${ecrire(P.majuscule(x.text))}</li>`).join("")}</ul>` }); };
 
-    /* ----- Coach: the report (working copy, hosted version) ----- */
-    function editorHtml(draft) {
-      const sess = (draft.sessions || []).map((s) => CY().session(s));
-      const obsRow = (o) => `<fieldset class="co-cy-row" data-cy-obs data-key="${esc(o.key || "")}"><legend class="asc-sr">Constat</legend>
-        <label class="asc-field"><span>Constat</span><textarea name="text" maxlength="300" rows="2" required>${esc(o.text || "")}</textarea></label>
-        <details class="co-cy-sources"${(o.sources || []).length ? " open" : ""}><summary>Séances sources</summary><div class="co-cy-picks">${sess.map((v) => `<label class="auth-check"><input type="checkbox" name="source" value="${esc(v.key)}"${(o.sources || []).includes(v.key) ? " checked" : ""}><span>${esc(v.name)} · ${esc(v.label)}</span></label>`).join("")}</div></details>
-        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cy-remove>Retirer ce constat</button></fieldset>`;
-      const decRow = (x) => `<fieldset class="co-cy-row" data-cy-dec data-key="${esc(x.key || "")}"><legend class="asc-sr">Décision</legend>
-        <div class="asc-form-grid"><label class="asc-field"><span>Type</span><select name="kind"><option value="goal"${x.kind !== "session" ? " selected" : ""}>Objectif du prochain cycle</option><option value="session"${x.kind === "session" ? " selected" : ""}>Séance à proposer</option></select></label>
-        <label class="asc-field" data-cy-sport${x.kind === "session" ? "" : " hidden"}><span>Sport</span><select name="sport">${sportOptions(x.sport || "running")}</select></label></div>
-        <label class="asc-field"><span>Décision</span><input class="asc-input" name="text" maxlength="140" required value="${esc(x.text || "")}"></label>
-        ${x.state ? `<p class="asc-small asc-muted">Dernière réponse du sportif : ${esc(CY().decision(x).stateLabel)}. La reformuler demande une nouvelle réponse.</p>` : ""}
-        <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-cy-remove>Retirer cette décision</button></fieldset>`;
-      return { obsRow, decRow, html: `<form class="asc-stack" data-cy-editor novalidate>
-        <section><h3 class="asc-h3">Mes constats</h3><p class="asc-small asc-muted">Une phrase par constat, reliée aux séances sur lesquelles il s’appuie.</p><div class="co-cp-rows" data-cy-obs-rows>${(draft.observations || []).map(obsRow).join("")}</div>
-          <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cy-add="obs">${icon("plus")} Ajouter un constat</button></section>
-        <section><h3 class="asc-h3">Décisions pour la suite</h3><p class="asc-small asc-muted">Seules les décisions approuvées par ${esc(name)} seront reprises dans le cycle suivant.</p><div class="co-cp-rows" data-cy-dec-rows>${(draft.decisions || []).map(decRow).join("")}</div>
-          <button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cy-add="dec">${icon("plus")} Ajouter une décision</button></section></form>` };
-    }
-    const collect = (body) => ({
-      observations: [...body.querySelectorAll("[data-cy-obs]")].map((f) => ({ ...(f.dataset.key ? { key: f.dataset.key } : {}), text: f.querySelector("[name=text]").value, sources: [...f.querySelectorAll("[name=source]:checked")].map((i) => i.value) })),
-      decisions: [...body.querySelectorAll("[data-cy-dec]")].map((f) => ({ ...(f.dataset.key ? { key: f.dataset.key } : {}), kind: f.querySelector("[name=kind]").value, text: f.querySelector("[name=text]").value, sport: f.querySelector("[name=sport]").value })),
+    /* ----- Le coach : son brouillon, puis la version validée ----- */
+    let rang = 0;
+    const ditSources = (n) => (n ? T("seancesLiees", { n }) : T("aucuneSeance"));
+    const constatEcrit = (o) => { const id = `cy-${++rang}`; return `<fieldset class="co-rang" data-rang data-cy-obs data-key="${esc(o.key || "")}"><legend class="hors-ecran">${ecrire(T("constat"))}</legend>${P.zone({ id, nom: "text", libelle: T("constat"), valeur: o.text || "", max: 300, requis: true, vide: T("sansConstat"), lignes: 2 })}
+      <div class="co-choix"><input type="hidden" name="sources" value="${esc((o.sources || []).join(","))}"><button type="button" class="lig" data-cy-pick-sources aria-haspopup="dialog"><span class="c"><span class="t-secondaire">${ecrire(T("appui"))}</span><span class="t-ligne" data-dit>${ecrire(ditSources((o.sources || []).length))}</span></span>${UI.icone("chevronDown", "fin")}</button></div>${P.petit(T("retirerConstat"), { "data-cy-remove": true }, "texte")}</fieldset>`; };
+    const decisionEcrite = (x) => { const id = `cy-${++rang}`; return `<fieldset class="co-rang" data-rang data-cy-dec data-key="${esc(x.key || "")}"><legend class="hors-ecran">${ecrire(T("decision"))}</legend>${P.reponse({ nom: "kind", libelle: T("genre"), valeur: x.kind === "session" ? "session" : "goal", options: [{ id: "goal", libelle: T("objectif") }, { id: "session", libelle: UI.texte("coach.seance.une") }] })}
+      <div data-cy-sport${x.kind === "session" ? "" : " hidden"}>${P.selecteur({ nom: "sport", libelle: UI.texte("coach.seance.sport"), valeur: x.sport || "running" })}</div>${P.champ({ id, nom: "text", libelle: T("decision"), valeur: x.text || "", max: 140, requis: true, vide: T("sansDecision") })}${x.state ? P.phrase(T("dejaRepondu", { reponse: CY().decision(x).stateLabel })) : ""}${P.petit(T("retirerDecision"), { "data-cy-remove": true }, "texte")}</fieldset>`; };
+    const editeur = (b) => `<div class="co-suite" data-cy-editor>${bloc(T("mesConstats"), `<div class="co-rangs" data-cy-obs-rows>${(b.observations || []).map(constatEcrit).join("")}</div>${P.petit(T("ajouterConstat"), { "data-cy-add": "obs" })}`)}
+      ${bloc(T("decisions"), `${P.phrase(T("decisionsAide", { nom }))}<div class="co-rangs" data-cy-dec-rows>${(b.decisions || []).map(decisionEcrite).join("")}</div>${P.petit(T("ajouterDecision"), { "data-cy-add": "dec" })}`)}</div>`;
+    const ecrits = (d) => ({
+      observations: [...d.querySelectorAll("[data-cy-obs]")].map((f) => ({ ...(f.dataset.key ? { key: f.dataset.key } : {}), text: f.querySelector("[name=text]").value, sources: f.querySelector("[name=sources]").value.split(",").filter(Boolean) })),
+      decisions: [...d.querySelectorAll("[data-cy-dec]")].map((f) => ({ ...(f.dataset.key ? { key: f.dataset.key } : {}), kind: f.querySelector("[name=kind]").value, text: f.querySelector("[name=text]").value, sport: f.querySelector("[name=sport]").value })),
     });
+    /** Les séances sur lesquelles un constat s'appuie : une feuille, une case par séance. */
+    function choisirSources(b, liste) {
+      const f = b.closest("[data-rang]"), cache = f.querySelector("[name=sources]"), deja = new Set(cache.value.split(",").filter(Boolean));
+      const d = C.feuille({ titre: T("appui"), contenu: `<div data-cy-picks>${(liste || []).map((s) => CY().session(s)).map((v) => UI.interrupteur({ libelle: v.title, detail: `${P.majuscule(v.dayText)}, ${v.label}`, coche: deja.has(v.key), attrs: { name: "source", value: v.key } })).join("")}</div>`, pied: UI.bouton({ libelle: T("garder"), attrs: { "data-fermer": true } }) });
+      d?.addEventListener("change", () => {
+        const pris = [...d.querySelectorAll("[name=source]:checked")].map((x) => x.value);
+        cache.value = pris.join(",");
+        b.querySelector("[data-dit]").innerHTML = ecrire(ditSources(pris.length));
+      });
+    }
 
-    function coachSheet(first) {
-      const s = openSheet(ctx, { title: `Bilan · ${first.plan?.title || ""}` });
-      let report = first;
-      function render() {
-        const h = CY().head(report, "coach"), draft = report.draft || {}, t = CY().totals(draft.totals, draft.sessions), pub = report.published;
-        const editable = report.state !== "proposed" && report.can_act;
-        const ed = editorHtml(draft);
-        s.body.innerHTML = `<div class="asc-between"><span class="asc-chip" data-cy-state>${esc(h.stateLabel)}</span><span class="asc-small asc-muted">${esc(h.dates)}</span></div>
-          ${h.returned ? `<p class="asc-note" data-cy-returned>${icon("info")}<span>${esc(h.returned)}</span></p>` : ""}
-          ${report.hosted !== "none" ? `<section class="co-cy-hosted" data-cy-hosted="${esc(report.hosted)}" aria-labelledby="cy-h"><h3 class="asc-h3" id="cy-h">${esc(h.hostedLabel)}${h.versionText ? ` · ${esc(h.versionText)}` : ""}</h3><p class="asc-small">${esc(h.hostedText)}</p>
-            ${pub ? `<details data-cy-pub-details${report.state === "published" ? " open" : ""}><summary>Lire la version validée par ${esc(name)}</summary>${publishedHtml(pub, "cy-pub", false)}</details>
-              <div class="asc-row-flex">${h.exportAllowed ? `<button type="button" class="asc-btn asc-btn-secondary asc-btn-sm" data-cy-export>${icon("download")} Télécharger un fichier</button>` : ""}
-              ${report.next_plan ? "" : `<button type="button" class="asc-btn asc-btn-primary asc-btn-sm" data-cy-next>${icon("calendar")} Préparer le cycle suivant</button>`}</div>
-              <p class="asc-small asc-faint" data-cy-export-notice>${h.exportAllowed ? esc(CY().EXPORT_NOTICE.coach) : `${esc(name)} n’a pas autorisé de fichier pour cette version : elle se lit ici.`}</p>` : ""}
-            ${h.next ? `<p class="asc-small" data-cy-next-plan>${esc(h.next)}</p>` : ""}</section>` : ""}
-          <section aria-labelledby="cy-w"><h3 class="asc-h3" id="cy-w">${report.state === "proposed" ? `Proposé à ${esc(name)}` : "Ma copie de travail"}</h3>
-            <p class="asc-small asc-muted">${report.state === "proposed" ? `${esc(name)} relit, choisit ce qui est partagé et valide. Rien n’est partagé par la proposition.` : `Invisible pour ${esc(name)} tant que tu ne la proposes pas. Aucune note ni check-in n’y figure : ${esc(name)} les ajoute, s’il le souhaite, en validant.`}</p></section>
-          ${figuresHtml(t, "cy-d")}${sessionsHtml(draft.sessions, "cy-d")}
-          ${editable ? ed.html : contentHtml(draft.observations, draft.decisions, draft.sessions, "cy-d")}
-          ${statusHtml}
-          <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cy-close>Fermer</button>
-            ${report.state === "proposed" && report.can_act ? `<button type="button" class="asc-btn asc-btn-secondary" data-cy-recall>Reprendre le brouillon</button>` : ""}
-            ${editable ? `<button type="button" class="asc-btn asc-btn-secondary" data-cy-save>Enregistrer le brouillon</button><button type="button" class="asc-btn asc-btn-primary" data-cy-propose>Proposer à ${esc(name)}</button>` : ""}</div>`;
-        s.body._rows = ed;
+    function bilanCoach(premier) {
+      let bilan = premier;
+      const d = C.feuille({ titre: T("bilanDe", { nom: premier.plan?.title || "" }), large: true, contenu: '<div class="co-suite" data-cy-corps></div>' });
+      if (!d) return;
+      const corps = d.querySelector("[data-cy-corps]");
+      P.brancherChoix(d, { choisir: C.choisir, suivre: C.suivre });
+      function dessinerBilan() {
+        const h = CY().head(bilan, "coach"), b = bilan.draft || {}, pub = bilan.published, propose = bilan.state === "proposed", peut = !propose && bilan.can_act;
+        corps.innerHTML = `<div class="co-bloc"><p>${P.etat(h.stateLabel, "", { "data-cy-state": true })}</p>${P.phrase(P.majuscule(h.dates))}${h.returned ? `<p class="t-texte" data-cy-returned>${ecrire(h.returned)}</p>` : ""}</div>
+          ${bilan.hosted === "none" ? "" : `<section class="co-suite" data-cy-hosted="${esc(bilan.hosted)}"><div class="co-bloc">${titre([h.hostedLabel, h.versionText].filter(Boolean).join(", "))}${P.phrase(h.hostedText)}${h.next ? P.phrase(h.next, { "data-cy-next-plan": true }) : ""}
+            ${pub ? `${P.boutons(!bilan.next_plan && P.petit(T("suivant"), { "data-cy-next": true }), h.exportAllowed && P.petit(T("fichier"), { "data-cy-export": true }, "texte"), bilan.state !== "published" && P.petit(T("lireValidee"), { "data-cy-read": true }, "texte"))}${P.phrase(h.exportAllowed ? CY().EXPORT_NOTICE.coach : T("sansFichier", { nom }), { "data-cy-export-notice": true })}` : ""}</div>${pub && bilan.state === "published" ? validee(pub, false) : ""}</section>`}
+          <div class="co-bloc">${titre(propose ? T("proposeA", { nom }) : T("brouillon"))}${P.phrase(T(propose ? "proposeAide" : "brouillonAide", { nom }))}</div>
+          ${chiffres(CY().totals(b.totals, b.sessions))}${seances(b.sessions)}${peut ? editeur(b) : `${constats(b.observations, b.sessions)}${decisions(b.decisions)}`}
+          <div class="co-forme">${alerte}${peut ? `${UI.bouton({ libelle: T("proposer", { nom }), attrs: { "data-cy-propose": true } })}${UI.bouton({ libelle: T("enregistrer"), genre: "texte", attrs: { "data-cy-save": true } })}` : ""}${propose && bilan.can_act ? UI.bouton({ libelle: T("reprendre"), genre: "second", attrs: { "data-cy-recall": true } }) : ""}</div>`;
       }
-      // What was last saved: proposing again after a lost answer must not save a report the server already holds as proposed.
-      let saved = null;
-      const save = async () => {
-        const content = collect(s.body), key = JSON.stringify(content);
-        if (key === saved) return;
-        report = (await call(ctx, "save", { id: report.id, revision: report.revision, ...content })).report;
-        saved = key;
+      // Ce qui a été enregistré en dernier : proposer à nouveau après une réponse perdue n'enregistre pas une seconde fois.
+      let garde = null;
+      const enregistrer = async (j) => {
+        const contenu = ecrits(d), cle = JSON.stringify(contenu);
+        if (cle === garde) return;
+        bilan = (await appeler("save", { id: bilan.id, revision: bilan.revision, ...contenu }, j)).report;
+        garde = cle;
       };
-      s.body.addEventListener("change", (e) => { if (e.target.name === "kind") e.target.closest("[data-cy-dec]").querySelector("[data-cy-sport]").hidden = e.target.value !== "session"; });
-      s.body.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b || !s.body.contains(b)) return;
-        if (b.hasAttribute("data-cy-close")) return s.d.close();
-        if (b.hasAttribute("data-cy-remove")) return b.closest("fieldset").remove();
-        if (b.dataset.cyAdd) {
-          const rows = s.body.querySelector(b.dataset.cyAdd === "obs" ? "[data-cy-obs-rows]" : "[data-cy-dec-rows]");
-          if (rows.children.length >= (b.dataset.cyAdd === "obs" ? 8 : 5)) return;
-          rows.insertAdjacentHTML("beforeend", b.dataset.cyAdd === "obs" ? s.body._rows.obsRow({}) : s.body._rows.decRow({}));
-          return rows.lastElementChild.querySelector("[name=text]").focus();
+      const manque = () => { const x = [...d.querySelectorAll("[data-cy-editor] [required]")].find((c) => !c.value.trim()); if (x) { d.querySelector("[data-erreur]").textContent = UI.insecables(x.dataset.vide); x.focus(); } return Boolean(x); };
+      d.addEventListener("change", (e) => { if (e.target.name === "kind") e.target.closest("[data-cy-dec]").querySelector("[data-cy-sport]").hidden = e.target.value !== "session"; });
+      d.addEventListener("click", async (e) => {
+        const b = e.target instanceof Element ? e.target.closest("button") : null, dit = b?.dataset;
+        if (!b || C.occupe()) return;
+        if (dit.cySources) return ouvrirSources(b);
+        if (b.hasAttribute("data-cy-pick-sources")) return choisirSources(b, bilan.draft?.sessions);
+        if (b.hasAttribute("data-cy-read")) return void C.feuille({ titre: T("versionValidee"), large: true, contenu: validee(bilan.published, false) })?.addEventListener("click", (x) => { const s = x.target instanceof Element ? x.target.closest("[data-cy-sources]") : null; if (s) ouvrirSources(s); });
+        if (b.hasAttribute("data-cy-remove")) { const f = b.closest("fieldset"), suite = f.parentElement.nextElementSibling; f.remove(); return suite?.focus(); }
+        if (dit.cyAdd) {
+          const constat = dit.cyAdd === "obs", rangs = d.querySelector(constat ? "[data-cy-obs-rows]" : "[data-cy-dec-rows]");
+          if (rangs.children.length >= (constat ? 8 : 5)) return void UI.message({ texte: T(constat ? "tropConstats" : "tropDecisions") });
+          rangs.insertAdjacentHTML("beforeend", constat ? constatEcrit({}) : decisionEcrite({}));
+          return rangs.lastElementChild.querySelector("[name=text]").focus();
         }
-        if (b.hasAttribute("data-cy-save")) return s.run(async () => { await save(); render(); toast({ type: "ok", title: "Brouillon enregistré", message: `Rien n’est visible pour ${name}.` }); load(); });
-        if (b.hasAttribute("data-cy-propose")) return s.run(async () => {
-          await save();
-          // Retrying after a lost answer proposes the same revision: the server answers « already ».
-          const r = await call(ctx, "propose", { id: report.id, revision: report.revision });
-          report = r.report; render();
-          toast({ type: "ok", title: r.already ? "Déjà proposé" : "Bilan proposé", message: `${name} choisit ce qui est partagé et valide.` });
-          changed();
-        });
-        if (b.hasAttribute("data-cy-recall")) return s.run(async () => { report = (await call(ctx, "recall", { id: report.id, revision: report.revision })).report; saved = null; render(); changed(); });
-        if (b.hasAttribute("data-cy-export")) return s.run(async () => {
-          const x = await call(ctx, "export", { id: report.id });
-          download(CY().exportFile(x));
-          toast({ type: "ok", title: "Fichier téléchargé", message: "C’est une copie à la date d’aujourd’hui : elle ne suit pas les retraits faits ensuite en ligne." });
-        });
-        if (b.hasAttribute("data-cy-next")) { s.d.close(); return nextSheet(report); }
+        if (b.hasAttribute("data-cy-save")) { if (manque()) return; if ((await agir(b, enregistrer)).ok) { dessinerBilan(); UI.message({ texte: T("enregistre") }); lire(); } return; }
+        if (b.hasAttribute("data-cy-propose")) {
+          if (manque()) return;
+          // Un nouvel essai après une réponse perdue propose la même révision : le serveur répond « déjà ».
+          const { ok, valeur: r } = await agir(b, async (j) => { await enregistrer(j); return appeler("propose", { id: bilan.id, revision: bilan.revision }, j); });
+          if (!ok) return;
+          bilan = r.report;
+          dessinerBilan();
+          UI.message({ texte: r.already ? T("dejaPropose") : T("propose", { nom }) });
+          return change();
+        }
+        if (b.hasAttribute("data-cy-recall")) { const { ok, valeur: r } = await agir(b, (j) => appeler("recall", { id: bilan.id, revision: bilan.revision }, j)); if (ok) { bilan = r.report; garde = null; dessinerBilan(); change(); } return; }
+        if (b.hasAttribute("data-cy-export")) { const { ok, valeur: x } = await agir(b, (j) => appeler("export", { id: bilan.id }, j)); if (ok) { telecharger(CY().exportFile(x)); UI.message({ texte: T("telecharge") }); } return; }
+        if (b.hasAttribute("data-cy-next")) { d.close(); suivant(bilan); }
       });
-      render();
+      dessinerBilan();
     }
-    function nextSheet(report) {
-      const mondays = (window.TitanCoachProgram?.mondays?.(isoDay(), 9) || []).slice(1);
-      const approved = (report.published?.decisions || []).map((x) => CY().decision(x)).filter((x) => x.approved);
-      const s = openSheet(ctx, { title: "Préparer le cycle suivant", eyebrow: report.plan?.title || "" });
-      s.body.innerHTML = `<p class="asc-small">Un brouillon de programme est créé pour ${esc(name)} à partir de ce cycle. Il reprend <strong>seulement</strong> ce que ${esc(name)} a approuvé, et garde d’où cela vient.</p>
-        ${approved.length ? `<ul class="co-cy-list" data-cy-approved>${approved.map((x) => `<li><span class="asc-small asc-muted">${esc(x.kindLabel)}</span><br>${esc(x.text)}</li>`).join("")}</ul>` : `<p class="asc-small asc-muted" data-cy-approved>Aucune décision approuvée : le brouillon n’aura pas d’objectif repris.</p>`}
-        <label class="asc-field"><span>Premier lundi du cycle</span><select name="start">${mondays.map((m) => `<option value="${m}">${esc(FU().day(m))}</option>`).join("")}</select></label>
-        ${statusHtml}<div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cy-close>Annuler</button><button type="button" class="asc-btn asc-btn-primary" data-cy-next-go>Créer le brouillon</button></div>`;
-      s.body.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (b?.hasAttribute("data-cy-close")) return s.d.close();
-        if (b?.hasAttribute("data-cy-next-go")) return s.run(async () => {
-          const r = await call(ctx, "next", { id: report.id, start_date: s.body.querySelector("[name=start]").value });
-          s.d.close();
-          toast({ type: "ok", title: r.already ? "Brouillon déjà créé" : "Brouillon du cycle suivant créé", message: "Tu le retrouves dans les programmes : adapte-le puis envoie-le." });
-          changed(); ctx.onPlans?.();
-        });
+    function suivant(bilan) {
+      const dates = (root.TitanCoachProgram?.mondays?.(C.borne(), 9) || []).slice(1), oui = (bilan.published?.decisions || []).map((x) => CY().decision(x)).filter((x) => x.approved);
+      let r = null;
+      C.formulaire({
+        titre: T("suivant"), oui: UI.texte("coach.programmes.creer"), relit: false,
+        corps: `${P.phrase(T("suivantAide", { nom }))}${oui.length ? P.valeurs(oui.map((x) => [x.kindLabel, x.text]), { "data-cy-approved": true }) : P.phrase(T("aucunAccord"), { "data-cy-approved": true })}${P.selecteur({ nom: "start", libelle: UI.texte("coach.programmes.debut"), valeur: dates[0], options: P.lundis(dates) })}`,
+        envoyer: async (f, _d, j) => { r = await appeler("next", { id: bilan.id, start_date: String(f.get("start")) }, j); },
+        apres: () => { UI.message({ texte: T(r?.already ? "brouillonDeja" : "brouillonCree") }); change(); ctx.onPlans?.(); },
       });
     }
 
-    /* ----- Athlete: what the coach sees, and the dedicated validation ----- */
-    function athleteSheet(first) {
-      const s = openSheet(ctx, { title: `Bilan · ${first.plan?.title || ""}` });
-      let report = first, validating = first.state === "proposed" && first.can_act, choice = null, op = null;
-      function validationHtml() {
-        const p = report.proposal, sess = (p.sessions || []);
-        choice = choice || CY().choices(p);
+    /* ----- Le sportif : ce que son coach verra, puis ce qu'il voit ----- */
+    function bilanSportif(premier) {
+      let bilan = premier, valide = premier.state === "proposed" && premier.can_act, choix = null, op = null;
+      const d = C.feuille({ titre: T("bilanDe", { nom: premier.plan?.title || "" }), large: true, contenu: '<div class="co-suite" data-cy-corps></div>' });
+      if (!d) return;
+      const corps = d.querySelector("[data-cy-corps]");
+      P.brancherChoix(d, { choisir: C.choisir, suivre: C.suivre });
+      function aValider() {
+        const p = bilan.proposal, s = p.sessions || [];
+        choix = choix || CY().choices(p);
         op = op || CY().opId();
-        const dec = (p.decisions || []).map((x) => CY().decision(x));
-        return `<div class="asc-stack" data-cy-validate>
-          ${report.state === "proposed" ? "" : `<p class="asc-note">${icon("info")}<span>Tu modifies ce que tu partages : valider publie une nouvelle version, l’ancienne n’est plus lisible par ton coach.</span></p>`}
-          ${contentHtml(p.observations, [], sess, "cy-v")}
-          <fieldset class="co-fb-next" data-cy-answers><legend>Décisions proposées par ton coach</legend>${dec.length ? dec.map((x) => `<div class="co-cy-pick" data-cy-decision="${esc(x.key)}"><p><span class="asc-small asc-muted">${esc(x.kindLabel)}${x.sport ? ` · ${esc(x.sport)}` : ""}</span><br>${esc(x.text)}</p>
-            <div class="asc-row-flex" role="radiogroup" aria-label="${esc(x.text)}"><label class="auth-check"><input type="radio" name="d-${esc(x.key)}" value="approve"><span>J’approuve</span></label><label class="auth-check"><input type="radio" name="d-${esc(x.key)}" value="decline"><span>Je ne retiens pas</span></label></div></div>`).join("") : `<p class="asc-small asc-muted">Aucune décision proposée.</p>`}
-            <p class="asc-small asc-faint">Seules les décisions que tu approuves seront reprises dans ton prochain cycle.</p></fieldset>
-          <fieldset class="co-fb-next" data-cy-share><legend>Ce que je partage dans ce bilan</legend>
-            <p class="asc-small asc-muted">Tes notes et tes check-ins ne sont jamais ajoutés d’office : coche ceux que tu veux partager.</p>
-            ${sessionsHtml(sess, "cy-v", (v, raw) => raw.measure ? `<div class="co-cy-picks"><label class="auth-check"><input type="checkbox" data-cy-pick="measures" value="${esc(v.key)}"${choice.measures[v.key] ? " checked" : ""}><span>Partager la mesure (${esc(v.measure)})</span></label>
-              ${raw.note ? `<label class="auth-check"><input type="checkbox" data-cy-pick="notes" value="${esc(v.key)}"${choice.notes[v.key] ? " checked" : ""}${choice.measures[v.key] ? "" : " disabled"}><span>Partager aussi ma note : « ${esc(raw.note)} »</span></label>` : ""}</div>` : "")}
-            ${(p.checkins || []).length ? `<h3 class="asc-h3">Mes check-ins de ces semaines</h3><div class="co-cy-picks">${p.checkins.map((c) => CY().checkin(c)).map((c) => `<label class="auth-check"><input type="checkbox" data-cy-pick="checkins" value="${esc(c.week)}"${choice.checkins[c.week] ? " checked" : ""}><span>${esc(c.label)} · ${esc(c.scores)}${c.note ? ` · « ${esc(c.note)} »` : ""}</span></label>`).join("")}</div>` : ""}
-            <p class="asc-small" data-cy-share-summary aria-live="polite">${esc(CY().shareSummary(p, choice))}</p></fieldset>
-          <fieldset class="co-fb-next"><legend>Fichier</legend><label class="auth-check"><input type="checkbox" name="allow_export"${report.allow_export ? " checked" : ""}><span>Autoriser ${esc(name)} à télécharger un fichier de cette version</span></label>
-            <p class="asc-small asc-muted" data-cy-share-notice>${esc(CY().SHARE_NOTICE)}</p></fieldset>
-          <label class="asc-field"><span>Mon mot sur ce cycle (facultatif, partagé avec le bilan)</span><input class="asc-input" name="note" maxlength="300"></label>
-          <fieldset class="co-fb-next"><legend>Ce que ton coach verra est-il clair pour toi ? (facultatif)</legend><div class="asc-row-flex" role="radiogroup"><label class="auth-check"><input type="radio" name="understood" value="clear"><span>Oui, c’est clair</span></label><label class="auth-check"><input type="radio" name="understood" value="unsure"><span>Pas tout à fait</span></label></div></fieldset>
-          ${statusHtml}
-          <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cy-close>Fermer</button>
-            ${report.state === "proposed" ? `<button type="button" class="asc-btn asc-btn-secondary" data-cy-return>Renvoyer à ${esc(name)}</button>` : `<button type="button" class="asc-btn asc-btn-secondary" data-cy-back>Revenir à ma version</button>`}
-            <button type="button" class="asc-btn asc-btn-primary" data-cy-validate-go>Valider et publier</button></div></div>`;
+        const pris = (genre, cle, libelle, detail, plus = {}) => UI.interrupteur({ libelle, detail, coche: Boolean(choix[genre][cle]), attrs: { "data-cy-pick": genre, value: cle }, ...plus });
+        return `<div class="co-suite" data-cy-validate>${bilan.state === "proposed" ? "" : P.phrase(T("nouvelleVersion"))}${constats(p.observations, s)}
+          ${bloc(T("aDecider"), `${P.phrase(T("aDeciderAide"))}<div class="co-rangs" data-cy-answers>${(p.decisions || []).map((x) => CY().decision(x)).map((x) => `<div data-cy-decision="${esc(x.key)}">${P.reponse({ nom: `d-${x.key}`, libelle: x.text, detail: [x.kindLabel, x.sport].filter(Boolean).join(", "), options: [{ id: "approve", libelle: T("approuver") }, { id: "decline", libelle: T("refuser") }] })}</div>`).join("") || P.phrase(T("aucuneDecision"))}</div>`)}
+          <div class="co-suite" data-cy-share>${bloc(T("jePartage"), P.phrase(T("jePartageAide")))}
+            ${seances(s, (v, brut) => (brut.measure ? `<div>${pris("measures", v.key, T("partagerMesure"), v.measure)}${brut.note ? pris("notes", v.key, T("partagerNote"), brut.note, { inactif: !choix.measures[v.key] }) : ""}</div>` : ""))}
+            ${(p.checkins || []).length ? bloc(T("mesPoints"), `<div>${p.checkins.map((c) => CY().checkin(c)).map((c) => pris("checkins", c.week, c.label, [c.scores.replaceAll(" · ", ", "), c.note].filter(Boolean).join(". "))).join("")}</div>`) : ""}
+            <p class="t-texte" data-cy-share-summary aria-live="polite">${ecrire(CY().shareSummary(p, choix))}</p></div>
+          <div class="co-forme">${UI.interrupteur({ libelle: T("autoriserFichier", { nom }), coche: Boolean(bilan.allow_export), attrs: { name: "allow_export" } })}${P.phrase(CY().SHARE_NOTICE, { "data-cy-share-notice": true })}
+            ${P.champ({ id: "cy-mot", nom: "note", libelle: T("monMot"), max: 300 })}${P.reponse({ nom: "understood", libelle: T("clair"), options: [{ id: "clear", libelle: T("ouiClair") }, { id: "unsure", libelle: T("pasClair") }] })}
+            ${alerte}${UI.bouton({ libelle: T("valider"), attrs: { "data-cy-validate-go": true } })}${bilan.state === "proposed" ? UI.bouton({ libelle: T("renvoyer", { nom }), genre: "texte", attrs: { "data-cy-return": true } }) : UI.bouton({ libelle: T("revenir"), genre: "texte", attrs: { "data-cy-back": true } })}</div></div>`;
       }
-      function readHtml() {
-        const h = CY().head(report, "athlete"), pub = report.published;
-        const ask = report.proposal && report.can_act && (report.state === "proposed" || ["withdrawn", "revalidate"].includes(report.hosted));
-        return `<div class="asc-between"><span class="asc-chip" data-cy-state>${esc(h.hostedLabel || h.stateLabel)}</span><span class="asc-small asc-muted">${esc(h.dates)}</span></div>
-          ${h.link ? `<p class="asc-small" data-cy-readonly>${icon("info")} ${esc(h.link)}</p>` : ""}
-          ${report.hosted !== "none" ? `<p class="asc-small" data-cy-hosted-text>${esc(h.versionText)}${h.versionText ? " · " : ""}${esc(h.hostedText)}</p>` : ""}
-          ${h.next ? `<p class="asc-small" data-cy-next-plan>${esc(h.next)}</p>` : ""}
-          ${pub ? `<section aria-labelledby="cy-seen"><h3 class="asc-h3" id="cy-seen">${report.hosted === "online" ? "Ce que mon coach voit" : "La version que j’ai validée"}</h3>
-            <p class="asc-small asc-muted">${report.hosted === "online" ? "Exactement ce que ton coach lit, ni plus ni moins. « Retirer » enlève l’élément de la version en ligne et des prochains fichiers." : "Ton coach ne lit pas cette version en ce moment."}</p>${publishedHtml(pub, "cy-pub", true)}</section>
-            <section><h3 class="asc-h3">Fichiers</h3><p class="asc-small asc-muted" data-cy-share-notice>${esc(CY().SHARE_NOTICE)}</p>
-              ${(report.exports || []).length ? `<ul class="co-history" data-cy-exports>${report.exports.map((x) => `<li data-role="${esc(x.role)}">${esc(CY().exportLine(x))}</li>`).join("")}</ul>` : `<p class="asc-small asc-muted" data-cy-exports>Aucun fichier téléchargé.</p>`}</section>
-            <section><h3 class="asc-h3">Versions</h3><ol class="co-history" data-cy-versions>${(report.versions || []).map((v) => `<li>${esc(CY().versionLine(v))}</li>`).join("")}</ol></section>` : ""}
-          ${statusHtml}
-          <div class="asc-confirm-actions"><button type="button" class="asc-btn asc-btn-secondary" data-cy-close>Fermer</button>
-            ${pub ? `<button type="button" class="asc-btn asc-btn-secondary" data-cy-export>${icon("download")} Télécharger mon fichier</button>` : ""}
-            ${pub && report.hosted === "online" ? `<button type="button" class="asc-btn asc-btn-secondary" data-cy-withdraw>Retirer l’accès de mon coach</button>` : ""}
-            ${report.proposal && report.can_act ? `<button type="button" class="asc-btn ${ask ? "asc-btn-primary" : "asc-btn-secondary"}" data-cy-revalidate>${report.state === "proposed" ? "Relire et valider" : ask ? "Valider à nouveau" : "Modifier ce que je partage"}</button>` : ""}</div>`;
+      function aLire() {
+        const h = CY().head(bilan, "athlete"), pub = bilan.published, enLigne = bilan.hosted === "online", peut = Boolean(bilan.proposal && bilan.can_act), refaire = peut && (bilan.state === "proposed" || ["withdrawn", "revalidate"].includes(bilan.hosted));
+        return `<div class="co-bloc"><p>${P.etat(h.hostedLabel || h.stateLabel, "", { "data-cy-state": true })}</p>${P.phrase(P.majuscule(h.dates))}${h.link ? P.phrase(h.link, { "data-cy-readonly": true }) : ""}${bilan.hosted === "none" ? "" : `<p class="t-texte" data-cy-hosted-text>${ecrire([h.versionText, h.hostedText].filter(Boolean).join(". "))}</p>`}${h.next ? P.phrase(h.next, { "data-cy-next-plan": true }) : ""}</div>
+          <div class="co-forme">${alerte}${peut ? UI.bouton({ libelle: T(bilan.state === "proposed" ? "relire" : refaire ? "revalider" : "changerPartage"), genre: refaire ? "principal" : "second", attrs: { "data-cy-revalidate": true } }) : ""}
+            ${pub ? P.boutons(P.petit(T("monFichier"), { "data-cy-export": true }, "texte"), enLigne && P.petit(T("retirerAcces"), { "data-cy-withdraw": true }, "texte")) : ""}</div>
+          ${pub ? `${bloc(T(enLigne ? "ceQuIlVoit" : "maVersion"), P.phrase(T(enLigne ? "ceQuIlVoitAide" : "maVersionAide")))}${validee(pub, true)}
+            ${bloc(T("fichiers"), `${P.phrase(CY().SHARE_NOTICE, { "data-cy-share-notice": true })}${(bilan.exports || []).length ? `<ul class="cm-lignes" data-cy-exports>${bilan.exports.map((x) => `<li class="t-texte" data-role="${esc(x.role)}">${ecrire(CY().exportLine(x))}</li>`).join("")}</ul>` : P.phrase(T("aucunFichier"), { "data-cy-exports": true })}`)}
+            ${bloc(T("versions"), `<ol class="cm-lignes" data-cy-versions>${(bilan.versions || []).map((v) => `<li class="t-texte">${ecrire(CY().versionLine(v))}</li>`).join("")}</ol>`)}` : ""}`;
       }
-      const render = () => { s.body.innerHTML = validating && report.proposal ? validationHtml() : readHtml(); };
-      const refresh = async () => { report = await call(ctx, "report", { id: report.id }); };
-      s.body.addEventListener("change", (e) => {
-        const kind = e.target.dataset?.cyPick;
-        if (!kind || !choice) return;
-        choice[kind][e.target.value] = e.target.checked;
-        if (kind === "measures") {
-          const note = s.body.querySelector(`[data-cy-pick="notes"][value="${CSS.escape(e.target.value)}"]`);
-          if (note) { note.disabled = !e.target.checked; if (!e.target.checked) { note.checked = false; choice.notes[e.target.value] = false; } }
+      const dessinerBilan = () => { corps.innerHTML = valide && bilan.proposal ? aValider() : aLire(); };
+      const autrement = (v) => { valide = v; choix = op = null; dessinerBilan(); d.querySelector("h2").focus(); d.querySelector(".feuille-corps").scrollTop = 0; };
+      const relire = async (j) => { bilan = await appeler("report", { id: bilan.id }, j); };
+      d.addEventListener("change", (e) => {
+        const genre = e.target.dataset?.cyPick, cle = e.target.value;
+        if (!genre || !choix) return;
+        choix[genre][cle] = e.target.checked;
+        if (genre === "measures") {
+          // Une note ne part jamais sans la mesure de sa séance.
+          const n = d.querySelector(`[data-cy-pick="notes"][value="${CSS.escape(cle)}"]`);
+          if (n) { n.disabled = !e.target.checked; if (!e.target.checked) { n.checked = false; choix.notes[cle] = false; } }
         }
-        s.body.querySelector("[data-cy-share-summary]").textContent = CY().shareSummary(report.proposal, choice);
+        d.querySelector("[data-cy-share-summary]").textContent = UI.insecables(CY().shareSummary(bilan.proposal, choix));
       });
-      s.body.addEventListener("click", (e) => {
-        const b = e.target.closest("button");
-        if (!b || !s.body.contains(b)) return;
-        if (b.hasAttribute("data-cy-close")) return s.d.close();
-        if (b.hasAttribute("data-cy-revalidate")) { validating = true; choice = null; op = null; return render(); }
-        if (b.hasAttribute("data-cy-back")) { validating = false; return render(); }
-        if (b.hasAttribute("data-cy-validate-go")) return s.run(async () => {
-          const decisions = {};
-          for (const el of s.body.querySelectorAll("[data-cy-answers] input[type=radio]:checked")) decisions[el.name.slice(2)] = el.value;
-          // The op_id belongs to this reading: a retry after a lost answer replays the same validation and creates no second version.
-          const r = await call(ctx, "validate", { id: report.id, ...CY().validation(report.proposal, choice, { opId: op, decisions, allowExport: s.body.querySelector("[name=allow_export]").checked,
-            note: s.body.querySelector("[name=note]").value, understood: s.body.querySelector("[name=understood]:checked")?.value }) });
-          report = r.report; validating = false; choice = null; op = null; render();
-          toast({ type: "ok", title: r.already ? "Déjà validé" : `Bilan publié · version ${r.version}`, message: "Ton coach lit cette version. Tu peux en retirer un élément ou l’accès à tout moment." });
-          changed();
-        }).then(async () => {
-          // A stale reading (the coach or the journal changed meanwhile): read again, keep the sheet open on the fresh proposal.
-          if (validating && /changé depuis ta lecture/.test(s.body.querySelector("[data-cy-error]")?.textContent || "")) { try { await refresh(); choice = null; op = null; const msg = CY().message("COACH_CONFLICT"); render(); s.body.querySelector("[data-cy-error]").textContent = msg; } catch { /* the sheet keeps its message */ } }
-        });
-        if (b.hasAttribute("data-cy-return")) return window.titanShell.confirm({ title: `Renvoyer ce bilan à ${name} ?`, message: "Rien n’est publié. Ton coach le reprend en brouillon ; tu pourras le valider quand il te le proposera à nouveau.", confirmLabel: "Renvoyer",
-          action: async () => { try { await call(ctx, "return", { id: report.id, note: s.body.querySelector("[name=note]")?.value || "" }); s.d.close(); changed(); } catch (x) { if (x.message !== "STALE") throw new Error(human(x)); } } });
+      d.addEventListener("click", async (e) => {
+        const b = e.target instanceof Element ? e.target.closest("button") : null;
+        if (!b || C.occupe()) return;
+        if (b.dataset.cySources) return ouvrirSources(b);
+        if (b.hasAttribute("data-cy-revalidate")) return autrement(true);
+        if (b.hasAttribute("data-cy-back")) return autrement(false);
+        if (b.hasAttribute("data-cy-validate-go")) {
+          const reponses = {};
+          for (const x of d.querySelectorAll("[data-cy-answers] input[type=hidden]")) if (x.value) reponses[x.name.slice(2)] = x.value;
+          // L'identifiant appartient à cette lecture : un nouvel essai rejoue la même validation, sans seconde version.
+          const donnees = { id: bilan.id, ...CY().validation(bilan.proposal, choix, { opId: op, decisions: reponses, allowExport: d.querySelector("[name=allow_export]").checked, note: d.querySelector("[name=note]").value, understood: d.querySelector("[name=understood]").value }) };
+          let perimee = false;
+          const { ok, valeur: r } = await agir(b, (j) => appeler("validate", donnees, j).catch(async (x) => {
+            // Le coach ou le journal a changé depuis la lecture : on relit, la feuille reste ouverte sur la nouvelle proposition.
+            if (x.message === "COACH_CONFLICT") { await relire(j).then(() => { perimee = true; }, () => {}); }
+            throw x;
+          }));
+          if (perimee) { choix = op = null; dessinerBilan(); const x = d.querySelector("[data-erreur]"); x.textContent = UI.insecables(CY().message("COACH_CONFLICT")); x.focus(); return; }
+          if (!ok) return;
+          bilan = r.report;
+          autrement(false);
+          UI.message({ texte: r.already ? T("dejaValide") : T("publie", { n: r.version }) });
+          return change();
+        }
+        if (b.hasAttribute("data-cy-return")) {
+          const mot = d.querySelector("[name=note]")?.value || "";
+          if ((await C.confirmer({ titre: T("renvoyerTitre", { nom }), phrase: T("renvoyerPhrase"), oui: T("renvoyerOui") }, (j) => appeler("return", { id: bilan.id, note: mot }, j), { relit: false })).ok) { if (d.open) d.close(); change(); }
+          return;
+        }
         if (b.dataset.cyRetract) {
-          const kind = b.dataset.cyRetract, key = b.dataset.key;
-          return s.run(async () => {
-            report = (await call(ctx, "retract", { id: report.id, items: [{ kind, key }] })).report; render();
-            toast({ type: "ok", title: "Retiré de la version en ligne", message: "Les prochains fichiers ne le contiendront pas. Un fichier déjà téléchargé ne peut pas être repris." });
-            changed();
-          });
+          const { ok, valeur: r } = await agir(b, (j) => appeler("retract", { id: bilan.id, items: [{ kind: b.dataset.cyRetract, key: b.dataset.key }] }, j));
+          if (!ok) return;
+          bilan = r.report;
+          dessinerBilan();
+          UI.message({ texte: T("retire") });
+          return change();
         }
-        if (b.hasAttribute("data-cy-withdraw")) return window.titanShell.confirm({ title: "Retirer l’accès de ton coach ?", message: `${name} ne lira plus cette version dans TITAN, même avec un lien direct. Tu la gardes, et tu peux en publier une nouvelle en validant à nouveau. Un fichier déjà téléchargé ne peut pas être repris.`, confirmLabel: "Retirer l’accès",
-          action: async () => { try { report = (await call(ctx, "withdraw", { id: report.id })).report; render(); changed(); } catch (x) { if (x.message !== "STALE") throw new Error(human(x)); } } });
-        if (b.hasAttribute("data-cy-export")) return s.run(async () => {
-          const x = await call(ctx, "export", { id: report.id });
-          download(CY().exportFile(x)); await refresh(); render();
-        });
+        if (b.hasAttribute("data-cy-withdraw")) {
+          const { ok, valeur: r } = await C.confirmer({ titre: T("retirerAccesTitre"), phrase: T("retirerAccesPhrase", { nom }), oui: T("retirerAccesOui") }, (j) => appeler("withdraw", { id: bilan.id }, j), { relit: false });
+          if (ok) { bilan = r.report; dessinerBilan(); change(); }
+          return;
+        }
+        if (b.hasAttribute("data-cy-export")) {
+          const { ok, valeur: x } = await agir(b, async (j) => { const y = await appeler("export", { id: bilan.id }, j); await relire(j).catch(() => {}); return y; });
+          if (ok) { telecharger(CY().exportFile(x)); dessinerBilan(); }
+        }
       });
-      render();
+      dessinerBilan();
     }
 
-    async function open(id) {
-      try {
-        const report = await call(ctx, "report", { id });
-        (coach ? coachSheet : athleteSheet)(report);
-      } catch (e) { if (e.message !== "STALE") { state.error = human(e); draw(); } }
-    }
-    slot.addEventListener("click", async (e) => {
-      const b = e.target.closest("button");
-      if (!b || !slot.contains(b) || !ctx.ok()) return;
-      if (b.dataset.cyOpen) return open(b.dataset.cyOpen);
-      if (b.dataset.cyStart) {
-        b.disabled = true;
-        try { const r = await call(ctx, "start", { plan_id: b.dataset.cyStart }); await load(); coachSheet(r.report); }
-        catch (x) { if (x.message !== "STALE") { state.error = human(x); draw(); } }
-      }
+    place.addEventListener("click", async (e) => {
+      const b = e.target instanceof Element ? e.target.closest("button") : null;
+      if (!b || !ctx.ok() || C.occupe()) return;
+      if (b.hasAttribute("data-cy-relire")) { erreur = ""; dessiner(); return void lire(); }
+      if (b.dataset.cyOpen) { const { ok, valeur: r } = await agir(b, (j) => appeler("report", { id: b.dataset.cyOpen }, j)); if (ok && r) (coach ? bilanCoach : bilanSportif)(r); return; }
+      if (b.dataset.cyStart) { const { ok, valeur: r } = await agir(b, (j) => appeler("start", { plan_id: b.dataset.cyStart }, j)); if (ok && r?.report) { lire(); bilanCoach(r.report); } }
     });
-    draw();
-    load();
-    return { reload: load, close: () => { for (const d of ctx.sheets) if (d.open) d.close(); } };
+    dessiner();
+    lire();
+    return { reload: lire };
   }
 
-  window.TitanCoachCycles = { mount };
-})();
+  root.TitanCoachCycles = { mount };
+})(window);
