@@ -86,6 +86,9 @@ export const MODULES = [
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/app/aventure-carte.js",
+  "js/core/atlas-moteur.js",
+  "js/core/atlas-aube.js",
+  "js/core/atlas-partie.js",
   "js/app/coach-tableau.js",
   "js/app/coach-apres.js",
 ];

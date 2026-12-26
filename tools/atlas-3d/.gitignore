@@ -1,0 +1,8 @@
+# Tout se recalcule : seuls les scripts et le tracé de la région sont gardés.
+__pycache__/
+donnees/*.npz
+donnees/*.png
+donnees/proj.json
+travail/
+out/
+prototype/

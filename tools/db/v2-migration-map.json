@@ -228,6 +228,16 @@
       ]
     },
     {
+      "name": "v2-17",
+      "applied": null,
+      "title": "L'Atlas des passeurs, première région (mission N5)",
+      "requires": "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+      "out": "supabase/release-v2-17",
+      "versions": [
+        "20270105010100"
+      ]
+    },
+    {
       "name": "v2-18",
       "applied": null,
       "title": "Le résumé horaire surveille les achats (mission F1)",
@@ -1361,6 +1371,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "N5",
+      "bundle": "v2-17",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105010100_atlas.sql",
+        "version": "20270105010100",
+        "package": "supabase/release-v2-17",
+        "present": true,
+        "sha256": "2e3ab6bcf0742d809da5185cfccbbf19d9fc1bc41f56244f78613ca5698c7e73"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed.",
       "edit": null
     },
     {

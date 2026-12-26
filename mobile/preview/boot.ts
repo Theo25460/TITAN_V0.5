@@ -36,6 +36,9 @@ if (keyboard > 0) {
   });
 }
 
+/* react-native-web always answers that a screen reader is on; the preview is the screen of a person who sees it. */
+AccessibilityInfo.isScreenReaderEnabled = async () => false;
+
 /* react-native-web has no such reading: a message then stays its own time. */
 const reader = AccessibilityInfo as unknown as { getRecommendedTimeoutMillis?: (ms: number) => Promise<number> };
 reader.getRecommendedTimeoutMillis ??= async (ms) => ms;
