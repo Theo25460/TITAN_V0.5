@@ -151,6 +151,6 @@ test("l'inscription refuse de partir sans âge, et l'écrit avec les conditions 
   const champ = lire("login.html").match(/<template id="age-champ">([\s\S]*?)<\/template>/)[1];
   assert.deepEqual([...champ.matchAll(/value="([^"]+)"/g)].map((m) => m[1]), [...A.TRANCHES]);
   assert.doesNotMatch(champ, /checked/, "aucune réponse n'est choisie d'avance");
-  assert.match(champ, new RegExp(`à partir de ${A.AGE_MIN} ans\\. Avant ${A.AGE_PUBLICITE} ans, demande l’accord d’un parent`));
+  assert.match(champ, new RegExp(`à partir de ${A.AGE_MIN} ans[\\s\\S]*Avant ${A.AGE_PUBLICITE} ans, demande l’accord d’un parent`));
   assert.match(auth, /ageObligatoire\(session\.user\)\) return demanderAge\(/, "le retour de Google pose la question");
 });

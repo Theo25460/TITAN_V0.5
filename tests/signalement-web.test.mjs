@@ -39,7 +39,7 @@ test("le même délai est annoncé partout : le site, l'application et la page d
   assert.match(c.signalement.phrase, /sous 24 heures/);
   assert.match(c.personneFeuille.signale, /sous 24 heures/);
   assert.ok((textes.match(/sous 24 heures/g) || []).length >= 6, "club, message de coach, personne et contenus");
-  assert.match(lire("mobile/src/i18n/messages/community.ts"), /L’équipe le lit sous 24 heures/);
+  assert.match(lire("mobile/src/i18n/messages/community.ts"), /Seule l’équipe TITAN lit ton signalement, sous 24 heures/);
   assert.match(lire("regles-communaute.html"), /sous 24 heures/);
   assert.doesNotMatch(lire("regles-communaute.html"), /nous ne garantissons pas de délai/);
 });
