@@ -456,7 +456,6 @@
     if (b.hasAttribute("data-forgot")) return forgot(b);
     if (b.hasAttribute("data-google")) return google(b);
     if (b.hasAttribute("data-guest")) return guest(b);
-    if (b.hasAttribute("data-age-plus-tard")) return void location.replace(suiteAge.suite());
     if (b.hasAttribute("data-sortir")) {
       await client()?.auth.signOut({ scope: "local" }).catch(() => {});
       return void location.replace("/login");
@@ -472,11 +471,10 @@
 
   /* R7 — la question de l'âge pour un compte déjà ouvert sans elle : le retour de Google, ou une inscription interrompue. */
   let suiteAge = null;
-  function demanderAge(user, suite, google = false) {
+  function demanderAge(suite, google = false) {
     suiteAge = { suite, google };
     $("#auth").innerHTML = `<form id="age-form" novalidate>${morceau("age-champ")}<p id="auth-validation-error" class="auth-msg" role="alert" aria-live="assertive"></p>${morceau("age-suite")}</form>`;
-    $("#auth-title").textContent = $("#age-form legend").textContent;
-    $("#age-form").querySelector(window.TitanAccords.ageObligatoire(user) ? "[data-libre]" : "[data-obligatoire]").remove();
+    $("#auth-title").textContent = $("#age-form legend").firstChild.textContent;
     $("#age-form input")?.focus();
   }
   async function envoyerAge(form) {
@@ -521,13 +519,13 @@
       const session = (await (await ready())?.auth.getSession())?.data?.session;
       if (session?.user && !refused && new URLSearchParams(location.search).get("via") === "google") {
         await inscritAvecGoogle(session);
-        // R7 : Google ne donne pas l'âge. Un compte neuf répond avant d'aller plus loin ; un compte plus ancien peut répondre plus tard.
-        if (window.TitanAccords.ageManque(session.user)) return demanderAge(session.user, () => avecSource(apresConnexion("/onboarding")), true);
+        // R7 : Google ne donne pas l'âge. Un compte neuf répond avant d'aller plus loin ; un compte plus ancien le dit dans Réglages.
+        if (window.TitanAccords.ageObligatoire(session.user)) return demanderAge(() => avecSource(apresConnexion("/onboarding")), true);
         location.replace(avecSource(apresConnexion("/onboarding")));
         return;
       }
       // Une page de l'application a vu un compte neuf sans âge (js/app/accords-compte.js) : elle envoie ici, puis on y retourne.
-      if (session?.user && window.TitanAccords.ageManque(session.user) && new URLSearchParams(location.search).has("age")) return demanderAge(session.user, () => nextUrl());
+      if (window.TitanAccords.ageObligatoire(session?.user)) return demanderAge(() => nextUrl());
       if (session?.user) {
         $("#auth").insertAdjacentHTML("afterbegin", `<p class="auth-note">Tu es déjà connecté. <a href="${esc(nextUrl())}">Continuer</a></p>`);
       }

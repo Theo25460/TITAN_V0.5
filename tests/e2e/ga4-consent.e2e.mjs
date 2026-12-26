@@ -199,7 +199,7 @@ test("a sign-up writes no audience choice: a yes given later, in the footer, hol
   const { page, context, google } = await visit("/login?mode=signup", { choice: "denied" });
   try {
     await page.evaluate(() => { window.initTitanSupabaseClient().auth.signUp = async () => ({ data: { user: { id: "private-fixture", identities: [{}] }, session: null }, error: null }); });
-    await page.locator("[name=email]").fill("synthetic@example.org"); await page.locator("[name=password]").fill("synthetic-password"); await page.locator("[name=terms]").check();
+    await page.locator("[name=email]").fill("synthetic@example.org"); await page.locator("[name=password]").fill("synthetic-password"); await page.locator("[name=age][value='15+']").check(); await page.locator("[name=terms]").check();
     await page.locator(".auth-submit").click();
     await page.locator(".auth-sent").waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem("titan_ga4_consent_v1")), "denied");

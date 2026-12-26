@@ -17,7 +17,7 @@ async function fixture({mode='coach',flag=true,width=360}={}){
  await page.evaluate(({A,mode,flag})=>{
   window.state.user.id=A;window.rpcCalls=[];
   const db={messages:[{id:'m1',body:'Bonjour depuis le coach',at:new Date().toISOString(),mine:mode==='coach',read:false},{id:'m2',body:'Reçu',at:new Date().toISOString(),mine:mode!=='coach',read:true}],checkins:[{week:new Date().toISOString().slice(0,10),scores:{fatigue:2,energy:4},note:'Ça va',shared:mode==='coach'}],templates:[{id:'t1',title:'Fractionné court',sport:'running',instructions:'8 x 1 min'}]};
-  window.titanClient={auth:{getSession:async()=>({data:{session:{user:{id:A},access_token:'fixture'}}})},rpc:async(fn,args)=>{window.rpcCalls.push({fn,args});
+  window.titanClient={auth:{getSession:async()=>({data:{session:{user:{id:A},access_token:'fixture'}}}),updateUser:async({data})=>{window.rpcCalls.push({fn:'updateUser',args:data});localStorage.setItem('titan_supabase_auth_v1',JSON.stringify({access_token:'synthetic.synthetic.synthetic',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,refresh_token:'synthetic',user:{id:A,user_metadata:data}}));return{data:{user:{user_metadata:data}}};}},rpc:async(fn,args)=>{window.rpcCalls.push({fn,args});
    if(fn==='titan_coach_messages_v1')return{data:{link:args.p_link,rows:db.messages,more:false}};
    if(fn==='titan_coach_checkins_v1')return{data:{role:mode,rows:db.checkins}};
    if(fn==='titan_coach_templates_v1')return{data:db.templates};
@@ -107,6 +107,10 @@ test('athlete: saves a private check-in, toggles sharing, sees no templates',asy
  const f=await fixture({mode:'athlete'}),{page}=f;try{
   await page.locator('[data-point]').click();
   const point=page.locator('dialog[open]').filter({has:page.locator('[data-ct-checkin]')});
+  // R7 : la première fois, l'accord sur les données de santé d'abord. Il s'écrit sur le compte avant que le point parte.
+  const accord=page.locator('dialog[open]').filter({hasText:'données de santé'});
+  await accord.waitFor();assert.equal(await point.count(),0);
+  await accord.getByRole('button',{name:'J’accepte'}).click();
   await point.waitFor();
   assert.equal(await page.locator('[data-ct-templates], [data-modeles], [data-ct-checkins]').count(),0);
   assert.equal(await point.locator('input[name="shared"]').isChecked(),false,'rien n\'est montré au coach sans un geste');
@@ -116,6 +120,7 @@ test('athlete: saves a private check-in, toggles sharing, sees no templates',asy
   await point.getByRole('button',{name:'Enregistrer'}).click();
   await page.waitForFunction(()=>window.rpcCalls.some(c=>c.fn==='titan_coach_checkin_v1'));
   const c=(await appels(page)).find(c=>c.fn==='titan_coach_checkin_v1');
+  assert.deepEqual((await appels(page)).map(c=>c.fn).filter(n=>/updateUser|checkin_v1/.test(n)),['updateUser','titan_coach_checkin_v1']);
   assert.equal(c.args.p_scores.sleep,3);assert.equal(c.args.p_shared,false);
   await fermees(page);
   await page.locator('[data-point]').click();

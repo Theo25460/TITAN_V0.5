@@ -25,16 +25,15 @@
         <div id="auth"></div>
         <!-- R7 : l'âge. Une tranche, jamais une date de naissance ; rien n'est choisi d'avance. js/app/auth.js pose ces deux morceaux. -->
         <template id="age-champ">
-          <fieldset class="auth-age" data-manque="Indique ton âge pour continuer."><legend class="t-etiquette">Ton âge</legend>
+          <fieldset class="auth-age" data-manque="Indique ton âge pour continuer."><legend class="t-etiquette">Ton âge<span>, à partir de 13 ans</span></legend>
             <label><input type="radio" name="age" value="15+" required><span>15 ans ou plus</span></label>
             <label><input type="radio" name="age" value="13-14"><span>13 ou 14 ans</span></label>
           </fieldset>
-          <p class="t-secondaire auth-age-note">TITAN est ouvert à partir de 13 ans. Avant 15 ans, demande l’accord d’un parent.</p>
+          <p class="t-secondaire auth-age-note">Avant 15 ans, demande l’accord d’un parent.</p>
         </template>
         <template id="age-suite">
           <button type="submit" class="bt j auth-submit" data-envoi="Enregistrement en cours…">Continuer</button>
-          <div class="auth-liens" data-obligatoire><a class="bt t" href="/supprimer-mon-compte">J’ai moins de 13 ans</a><button type="button" class="bt t" data-sortir>Me déconnecter</button></div>
-          <div class="auth-liens" data-libre><button type="button" class="bt t" data-age-plus-tard>Plus tard</button></div>
+          <div class="auth-liens"><a class="bt t" href="/supprimer-mon-compte">J’ai moins de 13 ans</a><button type="button" class="bt t" data-sortir>Me déconnecter</button></div>
         </template>
         <nav class="auth-legal t-secondaire" aria-label="Informations"><a href="/legal_cgu">Conditions</a><a href="/legal_privacy">Confidentialité</a><a href="/service">Aide</a></nav>
       </section>

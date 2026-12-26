@@ -43,6 +43,8 @@
 .auth-age { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
 .auth-age legend { margin-bottom: 4px; padding: 0; }
 .auth-age label { position: relative; flex: 1 1 8.5rem; display: grid; place-items: center; min-height: var(--m-cible); padding: 6px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); text-align: center; cursor: pointer; }
+/* L'accord d'un parent se dit à qui il concerne : le bouton principal reste visible sur un petit téléphone (ENT-04). */
+.auth-age:not(:has([value="13-14"]:checked)) + .auth-age-note { display: none; }
 .auth-age label:has(:checked) { border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); font-weight: 650; }
 .auth-age label:has(:focus-visible) { outline: 2px solid var(--espace); outline-offset: 2px; }
 .titan .auth-age input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
