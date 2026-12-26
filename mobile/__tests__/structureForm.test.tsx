@@ -9,6 +9,7 @@ import type { TrainingLog } from "../src/core/types";
 import * as drafts from "../src/data/drafts";
 import { changerModeles, chargerModeles, garderModele, oublierModeles, ouvrirStructure } from "../src/data/modeles";
 import { ownerKey } from "../src/lib/storage";
+import { healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(60000);
 const mockBag: { logs: TrainingLog[]; /** Les routines, comme le compte les garde. */ routines: unknown[] } = { logs: [], routines: [] };
@@ -26,6 +27,8 @@ jest.mock("../src/data/live", () => ({ useLiveFlag: () => true, useSavedLive: ()
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ owner: "owner-a", items: [] }) }));
 jest.mock("../src/lib/useGpsRecording", () => ({ useGpsRecording: () => null }));
 jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
+const mockAsk = jest.fn<Promise<boolean | null>, []>(async () => true);
+jest.mock("../src/lib/askHealth", () => ({ askHealth: () => mockAsk() }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => require("node:crypto").randomUUID() }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -62,7 +65,7 @@ const garder = (id: string, title: string, s: Structuree) => changerModeles("own
 
 beforeEach(async () => {
   mockBag.logs = []; mockBag.routines = [];
-  [...Object.values(nav), mockSave].forEach((f) => f.mockClear());
+  [...Object.values(nav), mockSave, mockAsk].forEach((f) => f.mockClear());
   await AsyncStorage.clear();
   oublierModeles();
   ouvrirStructure(true);
@@ -252,6 +255,41 @@ describe("une séance de plusieurs sports", () => {
     expect(envoyee()).toMatchObject({ val: 51.5, unit: "km", details: { duration: 150, extras: { run_km: 10, bike_km: 40, swim_m: 1500 } } });
   });
 
+  test("la dernière fréquence cardiaque ne se rouvre pas sans accord, et revient avec lui (R7)", async () => {
+    mockBag.logs = [{ id: "h1", sport: "cycling", category: "endurance", val: 40, unit: "km", date: new Date(Date.now() - 864e5).toISOString(), details: { duration: 80, extras: { avg_hr: 148 } } }] as unknown as TrainingLog[];
+    undeclared("owner-a");
+    let vue = show({ sport: "cycling" });
+    await ajouter("running");
+    expect(screen.queryByTestId("metric-avg_hr")).toBeNull();
+    vue.unmount();
+    await act(async () => { await drafts.discardDraft("owner-a"); });
+    healthAgreed("owner-a");
+    vue = show({ sport: "cycling" });
+    await ajouter("running");
+    expect(screen.getByTestId("metric-avg_hr").props).toMatchObject({ value: "", placeholder: "148" });
+    vue.unmount();
+  });
+
+  test.each([[true, 151], [false, undefined]])("vélo puis course suivent l'accord sur les données de santé : %s (R7)", async (oui, attendu) => {
+    undeclared("owner-a");
+    mockAsk.mockImplementation(async () => { if (oui) healthAgreed("owner-a"); return oui; });
+    show({ sport: "cycling" });
+    await ajouter("running");
+    await ecrire("partie-0-distance", "20");
+    await ecrire("partie-0-duree-m", "38");
+    await ecrire("partie-1-distance", "5");
+    await ecrire("partie-1-duree-m", "25");
+    await mesure("avg_hr");
+    expect(mockAsk).toHaveBeenCalledTimes(1);
+    if (oui) await ecrire("metric-avg_hr", "151");
+    else expect(screen.queryByTestId("metric-avg_hr")).toBeNull();
+    await press("session-save");
+    await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+    const { details } = envoyee() as { details: { structure: { parts: unknown[] }; extras?: Record<string, unknown> } };
+    expect(details.structure.parts).toHaveLength(2);
+    expect(details.extras?.avg_hr).toEqual(attendu);
+  });
+
   test("seules quatre épreuves se détaillent : une course à obstacles, un raid, un pentathlon moderne gardent leur saisie", async () => {
     for (const sport of ["obstacle_course", "adventure_racing", "modern_pentathlon"]) {
       const vue = show({ sport });
@@ -310,6 +348,7 @@ describe("une séance de plusieurs sports", () => {
   });
 
   test("le dénivelé, le cardio et les mesures du sport restent à l'écran et partent ; une erreur est sur sa case ; aucun fichier à lire", async () => {
+    healthAgreed("owner-a"); // R7 : sans accord, la fréquence cardiaque demande d'abord
     show({ sport: "cycling" });
     await ecrire("distance", "40");
     await ecrire("duration-h", "2");
