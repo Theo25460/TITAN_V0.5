@@ -105,3 +105,31 @@ test("deux périodes comparées : deux valeurs, une phrase, le hasard dit", () =
   const [, q2, ctx2] = SCENES.find((s) => s[0] === "force plus lourde");
   assert.equal(M.dire(calculer(L, q2, ctx2)).comparaison.phrase, TEXTES.comparaison.manque, "rien avant : la comparaison le dit");
 });
+
+test("ce qu'une analyse laisse choisir : un vrai choix seulement, et le suivant se calcule", () => {
+  const voir = (nom, o) => { const [, q, ctx] = SCENES.find((s) => s[0] === nom); return M.choix(calculer(L, q, ctx), o); };
+  assert.deepEqual(voir("force plus lourde"), [], "un seul exercice, un seul nombre de répétitions : rien à choisir");
+  assert.deepEqual(voir("rythme régulier"), []);
+  const efforts = voir("efforts à vélo");
+  assert.ok(efforts.every((c) => c.options.length > 1 && c.options.some((o) => o.id === c.actif) && c.titre && c.libelle));
+  const cycles = [{ id: "c1", title: "10 km de février", start: "2026-09-07", end: "2026-11-01" }, { id: "c0", title: "Reprise", start: "2026-06-01", end: "2026-07-05" }];
+  const [cycle, contre] = voir("cycle qui aide", { cycles, cycle: "c1" });
+  assert.deepEqual([cycle.id, cycle.libelle, cycle.actif, cycle.options.length, cycle.options[1].note], ["cycle", "10 km de février", "c1", 2, "Du 1er juin au 5 juil."]);
+  for (const c of [cycle, contre].filter(Boolean)) for (const t of [c.libelle, c.titre, ...c.options.flatMap((o) => [o.libelle, o.note || ""])]) propre(c.id, t);
+  assert.deepEqual(M.choisir({ exercice: "a", reps: 8 }, "exercice", "b"), { exercice: "b", reps: undefined }, "un autre exercice a ses propres répétitions");
+  assert.deepEqual(M.choisir({}, "reps", "5"), { reps: 5 });
+});
+
+test("composer : chaque champ a son nom, ses choix et sa suite ; un filtre retiré disparaît", () => {
+  const def = { x: "temps", y: "duree", filtres: { sport: "running" }, semaines: 26 }, vus = M.champs(def, { sports: ["running", "cycling"], terrains: ["Route"], cycles: [{ id: "c1", title: "Reprise", start: "2026-06-01", end: "2026-07-05" }] });
+  assert.deepEqual(vus.map((c) => c.id), ["y", "x", "sport", "semaines", "duree", "terrain", "cycle", "jour"]);
+  assert.deepEqual(M.champs(def).map((c) => c.id), ["y", "x", "sport", "semaines", "duree", "jour"], "sans terrain ni cycle, rien à filtrer");
+  assert.deepEqual(vus.filter((c) => c.rempli).map((c) => c.id), ["sport"]);
+  for (const c of vus) { assert.ok(c.options.some((o) => o.id === c.actif), c.id); for (const t of [c.libelle, c.titre, ...c.options.map((o) => o.libelle)]) propre(c.id, t); }
+  assert.ok(!vus[0].options.some((o) => o.id === "sommeil") && !vus[1].options.some((o) => o.id === "duree"), "le sommeil reste second, une mesure ne se croise pas avec elle-même");
+  assert.deepEqual(M.remplir(def, "sport", ""), { ...def, filtres: {} });
+  assert.deepEqual(M.remplir(def, "jour", "0").filtres, { sport: "running", jour: 0 }, "le lundi est un jour comme un autre");
+  assert.equal(M.remplir(def, "semaines", "52").semaines, 52);
+  assert.deepEqual(def.filtres, { sport: "running" }, "la composition de départ ne change pas");
+  assert.deepEqual([M.nomPropose(def), M.nomPropose({ ...def, x: "ressenti" })], ["Durée dans le temps", "Durée selon ressenti"]);
+});

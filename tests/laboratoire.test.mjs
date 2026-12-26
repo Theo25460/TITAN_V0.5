@@ -487,6 +487,22 @@ test("la disposition : une par sport, réparée si elle est abîmée", () => {
   assert.equal(D.ordre(d, "running", { plus: true }).length, L.pour("running").length, "aucune analyse ne se perd");
   assert.deepEqual(D.ordre(d, "cycling", { plus: true }), D.ordre(D.lire(null), "cycling", { plus: true }), "les autres sports ne bougent pas");
 });
+test("l'écran d'un sport : trois réponses, celles qui parlent d'abord, et une place gardée pour des sorties à lire", () => {
+  const D = L.disposition, vide = D.lire(null), avec = (etats) => (id) => ({ id, etat: "rien", manque: { cle: "seance" }, ...etats[id] }), ids = (rs) => rs.map((r) => r.id);
+  const parle = { etat: "net", manque: null }, attend = { etat: "rien", manque: { cle: "a_lire" } };
+  const ordre = D.ordre(vide, "running", { plus: true });
+  assert.deepEqual(ids(D.trois(vide, "running", { plus: true, calculer: avec({ rythme: parle, charge: parle }) })), [...ordre.filter((x) => ["rythme", "charge"].includes(x)), ordre[0]], "une réponse passe devant une analyse muette");
+  const lire = ids(D.trois(vide, "running", { plus: true, calculer: avec({ rythme: parle, charge: parle, jours: parle, coeur: attend }) }));
+  assert.equal(lire.length, 3);
+  assert.equal(lire[2], "coeur", "les sorties à lire gardent la dernière place");
+  const choisi = D.placer(vide, "running", "pente", "epingler", { plus: true });
+  assert.equal(ids(D.trois(choisi, "running", { plus: true, calculer: avec({ rythme: parle }) }))[0], "pente", "un ordre choisi est respecté, même sans réponse");
+  assert.ok(ids(D.trois(vide, "running", { plus: false, calculer: avec({}) })).every((id) => L.ANALYSES[id].acces === "libre"), "sans TITAN+, que ce qui est ouvert");
+});
+test("les terrains notés : chacun une fois, sans vide", () => {
+  assert.deepEqual(L.terrains([seance(1, { extras: { surface: "Route" } }), seance(2, { extras: { terrain: "Salle" } }), seance(3, { extras: { surface: "Route" } }), seance(4, { extras: { surface: " " } }), {}]), ["Route", "Salle"]);
+  assert.deepEqual(L.terrains(null), []);
+});
 test("la disposition : dix compositions au plus, un nom et un croisement justes", () => {
   const D = L.disposition;
   let d = D.lire(null);

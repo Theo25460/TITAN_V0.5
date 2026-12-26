@@ -731,6 +731,16 @@
     const possibles = pour(sport), choisi = (d?.sports?.[sport || TOUS]?.ordre || []).filter((id) => possibles.includes(id)), reste = possibles.filter((id) => !choisi.includes(id));
     return [...choisi, ...(plus ? reste : [...reste.filter((id) => ANALYSES[id].acces === "libre"), ...reste.filter((id) => ANALYSES[id].acces !== "libre")])];
   }
+  /** Les trois réponses de l'écran d'un sport : la principale et ses deux voisines. Un ordre choisi est respecté tel quel. Sinon, ce qui a déjà
+      une réponse passe devant, puis ce qui attend une lecture ou un accord, puis ce qui n'a rien à dire. Des sorties à lire gardent toujours une
+      place : sans elle, personne ne saurait qu'elles ont quelque chose à dire. calculer(id) : l'analyse, telle que l'écran la calcule. */
+  function trois(d, sport, { plus = false, calculer }) {
+    const ids = ordre(d, sport, { plus }).filter((id) => plus || ANALYSES[id].acces === "libre");
+    if (d.sports[sport || "tous"]?.ordre.length) return ids.slice(0, 3).map((id) => calculer(id));
+    const rang = (r) => (r.etat !== "rien" ? 0 : ["a_lire", "accord_sante"].includes(r.manque?.cle) ? 1 : 2);
+    const tous = ids.map((id, k) => ({ r: calculer(id), k })).sort((a, b) => rang(a.r) - rang(b.r) || a.k - b.k).map((x) => x.r), vues = tous.slice(0, 3), attend = tous.find((r) => r.manque?.cle === "a_lire");
+    return attend && !vues.includes(attend) ? [...vues.slice(0, 2), attend] : vues;
+  }
   const periodeDe = (d, sport) => d?.sports?.[sport || TOUS]?.semaines || 26;
   const reglage = (d, sport, v) => ({ ...d, sports: { ...d.sports, [sport || TOUS]: { ordre: [], semaines: 26, ...d.sports[sport || TOUS], ...v } } });
   /** geste : « epingler » (en premier), « monter », « descendre ». */
@@ -801,8 +811,11 @@
     return 10 * p;
   }
 
-  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, repere, enBref, evenement, cotation,
-    disposition: { lire, ordre, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, sommet } };
+  /** Les terrains notés sur les séances : de quoi filtrer une composition. */
+  const terrains = (logs) => [...new Set((logs || []).map((l) => l.details?.extras?.surface || l.details?.extras?.terrain).filter((x) => typeof x === "string" && x.trim()))].slice(0, 20);
+
+  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
+    disposition: { lire, ordre, trois, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, sommet } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

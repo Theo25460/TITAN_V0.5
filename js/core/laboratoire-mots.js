@@ -172,8 +172,62 @@
       return m.libelles.map((l, k) => [l, m.valeurs[k]]).reverse();
     }
     const nomAnalyse = (id) => T(`analyses.${id}.nom`);
+    /** Comment lire le dessin, quand un point, une case ou une bande demande un mot. */
+    function points(r) {
+      const m = modele(r);
+      return m?.forme === "nuage" ? T(m.bande ? "base.points" : "base.pointsSeuls") : m?.forme === "groupes" ? T("base.groupes") : m?.forme === "croise" && r.id !== "sommeil" ? T("base.pointsSeuls") : "";
+    }
 
-    return { valeur, court, ecart, uniteDe, dire, question, modele, rangs, groupe, nomAnalyse, jourDe, reperesDates, accents };
+    /* ---------- Ce qu'une analyse laisse choisir ---------- */
+    const nomEchelle = (cle) => cle.split("|").filter(Boolean).join(", "), seances = (n) => h.valeur("seances", n);
+    /** Une entrée par choix : { id, libelle, titre, options: [{ id, libelle, note }], actif }. Un seul choix possible n'en est pas un. */
+    function choix(r, { cycles = [], cycle = "" } = {}) {
+      const d = r.dessin || {}, o = [], ajouter = (id, liste, x) => { if (liste?.length > 1) o.push({ id, ...x() }); };
+      if (r.id === "force") {
+        ajouter("exercice", d.exercices, () => ({ libelle: d.choix.nom, titre: T("options.choisirExercice"), options: d.exercices.map((x) => ({ id: x.cle, libelle: x.nom, note: x.variante || "" })), actif: d.choix.exercice }));
+        ajouter("reps", d.reps, () => ({ libelle: T("options.reps", { n: d.choix.reps }), titre: T("options.choisirReps"), options: d.reps.map((x) => ({ id: String(x.reps), libelle: T("options.reps", { n: x.reps }), note: seances(x.n) })), actif: String(d.choix.reps) }));
+      }
+      if (r.id === "efforts") ajouter("mesure", d.mesures, () => ({ libelle: T(`options.${d.mesure}`), titre: T("options.choisirMesure"), options: d.mesures.map((x) => ({ id: x, libelle: T(`options.${x}`) })), actif: d.mesure }));
+      if (r.id === "cotations") ajouter("echelle", d.echelles, () => ({ libelle: nomEchelle(d.echelle), titre: T("options.choisirEchelle"), options: d.echelles.map((x) => ({ id: x.cle, libelle: nomEchelle(x.cle), note: seances(x.n) })), actif: d.echelle }));
+      if (r.id === "nage") ajouter("seance", d.seancesDetaillees, () => ({ libelle: jourDe(d.seancesDetaillees.find((s) => s.id === d.seance).date), titre: T("options.choisirSeance"), options: [...d.seancesDetaillees].reverse().map((x) => ({ id: x.id, libelle: jourDe(x.date, { day: "numeric", month: "long", year: "numeric" }) })), actif: d.seance }));
+      if (r.id === "cycle") {
+        const la = cycles.find((c) => c.id === cycle) || cycles[0];
+        ajouter("cycle", cycles, () => ({ libelle: la.title, titre: T("options.choisirCycle"), options: cycles.map((x) => ({ id: x.id, libelle: x.title, note: T("bilan.du", { du: jourDe(deCle(x.start)), au: jourDe(deCle(x.end)) }) })), actif: la.id }));
+        ajouter("contre", d.contres, () => ({ libelle: T(`options.contre.${d.contre}`), titre: T("options.choisirContre"), options: d.contres.map((x) => ({ id: x, libelle: T(`options.contre.${x}`) })), actif: d.contre }));
+      }
+      return o;
+    }
+    /** Les choix suivants, une fois celui-ci fait. Un autre exercice a ses propres répétitions. */
+    const choisir = (options, id, valeur_) => ({ ...options, [id]: id === "reps" ? Number(valeur_) : valeur_, ...(id === "exercice" ? { reps: undefined } : {}) });
+
+    /* ---------- Composer ---------- */
+    const nomMesure = (x) => (L().MESURES.includes(x) ? T(`composer.mesures.${x}`) : T(`composer.groupes.${x}`));
+    const nomPropose = (def) => (def.x === "temps" ? T("composer.nomTemps", { y: nomMesure(def.y) }) : T("composer.nomPropose", { y: nomMesure(def.y), x: h.minuscule(nomMesure(def.x)) }));
+    /** Les champs d'une composition, dans l'ordre : la mesure, selon quoi, puis les filtres. Même forme que choix(), avec « rempli » pour un
+        filtre posé et « sport » pour une option qui a son dessin. Un croisement impossible reste choisissable : l'écran dit pourquoi il ne dit rien. */
+    function champs(def, { sports = [], terrains = [], cycles = [] } = {}) {
+      const f = def.filtres, tous = (cle) => ({ id: "", libelle: T(`composer.${cle}`) }), jour = Number.isInteger(f.jour);
+      return [
+        { id: "y", nom: T("composer.mesure"), libelle: nomMesure(def.y), titre: T("composer.quoi"), options: L().MESURES.filter((m) => m !== "sommeil").map((m) => ({ id: m, libelle: nomMesure(m) })), actif: def.y },
+        { id: "x", nom: T("composer.selon"), libelle: nomMesure(def.x), titre: T("composer.contreQuoi"), options: [...L().REGROUPEMENTS, ...L().MESURES].filter((m) => m !== def.y).map((m) => ({ id: m, libelle: nomMesure(m) })), actif: def.x },
+        { id: "sport", libelle: f.sport ? h.sport(f.sport) : T("composer.sport"), titre: T("choisirSport"), options: [tous("sport"), ...sports.map((s) => ({ id: s, libelle: h.sport(s), sport: s }))], actif: f.sport || "", rempli: Boolean(f.sport) },
+        { id: "semaines", libelle: T(`periodes.${def.semaines}`), titre: T("choisirPeriode"), options: L().PERIODES.map((n) => ({ id: String(n), libelle: T(`periodes.${n}`) })), actif: String(def.semaines), rempli: false },
+        { id: "duree", libelle: f.duree ? T(`composer.durees.${f.duree}`) : T("composer.duree"), titre: T("composer.choisirDuree"), options: [tous("duree"), ...L().DUREES.map((d) => ({ id: d, libelle: T(`composer.durees.${d}`) }))], actif: f.duree || "", rempli: Boolean(f.duree) },
+        ...(terrains.length || f.terrain ? [{ id: "terrain", libelle: f.terrain ? accents(f.terrain) : T("composer.terrain"), titre: T("composer.choisirTerrain"), options: [tous("terrain"), ...terrains.map((t) => ({ id: t, libelle: accents(t) }))], actif: f.terrain || "", rempli: Boolean(f.terrain) }] : []),
+        ...(cycles.length || f.cycle ? [{ id: "cycle", libelle: cycles.find((c) => c.id === f.cycle)?.title || T("composer.cycle"), titre: T("composer.choisirCycle"), options: [tous("cycle"), ...cycles.map((c) => ({ id: c.id, libelle: c.title }))], actif: f.cycle || "", rempli: Boolean(f.cycle) }] : []),
+        { id: "jour", libelle: jour ? T(`jours.${f.jour}`) : T("composer.jour"), titre: T("composer.choisirJour"), options: [tous("jour"), ...SEPT.map((n) => ({ id: String(n), libelle: T(`jours.${n}`) }))], actif: jour ? String(f.jour) : "", rempli: jour },
+      ];
+    }
+    /** La composition, une fois ce champ choisi. « » retire un filtre. */
+    function remplir(def, id, valeur_) {
+      if (id === "x" || id === "y") return { ...def, [id]: valeur_ };
+      if (id === "semaines") return { ...def, semaines: Number(valeur_) };
+      const filtres = { ...def.filtres };
+      if (valeur_ === "") delete filtres[id]; else filtres[id] = id === "jour" ? Number(valeur_) : valeur_;
+      return { ...def, filtres };
+    }
+
+    return { valeur, court, ecart, uniteDe, dire, question, modele, rangs, groupe, nomAnalyse, points, choix, choisir, nomMesure, nomPropose, champs, remplir, jourDe, reperesDates, accents };
   }
 
   root.TitanLaboMotsCommuns = { creer };
