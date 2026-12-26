@@ -1,6 +1,8 @@
 /* TITAN · Le résultat d'une séance (HUMAN DESIGN III, lot L2, SEA-21 à SEA-25). Un écran, dans cet ordre : le tracé ou le sport, une grande
    mesure et trois autres au plus, puis trois du sport lui-même, une phrase utile ou rien, l'XP, la balise si elle avance, « Terminer ».
    Rien n'est présenté comme gagné avant la réponse du serveur : une séance en attente dit « à confirmer », sans « + ».
+   Une réussite (F7) se voit avant de se lire : un record prend le fond ambre, son chiffre et un sommet plus haut que les précédents ; une
+   semaine tenue pose le sien. Une première marque, une séance refusée, supprimée ou corrigée n'en laisse aucune.
    metrics() et records() servent aussi au Journal et à l'image à partager. */
 (function (root) {
   "use strict";
@@ -100,12 +102,16 @@
     const d = new Date(date), autreAnnee = d.getFullYear() !== maintenant.getFullYear();
     return `${d.getDate() === 1 ? "1er" : d.getDate()} ${d.toLocaleDateString("fr-FR", { month: "long", ...(autreAnnee ? { year: "numeric" } : {}) })}`;
   }
+  /** Le record que cette séance a battu, ou null. Une première marque n'en est pas un, ni une valeur qui s'écrit comme l'ancienne.
+      La seule lecture pour l'écran, l'image, les amis et la mesure d'audience. */
+  const recordBattu = (log, logs) => records(log, logs).find((r) => !r.first && r.previous && phraseDuRecord(r)) || null;
+  const repere = (r) => F().markDistance(Number(String(r.id).split(":").pop()), root.TitanInsights.swims(r.sport));
   function phraseDuRecord(r) {
     const v = F().recordValue(r.unit, r.value), avant = F().recordValue(r.unit, r.previous.value);
     if (v === avant) return null;
     const contre = t("contre", { avant });
     if (r.kind === "distance") return { fort: t("distance"), suite: ` : ${v}${contre}` };
-    if (r.kind === "time") return { fort: t("temps", { distance: F().markDistance(Number(String(r.id).split(":").pop()), root.TitanInsights.swims(r.sport)) }), suite: ` : ${v}${contre}` };
+    if (r.kind === "time") return { fort: t("temps", { distance: repere(r) }), suite: ` : ${v}${contre}` };
     if (r.kind === "elevation") return { fort: t("denivele"), suite: ` : ${v}${contre}` };
     if (r.kind === "duration") return { fort: t("duree"), suite: ` : ${v}${contre}` };
     if (r.kind === "climbing") return { fort: t("cote"), suite: ` : ${v}${contre}` };
@@ -137,15 +143,44 @@
     if (!semaine?.target) return null;
     const c = P().cadence(logs, { target: semaine.target, pauses: semaine.pauses, now: maintenant });
     if (c.currentPaused || c.currentDays !== c.target || F().weekStart(root.TitanTraining.at(log)).getTime() !== F().weekStart(maintenant).getTime()) return null;
-    const cle = root.TitanTraining.dayOf(log);
-    const autres = P().activeLogs(logs, maintenant).filter((l) => idOf(l) !== idOf(log));
-    if (autres.some((l) => root.TitanTraining.dayOf(l) >= cle)) return null;
+    const cle = root.TitanTraining.dayOf(log), comptees = P().activeLogs(logs, maintenant), autres = comptees.filter((l) => idOf(l) !== idOf(log));
+    // Supprimée ou refusée entre-temps : la semaine ne doit rien à cette séance.
+    if (autres.length === comptees.length || autres.some((l) => root.TitanTraining.dayOf(l) >= cle)) return null;
     return { fort: t("semaine"), suite: t("semaineSuite", { n: c.currentDays, de: c.target }) };
   }
-  /** Une phrase, ou null : un record, sinon mieux que la dernière séance semblable, sinon la semaine tenue. Moins bien ne se dit jamais. */
+  /** Ce que cette séance a réussi, ou null : un record battu, sinon la semaine tenue. { genre, phrase, record } */
+  function reussite(log, { logs = root.state?.history || [], semaine = null, maintenant = new Date() } = {}) {
+    const record = recordBattu(log, logs);
+    if (record) return { genre: "record", record, phrase: phraseDuRecord(record) };
+    const tenue = phraseDeSemaine(log, logs, semaine, maintenant);
+    return tenue ? { genre: "semaine", record: null, phrase: tenue } : null;
+  }
+  /** Une phrase, ou null : la réussite, sinon mieux que la dernière séance semblable. Moins bien ne se dit jamais. */
   function phrase(log, { logs = root.state?.history || [], semaine = null, maintenant = new Date() } = {}) {
-    for (const r of records(log, logs)) if (!r.first && r.previous) { const dit = phraseDuRecord(r); if (dit) return dit; }
-    return phraseDeComparaison(log, logs, maintenant) || phraseDeSemaine(log, logs, semaine, maintenant);
+    return reussite(log, { logs, semaine, maintenant })?.phrase || phraseDeComparaison(log, logs, maintenant);
+  }
+  /** Le chiffre d'un record, écrit en très grand : sa valeur, et son nom si elle ne se comprend pas seule. */
+  function chiffreDuRecord(r) {
+    const nom = ["distance", "duration", "elevation", "climbing"].includes(r.kind) ? t(`mesureDuRecord.${r.kind}`) : r.label;
+    // Un temps s'écrit comme sur un chronomètre : « 51:42 » tient en grand, « 51 min 42 s » non.
+    return r.kind === "time" ? { nom: repere(r), valeur: F().clock(r.value), unite: "" } : mesure([nom, F().recordValue(r.unit, r.value)]);
+  }
+  /** Les mesures de l'écran. Sur un record, son chiffre passe devant ; la mesure qui dit la même chose n'est pas répétée. */
+  function mesuresDe(log, gagne) {
+    const toutes = [...mesures(log), ...propres(log)];
+    if (!gagne?.record) return toutes;
+    const tete = chiffreDuRecord(gagne.record), deja = (m) => m.nom === tete.nom || (m.valeur === tete.valeur && m.unite === tete.unite) || (gagne.record.kind === "time" && m.nom === t("mesureDuRecord.duration"));
+    return [tete, ...toutes.filter((m) => !deja(m))];
+  }
+  /** Les sommets sous la réussite, en SVG ; vide tant que le dessin n'est pas là. largeur : celle de l'écran. */
+  const HAUTEURS = { record: 150, semaine: 110 };
+  function htmlSommets(gagne, logs, maintenant, largeur) {
+    const A = root.TitanSommets;
+    if (!gagne || !A) return "";
+    const semaines = gagne.genre === "semaine" ? A.semaines(logs, maintenant) : null, hauteur = HAUTEURS[gagne.genre];
+    const chaine = semaines ? A.chaine("semaine", semaines.slice(0, -1), { largeur, hauteur, dernier: semaines.at(-1) }) : A.chaine("record", A.marques(gagne.record, logs), { largeur, hauteur });
+    const sommet = (s) => { const { transforme, faces } = A.trace(s, gagne.genre); return `<g${s.dernier ? ' class="dernier"' : ""}><g transform="${transforme}">${faces.map(([d, couleur]) => `<path d="${d}" fill="${couleur}"/>`).join("")}</g></g>`; };
+    return `<svg viewBox="0 0 ${largeur} ${hauteur}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${chaine.map(sommet).join("")}</svg>`;
   }
 
   /* ---------- L'XP ---------- */
@@ -211,9 +246,12 @@
   /** Tout ce que l'écran montre, calculé sans le toucher. */
   function modele(log, o = {}) {
     const maintenant = o.maintenant || new Date(), compte = o.compte ?? root.state?.user?.id, refus = log.syncStatus === "error" && !visiteur(compte) ? o.refus || { motif: "", corrigible: false } : null;
+    // Refusée par le serveur, supprimée ou écartée, la séance ne compte pas : ni record, ni semaine, ni comparaison.
+    const logs = o.logs || root.state?.history || [], comptee = !refus && P().activeLogs(logs, maintenant).some((l) => idOf(l) === idOf(log)), gagne = comptee ? reussite(log, { logs, semaine: o.semaine, maintenant }) : null;
     return {
       titre: `${root.TitanNouvelle?.titre(log) ?? S().label(log.sport)}, ${quand(root.TitanTraining.shown(log), maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
-      mesures: [...mesures(log), ...propres(log)], phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
+      mesures: mesuresDe(log, gagne), phrase: comptee ? gagne?.phrase || phraseDeComparaison(log, logs, maintenant) : null, refus,
+      reussite: gagne?.genre || "", sommets: htmlSommets(gagne, logs, maintenant, o.largeur || 390), visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
       atlas: refus ? null : ligneAtlas(o.atlas),
     };
@@ -245,23 +283,29 @@
       <div class="resultat-coach-choix">${seule ? u.bouton({ libelle: t("coach.oui"), genre: "second", attrs: oui(c.taches[0]) }) : ""}${non}</div>
     </section>`;
   }
+  function htmlMesure(m) {
+    const u = UI(), [tete, ...reste] = m.mesures, record = m.reussite === "record";
+    const seule = !["Distance", "Durée"].includes(tete.nom), dit = String(tete.valeur) + tete.unite;
+    const grand = u.chiffre({ valeur: tete.valeur, unite: tete.unite, taille: record ? "tres-grand" : "grand" });
+    return `<p class="resultat-mesure" data-mesure>${seule ? "" : `<span class="hors-ecran">${u.esc(tete.nom)} : </span>`}${record && dit.length > 7 ? grand.replace("t-tres-grand-chiffre", "t-tres-grand-chiffre long") : grand}${seule ? `<span class="t-secondaire">${u.ecrire(tete.nom)}</span>` : ""}</p>
+        ${reste.length ? `<dl class="resultat-mesures" aria-label="${u.esc(t("mesures"))}">${reste.map((x) => `<div><dt class="t-secondaire">${u.ecrire(x.nom)}</dt><dd>${u.chiffre({ valeur: x.valeur, unite: x.unite, taille: "rangee" })}</dd></div>`).join("")}</dl>` : ""}`;
+  }
   function ecran(m) {
-    const u = UI(), [tete, ...reste] = m.mesures;
-    const seule = !["Distance", "Durée"].includes(tete.nom);
-    return `<div class="resultat-corps">
+    const u = UI();
+    return `<div class="resultat-corps"><div class="resultat-haut">
         <header class="resultat-tete${m.trace ? " avec-trace" : ""}">${m.trace ? `<div class="trace">${m.trace}</div>` : u.sport({ icone: m.icone, famille: m.famille, cadre: true })}
           ${m.partage ? u.boutonIcone({ icone: "share", nom: t("partager"), attrs: { "data-resultat": "partager", "aria-haspopup": "dialog" } }) : ""}</header>
         <h2 class="t-secondaire" id="resultat-titre" tabindex="-1" autofocus>${u.ecrire(m.titre)}</h2>
-        <p class="resultat-mesure" data-mesure>${seule ? "" : `<span class="hors-ecran">${u.esc(tete.nom)} : </span>`}${u.chiffre({ valeur: tete.valeur, unite: tete.unite, taille: "grand" })}${seule ? `<span class="t-secondaire">${u.ecrire(tete.nom)}</span>` : ""}</p>
-        ${reste.length ? `<dl class="resultat-mesures" aria-label="${u.esc(t("mesures"))}">${reste.map((x) => `<div><dt class="t-secondaire">${u.ecrire(x.nom)}</dt><dd>${u.chiffre({ valeur: x.valeur, unite: x.unite, taille: "rangee" })}</dd></div>`).join("")}</dl>` : ""}
+        <div data-zone="mesure">${htmlMesure(m)}</div>
         <div data-zone="phrase">${htmlPhrase(m)}</div>
+        <div data-zone="sommets">${m.sommets}</div></div>
         <div data-zone="suite" aria-live="polite">${htmlSuite(m)}</div>
         <div data-zone="coach" aria-live="polite"></div>
       </div>
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach });
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, recordBattu, chiffreDuRecord, reussite, mesures, propres, phrase, xp, balise, baliseProche, ligneAtlas, modele, ecran, htmlCoach });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 
@@ -275,7 +319,9 @@
   /** Un module lourd, demandé seulement quand il sert ; un échec (hors ligne) laisse réessayer la fois suivante. */
   const demandes = {};
   const module_ = (nom, adresse) => (root[nom] ? Promise.resolve(root[nom]) : (demandes[nom] ||= script(adresse).then(() => root[nom], (e) => { delete demandes[nom]; throw e; })));
-  const preparer = () => module_("TitanProgression", "/js/core/progression.js?v=2").catch(() => null);
+  /** Ce que l'écran lit : les comparaisons, et le dessin des réussites. L'un peut manquer (hors ligne) sans l'autre. */
+  const preparer = () => Promise.all([module_("TitanProgression", "/js/core/progression.js?v=2"), sommets()].map((p) => p.catch(() => null))).then((m) => m.find(Boolean) || null);
+  const sommets = () => module_("TitanSommets", "/js/core/sommets.js?v=1");
   const BALISE = "/js/app/balise.js?v=1";
   const ATTENTE_MS = 2500;
   /** L'Atlas, demandé seulement si son drapeau est ouvert. Sans lui (hors ligne, serveur pas prêt), la ligne de la balise reste. */
@@ -311,7 +357,7 @@
     };
     const calculer = () => {
       const l = actuelle(log), la = atlasOuvert();
-      return modele(l, { compte, trace, partage: parImage() || parAmis(), logs: root.state?.history || [], semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
+      return modele(l, { compte, trace, largeur: root.innerWidth < 700 ? root.innerWidth : 480, partage: parImage() || parAmis(), logs: root.state?.history || [], semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
         atlas: la && (visiteur(compte) || l.syncStatus === "confirmed") ? root.TitanAtlasEtat?.bilan(idOf(l)) : null });
     };
 
@@ -320,7 +366,9 @@
     d.dataset.space = "seance";
     d.dataset.test = "resultat";
     d.setAttribute("aria-labelledby", "resultat-titre");
-    d.innerHTML = ecran(calculer());
+    const premier = calculer();
+    d.dataset.reussite = premier.reussite;
+    d.innerHTML = ecran(premier);
     document.body.append(d);
     d.showModal();
     u.suivreRetour(d);
@@ -343,7 +391,11 @@
       if (!confirmee && l.syncStatus === "confirmed") { confirmee = true; root.TitanAdventure?.refresh?.({ force: true }); }
       allumer(l);
       const m = calculer();
+      // Corrigée, supprimée ou refusée pendant que l'écran est ouvert : la réussite s'en va avec elle.
+      if (d.dataset.reussite !== m.reussite) d.dataset.reussite = m.reussite;
+      poser("mesure", htmlMesure(m));
       poser("phrase", htmlPhrase(m));
+      poser("sommets", m.sommets);
       poser("suite", htmlSuite(m));
       if (confirmee) void demanderCoach();
     }
@@ -466,8 +518,8 @@
       setTimeout(() => { if (document.activeElement === document.body && !document.querySelector("dialog[open]")) document.querySelector("[data-pick-title]")?.focus({ preventScroll: true }); }, 0);
     });
 
-    const battus = records(actuelle(log)).filter((r) => !r.first);
-    if (battus.length) root.TitanAnalytics?.track("record_unlocked", { kind: battus[0].kind, family: S().familyOf(log.sport) });
+    const battu = recordBattu(actuelle(log));
+    if (battu) root.TitanAnalytics?.track("record_unlocked", { kind: battu.kind, family: S().familyOf(log.sport) });
     allumer(actuelle(log));
     void preparer().then((ok) => { if (ok && vivante()) redessiner(); });
     if (atlasOuvert()) void atlas().then(() => root.TitanAtlasEtat.relire()).then(() => { if (vivante()) redessiner(); }, () => null);

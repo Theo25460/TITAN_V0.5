@@ -15,6 +15,7 @@ require("./web/sport-contracts.js");
 require("./web/structure.js");
 require("./web/sport-insights.js");
 require("./web/progress.js");
+require("./web/sommets.js");
 require("./web/progression.js");
 require("./web/questions.js");
 require("./web/renaissance-catalog.js");
@@ -337,6 +338,16 @@ export type Comparables = {
   previous: TrainingLog | null;
   reference: { kind: "median" | "best"; value: number; unit: string; display: string; sessions: number } | null;
   signature: string;
+};
+export type Summit = { k: number; x: number; y: number; l: number; h: number; /** The one this session puts there. */ dernier: boolean };
+export type SummitKind = "record" | "semaine";
+/** The mountains of a success (js/core/sommets.js, shared with the website): a record puts one above the others, a week kept puts its own. */
+export const Summits = g.TitanSommets as {
+  /** What the sessions before a record were worth, the oldest first; empty for a first mark. */
+  marques(r: RecordEntry, logs: TrainingLog[]): number[];
+  semaines(logs: TrainingLog[], now?: Date): number[];
+  chaine(kind: SummitKind, before: number[], size: { largeur: number; hauteur: number; dernier?: number }): Summit[];
+  trace(s: Summit, kind: SummitKind): { transforme: string; faces: [string, string][] };
 };
 /** Personal progression from measured values only (js/core/progression.js, shared with the website). */
 export const Progression = g.TitanProgression as {

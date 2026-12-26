@@ -169,6 +169,15 @@
 
   /* ---------- Content ---------- */
 
+  /** What a beaten record adds to « Champ » (F7): its own figure, and the marks of the sessions before it, drawn as summits under the
+      new one (js/core/sommets.js). Null for a first mark, which beats nothing.
+      @param {any} hero [label, value] @param {any} previous @param {any} marks */
+  function summitOf(hero, previous, marks) {
+    if (!measured(previous) || !Array.isArray(hero) || !measured(hero[1])) return null;
+    const value = clip(hero[1], LIMITS.value);
+    return { hero: { value, label: clip(hero[0], LIMITS.label), ...splitUnit(value) }, marks: (Array.isArray(marks) ? marks : []).filter(Number.isFinite) };
+  }
+
   /** @param {any} o @param {{ name: boolean, date: boolean }} opt */
   const common = (o, opt) => ({
     date: opt.date ? dateText(o.date) : null,
@@ -180,7 +189,8 @@
 
   /** The card of one session.
       input: { sport, sportId?, family?, metrics: [label, value][] (the client's own list), extras?: { fields, values } (the
-      discipline's catalogue fields and the session's values), record?: { label, value, previous? } (a record this session set),
+      discipline's catalogue fields and the session's values), record?: { label, value, previous?, hero?: [label, value], marks?:
+      number[] } (a record this session set, its figure as the result screen writes it, what the sessions before it were worth),
       route?: { segs } (planar offsets, ends already trimmed), week?: (TitanProgram.week reduced: rows of { label, family, cells }
       and `mark`, the day of this session), date, name, historical? }.
       @param {any} input @param {unknown} [rawOptions] */
@@ -208,6 +218,7 @@
       hero: lead ? { value: lead[1], label: lead[0], ...splitUnit(lead[1]) } : null,
       facts,
       record: rec ? { label: clip(rec.label, LIMITS.label), value: clip(rec.value, LIMITS.value), previous: measured(rec.previous) ? clip(rec.previous, LIMITS.value) : null } : null,
+      summit: rec ? summitOf(rec.hero, rec.previous, rec.marks) : null,
       progress: null,
       route,
       week: opt.week ? weekGrid(o.week) : null,
@@ -217,7 +228,7 @@
   }
 
   /** The card of a success: a personal record or a milestone.
-      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, progress?, date, name }.
+      input: { type: "record" | "milestone", title, value, label?, sport?, sportId?, previous?, marks?, progress?, date, name }.
       @param {any} input @param {unknown} [rawOptions] */
   function achievement(input, rawOptions) {
     /** @type {any} */
@@ -236,6 +247,7 @@
       hero: value ? { value, label: clip(o.label, LIMITS.label) || "", ...splitUnit(value) } : null,
       facts: [],
       record: null,
+      summit: type === "record" ? summitOf([o.label || "", o.value], o.previous, o.marks) : null,
       progress,
       route: null,
       week: null,
@@ -340,7 +352,8 @@
 
   /** Operations: fill, rect (opt. `cut` = 45° lower-right corner, `opacity`, `stroke` and `dash`), line, text (one line in a box:
       x, y = top, w, lh; `size` already fitted; `align`), route (polylines in px), mark (the TITAN mark), icon (a glyph of the
-      shared icon set), relief (the brand's contour lines, inked in `color`, clipped to the box). */
+      shared icon set), relief (the brand's contour lines, inked in `color`, clipped to the box), summit (one mountain: `faces`,
+      [path, colour] on its own grid, moved to x, y and scaled by sx, sy). */
   function layout(/** @type {any} */ model, /** @type {unknown} */ style) {
     const s = STYLES.includes(/** @type {string} */ (style)) ? /** @type {string} */ (style) : DEFAULTS.style;
     /** @type {any[]} */
@@ -389,13 +402,18 @@
     if (s === "champ") {
       const [field, ink] = /** @type {any} */ (TONES)[model.tone] || TONES.lime;
       const soft = alpha(ink, 0.8);
+      // A beaten record (F7): the same drawing as the end of the session, its figure over the summits, the new one above the others.
+      const S = model.summit ? /** @type {any} */ (root).TitanSommets : null;
+      const hero = S ? model.summit.hero : model.hero;
+      const told = S && model.hero && model.hero.value !== hero.value ? [[model.hero.label, model.hero.value], ...model.facts.filter((/** @type {string[]} */ [, v]) => v !== hero.value)] : model.facts;
+      const rangeH = S ? (model.route ? 190 : 270) : 0;
       // Ground first, bottom-up: footer, week, record, facts. The field takes the rest of the height.
       /** @type {{ h: number, draw: (y: number) => void }[]} */
       const ground = [];
-      if (model.facts.length) {
-        const facts = model.facts.slice(0, 3);
+      if (told.length) {
+        const facts = told.slice(0, 3);
         const col = (W - 48 * (facts.length - 1)) / facts.length;
-        ground.push({ h: 34 + 8 + 74, draw: (y) => facts.forEach(([k, v], i) => {
+        ground.push({ h: 34 + 8 + 74, draw: (y) => facts.forEach((/** @type {string[]} */ [k, v], /** @type {number} */ i) => {
           const x = L + i * (col + 48);
           text({ x, y, w: col, text: k, font: "semi", size: 28, lh: 34, color: C.tx3, min: 22 });
           text({ x, y: y + 42, w: col, text: v, font: "figureBold", size: 64, lh: 74, color: C.tx, min: 40 });
@@ -421,7 +439,7 @@
       const gap = 52;
       let groundH = ground.reduce((n, g) => n + g.h, 0) + gap * ground.length;
       // A field that keeps room for the route or the figure: the week goes first when space is short.
-      const minField = model.route ? 880 : 660;
+      const minField = (model.route ? 880 : 660) + Math.round(rangeH * 0.8);
       const tooTall = () => TOP + minField > BOTTOM - footerH - groundH;
       const last = ground[ground.length - 1];
       if (week && tooTall() && last && /** @type {any} */ (last).week && week.rows.length > 1 && week.rows[week.markRow]) {
@@ -436,22 +454,24 @@
       }
       const fieldBottom = Math.min(BOTTOM - footerH - groundH - 12, 1460);
       ops.push({ t: "fill", color: C.ground });
-      ops.push({ t: "rect", x: 0, y: 0, w: SIZE.width, h: fieldBottom, color: field, cut: 120 });
-      ops.push({ t: "relief", x: 300, y: -140, w: 980, h: 735, color: ink, opacity: model.route ? 0.5 : 1, clip: { x: 0, y: 0, w: SIZE.width, h: Math.min(fieldBottom, 760) } });
+      ops.push({ t: "rect", x: 0, y: 0, w: SIZE.width, h: fieldBottom, color: field, ...(S ? {} : { cut: 120 }) });
+      if (S) for (const m of S.chaine("record", model.summit.marks, { largeur: SIZE.width, hauteur: rangeH }))
+        ops.push({ t: "summit", x: m.x, y: fieldBottom - rangeH + m.y, sx: m.l / S.L, sy: m.h / S.H, last: m.dernier, faces: S.trace(m, "record").faces });
+      else ops.push({ t: "relief", x: 300, y: -140, w: 980, h: 735, color: ink, opacity: model.route ? 0.5 : 1, clip: { x: 0, y: 0, w: SIZE.width, h: Math.min(fieldBottom, 760) } });
       brand(L, TOP, ink, ink, field);
       if (model.date) text({ x: L + 420, y: TOP + 14, w: W - 420, text: model.date, font: "semi", size: 30, lh: 36, color: soft, align: "right", min: 22 });
       // The figure sits on the lower edge of the field, the name of the discipline above it, the route above both.
-      let y = fieldBottom - 72;
-      if (model.hero) {
+      let y = fieldBottom - (rangeH ? rangeH + 28 : 72);
+      if (hero) {
         const unitSize = (/** @type {number} */ n) => Math.round(n * 0.4);
-        let size = model.route ? 250 : 330;
+        let size = model.route ? (S ? 220 : 250) : 330;
         const room = W - 24;
-        while (size > 120 && measure(model.hero.number, "figure", size) + (model.hero.unit ? 10 + measure(model.hero.unit, "figure", unitSize(size)) : 0) > room) size -= 4;
+        while (size > 120 && measure(hero.number, "figure", size) + (hero.unit ? 10 + measure(hero.unit, "figure", unitSize(size)) : 0) > room) size -= 4;
         y -= size * 0.86;
-        const nw = measure(model.hero.number, "figure", size);
-        text({ x: L - 8, y, w: nw + 8, text: model.hero.number, font: "figure", size, lh: Math.round(size * 0.9), color: ink, tracking: -3, fit: false });
-        if (model.hero.unit) text({ x: L + nw + 6, y: y + size * 0.9 - unitSize(size) * 1.2, w: W - nw - 6, text: model.hero.unit, font: "figure", size: unitSize(size), lh: Math.round(unitSize(size) * 1.1), color: ink, fit: false });
-        const label = model.kind === "achievement" ? model.hero.label : model.hero.unit && ["Distance", "Durée"].includes(model.hero.label) ? "" : model.hero.label;
+        const nw = measure(hero.number, "figure", size);
+        text({ x: L - 8, y, w: nw + 8, text: hero.number, font: "figure", size, lh: Math.round(size * 0.9), color: ink, tracking: -3, fit: false });
+        if (hero.unit) text({ x: L + nw + 6, y: y + size * 0.9 - unitSize(size) * 1.2, w: W - nw - 6, text: hero.unit, font: "figure", size: unitSize(size), lh: Math.round(unitSize(size) * 1.1), color: ink, fit: false });
+        const label = model.kind === "achievement" ? hero.label : hero.unit && ["Distance", "Durée"].includes(hero.label) ? "" : hero.label;
         if (label) {
           text({ x: L, y: y - 52, w: W, text: label, font: "semi", size: 30, lh: 36, color: soft, fit: false });
           y -= 52;

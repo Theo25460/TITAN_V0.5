@@ -191,7 +191,8 @@ body[data-en-direct] .asc-main { padding-bottom: 0; }
 dialog.resultat, dialog.balise { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
 dialog.resultat[open] { display: flex; flex-direction: column; animation: monter var(--d-geste) cubic-bezier(.2, .7, .2, 1); }
 dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
-.resultat-corps { flex: 1; min-height: 0; overflow-y: auto; padding: env(safe-area-inset-top, 0px) var(--m-marge) 20px; }
+.resultat-corps { flex: 1; min-height: 0; overflow-y: auto; padding: 0 var(--m-marge) 20px; }
+.resultat-haut { margin-inline: calc(var(--m-marge) * -1); padding: env(safe-area-inset-top, 0px) var(--m-marge) 0; }
 .resultat-tete { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 72px; margin-bottom: 12px; }
 .resultat-tete.avec-trace { display: block; margin-inline: calc(var(--m-marge) * -1); }
 .resultat-tete .trace { height: min(30dvh, 250px); background: var(--creux); }
@@ -212,10 +213,32 @@ dialog:is(.resultat, .balise)::backdrop { background: var(--voile); }
 .resultat-compte { display: grid; gap: 12px; }
 .resultat-pied { padding: 12px var(--m-marge) calc(20px + env(safe-area-inset-bottom, 0px)); }
 .resultat-pied .bt[aria-busy="true"] { opacity: .7; }
+/* Une réussite se voit avant de se lire (F7). Record : le fond ambre, son chiffre en très grand, un sommet plus haut que les précédents.
+   Semaine tenue : son sommet se pose au bout de la chaîne. 400 ms au plus, en même temps que l'écran ; rien si les animations sont réduites. */
+.resultat [data-zone="sommets"] { margin-inline: calc(var(--m-marge) * -1); }
+.resultat [data-zone="sommets"] svg { display: block; width: 100%; height: 100%; }
+[data-reussite="record"] .resultat-haut { background: var(--ambre); color: var(--sur-ambre); }
+[data-reussite="record"] .resultat-haut :is(.t-secondaire, .resultat-phrase, .resultat-phrase strong, small) { color: inherit; }
+[data-reussite="record"] .resultat-haut .t-secondaire { opacity: .84; }
+[data-reussite="record"] .resultat-tete .trace { background: none; }
+[data-reussite="record"] .resultat-tete .trace svg { stroke: var(--sur-ambre); }
+.titan[data-reussite="record"] .resultat-tete :is(.ib, .sp.cadre) { background: var(--ambre-creux); color: var(--sur-ambre); }
+[data-reussite="record"] .resultat-phrase { margin-top: 18px; }
+[data-reussite="record"] [data-zone="sommets"] { height: clamp(84px, 17dvh, 150px); margin-top: 14px; }
+[data-reussite="semaine"] [data-zone="sommets"] { height: clamp(68px, 13dvh, 110px); margin-top: 16px; }
+[data-reussite="semaine"] .resultat-haut { border-bottom: 1px solid var(--trait); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) [data-reussite="record"] .dernier { animation: gravir var(--d-crete) cubic-bezier(.2, .7, .2, 1) both; }
+  :root:not([data-motion="reduced"]) [data-reussite="semaine"] .dernier { animation: se-poser var(--d-crete) cubic-bezier(.3, 0, .2, 1) both; }
+}
+.resultat .dernier { transform-box: fill-box; }
+@keyframes gravir { from { transform: translateY(100%); } }
+@keyframes se-poser { from { opacity: 0; transform: translateY(-34%); } }
 @media (min-width: 700px) {
   dialog.resultat, dialog.balise { inset: 0; width: 480px; height: fit-content; max-height: min(92dvh, 760px); margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); overflow: hidden; }
   .resultat-corps { padding-inline: var(--m-marge-large); }
-  .resultat-tete.avec-trace { margin-inline: calc(var(--m-marge-large) * -1); }
+  .resultat :is(.resultat-haut, .resultat-tete.avec-trace, [data-zone="sommets"]) { margin-inline: calc(var(--m-marge-large) * -1); }
+  .resultat-haut { padding-inline: var(--m-marge-large); }
   .resultat-pied { padding-inline: var(--m-marge-large); }
 }
 

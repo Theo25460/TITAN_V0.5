@@ -410,6 +410,7 @@ direct: {
       terminer: { modifier: "Modifier la durée", avant: "{v}, comme la dernière fois", abandonner: "Abandonner", question: "Abandonner la séance ?", phrase: "{sport}, {duree} : rien ne sera gardé.", courte: "Garder cette séance ?", courtePhrase: "Elle a duré {n} s.", garder: "Garder", jeter: "Ne pas garder" },
     },
     resultat: {
+      mesureDuRecord: { distance: "Distance", duration: "Durée", elevation: "Dénivelé", climbing: "Meilleure" },
       coach: {
         question: "C’est la séance de ton coach ?",
         questions: "C’est une séance de ton coach ?",

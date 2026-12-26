@@ -7,6 +7,7 @@ import { CoverageNote } from "../../components/CoverageNote";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { ErrorState } from "../../components/States";
+import { Summits } from "../../core";
 import { Reponses, type RecordLu } from "../../core/reponses";
 import { recordStory } from "../../core/shareStory";
 import { useOwner } from "../../data/auth";
@@ -24,8 +25,11 @@ import { EtiquetteSport, RangeeFiltres } from "./Filtres";
 /** Partager un record : la carte existante, avec la valeur qu'il a battue. */
 export function usePartagerRecord() {
   const navigation = useNavigation();
-  const name = useProfile().data?.username ?? null;
-  return (r: RecordLu) => navigation.navigate("ShareStory", { kind: "achievement", input: recordStory(pourPartage(r), { previous: r.avant?.valeur ?? null, name }) });
+  const name = useProfile().data?.username ?? null, { logs } = useLogs();
+  return (r: RecordLu) => {
+    const entry = pourPartage(r), marks = r.avant ? Summits.marques({ ...entry, previous: { ...entry, value: r.avant.valeur, log: r.avant.log } }, logs) : undefined;
+    navigation.navigate("ShareStory", { kind: "achievement", input: recordStory(entry, { previous: r.avant?.valeur ?? null, marks, name }) });
+  };
 }
 
 export function RecordsScreen({ tab = false }: { /** Une vue de l'onglet Progrès, au-dessus de la barre du bas. */ tab?: boolean } = {}) {

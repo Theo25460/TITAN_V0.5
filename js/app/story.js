@@ -45,16 +45,26 @@
     return { fields: fields.map((f) => ({ ...f, label: window.TITAN_TEXTES?.accents[f.label] || f.label })), values };
   }
 
+  /** What the sessions before a record were worth, for the summits under the new one. Read once their drawing is there. */
+  const marques = (rec) => window.TitanSommets?.marques(rec, window.state?.history || []) || [];
+  let demande = null;
+  /** The summits of a beaten record (F7), asked for only when an image shows one; without them the card keeps its contour lines. */
+  const sommets = () => (window.TitanSommets ? Promise.resolve() : (demande ||= new Promise((ok) => {
+    const s = document.createElement("script");
+    s.src = "/js/core/sommets.js?v=1"; s.onload = ok; s.onerror = () => { demande = null; s.remove(); ok(); };
+    document.head.append(s);
+  })));
+
   /** A session as the moment and the journal sheet show it: the client's own measures and a record it set. */
   function sessionInput(log) {
     const F = window.TitanFormat;
-    const rec = (window.TitanMoment?.records?.(log) || []).find((r) => !r.first);
+    const M = window.TitanMoment, rec = M?.recordBattu?.(log), dit = rec && M.chiffreDuRecord(rec);
     return {
       sport: window.TitanSports?.label?.(log.sport) || log.sport,
       sportId: log.sport,
       metrics: window.TitanMoment?.metrics?.(log) || [],
       extras: extrasOf(log),
-      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: rec.previous ? F.recordValue(rec.unit, rec.previous.value) : null } : null,
+      record: rec ? { label: rec.label, value: F.recordValue(rec.unit, rec.value), previous: F.recordValue(rec.unit, rec.previous.value), hero: [dit.nom, [dit.valeur, dit.unite].filter(Boolean).join(" ")], rec } : null,
       week: weekOf(log),
       date: log.date,
       name: userName(),
@@ -212,6 +222,12 @@
         ctx.restore();
       } else if (op.t === "mark") mark(ctx, op);
       else if (op.t === "relief") await relief(ctx, op);
+      else if (op.t === "summit") {
+        ctx.save();
+        ctx.translate(op.x, op.y); ctx.scale(op.sx, op.sy);
+        for (const [d, color] of op.faces) { ctx.fillStyle = color; ctx.fill(new Path2D(d)); }
+        ctx.restore();
+      }
       else if (op.t === "icon") { const img = await glyph(op.name, op.color); if (img) ctx.drawImage(img, op.x, op.y, op.size, op.size); }
       else if (op.t === "text") textOp(ctx, op);
     }
@@ -270,6 +286,13 @@
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
     help.textContent = navigator.share && navigator.canShare ? "« Partager » ouvre le partage de ton appareil : tu choisis l’application et ce que tu publies." : "Ce navigateur ne partage pas les images : « Partager » télécharge l’image, à publier ensuite depuis l’application de ton choix.";
 
+    /** The marks before a beaten record: read once, when the drawing of the summits is there. */
+    async function completer() {
+      const porte = [input, input.record].find((x) => x?.rec);
+      if (!porte) return;
+      await sommets();
+      porte.marks ||= marques(porte.rec);
+    }
     async function paint() {
       if (pending || !live()) return;
       const seq = ++sequence;
@@ -278,6 +301,7 @@
       status.textContent = "Création de l’image…";
       sync();
       try {
+        await completer();
         const next = await draw(build(), choice.style);
         if (seq !== sequence || !live()) return;
         canvas = next;
@@ -366,5 +390,5 @@
     return live() ? sheet : null;
   }
 
-  window.TitanStory = { draw, open, sessionInput, routeOf };
+  window.TitanStory = { draw, open, sessionInput, routeOf, sommets, marques };
 })();

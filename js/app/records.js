@@ -116,9 +116,11 @@
     const actuelle = () => encore(c) && cle(montree) === cle(r);
     const retour = () => { if (encore(c) && !document.querySelector("dialog[open]") && document.activeElement === document.body) /** @type {HTMLElement | null} */ (page.querySelector("[data-partager]"))?.focus({ preventScroll: true }); };
     const apres = (f) => { if (f?.open) f.addEventListener("close", () => setTimeout(retour, 0), { once: true }); else retour(); };
+    /** Le record qui en bat un autre : l'image en tire les sommets des séances d'avant (F7). */
+    const rec = r.avant ? { id: r.id, kind: r.kind, log: r.log, previous: { kind: r.kind, value: r.avant.valeur, log: r.avant.log } } : null;
     const FAIRE = {
-      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
-      carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r),
+      story: () => root.TitanStory.open({ kind: "achievement", input: { type: "record", title: nom, value: ecrit, sport, sportId: r.sport, previous: avant || null, rec, date: r.log.date, name: root.titanShell?.user?.()?.guest ? "" : root.titanShell?.user?.()?.name || "" } }, { isCurrent: actuelle }).then(apres),
+      carte: () => root.TitanCard.open({ kind: "record", eyebrow: T("marque.titreImage", { sport }), title: nom, value: ecrit, detail: avant ? T("marque.avantImage", { valeur: avant }) : T("marque.premierImage"), date: M.jourLong(r.date), context: M.precision(r), rec,
         name: root.TitanCard.userName(), filename: "titan-record", isCurrent: actuelle }).then(apres),
       amis: () => root.TitanShare.open({ kind: "record", title: `${sport} : ${V.minuscule(nom)} ${ecrit}`, detail: avant ? T("marque.avantImage", { valeur: avant }) : "", sport: r.sport, logId: r.log.syncStatus === "confirmed" ? r.log.id : null }).then(retour),
     };
