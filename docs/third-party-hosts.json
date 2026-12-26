@@ -162,6 +162,11 @@
       "note": "Outbound Google Play support links from the legal pages."
     },
     {
+      "host": "apps.apple.com",
+      "kind": "link",
+      "note": "Outbound link to the reader's own App Store subscriptions, from the TITAN+ sheet that explains how to stop (js/app/titan-plus.js)."
+    },
+    {
       "host": "api.storekit.itunes.apple.com",
       "kind": "server-side",
       "note": "App Store Server API: status of an App Store subscription read by functions/apple-api.mjs only (disabled unless APPLE_BILLING_ENABLED=true; mission E3, decision A1). Never contacted by the browser."

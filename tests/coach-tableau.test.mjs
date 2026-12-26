@@ -108,7 +108,8 @@ test("la mémoire ne garde que le nom, le titre, le sport, le jour et l'identit�
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26"), tache("2026-12-23"), tache("2026-12-27", "declined"), tache("2026-12-28", "proposed")] } }, today);
   const brut = boite.get("titan_mon_coach_v1:moi");
   assert.ok(!brut.includes("PRIVÉ"), "aucune consigne");
-  assert.deepEqual(JSON.parse(brut), { coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ id: "2026-12-26", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { id: "2026-12-28", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
+  // role (F3) : cet appareil a aussi lu si la personne accompagne des sportifs. Un oui ou non, sans rien d'eux.
+  assert.deepEqual(JSON.parse(brut), { role: true, coachs: [{ id: "l1", nom: "Hélène" }, { id: "l2", nom: "Paul" }], seances: [{ id: "2026-12-26", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-26", etat: "accepted" }, { id: "2026-12-28", lien: "l1", titre: "Footing", sport: "running", jour: "2026-12-28", etat: "proposed" }] });
 });
 test("une fois le jour passé, la séance ne ressort plus, même sans nouvelle lecture", () => {
   M.retenir("moi", { liens, seances: { l1: [tache("2026-12-26")] } }, today);

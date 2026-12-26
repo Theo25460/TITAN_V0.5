@@ -2575,7 +2575,7 @@ direct: {
         fin: "Il expire le {jour}.",
         message: "Voici ton code TITAN. Ouvre Profil, puis « Mon coach », et colle-le :",
         plein: "Toutes tes places sont prises",
-        pleinPhrase: "Pour en libérer une, ouvre un sportif puis « Arrêter le suivi », ou annule une invitation. Une offre Coach en ajoute.",
+        pleinPhrase: "Arrête un suivi depuis sa page, ou annule une invitation. Une offre Coach ajoute des places.",
       },
       invitations: {
         titre: "Codes envoyés",
@@ -3387,7 +3387,7 @@ direct: {
           jusque: "Il reste actif jusqu’au {jour}, même si tu l’arrêtes aujourd’hui.",
           fin: "Il s’arrête le {jour}. Tu n’as rien à faire.",
           sansDate: "Il reste actif jusqu’à la fin de la période payée.",
-          coach: "{coach} te l’offre. Tu ne paies rien : il s’arrête avec son offre ou avec votre suivi.",
+          coach: "{coach} te l’offre. Tu ne paies rien. Il s’arrête avec son offre ou votre suivi.",
           tonCoach: "Ton coach",
           voirCoach: "Voir mon coach",
           finit: "Ce qui s’arrête",

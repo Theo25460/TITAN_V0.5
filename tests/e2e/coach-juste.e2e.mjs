@@ -276,7 +276,7 @@ test("toutes les places sont prises : la feuille dit comment en retrouver une, e
     await page.evaluate(() => { const vrai = window.fetch; window.fetch = (u, o) => (String(u).endsWith("/rpc/titan_coach_portal") && JSON.parse(o.body).p_action === "invite" ? Promise.resolve(new Response(JSON.stringify({ message: "COACH_CAPACITY" }), { status: 400, headers: { "Content-Type": "application/json" } })) : vrai(u, o)); });
     await page.locator("[data-invite]").first().click();
     const feuille = page.locator("dialog[open]").filter({ has: page.locator("[data-places-pleines]") });
-    await feuille.waitFor(); assert.match(await lu(feuille), /Toutes tes places sont prises[\s\S]*Arrêter le suivi[\s\S]*Voir les offres Coach/);
+    await feuille.waitFor(); assert.match(await lu(feuille), /Toutes tes places sont prises[\s\S]*Arrête un suivi[\s\S]*annule une invitation[\s\S]*Voir les offres Coach/);
     assert.equal(await feuille.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
     assert.equal(await tient(page), true); await audit(page, "dialog[open]"); assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
