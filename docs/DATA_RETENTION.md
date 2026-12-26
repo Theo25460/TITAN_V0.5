@@ -68,6 +68,8 @@ Tout ce que le joueur a produit (profil, séances, objectifs, social, coaching, 
 
 Tables par joueur ajoutées par les migrations du 17/11/2026 (paquet v14, **non appliqué en production** à la date de ce document) : `private.titan_cadence_claims` (semaines tenues réclamées), `private.titan_time_capsules` (lettres à soi-même), `private.titan_life_chapters` (chapitres de vie), `private.titan_live_settlements`, `titan_live_wallets`, `titan_live_buildings` et `titan_live_collection` (monde TITAN LIVE). Aucune règle de purge : elles sont conservées tant que le compte existe, supprimées en cascade depuis `auth.users` et incluses dans l'export du compte (`cadenceWeekClaims`, `timeCapsules`, `lifeChapters`, clés TITAN LIVE). L'import d'historique (`titan_import_history_v1`) n'ajoute aucune table : les séances rejoignent le journal et leur provenance la table d'import existante. La politique de confidentialité (version 13) et la page de suppression (version 3) les nomment ; `tests/coherence-offers.test.mjs` refuse une nouvelle table par joueur qui n'y figurerait pas.
 
+Atlas (N5, migration `20270105010100`, **non appliquée**) : `private.atlas_state`, `private.atlas_events`, `private.atlas_elan` et `private.atlas_marks` suivent la même règle : aucune purge, supprimées en cascade depuis `auth.users`, incluses dans l'export (clé `atlas`). `atlas_events` est un journal qu'on ne modifie pas ; seule la suppression du compte retire ses lignes.
+
 Défaut trouvé et corrigé par cette migration : le déclencheur d'audit générique copiait les lignes supprimées (messages, inventaire) dans `audit_logs`, qui les gardait après la suppression du compte.
 
 ## Ce qui n'est pas maîtrisé par le code
