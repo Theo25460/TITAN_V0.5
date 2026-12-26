@@ -189,6 +189,12 @@ export const BUNDLES = [
     migrations: [{ lot: "N2", old: null, version: "20270102010100", name: "structured_session", oldPackage: null,
       note: "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself." }],
   },
+  {
+    name: "v2-18", title: "Le résumé horaire surveille les achats (mission F1)", by: "F1 (fiabilité avant ouverture, 26/12/2026)",
+    requires: "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
+    migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,
+      note: "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
