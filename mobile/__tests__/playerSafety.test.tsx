@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
 import { PlayerSafetyButton, type SafetyTarget } from "../src/components/PlayerSafety";
 import { ToastProvider } from "../src/components/Toast";
+import { Accords } from "../src/core";
 import { setLocaleForTests } from "../src/i18n";
 
 jest.setTimeout(20000);
@@ -84,7 +85,7 @@ test("no control for one's own content, nor when nothing can be done (unnamed au
   expect(screen.queryByTestId("safety")).toBeNull();
 });
 
-test("report flag open: a player's name is reported with a reason from the short list; the team's 24 h commitment is stated", async () => {
+test("report flag open: a player's name is reported with a reason from the short list; the team's reading time is stated", async () => {
   flags = { content_report_v1: true };
   show(bea);
   await flagsRead();
@@ -92,7 +93,7 @@ test("report flag open: a player's name is reported with a reason from the short
   fireEvent.press(screen.getByTestId("safety"));
   fireEvent.press(await screen.findByText("Signaler"));
   expect(await screen.findByText("Signaler Bea")).toBeTruthy();
-  expect(screen.getByText(/sous 24 heures\. La personne n’en est pas informée/)).toBeTruthy();
+  expect(screen.getByText(new RegExp(`sous ${Accords.SIGNALEMENT_HEURES} heures\\. La personne n’en est pas informée`))).toBeTruthy();
   fireEvent.press(screen.getByText("Harcèlement ou insultes"));
   await waitFor(() => expect(calls("titan_content_report_v1")).toHaveLength(1));
   expect(calls("titan_content_report_v1")[0]![1]).toEqual({ p_kind: "profile", p_target_user: "user-b", p_target_id: null, p_reason: "harassment", p_details: null });

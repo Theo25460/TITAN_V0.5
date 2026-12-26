@@ -265,7 +265,7 @@ const releases = [
   [null, "Conditions, confidentialité et règles de la communauté mises à jour", "26 décembre 2026", [
     "Conditions (version 13) : l’âge déclaré à l’inscription, la rétractation, la garantie légale de conformité et la façon dont les conditions changent.",
     "Politique de confidentialité (version 25) : la fréquence cardiaque, la gêne et le check-in hebdomadaire demandent un accord à part, que tu peux retirer dans Réglages. L’âge déclaré et les événements de partage sont nommés.",
-    "Règles de la communauté (version 3) : « Signaler » se trouve à côté de ce que les autres montrent, et chaque signalement est lu sous 24 heures.",
+    `Règles de la communauté (version 3) : « Signaler » se trouve à côté de ce que les autres montrent, et chaque signalement est lu sous ${LECTURE} heures.`,
   ]],
   [null, "Politique de confidentialité mise à jour", "26 décembre 2026", [
     "Politique de confidentialité (version 24) : si tu acceptes la mesure d’audience Google Analytics, Google reçoit aussi d’où vient ta visite, c’est-à-dire le domaine du site d’où tu viens et la campagne écrite dans le lien. La question t’est posée de nouveau, et un refus reste un refus.",

@@ -1,6 +1,7 @@
 // Coach tools UI (V11-81) with a synthetic client: messages, check-in sharing at the athlete's choice, templates.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {createRequire} from 'node:module';
 import {createServer} from 'node:net';
 import {before,after,test} from 'node:test';
 import {chromium} from 'playwright';
@@ -137,7 +138,7 @@ test('E4.1 (E4-12): reporting a coach message sends a reason the server accepts 
   await page.waitForFunction(()=>window.rpcCalls.some(c=>c.fn==='titan_coach_message_report_v1'));
   const c=(await appels(page)).find(c=>c.fn==='titan_coach_message_report_v1');
   assert.deepEqual(c.args,{p_message:'m1',p_reason:'other'});
-  await page.getByText('Message signalé à l’équipe TITAN, lu sous 24 heures.').waitFor();
+  await page.getByText(`Message signalé à l’équipe TITAN, lu sous ${createRequire(import.meta.url)('../../js/core/accords.js').SIGNALEMENT_HEURES} heures.`).waitFor();
   assert.deepEqual(f.errors,[]);
  }finally{await f.context.close();}
 });
