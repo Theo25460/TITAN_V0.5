@@ -443,6 +443,7 @@ des feuilles sur iPhone.
 | Carnet de 10 000 séances, réseau faible (`bench-web.mjs`) | La première ligne arrive en 2 s ; une vieille séance s'ouvre en 0,4 s |
 | Bouclier SEO, audit, types | Verts, P0 0, P1 0 |
 | Moteur de Safari, la liste après un retour | Un échec sur GitHub : l'essai mesurait la place avant que l'outil fasse défiler la page (le bandeau de consentement couvrait la ligne). Rejoué hors ligne avec WebKitGTK : 511 px avant, 511 px après. L'essai mesure maintenant la place au moment du toucher |
+| Safari iPhone, « Un écran complet » (PR 175, 26/12/2026) | Un échec sur 24 passages terminés : l'appui tombait 40 points trop haut, sur « Une feuille ». Le pilote de Safari se sert du défilement affiché, en retard sur la page que l'essai venait de déplacer de 190 à 150. Reproduit avec un faux pilote. La page ne bouge plus avant cet appui, et une capture d'écran attend l'affichage avant chaque appui. Le site n'est pas en cause |
 | Règles de style retirées après la suite complète | Trente écrans comparés au pixel, avant et après : aucune différence |
 
 Images avant et après : `captures/l3/`. Celles de l'application viennent d'un rendu de contrôle dans un navigateur, pas d'un téléphone.
