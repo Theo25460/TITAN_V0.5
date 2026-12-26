@@ -131,7 +131,8 @@ test('un GPX passe par la même porte, avec son sport et ses capteurs', () => {
   const p = une(M.gpx(1201, { type: 'trail_running', ext: '<extensions><x:hr>142</x:hr><x:cad>81</x:cad></extensions>' }));
   assert.equal(p.sport, 'trail');
   assert.equal(p.format, 'gpx');
-  assert.deepEqual(A.champs('trail', p), { avg_hr: '142', cadence: '162' });
+  assert.deepEqual(A.champs('trail', p), { avg_hr: '142' }, 'ce sport n’a pas de champ de cadence : rien ne s’invente');
+  assert.equal(A.champs('running', p).cadence, '162');
 });
 
 test('le format se lit dans le fichier, pas dans son nom : ce qui n’est pas une séance est refusé avec son motif', () => {

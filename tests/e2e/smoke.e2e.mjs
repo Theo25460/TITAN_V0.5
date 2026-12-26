@@ -925,9 +925,27 @@ test("session save: a refused GPX file read reports an error and retains editabl
   assert.deepEqual(errors, []);
 });
 
+// R9, owner's decision of 26 December 2026: a file fills what is empty and never replaces a typed distance.
+test("session save: a typed distance stays when a GPX is added, the page says so and records it", async t => {
+  const { page, context, errors } = await sessionSavePage();
+  t.after(() => context.close());
+  await holdSessionGpx(page);
+  await page.evaluate(() => window.releaseSessionGpx());
+  await page.locator("[data-gpx-summary]").waitFor();
+  assert.equal(await page.locator('[data-k="distance"]').inputValue(), "10");
+  await page.getByText(/Ce que tu avais écrit est\s+gardé\./).waitFor();
+  await page.locator('[data-act="save"]').click();
+  await enregistre(page);
+  assert.equal(await page.evaluate(() => window.sessionCalls[0].log.val), 10);
+  assert.equal(await page.evaluate(() => window.sessionCalls[0].log.details.hasGpx), true);
+  await releaseSession(page);
+  assert.deepEqual(errors, []);
+});
+
 test("session save: a newer GPX selection wins and its real measures can be recorded", async t => {
   const { page, context, errors } = await sessionSavePage();
   t.after(() => context.close());
+  await page.locator('[data-k="distance"]').fill(""); // an empty distance takes the file's
   await holdSessionGpx(page);
   await page.evaluate(() => { window.oldSessionGpx = window.releaseSessionGpx; });
   await holdSessionGpx(page);
