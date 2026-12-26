@@ -57,7 +57,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const owner = useOwner();
   const online = useOnline();
   const [filtre, choisir] = useFiltre(owner);
-  const { weekStart, archived = false, sport: sportDuLien } = (tab ? undefined : route.params) ?? {};
+  const { weekStart, archived = false, sport: sportDuLien, seances } = (tab ? undefined : route.params) ?? {};
   // Une page ouverte par un lien montre tout ce que le lien promet : le filtre de l'onglet n'y cache rien.
   const [sportIci, setSportIci] = useState<string | null>(sportDuLien ?? null);
   const sport = tab ? filtre.sport : sportIci;
@@ -66,7 +66,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
   const [feuille, setFeuille] = useState<"calendrier" | "menu" | null>(null);
 
   // La semaine compte les mêmes séances que son bilan (V1.6.3, partagé avec le site).
-  const source = useMemo(() => (weekStart != null ? Progress.weekLogs(q.active, new Date(weekStart)) : archived ? q.archived : q.logs), [weekStart, archived, q.active, q.archived, q.logs]);
+  const source = useMemo(() => (weekStart != null ? Progress.weekLogs(q.active, new Date(weekStart)) : seances ? q.active.filter((l) => seances.includes(l.id)) : archived ? q.archived : q.logs), [weekStart, seances, archived, q.active, q.archived, q.logs]);
   const sports = useMemo(() => (tab ? Reponses.sports(q.active) : compter(source)), [tab, q.active, source]);
   const visibles = useMemo(() => source.filter((l) => (!sport || contientSport(l, sport)) && correspond(l, recherche ?? "")), [source, sport, recherche]);
   const mois = useMemo(() => parMois(visibles), [visibles, locale]); // eslint-disable-line react-hooks/exhaustive-deps

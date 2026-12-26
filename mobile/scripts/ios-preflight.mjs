@@ -65,7 +65,7 @@ check(linked.has("titan-pedometer"), "titan-pedometer linked on iOS (Core Motion
 // E3: the advertising SDK is linked in an iPhone build with ads, and only there.
 check(linked.has("react-native-google-mobile-ads") === (iosAds !== "off"), iosAds === "off" ? "react-native-google-mobile-ads not linked on iOS (build without ads)" : `react-native-google-mobile-ads linked on iOS (ads: ${iosAds})`, "the pod and the EXPO_PUBLIC_TITAN_IOS_ADS switch disagree (react-native.config.js)");
 // expo-iap stays linked: it is the StoreKit 2 client of the iOS subscriptions (decision A1, src/lib/appleBilling.ts).
-for (const pkg of ["expo-iap", "expo-location", "expo-notifications", "expo-secure-store", "react-native-safe-area-context", "react-native-screens"]) {
+for (const pkg of ["@maplibre/maplibre-react-native", "expo-iap", "expo-location", "expo-notifications", "expo-secure-store", "react-native-safe-area-context", "react-native-screens"]) {
   check(linked.has(pkg), `${pkg} linked on iOS`, "a module the shared screens need is missing from the iOS link list");
 }
 
@@ -84,6 +84,9 @@ if (iosArg > 0) {
     const pbx = fs.readFileSync(path.join(iosDir, `${app}.xcodeproj`, "project.pbxproj"), "utf8");
     check(/PRODUCT_BUNDLE_IDENTIFIER = "?fr\.titanapp\.[a-z]+"?;/.test(pbx), "bundle identifier set", "PRODUCT_BUNDLE_IDENTIFIER missing or unexpected");
     check(/IPHONEOS_DEPLOYMENT_TARGET = 16\.4;/.test(pbx), "deployment target 16.4", "Expo SDK 57 pods need iOS 16.4");
+    // N4: MapLibre comes as a Swift package that its config plugin adds after the pods. Without that line the app does not build.
+    const podfile = path.join(iosDir, "Podfile");
+    check(fs.existsSync(podfile) && fs.readFileSync(podfile, "utf8").includes("$MLRN.post_install(installer)"), "MapLibre added to the Podfile", "the @maplibre/maplibre-react-native plugin is missing from app.config.ts, or the Podfile is older than it");
     check(!("aps-environment" in ent), "no push entitlement", "TITAN only schedules local notifications");
     check(!(info.UIBackgroundModes || []).includes("fetch"), "no background fetch mode", "no background fetch task exists");
     check(JSON.stringify(info.UIBackgroundModes || []) === JSON.stringify(["location"]), "only the location background mode", "decision A3: GPS recording with the screen locked; expo-location refuses to start without it");

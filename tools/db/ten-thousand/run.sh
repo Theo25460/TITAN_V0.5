@@ -17,7 +17,7 @@ if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
     su postgres -c "$PGBIN/initdb -D $DIR/data -A trust -U postgres >/dev/null"; }
   su postgres -c "$PGBIN/pg_ctl -D $DIR/data -o '-p $PORT -k $DIR' -l $DIR/log.txt start >/dev/null"; sleep 2
 fi
-WORK="$(mktemp -d)"; NAMES=(titan_test_$$_reads titan_test_$$_parity titan_test_$$_back titan_test_$$_before)
+WORK="$(mktemp -d)"; NAMES=(titan_test_$$_reads titan_test_$$_parity titan_test_$$_back titan_test_$$_before titan_test_$$_roles)
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
 cleanup() { for d in "${NAMES[@]}"; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
 trap cleanup EXIT
@@ -49,6 +49,9 @@ back() {
   schema "${NAMES[3]}" | sed -E '/titan_cordee_relays_(opened|confirmed)_log_fkey FOREIGN KEY/s/ON DELETE SET NULL;/ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED;/' > "$WORK/before.sql"
   diff "$WORK/before.sql" "$WORK/back.sql" && echo "way back: the database is the one of before the package ($(grep -c '^CREATE FUNCTION' "$WORK/back.sql") functions compared)"
 }
+# The roles belong to the whole server, not to one database: created once here, or the three parts race for them on a new server.
+"${PSQL[@]}" -d postgres -c "create database ${NAMES[4]}"
+"${PSQL[@]}" -d "${NAMES[4]}" -f "$ROOT/tools/db/supabase-shim.sql" >/dev/null
 status=0; pids=(); parts=(reads parity back)
 # « set -e » is ignored inside a function called in a test: each part runs in its own shell.
 for part in "${parts[@]}"; do ( set -euo pipefail; SECONDS=0; "$part"; echo "$part: ${SECONDS} s" ) > "$WORK/$part.log" 2>&1 & pids+=($!); done

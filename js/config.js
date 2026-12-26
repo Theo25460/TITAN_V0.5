@@ -65,6 +65,11 @@ window.TITAN_PLAY_BILLING = {
     enabled: false,
     productId: "titan_plus"
 };
+// N4 : l'hébergeur de la carte de TITAN (docs/CARTE.md). Le seul hôte que la carte appelle, et seulement quand une carte s'ouvre. Tant qu'il
+// n'existe pas, le tracé se dessine sans fond. Le même hôte est dans la CSP (netlify.toml) et dans docs/third-party-hosts.json.
+window.TITAN_CARTE = {
+    base: "https://carte.titan-app.fr"
+};
 window.TITAN_EXTERNAL_URLS = {
     supportEmail: "titanteam.app@gmail.com",
     // E1: the address the account e-mails (confirmation, new password) are sent from. It is set in the Supabase dashboard

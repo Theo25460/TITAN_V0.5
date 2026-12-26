@@ -73,7 +73,7 @@ export type RootParams = {
   /** « Partager » (before V2): the preview of a story card; the request holds only values the opening screen already shows. */
   ShareStory: StoryRequest;
   SessionEdit: { id: string };
-  Journal: { sport?: string; weekStart?: number; archived?: boolean } | undefined;
+  Journal: { sport?: string; weekStart?: number; archived?: boolean; /** N7 : les séances d'une réponse, et elles seules. */ seances?: string[] } | undefined;
   Records: undefined;
   /** L'histoire d'un record : un sport, et l'identifiant que lui donnent les règles. */
   RecordPage: { sport: string; id: string };
@@ -84,6 +84,8 @@ export type RootParams = {
   /** Les analyses de TITAN+ : comparer sur 4, 12 ou 26 semaines, ou le bilan d'un mois ou d'une année. */
   Analyse: { kind: "comparison" | "report" };
   Discipline: undefined;
+  /** N7 : le laboratoire. `sport` : « tous », ou un sport ; `analyse` : une analyse, une composition gardée, ou « composer ». */
+  Laboratoire: { sport?: string; analyse?: string } | undefined;
   Moments: undefined;
   /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */
   Goals: { objectif?: string; nouveau?: boolean; archives?: boolean } | undefined;
@@ -128,6 +130,8 @@ export type RootParams = {
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;
+  /** N4: the list, or one zone to edit; « nouvelle » opens an empty form. */
+  PrivateZones: { zone?: string } | undefined;
   /** The reminders of this phone; what is received is in Inbox. */
   Notifications: undefined;
   Sports: undefined;

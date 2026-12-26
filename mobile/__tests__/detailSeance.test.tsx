@@ -31,6 +31,7 @@ jest.mock("../src/data/hooks", () => ({
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SessionDetailScreen } = require("../src/screens/session/SessionDetailScreen");
 const { FeedbackScreen } = require("../src/screens/settings/FeedbackScreen");
+const { openCarte } = require("../src/data/carte");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 412, height: 915 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -88,6 +89,20 @@ test("PRO-16 : le tracé en premier sous le retour et les actions, puis le nom, 
   expect(nav.navigate).toHaveBeenLastCalledWith("Route", { id: "route-1" });
   fireEvent.press(screen.getByTestId("detail-retour"));
   expect(nav.goBack).toHaveBeenCalledTimes(1);
+});
+
+test("N4, carte ouverte : le tracé en couleur prend la place du dessin, et un toucher ouvre toujours le parcours", async () => {
+  mockApi.routeForEvent.mockResolvedValue({ id: "route-1" });
+  mockApi.routeGet.mockResolvedValue({ id: "route-1", track: encodeTrack(trace([342, 333, 330])) });
+  act(() => openCarte(true));
+  try {
+    await show(course(1, "2026-12-22T07:10:00Z", 11.3, 62 + 14 / 60));
+    fireEvent.press(await screen.findByTestId("carte-ouvrir"));
+    expect(nav.navigate).toHaveBeenLastCalledWith("Route", { id: "route-1" });
+    expect(screen.queryByTestId("detail-trace")).toBeNull();
+    // Le reste de la fiche ne bouge pas.
+    expect(screen.getByTestId("detail-km")).toBeTruthy();
+  } finally { act(() => openCarte(false)); }
 });
 
 test("sans tracé : la figure du sport, le nom, la date, six mesures au plus", async () => {

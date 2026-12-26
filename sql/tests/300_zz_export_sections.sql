@@ -25,7 +25,11 @@ begin
     -- N2 session library
     'sessionTemplates','customExercises',
     -- N5 the Atlas
-    'atlas'
+    'atlas',
+    -- N4 outing map
+    'privateZones','followedStretches',
+    -- N7 performance laboratory
+    'labLayout','labSummaries'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

@@ -20,6 +20,7 @@ import { useOwner } from "../../data/auth";
 import { accords, answerHealth, declareAge, useAccords } from "../../data/accords";
 import { useCoachMemory } from "../../data/coachMemory";
 import { routesHealth } from "../../data/api";
+import { useCarte } from "../../data/carte";
 import { tracesOpen } from "../../data/traces";
 import { useLogs, useProfile, useSavePrefs, useUpdateSession } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -85,7 +86,7 @@ export function PrivacyScreen() {
   const save = useSavePrefs();
   const toast = useToast();
   const online = useOnline();
-  const navigation = useNavigation<{ navigate: (name: "MyCoach", params?: RootParams["MyCoach"]) => void }>(), coaching = useCoachMemory(useOwner());
+  const navigation = useNavigation<{ navigate: (name: "MyCoach" | "PrivateZones", params?: RootParams["MyCoach"]) => void }>(), mapped = useCarte(), coaching = useCoachMemory(useOwner());
   const p = profile.data;
   const ads = useSyncExternalStore(adsManager.subscribe, adsManager.get);
   const adsRemote = useAdsRemote(), { adsAge } = useAccords();
@@ -112,6 +113,7 @@ export function PrivacyScreen() {
       </Group>
       {!online ? <T variant="small" tone="warn">{t("settings.privacy.offline")}</T> : null}
       <AccordsGroup online={online} />
+      {mapped ? <Group><ListRow icon="lock" title={t("carte.zones.titre")} subtitle={t("carte.zones.rangee")} onPress={() => navigation.navigate("PrivateZones")} last testID="privacy-zones" /></Group> : null}
       {/* FF-12: what the Communauté accepts, and how reporting and blocking work (the website's official text). */}
       <Button small kind="ghost" icon="globe" label={t("settings.legal.communityRules")} testID="privacy-community-rules" onPress={() => Linking.openURL(localizedWebUrl(COMMUNITY_RULES_URL)).catch(() => {})} />
 

@@ -47,6 +47,10 @@ do $$ declare r record; m jsonb; ch jsonb; g jsonb; begin
   perform public.titan_session_library_save_v1(jsonb_build_array(
     jsonb_build_object('do','template','id',gen_random_uuid(),'title','Modèle A','structure','{"v":1,"parts":[{"sport":"running","plan":{"min":30}}]}'::jsonb,'at',1),
     jsonb_build_object('do','exercise','id',gen_random_uuid(),'name','Exercice A','muscle','dos','equipment','barre','kind','weighted','at',1)));
+  perform public.titan_lab_layout_save_v1('{"v":1,"sports":{"labo_a":{"ordre":["charge"],"semaines":12}},"compositions":[],"bilan":null,"oubliees":[]}',0);
+  perform public.titan_route_save_v1('labo-qa-del-a-01','running',now(),100,40,null,'{"v":1,"t0":1793600000000,"segs":[[[4500000,600000,0,1000],[4500100,600100,10,1000]]]}');
+  perform public.titan_route_link_v1('labo-qa-del-a-01','labo-qa-session-01');
+  assert public.titan_lab_summaries_save_v1('[{"event":"labo-qa-session-01","resume":{"v":1,"secondes":987,"metres":100,"efforts":{},"puissance":null,"pente":null}}]')='{"saved":1}'::jsonb,'A has a trace summary';
   insert into public.analytics_events(user_id,event_name,page,metadata)
     values(auth.uid(),'first_session','/journal','{"consent":"granted","v":300}');
   g:=public.titan_create_guild('Escouade A','Tenir la ligne');
@@ -146,6 +150,8 @@ begin
   assert not exists(select 1 from private.titan_appeals where message='QA appeal by the deleted account'),'A''s appeals are gone';
   assert not exists(select 1 from private.titan_session_templates where title='Modèle A') and not exists(select 1 from private.titan_custom_exercises where name='Exercice A'),
     'A''s templates and exercises are gone';
+  assert not exists(select 1 from private.titan_lab_layouts where layout->'sports' ? 'labo_a') and not exists(select 1 from private.titan_lab_summaries where resume->'secondes'='987'::jsonb),
+    'A''s laboratory settings and trace summaries are gone';
   assert exists(select 1 from private.titan_appeals where message='QA appeal decided by A' and decided_by is null and status='declined'),'B''s appeal survives, detached from A';
   assert exists(select 1 from public.analytics_events where user_id is null and event_name='first_session' and page='/journal'),
     'a consented usage event survives only as an anonymous count';
