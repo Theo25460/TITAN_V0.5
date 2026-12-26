@@ -185,7 +185,7 @@ Notes à coller dans « Notes » d'App Store Connect (le compte de démonstratio
 > garde l'enregistrement écran verrouillé. Notifications locales seulement. Suppression du compte : Profil › Réglages ›
 > Compte › Supprimer mon compte. Contenu des autres membres (Communauté) : un bouton drapeau à côté de chaque nom ou
 > contenu d'un autre membre ouvre « Signaler » et « Bloquer » ; un mot interdit est masqué à l'enregistrement ; l'équipe
-> lit les signalements sous 24 heures et retire le contenu ou le compte. Règles et contact :
+> lit les signalements sous 48 heures et retire le contenu ou le compte. Règles et contact :
 > https://titan-app.fr/regles-communaute.
 
 **Default build (EN)**
@@ -196,7 +196,7 @@ Notes à coller dans « Notes » d'App Store Connect (le compte de démonstratio
 > the `location` background mode keeps recording with the screen locked. Local notifications only. Account deletion:
 > Profile › Settings › Account › Delete my account. Other members' content (Community): a flag button next to every other
 > member's name or content opens "Report" and "Block"; objectionable words are masked when saved; the team reads reports
-> within 24 hours and removes the content or the account. Rules and contact: https://titan-app.fr/regles-communaute.
+> within 48 hours and removes the content or the account. Rules and contact: https://titan-app.fr/regles-communaute.
 
 **Build avec achats et publicité** : remplace la deuxième phrase par
 
