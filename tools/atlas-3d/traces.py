@@ -37,6 +37,16 @@ def lisser(p, sigma=11.0, pas=4.0):
     return corde + gaussian_filter1d(miroir, sigma / pas, axis=0)[len(e) - 1:2 * len(e) - 1]
 
 
+def sans_boucle(p, rayon=26.0):
+    """Près d'un lieu, le sentier peut se replier sur lui-même : on repart du dernier point qui touche encore le lieu."""
+    for _ in range(2):
+        d = np.hypot(*(p - p[0]).T)
+        k = int(np.argmax(d > rayon)) if (d > rayon).any() else 0
+        plie = k > 1 and np.hypot(*np.diff(p[:k + 1], axis=0).T).sum() > 1.35 * d[k]
+        p = (np.vstack([p[:1], p[k:]]) if plie else p)[::-1]
+    return p
+
+
 def simplifier(p, tolerance=.8):
     if len(p) < 3:
         return p
@@ -66,10 +76,10 @@ def traces():
         v[0], v[-1] = lieux[e['a']], lieux[e['b']]
         mouille = [sur_eau(x, y) for x, y in q] if e.get('water') else [False] * len(q)
         if not any(mouille):
-            out[nom] = simplifier(lisser(v))
+            out[nom] = simplifier(lisser(sans_boucle(v)))
             continue
         i, j = mouille.index(True), len(mouille) - 1 - mouille[::-1].index(True)
-        avant, apres = simplifier(lisser(v[:i + 1])) if i else v[:1], simplifier(lisser(v[j:])) if j < len(v) - 1 else v[-1:]
+        avant, apres = simplifier(lisser(sans_boucle(v[:i + 1]))) if i else v[:1], simplifier(lisser(sans_boucle(v[j:]))) if j < len(v) - 1 else v[-1:]
         out[nom] = np.vstack([avant, barque(q[i], q[j])[1:-1], apres])
         eau[nom] = [len(avant) - 1, len(out[nom]) - len(apres)]
     return dict(traces={k: np.round(p, 1).tolist() for k, p in out.items()}, eau=eau)
