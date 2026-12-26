@@ -529,6 +529,12 @@
     await transaction("readwrite", (s) => s.delete(key));
     await refresh(ownerId);
   }
+  /** Audit 05, point 8: without an account these sessions exist in this browser only, which may erase them (Safari after seven days
+      without a visit). Asked once a session is written, and again at the next one after a no: a browser accepts a site it knows better. */
+  async function keepOnDevice() {
+    const storage = typeof navigator === "undefined" ? null : navigator.storage;
+    try { if (storage?.persist && !(await storage.persisted?.())) await storage.persist(); } catch { /* the session is written: the result says where it lives */ }
+  }
   async function saveGuestSession(ownerId, log) {
     if (!String(ownerId).startsWith("guest_") || ownerId !== owner())
       throw new Error("Session locale non autorisée.");
@@ -555,6 +561,7 @@
       tx.onabort = () => reject(erased ? Object.assign(new Error("Compte supprimé sur cet appareil."), { code: "TRAINING_OWNER_ERASED" }) : tx.error || new Error("STORAGE_ABORT"));
     });
     await refresh();
+    void keepOnDevice(); // the answer may take a click, or never come: the save does not wait for it
     return log;
   }
   async function migrate() {

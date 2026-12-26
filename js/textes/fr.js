@@ -260,7 +260,7 @@ direct: {
       verification: "{n} XP en vérification", seanceVerification: "Séance en vérification", heures: "{n} h au plus", confirmer: "{n} XP à confirmer", plusTard: "XP comptée à la prochaine connexion",
       sansXp: "Sans XP", ancienne: "Plus de 30 jours", estimee: "{n} XP", appareil: "Sur cet appareil",
       refus: "Cette séance a été refusée.", motif: "Motif : {motif}", corriger: "Corriger", repart: "Séance gardée ici. Elle repartira toute seule.", voir: "Voir", voirSeances: "Voir mes séances",
-      compte: "Crée ton compte pour garder cette séance.", creer: "Créer mon compte",
+      compte: "Crée ton compte pour garder cette séance. Elle n’existe que sur cet appareil.", creer: "Créer mon compte",
       balise: "Balise {n}", jours: { un: "{n} jour sur {de}", plusieurs: "{n} jours sur {de}" }, effort: "encore {n} min d’effort", allumee: "Balise {n} allumée", allumer: "À allumer",
       image: "Créer une image", imageDetail: "Pour tes réseaux", amis: "Montrer à mes amis", amisDetail: "Dans la communauté",
     },
