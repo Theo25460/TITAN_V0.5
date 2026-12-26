@@ -100,7 +100,10 @@ test("AID-04 : une adresse jamais ouverte ici garde la navigation, une phrase et
 /** Le site construit derrière une porte que l'essai ferme : le vrai service worker, et le même port au retour du réseau. */
 async function porte(donnees) {
   const vers = 21000 + Math.floor(Math.random() * 30000), derriere = spawn(process.execPath, ["tools/serve-public.mjs", String(vers)], { cwd: RACINE, stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 700));
+  // Le serveur de derrière doit répondre avant la première page : une machine chargée met parfois plus d'une seconde à le démarrer.
+  let pret = false;
+  for (let i = 0; i < 100 && !pret; i++) { try { pret = (await fetch(`http://127.0.0.1:${vers}/`)).ok; } catch { await new Promise((r) => setTimeout(r, 100)); } }
+  assert.ok(pret, "le serveur local a démarré");
   const repondre = async (req, res) => {
     const r = await fetch(`http://127.0.0.1:${vers}${req.url}`, { redirect: "manual" }), tetes = Object.fromEntries(r.headers);
     let corps = Buffer.from(await r.arrayBuffer());

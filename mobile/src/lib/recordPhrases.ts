@@ -1,5 +1,5 @@
 /* Ce que Records écrit à partir du module commun : le nom d'une marque, sa valeur, son gain, et depuis quand (PRO-25, PRO-26). */
-import { Format } from "../core";
+import { Format, Structure } from "../core";
 import type { RecordEntry } from "../core/index";
 import { Reponses, type RecordLu } from "../core/reponses";
 import { climbLabel, exerciseLabel } from "../core/session";
@@ -75,11 +75,13 @@ export function precision(r: Pick<RecordLu, "kind" | "contexte" | "unite">): str
 /** Le même record, tel que la carte à partager le lit. */
 export const pourPartage = (r: RecordLu): RecordEntry => ({ id: r.id, kind: r.kind, sport: r.sport, label: r.nom, value: r.valeur!, unit: r.unite, log: r.log!, context: r.contexte }) as RecordEntry;
 
+/** La séance entière d'où vient une partie (N2). */
+const seanceDe = (l: TrainingLog) => l.partieDe || l.id;
 /** Les séances qui portent un record : la règle est celle du module commun, la même pour la liste et pour la fiche. */
 export function seancesRecord(logs: TrainingLog[]): Set<string> {
   const ids = new Set<string>();
-  for (const { sport } of Reponses.sports(logs)) for (const r of Reponses.marques(logs, { sport })) ids.add(r.log!.id);
+  for (const { sport } of Reponses.sports(logs)) for (const r of Reponses.marques(logs, { sport })) ids.add(seanceDe(r.log!));
   return ids;
 }
-/** Les records tombés pendant cette séance, trois au plus. */
-export const recordsSeance = (logs: TrainingLog[], log: TrainingLog): RecordLu[] => Reponses.marques(logs, { sport: log.sport }).filter((r) => r.log!.id === log.id).slice(0, 3);
+/** Les records tombés pendant cette séance, trois au plus ; ceux de chaque sport quand elle en a plusieurs. */
+export const recordsSeance = (logs: TrainingLog[], log: TrainingLog): RecordLu[] => [...new Set([log.sport, ...Structure.sportsDe(log)])].flatMap((sport) => Reponses.marques(logs, { sport })).filter((r) => seanceDe(r.log!) === log.id).slice(0, 3);

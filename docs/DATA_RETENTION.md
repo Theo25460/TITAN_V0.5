@@ -30,6 +30,8 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `social_action_log` | journal des actions sociales | 90 jours | limitation de débit et diagnostic | identité détachée |
 | `social_action_limits` | compteurs des limites sociales (invitations Duo, relances, liens de défi et d'ami, intentions, cordées) : neuf actions du même journal | 30 jours | leur plus longue fenêtre de limite est d'un jour ; migration `20261120090000` (non appliquée) | supprimés avec le compte (auteur en `ON DELETE CASCADE`) |
 | `cache_reconciliation` | rapports techniques de cohérence entre l'appareil et le compte (résumés chiffrés, au plus 20 par compte et par jour) | 90 jours | diagnostic d'un écart de synchronisation ; migration `20261116100000` | supprimés avec le compte |
+| `session_templates_removed` | repère d'un modèle de séance supprimé : identifiant et date, sans le nom ni le contenu, au plus 200 par compte | 90 jours | qu'un appareil resté hors ligne ne fasse pas revenir ce qui a été supprimé ; migration `20270102010100` (non appliquée) | supprimé avec le compte |
+| `custom_exercises_removed` | repère d'un exercice à soi supprimé : identifiant et date, sans le nom ni la note, au plus 200 par compte | 90 jours | idem | supprimé avec le compte |
 
 ## Comptages sans donnée personnelle (mission R6, migrations préparées, non appliquées)
 

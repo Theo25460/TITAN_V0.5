@@ -3,7 +3,7 @@ import { useNavigation, type RouteProp } from "@react-navigation/native";
 import { useLayoutEffect, useMemo } from "react";
 import { StyleSheet, View } from "react-native";
 import { Screen } from "../../components/Screen";
-import { Format, Questions, Sports } from "../../core";
+import { Format, Questions, Sports, Structure } from "../../core";
 import { Reponses, type MesureId } from "../../core/reponses";
 import { useOwner } from "../../data/auth";
 import { useLogs } from "../../data/hooks";
@@ -32,7 +32,7 @@ export function MeasureScreen({ route }: { route: RouteProp<RootParams, "Measure
   useLayoutEffect(() => { navigation.setOptions({ title: titre }); }, [navigation, titre]);
   const m = useMemo(() => Reponses.mesure(active, id, { ...filtre, now: new Date() }), [active, id, filtre]);
   const sports = useMemo(() => Reponses.sports(active), [active]);
-  const duSport = useMemo(() => (filtre.sport ? active.filter((l) => l.sport === filtre.sport) : active), [active, filtre.sport]);
+  const duSport = useMemo(() => Structure.duSport(active, filtre.sport), [active, filtre.sport]);
   const vide = !m || !m.valeurs.some((v) => v > 0);
   return (
     <Screen padded={false}>

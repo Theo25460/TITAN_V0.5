@@ -2,10 +2,12 @@
    nothing is computed about the sessions themselves. */
 import { Format, Progress, Sports } from "../core";
 import type { Routine } from "../core/routines";
+import type { Modele } from "../core/structureTypes";
 import type { TrainingLog } from "../core/types";
 import { sessionHeadline } from "../components/SessionRow";
 import { t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
+import { detailModele, nomSeance, sportModele } from "./structure";
 
 const WEEK = 7 * 86400000;
 export const REPEAT_WEEKS = 8;
@@ -24,7 +26,7 @@ export function lastSessionsToRepeat(active: TrainingLog[], max = 3): TrainingLo
   return out;
 }
 
-export type Repeat = { key: string; sport: string; name: string; detail: string; params: { sport: string; duplicateOf?: string; routine?: string } };
+export type Repeat = { key: string; sport: string; name: string; detail: string; params: { sport: string; duplicateOf?: string; routine?: string; modele?: string } };
 
 /** A short name when the usual one is long for a tile (« Course », « Muscu ») ; otherwise the name of the catalogue. */
 const SHORT: Record<string, MessageKey> = {
@@ -36,13 +38,13 @@ function fromLog(log: TrainingLog): Repeat {
   const minutes = Progress.minutesOf(log);
   const head = sessionHeadline(log);
   const time = minutes.minutes && !minutes.estimated && log.unit !== "min" && log.unit !== "h" ? Format.duration(minutes.minutes) : null;
-  return { key: `repeat-${log.sport}`, sport: log.sport, name: shortSport(log.sport), detail: [head, time].filter(Boolean).join(", "), params: { sport: log.sport, duplicateOf: log.id } };
+  return { key: `repeat-${log.sport}`, sport: log.sport, name: nomSeance(log, shortSport), detail: [head, time].filter(Boolean).join(", "), params: { sport: log.sport, duplicateOf: log.id } };
 }
 
 /** Three at most: the sports done most often in the last eight weeks, the latest session of each, then the strength routines. One
     place is kept for a routine. After a longer break the latest sessions take their place: a person who comes back still starts from
-    what they know. */
-export function sessionsToRepeat(active: TrainingLog[], routines: Routine[] = [], now = Date.now()): Repeat[] {
+    what they know. N2: with templates, the place kept is for the last one used, and the routines leave the tiles. */
+export function sessionsToRepeat(active: TrainingLog[], routines: Routine[] = [], now = Date.now(), templates: Modele[] = []): Repeat[] {
   const seen = new Map<string, { log: TrainingLog; n: number }>();
   for (const log of active) {
     const at = Date.parse(log.date);
@@ -53,7 +55,11 @@ export function sessionsToRepeat(active: TrainingLog[], routines: Routine[] = []
   }
   const often = [...seen.values()].sort((a, b) => b.n - a.n).map((x) => x.log);
   const logs = often.length ? often : lastSessionsToRepeat(active, REPEAT_MAX);
-  const kept = logs.slice(0, routines.length ? REPEAT_MAX - 1 : REPEAT_MAX).map(fromLog);
+  const kept = logs.slice(0, routines.length || templates.length ? REPEAT_MAX - 1 : REPEAT_MAX).map(fromLog);
+  if (templates.length) {
+    const used = active.map((l) => l.details?.structure?.from).find((id) => templates.some((m) => m.id === id)), m = templates.find((x) => x.id === used) ?? templates[0]!;
+    return [...kept, { key: `template-${m.id}`, sport: sportModele(m.structure), name: m.title, detail: detailModele(m.structure, shortSport), params: { sport: sportModele(m.structure), modele: m.id } }];
+  }
   const fill = routines.slice(0, REPEAT_MAX - kept.length).map((r): Repeat => ({ key: `routine-${r.id}`, sport: "muscu_gym", name: r.label, detail: t("session.row.exercises", { count: r.exercises.length }), params: { sport: "muscu_gym", routine: r.id } }));
   return [...kept, ...fill];
 }

@@ -130,7 +130,8 @@
   /* ---------- Admissible sessions ---------- */
   function admissible(logs, accept, win) {
     const pool = [], states = {};
-    for (const l of logs || []) {
+    // N2 : chaque partie d'une séance combinée compte dans son sport.
+    for (const l of root.TitanStructure?.detailler(logs) ?? logs ?? []) {
       if (!l || !Number.isFinite(time(l)) || !accept(l)) continue;
       const state = P().stateReason(l);
       if (state) {

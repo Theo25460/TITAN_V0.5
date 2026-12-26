@@ -47,6 +47,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.places.", "titan.routes-library-outbox.", "titan.route-names.",
   // R6 (F5): the live session under way and the settlement of a finished one, not yet received by the server.
   "titan.live.", "titan.live-settle.",
+  // N2: session templates and own exercises changed on this phone and not yet on the account (the copy of the account itself is erased).
+  "titan.models-pending.",
   // R7: the answer on health data, until the account has received it.
   "titan.accords.",
 ];
