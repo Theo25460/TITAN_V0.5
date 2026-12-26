@@ -144,3 +144,49 @@ test("SEA-01 : la feuille s'ouvre depuis chaque page de l'application ; ses fich
     assert.ok(html.indexOf("/css/titan/composants.css") < html.indexOf("/css/titan/coquille.css"), page);
   }
 });
+
+/* ---------- N2 (6.1) : les modèles et la séance prévue, derrière un drapeau fermé ---------- */
+const squat = { v: 1, parts: [{ sport: "muscu_gym", blocks: [{ name: "Squat", kind: "weighted", sets: [{ plan: { reps: 8, kg: 60 } }] }, { name: "Presse", kind: "weighted", sets: [{ plan: { reps: 10 } }] }] }] };
+const sortie = { v: 1, parts: [{ sport: "running", plan: { km: 8, min: 45 } }] };
+const gardes = [{ id: "m1", title: "Bas du corps", structure: squat }, { id: "m2", title: "Footing", structure: sortie }];
+
+test("N2 : drapeau fermé, « Nouvelle séance » est exactement celle d'avant", () => {
+  const o = { logs: [log("running", 2, 8, 45)], routines: [routine], importer: true, now };
+  assert.equal(N.contenu(o), N.contenu({ ...o, modeles: null, prevue: null }));
+  assert.doesNotMatch(N.contenu(o), /data-modele|data-mes-modeles|data-prevue/);
+  assert.equal(N.structuree(), false, "sans réponse du serveur, le drapeau est fermé");
+});
+
+test("N2 : la séance prévue aujourd'hui passe avant tout, avec son nom et sa mesure", () => {
+  const html = N.contenu({ logs: [log("running", 2, 8, 45)], modeles: gardes, prevue: { sport: "running", km: 12, minutes: null, note: "Sortie longue" }, now });
+  assert.ok(html.indexOf("data-prevue") > 0 && html.indexOf("data-prevue") < html.indexOf("data-refaire") && html.indexOf("data-prevue") < html.indexOf("data-sport="));
+  assert.match(plat(html).replace(/\s/g, " "), /^Sortie longue Prévue aujourd’hui, 12 km/);
+});
+
+test("N2 : le dernier modèle utilisé a sa place dans « Refaire », dit en une ligne, et mène à tous les autres", () => {
+  const html = N.contenu({ logs: [log("running", 2, 8, 45, { details: { duration: 45, structure: { ...sortie, from: "m2" } } })], modeles: gardes, now });
+  assert.match(html, /data-modele="m2"/);
+  assert.match(plat(html).replace(/\s/g, " "), /Footing 8 km, 45 min/);
+  assert.match(html, /href="\/training\?vue=modeles"/);
+  assert.match(N.contenu({ logs: [], modeles: [], now }), /data-mes-modeles/, "sans modèle, la rangée reste : c'est là qu'on en crée un");
+  assert.ok(plat(N.contenu({ logs: [log("running", 2, 8, 45)], modeles: gardes, importer: true, now })).split(" ").length <= 44);
+});
+
+test("N2 : une séance se nomme par ses sports, une série par sa cible", () => {
+  const parties = (...sports) => ({ details: { structure: { v: 1, parts: sports.map((sport) => ({ sport, done: { min: 20 } })) } } });
+  assert.equal(N.titre({ sport: "running", ...parties("running", "transition", "muscu_gym", "running") }, (x) => x), "running, muscu_gym");
+  assert.equal(N.titre({ sport: "triathlon", ...parties("swimming", "cycling_road", "running") }, (x) => x), "triathlon");
+  assert.deepEqual([{ reps: 8, kg: 60 }, { reps: 8, kg: 82.5 }, { reps: 12 }, { s: 45 }, null].map(N.direSerie), ["8 à 60 kg", "8 à 82,5 kg", "12", "45 s", ""]);
+  assert.deepEqual([[400, 6], [1000, 3]].map(([m, k]) => N.direEffort({ sets: Array(k).fill({ plan: { m } }) }).replace(/\s/g, " ")), ["6 × 400 m", "3 × 1 km"]);
+});
+
+test("N2 : la séance prévue vient du Planning, seulement celle d'aujourd'hui et pas encore faite", () => {
+  for (const f of ["week-plan", "prevision", "prochaine"]) require(`../js/core/${f}.js`);
+  const matin = new Date(2026, 11, 24, 9), poser = (schedule, jour, v) => TitanPrevision.prevoir(schedule, { jour, ...v }, { today: "2026-12-24", at: matin.toISOString() }).schedule;
+  const demain = poser({}, "2026-12-25", { sport: "yoga", minutes: 30 }), deux = poser(demain, "2026-12-24", { sport: "running", minutes: 45, note: "Footing" });
+  assert.deepEqual(N.prevueDuJour({ schedule: deux, logs: [], now: matin }), { sport: "running", minutes: 45, km: null, note: "Footing" });
+  assert.equal(N.prevueDuJour({ schedule: demain, logs: [], now: matin }), null, "celle de demain attend demain");
+  const faite = { id: "f", sport: "running", unit: "km", val: 8, date: new Date(2026, 11, 24, 11).toISOString(), details: { duration: 45 } };
+  assert.equal(N.prevueDuJour({ schedule: deux, logs: [faite], now: new Date(2026, 11, 24, 12) }), null, "déjà faite, elle ne se propose plus");
+  assert.equal(N.prevueDuJour({ schedule: null, now: matin }), null);
+});

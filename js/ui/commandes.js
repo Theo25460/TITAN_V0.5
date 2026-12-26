@@ -51,7 +51,7 @@
 
   /** Le tableau des séries d'un exercice (ACS-04) : des lignes, des colonnes et leurs en-têtes, pour l'œil et pour un lecteur d'écran. */
   const series = ({ nom, tete = serieTete(), lignes }) => `<div class="series" role="table" aria-label="${esc(nom)}">${tete}${lignes.join("")}</div>`;
-  const serieTete = ({ charge = texte("serie.kilos"), repetitions = texte("serie.repetitions") } = {}) => `<div class="serie h" role="row"><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.numero"))}</span></span><span role="columnheader">${ecrire(texte("serie.derniere"))}</span><span role="columnheader">${ecrire(charge)}</span><span role="columnheader">${ecrire(repetitions)}</span><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.colonneFaite"))}</span></span></div>`;
+  const serieTete = ({ derniere = texte("serie.derniere"), charge = texte("serie.kilos"), repetitions = texte("serie.repetitions") } = {}) => `<div class="serie h" role="row"><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.numero"))}</span></span><span role="columnheader">${ecrire(derniere)}</span><span role="columnheader">${ecrire(charge)}</span><span role="columnheader">${ecrire(repetitions)}</span><span role="columnheader"><span class="hors-ecran">${ecrire(texte("serie.colonneFaite"))}</span></span></div>`;
 
   /** Une série : la dernière fois, la charge, les répétitions, une coche de 44 px. copier : toucher la dernière fois la recopie.
       grises : la dernière fois, en gris dans les cases vides. champs : attributs des deux cases. */

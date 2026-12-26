@@ -121,3 +121,20 @@ test("ce qu'une partie prévoit se dit en peu de nombres", () => {
   assert.deepEqual(S.groupes({ name: "x", sets: [{ plan: { reps: 8, kg: 60 } }, { plan: { reps: 6, kg: 70 } }, { plan: { reps: 6, kg: 70 } }] }), [{ n: 1, plan: { reps: 8, kg: 60 } }, { n: 2, plan: { reps: 6, kg: 70 } }]);
   assert.deepEqual(S.compter(cas.valides[1].s), { parties: 1, exercices: 1, series: 3, min: 0 });
 });
+
+test("les parties disent l'épreuve ; sinon la séance porte le premier sport et se compte en minutes", () => {
+  const p = (sport, done) => ({ sport, done }), epreuves = { triathlon: "swimming transition cycling_road transition running", duathlon: "running cycling transition trail", aquathlon: "open_water_swimming running", swimrun: "running swimming running swimming running" };
+  for (const [nom, suite] of Object.entries(epreuves)) assert.equal(S.epreuve(suite.split(" ").map((x) => p(x))), nom);
+  assert.equal(S.epreuve([p("cycling"), p("running")]), "", "un enchaînement n'est pas une épreuve");
+  assert.equal(S.epreuve([p("running"), p("muscu_gym")]), "");
+  assert.deepEqual(S.composer(cas.valides[3].s.parts), { sport: "triathlon", val: 51.7, unit: "km", minutes: 155, extras: { run_km: 10, bike_km: 40.2, swim_m: 1500, transitions_s: 210 } });
+  assert.deepEqual(S.composer([p("running", { min: 40, km: 7.5 }), p("muscu_gym", { min: 25 })]), { sport: "running", val: 65, unit: "min", minutes: 65, extras: {} }, "ni allure ni distance fausses pour l'ensemble");
+  assert.equal(S.composer([p("transition", { min: 1 }), p("yoga", { min: 20 }), p("running", { min: 30, km: 5 })]).sport, "yoga");
+  assert.deepEqual(S.composer([p("running", { min: 40 }), p("cycling", { min: 60 })], "adventure_racing"), { sport: "adventure_racing", val: 100, unit: "min", minutes: 100, extras: {} }, "une épreuve choisie reste, même sans distance");
+  assert.equal(S.composer([p("cycling", { min: 60, km: 30 }), p("running", { min: 20, km: 4 })], "triathlon").sport, "triathlon");
+});
+
+test("les sports d'une séance, une fois chacun et sans les transitions", () => {
+  assert.deepEqual(S.sportsDe(triathlon()), ["swimming", "cycling_road", "running"]);
+  assert.deepEqual(S.sportsDe(seance()), ["muscu_gym"]);
+});

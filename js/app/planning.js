@@ -139,9 +139,10 @@
     return { programme: q.get("programme") || q.get("comparer") || (q.has("programmes") ? "tous" : ""), vue: q.get("vue") === "mois" || q.get("vue") === "semaine" ? q.get("vue") : q.has("semaine") ? "semaine" : "", recul: Math.max(-LOIN, Math.min(LOIN, n)), mois: /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : "" };
   };
   let ou = lireAdresse();
-  // « Ma séance est prévue plus tard » (premier écran, R8) : la feuille s'ouvre seule, une fois, sur demain. L'adresse ne le garde pas.
+  // « Ma séance est prévue plus tard » (premier écran, R8) ou « Prévoir » un modèle (N2) : la feuille s'ouvre seule, une fois, sur demain.
+  // L'adresse ne le garde pas.
   let demandee = null;
-  { const q = new URLSearchParams(location.search); if (q.get("seance") === "demain") { demandee = { sport: q.get("sport") || "" }; q.delete("seance"); q.delete("sport"); history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`); } }
+  { const q = new URLSearchParams(location.search); if (q.get("seance") === "demain") { const n = (nom) => { const v = Number(q.get(nom)); return v > 0 && Number.isFinite(v) ? v : null; }; demandee = { sport: q.get("sport") || "", minutes: n("minutes"), km: n("km"), note: (q.get("note") || "").slice(0, 80) }; for (const nom of ["seance", "sport", "minutes", "km", "note"]) q.delete(nom); history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`); } }
   // Le programme et la comparaison ont leurs propres écrans, à la même adresse : ouverts depuis le Planning, ils y ramènent, sur ordinateur aussi.
   if (ou.programme) return void document.querySelector("[data-retour]")?.classList.remove("coq-etroit");
 
@@ -240,7 +241,7 @@
       UI.poser(partie("bas"), `${decide(k)}${ou.recul > 0 ? "" : basHtml({ objectifs: enCours(cetteSemaine.s), programme, perdu, illisibles, modeles: rien ? root.TitanProgramme.modelesHtml({ logs: D().logs(), favoris: root.state?.user?.favoriteSports, schedule: root.state?.user?.schedule || {}, today }) : "" })}`);
     }
     zone.setAttribute("aria-busy", "false");
-    if (demandee) { const { sport } = demandee; demandee = null; requestAnimationFrame(() => { if (courant(contexte)) V().ouvrir({ jour: W().addDays(aujourdhui(), 1), sport, surFin: revenir("[data-prevoir]") }); }); }
+    if (demandee) { const voulue = demandee; demandee = null; requestAnimationFrame(() => { if (courant(contexte)) V().ouvrir({ jour: W().addDays(aujourdhui(), 1), ...voulue, surFin: revenir("[data-prevoir]") }); }); }
     setTimeout(() => void coachs(), 0);
   }
   /** Après l'affichage : une séance que le coach a annulée libère sa ligne ; un appareil qui ne sait rien du coach le demande, une fois. */

@@ -1,0 +1,44 @@
+/* TITAN · La séance structurée, les modèles et le choix d'un exercice (mission N2). Chargée avec js/app/modeles.js, à la demande. */
+
+/* Une partie par sport : son nom, ses mesures, ses exercices. */
+.parties { display: grid; gap: 24px; }
+.partie { display: grid; gap: 12px; }
+.partie + .partie { padding-top: 20px; border-top: 1px solid var(--trait); }
+.partie > header, .bloc > header { display: flex; align-items: center; gap: 4px; margin-inline-end: -10px; }
+.partie > header > :is(h2, h3), .bloc > header > h4 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.partie > header > .sp { margin-inline-end: 8px; }
+.titan .puce.ajout { color: var(--espace); }
+.efforts { display: grid; }
+.saisie > [data-total-parties]:empty { display: none; }
+
+/* La page d'un modèle. */
+.page-modele, .fiche-exercice { display: grid; gap: 20px; }
+.partie-modele { display: grid; gap: 8px; }
+.partie-modele > h3 { display: flex; align-items: center; gap: 12px; }
+.blocs { display: grid; }
+.blocs > li { display: grid; gap: 2px; padding-block: 10px; }
+.blocs > li + li { border-top: 1px solid var(--trait); }
+.actions-modele { display: grid; border-top: 1px solid var(--trait); }
+
+/* L'éditeur. */
+[data-edition] { display: grid; gap: 24px; }
+[data-edition] > .erreur-saisie:empty { display: none; }
+.bloc { display: grid; gap: 8px; padding: 12px 14px; background: var(--creux); border-radius: var(--r-moyen); }
+.bloc .mesures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bloc > .bt { justify-self: start; }
+.chaque { display: grid; gap: 12px; }
+.chaque > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--m-cible); gap: 12px; align-items: end; }
+
+/* Le choix d'un exercice : la ligne le prend, le bouton d'à côté montre le geste. */
+.filtres { flex-wrap: nowrap; margin-inline: calc(-1 * var(--marge)); padding: 12px var(--marge) 0; overflow-x: auto; scrollbar-width: none; }
+.filtres > .puce { flex: none; }
+.avec-info { display: flex; align-items: center; }
+.avec-info > .lig { flex: 1; min-width: 0; }
+.titan .sports .avec-info + .avec-info > .lig { border-top: 0; }
+.sports .avec-info + .avec-info { border-top: 1px solid var(--trait); }
+.fiche-exercice > .schema { display: block; width: 100%; max-height: 220px; color: var(--encre); }
+
+@media (min-width: 700px) {
+  .bloc .mesures { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .filtres { flex-wrap: wrap; overflow: visible; }
+}

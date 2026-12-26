@@ -38,6 +38,12 @@
   /** Un drapeau fermé : « En direct » n'existe pas à l'écran, sans message ni place vide. */
   const avecDirect = () => drapeau("screens.live");
   const D = () => window.TitanDirect;
+  /* Séance structurée (N2) : cibles, parties et modèles. Les règles et les vues sont dans js/app/seance-structure.js, chargées à la demande.
+     Un brouillon qui en porte s'ouvre même drapeau fermé : rien de ce qui a été tapé ne se perd. */
+  const SS = () => window.TitanSaisieStructure;
+  const structuree = () => N().structuree() && Boolean(SS());
+  const porteStructure = (s) => Boolean(s?.parties || s?.prevu || s?.efforts?.length || s?.exercises?.some((e) => e.sets?.some((x) => x.prevu)));
+  const outils = () => N().outils().then(() => true, () => { UI.message({ texte: UI.texte("exercices.indisponible") }); return false; });
   /** La feuille « Terminer » d'une séance en direct, quand elle est ouverte : c'est alors elle que ce fichier remplit et enregistre. */
   let terminer = null;
 
@@ -104,6 +110,10 @@
       rpe: null,
       note: "",
       gpx: null,
+      prevu: null,
+      efforts: [],
+      parties: null,
+      epreuve: "",
       updatedAt: Date.now(),
     };
   }
@@ -158,6 +168,7 @@
   /** Something was typed that is not a number (« 5,2,1 », « 10-5 »): said, never read as empty or as 0. */
   const illegible = (v) => v !== null && v !== undefined && typeof v !== "boolean" && String(v).trim() !== "" && num(v) === null;
   const duration = () => {
+    if (S.parties) return window.TitanStructure.total(SS().enParties(S)).min || null;
     const h = num(S.durH) || 0, m = num(S.durM) || 0, s = num(S.durS) || 0;
     const total = h * 60 + m + s / 60;
     return total > 0 ? Math.round(total * 100) / 100 : null;
@@ -213,6 +224,7 @@
 
   /** Returns { data, errors, unit, val } ready for logActivity and for the XP preview. */
   function build({ cochees = false } = {}) {
+    if (S.parties) return buildCombinee(cochees);
     const sport = S.sport;
     const form = S_().formOf(sport);
     const errors = [];
@@ -310,6 +322,12 @@
         data.unitOverride = "min";
         data.val1 = dur;
       }
+      // Que des secondes tenues : ni kilos ni répétitions à compter, la durée dit la séance.
+      if (data.exercises.length && data.exercises.every((e) => e.kind === "hold")) {
+        if (dur === null) fail(t("erreurs.duree"), "durM");
+        data.unitOverride = "min";
+        data.val1 = dur;
+      }
     } else if (form === "bodyweight") {
       data.exercises = exercisesPayload(cochees);
       Object.assign(data.extras, collectExtras());
@@ -367,7 +385,18 @@
       val = vol > 0 ? vol : data.exercises.reduce((n, e) => n + e.setRows.length, 0);
       if (!(vol > 0)) unit = "reps";
     }
-    return { data, errors, fields, unit, val, at };
+    const structure = SS()?.structure(S, { cochees });
+    if (structure) data.structure = structure;
+    return { data, errors, fields, unit, val, at, sport };
+  }
+  /** Plusieurs sports, une seule ligne au journal. Le détail de chacun est dans data.structure. */
+  function buildCombinee(cochees) {
+    const at = performedAt(), dates = !at ? [[t("erreurs.date"), "date"]] : at.getTime() > Date.now() + 60000 ? [[t("erreurs.futur"), S.when === "other" ? "date" : "time"]] : [];
+    const c = SS().combinee(S, { maxKm: MAX_DISTANCE_KM, maxKmh: MAX_AVERAGE_KMH }), exercises = exercisesPayload(cochees), erreurs = [...dates, ...c.erreurs];
+    for (const issue of (exercises.length && window.TitanTraining?.measureIssues?.({ exercises })) || []) erreurs.push([issue.message, "exercises.0.sets.0.reps"]);
+    const data = { note: S.note.trim(), tags: [], bio: S.rpe ? { rpe: S.rpe } : {}, extras: { ...c.extras, ...(num(S.extras.avg_hr) ? { avg_hr: S.extras.avg_hr } : {}) }, ...(exercises.length ? { exercises } : {}),
+      val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }), structure: SS().structure(S, { cochees }) };
+    return { data, errors: erreurs.map(([message]) => message), fields: erreurs.map(([, champ]) => champ), unit: c.unit, val: c.val, at, sport: c.sport };
   }
 
   /* Les mesures propres au sport : celles que la forme de la saisie demande déjà n'y sont pas. */
@@ -471,11 +500,12 @@
 
   const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: l.details?.extras || {} } : null; };
   function modele() {
-    const forme = S_().formOf(S.sport), ref = reference(), at = performedAt();
+    const forme = S_().formOf(S.sport), ref = reference(), at = performedAt(), seul = structuree() && !S.parties && !S.replaces && !S.gpx && !terminer, garnie = S.parties ? true : exercisesPayload().length > 0;
     return {
-      S, titre: S.routine || "", reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : direct ? "direct" : "fait",
+      structure: seul, autreSport: seul && !window.TitanStructure.MULTISPORT.includes(S.sport), garderModele: structuree() && garnie,
+      S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: S } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine ? null : direct ? "direct" : "fait",
       quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
-      routines: (window.state?.user?.gymRoutines || []).length, garderRoutine: forme === "strength" && exercisesPayload().length > 0, cotations: forme === "climbing" ? cotations() : [],
+      routines: (window.state?.user?.gymRoutines || []).length, garderRoutine: !structuree() && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
       fichier: fichier(), correction: correction(), reprise: resumed ? ago(resumed.at) : "",
       importer: forme === "distance" && !S.gpx && (Boolean(S.replaces) || !drapeau("screens.activityhub")),
     };
@@ -509,7 +539,7 @@
       UI.redessiner(root, dessine);
     }
     const page = root.querySelector(".nouvelle-page");
-    if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f) });
+    if (page) N().brancher(page, { choisir: (sport) => ouvrirSport(sport), refaire, routine: ouvrirRoutine, fichier: (f) => onGpx(f), modele: ouvrirModele, prevue: ouvrirPrevue, modeles: mesModeles });
     root.setAttribute("aria-busy", "false"); // l'écran est là : les lecteurs d'écran peuvent dire ce qui y change
     if (garde && document.activeElement === document.body) root.querySelector(garde)?.focus({ preventScroll: true });
     window.titanShell?.refresh?.();
@@ -517,7 +547,7 @@
   /** De quoi retrouver un champ ou un bouton après un nouveau dessin. */
   function repere(el) {
     if (!(el instanceof HTMLElement) || !(root?.contains(el) || terminer?.contains(el))) return null;
-    for (const noms of [["k"], ["pick", "v"], ["cote", "pas"], ["serie", "i", "j"], ["act", "i"], ["act"], ["ajouter"], ["vue"], ["sport"], ["refaire"], ["routine"]])
+    for (const noms of [["k"], ["pick", "v"], ["cote", "pas"], ["serie", "i", "j"], ["act", "i"], ["act", "partie"], ["act"], ["ajouter"], ["vue"], ["sport"], ["refaire"], ["routine"], ["modele"], ["prevue"], ["mesModeles"]])
       if (noms.every((n) => el.dataset[n] !== undefined)) return noms.map((n) => `[data-${n}="${CSS.escape(el.dataset[n])}"]`).join("");
     return el.id ? `#${CSS.escape(el.id)}` : null;
   }
@@ -527,6 +557,8 @@
   function updateDerived() {
     const d = zone?.querySelector("#derived");
     if (d) d.innerHTML = V.allure(lireAllure());
+    const total = S.parties && zone?.querySelector("[data-total-parties]");
+    if (total) total.innerHTML = SS().direTotal(S);
   }
 
   /* ---------- L'erreur, sous le champ ---------- */
@@ -636,16 +668,16 @@
   function duplicateOf(b) {
     const C = window.TitanSportContracts, M = window.TitanSessionMatch;
     if (!b.data.performedAt) return null;
-    const minutes = b.data.duration || (b.unit === "min" ? b.val : null);
+    const minutes = b.data.duration || (b.unit === "min" ? b.val : null), sport = b.sport;
     // The refused session being corrected is not a twin of its own correction (V1.6.1).
     const replaced = replacedItem()?.payload?.details?.client_event_id;
     const history = (window.state?.history || []).filter((l) => !replaced || X_id(l) !== replaced);
     if (M?.classify) {
-      const draft = { sport: S.sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
+      const draft = { sport, unit: b.unit, val: b.val, date: b.data.performedAt, details: { duration: minutes, hasGpx: b.data.hasGpx, gpxStats: b.data.gpxStats, gpxFingerprint: b.data.gpxFingerprint, extras: b.data.extras, live: b.data.live } };
       const m = M.classify(draft, history);
       return m?.b?.raw ? { log: m.b.raw, match: m } : null;
     }
-    const twin = C?.findDuplicate?.({ sport: S.sport, date: b.data.performedAt, minutes }, history);
+    const twin = C?.findDuplicate?.({ sport, date: b.data.performedAt, minutes }, history);
     return twin ? { log: twin, match: null } : null;
   }  const ecarts = (m) => (m?.divergences || []).map((d) => t("double.ecart", { mesure: d.label, avant: d.b, ici: d.a }));
   /** R9 : ce que cette saisie peut ajouter à la séance du journal, { valeurs, ref }, ou null (rien à remplir, hors ligne, compte pas encore prêt).
@@ -653,7 +685,7 @@
   async function complements(b, log) {
     const M = window.TitanSessionMatch, x = b.data.extras || {}, f = S.duFichier || {};
     const valeurs = { distance: x.distance_unknown ? null : M.toKm(b.val, b.unit), elevation: b.data.elevation, avg_hr: x.avg_hr };
-    if (S.replaces || !M.mayComplete(log, valeurs)) return null;
+    if (S.replaces || S.parties || !M.mayComplete(log, valeurs)) return null;
     const lu = S.gpx && { format: S.gpx.format || "gpx", distance: f.distance ?? (num(f.meters) > 0 ? num(f.meters) / 1000 : null), elevation: f.elevation, avg_hr: f["extras.avg_hr"] };
     try { if (!window.TitanCompleter) await charger("/js/app/completer.js?v=1"); } catch { return null; }
     const trouve = M.complement(await window.TitanCompleter.manques(log), valeurs, lu);
@@ -734,7 +766,7 @@
     if (libelle) libelle.innerHTML = ecrire(t("enregistrement"));
     status(t("enregistrement"), "envoi"); // Le bouton le montre ; cette ligne le dit aux lecteurs d'écran et efface l'ancienne erreur.
     try {
-      const sport = draft.sport;
+      const sport = b.sport;
       const tm = timer();
       const log = ajout ? await window.TitanCompleter.remplir(ajout.log, ajout.valeurs, ajout.ref) : await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
       if (log) clearSubmittedDraft(submittedKey, submissionId);
@@ -1035,9 +1067,10 @@
   function feuilleMesures() {
     const meme = memeSeance(), ref = reference(), { ouvertes } = V.repartir(V.optionnelles(S.sport, S, ref), S.ouverts);
     const liste = V.optionnelles(S.sport, S, ref).filter((o) => !ouvertes.some((x) => x.id === o.id));
-    const d = ouvrirFeuille(t("autreTitre"), liste.map((o) => UI.rangee({ titre: o.label, action: true, chevron: false, attrs: { "data-ajouter": o.id } })).join(""));
+    const d = ouvrirFeuille(t("autreTitre"), liste.map((o) => UI.rangee({ titre: o.label, action: true, chevron: false, attrs: { "data-ajouter": o.id } })).join("") + (modele().autreSport ? UI.rangee({ titre: UI.texte("modeles.ajouterSport"), action: true, chevron: false, attrs: { "data-autre-sport": true } }) : ""));
     d.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-ajouter]") : null;
+      if (e.target instanceof Element && e.target.closest("[data-autre-sport]") && meme()) { d.close(); return ajouterSport(); }
       if (b instanceof HTMLElement && meme()) { d.close(); ajouter(b.dataset.ajouter); }
     });
   }
@@ -1055,10 +1088,19 @@
     for (const l of window.state?.history || []) for (const e of l.details?.exercises || []) if (e.name) names.set(e.name, (names.get(e.name) || 0) + 1);
     return [...names.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([n]) => n);
   }
-  const corporel = () => S_().formOf(S.sport) === "bodyweight";
+  const corporel = (partie = null) => S_().formOf(partie === null ? S.sport : S.parties[partie].sport) === "bodyweight";
   const serieVide = () => ({ weight: "", reps: "", rir: "", seconds: "" });
-  function feuilleExercice() {
-    const meme = memeSeance(), noms = [...new Set([...historyExercises(), ...(corporel() ? COMMON_MOVES : COMMON_EXERCISES)])];
+  /** partie : l'exercice va dans cette partie d'une séance combinée. */
+  function feuilleExercice(partie = null) {
+    const meme = memeSeance(), noms = [...new Set([...historyExercises(), ...(corporel(partie) ? COMMON_MOVES : COMMON_EXERCISES)])];
+    const poser = ({ name, ex = "", kind = "" }) => {
+      const avant = precedentsDe(name), genre = kind || avant?.kind || (corporel(partie) ? "bodyweight" : "weighted"), charge = genre === "weighted" && !corporel(partie);
+      S.exercises.forEach((e) => { e.ouvert = false; });
+      S.exercises.push({ name, ...(ex ? { ex } : {}), ...(partie === null ? {} : { partie }), variant: avant?.variant || "", kind: genre, ouvert: true, sets: Array.from({ length: avant ? seriesDe(avant).length : 3 }, serieVide) });
+      render(); persist();
+      zone.querySelector(`[data-ex="${S.exercises.length - 1}"] [data-serie="${charge ? "charge" : "repetitions"}"]`)?.focus();
+    };
+    if (structuree()) return window.TitanChoixExercice.ouvrir({ corporel: corporel(partie), noms: historyExercises(), choisir: (x) => { if (meme()) poser(x); } });
     const liste = (q) => {
       const cherche = S_().norm(q.trim()), vus = noms.filter((n) => S_().norm(n).includes(cherche));
       const neuf = q.trim() && !noms.some((n) => S_().norm(n) === cherche);
@@ -1070,11 +1112,8 @@
     champ.focus();
     const prendre = (nom) => {
       if (!meme() || !nom) return;
-      const avant = precedentsDe(nom), maintien = avant?.kind === "hold";
-      S.exercises.forEach((e) => { e.ouvert = false; });
-      S.exercises.push({ name: nom, variant: avant?.variant || "", kind: avant?.kind || (corporel() ? "bodyweight" : "weighted"), ouvert: true, sets: Array.from({ length: avant ? seriesDe(avant).length : 3 }, serieVide) });
-      d.close(); render(); persist();
-      zone.querySelector(`[data-ex="${S.exercises.length - 1}"] [data-serie="${maintien || corporel() ? "repetitions" : "charge"}"]`)?.focus();
+      d.close();
+      poser({ name: nom });
     };
     champ.addEventListener("input", () => { d.querySelector("[data-resultats]").innerHTML = liste(champ.value); });
     champ.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); prendre(champ.value.trim() ? d.querySelector("[data-exercice]")?.dataset.exercice : ""); } });
@@ -1083,14 +1122,14 @@
   const precedentsDe = (nom) => { for (const l of parDate(window.state?.history)) { const e = (l.details?.exercises || []).find((x) => x.name === nom); if (e) return e; } return null; };
 
   function feuilleOptions(i) {
-    const e = S.exercises[i], meme = memeSeance();
+    const e = S.exercises[i], meme = memeSeance(), auPoids = corporel(S.parties ? e?.partie || 0 : null);
     if (!e) return;
     const corps = () => `${UI.champ({ id: "o-nom", libelle: t("nom"), taille: "texte", clavier: "text", valeur: e.name, attrs: { "data-o": "name", maxlength: 80 } })}${UI.champ({ id: "o-variante", libelle: t("variante"), taille: "texte", clavier: "text", valeur: e.variant, attrs: { "data-o": "variant", maxlength: 80 } })}
-      ${corporel() ? V.groupe(t("genre"), ["bodyweight", "hold"].map((k) => UI.filtre({ libelle: t(k === "hold" ? "genres.maintien" : "genres.repetitions"), actif: (e.kind === "hold") === (k === "hold"), attrs: { "data-genre": k } })).join("")) : ""}
-      ${V.groupe(t("reposEntre"), REPOS_CHOIX.map((s) => UI.filtre({ libelle: minutes(s), actif: (e.repos || REPOS) === s, attrs: { "data-repos-choix": s } })).join(""))}
+      ${auPoids ? V.groupe(t("genre"), ["bodyweight", "hold"].map((k) => UI.filtre({ libelle: t(k === "hold" ? "genres.maintien" : "genres.repetitions"), actif: (e.kind === "hold") === (k === "hold"), attrs: { "data-genre": k } })).join("")) : ""}
+      ${V.groupe(t("reposEntre"), [...new Set([...REPOS_CHOIX, ...(e.repos > 0 ? [e.repos] : [])])].sort((a, b) => a - b).map((s) => UI.filtre({ libelle: minutes(s), actif: (e.repos ?? REPOS) === s, attrs: { "data-repos-choix": s } })).join(""))}
       <ul class="series-options">${e.sets.map((s, j) => `<li>${e.kind === "hold" ? `<span class="t-ligne">${ecrire(`${UI.texte("serie.numero")} ${j + 1}`)}</span>` : UI.champ({ id: `o-rir-${j}`, libelle: t("reserve", { n: j + 1 }), taille: "texte", clavier: "numeric", valeur: s.rir ?? "", attrs: { "data-rir": j, maxlength: 2 } })}${e.sets.length > 1 ? UI.boutonIcone({ icone: "minus", nom: t("retirerSerie", { n: j + 1 }), attrs: { "data-retirer-serie": j } }) : ""}</li>`).join("")}</ul>
       ${e.kind === "hold" ? "" : `<p class="t-secondaire">${ecrire(t("reserveAide"))}</p>`}
-      ${UI.bouton({ libelle: t("retirerExercice"), genre: "danger", attrs: { "data-retirer-exercice": true } })}`;
+      ${structuree() && String(e.name || "").trim() ? UI.bouton({ libelle: UI.texte("modeles.remplacer"), genre: "second", attrs: { "data-remplacer": true, "aria-haspopup": "dialog" } }) : ""}${UI.bouton({ libelle: t("retirerExercice"), genre: "danger", attrs: { "data-retirer-exercice": true } })}`;
     const d = ouvrirFeuille(e.name || t("exercice"), `<div class="reglages-seance">${corps()}</div>`);
     const refaire = (cible) => { d.querySelector(".reglages-seance").innerHTML = corps(); d.querySelector(cible)?.focus(); render(); persist(); };
     d.addEventListener("input", (ev) => {
@@ -1106,6 +1145,7 @@
       if (b.dataset.genre) { e.kind = b.dataset.genre; refaire(`[data-genre="${e.kind}"]`); }
       else if (b.dataset.reposChoix) { e.repos = Number(b.dataset.reposChoix); refaire(`[data-repos-choix="${e.repos}"]`); }
       else if (b.dataset.retirerSerie) { e.sets.splice(Number(b.dataset.retirerSerie), 1); refaire("[data-retirer-serie], [data-retirer-exercice]"); }
+      else if (b.dataset.remplacer !== undefined) { d.close(); remplacerExercice(i); }
       else if (b.dataset.retirerExercice) {
         d.close();
         S.exercises.splice(i, 1);
@@ -1125,7 +1165,7 @@
   }
   const remplie = (e, s) => (e.kind === "hold" ? num(s.seconds) : num(s.reps)) > 0;
   function recopier(i, j) {
-    const e = S.exercises[i], s = e.sets[j], avant = precedents()[String(e.name || "").trim()]?.[j] || (j > 0 && remplie(e, e.sets[j - 1]) ? e.sets[j - 1] : null);
+    const e = S.exercises[i], s = e.sets[j], p = s.prevu, avant = p ? { weight: p.kg ?? "", reps: p.reps ?? "", seconds: p.s ?? "" } : precedents()[String(e.name || "").trim()]?.[j] || (j > 0 && remplie(e, e.sets[j - 1]) ? e.sets[j - 1] : null);
     if (!avant) return false;
     if (!String(s.weight ?? "").trim()) s.weight = V.virgule(avant.weight);
     if (e.kind === "hold") s.seconds = String(avant.seconds ?? ""); else s.reps = String(avant.reps ?? "");
@@ -1138,7 +1178,8 @@
     else {
       if (!remplie(e, s) && !recopier(i, j)) return zone.querySelector(`[data-i="${i}"][data-j="${j}"] [data-serie="repetitions"]`)?.focus();
       s.faite = true;
-      S.repos = { fin: Date.now() + (e.repos || REPOS) * 1000 };
+      const repos = e.repos ?? REPOS;
+      S.repos = repos > 0 ? { fin: Date.now() + repos * 1000 } : null;
     }
     render(); persist();
   }
@@ -1193,6 +1234,65 @@
       d.close();
       UI.message({ texte: t("routineGardee") });
     });
+  }
+
+  /* ---------- La séance structurée (N2) ---------- */
+  /** Un exercice remplacé : pour aujourd'hui, ou aussi dans le modèle d'où vient la séance. */
+  function remplacerExercice(i) {
+    const e = S.exercises[i], meme = memeSeance(), avant = e.remplace || e.name;
+    window.TitanChoixExercice.ouvrir({ titre: UI.texte("modeles.remplacerTitre", { nom: e.name }), corporel: corporel(S.parties ? e.partie || 0 : null), noms: historyExercises().filter((n) => n !== e.name), choisir: async (x) => {
+      const B = window.TitanBibliotheque, St = window.TitanStructure, m = S?.origine ? B.modele(S.origine) : null, dedans = m?.structure.parts.some((p) => (p.blocks || []).some((b) => St.cle(b.name) === St.cle(avant)));
+      const suite = dedans ? await UI.choisir({ titre: UI.texte("modeles.remplacerQuand"), espace: "seance", options: [{ id: "jour", libelle: UI.texte("modeles.aujourdhui") }, { id: "suite", libelle: UI.texte("modeles.suite") }] }) : "jour";
+      if (!suite || !meme()) return;
+      S.exercises = SS().remplacer(S.exercises, i, x);
+      render(); persist();
+      const change = suite === "suite" && !B.changer({ do: "template", id: m.id, title: m.title, structure: window.TitanModeles.remplacer(m.structure, avant, x) });
+      UI.message({ texte: UI.texte(change ? "modeles.modeleChange" : "modeles.remplace") });
+      zone.querySelector(`[data-ex="${S.exercises.findIndex((y) => y.ouvert)}"] input`)?.focus({ preventScroll: true });
+    } });
+  }
+  /** La séance porte le sport de sa première partie : l'adresse le suit, pour que le retour et la mise à jour de la page la retrouvent. */
+  function suivreParties(cible = "") {
+    address(() => history.replaceState(history.state, "", adresseDe(S.sport)));
+    render(); persist();
+    const h = cible && zone.querySelector(cible);
+    if (h instanceof HTMLElement) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); }
+  }
+  function ajouterSport() {
+    const meme = memeSeance();
+    N().tous({ choisir: (sport) => { if (!meme()) return; SS().ajouterSport(S, sport); direct = false; suivreParties(`#partie-${S.parties.length - 1}`); } });
+  }
+  function retirerPartie(k) {
+    const avant = structuredClone({ ...S, live: undefined, gpx: null }), nom = S.parties[k].sport, meme = memeSeance();
+    SS().retirerPartie(S, k);
+    suivreParties("[data-form-title]");
+    UI.message({ texte: UI.texte("modeles.sportRetire"), action: { libelle: UI.texte("commun.annuler"), faire: () => { if (!meme()) return; Object.assign(S, avant, { gpx: S.gpx }); suivreParties(`#partie-${k}`); } } });
+    return nom;
+  }
+  /** Ce qui était prévu passe dans les cases, d'un toucher. */
+  function commePrevu(k) {
+    const cible = k === null ? S : S.parties[k], plan = k === null ? S.prevu : cible.plan;
+    for (const [nom, v] of Object.entries(SS().enChamps(plan))) if (v) cible[nom] = v;
+    render(); persist();
+  }
+  const mesModeles = () => void outils().then((ok) => { if (ok && S && !saving) window.TitanMesModeles.ouvrir({ commencer: (id) => ouvrirModele(id) }); });
+  function garderModele() {
+    const structure = SS().enModele(S), meme = memeSeance();
+    window.TitanMesModeles.garder({ structure, titre: S.routine || "", id: S.origine || "", fini: ({ id, titre }) => { if (!meme()) return; S.origine = id; S.routine = titre; render(); persist(); } });
+  }
+  async function ouvrirModele(id, options = {}) {
+    if (!(await outils())) return;
+    const m = window.TitanBibliotheque.modele(id), ouverte = m && SS().depuis(m.structure, { origine: m.id, titre: m.title });
+    if (!ouverte) { if (S?.step === "pick") render(); return; }
+    if (await placeLibre(options)) choose(ouverte.sport, ouverte, options);
+  }
+  /** La séance prévue au Planning : son modèle s'il en a un, sinon ses cibles. */
+  async function ouvrirPrevue(prevue, options = {}) {
+    if (!(await outils())) return;
+    const m = window.TitanModeles.duPlan(window.TitanBibliotheque.etat(), prevue);
+    if (m) return ouvrirModele(m.id, options);
+    const forme = S_().formOf(prevue.sport), plan = { ...(prevue.minutes ? { min: prevue.minutes } : {}), ...(prevue.km && forme === "distance" ? { km: prevue.km } : prevue.km && forme === "swim" ? { m: Math.round(prevue.km * 1000) } : {}) };
+    if (await placeLibre(options)) choose(prevue.sport, { prevu: Object.keys(plan).length ? plan : null }, options);
   }
 
   /* ---------- Passer d'un écran à l'autre ---------- */
@@ -1255,6 +1355,8 @@
     if (hadFocus && document.activeElement === document.body) root.querySelector("[data-form-title], h1")?.focus({ preventScroll: true });
   }
   function reprendre(draft, { step = true } = {}) {
+    // Un brouillon structuré attend ses outils ; sans réseau pour les charger, il reste gardé tel quel.
+    if (porteStructure(draft) && !SS()) { const id = owner(); return void outils().then((ok) => { if (ok && S && owner() === id && !saving) reprendre(draft, { step }); else if (S && owner() === id) render(); }); }
     invalidateGpx();
     direct = false;
     S = { ...fresh(draft.sport), ...draft, step: "form" };
@@ -1291,7 +1393,17 @@
   }
   async function refaire(cle, options = {}) {
     const l = typeof cle === "string" ? (window.state?.history || []).find((x) => [x.client_event_id, x.id, X_id(x)].map(String).includes(cle)) : cle;
-    if (l && (await placeLibre(options))) choose(l.sport, aRefaire(l), options);
+    if (!l) return;
+    const pareille = await avecStructure(l, { ...aRefaire(l) });
+    if (await placeLibre(options)) choose(pareille.sport || l.sport, pareille, options);
+  }
+  /** Une séance structurée se rouvre par sa structure : des cibles à refaire, ou ce qui était fait quand on la corrige. */
+  async function avecStructure(l, saisie, { remplir = false } = {}) {
+    if (!l.details?.structure || !(N().structuree() || remplir) || !(await outils())) return saisie;
+    const St = window.TitanStructure, lue = St.lire(l), ouverte = SS().depuis(remplir ? lue : St.enModele(lue), { remplir });
+    if (!ouverte) return saisie;
+    const propres = { distance: "", meters: "", durH: "", durM: "", durS: "" };
+    return { ...saisie, ...(remplir && !ouverte.parties ? {} : propres), ...(ouverte.parties ? { extras: saisie.extras?.avg_hr && remplir ? { avg_hr: saisie.extras.avg_hr } : {} } : {}), ...ouverte };
   }
   async function ouvrirRoutine(id, options = {}) {
     const r = routines().find((x) => String(x.id) === String(id));
@@ -1370,6 +1482,12 @@
     if (el.getAttribute("aria-invalid") === "true") { effacerErreurs(); status(""); }
     setPath(S, k, el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value);
     if (terminer) zone.querySelector(`[data-act="comme-avant"][data-champ="${CSS.escape(k)}"]`)?.toggleAttribute("hidden", Boolean(el.value));
+    const partie = /^parties\.(\d+)\.dur[HMS]$/.exec(k), boite = partie && el.closest(".duree");
+    if (boite) {
+      const p = S.parties[Number(partie[1])], commencee = Boolean(p.durH || p.durM || p.durS), gris = commencee ? {} : SS().enChamps(p.plan), secondes = boite.querySelector(".s");
+      if (secondes instanceof HTMLElement && p.sport !== SS().TRANSITION) secondes.hidden = !commencee;
+      for (const c of boite.querySelectorAll("input")) c.placeholder = String(gris[c.dataset.k.split(".")[2]] || "0");
+    }
     if (["durH", "durM", "durS"].includes(k)) {
       S.gpxDurationEdited = true;
       // Les secondes apparaissent et le gris de la dernière fois s'efface dès qu'une durée commence, sans redessiner le champ tapé.
@@ -1457,7 +1575,14 @@
       case "lieu": return feuilleLieu();
       case "autre-cote": return feuilleCotation();
       case "details-gpx": return detailsGpx();
-      case "add-ex": return feuilleExercice();
+      case "add-ex": return feuilleExercice(d.partie === undefined ? null : Number(d.partie));
+      case "detailler": SS().ouvrirParties(S); return suivreParties("#partie-0");
+      case "ajouter-sport": return ajouterSport();
+      case "ajouter-transition": S.parties.push({ sport: SS().TRANSITION, durH: "", durM: "", durS: "", distance: "", meters: "" }); return suivreParties(`#partie-${S.parties.length - 1}`);
+      case "monter-partie": SS().monter(S, i); return suivreParties(`#partie-${i - 1}`);
+      case "retirer-partie": return void retirerPartie(i);
+      case "comme-prevu": return commePrevu(d.i === undefined ? null : i);
+      case "garder-modele": return garderModele();
       case "ouvrir-ex": return ouvrirExercice(i);
       case "options-ex": return feuilleOptions(i);
       case "load-routine": return feuilleRoutines();
@@ -1654,19 +1779,23 @@
       }
     }
     try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
-    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport))) {
+    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport) || demande.modele || connu(demande.prevue?.sport))) {
       if (draft) render();
+      if (demande.modele) { render(); return ouvrirModele(demande.modele, { step: false }); }
+      if (demande.prevue) { render(); return ouvrirPrevue(demande.prevue, { step: false }); }
       if (demande.routine) return ouvrirRoutine(demande.routine, { step: false });
       if (!demande.replaces) return refaire(demande.log, { step: false });
       // Cette correction est déjà commencée : elle se reprend telle quelle, sans question.
       if (draft?.replaces === String(demande.replaces)) return ouvrirSport(draft.sport, { step: false });
-      if (await placeLibre({ step: false })) choose(demande.log.sport, { ...prefillFromLog(demande.log), ...correctionOf(demande.log), replaces: String(demande.replaces) }, { step: false });
+      const correcte = await avecStructure(demande.log, { ...prefillFromLog(demande.log), ...correctionOf(demande.log), replaces: String(demande.replaces) }, { remplir: true });
+      if (await placeLibre({ step: false })) choose(correcte.sport || demande.log.sport, correcte, { step: false });
       return;
     }
     if (connu(sport)) {
       if (draft && draft.sport !== sport) { address(() => history.replaceState(null, "", "/training")); render(); }
       return ouvrirSport(sport, { step: false });
     }
+    if (params.get("vue") === "modeles" && N().structuree()) { address(() => history.replaceState(null, "", "/training")); render(); return mesModeles(); }
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».
     if (["import", "hub"].includes(params.get("mode")) && drapeau("screens.activityhub")) {
       S.step = "import";
@@ -1716,6 +1845,7 @@
   }
   /** Le moteur du direct se charge quand la page n'a plus rien à faire : « Démarrer » marche ensuite sans réseau. */
   function prechauffer() {
+    if (N().structuree() && S && !SS()) (window.requestIdleCallback || setTimeout)(() => Promise.all([N().outils(), N().planning()]).then(reponseTardive, () => { /* le prochain geste réessaiera */ }));
     if (avecDirect() && S) (window.requestIdleCallback || setTimeout)(() => D().charger().catch(() => { /* « Démarrer » réessaiera et le dira */ }));
   }
   window.addEventListener("titan:flags-updated", () => {

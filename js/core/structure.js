@@ -181,6 +181,24 @@
   /* ---------- Une séance combinée ---------- */
   /** La durée et la distance de l'ensemble, transitions comprises. */
   const total = (parts) => liste(parts).reduce((t, { done = {} }) => ({ min: arrondi(t.min + (done?.min || 0)), km: arrondi(t.km + (done?.km || 0) + (done?.m || 0) / 1000, 3) }), { min: 0, km: 0 });
+  const NAGE = /swim/, VELO = /^(?:cycling|gravel|mountain_bike|cyclocross|para_cycling|handbike|velotaf)/, COURSE = /^(?:running|trail|treadmill|fell_running)/;
+  const MULTISPORT = ["triathlon", "duathlon", "aquathlon", "swimrun", "adventure_racing", "modern_pentathlon", "obstacle_course"];
+  const genre = (sport) => (sport === TRANSITION ? "" : NAGE.test(sport) && sport !== "swimrun" ? "n" : VELO.test(sport) ? "v" : COURSE.test(sport) ? "c" : "?");
+  /** L'épreuve que ces parties racontent, comme à la lecture d'un fichier de montre (js/core/activity-file.js) ; vide sinon. */
+  function epreuve(parts) {
+    const suite = liste(parts).map((p) => genre(p.sport)).join("");
+    return suite === "nvc" ? "triathlon" : suite === "cvc" ? "duathlon" : suite === "nc" || suite === "cnc" ? "aquathlon" : /^(?:(?:nc){2,}n?|(?:cn){2,}c?)$/.test(suite) ? "swimrun" : "";
+  }
+  /** La ligne du journal d'une séance combinée. Une épreuve compte ses kilomètres ; les autres prennent leur premier sport et des minutes,
+      pour ne donner à personne une allure ou une distance qui n'est pas la sienne. choisi : l'épreuve choisie par la personne. */
+  function composer(parts, choisi = "") {
+    const vraies = liste(parts).filter((p) => p.sport !== TRANSITION), t = total(parts), nom = MULTISPORT.includes(choisi) ? choisi : epreuve(parts), km = nom && t.km > 0;
+    const somme = (g, dire) => arrondi(vraies.filter((p) => genre(p.sport) === g).reduce((n, p) => n + dire(p.done || {}), 0), 3), enKm = (d) => (d.km || 0) + (d.m || 0) / 1000;
+    const pauses = Math.round(liste(parts).filter((p) => p.sport === TRANSITION).reduce((n, p) => n + (p.done?.min || 0) * 60, 0));
+    const extras = nom ? Object.fromEntries(Object.entries({ run_km: somme("c", enKm), bike_km: somme("v", enKm), swim_m: Math.round(somme("n", enKm) * 1000), transitions_s: pauses }).filter(([, v]) => v > 0)) : {};
+    return { sport: nom || vraies[0]?.sport || "", val: km ? t.km : t.min, unit: km ? "km" : "min", minutes: t.min, extras };
+  }
+  const sportsDe = (log) => (estCombinee(log) ? [...new Set(log.details.structure.parts.map((p) => p.sport).filter((x) => x !== TRANSITION))] : [log?.sport]);
   /** Chaque partie comme une séance de son sport, pour les analyses. Le journal, les totaux et les jours lisent la séance entière. */
   function enSeances(log) {
     if (!estCombinee(log)) return [log];
@@ -189,21 +207,28 @@
       if (p.sport === TRANSITION) return [];
       const f = p.done || {}, [val, unit] = f.km ? [f.km, "km"] : f.m ? [f.m, "m"] : [f.min || 0, "min"], exercises = lies[k].flat();
       return [{ ...log, id: `${log.id || log.client_event_id || ""}#${k}`, partieDe: log.id || log.client_event_id || "", sport: p.sport, val, unit, xp: 0,
-        details: { ...(f.min ? { duration: f.min, val2: f.min } : {}), val1: val, ...(unit === "min" ? { unitOverride: "min" } : {}), ...(exercises.length ? { exercises } : {}), extras: {}, timezone: log.details.timezone } }];
+        details: { ...(f.min ? { duration: f.min, val2: f.min } : {}), val1: val, ...(unit === "min" ? { unitOverride: "min" } : {}), ...(exercises.length ? { exercises } : {}), extras: {}, timezone: log.details.timezone, client_event_id: log.client_event_id || log.details.client_event_id } }];
     });
   }
+  /** Le journal où chaque partie d'une séance combinée devient une séance de son sport. Un triathlon garde aussi sa ligne ; une séance
+      nommée d'après sa première partie se lit partie par partie. Pour les analyses qui rangent par sport, jamais pour un total. */
+  const detailler = (logs) => liste(logs).flatMap((l) => {
+    if (!estCombinee(l)) return [l];
+    const parties = enSeances(l);
+    return parties.some((p) => p.sport === l.sport) ? parties : [l, ...parties];
+  });
+  /** Le journal où chaque minute compte dans un seul sport : une épreuve garde les siennes, les transitions vont au premier sport. */
+  const partager = (logs) => liste(logs).flatMap((l) => {
+    if (!estCombinee(l)) return [l];
+    const parties = enSeances(l);
+    if (!parties.some((p) => p.sport === l.sport)) return [l];
+    const reste = arrondi((minutesDe(l) || 0) - parties.reduce((n, p) => n + (p.details.duration || 0), 0));
+    return parties.map((p, k) => (k || !(reste > 0) ? p : { ...p, ...(p.unit === "min" ? { val: arrondi(p.val + reste) } : {}), details: { ...p.details, duration: arrondi((p.details.duration || 0) + reste), val2: arrondi((p.details.duration || 0) + reste) } }));
+  });
   /** Les séances d'un sport, celles qui se trouvent dans une séance combinée comprises. Sans sport : le journal tel quel, sans aucune partie. */
-  function duSport(logs, sport) {
-    if (!sport) return liste(logs);
-    return liste(logs).flatMap((l) => {
-      if (!estCombinee(l)) return l.sport === sport ? [l] : [];
-      const parties = enSeances(l);
-      // Un triathlon garde sa ligne ; une séance nommée d'après sa première partie se lit partie par partie.
-      return l.sport === sport && !parties.some((p) => p.sport === sport) ? [l] : parties.filter((p) => p.sport === sport);
-    });
-  }
+  const duSport = (logs, sport) => (sport ? detailler(logs).filter((l) => l.sport === sport) : liste(logs));
 
-  const api = { VERSION, TRANSITION, MAX, GENRES, cle, valide, nettoyer, lire, aUnPlan, estCombinee, bilan, compter, groupes, versSaisie, deSaisie, enModele, total, enSeances, duSport };
+  const api = { VERSION, TRANSITION, MAX, GENRES, cle, valide, nettoyer, lire, aUnPlan, estCombinee, bilan, compter, groupes, versSaisie, deSaisie, enModele, total, epreuve, composer, sportsDe, enSeances, detailler, partager, duSport, MULTISPORT };
   root.TitanStructure = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);
