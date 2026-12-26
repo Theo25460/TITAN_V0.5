@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "baec226b7b5f3a2c5037641f7808ba0e3e84c3f2",
+  "sha": "8bfe137a32ef98bfd56590ef6f7f35e478d1cb15",
   "files": {
     "format.js": "138bab6e17884b8c11875f10c4f3cfb54356474f027df61f50660766158bc9fd",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -21,7 +21,7 @@
     "gpx.js": "3719911d5b4f4a2a1b056e5f3d203c1241fd06fd54d97a6cdb71d31bd2887627",
     "fit.js": "bad4ad7697d4a1deed2fd3105e596fea6da6eea540a9b0c6c4968a721accec70",
     "trace.js": "41c75998abd97ecb6d24ad8d65a7d98d1e4c3f8228ab70eeee3d4779f185a360",
-    "activity-file.js": "5ea83b270b4537abe26421c3d41715424f336ebc945cb99e285d34205c64178e",
+    "activity-file.js": "7072c3483d7a2f5a9d9b38d87e7b36195a196b7d882dffd053a4a95ed741d1a3",
     "adventure-rpg.js": "e2cffa97cf518ff5deb3a2c1be5790d43cc72318b047ae26b63a225a156c23bc",
     "adventure-branches.js": "3ad76549430426f1d82c342a1a9eb6ab538edf8a84c7be546df8843fcabed8ea",
     "adventure-guardian.js": "0bfdebee3e764550e46a8db42c5c933afd88f8df8eb6871209b4beb956f6e06f",
