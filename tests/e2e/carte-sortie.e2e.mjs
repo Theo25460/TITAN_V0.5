@@ -253,7 +253,7 @@ test("les zones privées restent invisibles drapeau fermé, et se disent absente
 });
 
 test("sur ordinateur : deux colonnes, sans défilement de côté ; un itinéraire prévu se compare à la sortie", async () => {
-  const { ligne } = await import("./_carte.mjs"), { montee } = await import("../fixtures/carte/traces.mjs");
+  const { ligne } = await import("./_carte.mjs"), { montee } = await import("../fixtures/carte/traces.cjs");
   const o = await ouvrir("seance", { largeur: 1440, hauteur: 900, fond: "absente", drapeaux: { "screens.gps": true }, sorties: (eventId) => [ligne(9, montee(), { eventId }), ligne(3, montee({ decale: 120 }), { origin: "planned", name: "Boucle du dimanche" })] }), { page } = o, carte = await explorer(page);
   const [g, dr] = await Promise.all([".ct-gauche", ".ct-droite"].map((x) => carte.locator(x).boundingBox()));
   assert.ok(dr.x >= g.x + g.width, "les listes sont à droite de la carte");

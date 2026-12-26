@@ -10,7 +10,7 @@ import { chromium } from "playwright";
 import { style } from "../../tools/carte/style.mjs";
 import { connectedScript } from "../../tools/visual/fixture-connected.mjs";
 import { profil } from "../../tools/visual/profils.mjs";
-import { montee, T0, TRACES } from "../fixtures/carte/traces.mjs";
+import { montee, T0, TRACES } from "../fixtures/carte/traces.cjs";
 import { completer } from "./_completer.mjs";
 import { pret } from "./_progres.mjs";
 

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { test } from "node:test";
-import { chemin, montee, TRACES, T0 } from "./fixtures/carte/traces.mjs";
+import { chemin, montee, TRACES, T0 } from "./fixtures/carte/traces.cjs";
 const C = createRequire(import.meta.url)("../js/core/carte-sortie.js");
 const proche = (a, b, e, m = "") => assert.ok(Math.abs(a - b) <= e, `${m} ${a} au lieu de ${b} (± ${e})`);
 const suite = (nom) => C.suite(TRACES[nom]());

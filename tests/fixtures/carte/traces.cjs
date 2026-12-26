@@ -1,9 +1,9 @@
 /* N4 : les dix traces de référence de la carte des sorties. Des lieux publics et des formes inventées : aucune sortie réelle, aucune personne.
-   Le site et l'application les lisent toutes les deux (tests/carte-sortie.test.mjs, mobile/__tests__/carteSortie.test.ts). */
+   Le site et l'application les lisent toutes les deux (tests/carte-sortie.test.mjs, mobile/__tests__/carteSortie.test.tsx). */
 const R = 6371008.8, RAD = Math.PI / 180, T0 = Date.UTC(2026, 8, 14, 7, 0, 0);
 
 /** Un tracé à partir d'un plan en mètres (est, nord) autour d'un lieu : un point tous les `pas` mètres. */
-export function chemin({ lat, lon, sommets, pas = 20, vitesse = () => 3, altitude = null, cardio = null, puissance = null, t0 = T0, sansHeure = false }) {
+function chemin({ lat, lon, sommets, pas = 20, vitesse = () => 3, altitude = null, cardio = null, puissance = null, t0 = T0, sansHeure = false }) {
   const points = []; let m = 0, t = t0;
   const poser = (x, y) => points.push({
     lat: Math.round((lat + y / (R * RAD)) * 1e5) / 1e5, lon: Math.round((lon + x / (R * RAD * Math.cos(lat * RAD))) * 1e5) / 1e5,
@@ -22,7 +22,7 @@ const ANNECY = { lat: 45.89, lon: 6.13 }, SEMNOZ = { lat: 45.85, lon: 6.11 };
 const cote = (m) => 450 + (m < 2000 ? 0 : m < 6000 ? (m - 2000) * .1 : m < 8000 ? 400 : Math.max(0, 400 - (m - 8000) * .1));
 
 /** Le même parcours, plus vite ou moins vite : ce que l'on compare. */
-export const montee = ({ facteur = 1, decale = 0, t0 = T0, envers = false } = {}) => {
+const montee = ({ facteur = 1, decale = 0, t0 = T0, envers = false } = {}) => {
   const sommets = [[decale, 0], [decale, 6000], [1500 + decale, 9000], [1500 + decale, 13000]];
   return trace([chemin({ ...SEMNOZ, sommets: envers ? sommets.reverse() : sommets, altitude: cote, vitesse: (m) => (m > 2000 && m < 6000 ? 2 : 3.2) * facteur, cardio: (m) => (m > 2000 && m < 6000 ? 165 : 140), t0 })]);
 };
@@ -36,7 +36,7 @@ const piste = () => {
   return trace([points], { laps: Array.from({ length: 10 }, (_, k) => ({ i: Math.round(k * parTour), j: Math.round((k + 1) * parTour), src: "manuel" })) });
 };
 
-export const TRACES = {
+const TRACES = {
   "tour du lac, plat": () => trace([chemin({ ...ANNECY, sommets: cercle(1200, 1, 60), altitude: () => 447, cardio: () => 150 })]),
   "montée, crête et descente": () => montee(),
   "aller et retour": () => trace([chemin({ ...ANNECY, sommets: [[0, 0], [0, 3000], [0, 0]], altitude: (m) => 450 + Math.min(m, 6000 - m) * .05 })]),
@@ -48,4 +48,4 @@ export const TRACES = {
   "cardio à trous": () => { const t = montee(); t.segs[0].forEach((p, i) => { if (i % 9 < 5) p.hr = null; }); return t; },
   "très courte": () => trace([chemin({ ...ANNECY, sommets: [[0, 0], [120, 0]] })]),
 };
-export { T0 };
+module.exports = { chemin, montee, TRACES, T0 };

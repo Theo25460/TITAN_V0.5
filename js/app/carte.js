@@ -63,7 +63,7 @@
     const retourne = !relief && mesure === "allure";
     let min = Math.min(...v), max = Math.max(...v);
     if (!relief && e) { min = e.min; max = e.max; }
-    const jeu = Math.max(relief ? 20 : (max - min) || 1, max - min), bas = min - jeu * .12, y = (x) => { const k = (Math.max(min, Math.min(max, x)) - bas) / (jeu * 1.2); return r1((retourne ? 1 - k * .9 : 1 - k) * haute); }, x = (i) => r1(i / (n - 1) * large);
+    const jeu = Math.max(relief ? 20 : (max - min) || 1, max - min), bas = min - jeu * .12, y = (x) => { const k = (Math.max(min, Math.min(max, x)) - bas) / (jeu * 1.2); return r1((retourne ? 1 - (1 - k) * .9 : 1 - k) * haute); }, x = (i) => r1(i / (n - 1) * large);
     const parts = new Map();
     for (let i = 0; i < n - 1; i++) {
       const a = cols[i], b = cols[i + 1];
@@ -84,7 +84,7 @@
       for (let h = Math.ceil(min / pas) * pas; h <= max; h += pas) if (y(h) > 12 && y(h) < haute - 4) lignes += `<line x1="0" x2="${large}" y1="${y(h)}" y2="${y(h)}"/><text x="12" y="${y(h) - 4}">${nb(h)}${lignes ? "" : " m"}</text>`;
     }
     const total = s.total / 1000, pasKm = PAS_KM.find((q) => total / q <= Math.max(3, Math.min(6, large / 80))) || 500; let axe = "";
-    for (let km = pasKm; km < total - pasKm * .3; km += pasKm) axe += `<text x="${r1(km / total * large)}" y="${haut - 4}" text-anchor="middle">${nb(km, pasKm < 1 ? 1 : 0)}</text>`;
+    for (let km = pasKm; km < total - pasKm * .3 && km / total * large < large - 70; km += pasKm) axe += `<text x="${r1(km / total * large)}" y="${haut - 4}" text-anchor="middle">${nb(km, pasKm < 1 ? 1 : 0)}</text>`;
     return `<svg viewBox="0 0 ${large} ${haut}" width="${large}" height="${haut}" aria-hidden="true" focusable="false"><g class="ct-bandes">${bandes}</g><g class="ct-grille">${lignes}</g><path class="ct-crete" d="${contour.join("")}"/><g class="ct-axe"><text x="0" y="${haut - 4}">0</text>${axe}<text x="${large}" y="${haut - 4}" text-anchor="end">${dist(s.total)}</text></g></svg>`;
   }
 
