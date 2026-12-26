@@ -513,3 +513,19 @@ test("le laboratoire lit le journal sans jamais le changer", () => {
   for (const sport of [null, "running", "muscu_gym", "bouldering", "swimming"]) for (const id of L.pour(sport)) L.analyser(id, ctx(logs, { sport, comparer: true }));
   assert.equal(JSON.stringify(logs), avant);
 });
+
+test("un niveau redevient une cotation, dans son échelle, et l'aller-retour ne perd rien", () => {
+  const { grade } = globalThis.TitanInsights;
+  for (const [echelle, cotes] of [["Français voie", ["5", "5b", "5c+", "6a", "6a+", "6b", "6c+", "7a", "8b+"]], ["Fontainebleau bloc", ["5", "6A", "6B+", "7C", "8A"]], ["V-scale bloc", ["VB", "V0", "V5", "V12"]]])
+    for (const c of cotes) assert.equal(L.cotation(grade(c, echelle).score, echelle), c, `${c} (${echelle})`);
+  assert.equal(L.cotation(69.6, "Français voie"), "7a", "entre 6c+ et 7a : le plus proche");
+  assert.equal(L.cotation(null, "Français voie"), "");
+});
+
+test("composer : deux échelles de cotation ne se mélangent jamais, la moins notée est écartée et comptée", () => {
+  const logs = [...Array.from({ length: 9 }, (_, k) => bloc(5 + k * 7, "6A×2", "6A")), ...Array.from({ length: 3 }, (_, k) => seance(8 + k * 7, { sport: "bouldering", unit: "min", val: 90, duree: 90, extras: { grade_system: "V-scale bloc", max_done: "V5" } }))];
+  const r = L.composer({ x: "temps", y: "cotation", filtres: { sport: "bouldering" } }, ctx(logs, { sport: "bouldering" }));
+  assert.equal(r.n, 9);
+  assert.equal(raisons(r).autre_echelle, 3);
+  assert.equal(r.dessin.echelle, "Fontainebleau bloc");
+});

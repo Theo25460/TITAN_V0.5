@@ -111,6 +111,20 @@
     const seuil = Math.max(SEUILS.lien, 1.96 / Math.sqrt(Math.max(1, n - 1)) * (1 - 0.02 * Math.max(0, 1 - (n - 8) / 12)));
     return { assez, net: assez && Math.abs(lien) >= Math.min(1, n === 8 ? 0.738 : seuil), lien, n };
   }
+  /** Un niveau remis en cotation, la plus proche de l'échelle : 63 en voie donne « 6b ». */
+  function cotation(score, echelle) {
+    if (!fini(score)) return "";
+    if (echelle === "V-scale bloc") return Math.round(score) < 0 ? "VB" : `V${Math.round(score)}`;
+    const base = Math.floor(score / 10), pas = [[0, "a"], [1, "a+"], [3, "b"], [4, "b+"], [6, "c"], [7, "c+"], [10, ""]], [d, lettre] = pas.reduce((m, p) => (Math.abs(p[0] - (score - base * 10)) < Math.abs(m[0] - (score - base * 10)) ? p : m));
+    const dit = d === 10 ? cotation((base + 1) * 10, echelle) : `${base}${base < 6 && lettre.startsWith("a") ? lettre.slice(1) : lettre}`;
+    return echelle === "Fontainebleau bloc" ? dit.toUpperCase() : dit;
+  }
+  /** L'échelle la plus notée : deux échelles ne se comparent jamais. */
+  function echelleDe(liste) {
+    const n = new Map();
+    for (const x of liste) { const e = extras(x.l).grade_system; if (e && I().grade(extras(x.l).max_done, e)) n.set(e, (n.get(e) || 0) + 1); }
+    return [...n].sort((x, y) => y[1] - x[1])[0]?.[0] || null;
+  }
   const resumeDe = (xs) => ({ n: xs.length, mediane: mediane(xs), q1: quantile(xs, 0.25), q3: quantile(xs, 0.75) });
 
   /* ---------- Les séances ---------- */
@@ -154,7 +168,7 @@
   }
   const rang = (c, t) => { for (let i = c.debuts.length - 1; i >= 0; i--) if (t >= c.debuts[i]) return i; return -1; };
 
-  const rendre = (id, c, r) => ({ id, etat: "rien", cle: null, valeurs: {}, n: 0, ecartees: c.garde.dire(), manque: null, prudence: [], forme: ANALYSES[id]?.forme || r.forme || null, dessin: null, seances: [], ...r });
+  const rendre = (id, c, r) => ({ id, sport: c.sport, semaines: c.n, etat: "rien", cle: null, valeurs: {}, n: 0, ecartees: c.garde.dire(), manque: null, prudence: [], forme: ANALYSES[id]?.forme || r.forme || null, dessin: null, seances: [], ...r });
   const manquer = (cle, valeurs = {}) => ({ cle, valeurs });
 
   /** Un nuage daté : les points, la médiane de cinq en cinq, et la bande où tombent quatre points sur cinq. */
@@ -481,7 +495,7 @@
     const jourLocal = (k) => { const [a, m, j] = k.split("-").map(Number); return new Date(a, m - 1, j); }, debut = jourLocal(b.start), fin = apresJours(jourLocal(b.end), 1), jours = Math.max(7, Math.round((fin.getTime() - debut.getTime()) / F().DAY));
     const garde = registre(), periode = (de, a) => c.tout.filter((x) => x.t >= de && x.t < a);
     const zones = { avant: periode(apresJours(debut, -jours), debut), pendant: periode(debut, fin), apres: periode(fin, apresJours(fin, jours)) };
-    if (familleDe(c.sport) === "escalade") { const n = new Map(); for (const x of [...zones.avant, ...zones.pendant, ...zones.apres]) { const e = extras(x.l).grade_system; if (e) n.set(e, (n.get(e) || 0) + 1); } c.echelle = [...n].sort((x, y) => y[1] - x[1])[0]?.[0]; }
+    if (familleDe(c.sport) === "escalade") c.echelle = echelleDe([...zones.avant, ...zones.pendant, ...zones.apres]);
     const m = mesureDe(c);
     let choix = null;
     if (m.cle === "charge_reps") {
@@ -498,7 +512,7 @@
     const milieu = m.taille ? mediane(retenues.map((x) => m.taille(x.l)).filter((v) => v > 0)) : null;
     const gardees = milieu === null ? retenues : retenues.filter((x) => { const v = m.taille(x.l); if (v > 0 && Math.abs(v - milieu) / Math.max(v, milieu) <= SEUILS.taille) return true; garde.ecarter(x.l, m.taille === kmDe ? "autre_distance" : "autre_duree"); return false; });
     const cote = (k) => gardees.filter((x) => x.cote === k).map((x) => ({ t: x.t.getTime(), v: x.v, id: idDe(x.l) })), avant = cote("avant"), apres = cote("apres"), g = deuxGroupes(avant.map((p) => p.v), apres.map((p) => p.v));
-    const dessin = { avant: { points: avant, ...resumeDe(avant.map((p) => p.v)) }, apres: { points: apres, ...resumeDe(apres.map((p) => p.v)) }, contre, mesure: m.cle, unite: m.unite, mieux: m.mieux, choix, jours, contres: ["apres", "pendant"].filter((z) => zones[z].length) };
+    const dessin = { avant: { points: avant, ...resumeDe(avant.map((p) => p.v)) }, apres: { points: apres, ...resumeDe(apres.map((p) => p.v)) }, contre, mesure: m.cle, unite: m.unite, mieux: m.mieux, choix, jours, ...(c.echelle ? { echelle: c.echelle } : {}), contres: ["apres", "pendant"].filter((z) => zones[z].length) };
     const r = { n: gardees.length, ecartees: garde.dire(), exclues: garde.exclues, seances: gardees.map((x) => idDe(x.l)), dessin, valeurs: { titre: b.title || "", semaines: Math.round(jours / 7), milieu } };
     if (!avant.length || !apres.length) return rendre("cycle", c, { ...r, etat: gardees.length ? "peu" : "rien", cle: "cycle.valeur", dessin: gardees.length ? dessin : null, manque: manquer(avant.length ? "seances_apres" : "seances_avant", { n: SEUILS.groupe }) });
     if (!g.assez) return rendre("cycle", c, { ...r, etat: "peu", cle: "cycle.valeur", manque: manquer(avant.length < SEUILS.groupe ? "seances_avant" : "seances_apres", { n: SEUILS.groupe - Math.min(avant.length, apres.length) }) });
@@ -641,7 +655,7 @@
       if (filtres.terrain && REGROUPEMENTS.terrain(x) !== filtres.terrain) return false;
       return !filtres.cycle || Boolean(cycle_ && j >= cycle_.start && j <= cycle_.end);
     });
-    const lireY = (l) => MY.lire(l, filtres.sport);
+    const lireY = (l) => MY.lire(l, filtres.sport), echelle = [def.x, def.y].includes("cotation") ? echelleDe(gardees) : null;
     if (MX?.semaine) {
       const points = parSommeil({ ...c, dans: gardees }, lireY);
       if (!points.length) return rendre("composer", c, { ...base, manque: manquer((c.points || []).length ? "mesures" : "sommeil") });
@@ -649,6 +663,7 @@
     }
     const lues = [];
     for (const x of gardees) {
+      if (echelle && extras(x.l).grade_system && extras(x.l).grade_system !== echelle) { c.garde.ecarter(x.l, "autre_echelle"); continue; }
       const y = lireY(x.l), vx = MX ? MX.lire(x.l, filtres.sport) : def.x === "temps" ? x.t.getTime() : REGROUPEMENTS[def.x](x);
       if (y === null || y === undefined) c.garde.ecarter(x.l, `sans_${def.y}`);
       else if (vx === null || vx === undefined) c.garde.ecarter(x.l, `sans_${def.x}`);
@@ -659,7 +674,7 @@
       const g = new Map();
       for (const p of lues) { if (!g.has(p.x)) g.set(p.x, []); g.get(p.x).push(p); }
       const groupes = [...g].sort((a, b) => (def.x === "jour" || def.x === "mois" ? (a[0] < b[0] ? -1 : 1) : b[1].length - a[1].length)).map(([cle, points]) => ({ cle, points: points.map(({ y, id, t }) => ({ v: y, id, t })), ...resumeDe(points.map((p) => p.y)) }));
-      const grands = groupes.filter((x) => x.n >= SEUILS.groupe).sort((a, b) => b.mediane - a.mediane), r = { n: lues.length, seances: lues.map((p) => p.id), dessin: { groupes, x: def.x, y: def.y, unite: MY.unite } };
+      const grands = groupes.filter((x) => x.n >= SEUILS.groupe).sort((a, b) => b.mediane - a.mediane), r = { n: lues.length, seances: lues.map((p) => p.id), dessin: { groupes, x: def.x, y: def.y, unite: MY.unite, echelle } };
       if (lues.length < SEUILS.points || grands.length < 2) return rendre("composer", c, { ...base, ...r, etat: "peu", cle: "composer.peu", manque: lues.length < SEUILS.points ? manquer("seances", { n: SEUILS.points - lues.length }) : manquer("deux_groupes", { n: SEUILS.groupe }) });
       const haut = grands[0], bas = grands[grands.length - 1], e = deuxGroupes(bas.points.map((p) => p.v), haut.points.map((p) => p.v));
       // Le plus haut contre le plus bas parmi plusieurs groupes : la chance d'un hasard monte avec le nombre de paires possibles.
@@ -667,14 +682,14 @@
       return rendre("composer", c, { ...base, ...r, etat: net ? "net" : "lu", cle: net ? "composer.groupes_net" : "composer.groupes_pas_net", valeurs: { haut: haut.cle, bas: bas.cle, vhaut: haut.mediane, vbas: bas.mediane } });
     }
     if (choix.forme === "dates") {
-      const points = lues.map((p) => ({ t: p.t, v: p.y, id: p.id })), t = tendance(points.map((p) => p.v)), r = { n: points.length, seances: points.map((p) => p.id), dessin: { points, ...nuage(points, SEUILS.points), x: "temps", y: def.y, unite: MY.unite, mieux: null } };
+      const points = lues.map((p) => ({ t: p.t, v: p.y, id: p.id })), t = tendance(points.map((p) => p.v)), r = { n: points.length, seances: points.map((p) => p.id), dessin: { points, ...nuage(points, SEUILS.points), x: "temps", y: def.y, unite: MY.unite, echelle, mieux: null } };
       if (!t.assez) return rendre("composer", c, { ...base, ...r, etat: "peu", cle: "composer.peu", manque: manquer("seances", { n: t.manque }) });
       return rendre("composer", c, { ...base, ...r, etat: t.net ? "net" : "lu", cle: !t.net ? "composer.dates_pas_net" : t.ecart > 0 ? "composer.dates_plus" : "composer.dates_moins", valeurs: { debut: t.debut, fin: t.fin, ecart: t.ecart, variation: t.variation } });
     }
     return finir(lues);
 
     function finir(points) {
-      const e = croiser(points), r = { n: points.length, seances: [...new Set(points.flatMap((p) => p.ids || [p.id]))], dessin: { points, x: def.x, y: def.y, unite: MY.unite, uniteX: MX.unite } };
+      const e = croiser(points), r = { n: points.length, seances: [...new Set(points.flatMap((p) => p.ids || [p.id]))], dessin: { points, x: def.x, y: def.y, unite: MY.unite, uniteX: MX.unite, echelle } };
       return rendre("composer", c, { ...base, ...r, etat: !e.assez ? "peu" : e.net ? "net" : "lu", cle: `composer.${e.sens}`, manque: e.assez ? null : manquer(MX.semaine ? "semaines_notees" : "seances", { n: SEUILS.points - points.length }) });
     }
   }
@@ -745,7 +760,7 @@
   /** F6 : le repère de progrès propre à chaque sport arrivera dans son propre module, js/core/repere.js (TitanRepere.pour). Ici, sa place. */
   const repere = (sport, logs) => root.TitanRepere?.pour?.(sport, logs) || { etat: "absent" };
 
-  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, repere, evenement,
+  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, repere, evenement, cotation,
     disposition: { lire, ordre, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;

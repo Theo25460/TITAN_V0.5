@@ -1,0 +1,106 @@
+// N7 — Ce que le laboratoire écrit sur le site : chaque réponse possible, chaque manque et chaque raison a sa phrase, courte et sans promesse.
+process.env.TZ = "UTC";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { BANNIES, phrasesLongues } from "../tools/ecriture.mjs";
+import { NOW, SCENES, VIDES, calculer } from "./fixtures/labo-scenes.mjs";
+const require = createRequire(import.meta.url);
+globalThis.window = globalThis;
+globalThis.titanIcon = (n) => `<svg data-i="${n}"></svg>`;
+require("../js/textes/fr.js");
+const { TEXTES } = require("../js/textes/laboratoire.js");
+for (const f of ["base", "commandes", "graphiques", "graphiques-labo"]) require(`../js/ui/${f}.js`);
+for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/exercices", "core/exercices-fr", "core/questions", "core/reponses", "core/laboratoire"]) require(`../js/${f}.js`);
+TitanSports.ensure();
+const L = TitanLaboratoire;
+require("../js/app/progres.js");
+const M = require("../js/app/laboratoire-mots.js");
+const lire = (cle) => cle.split(".").reduce((o, k) => o?.[k], TEXTES);
+const tout = (d) => [d.question, d.detail, d.chiffre, d.phrase, ...d.suite, d.base, d.manque?.phrase, d.detailManque, ...d.ecartees.map((e) => e.nom), ...d.prudence, d.comparaison?.phrase, ...(d.comparaison?.lignes || []).flat()].filter(Boolean);
+const propre = (nom, t) => {
+  assert.doesNotMatch(t, /laboratoire\.|analyses\.|reponses\.|manque\.|raisons\.|\{\w+\}|undefined|NaN|null|Infinity|\[object/, `${nom} : ${t}`);
+  assert.deepEqual(phrasesLongues(t.replace(/\u00a0/g, " ")), [], `${nom} : trop long`);
+  for (const [mot, re] of BANNIES) { re.lastIndex = 0; assert.ok(!re.test(t), `${nom} : « ${mot} » dans « ${t} »`); }
+};
+
+test("chaque clé que le calcul peut rendre a ses mots", () => {
+  const code = readFileSync(new URL("../js/core/laboratoire.js", import.meta.url), "utf8"), manque = [];
+  const doit = (cle) => { if (lire(cle) === undefined) manque.push(cle); };
+  for (const id of Object.keys(L.ANALYSES)) for (const x of ["nom", "question", "detail", "court"]) doit(`analyses.${id}.${x}`);
+  for (const [, cle] of code.matchAll(/manquer\([^"]*?"(\w+)"/g)) doit(`manque.${cle}`);
+  for (const [, cle] of code.matchAll(/(?:non|ecarter\([^,]+,) ?\(?"(\w+)"/g)) if (!/^(meme|contient|un_sport|un_seul_groupe|pas_ce_sport|inconnu|sommeil_en_second)$/.test(cle)) doit(`raisons.${cle}`);
+  for (const [, cle] of code.matchAll(/return non\("(\w+)"\)/g)) doit(`reponses.refus.${cle}`);
+  for (const [, cle] of code.matchAll(/prudence\.push\(\{ cle: "(\w+)"/g)) doit(`prudence.${cle}`);
+  for (const [, a, b] of code.matchAll(/"((?:rythme|charge|coeur|efforts|pente|force|muscles|cotations|nage|cycle|jours|sommeil|equilibre|composer))\.(\w+)"/g)) doit(`reponses.${a}.${b}`);
+  for (const m of [...L.MESURES, ...L.REGROUPEMENTS]) doit(`raisons.sans_${m}`);
+  for (const m of L.MESURES) doit(`composer.mesures.${m}`);
+  for (const g of L.REGROUPEMENTS) doit(`composer.groupes.${g}`);
+  for (const d of L.DUREES) doit(`composer.durees.${d}`);
+  for (const n of L.PERIODES) { doit(`periodes.${n}`); doit(`comparaison.ici.${n}`); doit(`comparaison.avant.${n}`); }
+  assert.deepEqual([...new Set(manque)], []);
+});
+
+test("chaque réponse possible se lit : une clé attendue, des phrases courtes, un dessin et ses valeurs", () => {
+  const vues = new Set();
+  for (const [nom, quoi, ctx, cle] of SCENES) {
+    const r = calculer(L, quoi, ctx), d = M.dire(r);
+    assert.equal(r.cle, cle, nom);
+    vues.add(cle);
+    for (const t of tout(d)) propre(nom, t);
+    if (cle.startsWith("refus.")) { assert.ok(d.phrase); continue; }
+    assert.ok(d.phrase && d.base, nom);
+    const html = M.dessiner(r, { now: NOW, cycles: ctx.cycle ? [ctx.cycle] : [] }), lignes = M.rangs(r, { now: NOW });
+    assert.ok(html.includes("<figure"), `${nom} : rien de dessiné`);
+    assert.doesNotMatch(html, /NaN|undefined|Infinity|laboratoire\.\w/, nom);
+    assert.ok(lignes.length && lignes.every(([a, b]) => a && b), nom);
+    for (const t of lignes.flat()) propre(nom, String(t));
+  }
+  const possibles = Object.entries(TEXTES.reponses).flatMap(([id, x]) => (typeof x === "string" || ["refus"].includes(id) ? [] : Object.keys(x).filter((k) => !/Reps$|Pendant$|Suite$|^(creux|sansCreux|bande|part|partAvant|rien|tout|mesures)$/.test(k)).map((k) => `${id}.${k}`)));
+  assert.deepEqual(possibles.filter((k) => !vues.has(k)), [], "chaque réponse écrite est rejouée ici");
+});
+
+test("ce qui manque est dit, avec le geste qui aide quand il existe", () => {
+  for (const [nom, quoi, ctx, cle] of VIDES) {
+    const r = calculer(L, quoi, ctx), d = M.dire(r);
+    assert.equal(r.etat, "rien", nom);
+    assert.equal(d.manque.cle, cle, nom);
+    assert.equal(d.phrase, d.manque.phrase);
+    assert.equal(M.dessiner(r, { now: NOW }), "", nom);
+    for (const t of tout(d)) propre(nom, t);
+  }
+  assert.deepEqual(["accord_sante", "a_lire", "seance", "cycle", "ressenti"].map((c) => M.dire(calculer(L, ...VIDES.find((v) => v[3] === c).slice(1, 3))).manque.action), ["accord", "lire", "noter", "planning", ""]);
+});
+
+test("les nombres : une allure en secondes, un signe toujours écrit, la bonne unité", () => {
+  assert.equal(M.ecart("min/km", -14 / 60), "−14 s/km");
+  assert.equal(M.ecart("min/km", 72 / 60), "+1:12 /km");
+  assert.equal(M.ecart("km/h", 1.25), "+1,3 km/h");
+  assert.equal(M.ecart("kg", 5), "+5 kg");
+  assert.equal(M.ecart("min/100 m", 3 / 60), "+3 s/100 m");
+  assert.equal(M.valeur("cotation", 63, "Français voie"), "6b");
+  assert.equal(M.valeur("/10", 6.5), "6,5 sur 10");
+  assert.equal(M.court("min/km", 5.5), "5:30");
+  const scene = (n) => { const [, q, ctx] = SCENES.find((s) => s[0] === n); return M.dire(calculer(L, q, ctx)); };
+  assert.match(scene("coeur plus vite").chiffre, /^−\d+ s\/km$/);
+  assert.match(scene("force plus lourde").chiffre, /^\+\d+(,\d)? kg$/);
+  assert.equal(scene("série qui ralentit").chiffre, "+9 s/100 m");
+  assert.equal(scene("série régulière").chiffre, "1:30 /100 m");
+  assert.equal(scene("cotations en hausse").chiffre, "7A");
+  assert.match(scene("efforts à vélo").chiffre, /km\/h$/);
+  assert.equal(scene("jours tenus").chiffre, "7 sur 8");
+});
+
+test("aller ensemble n'est jamais une cause, et rien ne conseille d'en faire plus", () => {
+  for (const [nom, quoi, ctx, cle] of SCENES.filter((s) => /\.(ensemble|oppose)$/.test(s[3]))) assert.ok(M.dire(calculer(L, quoi, ctx)).suite.includes(TEXTES.reponses.cause), `${nom} ${cle}`);
+  const feuilles = (o) => (typeof o === "string" ? [o] : Object.values(o).flatMap(feuilles));
+  for (const t of feuilles(TEXTES)) assert.doesNotMatch(t, /(?<!\p{L})(à cause|grâce à|provoque|blessure|risque|surentra|médecin|devrais|repose-toi|fais-en plus|score global|1RM|en forme)(?!\p{L})/iu, t);
+});
+
+test("deux périodes comparées : deux valeurs, une phrase, le hasard dit", () => {
+  const [, q, ctx] = SCENES.find((s) => s[0] === "efforts comparés"), d = M.dire(calculer(L, q, ctx));
+  assert.match(d.comparaison.phrase, /^Mieux sur 1, 5, 10, 20 et 30 min\.$/);
+  const [, q2, ctx2] = SCENES.find((s) => s[0] === "force plus lourde");
+  assert.equal(M.dire(calculer(L, q2, ctx2)).comparaison.phrase, TEXTES.comparaison.manque, "rien avant : la comparaison le dit");
+});
