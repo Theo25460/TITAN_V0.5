@@ -268,9 +268,10 @@ test("advertising: the Android release being shipped shows ads, and every public
   assert.match(translated["de/datenschutz.html"], /die kostenlose Version der Android-App zeigt Werbung von Google AdMob/);
 
   // The Play listing of a build with ads never says « no ads » (Google Play: the listing must match the app).
-  const listing = read("mobile/docs/PUBLIER_PLAY_CONSOLE.md").split("## 3.")[1].split("## 4.")[0].split("\n").filter((line) => /^- \*\*Description courte|^ {2}>/.test(line)).join("\n");
-  assert.match(listing, /La version gratuite affiche des publicités/);
-  for (const [name, text] of [["PUBLIER_PLAY_CONSOLE.md", listing], ...["en", "de"].map((lang) => [`play-store.${lang}.md`, [...read(`mobile/docs/store/play-store.${lang}.md`).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]).join("\n")])]) {
+  // R10: the French listing has one file, next to the two translations. Each language states the ads and what removes them.
+  const champs = (lang) => [...read(`mobile/docs/store/play-store.${lang}.md`).matchAll(/```text\n([\s\S]*?)\n```/g)].map((m) => m[1]).join("\n");
+  for (const [lang, ads] of [["fr", /La version gratuite peut afficher des publicités\. L'abonnement facultatif TITAN\+ les retire/], ["en", /The free version may show ads\. The optional TITAN\+ subscription removes them/], ["de", /Die kostenlose Version kann Werbung anzeigen\. Das freiwillige Abo TITAN\+ entfernt sie/]]) assert.match(champs(lang), ads, `play-store.${lang}.md states the ads`);
+  for (const [name, text] of ["fr", "en", "de"].map((lang) => [`play-store.${lang}.md`, champs(lang)])) {
     assert.doesNotMatch(text, /sans pub|no ads|ad-free|ohne Werbung|werbefrei/i, `${name}: the Play listing promises an application without ads`);
   }
 });

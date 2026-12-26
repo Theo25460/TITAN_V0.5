@@ -13,20 +13,7 @@ Préparé le 20/10/2026. **Rien n'a été saisi dans la Play Console** : le comp
 
 ## 2. Fiche de l'application (GP02)
 
-- **Nom** (30 caractères max) : `TITAN — Ton sport réel`
-- **Description courte** (80 max) : ne plus utiliser l'ancien texte « sans pub » : la version 2.0.0 affiche des publicités. Prendre celui de `mobile/docs/PUBLIER_PLAY_CONSOLE.md` § 3.
-- **Description longue** (à ajuster au produit livré au moment de la publication) :
-
-  > TITAN transforme ton sport réel en progression. Enregistre tes séances (course, marche, natation, musculation…), regarde ta semaine, tes records et tes objectifs, et fais avancer ton personnage dans une aventure qui récompense la régularité.
-  >
-  > • Un journal clair de tes séances, avec bilans et comparaisons.
-  > • Objectifs personnels et quêtes liés à ce que tu fais vraiment.
-  > • Aventure, boutique cosmétique et social (amis, guildes) : aucune puissance à acheter.
-  > • Une modération explicable : les résultats suspects sont examinés, tu peux faire un recours.
-  > • TITAN+ (abonnement optionnel) : analyses avancées. Il se gère sur le site titan-app.fr.
-  > • Ton compte et tes données t'appartiennent : tu peux supprimer ton compte depuis l'application.
-
-  Ne rien promettre qui n'est pas livré en production (TITAN+, social, aventure) : retirer les lignes correspondantes si une fonction n'est pas encore active le jour de la publication.
+- **Nom, description courte, description longue** : [`mobile/docs/store/play-store.fr.md`](../mobile/docs/store/play-store.fr.md), la seule fiche française du dépôt.
 - **Catégorie** : Santé et remise en forme. **Étiquettes** : à choisir dans la console.
 - **Coordonnées** : e-mail de contact public (à fournir par Théo), site `https://titan-app.fr`.
 - **Politique de confidentialité** : `https://titan-app.fr/legal_privacy` — doit être publique, sans connexion, et cohérente avec la section Sécurité des données ci-dessous.
