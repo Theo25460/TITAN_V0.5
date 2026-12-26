@@ -121,7 +121,7 @@
     base: {
       titre: "Sur quoi ça repose", raison: "Raison",
       seances: { un: "Sur {n} séance.", plusieurs: "Sur {n} séances." }, sorties: { un: "Sur {n} sortie.", plusieurs: "Sur {n} sorties." }, semaines: { un: "Sur {n} semaine notée.", plusieurs: "Sur {n} semaines notées." },
-      ecartees: { un: "{n} séance laissée de côté", plusieurs: "{n} séances laissées de côté" },
+      ecartees: { un: "{n} séance laissée de côté", plusieurs: "{n} séances laissées de côté" }, aCote: "Laissé de côté",
       points: "Chaque point est une séance. La bande en réunit quatre sur cinq.", pointsSeuls: "Chaque point est une séance.",
       groupes: "Chaque point est une séance. La case réunit la moitié du milieu.",
     },

@@ -147,10 +147,14 @@ test("la lecture s'arrête quand on le demande, garde ce qui est lu, et une pann
     await page.evaluate(() => { window.srv.erreur = { message: "TypeError: Failed to fetch" }; });
     await page.locator('[data-labo="lire"]').click();
     await page.locator('[data-labo="relire"]').waitFor();
+    await page.getByText("Des sorties n’ont pas pu être lues.").waitFor();
+    // Sans réseau, la phrase promet que la lecture reprendra : elle reprend seule, sans redemander.
+    await context.setOffline(true);
+    await page.getByText("Pas de réseau. La lecture reprendra avec lui.").waitFor();
     await page.evaluate(() => { window.srv.erreur = null; });
-    await page.locator('[data-labo="relire"]').click();
-    await page.locator('[data-labo="lire"]').click();
+    await context.setOffline(false);
     await lues(page);
+    await page.waitForFunction(() => !document.querySelector('[data-labo="relire"]'));
     await page.locator(".gr-courbes .gr-p").first().waitFor();
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }

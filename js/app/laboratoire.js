@@ -15,14 +15,15 @@
   /** @type {{ sport: string | null, analyse: string, comparer: boolean, options: Record<string, any>, def: any } | null} */
   let vue = null;
   let pour = null, page = null, redessiner = () => {};
-  /** La lecture des traces : une seule à la fois. etat : « prepare », « liste », « lit », « rate ». */
-  let lecture = { cle: "", etat: "", liste: [], n: 0, arret: null };
+  /** La lecture des traces : une seule à la fois. etat : « prepare », « liste », « lit », « rate ». voulue : elle a commencé, une panne ne la fait pas redemander. */
+  const RIEN = { cle: "", etat: "", liste: [], n: 0, arret: null, voulue: false };
+  let lecture = RIEN;
   const adresse = (sport, analyse = "") => `${PAGE}&sport=${sport || "tous"}${analyse ? `&analyse=${analyse}` : ""}`;
 
   function commencer() {
     pour = compte();
     lecture.arret?.abort();
-    lecture = { cle: "", etat: "", liste: [], n: 0, arret: null };
+    lecture = RIEN;
     const faits = L.sports(logs()), voulu = demande.get("sport"), filtre = V.lireFiltre(compte(), "").sport, analyse = demande.get("analyse") || "";
     const sport = voulu === "tous" ? null : voulu && S().conf(voulu) ? voulu : faits.includes(filtre) ? filtre : faits[0] || null;
     vue = { sport, analyse: Object.prototype.hasOwnProperty.call(L.ANALYSES, analyse) || UUID.test(analyse) || analyse === NEUVE ? analyse : "", comparer: false, options: {}, def: null };
@@ -46,13 +47,13 @@
     const attendues = L.aLire(ctx).length, cle = [compte(), vue.sport, semaines(), ctx.comparer, ctx.sante, logs().length].join("|");
     if (!attendues || lecture.cle === cle) return;
     lecture.arret?.abort();
-    const arret = new AbortController();
-    lecture = { cle, etat: "prepare", liste: [], n: 0, arret };
+    const arret = new AbortController(), voulue = lecture.cle === "" && lecture.voulue;
+    lecture = { ...RIEN, cle, etat: "prepare", arret, voulue };
     try {
       const liste = await DO.preparer(ctx, arret);
       if (!vivante(cle)) return;
       lecture = { ...lecture, etat: liste.length ? "liste" : "", liste };
-      if (liste.length && liste.length <= DO.SEULES) return void lire();
+      if (liste.length && (voulue || liste.length <= DO.SEULES)) return void lire();
     } catch (e) {
       if (!vivante(cle) || e?.message === "ANNULE") return;
       lecture.etat = e?.message === "INVITE" ? "" : "rate";
@@ -61,21 +62,21 @@
   }
   async function lire() {
     const cle = lecture.cle, arret = new AbortController();
-    lecture = { ...lecture, etat: "lit", n: 0, arret };
+    lecture = { ...lecture, etat: "lit", n: 0, arret, voulue: true };
     redessiner();
     try {
-      await DO.lireTraces(lecture.liste, { arret, surUne: (n, total) => {
+      const { restent } = await DO.lireTraces(lecture.liste, { arret, surUne: (n, total) => {
         if (!vivante(cle)) return arret.abort();
         lecture.n = n;
         const zone = page?.querySelector("[data-lecture]");
         if (zone) zone.innerHTML = avance(n, total);
       } });
       if (!vivante(cle)) return;
-      const reste = lecture.liste.slice(lecture.n);
-      lecture = { ...lecture, etat: reste.length ? "liste" : "", liste: reste };
+      // Arrêtée, la suite attend un toucher. Finie, ce qui n'a pas pu être lu se dit.
+      lecture = { ...lecture, etat: !restent.length ? "" : arret.signal.aborted ? "liste" : "rate", liste: restent, voulue: !arret.signal.aborted };
     } catch {
       if (!vivante(cle)) return;
-      lecture = { ...lecture, etat: "rate", liste: lecture.liste.slice(lecture.n) };
+      lecture = { ...lecture, etat: "rate" };
     }
     redessiner();
   }
@@ -174,7 +175,7 @@
     const lignes = d.ecartees.map((e) => [e.nom, root.TitanFormat.number(e.n)]);
     const comparer = L.ANALYSES[r.id].comparer && !plus() ? UI.rangee({ titre: T("comparaison.plus"), href: PLUS }) : "";
     const premiere = R.ordre(DO.disposition(), vue.sport, { plus: plus() })[0] === r.id;
-    const repose = [p(M.points(r)), lignes.length ? `<h3 class="t-ligne">${ecrire(T("base.ecartees", { n: d.ecartees.reduce((n, e) => n + e.n, 0) }))}</h3>${V.lignesValeurs(T("base.ecartees", { n: 2 }), lignes, T("base.raison"))}` : "",
+    const repose = [p(M.points(r)), lignes.length ? `<h3 class="t-ligne">${ecrire(d.titreEcartees)}</h3>${V.lignesValeurs(d.titreEcartees, lignes, T("base.raison"))}` : "",
       r.dessin ? UI.rangee({ titre: T("valeurs"), action: true, attrs: { "data-labo": "valeurs", "aria-haspopup": "dialog" } }) : "", V.versListe({ du: r.du, au: root.TitanFormat.dateKey(new Date()), sport: r.id === "charge" ? "" : vue.sport || "", comptees: r.n })].filter(Boolean);
     return `<section class="lab-base">${repose.length ? `<h2 class="t-section">${ecrire(T("base.titre"))}</h2>` : ""}${repose.join("")}
       ${comparer}${premiere ? "" : UI.rangee({ titre: T("premier"), action: true, chevron: false, attrs: { "data-labo": "premier" } })}</section>`;
@@ -202,7 +203,7 @@
       <p class="t-secondaire lab-seulement">${ecrire(T("composer.filtres"))}</p>${puces(puces_("champ", filtres))}
       <div class="lab lab-page"><section class="reponse lab-fig" data-analyse="composer">${possible ? figure(r) : `<div class="gr"><h2 class="t-section">${ecrire(T("composer.impossible"))}</h2></div>`}</section>${reponse(r)}
       <section class="lab-base">${possible && change ? bouton("composer.garder", "garder", "principal") : ""}${r.dessin ? UI.rangee({ titre: T("valeurs"), action: true, attrs: { "data-labo": "valeurs", "aria-haspopup": "dialog" } }) : ""}
-      ${d.ecartees.length ? V.lignesValeurs(T("base.ecartees", { n: 2 }), d.ecartees.map((e) => [e.nom, root.TitanFormat.number(e.n)]), T("base.raison")) : ""}${c ? bouton("composer.supprimer", "supprimer") : ""}</section>${liste(vue.analyse)}</div>`;
+      ${d.ecartees.length ? V.lignesValeurs(d.titreEcartees, d.ecartees.map((e) => [e.nom, root.TitanFormat.number(e.n)]), T("base.raison")) : ""}${c ? bouton("composer.supprimer", "supprimer") : ""}</section>${liste(vue.analyse)}</div>`;
   }
   const rangChoix = (c) => UI.rangee({ titre: c.nom, complement: c.libelle, action: true, attrs: { "data-labo": `champ:${c.id}`, "aria-haspopup": "dialog" } });
   const champs = () => M.champs(vue.def, { sports: L.sports(logs()), terrains: L.terrains(logs()), cycles: DO.cycles(new Date()) });
@@ -320,6 +321,9 @@
       else void Promise.resolve(GESTES[geste]?.()).then(geste === "periode" ? revenir : undefined);
     });
     for (const ev of ["titan:laboratoire", "titan:accords", "titan:library-updated"]) root.addEventListener(ev, () => redessiner());
+    // « La lecture reprendra avec le réseau » : elle reprend. Sans lui, la phrase change.
+    root.addEventListener("online", () => { if (lecture.etat === "rate") GESTES.relire(); });
+    root.addEventListener("offline", () => { if (lecture.etat === "rate") redessiner(); });
   }
 
   root.TitanLabo = { html, brancher, adresse };

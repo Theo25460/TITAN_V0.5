@@ -104,11 +104,13 @@
         question: question(r), detail: detail(r), ...c,
         base: r.n ? T(`base.${r.id === "sommeil" || (r.id === "composer" && r.dessin?.x === "sommeil") ? "semaines" : SORTIES.has(r.id) ? "sorties" : "seances"}`, { n: r.n }) : "",
         manque: m, detailManque: r.detail ? manque(r.detail).phrase : "",
-        ecartees: (r.ecartees || []).map((e) => ({ nom: raison(e.raison), n: e.n })),
+        ecartees: (r.ecartees || []).map((e) => ({ nom: raison(e.raison), n: e.n })), titreEcartees: titreEcartees(r.ecartees || []),
         prudence: [...(r.prudence || []).map((p) => T(`prudence.${p.cle}`, p.valeurs)), ...(rien ? [] : (BIAIS[r.id] || []).map((cle) => T(`prudence.${cle}`)))],
         comparaison: r.comparaison ? comparaison(r) : null,
       };
     }
+    /** Des séances se comptent. Un exercice que TITAN ne connaît pas n'est pas une séance : le total ne dirait rien de juste. */
+    const titreEcartees = (liste) => (!liste.length ? "" : liste.some((e) => e.raison === "exercice_inconnu") ? T("base.aCote") : T("base.ecartees", { n: liste.reduce((n, e) => n + e.n, 0) }));
     /** Deux périodes, dites en deux lignes et une phrase. */
     function comparaison(r) {
       const c = r.comparaison, n = r.semaines, ici = T(`comparaison.ici.${n}`), avant = T(`comparaison.avant.${n}`);
@@ -158,7 +160,8 @@
       return { forme: "nuage", points: d.points, mediane: d.mediane || [], bande: d.bande, de, a, mieux: d.mieux || (u.startsWith("min/") ? "bas" : "haut"), unite: u, format, court: bref, libelles: d.points.map((p) => jourDe(p.t)), reperes: reperesDates(de, a), jalons: r.id === "composer" ? [] : cycles.map((c) => ({ t: deCle(c.start), texte: c.title })).slice(-2) };
     }
     /** Toutes les valeurs d'un dessin, une par ligne : la feuille « Toutes les valeurs » et le PDF. */
-    function rangs(r, options) {
+    const rangs = (r, options) => lignesDe(r, options).map(([nom, valeur]) => [nom && nom[0].toUpperCase() + nom.slice(1), valeur]);
+    function lignesDe(r, options) {
       const m = modele(r, options);
       if (!m) return [];
       if (m.forme === "parts") return (m.toutes || m.lignes).map((l) => [l.nom, l.dit || l.texte]);

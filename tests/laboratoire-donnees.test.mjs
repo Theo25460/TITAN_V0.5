@@ -73,7 +73,7 @@ test("une trace est lue une fois ; une séance sans trace n'est pas redemandée"
   const reste = await M.preparer(ctx());
   assert.deepEqual(reste.map((x) => x.id), ["s1", "s3"]);
   const vues = [];
-  assert.deepEqual(await M.lireTraces(reste, { surUne: (n, t) => vues.push([n, t]) }), { faites: 2, fini: true });
+  assert.deepEqual(await M.lireTraces(reste, { surUne: (n, t) => vues.push([n, t]) }), { faites: 2, restent: [] });
   assert.deepEqual(vues, [[1, 2], [2, 2]]);
   assert.equal(L.aLire(ctx()).length, 0);
   assert.ok(M.resumes().s1.coeur && M.resumes().s2 === null);
@@ -144,13 +144,13 @@ test("arrêter garde ce qui est lu ; le réseau perdu se dit ; un autre compte a
   avecTraces(["s0", "s1", "s2", "s3", "s4", "s5"]);
   const liste = await M.preparer(ctx()), arret = new AbortController();
   const r = await M.lireTraces(liste, { arret, surUne: (n) => { if (n === 2) arret.abort(); } });
-  assert.deepEqual(r, { faites: 2, fini: false });
+  assert.deepEqual(r, { faites: 2, restent: liste.slice(2) });
   assert.equal(L.aLire(ctx()).length, 4);
   serveur.titan_route_get_v1 = () => { throw new Error("Failed to fetch"); };
   await assert.rejects(M.lireTraces(await M.preparer(ctx())), /RESEAU/);
   assert.equal(L.aLire(ctx()).length, 4, "une panne n'est pas une trace absente");
   serveur.titan_route_get_v1 = () => { state.user.id = B; return { track: trace() }; };
-  assert.equal((await M.lireTraces(liste.slice(2))).fini, false);
+  assert.deepEqual((await M.lireTraces(liste.slice(2))).restent, liste.slice(2));
   assert.equal(memoire.has(`titan_labo_traces_v1:${B}`), false);
   navigator.onLine = false; state.user.id = A; state.history = [course("neuve", 1)];
   await assert.rejects(M.preparer(ctx()), /RESEAU/);

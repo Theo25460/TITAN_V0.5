@@ -62,6 +62,19 @@ test("chaque réponse possible se lit : une clé attendue, des phrases courtes, 
   assert.deepEqual(possibles.filter((k) => !vues.has(k)), [], "chaque réponse écrite est rejouée ici");
 });
 
+test("ce qui est laissé de côté porte le bon nom : des séances, ou des exercices que TITAN ne connaît pas", () => {
+  const sans = (ecartees, id = "coeur") => M.dire({ id, etat: "rien", manque: { cle: "seance" }, ecartees }).titreEcartees;
+  assert.equal(sans([]), "");
+  assert.equal(sans([{ raison: "montee", n: 1 }]), "1 séance laissée de côté");
+  assert.equal(sans([{ raison: "montee", n: 2 }, { raison: "sans_altitude", n: 1 }]), "3 séances laissées de côté");
+  // Trois exercices inconnus ne font pas trois séances.
+  assert.equal(sans([{ raison: "exercice_inconnu", n: 3 }], "muscles"), "Laissé de côté");
+});
+
+test("une ligne de valeurs commence par une majuscule", () => {
+  for (const [nom, quoi, ctx, cle] of SCENES) if (!cle.startsWith("refus.")) for (const [a] of M.rangs(calculer(L, quoi, ctx), { now: NOW })) assert.equal(a[0], a[0].toUpperCase(), `${nom} : ${a}`);
+});
+
 test("ce qui manque est dit, avec le geste qui aide quand il existe", () => {
   for (const [nom, quoi, ctx, cle] of VIDES) {
     const r = calculer(L, quoi, ctx), d = M.dire(r);

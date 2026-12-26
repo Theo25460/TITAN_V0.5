@@ -147,6 +147,7 @@
   /** Lit ces traces une par une. surUne(faites, toutes) suit l'avance ; arret.abort() garde ce qui est déjà lu. */
   async function lireTraces(liste, { surUne = (_n, _t) => {}, arret = new AbortController() } = {}) {
     const c = A().contexte();
+    const restent = new Set(liste);
     let neufs = {}, vides = [], faites = 0, echecs = 0;
     const poser = async () => {
       const lot = neufs, sans = vides;
@@ -162,19 +163,20 @@
         const r = await demander(c, "titan_route_get_v1", { p_id: x.trace }, arret), lue = root.TitanTrace.lire(r?.track);
         const resume = lue && R().resumer(lue, { metres: x.km ? x.km * 1000 : null, vmax: root.TitanGpsEngine.paramsOf(x.sport).maxSpeedMs });
         if (resume) neufs[x.id] = resume; else vides.push(x.id);
+        restent.delete(x);
         echecs = 0;
       } catch (e) {
-        if (!A().encore(c)) return { faites, fini: false };
+        if (!A().encore(c)) return { faites, restent: [...restent] };
         if (arret.signal.aborted) break;
         // Une trace absente ou refusée ne bloque pas les autres ; trois échecs de suite, c'est le réseau.
-        if (/ROUTE_NOT_FOUND/.test(String(e?.message))) vides.push(x.id);
+        if (/ROUTE_NOT_FOUND/.test(String(e?.message))) { vides.push(x.id); restent.delete(x); }
         else if (++echecs === 3) { await poser(); throw new Error("RESEAU"); }
       }
       surUne(++faites, liste.length);
       if (Object.keys(neufs).length >= PAR_ENVOI) await poser();
     }
     await poser();
-    return { faites, fini: faites === liste.length };
+    return { faites, restent: [...restent] };
   }
 
   /* ---------- Ce que le compte sait déjà ---------- */
