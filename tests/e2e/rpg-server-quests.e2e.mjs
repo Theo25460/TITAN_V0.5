@@ -73,6 +73,9 @@ test("server quests: refusal leaves no souvenir, confirmation and refresh retain
 test("server quests: personal rewards withdraw on account transition and foreign owner", async () => {
   const { page, context, erreurs } = await compte("aube", {}, { serveurDe: (s) => { s.quest_rewards = [{ world: "aube", chapter: 1, quest_id: "note", earned_at: "2026-10-02" }]; } });
   try {
+    // Une lecture du compte encore en route à l'arrivée remettrait, à bon droit, ses données à la place du relevé étranger : elle finit d'abord,
+    // et aucune autre ne part.
+    await page.evaluate(async () => { const A = window.TitanAdventure; await A.refresh({ force: true }); A.refresh = async () => A.snapshot; });
     await page.locator('[data-vers="carnet"]').click();
     await page.locator('[data-recit="aube"]').click();
     await page.locator("[data-eclats-gardes]").waitFor();
@@ -82,8 +85,11 @@ test("server quests: personal rewards withdraw on account transition and foreign
       window.dispatchEvent(new Event("titan:account-changing"));
       return document.querySelectorAll("[data-eclats-gardes], [data-eclat]").length;
     }), 0);
-    await page.evaluate(() => { window.titanAccountTransition = { active: false, epoch: 2 }; window.TitanAdventure.snapshot.owner = "foreign"; window.dispatchEvent(new Event("titan:adventure-updated")); });
-    await page.waitForTimeout(200);
+    // L'écran se redessine à l'image suivante : deux images après, le relevé d'un autre compte n'a rien montré.
+    await page.evaluate(async () => {
+      window.titanAccountTransition = { active: false, epoch: 2 }; window.TitanAdventure.snapshot.owner = "foreign"; window.dispatchEvent(new Event("titan:adventure-updated"));
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
     assert.equal(await page.locator("[data-eclats-gardes], [data-recit]").count(), 0);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
