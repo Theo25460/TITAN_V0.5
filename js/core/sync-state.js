@@ -14,7 +14,7 @@
     local: { label: "Sur cet appareil", short: "Sur cet appareil", tone: "muted", text: "Mode découverte : cette séance est enregistrée seulement sur cet appareil. Crée ton compte pour la retrouver ailleurs." },
     stored: { label: "Sur cet appareil", short: "Sur cet appareil", tone: "warn", text: "Enregistrée sur cet appareil, pas encore envoyée à ton compte. Elle part dès que la connexion le permet." },
     sending: { label: "Envoi en cours", short: "Envoi…", tone: "warn", text: "Envoi vers ton compte en cours. Elle reste enregistrée sur cet appareil jusqu’à la confirmation." },
-    pending: { label: "En attente d’envoi", short: "En attente", tone: "warn", text: "Enregistrée sur cet appareil. Le dernier envoi n’a pas abouti : elle repart automatiquement au retour du réseau." },
+    pending: { label: "En attente d’envoi", short: "En attente", tone: "warn", text: "Enregistrée sur cet appareil. Le dernier envoi n’a pas abouti : elle repart automatiquement dès que possible." },
     confirmed: { label: "Confirmée dans ton compte", short: "Confirmée", tone: "ok", text: "Tu la retrouves sur le site et sur tes autres appareils." },
     refused: { label: "Refusée : à corriger", short: "À corriger", tone: "err", text: "Elle a été refusée. Ta saisie reste sur cet appareil." },
   };

@@ -12,25 +12,41 @@
 | Ordre SQL | `supabase/migrations/` (v300 : voir « Release 300 » ci-dessous) |
 | Vérification publique | `PUBLIC_RELEASE_QA_CHECKLIST.md` |
 | Exploitation détaillée | `PUBLIC_RELEASE_RUNBOOK.md` |
+| Panne | [`docs/URGENCE.md`](URGENCE.md) |
 
 L'application publique est [https://titan-app.fr](https://titan-app.fr). L'ouverture de cette URL ne garantit pas à elle seule que GitHub, Netlify et Supabase utilisent le même état ; comparer le commit déployé avant une intervention.
 
-## État de liaison vérifié le 11 septembre 2026
+## Publier le site : cinq gestes
 
-- projet Netlify : `titano-app` (`0a553bc3-458a-415d-9173-538faa0ac1e6`) ;
-- URL principale : `https://titan-app.fr` ;
-- état du déploiement : `ready` ;
-- titre : `TITAN v100 grand public` ;
-- publication actuelle : 10 août 2026 ;
-- source : déploiement CLI, avec `commit_ref` et `commit_url` absents.
+Chaque publication demande l'accord écrit du propriétaire. En cas d'urgence : [`URGENCE.md`](URGENCE.md).
 
-La migration GitHub ne redéploie donc pas automatiquement la production dans cet état. Il faut soit connecter explicitement le dépôt à Netlify, soit conserver un déploiement CLI contrôlé. Dans les deux cas, vérifier le SHA ou l'archive réellement publié et ne jamais déduire la version live du seul état de `main`.
+<!-- cinq-gestes -->
+Netlify construit le site depuis `main`. Aucun autre chemin ne publie `titan-app.fr`.
+
+1. **Tests verts.** Le commit à publier a tous ses contrôles « Qualite » verts sur GitHub. La garde refuse un commit rouge ou pas encore testé.
+2. **Numéro.** Écrire son numéro complet (40 caractères) dans `TITAN_APPROVED_RELEASE_SHA` : Netlify › Project configuration › Environment
+   variables.
+3. **Poussée sur `main`.** Netlify construit et publie. Après une fusion par le bouton de GitHub, le commit est nouveau : cette première
+   construction est refusée, c'est normal. Attendre ses tests, faire le geste 2 avec ce nouveau numéro, puis Netlify › Deploys › Trigger deploy.
+4. **Sonde.** GitHub › Actions › « Sonde production » › Run workflow, avec le numéro dans `expect_commit`. Elle doit finir verte.
+5. **Retour, si quelque chose ne va pas.** Netlify › Deploys › la version de production précédente › **Publish deploy**. Effet immédiat, rien à
+   reconstruire.
+
+Ne jamais publier un aperçu : toutes ses pages portent `noindex`, Google retirerait le site de ses résultats.
+<!-- /cinq-gestes -->
+
+La garde est `tools/check-release-guard.mjs`, lancée par Netlify avant chaque construction. Si GitHub ne répond pas, elle refuse et le dit :
+relancer dix minutes plus tard, ou regarder soi-même les contrôles du commit puis écrire le même numéro dans `TITAN_TESTS_SEEN_GREEN_SHA`. Cette
+seconde variable ne fait jamais passer un commit rouge.
+
+Une demande de fusion reçoit toute seule son aperçu Netlify. Le workflow « Aperçu Netlify (jamais la production) »
+(`.github/workflows/deploy-netlify.yml`) en fait un pour une branche qui n'a pas de demande de fusion.
 
 ## Configuration Netlify
 
 Netlify doit utiliser :
 
-- commande de build : `node tools/build-public.mjs` ;
+- commande de build : celle de `netlify.toml` (garde, construction, contrôle du référencement) ;
 - dossier publié : `dist` ;
 - fonctions : `netlify/functions` ;
 - bundler : `esbuild`.
@@ -44,15 +60,12 @@ Variables serveur requises :
 
 Copier uniquement les noms depuis `.env.example`. Les vraies valeurs restent dans le gestionnaire de secrets Netlify. Le dossier local `.netlify/` est généré et ignoré : il n'est jamais une source de vérité portable.
 
-## Publication standard
+## Avant les cinq gestes
 
-1. Créer une branche et une pull request.
-2. Exécuter `pnpm run verify` localement et attendre la CI GitHub verte.
-3. Faire relire les changements sensibles : `js/state.js`, `js/main.js`, `sw.js`, `functions/`, `netlify.toml` et `sql/`.
-4. Fusionner dans `main`.
-5. Déclencher le flux Netlify approuvé (connexion Git ou déploiement CLI) et vérifier qu'il utilise exactement le SHA fusionné.
-6. Exécuter les smoke tests de `PUBLIC_RELEASE_QA_CHECKLIST.md` sur `titan-app.fr`.
-7. Pour une modification PWA, tester une installation neuve puis une mise à jour depuis l'ancienne version.
+1. Créer une branche et une demande de fusion, exécuter `pnpm run verify`, attendre la CI verte.
+2. Faire relire les changements sensibles : `js/state.js`, `js/main.js`, `sw.js`, `functions/`, `netlify.toml` et les migrations.
+3. Après la publication, exécuter les smoke tests de `PUBLIC_RELEASE_QA_CHECKLIST.md`. Pour une modification PWA, tester une installation neuve
+   puis une mise à jour depuis l'ancienne version.
 
 ## Supabase
 
@@ -60,7 +73,7 @@ Un push GitHub n'applique aucun fichier de `sql/`. Avant d'exécuter un script :
 
 1. vérifier son état dans `PUBLIC_RELEASE_SQL_ORDER.md` ;
 2. relire les rôles, RLS, grants, `SECURITY DEFINER` et `search_path` ;
-3. sauvegarder la base avec une méthode approuvée ;
+3. sauvegarder la base ([`TITAN_SHIELD.md`](TITAN_SHIELD.md), § 3.0) ;
 4. tester avec un compte standard, puis un compte admin si nécessaire ;
 5. documenter le résultat et le rollback.
 
@@ -70,7 +83,7 @@ Ne jamais supposer qu'un fichier présent dans le dépôt est déjà actif en pr
 
 Procédure détaillée et vérifiée (cible saine, variables et fonctions du déploiement, compatibilité des migrations, contrôles après restauration) : [`docs/seo/SEO_GUARD.md`](seo/SEO_GUARD.md) § 8.
 
-- Front : redéployer dans Netlify le dernier commit validé, puis vérifier le cache PWA.
+- Front : geste 5 ci-dessus, puis vérifier le cache PWA.
 - Fonction : revenir au commit précédent et rejouer un événement Paddle de test signé dans un environnement sûr.
 - Base : utiliser le rollback documenté pour le script concerné ; ne jamais restaurer ou supprimer des données sans cible et sauvegarde vérifiées.
 
@@ -87,10 +100,6 @@ La v300 change à la fois le site et la base. Les migrations sont **additives** 
 - TITAN+ reste souscriptible, et son statut est relu depuis le profil écrit par le webhook.
 
 Les migrations appliquées ensuite allument ces fonctions sans second déploiement. Aucun ancien front ne tourne donc contre une base v300. Simulation : `qa-degraded` (RPC v300 stubées en `PGRST202`).
-
-### Mise en ligne depuis un environnement sans accès à Netlify
-
-Le workflow **Mise en ligne (Netlify)** (`.github/workflows/deploy-netlify.yml`, manuel) prend le lien signé renvoyé par le connecteur Netlify (`deploy-site`). Ce lien est valable 30 minutes et limité à la création d'un build de ce site. Le workflow le masque, vérifie le build, retire les PNG/JPEG hérités qui ont un équivalent WebP (ils ne vont jamais dans `dist/`), puis lance l'envoi. Netlify construit ensuite le site selon `netlify.toml`.
 
 ### Avant
 
@@ -128,7 +137,7 @@ Correctif économique du 08/10/2026 : `20261008113411_web_economy_bounds.sql` aj
 ### Site (avant les migrations, voir l'ordre retenu)
 
 1. Construire depuis le commit fusionné : `node tools/build-public.mjs` (avec `TWA_SHA256_FINGERPRINTS` si l'application Android est publiée).
-2. Déployer en production Netlify (projet `titano-app`), une seule fois : CLI, connecteur, ou workflow « Mise en ligne (Netlify) ».
+2. Publier avec les cinq gestes du haut de ce document.
 3. Smoke tests sur `titan-app.fr` : accueil, connexion, séance (en ligne puis hors ligne), journal, semaine, aventure, profil (export), Communauté, Atelier, `/u/<lien>` d'un compte de test, page de paiement TITAN+ ouverte puis fermée.
 4. Ancienne PWA : ouvrir un appareil qui avait la v200, vérifier le bouton « Nouvelle version » puis le rechargement.
 

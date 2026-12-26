@@ -152,3 +152,66 @@ test("a failed queue load cannot let a new save overwrite the unread sessions", 
   await expect(queue.enqueue("owner-a", payload("new-a"))).rejects.toThrow();
   expect(JSON.parse((await AsyncStorage.getItem("titan.queue.v1:owner-a"))!).map((i: { payload: TrainingPayload }) => i.payload.details.client_event_id)).toEqual(["keep-a"]);
 });
+
+/* F4 (audit 05, mission R6): a fault of the server never freezes sessions as « refused », and one session in error never blocks the next
+   ones. The website replays the same table on its own files (tests/file-attente.test.mjs); the rule is shared (TitanTraining.sendFailure). */
+const FAULTS: [string, () => Error & { code?: string; status?: number }, number][] = [
+  ["offline", () => new TypeError("Network request failed"), 1],
+  ["service down, 503", () => Object.assign(new Error("upstream unavailable"), { status: 503 }), 1],
+  ["expired token", () => Object.assign(new Error("JWT expired"), { code: "PGRST301", status: 401 }), 1],
+  ["missing function, PGRST202", () => Object.assign(new Error("Could not find the function public.titan_submit_training_session in the schema cache"), { code: "PGRST202", status: 404 }), 1],
+  ["right removed, 42501", () => Object.assign(new Error("permission denied for function titan_submit_training_session"), { code: "42501", status: 403 }), 3],
+  ["unknown error, P0001", () => Object.assign(new Error("something new"), { code: "P0001", status: 400 }), 3],
+  ["internal error, 500", () => Object.assign(new Error("TRAINING_REJECTED while reading a broken index"), { code: "XX000", status: 500 }), 3],
+];
+test.each(FAULTS)("%s: the three sessions wait, then leave by themselves once it is repaired", async (_name, fault, tries) => {
+  for (const id of ["e1", "e2", "e3"]) await queue.enqueue("owner-a", payload(id));
+  mockSubmit.mockImplementation(async () => { throw fault(); });
+  expect((await queue.flushQueue("owner-a")).sent).toBe(0);
+  // A fault that concerns everyone stops the pass; the others let the next session try.
+  expect(mockSubmit).toHaveBeenCalledTimes(tries);
+  await queue.flushQueue("owner-a");
+  expect(queue.queueSnapshot().items.map((i) => i.status)).toEqual(["pending", "pending", "pending"]);
+  mockSubmit.mockImplementation(async (_o: string, p: TrainingPayload) => receipt(p.details.client_event_id!));
+  expect(await queue.flushQueue("owner-a")).toMatchObject({ sent: 3, remaining: 0 });
+});
+
+test("one session in error 500 no longer blocks the two healthy ones, and leaves after the repair", async () => {
+  for (const id of ["e1", "e2", "e3"]) await queue.enqueue("owner-a", payload(id));
+  mockSubmit.mockImplementation(async (_o: string, p: TrainingPayload) => {
+    if (p.details.client_event_id === "e1") throw Object.assign(new Error("internal error"), { code: "XX000", status: 500 });
+    return receipt(p.details.client_event_id!);
+  });
+  expect(await queue.flushQueue("owner-a")).toMatchObject({ sent: 2, remaining: 1, offline: false });
+  expect(queue.queueSnapshot().items[0]).toMatchObject({ status: "pending", attempts: 1 });
+  mockSubmit.mockImplementation(async (_o: string, p: TrainingPayload) => receipt(p.details.client_event_id!));
+  expect((await queue.flushQueue("owner-a")).sent).toBe(1);
+});
+
+test("a lost answer: the second send carries the same event id", async () => {
+  await queue.enqueue("owner-a", payload("e1"));
+  mockSubmit.mockRejectedValueOnce(new TypeError("Network request failed")).mockResolvedValueOnce(receipt("srv-1"));
+  await queue.flushQueue("owner-a");
+  expect((await queue.flushQueue("owner-a")).sent).toBe(1);
+  expect(mockSubmit.mock.calls.map(([, p]) => p.details.client_event_id)).toEqual(["e1", "e1"]);
+});
+
+test.each([["23514", "TRAINING_REJECTED"], ["22023", "TRAINING_DATE_OUT_OF_RANGE"], ["23505", "EVENT_CONTENT_CONFLICT"], ["42501", "ACCOUNT_SUSPENDED"], ["42501", "PROFILE_UNAVAILABLE"], ["22023", "Valeur invalide"]])(
+  "a refusal the server names stays final (%s %s)", async (code, message) => {
+    await queue.enqueue("owner-a", payload("e1"));
+    await queue.enqueue("owner-a", payload("e2"));
+    mockSubmit.mockRejectedValueOnce(Object.assign(new Error(message), { code, status: 400 })).mockResolvedValue(receipt("srv"));
+    expect((await queue.flushQueue("owner-a")).sent).toBe(1);
+    expect(queue.queueSnapshot().items).toMatchObject([{ status: "error" }]);
+    expect(queue.queueSnapshot().items[0].reason).toBeTruthy();
+    expect((await queue.flushQueue("owner-a")).sent).toBe(0);
+  });
+
+test("a session frozen by an older version leaves again; a real refusal of the same time stays", async () => {
+  const old = (id: string, code: string) => ({ key: `owner-a:${id}`, ownerId: "owner-a", payload: payload(id), status: "error", code, reason: "x", queuedAt: "2026-12-20T10:00:00Z", attempts: 1 });
+  await AsyncStorage.setItem("titan.queue.v1:owner-a", JSON.stringify([old("e1", "42501"), old("e2", "UNAVAILABLE"), old("e3", "TRAINING_REJECTED")]));
+  await queue.loadQueue("owner-a");
+  mockSubmit.mockImplementation(async (_o: string, p: TrainingPayload) => receipt(p.details.client_event_id!));
+  expect((await queue.flushQueue("owner-a")).sent).toBe(2);
+  expect(queue.queueSnapshot().items.map((i) => i.payload.details.client_event_id)).toEqual(["e3"]);
+});

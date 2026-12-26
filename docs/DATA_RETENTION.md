@@ -31,6 +31,13 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `social_action_limits` | compteurs des limites sociales (invitations Duo, relances, liens de défi et d'ami, intentions, cordées) : neuf actions du même journal | 30 jours | leur plus longue fenêtre de limite est d'un jour ; migration `20261120090000` (non appliquée) | supprimés avec le compte (auteur en `ON DELETE CASCADE`) |
 | `cache_reconciliation` | rapports techniques de cohérence entre l'appareil et le compte (résumés chiffrés, au plus 20 par compte et par jour) | 90 jours | diagnostic d'un écart de synchronisation ; migration `20261116100000` | supprimés avec le compte |
 
+## Comptages sans donnée personnelle (mission R6, migrations préparées, non appliquées)
+
+| Table | Contenu | Durée |
+|---|---|---|
+| `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur | 90 jours |
+| `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
+
 ## Conservé volontairement, sans purge
 
 | Donnée | Pourquoi | Garantie |

@@ -222,6 +222,10 @@ export const Sources = g.TitanSources as {
 
 export type MeasureIssue = { code: string; field: string; message: string };
 export const Training = g.TitanTraining as {
+  /** What a failed send means: `refused` is final (the session itself), otherwise it waits; `stop` ends the pass (it concerns every session). */
+  sendFailure(error: unknown): { refused: boolean; stop: boolean; rate: boolean; name: string | null };
+  /** A session an older version marked « refused » for a fault of the server. */
+  wronglyRefused(item: unknown): boolean;
   BOUNDS: { maxKm: number; kmWithoutDuration: number; maxKmh: number; maxMeters: number; maxMinutes: number; maxElevation: number; maxExercises: number };
   measureIssues(m: { km?: number | null; minutes?: number | null; meters?: number | null; exercises?: unknown[] | null }): MeasureIssue[];
   /** In the journal, not archived, not held or refused by the server's checks (status rejected / flagged / pending_review). */

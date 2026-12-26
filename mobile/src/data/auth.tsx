@@ -197,7 +197,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
           options: { emailRedirectTo: `${SITE_URL}/onboarding`, data: { full_name: name.trim(), username: name.trim() } },
         });
-        if (error) throw new Error(toAppError(error).message);
+        if (error) {
+          const { code, message } = toAppError(error);
+          // EMAIL_UNAVAILABLE: the sign-up screen names the ways in that need no e-mail (audit 05, F2).
+          throw Object.assign(new Error(message), { code });
+        }
         return { needsConfirmation: !data.session };
       },
       async startDiscovery() {

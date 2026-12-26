@@ -1364,8 +1364,8 @@ Rien dans cette section ne se fait sans un accord écrit du propriétaire, **act
 
 1. `design/hd3` à jour de `main`, CI verte, preview Netlify validée par le propriétaire sur téléphone et ordinateur.
 2. PR vers `main` avec les captures avant et après, la cartographie cochée, la liste des approbations SEO. Accord écrit, fusion.
-3. Une fusion **ne publie pas**. Obtiens du connecteur Netlify (`deploy-site`) un lien signé pour le site de production, puis lance le workflow « Mise en ligne (Netlify) » (`.github/workflows/deploy-netlify.yml`, champ `proxy_path`) sur `main`. Le lien est un secret temporaire : ne l’écris nulle part. Procédure : `docs/DEPLOYMENT.md`.
-4. Le workflow attend que `/build-info.json` annonce le bon commit, puis contrôle les pages critiques.
+3. Une fusion **ne publie pas** à elle seule. Suis les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction par Netlify, sonde avec `expect_commit`, et « Publish deploy » sur la version précédente en cas de problème. Le workflow « Aperçu Netlify (jamais la production) » ne publie rien.
+4. La sonde attend que `/build-info.json` annonce le bon commit, puis contrôle les pages critiques.
 5. Contrôle toi-même en production, avec un compte de recette : connexion, une séance, Progrès, Aventure, abonnement affiché, installation neuve, mise à jour depuis l’ancienne version du site installé. Consigne ces appels.
 6. En cas d’échec de connexion, d’enregistrement ou d’envoi : republie dans Netlify le déploiement précédent. Aucune donnée à restaurer, le serveur n’a pas changé.
 7. Applications après le Web : piste interne Google Play et TestFlight, essai sur vrais appareils, puis 10 %, 50 %, 100 %. Nouvelles images de boutique faites avec l’interface livrée.

@@ -193,6 +193,7 @@ Réponses proposées pour **App Privacy** (à valider par le propriétaire, coh�
 | Localisation › Position précise (séance GPS démarrée par le sportif, itinéraires enregistrés) | oui | oui | non | Fonctionnalité de l'app |
 | Contenu utilisateur › Autre contenu (notes de séance, noms de guilde/défi, retours au coach) | oui | oui | non | Fonctionnalité de l'app |
 | Santé (HealthKit), contacts, photos, historique d'achat, données d'usage, diagnostics, identifiant publicitaire | **non** | — | — | — |
+| Diagnostics › Données de plantage : seulement si la migration `20261226060300` est appliquée avant la sortie | oui, si la personne touche « Envoyer un rapport » | non | non | Fonctionnalité de l'app |
 
 « Données utilisées pour vous suivre » : **aucune**. Le support passe par l'app Mail (hors app). Si l'avis du propriétaire diffère
 (ex. pseudo public = « Nom »), modifier à la fois ASC, `app.config.ts` et le test.

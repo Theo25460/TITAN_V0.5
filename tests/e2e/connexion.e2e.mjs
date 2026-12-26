@@ -337,6 +337,30 @@ test("auth recovery sent: a network failure can be retried at once, and the serv
   assert.deepEqual(errors, []);
 });
 
+for (const [name, error] of [
+  ["the hourly e-mail limit", { message: "email rate limit exceeded", status: 429, code: "over_email_send_rate_limit" }],
+  ["an e-mail the provider refuses", { message: "Error sending confirmation email", status: 500, code: "unexpected_failure" }],
+]) {
+  test(`auth signup: ${name} says the truth and shows two ways in (audit 05, F2)`, async t => {
+    const { page, context, errors } = await authPage({ signup: true });
+    t.after(() => context.close());
+    await fillAuth(page);
+    await page.locator('[name="terms"]').check();
+    await page.evaluate(error => { window.authResponses.signUp = { data: {}, error }; }, error);
+    await page.locator(".auth-submit").click();
+    const alert = page.getByRole("alert").filter({ hasText: "Beaucoup d’inscriptions en ce moment" });
+    await alert.waitFor();
+    const text = await alert.innerText();
+    assert.match(text, /e-mail de confirmation n’est pas parti/);
+    assert.doesNotMatch(text, /une minute|un instant/, "the wait can last an hour");
+    assert.match(text, /« Essayer sans compte »/);
+    assert.equal(/Google/.test(text), await page.locator("[data-google]").isVisible(), "Google is named only when its button is there");
+    assert.equal(await page.locator("[data-guest]").isVisible(), true);
+    assert.equal(await page.locator('[name="email"]').inputValue(), "fixture@example.test", "nothing typed is lost");
+    assert.deepEqual(errors, []);
+  });
+}
+
 test("auth recovery: a first request inside the server minute shows the same screen as an accepted one, the hourly limit keeps the form", async t => {
   const { page, context, errors } = await authPage();
   t.after(() => context.close());

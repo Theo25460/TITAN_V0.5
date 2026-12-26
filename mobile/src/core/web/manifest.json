@@ -1,9 +1,9 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "ffed7c8aa001f69c91f9b6cd1feba989c904ba9c",
+  "sha": "1fd80023e506fe99b24fec0f3060b32d3ece95b2",
   "files": {
     "format.js": "949603b8e71eeb6cd4e3b434a53a3472460d81b81b0e5ed6905a414d9128bb11",
-    "training-store.js": "8f5905a05f8f997935c45e79aa1a79ff87dcf8b375b44c50af3622a0b3ad5809",
+    "training-store.js": "4a3d0b27ac4ba5ec56620a573b9dba721c71cec5a7af7de8bb72855bd659d999",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
     "sports.js": "91e5545639c29d3146f77f45d5aa9d7f7e122be6ee9ba2480dfc97adadf7371e",
@@ -39,7 +39,7 @@
     "cordee.js": "e722e44aa7ab7d3f8c58995a78f5e97a2d113274ddfcaf6fa8140d9b272dfbd9",
     "club-agenda.js": "d7c1a2b5f1e10e539eef2d8dc7c10868e9397dafe19688ddc0d55cf5289aa193",
     "social-digest.js": "c47b92ee52f376cd52f8190383ef02fe4d0d88b30d83e420a6cdd0b201bfac32",
-    "sync-state.js": "2142996a6a5307b47ef6f5c2fb22c2aff756b9136caec0a11e32cfa9c54c6634",
+    "sync-state.js": "1ccec1cccd1a003d6e6f17f7e2215fb98823ac0264f0008407b2d75e826110a8",
     "session-match.js": "6ca09ed941f7cf35337f04cbf7d2a2deecb8187f6364607fc3ad262b312229ef",
     "history-ledger.js": "0d0e5bfe36cf92f6470ddb56b1c5622654a4af32519c6fbd8019a700ae2b9f4b",
     "history-migration.js": "01432de7bff138ef4683b0b3455ae2af37fd3aa97c9faa70f8fa82dc78147eb6",

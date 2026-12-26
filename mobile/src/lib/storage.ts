@@ -45,6 +45,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.pedometer.", "titan.pedometer-on.", "titan.steps-goal.",
   // V1.7.7: personal points not yet on the account, imported or planned routes waiting to be sent, route names the server cannot keep yet.
   "titan.places.", "titan.routes-library-outbox.", "titan.route-names.",
+  // R6 (F5): the live session under way and the settlement of a finished one, not yet received by the server.
+  "titan.live.", "titan.live-settle.",
 ];
 
 type ErasureListener = (owner: string) => void;

@@ -46,7 +46,11 @@ test("no tool is fetched in whatever version happens to be published, and nothin
       assert.match(spec, /@\d+\.\d+\.\d+$/, `${file}: ${spec} needs an exact version`);
     }
   }
-  assert.match(workflows["deploy-netlify.yml"], /npx -y @netlify\/mcp@\d+\.\d+\.\d+ /);
+  // The Netlify upload no longer downloads any tool, and can only make a preview: `draft=true` is never published (audit 05, F8).
+  const netlify = code(workflows["deploy-netlify.yml"]);
+  assert.doesNotMatch(netlify, /\b(?:npx|npm|pnpm|yarn)\b/);
+  assert.match(netlify, /\/builds\?draft=true&/);
+  assert.equal(netlify.match(/\/builds\b/g).length, 1, "one upload, the preview one");
 });
 
 test("Maestro is downloaded in a fixed version and its checksum is verified before it is unpacked", () => {

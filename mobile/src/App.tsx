@@ -13,6 +13,7 @@ import { DialogHost, openRoute } from "./components/Dialog";
 import { OfflineVoice } from "./components/OfflineBanner";
 import { PickerHost } from "./components/Picker";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { UpdateNotice } from "./components/UpdateNotice";
 import { ToastProvider } from "./components/Toast";
 import { AuthProvider } from "./data/auth";
 import { IosAdsClock } from "./ads/IosAdsClock";
@@ -70,7 +71,8 @@ export default function App() {
                 <GpsAccountGuard />
                 <LiveSync />
                 <OfflineVoice />
-                <ErrorBoundary>
+                <UpdateNotice />
+                <ErrorBoundary screen={() => openRoute(navState.current)}>
                   <RootNavigator />
                 </ErrorBoundary>
               </NavigationContainer>

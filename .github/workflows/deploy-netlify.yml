@@ -1,8 +1,11 @@
-name: Mise en ligne (Netlify)
+name: Aperçu Netlify (jamais la production)
 
-# Manual production deploy of titan-app.fr through the Netlify MCP proxy.
-# The proxy path is a short-lived signed link produced by the Netlify connector (deploy-site); it is passed as an
-# input, masked in the logs and never stored in the repository. Netlify then builds the site itself (netlify.toml).
+# Sends the files of the chosen branch to Netlify as a DRAFT: a deploy-preview build, on its own address, noindex, never published.
+# It used to send them without `draft`, so as a production build without a commit number, which tools/check-release-guard.mjs refuses since
+# 10/11/2026: it could only fail (audit 05, F8). titan-app.fr is published by Netlify itself from main: docs/DEPLOYMENT.md, five gestures.
+# A pull request already gets its preview without this workflow; this one serves a branch that has none.
+# The proxy path is a short-lived signed link produced by the Netlify connector (deploy-site); it is passed as an input, masked in the logs
+# and never stored in the repository.
 on:
   workflow_dispatch:
     inputs:
@@ -18,14 +21,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Envoyer et construire sur Netlify
+  preview:
+    name: Envoyer un aperçu à Netlify
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      PROXY_PATH: ${{ inputs.proxy_path }}
+      SITE: 0a553bc3-458a-415d-9173-538faa0ac1e6
     steps:
       - name: Masquer le lien signé
-        env:
-          PROXY_PATH: ${{ inputs.proxy_path }}
         run: echo "::add-mask::$PROXY_PATH"
 
       - name: Recuperer le depot
@@ -40,7 +44,7 @@ jobs:
         run: node tools/build-public.mjs && rm -rf dist
 
       # Same rule as copyPublicImages(): legacy PNG/JPEG with a WebP sibling never reach dist/.
-      # Removing them here keeps the upload small (~120 Mo de moins) without changing what Netlify publishes.
+      # Removing them here keeps the upload small (~120 Mo de moins) without changing what Netlify builds.
       - name: Alleger l'envoi
         run: |
           find image/avatar image/boss image/mob -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) | while read -r f; do
@@ -48,17 +52,12 @@ jobs:
           done
           du -sh --exclude=.git .
 
-      - name: Envoyer sur Netlify
-        env:
-          PROXY_PATH: ${{ inputs.proxy_path }}
-        run: npx -y @netlify/mcp@1.23.0 --site-id 0a553bc3-458a-415d-9173-538faa0ac1e6 --proxy-path "$PROXY_PATH"
-
-      # Post-publication SEO smoke (docs/seo/SEO_GUARD.md): waits at most 10 min for titan-app.fr to serve this commit (build-info.json),
-      # then checks the critical routes. A preview link does not publish production: then the wait ends INCONCLUSIVE, said as a warning.
-      - name: Smoke SEO de production après envoi
+      # draft=true: « uses the deploy-preview context and is never published » (Netlify API, createSiteBuild). If the signed link ever dropped
+      # the parameter, the build would be a production one without a commit, and the release guard would refuse it.
+      - name: Envoyer l'aperçu
         run: |
-          set +e
-          node tools/seo-guard.mjs check --base https://titan-app.fr --scope smoke --fail-on p0 --expect-commit "$GITHUB_SHA" --wait-commit 600
-          code=$?
-          if [ "$code" = 3 ]; then echo "::warning title=Smoke SEO non concluant::titan-app.fr ne sert pas encore $GITHUB_SHA (déploiement non publié, ou build Netlify refusé par la garde)."; exit 0; fi
-          exit $code
+          zip -qr "$RUNNER_TEMP/site.zip" . -x '.git/*' '.netlify/*' 'node_modules/*'
+          curl -sS --fail-with-body --max-time 900 --form "zip=@$RUNNER_TEMP/site.zip;type=application/zip" \
+            "$PROXY_PATH/api/v1/sites/$SITE/builds?draft=true&title=apercu-$GITHUB_SHA" -o "$RUNNER_TEMP/build.json"
+          DEPLOY=$(jq -er .deploy_id "$RUNNER_TEMP/build.json")
+          echo "Aperçu en construction : https://app.netlify.com/projects/titano-app/deploys/$DEPLOY" | tee -a "$GITHUB_STEP_SUMMARY"
