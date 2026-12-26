@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 278 | 5804919 | 5804919 |
+| brand | 278 | 5872967 | 5872967 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -151,21 +151,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/perso/lame-cape.webp` | brand | 80 | 8×8 | retain |
 | `assets/atlas/perso/lame-fond.webp` | brand | 41640 | 780×1040 | retain |
 | `assets/atlas/perso/lame-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/aucune-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/aucune-fond.webp` | brand | 4722 | 240×340 | retain |
-| `assets/atlas/pion/aucune-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/baton-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/baton-fond.webp` | brand | 4722 | 240×340 | retain |
-| `assets/atlas/pion/baton-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/bequilles-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/bequilles-fond.webp` | brand | 4722 | 240×340 | retain |
-| `assets/atlas/pion/bequilles-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/fauteuil-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/fauteuil-fond.webp` | brand | 4722 | 240×340 | retain |
-| `assets/atlas/pion/fauteuil-ombre.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/lame-cape.webp` | brand | 80 | 8×8 | retain |
-| `assets/atlas/pion/lame-fond.webp` | brand | 4722 | 240×340 | retain |
-| `assets/atlas/pion/lame-ombre.webp` | brand | 80 | 8×8 | retain |
+| `assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
+| `assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
+| `assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |
+| `assets/atlas/pion/baton-cape.webp` | brand | 1980 | 240×340 | retain |
+| `assets/atlas/pion/baton-fond.webp` | brand | 5418 | 240×340 | retain |
+| `assets/atlas/pion/baton-ombre.webp` | brand | 4228 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-cape.webp` | brand | 2282 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-fond.webp` | brand | 5044 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-ombre.webp` | brand | 4458 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-cape.webp` | brand | 1434 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-fond.webp` | brand | 7378 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-ombre.webp` | brand | 2980 | 240×340 | retain |
+| `assets/atlas/pion/lame-cape.webp` | brand | 1596 | 240×340 | retain |
+| `assets/atlas/pion/lame-fond.webp` | brand | 6740 | 240×340 | retain |
+| `assets/atlas/pion/lame-ombre.webp` | brand | 3266 | 240×340 | retain |
 | `assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
 | `assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
 | `assets/atlas/scenes/bivouac.webp` | brand | 30326 | 780×1688 | retain |
@@ -480,21 +480,21 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/perso/lame-cape.webp` | brand | 80 | 8×8 | retain |
 | `mobile/assets/atlas/perso/lame-fond.webp` | brand | 41640 | 780×1040 | retain |
 | `mobile/assets/atlas/perso/lame-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/aucune-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/aucune-fond.webp` | brand | 4722 | 240×340 | retain |
-| `mobile/assets/atlas/pion/aucune-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/baton-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/baton-fond.webp` | brand | 4722 | 240×340 | retain |
-| `mobile/assets/atlas/pion/baton-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/bequilles-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/bequilles-fond.webp` | brand | 4722 | 240×340 | retain |
-| `mobile/assets/atlas/pion/bequilles-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/fauteuil-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/fauteuil-fond.webp` | brand | 4722 | 240×340 | retain |
-| `mobile/assets/atlas/pion/fauteuil-ombre.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/lame-cape.webp` | brand | 80 | 8×8 | retain |
-| `mobile/assets/atlas/pion/lame-fond.webp` | brand | 4722 | 240×340 | retain |
-| `mobile/assets/atlas/pion/lame-ombre.webp` | brand | 80 | 8×8 | retain |
+| `mobile/assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
+| `mobile/assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
+| `mobile/assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-cape.webp` | brand | 1980 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-fond.webp` | brand | 5418 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-ombre.webp` | brand | 4228 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-cape.webp` | brand | 2282 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-fond.webp` | brand | 5044 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-ombre.webp` | brand | 4458 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-cape.webp` | brand | 1434 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-fond.webp` | brand | 7378 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-ombre.webp` | brand | 2980 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-cape.webp` | brand | 1596 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-fond.webp` | brand | 6740 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-ombre.webp` | brand | 3266 | 240×340 | retain |
 | `mobile/assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
 | `mobile/assets/atlas/scenes/bivouac.webp` | brand | 30326 | 780×1688 | retain |
