@@ -31,7 +31,7 @@
   const nomDe = (mesure, r) => T(`mesures.${mesure === "allure" ? r.nom : NOMS[mesure]}`);
 
   /* ---------- L'aperçu : le résultat et la page d'une séance ---------- */
-  /** Le tracé coloré, sur le fond de carte s'il existe. Rien ne s'y touche : le bouton posé dessus ouvre « Mes parcours ».
+  /** Le tracé coloré, sur le fond de carte s'il existe. Rien ne s'y touche : le bouton posé dessus ouvre l'explorateur.
       @returns {any} null quand la trace ne se lit pas */
   function apercu(hote, { doc, sport = "", nom = "", marge = undefined }) {
     const s = lire(doc);
@@ -121,7 +121,7 @@
     hote.dataset.carte = ""; hote.dataset.space = "progres";
     hote.innerHTML = `<div class="ct-gauche"><div class="ct-cadre"><div data-ct-plan></div>
         <div class="ct-boutons">${UI.boutonIcone({ icone: "layers", nom: T("calques"), attrs: { "data-ct-calques": true, "aria-haspopup": "dialog" } })}${UI.boutonIcone({ icone: "agrandir", nom: T("plein"), attrs: { "data-ct-plein": true } })}</div></div>
-        <div class="ct-lecture">${mesures.length ? `<div class="ct-mesures">${mesures.length > 1 ? UI.choix({ nom: T("couleur"), options: mesures.map((m) => ({ id: m, libelle: nomDe(m, r) })), actif: mesure, attrs: { "data-ct-mesure": true } }) : ""}<div class="ct-legende" data-ct-legende></div></div>` : ""}
+        <div class="ct-lecture"><p class="t-secondaire ct-sans-fond" role="status" data-ct-sans-fond></p>${mesures.length ? `<div class="ct-mesures">${mesures.length > 1 ? UI.choix({ nom: T("couleur"), options: mesures.map((m) => ({ id: m, libelle: nomDe(m, r) })), actif: mesure, attrs: { "data-ct-mesure": true } }) : ""}<div class="ct-legende" data-ct-legende></div></div>` : ""}
         <dl class="ct-ici" data-ct-ici></dl>
         <div class="ct-profil" data-ct-profil><div class="ct-dessin-profil"></div><div class="ct-voile avant"></div><div class="ct-voile apres"></div>
           <span class="ct-curseur" role="slider" tabindex="0" data-ct-glisse="ici" aria-label="${esc(T("curseur"))}" aria-valuemin="0" aria-valuemax="${Math.round(s.total)}"></span>
@@ -430,7 +430,8 @@
     const regard = new ResizeObserver(() => { if (!fini && Math.abs(zone.clientWidth - large) > 1) dessinerProfil(); });
     regard.observe(zone);
     peindre(); reperes(); chiffres(); portion(); lister(); bouger();
-    void plan.fond();
+    // Hors réseau, sans hébergeur ou sans WebGL : le tracé se lit et se touche pareil, et une phrase dit ce qui manque.
+    void plan.fond().then((la) => { const n = $("[data-ct-sans-fond]"); if (!la && n && vivant()) n.textContent = T("sansFond"); });
     void lireSuivies();
     return { suite: s, plan, detruire() { if (fini) return; fini = true; plein.d?.close(); regard.disconnect(); cancelAnimationFrame(trame); cancelAnimationFrame(attente); plan.detruire(); } };
   }

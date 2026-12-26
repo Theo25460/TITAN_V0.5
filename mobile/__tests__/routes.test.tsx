@@ -99,7 +99,7 @@ const { DialogHost } = require("../src/components/Dialog");
 const { encodeTrack } = require("../src/lib/gpsTrack");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const nav = { navigate: jest.fn(), goBack: jest.fn() };
+const nav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn() };
 const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ui}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
 const meta = { id: "r-1", sport: "running", startedAt: new Date(T0).toISOString(), distanceM: 5300, durationS: 1800, ascentM: 42, points: 60, name: null, origin: "recorded", summary: null };
 const library = (routes: unknown[], legacy = false) => ({ routes, legacy });

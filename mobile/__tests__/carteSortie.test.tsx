@@ -22,11 +22,12 @@ const mockPosition = jest.fn();
 jest.mock("../src/lib/places", () => ({ ...jest.requireActual("../src/lib/places"), locateOnce: (...a: unknown[]) => mockPosition(...a) }));
 /* MapLibre est natif : ici, une carte qui répond quand on le lui demande. `mockCharge` dit si le module a été demandé. */
 let mockCharge = 0;
+const mockVers = jest.fn();
 jest.mock("@maplibre/maplibre-react-native", () => {
   mockCharge++;
   const React = jest.requireActual("react"), { View } = jest.requireActual("react-native");
   const Map = ({ ref, ...p }: Record<string, unknown>) => { React.useImperativeHandle(ref, () => ({ getZoom: async () => 13, setSourceVisibility: async () => undefined })); return React.createElement(View, { testID: "maplibre", ...p }); };
-  const Camera = ({ ref }: Record<string, unknown>) => { React.useImperativeHandle(ref, () => ({ fitBounds: () => undefined })); return null; };
+  const Camera = ({ ref }: Record<string, unknown>) => { React.useImperativeHandle(ref, () => ({ fitBounds: () => undefined, easeTo: (o: unknown) => mockVers(o) })); return null; };
   return { Map, Camera, GeoJSONSource: ({ id, data, children }: Record<string, unknown>) => React.createElement(View, { testID: `source-${id}`, data }, children), Layer: ({ id, beforeId }: Record<string, unknown>) => React.createElement(View, { testID: `couche-${id}`, beforeId }) };
 });
 
@@ -163,6 +164,12 @@ const servir = (lignes: Ligne[]) => {
 };
 const poser = () => { for (const v of screen.queryAllByTestId("carte")) fireEvent(v, "layout", { nativeEvent: { layout: { width: 390, height: 380, x: 0, y: 0 } } }); };
 const ouvrir = async (lignes: Ligne[] = [ligne(9, montee())]) => { servir(lignes); monter(RouteDetailScreen, { id: id(9) }, "Route"); await screen.findByTestId("carte-sortie"); await act(async () => { poser(); await lent(5); }); };
+/** L'hôte de la carte répond : son index, puis le dessin de l'application. */
+const servirFond = () => {
+  const style = { version: 8, layers: [{ id: "eau", type: "fill" }, { id: "villes", type: "symbol" }] };
+  reseau.mockImplementation(async (url: string) => ({ ok: true, json: async () => (url.endsWith("/carte.json") ? { applications: { fr: "https://carte.titan-app.fr/style-app-fr.json" } } : style) }));
+  return style;
+};
 type Noeud = { children: (string | Noeud)[] };
 const lireTexte = (n: Noeud): string => n.children.map((c) => (typeof c === "string" ? c : lireTexte(c))).join(" ");
 const texteDe = (testID: string) => lireTexte(screen.getByTestId(testID) as unknown as Noeud).replace(/\s+/g, " ").trim();
@@ -184,6 +191,9 @@ test("l'hôte de la carte ne répond pas : le tracé en couleur reste, le profil
   await ouvrir();
   expect(screen.getByTestId("carte-dessin")).toBeTruthy();
   expect(screen.queryByTestId("carte-credit")).toBeNull();
+  // Une phrase dit ce qui manque, sous la carte, sans rien ouvrir ni rien bloquer.
+  expect(await screen.findByTestId("carte-sans-fond")).toHaveTextContent("Le fond de carte n’est pas disponible. Ton tracé reste lisible.");
+  expect(nav.setOptions).toHaveBeenLastCalledWith({ title: `Trail, 14 septembre${new Date().getFullYear() === 2026 ? "" : " 2026"}` }); // le même titre que sur le site
   expect(mockCharge).toBe(0);
   expect(reseau.mock.calls.map((c) => c[0])).toEqual(["https://carte.titan-app.fr/carte.json"]);
   expect(texteDe("carte-portion")).toContain("Toute la sortie");
@@ -195,12 +205,11 @@ test("l'hôte de la carte ne répond pas : le tracé en couleur reste, le profil
   fireEvent.press(rang("Montée"));
   expect(texteDe("carte-portion")).toContain("Toute la sortie");
   fireEvent.press(screen.getByTestId("carte-calques"));
-  expect(await screen.findByText("Le fond de carte n’est pas disponible. Ton tracé reste lisible.")).toBeTruthy();
+  expect(await screen.findAllByText("Le fond de carte n’est pas disponible. Ton tracé reste lisible.")).toHaveLength(2);
 });
 
 test("la carte arrive : MapLibre reçoit notre dessin, le crédit d'OpenStreetMap est là, le tracé passe sous les noms", async () => {
-  const style = { version: 8, layers: [{ id: "eau", type: "fill" }, { id: "villes", type: "symbol" }] };
-  reseau.mockImplementation(async (url: string) => ({ ok: true, json: async () => (url.endsWith("/carte.json") ? { applications: { fr: "https://carte.titan-app.fr/style-app-fr.json" } } : style) }));
+  const style = servirFond();
   await ouvrir();
   const carte = await screen.findByTestId("maplibre");
   expect(JSON.parse(carte.props.mapStyle)).toEqual(style);
@@ -208,6 +217,7 @@ test("la carte arrive : MapLibre reçoit notre dessin, le crédit d'OpenStreetMa
   await act(async () => { carte.props.onDidFinishLoadingStyle(); });
   await act(async () => { screen.getByTestId("maplibre").props.onDidFinishRenderingMapFully(); });
   expect(screen.getByTestId("carte-fond")).toBeTruthy();
+  expect(screen.queryByTestId("carte-sans-fond")).toBeNull();
   expect(screen.getByTestId("carte-credit")).toHaveTextContent("© OpenStreetMap");
   expect(screen.getByTestId("couche-ct-traits").props.beforeId).toBe("villes");
   expect(screen.getByTestId("source-ct-traits").props.data.features.length).toBeGreaterThan(3);
@@ -336,11 +346,15 @@ test("ajouter une zone : la position se lit une fois, à la demande ; le nom et 
   const garder = async () => { await act(async () => { fireEvent.press(screen.getByTestId("zone-garder")); await lent(5); }); };
   await screen.findByTestId("zone-garder");
   expect(mockPosition).not.toHaveBeenCalled();
+  // Sans carte, une phrase le dit, rien n'est choisi à la place de la personne, et les coordonnées restent derrière leur bouton.
+  expect(await screen.findByTestId("zone-sans-carte")).toHaveTextContent("La carte n’est pas disponible. Utilise ta position, le départ de ta dernière sortie ou des coordonnées.");
+  expect(screen.queryByTestId("zone-lieu")).toBeNull(); expect(mockApi.routesList).not.toHaveBeenCalled();
   await garder();
   expect(screen.getByTestId("zone-erreur")).toHaveTextContent("Donne un nom à cette zone.");
   fireEvent.changeText(screen.getByTestId("zone-nom"), " Maison ");
   await garder();
   expect(screen.getByTestId("zone-erreur")).toHaveTextContent("Indique où se trouve cette zone.");
+  expect(screen.getByTestId("zone-lieu").props.value).toBe(""); // sans carte, le refus mène aux coordonnées
   await act(async () => { fireEvent.press(screen.getByTestId("zone-ici")); await lent(5); });
   expect(screen.getByTestId("zone-lieu").props.value).toBe("45.89920, 6.12940");
   expect(screen.getByTestId("zone-phrase")).toHaveTextContent("Position trouvée, à 12 m près.");
@@ -359,6 +373,7 @@ test("le départ de la dernière sortie place la zone ; la supprimer demande une
   monter(PrivateZonesScreen, { zone: "z1" }, "PrivateZones");
   await act(async () => { fireEvent.press(await screen.findByTestId("zone-depart")); await lent(5); });
   expect(mockApi.routeGet).toHaveBeenCalledWith("o1", id(9));
+  fireEvent.press(screen.getByTestId("zone-saisir"));
   expect(screen.getByTestId("zone-lieu").props.value).toBe("45.85000, 6.11000");
   await act(async () => { fireEvent.press(screen.getByTestId("zone-retirer")); await lent(5); });
   expect(mockApi.privateZoneDelete).not.toHaveBeenCalled();
@@ -366,6 +381,41 @@ test("le départ de la dernière sortie place la zone ; la supprimer demande une
   await act(async () => { fireEvent.press(screen.getAllByText("Supprimer la zone").at(-1)!); await lent(5); });
   expect(mockApi.privateZoneDelete).toHaveBeenCalledWith("o1", "z1");
   expect(nav.goBack).toHaveBeenCalled();
+});
+
+test("une zone se place en déplaçant la carte sous le point, d'une touche, ou avec + et − ; de trop loin, aucun lieu n'est choisi", async () => {
+  servirFond();
+  mockApi.routesList!.mockResolvedValue([ligne(9, montee())]); mockApi.routeGet!.mockResolvedValue({ track: doc(montee()) }); mockApi.privateZoneSave!.mockResolvedValue({ id: "z9", created: true });
+  monter(PrivateZonesScreen, { zone: "nouvelle" }, "PrivateZones");
+  const carte = await screen.findByTestId("maplibre"), derniere = () => mockVers.mock.calls.at(-1)![0] as { center: [number, number]; zoom: number };
+  expect(mockApi.routesList).not.toHaveBeenCalled();
+  // Une zone neuve s'ouvre sur le départ de la dernière sortie, et le dit.
+  await act(async () => { fireEvent(carte, "didFinishLoadingStyle"); await lent(5); });
+  expect(screen.getByTestId("zone-phrase")).toHaveTextContent("Départ de ta sortie du 14 septembre.");
+  expect(derniere().center).toEqual([6.11, 45.85]);
+  fireEvent.press(screen.getByTestId("zone-saisir"));
+  const lieu = () => screen.getByTestId("zone-lieu").props.value as string, zoom = derniere().zoom, cercle = () => (screen.getByTestId("zone-cercle").props.style as { width?: number }[])[1]!.width!;
+  const arrive = (lon: number, lat: number, z: number, userInteraction: boolean) => act(async () => { fireEvent(carte, "regionDidChange", { nativeEvent: { center: [lon, lat], zoom: z, userInteraction } }); });
+  await arrive(6.11, 45.85, zoom, false);
+  expect(lieu()).toBe("45.85000, 6.11000"); // l'arrivée de la carte n'est pas un geste
+  expect(cercle()).toBeGreaterThan(150);
+  await arrive(6.112, 45.851, zoom, true);
+  expect(lieu()).toBe("45.85100, 6.11200"); expect(screen.queryByTestId("zone-phrase")).toBeNull();
+  // Toucher un endroit l'amène sous le point.
+  await act(async () => { fireEvent(carte, "press", { nativeEvent: { lngLat: [6.114, 45.852], point: [10, 10] } }); });
+  expect(derniere()).toMatchObject({ center: [6.114, 45.852], zoom });
+  await arrive(6.114, 45.852, zoom, false);
+  expect(lieu()).toBe("45.85200, 6.11400");
+  await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Rapprocher" })); });
+  expect(derniere().zoom).toBeCloseTo(Math.min(17, zoom + 1), 5);
+  // De trop loin, le cercle ne montrerait rien.
+  await arrive(6.114, 45.852, 8, true);
+  expect(screen.queryByTestId("zone-cercle")).toBeNull();
+  expect(screen.getByTestId("zone-phrase")).toHaveTextContent("Rapproche la carte pour voir le cercle."); expect(lieu()).toBe("");
+  await arrive(6.114, 45.852, zoom, true);
+  fireEvent.changeText(screen.getByTestId("zone-nom"), "Maison");
+  await act(async () => { fireEvent.press(screen.getByTestId("zone-garder")); await lent(5); });
+  expect(mockApi.privateZoneSave).toHaveBeenLastCalledWith("o1", { id: null, name: "Maison", lat: 45.852, lon: 6.114, radiusM: 400 });
 });
 
 test("hors connexion, un partage ne part pas : les zones du compte n'ont pas pu être retirées", async () => {

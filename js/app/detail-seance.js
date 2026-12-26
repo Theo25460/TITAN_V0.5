@@ -137,7 +137,7 @@
   function agir(v, quoi) {
     const l = v.log;
     if (quoi === "corriger") root.TitanCorriger.ouvrir(l, { encore: () => la(v) });
-    else if (quoi === "parcours") { if (v.trace) void root.TitanRoutes.openLibrary({ routeId: v.trace.meta.id }); }
+    else if (quoi === "parcours") { if (v.trace) void root.TitanRoutes.openLibrary({ routeId: v.trace.meta.id, sortie: v.trace.meta }); }
     else if (quoi === "comparables") semblables(v);
     else if (quoi === "sources") sources(v);
     else if (quoi === "modifications") modifications(v);

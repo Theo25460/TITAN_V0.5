@@ -3,7 +3,7 @@ import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BackHandler, Image, PanResponder, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Polyline, Rect } from "react-native-svg";
@@ -23,7 +23,7 @@ import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
 import { Format, GpsEngine, GpsNav, GpsSession, Sports, type NavEncoded, type NavRoute } from "../../core";
 import { gpsWebLine } from "../../components/GpsDashboard";
-import { formatNumber, getLocale, getLocaleTag, t } from "../../i18n";
+import { formatDate, formatNumber, getLocale, getLocaleTag, t } from "../../i18n";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useCarte } from "../../data/carte";
@@ -151,6 +151,8 @@ const originOf = (o: string | null | undefined): Origin => (o === "imported" || 
 export type LibraryRow = Omit<api.LibraryRoute, "origin"> & { origin: Origin; title: string; /** the name lives on this phone only, for now */ nameOnPhone: boolean };
 const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const titleOf = (r: { name?: string | null; sport: string; startedAt?: string | null }) => r.name?.trim() || `${Sports.label(r.sport)}${r.startedAt ? `, ${when(r.startedAt)}` : ""}`;
+/** N4: one outing carries the same title everywhere, here and on the site: its sport, then its day. */
+const titreSortie = (sport: string, iso: string) => `${Sports.label(sport)}, ${formatDate(iso, { day: "numeric", month: "long", ...(new Date(iso).getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) })}`;
 const km = (m: number) => Format.distance(m / 1000);
 /** Two facts at most on the line of a route (DES-10): its length, then its climb, or its time when it has none. The mark says the sport, the page of the route the rest. */
 const mesures = (r: { distanceM: number; ascentM: number | null; durationS?: number }) => [km(r.distanceM), r.ascentM ? `D+ ${int(r.ascentM)} m` : r.durationS ? dur(r.durationS) : null].filter(Boolean).join(", ");
@@ -568,6 +570,8 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
   const asked = route.params.id;
   const q = useQuery({ queryKey: [...routeKey(owner), "detail", asked], queryFn: () => loadDetail(owner, asked) });
   const d = q.data;
+  const sortie = d && d.origin === "recorded" && d.startedAt ? titreSortie(d.sport, d.startedAt) : null;
+  useLayoutEffect(() => { if (sortie) navigation.setOptions({ title: sortie }); }, [navigation, sortie]);
   // N4: the map of the outing takes the place of the bare trace; closed, or on a trace it cannot read, the screen is the one before.
   const mapped = useCarte(), elite = useProfile().data?.is_elite === true;
   const suite = useMemo(() => (mapped && d ? suiteDe(d.doc, d.track) : null), [mapped, d]);
@@ -838,10 +842,10 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
     <Screen>
       <View style={{ gap: space.s2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: space.s2 }}>
-          <T variant="h2" style={{ flex: 1 }} testID="route-title">{title}</T>
+          {sortie && !d.name?.trim() ? null : <T variant="h2" style={{ flex: 1 }} testID="route-title">{title}</T>}
           <Chip label={originLabel(d.origin)} />
         </View>
-        {d.name?.trim() ? <T variant="small" testID="route-sport">{titleOf({ sport: d.sport, startedAt: d.startedAt })}</T> : null}
+        {d.name?.trim() && !sortie ? <T variant="small" testID="route-sport">{titleOf({ sport: d.sport, startedAt: d.startedAt })}</T> : null}
         <Button small kind="ghost" icon="edit" label={t("live.routes.rename")} disabled={busy} onPress={() => { setRenameError(null); setRenaming(d.name); }} style={{ alignSelf: "flex-start" }} testID="route-rename" />
         {d.nameOnPhone ? <T variant="small" tone="faint" testID="route-name-local">{nameKeptOnPhone()}</T> : null}
         {d.stale ? <T variant="small" tone="warn" accessibilityRole="alert" testID="route-stale">{t("live.routes.stale")}</T>

@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp, NativeStackScreenProps } from "@react-n
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { CartePlan, COULEURS, NEUTRE } from "../../components/CartePlan";
+import { CarteVisee, type ViseeRef } from "../../components/CarteVisee";
 import { ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { LoadingCards } from "../../components/States";
@@ -15,7 +15,7 @@ import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { formatDate, formatNumber, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { carte, useFond } from "../../lib/carte";
+import { useEtatFond } from "../../lib/carte";
 import { isNetworkError } from "../../lib/errors";
 import { decodeTrack } from "../../lib/gpsTrack";
 import { isOnline } from "../../lib/network";
@@ -71,10 +71,11 @@ function Forme({ owner, z }: { owner: string; z: api.PrivateZone | null }) {
   const navigation = useNavigation<NativeStackNavigationProp<RootParams>>(), toast = useToast(), qc = useQueryClient();
   const [nom, setNom] = useState(z?.name ?? ""), [texte, setTexte] = useState(z ? coordsOf(z) : ""), [rayon, setRayon] = useState(RAYONS.find((r) => r >= (z?.radiusM ?? 400)) ?? 1000);
   const [phrase, setPhrase] = useState(""), [erreur, setErreur] = useState(""), [occupe, setOccupe] = useState<"" | "ici" | "depart" | "garder" | "retirer">("");
+  const [saisie, setSaisie] = useState(false), [panne, setPanne] = useState(false), visee = useRef<ViseeRef>(null), { fond, manque } = useEtatFond();
   const la = useRef(true);
   useEffect(() => { la.current = true; return () => { la.current = false; }; }, []);
   const lieu = useMemo(() => valide(parseCoordinates(texte)), [texte]);
-  const poser = (p: Lieu, dit: string) => { setTexte(coordsOf(p)); setErreur(""); setPhrase(dit); };
+  const poser = (p: Lieu, dit: string) => { setTexte(coordsOf(p)); setErreur(""); setPhrase(dit); visee.current?.aller(p); };
   /** Un geste à la fois ; la réponse n'écrit plus rien une fois l'écran quitté. */
   const faire = (quoi: Exclude<typeof occupe, "">, geste: () => Promise<void>, rate: (e: unknown) => void) => async () => {
     if (occupe) return;
@@ -88,17 +89,21 @@ function Forme({ owner, z }: { owner: string; z: api.PrivateZone | null }) {
     if (!la.current) return;
     if (p.ok) poser(p, T("trouvee", { n: formatNumber(Math.max(1, Math.round(p.accuracyM ?? 0))) })); else setPhrase(T(p.reason === "denied" || p.reason === "blocked" ? "gpsRefuse" : "sansGps"));
   }, () => setPhrase(T("sansGps")));
-  const depart = faire("depart", async () => {
-    setPhrase(T("lecture"));
+  const auDepart = async () => {
     const r = (await api.routesList(owner)).filter((x) => ((x as { origin?: string }).origin ?? "recorded") === "recorded").sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))[0];
     const p = r ? decodeTrack((await api.routeGet(owner, r.id)).track).segs[0]?.[0] : undefined;
-    if (!la.current) return;
-    if (r && p) poser(p, T("departDu", { jour: formatDate(r.startedAt, { day: "numeric", month: "long" }) })); else setPhrase(T("sansDepart"));
-  }, (e) => setPhrase(dire(e)));
+    if (!la.current || !r || !p) return false;
+    poser(p, T("departDu", { jour: formatDate(r.startedAt, { day: "numeric", month: "long" }) }));
+    return true;
+  };
+  const depart = faire("depart", async () => { setPhrase(T("lecture")); if (!(await auDepart()) && la.current) setPhrase(T("sansDepart")); }, (e) => setPhrase(dire(e)));
+  // Une zone neuve s'ouvre là où la personne sort le plus souvent : elle voit l'endroit, et le corrige d'un geste. Sans carte, rien n'est choisi pour elle.
+  const pret = () => { if (!texte) auDepart().catch(() => {}); };
+  const sansCarte = manque || panne;
   const garder = faire("garder", async () => {
     const name = nom.trim();
     if (!name) return setErreur(T("refus.nom"));
-    if (!lieu) return setErreur(T("refus.position"));
+    if (!lieu) { if (sansCarte || texte) setSaisie(true); return setErreur(T("refus.position")); }
     const { id } = await api.privateZoneSave(owner, { id: z?.id ?? null, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon }), neuve = { id, name, lat: lieu.lat, lon: lieu.lon, radiusM: rayon };
     qc.setQueryData<api.PrivateZone[]>(zonesKey(owner), (l) => (l?.some((x) => x.id === id) ? l.map((x) => (x.id === id ? neuve : x)) : [...(l ?? []), neuve]));
     toast({ kind: "ok", title: T("gardee") });
@@ -116,12 +121,20 @@ function Forme({ owner, z }: { owner: string; z: api.PrivateZone | null }) {
       <TextField label={T("nom")} value={nom} onChangeText={setNom} maxLength={40} testID="zone-nom" />
       <View style={{ gap: 12 }}>
         <Txt as="row">{T("ou")}</Txt>
+        {fond && !panne ? (
+          <>
+            <CarteVisee ref={visee} fond={fond} lieu={lieu} rayon={rayon} nom={T("carte")} aide={T("deplacer")} onPret={pret} onPanne={() => setPanne(true)}
+              onLieu={(p) => { setTexte(p ? coordsOf(p) : ""); setErreur(""); setPhrase(p ? "" : T("approche")); }} />
+            <Txt as="secondary">{T("deplacer")}</Txt>
+          </>
+        ) : null}
+        {sansCarte && !lieu && !phrase ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="zone-sans-carte">{T("sansCarte")}</Txt> : null}
+        {phrase ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="zone-phrase">{phrase}</Txt> : null}
         <Button kind="secondary" icon="target" label={T("ici")} loading={occupe === "ici"} onPress={ici} testID="zone-ici" />
         <Button kind="secondary" icon="route" label={T("depart")} loading={occupe === "depart"} onPress={depart} testID="zone-depart" />
-        {phrase ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="zone-phrase">{phrase}</Txt> : null}
-        <TextField label={T("coordonnees")} value={texte} onChangeText={(v) => { setTexte(v); setPhrase(""); }} placeholder="45.89920, 6.12940" keyboardType="numbers-and-punctuation" autoCorrect={false} testID="zone-lieu" />
+        {saisie ? <TextField label={T("coordonnees")} value={texte} onChangeText={(v) => { setTexte(v); setPhrase(""); const p = valide(parseCoordinates(v)); if (p) visee.current?.aller(p); }} placeholder="45.89920, 6.12940" keyboardType="numbers-and-punctuation" autoCorrect={false} testID="zone-lieu" />
+          : <Button kind="text" label={T("saisir")} onPress={() => setSaisie(true)} testID="zone-saisir" />}
       </View>
-      {lieu ? <Cercle lieu={lieu} rayon={rayon} /> : null}
       <View style={{ gap: 8 }}>
         <Txt as="row">{T("rayon")}</Txt>
         <Segmented label={T("rayon")} options={RAYONS.map((r) => ({ value: String(r), label: T("metres", { n: formatNumber(r) }) }))} value={String(rayon)} onChange={(v) => setRayon(Number(v))} testID="zone-rayon" />
@@ -132,21 +145,5 @@ function Forme({ owner, z }: { owner: string; z: api.PrivateZone | null }) {
         {z ? <Button kind="danger" label={T("retirer")} loading={occupe === "retirer"} onPress={retirer} testID="zone-retirer" /> : null}
       </View>
     </Screen>
-  );
-}
-
-/** Le cercle sur le fond de carte. Sans fond, un cercle seul ne dirait rien : la place reste vide. */
-function Cercle({ lieu, rayon }: { lieu: Lieu; rayon: number }) {
-  const fond = useFond(), [morte, setMorte] = useState(false);
-  const suite = useMemo(() => {
-    const d = rayon / 111195, rond = Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * 2 * Math.PI; return { lat: lieu.lat + d * Math.cos(a), lon: lieu.lon + (d * Math.sin(a)) / Math.cos((lieu.lat * Math.PI) / 180), ele: null, t: null, hr: null, power: null }; });
-    return carte().suite({ segs: [rond], laps: [], pauses: [] });
-  }, [lieu, rayon]);
-  const traits = useMemo(() => (suite ? carte().traits(suite, [{ de: 0, a: suite.points.length - 1, niveau: COULEURS.length - 3 }], COULEURS, NEUTRE) : null), [suite]);
-  if (!fond || morte || !suite || !traits) return null;
-  return (
-    <View style={{ height: 220, overflow: "hidden" }} testID="zone-plan">
-      <CartePlan suite={suite} traits={traits} nom={T("plan", { n: formatNumber(rayon) })} reperes={[{ ...lieu, genre: "bout", texte: "" }]} fond={fond} onFond={(oui) => { if (!oui) setMorte(true); }} />
-    </View>
   );
 }

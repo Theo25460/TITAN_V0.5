@@ -6,7 +6,7 @@ import { Format, Sports } from "../core";
 import { formatNumber, getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import type { EncodedTrack, Track } from "./gpsTrack";
-import { isOnline } from "./network";
+import { isOnline, useOnline } from "./network";
 import { trace } from "./trace";
 
 export type Mesure = "allure" | "pente" | "altitude" | "cardio" | "puissance";
@@ -165,8 +165,9 @@ export function projection([[o, s], [e, n]]: Emprise, w: number, h: number, marg
     seuil: (lat: number) => (30 / k) * 111195 * Math.cos(lat * RAD),
   };
 }
-/** La même distance au zoom de MapLibre (morceaux de 512 points). */
-export const seuilAuZoom = (lat: number, zoom: number) => (30 * 40075016.686 * Math.cos(lat * RAD)) / (512 * 2 ** zoom);
+/** Ce que couvre un point d'écran, en mètres, au zoom de MapLibre (morceaux de 512 points). */
+export const metresParPoint = (lat: number, zoom: number) => (40075016.686 * Math.cos(lat * RAD)) / (512 * 2 ** zoom);
+export const seuilAuZoom = (lat: number, zoom: number) => 30 * metresParPoint(lat, zoom);
 
 /* ---------- Le fond de carte ---------- */
 /** Le seul hôte que la carte appelle, et seulement quand une carte s'ouvre. Tant qu'il n'existe pas, le tracé se dessine sans fond.
@@ -198,12 +199,15 @@ export function lireFond(langue: string = getLocale(), base = CARTE_URL): Promis
 export const refuserFond = () => { refus = Date.now(); garde = null; };
 export const fondPossible = () => Boolean(CARTE_URL) && isOnline() && Date.now() - refus > ATTENTE_MS;
 export const _oublierFond = () => { garde = null; refus = 0; };
-export function useFond(): Fond | null {
-  const [fond, setFond] = useState<Fond | null>(null);
+/** `manque` : le fond ne vient pas (hors réseau, hébergeur muet). Il se redemande quand le réseau revient. */
+export function useEtatFond(): { fond: Fond | null; manque: boolean } {
+  const [etat, setEtat] = useState<{ fond: Fond | null; manque: boolean }>({ fond: null, manque: false }), enLigne = useOnline();
   useEffect(() => {
     let la = true;
-    if (fondPossible()) lireFond().then((f) => { if (la) setFond(f); }, () => refuserFond());
+    const rate = () => { if (la) setEtat((e) => (e.fond ? e : { fond: null, manque: true })); };
+    if (fondPossible()) lireFond().then((fond) => { if (la) setEtat({ fond, manque: false }); }, () => { refuserFond(); rate(); }); else rate();
     return () => { la = false; };
-  }, []);
-  return fond;
+  }, [enLigne]);
+  return etat;
 }
+export const useFond = (): Fond | null => useEtatFond().fond;

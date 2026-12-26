@@ -17,7 +17,7 @@ import { Sports } from "../../core";
 import * as api from "../../data/api";
 import { formatDate, formatTime, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
-import { bouts, carte, decoupe, dire, dist, dureeDite, haut, horloge, joint, nb, nomDe, rythme, suiteDe, useFond, type Bout, type Dit, type Lieu, type Mesure, type Morceau, type Passage, type Portion, type Repere, type Rythme, type Suite, type Traits } from "../../lib/carte";
+import { bouts, carte, decoupe, dire, dist, dureeDite, haut, horloge, joint, nb, nomDe, rythme, suiteDe, useEtatFond, type Bout, type Dit, type Lieu, type Mesure, type Morceau, type Passage, type Portion, type Repere, type Rythme, type Suite, type Traits } from "../../lib/carte";
 import type { EncodedTrack } from "../../lib/gpsTrack";
 import { isOnline } from "../../lib/network";
 import { offreVisible } from "../../lib/offreVisible";
@@ -48,7 +48,7 @@ export function CarteSortie(o: Sortie) {
 }
 
 function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, ascentM, abonne, lireTrace, itineraires, itineraire, onPlus, onZones }: Sortie) {
-  const C = carte(), toast = useToast(), fond = useFond(), { height } = useWindowDimensions(), insets = useSafeAreaInsets();
+  const C = carte(), toast = useToast(), { fond, manque } = useEtatFond(), { height } = useWindowDimensions(), insets = useSafeAreaInsets();
   const r = useMemo(() => rythme(sport), [sport]);
   const lu = useMemo(() => {
     const portions = C.portions(s), n: Record<string, number> = {}, combien = (g: string) => portions.filter((x) => x.genre === g).length;
@@ -64,7 +64,7 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
   // Ce que le doigt a lâché : les listes et la recherche des passages ne suivent pas chaque pixel.
   const [pose, setPose] = useState<[number, number]>([0, s.total]);
   const [vue, setVue] = useState<Vue>(lu.portions.length ? "portions" : "kilometres"), [toute, setToute] = useState(false);
-  const [plein, setPlein] = useState(false), [calques, setCalques] = useState(false), [montrer, setMontrer] = useState({ relief: true, reperes: true }), [avecFond, setAvecFond] = useState(false);
+  const [plein, setPlein] = useState(false), [calques, setCalques] = useState(false), [montrer, setMontrer] = useState({ relief: true, reperes: true }), [avecFond, setAvecFond] = useState(false), [panne, setPanne] = useState(false);
   const [prevus, setPrevus] = useState<Itineraire[] | null>(null), [prevu, setPrevu] = useState<{ id: string; segs: Lieu[][]; hors: Bout[] } | null>(null);
   const [suivies, setSuivies] = useState<{ id: string; name: string; ici: Bout | null }[] | null>(null), [suivre, setSuivre] = useState(false);
   const la = useRef(true), plan = useRef<PlanRef>(null), planPlein = useRef<PlanRef>(null);
@@ -137,13 +137,14 @@ function Explorateur({ owner, suite: s, sport, id, quand, distanceM, dureeS, asc
     <>
       <View style={grand ? styles.grand : [styles.cadre, { height: Math.round(Math.max(220, Math.min(380, height * 0.46))) }]}>
         <CartePlan ref={grand ? planPlein : plan} suite={s} nom={T("nom", { distance: joint(dist(s.total)) })} fond={fond} traits={traits} portion={portion} prevu={prevu?.segs} ecarts={ecarts} reperes={reperes} curseur={point} relief={montrer.relief} libre={grand}
-          marge={grand ? { top: 32 + insets.top, right: 64, bottom: 32, left: 32 } : MARGE} onPoint={toucher} onFond={setAvecFond} />
+          marge={grand ? { top: 32 + insets.top, right: 64, bottom: 32, left: 32 } : MARGE} onPoint={toucher} onFond={(la) => { setAvecFond(la); setPanne(!la); }} />
         <View style={[styles.boutons, grand && { top: 12 + insets.top }]}>
           <View style={styles.rond}><IconButton icon="layers" label={T("calques")} onPress={ouvrirCalques} testID="carte-calques" /></View>
           <View style={styles.rond}><IconButton icon={grand ? "reduire" : "agrandir"} label={T(grand ? "sortir" : "plein")} onPress={() => setPlein(!grand)} testID="carte-plein" /></View>
         </View>
       </View>
       <Lecture grand={grand} haute={height * 0.66} bas={Math.max(12, insets.bottom)}>
+        {!avecFond && (manque || panne) ? <Txt as="secondary" accessibilityLiveRegion="polite" testID="carte-sans-fond">{T("sansFond")}</Txt> : null}
         {lu.mesures.length > 1 && mesure ? <Segmented label={T("couleur")} options={lu.mesures.map((m) => ({ value: m, label: nomDe(m, r) }))} value={mesure} onChange={(m) => { derniere = m; setMesure(m); }} testID="carte-mesure" /> : null}
         {echelle ? <Legende mesure={echelle.mesure} bas={echelle.inverse ? echelle.max : echelle.min} haut={echelle.inverse ? echelle.min : echelle.max} r={r} /> : null}
         {grand && height < 560 ? null : <Cases cases={lectures} testID="carte-lecture" />}

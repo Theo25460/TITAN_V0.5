@@ -15,13 +15,12 @@
     const p = m ? { lat: Number(m[1].replace(",", ".")), lon: Number(m[2].replace(",", ".")) } : null;
     return valide(p) ? p : null;
   }
-  const cercle = ({ lat, lon }, rayon) => Array.from({ length: 49 }, (_, i) => { const a = i / 48 * 2 * Math.PI, d = rayon / 111195; return { lat: lat + d * Math.cos(a), lon: lon + d * Math.sin(a) / Math.cos(lat * Math.PI / 180), ele: null, t: null, hr: null, power: null, cad: null }; });
 
   /** acces : { zones(), garder({ id, nom, lat, lon, rayon }), retirer(id), depart(), encore() } de TitanRoutes.zones. */
   function ouvrir(acces) {
     const corps = document.createElement("div");
     corps.className = "rg-corps"; corps.dataset.zones = "";
-    let zones = null, plan = null, ici = "liste", tour = 0;
+    let zones = null, /** @type {any} */ plan = null, ici = "liste", tour = 0;
     const d = UI.feuille({ titre: T("titre"), contenu: corps, surFermeture: () => { tour++; plan?.detruire(); plan = null; } });
     const la = (n) => n === tour && d.open && acces.encore();
     const viser = (sel) => /** @type {HTMLElement|null} */ (corps.querySelector(sel))?.focus({ preventScroll: true });
@@ -46,41 +45,48 @@
 
     function formulaire(z) {
       const n = ++tour; ici = "forme"; plan?.detruire(); plan = null;
-      let lieu = z ? { lat: z.lat, lon: z.lon } : null, rayon = z?.radiusM || 400, dessin = 0;
+      let lieu = z ? { lat: z.lat, lon: z.lon } : null, rayon = z?.radiusM || 400;
       if (!RAYONS.includes(rayon)) rayon = RAYONS.reduce((a, b) => (b >= rayon && a < rayon ? b : a), 200);
       const ecritLieu = () => (lieu ? `${lieu.lat.toFixed(5)}, ${lieu.lon.toFixed(5)}` : "");
       corps.innerHTML = `<form class="ct-forme" novalidate>
         ${UI.champ({ id: "z-nom", libelle: T("nom"), valeur: z?.name || "", taille: "texte", clavier: "text", attrs: { maxlength: 40, autocomplete: "off" } })}
         <fieldset class="ct-forme"><legend class="t-secondaire">${ecrire(T("ou"))}</legend>
-          <div class="ct-gestes">${UI.bouton({ libelle: T("ici"), genre: "second", petit: true, attrs: { "data-z-ici": true } })}${UI.bouton({ libelle: T("depart"), genre: "second", petit: true, attrs: { "data-z-depart": true } })}</div>
-          <p class="t-secondaire" role="status" data-z-lieu></p>
-          ${UI.champ({ id: "z-lieu", libelle: T("coordonnees"), valeur: ecritLieu(), gris: "45.89920, 6.12940", taille: "texte", clavier: "text", attrs: { autocomplete: "off", spellcheck: "false" } })}
+          <div class="ct-zone-plan" data-z-plan hidden></div>
+          <p class="t-secondaire" id="z-aide" data-z-aide hidden>${ecrire(T("deplacer"))} <span class="ct-au-clavier">${ecrire(T("clavier"))}</span></p>
+          <p class="t-texte" role="status" data-z-lieu></p>
+          <div class="ct-gestes">${UI.bouton({ libelle: T("ici"), genre: "second", petit: true, attrs: { "data-z-ici": true } })}${UI.bouton({ libelle: T("depart"), genre: "second", petit: true, attrs: { "data-z-depart": true } })}${UI.bouton({ libelle: T("saisir"), genre: "texte", petit: true, attrs: { "data-z-saisir": true, "aria-expanded": "false", "aria-controls": "z-saisie" } })}</div>
+          <div id="z-saisie" hidden>${UI.champ({ id: "z-lieu", libelle: T("coordonnees"), valeur: ecritLieu(), gris: "45.89920, 6.12940", taille: "texte", clavier: "text", attrs: { autocomplete: "off", spellcheck: "false" } })}</div>
         </fieldset>
-        <div class="ct-zone-plan" data-z-plan hidden></div>
         <div><p class="t-secondaire">${ecrire(T("rayon"))}</p>${UI.choix({ nom: T("rayon"), options: RAYONS.map((r) => ({ id: String(r), libelle: T("metres", { n: r.toLocaleString("fr-FR") }) })), actif: String(rayon), attrs: { "data-z-rayon": true } })}</div>
         <p class="rg-erreur" role="alert" data-z-erreur></p>
         <div class="rg-pile">${UI.bouton({ libelle: T("garder"), envoi: true, attrs: { "data-z-garder": true } })}${z ? UI.bouton({ libelle: T("retirer"), genre: "danger", attrs: { "data-z-retirer": true } }) : ""}${UI.bouton({ libelle: T("retour"), genre: "texte", attrs: { "data-z-retour": true } })}</div></form>`;
-      const forme = corps.querySelector("form"), champ = /** @type {HTMLInputElement} */ (corps.querySelector("#z-lieu")), nom = /** @type {HTMLInputElement} */ (corps.querySelector("#z-nom"));
+      const forme = corps.querySelector("form"), champ = /** @type {HTMLInputElement} */ (corps.querySelector("#z-lieu")), nom = /** @type {HTMLInputElement} */ (corps.querySelector("#z-nom")), hote = /** @type {HTMLElement} */ (corps.querySelector("[data-z-plan]"));
       const erreur = (t) => { corps.querySelector("[data-z-erreur]").textContent = t; }, dit = (t) => { corps.querySelector("[data-z-lieu]").textContent = t; };
-      /** Le cercle sur le fond de carte. Sans fond, un cercle seul ne dirait rien : la place reste vide. */
-      async function dessiner() {
-        const m = ++dessin, hote = /** @type {HTMLElement} */ (corps.querySelector("[data-z-plan]"));
-        plan?.detruire(); plan = null; hote.hidden = true; hote.innerHTML = "";
-        if (!lieu) return;
+      const saisie = (oui) => { /** @type {HTMLElement} */ (corps.querySelector("#z-saisie")).hidden = !oui; corps.querySelector("[data-z-saisir]").setAttribute("aria-expanded", String(oui)); };
+      const poser = (p, phrase) => { lieu = { lat: p.lat, lon: p.lon }; champ.value = ecritLieu(); erreur(""); dit(phrase); plan?.aller(lieu); };
+      /** Le départ de la dernière sortie : demandé par la personne, ou premier regard d'une zone neuve. Vrai quand le point est posé. */
+      async function auDepart() { const p = await acces.depart(); if (!la(n) || !p) return false; poser(p, T("departDu", { jour: p.jour })); return true; }
+      /** La carte sous le point. Sans elle, une phrase le dit, et les boutons ou les coordonnées suffisent. */
+      async function montrer() {
+        let voulue = false;
         try {
-          const { C, P } = await acces.outils();
-          if (!la(n) || m !== dessin || !P.possible()) return;
-          const boite = document.createElement("div"); hote.append(boite); hote.hidden = false;
-          const s = C.suite({ v: 2, t0: 0, timed: false, segs: [cercle(lieu, rayon)], laps: [], pauses: [] });
-          const p = plan = P.creer(boite, { suite: s, nom: T("plan", { n: rayon }), interactif: false, marge: { top: 24, right: 24, bottom: 40, left: 24 } });
-          p.peindre([{ de: 0, a: s.points.length - 1, niveau: C.NIVEAUX - 3 }]);
-          p.reperes([{ lat: lieu.lat, lon: lieu.lon, genre: "bout", texte: "" }]);
-          if (!await p.fond() && plan === p) { p.detruire(); plan = null; hote.hidden = true; }
-        } catch { hote.hidden = true; }
+          const { P } = await acces.outils();
+          if (!la(n)) return;
+          if (P.possible()) {
+            voulue = true; hote.hidden = false;
+            const p = plan = P.viser(hote, { nom: T("carte"), aide: "z-aide", lieu, rayon, surLieu: (l) => { lieu = l; champ.value = ecritLieu(); erreur(""); dit(l ? "" : T("approche")); } });
+            voulue = await p.pret;
+            if (!la(n) || plan !== p) return;
+          }
+        } catch { voulue = false; }
+        if (!la(n)) return;
+        /** @type {HTMLElement} */ (corps.querySelector("[data-z-aide]")).hidden = !voulue;
+        if (!voulue) { plan?.detruire(); plan = null; hote.hidden = true; if (!lieu) dit(T("sansCarte")); return; }
+        // Une zone neuve s'ouvre là où la personne sort le plus souvent : elle voit l'endroit, et le corrige d'un geste.
+        if (lieu) plan.aller(lieu); else await auDepart().catch(() => false);
       }
-      const poser = (p, phrase) => { lieu = { lat: p.lat, lon: p.lon }; champ.value = ecritLieu(); erreur(""); dit(phrase); void dessiner(); };
-      champ.addEventListener("change", () => { const p = position(champ.value); if (p) poser(p, ""); else { lieu = null; void dessiner(); } });
-      corps.querySelector("[data-z-rayon]").addEventListener("titan:choix", (e) => { rayon = Number(/** @type {CustomEvent} */ (e).detail.choix); void dessiner(); });
+      champ.addEventListener("change", () => { const p = position(champ.value); if (p) poser(p, ""); else lieu = null; });
+      corps.querySelector("[data-z-rayon]").addEventListener("titan:choix", (e) => { rayon = Number(/** @type {CustomEvent} */ (e).detail.choix); plan?.rayon(rayon); });
       forme.addEventListener("click", async (e) => {
         const b = /** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (e.target).closest("button")); if (!b) return;
         if (b.hasAttribute("data-z-retour")) return void liste("", z ? `[data-z-ouvrir="${z.id}"]` : "[data-z-ajouter]");
@@ -90,9 +96,10 @@
           navigator.geolocation.getCurrentPosition((p) => { b.disabled = false; if (la(n)) poser({ lat: p.coords.latitude, lon: p.coords.longitude }, T("trouvee", { n: Math.max(1, Math.round(p.coords.accuracy || 0)) })); },
             (x) => { b.disabled = false; if (la(n)) dit(T(x?.code === 1 ? "gpsRefuse" : "sansGps")); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
         }
+        if (b.hasAttribute("data-z-saisir")) { const oui = b.getAttribute("aria-expanded") !== "true"; saisie(oui); if (oui) champ.focus(); }
         if (b.hasAttribute("data-z-depart")) {
           b.disabled = true; dit(T("lecture"));
-          try { const p = await acces.depart(); if (la(n)) { if (p) poser(p, T("departDu", { jour: p.jour })); else dit(T("sansDepart")); } } catch (x) { if (la(n)) dit(dire(x)); }
+          try { if (!await auDepart() && la(n)) dit(T("sansDepart")); } catch (x) { if (la(n)) dit(dire(x)); }
           b.disabled = false;
         }
         if (b.hasAttribute("data-z-retirer")) {
@@ -106,7 +113,7 @@
         const p = position(champ.value), appel = nom.value.trim(), b = /** @type {HTMLButtonElement} */ (corps.querySelector("[data-z-garder]"));
         if (b.disabled) return;
         if (!appel) { erreur(T("refus.nom")); return nom.focus(); }
-        if (!p) { erreur(T("refus.position")); return champ.focus(); }
+        if (!p) { erreur(T("refus.position")); const toile = /** @type {HTMLElement|null} */ (hote.hidden ? null : hote.querySelector("canvas")); if (toile && !champ.value) return toile.focus(); saisie(true); return champ.focus(); }
         b.disabled = true; erreur("");
         try {
           const id = await acces.garder({ id: z?.id || null, nom: appel, lat: p.lat, lon: p.lon, rayon });
@@ -117,7 +124,7 @@
         } catch (x) { b.disabled = false; if (la(n)) erreur(dire(x)); }
       });
       nom.focus({ preventScroll: true });
-      void dessiner();
+      void montrer();
     }
     corps.addEventListener("click", (e) => {
       if (ici !== "liste") return;
@@ -129,5 +136,5 @@
     void liste();
     return d;
   }
-  /** @type {any} */ (root).TitanZones = { ouvrir, position, cercle };
+  /** @type {any} */ (root).TitanZones = { ouvrir, position };
 })(window);

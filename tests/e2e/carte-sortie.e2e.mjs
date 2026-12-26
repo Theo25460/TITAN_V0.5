@@ -14,6 +14,9 @@ const explorer = async (page) => {
   await page.locator("dialog[open] [data-carte]").waitFor();
   return page.locator("dialog[open] [data-carte]");
 };
+/** Une date d'une autre année porte son année : les sorties simulées sont de 2026. */
+const AN = new Date().getFullYear() === 2026 ? "" : " 2026";
+const titre = (page) => page.locator("dialog[open] h2").first().innerText();
 const avecFond = (ou) => ou.locator(".avec-fond").first().waitFor({ timeout: 20000 });
 const etatPropre = (o) => { assert.deepEqual(o.dehors, [], "aucun autre hôte n'est appelé"); assert.deepEqual(o.erreurs, []); };
 /** Dix minutes de course vers le nord, notées par une montre, hier. */
@@ -30,6 +33,7 @@ test("drapeau fermé : le dessin d'avant, aucun fichier de la carte, aucun appel
   assert.equal(await page.locator(".ct-hote, .ct-plan, [data-plan]").count(), 0);
   await page.locator("[data-trace]").first().click();
   await feuille(page).locator("[data-rt-gpx]").waitFor();
+  assert.equal(await titre(page), `Trail, 14 septembre${AN}`, "la feuille porte le nom de la sortie");
   assert.equal(await page.locator("[data-carte]").count(), 0);
   assert.equal(await page.evaluate(() => [window.TitanPlan, window.TitanCarte, window.TitanCarteSortie].filter(Boolean).length), 0);
   assert.deepEqual(o.carte, []);
@@ -47,6 +51,8 @@ test("drapeau ouvert : le fond, le tracé et le crédit, de la séance à l'expl
   assert.equal(await hote.locator("button a, a button").count(), 0);
   const carte = await explorer(page); await avecFond(carte);
   assert.match(await carte.locator(".maplibregl-ctrl-attrib").innerText(), /OpenStreetMap/);
+  assert.equal(await titre(page), `Trail, 14 septembre${AN}`);
+  assert.equal(await carte.locator("[data-ct-sans-fond]").isVisible(), false, "rien à dire quand le fond est là");
   assert.equal(await carte.locator("canvas").evaluate((c) => c.clientHeight > 200 && c.clientWidth >= 380), true);
   assert.ok(o.carte.length > 2);
   for (const nom of o.carte) assert.match(nom, /^(carte\.json|style-essai-fr\.json|(fond|courbes|relief)\.pmtiles)$/);
@@ -60,6 +66,7 @@ test("la carte ne vient pas : le tracé coloré reste, avec le profil, les porti
   const o = await ouvrir("seance", { fond: "absente" }), { page } = o;
   await page.locator(".ct-hote .ct-dessin .ct-trait").first().waitFor({ state: "attached" });
   const carte = await explorer(page);
+  await carte.getByText("Le fond de carte n’est pas disponible. Ton tracé reste lisible.").waitFor();
   assert.equal(await carte.locator(".avec-fond").count(), 0);
   assert.ok(await carte.locator(".ct-dessin .ct-trait").count() > 1);
   assert.equal(await carte.locator(".maplibregl-ctrl-attrib").count(), 0, "sans fond, pas de crédit à montrer");
@@ -145,11 +152,11 @@ for (const abonne of [false, true]) test(`mes passages sur la montée, ${abonne 
   await page.getByRole("tab", { name: "Passages" }).click();
   await carte.locator("[data-ct-face]").first().waitFor();
   const lignes = (await carte.locator("[data-ct-moi], [data-ct-face]").allInnerTexts()).map(plat);
-  assert.equal(lignes[0], "14 septembre Cette sortie 32:17");
-  assert.match(lignes[1], /^7 septembre −1:3\d 30:4\d$/);
+  assert.equal(lignes[0], `14 septembre${AN} Cette sortie 32:17`);
+  assert.match(lignes[1], /^7 septembre( 2026)? −1:3\d 30:4\d$/);
   assert.equal(lignes.length, abonne ? 5 : 2);
   assert.match(plat(await carte.innerText()), abonne ? /Ton meilleur passage va 2:5\d plus vite/ : /Ton meilleur passage va 1:3\d plus vite/);
-  assert.match(plat(await carte.innerText()), /Cette sortie finit 1:3\d derrière celle du 7 septembre\. Le terrain et la météo ne sont pas corrigés/);
+  assert.match(plat(await carte.innerText()), /Cette sortie finit 1:3\d derrière celle du 7 septembre( 2026)?\. Le terrain et la météo ne sont pas corrigés/);
   assert.equal(await carte.locator('a[href="/profile#titan-plus"]').count(), abonne ? 0 : 1);
   const [pres] = await o.appels("titan_routes_near_v1");
   assert.ok([pres.p_from_lat, pres.p_from_lon, pres.p_to_lat, pres.p_to_lon].every(Number.isInteger));
@@ -208,9 +215,14 @@ test("les zones privées : ajoutées, corrigées, supprimées, cinq au plus ; un
   await d().getByRole("button", { name: "Ajouter une zone" }).click();
   await d().getByRole("button", { name: "Enregistrer" }).click();
   assert.equal(await d().getByRole("alert").innerText(), "Donne un nom à cette zone.");
+  // Sans carte, une phrase le dit et rien n'est choisi à la place de la personne. Les coordonnées restent derrière leur bouton.
+  await d().getByText("La carte n’est pas disponible. Utilise ta position, le départ de ta dernière sortie ou des coordonnées.").waitFor();
+  assert.equal(await d().getByLabel("Latitude et longitude").isVisible(), false);
   await d().getByLabel("Nom").fill("Maison");
   await d().getByRole("button", { name: "Enregistrer" }).click();
   assert.equal(await d().getByRole("alert").innerText(), "Indique où se trouve cette zone.");
+  assert.equal(await d().getByLabel("Latitude et longitude").evaluate((n) => n === document.activeElement), true, "sans carte, le refus mène aux coordonnées");
+  await d().getByRole("button", { name: "Saisir des coordonnées", expanded: true }).click();
   await d().getByRole("button", { name: "Départ de ma dernière sortie" }).click();
   await d().getByText("Départ de ta sortie du 14 septembre.").waitFor();
   assert.equal(await d().getByLabel("Latitude et longitude").inputValue(), "45.85000, 6.11000");
@@ -220,6 +232,7 @@ test("les zones privées : ajoutées, corrigées, supprimées, cinq au plus ; un
   assert.deepEqual((await o.appels("titan_private_zone_save_v1"))[0], { p_id: null, p_name: "Maison", p_lat: 45.85, p_lon: 6.11, p_radius_m: 600 });
   // Les deux écritures d'une position, la virgule comprise.
   await d().getByRole("button", { name: /Maison/ }).click();
+  await d().getByRole("button", { name: "Saisir des coordonnées" }).click();
   await d().getByLabel("Latitude et longitude").fill("45,9 6,12");
   await page.evaluate(() => { window.__carte.erreur = { titan_private_zone_save_v1: "BAD_POSITION" }; });
   await d().getByRole("button", { name: "Enregistrer" }).click();
@@ -240,6 +253,59 @@ test("les zones privées : ajoutées, corrigées, supprimées, cinq au plus ; un
   await feuille(p.page).getByText("Cinq zones au plus.").waitFor();
   assert.equal(await feuille(p.page).getByRole("button", { name: "Ajouter une zone" }).count(), 0);
   await p.fermer();
+});
+
+test("une zone se place en déplaçant la carte sous le point : au doigt ou à la souris, d'une touche, et au clavier", async () => {
+  const o = await ouvrir("/reglages#zones-privees"), { page } = o, d = () => feuille(page), champ = d().getByLabel("Latitude et longitude");
+  await d().getByRole("button", { name: "Ajouter une zone" }).click();
+  // Une zone neuve s'ouvre sur le départ de la dernière sortie, et le dit.
+  await d().getByText("Départ de ta sortie du 14 septembre.").waitFor();
+  const toile = d().getByRole("application", { name: "Carte pour placer la zone" }), lieu = async () => (await champ.inputValue()).split(", ").map(Number);
+  await toile.waitFor();
+  assert.deepEqual(await lieu(), [45.85, 6.11]);
+  const boite = await toile.boundingBox(), [x, y] = [boite.x + boite.width / 2, boite.y + boite.height / 2], rond = () => d().locator(".ct-visee > i").evaluate((n) => n.getBoundingClientRect().width);
+  assert.ok(boite.height >= 200, "la carte est assez haute pour viser");
+  // 400 m de rayon : le cercle se mesure, il n'est pas décoratif.
+  const large = await rond(); assert.ok(large > 80 && large < boite.height, `cercle de ${large} px`);
+  // Glisser la carte vers la gauche amène l'est sous le point.
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x - 40, y, { steps: 6 }); await page.mouse.up();
+  await page.waitForFunction(() => Number(document.querySelector("#z-lieu").value.split(", ")[1]) > 6.1105);
+  const glisse = await lieu(); assert.ok(Math.abs(glisse[0] - 45.85) < 2e-4, "la latitude ne bouge pas");
+  const attendu = 40 / large * 800 / (111195 * Math.cos(45.85 * Math.PI / 180));
+  assert.ok(Math.abs(glisse[1] - 6.11 - attendu) < attendu * .6, `glissé de ${glisse[1] - 6.11}, attendu autour de ${attendu}`);
+  assert.equal(await d().locator("[data-z-lieu]").innerText(), "", "la phrase du départ ne vaut plus");
+  // Toucher un endroit l'amène sous le point.
+  await page.mouse.click(x, y - 60);
+  await page.waitForFunction((l) => Number(document.querySelector("#z-lieu").value.split(", ")[0]) > l + 5e-4, glisse[0]);
+  // Deux touches de suite recentrent sans changer l'échelle.
+  await page.mouse.dblclick(x, y); await page.waitForFunction(() => !document.querySelector("[data-z-lieu]").textContent);
+  assert.ok(Math.abs(await rond() - large) < 2);
+  // Au clavier : les flèches déplacent, + et − changent l'échelle sans changer le lieu.
+  const avant = await lieu(); await toile.focus(); await page.keyboard.press("ArrowDown"); await page.keyboard.press("ArrowDown");
+  await page.waitForFunction((l) => Number(document.querySelector("#z-lieu").value.split(", ")[0]) < l, avant[0]);
+  const pose = await lieu(); await page.keyboard.press("+");
+  await page.waitForFunction((l) => document.querySelector(".ct-visee > i").getBoundingClientRect().width > l * 1.8, large);
+  assert.deepEqual(await lieu(), pose);
+  await d().getByRole("button", { name: "Éloigner" }).click();
+  await page.waitForFunction((l) => document.querySelector(".ct-visee > i").getBoundingClientRect().width < l * 1.2, large);
+  assert.deepEqual(await lieu(), pose);
+  // Le rayon change le cercle, pas le lieu.
+  await d().getByRole("radio", { name: "200 m" }).click();
+  await page.waitForFunction((l) => document.querySelector(".ct-visee > i").getBoundingClientRect().width < l * .7, large);
+  assert.deepEqual(await lieu(), pose);
+  assert.equal(await champ.isVisible(), false, "les coordonnées ne se montrent qu'à la demande");
+  // De trop loin, le cercle ne montrerait rien : le lieu n'est plus choisi, et une phrase dit quoi faire.
+  for (let i = 0; i < 6; i++) { await d().getByRole("button", { name: "Éloigner" }).click(); }
+  await d().getByText("Rapproche la carte pour voir le cercle.").waitFor();
+  assert.equal(await champ.inputValue(), "");
+  await d().getByLabel("Nom").fill("Maison"); await d().getByRole("button", { name: "Enregistrer" }).click();
+  assert.equal(await d().getByRole("alert").innerText(), "Indique où se trouve cette zone.");
+  await d().getByRole("button", { name: "Départ de ma dernière sortie" }).click();
+  await page.waitForFunction(() => document.querySelector("#z-lieu").value === "45.85000, 6.11000");
+  await d().getByRole("button", { name: "Enregistrer" }).click();
+  await d().getByText("Zone enregistrée. Tes prochains partages la cachent.").waitFor();
+  assert.deepEqual((await o.appels("titan_private_zone_save_v1"))[0], { p_id: null, p_name: "Maison", p_lat: 45.85, p_lon: 6.11, p_radius_m: 200 });
+  etatPropre(o); await o.fermer();
 });
 
 test("les zones privées restent invisibles drapeau fermé, et se disent absentes sans la migration", async () => {

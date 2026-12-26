@@ -19,14 +19,15 @@ export type PlanRef = { /** Ce que la carte montre : des points, ou toute la sor
 type Module = typeof import("@maplibre/maplibre-react-native");
 /** Une application construite avant la carte n'a pas le module : le dessin suffit. */
 let module: Module | null | undefined;
-function moteur(): Module | null {
+export function moteur(): Module | null {
   if (module === undefined) {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     try { module = require("@maplibre/maplibre-react-native") as Module; } catch { module = null; }
   }
   return module;
 }
-const PATIENCE_MS = 12000, MARGE: Marge = { top: 24, right: 24, bottom: 24, left: 24 };
+export const PATIENCE_MS = 12000;
+const MARGE: Marge = { top: 24, right: 24, bottom: 24, left: 24 };
 const lignes = (l: readonly (readonly Lieu[])[] | null | undefined): Traits => { const C = carte(); return C.collection((l ?? []).filter((x) => x.length > 1).map((x) => C.trait(x as Lieu[]))); };
 const points = (l: readonly { lat: number; lon: number; genre?: string; texte?: string }[]) => ({ type: "FeatureCollection" as const, features: l.map((p) => ({ type: "Feature" as const, properties: { genre: p.genre ?? "", texte: p.texte ?? "" }, geometry: { type: "Point" as const, coordinates: [p.lon, p.lat] } })) });
 
@@ -44,6 +45,7 @@ export function CartePlan({ nom, reperes, curseur = null, fond, marge = MARGE, l
   useImperativeHandle(ref, () => ({ cadrer: (p) => fonds.current?.cadrer(p) }), []);
   const dit = useRef(onFond); dit.current = onFond;
   const vient = useCallback(() => { setRendue(true); dit.current?.(true); }, []);
+  useEffect(() => { if (fond && !moteur()) dit.current?.(false); }, [fond]);
   const manque = useCallback(() => { refuserFond(); setMorte(true); setRendue(false); dit.current?.(false); }, []);
   const toucher = (e: GestureResponderEvent) => { if (!proj || !onPoint) return; const [lat, lon] = proj.depuis(e.nativeEvent.locationX, e.nativeEvent.locationY); onPoint(lat, lon, proj.seuil(lat)); };
   return (

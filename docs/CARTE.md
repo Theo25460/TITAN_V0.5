@@ -77,12 +77,13 @@ Les serveurs publics d'OpenStreetMap et ceux de Protomaps ne servent jamais la c
 ## Ce qu'en font le site et l'application (N4)
 
 La carte des sorties est derrière le drapeau `screens.carte`. Fermé, aucun fichier de carte ne se charge et l'hébergeur n'est jamais appelé. Ouvert
-sans hébergeur, le tracé se dessine sans fond : rien n'attend, rien ne casse. Une panne ne se redemande pas avant cinq minutes.
+sans hébergeur, le tracé se dessine sans fond et une phrase le dit : rien n'attend, rien ne casse. Une panne ne se redemande pas avant cinq minutes.
 
 | | Site | Application |
 |---|---|---|
 | Moteur | MapLibre, copié dans `js/vendor/`, chargé quand une carte s'ouvre | `@maplibre/maplibre-react-native` |
 | Code | `js/app/carte-plan.js` (fond), `carte.js` (profil, mesures) | `src/components/CartePlan.tsx`, `src/screens/session/CarteSortie.tsx` |
+| Choisir un lieu (zones privées) | `viser`, dans `carte-plan.js` : la carte glisse sous un point fixe | `src/components/CarteVisee.tsx`, mêmes règles |
 | Calculs | `js/core/carte-sortie.js` | La même copie, dans `src/core/web/` |
 | Ce qu'il lit dans `carte.json` | `styles.fr`, `.en`, `.de` | `applications.fr`, `.en`, `.de` |
 | Lettres | La police de la page | Le dossier `polices-…`, fait par `tools/carte/polices.mjs` |

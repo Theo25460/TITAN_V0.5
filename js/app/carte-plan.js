@@ -39,6 +39,25 @@
   /** Une panne de l'hébergeur ne se redemande pas à chaque carte ouverte : on attend cinq minutes. */
   const possible = () => Boolean(adresse()) && navigator.onLine !== false && Date.now() - refus > 300000 && (peutDessiner ??= webgl());
 
+  /** Une carte prête à dessiner. naissance(carte) la donne dès sa création : fermer l'écran pendant le chargement l'arrête. vivant() dit si
+      l'écran est encore là. Rend null s'il ne l'est plus, et une erreur quand le fond ne vient pas. */
+  async function naitre(boite, vivant, naissance, options) {
+    const [M, style] = await Promise.all([lireMoteur(), lireDessin()]);
+    if (!vivant()) return null;
+    const textes = Object.fromEntries(Object.entries({ "Map.Title": "nom", "AttributionControl.ToggleAttribution": "sources", "CooperativeGesturesHandler.WindowsHelpText": "gesteCtrl", "CooperativeGesturesHandler.MacHelpText": "gesteCmd", "CooperativeGesturesHandler.MobileHelpText": "gesteDoigts" }).map(([k, v]) => [k, T(`plan.${v}`)]));
+    const carte = new M.Map({ container: boite, style, maxZoom: 17, minZoom: 4, attributionControl: { compact: false }, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0, locale: textes, refreshExpiredTiles: false, ...options });
+    naissance(carte);
+    carte.touchZoomRotate?.disableRotation(); carte.keyboard?.disableRotation?.();
+    let la = false;
+    await new Promise((ok, non) => {
+      const trop = setTimeout(() => non(new Error("patience")), PATIENCE_MS);
+      carte.once("load", () => { la = true; clearTimeout(trop); ok(null); });
+      // Avant le premier dessin, une erreur veut dire « pas de fond » ; après, un morceau manquant ne retire pas la carte.
+      carte.on("error", (x) => { if (!la) { clearTimeout(trop); non(x.error || new Error("carte")); } });
+    });
+    return vivant() ? carte : null;
+  }
+
   /* ---------- Le tracé seul ---------- */
   const mercator = (lat) => Math.log(Math.tan(Math.PI / 4 + Math.max(-85, Math.min(85, lat)) * RAD / 2)) / RAD;
   /** Le même cadrage que MapLibre : quand le fond arrive, le tracé ne bouge pas. */
@@ -113,19 +132,8 @@
     async function fond() {
       if (!possible()) return false;
       try {
-        const [M, style] = await Promise.all([lireMoteur(), lireDessin()]);
-        if (fini || !hote.isConnected) return false;
-        const boite = /** @type {HTMLElement} */ (hote.querySelector("[data-ct-fond]")), textes = Object.fromEntries(Object.entries({ "Map.Title": "nom", "AttributionControl.ToggleAttribution": "sources", "CooperativeGesturesHandler.WindowsHelpText": "gesteCtrl", "CooperativeGesturesHandler.MacHelpText": "gesteCmd", "CooperativeGesturesHandler.MobileHelpText": "gesteDoigts" }).map(([k, v]) => [k, T(`plan.${v}`)]));
-        carte = new M.Map({ container: boite, style, bounds: cadre, fitBoundsOptions: { padding: marge }, maxZoom: 17, minZoom: 4, attributionControl: { compact: false }, fadeDuration: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
-          cooperativeGestures: interactif && geste, interactive: interactif, locale: textes, refreshExpiredTiles: false });
-        carte.touchZoomRotate?.disableRotation(); carte.keyboard?.disableRotation?.();
-        await new Promise((ok, non) => {
-          const trop = setTimeout(() => non(new Error("patience")), PATIENCE_MS);
-          carte.once("load", () => { clearTimeout(trop); ok(null); });
-          // Avant le premier dessin, une erreur veut dire « pas de fond » ; après, un morceau manquant ne retire pas la carte.
-          carte.on("error", (x) => { if (!prete) { clearTimeout(trop); non(x.error || new Error("carte")); } });
-        });
-        if (fini) return false;
+        const nee = await naitre(/** @type {HTMLElement} */ (hote.querySelector("[data-ct-fond]")), () => !fini && hote.isConnected, (c) => { carte = c; }, { bounds: cadre, fitBoundsOptions: { padding: marge }, cooperativeGestures: interactif && geste, interactive: interactif });
+        if (!nee) return false;
         ajouter();
         prete = true;
         if (interactif) carte.getCanvas().setAttribute("aria-label", nom); else { carte.getCanvas().setAttribute("aria-hidden", "true"); carte.getCanvas().tabIndex = -1; }
@@ -176,5 +184,60 @@
     return plan;
   }
 
-  /** @type {any} */ (root).TitanPlan = { creer, possible, adresse };
+  /* ---------- Choisir un lieu ---------- */
+  const TOUR_M = 40075016.686, LOIN = { center: [2.4, 46.6], zoom: 4.6 }, VU_PX = 12;
+  /** La carte glisse sous un point fixe, au milieu. Toucher un endroit l'amène sous le point ; au clavier, les flèches et + ou − font pareil.
+      Le cercle garde sa taille en mètres. surLieu(lieu) dit ce qui est sous le point après un geste, ou null tant que le cercle est trop petit
+      pour montrer ce qu'il couvre.
+      @param {HTMLElement} hote @param {any} o { nom, aide (id de la phrase), lieu, rayon, surLieu } */
+  function viser(hote, { nom, aide = "", lieu = null, rayon, surLieu }) {
+    hote.innerHTML = `<div class="ct-plan"><div class="ct-fond"></div><div class="ct-visee" aria-hidden="true"><i></i><span class="ct-repere bout"></span></div></div>
+      <div class="ct-boutons">${UI.boutonIcone({ icone: "plus", nom: T("plan.plus"), attrs: { "data-ct-zoom": "1" } })}${UI.boutonIcone({ icone: "minus", nom: T("plan.moins"), attrs: { "data-ct-zoom": "-1" } })}</div>`;
+    const boite = /** @type {HTMLElement} */ (hote.querySelector(".ct-plan")), rond = /** @type {HTMLElement} */ (hote.querySelector(".ct-visee > i"));
+    let carte = null, fini = false, metres = rayon;
+    const geste = { geste: true }, doux = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
+    const large = (lat = carte.getCenter().lat, zoom = carte.getZoom()) => metres / (TOUR_M * Math.cos(lat * RAD) / (512 * 2 ** zoom));
+    /** Le cercle prend sept dixièmes de la hauteur : la rue et ses voisines se lisent autour. */
+    const zoomPour = (lat) => Math.min(17, Math.log2(TOUR_M * Math.cos(lat * RAD) * .35 * (boite.clientHeight || 240) / (512 * metres)));
+    const cadre = (p) => (p ? { center: [p.lon, p.lat], zoom: zoomPour(p.lat) } : LOIN);
+    const tracer = () => { const r = large(); rond.style.width = `${r1(r * 2)}px`; rond.hidden = r < VU_PX; };
+    const pret = (async () => {
+      if (!possible()) return false;
+      try {
+        carte = await naitre(/** @type {HTMLElement} */ (boite.querySelector(".ct-fond")), () => !fini && hote.isConnected, (c) => { carte = c; },
+          { ...cadre(lieu), keyboard: false, scrollZoom: { around: "center" }, touchZoomRotate: { around: "center" } });
+        if (!carte) return false;
+        const toile = carte.getCanvas();
+        toile.setAttribute("role", "application"); toile.setAttribute("aria-label", nom); if (aide) toile.setAttribute("aria-describedby", aide);
+        carte.on("move", tracer); carte.on("resize", tracer); tracer();
+        carte.on("moveend", (x) => { if (!x.originalEvent && !x.geste) return; const c = carte.getCenter(); surLieu(large() < VU_PX ? null : { lat: c.lat, lon: c.lng }); });
+        carte.on("dblclick", (x) => x.preventDefault()); // deux touches de suite recentrent, sans zoomer à côté du point
+        // De loin, toucher rapproche aussi : on arrive à sa rue en quelques touches.
+        carte.on("click", (x) => carte.easeTo({ center: x.lngLat, ...(large() < VU_PX ? { zoom: carte.getZoom() + 2 } : {}), duration: doux() }, geste));
+        boite.classList.add("avec-fond");
+        return true;
+      } catch {
+        if (!fini) refus = Date.now();
+        carte?.remove(); carte = null;
+        return false;
+      }
+    })();
+    const zoomer = (de) => carte?.zoomTo(carte.getZoom() + de, { duration: doux() }, geste);
+    hote.addEventListener("click", (e) => { const b = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest("[data-ct-zoom]")); if (b) { e.stopPropagation(); zoomer(Number(b.dataset.ctZoom)); } });
+    boite.addEventListener("keydown", (e) => {
+      const pas = e.shiftKey ? 120 : 30, vers = { ArrowLeft: [-pas, 0], ArrowRight: [pas, 0], ArrowUp: [0, -pas], ArrowDown: [0, pas] }[e.key], de = { "+": 1, "=": 1, "-": -1, "−": -1 }[e.key];
+      if (!carte || e.ctrlKey || e.metaKey || e.altKey || !(vers || de)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (vers) carte.panBy(vers, { duration: 0 }, geste); else zoomer(de);
+    });
+    return {
+      pret,
+      aller(p) { carte?.jumpTo(cadre(p)); },
+      /** Le cercle change de taille sous les yeux ; la carte ne bouge que s'il déborde ou disparaît. */
+      rayon(m) { const vu = carte && large() >= VU_PX; metres = m; if (!carte) return; if (vu && (large() < VU_PX || large() * 2 > boite.clientHeight * .9)) carte.jumpTo({ zoom: zoomPour(carte.getCenter().lat) }); tracer(); },
+      detruire() { fini = true; carte?.remove(); carte = null; hote.innerHTML = ""; },
+    };
+  }
+
+  /** @type {any} */ (root).TitanPlan = { creer, viser, possible, adresse };
 })(window);

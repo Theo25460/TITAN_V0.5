@@ -35,7 +35,6 @@
 .ct-hote .ct-fond .maplibregl-canvas { cursor: pointer; }
 
 /* L'explorateur */
-.pg-trajet + .ct { margin-top: 12px; }
 /* « Mes parcours » garde la feuille d'avant (.asc-sheet) : l'explorateur y prend son fond. */
 .titan.ct-enveloppe { --fond-feuille: var(--bg-2); min-height: 0; background: none; }
 .ct { display: grid; gap: 24px; font-family: var(--police); }
@@ -44,6 +43,8 @@
 .ct-boutons { position: absolute; z-index: 2; inset-block-start: 12px; inset-inline-end: 12px; display: grid; gap: 8px; }
 .titan .ct-boutons .ib, .titan.ct .ct-boutons .ib { border-radius: 50%; background: var(--fond); }
 .ct-lecture { display: grid; gap: 12px; }
+.ct-sans-fond { margin: 0; }
+.ct-sans-fond:empty { display: none; }
 .ct-mesures { display: grid; gap: 10px; }
 .ct-mesures > .choix { display: flex; flex-wrap: wrap; gap: 6px; }
 .titan .ct-mesures > .choix button { flex: 1 1 auto; min-height: var(--m-cible); padding: 4px 10px; font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
@@ -115,11 +116,21 @@
 .ct-dates circle.ici { fill: var(--encre); stroke: var(--espace); stroke-width: 3; }
 .ct-forme { display: grid; gap: 16px; }
 .ct-forme [role="alert"]:empty { display: none; }
+.ct-forme [role="status"]:empty { margin-top: -16px; }
 
 fieldset.ct-forme { margin: 0; padding: 0; border: 0; }
 .ct-forme > div > .choix, fieldset.ct-forme > .ct-gestes { margin-top: 8px; }
 .titan .ct-forme > div > .choix button { font: 650 var(--t-14)/1.3 var(--police); }
-.ct-zone-plan { position: relative; height: 200px; overflow: hidden; border-radius: var(--r-moyen); }
+.ct-zone-plan { position: relative; isolation: isolate; height: min(36dvh, 280px); min-height: 200px; overflow: hidden; border-radius: var(--r-moyen); }
+.ct-zone-plan[hidden] { display: none; }
+/* Le point ne bouge pas : c'est la carte qui glisse dessous. */
+.ct-visee { z-index: 1; pointer-events: none; }
+.ct-visee > i { position: absolute; left: 50%; top: 50%; box-sizing: border-box; aspect-ratio: 1; border: 3px solid var(--encre); border-radius: 50%; background: var(--espace-doux); box-shadow: 0 0 0 2px var(--fond), inset 0 0 0 2px var(--fond); translate: -50% -50%; }
+.ct-visee > i[hidden] { display: none; }
+.ct-visee > .ct-repere.bout { left: 50%; top: 50%; }
+.ct-zone-plan > .ct-plan:not(.avec-fond) > .ct-visee, .ct-zone-plan > .ct-plan:not(.avec-fond) + .ct-boutons { display: none; }
+.ct-zone-plan canvas:focus-visible { outline: 3px solid var(--encre); outline-offset: -5px; }
+@media (hover: none), (pointer: coarse) { .ct-au-clavier { display: none; } }
 
 /* Plein écran : la carte prend tout, le profil reste sous le pouce. */
 .ct-ecran { box-sizing: border-box; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond-feuille); color: var(--encre); gap: 0; overflow: hidden; }
