@@ -284,7 +284,9 @@ broken = [f for f, v in funcs_before.items() if funcs_after.get(f) != v and f no
 check('old client / new server: every public function keeps its arguments, result, security and grants', not broken, ', '.join(broken)[:800])
 new_funcs = sorted(set(funcs_after) - set(funcs_before))
 # D1 (v2-09b): the version of the public sports catalogue, read before signing in. No argument, no personal data.
-ANON_ON_PURPOSE = {'titan_catalog_version_v1()'}
+# R6 (v2-12): the hourly health summary, read by the probe of GitHub with the public key. No argument, a state and codes, no count, no
+# account (sql/tests/300_health_summary.sql).
+ANON_ON_PURPOSE = {'titan_catalog_version_v1()', 'titan_health_v1()'}
 anon_new = [f for f in new_funcs if funcs_after[f]['anon'] and f.split('.')[-1] not in ANON_ON_PURPOSE]
 check('new public functions are closed to anon', not anon_new, ', '.join(anon_new))
 nosp = q(r"""select coalesce(string_agg(p.oid::regprocedure::text, ', '), '') from pg_proc p join pg_namespace n on n.oid = p.pronamespace

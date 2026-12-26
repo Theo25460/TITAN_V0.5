@@ -55,7 +55,7 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 1 | Réunir `main` dans `design/hd3`, contrôles verts. À refaire si `main` a avancé depuis (`git log origin/design/hd3..origin/main`) | Non | Rien en ligne | Sans objet |
 | 2 | Regarder la préversion Netlify, sur téléphone et ordinateur | Non | Rien en ligne | Sans objet |
 | 3 | Fusionner `design/hd3` dans `main` | **ACCORD** | Le code de référence. Le site en ligne ne bouge pas | Annuler la fusion par une PR inverse |
-| 4 | Autoriser ce commit dans Netlify (`TITAN_APPROVED_RELEASE_SHA`), puis lancer « Mise en ligne (Netlify) » | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
+| 4 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
 | 5 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
 | 6 | Construire l'application Android signée | **ACCORD** | Rien pour les utilisateurs | Ne pas l'envoyer |
 | 7 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |

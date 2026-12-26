@@ -386,5 +386,6 @@ for (const [fmtText, label] of [[csvText, "CSV"], [jsonText, "JSON"]]) {
 }
 
 /* Clean up: the accounts and everything they hold go (on delete cascade), as an account deletion would. */
-sql(`delete from auth.users where id in (${accounts.map(lit).join(",")})`);
+// Several accounts in one statement: declared, as the Shield guard asks (20261226060200).
+sql(`begin; select set_config('titan.shield_allow', 'on', true); delete from auth.users where id in (${accounts.map(lit).join(",")}); commit;`);
 console.log(`History migration proofs: ${results.length} checks passed.`);
