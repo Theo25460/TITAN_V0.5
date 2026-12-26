@@ -1,0 +1,60 @@
+name: Preuve temporaire (Chrome figé au démarrage)
+on:
+  push:
+    branches: [design/hd3-chrome-preuve]
+permissions:
+  contents: read
+jobs:
+  chrome-android:
+    name: Preuve ${{ matrix.essai }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Un Chrome ancien et un Chrome récent : depuis CloseWatcher, le bouton retour n'y suit pas le même chemin.
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34]
+        essai: [avant, apres]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Émulateur Android (téléchargement repris s'il arrive abîmé)
+        run: |
+          for essai in 1 2 3; do
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator --channel=0 > /dev/null && exit 0
+            echo "Téléchargement $essai abîmé, nouvel essai."
+            rm -rf "$ANDROID_HOME/emulator" "$ANDROID_HOME/.temp"
+            sleep 10
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: node tests/mobiles/preuve-${{ matrix.essai }}.mjs captures
+      - name: Captures dans le journal
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 mobile/e2e/captures-dans-le-journal.py captures
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: preuve-${{ matrix.essai }}
+          path: captures/
+          retention-days: 30
+
