@@ -12,6 +12,7 @@ import { Format, HistoryWindow } from "../../core";
 import { Reponses, type Comparaison, type Faits, type MesureId, type Reponse as Donnees } from "../../core/reponses";
 import type { TrainingLog } from "../../core/types";
 import { useOwner } from "../../data/auth";
+import { useServerFlag } from "../../data/flags";
 import { useLogs, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -134,7 +135,7 @@ function Suite({ faits, logs }: { faits: Faits; logs: TrainingLog[] }) {
 }
 
 function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: TrainingLog[]; onFermer: () => void }) {
-  const navigation = useNavigation();
+  const navigation = useNavigation(), labo = useServerFlag("screens.laboratoire");
   const mesures = useMemo(() => {
     const options = { sport: faits.sport, periode: faits.periode }, dites = faits.reponses.map((r) => (r.forme === "barres" ? DITES[r.mesure] : undefined));
     return Reponses.mesures(logs, options).filter((id) => !dites.includes(id)).map((id) => { const m = Reponses.mesure(logs, id, options)!; return { id, mesure: m.mesure, total: m.valeurs.reduce((a, b) => a + b, 0) }; });
@@ -144,6 +145,7 @@ function AutresMesures({ faits, logs, onFermer }: { faits: Faits; logs: Training
   return (
     <>
       {mesures.map(({ id, mesure, total }) => <ListRow key={id} title={nom(id)} note={id === "seances" ? Format.number(total) : ecrireValeur(mesure, total)} onPress={() => { onFermer(); navigation.navigate("Measure", { id }); }} testID={`mesure-${id}`} />)}
+      {labo ? <ListRow title={t("laboratoire.titre")} onPress={() => { onFermer(); navigation.navigate("Laboratoire"); }} testID="mesure-laboratoire" /> : null}
       <ListRow title={nom("pas")} onPress={() => { onFermer(); navigation.navigate("Steps"); }} testID="mesure-pas" />
       <ListRow title={nom("discipline")} onPress={() => { onFermer(); navigation.navigate("Discipline"); }} testID="mesure-discipline" />
       <ListRow title={nom("moments")} onPress={() => { onFermer(); navigation.navigate("Moments"); }} last testID="mesure-moments" />

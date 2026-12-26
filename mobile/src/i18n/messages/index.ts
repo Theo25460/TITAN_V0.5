@@ -10,6 +10,7 @@ import comparer from "./comparer";
 import entry from "./entry";
 import community from "./community";
 import home from "./home";
+import laboratoire from "./laboratoire";
 import live from "./live";
 import modeles from "./modeles";
 import objectifs from "./objectifs";
@@ -25,9 +26,9 @@ import ui from "./ui";
 import vuesGardees from "./vuesGardees";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, modeles, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil, coach, analyses, vuesGardees, routines, accords };
+export const DOMAINS = { common, modeles, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil, coach, analyses, vuesGardees, routines, accords, laboratoire };
 
-type FR = typeof common.fr & typeof modeles.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr & typeof coach.fr & typeof analyses.fr & typeof vuesGardees.fr & typeof routines.fr & typeof accords.fr;
+type FR = typeof common.fr & typeof modeles.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr & typeof coach.fr & typeof analyses.fr & typeof vuesGardees.fr & typeof routines.fr & typeof accords.fr & typeof laboratoire.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

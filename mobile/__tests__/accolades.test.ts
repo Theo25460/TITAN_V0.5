@@ -79,6 +79,7 @@ function appels(fichier: string): Appel[] {
     choisir, ou des mots rendus par une fonction. Chaque ligne dit pourquoi l'appel est juste ; une ligne qui ne sert plus fait échouer l'essai. */
 const A_PART: Record<string, string> = {
   "lib/progresPhrases.ts progres.": "toutes ces phrases sont écrites, accolades cherchées, par progres.test.ts et statistiques.test.tsx",
+  "lib/laboratoirePhrases.ts laboratoire.": "toutes ces phrases sont écrites, accolades cherchées, par laboratoirePhrases.test.ts",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",
   "screens/planning/ProgrammeScreen.tsx programme.semaineRepos": "intervalle() rend « du » et « au »",
   "components/GpsDashboard.tsx live.gps.step.": "une sorte d'étape (échauffement, travail…), jamais une étape numérotée",
