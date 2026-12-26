@@ -6,18 +6,18 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 26/12/2026 sur `75f8373a`. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission (R1 à R10,
-R12, N2). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 26/12/2026, avec la demande 215. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, F1). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **onze migrations, non appliquées**, en six paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent le drapeau `screens.structure` |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **treize migrations, non appliquées**, en huit paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4) |
 | Prix et offres TITAN+ | Rien |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
-| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description |
-| Textes légaux | Conditions version 13, politique de confidentialité version 26, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2) |
+| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
+| Textes légaux | Conditions version 13, politique de confidentialité version 27, règles de la communauté version 3, suppression du compte version 8, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3) |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -59,7 +59,7 @@ Une tâche ratée deux fois se corrige avant la publication. Pour « plus longue
 | 1 | Réunir `main` dans `design/hd3`, contrôles verts. À refaire si `main` a avancé depuis (`git log origin/design/hd3..origin/main`) | Non | Rien en ligne | Sans objet |
 | 2 | Regarder la préversion Netlify, sur téléphone et ordinateur | Non | Rien en ligne | Sans objet |
 | 3 | Fusionner `design/hd3` dans `main` | **ACCORD** | Le code de référence. Le site en ligne ne bouge pas | Annuler la fusion par une PR inverse |
-| 4 | Construire l'application Android signée | **ACCORD** | Rien pour les utilisateurs | Ne pas l'envoyer |
+| 4 | Construire l'application Android signée, avec `version_code` **2005** (ton choix du 26/12/2026) | **ACCORD** | Rien pour les utilisateurs | Ne pas l'envoyer |
 | 5 | L'envoyer sur le test interne de Google Play | **ACCORD** | Tes testeurs seulement | Arrêter le test |
 | 6 | Suivre les cinq gestes de `docs/DEPLOYMENT.md` : tests verts sur ce commit, son numéro dans `TITAN_APPROVED_RELEASE_SHA`, construction, sonde | **ACCORD** | Le site, pour tout le monde | Netlify › Deploys › la version précédente › « Publish deploy ». Immédiat, aucune donnée à restaurer |
 | 7 | Contrôler le vrai site avec un compte de recette | Non, mais consigné | Quelques écritures sur ce compte | Sans objet |
@@ -83,11 +83,21 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-10` (R1) | Moins de droits sur les tables de réception | Rien de visible |
 | `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter |
 | `v2-12` (R6) | Un résumé chaque heure, une garde contre les suppressions massives, un compteur d'erreurs | La sonde dit « pas encore installé », le rapport d'erreur part par e-mail |
-| `v2-13` (R8) | Six chiffres sur les premières semaines, pour toi seul | La console dit que les chiffres attendent |
+| `v2-13` (R8) | Six chiffres sur les premières semaines, pour les administrateurs | La console dit que les chiffres attendent |
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
+| `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
+| `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 
-- Toujours dans cet ordre, un paquet à la fois, après une sauvegarde. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+Avant le premier paquet, deux choses obligatoires :
+
+- [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
+- [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
+
+Ensuite :
+
+- Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Le numéro `v2-17` est réservé à un lot qui n'est pas entré.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 
@@ -112,6 +122,7 @@ pas de réparer en ligne.
 |---|---|---|
 | Erreurs du site et de l'application | Journaux d'erreurs clients, Play Console › Android vitals | Elles dépassent les deux semaines d'avant |
 | Séances en attente d'envoi | Messages à l'aide, journaux du serveur | Des personnes disent qu'une séance ne part pas |
+| Achats | Sonde production | Elle dit `purchases_waiting` (seulement avec les paquets `v2-12` et `v2-18`) |
 | Premières séances | Statistiques internes | La part des nouveaux comptes qui enregistrent une séance baisse |
 | Pages référencées | Google Search Console | Des pages disparaissent de l'index |
 | Avis | Fiche Google Play | Une même gêne revient trois fois |
@@ -120,11 +131,14 @@ pas de réparer en ligne.
 
 - **Textes légaux** (R7) : aucun médiateur de la consommation n'est choisi. Un juriste doit relire l'accord d'un parent avant 15 ans, la rétractation
   et les traductions. L'immatriculation et le téléphone du vendeur restent non publiés, selon la décision du 26/12/2026.
-- **Signalements** (R7) : les pages promettent une lecture sous 24 heures. Quelqu'un doit regarder la file chaque jour avant d'ouvrir ces drapeaux.
-- **Sauvegarde** (R6) : faire une première copie de la base avant tout paquet (`docs/TITAN_SHIELD.md`, § 3).
+- **Signalements** (R7) : les pages promettent une lecture sous 48 heures. Il faut regarder la file au moins un jour sur deux avant d'ouvrir
+  `content_report_v1` et `guild_report_v1`.
 - **Play Console** (R6, R10) : la case « Journaux de plantage » passe à Oui avec cette version. Les textes anglais et allemands de la fiche sont à
   faire relire.
 - **Parcours, Créer un parcours, Mes points** : dans l'application, ces écrans s'ouvrent sans fond de carte, car aucun fournisseur de cartes n'est
-  branché. Tu peux les garder ainsi, les fermer, ou choisir un fournisseur. Choisir un fournisseur peut coûter de l'argent.
+  branché. Tu peux les garder ainsi, les fermer, ou attendre la carte de TITAN.
+- **La carte de TITAN** (N3) : TITAN sait produire sa propre carte, sans envoyer un trajet à personne. Il te reste à créer le stockage chez
+  Cloudflare et à choisir l'adresse de la carte : vingt minutes, pas à pas, dans `docs/CARTE.md`. Coût estimé : moins de 0,10 $ par mois, tarif à
+  relire chez Cloudflare. Les écrans ne l'affichent pas encore : c'est un lot à venir (N4).
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.
