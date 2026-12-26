@@ -145,7 +145,7 @@
   /* Le laboratoire (N7) : ses fichiers n'arrivent qu'avec lui. Son drapeau est fermé par défaut. */
   const laboOuvert = () => root.titanFlags?.enabled?.("screens.laboratoire", false) === true;
   const LABO = { TitanTrace: "/js/core/trace.js?v=1", TitanGpsEngine: "/js/core/gps-engine.js?v=1", TitanExercices: "/js/core/exercices.js?v=1", TitanExercicesFr: "/js/core/exercices-fr.js?v=1", TitanModeles: "/js/core/modeles.js?v=1", TitanBibliotheque: "/js/app/bibliotheque.js?v=1",
-    TitanResumeTrace: "/js/core/resume-trace.js?v=1", TitanLaboratoire: "/js/core/laboratoire.js?v=1", TitanTextesLabo: "/js/textes/laboratoire.js?v=1", TitanGraphiquesLabo: "/js/ui/graphiques-labo.js?v=1", TitanLaboMots: "/js/app/laboratoire-mots.js?v=1", TitanLaboDonnees: "/js/app/laboratoire-donnees.js?v=1", TitanLabo: "/js/app/laboratoire.js?v=1" };
+    TitanResumeTrace: "/js/core/resume-trace.js?v=1", TitanLaboratoire: "/js/core/laboratoire.js?v=1", TitanTextesLabo: "/js/textes/laboratoire.js?v=1", TitanGraphiquesLabo: "/js/ui/graphiques-labo.js?v=1", TitanLaboMotsCommuns: "/js/core/laboratoire-mots.js?v=1", TitanLaboMots: "/js/app/laboratoire-mots.js?v=1", TitanLaboDonnees: "/js/app/laboratoire-donnees.js?v=1", TitanLabo: "/js/app/laboratoire.js?v=1" };
   /** « » : rien demandé ; « attend » : drapeau ou fichiers en route ; « ferme » : le compte n'y a pas droit ; « rate » : un fichier manque. */
   let labo = "";
   async function chargerLabo() {

@@ -9,7 +9,7 @@ globalThis.window = globalThis;
 globalThis.titanIcon = () => "";
 require("../js/textes/fr.js");
 require("../js/textes/laboratoire.js");
-for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/exercices", "core/exercices-fr", "core/quarters", "core/training-block", "core/reponses", "core/resume-trace", "core/laboratoire", "core/pdf", "core/bilan-pdf"]) { try { require(`../js/${f}.js`); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; } }
+for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/exercices", "core/exercices-fr", "core/quarters", "core/training-block", "core/reponses", "core/resume-trace", "core/laboratoire", "core/laboratoire-mots", "core/pdf", "core/bilan-pdf", "core/laboratoire-bilan"]) { try { require(`../js/${f}.js`); } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; } }
 for (const f of ["base", "commandes", "graphiques", "graphiques-labo"]) require(`../js/ui/${f}.js`);
 TitanSports.ensure();
 require("../js/app/progres.js");

@@ -8,7 +8,7 @@ globalThis.window = globalThis;
 globalThis.titanIcon = () => "";
 require("../js/textes/fr.js");
 require("../js/textes/laboratoire.js");
-for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/training-block", "core/reponses", "core/trace", "core/resume-trace", "core/laboratoire", "core/pdf", "core/bilan-pdf"]) require(`../js/${f}.js`);
+for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/training-block", "core/reponses", "core/trace", "core/resume-trace", "core/laboratoire", "core/laboratoire-mots", "core/pdf", "core/bilan-pdf", "core/laboratoire-bilan"]) require(`../js/${f}.js`);
 for (const f of ["base", "commandes", "graphiques", "graphiques-labo"]) require(`../js/ui/${f}.js`);
 TitanSports.ensure();
 const memoire = new Map();

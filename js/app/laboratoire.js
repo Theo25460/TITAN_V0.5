@@ -1,7 +1,7 @@
 /* TITAN · Le laboratoire de performances (mission N7, écrans HUMAN DESIGN III). Une question à la fois : sa réponse, sur combien de séances
    elle repose, ce qui peut la fausser. Un écran par sport, une page par analyse, un éditeur simple. Il se charge à la demande depuis
    js/app/statistiques.js, qui garde le compte, l'attente des séances et le moment de redessiner. Les nombres viennent de
-   js/core/laboratoire.js, les mots de js/app/laboratoire-mots.js, la lecture et la garde de js/app/laboratoire-donnees.js. */
+   js/core/laboratoire.js, les mots de js/core/laboratoire-mots.js, la lecture et la garde de js/app/laboratoire-donnees.js. */
 (function (root) {
   "use strict";
   const UI = root.TitanUI, V = root.TitanProgres, M = root.TitanLaboMots, DO = root.TitanLaboDonnees, L = root.TitanLaboratoire, R = L.disposition;
@@ -99,7 +99,7 @@
     // Au téléphone, le sport regardé et le reste derrière un bouton ; à l'ordinateur, quatre sports ont leur place.
     const court = faits.length <= 2 ? faits : [vue.sport || faits[0]], large = faits.length <= 4 ? faits : vue.sport && !faits.slice(0, 4).includes(vue.sport) ? [...faits.slice(0, 3), vue.sport] : faits.slice(0, 4), vus = large.length ? large : court;
     const lien = (s) => `<a href="${esc(adresse(s))}"${s === vue.sport ? ' aria-current="page"' : ""}${s && !court.includes(s) ? " data-large" : ""}>${ecrire(nomCourt(s))}</a>`;
-    return `<nav class="lab-sports" aria-label="${esc(T("sports"))}">${[...vus, null].map(lien).join("")}${faits.length > court.length ? `<button type="button" data-labo="sports" aria-haspopup="dialog"${faits.length > vus.length ? "" : " data-court"}>${ecrire(T("autres"))}</button>` : ""}</nav>`;
+    return `<nav class="seg lab-sports" aria-label="${esc(T("sports"))}">${[...vus, null].map(lien).join("")}${faits.length > court.length ? `<button type="button" data-labo="sports" aria-haspopup="dialog"${faits.length > vus.length ? "" : " data-court"}>${ecrire(T("autres"))}</button>` : ""}</nav>`;
   }
   const puces = (dedans) => `<div class="puces">${dedans}</div>`;
   const pucePeriode = () => UI.filtre({ libelle: T(`periodes.${semaines()}`), choix: true, attrs: { "data-labo": "periode" } });
@@ -257,7 +257,7 @@
     },
     garder, supprimer,
     async bilan() {
-      try { await root.TitanNouvelle.charger({ TitanPdf: "/js/core/pdf.js?v=1", TitanBilanPdf: "/js/core/bilan-pdf.js?v=1", TitanLaboBilan: "/js/app/laboratoire-bilan.js?v=1" }); } catch { return UI.message({ texte: T("rate") }); }
+      try { await root.TitanNouvelle.charger({ TitanPdf: "/js/core/pdf.js?v=1", TitanBilanPdf: "/js/core/bilan-pdf.js?v=1", TitanLaboBilanCommun: "/js/core/laboratoire-bilan.js?v=1", TitanLaboBilan: "/js/app/laboratoire-bilan.js?v=1" }); } catch { return UI.message({ texte: T("rate") }); }
       root.TitanLaboBilan.ouvrir({ sport: vue.sport, ids: plus() ? trois().map((r) => r.id) : [] });
     },
   };

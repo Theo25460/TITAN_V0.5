@@ -2,12 +2,9 @@
    Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
 
 /* ---------- Les sports, puis la période ---------- */
-.lab-sports { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 4px; }
-.titan .lab-sports > :is(a, button) { min-height: var(--m-cible); padding: 12px 0 8px; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--encre-2); font-size: var(--t-16); font-weight: 650; line-height: 1.375; text-decoration: none; }
-.titan .lab-sports > a[aria-current="page"] { border-bottom-color: var(--espace); color: var(--encre); }
+.lab-sports { margin-top: 4px; }
 @media (max-width: 999.98px) { .lab-sports > [data-large] { display: none; } }
 @media (min-width: 1000px) { .lab-sports > [data-court] { display: none; } }
-.lab-sports > :is(a, button):focus-visible { outline: 3px solid var(--espace); outline-offset: -3px; }
 .lab-sports + .lab { margin-top: 0; }
 
 /* ---------- Une question, sa réponse, le reste ---------- */
@@ -21,16 +18,19 @@
 .lab-contre { display: grid; gap: 4px; margin-top: 8px; }
 .lab-ligne { margin-top: 8px; }
 .lab-ligne + * { margin-top: 12px; }
-.lab-rang { min-height: var(--m-rangee-tableau); }
-.lab-rang > .lig { min-height: 0; }
+/* Texte agrandi : les deux flèches passent sous le nom plutôt que de le couper. */
+.lab-rang { flex-wrap: wrap; justify-content: flex-end; min-height: var(--m-rangee-tableau); }
+.lab-rang > .lig { flex: 1 1 8.5rem; min-height: 0; }
 .lab-autre { padding-top: 20px; border-top: 1px solid var(--trait); }
 .lab-autre > .ib { inset-block-start: 12px; }
+.lab-autre > .gr > h3 { padding-inline-end: 48px; }
+/* Des lignes équilibrées couperaient « est-elle » en deux. */
+.lab .gr > :is(h2, h3) { text-wrap: wrap; }
 .lab-liste, .lab-base, .lab-repere { margin-top: var(--m-section); }
 .lab-tete { display: flex; align-items: center; justify-content: space-between; }
 .lab-tete > .ib { margin-inline-end: -10px; color: var(--encre-2); }
 .lab-liste > .lig, .lab-outils > .lig { min-height: var(--m-rangee-tableau); }
-.lab-liste .lig[aria-current="page"] { background: none; }
-.lab-liste .lig[aria-current="page"] .t-ligne { color: var(--espace); }
+.lab-liste .lig[aria-current="page"] { background: var(--creux); box-shadow: -8px 0 0 var(--creux), 8px 0 0 var(--creux); }
 .lab-outils { margin-top: 12px; }
 .lab-base > * + * { margin-top: 12px; }
 .lab-base > .lig, .lab-base > .lig + .lig { margin-top: 0; }
@@ -109,5 +109,4 @@
 }
 /* Au téléphone, la page d'une analyse garde sa question ; la liste reste sur l'écran du sport. */
 @media (max-width: 999.98px) { .lab-page > .lab-liste { display: none; } }
-@media (hover: hover) { .lab-sports > :is(a, button):hover { color: var(--encre); } }
 @media (forced-colors: active) { .gr-annee > span > i, .gr-p, .gr-groupes :is(.pt, .md) { forced-color-adjust: none; } }

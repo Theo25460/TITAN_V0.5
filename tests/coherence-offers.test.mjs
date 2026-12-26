@@ -375,6 +375,9 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     // N2: a removed one leaves its identifier and its date for 90 days (private.titan_retention_rules), said in the policy.
     titan_session_templates: ["Modèles de séance que tu gardes : leur nom, leurs sports, leurs exercices et ce que tu prévois", "tes modèles de séance"],
     titan_custom_exercises: ["Exercices que tu crées : leur nom, le muscle, le matériel et ta note (200 caractères au plus)", "les exercices que tu as créés"],
+    // N7: a summary follows its trace, and loses its heart rate with it (trigger of the migration).
+    titan_lab_layouts: ["Réglages du laboratoire : l’ordre de tes analyses, les analyses que tu composes et le mot que tu écris pour ton bilan (600 caractères au plus)", "tes réglages du laboratoire"],
+    titan_lab_summaries: ["Résumés chiffrés de tes traces : distances, durées, pentes, puissance et, seulement avec ton accord pour les données de santé, fréquence cardiaque ; aucune position", "les résumés de tes traces"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];

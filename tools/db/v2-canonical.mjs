@@ -212,6 +212,12 @@ export const BUNDLES = [
     migrations: [{ lot: "F2", old: null, version: "20270105140100", name: "swim_distance", oldPackage: null,
       note: "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself." }],
   },
+  {
+    name: "v2-22", title: "Le laboratoire de performances suit le compte (mission N7)", by: "N7 (laboratoire de performances, 26/12/2026)",
+    requires: "v2-16, dont il lit la fréquence cardiaque des traces, et v2-15, dont il complète l'export. Les applications marchent avec et sans ce paquet : sans lui, l'ordre des analyses, les compositions et les résumés des traces restent sur l'appareil. Le drapeau `screens.laboratoire` n'est ni créé ni ouvert",
+    migrations: [{ lot: "N7", old: null, version: "20270105160100", name: "performance_lab", oldPackage: null,
+      note: "Written by N7: two private tables erased with the account, the arrangement of the laboratory (compositions and report with TITAN+ only) and the few numbers taken from a trace, without any position; they follow the trace and lose its heart rate when it does. The weekly sleep given to a coach is read back to the athlete only. No existing row read or changed by the file itself." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

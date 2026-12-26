@@ -14,6 +14,7 @@ const PLAFONDS = {
   Accueil: ["/aujourdhui", 120, 1.5, 22],
   Statistiques: ["/stats", 80, 1.5, 14],
   "Statistiques, course à pied": ["/stats?sport=running", 80, 1.5, 14],
+  Laboratoire: ["/stats?mesure=laboratoire&sport=running", 130, 1.95, 18],
   Planning: ["/prevoir", 90, 1.25, 18],
   Aventure: ["/adventure", 45, 1.01, 11],
   "Communauté, Fil": ["/social", 90, 1.205, 16],

@@ -12,7 +12,7 @@ globalThis.titanIcon = (n) => `<svg data-i="${n}"></svg>`;
 require("../js/textes/fr.js");
 const { TEXTES } = require("../js/textes/laboratoire.js");
 for (const f of ["base", "commandes", "graphiques"]) require(`../js/ui/${f}.js`);
-for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/exercices", "core/exercices-fr", "core/questions", "core/reponses", "core/laboratoire"]) require(`../js/${f}.js`);
+for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/exercices", "core/exercices-fr", "core/questions", "core/reponses", "core/laboratoire", "core/laboratoire-mots"]) require(`../js/${f}.js`);
 TitanSports.ensure();
 const L = TitanLaboratoire;
 require("../js/ui/graphiques-labo.js");
