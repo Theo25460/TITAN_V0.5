@@ -58,7 +58,7 @@ test("a week in four touches: the athlete, « Reprendre sa semaine », « Envoye
   screen.unmount();
   await parler();
   await ouvrir(); // 2
-  expect(texte("coach-week-sheet")).toContain("Tes séances du 11 au 17 janvier pour Alix, sept jours plus tard.");
+  expect(texte("coach-week-sheet")).toContain("Tes séances du 11 au 17 janvier, sept jours plus tard.");
   expect(["footing", "cotes", "piste", "longue"].map((id) => screen.getByTestId(`coach-week-pick-${id}`).props.accessibilityState.checked)).toEqual([true, true, false, true]);
   expect(texte("coach-week-row-footing")).toContain("Lundi 18 janvier, Course à pied");
   expect(texte("coach-week-row-piste")).toContain("Refusée le 14 janvier");
@@ -70,7 +70,7 @@ test("a week in four touches: the athlete, « Reprendre sa semaine », « Envoye
     { link_id: "l1", title: "Côtes", sport: "running", planned_date: "2027-01-20", instructions: "" },
     { link_id: "l1", title: "Sortie longue", sport: "running", planned_date: "2027-01-23", instructions: "" },
   ]);
-  expect(await screen.findByText("3 séances envoyées à Alix.", undefined, slow)).toBeTruthy();
+  expect(await screen.findByText("3 séances envoyées.", undefined, slow)).toBeTruthy();
   await waitFor(() => expect(valeur("coach-message")).toBe("Semaine du 11 au 17 janvier :\n- 2 séances, 1 h 45\n- Prévu : 1 faite sur 3\n- Effort ressenti : 8 sur 10, noté sur 1 séance"), slow);
   expect(screen.getByText("Change ce que tu veux. Rien ne part sans toi.")).toBeTruthy();
   expect(envois("titan_coach_message_send_v1")).toEqual([]);
@@ -138,7 +138,7 @@ test("one session is edited, one taken out: only what is chosen leaves, with the
   await waitFor(() => expect(screen.queryByTestId("coach-edit-title")).toBeNull(), slow);
   expect(texte("coach-week-row-cotes")).toMatch(/Côtes courtes.*Jeudi 21 janvier/);
   fireEvent.press(screen.getByTestId("coach-week-pick-longue"));
-  expect(screen.getByText("Envoyer 2 séances à Alix")).toBeTruthy();
+  expect(screen.getByText("Envoyer 2 séances")).toBeTruthy();
   envoyer();
   await waitFor(() => expect(envois("assign").map((x) => [x.title, x.planned_date, x.instructions])).toEqual([["Footing", "2027-01-18", "Souple"], ["Côtes courtes", "2027-01-21", "10 × 30 s"]]), slow);
 });
@@ -173,7 +173,7 @@ test("the messages are closed: the sheet of the athlete sends the week again, an
   await screen.findByTestId("coach-athlete-sheet", undefined, slow);
   expect(screen.queryByTestId("coach-write")).toBeNull();
   await ouvrir(); envoyer();
-  expect(await screen.findByText("3 séances envoyées à Alix.", undefined, slow)).toBeTruthy();
+  expect(await screen.findByText("3 séances envoyées.", undefined, slow)).toBeTruthy();
   expect(envois("assign")).toHaveLength(3);
 });
 
@@ -195,6 +195,17 @@ test("the effort is not shared: no fact, no line, no word about it", async () =>
   await parler(); await bilan();
   await waitFor(() => expect(valeur("coach-message")).toContain("- Dernière séance : Course à pied 8 km, samedi 16 janvier"), slow);
   expect(valeur("coach-message")).not.toMatch(/ffort/);
+});
+test("the effort is not shared: neither the lines nor an open session says a word about it", async () => {
+  serveur.seances.l1 = serveur.seances.l1!.map((s) => ({ ...s, details: { duration: 50, note: "Bonnes jambes" } }) as never);
+  await parler();
+  fireEvent.press(await screen.findByTestId("coach-athlete-open", undefined, slow));
+  expect(texte((await screen.findByTestId("coach-shared-b", undefined, slow)).props.testID)).toContain("8 km, 50 min");
+  for (const id of ["coach-shared-a", "coach-shared-b"]) expect(texte(id)).not.toMatch(/ffort/);
+  fireEvent.press(screen.getByTestId("coach-shared-b"));
+  expect(await screen.findByTestId("coach-shared-sheet", undefined, slow)).toBeTruthy();
+  expect(texte("coach-shared-sheet")).toContain("Bonnes jambes");
+  expect(texte("coach-shared-sheet")).not.toMatch(/ffort/);
 });
 test("the summary is closed by its flag: no button to write from it", async () => {
   delete serveur.flags["screens.coachanalysis"];

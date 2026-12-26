@@ -29,7 +29,7 @@
   function ouvrirMot(l, { texte, dessus = "" }) {
     const nom = C.autre(l, "coach");
     const d = C.formulaire({
-      titre: T("mot.titre", { nom }), oui: T("proposer.envoyer", { nom }), dit: T("mot.envoye", { nom }), relit: false,
+      titre: T("mot.titre", { nom }), oui: T("mot.envoyer"), dit: T("mot.envoye"), relit: false,
       corps: `${dessus ? `<p class="t-ligne" role="status" data-mot-dessus>${ecrire(dessus)}</p>` : ""}${P.zone({ id: "co-mot", nom: "body", libelle: T("mot.libelle"), valeur: texte, max: 1000, requis: true, vide: T("mot.vide"), lignes: 6 })}${P.phrase(T("mot.aide"))}`,
       avant: (f) => (String(f.get("body") || "").trim() ? "" : T("mot.vide")),
       // Le navigateur rend les fins de ligne d'un champ en « \r\n » : le message garde « \n », comme celui que l'application écrit.
@@ -74,21 +74,21 @@
     return `<div class="co-reprise" data-reprise="${UI.esc(s.id)}">${UI.interrupteur({ visuel: P.sport(s.sport), libelle: s.title, detail: `${jour}, ${sport}${note ? `. ${note}` : ""}`, coche: s.choisie, attrs: { "data-reprise-choix": s.id } })}${P.petit(T("reprise.modifier"), { "data-reprise-modifier": s.id, "aria-haspopup": "dialog", "aria-label": T("reprise.modifierLa", { seance: s.title, jour: P.jourLong(s.planned_date) }) }, "texte")}</div>`;
   }
   function ouvrir(l, rows) {
-    const nom = C.autre(l, "coach"), sem = R.semaines(), choix = ["passee", "cette"].filter((k) => R.reprendre(rows, k).length);
+    const sem = R.semaines(), choix = ["passee", "cette"].filter((k) => R.reprendre(rows, k).length);
     let quelle = R.choisir(rows), seances = [];
     const prendre = (k) => { quelle = k; seances = R.pointer(R.reprendre(rows, k), rows); };
     prendre(quelle);
     // Ce que l'on retire ici se compte : ce qui était déjà chez le sportif à l'ouverture n'est pas « envoyé ».
     let la = new Set(seances.filter((s) => s.deja).map((s) => s.id)), parties = 0, coupee = false;
-    const d = C.feuille({ titre: T("reprise.titre"), attrs: { "data-feuille-reprise": l.id }, contenu: `<form class="co-forme" novalidate>${choix.length > 1 ? `<div class="puces" role="group" aria-label="${UI.esc(T("reprise.quelle"))}" data-reprise-semaines></div>` : ""}<div class="co-bloc" data-reprise-corps></div><p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("proposer.envoyer", { nom }), envoi: true })}${P.phrase(T("proposer.aide", { nom }))}</form><p class="t-secondaire" role="status" data-etat></p>` });
+    const d = C.feuille({ titre: T("reprise.titre"), attrs: { "data-feuille-reprise": l.id }, contenu: `<form class="co-forme" novalidate>${choix.length > 1 ? `<div class="puces" role="group" aria-label="${UI.esc(T("reprise.quelle"))}" data-reprise-semaines></div>` : ""}<div class="co-bloc" data-reprise-corps></div><p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("reprise.envoyerRien"), envoi: true })}${P.phrase(T("reprise.aide"))}</form><p class="t-secondaire" role="status" data-etat></p>` });
     if (!d) return;
     const f = d.querySelector("form"), b = f.querySelector("[type=submit]"), corps = f.querySelector("[data-reprise-corps]"), erreur = f.querySelector("[data-erreur]");
-    const compter = () => { const n = R.restantes(seances).length; b.querySelector("span").textContent = UI.insecables(n ? T("reprise.envoyer", { n, nom }) : T("proposer.envoyer", { nom })); };
+    const compter = () => { const n = R.restantes(seances).length; b.querySelector("span").textContent = UI.insecables(n ? T("reprise.envoyer", { n }) : T("reprise.envoyerRien")); };
     function dessiner() {
       const vers = plus(sem[quelle]), dedans = rows.filter((t) => t.planned_date >= vers.du && t.planned_date <= vers.au && !["cancelled", "declined"].includes(t.status)).length - la.size;
       const zone = f.querySelector("[data-reprise-semaines]");
       if (zone) zone.innerHTML = choix.map((k) => UI.filtre({ libelle: T(`reprise.${k}`), actif: k === quelle, attrs: { "data-reprise-semaine": k } })).join("");
-      corps.innerHTML = `<p class="t-texte">${ecrire(T("reprise.phrase", { entre: entre(sem[quelle]), nom }))}</p>${P.liste(seances.map(rangee), { "data-reprise-liste": true })}${dedans > 0 ? P.phrase(T("reprise.autres", { n: dedans, nom, entre: entre(vers) }), { "data-reprise-autres": true }) : ""}`;
+      corps.innerHTML = `<p class="t-texte">${ecrire(T("reprise.phrase", { entre: entre(sem[quelle]) }))}</p>${P.liste(seances.map(rangee), { "data-reprise-liste": true })}${dedans > 0 ? P.phrase(T("reprise.autres", { n: dedans, entre: entre(vers) }), { "data-reprise-autres": true }) : ""}`;
       compter();
     }
     d.addEventListener("change", (e) => {
@@ -140,7 +140,7 @@
       const suivi = C.mesLiens("coach").find((x) => x.id === l.id);
       if (!ok) return !suivi || suivi.paused ? d.close() : dessiner();
       // Après une coupure, une séance arrivée sans réponse est bien partie d'ici. Sans coupure, celle que l'on découvre là vient d'ailleurs.
-      const n = coupee ? seances.filter((s) => s.deja && !la.has(s.id)).length : parties, dit = n ? T("reprise.envoyees", { n, nom }) : T("reprise.dejaToutes"), mot = L.outils() ? motDeSemaine(l, quelle, rows) : "";
+      const n = coupee ? seances.filter((s) => s.deja && !la.has(s.id)).length : parties, dit = n ? T("reprise.envoyees", { n }) : T("reprise.dejaToutes"), mot = L.outils() ? motDeSemaine(l, quelle, rows) : "";
       d.close();
       if (mot) ouvrirMot(l, { texte: mot, dessus: dit }); else UI.message({ texte: dit });
       C.charger();

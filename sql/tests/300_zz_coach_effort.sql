@@ -114,4 +114,78 @@ do $$ begin
   assert not has_function_privilege('authenticated', 'private.titan_coach_portal_before_effort_v1(text,jsonb)', 'EXECUTE'), 'the former portal cannot be called around the new one';
   assert not has_function_privilege('authenticated', 'private.titan_export_extras_v131_v1(uuid)', 'EXECUTE'), 'nor the export of somebody else';
 end $$;
+/* 8. No other way out. The effort is a number seen nowhere else (7.37), on a session tied to a suggestion. Everything a coach can read is read:
+   the portal, the follow-up and its card, the feedback, the cycle, the week, the programs, the groups, the messages, the check-ins, the export. */
+do $$
+declare k text;
+begin
+  foreach k in array array['followup', 'feedback', 'cycle_report', 'review', 'programs', 'groups'] loop
+    insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_' || k, true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+  end loop;
+  insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coachtools', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+  perform public.zz_f9_as('s');
+  insert into public.training_logs(user_id, sport, val, unit, xp, date, details)
+  values (current_setting('f9.s')::uuid, 'running', 8, 'km', 0, now() - interval '2 days', '{"duration":44,"note":"word","bio":{"rpe":7.37}}');
+end $$;
+/** { call: what the coach p receives }. An answer « refused » is kept, so that a call that stops working is seen below. */
+create function public.zz_f9_everything(p text, p_link uuid, p_task uuid) returns jsonb language plpgsql as $$
+declare v jsonb := '{}'; c record; r jsonb; q text := quote_literal(p_link); t text := quote_literal(p_task);
+begin
+  perform public.zz_f9_as(p);
+  for c in select * from (values
+    ('snapshot', 'public.titan_coach_portal(''snapshot'')'), ('assignments', 'public.titan_coach_portal(''assignments'', jsonb_build_object(''link_id'', ' || q || '))'),
+    ('sessions', 'public.titan_coach_portal(''sessions'', jsonb_build_object(''link_id'', ' || q || ', ''from_date'', current_date - 60, ''to_date'', current_date))'),
+    ('last', 'public.titan_coach_last_sessions_v1()'),
+    ('queue', 'public.titan_coach_followup_v1(''queue'')'), ('list', 'public.titan_coach_followup_v1(''list'', jsonb_build_object(''link_id'', ' || q || '))'),
+    ('detail', 'public.titan_coach_followup_v1(''detail'', jsonb_build_object(''id'', ' || t || '))'),
+    ('compose', 'public.titan_coach_feedback_v1(''compose'', jsonb_build_object(''id'', ' || t || '))'), ('feedback', 'public.titan_coach_feedback_v1(''list'', jsonb_build_object(''link_id'', ' || q || '))'),
+    ('cycle', 'public.titan_coach_cycle_v1(''link'', jsonb_build_object(''link_id'', ' || q || '))'), ('week', 'public.titan_coach_review_v1(''week'')'),
+    ('programs', 'public.titan_coach_program_v1(''link'', jsonb_build_object(''link_id'', ' || q || '))'), ('groups', 'public.titan_coach_group_v1(''groups'')'),
+    ('messages', 'public.titan_coach_messages_v1(' || q || ', null)'), ('unread', 'public.titan_coach_unread_v1()'), ('checkins', 'public.titan_coach_checkins_v1(' || q || ')'),
+    ('export', 'public.export_own_data()'),
+    ('table', '(select jsonb_agg(to_jsonb(l)) from public.training_logs l where l.user_id <> auth.uid())')) x(name, call) loop
+    begin execute 'select to_jsonb(' || c.call || ')' into r; exception when others then r := jsonb_build_object('refused', sqlerrm); end;
+    v := v || jsonb_build_object(c.name, r);
+  end loop;
+  return v;
+end $$;
+/** The calls whose answer holds the effort, or its name. */
+create function public.zz_f9_leaks(v jsonb) returns text[] language sql as
+  $$ select coalesce(array_agg(key order by key), '{}') from jsonb_each(v) where value::text ~ '7\.37|"rpe"|"bio"' $$;
+grant execute on function public.zz_f9_everything(text, uuid, uuid), public.zz_f9_leaks(jsonb) to authenticated;
+set local role authenticated;
+do $$
+declare inv jsonb; l uuid; t jsonb; v jsonb; n integer;
+begin
+  perform public.zz_f9_as('d'); inv := public.titan_coach_portal('invite');
+  perform public.zz_f9_as('s');
+  l := (public.titan_coach_portal('accept', jsonb_build_object('token', inv->>'token', 'since_date', current_date - 60, 'consent', true, 'share_details', true, 'share_notes', true))->>'id')::uuid;
+  perform public.zz_f9_as('d');
+  t := public.titan_coach_portal('assign', jsonb_build_object('link_id', l, 'title', 'Footing', 'sport', 'running', 'planned_date', current_date - 2));
+  perform public.zz_f9_as('s');
+  t := public.titan_coach_portal('assignment_status', jsonb_build_object('id', t->>'id', 'revision', t->'revision', 'status', 'accepted'));
+  t := public.titan_coach_portal('assignment_status', jsonb_build_object('id', t->>'id', 'revision', t->'revision', 'status', 'completed',
+    'session_id', (select id from public.training_logs where user_id = auth.uid())));
+  v := public.zz_f9_everything('d', l, (t->>'id')::uuid);
+  assert not exists (select 1 from jsonb_each(v) where key <> 'table' and value ? 'refused'), 'every call answers, or this proves nothing: ' || (select jsonb_object_agg(key, value) from jsonb_each(v) where value ? 'refused')::text;
+  assert v->'table' = 'null'::jsonb or v->'table' ? 'refused', 'a coach never reads the table of the sessions';
+  assert v #>> '{sessions,rows,0,details,note}' = 'word' and v->'detail' @> '{}' and t->>'session_id' is not null, 'the session itself is shared and tied: ' || (v->'sessions')::text;
+  assert public.zz_f9_leaks(v) = '{}', 'closed: the effort leaves by no way at all: ' || public.zz_f9_leaks(v)::text;
+  perform public.zz_f9_as('s'); perform public.zz_f9_scope(l, '{"share_details":true,"share_notes":true,"share_effort":true}');
+  v := public.zz_f9_everything('d', l, (t->>'id')::uuid);
+  assert public.zz_f9_leaks(v) = '{sessions}', 'opened: by one way only, which is the one that checks: ' || public.zz_f9_leaks(v)::text;
+  perform public.zz_f9_as('s'); perform public.zz_f9_scope(l, '{"share_details":true,"share_notes":true,"share_effort":false}');
+  v := public.zz_f9_everything('d', l, (t->>'id')::uuid);
+  assert public.zz_f9_leaks(v) = '{}', 'closed again: nothing is left anywhere: ' || public.zz_f9_leaks(v)::text;
+end $$;
+reset role;
+-- A function written later that gives the effort to a coach has to say so here.
+do $$
+declare v text[];
+begin
+  select coalesce(array_agg(p.proname::text order by p.proname), '{}') into v from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname in ('public', 'private') and p.proname !~ '^zz_' and p.prosrc ~ 'coach_links' and p.prosrc ~* '\mrpe\M';
+  assert v = '{titan_coach_portal}', 'one function reads the effort for a coach: ' || v::text;
+  assert not exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'training_logs' and coalesce(qual, '') ~* 'coach'), 'and no rule opens the table';
+end $$;
 rollback;

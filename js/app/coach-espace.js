@@ -191,7 +191,7 @@
   ].filter(Boolean))}${UI.bouton({ libelle: T("arreter.oui"), genre: "texte", petit: true, attrs: { "data-revoke": true } })}</div>`;
   C.gestes["data-voir-etendue"] = () => {
     const l = C.lien();
-    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], C.effortDit(l)], { "data-co-scope": true })}${P.phrase(T("sportif.choisi", { nom: C.autre(l, "coach") }))}` });
+    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], C.effortDit(l)], { "data-co-scope": true })}${P.phrase(T("sportif.choisi"))}` });
   };
 
   /* ---------- Proposer, réutiliser, annuler ---------- */

@@ -78,7 +78,7 @@ export function Reply({ owner, link, side, text, onChange, inputRef, onSent }: {
   };
   return (
     <View style={styles.write}>
-      <View style={styles.field}><TextField inline label={t("coach.messages.ecrire", { nom: nameOf(link, side) })} value={text} onChangeText={onChange} inputRef={inputRef} multiline maxLength={1000} editable={busy !== "send"} error={error || undefined} testID="coach-message" /></View>
+      <View style={styles.field}><TextField inline label={t("coach.messages.ecrire", { nom: nameOf(link, side) })} placeholder={t("coach.messages.gris")} value={text} onChangeText={onChange} inputRef={inputRef} multiline maxLength={1000} editable={busy !== "send"} error={error || undefined} testID="coach-message" /></View>
       <IconButton icon="send" label={t("coach.messages.envoyer")} disabled={!text.trim() || busy === "send"} onPress={() => { void send(); }} testID="coach-send" />
     </View>
   );

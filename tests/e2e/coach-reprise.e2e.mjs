@@ -65,17 +65,17 @@ for (const [width, height] of [[390, 844], [1440, 900]]) test(`1. la semaine d'u
     await geste(() => page.locator("[data-co-tableau] [data-sportif] a", { hasText: "Alix" }).click());
     await geste(() => page.locator("[data-reprendre]").click());
     await reprise(page).waitFor();
-    assert.match(await lu(reprise(page)), /Tes séances du 11 au 17 janvier pour Alix, sept jours plus tard\./);
+    assert.match(await lu(reprise(page)), /Tes séances du 11 au 17 janvier, sept jours plus tard\./);
     assert.deepEqual(await lignes(page), ["oui Footing | Lundi 18 janvier, Course à pied", "oui Côtes | Mercredi 20 janvier, Course à pied", "oui Sortie longue | Samedi 23 janvier, Course à pied"]);
     await tient(page).then((ok) => assert.equal(ok, true));
     await audit(page, "dialog[open]");
     const b = reprise(page).locator("[type=submit]");
-    assert.equal(await lu(b), "Envoyer 3 séances à Alix");
+    assert.equal(await lu(b), "Envoyer 3 séances");
     await geste(() => b.click());
     await mot(page).waitFor();
     assert.deepEqual(await partis(page), TROIS);
     assert.equal((await serveur(page)).assign[0].instructions, "Échauffement 15 min", "les consignes suivent");
-    assert.match(await lu(mot(page)), /3 séances envoyées à Alix\./);
+    assert.match(await lu(mot(page)), /3 séances envoyées\./);
     const texte = await mot(page).locator("textarea").inputValue();
     assert.equal(texte.replace(/[\u00a0\u202f]/g, " "), "Semaine du 11 au 17 janvier :\n- 2 séances, 1 h 40\n- Prévu : 2 faites sur 3\n- Dernière séance : Course à pied 8 km, samedi 16 janvier");
     assert.deepEqual((await serveur(page)).mots, [], "rien n'est parti tout seul");
@@ -108,7 +108,7 @@ for (const quand of ["avant", "apres"]) for (const rang of [1, 2, 3]) test(`2. c
     assert.equal(await reprise(page).locator("[data-deja]").count(), rang - 1, "celles qui sont sûrement parties ne se choisissent plus");
     await b.click();
     await mot(page).waitFor();
-    assert.match(await lu(mot(page)), /3 séances envoyées à Alix\./);
+    assert.match(await lu(mot(page)), /3 séances envoyées\./);
     assert.deepEqual((await partis(page)).sort(), [...TROIS].sort());
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -192,7 +192,7 @@ test("3. changer une séance, en retirer une, laisser la refusée : seul ce qui 
     await reprise(page).getByRole("button", { name: /Modifier Footing très doux/ }).waitFor();
     assert.match((await lignes(page))[0], /^oui Footing très doux \| Mardi 19 janvier/);
     await reprise(page).locator('[data-reprise] input[role="switch"]').nth(1).click();
-    assert.equal(await lu(reprise(page).locator("[type=submit]")), "Envoyer 2 séances à Alix");
+    assert.equal(await lu(reprise(page).locator("[type=submit]")), "Envoyer 2 séances");
     await reprise(page).locator("[type=submit]").click(); await mot(page).waitFor();
     assert.deepEqual(await partis(page), ["Footing très doux 2027-01-19", "Sortie longue 2027-01-23"]);
     assert.equal((await serveur(page)).assign[0].instructions, "Sans montre.\nSans côte.");
@@ -207,7 +207,7 @@ test("3. le jeudi, la semaine en cours se reprend sur la suivante, et l'autre re
     await reprise(page).locator('[data-reprise-semaine="passee"]').click();
     const l = await lignes(page);
     assert.match(l[0], /^non Footing \| Lundi 18 janvier.*Ce jour est passé/); assert.match(l[2], /^oui Sortie longue \| Samedi 23 janvier/);
-    assert.match(await lu(reprise(page)), /Alix a déjà \d autres? séances? du 18 au 24 janvier/);
+    assert.match(await lu(reprise(page)), /Il y a déjà \d autres? séances? du 18 au 24 janvier/);
     await audit(page, "dialog[open]");
   } finally { await context.close(); }
 });
@@ -258,7 +258,7 @@ test("4. sans les messages ou sans l'analyse, le bilan ne propose pas d'écrire 
       if (drapeau !== "screens.coachtools") continue;
       await page.keyboard.press("Escape"); await fermees(page);
       await page.locator("[data-reprendre]").click(); await reprise(page).locator("[type=submit]").click(); await fermees(page);
-      assert.deepEqual(await partis(page), TROIS); assert.match(await lu(page.locator(".messages")), /3 séances envoyées à Alix/);
+      assert.deepEqual(await partis(page), TROIS); assert.match(await lu(page.locator(".messages")), /3 séances envoyées\./);
     } finally { await context.close(); }
   }
 });
@@ -320,11 +320,16 @@ test("5. un nouveau coach : l'accord dit que l'effort reste privé, et ne le dem
 });
 test("5. le coach voit si c'était dur seulement quand le sportif le partage : la séance, le bilan et le message", async () => {
   for (const partage of [true, false]) {
-    const { page, context, erreurs } = await chezAlix({ avec: (d, l, cas) => { cas.snapshot.effort = true; l.share_effort = partage; if (partage) cas.sessions.cases[l.id].rows.slice(0, 2).forEach((s, i) => { s.details.bio = { rpe: [8, 5][i] }; }); } });
+    const { page, context, erreurs } = await chezAlix({ avec: (d, l, cas) => { cas.snapshot.effort = true; l.share_effort = partage; if (partage) cas.sessions.cases[l.id].rows.slice(0, 2).forEach((s, i) => { s.details.bio = { rpe: [8, 5][i] }; }); else cas.sessions.cases[l.id].rows[0].details.note = "Bonnes jambes"; } });
     try {
       await entrer(page);
       const premiere = page.locator("[data-seances-lues] [data-seance-partagee]").first(); await premiere.waitFor();
-      if (partage) { assert.match(await lu(premiere), /50 min, effort 8 sur 10/); await premiere.click(); assert.match(await lu(page.locator("dialog[open]")), /Effort\s+8 sur 10/); await page.keyboard.press("Escape"); await fermees(page); } else assert.doesNotMatch(await lu(premiere), /effort/i);
+      if (partage) { assert.match(await lu(premiere), /50 min, effort 8 sur 10/); await premiere.click(); assert.match(await lu(page.locator("dialog[open]")), /Effort\s+8 sur 10/); await page.keyboard.press("Escape"); await fermees(page); }
+      else {
+        assert.doesNotMatch(await lu(page.locator("[data-seances-lues]")), /effort/i);
+        // La fiche d'une séance s'ouvre quand elle a quelque chose à dire : ici une note, jamais l'effort.
+        await premiere.click(); assert.match(await lu(page.locator("dialog[open]")), /Bonnes jambes/); assert.doesNotMatch(await lu(page.locator("dialog[open]")), /effort/i); await page.keyboard.press("Escape"); await fermees(page);
+      }
       await page.locator("[data-voir-etendue]").click(); assert.match(await lu(page.locator("dialog[open] [data-co-scope]")), partage ? /Effort ressenti\s+Partagé/ : /Effort ressenti\s+Pas partagé/); await page.keyboard.press("Escape"); await fermees(page);
       await page.locator("[data-bilan-ouvrir]").last().click(); const bilan = feuilleAvec(page, "[data-bilan]"); await bilan.locator("[data-ca-sessions]").waitFor();
       if (partage) assert.match(await lu(bilan.locator("[data-ca-effort]")), /Effort moyen\s+6,5 sur 10/); else assert.equal(await bilan.locator("[data-ca-effort]").count(), 0);

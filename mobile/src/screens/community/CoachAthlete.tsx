@@ -29,7 +29,7 @@ export function AthleteSheet({ owner, link, visible, onClose, onStopped, onWrite
           {l.paused ? <Words>{t("coach.refus.COACH_CAPACITY_PAUSED")}</Words> : <Section title={t("coach.sportif.seances")} first><SharedList owner={owner} link={l} side="coach" enabled={visible} onWrite={write} /></Section>}
           <Section title={t("coach.sportif.partage")} first={l.paused}>
             <Values rows={sharing(l, served)} testID="coach-athlete-scope" />
-            <Words>{t("coach.sportif.choisi", { nom: nameOf(l, "coach") })}</Words>
+            <Words>{t("coach.sportif.choisi")}</Words>
           </Section>
         </View>
       </LocalSheet>

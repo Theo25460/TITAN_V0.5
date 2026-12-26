@@ -16,7 +16,7 @@ import { Txt } from "../../ui/Txt";
 import { Bascule, Erreur, RangeeJour, TousSports, VisuelSport } from "../planning/Commun";
 import { between, weekWords } from "./coachFacts";
 import { Words } from "./CoachParts";
-import { type CoachLink, dayOf, everyTask, nameOf, portal, type Task, useGesture, useTasks } from "./coachReads";
+import { type CoachLink, dayOf, everyTask, portal, type Task, useGesture, useTasks } from "./coachReads";
 import { Chips } from "./parts";
 
 const WEEKS: readonly WeekName[] = ["passee", "cette"];
@@ -37,7 +37,7 @@ export function useAgain(owner: string, link: CoachLink | null, enabled = true) 
 
 /** onSent: the week and its facts, ready for a message, once the sheet has gone. Without it, nothing is written. */
 export function WeekSheet({ owner, link, asked, onClose, onSent }: { owner: string; link: CoachLink; asked: Task[] | null; onClose: () => void; onSent?: (words: string) => void }) {
-  const { run, busy, say } = useGesture(owner), name = nameOf(link, "coach");
+  const { run, busy, say } = useGesture(owner);
   const [rows, setRows] = useState<Task[]>([]), [week, setWeek] = useState<WeekName>("passee"), [list, setList] = useState<Again[]>([]), [error, setError] = useState(""), [edited, setEdited] = useState<Again | null>(null);
   // What the athlete already had when the week was shown is not counted as sent.
   const [had, setHad] = useState<ReadonlySet<string>>(new Set()), sending = useRef(false), tries = useRef({ sent: 0, cut: false });
@@ -75,22 +75,22 @@ export function WeekSheet({ owner, link, asked, onClose, onSent }: { owner: stri
     }
     onClose();
     await sheetsClosed();
-    say({ text: sent ? t("coach.reprise.envoyees", { count: sent, nom: name }) : t("coach.reprise.dejaToutes") });
+    say({ text: sent ? t("coach.reprise.envoyees", { count: sent }) : t("coach.reprise.dejaToutes") });
     if (words) onSent?.(words);
   };
   return (
     <LocalSheet visible={!!asked} onClose={onClose} title={t("coach.reprise.titre")} tall footer={
       <View style={styles.foot}>
         <Erreur testID="coach-week-error">{error}</Erreur>
-        <Button label={left ? t("coach.reprise.envoyer", { count: left, nom: name }) : t("coach.proposer.envoyer", { nom: name })} loading={busy === "week"} onPress={send} testID="coach-week-send" />
+        <Button label={left ? t("coach.reprise.envoyer", { count: left }) : t("coach.reprise.envoyerRien")} loading={busy === "week"} onPress={send} testID="coach-week-send" />
       </View>
     }>
       <View style={styles.body} testID="coach-week-sheet">
         {choices.length > 1 ? <Chips label={t("coach.reprise.quelle")}>{choices.map((w) => <Chip key={w} label={t(w === "passee" ? "coach.reprise.passee" : "coach.reprise.cette")} selected={w === week} onPress={() => { if (!sending.current && w !== week) show(w, rows); }} testID={`coach-week-${w}`} />)}</Chips> : null}
-        <Txt>{t("coach.reprise.phrase", { entre: between(days), nom: name })}</Txt>
+        <Txt>{t("coach.reprise.phrase", { entre: between(days) })}</Txt>
         <View>{list.map((s, i) => <Row key={s.id} s={s} busy={busy === "week"} last={i === list.length - 1} onPick={(choisie) => change(s.id, { choisie })} onEdit={() => setEdited(s)} />)}</View>
-        {others > 0 ? <Words testID="coach-week-others">{t("coach.reprise.autres", { count: others, nom: name, entre: between(next) })}</Words> : null}
-        <Words>{t("coach.proposer.aide", { nom: name })}</Words>
+        {others > 0 ? <Words testID="coach-week-others">{t("coach.reprise.autres", { count: others, entre: between(next) })}</Words> : null}
+        <Words>{t("coach.reprise.aide")}</Words>
       </View>
       <EditSheet session={edited} onClose={() => setEdited(null)} onKeep={(what) => { if (edited) change(edited.id, what); setEdited(null); }} />
     </LocalSheet>
