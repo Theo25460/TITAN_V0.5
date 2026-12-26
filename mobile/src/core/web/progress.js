@@ -651,6 +651,9 @@
     if (d.rpe !== null && d.rpe !== undefined && d.rpe !== "") return true;
     if (d.gpx || d.gpsRouteId || d.gps || d.live) return true;
     if (Array.isArray(d.exercises) && d.exercises.some((e) => e && (filled(e.name) || filled(e.variant) || (Array.isArray(e.sets) && e.sets.some((x) => x && ["weight", "reps", "rir", "seconds"].some((k) => filled(x[k]))))))) return true;
+    // N2 : une partie d'une séance combinée, ou des répétitions cochées.
+    const coche = (liste) => Array.isArray(liste) && liste.some((b) => b?.faite === true);
+    if (coche(d.efforts) || (Array.isArray(d.parties) && d.parties.some((p) => p && (coche(p.efforts) || ["durH", "durM", "durS", "distance", "meters"].some((k) => filled(p[k])))))) return true;
     const c = d.climbing;
     if (c && ["attempts", "successes", "best"].some((k) => filled(c[k]))) return true;
     if (d.extras && typeof d.extras === "object" && Object.values(d.extras).some((v) => (Array.isArray(v) ? v.length > 0 : filled(v) && v !== false))) return true;
