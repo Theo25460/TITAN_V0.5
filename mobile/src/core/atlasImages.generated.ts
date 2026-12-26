@@ -2,7 +2,9 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import type { ImageSourcePropType } from "react-native";
 export const ATLAS_IMAGES: Record<string, ImageSourcePropType> = {
+  "carte/archive-chaume": require("../../assets/atlas/carte/archive-chaume.webp"),
   "carte/archive-r": require("../../assets/atlas/carte/archive-r.webp"),
+  "carte/archive-verre": require("../../assets/atlas/carte/archive-verre.webp"),
   "carte/archive": require("../../assets/atlas/carte/archive.webp"),
   "carte/atelier-r": require("../../assets/atlas/carte/atelier-r.webp"),
   "carte/atelier": require("../../assets/atlas/carte/atelier.webp"),
@@ -37,6 +39,8 @@ export const ATLAS_IMAGES: Record<string, ImageSourcePropType> = {
   "carte/porte": require("../../assets/atlas/carte/porte.webp"),
   "carte/pre-r": require("../../assets/atlas/carte/pre-r.webp"),
   "carte/pre": require("../../assets/atlas/carte/pre.webp"),
+  "carte/refuge-ardoises": require("../../assets/atlas/carte/refuge-ardoises.webp"),
+  "carte/refuge-mousse": require("../../assets/atlas/carte/refuge-mousse.webp"),
   "carte/refuge-r": require("../../assets/atlas/carte/refuge-r.webp"),
   "carte/refuge": require("../../assets/atlas/carte/refuge.webp"),
   "carte/vigie-r": require("../../assets/atlas/carte/vigie-r.webp"),
