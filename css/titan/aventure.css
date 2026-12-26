@@ -8,6 +8,9 @@ body:has(> .cr-main[data-vue="carte"]) > .messages { bottom: calc(var(--tabbar) 
 @media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"]) > .messages { inset-inline: auto 24px; bottom: 24px; width: 380px; padding: 8px; } }
 @media (min-width: 1100px) { body:has(> .cr-main[data-vue="carte"]) > .messages { inset-inline: auto 32px; bottom: 32px; width: 400px; padding: 10px; } }
 body:has(> .cr-main[data-vue="carte"]) > .messages > .toast { min-height: 4rem; }
+/* La feuille de l'Atlas touche le bas de l'écran ; sur un grand écran, elle est à gauche. */
+body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { bottom: calc(var(--tabbar) + var(--safe-b)); }
+@media (min-width: 700px) { body:has(> .cr-main[data-vue="carte"][data-atlas-ouvert]) > .messages { inset-inline: calc(var(--rail) + 24px) auto; bottom: 24px; } }
 .cr-main[data-vue="carte"] { display: flex; flex-direction: column; height: calc(100dvh - var(--tabbar) - var(--safe-b)); padding: 0; overflow: hidden; }
 .cr-main[data-vue="carte"] > #aventure { position: absolute; inset: 0; }
 .cr-main[data-vue="carte"] > :is(.asc-page-head, .coq-bandeau) { position: relative; z-index: 2; }

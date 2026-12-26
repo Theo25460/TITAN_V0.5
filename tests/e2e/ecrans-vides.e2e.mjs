@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { carte as carteAtlas, demarrer as demarrerAtlas, ouvrir as ouvrirAtlas, partie } from "./_atlas.mjs";
 import { demarrer, etat, ouvrir } from "./_progres.mjs";
 demarrer();
+demarrerAtlas();
 const MONTAGNE = /^data:image\/svg\+xml,/;
 const scout = (d) => { d.rpc.titan_adventure_snapshot.avatar = "scout"; };
 const cassees = (page) => page.evaluate(async () => {
@@ -85,6 +87,17 @@ for (const [width, height] of [[360, 640], [390, 844], [1440, 900]]) test(`« Qu
   const [message, mission, bouton] = await Promise.all([".messages > *", ".cr-mission", ".cr-mission .bt"].map((s) => f.page.locator(s).first().boundingBox()));
   assert.ok(message.y >= mission.y - 1, `le message reste dans la feuille : ${message.y} / ${mission.y}`);
   assert.ok(message.y + message.height <= bouton.y + 1, `le bouton reste libre : ${message.y + message.height} / ${bouton.y}`);
+});
+
+for (const [width, height] of [[390, 844], [834, 1100], [1440, 900]]) test(`« Quête gagnée » sur la carte de l'Atlas à ${width} px : le message reste dans la feuille, au-dessus de son bouton`, async (t) => {
+  const f = await ouvrirAtlas("regulier", "/adventure", { width, height, depart: partie([{ v: "parler", scene: "debut", choix: "commencer" }], { elan: 14 }) });
+  t.after(() => f.context.close());
+  await carteAtlas(f.page);
+  await f.page.evaluate(() => { window.TitanUI.message({ texte: "Quête gagnée : Garder ton rythme", duree: 60000 }); });
+  await f.page.locator(".messages > *").first().waitFor();
+  const [message, mission, bouton] = await Promise.all([".messages > *", "[data-at-feuille]", "[data-at-feuille] .bt"].map((s) => f.page.locator(s).first().boundingBox()));
+  assert.ok(message.y >= mission.y - 1 && message.x >= mission.x - 1 && message.x + message.width <= mission.x + mission.width + 1, JSON.stringify({ message, mission }));
+  assert.ok(message.y + message.height <= bouton.y + 1, JSON.stringify({ message, bouton }));
 });
 
 test("le paquet : les pages construites ne nomment aucune image retirée", () => {

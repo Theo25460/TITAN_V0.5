@@ -5,6 +5,13 @@ import type { RefObject } from "react";
 import { captureRef } from "react-native-view-shot";
 import { t } from "../i18n";
 
+/** The chronicle of the Atlas (N5): as tall as its sentences, at the density of the phone. */
+export async function shareAtlasImage(ref: RefObject<unknown>, title: string): Promise<void> {
+  if (!ref.current) throw new Error(t("session.export.notReadyShort"));
+  if (!(await Sharing.isAvailableAsync())) throw new Error(t("session.export.shareUnavailableShort"));
+  await Sharing.shareAsync(await captureRef(ref, { format: "png", quality: 1, result: "tmpfile" }), { mimeType: "image/png", dialogTitle: title, UTI: "public.png" });
+}
+
 export async function shareCardImage(ref: RefObject<unknown>, title = t("session.share.dialogSession")): Promise<void> {
   if (!ref.current) throw new Error(t("session.export.notReadyShort"));
   if (!(await Sharing.isAvailableAsync())) throw new Error(t("session.export.shareUnavailableShort"));
