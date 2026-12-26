@@ -14,7 +14,6 @@ import { atOpening, type Departure } from "../../data/depart";
 import { adventureQuery, useAdventure, useAdventureAction, useLogs, usePrefs } from "../../data/hooks";
 import type { AdventureWorld } from "../../data/adventureRpg";
 import { useJourney } from "../../data/journey";
-import { usePeriodicQuests } from "../../data/periodicQuests";
 import { t, useLocale } from "../../i18n";
 import { localWorlds, worldAccess } from "../../lib/adventureAccess";
 import { errorMessage } from "../../lib/errors";
@@ -27,7 +26,7 @@ import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { Skeleton } from "../../ui/Skeleton";
 import { BeaconSheet, PlacesSheet, questName, QuestsSheet, WorldsSheet } from "./sheets";
 import { Mission } from "./Mission";
-import { useArrivals, useReadyEncounter } from "./useNotebook";
+import { useArrivals, useQuestLines, useReadyEncounter } from "./useNotebook";
 import { WIDE, WorldMap, type Frame } from "./WorldMap";
 
 type Sheet = { name: "worlds" | "quests" | "places" } | { name: "beacon"; n: number } | null;
@@ -103,12 +102,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   }
 
   /* ---------- The quests of the week and the places ---------- */
-  const { quests, ...reading } = usePeriodicQuests({ claiming: focused, onKept: (kind) => { if (front.current === owner) say({ text: t("adventure.week.kept", { name: questName({ genre: kind, recompense: true }) }) }); } });
-  const lines = useMemo(() => {
-    const cadence = Progress.cadence(logs, { target: prefs.weeklyGoalSessions ?? undefined, pauses: prefs.cadencePauses, now: new Date() });
-    const free = s ? AdventureRules.weeklyQuestPaths(logs, prefs.weeklyGoalSessions ?? undefined, new Date(), { favoriteSports: prefs.favoriteSports, cadencePaused: cadence.currentPaused }).main : null;
-    return Carte.quetes({ semaine: quests?.week, mois: quests?.month, libre: free });
-  }, [quests, logs, prefs.weeklyGoalSessions, prefs.cadencePauses, prefs.favoriteSports, s]);
+  const { reading, lines } = useQuestLines({ claiming: focused, onKept: (kind) => { if (front.current === owner) say({ text: t("adventure.week.kept", { name: questName({ genre: kind, recompense: true }) }) }); } });
   const model = useArrivals(owner, focused, journey, (place) => say({ text: t("adventure.places.fresh", { name: place.name }) }));
 
   /* ---------- The screen ---------- */

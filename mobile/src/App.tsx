@@ -28,6 +28,7 @@ import { linking } from "./navigation/linking";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { spaceOfRoute } from "./theme/space";
 import { colors, fonts } from "./theme/tokens";
+import { AtlasSync } from "./data/atlas";
 import { LiveSync } from "./data/live";
 import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
 
@@ -73,6 +74,7 @@ export default function App() {
                 <IosAdsClock />
                 <GpsAccountGuard />
                 <LiveSync />
+                <AtlasSync />
                 <OfflineVoice />
                 <UpdateNotice />
                 <AgeNotice />

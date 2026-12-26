@@ -401,9 +401,7 @@
         ecouterSuite: "« Dis à Osmin qu’il avait raison. » La pierre se tait."
       },
       suite: "Suite",
-      carte: "Revenir à la carte",
-      a11y: "Scène : {titre}",
-      replique: "Réplique {n} sur {total}"
+      carte: "Revenir à la carte"
     },
     epreuve: {
       renard: "Le renard de brume",
@@ -670,9 +668,7 @@
       ouvrir: "Ouvrir le chemin",
       rejoindre: "Rejoindre la balise",
       allumer: "Allumer la balise",
-      allumee: "Balise allumée",
       tenter: "Tenter l’épreuve",
-      rendu: "Rendus en cas d’échec",
       regarder: "Regarder de plus près",
       cout: "{n} Élan",
       gratuit: "Libre",
@@ -683,8 +679,7 @@
       raccourciVers: "Raccourci vers {lieu}",
       rien: "Tout est fait ici.",
       sorties: "Où aller",
-      fermer: "Fermer la feuille",
-      tu: "Tu es ici"
+      fermer: "Fermer la feuille"
     },
     serment: {
       graver: "Graver un serment",
@@ -727,10 +722,6 @@
       savoirs: "Tes savoirs",
       rang: "Rang {n} sur 3",
       placer: "Placer ici",
-      choisie: "Choisie",
-      fermee: "Pas encore",
-      modifier: "Changer d’apparence",
-      enregistrer: "Enregistrer",
       portrait: "{nom}, de dos, cape {cape}",
       commencer: "Entrer dans l’Atlas",
       creation: "Qui porte l’Atlas ?",
@@ -748,12 +739,10 @@
       talisman: "Talisman",
       talismanAide: "Il montre une information sur la carte.",
       compagnon: "Compagnon",
-      trouvailles: "Trouvailles",
       prendre: "Prendre",
       poser: "Laisser au camp",
       enMain: "Avec toi",
-      vide: "Rien pour l’instant. Les lieux gardent des choses.",
-      lettres: "{n} lettres sur 3"
+      vide: "Rien pour l’instant. Les lieux gardent des choses."
     },
     histoire: {
       titre: "Histoire",
@@ -763,8 +752,6 @@
       vide: "Ta première action ouvrira la chronique.",
       image: "Exporter en image",
       imageFaite: "La chronique est enregistrée.",
-      etape: "Étape suivante : {etape}",
-      fait: "Fait",
       seance: "Ce jour-là : {sport}",
       plus: "Voir plus"
     },

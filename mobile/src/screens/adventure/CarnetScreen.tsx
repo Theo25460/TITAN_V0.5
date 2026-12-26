@@ -12,11 +12,11 @@ import { Carte, Codex, EffortRules, Format } from "../../core";
 import { avatarImages, guardianImages } from "../../core/images";
 import { useOwner } from "../../data/auth";
 import type { AdventureWorld } from "../../data/adventureRpg";
+import { useAtlasOuvert } from "../../data/atlas";
 import { useAdventure, useLogs, usePrefs } from "../../data/hooks";
 import { useJourney } from "../../data/journey";
 import { useLiveFlag } from "../../data/live";
 import { useSeason, useTitles } from "../../data/notebook";
-import { usePeriodicQuests } from "../../data/periodicQuests";
 import { t, useLocale } from "../../i18n";
 import { localAvatar, localWorlds, rankName } from "../../lib/adventureAccess";
 import { journalSteps } from "../../lib/badges";
@@ -27,16 +27,17 @@ import { ListRow, Progress, Section } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { LARGE, Txt } from "../../ui/Txt";
 import { BadgesSheet, FaceSheet, RanksSheet, SeasonSheet, seasonLine, TaleSheet, type Face } from "./notebook";
-import { Mark, PlacesSheet } from "./sheets";
-import { useArrivals, useReadyEncounter } from "./useNotebook";
+import { LignesAtlas } from "../atlas/LignesAtlas";
+import { Mark, PlacesSheet, QuestsSheet } from "./sheets";
+import { useArrivals, useQuestLines, useReadyEncounter } from "./useNotebook";
 import { useCapsules } from "../../data/capsules";
 
-type Open = { name: "ranks" | "badges" | "season" | "places" } | { name: "tale"; world: string } | { name: "face"; face: Face } | null;
+type Open = { name: "ranks" | "badges" | "season" | "places" | "quests" } | { name: "tale"; world: string } | { name: "face"; face: Face } | null;
 
 export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootParams, "Carnet">) {
   useLocale();
   const owner = useOwner(), q = useAdventure(), s = q.data ?? null, prefs = usePrefs(), { active: logs } = useLogs();
-  const { quests } = usePeriodicQuests(), titles = useTitles(owner), { season, join } = useSeason(owner), journey = useJourney(), live = useLiveFlag();
+  const { quests, reading, lines } = useQuestLines(), atlas = useAtlasOuvert(), titles = useTitles(owner), { season, join } = useSeason(owner), journey = useJourney(), live = useLiveFlag();
   const [open, setOpen] = useState<Open>(null), shut = () => setOpen(null);
   const [front, setFront] = useState(owner);
   if (front !== owner) { setFront(owner); setOpen(null); }
@@ -82,6 +83,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
           </View>
         </Tap>
         {ready ? encounters(true) : null}
+        {atlas ? <LignesAtlas quetes={Carte.ouvertes(lines)} onQuetes={() => setOpen({ name: "quests" })} /> : null}
         <View style={wide ? styles.faces : { gap: 12 }}>
           {worlds.map((w) => {
             const n = Carte.allumees(partOf(w.id));
@@ -122,6 +124,7 @@ export function CarnetScreen({ navigation, route }: NativeStackScreenProps<RootP
       {open?.name === "face" ? <FaceSheet face={open.face} onClose={shut} onChoose={() => { shut(); navigation.navigate("Profile"); }} /> : null}
       {open?.name === "badges" ? <BadgesSheet snapshot={s} titles={titles} kept={quests?.souvenirs} steps={steps} onClose={shut} /> : null}
       {open?.name === "season" && season ? <SeasonSheet season={season} busy={join.isPending} failed={join.isError} onJoin={(id, on) => join.mutate({ id, on })} onClose={shut} /> : null}
+      {open?.name === "quests" ? <QuestsSheet lines={lines} {...reading} onClose={shut} onSession={() => { shut(); navigation.navigate("NewSession"); }} /> : null}
       {open?.name === "places" ? <PlacesSheet model={model} loading={journey.loading} onRetry={journey.refresh} onClose={shut} onSources={() => { shut(); navigation.navigate("Sources"); }} /> : null}
     </Screen>
   );

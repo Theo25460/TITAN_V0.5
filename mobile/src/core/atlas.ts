@@ -1,0 +1,110 @@
+/* N5 — the Atlas des passeurs: the website's shared modules (src/core/web/atlas-*.js, synchronised by scripts/sync-web-core.mjs), typed.
+   They hold every rule and every word key; the server plays the same actions again and has the last word. */
+/* eslint-disable @typescript-eslint/no-require-imports */
+require("./web/atlas-moteur.js");
+require("./web/atlas-aube.js");
+require("./web/atlas-partie.js");
+/* eslint-enable @typescript-eslint/no-require-imports */
+import { Format, Progress, Training } from ".";
+import { t } from "../i18n";
+import { CATALOGS, type MessageKey } from "../i18n/messages";
+import type { TrainingLog } from "./types";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const g = globalThis as any;
+
+export type AtlasAide = "aucune" | "baton" | "bequilles" | "fauteuil" | "lame";
+export type AtlasGenre = "outil" | "talisman" | "compagnon" | "trouvaille";
+export type AtlasPerso = { nom: string; cape: string; aide: AtlasAide };
+export type AtlasEtatJeu = {
+  region: string; elan: number; objets: string[]; outil: string | null; talisman: string | null; compagnon: string | null;
+  savoirs: Record<string, number>; perso: AtlasPerso; regions: Record<string, { lieu: string; faits: Record<string, string | boolean | number> }>;
+};
+type Condition = unknown;
+export type AtlasEpreuve = { tours: number; pas: number; souffle: number; confiance: number };
+export type AtlasDuel = { tour: number; pas: number; souffle: number; confiance: number };
+type Point = [number, number];
+export type AtlasPack = {
+  id: string; porte: string; balisesPorte: number;
+  lieux: Record<string, { type: string; balise?: Condition; epreuve?: string }>;
+  scenes: Record<string, { lieu: string; image: string; qui?: string; auto?: boolean; si?: Condition; reponses: Record<string, { construire?: [string, string]; attendre?: boolean }> }>;
+  ouvrages: Record<string, { lieu: string; cout: number; choix?: Record<string, { si?: Condition }> }>;
+  epreuves: Record<string, AtlasEpreuve>;
+  objets: Record<string, { genre: AtlasGenre }>;
+  capes: Record<string, { couleur: string; motif?: string; si?: Condition }>;
+  couts: Record<string, number>; libres: string[];
+  carte: { taille: Point; lieux: Record<string, Point>; traces: Record<string, Point[]>; places: Record<string, [number, number, number, number]> };
+};
+/** One line of the chronicle: what was done, the day, and what it cost (n). `attend`: played here, not confirmed yet. */
+export type AtlasNote = { t: string; le: string; n?: number; lieu?: string; id?: string; choix?: string; issue?: string; attend?: boolean };
+export type AtlasAction = { v: "voyager" | "allumer" | "construire" | "tenter" | "parler" | "equiper"; [key: string]: unknown };
+export type AtlasEvent = { t: string; id?: string; lieu?: string; [key: string]: unknown };
+export type AtlasBase = { etat: AtlasEtatJeu; depuis: string; commence: string; livre: Record<string, number>; journal: AtlasNote[] };
+export type AtlasAttente = { id: string; action: AtlasAction; le: string };
+export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[] };
+export type AtlasChose = { k: "scene" | "epreuve" | "ouvrage" | "balise" | "libre" | "raccourci" | "serment"; id?: string; qui?: string; cout: number; ok: boolean; riche: boolean; raison: unknown; choix?: string[] | null; refaire?: boolean };
+export type AtlasPoint = {
+  lieu: string; xy: Point; vu: boolean; ici: boolean; chemin: string; cout: number; relais: boolean; histoire: boolean; boussole: boolean; balise: boolean;
+  etat: "ici" | "ouvert" | "suite" | "ferme" | "relais" | "vu" | "boussole" | "loin";
+};
+export type AtlasChemin = { id: string; etat: "fait" | "suite" | "ferme"; points: Point[] };
+export type AtlasSeance = { id: string; jour: string; minutes: number; cree: string };
+export type AtlasQuete = { id: string; genre: string; etapes: { id: string; fait: boolean }[]; faite: boolean };
+type Sortie = { id: string; vers: string; cout: number; ouvert: boolean; ok: boolean; raisons: unknown[] };
+export type Dire = (key: string, params?: Record<string, string | number>) => string;
+
+export const Atlas = g.TitanAtlas as {
+  SEMAINE: readonly number[]; SAVOIRS: readonly string[]; RANG_MAX: number; AIDES: readonly AtlasAide[]; NOM_MAX: number;
+  vrai(pack: AtlasPack, etat: AtlasEtatJeu, fait: string): boolean;
+  si(pack: AtlasPack, etat: AtlasEtatJeu, condition: Condition): boolean;
+  faits(pack: AtlasPack, etat: AtlasEtatJeu): Record<string, string | boolean | number>;
+  balises(pack: AtlasPack, etat: AtlasEtatJeu): number;
+  sorties(pack: AtlasPack, etat: AtlasEtatJeu): Sortie[];
+  relais(pack: AtlasPack, etat: AtlasEtatJeu): string[];
+  gestes(pack: AtlasPack, etat: AtlasEtatJeu): { raccourcis: string[] };
+  scenesDe(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): string[];
+  reponses(pack: AtlasPack, etat: AtlasEtatJeu, scene: string): { id: string; cout: number; construire: [string, string] | null; attendre: boolean }[];
+  quetes(pack: AtlasPack, etat: AtlasEtatJeu): AtlasQuete[];
+  capes(pack: AtlasPack, etat: AtlasEtatJeu): { id: string; couleur: string; motif?: string; si?: Condition; ouverte: boolean }[];
+  rangsLibres(etat: AtlasEtatJeu): number;
+  nomPropre(text: string): string;
+  epreuveDebut(ep: AtlasEpreuve, outil: string | null): AtlasDuel;
+  epreuveTour(ep: AtlasEpreuve, duel: AtlasDuel, geste: string): AtlasDuel;
+  annonce(ep: AtlasEpreuve, tour: number): string;
+  permis(ep: AtlasEpreuve, duel: AtlasDuel, geste: string): boolean;
+  issue(ep: AtlasEpreuve, duel: AtlasDuel): "franchi" | "reconnu" | "rate" | null;
+};
+export const AtlasPartie = g.TitanAtlasPartie as {
+  gain(base: AtlasBase, seances: AtlasSeance[], id: string, today: string): number | null;
+  lireServeur(answer: unknown): AtlasBase | null;
+  projeter(partie: AtlasPartieGardee): { pack: AtlasPack; etat: AtlasEtatJeu; journal: AtlasNote[]; gardees: AtlasAttente[]; perdues: (AtlasAttente & { code: string })[] };
+  jouer(partie: AtlasPartieGardee, action: AtlasAction, how: { id: string; le: string; compte: boolean }): { partie: AtlasPartieGardee; evenements: AtlasEvent[]; cout: number };
+  verdict(error: unknown): "jeter" | "ferme" | "garder";
+  pieces(pack: AtlasPack, etat: AtlasEtatJeu): string[];
+  chemins(pack: AtlasPack, etat: AtlasEtatJeu): AtlasChemin[];
+  points(pack: AtlasPack, etat: AtlasEtatJeu): AtlasPoint[];
+  choses(pack: AtlasPack, etat: AtlasEtatJeu): AtlasChose[];
+  idee(pack: AtlasPack, etat: AtlasEtatJeu): { k: "epreuve" | "ouvrage" | "balise" | "chemin"; id: string } | null;
+  halte(seances: AtlasSeance[], today: string): { scene: number; dabord: boolean } | null;
+  semaine(base: AtlasBase, today: string): { jours: number; gagne: number; prochain: number };
+  dire(pack: AtlasPack, note: AtlasNote, say: Dire): string;
+  decrire(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): string;
+  effets(ep: AtlasEpreuve, duel: AtlasDuel, geste: string): { pas: number; confiance: number; souffle: number };
+  pourquoi(pack: AtlasPack, etat: AtlasEtatJeu, raison: unknown, say: Dire): string;
+};
+
+/** The words of the Atlas: the shared modules name them by key, in every language of the app. */
+// i18n-dynamic: "atlas."
+export const dit: Dire = (key, params) => t(`atlas.${key}` as MessageKey, params as { count: number });
+
+/** What a place looks like now. */
+export const decrire = (pack: AtlasPack, etat: AtlasEtatJeu, lieu: string) => dit(AtlasPartie.decrire(pack, etat, lieu));
+
+/** Some scenes have one line, others three; some answers are followed by a sentence. */
+export const existe = (key: string) => CATALOGS.fr[`atlas.${key}`] !== undefined;
+
+/** The sessions of the phone, as the Élan counts them: the day, the minutes, the moment they were added. */
+export const seancesDe = (logs: TrainingLog[]): AtlasSeance[] => logs.filter((l) => Training.counted(l)).map((l) => ({
+  id: String(l.client_event_id || l.details?.client_event_id || l.id), jour: Training.dayOf(l), minutes: Progress.minutesOf(l).minutes || 0, cree: String((l as { created_at?: string }).created_at || l.date),
+})).filter((x) => x.jour);
+export const aujourdhui = () => Format.dateKey(new Date());
