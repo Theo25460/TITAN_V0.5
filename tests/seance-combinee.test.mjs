@@ -76,7 +76,7 @@ test("la rangée et la page nomment une séance combinée par ses sports ; une �
 test("la page d'un triathlon montre chaque partie, son prévu et les transitions", () => {
   const html = TitanFiche.series(triathlon(1)), dit = plat(html);
   assert.equal(html.match(/data-partie/g).length, 5);
-  assert.match(dit, /Natation.*1.500 m, 32 min.*Prévu : 1.500 m/);
+  assert.match(dit, /Natation.*1.500 m, 31:30.*Prévu : 1.500 m/);
   assert.equal(dit.match(/Transition/g).length, 2);
 });
 
