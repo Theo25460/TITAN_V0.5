@@ -4,6 +4,9 @@
   "use strict";
   const ID = "G-WYXQPP00H2";
   const KEY = "titan_ga4_consent_v1";
+  // What a yes covers. "2" (R10): also where the visit comes from. A yes without this mark is older: it keeps what it covered, and the
+  // question is asked again. A refusal stays a refusal.
+  const SCOPE_KEY = "titan_ga4_scope_v1", SCOPE = "2";
   const EXCLUDED = /^\/(?:auth(?:\/|$)|u\/|update-password(?:\/|$)|supprimer-mon-compte(?:\/|$)|en\/delete-account(?:\/|$)|de\/konto-loeschen(?:\/|$))/i;
   const PENDING = "titan_ga4_pending_signup_v1";
   // Previews must never contribute to production. Staff can opt this browser out independently of consent.
@@ -24,28 +27,50 @@
     }
   }
 
+  function coversOrigin() {
+    try { return savedChoice() === "granted" && localStorage.getItem(SCOPE_KEY) === SCOPE; } catch { return false; }
+  }
+
   function remember(choice) {
     try {
       localStorage.setItem(KEY, choice);
+      localStorage.setItem(SCOPE_KEY, SCOPE);
       return true;
     } catch (_) {
       return false;
     }
   }
 
-  // Called only after opt-in. Never forward a referring URL, query, account or campaign identifier.
-  function publicSearchOrigin() {
+  // Called only after opt-in. A referring address is never forwarded: at most the site it belongs to, and never after a click on an ad.
+  function visitOrigin() {
     if (!document.body?.classList.contains("pub") || !document.referrer) return "";
     try {
-      const source = new URL(document.referrer);
+      const source = new URL(document.referrer), covered = coversOrigin();
       if (source.protocol !== "https:" || source.port || source.username || source.password) return "";
-      if (!/^\/(?:search|webhp)?$/.test(source.pathname)) return "";
-      if (/[?&](?:msclkid|gclid|dclid|gbraid|wbraid|utm_[^=&]+)=/i.test(location.search)) return "";
-      if (/^(?:www\.)?bing\.com$/.test(source.hostname)) return "https://www.bing.com/";
-      if (source.hostname === "duckduckgo.com" && source.pathname === "/") return "https://duckduckgo.com/";
-      if (!/^(?:www\.)?google\.(?:com|fr|de|ch|be|ca|co\.uk)$/.test(source.hostname)) return "";
-      return "https://www.google.com/";
+      if (/[?&](?:msclkid|gclid|dclid|gbraid|wbraid)=/i.test(location.search) || (!covered && /[?&]utm_[^=&]+=/i.test(location.search))) return "";
+      if (/(?:^|\.)(?:google|bing|duckduckgo)\./.test(source.hostname)) {
+        if (!/^\/(?:search|webhp)?$/.test(source.pathname)) return "";
+        if (/^(?:www\.)?bing\.com$/.test(source.hostname)) return "https://www.bing.com/";
+        if (source.hostname === "duckduckgo.com" && source.pathname === "/") return "https://duckduckgo.com/";
+        return /^(?:www\.)?google\.(?:com|fr|de|ch|be|ca|co\.uk)$/.test(source.hostname) ? "https://www.google.com/" : "";
+      }
+      // Another site: a public name only, never a private network, an address in figures or this site itself.
+      if (!covered || source.hostname === location.hostname || !/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(source.hostname)
+        || /\.(?:local|localdomain|internal|intranet|lan|home|corp|private|test)$/.test(source.hostname)) return "";
+      return "https://" + source.hostname + "/";
     } catch { return ""; }
+  }
+
+  // The campaign written in the address of the link: three short words, or nothing. A name, an e-mail or a sentence never has this form.
+  function campaign() {
+    const out = {};
+    if (!coversOrigin()) return out;
+    const query = new URLSearchParams(location.search);
+    for (const [key, parameter] of [["campaign_source", "utm_source"], ["campaign_medium", "utm_medium"], ["campaign_name", "utm_campaign"]]) {
+      const value = query.get(parameter) || "";
+      if (/^[a-z0-9._-]{1,40}$/.test(value)) out[key] = value;
+    }
+    return out;
   }
 
   function initTag() {
@@ -68,7 +93,8 @@
       allow_ad_personalization_signals: false,
       page_location: location.origin + location.pathname,
       page_title: "TITAN",
-      page_referrer: publicSearchOrigin()
+      page_referrer: visitOrigin(),
+      ...campaign()
     });
     window.gtag("event", "page_view");
     const loader = document.createElement("script");
@@ -205,7 +231,7 @@
     deny.addEventListener("click", () => setChoice("denied"));
     agree.addEventListener("click", () => setChoice("granted"));
     controls.append(make("a", "Confidentialité", { href: "/legal_privacy" }), deny, agree);
-    banner.append(make("p", "Mesurer les visites avec Google Analytics\u202f? Aucun suivi Google sans ton accord."), controls);
+    banner.append(make("p", "Mesurer les visites et leur provenance avec Google Analytics\u202f? Aucun suivi Google sans ton accord."), controls);
     document.body.appendChild(banner);
     reserveRoom();
     window.addEventListener("resize", reserveRoom);
@@ -268,7 +294,7 @@
     addStyles();
     addSettingsButton();
     if (savedChoice() === "granted") initTag();
-    if (savedChoice() === null && !EXCLUDED.test(location.pathname)) showBanner();
+    if ((savedChoice() === null || (savedChoice() === "granted" && !coversOrigin())) && !EXCLUDED.test(location.pathname)) showBanner();
     window.addEventListener("storage", event => {
       if ((event.key === KEY || event.key === "titan_ga4_internal") && event.newValue !== event.oldValue) location.reload();
     });

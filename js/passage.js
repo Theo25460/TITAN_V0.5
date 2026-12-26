@@ -19,4 +19,25 @@
     var reason = event.reason;
     if (reason && (reason.name === "InvalidStateError" || reason.name === "AbortError" || reason.name === "TimeoutError") && /^Transition was (aborted|skipped)/.test(String(reason.message || ""))) event.preventDefault();
   });
+
+  /* R10 — where a visit comes from (« ?utm_source=club ») follows the person to the first screen and to the sign-up through the address of
+     the links only: nothing is written on the device. js/app/analytics.js reads it there, and sends it only with an agreement. */
+  var source = "";
+  try { source = new URLSearchParams(location.search).get("utm_source") || ""; } catch (e) { /* no source */ }
+  if (!/^[a-z0-9._-]{1,40}$/.test(source)) source = "";
+  /** An address of this site with the source of the visit, when it leads to the first screen or to the sign-in page. */
+  window.titanAvecSource = function (href) {
+    if (!source) return href;
+    try {
+      var url = new URL(href, location.origin);
+      if (url.origin !== location.origin || !/^\/(onboarding|login)$/.test(url.pathname) || url.searchParams.has("utm_source")) return href;
+      url.searchParams.set("utm_source", source);
+      return url.pathname + url.search + url.hash;
+    } catch (e) { return href; }
+  };
+  function follow(event) {
+    var link = event.target && event.target.closest ? event.target.closest("a[href]") : null, href = link ? link.getAttribute("href") : "", next = href ? window.titanAvecSource(href) : "";
+    if (next && next !== href) link.setAttribute("href", next);
+  }
+  if (source) ["click", "auxclick"].forEach(function (name) { document.addEventListener(name, follow, true); });
 })();

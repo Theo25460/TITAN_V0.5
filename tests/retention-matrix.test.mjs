@@ -37,7 +37,11 @@ test('the privacy policy and the deletion page state the executed durations and 
   const marker = 'Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum.';
   assert.ok(privacy.includes(marker));
   assert.match(read('js/ga4-consent.js'), /age < 86400000/);
-  for (const found of new Set([...(privacy.replace(marker, "") + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
+  // R10: the page or invitation asked for before signing up waits on the device, not on the server. Same rule: this exact text, and the code's figure.
+  const suite = 'la page ou l’invitation ouverte avant de créer ton compte (7 jours au plus, effacée quand elle a servi)';
+  assert.ok(privacy.includes(suite));
+  assert.match(read('js/app/invitation.js'), /DUREE = 7 \* 86400000;/);
+  for (const found of new Set([...(privacy.replace(marker, "").replace(suite, "") + page).matchAll(/(\d+) (mois|jours|ans?|heures?|semaines?)/g)].map((m) => m[0]))) {
     // "30 jours" (unconfirmed sign-ups), "3 ans" (inactive accounts), "72 heures" (breach notification), "13 ans" (minimum age) and "un mois" (answer time) belong to older rules and to the rights procedure
     assert.ok(kept.has(found) || ['30 jours', '1 mois', '3 ans', '72 heures', '13 ans'].includes(found), `a published duration is not executed by a rule: ${found}`);
   }

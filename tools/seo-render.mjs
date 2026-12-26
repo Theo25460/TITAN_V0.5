@@ -109,12 +109,13 @@ export async function renderCheck(o) {
           if (dom.robots.some((r) => /noindex/.test(r)) && !rawPage?.robotsMeta?.some((r) => /noindex/.test(r))) add("P0", "render-noindex-added", label, "aucun script n'ajoute noindex à une page publique", "indexable", dom.robots.join(" | "), "Un script a ajouté une balise robots.");
           if (dom.busy) add("P1", "render-loading", label, "rien ne reste en chargement", "chargé", "aria-busy/data-loading toujours présent", "Écran de chargement permanent.");
           if (dom.overflow > 1) add("P1", "render-overflow", label, "pas de défilement horizontal", "≤ 1 px", `${dom.overflow} px`, "Un élément trop large casse la mise en page sur téléphone.");
-          // Only the two public entry points may add the exact first-party Play attribution.
-          const campaign = { "/": "accueil", "/titan-plus": "titan-plus" }[finalPath];
-          const tracked = campaign && PLAY_LISTING + "&referrer=" + encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=" + campaign);
-          // A cancellation link must open subscription management, never the listing. No tracking parameters here.
+          // R10: every public page ends with a link to the listing. The only attribution allowed is its own page, named as js/play-store.js does.
+          const campaign = (finalPath.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9_-]+/gi, "-") || "accueil").toLowerCase().slice(0, 40);
+          const tracked = PLAY_LISTING + "&referrer=" + encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=" + campaign);
+          // A cancellation link must open subscription management, never the listing, without tracking parameters. It comes first; the only
+          // other Play link is the one of the footer.
           if (SUBSCRIPTION_PAGES.has(finalPath)) {
-            if (dom.playLinks.length !== 1 || dom.playLinks[0] !== MANAGE_PLAY) {
+            if (dom.playLinks[0] !== MANAGE_PLAY || dom.playLinks.slice(1).some((href) => href !== tracked)) {
               add("P1", "render-play-management", label, "le lien de résiliation mène à la gestion des abonnements", MANAGE_PLAY, dom.playLinks.join(", "), "Vérifier le lien de gestion Google Play.");
             }
           } else {

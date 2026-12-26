@@ -30,8 +30,8 @@ La migration additive `20261013074320_analytics_support_metadata_v300.sql`, gén
 
 | Nom stable | Déclenchement actuel | Propriétés du caller |
 | --- | --- | --- |
-| `signup` | Réponse réussie à la création de compte, propriétaire attendu provenant de cette réponse | Aucune ; contexte d’attribution séparé, jamais ajouté aux propriétés |
-| `onboarding_completed` | Fin de l’onboarding : une porte du premier écran ou la fin des réglages | `count` des sports choisis |
+| `signup` | Réponse réussie à la création de compte, propriétaire attendu provenant de cette réponse ; jamais pour une adresse déjà inscrite (`identities` vide). Au retour de Google, seulement si le compte a moins de cinq minutes | Aucune ; contexte d’attribution séparé, jamais ajouté aux propriétés. `utm_source` suit les liens vers `/onboarding` et `/login` (`js/passage.js`), sans rien écrire sur l’appareil |
+| `onboarding_completed` | Fin de l’onboarding : une porte du premier écran ou la fin des réglages | `count` des sports choisis ; `source` si la personne a répondu à « Comment as-tu connu TITAN ? » : `google`, `reseaux`, `bouche-a-oreille`, `store`, `ia` ou `autre`. La question n’est pas posée après un refus |
 | `first_session` | Premier enregistrement de séance d’un compte | `family` |
 | `guest_first_session` | Premier enregistrement de séance d’une personne sans compte ; sa deuxième n’envoie rien | `family` |
 | `second_session` | Deuxième enregistrement de séance d’un compte | `family` |

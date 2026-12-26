@@ -38,6 +38,28 @@
     }
   }
 
+  /** Où mène une connexion réussie : la page demandée, sinon l'invitation gardée à l'inscription (js/app/invitation.js), qui a alors servi. */
+  function apresConnexion(fallback) {
+    const invitation = window.TitanSuite?.invitation() || "", vers = nextUrl(invitation || fallback);
+    if (invitation && vers === invitation) window.TitanSuite.retirer();
+    return vers;
+  }
+
+  /* R10 : la provenance de la visite (« ?utm_source=club ») suit la personne dans l'adresse, jamais sur l'appareil (js/passage.js). */
+  const avecSource = (adresse) => window.titanAvecSource?.(adresse) || adresse;
+  /** La même, pour le retour de Google. Un point s'écrit « %2E » : dans la liste des retours permis de Supabase, il séparerait deux parties. */
+  function provenance() {
+    const source = new URL(avecSource("/login"), location.origin).searchParams.get("utm_source");
+    return source ? `&utm_source=${source.replaceAll(".", "%2E")}` : "";
+  }
+  /** Le retour de Google n'est une inscription que si le compte vient de naître. L'envoi a une seconde, puis la page suivante s'ouvre. */
+  async function inscritAvecGoogle(session) {
+    if (!(Math.abs(Date.now() - Date.parse(session.user.created_at)) < 300000)) return;
+    window.TitanGa4?.signupResponse?.({ user: session.user, session });
+    const envoi = window.TitanAnalytics?.track("signup", {}, { owner: session.user.id });
+    await Promise.race([envoi, new Promise((r) => setTimeout(r, 1000))]);
+  }
+
   const UNAVAILABLE = "Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.";
   const MESSAGES = [
     [/invalid login|invalid credentials/i, "E-mail ou mot de passe incorrect."],
@@ -267,7 +289,7 @@
       if (mode === "signin") {
         const { error } = await c.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        location.href = nextUrl();
+        location.href = apresConnexion("/aujourdhui");
         return;
       }
       // La case facultative « statistiques d'usage » a quitté l'inscription : sans elle, l'envoi reste celui d'une case laissée vide, un
@@ -275,24 +297,22 @@
       const consentSaved = window.TitanAnalytics?.setConsent(false) === true;
       const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/onboarding`, data: { full_name: NOM_PROVISOIRE, username: NOM_PROVISOIRE } } });
       if (error) throw error;
-      window.TitanAnalytics?.track("signup", {}, { owner: data?.user?.id || data?.session?.user?.id || null });
+      // Une adresse déjà inscrite : le serveur répond comme pour un compte neuf, sans « identities ». Ce n'est pas une inscription.
+      const deja = Array.isArray(data?.user?.identities) && !data.user.identities.length;
+      if (!deja) window.TitanAnalytics?.track("signup", {}, { owner: data?.user?.id || data?.session?.user?.id || null });
       window.TitanGa4?.signupResponse?.(data);
       if (data?.session) {
         if (!consentSaved) {
-          $("#auth").innerHTML = `<div class="auth-sent"><h2 class="t-section">Ton compte est créé</h2><p role="alert">${REFUS_NON_ECRIT}</p><a class="bt j" href="${esc(nextUrl("/onboarding"))}">Continuer</a></div>`;
+          $("#auth").innerHTML = `<div class="auth-sent"><h2 class="t-section">Ton compte est créé</h2><p role="alert">${REFUS_NON_ECRIT}</p><a class="bt j" href="${esc(avecSource(nextUrl("/onboarding")))}">Continuer</a></div>`;
           return;
         }
         // M1: back to what the person was doing when they chose to create the account (`next`, same site only, as for sign-in and
         // Google); without it, the first screen as before. A confirmation e-mail still opens /onboarding (Supabase redirect list).
-        location.href = nextUrl("/onboarding");
+        location.href = avecSource(nextUrl("/onboarding"));
         return;
       }
       // Le lien de l'e-mail ouvre /onboarding, sans la page demandée : elle attend ici, dans ce navigateur (js/app/onboarding.js la reprend).
-      try {
-        const suite = nextUrl("");
-        if (suite) localStorage.setItem("titan_signup_next_v1", JSON.stringify({ next: suite, at: Date.now() }));
-        else localStorage.removeItem("titan_signup_next_v1");
-      } catch { /* sans mémoire, le premier écran s'ouvre comme avant */ }
+      window.TitanSuite?.garder(nextUrl(""));
       sent(email, "signup");
       if (!consentSaved) message(REFUS_NON_ECRIT);
     } catch (error) {
@@ -342,7 +362,7 @@
     try {
       // The player comes back on the page they asked for; a new account goes through the first-launch steps like any other.
       // The player comes back HERE (not on the target page): a refusal or an error from Google is then told on the form, and a success continues to the target.
-      const { error } = await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${SITE}/login?via=google&next=${encodeURIComponent(nextUrl("/onboarding"))}` } });
+      const { error } = await c.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${SITE}/login?via=google&next=${encodeURIComponent(nextUrl("/onboarding"))}${provenance()}` } });
       if (error) throw error;
     } catch (error) {
       failed = true;
@@ -377,7 +397,7 @@
         // Discovery keeps its stable device id: earlier local sessions come back.
         sessionStorage.setItem("titan_enter_discovery", "1");
       } catch {}
-      location.href = "/onboarding";
+      location.href = avecSource("/onboarding");
     } finally {
       finish(task);
     }
@@ -463,7 +483,8 @@
     try {
       const session = (await (await ready())?.auth.getSession())?.data?.session;
       if (session?.user && !refused && new URLSearchParams(location.search).get("via") === "google") {
-        location.replace(nextUrl("/onboarding"));
+        await inscritAvecGoogle(session);
+        location.replace(avecSource(apresConnexion("/onboarding")));
         return;
       }
       if (session?.user) {

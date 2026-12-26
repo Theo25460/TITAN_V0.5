@@ -42,23 +42,11 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 ## 3. Fiche de l'application
 
-Textes prêts à coller (ils ne promettent rien qui ne soit pas dans l'application). **La version 2.0.0 est construite avec `ads=live` : ne jamais écrire « sans publicité » dans la fiche** (la phrase n'était vraie que pour la version 1.4.0, `ads=off`). « Gratuit » reste vrai : les offres TITAN+, Coach et Coach Ultra sont facultatives et Play affiche « Achats intégrés » :
-
-- **Nom** (30 max) : `TITAN — Ton sport réel` (22)
-- **Description courte** (80 max) : `Ton sport réel devient une progression qui dure. Journal multisport gratuit.` (76)
-- **Description longue** :
-
-  > TITAN transforme ton sport réel en progression. Tu fais du sport, TITAN le comprend et le met en valeur.
-  >
-  > • Enregistre une séance en moins d'une minute, même sans réseau : course, vélo, natation, musculation, escalade… plus de 260 sports.
-  > • Comprends ta progression : ta semaine, tes records, ton niveau dans chaque sport, et des réponses à de vraies questions (est-ce que je m'entraîne plus qu'avant ? où va mon temps ?).
-  > • Vis une aventure : tes jours de sport allument les balises de quatre mondes illustrés, avec leurs obstacles et leurs gardiens. Aucun effort n'est inventé : l'aventure avance avec tes vraies séances.
-  > • Fixe tes objectifs, remplis ton planning, importe tes traces GPX.
-  > • Personnalise ton personnage avec des cosmétiques gagnés avec tes séances. Rien ne s'achète avec de l'argent.
-  > • Défie tes amis, rejoins une équipe ou un club, partage une séance si tu le veux. Tu choisis ce qui est visible.
-  >
-  > Gratuit. La version gratuite affiche des publicités, jamais pendant une séance ; l'abonnement facultatif TITAN+ les retire. Même compte que sur titan-app.fr : tes séances et ta progression te suivent. Tu peux exporter tes données et supprimer ton compte depuis l'application.
-
+- **Nom, description courte, description longue** : [`store/play-store.fr.md`](store/play-store.fr.md), la seule fiche française du dépôt.
+  Anglais et allemand, à relire avant de les coller : [`store/play-store.en.md`](store/play-store.en.md) et
+  [`store/play-store.de.md`](store/play-store.de.md). Contrôle : `node mobile/docs/store/check-store-limits.mjs`.
+- **La version publiée est construite avec `ads=live` : ne jamais écrire « sans publicité » dans la fiche.** Les offres TITAN+, Coach et Coach
+  Ultra sont facultatives et Play affiche « Achats intégrés ».
 - **Catégorie** : Santé et remise en forme.
 - **E-mail de contact public** : celui de ton choix (le site utilise `titanteam.app@gmail.com`). Site : `https://titan-app.fr`.
 - **Politique de confidentialité** : `https://titan-app.fr/legal_privacy` (publique, sans connexion).

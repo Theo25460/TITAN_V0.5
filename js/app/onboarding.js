@@ -39,9 +39,8 @@
   // Un lien valable sur tout appareil (« token_hash ») : { token, type }. Il n'est envoyé au serveur qu'au toucher, car des messageries
   // ouvrent les liens avant leur lecteur (même règle que js/app/update-password.js).
   let jeton = null, verifie = false;
-  // La page demandée avant l'inscription (js/app/auth.js la pose) : retrouvée une fois, dans ce navigateur, pendant une semaine.
-  const SUITE = "titan_signup_next_v1", SUITE_MS = 7 * 86400000;
-  let suitePrise = null;
+  // La page demandée avant l'inscription (js/app/invitation.js la garde) : retrouvée une fois, dans ce navigateur, pendant une semaine.
+  let suitePrise = "", connu = "";
   // M1: discovery sessions this device kept before the account existed (js/app/data.js guestCandidates): a new account is told
   // where to add them (the QG's explicit button), since a confirmation e-mail brings it here and not back to the QG.
   let guestWaiting = 0;
@@ -130,14 +129,11 @@
 
   /** La page demandée avant l'inscription, une seule fois ; toujours sur ce site. */
   function suiteDemandee() {
-    if (suitePrise) return suitePrise;
-    try {
-      const v = JSON.parse(localStorage.getItem(SUITE) || "null");
-      localStorage.removeItem(SUITE);
-      const u = v && Date.now() - Number(v.at) < SUITE_MS ? new URL(String(v.next), location.origin) : null;
-      return suitePrise = u && u.origin === location.origin && !u.pathname.startsWith("//") && !/^\/(login|onboarding)\b/.test(u.pathname) ? u.pathname + u.search + u.hash : null;
-    } catch { return null; }
+    if (!suitePrise) { suitePrise = window.TitanSuite?.lire() || ""; window.TitanSuite?.retirer(); }
+    return suitePrise;
   }
+  /** L'invitation qui attend une personne pas encore connectée ici : adresse confirmée sur un autre appareil, lien expiré, page rouverte. */
+  const invitation = () => (guest() && mode !== "confirmer" && window.TitanSuite?.invitation()) || "";
 
   /** « Confirmer mon adresse » : la seule action qui consomme le lien. */
   async function confirmer(bouton) {
@@ -189,6 +185,16 @@
 
   /** Neuf sports : les plus courants. Celui demandé par l'adresse a son propre bouton au-dessus. */
   const tuile = (id) => `<li><a href="${esc(intentHref(id))}" data-intent="done" data-sport="${esc(id)}">${UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id), cadre: true })}<span class="t-etiquette">${ecrire(N().nomCourt(id))}</span></a></li>`;
+  /** R10 : une question facultative, jamais posée après un refus des statistiques. La réponse part une fois, avec la fin de cet écran ;
+      elle n'est gardée ni sur l'appareil ni dans le compte. */
+  const reponses = () => window.TITAN_TEXTES.entree.connuReponses;
+  const direConnu = () => (connu ? t("connuPar", { reponse: reponses()[connu] }) : t("connu"));
+  async function demanderConnu(bouton) {
+    const asked = view, choix = await UI.choisir({ titre: t("connu"), actif: connu, options: Object.entries(reponses()).map(([id, libelle]) => ({ id, libelle })) });
+    if (!choix || !current(asked)) return;
+    connu = choix;
+    if (bouton.isConnected) bouton.querySelector("span").textContent = direConnu();
+  }
   function startView() {
     const wanted = intentSport(), favoris = Array.isArray(window.state.user.favoriteSports) ? window.state.user.favoriteSports : [];
     const neuf = [...new Set([...favoris, ...SP().POPULAR])].filter((s) => s !== wanted && window.SPORTS_CONFIG?.[s]).slice(0, NEUF);
@@ -196,7 +202,8 @@
       ${wanted ? `<div data-intent-sport="${esc(wanted)}">${UI.bouton({ libelle: t("noter", { sport: SP().label(wanted) }), seance: true, icone: "plus", href: intentHref(wanted), attrs: { "data-intent": "done" } })}</div>` : ""}
       <ul class="entree-sports" aria-label="${esc(t("sports"))}">${neuf.map(tuile).join("")}</ul>
       <div class="duo">${UI.bouton({ libelle: t("chercher"), genre: "second", icone: "search", attrs: { "data-chercher": true, "aria-haspopup": "dialog", "aria-label": t("chercherTous") } })}${UI.bouton({ libelle: t("importer"), genre: "second", icone: "upload", href: flag("screens.activityhub") ? "/training?mode=import" : "/reglages#importer", attrs: { "data-intent": "import" } })}</div>
-      ${UI.bouton({ libelle: t("prevuePlusTard"), genre: "texte", href: `/prevoir?seance=demain${wanted ? `&sport=${encodeURIComponent(wanted)}` : ""}`, attrs: { "data-intent": "plan" } })}
+      <div class="entree-suite">${UI.bouton({ libelle: t("prevuePlusTard"), genre: "texte", href: `/prevoir?seance=demain${wanted ? `&sport=${encodeURIComponent(wanted)}` : ""}`, attrs: { "data-intent": "plan" } })}
+        ${window.TitanAnalytics && window.TitanAnalytics.consent() !== "denied" ? UI.bouton({ libelle: direConnu(), genre: "texte", attrs: { "data-connu": true, "aria-haspopup": "dialog" } }) : ""}</div>
       ${!guest() && guestWaiting ? UI.rangee({ titre: t("enAttente", { n: guestWaiting }), detail: t("enAttenteDetail"), href: "/aujourdhui", attrs: { "data-guest-waiting": true } }) : ""}`;
   }
 
@@ -225,15 +232,19 @@
     const porte = document.querySelector("[data-connexion]");
     if (!porte) return;
     const wanted = intentSport();
-    porte.hidden = !guest() || confirmee || mode === "confirmer";
+    porte.hidden = !guest() || confirmee || mode === "confirmer" || Boolean(invitation());
     porte.setAttribute("href", `/login${wanted ? `?next=${encodeURIComponent(intentHref(wanted))}` : ""}`);
   }
 
   function render() {
     if (!root) return;
-    const notice = confirmee && !guest() ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t("confirmeeSimple"))}</p></div>`
-      : confirmee ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t(depuisLApp ? "confirmeeApp" : "confirmee"))}</p>${UI.bouton({ libelle: t("connexion"), href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` })}</div>`
-      : linkNotice ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>` : "";
+    const attend = invitation(), dit = attend ? t("invitationAttend") : "";
+    const avis = (role, phrases, href) => `<div class="auth-note ob-link-notice" role="${role}">${phrases.filter(Boolean).map((p) => `<p>${ecrire(p)}</p>`).join("")}${href ? UI.bouton({ libelle: t("connexion"), href }) : ""}</div>`;
+    const connexion = `/login?next=${encodeURIComponent(attend || location.pathname + location.search)}`;
+    const notice = confirmee && !guest() ? avis("status", [t("confirmeeSimple")])
+      : confirmee ? avis("status", [t(depuisLApp ? "confirmeeApp" : "confirmee"), dit], connexion)
+      : linkNotice && !attend ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>`
+      : attend ? avis(linkNotice ? "alert" : "status", [linkNotice, dit], connexion) : "";
     root.innerHTML = `${notice}<div class="ob-${mode}">${mode === "confirmer" ? confirmerView() : mode === "cap" ? capView() : startView()}</div>`;
     tete();
   }
@@ -250,7 +261,7 @@
       u.onboardedAt = new Date().toISOString();
       offerCap(u.id);
       const saved = window.saveState?.({ forceCloud: true });
-      window.TitanAnalytics?.track("onboarding_completed", { count: (u.favoriteSports || []).length });
+      window.TitanAnalytics?.track("onboarding_completed", { count: (u.favoriteSports || []).length, ...(connu ? { source: connu } : {}) });
       return saved;
     }
     // The optional objective puts its sport first among the favourites it keeps; it never touches the statistics consent.
@@ -388,6 +399,7 @@
     const u = window.state.user;
     view = {owner:u.id,client:window.titanClient,epoch:window.titanAccountTransition?.epoch};
     forgetDraft(u.id);
+    connu = "";
     picked = Array.isArray(u.favoriteSports) ? u.favoriteSports.filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 5) : [];
     // Days per week: only those the person already chose (R8). Nothing is ticked for them.
     target = D()?.cadenceSettings?.().target ?? null;
@@ -448,6 +460,7 @@
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
       if (b.hasAttribute("data-confirmer")) return void confirmer(b);
+      if (b.hasAttribute("data-connu")) return void demanderConnu(b);
       if (b.dataset.capSport) {
         capSport = b.dataset.capSport;
         root.querySelectorAll("[data-cap-sport]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });

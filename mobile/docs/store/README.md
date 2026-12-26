@@ -1,24 +1,24 @@
-# Fiches des stores — App Store (FR, EN, DE) et Google Play (EN, DE)
+# Fiches des stores — App Store et Google Play (FR, EN, DE)
 
 > **Les textes anglais et allemands de ce dossier sont des traductions automatiques. Aucune personne ne les a relus.**
 > **The English and German texts in this folder are machine translations, NOT reviewed by a person.**
 > **Die englischen und deutschen Texte in diesem Ordner sind maschinelle Übersetzungen, von keinem Menschen geprüft.**
 > Faire relire chaque fiche par une personne de langue maternelle avant de la coller dans App Store Connect ou la Play Console.
 
-Le français est la langue de référence. La source de vérité est la fiche Google Play française de
-`mobile/docs/PUBLIER_PLAY_CONSOLE.md` §3 (variante `ads=off`) : nom `TITAN — Ton sport réel` (22/30), description courte (73/80),
-description longue. Les fiches d'ici la reprennent sans rien ajouter. La description App Store française est **identique** à la
-description longue Play.
+Le français est la langue de référence. Pour Google Play, la source de vérité est `play-store.fr.md` (textes de l'audit d'acquisition,
+mission R10, 26/12/2026) : il n'existe pas d'autre fiche Play dans le dépôt, les autres documents y renvoient. Les fiches App Store reprennent
+encore l'ancienne fiche Play, dans sa variante sans publicité : elles n'ont pas été touchées par R10.
 
 | Fichier | Store | Langue |
 |---|---|---|
 | `app-store.fr.md` | App Store | français (référence) |
 | `app-store.en.md` | App Store | anglais (en-GB), traduction automatique |
 | `app-store.de.md` | App Store | allemand (de-DE, « du »), traduction automatique |
-| `play-store.en.md` | Google Play | anglais (en-GB), traduction automatique |
-| `play-store.de.md` | Google Play | allemand (de-DE, « du »), traduction automatique |
+| `play-store.fr.md` | Google Play | français (référence) |
+| `play-store.en.md` | Google Play | anglais (en-GB), traduction automatique, à relire |
+| `play-store.de.md` | Google Play | allemand (de-DE, « du »), traduction automatique, à relire |
 
-La fiche Play française reste dans `PUBLIER_PLAY_CONSOLE.md` §3 : elle n'est pas dupliquée ici.
+`tests/fiche-play.test.mjs` vérifie que l'anglais et l'allemand suivent la fiche Play française rubrique par rubrique.
 
 ## Format
 
@@ -65,11 +65,9 @@ Le script fait foi : relancer après chaque modification. Il sort en erreur (cod
 | App Store `description` | 4000 | 1094 | 1031 | 1190 |
 | App Store `keywords` | 100 octets | 97 | 94 | 97 |
 | App Store `whats_new` | 4000 | 38 | 34 | 39 |
-| Play `title` | 30 | 22 ¹ | 23 | 25 |
-| Play `short_description` | 80 | 76 ¹ | 65 | 77 |
-| Play `full_description` | 4000 | ¹ | 1122 | 1282 |
-
-¹ Fiche française dans `PUBLIER_PLAY_CONSOLE.md` §3, non relue par le script.
+| Play `title` | 30 | 30 | 24 | 27 |
+| Play `short_description` | 80 | 66 | 73 | 76 |
+| Play `full_description` | 4000 | 2000 | 1869 | 2075 |
 
 Le script refuse aussi :
 
@@ -84,9 +82,8 @@ Le script refuse aussi :
 Lancement iOS **gratuit** : aucun achat ni abonnement sur iOS, aucune publicité, pas de connexion Google sur iOS (compte TITAN seul),
 pas de HealthKit, pas de Health Connect sur iOS. E5 : l'iPhone compte les pas avec son podomètre (Core Motion, rien ne quitte le téléphone),
 mais les fiches n'en font pas un argument (le contrôle refuse toujours « compteur de pas » dans une fiche App Store). Les fiches
-Play (EN, DE) ne parlent pas non plus des pas ni des offres : elles traduisent la fiche française telle quelle. « Gratuit » reste vrai
-sur Play même si les offres TITAN+ existent (facultatives, Play affiche « Achats intégrés ») ; « sans publicité » n'y figure plus :
-la version 2.0.0 est construite avec `ads=live`.
+Play ne parlent pas non plus des pas. Elles nomment l'abonnement facultatif TITAN+, jamais un prix, et ne disent jamais « sans publicité » :
+la version publiée est construite avec `ads=live`.
 
 ## À vérifier avant de soumettre
 
