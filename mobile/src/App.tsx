@@ -22,6 +22,7 @@ import { BillingRecovery } from "./data/BillingRecovery";
 import { persister, PERSIST_BUSTER, queryClient, shouldPersist } from "./data/queryClient";
 import { ModelesSync } from "./data/modeles";
 import { TracesSync } from "./data/traces";
+import { CarteSync } from "./data/carte";
 import { SyncManager } from "./data/SyncManager";
 import "./lib/network";
 import "./lib/prefsLocal";
@@ -71,6 +72,7 @@ export default function App() {
                 <SyncManager />
                 <ModelesSync />
                 <TracesSync />
+                <CarteSync />
                 <BillingRecovery />
                 <IosAdsClock />
                 <GpsAccountGuard />

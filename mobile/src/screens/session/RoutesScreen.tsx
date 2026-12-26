@@ -26,9 +26,13 @@ import { gpsWebLine } from "../../components/GpsDashboard";
 import { formatNumber, getLocale, getLocaleTag, t } from "../../i18n";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { useCarte } from "../../data/carte";
+import { useProfile } from "../../data/hooks";
 import { errorMessage, isNetworkError } from "../../lib/errors";
 import { shareTextFile } from "../../lib/exportFile";
-import { decodeTrack, projectTrack, toGpx, trimEnds, type Track } from "../../lib/gpsTrack";
+import { suiteDe } from "../../lib/carte";
+import { decodeTrack, projectTrack, toGpx, type EncodedTrack, type Track } from "../../lib/gpsTrack";
+import { aPartager } from "../../lib/partage";
 import { deuxParLigne } from "../../lib/lignes";
 import { isOnline, useOnline } from "../../lib/network";
 import { addPlace, fixedDecimal } from "../../lib/places";
@@ -48,6 +52,7 @@ import { Button as MainButton } from "../../ui/Button";
 import { Chip as Choice, SearchField, Segmented } from "../../ui/Controls";
 import { ListRow, Section, Sport } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
+import { CarteSortie } from "./CarteSortie";
 import { PoiRows, PointsList, usePoints } from "./Points";
 
 const fr = () => getLocale() === "fr";
@@ -520,7 +525,7 @@ function Library({ owner, navigation: nav, route, points: onPoints = false }: Ro
 type Detail = {
   id: string; /** "phone": read from the copy kept here (the server does not have it, or could not be reached: `stale`) */ source: "server" | "phone"; stale: boolean; pending: boolean;
   sport: string; startedAt: string | null; distanceM: number; durationS: number; ascentM: number | null; name: string; nameOnPhone: boolean; origin: Origin; summary: api.RouteSummary | null;
-  nav: NavRoute; track: Track;
+  nav: NavRoute; track: Track; /** N4: the trace as the account holds it (heart rate, laps, pauses); null for a copy kept to be followed. */ doc: EncodedTrack | null;
 };
 /** One route, from the account when it can be read, else from the copy kept on this phone (a route followed offline stays readable). */
 async function loadDetail(owner: string, asked: string): Promise<Detail> {
@@ -530,7 +535,7 @@ async function loadDetail(owner: string, asked: string): Promise<Detail> {
     if (!local) return null;
     const pending = (await pendingLibraryRoutes(owner).catch(() => [])).some((p) => p.clientRouteId === id);
     return { id, source: "phone", stale, pending, sport: local.sport ?? "running", startedAt: null, distanceM: local.distanceM, durationS: 0, ascentM: local.ascentM, name: local.name ?? "", nameOnPhone: false,
-      origin: originOf(local.origin), summary: null, nav: local, track: routeToTrack(local) };
+      origin: originOf(local.origin), summary: null, nav: local, track: routeToTrack(local), doc: null };
   };
   if (!isServerRouteId(id)) {
     const d = await fromPhone(false);
@@ -543,7 +548,7 @@ async function loadDetail(owner: string, asked: string): Promise<Detail> {
     const nav = GpsNav.decode(r.track as NavEncoded, { name: row.name ?? "", sport: r.sport, origin: row.origin });
     if (!nav) throw new Error("BAD_TRACK");
     return { id, source: "server", stale: false, pending: false, sport: r.sport, startedAt: r.startedAt, distanceM: r.distanceM, durationS: r.durationS, ascentM: r.ascentM, name: row.name ?? "", nameOnPhone: row.nameOnPhone,
-      origin: row.origin, summary: r.summary, nav, track: decodeTrack(r.track) };
+      origin: row.origin, summary: r.summary, nav, track: decodeTrack(r.track), doc: r.track };
   } catch (e) {
     const d = await fromPhone(true);
     if (!d) throw e;
@@ -563,6 +568,9 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
   const asked = route.params.id;
   const q = useQuery({ queryKey: [...routeKey(owner), "detail", asked], queryFn: () => loadDetail(owner, asked) });
   const d = q.data;
+  // N4: the map of the outing takes the place of the bare trace; closed, or on a trace it cannot read, the screen is the one before.
+  const mapped = useCarte(), elite = useProfile().data?.is_elite === true;
+  const suite = useMemo(() => (mapped && d ? suiteDe(d.doc, d.track) : null), [mapped, d]);
   const [busy, setBusy] = useState(false);
   const [basemap, setBasemap] = useState(false);
   const mounted = useRef(true);
@@ -644,10 +652,11 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
     }
   };
   const share = async () => {
-    const trimmed = trimEnds(d.track);
-    if (!trimmed) return toast({ kind: "warn", title: t("live.routes.tooShort"), message: t("live.routes.tooShortText") });
     setBusy(true);
     try {
+      // N4: the server cuts, the private zones first. Nothing leaves when it cannot answer (lib/partage.ts).
+      const out = await aPartager(owner, onServer ? d.id : null, d.track), trimmed = out.track;
+      if (!trimmed) return toast(out.raison === "court" ? { kind: "warn", title: t("live.routes.tooShort"), message: t("live.routes.tooShortText") } : { kind: "warn", title: t("live.routes.shareFailed"), message: t(`carte.partage.${out.raison}`) });
       await shareTextFile(recorded && day ? `titan-parcours-${day}.gpx` : `titan-parcours-${slug(title)}-partage.gpx`, toGpx(trimmed, `${Sports.label(d.sport)}`, { time: false, ele: false }), "application/gpx+xml");
     } catch (e) {
       toast({ kind: "err", title: t("live.routes.shareFailed"), message: errorMessage(e) });
@@ -751,6 +760,17 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
     [{ text: t("common.cancel"), style: "cancel" }, { text: t("common.delete"), style: "destructive", onPress: remove }],
   );
 
+  // The copy on the phone when there is one (no request), else the account's trace, read once and not kept.
+  const routeOf = async (id: string) => {
+    const local = await loadRouteForFollow(owner, id);
+    if (local) return local;
+    const r = await api.routeGetV2(owner, id);
+    return GpsNav.decode(r.track as NavEncoded, { sport: r.sport, origin: "recorded" });
+  };
+  /** N4: the trace of another outing of the account, with its times; null when it is gone. */
+  const traceOf = (id: string) => api.routeGetV2(owner, id).then((r) => r.track, (e) => { if (/ROUTE_NOT_FOUND/.test(String((e as Error)?.message))) return null; throw e; });
+  const planned = async () => (await library()).routes.filter((r) => r.origin !== "recorded" && r.id !== d.id).slice(0, 60).map((r) => ({ id: r.id, nom: r.title, distanceM: r.distanceM }));
+
   /* ---- The same course, other days ---- */
   const library = () => qc.fetchQuery({ queryKey: libraryKey(owner), queryFn: () => loadLibrary(owner), staleTime: 60_000 });
   const compare = async () => {
@@ -762,13 +782,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
       setOthers(rows.filter((r) => r.id !== d.id));
       const candidates = compareCandidates(metaOf(d), rows);
       setCmp({ state: "running", done: 0, total: candidates.length });
-      const result = await compareOnCourse({ meta: metaOf(d), route: d.nav }, candidates, async (id) => {
-        // The copy on the phone when there is one (no request), else the account's trace, read once and not kept.
-        const local = await loadRouteForFollow(owner, id);
-        if (local) return local;
-        const r = await api.routeGetV2(owner, id);
-        return GpsNav.decode(r.track as NavEncoded, { sport: r.sport, origin: "recorded" });
-      }, { onProgress: (done, total) => { if (mounted.current) setCmp({ state: "running", done, total }); }, shouldStop: () => stop.current || !mounted.current });
+      const result = await compareOnCourse({ meta: metaOf(d), route: d.nav }, candidates, routeOf, { onProgress: (done, total) => { if (mounted.current) setCmp({ state: "running", done, total }); }, shouldStop: () => stop.current || !mounted.current });
       if (mounted.current) setCmp({ state: "done", result });
     } catch {
       if (mounted.current) setCmp({ state: "failed" });
@@ -835,8 +849,14 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
           : !onServer ? <T variant="small" tone="warn" testID="route-phone-only">{t("live.routes.phoneOnlyDetail")}</T> : null}
         {!onServer && !d.pending ? <Button small kind="secondary" icon="check" label={t("live.routes.saveToLibrary")} loading={busy} onPress={addPhoneRoute} testID="route-add" /> : null}
       </View>
-      <RouteMap track={d.track} basemap={basemap} accessibilityLabel={t("live.routes.trackOf", { distance: km(d.distanceM) })} />
-      <Card style={{ gap: 6 }}>
+      {suite ? (
+        <CarteSortie
+          key={d.id} owner={owner} suite={suite} sport={d.sport} id={onServer ? d.id : null} quand={d.startedAt ? Date.parse(d.startedAt) : null} distanceM={d.distanceM} dureeS={d.durationS} ascentM={d.ascentM} abonne={elite}
+          lireTrace={traceOf} itineraires={planned} itineraire={(id) => routeOf(id).then((r) => r?.segs ?? null)} onPlus={() => navigation.navigate("TitanPlus")} onZones={() => navigation.navigate("PrivateZones")}
+        />
+      ) : <RouteMap track={d.track} basemap={basemap} accessibilityLabel={t("live.routes.trackOf", { distance: km(d.distanceM) })} />}
+      {suite && recorded && !(Number(d.summary?.movingS) > 0) ? null : <Card style={{ gap: 6 }}>
+        {suite ? null : <>
         <View style={{ flexDirection: "row", gap: space.s4 }}>
           <View style={{ flex: 1 }}><T variant="h2">{km(d.distanceM)}</T><T variant="small" tone="faint">{t("live.routes.figDistance")}</T></View>
           {recorded
@@ -848,7 +868,9 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
             <View style={{ flex: 1 }}><T variant="h3">{d.durationS > 30 && d.distanceM > 50 ? speedText(d.sport, d.distanceM, d.durationS) : "–"}</T><T variant="small" tone="faint">{Sports.paceMode(d.sport) === "pace" ? t("live.routes.avgPace") : t("live.routes.avgSpeed")}</T></View>
             <View style={{ flex: 1 }}><T variant="h3">{d.ascentM === null ? "–" : `${int(d.ascentM)} m`}</T><T variant="small" tone="faint">{d.ascentM === null ? t("live.routes.ascentUnreliable") : t("live.routes.figAscent")}</T></View>
           </View>
-        ) : <T variant="small" tone="faint">{d.origin === "planned" ? t("live.routes.noChronoPlanned") : t("live.routes.noChronoImported")}</T>}
+        ) : null}
+        </>}
+        {recorded ? null : <T variant="small" tone="faint">{d.origin === "planned" ? t("live.routes.noChronoPlanned") : t("live.routes.noChronoImported")}</T>}
         {recorded && Number(d.summary?.movingS) > 0 ? (
           <T variant="small" tone="muted" testID="route-summary">
             {t("live.routes.moving", { time: GpsSession.chrono(Number(d.summary!.movingS)) })}
@@ -856,7 +878,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
             {Number.isFinite(Number(d.summary!.stoppedS)) && d.summary!.stoppedS !== undefined ? `\n${t("live.routes.stopped", { time: GpsSession.chrono(Number(d.summary!.stoppedS)) })}` : ""}
           </T>
         ) : null}
-      </Card>
+      </Card>}
 
       <Button icon="play" label={t("live.routes.follow")} disabled={busy} onPress={() => setFollowSport(GpsEngine.isGpsSport(d.sport) ? d.sport : null)} testID="route-follow" />
       <T variant="small" tone="faint">{t("live.routes.followNote")}</T>
@@ -871,8 +893,8 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
 
       <Button kind="secondary" icon="route" label={t("live.routes.exportGpx")} loading={busy} onPress={exportGpx} testID="route-export" />
       <Button kind="secondary" icon="share" label={t("live.routes.shareTrimmed")} disabled={busy} onPress={share} testID="route-share" />
-      <T variant="small" tone="faint">{t("live.routes.shareNote")}</T>
-      {tilesConfigured() ? (
+      <T variant="small" tone="faint">{t(mapped ? "live.routes.shareNoteZones" : "live.routes.shareNote")}</T>
+      {tilesConfigured() && !suite ? (
         <ToggleRow
           label={t("live.routes.basemap")}
           hint={t("live.routes.basemapHint", { provider: TILES_ATTRIBUTION })}
@@ -977,7 +999,7 @@ export function RouteDetailScreen({ navigation, route }: NativeStackScreenProps<
       </View>
 
       <Button kind="ghost" label={t("live.routes.delete")} disabled={busy} onPress={confirmRemove} testID="route-delete" />
-      <T variant="small" tone="faint">{t("live.routes.privacy")}</T>
+      {suite ? null : <T variant="small" tone="faint">{t("live.routes.privacy")}</T>}
 
       <Sheet visible={renaming !== null} onClose={() => { if (!busy) setRenaming(null); }} title={t("live.routes.renameTitle")}>
         <Field label={t("live.routes.renameLabel")} value={renaming ?? ""} onChangeText={(v) => { setRenaming(v); setRenameError(null); }} maxLength={80} autoFocus error={renameError} testID="rename-field" />

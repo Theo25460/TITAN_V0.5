@@ -123,6 +123,8 @@ export type RootParams = {
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;
+  /** N4: the list, or one zone to edit; « nouvelle » opens an empty form. */
+  PrivateZones: { zone?: string } | undefined;
   /** The reminders of this phone; what is received is in Inbox. */
   Notifications: undefined;
   Sports: undefined;

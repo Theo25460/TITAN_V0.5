@@ -6,7 +6,7 @@ import { communityPlace } from "../lib/communityPlace";
 type Nav = { navigate: (...args: any[]) => void };
 
 /** The anchors of the website's Réglages that are screens of their own here. */
-const SETTINGS: Record<string, string> = { sports: "Sports", sources: "Sources", confidentialite: "Privacy", compte: "Account" };
+const SETTINGS: Record<string, string> = { sports: "Sports", sources: "Sources", confidentialite: "Privacy", "zones-privees": "PrivateZones", compte: "Account" };
 
 export function navigateHref(navigation: Nav, href: string) {
   const [pathname, fragment] = href.split("#", 2);

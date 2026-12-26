@@ -84,6 +84,8 @@ const mockShare = jest.fn(async (..._a: unknown[]) => undefined);
 jest.mock("../src/data/api", () => ({
   routesLibrary: (...a: unknown[]) => mockApi.routesLibrary(...a), routeGetV2: (...a: unknown[]) => mockApi.routeGetV2(...a), routeDelete: (...a: unknown[]) => mockApi.routeDelete(...a),
   routeSaveV2: (...a: unknown[]) => mockApi.routeSaveV2(...a), routeRename: (...a: unknown[]) => mockApi.routeRename(...a),
+  // N4: this server does not have the function yet, the phone cuts the shared trace itself.
+  routeShared: async () => null,
 }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "o1", useAuth: () => ({ owner: "o1" }) }));
 jest.mock("../src/lib/exportFile", () => ({ shareTextFile: (...a: unknown[]) => mockShare(...a) }));

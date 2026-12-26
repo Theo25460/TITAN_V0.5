@@ -1,9 +1,10 @@
 /* « Partager » (before V2): the route of a session as a shape for its story card. The track comes from the phone's route outbox
-   (a route just recorded may not be on the server yet) or from the account's own route library; its first and last 300 m are
-   removed (no card when the route is too short to hide both ends, as for a shared GPX), and only planar offsets in metres from the
-   south-west corner leave this module: no coordinate reaches the card, nothing is drawn under it, no map server is contacted. */
+   (a route just recorded may not be on the server yet) or from the account's own route library; what may leave is decided by
+   lib/partage.ts, as for a shared GPX (the private zones and the first and last 300 m are gone, no card when nothing can hide them), and only
+   planar offsets in metres from the south-west corner leave this module: no coordinate reaches the card, no map server is contacted. */
 import * as api from "../data/api";
-import { decodeTrack, trimEnds, type Track } from "./gpsTrack";
+import { decodeTrack, type EncodedTrack, type Track } from "./gpsTrack";
+import { aPartager } from "./partage";
 import { pendingLinks, pendingRoutes } from "./routeSync";
 
 /** A trimmed track → planar offsets in metres (x east, y north) from the south-west corner of its bounding box. */
@@ -19,21 +20,21 @@ export function toPlanar(track: Track): { segs: number[][][] } | null {
 /** The track of a session: from the phone's route outbox (`routeId`: a session still waiting to be sent), else from the account. */
 export const sessionTrack = async (owner: string, eventId: string | null | undefined, routeId?: string): Promise<Track | null> => (await sessionRoute(owner, eventId, routeId))?.track ?? null;
 
-/** Le même tracé avec son parcours, quand le compte l'a déjà : la fiche l'ouvre d'un toucher. */
-export async function sessionRoute(owner: string, eventId: string | null | undefined, routeId?: string): Promise<{ id: string | null; track: Track } | null> {
+/** Le même tracé avec son parcours, quand le compte l'a déjà : la fiche l'ouvre d'un toucher. `doc` : la trace telle que gardée (N4). */
+export async function sessionRoute(owner: string, eventId: string | null | undefined, routeId?: string): Promise<{ id: string | null; track: Track; doc: EncodedTrack } | null> {
   if (!owner || !eventId) return null;
   const waiting = routeId ?? (await pendingLinks(owner).catch(() => [])).find((l) => l.eventId === eventId)?.clientRouteId;
   if (waiting) {
     const pending = (await pendingRoutes(owner).catch(() => [])).find((r) => r.clientRouteId === waiting);
-    if (pending) return { id: null, track: decodeTrack(pending.track) };
+    if (pending) return { id: null, track: decodeTrack(pending.track), doc: pending.track };
   }
   const meta = await api.routeForEvent(owner, eventId).catch(() => null);
   const full = meta?.id ? await api.routeGet(owner, meta.id).catch(() => null) : null;
-  return meta?.id && full?.track ? { id: meta.id, track: decodeTrack(full.track) } : null;
+  return meta?.id && full?.track ? { id: meta.id, track: decodeTrack(full.track), doc: full.track } : null;
 }
 
 export async function storyRoute(owner: string, eventId: string | null | undefined): Promise<{ segs: number[][][] } | null> {
-  const track = await sessionTrack(owner, eventId);
-  const trimmed = track ? trimEnds(track) : null;
-  return trimmed ? toPlanar(trimmed) : null;
+  const found = await sessionRoute(owner, eventId);
+  const shared = found ? (await aPartager(owner, found.id, found.track)).track : null;
+  return shared ? toPlanar(shared) : null;
 }

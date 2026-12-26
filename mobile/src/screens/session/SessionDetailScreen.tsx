@@ -30,6 +30,8 @@ import { jourLong } from "../../lib/progresPhrases";
 import { ecrireMarque, gainDit, nomMarque, recordsSeance } from "../../lib/recordPhrases";
 import { modeleDe, nomPartie, nomSeance } from "../../lib/structure";
 import { resultXp } from "../../lib/result";
+import { CarteApercu, useSuite } from "../../components/CarteApercu";
+import { useCarte } from "../../data/carte";
 import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
@@ -116,6 +118,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
   const eventId = log.client_event_id ?? null;
   const trace = useQuery({ queryKey: [...routeKey(owner), "event", eventId], queryFn: () => sessionRoute(owner, eventId), enabled: !!eventId, staleTime: 60_000 });
   const track = trace.data?.track ?? null, parcours = trace.data?.id ?? null;
+  const suite = useSuite(useCarte(), trace.data), hautTrace = Math.max(insets.top + 160, Math.min(270, Math.round(height * 0.32))), ouvrir = parcours ? () => navigation.navigate("Route", { id: parcours }) : undefined;
   // Une séance qui annonce une trace lui garde sa place pendant la lecture.
   const dessine = !!track || (trace.isLoading && Boolean(d.gpxStats || (d as { gps?: unknown }).gps));
 
@@ -170,9 +173,9 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
       {partageable ? <View style={rond}><IconButton icon="share" label={t("session.detail.share")} onPress={partager} testID="detail-share" /></View> : null}
       <View style={rond}><IconButton icon="more" label={t("progres.menu")} onPress={() => setFeuille("menu")} testID="detail-menu" /></View>
     </>}>
-      {dessine ? (
-        <Tap testID="detail-trace" onPress={parcours ? () => navigation.navigate("Route", { id: parcours }) : undefined} disabled={!parcours} accessibilityLabel={parcours ? t("progres.fiche.voirParcours") : t("entry.result.route")} style={{ alignItems: "stretch" }}>
-          <RouteTrace track={track} height={Math.max(insets.top + 160, Math.min(270, Math.round(height * 0.32)))} top={insets.top + 48} />
+      {suite ? <CarteApercu suite={suite} height={hautTrace} top={insets.top + 48} onOuvrir={ouvrir} /> : dessine ? (
+        <Tap testID="detail-trace" onPress={ouvrir} disabled={!parcours} accessibilityLabel={parcours ? t("progres.fiche.voirParcours") : t("entry.result.route")} style={{ alignItems: "stretch" }}>
+          <RouteTrace track={track} height={hautTrace} top={insets.top + 48} />
         </Tap>
       ) : null}
       <View style={styles.colonne}>
