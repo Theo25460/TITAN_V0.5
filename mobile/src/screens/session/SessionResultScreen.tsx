@@ -16,14 +16,16 @@ import { sessionStory } from "../../core/shareStory";
 import type { TrainingLog } from "../../core/types";
 import { momentShare } from "../../data/api";
 import { useAuth, useOwner } from "../../data/auth";
+import { dit } from "../../core/atlas";
+import { useAtlasBilan, useAtlasOuvert } from "../../data/atlas";
 import { useAdventure, useAdventureAction, useLogs, usePrefs, useProfile } from "../../data/hooks";
+import { dedans, ideeAtlas } from "../atlas/jeu";
 import { useLiveSettlement } from "../../data/live";
 import { useQueue } from "../../data/queue";
 import { useReceipt } from "../../data/receipts";
 import { t } from "../../i18n";
 import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
-import type { Track } from "../../lib/gpsTrack";
 import { haptic } from "../../lib/haptics";
 import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
@@ -31,7 +33,9 @@ import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, isOld, ownMeasures, resultBeacon, resultMeasures, resultSentence, resultXp, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
-import { sessionTrack } from "../../lib/storyRoute";
+import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
+import { useCarte } from "../../data/carte";
+import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
@@ -70,7 +74,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const [celebrating, setCelebrating] = useState<{ beacon: Beacon; leaves: boolean } | null>(null);
   /** The beacon this session lights: the call the website and the World screen make, started by itself. The server keeps the last word. */
   const [claim, setClaim] = useState<{ step: BeaconStep; state: "sending" | "lit" | "failed" } | null>(null);
-  const [track, setTrack] = useState<Track | null | "none">(null);
+  const [track, setTrack] = useState<Trace | null | "none">(null);
+  const suite = useSuite(useCarte(), track === "none" ? null : track);
 
   const queued = queue.owner === owner ? queue.items.find((i) => i.payload.details.client_event_id === eventId) : undefined;
   const payload = queued?.payload ?? (stored?.owner === owner && stored.payload.details.client_event_id === eventId ? stored.payload : undefined);
@@ -102,13 +107,14 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   useEffect(() => {
     if (!traced) return;
     let alive = true;
-    void sessionTrack(owner, eventId, routeId).then((found) => { if (alive) setTrack((now) => found ?? (now && now !== "none" ? now : "none")); });
+    void sessionRoute(owner, eventId, routeId).then((found) => { if (alive) setTrack((now) => found ?? (now && now !== "none" ? now : "none")); });
     return () => { alive = false; };
     // Once per session: the queue empties itself while this screen is open, the route it held is already drawn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [traced, owner, eventId]);
 
   const measures = useMemo(() => (log ? [...resultMeasures(log), ...ownMeasures(log)] : []), [log]);
+  const atlas = useAtlasOuvert(), bilan = useAtlasBilan(atlas && status === "confirmed", log, logs);
   const records = useMemo(() => (log && status === "confirmed" ? sessionRecords(logs, log) : []), [logs, log, status]);
   const sentence = useMemo(() => (log && status !== "error" ? resultSentence(log, { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }) : null), [log, logs, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
 
@@ -142,7 +148,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   /** The server has not yet said what this session does to a beacon it could light. */
   const answered = claim ? claim.state !== "sending" : !!step || !snapshot || (status === "confirmed" && (fresh || adventureQuery.isError));
   const waiting = useRef(false), linking = useRef(false);
-  waiting.current = online && status !== "error" && !old && !held && !answered && (!!claim || beaconNear(snapshot, owner));
+  waiting.current = !atlas && online && status !== "error" && !old && !held && !answered && (!!claim || beaconNear(snapshot, owner));
   const lit = useRef<Beacon | null>(null);
   lit.current = claim?.state === "lit" ? { world: claim.step.world, number: claim.step.number } : null;
   const celebrated = useRef(false);
@@ -219,7 +225,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
 
   /** The beacon is celebrated once: by « Terminer », or before it by « Voir ». */
   function celebrate(leaves: boolean): boolean {
-    if (!lit.current || (leaves && celebrated.current)) return false;
+    if (atlas || !lit.current || (leaves && celebrated.current)) return false;
     celebrated.current = true;
     setCelebrating({ beacon: lit.current, leaves });
     return true;
@@ -231,6 +237,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const xp = status === "error" ? null : resultXp({ log, status, online, visitor: isDiscovery, receipt });
   const drawn = traced && track !== "none" && !(isDiscovery && height < 700);
   const beacon = claim ? { title: claim.state === "lit" ? t("entry.result.lit", { number: claim.step.number }) : claim.step.title, note: claim.state === "lit" ? t("entry.result.see") : claim.state === "failed" ? t("entry.result.toLight") : claim.step.note } : step?.ready ? { title: step.title, note: t("entry.result.toLight") } : step;
+  // The Atlas is open (N5): what this session gives it takes the place of the beacon, which still lights, in silence.
+  const elan = !bilan ? null : { title: dit("bilan.gain", { n: bilan.n }), note: bilan.quoi ? dit("bilan.quoi", { quoi: dedans(ideeAtlas(bilan.quoi)) }) : dit("bilan.voir") };
   const seeBeacon = claim?.state === "lit" ? () => { celebrate(false); } : (claim?.state === "failed" || (step?.ready && !claim)) ? () => navigation.navigate("World", { id: (claim?.step ?? step!).world }) : undefined;
   const deferred = Boolean((queued as { deferred?: boolean } | undefined)?.deferred);
   const correctable = !!queued && SyncState.replaceable(queued);
@@ -242,7 +250,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
     <SpaceProvider space="seance">
       <View style={styles.root} testID="result">
         <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
-          {drawn ? <View><RouteTrace track={track} height={top} top={insets.top} /><View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
+          {drawn ? <View>{suite ? <CarteApercu suite={suite} height={top} top={insets.top} /> : <RouteTrace track={track?.track ?? null} height={top} top={insets.top} />}<View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
           <View style={styles.column}>
             {drawn ? null : <View style={[styles.head, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed />{share}</View>}
             <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>
@@ -271,8 +279,9 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
               </View>
             ) : (
               <View style={{ marginTop: 10 }} accessibilityLiveRegion="polite">
-                {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={!beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
-                {beacon ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
+                {xp ? <ListRow visual={<Icon name="ascent" size={24} color={colors.tx} />} title={xp.title} note={xp.note || undefined} last={atlas ? !elan : !beacon} onPress={status === "pending" ? () => navigation.navigate("Pending") : undefined} testID="result-xp" /> : null}
+                {atlas ? elan ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={elan.title} note={elan.note} last onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} testID="result-atlas" /> : null
+                  : beacon ? <ListRow visual={<Icon name="compass" size={24} color={colors.tx} />} title={beacon.title} note={beacon.note} last onPress={seeBeacon} testID="result-beacon" /> : null}
               </View>
             )}
             {isDiscovery || historical ? null : <CoachQuestion owner={owner} id={receipt?.log_id ?? log.id} sport={log.sport} date={log.date} ready={status === "confirmed"} sending={linking} />}

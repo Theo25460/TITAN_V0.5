@@ -103,6 +103,11 @@ export type RootParams = {
   Sentiers: undefined;
   /** The notebook of the adventure. `sheet`: a link that names one of its collections. */
   Carnet: { sheet?: "badges" | "season" } | undefined;
+  /** The Atlas (N5): who carries it, what is carried, what has been lived, the five sheets. */
+  AtlasPersonnage: undefined;
+  AtlasSac: undefined;
+  AtlasHistoire: undefined;
+  AtlasMonde: undefined;
   /** The optional stories of a world; without `id`, the world of the map. `focus`: the part a link names. */
   Rencontres: { id?: string; focus?: "retour" | "indices" | "chroniques" } | undefined;
   Atelier: undefined;
@@ -125,6 +130,8 @@ export type RootParams = {
   Language: undefined;
   WeekGoal: undefined;
   Privacy: undefined;
+  /** N4: the list, or one zone to edit; « nouvelle » opens an empty form. */
+  PrivateZones: { zone?: string } | undefined;
   /** The reminders of this phone; what is received is in Inbox. */
   Notifications: undefined;
   Sports: undefined;

@@ -26,7 +26,8 @@ type Appel = { ou: string; cles: string[]; composee: string; donnes: Set<string>
     variable, que TypeScript ne sait pas énumérer ici. Un raccourci du fichier, « T = (cle, v) => t(`progres.${cle}`, v) », se lit comme t(). */
 function appels(fichier: string): Appel[] {
   const code = readFileSync(fichier, "utf8"), liste: Appel[] = [];
-  if (!/from "(\.\.?\/)+i18n"/.test(code)) return liste;
+  const atlas = /import \{[^}]*\bdit\b[^}]*\} from "(\.\.?\/)+core\/atlas"/.test(code); // N5 : dit() est le t() de l'Atlas, partagé par ses écrans
+  if (!atlas && !/from "(\.\.?\/)+i18n"/.test(code)) return liste;
   const source = ts.createSourceFile(fichier, code, ts.ScriptTarget.Latest, true, fichier.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   const nu = (e: ts.Expression): ts.Expression => (ts.isParenthesizedExpression(e) || ts.isAsExpression(e) ? nu(e.expression) : e);
   const debut = (e: ts.Expression) => (ts.isTemplateExpression(e) ? e.head.text : "");
@@ -50,7 +51,7 @@ function appels(fichier: string): Appel[] {
     }
     return s;
   };
-  const raccourcis = new Map([["t", ""], ["rich", ""]]), corps = new Set<ts.Node>();
+  const raccourcis = new Map([["t", ""], ["rich", ""], ...(atlas ? [["dit", "atlas."] as const] : [])]), corps = new Set<ts.Node>();
   const chercher = (n: ts.Node) => {
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isObjectLiteralExpression(n.initializer)) objets.set(n.name.text, n.initializer);
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer && ts.isArrowFunction(n.initializer) && !ts.isBlock(n.initializer.body)) {
@@ -78,6 +79,7 @@ function appels(fichier: string): Appel[] {
 /** Les appels que la lecture du code ne sait pas finir : une clé composée dont le début en désigne d'autres, à mots, que l'appel ne peut pas
     choisir, ou des mots rendus par une fonction. Chaque ligne dit pourquoi l'appel est juste ; une ligne qui ne sert plus fait échouer l'essai. */
 const A_PART: Record<string, string> = {
+  "core/atlas.ts atlas.": "dit() elle-même : ses appels sont lus dans chaque écran de l'Atlas, plus haut",
   "lib/progresPhrases.ts progres.": "toutes ces phrases sont écrites, accolades cherchées, par progres.test.ts et statistiques.test.tsx",
   "lib/laboratoirePhrases.ts laboratoire.": "toutes ces phrases sont écrites, accolades cherchées, par laboratoirePhrases.test.ts",
   "screens/planning/ProgrammeScreen.tsx programme.semaineDetail": "intervalle() rend « du » et « au »",
@@ -89,6 +91,7 @@ const A_PART: Record<string, string> = {
   "screens/adventure/Mission.tsx adventure.next.": "« rhythm » ou « journal »",
   "screens/adventure/sheets.tsx adventure.worlds.": "« encours » a son propre appel, sur la même ligne",
   "screens/adventure/sheets.tsx adventure.week.kind.": "les sortes de quêtes du serveur",
+  "screens/atlas/Plein.tsx atlas.duel.": "« franchi », « reconnu » ou « rate », et le nom d'une jauge",
   "screens/community/Challenges.tsx community.new.": "« ensemble », « face » ou « lien »",
   "screens/community/NewChallengeSheet.tsx community.new.": "« ensemble », « face » ou « lien »",
   "screens/community/CoachJoin.tsx coach.accepter.": "les deux choix de partage, et leur détail",

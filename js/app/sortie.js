@@ -647,9 +647,20 @@
         <p class="asc-small asc-muted">${saved ? "" : d.ok ? `La séance enregistrée porte les totaux (${d.unit === "km" ? `${esc(S().km(a.distanceM))} km, ` : ""}${esc(E().clock(a.effortS))} d’effort${a.autoPause ? ", le temps en mouvement" : ", arrêts détectés compris"}) et jamais ta trace. ${canKeepTrace() && a.points >= 2 ? "Si tu la gardes, la trace rejoint Mes parcours, ta bibliothèque privée : jamais partagée, supprimable quand tu veux. Sinon elle reste sur cet appareil. " : "La trace reste sur cet appareil. "}L’XP est décidée par le serveur. ` : `${esc(d.error)} `}Le GPX exporté est complet, avec heures et altitudes : c’est ta trace privée, à ne partager que si tu le veux.</p>
       </div>
     </section>`;
-    if (a.points >= 2) { map = MAP().create(root.querySelector("[data-map]"), { interactive: false, tiles: false }); map.set({ segs: rec.track.segs, route: rec.follow ? rec.follow.route : null, pos: null, places: [] }); }
+    if (a.points >= 2) { map = MAP().create(root.querySelector("[data-map]"), { interactive: false, tiles: false }); map.set({ segs: rec.track.segs, route: rec.follow ? rec.follow.route : null, pos: null, places: [] }); void carteDuBilan(); }
     paintBilanStatus();
     paintExpedition();
+  }
+  /** N4 : la carte colorée de la sortie, à la place du tracé nu. Drapeau fermé, ou carte impossible : le tracé reste. */
+  async function carteDuBilan() {
+    const T = window.TitanRoutes, boite = root.querySelector("[data-map]"), mien = rec;
+    if (!boite || !T?.carteOuverte?.()) return;
+    const doc = await T.documentDe({ segs: rec.track.segs, sport: rec.sport, startedAt: rec.startedAt, stretches: rec.stretches });
+    const plan = doc && boite.isConnected ? await T.apercu(boite, doc, { sport: mien.sport, nom: "Tracé de ta sortie" }) : null;
+    if (!plan) return;
+    if (!boite.isConnected || rec !== mien && !rec) return plan.detruire();
+    const avant = map;
+    avant?.destroy(); map = { destroy: () => plan.detruire(), refresh() {}, fit() {}, option() {}, set() {} };
   }
   const canKeepTrace = () => !isGuest() && typeof window.TitanRoutes?.saveRecorded === "function" && window.TitanRoutes.gpsEnabled?.() !== false;
   function paintBilanStatus() {

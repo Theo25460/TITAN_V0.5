@@ -84,6 +84,8 @@ const mockShare = jest.fn(async (..._a: unknown[]) => undefined);
 jest.mock("../src/data/api", () => ({
   routesLibrary: (...a: unknown[]) => mockApi.routesLibrary(...a), routeGetV2: (...a: unknown[]) => mockApi.routeGetV2(...a), routeDelete: (...a: unknown[]) => mockApi.routeDelete(...a),
   routeSaveV2: (...a: unknown[]) => mockApi.routeSaveV2(...a), routeRename: (...a: unknown[]) => mockApi.routeRename(...a),
+  // N4: this server does not have the function yet, the phone cuts the shared trace itself.
+  routeShared: async () => null,
 }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "o1", useAuth: () => ({ owner: "o1" }) }));
 jest.mock("../src/lib/exportFile", () => ({ shareTextFile: (...a: unknown[]) => mockShare(...a) }));
@@ -97,7 +99,7 @@ const { DialogHost } = require("../src/components/Dialog");
 const { encodeTrack } = require("../src/lib/gpsTrack");
 /* eslint-enable @typescript-eslint/no-require-imports */
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
-const nav = { navigate: jest.fn(), goBack: jest.fn() };
+const nav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn() };
 const wrap = (ui: React.ReactElement) => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } })}><SafeAreaProvider initialMetrics={metrics}><ToastProvider>{ui}</ToastProvider></SafeAreaProvider></QueryClientProvider>);
 const meta = { id: "r-1", sport: "running", startedAt: new Date(T0).toISOString(), distanceM: 5300, durationS: 1800, ascentM: 42, points: 60, name: null, origin: "recorded", summary: null };
 const library = (routes: unknown[], legacy = false) => ({ routes, legacy });

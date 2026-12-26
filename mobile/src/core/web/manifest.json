@@ -1,9 +1,9 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "2a9c4a22c6585134b7d057468f5f84a6345d8a08",
+  "sha": "36d1440abf2d5faf03b22a6b19fc2768b359f24b",
   "files": {
     "format.js": "138bab6e17884b8c11875f10c4f3cfb54356474f027df61f50660766158bc9fd",
-    "training-store.js": "f8cbf728cf9f6182ac03987a594618b0e6ee7b3d3105741da885cded94abee8b",
+    "training-store.js": "01ab1e08310143632f39c190c5243861c7bdf7fbed597977a3ca8c22358ca97a",
     "effort.js": "8e11c4dece0b44299faf1f70fd1ee1a5225d764673cfda816a07d4d57551b756",
     "sports-catalog.js": "6e96795b3face2c78353c804aec29050e07a5aec6cb9671ae176547f03bab290",
     "sports.js": "0e2fa42511aaf87d87659e5e3e2851ecb5b21bc89ef6ffa04a2d209c0cd27499",
@@ -65,6 +65,7 @@
     "discipline-analysis.js": "5ed0fbd929b8fb4c398faa0932a7809bac68c5947984abf40c17fdef4d3e156e",
     "gps-engine.js": "828fa0c7effb057260a43336541f6010051b45536b6ca2f61c6313732a9679b3",
     "gps-nav.js": "3bef75f3a73c422549d736678bfbdb2a60a09dec5337126ca3cb15fec5a437ec",
+    "carte-sortie.js": "78465ff78ba7d1641baf44657d65050d16a62981ab651c50d884d4cfb51edca7",
     "gps-session.js": "15e2e68ffefc0830a9906dc908291be1720e9433579e2e69ec6ad91bdb087bd1",
     "source-center.js": "a4c5e3c7bb9b3b12d2e3b38001bee84f2c55e089018aa57f8badf45d0d7affc0",
     "pdf.js": "6bb0947ea91841d861fd67aee5763a71c5e672e875ad857421b75d1d9ef65491",
@@ -81,6 +82,9 @@
     "club-match.js": "9803db7fb3a296dfeadb18f28f234f50326f9025d066e03666046a957738b802",
     "share-story.js": "967547b42650282d38a9c7ba0e5319cc1eba683d6aac00b52006e5bee7a3a9ad",
     "aventure-carte.js": "565137dbfa2412779f6930b56a52e5b50660c37ab1bd47ca76d5b946d458eec1",
+    "atlas-moteur.js": "5f3841d1fe0c582dfc46a7fd9f45b0c5e6914e560a110689a8e9e8f6206384dd",
+    "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",
+    "atlas-partie.js": "e09632781fd27bcd8b2a3504cf08c1d957f2b4117edbf99e627450a2babe9bb8",
     "coach-tableau.js": "15f38da43763810411e70489e95b74eb0f783e5d70a4f4726023edfaec9334b8",
     "coach-apres.js": "011cff9342240328d18cc3bc51cbba957a26f8a6e051a69f68b86a898d776635"
   }

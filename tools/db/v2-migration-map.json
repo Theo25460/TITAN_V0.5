@@ -228,6 +228,16 @@
       ]
     },
     {
+      "name": "v2-17",
+      "applied": null,
+      "title": "L'Atlas des passeurs, première région (mission N5)",
+      "requires": "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+      "out": "supabase/release-v2-17",
+      "versions": [
+        "20270105010100"
+      ]
+    },
+    {
       "name": "v2-18",
       "applied": null,
       "title": "Le résumé horaire surveille les achats (mission F1)",
@@ -258,6 +268,16 @@
       ]
     },
     {
+      "name": "v2-21",
+      "applied": null,
+      "title": "Carte des sorties : zones privées, tracé à partager coupé par le serveur, portions suivies (mission N4)",
+      "requires": "v2-20 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, il n'y a pas de zone privée et chaque appareil retire lui-même les 300 m du départ et de l'arrivée, comme avant. Drapeau à créer quand la carte pourra s'ouvrir : screens.carte",
+      "out": "supabase/release-v2-21",
+      "versions": [
+        "20270105150100"
+      ]
+    },
+    {
       "name": "v2-22",
       "applied": null,
       "title": "Le laboratoire de performances suit le compte (mission N7)",
@@ -265,6 +285,22 @@
       "out": "supabase/release-v2-22",
       "versions": [
         "20270105160100"
+      ]
+    },
+    {
+      "name": "v2-23",
+      "applied": null,
+      "title": "Un serveur prêt à grandir : 10 000 comptes (mission F4)",
+      "requires": "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+      "out": "supabase/release-v2-23",
+      "versions": [
+        "20270105170100",
+        "20270105170200",
+        "20270105170300",
+        "20270105170400",
+        "20270105170500",
+        "20270105170600",
+        "20270105170700"
       ]
     }
   ],
@@ -1374,6 +1410,29 @@
       "edit": null
     },
     {
+      "lot": "N5",
+      "bundle": "v2-17",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105010100_atlas.sql",
+        "version": "20270105010100",
+        "package": "supabase/release-v2-17",
+        "present": true,
+        "sha256": "2e3ab6bcf0742d809da5185cfccbbf19d9fc1bc41f56244f78613ca5698c7e73"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed.",
+      "edit": null
+    },
+    {
       "lot": "F1",
       "bundle": "v2-18",
       "old": {
@@ -1443,6 +1502,29 @@
       "edit": null
     },
     {
+      "lot": "N4",
+      "bundle": "v2-21",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105150100_outing_map.sql",
+        "version": "20270105150100",
+        "package": "supabase/release-v2-21",
+        "present": true,
+        "sha256": "bda4bf2190aec45b41cefa7942777ed717c2b74ad88bc072d02db828a63d89bc"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N4: up to five private zones per account, one function that returns a trace already cut (zones, then 300 m at each end, positions only), up to thirty followed stretches and the caller's own routes that pass near one. Two more sections in the account export. The existing routes are only read.",
+      "edit": null
+    },
+    {
       "lot": "N7",
       "bundle": "v2-22",
       "old": {
@@ -1463,6 +1545,167 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N7: two private tables erased with the account, the arrangement of the laboratory (compositions and report with TITAN+ only) and the few numbers taken from a trace, without any position; they follow the trace and lose its heart rate when it does. The weekly sleep given to a coach is read back to the athlete only. No existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170100_relay_erasure.sql",
+        "version": "20270105170100",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "7b517166f50bd4a9b39c32cd1668223001d30928eb50638763a59c66a418c363"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170200_shared_totals.sql",
+        "version": "20270105170200",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "ab51f261f5e2249d73a0132457b4e93f49396bbae10f7b39b574e7a0c3899dbc"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the totals of the world goal, common quest, factions and expeditions count every member (only the first 5,000 before) and are recomputed every 15 minutes above 200 members. Finished seasons are closed by the same task. Same answers, no account in the stored lines.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170300_friend_feed.sql",
+        "version": "20270105170300",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "18ca1b11024bea8e5bb62c04d6e7d6a720b1b270cc353ea74c2d4b271b218b37"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the feed, the bell and the ranking start from the list of friends instead of reading everybody's lines. Same answers.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170400_adventure_once.sql",
+        "version": "20270105170400",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "b290c19b97ff34f7ce24db12e5f0dfb9f3fafcc8ab9480b64155ed8574ddc270"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the adventure counts each proof once instead of four times. Same answers.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170500_risk_resume.sql",
+        "version": "20270105170500",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "a0aab0bed4581801f84e88cee44d4ab0611cbc02a85d016801a78c0681be2a70"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the nightly analysis starts again where it stopped and says how many accounts wait. It changes no account and no reward. Replaces the index training_logs_user_date_idx, covered by training_history_page, with one on the date of recording.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170600_receipts_rule.sql",
+        "version": "20270105170600",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "3946924ca894e610c7eb1cda7cf5ce3abacb66370b50a81941399ac48b722d97"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: the rule that lightens the receipts older than ninety days, delivered SWITCHED OFF. No receipt changes; no task is scheduled. Switching it on needs the written consent of the owner.",
+      "edit": null
+    },
+    {
+      "lot": "F4",
+      "bundle": "v2-23",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105170700_capacity_gauge.sql",
+        "version": "20270105170700",
+        "package": "supabase/release-v2-23",
+        "present": true,
+        "sha256": "d1ed66acec8c5810916a6435f3ed8e1ffae0f4f89c09eb1db182337e6465685a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only.",
       "edit": null
     }
   ]

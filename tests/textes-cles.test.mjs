@@ -4,8 +4,11 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+const { TEXTES } = require("../js/textes/fr.js");
+// N5 : les textes de l'Atlas sont dans leur propre fichier, demandé avec ses écrans.
+TEXTES.atlas = require("../js/textes/atlas.js");
 // Le laboratoire (N7) a son propre fichier, chargé avec lui : ses clés se vérifient comme les autres.
-const TEXTES = { ...require("../js/textes/fr.js").TEXTES, laboratoire: require("../js/textes/laboratoire.js").TEXTES };
+TEXTES.laboratoire = require("../js/textes/laboratoire.js").TEXTES;
 const lire = (cle) => cle.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), TEXTES);
 const FICHIERS = ["js/app", "js/ui"].flatMap((d) => readdirSync(new URL(`../${d}`, import.meta.url)).filter((f) => f.endsWith(".js")).map((f) => `${d}/${f}`));
 

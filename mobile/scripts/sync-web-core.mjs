@@ -76,6 +76,7 @@ export const MODULES = [
   "js/core/discipline-analysis.js",
   "js/core/gps-engine.js",
   "js/core/gps-nav.js",
+  "js/core/carte-sortie.js",
   "js/core/gps-session.js",
   "js/core/source-center.js",
   "js/core/pdf.js",
@@ -92,6 +93,9 @@ export const MODULES = [
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/app/aventure-carte.js",
+  "js/core/atlas-moteur.js",
+  "js/core/atlas-aube.js",
+  "js/core/atlas-partie.js",
   "js/app/coach-tableau.js",
   "js/app/coach-apres.js",
 ];

@@ -9,6 +9,7 @@ import { isOnline } from "../lib/network";
 import { flushRoutes, pendingLinks } from "../lib/routeSync";
 import { flushLibraryRoutes } from "../lib/routeLibrary";
 import * as api from "./api";
+import { atlasApresSeance } from "./atlas";
 import { useOwner } from "./auth";
 import { beforeFirstSend } from "./depart";
 import { HistoryWindow, type Schedule } from "../core";
@@ -192,6 +193,7 @@ export function useCardSettings() {
 /** Invalidate what a confirmed session changes: journal, XP/credits, campaign evidence, social progress. */
 export function invalidateAfterSession(qc: ReturnType<typeof useQueryClient>, owner: string) {
   for (const k of [keys.logs(owner), keys.profile(owner), keys.adventure(owner), keys.atelier(owner), keys.social(owner), keys.journey(owner)]) qc.invalidateQueries({ queryKey: k });
+  atlasApresSeance(owner);
   // Read again when the Aventure tab comes back in front, not now (data/periodicQuests.ts).
   qc.invalidateQueries({ queryKey: ["periodic-quests", owner], refetchType: "none" });
 }

@@ -49,6 +49,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.live.", "titan.live-settle.",
   // N2: session templates and own exercises changed on this phone and not yet on the account (the copy of the account itself is erased).
   "titan.models-pending.",
+  // N5: what was done in the Atlas without a network (the copy of the account itself is erased).
+  "titan.atlas-outbox.",
   // N7: the arrangement of the lab changed on this phone and not yet on the account.
   "titan.lab-pending.",
   // R7: the answer on health data, until the account has received it.

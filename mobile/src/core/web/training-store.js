@@ -311,6 +311,7 @@
     "titan_library_v1:", // N2 : les modèles et les exercices pas encore reçus par le compte
     "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
   const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
+  const ATLAS = "titan_atlas_v1:"; // N5 : la partie sans compte, ou les actions que le compte n'a pas encore reçues
   const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", LABO = "titan_labo_v1:", ASIDE = "titan_pending_training_logs_v1_aside_";
   /** Les clés à ne pas prendre pour des copies : celles de tous les comptes, ou d'un seul (`only`). */
   function deviceOnlyKeys(keys, read, only) {
@@ -319,6 +320,7 @@
     const found = new Set();
     for (const key of keys) {
       if (key.startsWith(ASIDE) || under(key, DEVICE_ONLY) || under(key, GUEST_ONLY)?.startsWith("guest_")) found.add(key);
+      else if (under(key, [ATLAS])) { if (under(key, [ATLAS])?.startsWith("guest_") || json(key)?.file?.length) found.add(key); }
       else if (under(key, [PLACES])) { const points = json(key); if (Array.isArray(points) && points.some((p) => p?.dirty)) found.add(key); }
       else if (under(key, [LABO])) { if (json(key)?.attend === true) found.add(key); } // N7 : reçu par le compte, ce n'est plus qu'une copie
       else if (under(key, [ROUTES])) {
@@ -372,7 +374,7 @@
     }
     // R6 (F5) : ce que titanSafeClearCache garde parce qu'il n'existe qu'ici part avec le compte.
     try {
-      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, PLACES, ROUTES, LABO].map((start) => start + ownerId);
+      const mine = [...DEVICE_ONLY, ...GUEST_ONLY, ATLAS, PLACES, ROUTES, LABO].map((start) => start + ownerId);
       for (const key of Object.keys(localStorage)) {
         if (mine.includes(key) || key.startsWith(`${ROUTES}${ownerId}:`)) localStorage.removeItem(key);
         else if (key.startsWith(ASIDE)) {

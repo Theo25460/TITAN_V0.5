@@ -15,7 +15,7 @@ if (process.env.TITAN_PREVIEW === "1") {
     "src/lib/gpsNative": "preview/mocks/gpsNative.ts",
   };
   // Native-only SDKs cannot be bundled for the browser: the preview gets an inert stub instead.
-  const nativeOnly = new Set(["react-native-google-mobile-ads", "expo-iap", "react-native-health-connect"]);
+  const nativeOnly = new Set(["react-native-google-mobile-ads", "expo-iap", "react-native-health-connect", "@maplibre/maplibre-react-native"]);
   config.resolver.resolveRequest = (context, moduleName, platform) => {
     if (nativeOnly.has(moduleName)) return { type: "sourceFile", filePath: path.join(__dirname, "preview/mocks/native-stub.js") };
     const resolved = context.resolveRequest(context, moduleName, platform);

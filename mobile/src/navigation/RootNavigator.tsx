@@ -15,6 +15,10 @@ import { SignupScreen } from "../screens/auth/SignupScreen";
 import { WelcomeScreen } from "../screens/auth/WelcomeScreen";
 import { SentiersScreen, WorldScreen } from "../screens/adventure/WorldScreen";
 import { CarnetScreen } from "../screens/adventure/CarnetScreen";
+import { HistoireScreen } from "../screens/atlas/Histoire";
+import { MondeScreen } from "../screens/atlas/Monde";
+import { PersonnageScreen } from "../screens/atlas/Personnage";
+import { SacScreen } from "../screens/atlas/Sac";
 import { EncountersScreen } from "../screens/adventure/EncountersScreen";
 import { ClubScreen } from "../screens/community/ClubScreen";
 import { CordeeScreen } from "../screens/community/CordeeScreen";
@@ -78,6 +82,7 @@ import { HelpScreen } from "../screens/settings/HelpScreen";
 import { LegalScreen } from "../screens/settings/LegalScreen";
 import { NotificationsScreen } from "../screens/settings/NotificationsScreen";
 import { PrivacyScreen } from "../screens/settings/PrivacyScreen";
+import { PrivateZonesScreen } from "../screens/settings/PrivateZonesScreen";
 import { SettingsScreen } from "../screens/settings/SettingsScreen";
 import { SportsScreen } from "../screens/settings/SportsScreen";
 import { TitanPlusScreen } from "../screens/settings/TitanPlusScreen";
@@ -204,6 +209,10 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="World" component={WorldScreen} options={{ title: t("common.nav.world"), headerShown: false }} />
       <Stack.Screen name="Sentiers" component={SentiersScreen} options={{ title: t("adventure.places.title"), headerShown: false }} />
       <Stack.Screen name="Carnet" component={CarnetScreen} options={{ title: t("adventure.map.carnet") }} />
+      <Stack.Screen name="AtlasPersonnage" component={PersonnageScreen} options={{ title: t("atlas.perso.titre") }} />
+      <Stack.Screen name="AtlasSac" component={SacScreen} options={{ title: t("atlas.sac.titre") }} />
+      <Stack.Screen name="AtlasHistoire" component={HistoireScreen} options={{ title: t("atlas.histoire.titre") }} />
+      <Stack.Screen name="AtlasMonde" component={MondeScreen} options={{ title: t("atlas.monde.titre") }} />
       <Stack.Screen name="Rencontres" component={EncountersScreen} options={{ title: t("adventure.notebook.encounters") }} />
       <Stack.Screen name="Atelier" component={AtelierScreen} options={{ title: t("common.nav.atelier") }} />
       <Stack.Screen name="Friends" component={FriendsScreen} options={{ title: t("community.friends.title") }} />
@@ -222,6 +231,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
       <Stack.Screen name="Language" component={LanguageSheet} options={sheetOptions(true)} />
       <Stack.Screen name="WeekGoal" component={WeekGoalSheet} options={sheetOptions()} />
       <Stack.Screen name="Privacy" component={PrivacyScreen} options={{ title: t("common.nav.privacy") }} />
+      <Stack.Screen name="PrivateZones" component={PrivateZonesScreen} options={{ title: t("carte.zones.titre") }} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} options={{ title: t("common.nav.notifications") }} />
       <Stack.Screen name="Sports" component={SportsScreen} options={{ title: t("common.nav.sports") }} />
       <Stack.Screen name="Help" component={HelpScreen} options={{ title: t("common.nav.help") }} />
