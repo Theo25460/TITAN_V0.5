@@ -132,3 +132,27 @@ test('E4.1 (E1-R-10): a read whose history phase fails gives the journal shown b
  await h.w.syncWithSupabase();
  assert.deepEqual(h.w.state.history.map(l=>l.id),['r1']);
 });
+
+// Le serveur a reçu le réglage, mais la page a été quittée avant sa réponse : la page suivante lit la même chose que la copie.
+const quittee=async({local=4,cloud=4,copie={}}={})=>{
+ const storage=store(),h=harness({storage});await h.w.syncWithSupabase();
+ for(const row of h.w.titanGetProfileRecovery())storage.removeItem(row.key);await h.w.syncWithSupabase(); // le compte est à jour, sans copie
+ h.w.state.user.weeklyGoalSessions=local;
+ const signature=h.w.titanProfileSignature(h.w.state),baseline=JSON.parse(JSON.parse(storage.getItem('titan_profile_control_v2_a')).accepted);
+ storage.setItem('titan_profile_edits_v2_a_1_x',JSON.stringify({owner:'a',signature,reason:'pending',at:'2026-12-25T10:00:00Z',version:1,baseline,preferences:JSON.parse(signature),...copie}));
+ h.w.state.user.weeklyGoalSessions=cloud;await h.w.syncWithSupabase();
+ return{...h,blocked:JSON.parse(storage.getItem('titan_profile_control_v2_a')).blocked,copies:h.w.titanGetProfileRecovery()};
+};
+test('a copy identical to what the server returns is dropped and never suspends the next saves',async()=>{
+ const h=await quittee();assert.equal(h.copies.length,0);assert.equal(h.blocked,false);
+ h.w.state.user.weeklyGoalSessions=6;assert.equal(await h.w.saveState({forceCloud:true}),null);assert.equal(h.calls.at(-1).params.p_state.user.weeklyGoalSessions,6);
+});
+test('an unchanged account whose receipt was wiped by another tab is not a conflict',async()=>{
+ const h=await quittee({copie:{reason:'cloud_reload',baseline:null}});assert.equal(h.copies.length,0);assert.equal(h.blocked,false);
+});
+test('a copy that differs from the server stays protected after the read',async()=>{
+ const h=await quittee({local:6});assert.equal(h.copies.length,1);assert.equal(h.copies[0].preferences.user.weeklyGoalSessions,6);assert.equal(h.blocked,true);
+});
+test('a compensating intent stays protected even when it equals the server for now',async()=>{
+ const h=await quittee({copie:{baseline:null}});assert.equal(h.copies.length,1,'an older write may still land after this read');assert.equal(h.blocked,true);
+});
