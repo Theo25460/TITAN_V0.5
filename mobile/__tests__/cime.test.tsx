@@ -56,11 +56,15 @@ test("un visage : le portrait choisi, sinon la montagne, sinon l'initiale", () =
 });
 
 test("les formes à venir ne se lisent pas et n'inventent aucun chiffre", () => {
-  render(<><SeancesAVenir /><RecordsAVenir noms={["5 km"]} /><FilAVenir moi={{ who: A }} /><AmisAVenir moi={{ who: A }} jours={0} /></>);
+  render(<><SeancesAVenir /><RecordsAVenir noms={["5 km"]} /><FilAVenir moi={A} /><AmisAVenir moi={A} /></>);
   dessiner();
   for (const id of ["seances-a-venir", "records-a-venir", "fil-a-venir", "amis-a-venir"]) {
     expect(screen.queryByTestId(id)).toBeNull();
     expect(screen.getByTestId(id, { includeHiddenElements: true }).props.pointerEvents).toBe("none");
   }
   expect(screen.getAllByText(/./, { includeHiddenElements: true }).map((x) => String(x.props.children).replace(/\s/g, " "))).toEqual(["5 km"]);
+  // Des montagnes grises : personne n'est en train de charger.
+  const encres = screen.UNSAFE_getAllByType("RNSVGPath" as never).map((p) => (p as unknown as { props: { fill?: { payload?: number } } }).props.fill?.payload).filter((v): v is number => typeof v === "number");
+  expect(encres.length).toBeGreaterThan(10);
+  for (const v of encres) expect([(v >> 16) & 255, (v >> 8) & 255]).toEqual([v & 255, v & 255]);
 });

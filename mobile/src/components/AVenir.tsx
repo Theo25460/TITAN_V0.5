@@ -5,7 +5,8 @@ import { StyleSheet, View } from "react-native";
 import { Icon } from "./Icon";
 import { Sports } from "../core";
 import { colors, layout, radius } from "../theme/tokens";
-import { Face, Steps } from "../screens/community/parts";
+import { Steps } from "../screens/community/parts";
+import { Cime } from "./Cime";
 import { Txt } from "../ui/Txt";
 
 /** La place d'un mot : `w` est une part de la largeur. `faible` : une seconde ligne. */
@@ -43,12 +44,13 @@ export const RecordsAVenir = ({ noms }: { noms: string[] }) => (
   <AVenir testID="records-a-venir">{noms.map((n, k) => <Rangee key={n} valeur={[84, 96, 72, 90, 64][k % 5]}><Txt as="row" tone="secondary">{n}</Txt></Rangee>)}</AVenir>
 );
 
-type Moi = { id?: string | null; who: string };
+/** Une montagne en gris : la place d'une personne, et non quelqu'un qui charge. */
+const Ombre = ({ qui }: { qui: string }) => <View style={styles.ombre}><Cime person={qui} size={44} gris /></View>;
 const EXEMPLE = "ami-8";
 /** Le fil : un partage à moi, celui d'un ami, puis une place libre. */
-export const FilAVenir = ({ moi, ami }: { moi: Moi; ami?: Moi | null }) => (
+export const FilAVenir = ({ moi }: { moi: string }) => (
   <AVenir testID="fil-a-venir" gap={20}>
-    {[<Face key="moi" {...moi} />, <Face key="ami" {...(ami ?? { who: EXEMPLE })} />, <Libre key="libre" />].map((qui, k) => (
+    {[<Ombre key="moi" qui={moi} />, <Ombre key="ami" qui={EXEMPLE} />, <Libre key="libre" />].map((qui, k) => (
       <View key={k} style={styles.partage}>
         <View style={styles.tete}>{qui}<View style={styles.mots}><Trace w={[32, 48, 40][k]!} /><Trace w={[22, 34, 28][k]!} h={8} faible /></View></View>
         {k < 2 ? <Trace w={[66, 52][k]!} h={16} /> : null}
@@ -57,11 +59,11 @@ export const FilAVenir = ({ moi, ami }: { moi: Moi; ami?: Moi | null }) => (
   </AVenir>
 );
 
-/** Amis : ma semaine telle qu'elle est, puis la place de deux personnes. */
-export const AmisAVenir = ({ moi, jours }: { moi: Moi; jours: number }) => (
+/** Amis : la place de trois personnes et de leur semaine. */
+export const AmisAVenir = ({ moi }: { moi: string }) => (
   <AVenir testID="amis-a-venir">
-    {[<Face key="moi" {...moi} />, <Face key="ami" who={EXEMPLE} />, <Libre key="libre" />].map((qui, k) => (
-      <Rangee key={k} visuel={qui}><Trace w={[34, 58, 44][k]!} /><View style={styles.semaine}><Steps value={k ? 0 : Math.min(7, jours)} max={7} label="" height={8} /></View></Rangee>
+    {[<Ombre key="moi" qui={moi} />, <Ombre key="ami" qui={EXEMPLE} />, <Libre key="libre" />].map((qui, k) => (
+      <Rangee key={k} visuel={qui}><Trace w={[34, 58, 44][k]!} /><View style={styles.semaine}><Steps value={0} max={7} label="" height={8} /></View></Rangee>
     ))}
   </AVenir>
 );
@@ -74,6 +76,7 @@ const styles = StyleSheet.create({
   mots: { flex: 1, gap: 9 },
   valeur: { width: 72, alignItems: "flex-end" },
   mois: { paddingTop: 12, paddingBottom: 8 },
+  ombre: { opacity: 0.45 },
   libre: { width: 44, height: 44, borderRadius: 22, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.massif },
   sport: { width: 32, alignItems: "center" },
   partage: { gap: 14 },

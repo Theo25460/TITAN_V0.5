@@ -28,7 +28,8 @@ function construire(plus = {}) {
 
 test("les images sans usage restent dans le dépôt, pas dans le paquet ; celles que la base ou un écran peut nommer y sont", () => {
   const sorties = ["image/boss/boss_12.webp", "image/mob/mob_3.webp", "image/avatar/avatar_10.webp", "image/avatar/avatar_1.png", "image/editorial/hero.webp", "image/editorial/hero-small.webp", "image/og-titan-os.png", "assets/objects/relique-maitrise-256.webp", "assets/objects/coffre-tactique-96.webp"];
-  const gardees = ["image/shop/titan-plus-v89.webp", "image/editorial/valley-hero-800.webp", "assets/objects/sceau-exploration-256.webp", "image/og-titan.jpg", "image/titan-plus-logo.svg"];
+  const gardees = ["image/shop/titan-plus-v89.webp", "image/editorial/valley-hero-800.webp", "assets/objects/sceau-exploration-256.webp", "image/og-titan.jpg", "image/titan-plus-logo.svg",
+    "assets/renaissance/scout.webp", "assets/renaissance/scout-s.webp"]; // l'ancien portrait par défaut : gardé, pour pouvoir y revenir
   const s = construire(Object.fromEntries([...sorties, ...gardees].map((f) => [f, "x"])));
   try {
     assert.equal(s.r.status, 0, s.r.stderr);

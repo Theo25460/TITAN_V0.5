@@ -173,6 +173,32 @@
     return { champ: G, crete };
   }
 
+  /* ---------- Pas de grande face vide ---------- */
+  /** Les seuils de clarté entre deux encres. */
+  const SEUILS = [0.13, 0.25, 0.4, 0.57, 0.76];
+  /** Le côté du plus grand carré d'une seule encre dans la montagne vue en rond, en part du portrait. @param {Float64Array} champ @param {Float64Array} crete @param {number} juste */
+  function uni(champ, crete, juste) {
+    const encre = new Int8Array(N * M), carre = new Uint8Array(N * M);
+    let plus = 0;
+    for (let r = 12; r < M; r++) for (let i = 1; i < N; i++) { // sous douze lignes, le premier plan
+      const c = r * N + i, x = i / (N - 1) - 0.5, y = r / (M - 1) - 0.5;
+      if (r > crete[i] || x * x + y * y > 0.25) continue;
+      let e = 1;
+      for (const s of SEUILS) if (champ[c] > s * juste) e++;
+      encre[c] = e;
+      carre[c] = encre[c - 1] === e && encre[c - N] === e && encre[c - N - 1] === e ? 1 + Math.min(carre[c - 1], carre[c - N], carre[c - N - 1]) : 1;
+      if (carre[c] > plus) plus = carre[c];
+    }
+    return plus / N;
+  }
+  /** @param {Float64Array} a */
+  const etaler = (a) => { for (let k = 0; k < 2; k++) a = adoucir(adoucir(a, 1, N, N, M), N, M, 1, N); return a; };
+  /** Là où une face est trop calme, accentue le relief qu'elle a déjà ; ailleurs, rien ne bouge. @param {Float64Array} champ @param {number} force */
+  function creuser(champ, force) {
+    const moyen = etaler(champ), ecart = etaler(champ.map((v, c) => (v - moyen[c]) * (v - moyen[c])));
+    return champ.map((v, c) => moyen[c] + (v - moyen[c]) * borne(force / Math.sqrt(ecart[c] + 1e-9), 1, 6));
+  }
+
   /* ---------- De l'image aux tracés ---------- */
   /** Une forme fermée : un départ, puis des pas entiers. Un tracé court pèse moins et se lit pareil partout. @param {number[][]} points */
   function trace(points) {
@@ -255,10 +281,11 @@
       const z = (j / P) * FOND - AVANT, large = (0.98 + 0.3 * z) / cadre, sol = z < 0 ? -z * 0.7 - 0.45 : -9;
       for (let i = 0; i < N; i++) H[j * N + i] = terrain(0.5 + (i / (N - 1) - 0.5) * large, z, sol);
     }
-    const { champ, crete } = projeter(H, eclairer(H, n, { pas: 1 / N / cadre, gauche, neige }), cadre);
+    let { champ, crete } = projeter(H, eclairer(H, n, { pas: 1 / N / cadre, gauche, neige }), cadre);
     let somme = 0, vus = 0, plus = 0;
     for (let i = 0; i < N; i++) { if (crete[i] > plus) plus = crete[i]; for (let r = 8; r < crete[i]; r++) { somme += champ[r * N + i]; vus++; } }
     const juste = borne(somme / Math.max(1, vus) / 0.46, 0.78, 1.32); // ni toute blanche, ni toute noire
+    for (let force = 0.07; force < 0.2 && uni(champ, crete, juste) > 0.17; force += 0.03) champ = creuser(champ, force);
     const haut = Math.min(M, Math.ceil(plus) + 2);
     for (let r = 0; r < M; r++) for (let i = 0; i < N; i++) bordure[(r + 1) * LC + i + 1] = r < haut ? champ[r * N + i] : -1; // rien au-dessus de la crête : les formes se ferment
 
@@ -266,7 +293,7 @@
     const formes = [
       { couleur: lum.loin, d: profil(N - 1, (i) => 0.43 + recul * 0.12 - Math.abs(n(i * 0.066 + fond, 3.3)) * 0.23 + n(i * 0.25 + fond, 7.7) * 0.045) },
       { couleur: lum.encres[0], d: profil(N - 1, (i) => crete[i] / (M - 1)) },
-      ...[0.13, 0.25, 0.4, 0.57, 0.76].map((s, k) => ({ couleur: lum.encres[k + 1], d: contour(crete, s * juste, haut) })),
+      ...SEUILS.map((s, k) => ({ couleur: lum.encres[k + 1], d: contour(crete, s * juste, haut) })),
     ];
     if (avant === 0) for (const [k, y] of [[2, 0.26], [1, 0.15]]) formes.push({ couleur: lum.encres[k], d: profil(40, (i) => y + n(i * 0.065 + bas + k * 9, 2.5) * 0.09 + (0.5 - Math.abs(n(i * 0.1625 + bas + k * 9, 8.5))) * 0.06) }); // une mer de brume, dans l'ombre de la vallée
     else formes.push({ couleur: lum.sol, d: profil(32, (i) => (avant === 1 ? 0.2 : 0.12) + penche * (i / 32 - 0.5) + n(i * 0.066 + bas, 1.5) * 0.09 + n(i * 0.28 + bas, 4.5) * 0.014) }); // une colline

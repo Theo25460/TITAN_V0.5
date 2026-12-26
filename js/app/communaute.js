@@ -458,13 +458,13 @@
     const liste = donnees.moments || [];
     const montres = grand.matches ? Math.max(5, partages) : partages;
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
-    if (!liste.length) return UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir(donnees.friends[0]) });
+    if (!liste.length) return UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir() });
     return `<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
   }
-  /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. */
-  function filAVenir(autre = null) {
+  /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. Des montagnes grises : personne n'est en train de charger. */
+  function filAVenir() {
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
-    return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait(moiMeme()), 24, 62)}${place(portrait(autre || { id: "ami-8" }), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
+    return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait({ id: compte() }, "gris"), 24, 62)}${place(portrait({ id: "ami-8" }, "gris"), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
   }
   function sansAmi() {
     const ouvert = vues.defis?.ouvertATous?.() || "";

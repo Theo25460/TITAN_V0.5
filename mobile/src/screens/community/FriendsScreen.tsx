@@ -41,11 +41,6 @@ const shared = (v: number | null | undefined): v is number => v !== null && v !=
 /** Those who show their week first, the most active on top; the others after, by name. */
 const inOrder = (friends: readonly api.Friend[]) => [...friends].sort((a, b) => (shared(b.week_days) ? b.week_days : -1) - (shared(a.week_days) ? a.week_days : -1) || a.name.localeCompare(b.name));
 
-/** Nobody yet: my week as it is, then the place of the friends to come. */
-function Alone({ owner }: { owner: string }) {
-  return <AmisAVenir moi={{ id: useMyFace(owner), who: owner }} jours={useMyDays()} />;
-}
-
 /** The days of this week when I moved. */
 function useMyDays() {
   const logs = useLogs();
@@ -186,7 +181,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
                 <View style={styles.empty}>
                   <Txt>{t("community.shares.invite")}</Txt>
                   <Button kind={waiting ? "secondary" : "primary"} icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={() => { setCode(undefined); setSheet("invite"); }} testID="invite-somebody" />
-                  <Alone owner={owner} />
+                  <AmisAVenir moi={owner} />
                 </View>
               )}
               <View style={styles.after}>

@@ -273,6 +273,7 @@
 .tr.n { height: 20px; background: var(--creux-2); }
 .tr-graphique { height: var(--m-graphique); border-radius: var(--r-moyen); background: var(--creux); }
 .av-titre { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.a-venir .av.gris { filter: grayscale(1); opacity: .45; }
 .av.libre { box-sizing: border-box; flex: none; display: block; border: 1.5px dashed var(--trait-ctl); background: none; }
 .sq { opacity: 0; animation: paraitre var(--d-fondu) linear var(--d-attente) forwards; }
 @keyframes paraitre { to { opacity: 1; } }

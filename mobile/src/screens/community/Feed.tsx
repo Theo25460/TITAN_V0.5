@@ -91,7 +91,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
         ) : social.friends.length ? (
           <>
             <Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
-            <FilAVenir moi={{ id: myFace, who: owner }} ami={{ id: social.friends[0]!.avatar, who: social.friends[0]!.id }} />
+            <FilAVenir moi={owner} />
           </>
         ) : (
           <>
@@ -99,7 +99,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
               <Txt>{t("community.shares.invite")}</Txt>
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
-            <FilAVenir moi={{ id: myFace, who: owner }} />
+            <FilAVenir moi={owner} />
             <OpenToAll owner={owner} expedition={social.expedition as Expedition} onOpen={onTogether} onByLink={onByLink} />
           </>
         )}

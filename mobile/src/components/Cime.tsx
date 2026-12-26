@@ -37,8 +37,16 @@ function demander(cle: string, dire: (d: CimeDessin) => void) {
   };
 }
 
-/** `person` : l'identifiant de la personne. Sans lui (la découverte sans compte), la montagne de TITAN. */
-export function Cime({ person, size }: { person?: string | null; size: number }) {
+/** La clarté d'une couleur, en gris : la même mesure que le filtre « grayscale » du site. */
+const enGris = (c: string) => {
+  const [r, g, b] = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)) as [number, number, number];
+  const v = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  return `rgb(${v}, ${v}, ${v})`;
+};
+
+/** `person` : l'identifiant de la personne. Sans lui (la découverte sans compte), la montagne de TITAN. `gris` : la place d'une personne à venir, dans un écran vide. */
+export function Cime({ person, size, gris = false }: { person?: string | null; size: number; gris?: boolean }) {
+  const encre = gris ? enGris : (c: string) => c;
   const cle = String(person ?? "").trim().toLowerCase() || "titan";
   const [vue, setVue] = useState<{ cle: string; dessin: CimeDessin } | null>(null);
   const dessin = pretes.get(cle) ?? (vue?.cle === cle ? vue.dessin : undefined);
@@ -48,9 +56,9 @@ export function Cime({ person, size }: { person?: string | null; size: number })
     <View testID="cime" accessible={false} style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", backgroundColor: colors.bg3 }}>
       {dessin ? (
         <Svg width={size} height={size} viewBox={`0 0 ${Dessins.COTE} ${Dessins.COTE}`}>
-          <Defs><LinearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={dessin.ciel[0]} /><Stop offset="0.72" stopColor={dessin.ciel[1]} /></LinearGradient></Defs>
+          <Defs><LinearGradient id="ciel" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={encre(dessin.ciel[0])} /><Stop offset="0.72" stopColor={encre(dessin.ciel[1])} /></LinearGradient></Defs>
           <Rect width={Dessins.COTE} height={Dessins.COTE} fill="url(#ciel)" />
-          {dessin.formes.map((f, k) => <Path key={k} d={f.d} fill={f.couleur} />)}
+          {dessin.formes.map((f, k) => <Path key={k} d={f.d} fill={encre(f.couleur)} />)}
         </Svg>
       ) : null}
     </View>
