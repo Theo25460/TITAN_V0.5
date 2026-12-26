@@ -86,7 +86,7 @@
     const etat = p.complete ? "atteint" : p.ended ? "fini" : p.upcoming ? "avenir" : "encours";
     const base = { etat, mesure: goal.metric, valeur, cible, part: rond(p.ratio), reste, jours, seances: null };
     if (etat !== "encours" || !["distance", "minutes"].includes(goal.metric)) return base;
-    const quatre = [...p.contributors].sort((a, b) => heure(b) - heure(a)).slice(0, 4).map((l) => (goal.metric === "distance" ? Number(l.val) : root.TitanTraining.duration(l)));
+    const quatre = [...p.contributors].sort((a, b) => heure(b) - heure(a)).slice(0, 4).map((l) => (goal.metric === "distance" ? root.TitanTraining.distanceKm(l) : root.TitanTraining.duration(l)));
     const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
     return { ...base, seances: n > 0 && n <= jours ? n : null };
   }
@@ -100,7 +100,7 @@
     for (const l of p.contributors) {
       const k = root.TitanTraining.dayOf(l);
       if (actifs && !actifs.has(k)) continue;
-      const plus = goal.metric === "distance" ? Number(l.val) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
+      const plus = goal.metric === "distance" ? root.TitanTraining.distanceKm(l) : goal.metric === "minutes" ? root.TitanTraining.duration(l) : 1;
       parJour.set(k, goal.metric === "days" ? 1 : (parJour.get(k) || 0) + plus);
     }
     const pas = total > 62 ? Math.max(7, Math.ceil(total / 62)) : 1, jours = [], valeurs = [], attendu = [];

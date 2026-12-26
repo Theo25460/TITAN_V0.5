@@ -1,5 +1,5 @@
 /* TITAN · Le résultat d'une séance (HUMAN DESIGN III, lot L2, SEA-21 à SEA-25). Un écran, dans cet ordre : le tracé ou le sport, une grande
-   mesure et trois autres au plus, une phrase utile ou rien, l'XP, la balise si elle avance, « Terminer ».
+   mesure et trois autres au plus, puis trois du sport lui-même, une phrase utile ou rien, l'XP, la balise si elle avance, « Terminer ».
    Rien n'est présenté comme gagné avant la réponse du serveur : une séance en attente dit « à confirmer », sans « + ».
    metrics() et records() servent aussi au Journal et à l'image à partager. */
 (function (root) {
@@ -30,8 +30,9 @@
       if (elev > 0) out.push(["Dénivelé", `+${F().number(elev)} m`]);
     } else if (log.unit === "m") {
       out.push(["Distance", `${F().number(log.val)} m`]);
-      if (minutes) {
-        out.push(["Durée", F().clock(minutes)]);
+      if (minutes) out.push(["Durée", F().clock(minutes)]);
+      // Une allure aux 100 m est celle d'une nage : une charge portée sur 200 m n'en a pas.
+      if (minutes && root.TitanInsights?.swims?.(log.sport) !== false) {
         const sec = Math.round((minutes * 60) / (Number(log.val) / 100));
         out.push(["Allure", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
       }
@@ -45,8 +46,10 @@
       else if (reps > 0) out.push(["Répétitions", F().number(reps)]);
       if (minutes) out.push(["Durée", F().duration(minutes)]);
     } else {
+      const sauts = log.unit === "saut" && Number(log.val) > 0;
+      if (sauts) out.push(["Sauts", F().number(log.val)]);
       if (minutes) out.push(["Durée", F().duration(minutes)]);
-      else out.push(["Valeur", `${F().number(log.val)} ${log.unit || ""}`.trim()]);
+      else if (!sauts) out.push(["Valeur", F().quantity(log.val, log.unit)]);
       const x = d.extras || {};
       if (x.max_done) out.push(["Meilleure", x.max_done]);
       if (Number.isFinite(Number(x.successful_routes)) && x.successful_routes !== undefined) out.push(["Réussites", x.attempts ? `${x.successful_routes}/${x.attempts}` : String(x.successful_routes)]);
@@ -65,9 +68,22 @@
   /** La mesure qui dit la séance d'abord, puis trois autres au plus. Le ressenti vient d'être donné : il n'est pas répété. */
   function mesures(log) {
     const toutes = metrics(log).filter(([nom, v]) => nom !== "Ressenti" && v && v !== "—");
-    const tete = ["Distance", "Meilleure", "Volume", "Répétitions", "Durée"].map((nom) => toutes.find((m) => m[0] === nom)).find(Boolean) || toutes[0] || metrics(log)[0];
+    const tete = ["Distance", "Meilleure", "Volume", "Répétitions", "Sauts", "Durée"].map((nom) => toutes.find((m) => m[0] === nom)).find(Boolean) || toutes[0] || metrics(log)[0];
     const reste = toutes.filter((m) => m !== tete).sort((a, b) => Number(b[0] === "Durée") - Number(a[0] === "Durée"));
     return [tete, ...reste.slice(0, 3)].filter(Boolean).map(mesure);
+  }
+
+  /** Ce que la discipline mesure et que les mesures communes ne disent pas : « Résultat Victoire », « Sets 2 à 1 », « Puissance 212 W ».
+      Trois au plus. À part de mesures() : la fiche et l'image à partager ajoutent déjà ces champs elles-mêmes. */
+  function propres(log) {
+    const textes = root.TITAN_TEXTES, accents = (mot) => textes.accents[mot] || String(mot), extras = log.details?.extras;
+    const nommer = (f) => textes.saisie.courts[f.id] || accents(f.label || f.id), option = (f, v) => { const o = (f.options || []).find((x) => (x?.value ?? x) === v); return accents(o?.label ?? o ?? v); };
+    return (root.TitanSportContracts?.ownFacts(log.sport, root.SPORTS_CONFIG?.[log.sport]?.extraFields, extras) || []).map((x) => {
+      if (x.kind === "result") return { nom: t("issue"), valeur: accents(x.value), unite: "" };
+      if (x.kind === "duel") return { nom: t(`duels.${x.id}`), valeur: t("duel", { a: nombre(x.value), b: nombre(x.against) }), unite: "" };
+      if (x.kind === "choice") return { nom: nommer(x.field), valeur: option(x.field, x.value), unite: "" };
+      return { nom: nommer(x.field), valeur: F().number(x.value, 2), unite: x.field.unit && x.field.unit !== "points" ? x.field.unit : "" };
+    });
   }
 
   /* ---------- La phrase ---------- */
@@ -89,7 +105,8 @@
     if (v === avant) return null;
     const contre = t("contre", { avant });
     if (r.kind === "distance") return { fort: t("distance"), suite: ` : ${v}${contre}` };
-    if (r.kind === "time") return { fort: t("temps", { km: Number(String(r.id).split(":").pop()).toLocaleString("fr-FR") }), suite: ` : ${v}${contre}` };
+    if (r.kind === "time") return { fort: t("temps", { distance: F().markDistance(Number(String(r.id).split(":").pop()), root.TitanInsights.swims(r.sport)) }), suite: ` : ${v}${contre}` };
+    if (r.kind === "elevation") return { fort: t("denivele"), suite: ` : ${v}${contre}` };
     if (r.kind === "duration") return { fort: t("duree"), suite: ` : ${v}${contre}` };
     if (r.kind === "climbing") return { fort: t("cote"), suite: ` : ${v}${contre}` };
     return { fort: t("record"), suite: ` : ${t(r.unit === "kg" ? "charge" : "repetitions", { nom: r.label, v })}${contre}` };
@@ -187,7 +204,7 @@
     const maintenant = o.maintenant || new Date(), compte = o.compte ?? root.state?.user?.id, refus = log.syncStatus === "error" && !visiteur(compte) ? o.refus || { motif: "", corrigible: false } : null;
     return {
       titre: `${root.TitanNouvelle?.titre(log) ?? S().label(log.sport)}, ${quand(root.TitanTraining.shown(log), maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
-      mesures: mesures(log), phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
+      mesures: [...mesures(log), ...propres(log)], phrase: phrase(log, { logs: o.logs, semaine: o.semaine, maintenant }), refus, visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
     };
   }
@@ -218,7 +235,7 @@
       <footer class="resultat-pied">${u.bouton({ libelle: t("terminer"), seance: true, attrs: { "data-resultat": "terminer" } })}</footer>`;
   }
 
-  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, phrase, xp, balise, baliseProche, modele, ecran });
+  root.TitanMoment = Object.assign(root.TitanMoment || {}, { metrics, records, mesures, propres, phrase, xp, balise, baliseProche, modele, ecran });
   if (typeof module !== "undefined") module.exports = root.TitanMoment;
   if (typeof document === "undefined") return;
 

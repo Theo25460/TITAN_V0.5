@@ -13,6 +13,7 @@
 .reponse { position: relative; margin-top: var(--m-section); }
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
 .puces + .pg-courbes > .reponse:first-child, .reponse + .bt { margin-top: 20px; }
+[data-analyse] > .puces + p { margin-top: 12px; }
 .reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 12px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }

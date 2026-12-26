@@ -168,8 +168,11 @@ test("the elevation of a ride is corrected like the website: only the elevation 
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   await waitFor(() => expect(mockState.mutate).toHaveBeenCalled());
   expect(mockState.mutate.mock.calls[0][0].patch).toEqual({ elevation: 1650 });
-  // A running session has no elevation field (the same rule as the entry form).
-  mockState.logs = [rowOf(1, { sport: "running" })];
-  show(<SessionEditScreen navigation={nav} route={{ key: "e2", name: "SessionEdit", params: { id: rowOf(1).id } }} />);
-  expect(screen.queryAllByTestId("edit-elevation").length).toBe(0);
+  // An elliptical session has no elevation field, a run has one since F2 (the same rule as the entry form).
+  for (const [sport, champs] of [["elliptical", 0], ["running", 1]] as const) {
+    mockState.logs = [rowOf(1, { sport })];
+    const e = show(<SessionEditScreen navigation={nav} route={{ key: `e-${sport}`, name: "SessionEdit", params: { id: rowOf(1).id } }} />);
+    expect([sport, e.queryAllByTestId("edit-elevation").length]).toEqual([sport, champs]);
+    e.unmount();
+  }
 });

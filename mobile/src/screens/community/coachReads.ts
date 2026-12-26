@@ -51,7 +51,7 @@ export const momentOf = (iso: string) => t("coach.le", { jour: majuscule(Format.
 /** « 8 km, 45 min »: what a shared session says of itself, nothing guessed. */
 export function measureOf(s: SharedSession): string {
   const minutes = Training.duration(s as TrainingLog);
-  const said = s.unit === "km" ? Format.distance(s.val) : s.unit === "min" ? Format.duration(s.val) : `${Format.number(s.val)} ${s.unit || ""}`.trim();
+  const said = s.unit === "km" ? Format.distance(s.val) : s.unit === "min" ? Format.duration(s.val) : s.unit === "saut" ? t("session.row.jumps", { count: Number(s.val) }) : `${Format.number(s.val)} ${s.unit || ""}`.trim();
   return [said === "—" ? "" : said, minutes && s.unit !== "min" ? Format.duration(minutes) : ""].filter(Boolean).join(", ");
 }
 export const sportName = (sport?: string | null) => (sport ? Sports.label(sport) : t("coach.tousSports"));

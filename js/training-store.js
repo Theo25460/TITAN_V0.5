@@ -26,6 +26,14 @@
     }
     return null;
   }
+  /** Une nage se note en mètres, les autres sports de distance en kilomètres. La même règle que TitanInsights.records. */
+  const swims = (sport) => (root.SPORTS_CONFIG?.[sport]?.balanceProfile || root.TitanSports?.profileOf?.(sport)) === "swimming";
+  /** Les kilomètres d'une séance, une nage comprise ; null quand elle n'a pas de distance. Une charge portée sur 200 m n'en est pas une. */
+  function distanceKm(log) {
+    const v = number(log?.val);
+    if (v === null || v <= 0) return null;
+    return log.unit === "km" ? v : log.unit === "m" && swims(log.sport) ? v / 1000 : null;
+  }
   function load(log) {
     const r = number(log?.details?.bio?.rpe),
       m = duration(log);
@@ -129,8 +137,9 @@
         minutes += m;
         measured++;
       }
-      if (l.unit === "km" && number(l.val) !== null) {
-        distance += number(l.val);
+      const km = distanceKm(l);
+      if (km !== null) {
+        distance += km;
         distanceMeasured++;
       }
       const b = buckets.get(dayOf(l));
@@ -267,6 +276,7 @@
     number,
     declared,
     duration,
+    distanceKm,
     load,
     dateKey,
     ACTIVE_MINUTES,

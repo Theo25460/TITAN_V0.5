@@ -33,6 +33,7 @@
     if (m.has("Volume")) return { valeur: m.get("Volume"), sous, duree };
     if (m.has("Répétitions")) return { valeur: V.valeur("reps", x.reduce((n, e) => n + (Number(e.totalReps) || 0), 0)), sous, duree };
     if (m.has("Meilleure")) { const n = parseInt(m.get("Réussites"), 10); return { valeur: m.get("Meilleure"), sous: n > 0 ? T("reussies", { n }) : "", duree }; }
+    if (m.has("Sauts")) return { valeur: F().quantity(log.val, log.unit), sous: "", duree };
     if (m.has("Exercices")) return { valeur: T("exercices", { n: x.length }), sous, duree };
     return duree ? { valeur: duree, sous: "", duree: "" } : { valeur: m.get("Valeur") || "", sous: "", duree: "" };
   }

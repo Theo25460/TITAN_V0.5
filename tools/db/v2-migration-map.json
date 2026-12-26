@@ -226,6 +226,16 @@
       "versions": [
         "20270103010100"
       ]
+    },
+    {
+      "name": "v2-20",
+      "applied": null,
+      "title": "La distance des nages dans les défis (mission F2)",
+      "requires": "v2-16. Les applications marchent avec et sans ce paquet : sans lui, un défi de distance en natation reste à 0. Un défi en cours compte, à sa lecture suivante, les mètres déjà nagés",
+      "out": "supabase/release-v2-20",
+      "versions": [
+        "20270105140100"
+      ]
     }
   ],
   "migrations": [
@@ -1331,6 +1341,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F2",
+      "bundle": "v2-20",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105140100_swim_distance.sql",
+        "version": "20270105140100",
+        "package": "supabase/release-v2-20",
+        "present": true,
+        "sha256": "92153413d204e8d2bd776dc613b7e948006056b295fd925516da3ab229710e8a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself.",
       "edit": null
     }
   ]

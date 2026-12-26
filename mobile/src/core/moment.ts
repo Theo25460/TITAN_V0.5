@@ -1,5 +1,5 @@
 /* The "moment" after a session, same rules as the website (js/app/moment.js): what was done, the records it set. */
-import { Format, Progress, Sports, Training, type RecordEntry } from ".";
+import { Format, Insights, Progress, Sports, Training, type RecordEntry } from ".";
 import type { TrainingLog } from "./types";
 import { getLocale, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -8,7 +8,7 @@ import type { MessageKey } from "../i18n/messages";
     `sessionStory` keeps them; the screens show them in the app language. */
 export const METRIC_FR = {
   distance: "Distance", duration: "Durée", pace: "Allure", speed: "Vitesse", elevation: "Dénivelé", exercises: "Exercices", sets: "Séries",
-  volume: "Volume", reps: "Répétitions", value: "Valeur", best: "Meilleure", successes: "Réussites", rpe: "Ressenti",
+  volume: "Volume", reps: "Répétitions", jumps: "Sauts", value: "Valeur", best: "Meilleure", successes: "Réussites", rpe: "Ressenti",
 } as const;
 export type MetricId = keyof typeof METRIC_FR;
 // i18n-dynamic: "session.metric."
@@ -34,8 +34,9 @@ export function measuresOf(log: TrainingLog): [MetricId, string][] {
     out.push(["distance", `${Format.number(Number(log.val))} m`]);
     if (minutes) {
       out.push(["duration", Format.clock(minutes)]);
+      // A pace per 100 m is a swimmer's: a load carried over 200 m has none.
       const sec = Math.round((minutes * 60) / (Number(log.val) / 100));
-      out.push(["pace", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
+      if (Insights.swims(log.sport)) out.push(["pace", `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} /100 m`]);
     }
   } else if (Array.isArray(d.exercises) && d.exercises.length) {
     const ex = d.exercises as { setRows?: unknown[]; sets?: number; volume?: number; totalReps?: number }[];
@@ -48,8 +49,10 @@ export function measuresOf(log: TrainingLog): [MetricId, string][] {
     else if (reps > 0) out.push(["reps", Format.number(reps)]);
     if (minutes) out.push(["duration", Format.duration(minutes)]);
   } else {
+    const jumps = log.unit === "saut" && Number(log.val) > 0;
+    if (jumps) out.push(["jumps", Format.number(Number(log.val))]);
     if (minutes) out.push(["duration", Format.duration(minutes)]);
-    else out.push(["value", `${Format.number(Number(log.val))} ${log.unit || ""}`.trim()]);
+    else if (!jumps) out.push(["value", `${Format.number(Number(log.val))} ${log.unit || ""}`.trim()]);
     const x = (d.extras || {}) as { max_done?: string; successful_routes?: number; attempts?: number };
     if (x.max_done) out.push(["best", x.max_done]);
     if (x.successful_routes !== undefined && Number.isFinite(Number(x.successful_routes))) out.push(["successes", x.attempts ? `${x.successful_routes}/${x.attempts}` : String(x.successful_routes)]);
