@@ -1,8 +1,11 @@
 // Tes clubs (COM-C8, COM-10) : privés par défaut, code et membres pour les responsables seulement. Un membre ne voit jamais un autre membre,
 // pas même son nom. Derrière screens.clubs. Réseau coupé, serveur simulé qui a de la mémoire.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { demarrer, envoye, fautes, fermee, fermerTout, feuille, nombre, ouvrir, plat, servi } from "./_communaute.mjs";
+
+const LECTURE = createRequire(import.meta.url)("../../js/core/accords.js").SIGNALEMENT_HEURES;
 demarrer();
 const mechant = '<img src=x onerror="window.pwned=1">';
 export const CLUBS = {
@@ -178,7 +181,7 @@ test("clubs : un membre signale une annonce en privé, un motif est demandé, le
     assert.equal(await feuille(page).locator('[data-geste="club-annonce-retirer"]').count(), 0, "un membre ne retire rien");
     await feuille(page).locator('[data-geste="club-signaler"]').click();
     const d = page.locator("dialog[open][data-club-signaler]");
-    assert.match(await d.innerText(), /Seule l’équipe TITAN lit ton signalement, sous 24 heures\./);
+    assert.match(await d.innerText(), new RegExp(`Seule l’équipe TITAN lit ton signalement, sous ${LECTURE} heures\\.`));
     assert.equal(await d.locator(".choix.cercles").getByRole("radio", { checked: true }).count(), 0, "aucun motif d'avance : des cercles vides");
     await d.locator("[type=submit]").click();
     assert.equal(await d.getByRole("alert").innerText(), "Choisis un motif.");

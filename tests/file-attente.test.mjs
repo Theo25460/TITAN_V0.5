@@ -171,3 +171,31 @@ test("chaque refus que le serveur peut nommer à l'envoi d'une séance est connu
   const attente = ["AUTH_REQUIRED", "TRAINING_RATE_LIMIT"];
   for (const nom of noms) assert.equal(T.sendFailure({ code: "42501", message: nom, status: 400 }).refused, !attente.includes(nom), nom);
 });
+
+test("un appui sur « Envoyer » pendant un envoi qui échoue n'est pas perdu : un nouveau passage part, et un seul", async () => {
+  const a = appareil();
+  await a.ajouter("e1", "e2");
+  let coupe, demande;
+  const partie = new Promise((r) => { demande = r; });
+  a.srv.repond = () => { demande(); return new Promise((_, non) => { coupe = () => non(new TypeError("Failed to fetch")); }); };
+  const automatique = a.envoyer();
+  await partie;
+  const appui = a.envoyer({ retry: true });
+  a.srv.repond = null;
+  coupe();
+  await Promise.all([automatique, appui]);
+  assert.deepEqual([a.etat(), a.srv.envois], [{}, ["e1", "e1", "e2"]], "le serveur répond de nouveau : tout part, avec le même numéro");
+
+  // Le serveur est toujours en panne : l'appui donne un passage de plus, jamais une boucle.
+  const b = appareil();
+  await b.ajouter("e1", "e2");
+  let premiere = true, lache, vue;
+  const vu = new Promise((r) => { vue = r; });
+  b.srv.repond = () => { if (!premiere) throw new TypeError("Failed to fetch"); premiere = false; vue(); return new Promise((_, non) => { lache = () => non(new TypeError("Failed to fetch")); }); };
+  const seul = b.envoyer();
+  await vu;
+  const tape = b.envoyer({ retry: true });
+  lache();
+  await Promise.all([seul, tape]);
+  assert.deepEqual([b.etat(), b.srv.envois.length], [{ e1: "pending", e2: "pending" }, 2]);
+});
