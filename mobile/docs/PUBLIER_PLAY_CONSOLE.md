@@ -62,7 +62,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 | Achats intégrés / abonnements | **Oui** avec `billing=true` (`titan01`, `titan02`, `titan03`) | la feuille de paiement ne s'ouvre qu'après le feu vert du serveur (`GET play-billing` = 204) ; sans `PLAY_BILLING_ENABLED=true` sur Netlify, aucun achat n'est possible |
 | Accès à l'application | Compte nécessaire. **Fournis un compte de test** | crée un compte dédié (pas un vrai) sur titan-app.fr, confirme son e-mail, finis son accueil, et saisis l'identifiant et le mot de passe dans le formulaire |
 | Public cible | **13-15, 16-17 et 18 et plus** ; aucune tranche sous 13 ans (décision du 26/12/2026 : 13 ans au minimum, comme les conditions d'utilisation) | l'inscription demande la tranche d'âge et refuse les moins de 13 ans ; aucune publicité n'est demandée sans une déclaration de 15 ans ou plus |
-| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | « Signaler » et « Bloquer » sont à côté de chaque contenu ; un signalement est lu sous 24 heures (règles de la communauté, version 3). **Prérequis : ouvrir les deux drapeaux du § 4 ter**, sinon le bouton renvoie vers les règles et l'e-mail |
+| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | « Signaler » et « Bloquer » sont à côté de chaque contenu ; un signalement est lu sous 48 heures (règles de la communauté, version 3). **Prérequis : ouvrir les deux drapeaux du § 4 ter**, sinon le bouton renvoie vers les règles et l'e-mail |
 | Application de santé | Activité et forme physique ; pas un dispositif médical, aucun conseil médical **(à vérifier dans la console : le formulaire « Applications de santé »)**. Dire que l'application traite des données de santé : fréquence cardiaque, gêne, check-in | elles demandent un accord à part (écran « Noter des données de santé ? »), retirable dans Réglages › Confidentialité |
 | Suppression de compte | Dans l'application : Profil › Réglages › Supprimer mon compte. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
 
@@ -105,7 +105,7 @@ Prestataires de traitement à indiquer si le formulaire le demande : Supabase (h
 Les fonctions sont en production, les deux drapeaux sont fermés. Tant qu'ils le sont, « Signaler » ouvre les règles de la communauté.
 L'ouverture se fait connecté en administrateur, dans le centre de contrôle, rubrique Drapeaux : `content_report_v1` et `guild_report_v1`, à
 100 %. L'appel équivalent est écrit ci-dessous ; il exige une session administrateur, l'éditeur SQL de Supabase le refuse. Avant de les
-ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 24 heures.
+ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 48 heures.
 Ce délai s'écrit à un seul endroit, `SIGNALEMENT_HEURES` dans `js/core/accords.js` ; le changer demande de régénérer les pages et de recopier le module.
 
 ```sql
