@@ -86,13 +86,18 @@
     let v = null;
     try { v = JSON.parse(lire(KEY_AVIS + id) || "null"); } catch { /* mémoire abîmée : rien n'attend */ }
     const n = (x) => (Number.isInteger(x) && x > 0 ? Math.min(x, 99) : 0);
-    return { communaute: n(v?.communaute), coach: n(v?.coach) };
+    return { communaute: n(v?.communaute), coach: n(v?.coach), messages: n(v?.messages) };
   }
   /** @param id le compte qui a lu : pendant un changement de compte, le dernier dessiné peut être un autre. */
   function avis(id, nouveau) {
     if (!id) return;
     garderAvis(id, { ...memoireAvis(id), ...nouveau });
     remount();
+  }
+  /** Une conversation du coaching vient d'être lue, sur une page qui ne connaît pas les autres : une de moins, sans rien redemander. */
+  function conversationLue(id) {
+    const { messages } = memoireAvis(id);
+    if (messages) avis(id, { messages: messages - 1 });
   }
   /** La lecture de l'Accueil ne voit ni les cordées ni le duo : elle peut ajouter à ce qui attend, jamais l'effacer. */
   function auMoins(id, n) {
@@ -101,27 +106,28 @@
   }
   function garderAvis(id, v) {
     const garde = {};
-    for (const k of ["communaute", "coach"]) if (v[k] > 0) garde[k] = v[k];
+    for (const k of ["communaute", "coach", "messages"]) if (v[k] > 0) garde[k] = v[k];
     ecrire(KEY_AVIS + id, Object.keys(garde).length ? JSON.stringify(garde) : null);
   }
   let vuIci = 0; // ce que la Cordée et le Duo montraient au dernier dessin de cette page
   function enAttente(u) {
     if (!u || u.guest || !u.id) return 0;
-    const m = memoireAvis(u.id);
+    // Le coaching : ce qui attend une réponse, et les conversations non lues. L'Accueil relit celles-ci, à zéro comme à trois.
+    const m = memoireAvis(u.id), duCoaching = m.coach + m.messages;
     try {
       const tout = window.TitanCommunityPending ? window.TitanCommunityPending() : null;
       if (Number.isInteger(tout) && tout >= 0) {
         if (tout !== m.communaute) garderAvis(u.id, { ...m, communaute: tout });
-        return tout + m.coach;
+        return tout + duCoaching;
       }
       const k = window.TitanCordeeView?.state?.();
       const partie = pendingCount({ cordees: k && k.on ? k.cordees : [], buddy: window.TitanBuddy?.state?.() || null });
       // Une réponse donnée ici : la mémoire suit, sans attendre la prochaine visite de la Communauté.
       if (partie < vuIci && m.communaute) { m.communaute = Math.max(0, m.communaute - (vuIci - partie)); garderAvis(u.id, m); }
       vuIci = partie;
-      return Math.max(m.communaute, partie) + m.coach;
+      return Math.max(m.communaute, partie) + duCoaching;
     } catch {
-      return m.communaute + m.coach;
+      return m.communaute + duCoaching;
     }
   }
 
@@ -204,7 +210,7 @@
   // « Animations réduites » s'applique dès la première image, passage d'une page à l'autre compris (shell.js le tient à jour).
   if (lire("titan_motion_v1") === "reduced") document.documentElement.setAttribute("data-motion", "reduced");
 
-  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, auMoins, pendingCount };
+  window.titanShellNav = { ENTREES, AVATARS, territory, mount, remember, remembered, put, garderFocus, coach, estCoach, avis, conversationLue, auMoins, pendingCount };
   window.addEventListener("titan:account-changing", () => ecrire(KEY, null));
   ["titan:community-updated", "titan:cordee-updated", "titan:buddy-updated"].forEach((name) => window.addEventListener(name, remount));
   // Première image : le compte retenu, ou le visiteur. shell.js la confirme avec le vrai compte.

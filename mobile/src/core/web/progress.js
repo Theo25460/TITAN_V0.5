@@ -227,7 +227,7 @@
       const m = minutesOf(l);
       out.minutes += m.minutes || 0;
       if (m.estimated) out.estimatedMinutes += m.minutes || 0;
-      if (l.unit === "km" && Number(l.val) > 0) out.distance += Number(l.val);
+      out.distance += T()?.distanceKm?.(l) || 0;
       out.effortMinutes += effortOf(l).effortMinutes || 0;
       out.xp += Number(l.xp) || 0;
       const s = (out.bySport[l.sport] = out.bySport[l.sport] || { sport: l.sport, label: sportMeta(l.sport).label, sessions: 0, minutes: 0 });

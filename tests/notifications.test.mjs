@@ -44,10 +44,11 @@ test("les nouvelles remplacent « Depuis ta dernière visite » : ni suggestion,
 
 test("le point de la cloche compte ce qui attend une réponse, pas les nouvelles", () => {
   const nouvelles = { cheersReceived: 5, duo: { status: "invited", partner: "Inès" }, cordees: [{ id: "k", route: "aube", status: "active", myStatus: "invited" }] };
-  assert.deepEqual(compte({ vue, nouvelles, coach }), { communaute: 4, coach: 2 });
+  // F3 : la séance proposée et le message se comptent à part, l'Accueil ne relit que les messages. Le total de la cloche ne change pas.
+  assert.deepEqual(compte({ vue, nouvelles, coach }), { communaute: 4, coach: 1, messages: 1 });
   assert.deepEqual(compte({ vue: null, nouvelles: null, coach: null }), {}, "une lecture manquée ne vide pas la mémoire de la cloche");
   assert.deepEqual(compte({ vue, nouvelles, coach }, ["coach"]), { communaute: 4 }, "un message illisible n'est pas zéro message");
-  assert.deepEqual(compte({ vue, nouvelles: null, coach }, ["nouvelles"]), { coach: 2 }, "une invitation de Cordée ou de Duo a pu manquer");
+  assert.deepEqual(compte({ vue, nouvelles: null, coach }, ["nouvelles"]), { coach: 1, messages: 1 }, "une invitation de Cordée ou de Duo a pu manquer");
 });
 
 test("les noms reçus sont du texte ; l'écran n'écrit aucun mot lui-même", () => {
@@ -59,4 +60,12 @@ test("les noms reçus sont du texte ; l'écran n'écrit aucun mot lui-même", ()
   assert.match(page, /<meta name="robots" content="noindex/);
   assert.doesNotMatch(read("social.html") + read("js/app/communaute.js"), /id="retour"|#retour|app\/retour\.js/);
   assert.match(read("netlify.toml"), /from = "\/notifications"\nto = "\/notifications\.html"\nstatus = 200/);
+});
+
+test("F3 : un sportif a écrit à son coach ; seul, son nom et sa conversation ; à plusieurs, une ligne et les messages", () => {
+  const un = { liens: [], sportifs: [{ id: "l7", nom: "Inès" }] }, trois = { liens: [], sportifs: [{ id: "l7", nom: "Inès" }, { id: "l8", nom: "Omar" }, { id: "l9", nom: "Yanis" }] };
+  assert.deepEqual(lignes({ coach: un, now }).map((l) => [l.titre, l.action.href]), [["Inès t’a écrit", "/coaching?vue=coach&onglet=messages&sportif=l7"]]);
+  assert.deepEqual(lignes({ coach: trois, now }).map((l) => [l.titre, l.action.href]), [["3 sportifs t’ont écrit", "/coaching?vue=coach&onglet=messages"]]);
+  assert.deepEqual(compte({ coach: trois }), { coach: 0, messages: 3 });
+  assert.deepEqual(compte({ coach: { ...coach, sportifs: un.sportifs } }), { coach: 1, messages: 2 }, "la même personne peut être suivie et accompagner");
 });

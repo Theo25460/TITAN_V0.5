@@ -20,6 +20,7 @@ import { useGpsRecording } from "../../lib/useGpsRecording";
 import { usePremieres } from "../../lib/premiereSemaine";
 import { todayKey, useWeekPlan } from "../../lib/weekPlan";
 import { layout } from "../../theme/tokens";
+import { useCoachLearning } from "../community/coachPlaces";
 import { cadenceQuery } from "../community/reads";
 import { enPanne, Panne } from "../../ui/Panne";
 import { Skeleton } from "../../ui/Skeleton";
@@ -27,7 +28,7 @@ import { Aujourdhui } from "./Aujourdhui";
 import { PremiereSemaine, useCompteLu, useSuite } from "./PremiereSemaine";
 import { RangeeMontre } from "./RangeeMontre";
 import { Crete, SeptJours, Tete } from "./Semaine";
-import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif } from "./Suite";
+import { Dernieres, RangeeAmi, RangeeAventure, RangeeCompte, RangeeEcho, RangeeObjectif, RangeesMessages } from "./Suite";
 import { VerificationBanner } from "./VerificationBanner";
 
 /** La crête ne pousse qu'une fois par ouverture de l'application. */
@@ -67,6 +68,8 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
   const apres = useAfterPaint(() => true, []) ?? false;
   // Une semaine tenue donne des crédits à prendre : ils s'annoncent dans la cloche (data/inbox.ts), l'Accueil ne fait que les demander.
   useQuery({ ...cadenceQuery(owner ?? ""), enabled: Boolean(owner) && !visiteur && apres });
+  // Le coaching aussi : un téléphone neuf apprend une fois s'il y a un suivi, puis une lecture dit qui a écrit (F3).
+  useCoachLearning(apres && !visiteur);
   const pousse = useRef(!dejaPoussee).current;
   const attend = q.isLoading && !q.data, panne = enPanne(q);
   if (siennes.length) dejaPoussee = true;
@@ -95,6 +98,7 @@ export function HomeScreen({ scroll }: { scroll?: Animated.Value }) {
               {siennes.length || semaine.prevues ? <SeptJours semaine={semaine} /> : null}
             </View>}
             {premiere ? <PremiereSemaine suite={premiere} logs={active} repondre={repondre} onPosee={setPosee} /> : panne && propose?.etat === "premiere" ? null : <Aujourdhui propose={propose} />}
+            {visiteur ? null : <RangeesMessages lire={apres} />}
             {panne ? null : <RangeeMontre logs={active} />}
             <View>{suite}</View>
             <Dernieres logs={siennes} />

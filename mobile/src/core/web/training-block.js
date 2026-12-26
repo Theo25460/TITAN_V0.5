@@ -90,11 +90,11 @@
     return `Semaine ${w.n || i + 1}${w.light ? " · allégée" : ""}${w.scenario ? ` · scénario ${w.scenario}` : ""}`;
   }
 
-  /* ---------- Measures of a session (the journal's values, never converted, never added across sports) ---------- */
+  /* ---------- Measures of a session (the journal's values; a swim, noted in metres, reads in kilometres; never added across sports) ---------- */
 
   function valueOf(log, metric) {
     const d = log?.details && typeof log.details === "object" ? log.details : {};
-    if (metric === "distance") return log.unit === "km" && Number(log.val) > 0 ? Number(log.val) : Number(d.distance) > 0 ? Number(d.distance) : 0;
+    if (metric === "distance") return root.TitanTraining?.distanceKm?.(log) || (Number(d.distance) > 0 ? Number(d.distance) : 0);
     if (metric === "duration") { const m = Number(d.duration ?? d.minutes ?? (log.unit === "min" ? log.val : NaN)); return m > 0 ? m : 0; }
     if (metric === "elevation") { const e = Number(d.elevation ?? d.elevationGain); return e > 0 ? e : 0; }
     return 1;

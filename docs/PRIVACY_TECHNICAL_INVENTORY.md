@@ -128,6 +128,8 @@ Cette documentation n’autorise aucun chargement automatique supplémentaire : 
 
 Les liens vers l’assistance Google Play (`support.google.com`) s’ouvrent à l’initiative du lecteur depuis les pages légales. Aucun script de ce domaine n’est chargé.
 
+La feuille « Arrêter TITAN+ » du Profil mène, au toucher seulement, aux abonnements de Google Play (`play.google.com`), à son assistance (`support.google.com`) ou aux abonnements de l’App Store (`apps.apple.com`). Rien n’est transmis à ces adresses.
+
 ## Ajout du 25/11/2026 — V1.7.7, itinéraires et points utiles (rien d'activé)
 
 Quatre hôtes rejoignent l'inventaire machine (`docs/third-party-hosts.json`) : `api.openrouteservice.org` et `graphhopper.com` (`server-side`, calcul d'itinéraire), `overpass-api.de` (`server-side`, exemple d'instance Overpass cité en commentaire ; l'instance réelle est celle de `POI_OVERPASS_URL`) et `www.openstreetmap.org` (`link`, page de licence). Aucun n'est contacté par le navigateur ni par l'application : seules les fonctions `route-plan` et `poi-nearby` les appellent, et seulement une fois leurs variables posées par le propriétaire. Aucune variable n'est posée, aucun compte fournisseur n'existe, aucun appel réel n'a été fait depuis le conteneur de build (son réseau bloque ces hôtes). La CSP n'est pas modifiée par cet ajout : `connect-src` n'a pas besoin de ces hôtes puisque le navigateur n'appelle que les fonctions du site. Un fond de carte reste désactivé tant qu'aucun fournisseur n'est configuré ; l'activer ajouterait un hôte contacté par l'appareil (zone affichée et adresse IP) et demanderait une ligne ici, une entrée d'inventaire et une CSP. Choix et conditions : `docs/V177_CARTES_ET_ROUTAGE.md`.

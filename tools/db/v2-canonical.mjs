@@ -188,17 +188,29 @@ export const BUNDLES = [
     requires: "v2-14. Les applications marchent avec et sans ce paquet : sans lui, les modèles et les exercices restent sur l'appareil. Le drapeau `screens.structure` n'est ni créé ni ouvert",
     migrations: [{ lot: "N2", old: null, version: "20270102010100", name: "structured_session", oldPackage: null,
       note: "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself." }],
-  },  {
+  },
+  {
     name: "v2-16", title: "Trace version 2 : cardio, puissance, cadence, tours et pauses (mission N3)", by: "N3 (traces et fond de carte, 26/12/2026)",
     requires: "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
     migrations: [{ lot: "N3", old: null, version: "20270103010100", name: "trace_v2", oldPackage: null,
       note: "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself." }],
-  },
-  {
+  },  {
     name: "v2-18", title: "Le résumé horaire surveille les achats (mission F1)", by: "F1 (fiabilité avant ouverture, 26/12/2026)",
     requires: "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
     migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,
       note: "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read." }],
+  },
+  {
+    name: "v2-19", title: "Dernière séance de chaque suivi, pour le tableau du coach (mission F3)", by: "F3 (le coach voit juste, 26/12/2026)",
+    requires: "v2-18. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
+    migrations: [{ lot: "F3", old: null, version: "20270105130100", name: "coach_last_sessions", oldPackage: null,
+      note: "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself." }],
+  },
+  {
+    name: "v2-20", title: "La distance des nages dans les défis (mission F2)", by: "F2 (ce que je saisis se voit, 26/12/2026)",
+    requires: "v2-11, dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, un défi de distance en natation reste à 0. Un défi en cours compte, à sa lecture suivante, les mètres déjà nagés",
+    migrations: [{ lot: "F2", old: null, version: "20270105140100", name: "swim_distance", oldPackage: null,
+      note: "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself." }],
   },
 ];
 

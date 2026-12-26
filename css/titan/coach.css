@@ -79,9 +79,10 @@
 .co-recherche > .filtre { flex: none; }
 .titan .co-table { width: 100%; border-collapse: collapse; }
 .titan .co-table :is(th, td) { height: 76px; padding: 0 24px 0 0; border-bottom: 1px solid var(--trait); text-align: start; vertical-align: middle; font-weight: 400; }
-.titan .co-table thead th { height: 44px; color: var(--encre-2); white-space: nowrap; }
-.titan .co-table .n { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.titan .co-table thead th { height: 44px; color: var(--encre-2); white-space: normal; }
+.titan .co-table .n { text-align: end; font-variant-numeric: tabular-nums; }
 .co-table td.t-texte { font-weight: 650; }
+.co-table td > .t-secondaire { display: block; font-weight: 400; }
 .titan .co-table :is(th, td):last-child { padding-inline-end: 0; }
 .titan .co-table th > a { display: flex; align-items: center; gap: 12px; min-height: var(--m-rangee-tableau); color: var(--encre); text-decoration: none; }
 .co-table th > a > .c { display: grid; grid-template-columns: minmax(min-content, 1fr); overflow-wrap: break-word; }
@@ -89,10 +90,14 @@
 .co-table .gr-dessin { display: block; height: 36px; }
 .co-table .bt { width: auto; white-space: nowrap; }
 .titan .co-table :is(th, td):nth-child(2) { width: 186px; }
+/* Un modèle : son nom d'abord. Quand ses gestes ne tiennent plus à côté, ils passent dessous. */
+.titan .lig[data-modele] { flex-wrap: wrap; }
+.titan .lig[data-modele] > .c { flex: 1 1 min(100%, 5.5rem); min-inline-size: auto; max-inline-size: 100%; overflow-wrap: break-word; }
+.co-gestes { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
 /* Texte agrandi : les douze semaines cèdent leur place aux noms ; elles restent sur la page du sportif. */
 [data-roster-results] { container-type: inline-size; }
-@container (max-width: 55rem) { .titan .co-table .bt { min-width: 9.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } }
-@container (max-width: 44rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
+@container (max-width: 57rem) { .titan .co-table .bt { min-width: 8.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } .titan .co-table :is(th, td):nth-child(2) { width: 144px; } .co-table :is(.gr-crete, .co-attend) { width: 132px; } }
+@container (max-width: 47rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
 .titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }

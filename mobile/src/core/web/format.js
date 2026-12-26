@@ -157,7 +157,16 @@
     return String(value ?? "—") + (unit ? ` ${unit}` : "");
   }
 
-  const api = { isNum, number, duration, hours, distance, pace, speed, weight, relativeDay, longDate, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, clock, DAY };
+  /** « 3 sauts », « 1 saut », « 40 kg » : une unité qui est un mot s'accorde, un symbole jamais. @param {unknown} value @param {unknown} unit */
+  function quantity(value, unit) {
+    const u = String(unit || ""), n = Number(value);
+    return `${number(value)} ${u === "saut" && n >= 2 ? "sauts" : u}`.trim();
+  }
+
+  /** La distance d'un temps de référence : « 10 km », « 21,1 km », et « 1 500 m » pour une nage. @param {number} km @param {boolean} [swim] */
+  const markDistance = (km, swim = false) => (swim ? `${number(Math.round(km * 1000))} m` : `${number(km, 1)} km`);
+
+  const api = { isNum, number, quantity, markDistance, duration, hours, distance, pace, speed, weight, relativeDay, longDate, time, daysSince, plural, weekStart, startOfDay, dateKey, addDays, recordValue, clock, DAY };
   /** @type {any} */ (root).TitanFormat = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

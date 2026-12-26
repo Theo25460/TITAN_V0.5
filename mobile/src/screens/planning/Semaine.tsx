@@ -40,7 +40,7 @@ export const compteMois = (m: MoisLu) => [m.faites ? t("planning.faites", { coun
 const mesureDe = (log: TrainingLog) => mesureSeance(log).valeur;
 
 /* ---------- Les sept jours ---------- */
-export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void; ouvrirCoach: () => void };
+export type Gestes = { ouvrirSeance: (id: string) => void; ouvrirPrevue: (p: Prevue) => void; demarrer: (p: Prevue) => void; prevoir: (jour: string) => void; ouvrirCoach: (s: FromCoach, p?: Prevue) => void };
 /** Le portrait du coach qui a proposé une séance (L8) ; son nom se lit dans la phrase de la ligne. En grandes lettres il prend la place du
     chevron : le titre garde la sienne. */
 const Coach = ({ nom }: { nom?: string }) => (nom ? <Face name={nom} size={28} /> : null);
@@ -73,10 +73,10 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
   const demarrer = t("planning.demarrer");
   const prevue = (p: Prevue) => {
     // L'icône montre le sport d'une séance qui a un nom ; TalkBack et VoiceOver l'entendent en toutes lettres.
-    const titre = nomPrevue(p), auj = p.etat === "aujourdhui", coach = coachs?.on.get(p.id);
+    const titre = nomPrevue(p), auj = p.etat === "aujourdhui", coach = coachs?.on.get(p.id), sienne = coachs?.sessions.get(p.id);
     // Sur un petit téléphone, « Démarrer » passe sous la séance au lieu d'en couper le nom.
     const place = Math.min(width, 720) - 2 * layout.margin - DATE - (40 + 14) - 36 - 90 - (coach ? 28 + 14 : 0), serre = auj && !dessous && fits("row", titre, place) >= 1;
-    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={mesureDite(p)} dit={dit(titre, detailPrevue(p), t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"), duCoach(coach))} fin={p.etat === "manquee" ? null : <><Coach nom={coach} />{auj || (coach && dessous) ? null : chevron}</>} serre={serre} onPress={() => gestes.ouvrirPrevue(p)} testID={`prevue-${p.id}`} />;
+    const ligne = <Evenement key={p.id} sport={p.sport} etat={p.etat} titre={titre} detail={mesureDite(p)} dit={dit(titre, detailPrevue(p), t(p.etat === "manquee" ? "planning.manquee" : "planning.prevue"), duCoach(coach))} fin={p.etat === "manquee" ? null : <><Coach nom={coach} />{auj || (coach && dessous) ? null : chevron}</>} serre={serre} onPress={() => (sienne ? gestes.ouvrirCoach(sienne, p) : gestes.ouvrirPrevue(p))} testID={`prevue-${p.id}`} />;
     if (!auj) return ligne;
     return (
       <View key={p.id} style={serre ? styles.aujourdhui : { paddingBottom: 12 }}>
@@ -85,12 +85,15 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
       </View>
     );
   };
-  // Une séance du coach sans ligne à elle : elle ouvre Mon coach, où on y répond.
+  // Une séance du coach sans ligne à elle ouvre aussi sa fiche.
   const seules = coachs?.alone.get(j.jour) ?? [];
+  // Un jour à venir où la personne a déjà ce sport, sans avoir encore choisi : une ligne porte les deux noms (js/app/planning.js, ensemble).
+  const siennes = seules.length === 1 && !j.aujourdhui && seules[0]!.state === "accepted" ? j.prevues.filter((p) => p.sport === seules[0]!.sport && !coachs?.on.has(p.id)) : [];
+  const avec = siennes.length === 1 ? siennes[0] : undefined;
   const seule = (s: FromCoach) => {
     // « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, TalkBack et VoiceOver l'entendent.
-    const etat = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee");
-    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={s.state === "proposed" ? etat : ""} dit={dit(s.title, etat, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={gestes.ouvrirCoach} testID={`coach-${s.id}`} />;
+    const etat = t(s.state === "proposed" ? "coach.planning.aAccepter" : "coach.planning.acceptee"), et = avec ? t("coach.planning.avec", { quoi: [nomPrevue(avec), mesureDite(avec)].filter(Boolean).join(", ") }) : "";
+    return <Evenement key={s.id} sport={s.sport} etat="avenir" titre={s.title} detail={s.state === "proposed" ? etat : et} dit={dit(s.title, et, etat, duCoach(s.coach))} fin={<><Coach nom={s.coach} />{dessous ? null : chevron}</>} onPress={() => gestes.ouvrirCoach(s)} testID={`coach-${s.id}`} />;
   };
   const rien = !j.faites.length && !j.prevues.length && !seules.length;
   // Un jour passé où rien n'était prévu ne porte aucun geste : une ligne fine, sa date ; « Repos » est dit au lecteur d'écran.
@@ -105,7 +108,7 @@ function Jour({ j, premier, vide, gestes, coachs }: { j: JourLu; premier: boolea
       </View>
       <View style={dessous ? undefined : { flex: 1 }}>
         {j.faites.map(({ log }) => <Evenement key={log.id} sport={log.sport} etat="faite" titre={nomSeance(log)} detail={mesureDe(log)} dit={dit(nomSeance(log), mesureDe(log), t("planning.faite"))} fin={<Icon name="check" size={22} color={space.accent} strokeWidth={2} />} onPress={() => gestes.ouvrirSeance(log.id)} testID={`faite-${log.id}`} />)}
-        {j.prevues.map(prevue)}
+        {j.prevues.filter((p) => p !== avec).map(prevue)}
         {seules.map(seule)}
         {!rien || fine ? null : j.passe ? <View style={[styles.repos, vide && styles.reposVide]}><Txt as="secondary">{t("planning.repos")}</Txt></View> : (
           <Tap onPress={() => gestes.prevoir(j.jour)} accessibilityLabel={t("planning.prevoirLe", { jour: long })} style={[styles.repos, vide && styles.reposVide]} testID={`repos-${j.jour}`}>

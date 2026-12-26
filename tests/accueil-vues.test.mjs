@@ -129,3 +129,13 @@ test("ACC-05, ACC-06, ACC-13, ACC-14, ACC-21 : ni volet, ni « Pourquoi ? », ni
   const source = lire("js/app/accueil.js") + lire("aujourdhui.html") + JSON.stringify(globalThis.TITAN_TEXTES.accueil);
   assert.doesNotMatch(source, /<details|<summary|Pourquoi|[^a-z]XP|grade|À jour|TitanStepsCard|TitanSaison|TitanRanking|[Pp]as du jour|[Cc]omptés? par|Android/);
 });
+
+test("F3 : un message non lu du coaching se voit à l'Accueil, du côté de chacun, et mène à la conversation", () => {
+  const lignes = (m) => [...V.messagesHtml(m).matchAll(/href="([^"]+)"[\s\S]*?class="t-ligne"[^>]*>([^<]+)</g)].map(([, href, dit]) => [dit.replace(/\u00a0/g, " "), href.replace(/&amp;/g, "&")]);
+  const COACH = "/coaching?vue=coach&onglet=messages";
+  assert.deepEqual(lignes({ coachs: [], sportifs: 1 }), [["Un sportif t’a écrit", COACH]]);
+  assert.deepEqual(lignes({ coachs: [], sportifs: 4 }), [["4 sportifs t’ont écrit", COACH]]);
+  assert.deepEqual(lignes({ coachs: [{ id: "l1", nom: "Hélène" }], sportifs: 0 }), [["Hélène t’a écrit", "/coaching"]]);
+  assert.deepEqual(lignes({ coachs: [{ id: "l1", nom: "" }], sportifs: 2 }), [["2 sportifs t’ont écrit", COACH], ["Ton coach t’a écrit", "/coaching"]]);
+  assert.equal(V.messagesHtml(null), ""); assert.equal(V.messagesHtml({ coachs: [], sportifs: 0 }), "");
+});

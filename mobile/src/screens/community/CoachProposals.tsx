@@ -12,7 +12,6 @@ import { CoachFollowup as F, type FollowRow } from "../../core/coachFollowup";
 import * as api from "../../data/api";
 import { useServerFlag } from "../../data/flags";
 import { t, useLocale } from "../../i18n";
-import { jourLong } from "../../lib/prevoir";
 import { type CoachMemory, memoryKey } from "../../data/coachMemory";
 import { Button, ButtonRow } from "../../ui/Button";
 import { Chip } from "../../ui/Controls";
@@ -74,7 +73,8 @@ export function CoachProposals({ owner, online, link, discuss }: { owner: string
   /** Accepted, it goes to the week; declined afterwards, the line this phone had put leaves it. */
   const accept = (row: FollowRow) => run(row, "accept", async () => {
     await api.coachAnswer(owner, row.id, row.revision, "accepted");
-    a.say({ text: t(`coach.seances.${await a.place(own(row))}`, { jour: jourLong(row.planned_date) }) });
+    const text = await a.place(own(row));
+    if (text) a.say({ text });
   });
   const decline = async (row: FollowRow) => {
     if (!(await ask(t("coach.seances.refuserTitre"), t("coach.seances.refuserPhrase", { nom: row.coach_name || t("coach.ceCoach") }), { confirmLabel: t("coach.seances.refuser") }))) return;

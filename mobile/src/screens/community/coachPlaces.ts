@@ -1,10 +1,11 @@
 /* The sessions of a coach on the Planning (L8): where their portrait goes, the line that leaves when the coach cancels, and the only read
-   the Planning ever makes for it, on a phone that does not know yet whether there is a coach (js/app/coach-memoire.js, « apprendre »). */
-import { useIsRestoring, useQueryClient } from "@tanstack/react-query";
+   made for it, on a phone that does not know yet whether there is a coach or somebody to follow (js/app/coach-memoire.js, « apprendre »):
+   after the first display of the Planning, the Accueil or the Profil, whichever comes first. */
+import { type QueryClient, useIsRestoring, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
-import type { JourLu } from "../../core/planning";
+import { type JourLu, Prevision, type Prevue } from "../../core/planning";
 import { useOwner } from "../../data/auth";
-import { type CoachPlaces, type CoachMemory, memoryKey, placeCoach, rememberCoach, tidyCoach, useCoachMemory } from "../../data/coachMemory";
+import { type CoachPlaces, type CoachMemory, linkLine, memoryKey, placeCoach, rememberCoach, tidyCoach, useCoachMemory } from "../../data/coachMemory";
 import { flagsQuery } from "../../data/flags";
 import { useProfile } from "../../data/hooks";
 import { useOnline } from "../../lib/network";
@@ -61,18 +62,37 @@ export function useCoachTidy({ schedule, today, lire, ecrire, pret }: Planning) 
   }, [here, memory, schedule, lire, today, ecrire, qc, owner]);
 }
 
-export function useCoachPlaces(plan: Planning): (days: readonly JourLu[]) => CoachPlaces {
+/** Puts an accepted session on its day, under its title, and keeps which line is its own. replaced: the session of the person it takes, by
+    their own choice; without it, both stay. */
+export async function putSession(qc: QueryClient, owner: string, p: Planning, x: Pick<Task, "id" | "title" | "sport" | "planned_date" | "moved_date"> & { link: string }, replaced?: Prevue): Promise<"posee" | "pleine" | "non"> {
+  try {
+    const { schedule, id } = Prevision.prevoir(p.schedule, { jour: x.moved_date || x.planned_date, sport: x.sport, note: x.title, ...(replaced ? { remplace: replaced.id } : {}) }, { today: p.today });
+    if (await p.ecrire({ schedule }, "")) return "non";
+    linkLine(qc, owner, x, id, schedule, true);
+    return "posee";
+  } catch (e) { return /PLEINE/.test(String((e as { message?: string })?.message)) ? "pleine" : "non"; }
+}
+
+/** ready: the screen that asks has shown what it had. One question for the whole phone, whichever screen comes first. */
+const learning = new Set<string>();
+export function useCoachLearning(ready: boolean) {
   const owner = useOwner(), qc = useQueryClient(), memory = useCoachMemory(owner), online = useOnline(), restoring = useIsRestoring();
-  const { schedule, today, pret } = plan, asked = useRef(""), account = useRef(owner);
+  const asked = useRef(""), account = useRef(owner);
   account.current = owner;
-  useCoachTidy(plan);
   const signedIn = !!owner && !owner.startsWith("guest_");
-  // After the first display of the Planning, and only then. Another account opened meanwhile gets nothing of the answer; signed out,
+  // After the first display, and only then. Another account opened meanwhile gets nothing of the answer; signed out,
   // everything of this one has left the cache, and nothing is written again after it.
   useEffect(() => {
-    if (!signedIn || memory || restoring || !online || !pret || asked.current === owner) return;
+    if (!signedIn || memory || restoring || !online || !ready || asked.current === owner || learning.has(owner)) return;
     asked.current = owner;
-    void learn(owner, () => account.current !== owner || !qc.getQueryState(memoryKey(owner)) || !!qc.getQueryData(memoryKey(owner)), (what) => rememberCoach(qc, owner, what)).catch(() => {});
-  }, [signedIn, memory, restoring, online, pret, owner, qc]);
+    learning.add(owner);
+    void learn(owner, () => account.current !== owner || !qc.getQueryState(memoryKey(owner)) || !!qc.getQueryData(memoryKey(owner)), (what) => rememberCoach(qc, owner, what)).catch(() => {}).finally(() => learning.delete(owner));
+  }, [signedIn, memory, restoring, online, ready, owner, qc]);
+}
+
+export function useCoachPlaces(plan: Planning): (days: readonly JourLu[]) => CoachPlaces {
+  const memory = useCoachMemory(useOwner()), { schedule, today, pret } = plan;
+  useCoachTidy(plan);
+  useCoachLearning(pret);
   return useCallback((days) => placeCoach(memory, days, schedule, today), [memory, schedule, today]);
 }

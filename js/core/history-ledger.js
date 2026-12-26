@@ -3,7 +3,7 @@
    It invents no rule: every cell reads the contract the view already applies.
    - journal and archives: a row is listed in the journal unless archived (js/state.js, mobile/src/data/hooks.ts useLogs);
    - period totals and records: TitanTraining.counted (js/training-store.js) — not archived, not held or refused by the server — then
-     TitanProgress.summarize (minutes, km of sessions measured in km) and TitanInsights.records (with TitanTraining.plausible);
+     TitanProgress.summarize (minutes, km, a swim converted from metres) and TitanInsights.records (with TitanTraining.plausible);
    - CSV: the journal rows with their state, the archives with « Archivée », never a refused entry (it has its own copy, V1.6.1);
    - JSON « toutes mes données »: export_own_data reads the server — confirmed rows, archived rows with archived_at, held rows, the
      correction history (trainingRevisions) and the import links (importedActivities). Nothing that is only on a device.

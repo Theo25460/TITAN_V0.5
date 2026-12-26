@@ -28,6 +28,7 @@ export function mesureSeance(log: TrainingLog): { valeur: string; sous?: string;
   if (m.has("volume")) return { valeur: m.get("volume")!, sous: sousSeries, duree };
   if (m.has("reps")) return { valeur: ecrireValeur("reps", (log.details.exercises ?? []).reduce((n, e) => n + (Number(e.totalReps) || 0), 0)), sous: sousSeries, duree };
   if (m.has("best")) { const reussies = parseInt(m.get("successes") ?? "", 10); return { valeur: m.get("best")!, sous: reussies > 0 ? t("progres.reussite", { count: reussies }) : undefined, duree }; }
+  if (m.has("jumps")) return { valeur: t("session.row.jumps", { count: Number(log.val) }), duree };
   if (m.has("exercises")) return { valeur: t("session.row.exercises", { count: Number(m.get("exercises")!.replace(/\D/g, "")) }), sous: sousSeries, duree };
   // La durée est la mesure : elle ne se répète pas à gauche.
   return duree ? { valeur: duree, duree: "" } : { valeur: m.get("value") ?? "", duree: "" };

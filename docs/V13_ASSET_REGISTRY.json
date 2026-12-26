@@ -4515,8 +4515,8 @@
         {
           "source": "css/titan/entree.css",
           "lines": [
-            69,
-            75
+            81,
+            87
           ],
           "evidence": "literal"
         },
@@ -4820,7 +4820,7 @@
         {
           "source": "defi.html",
           "lines": [
-            13
+            19
           ],
           "evidence": "literal"
         },
@@ -5058,7 +5058,7 @@
         {
           "source": "social.html",
           "lines": [
-            13
+            19
           ],
           "evidence": "literal"
         },
@@ -5313,9 +5313,9 @@
     {
       "path": "docs/play-store/README.md",
       "family": "store-listing",
-      "bytes": 3827,
-      "sha256": "5b7225fe0f2907056fff73011c26a18a9a38d44aaddf90a95e5089e179cdbec4",
-      "version": "sha256:5b7225fe0f2907056fff73011c26a18a9a38d44aaddf90a95e5089e179cdbec4",
+      "bytes": 1440,
+      "sha256": "d88b95b7cdd7e507b20e29ebc1bb2b2ed27d8537297893cdcae7369c6b84300c",
+      "version": "sha256:d88b95b7cdd7e507b20e29ebc1bb2b2ed27d8537297893cdcae7369c6b84300c",
       "format": "md",
       "width": null,
       "height": null,
@@ -5575,7 +5575,7 @@
         {
           "source": "defi.html",
           "lines": [
-            11
+            17
           ],
           "evidence": "literal"
         },
@@ -5813,7 +5813,7 @@
         {
           "source": "social.html",
           "lines": [
-            11
+            17
           ],
           "evidence": "literal"
         },
@@ -9483,9 +9483,9 @@
           "source": "manifest.json",
           "lines": [
             18,
-            24,
-            25,
-            26
+            30,
+            31,
+            32
           ],
           "evidence": "literal"
         },
@@ -11279,6 +11279,14 @@
           "evidence": "literal"
         },
         {
+          "source": "defi.html",
+          "lines": [
+            14,
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "defis-sportifs.html",
           "lines": [
             12,
@@ -11450,6 +11458,14 @@
           "evidence": "literal"
         },
         {
+          "source": "social.html",
+          "lines": [
+            14,
+            15
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "sports.html",
           "lines": [
             12,
@@ -11567,6 +11583,7 @@
           "comprendre-mes-donnees.html",
           "cotations-voies-escalade.html",
           "debuter-titan.html",
+          "defi.html",
           "defis-sportifs.html",
           "distance-tapis-course.html",
           "dynamic-page.html",
@@ -11588,6 +11605,7 @@
           "progression-sportive.html",
           "regles-communaute.html",
           "service.html",
+          "social.html",
           "sports.html",
           "suivi-escalade.html",
           "suivi-sportif.html",
@@ -13082,7 +13100,7 @@
         {
           "source": "legal_cgu.html",
           "lines": [
-            47
+            49
           ],
           "evidence": "literal"
         },
@@ -13096,21 +13114,21 @@
         {
           "source": "legal_mentions.html",
           "lines": [
-            33
+            34
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            63
+            65
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            43
+            44
           ],
           "evidence": "literal"
         },
@@ -13177,7 +13195,7 @@
         {
           "source": "legal_cgu.html",
           "lines": [
-            47
+            49
           ],
           "evidence": "literal"
         },
@@ -13191,21 +13209,21 @@
         {
           "source": "legal_mentions.html",
           "lines": [
-            33
+            34
           ],
           "evidence": "literal"
         },
         {
           "source": "legal_privacy.html",
           "lines": [
-            63
+            65
           ],
           "evidence": "literal"
         },
         {
           "source": "regles-communaute.html",
           "lines": [
-            43
+            44
           ],
           "evidence": "literal"
         },
@@ -14436,7 +14454,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            127
+            130
           ],
           "evidence": "literal"
         }
@@ -14483,7 +14501,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            128
+            131
           ],
           "evidence": "literal"
         }
@@ -14754,7 +14772,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            70
+            73
           ],
           "evidence": "literal"
         },
@@ -14985,7 +15003,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            241
+            244
           ],
           "evidence": "literal"
         },
@@ -15048,8 +15066,8 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            224,
-            265
+            227,
+            268
           ],
           "evidence": "literal"
         }
@@ -15151,7 +15169,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            241
+            244
           ],
           "evidence": "literal"
         }
@@ -15198,7 +15216,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            251
+            254
           ],
           "evidence": "literal"
         }
@@ -15245,7 +15263,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            250
+            253
           ],
           "evidence": "literal"
         }
@@ -15292,7 +15310,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            258
+            261
           ],
           "evidence": "literal"
         }
@@ -15339,7 +15357,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            257
+            260
           ],
           "evidence": "literal"
         }
@@ -15386,7 +15404,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            255
+            258
           ],
           "evidence": "literal"
         }
@@ -15433,7 +15451,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            256
+            259
           ],
           "evidence": "literal"
         }
@@ -15480,7 +15498,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            253
+            256
           ],
           "evidence": "literal"
         }
@@ -15527,7 +15545,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            252
+            255
           ],
           "evidence": "literal"
         }
@@ -15574,7 +15592,7 @@
         {
           "source": "mobile/app.config.ts",
           "lines": [
-            254
+            257
           ],
           "evidence": "literal"
         }
@@ -17362,7 +17380,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97465,
-      "version": "sha256:7fcac1fb76544d0aef1431932169e81b999da316ab5b657f4e10ea46ad392981",
+      "version": "sha256:080988d83fdadaffb31c94f1c07394bdfa6dd5257b14027d9d9b923fa005932a",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -17396,8 +17414,8 @@
       ],
       "source": "js/app/onboarding.js",
       "description": "Existing icons and portraits",
-      "bytes": 23562,
-      "version": "sha256:b755b6421b292bca45116e36c12022171cb14ccc7a5751b5936bae6de8274632",
+      "bytes": 30381,
+      "version": "sha256:539812b8ded5bdecad4f5c2f550aef8fc9b9ecb58202415c4884576c815e8135",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -17468,8 +17486,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 25173,
-      "version": "sha256:96730f374bcea57425abd4552ad6c59e2db40b1265757a2d6350f1d418a17397",
+      "bytes": 26009,
+      "version": "sha256:51742b7bc5a52c83370e4a4240593f7147d5a7c54a3e94310a4ae89850b394bb",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -17487,8 +17505,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 35090,
-      "version": "sha256:a3434185d58d40fceee99ece33f6e033acbf4b230f6eb1345298d6b311fbf089",
+      "bytes": 35103,
+      "version": "sha256:c5c2086ef4d5d6ada53c5756e11f28929a5a6ff25b06079c11659156c7d9a8ac",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -22223,6 +22241,11 @@
       "capture": null
     },
     {
+      "source": "js/app/accords-compte.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/accueil.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22303,6 +22326,11 @@
       "capture": null
     },
     {
+      "source": "js/app/bibliotheque.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/bilan-semaine.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22343,6 +22371,11 @@
       "capture": null
     },
     {
+      "source": "js/app/choix-exercice.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/classement.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22358,6 +22391,11 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-apres.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-bilan.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22369,6 +22407,11 @@
     },
     {
       "source": "js/app/coach-espace.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/coach-fiche.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -22448,6 +22491,11 @@
       "capture": null
     },
     {
+      "source": "js/app/completer.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/consultations.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22518,6 +22566,11 @@
       "capture": null
     },
     {
+      "source": "js/app/invitation.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/journey.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -22534,6 +22587,11 @@
     },
     {
       "source": "js/app/migration.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/modeles.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -22664,6 +22722,11 @@
     },
     {
       "source": "js/app/saison.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "js/app/seance-structure.js",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -22829,6 +22892,11 @@
     },
     {
       "source": "mobile/src/screens/adventure/sheets.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/auth/AgeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23058,6 +23126,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/home/PremiereSemaine.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/home/RangeeMontre.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23114,6 +23187,41 @@
     },
     {
       "source": "mobile/src/screens/live/LogSheets.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/ChoixExercice.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/EditeurScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/GarderModele.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/Lecture.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/ModeleScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/ModelesScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/modeles/SchemaExercice.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23178,6 +23286,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/planning/RappelFeuille.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/planning/Semaine.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23209,6 +23322,11 @@
     },
     {
       "source": "mobile/src/screens/profile/Vitrine.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/progress/AnalyseScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23283,6 +23401,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/progress/Vues.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/session/AllSportsScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -23309,6 +23432,11 @@
     },
     {
       "source": "mobile/src/screens/session/NewSession.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/Parties.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -23354,6 +23482,16 @@
     },
     {
       "source": "mobile/src/screens/session/RoutesScreen.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/RoutineTools.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/session/RoutinesScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

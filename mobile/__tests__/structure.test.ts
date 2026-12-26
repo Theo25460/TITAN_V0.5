@@ -151,7 +151,10 @@ describe("une séance combinée", () => {
     expect(envoyer(monterPartie(d, 1))).toMatchObject({ sport: "running", details: { elevation: 180, extras: { avg_hr: 150 } } });
     // Retirer un sport ne les perd pas.
     expect(sansPartie(d, 1, (s) => freshDraft(s, NOW))).toMatchObject({ sport: "cycling", elevation: "180", extras: { avg_hr: "150", cadence: "82" } });
-    expect(sansPartie(d, 0, (s) => freshDraft(s, NOW))).toMatchObject({ sport: "running", elevation: "", extras: { avg_hr: "150" } });
+    expect(sansPartie(d, 0, (s) => freshDraft(s, NOW))).toMatchObject({ sport: "running", elevation: "180", extras: { avg_hr: "150" } });
+    // Un sport qui n'a pas de dénivelé ne garde pas celui d'un autre (la course en a un depuis F2).
+    const e = remplir({ ...enParties({ ...freshDraft("cycling", NOW), durM: "50" }, ["elliptical"]), elevation: "180" }, [{}, { durM: "25" }]);
+    expect(sansPartie(e, 0, (s) => freshDraft(s, NOW))).toMatchObject({ sport: "elliptical", elevation: "" });
   });
   test("une structure que le format refuse ne s'écrit pas : jamais de structure vide", () => {
     const rien = jest.spyOn(Structure, "deSaisie").mockReturnValue(null);

@@ -258,8 +258,8 @@ button.coq-retour { cursor: pointer; }
     font: 600 var(--t-16)/1.375 var(--police);
     text-align: start;
   }
-  /* Texte agrandi : « Communauté » grandit jusqu'au bord de la colonne. */
-  .asc-rail-link { font-size: min(var(--t-16), var(--rail) * .095); white-space: normal; }
+  /* Texte agrandi : « Communauté » et « Espace coach » grandissent presque jusqu'au bord de la colonne, sur une ligne quelle que soit la police. */
+  .asc-rail-link { padding-inline-end: 4px; font-size: min(var(--t-16), var(--rail) * .09); white-space: normal; }
   .asc-rail-link .t-icon { width: 20px; height: 20px; }
   .asc-rail-foot { min-height: 52px; padding-inline: 8px 12px; }
   .coq-nom { display: block; min-width: 0; overflow-wrap: anywhere; }
