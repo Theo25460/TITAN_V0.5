@@ -113,7 +113,7 @@ export default defineMessages({
     "profil.offre.dessin": "Mon année, semaine par semaine",
     "profil.offre.avantages.comparer": "Compare deux périodes",
     "profil.offre.avantages.comparerDetail": "Jusqu’à 26 semaines, sport par sport",
-    "profil.offre.avantages.bilans": "Bilans détaillés du mois et de l’année",
+    "profil.offre.avantages.bilans": "Bilans détaillés, mois et année",
     "profil.offre.avantages.bilansDetail": "Temps, jours et sports",
     "profil.offre.avantages.routines": "20 routines, 10 vues enregistrées",
     "profil.offre.avantages.routinesDetail": "5 routines en gratuit",

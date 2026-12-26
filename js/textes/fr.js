@@ -3222,7 +3222,7 @@ direct: {
         avantages: {
           comparer: "Compare deux périodes",
           comparerDetail: "Jusqu’à 26 semaines, sport par sport",
-          bilans: "Bilans détaillés du mois et de l’année",
+          bilans: "Bilans détaillés, mois et année",
           bilansDetail: "À télécharger",
           routines: "20 routines, 10 vues enregistrées",
           routinesDetail: "5 routines en gratuit",

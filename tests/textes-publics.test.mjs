@@ -64,7 +64,7 @@ test("the invitation of the report screen says that the simple review is free an
   assert.equal(said.length, 3);
   [/gratuit/, /free/, /kostenlos/].forEach((free, i) => { assert.match(said[i], free); assert.ok(said[i].includes(share[i]), `the button is named: ${share[i]}`); });
   assert.ok(read("js/textes/fr.js").includes(`plusBilan: ${JSON.stringify(said[0])}`), "same French sentence on the site");
-  assert.deepEqual([...offer.matchAll(/"profil\.offre\.avantages\.bilans": "([^"]+)"/g)].map((m) => m[1]), ["Bilans détaillés du mois et de l’année", "Detailed monthly and yearly reviews", "Ausführliche Monats- und Jahresbilanzen"]);
+  assert.deepEqual([...offer.matchAll(/"profil\.offre\.avantages\.bilans": "([^"]+)"/g)].map((m) => m[1]), ["Bilans détaillés, mois et année", "Detailed monthly and yearly reviews", "Ausführliche Monats- und Jahresbilanzen"]);
 });
 
 test("the archived plans are listed in one place, and say so themselves", () => {
