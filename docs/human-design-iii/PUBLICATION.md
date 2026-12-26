@@ -147,8 +147,9 @@ pas de réparer en ligne.
   1. créer le stockage chez Cloudflare et choisir l'adresse de la carte : vingt minutes, pas à pas, dans `docs/CARTE.md`. Coût estimé : moins de
      0,10 $ par mois, tarif à relire chez Cloudflare. L'adresse prévue est `carte.titan-app.fr` ; un autre nom se change dans le code ;
   2. appliquer le paquet `v2-21` (**ACCORD**) ;
-  3. mettre en ligne le site et une nouvelle application : l'ancienne n'a pas le moteur de carte. L'essayer d'abord sur un vrai Android et un vrai
-     iPhone, ce que personne n'a encore fait ;
+  3. mettre en ligne le site et une nouvelle application : l'ancienne n'a pas le moteur de carte. **La carte n'a jamais été vue sur un vrai
+     Android ni sur un vrai iPhone.** L'essayer d'abord sur les deux : une sortie colorée, le plein écran, une zone privée placée en déplaçant la
+     carte, puis la même sortie sans réseau (le tracé reste, une phrase dit que le fond manque) ;
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.
