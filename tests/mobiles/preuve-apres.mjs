@@ -11,10 +11,10 @@ import { borner, demarrer, fenetreEtrangere, sansBlocage } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
-/** Pourquoi un Chrome s'arrête : ses erreurs fatales, et ce que le système a fermé. */
-const JOURNAL_CHROME = "logcat -d -b main,system,crash,events -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force|am_anr|anr in' | tail -25";
-/** Les applications qu'Android a jugées bloquées. */
-const BLOCAGES = "logcat -d -b events -v time | grep am_anr; true";
+/** Les applications qu'Android a jugées bloquées. Rien d'autre n'est demandé à ce journal : le lire en entier fait planter `logcat` sur Android 14. */
+const BLOCAGES = "logcat -d -b events -v time am_anr:I '*:S'";
+/** Pourquoi un Chrome s'arrête : ses erreurs fatales, ce que le système a fermé, et ce qu'il a jugé bloqué. */
+const JOURNAL_CHROME = `logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25; ${BLOCAGES}`;
 const dossier = process.argv[2] || "test-results/chrome-android";
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
@@ -35,7 +35,7 @@ try {
   const lancer = async () => {
     const c = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
     // PREUVE TEMPORAIRE : au premier lancement seulement, Chrome est figé huit secondes, comme sur un téléphone trop lent.
-    if (!globalThis.fige) { globalThis.fige = true; console.log("Chrome figé exprès :", String(await telephone.shell("P=$(pidof com.android.chrome); echo pid $P; su 0 kill -STOP $P; (input keyevent 59 >/dev/null 2>&1 &); sleep 8; su 0 kill -CONT $P; logcat -d -b events -v time | grep am_anr"))); }
+    if (!globalThis.fige) { globalThis.fige = true; console.log("Chrome figé exprès :", String(await telephone.shell("P=$(pidof com.android.chrome); echo pid $P; su 0 kill -STOP $P; (input keyevent 59 >/dev/null 2>&1 &); sleep 8; su 0 kill -CONT $P; true"))); }
     await c.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
     const p = c.pages()[0] ?? await c.newPage();
     p.setDefaultTimeout(15000);

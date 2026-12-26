@@ -33,7 +33,7 @@ try {
   const lancer = async () => {
     const c = await telephone.launchBrowser({ viewport: null, locale: "fr-FR" });
     // PREUVE TEMPORAIRE : au premier lancement seulement, Chrome est figé huit secondes, comme sur un téléphone trop lent.
-    if (!globalThis.fige) { globalThis.fige = true; console.log("Chrome figé exprès :", String(await telephone.shell("P=$(pidof com.android.chrome); echo pid $P; su 0 kill -STOP $P; (input keyevent 59 >/dev/null 2>&1 &); sleep 8; su 0 kill -CONT $P; logcat -d -b events -v time | grep am_anr"))); }
+    if (!globalThis.fige) { globalThis.fige = true; console.log("Chrome figé exprès :", String(await telephone.shell("P=$(pidof com.android.chrome); echo pid $P; su 0 kill -STOP $P; (input keyevent 59 >/dev/null 2>&1 &); sleep 8; su 0 kill -CONT $P; true"))); }
     await c.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
     const p = c.pages()[0] ?? await c.newPage();
     p.setDefaultTimeout(15000);
