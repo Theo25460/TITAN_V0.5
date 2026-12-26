@@ -1,5 +1,7 @@
 # Backlog de finition — 18 octobre 2026
 
+> **Archivé le 26/12/2026.** Ne suis plus cette liste : voir [ARCHIVES.md](ARCHIVES.md).
+
 Ce document sépare les finitions facultatives des obligations encore ouvertes du cahier. Il ne crée aucune exigence. Une finition ne bloque pas le passage au macro-bloc suivant. Revenir dessus seulement avec un besoin concret, un lot pertinent ou un défaut important confirmé.
 
 ## NON BLOQUANT – BACKLOG FINITION
