@@ -31,6 +31,7 @@ function installFake({ mode }) {
     rpc: async (name) => {
       if (name === "titan_admin_get_context_v1") return mode === "expired" ? err("JWT expired", "PGRST301", 401) : { data: { isAdmin: true, role: "admin" }, error: null };
       if (name === "titan_admin_dashboard_v1") return mode === "ok" ? { data: { users_total: 12, users_today: 0, users_week: 4 }, error: null } : err("boom", "XX000", 500);
+      if (name === "titan_admin_first_weeks_v1") return mode === "ok" ? { data: { signups: Array.from({ length: 12 }, (_, i) => ({ week: new Date(Date.UTC(2026, 11, 21) - i * 7 * 864e5).toISOString().slice(0, 10), accounts: i ? 2 : 4, unconfirmed: i ? 0 : 1 })), activation: { accounts: 26, active: 8 }, first_session: { accounts: 8, median_hours: 0.5, after_24_hours: 2 }, comeback: { accounts: 7, back: 3 }, fourth_week: { accounts: 0, present: 0 }, regular: { accounts: 2 } }, error: null } : err("Could not find the function", "PGRST202", 404);
       return err("unexpected " + name);
     },
   };
@@ -53,6 +54,31 @@ test("dashboard: a real zero stays 0, a figure the server did not send is a dash
     assert.equal(await card(page, "Utilisateurs total").innerText(), "12");
     assert.match(await page.locator(".stat-card", { hasText: "Utilisateurs total" }).innerText(), /Nouveaux aujourd hui: 0/, "a measured zero is still a zero");
     assert.equal(await card(page, "Concours").innerText(), "—", "not sent → unknown, not 0");
+  } finally { await context.close(); }
+});
+
+test("R8: the first weeks in six figures, as counts out of a total; without the migration, the screen says so and invents nothing", async () => {
+  const six = async (page) => (await page.locator("[data-first-weeks] .stat-card").evaluateAll((l) => l.map((e) => [...e.children].map((c) => c.textContent.replace(/[\u00a0\u202f]/g, " ")))));
+  let { page, context } = await open("ok");
+  try {
+    await page.locator("[data-first-weeks] .stat-card").first().waitFor();
+    assert.deepEqual(await six(page), [
+      ["Séance dans les 7 jours", "8 sur 26", "Le chiffre principal. Comptes de plus de 7 jours"],
+      ["Inscrits cette semaine", "4", "Adresse non confirmée : 1"],
+      ["Délai avant la 1re séance", "0,5 h", "Médiane. Après 24 h ou plus : 2 sur 8"],
+      ["Retour un autre jour", "3 sur 7", "Dans les 14 jours après la 1re séance"],
+      ["Présents en semaine 4", "0 sur 0", "Séance entre le 21e et le 28e jour"],
+      ["Réguliers cette semaine", "2", "Deux jours différents sur 7 jours"],
+    ]);
+    const weeks = page.locator(".chart-panel", { hasText: "Inscrits par semaine" }).locator(".mini-bar small");
+    assert.equal(await weeks.count(), 12);
+    assert.equal(await weeks.last().innerText(), "21/12", "the current week comes last");
+  } finally { await context.close(); }
+  ({ page, context } = await open("norpc"));
+  try {
+    await page.locator("p[data-first-weeks]").waitFor();
+    assert.match(await page.locator("p[data-first-weeks]").innerText(), /migration 20261226080200 à appliquer/);
+    assert.deepEqual(await six(page), []);
   } finally { await context.close(); }
 });
 

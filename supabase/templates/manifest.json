@@ -13,7 +13,7 @@
       "subjectField": "mailer_subjects_confirmation",
       "contentField": "mailer_templates_confirmation_content",
       "variables": [
-        "ConfirmationURL"
+        "TokenHash"
       ],
       "sentWhen": "création de compte par e-mail (Web et application), et « Renvoyer l’e-mail »"
     },

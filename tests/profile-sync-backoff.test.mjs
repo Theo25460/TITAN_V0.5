@@ -84,7 +84,8 @@ test('changing to a cloud profile with an empty state never publishes the previo
  assert.equal(seen.length,1);
  assert.equal(seen[0].user.id,'b');
  assert.equal(seen[0].user.schedule,undefined);
- assert.equal(seen[0].user.weeklyGoalSessions,3);
+ // R8 (changé exprès) : aucun objectif n'est écrit pour la personne ; celui de l'autre compte (6) ne passe toujours pas.
+ assert.equal(seen[0].user.weeklyGoalSessions,undefined);
  assert.equal(seen[0].history.length,0);
  assert.equal(h.w.state.user.schedule,undefined);
  assert.equal(h.calls.length,0);
@@ -100,7 +101,7 @@ test('a new cloud profile bootstrap uses fresh preferences and the captured owne
  assert.equal(h.calls.length,1);
  assert.equal(h.calls[0].token,'Bearer token-b');
  assert.equal(h.calls[0].params.p_state.user.id,'b');
- assert.equal(h.calls[0].params.p_state.user.weeklyGoalSessions,3);
+ assert.equal(h.calls[0].params.p_state.user.weeklyGoalSessions,undefined);
  assert.equal(h.calls[0].params.p_privacy.publicProfile,false);
 });
 

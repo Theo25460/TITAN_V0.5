@@ -85,6 +85,10 @@ export function toAppError(e: unknown): AppError {
   const code = String((e as { code?: unknown })?.code ?? "");
   if (isNetworkError(e)) return { code: "NETWORK", message: t("common.error.network"), network: true, permanent: false, raw };
   const status = (e as { status?: number })?.status;
+  // Audit 05, F2: the e-mails of the whole service are refused (hourly limit of Supabase, or the sending service). The wait can last an
+  // hour. « For security purposes, … after N seconds » is another refusal, about one address: it stays below.
+  if (/email rate limit|error sending .*email/i.test(m) || (code === "over_email_send_rate_limit" && !/security purposes|only request this after/i.test(m)))
+    return { code: "EMAIL_UNAVAILABLE", message: t("common.error.emailUnavailable"), network: false, permanent: false, raw };
   // A rate limit is temporary by nature, whatever its spelling (TRAINING_RATE_LIMIT is raised with SQLSTATE 23514): marking it
   // permanent left every queued session after the 12th of the hour « refused » until the athlete noticed and retried by hand.
   if (status === 429 || /rate[ _]?limit|too many/i.test(m)) {

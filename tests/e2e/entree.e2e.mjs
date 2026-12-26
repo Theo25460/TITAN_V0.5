@@ -315,7 +315,8 @@ for (const [ecran, porte] of [["start", '.entree-sports a[data-sport="running"]'
     assert.equal(appels[0].u.weeklyGoalSessions, ecran === "cap" ? 4 : 3);
     assert.equal(appels[0].u.onboardingComplete, ecran === "cap");
     assert.ok(Date.parse(appels[0].u.onboardedAt) > 0, "l'accueil est marqué fait : ni l'application ni une ancienne page ne le rouvre");
-    assert.deepEqual(await page.evaluate(() => window.onboardingEffects), ecran === "cap" ? [{ name: "onboarding_completed", props: { count: 0 } }] : []);
+    // R8 (changé exprès) : les portes du premier écran envoient aussi la fin de l'accueil, une seule fois ; l'accord des statistiques ne bouge pas.
+    assert.deepEqual(await page.evaluate(() => window.onboardingEffects), [{ name: "onboarding_completed", props: { count: ecran === "cap" ? 0 : 1 } }]);
     assert.deepEqual(errors, []);
   });
 

@@ -31,12 +31,21 @@ test("each e-mail uses only the variables its template receives, and the ones it
   }
 });
 
-test("links: the confirmation links are untouched, the new-password link opens the page that waits for a press", () => {
-  for (const key of ["confirmation", "email_change"]) {
+test("links: the change-of-address link is untouched, the confirmation and new-password links open a page that waits for a press", () => {
+  for (const key of ["email_change"]) {
     const html = files.get(`${key}.html`);
     assert.match(html, /<a href="\{\{ \.ConfirmationURL \}\}" class="email-button"/, key);
     assert.match(html, />\{\{ \.ConfirmationURL \}\}<\/a>/, `${key}: the address is printed under the button`);
   }
+  // R8 : le lien de confirmation marche sur tout appareil, et n'est consommé qu'au toucher.
+  const confirmation = files.get("confirmation.html"), confirm = `${SITE}/onboarding?token_hash={{ .TokenHash }}&amp;type=email`;
+  assert.ok(confirmation.includes(`<a href="${confirm}" class="email-button"`));
+  assert.ok(confirmation.includes(`>${confirm}</a>`), "the address is printed under the button");
+  assert.doesNotMatch(confirmation, /ConfirmationURL/, "a link that only works in the browser of the sign-up loses the person");
+  const arrivee = read("js/app/onboarding.js");
+  assert.match(arrivee, /q\.get\("token_hash"\)/);
+  assert.match(arrivee, /\["email", "signup", "email_change"\]\.includes\(type\)/);
+  assert.match(arrivee, /verifyOtp\(\{ token_hash: jeton\.token, type: jeton\.type \}\)/);
   const recovery = files.get("recovery.html");
   const link = `${SITE}/update-password?token_hash={{ .TokenHash }}&amp;type=recovery`;
   assert.ok(recovery.includes(`<a href="${link}" class="email-button"`));

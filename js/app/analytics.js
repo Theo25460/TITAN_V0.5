@@ -15,7 +15,9 @@
     "campaign_started",
     "campaign_progress",
     "challenge_joined",
-    "weekly_recap_viewed",
+    "weekly_recap_viewed", // no longer sent since R8 (one per page load told nothing); the name stays reserved for its history
+    "progress_opened",
+    "guest_first_session",
     "premium_checkout_started",
     "premium_activated",
     "sport_navigation_searched",
@@ -40,14 +42,17 @@
   ]);
   const ANALYSIS = new Set([...EVENTS].filter(name => name.startsWith("analysis_")));
   const PUBLIC = new Set(["dynamic_page_opened"]);
+  // R8: one opening of « Progrès » a day and by account; the first session of a visitor without account. No campaign attribution.
+  const FIRST_WEEK = { progress_opened: [], guest_first_session: ["family"] };
+  const DAILY = new Set(["progress_opened"]);
   const SHARE = new Set([...EVENTS].filter(name => name.startsWith("share_")));
   const SUPPORT = new Set(["support_opened", "support_category_selected", "support_submission_result"]);
   const SUPPORT_CATEGORIES = new Set(["bug", "compte", "titanplus", "donnees", "communaute", "autre"]);
   const SUPPORT_RESULTS = new Set(["received", "rejected", "uncertain", "unavailable", "offline"]);
-  const ONCE = new Set(["signup", "onboarding_completed", "first_session", "second_session", "premium_activated"]);
+  const ONCE = new Set(["signup", "onboarding_completed", "first_session", "second_session", "guest_first_session", "premium_activated"]);
   const PROPS = { family: /^[a-z]{2,20}$/, sport: /^[a-z0-9_]{2,40}$/, step: /^[a-z0-9_-]{1,30}$/, source: /^[a-z0-9_-]{1,30}$/, plan: /^[a-z0-9_-]{1,30}$/, world: /^[a-z0-9_-]{1,30}$/, chapter: /^\d{1,2}$/, kind: /^[a-z_]{1,20}$/, count: /^\d{1,4}$/ };
   const PRIVACY_KEY = "titan_privacy_v1";
-  const ONCE_KEY = "titan_analytics_once_v1";
+  const ONCE_KEY = "titan_analytics_once_v1", DAY_KEY = "titan_analytics_day_v1";
   const sending = new Set();
   let consentSequence = 0;
   let memoryPreference, memoryPreferenceBase; // Keep an unsaved choice only while the stored preference is unchanged.
@@ -114,8 +119,9 @@
     if (ANALYSIS.has(name)) {
       return name.startsWith("analysis_view_") && ["report", "comparison"].includes(props?.kind) ? { kind: props.kind } : {};
     }
-    const out = {};
+    const out = {}, closed = Object.hasOwn(FIRST_WEEK, name) ? FIRST_WEEK[name] : null;
     for (const [k, v] of Object.entries(props || {})) {
+      if (closed && !closed.includes(k)) continue;
       if (!PROPS[k] || v === null || v === undefined) continue;
       const s = String(v);
       if (PROPS[k].test(s)) out[k] = /^\d+$/.test(s) && k !== "sport" ? Number(s) : s;
@@ -141,6 +147,28 @@
     } catch {}
   }
 
+  /** The day is kept, not a history: yesterday's entries leave with the next one. */
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function days() {
+    try {
+      const v = JSON.parse(localStorage.getItem(DAY_KEY) || "{}");
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch {
+      return {};
+    }
+  }
+  function rememberDay(key, day) {
+    try { localStorage.setItem(DAY_KEY, JSON.stringify({ ...Object.fromEntries(Object.entries(days()).filter(([, d]) => d === day)), [key]: day })); } catch {}
+  }
+  /** The event of the n-th session kept: an account counts its first and its second, a visitor without account only a first. */
+  function sessionEvent(count) {
+    if (window.TitanData?.isGuest?.()) return count === 1 ? "guest_first_session" : null;
+    return count === 1 ? "first_session" : count === 2 ? "second_session" : null;
+  }
+
   async function track(name, props = {}, attribution = {}) {
     if (!EVENTS.has(name)) return false;
     const c = consent();
@@ -155,7 +183,7 @@
     const current = () => client === window.titanClient && owner === window.state?.user?.id && epoch === window.titanAccountTransition?.epoch
       && !window.titanAccountTransition?.active && revision === consentSequence && preference === consentSnapshot()
       && sessionRevision === authSequence && consent() === c && navigator.onLine;
-    const unique = ONCE.has(name); let key, locked = false;
+    const unique = ONCE.has(name), daily = DAILY.has(name), day = daily ? today() : ""; let key, locked = false;
     try {
       let userId = null, token = null;
       if (c === "granted" && !support) {
@@ -168,8 +196,8 @@
         if (owner && !window.TitanData?.isGuest?.() && userId !== owner) return false;
       }
       key = onceKey(name, c === "granted" ? userId || signupOwner || owner : owner);
-      if (!current() || (unique && (seen(key) || sending.has(key)))) return false;
-      if (unique) { sending.add(key); locked = true; }
+      if (!current() || ((unique || daily) && sending.has(key)) || (unique && seen(key)) || (daily && days()[key] === day)) return false;
+      if (unique || daily) { sending.add(key); locked = true; }
       // This token-only client has no persisted auth or refresh loop. The guard runs after
       // every SDK await, immediately before native dispatch; the shared client is untouched.
       const transport = window.supabase.createClient(window.TITAN_SUPABASE_URL, window.TITAN_SUPABASE_ANON_KEY, {
@@ -184,11 +212,13 @@
         user_id: userId,
         event_name: name,
         page: support ? supportPage : location.pathname.slice(0, 80),
-        source: c === "granted" && !ANALYSIS.has(name) && !PUBLIC.has(name) && !SHARE.has(name) && !support ? new URLSearchParams(location.search).get("utm_source")?.slice(0, 40) || null : null,
+        source: c === "granted" && !ANALYSIS.has(name) && !PUBLIC.has(name) && !SHARE.has(name) && !Object.hasOwn(FIRST_WEEK, name) && !support ? new URLSearchParams(location.search).get("utm_source")?.slice(0, 40) || null : null,
         referrer: null,
         metadata: { ...(support ? supportProps : clean(props, name)), consent: c === "granted" ? "granted" : "anonymous", v: 300 },
       });
       if (!error && unique) remember(key);
+      // Answered, even by a refusal (a database without the R8 migration): one attempt a day is enough.
+      if (daily && current()) rememberDay(key, day);
       return !error;
     } catch {
       return false;
@@ -199,7 +229,7 @@
 
   window.addEventListener?.("storage", e => { if (e.key === PRIVACY_KEY || e.key === null) consentSequence++; });
 
-  window.TitanAnalytics = { track, consent, consentSnapshot, setConsent, EVENTS };
+  window.TitanAnalytics = { track, sessionEvent, consent, consentSnapshot, setConsent, EVENTS };
   // Legacy callers (landing pages) keep working, through the same filter.
   if (!window.titanTrackEvent) window.titanTrackEvent = (name, metadata) => track(name, metadata);
 })();

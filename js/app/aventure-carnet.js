@@ -182,7 +182,7 @@
   /* ---------- Les insignes ---------- */
   function etapes() {
     const liste = P()?.activeLogs(logs()) || [], heures = liste.reduce((t, l) => t + (P().minutesOf(l).minutes || 0), 0) / 60;
-    const reglage = root.TitanData.cadenceSettings(), tenues = P() ? P().cadence(logs(), { target: reglage.target, pauses: reglage.pauses }).lifetimeHeld : 0;
+    const reglage = root.TitanData.cadenceSettings(), tenues = P() && reglage.target ? P().cadence(logs(), { target: reglage.target, pauses: reglage.pauses }).lifetimeHeld : 0;
     const records = (root.TitanInsights?.records?.(logs(), "all", Date.now()) || []).filter((r) => r.kind !== "duration").length;
     return { seances: ETAPES.filter((m) => liste.length >= m), h: HEURES.filter((m) => heures >= m), tenues, records, prochaine: ETAPES.find((m) => liste.length < m) };
   }

@@ -173,9 +173,6 @@
  "js/core/sport-contracts.js": {
   "longues": 1
  },
- "js/core/sync-state.js": {
-  "longues": 1
- },
  "js/core/training-block.js": {
   "longues": 8
  },
@@ -207,7 +204,7 @@
   "longues": 9
  },
  "mobile/src/i18n/messages/session.ts": {
-  "longues": 12
+  "longues": 11
  },
  "mobile/src/i18n/messages/settings.ts": {
   "longues": 84

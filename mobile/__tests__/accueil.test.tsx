@@ -34,6 +34,7 @@ jest.mock("../src/data/hooks", () => {
     ...actual,
     useLogs: () => ({ ...rien, data: mockState.charge ? undefined : mockState.logs, isLoading: mockState.charge, ...(mockState.panne ? { data: undefined, error: mockState.panne === "reseau" ? null : mockState.panne, fetchStatus: mockState.panne === "reseau" ? "paused" : "idle", refetch: mockRelire } : {}), logs: mockState.logs, active: actives(mockState.logs), archived: [], coverage: null }),
     usePrefs: () => ({ weeklyGoalSessions: 4, cadencePauses: [], favoriteSports: [], schedule: {}, onboardedAt: "x", notifications: {}, routines: [], ...mockState.prefs }),
+    useProfile: () => ({ ...rien, data: { game_state: { user: {} } } }),
     useGoals: () => ({ ...rien, data: mockState.goals }),
     useAdventure: () => ({ ...rien, data: mockState.aventure }),
     useSocial: () => ({ ...rien, data: mockState.amis }),
@@ -266,8 +267,10 @@ test("après la première séance : « Ton premier sommet », puis la suivante �
   await ouvrir();
   expect(textes()).toMatch(/Ton premier sommet/);
   expect(screen.queryByTestId("accueil-tout")).toBeNull();
-  fireEvent.press(screen.getByTestId("accueil-suite"));
-  expect(mockNav.navigate).toHaveBeenLastCalledWith("Plan", { ouvrir: "prevoir" });
+  // R8 (changé exprès) : la rangée « Prévoir la prochaine » est devenue une question à réponse en une touche ; « Autre jour » ouvre la même feuille.
+  expect(textes()).toMatch(/Ta prochaine séance, c’est quand \?/);
+  fireEvent.press(screen.getByTestId("quand-autre"));
+  expect(screen.getByTestId("pv-poser")).toBeTruthy();
 });
 
 test("ACC-20 : pendant la lecture du carnet, aucun texte et aucun chiffre", async () => {

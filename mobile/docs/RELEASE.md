@@ -81,3 +81,20 @@ la sonde « Sonde production » (bloquante sur ces points), puis Play Console �
 `adb shell pm verify-app-links --re-verify fr.titanapp.app` puis `adb shell pm get-app-links fr.titanapp.app`
 (`titan-app.fr: verified`). Tant que le lien n'est pas vérifié, Android ouvre le site, qui pré-remplit le même code :
 rien ne casse.
+
+## 5. Demander la mise à jour aux anciennes versions
+
+À partir de la première version qui contient la mission R6, une application trop ancienne affiche « Mets TITAN à jour », avec le nombre de
+séances en attente et un lien vers Google Play. « Plus tard » rend l'application ; rien n'est bloqué ni perdu. Les versions publiées avant ne
+connaissent pas cet écran.
+
+1. Attendre que la nouvelle version soit à **100 %** dans la Play Console, sinon des personnes seraient envoyées vers une mise à jour absente.
+2. Avec l'accord écrit du propriétaire, créer dans titan-app.fr/admin › Drapeaux un drapeau nommé `min_android_version.431`, où 431 est le plus
+   petit numéro de build encore accepté (`mobile/docs/last-version-code.txt` donne le dernier publié), et l'ouvrir. Un pourcentage le montre peu à peu.
+3. Pour revenir en arrière, fermer le drapeau. Le plus grand numéro ouvert compte.
+
+## 6. Lire les rapports d'erreur
+
+Éditeur SQL de Supabase, une fois la migration `20261226060300_app_error_counter` appliquée :
+`select * from private.titan_app_errors order by day desc, reports desc limit 50;`. Les plantages complets de l'application restent dans la
+Play Console › Android vitals.

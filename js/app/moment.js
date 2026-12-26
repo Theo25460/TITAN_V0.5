@@ -117,7 +117,7 @@
   }
   /** Le but de la semaine, le jour où il est atteint, une seule fois. */
   function phraseDeSemaine(log, logs, semaine, maintenant) {
-    if (!semaine) return null;
+    if (!semaine?.target) return null;
     const c = P().cadence(logs, { target: semaine.target, pauses: semaine.pauses, now: maintenant });
     if (c.currentPaused || c.currentDays !== c.target || F().weekStart(root.TitanTraining.at(log)).getTime() !== F().weekStart(maintenant).getTime()) return null;
     const cle = root.TitanTraining.dayOf(log);

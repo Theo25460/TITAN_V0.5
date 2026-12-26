@@ -92,7 +92,8 @@ Principe : décris ce que l'application collecte ; tout est **chiffré en transi
 | Santé et remise en forme : pas et séances lus dans Santé Connect | Oui | Non | Non (consentement par source, révocable) | fonctionnement de l'application : import des séances et des pas du jour (`READ_EXERCISE`, `READ_STEPS`) |
 | Messages (équipe) | Oui | Non | Non | fonctionnement de l'application |
 | Photos, contacts, appareil photo, stockage | **Non** | — | — | aucune permission correspondante |
-| Activité dans l'application, journaux d'erreurs | **Non** | — | — | aucune mesure d'audience ni envoi automatique de plantage dans l'application Android |
+| Activité dans l'application | **Non** | — | — | aucune mesure d'audience dans l'application Android |
+| Journaux d'erreurs (« Journaux de plantage ») | **Oui**, dès la première version qui contient « Envoyer un rapport » (mission R6) | Non | Non (la personne touche le bouton) | analyse : version, écran et type d'erreur, comptés sans compte ni identifiant (`private.titan_app_errors`). Aucun envoi automatique |
 | Historique d'achats (jeton d'achat, statut) | **Oui** avec `billing=true` | Non | Oui | gestion de l'abonnement (`functions/play-billing.mjs`, table privée) |
 | Identifiant publicitaire, interactions, diagnostics, position approximative (IP) | **Oui, par le kit AdMob**, seulement avec `ads=live` | **Oui** (Google) | selon le consentement | publicité — reprendre la déclaration type de Google pour son kit (`docs/v131/lot6-textes-juridique.md` § 6) |
 

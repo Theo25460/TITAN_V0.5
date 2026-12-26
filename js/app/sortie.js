@@ -711,7 +711,8 @@
       await persist(true);
       window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: id, logId: log.client_event_id } }));
       const count = window.TitanProgress?.activeLogs ? window.TitanProgress.activeLogs(window.state?.history || []).length : 0;
-      if (count === 1 || count === 2) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: SP().familyOf(d.sport) });
+      const mesure = window.TitanAnalytics?.sessionEvent?.(count);
+      if (mesure) window.TitanAnalytics.track(mesure, { family: SP().familyOf(d.sport) });
       // The trace joins the private library when the library can take it; otherwise it stays here and the screen says so.
       if (canKeepTrace() && keepTrace && a.points >= 2) {
         let kept = null;

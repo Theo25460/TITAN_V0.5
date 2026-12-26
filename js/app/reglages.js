@@ -22,7 +22,7 @@
     return [
       { id: "sport", titre: t("sport"), lignes: vu([
         ligne("sports", "run", t("sports"), c.sports.length ? t("sportsNombre", { n: c.sports.length }) : t("sportsVide")),
-        ligne("cadence", "calendar", t("jours"), t("joursValeur", { n: c.jours })),
+        ligne("cadence", "calendar", t("jours"), c.jours ? t("joursValeur", { n: c.jours }) : t("joursVide")),
         !c.invite && ligne("sources", "link", t("sources"), c.sources.valeur),
       ]) },
       { id: "application", titre: t("application"), lignes: [ligne("animations", "sparkle", t("animations"), "", { coche: c.animations })] },
@@ -57,19 +57,7 @@
     return trouves.map((id) => interrupteur({ libelle: S.label(id), coche: miens.includes(id), attrs: { "data-sport": id } })).join("") || `<p class="t-secondaire">${ecrire(t("sportsRien"))}</p>`;
   }
 
-  /** Les clés de ce compte qui n'existent que sur cet appareil : la séance en direct et sa récompense, la sortie GPS, un point ou un parcours
-      que le serveur n'a pas reçu, les noms donnés aux parcours, la file mise de côté. Pour la découverte, ses objectifs et son aventure. */
-  function uniques(memoire, id) {
-    const lire = (cle) => { try { return JSON.parse(memoire.getItem(cle) || "null"); } catch { return null; } };
-    const lieux = `titan.places.v1:${id}`, parcours = `titan.routes.offline.v1:${id}`, index = lire(parcours)?.items, points = lire(lieux);
-    const attend = Array.isArray(index) && index.some((p) => p?.queued);
-    const cles = [`titan_live_v1:${id}`, `titan_live_settle_v1:${id}`, `titan.gps.marker.v1:${id}`, `titan.gps.rec.v2:${id}`, `titan.gps.follow.v1:${id}`, `titan.routes.meta.v1:${id}`,
-      ...(Array.isArray(points) && points.some((p) => p?.dirty) ? [lieux] : []), ...(attend ? [parcours, ...index.map((p) => `${parcours}:${p?.id}`)] : []),
-      ...(String(id).startsWith("guest_") ? [`titan_goals_v1:${id}`, `titan_adventure_v1:${id}`] : [])];
-    for (let i = 0; i < memoire.length; i++) if (memoire.key(i).startsWith("titan_pending_training_logs_v1_aside_")) cles.push(memoire.key(i));
-    return cles.filter((cle) => memoire.getItem(cle) !== null);
-  }
-  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml, uniques };
+  if (typeof module !== "undefined") module.exports = { groupes, valeurSources, sportsHtml };
   if (typeof document === "undefined") return;
 
   /* ---------- Ce que la page sait ---------- */
@@ -461,11 +449,6 @@
   let cacheConfirmation = null;
   const cacheContextCurrent = (c) => c && cacheConfirmation === c && c.context === bitsContext && sameBitsContext(c.context, serverBitsContext())
     && c.guest === guest() && !root.titanAccountTransition?.active;
-  /** Vider le cache et se déconnecter n'effacent que des copies, voir uniques(). Rend la fonction qui remet le reste à sa place. */
-  function mettreDeCote() {
-    const gardes = uniques(localStorage, root.state?.user?.id).map((cle) => [cle, localStorage.getItem(cle)]);
-    return () => { for (const [cle, dit] of gardes) localStorage.setItem(cle, dit); };
-  }
   function clearCache() {
     if (!bitsContext || root.titanAccountTransition?.active || cacheContextCurrent(cacheConfirmation)) return;
     const confirmation = { context: bitsContext, guest: guest() };
@@ -478,9 +461,7 @@
         if (!cacheContextCurrent(confirmation)) throw new Error("Le compte a changé. Ferme cette fenêtre, puis réessaie.");
         try {
           if (typeof root.titanSafeClearCache !== "function") throw new Error("CACHE_UNAVAILABLE");
-          const remettre = mettreDeCote();
-          root.titanSafeClearCache();
-          remettre();
+          root.titanSafeClearCache({ only: root.state?.user?.id });
         } catch {
           throw new Error("Le nettoyage du cache n’a pas pu être terminé. Réessaie ou recharge la page.");
         }
@@ -512,19 +493,32 @@
       },
     });
   }
+  /** R6 (F5) : ferme cet appareil seulement ; sans « local », le client ferme aussi la session du téléphone. La fin de session vide les
+      autres onglets (js/state.js) : ce qui n'existe qu'ici reste, voir titanSafeClearCache. */
+  async function fermerIci() {
+    await root.titanClient?.auth.signOut({ scope: "local" }).catch(() => {});
+    root.titanSafeClearCache?.();
+    partir(() => { location.href = "/login"; });
+  }
   function signOut() {
     return root.titanShell.confirm({
       title: "Se déconnecter ?",
-      message: envois().length ? "Des séances attendent encore l’envoi. Elles restent sur cet appareil et partiront à ta prochaine connexion." : "Tu retrouveras tout en te reconnectant.",
+      message: envois().length ? "Des séances attendent encore l’envoi. Elles restent sur cet appareil et partiront à ta prochaine connexion." : t("deconnexionAide"),
       confirmLabel: "Se déconnecter",
+      action: fermerIci,
+    });
+  }
+  /** Un téléphone perdu, un ordinateur prêté : toutes les sessions du compte se ferment. Les autres d'abord : une déconnexion « global »
+      refusée par le réseau fermerait quand même celle-ci, et laisserait croire que c'est fait partout. */
+  function signOutEverywhere() {
+    return root.titanShell.confirm({
+      title: t("partoutTitre"),
+      message: t("partoutMessage"),
+      confirmLabel: t("partoutOui"),
       action: async () => {
-        // La fin de session vide déjà le stockage et change de page (js/state.js) : on met de côté avant, on remet au plus tard en partant.
-        const remettre = mettreDeCote();
-        root.addEventListener("pagehide", remettre, { once: true });
-        await root.titanClient?.auth.signOut().catch(() => {});
-        root.titanSafeClearCache?.();
-        remettre();
-        partir(() => { location.href = "/login"; });
+        const { error } = await root.titanClient.auth.signOut({ scope: "others" }).catch((e) => ({ error: e }));
+        if (error) throw new Error(t("partoutErreur"));
+        await fermerIci();
       },
     });
   }
@@ -586,7 +580,8 @@
     confidentialite: { titre: () => t("confidentialite"), dessiner: confidentialiteHtml },
     identite: { titre: () => t("identite"), fixe: true, dessiner: () => `<form class="rg-pile" data-form-nom novalidate><label class="asc-field"><span>${ecrire(t("identiteNom"))}</span><input class="asc-input" id="pf-name" maxlength="24" value="${esc(root.state?.user?.name || "")}" autocomplete="nickname" aria-describedby="pf-name-erreur"></label>
       <p class="rg-erreur" id="pf-name-erreur" role="alert"></p>${email ? `<p class="t-secondaire">${ecrire(t("identiteEmail"))}<br><span class="t-texte" data-email>${esc(email).replace("@", "@<wbr>")}</span></p>` : ""}<button type="submit" class="bt j" data-save-name>${ecrire(t("enregistrer"))}</button></form>` },
-    motdepasse: { titre: () => t("motDePasse"), dessiner: () => `<p class="t-texte">${ecrire(t("motDePasseAide"))}</p>${email ? `<p class="t-secondaire">${esc(email)}</p>` : ""}<div class="rg-pile">${bouton({ libelle: t("motDePasseBouton"), inactif: !email || Boolean(motDePasseTask), attrs: { "data-mot-de-passe": true } })}</div>` },
+    motdepasse: { titre: () => t("motDePasse"), dessiner: () => `<p class="t-texte">${ecrire(t("motDePasseAide"))}</p>${email ? `<p class="t-secondaire">${esc(email)}</p>` : ""}<div class="rg-pile">${bouton({ libelle: t("motDePasseBouton"), inactif: !email || Boolean(motDePasseTask), attrs: { "data-mot-de-passe": true } })}</div>
+      <p class="t-secondaire">${ecrire(t("partoutAide"))}</p><div class="rg-pile">${bouton({ libelle: t("partout"), genre: "second", attrs: { "data-partout": true } })}</div>` },
   };
   let motDePasseTask = null;
   async function lienMotDePasse() {
@@ -717,6 +712,7 @@
     if (b.hasAttribute("data-retry")) return reessayer();
     if (b.hasAttribute("data-clear-cache")) return clearCache();
     if (b.hasAttribute("data-mot-de-passe")) return lienMotDePasse();
+    if (b.hasAttribute("data-partout")) return signOutEverywhere();
     if (b.hasAttribute("data-sources-relire")) { luErreur = false; loadServerBits(); return render(); }
     if (b.hasAttribute("data-garmin-connect")) return connectGarmin(b.dataset.garminConnect === "dailies").catch(() => dire("Garmin n’est pas disponible pour le moment. Réessaie plus tard."));
     if (b.dataset.sourceRevoke !== undefined || b.dataset.sourceArchive !== undefined) return onSource(b);

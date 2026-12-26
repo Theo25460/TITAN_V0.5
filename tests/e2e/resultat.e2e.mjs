@@ -171,6 +171,26 @@ test("visiteur : le compte est une ligne, « Terminer » reste le seul bouton pl
   } finally { await context.close(); }
 });
 
+test("visiteur : l'écran dit que la séance n'existe que sur cet appareil, et le stockage durable est demandé une fois elle écrite", async () => {
+  const { page, context, aller, erreurs } = await ouvrir({ nom: null, width: 360, height: 740 });
+  try {
+    await page.addInitScript(() => {
+      window.__durable = [];
+      Object.defineProperty(navigator.storage, "persisted", { value: async () => false });
+      Object.defineProperty(navigator.storage, "persist", { value: async () => { window.__durable.push((await window.TitanQueue.readHistory(window.state.user.id)).length); return true; } });
+    });
+    await aller("/training?sport=running");
+    assert.deepEqual(await page.evaluate(() => window.__durable), []);
+    await noter(page);
+    assert.match((await ecran(page).innerText()).replace(/\s+/g, " "), /Elle n’existe que sur cet appareil\./);
+    await page.waitForFunction(() => window.__durable.length === 1);
+    const bas = await agir(page, "terminer").boundingBox();
+    assert.ok(bas && bas.y + bas.height <= 740, "« Terminer » reste visible sur un petit téléphone");
+    assert.deepEqual(await page.evaluate(() => window.__durable), [1], "la séance est écrite avant la demande");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 const GAGNEE = { avant: { chapter: 4, days: 2, ids: [] }, apres: { chapter: 4, days: 3, ids: [LOG] } };
 test("balise gagnée : validée une fois, puis le moment après « Terminer », une fois, puis l'Accueil", async () => {
   const { page, context, aller, erreurs } = await ouvrir({ balise: GAGNEE });
