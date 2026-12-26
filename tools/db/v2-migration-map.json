@@ -1556,7 +1556,7 @@
         "version": "20270105170500",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "6c565af761719923d1e888d961c77d75f38704842362d4a6ad6ea02d4f8ffacd"
+        "sha256": "a0aab0bed4581801f84e88cee44d4ab0611cbc02a85d016801a78c0681be2a70"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1602,7 +1602,7 @@
         "version": "20270105170700",
         "package": "supabase/release-v2-23",
         "present": true,
-        "sha256": "0ee3ba41e6dac27e8c1757717adeee58fcb83ee05576914473327fdd1824288e"
+        "sha256": "d1ed66acec8c5810916a6435f3ed8e1ffae0f4f89c09eb1db182337e6465685a"
       },
       "identical": null,
       "written_by_a2": true,

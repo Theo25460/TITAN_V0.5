@@ -131,11 +131,12 @@ begin
 
   select jsonb_build_object('key', 'totals', 'state', case when s.failed > 0 or coalesce(s.last_run_at < now() - interval '1 hour', true) then 'act' else 'ok' end,
       'lastRunAt', s.last_run_at, 'failed', s.failed, 'tookMs', s.took_ms,
-      'groups', (select count(*) from private.titan_shared_totals t where t.computed_at > now() - interval '26 hours'),
-      'members', (select coalesce(sum(t.members), 0) from private.titan_shared_totals t where t.computed_at > now() - interval '26 hours'))
+      -- The groups of the last pass, even when it is old: these totals are the ones the players see.
+      'groups', (select count(*) from private.titan_shared_totals t where t.computed_at > s.last_run_at - interval '26 hours'),
+      'members', (select coalesce(sum(t.members), 0) from private.titan_shared_totals t where t.computed_at > s.last_run_at - interval '26 hours'))
     into v_totals from private.titan_shared_state s;
 
-  select jsonb_build_object('key', 'risk', 'state', case when coalesce(r.last_run_at < now() - interval '26 hours', true) then 'act' when r.waiting > 0 or r.failed > 0 then 'watch' else 'ok' end,
+  select jsonb_build_object('key', 'risk', 'state', case when coalesce(r.last_run_at, r.since) < now() - interval '26 hours' then 'act' when r.waiting > 0 or r.failed > 0 then 'watch' else 'ok' end,
       'lastRunAt', r.last_run_at, 'waiting', r.waiting, 'failed', r.failed)
     into v_risk from private.titan_risk_state r;
 

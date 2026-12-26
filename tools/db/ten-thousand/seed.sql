@@ -108,7 +108,8 @@ insert into public.titan_expeditions(id, title, story, guardian, starts_at, ends
   values ('essai-fictif', 'Expedition fictive', 'Une expedition d''essai.', 'Essai', now() - interval '20 days', now() + interval '15 days', 90000, 12, 600, 90, 'Essai', true, 2);
 insert into public.titan_expedition_members(expedition_id, user_id, joined_at)
   select 'essai-fictif', id, now() - titan_load.r(n, 33) * interval '20 days' from titan_load.accounts;
-insert into private.titan_seasons(id, name, starts_on) values ('00f40000-0000-4000-8001-000000000003', 'Saison fictive', date_trunc('week', now())::date - 28);
+-- Over since a week at least: on a Monday morning, a season that ended the day before is not over everywhere yet.
+insert into private.titan_seasons(id, name, starts_on) values ('00f40000-0000-4000-8001-000000000003', 'Saison fictive', date_trunc('week', now())::date - 35);
 insert into private.titan_season_members(season_id, user_id, joined_at)
   select '00f40000-0000-4000-8001-000000000003', id, now() - titan_load.r(n, 34) * interval '30 days' from titan_load.accounts;
 insert into private.titan_ranking_optin(user_id, since) select id, now() - interval '20 days' from titan_load.accounts;

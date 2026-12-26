@@ -863,6 +863,7 @@ drop function if exists private.titan_receipts_compact(integer);
 drop function if exists private.titan_receipt_digest(jsonb);
 drop table if exists private.titan_shared_totals, private.titan_shared_state, private.titan_risk_state, private.titan_receipt_rule, private.titan_capacity;
 alter table private.titan_health_hourly drop column if exists database_percent;
+lock table public.training_logs in access exclusive mode;
 create index if not exists training_logs_user_date_idx on public.training_logs using btree (user_id, date desc);
 drop index if exists public.training_logs_created_idx;
 

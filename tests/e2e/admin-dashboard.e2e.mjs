@@ -103,7 +103,7 @@ test("F4: « Est-ce que tout tient ? » answers in five lines, and says what to 
     assert.deepEqual(lines.map((l) => l.title), ["Place dans la base", "Totaux communs", "Analyse des séances", "Poids d’une séance", "Tâches automatiques"]);
     assert.ok(lines.every((l) => l.state === "Tient"), JSON.stringify(lines));
     assert.match(lines[0].text, /^120 Mo sur 500 Mo, soit 24 %\./);
-    assert.match(lines[1].text, /4 grands groupes, 12 000 membres comptés/);
+    assert.match(lines[1].text, /4 grands groupes, 12 000 participations comptées/);
     assert.match(lines[2].text, /Tous les comptes ont été regardés/);
     assert.match(lines[3].text, /2,6 Ko, dont 46 % pour le reçu\. Encore 147 000 séances environ, soit 13 mois au rythme actuel/);
     assert.match(plain(await page.locator("[data-gauge-answer]").innerText()), /^Oui, tout tient/);
@@ -167,5 +167,25 @@ test("session expired: told plainly with a way back, no zeros, nothing shown as 
   try {
     await page.waitForFunction(() => /Session expirée/.test(document.body.innerText), null, { timeout: 8000 });
     assert.equal(await page.locator(".stat-card").count(), 0);
+  } finally { await context.close(); }
+});
+
+test("F4: when a task has stopped, the gauge says so and nothing reassuring next to it; installed today, it waits for the night", async () => {
+  const OLD = "2026-12-20T03:55:00Z";
+  let { page, context } = await open("ok", gauge({ totals: { state: "act", lastRunAt: OLD }, risk: { state: "act", lastRunAt: OLD }, tasks: { state: "act", summaryAt: OLD } }));
+  try {
+    await page.locator("[data-gauge] .health-row").first().waitFor();
+    const lines = await rows(page);
+    assert.match(lines[1].text, /^4 grands groupes, 12 000 participations comptées\. Le calcul ne passe plus : ces totaux sont anciens\. Dernière passe/);
+    assert.match(lines[2].text, /^L’analyse ne passe plus\. Dernière passe/);
+    assert.match(lines[4].text, /^Le contrôle de chaque heure ne passe plus\. Dernier contrôle/);
+    assert.doesNotMatch(lines.map((l) => l.text).join(" "), /Rien à signaler|Tous les comptes|tout est compté en direct/);
+    assert.match(plain(await page.locator("[data-gauge-answer]").innerText()), /^Non\. 3 lignes demandent un geste/);
+  } finally { await context.close(); }
+  ({ page, context } = await open("ok", gauge({ risk: { lastRunAt: null, failed: 0 } })));
+  try {
+    await page.locator("[data-gauge] .health-row").first().waitFor();
+    assert.match((await rows(page))[2].text, /^La première analyse passe cette nuit\. Aucune passe pour l’instant/);
+    assert.match(plain(await page.locator("[data-gauge-answer]").innerText()), /^Oui, tout tient/);
   } finally { await context.close(); }
 });

@@ -24,7 +24,7 @@ begin
       from people p cross join generate_series(0, 12) k where p.n % 6 <> 1;
   set local session_replication_role = origin;
 end $$;
-analyze public.titan_moments; analyze public.friendships;
+analyze public.titan_moments; analyze public.friendships; analyze public.profiles;
 
 -- The previous rule, written out.
 create function pg_temp.moments(p uuid) returns jsonb language sql as $$
@@ -79,7 +79,7 @@ end $$;
 
 -- A hundred and twenty friends in the ranking: a hundred lines, mine among them, with the rank among all.
 do $$
-declare me uuid := (select id from people where n = 1); r jsonb;
+declare me uuid := (select id from people where n = 1); r jsonb; everybody jsonb; lowest integer; left_out integer;
 begin
   set local session_replication_role = replica;
   create temp table crowd on commit drop as select n, gen_random_uuid() as id from generate_series(1, 120) n;
@@ -87,12 +87,18 @@ begin
   insert into public.friendships (user_id_1, user_id_2, status) select me, id, 'accepted' from crowd;
   insert into private.titan_ranking_optin (user_id, since) select id, now() from crowd;
   insert into public.training_logs (user_id, sport, val, unit, xp, date, details)
-    select c.id, 'yoga', 30, 'min', 10, now() - k * interval '1 day', '{"serverReward":true,"duration":60,"effort":{"effort_minutes":60}}' from crowd c cross join generate_series(0, 9) k;
+    select c.id, 'yoga', 30, 'min', 10, now() - k * interval '1 day', jsonb_build_object('serverReward', true, 'duration', 60 + c.n, 'effort', jsonb_build_object('effort_minutes', 60 + c.n)) from crowd c cross join generate_series(0, 1 + c.n % 9) k;
   insert into public.training_logs (user_id, sport, val, unit, xp, date, details) values (me, 'yoga', 30, 'min', 10, now() - interval '20 days', '{"serverReward":true,"duration":30,"effort":{"effort_minutes":30}}');
   set local session_replication_role = origin;
   perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
   r := public.titan_ranking_v1() -> 'entries';
   assert jsonb_array_length(r) = 100 and (select count(*) from jsonb_array_elements(r) e where (e ->> 'me')::boolean) = 1, 'a hundred lines, mine included: ' || jsonb_array_length(r);
   assert (select (e ->> 'rank')::integer from jsonb_array_elements(r) e where (e ->> 'me')::boolean) > 100, 'my rank among all, not among the lines shown';
+  -- The best ones are shown: nobody left out has a better score than the last one shown.
+  everybody := pg_temp.ranking(me, public.titan_ranking_v1() ->> 'sport');
+  assert jsonb_array_length(everybody) > 120 and (select count(distinct e ->> 'score') from jsonb_array_elements(everybody) e) > 5, 'different scores: ' || (select count(distinct e ->> 'score') from jsonb_array_elements(everybody) e);
+  select min((e ->> 'score')::integer) into lowest from jsonb_array_elements(r) e where not (e ->> 'me')::boolean;
+  select max((e ->> 'score')::integer) into left_out from jsonb_array_elements(everybody) e where not exists (select 1 from jsonb_array_elements(r) x where x ->> 'name' = e ->> 'name');
+  assert lowest >= left_out and left_out > 0, 'the best are shown: ' || lowest || ' shown, ' || left_out || ' left out';
 end $$;
 rollback;

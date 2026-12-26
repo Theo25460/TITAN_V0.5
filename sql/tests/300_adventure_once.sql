@@ -30,7 +30,7 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', u.id, 'role', 'authenticated')::text, true);
     before := pg_temp.calls('titan_adventure_evidence');
     s := public.titan_adventure_snapshot();
-    assert pg_temp.calls('titan_adventure_evidence') - before = 4, 'four worlds, four counts, not eight: ' || (pg_temp.calls('titan_adventure_evidence') - before);
+    assert pg_temp.calls('titan_adventure_evidence') - before = 4, 'four worlds, four counts: ' || (pg_temp.calls('titan_adventure_evidence') - before);
     assert jsonb_array_length(s -> 'campaigns') = 4 and s ->> 'version' = '4';
     for c in select * from jsonb_array_elements(s -> 'campaigns') loop
       assert c -> 'evidence' = public.titan_adventure_evidence(c ->> 'id'), 'the proofs of ' || (c ->> 'id');
@@ -55,7 +55,7 @@ begin
   q := public.titan_adventure_quests('aube');
   before := pg_temp.calls('titan_adventure_evidence');
   s := public.titan_adventure_action('claim', 'aube', null, null, 5, 2, null);
-  assert pg_temp.calls('titan_adventure_evidence') - before = 5, 'five counts, not ten: ' || (pg_temp.calls('titan_adventure_evidence') - before);
+  assert pg_temp.calls('titan_adventure_evidence') - before = 5, 'five counts: ' || (pg_temp.calls('titan_adventure_evidence') - before);
   assert (select (c ->> 'chapter')::integer from jsonb_array_elements(s -> 'campaigns') c where c ->> 'id' = 'aube') = 3, 'the chapter is won: ' || (s -> 'campaigns')::text;
   assert (select coalesce(jsonb_agg(r -> 'quest_id' order by r ->> 'quest_id'), '[]') from jsonb_array_elements(s -> 'quest_rewards') r)
     = (select coalesce(jsonb_agg(i -> 'id' order by i ->> 'id'), '[]') from jsonb_array_elements(q -> 'items') i where (i ->> 'complete')::boolean) and jsonb_array_length(s -> 'quest_rewards') > 0, 'the keepsakes of the objectives that were complete: ' || q::text;

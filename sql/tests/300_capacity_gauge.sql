@@ -54,10 +54,15 @@ begin
   l := pg_temp.line('totals'); assert l ->> 'state' = 'ok' and (l ->> 'groups')::integer = 2 and (l ->> 'members')::integer = 3250, 'totals: ' || l::text;
   update private.titan_shared_state set failed = 1; assert pg_temp.line('totals') ->> 'state' = 'act', 'a group fails';
   update private.titan_shared_state set failed = 0, last_run_at = now() - interval '61 minutes'; assert pg_temp.line('totals') ->> 'state' = 'act', 'no pass for an hour';
+  -- The task has stopped for days: the groups are still told, their totals are the ones the players see.
+  update private.titan_shared_state set last_run_at = now() - interval '3 days'; update private.titan_shared_totals set computed_at = computed_at - interval '3 days';
+  l := pg_temp.line('totals'); assert l ->> 'state' = 'act' and (l ->> 'groups')::integer = 2, 'stopped: ' || l::text;
   delete from private.titan_shared_state; assert pg_temp.line('totals') ->> 'state' = 'act', 'never a silence';
   insert into private.titan_shared_state (last_run_at) values (now());
 
   -- 3. The analysis.
+  update private.titan_risk_state set last_run_at = null, since = now() - interval '2 hours'; l := pg_temp.line('risk'); assert l ->> 'state' = 'ok' and l -> 'lastRunAt' = 'null'::jsonb, 'installed today, the first pass is for tonight: ' || l::text;
+  update private.titan_risk_state set since = now() - interval '27 hours'; assert pg_temp.line('risk') ->> 'state' = 'act', 'the first night went by without a pass';
   update private.titan_risk_state set last_run_at = now() - interval '9 hours', waiting = 0; assert pg_temp.line('risk') ->> 'state' = 'ok', 'everybody was looked at';
   update private.titan_risk_state set waiting = 1200; l := pg_temp.line('risk'); assert l ->> 'state' = 'watch' and (l ->> 'waiting')::integer = 1200, 'how many are left: ' || l::text;
   update private.titan_risk_state set waiting = 0, failed = 2; l := pg_temp.line('risk'); assert l ->> 'state' = 'watch' and (l ->> 'failed')::integer = 2, 'an account could not be read: ' || l::text;

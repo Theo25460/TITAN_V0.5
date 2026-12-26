@@ -1010,11 +1010,13 @@
                 70: 'Deuxième seuil passé (70 %) : prépare le changement d’offre.',
                 85: 'Dernier seuil passé (85 %) : change d’offre avant que les séances soient refusées.' }[l.level] || 'Alertes à 50, 70 et 85 %.'}`],
             totals: ['Totaux communs', (l) => `${Number(l.failed) > 0 ? `${count(l.failed, 'groupe', 'groupes')} en erreur. ` : ''}${Number(l.groups) > 0
-                ? `${count(l.groups, 'grand groupe', 'grands groupes')}, ${count(l.members, 'membre compté', 'membres comptés')}.` : 'Aucun groupe de plus de 200 membres : tout est compté en direct.'} ${last(l.lastRunAt)}`],
-            risk: ['Analyse des séances', (l) => `${Number(l.waiting) > 0 ? `${count(l.waiting, 'compte attend', 'comptes attendent')} encore.` : l.lastRunAt ? 'Tous les comptes ont été regardés.' : ''}${Number(l.failed) > 0 ? ` ${count(l.failed, 'compte n’a pas pu être lu', 'comptes n’ont pas pu être lus')}.` : ''} ${last(l.lastRunAt)}`],
+                ? `${count(l.groups, 'grand groupe', 'grands groupes')}, ${count(l.members, 'participation comptée', 'participations comptées')}.` : l.lastRunAt ? 'Aucun groupe de plus de 200 membres : tout est compté en direct.' : ''}${
+                l.state === 'act' && !(Number(l.failed) > 0) ? ' Le calcul ne passe plus : ces totaux sont anciens.' : ''} ${last(l.lastRunAt)}`],
+            risk: ['Analyse des séances', (l) => `${Number(l.waiting) > 0 ? `${count(l.waiting, 'compte attend', 'comptes attendent')} encore.` : ''}${
+                l.state === 'act' ? ' L’analyse ne passe plus.' : !l.lastRunAt ? 'La première analyse passe cette nuit.' : l.state === 'ok' ? 'Tous les comptes ont été regardés.' : ''}${Number(l.failed) > 0 ? ` ${count(l.failed, 'compte n’a pas pu être lu', 'comptes n’ont pas pu être lus')}.` : ''} ${last(l.lastRunAt)}`],
             sessions: ['Poids d’une séance', (l) => !l.bytesPerSession ? 'Trop tôt pour mesurer : il faut au moins 1 000 séances.'
                 : `${safeNumber((l.bytesPerSession / 1024).toFixed(1))} Ko, dont ${safeNumber(l.receiptsPercent)} % pour le reçu. Encore ${count(l.sessionsLeft, 'séance', 'séances')} environ${Number.isFinite(l.daysLeft) ? `, soit ${span(l.daysLeft)} au rythme actuel` : ''}.`],
-            tasks: ['Tâches automatiques', (l) => `${ownLine(l.problems).length ? `À regarder : ${ownLine(l.problems).map((code) => HEALTH_PROBLEMS[code] || code).join(' ; ')}.` : l.summaryAt ? 'Rien à signaler.' : ''} ${l.summaryAt ? `Dernier contrôle : ${formatDate(l.summaryAt)}.` : 'Aucun contrôle pour l’instant.'}`]
+            tasks: ['Tâches automatiques', (l) => `${ownLine(l.problems).length ? `À regarder : ${ownLine(l.problems).map((code) => HEALTH_PROBLEMS[code] || code).join(' ; ')}.` : l.state === 'ok' ? 'Rien à signaler.' : l.summaryAt ? 'Le contrôle de chaque heure ne passe plus.' : ''} ${l.summaryAt ? `Dernier contrôle : ${formatDate(l.summaryAt)}.` : 'Aucun contrôle pour l’instant.'}`]
         };
         const states = { ok: ['Tient', 'badge-success'], watch: ['À surveiller', 'badge-warning'], act: ['À faire', 'badge-danger'] };
         const number = (name) => data.lines.filter((l) => l.state === name).length;

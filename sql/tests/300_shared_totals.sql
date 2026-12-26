@@ -172,4 +172,23 @@ begin
   assert public.titan_season_v1() = r, 'closed by a reading';
   assert not exists ((table by_task) except (select user_id, final_minutes, final_days from private.titan_season_members where season_id = s.id)), 'with the same results';
 end $$;
+
+-- The first hours after a season: a large one is left to the task, a small one is closed by the first reading. The clock of the reading alone is moved.
+create schema clock;
+create function clock.now() returns timestamptz language sql stable as $$ select current_setting('titan.clock')::timestamptz $$;
+alter function public.titan_season_v1() set search_path = clock, pg_catalog, public, pg_temp;
+do $$
+declare s private.titan_seasons%rowtype; midnight timestamptz;
+begin
+  select * into s from private.titan_seasons where id = '00f40000-0000-4000-8001-000000000003';
+  midnight := (s.ends_on + 1)::timestamp at time zone 'Europe/Paris';
+  perform pg_temp.join_all(201); update private.titan_seasons set closed_at = null, result = null;
+  perform set_config('titan.clock', (midnight + interval '3 hours')::text, true); perform public.titan_season_v1();
+  assert (select closed_at is null from private.titan_seasons where id = s.id), '201 members: a player does not count for everyone';
+  perform set_config('titan.clock', (midnight + interval '16 hours')::text, true); perform public.titan_season_v1();
+  assert (select closed_at is not null from private.titan_seasons where id = s.id), 'the task did not come: the reading closes it';
+  perform pg_temp.join_all(200); update private.titan_seasons set closed_at = null, result = null;
+  perform set_config('titan.clock', (midnight + interval '3 hours')::text, true); perform public.titan_season_v1();
+  assert (select closed_at is not null from private.titan_seasons where id = s.id), '200 members: closed by the first reading, as before';
+end $$;
 rollback;

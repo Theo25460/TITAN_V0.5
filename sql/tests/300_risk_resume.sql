@@ -84,4 +84,42 @@ begin
   select * into s from private.titan_risk_state; assert s.seen_until = now() - interval '3 days' and s.waiting = 9, 'the instant has not moved';
   assert exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()), 'one pass at a time';
 end $$;
+
+-- Two nights. On the first one, account 13 cannot be read, the sessions of 2 are in the archives, one session of 3 is not a double yet. All three trained
+-- only once: without a second look on the next night, nobody would ever look at them again.
+do $$
+declare r jsonb; s private.titan_risk_state%rowtype; base timestamptz := date_trunc('hour', now() - interval '3 days');
+begin
+  delete from public.training_logs; delete from public.titan_suspicious_actions; delete from looked;
+  set local session_replication_role = replica;
+  insert into public.training_logs (user_id, sport, category, val, unit, xp, date, created_at, details, archived_at)
+    select p.id, 'rowing', 'cardio', 30, 'min', 5, base - case when p.n = 3 and k = 2 then interval '9 days' else interval '0' end, now() - interval '30 hours' + p.n * interval '1 minute', '{"duration":60}', case when p.n = 2 then now() end
+      from people p cross join generate_series(1, 2) k where p.n in (1, 2, 3, 13);
+  set local session_replication_role = origin;
+  update private.titan_risk_state set seen_until = now() - interval '45 hours', last_run_at = now() - interval '24 hours', failed = 5; perform set_config('titan.pass', '21', true);
+  r := private.titan_run_risk_analysis(0, 12);
+  assert (r ->> 'accounts')::integer = 3 and (r ->> 'failed')::integer = 1 and (r ->> 'signals')::integer = 2 and (r ->> 'waiting')::integer = 0, 'first night: ' || r::text;
+  assert (select failed from private.titan_risk_state) = 1, 'the failures of another night are over';
+  r := private.titan_run_risk_analysis(0, 12);
+  assert (r ->> 'accounts')::integer = 0 and (select failed from private.titan_risk_state) = 1, 'nobody twice in the same night: ' || r::text;
+
+  -- During the day: 2 takes its sessions back, 3 corrects a date, 13 can be read again (its number changes).
+  set local session_replication_role = replica;
+  update public.training_logs set archived_at = null, date = base;
+  set local session_replication_role = origin;
+  update people set n = 113 where n = 13;
+  -- The next night, seen from here: the pass before was 21 hours ago, and had seen everything until then.
+  update private.titan_risk_state set last_run_at = now() - interval '21 hours', seen_until = now() - interval '21 hours'; perform set_config('titan.pass', '22', true);
+  -- One new account: it goes first, whatever the number of the others.
+  set local session_replication_role = replica;
+  insert into public.training_logs (user_id, sport, category, val, unit, xp, date, created_at, details) select id, 'rowing', 'cardio', 30, 'min', 5, base, now() - interval '3 hours', '{"duration":60}' from people cross join generate_series(1, 2) where n = 20;
+  set local session_replication_role = origin;
+  r := private.titan_run_risk_analysis(0, 3);
+  assert (r ->> 'accounts')::integer = 3 and (r ->> 'waiting')::integer = 0 and (r ->> 'signals')::integer = 4, 'second night, first pass: ' || r::text;
+  assert (select array_agg(p.n order by p.n) from looked l join people p on p.id = l.user_id where l.at = 22) = array[1, 2, 20], 'the new one, then the second look, the oldest first';
+  r := private.titan_run_risk_analysis(0, 3);
+  assert (r ->> 'accounts')::integer = 2 and (r ->> 'failed')::integer = 0 and (r ->> 'signals')::integer = 4, 'second night, second pass: ' || r::text;
+  r := private.titan_run_risk_analysis(0, 3); assert (r ->> 'accounts')::integer = 0, 'then nobody: ' || r::text;
+  assert (select count(*) from public.titan_suspicious_actions a join people p on p.id = a.user_id) = 10 and not exists (select 1 from public.titan_suspicious_actions a group by a.user_id having count(*) <> 2), 'two signals for each of the five, never twice the same';
+end $$;
 rollback;
