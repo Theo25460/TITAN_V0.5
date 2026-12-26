@@ -1,6 +1,7 @@
 /* The banner is a policy-gated, labelled, collapsible slot: it renders nothing unless everything allows it, and gives its
    space back at once when there is no ad. The native SDK is replaced by a fake; no network, no real ad unit. */
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { declaredAdult, undeclared } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -50,7 +51,15 @@ const reset = () => {
   mockFlags["ads.android"] = true;
   mockSdk.broken = false;
 };
-beforeEach(reset);
+beforeEach(() => { reset(); declaredAdult("owner-a"); });
+
+test("an account that never said its age sees no advertisement, and Google's consent form is not even opened (R7)", async () => {
+  undeclared("owner-a");
+  render(<AdBanner placement="journal" />);
+  await act(async () => {});
+  expect(screen.queryByTestId("fake-banner")).toBeNull();
+  expect(mockStart).not.toHaveBeenCalled();
+});
 
 test("a view of the Progrès tab that is mounted but not shown asks for no advertisement, and gives its slot back when it is left", async () => {
   const view = (shown: boolean) => <AdVisible.Provider value={shown}><AdBanner placement="journal" /></AdVisible.Provider>;

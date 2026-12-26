@@ -5,6 +5,7 @@ import { createNavigationContainerRef, getActionFromState as defaultAction, Navi
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useRef } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { declaredAdult } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -70,7 +71,7 @@ const link = (path: string) => act(async () => {
   const state = linking.getStateFromPath(path, linking.config);
   nav.dispatch((linking.getActionFromState ?? defaultAction)(state, linking.config));
 });
-beforeEach(() => { mockRequested.length = 0; });
+beforeEach(() => { mockRequested.length = 0; declaredAdult("a"); });
 afterEach(() => setLocaleForTests("fr"));
 
 test.each(["social?ami=TN-AB12", "defi?t=abc", "progres", "seance"])("a link (%s) opened while writing keeps the text: back returns to it", async (path) => {

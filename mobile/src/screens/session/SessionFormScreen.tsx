@@ -9,7 +9,9 @@ import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimen
 import { Alert } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, GpsEngine, Gpx, Sports } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, Gpx, Sports } from "../../core";
+import { accords, useAccords } from "../../data/accords";
+import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
@@ -381,6 +383,13 @@ function SessionForm({ navigation, route }: Props) {
       );
       return;
     }
+    // R7: a value that came with a draft, a session done again or a file. A refusal takes it away and the session is saved; closing the
+    // question saves nothing.
+    if (Accords.porteSante({ extras: submitted.extras }) && !accords.get().healthAgreed) {
+      const agreed = await askHealth();
+      if (agreed === null || !mounted.current || draftRef.current !== submitted) return;
+      if (!agreed) { setDraft((d) => ({ ...d, extras: Accords.sansSante({ extras: d.extras }).extras })); void save(); return; }
+    }
     const clearSubmitted = draftCleanup(owner, submitted);
     saving.current = true;
     ++gpxRead.current;
@@ -403,7 +412,9 @@ function SessionForm({ navigation, route }: Props) {
 
   const rest = useRest();
   const fields = entryMetricFields(sport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}));
-  const usual = useMemo(() => [...usedLastTime(last, plus), ...(form === "practice" ? ["match_result"] : [])], [last, plus, form]);
+  // R7: without the agreement, what was measured last time does not open its field again.
+  const { healthAgreed } = useAccords();
+  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? ["match_result"] : [])], [last, plus, form, healthAgreed]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
@@ -437,9 +448,13 @@ function SessionForm({ navigation, route }: Props) {
   const others = closed.filter((a) => !offered.includes(a));
   const file = form === "distance" && !draft.gpx;
   const [listing, setListing] = useState(false);
-  const add = (id: string, fromList = false) => {
+  const add = async (id: string, fromList = false) => {
+    if (Accords.CHAMPS_SANTE.includes(id) && !accords.get().healthAgreed) {
+      if (fromList) setListing(false);
+      if (!(await askHealth()) || !mounted.current) return;
+    }
     wanted.current = { id, wait: fromList ? 350 : 50 };
-    setAdded([...added, id]);
+    setAdded((ids) => [...ids, id]);
     setListing(false);
   };
   // Two numbers side by side, anything else on its own line.

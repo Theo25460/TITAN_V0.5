@@ -7,7 +7,8 @@ import type { ClubSeasonAction, ClubSeasonView } from "../core/clubSeason";
 import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
 import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
-import { HistoryWindow } from "../core";
+import { Accords, HistoryWindow } from "../core";
+import { detailsToSend, patchToSend } from "./accords";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -165,12 +166,14 @@ export type SubmitReceipt = {
 
 /** Idempotent: the server keeps a receipt per client_event_id and replays it for an identical retry. */
 export async function submitSession(owner: string, payload: TrainingPayload): Promise<SubmitReceipt> {
+  // R7: heart rate and discomfort leave with the agreement of the account only (data/accords.ts).
+  const details = Accords.porteSante(payload.details) ? await detailsToSend(owner, (await assertOwner(owner)).user.user_metadata, payload.details) : payload.details;
   const data = await ownerRpc<SubmitReceipt[] | SubmitReceipt>(owner, "titan_submit_training_session", {
     p_sport: payload.sport,
     p_category: payload.category,
     p_val: payload.val,
     p_unit: payload.unit,
-    p_details: payload.details,
+    p_details: details,
     p_date: payload.date,
   });
   const row = Array.isArray(data) ? data[0] : data;
@@ -180,7 +183,12 @@ export async function submitSession(owner: string, payload: TrainingPayload): Pr
 
 export type SessionPatch = { val?: number; date?: string; note?: string; duration?: number | null; elevation?: number | null; exercises?: unknown[]; extras?: Record<string, unknown>; archived?: boolean };
 
-export async function updateSession(log: TrainingLog, patch: SessionPatch): Promise<TrainingLog> {
+export async function updateSession(log: TrainingLog, asked: SessionPatch): Promise<TrainingLog> {
+  let patch = asked;
+  if (Accords.porteSante({ extras: asked.extras })) {
+    const user = (await supabase.auth.getSession()).data.session?.user;
+    if (user) patch = await patchToSend(user.id, user.user_metadata, asked);
+  }
   const data = await rpc<TrainingLog>("titan_update_training_session", { p_id: log.id, p_revision: log.revision || 1, p_patch: patch });
   return { ...data, cat: data.category, syncStatus: "confirmed" };
 }

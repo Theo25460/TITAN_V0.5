@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { Platform } from "react-native";
+import { useAccords } from "../data/accords";
 import { useOwner } from "../data/auth";
 import { useDrafts } from "../data/drafts";
 import { adsSuppression } from "./suppression";
@@ -47,6 +48,7 @@ export function useAdContext(): Context & { enabled: boolean; interstitial: bool
   const effort = useEffortActive();
   const state = useSyncExternalStore(adsManager.subscribe, adsManager.get);
   const remote = useAdsRemote();
+  const { adsAge } = useAccords();
   const enabled = remote.banners;
   const interstitial = remote.interstitial;
   return useMemo(
@@ -56,19 +58,20 @@ export function useAdContext(): Context & { enabled: boolean; interstitial: bool
       now: Date.now(),
       premium: !!profile?.is_elite,
       profileKnown: profile !== undefined && profile !== null,
+      adsAge,
       consent: state.canRequestAds,
       sdkReady: state.phase === "ready",
       online,
       sessionActive: effort || tutorial || !draft.ready || draft.timer.started !== null || draft.timer.elapsed > 0,
       busy: false,
     }),
-    [enabled, interstitial, profile, online, effort, state, tutorial, draft.ready, draft.timer.started, draft.timer.elapsed],
+    [enabled, interstitial, adsAge, profile, online, effort, state, tutorial, draft.ready, draft.timer.started, draft.timer.elapsed],
   );
 }
 
-/** Starts consent + SDK once a placement could be shown (free account, rights known, no effort). Never for Premium: they do not even see the consent form. */
+/** Starts consent + SDK once a placement could be shown (free account, rights known, 15 or more, no effort). Never for Premium: they do not even see the consent form. */
 export function useAdsStart(c: Context & { enabled: boolean }) {
-  const wanted = c.enabled && c.profileKnown && !c.premium && !c.sessionActive;
+  const wanted = c.enabled && c.profileKnown && !c.premium && c.adsAge && !c.sessionActive;
   useEffect(() => {
     if (wanted) adsManager.start().catch(() => {});
   }, [wanted]);

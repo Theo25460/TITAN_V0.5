@@ -99,6 +99,10 @@
     } catch { return ""; }
   }
 
+  /* R7 — l'âge : le champ est écrit dans login.html, les règles dans js/core/accords.js. */
+  const morceau = (id) => document.getElementById(id)?.innerHTML || "";
+  const ageManquant = () => $(".auth-age")?.dataset.manque || "";
+
   const lien = (href, mot) => `<a href="${href}" target="_blank" rel="noopener">${mot}</a>`;
   const googleHtml = () => `<button type="button" class="bt c" data-google>Continuer avec Google</button>
       <p class="t-secondaire auth-google-note">Avec Google, tu acceptes les ${lien("/legal_cgu", "conditions")} et la ${lien("/legal_privacy", "politique de confidentialité")}. TITAN reçoit seulement ton nom et ton <span class="n">e-mail</span>.</p>`;
@@ -111,7 +115,7 @@
       <form id="auth-form" novalidate>
         <label class="auth-champ"><span class="t-etiquette">E-mail</span><input name="email" type="email" autocomplete="email" inputmode="email" required value="${esc(lastEmail)}"></label>
         <label class="auth-champ"><span class="t-etiquette">Mot de passe</span><span class="auth-pass"><input name="password" type="password" autocomplete="${signup ? "new-password" : "current-password"}" minlength="${signup ? 8 : 1}" required><button type="button" class="ib" data-reveal aria-label="Afficher le mot de passe">${icon("eye")}</button></span>${signup ? '<small class="t-secondaire">8 caractères au moins.</small>' : ""}</label>
-        ${signup ? `<label class="auth-accord"><input type="checkbox" name="terms" required><span>J’accepte les ${lien("/legal_cgu", "conditions d’utilisation")} et la ${lien("/legal_privacy", "politique de confidentialité")}.</span></label>` : ""}
+        ${signup ? `${morceau("age-champ")}<label class="auth-accord"><input type="checkbox" name="terms" required><span>J’accepte les ${lien("/legal_cgu", "conditions d’utilisation")} et la ${lien("/legal_privacy", "politique de confidentialité")}.</span></label>` : ""}
         <p id="auth-validation-error" class="auth-msg" role="alert" aria-live="assertive"></p>
         <button type="submit" class="bt j auth-submit">${signup ? "Créer mon compte" : "Se connecter"}</button>
       </form>
@@ -152,7 +156,7 @@
     const field = document.querySelector(`#auth-form [name="${name}"]`);
     if (!field) return;
     const error = document.getElementById("auth-validation-error");
-    if (error) field.closest("label")?.after(error);
+    if (error) (field.closest("fieldset") || field.closest("label"))?.after(error);
     validationField = field;
     field.setAttribute("aria-invalid", "true");
     const refs = new Set((field.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
@@ -162,7 +166,7 @@
   }
 
   for (const event of ["input", "change"]) document.addEventListener(event, e => {
-    if (operation || e.target !== validationField) return;
+    if (operation || !validationField || (e.target !== validationField && !(e.target.type === "radio" && e.target.name === validationField.name))) return;
     clearValidation();
     message("");
   });
@@ -277,6 +281,7 @@
     if (mode === "signin" && !password) return invalidField("password", "Indique ton mot de passe.");
     if (mode === "signup") {
       if (password.length < 8) return invalidField("password", "Choisis un mot de passe d’au moins 8 caractères.");
+      if (!fd.get("age")) return invalidField("age", ageManquant());
       if (!fd.get("terms")) return invalidField("terms", "Accepte les conditions pour créer ton compte.");
     }
     const c = await ready();
@@ -295,7 +300,7 @@
       // La case facultative « statistiques d'usage » a quitté l'inscription : sans elle, l'envoi reste celui d'une case laissée vide, un
       // refus écrit sur cet appareil. Le choix se fait dans Réglages, et il tient.
       const consentSaved = window.TitanAnalytics?.setConsent(false) === true;
-      const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/onboarding`, data: { full_name: NOM_PROVISOIRE, username: NOM_PROVISOIRE } } });
+      const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: `${SITE}/onboarding`, data: { full_name: NOM_PROVISOIRE, username: NOM_PROVISOIRE, ...window.TitanAccords.declarerAge(String(fd.get("age"))), ...window.TitanAccords.accepterConditions() } } });
       if (error) throw error;
       // Une adresse déjà inscrite : le serveur répond comme pour un compte neuf, sans « identities ». Ce n'est pas une inscription.
       const deja = Array.isArray(data?.user?.identities) && !data.user.identities.length;
@@ -451,13 +456,45 @@
     if (b.hasAttribute("data-forgot")) return forgot(b);
     if (b.hasAttribute("data-google")) return google(b);
     if (b.hasAttribute("data-guest")) return guest(b);
+    if (b.hasAttribute("data-age-plus-tard")) return void location.replace(suiteAge.suite());
+    if (b.hasAttribute("data-sortir")) {
+      await client()?.auth.signOut({ scope: "local" }).catch(() => {});
+      return void location.replace("/login");
+    }
     if (b.dataset.resend) return resend(b);
   });
   document.addEventListener("submit", (e) => {
+    if (e.target.id === "age-form") { e.preventDefault(); return void envoyerAge(e.target); }
     if (e.target.id !== "auth-form") return;
     e.preventDefault();
     submit(e.target);
   });
+
+  /* R7 — la question de l'âge pour un compte déjà ouvert sans elle : le retour de Google, ou une inscription interrompue. */
+  let suiteAge = null;
+  function demanderAge(user, suite, google = false) {
+    suiteAge = { suite, google };
+    $("#auth").innerHTML = `<form id="age-form" novalidate>${morceau("age-champ")}<p id="auth-validation-error" class="auth-msg" role="alert" aria-live="assertive"></p>${morceau("age-suite")}</form>`;
+    $("#auth-title").textContent = $("#age-form legend").textContent;
+    $("#age-form").querySelector(window.TitanAccords.ageObligatoire(user) ? "[data-libre]" : "[data-obligatoire]").remove();
+    $("#age-form input")?.focus();
+  }
+  async function envoyerAge(form) {
+    if (operation) return;
+    const tranche = String(new FormData(form).get("age") || ""), A = window.TitanAccords;
+    if (!tranche) return message(ageManquant());
+    const bouton = form.querySelector(".auth-submit"), task = begin(bouton.dataset.envoi, bouton);
+    if (!task) return;
+    try {
+      const { error } = await client().auth.updateUser({ data: { ...A.declarerAge(tranche), ...(suiteAge.google ? A.accepterConditions() : {}) } });
+      if (error) throw error;
+      location.replace(suiteAge.suite());
+    } catch (error) {
+      message(human(error));
+    } finally {
+      finish(task, true);
+    }
+  }
 
   function paint() {
     const marque = document.getElementById("auth-mark");
@@ -484,9 +521,13 @@
       const session = (await (await ready())?.auth.getSession())?.data?.session;
       if (session?.user && !refused && new URLSearchParams(location.search).get("via") === "google") {
         await inscritAvecGoogle(session);
+        // R7 : Google ne donne pas l'âge. Un compte neuf répond avant d'aller plus loin ; un compte plus ancien peut répondre plus tard.
+        if (window.TitanAccords.ageManque(session.user)) return demanderAge(session.user, () => avecSource(apresConnexion("/onboarding")), true);
         location.replace(avecSource(apresConnexion("/onboarding")));
         return;
       }
+      // Une page de l'application a vu un compte neuf sans âge (js/app/accords-compte.js) : elle envoie ici, puis on y retourne.
+      if (session?.user && window.TitanAccords.ageManque(session.user) && new URLSearchParams(location.search).has("age")) return demanderAge(session.user, () => nextUrl());
       if (session?.user) {
         $("#auth").insertAdjacentHTML("afterbegin", `<p class="auth-note">Tu es déjà connecté. <a href="${esc(nextUrl())}">Continuer</a></p>`);
       }

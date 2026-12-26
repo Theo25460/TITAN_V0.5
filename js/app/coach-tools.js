@@ -85,11 +85,13 @@
     if (!L.de(l).points) { b.disabled = true; await L.points(l, { force: true }); b.disabled = false; if (!C.courant(j) || C.lien()?.id !== l.id) return; C.dessiner(); }
     const passes = L.de(l).points, c = passes?.find((x) => x.week === lundi());
     if (!passes) return UI.message({ texte: T("point.panne") });
+    // R7 : fatigue, énergie, sommeil et motivation sont des données de santé. L'accord vient avant la première note.
+    if (!(await root.TitanAccordsCompte.demanderSante()) || !C.courant(j) || C.lien()?.id !== l.id) return;
     const d = C.formulaire({
       titre: T("point.titre"), oui: T("enregistrer"), dit: T("point.fait"),
       corps: `${P.phrase(T("point.aide"))}${POINTS.map((k) => P.note({ nom: k, libelle: nomPoint(k), valeur: c?.scores?.[k] || "" })).join("")}${P.champ({ id: "co-point-note", nom: "note", libelle: T("point.mot"), valeur: c?.note || "", max: 500 })}${P.interrupteur({ nom: "shared", libelle: T("point.partager", { nom: C.autre(l) }), detail: T("point.partagerDetail"), coche: c?.shared === true })}`,
       avant: (f) => (POINTS.some((k) => f.get(k)) ? "" : T("refus.BAD_SCORES")),
-      envoyer: (f, _d, jj) => C.rpc("", { p_link: l.id, p_scores: Object.fromEntries(POINTS.filter((k) => f.get(k)).map((k) => [k, Number(f.get(k))])), p_note: String(f.get("note") || "") || null, p_shared: f.has("shared") }, jj, "titan_coach_checkin_v1", true),
+      envoyer: (f, _d, jj) => root.TitanAccordsCompte.exiger().then(() => C.rpc("", { p_link: l.id, p_scores: Object.fromEntries(POINTS.filter((k) => f.get(k)).map((k) => [k, Number(f.get(k))])), p_note: String(f.get("note") || "") || null, p_shared: f.has("shared") }, jj, "titan_coach_checkin_v1", true)),
       relit: false, apres: async () => { await L.points(l, { force: true }); C.dessiner(); },
     });
     if (!d) return;

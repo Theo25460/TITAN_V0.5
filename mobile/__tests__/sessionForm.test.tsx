@@ -6,6 +6,7 @@ import * as drafts from "../src/data/drafts";
 import { blankDraft, prefillFrom, redoFrom } from "../src/lib/entry";
 import { ownerKey } from "../src/lib/storage";
 import { EffortSlider } from "../src/ui/Controls";
+import { healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(60000);
 type Bag = { logs: TrainingLog[]; routines: unknown[]; live: { sport: string; status: string } | null; liveFlag: boolean; outing: { sport: string; status: string } | null };
@@ -122,7 +123,15 @@ describe("what can be added (SEA-05)", () => {
     await press("add-note");
     expect(screen.getByTestId("session-note")).toBeTruthy();
   });
+  test("without the agreement on health data, last time's heart rate stays closed, and its field asks first (R7)", async () => {
+    undeclared("owner-a");
+    bag.logs = [log("trail", 8, "km", 45, { elevation: 86, extras: { avg_hr: 148 } })];
+    show({ sport: "trail" });
+    expect(screen.getByTestId("elevation")).toBeTruthy();
+    expect(screen.queryByTestId("metric-avg_hr")).toBeNull();
+  });
   test("a measure used last time is open from the start, its last value in grey", () => {
+    healthAgreed("owner-a");
     bag.logs = [log("trail", 8, "km", 45, { elevation: 86, extras: { avg_hr: 148 } })];
     show({ sport: "trail" });
     expect(screen.getByTestId("elevation").props).toMatchObject({ value: "", placeholder: "86" });

@@ -24,6 +24,7 @@ require("./web/gpx.js");
 require("./web/career.js");
 require("./web/periodic-quests.js");
 require("./web/sync-state.js");
+require("./web/accords.js");
 require("./web/session-match.js");
 require("./web/history-ledger.js");
 require("./web/history-migration.js");
@@ -96,6 +97,19 @@ export const SyncState = g.TitanSyncState as {
   stateOf(input: { log?: Partial<TrainingLog> | null; item?: SyncQueueItem | null; sending?: boolean; guest?: boolean }): SyncStateId;
   replaceable(item: SyncQueueItem | null | undefined): boolean;
   reasonKind(code: string | null | undefined, refused?: boolean): string;
+};
+
+/** R7: the age said at sign-up and the agreement on health data (src/core/web/accords.js). */
+export type AgeBand = "15+" | "13-14";
+export type HealthAnswer = { granted: boolean; at: string; version: number };
+type Meta = Record<string, unknown> | null | undefined;
+type AccountLike = { is_anonymous?: unknown; created_at?: unknown; user_metadata?: Meta } | null | undefined;
+export const Accords = g.TitanAccords as {
+  AGE_MIN: number; AGE_PUBLICITE: number; CONDITIONS_VERSION: number; TRANCHES: readonly AgeBand[]; AGE_DEPUIS: string; CHAMPS_SANTE: readonly string[];
+  ageDe(meta: Meta): AgeBand | null; declarerAge(band: AgeBand, at?: number): Record<string, unknown>; ageManque(account: AccountLike): boolean; ageObligatoire(account: AccountLike): boolean;
+  publicitePermise(meta: Meta): boolean; accepterConditions(at?: number): Record<string, unknown>;
+  santeDe(meta: Meta): HealthAnswer | null; santeAccordee(meta: Meta): boolean; repondreSante(agreed: boolean, at?: number): Record<string, unknown>; plusRecente(a: Meta, b: Meta): Record<string, unknown>;
+  porteSante(details: unknown): boolean; sansSante<T>(details: T): T; pourEnvoi<T>(details: T, meta: Meta): T; patchPourEnvoi<T>(patch: T, meta: Meta): T; effacerSante(details: unknown): { extras: Record<string, null> } | null;
 };
 
 /** V1.6.2: one link between a journal session and an import, as the server keeps it (titan_session_matches_v1). */

@@ -47,6 +47,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.places.", "titan.routes-library-outbox.", "titan.route-names.",
   // R6 (F5): the live session under way and the settlement of a finished one, not yet received by the server.
   "titan.live.", "titan.live-settle.",
+  // R7: the answer on health data, until the account has received it.
+  "titan.accords.",
 ];
 
 type ErasureListener = (owner: string) => void;

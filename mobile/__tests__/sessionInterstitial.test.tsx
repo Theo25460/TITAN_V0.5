@@ -2,6 +2,7 @@
    never delaying the user, recorded so the next one respects the gap. SDK, storage and rights are faked. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { Pressable, Text } from "react-native";
+import { declaredAdult } from "../test-fixtures/accords";
 
 process.env.EXPO_PUBLIC_TITAN_ADS = "1";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -54,6 +55,7 @@ async function finishSession(id: string, over: Partial<{ confirmed: boolean; cou
 }
 
 beforeEach(() => {
+  declaredAdult("owner-a");
   for (const k of Object.keys(mockFlags)) delete mockFlags[k];
   Object.assign(mockFlags, { "ads.android": true, "ads.android.interstitial": true });
   mockDisk.clear();
