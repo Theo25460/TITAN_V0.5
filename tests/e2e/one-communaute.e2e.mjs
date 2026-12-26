@@ -93,13 +93,13 @@ test("R7 : un partage, un défi et une demande d'ami se signalent, avec le déla
     await page.locator('[data-partage="m1"] [data-geste="signaler"]').click();
     const d = page.locator('dialog[data-signalement="partage"]');
     await d.waitFor();
-    assert.match(plat(await d.innerText()), /sous 24 heures/);
+    assert.match(plat(await d.innerText()), /sous 72 heures/);
     assert.deepEqual(await fautes(page), []);
     await d.getByText("Ce partage", { exact: true }).click();
     assert.equal(plat(await page.locator("dialog[open]").last().locator("h2").first().innerText()), "Signaler ce partage");
     await motif(page, "Publicité");
     assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "moment", p_target_user: null, p_target_id: "m1", p_reason: "spam", p_details: null });
-    await page.getByText("Signalement envoyé. L’équipe le lit sous 24 heures.").first().waitFor();
+    await page.getByText("Signalement envoyé. L’équipe le lit sous 72 heures.").first().waitFor();
     await d.locator('[data-geste="bloquer"]').click();
     await page.locator("dialog[open]").last().getByRole("button", { name: "Bloquer", exact: true }).last().click();
     assert.equal((await envoye(page, "titan_block_user")).p_blocked_id, "u-inconnue");

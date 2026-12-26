@@ -137,7 +137,7 @@ test('E4.1 (E4-12): reporting a coach message sends a reason the server accepts 
   await page.waitForFunction(()=>window.rpcCalls.some(c=>c.fn==='titan_coach_message_report_v1'));
   const c=(await appels(page)).find(c=>c.fn==='titan_coach_message_report_v1');
   assert.deepEqual(c.args,{p_message:'m1',p_reason:'other'});
-  await page.getByText('Message signalé à l’équipe TITAN, lu sous 24 heures.').waitFor();
+  await page.getByText('Message signalé à l’équipe TITAN, lu sous 72 heures.').waitFor();
   assert.deepEqual(f.errors,[]);
  }finally{await f.context.close();}
 });

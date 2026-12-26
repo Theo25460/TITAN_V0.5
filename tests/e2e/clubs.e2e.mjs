@@ -178,7 +178,7 @@ test("clubs : un membre signale une annonce en privé, un motif est demandé, le
     assert.equal(await feuille(page).locator('[data-geste="club-annonce-retirer"]').count(), 0, "un membre ne retire rien");
     await feuille(page).locator('[data-geste="club-signaler"]').click();
     const d = page.locator("dialog[open][data-club-signaler]");
-    assert.match(await d.innerText(), /Seule l’équipe TITAN lit ton signalement, sous 24 heures\./);
+    assert.match(await d.innerText(), /Seule l’équipe TITAN lit ton signalement, sous 72 heures\./);
     assert.equal(await d.locator(".choix.cercles").getByRole("radio", { checked: true }).count(), 0, "aucun motif d'avance : des cercles vides");
     await d.locator("[type=submit]").click();
     assert.equal(await d.getByRole("alert").innerText(), "Choisis un motif.");

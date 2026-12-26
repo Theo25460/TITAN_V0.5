@@ -154,7 +154,7 @@ Plan de correction proposé (à autoriser, hors périmètre « sans refonte » d
    `titan_clean_social_text` et `titan_clean_state_username` ; appliquer aussi `20261207110100_guild_message_report.sql`.
 2. App : action « Signaler » + « Bloquer » sur la fiche d'un joueur, chaque Moment, chaque défi et chaque demande d'ami ;
    le blocage masque aussi le joueur dans la guilde côté client.
-3. Engagement de réponse sous 24 h documenté (règles de la communauté) et file admin surveillée.
+3. Engagement de réponse documenté (règles de la communauté ; 72 heures depuis la décision du 26/12/2026, 24 heures avant) et file admin surveillée.
 Alternative de lancement : masquer sur iOS les surfaces à texte libre (Moments, titres de défi, demandes d'ami par code) jusqu'au
 point 1 — réduit la promesse sociale, à arbitrer.
 

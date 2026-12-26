@@ -3,7 +3,7 @@
    - « Bloquer » is always offered when the player is known (the server has always accepted blocking any member);
    - « Signaler » is offered while the server flag content_report_v1 is open (the report function exists on the server);
    - with nothing to offer the button is not rendered at all: no dead control.
-   The team reads reports within 24 hours (community rules); the reported person is never told. */
+   The team reads reports within 72 hours (community rules); the reported person is never told. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { StyleSheet } from "react-native";
