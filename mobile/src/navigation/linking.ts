@@ -4,6 +4,7 @@ import { Linking } from "react-native";
 import type { RootParams } from "./types";
 import { communityAnchor } from "../lib/communityPlace";
 import { parseCallback } from "../lib/googleAuth";
+import { isShareUrl } from "../lib/sharedFile";
 
 const urlOf = (r: Notifications.NotificationResponse | null) => {
   const url = r?.notification.request.content.data?.url;
@@ -93,13 +94,15 @@ export const linking: LinkingOptions<RootParams> = {
   },
   async getInitialURL() {
     const url = await Linking.getInitialURL();
+    // A file shared with TITAN opens the form by itself (SharedFileGate).
+    if (isShareUrl(url)) return null;
     // The auth provider consumes the OAuth callback; it is not a navigable screen.
     if (url && !parseCallback(url)) return url;
     return urlOf(Notifications.getLastNotificationResponse());
   },
   subscribe(listener) {
     const a = Linking.addEventListener("url", ({ url }) => {
-      if (!parseCallback(url)) listener(url);
+      if (!parseCallback(url) && !isShareUrl(url)) listener(url);
     });
     const b = Notifications.addNotificationResponseReceivedListener((r) => {
       const url = urlOf(r);

@@ -442,6 +442,13 @@ status = 200
   to = "/dynamic-page.html"
   status = 200
 
+# R9: a file shared with the installed site is taken by sw.js, on the device. Without it (first seconds after the installation), the page opens.
+[[redirects]]
+from = "/partage"
+to = "/training"
+status = 302
+force = true
+
 [[redirects]]
 from = "/training.html"
 to = "/training"

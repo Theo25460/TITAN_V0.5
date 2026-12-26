@@ -3,6 +3,7 @@ import type { StoryRequest } from "../core/shareStory";
 import type { MesureId, Periode } from "../core/reponses";
 import type { TrainingPayload } from "../core/types";
 import type { DirectSettings } from "../lib/direct";
+import type { SharedFile } from "../lib/sharedFile";
 
 /** The three views of Progrès: Séances, Statistiques, Records. */
 export type ProgressView = "sessions" | "stats" | "records";
@@ -42,11 +43,11 @@ export type RootParams = {
   /** Every sport, searched by name. `change`: opened from the form of this sport, which it replaces. */
   AllSports: { change?: string } | undefined;
   /** `replaces`: queue key of a refused session this form corrects (« Corriger et renvoyer », V1.6.1).
-      B2 (R-5): `importGpx` opens the file chooser at once; `chrono` starts the form's stopwatch if it is idle.
+      B2 (R-5): `importGpx` opens the file chooser at once, or reads `file`, a file shared with TITAN (R9); `chrono` starts the form's stopwatch if it is idle.
       `routine`: id of a strength routine of the profile, whose exercises fill the form. `from`: the sport that was changed for this
       one: what was typed follows. `mode`: the view asked for; without it, the one of the last session of this sport.
       `follow`: a route of « Mes parcours » to follow, live. `prevue`: the measures of a planned session, « Déjà fait ». */
-  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null }; replaces?: string; importGpx?: boolean; chrono?: boolean };
+  SessionForm: { sport: string; routine?: string; from?: string; mode?: "done" | "live"; follow?: string; duplicateOf?: string; prevue?: { minutes: number | null; km: number | null }; replaces?: string; importGpx?: boolean; file?: SharedFile; chrono?: boolean };
   /** `follow`: id of a route of the private library to follow during this outing (kept on the phone for offline use). */
   GpsRecord: { sport: string; follow?: string; start?: DirectSettings };
   /** `start`: the session starts at once, with these settings. Without it the screen shows the session kept on this phone. */

@@ -20,6 +20,7 @@ import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDraf
 import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useQueue } from "../../data/queue";
+import type { SharedFile } from "../../lib/sharedFile";
 import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { duplicateText, twinOf } from "../../lib/duplicate";
@@ -73,7 +74,7 @@ const ADDS = 4;
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -263,15 +264,18 @@ function SessionForm({ navigation, route }: Props) {
 
   // Opened to import (Nouvelle séance, or a file shared with TITAN): the sport is the one of the file. From a form already open, its sport stays.
   const free = useRef(!!wantsImport);
-  async function importGpx() {
+  async function importGpx(shared?: SharedFile) {
     if (saving.current || saved.current) return;
     const sequence = ++gpxRead.current;
     const current = () => sequence === gpxRead.current && gpxScope.current.owner === owner && gpxScope.current.sport === sport && !saved.current;
     const warn = (message: string, title = t("session.file.unreadable")) => toast({ kind: "warn", title, message });
     try {
-      const pick = await DocumentPicker.getDocumentAsync({ type: ACTIVITY_TYPES, copyToCacheDirectory: true });
-      if (pick.canceled || !pick.assets?.[0]) return;
-      const file = pick.assets[0];
+      let file: { uri: string; name: string; size?: number | null } | undefined = shared;
+      if (!file) {
+        const pick = await DocumentPicker.getDocumentAsync({ type: ACTIVITY_TYPES, copyToCacheDirectory: true });
+        if (pick.canceled || !pick.assets?.[0]) return;
+        file = pick.assets[0];
+      }
       let read: Awaited<ReturnType<typeof readActivityFile>>;
       try {
         if (!current()) return;
@@ -326,14 +330,17 @@ function SessionForm({ navigation, route }: Props) {
   // B2 (R-5): opened from « Importer » (Nouvelle séance), the file chooser opens at once, once.
   // C2-16: like the chrono below, only once the stored draft is read (cold start): the restored draft is adopted first, and the file
   // is then applied over it, instead of the two overwriting each other.
-  const askedImport = useRef(false);
+  // R9: a file shared with TITAN comes the same way, also over a form already open: each file is read once.
+  const askedImport = useRef("");
   useEffect(() => {
-    if (!wantsImport || askedImport.current || !drafts.ready) return;
-    askedImport.current = true;
-    navigation.setParams?.({ importGpx: undefined });
-    void importGpx();
+    const asked = sharedFile?.uri ?? "choose";
+    if (!wantsImport || askedImport.current === asked || !drafts.ready) return;
+    askedImport.current = asked;
+    if (sharedFile) free.current = true;
+    navigation.setParams?.({ importGpx: undefined, file: undefined });
+    void importGpx(sharedFile);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantsImport, form, drafts.ready]);
+  }, [wantsImport, sharedFile, form, drafts.ready]);
   // `chrono`: once the stored stopwatch is read, it runs. B2 C2-11: as the form's own Démarrer / Reprendre button (and the website's chrono intent), a stopped stopwatch that holds time resumes from that time,
   // never from zero; a running one is left running. Only « Remettre à zéro » clears it.
   const startedChrono = useRef(false);

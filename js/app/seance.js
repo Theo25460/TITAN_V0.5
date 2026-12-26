@@ -1640,12 +1640,15 @@
       return ouvrirSport(sport, { step: false });
     }
     // Le lien de l'application Android dit « mode=hub » : la même demande que « mode=import ».
-    if (["import", "hub"].includes(params.get("mode")) && drapeau("screens.activityhub")) {
-      S.step = "import";
-      render();
+    if (["import", "hub"].includes(params.get("mode"))) {
+      const ouvert = drapeau("screens.activityhub");
+      if (ouvert) { S.step = "import"; render(); }
       const attendu = await N().reprendre();
-      if (attendu && S?.step === "import" && owner() === id) onGpx(attendu);
-      return;
+      if (!S || owner() !== id) return;
+      // Un fichier partagé avec TITAN se lit même quand la porte d'import est fermée : la saisie sait déjà lire un fichier sans elle.
+      if (attendu && !ouvert && S.step === "pick") { S.step = "import"; render(); }
+      if (attendu && S.step === "import") onGpx(attendu);
+      if (ouvert || attendu) return;
     }
     render();
   }

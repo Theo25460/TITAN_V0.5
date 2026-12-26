@@ -131,7 +131,8 @@
   }
 
   /* D'une autre page, le fichier choisi attend dans le navigateur le temps d'ouvrir la saisie. Il n'y reste pas : la saisie le retire en
-     le lisant, un changement de compte l'efface, et il ne vaut que cinq minutes et pour ce compte. */
+     le lisant, un changement de compte l'efface, et il ne vaut que cinq minutes et pour ce compte. Un fichier partagé avec TITAN arrive au
+     même endroit (sw.js) ; il ne connaît pas encore de compte. */
   const BASE = "titan_import_v1", RAYON = "fichier", VALABLE = 5 * 60000;
   const ouvrirBase = () => new Promise((ok, non) => {
     const r = indexedDB.open(BASE, 1);
@@ -154,7 +155,7 @@
   async function reprendre() {
     try {
       const v = await rayon("readwrite", (r) => { const lu = r.get(1); r.delete(1); return lu; });
-      return v && v.compte === compte() && Date.now() - v.a < VALABLE && v.f instanceof Blob ? new File([v.f], v.nom || "import.gpx", { type: v.f.type }) : null;
+      return v && (v.partage || v.compte === compte()) && Date.now() - v.a < VALABLE && v.f instanceof Blob ? new File([v.f], v.nom || "import.gpx", { type: v.f.type }) : null;
     } catch { return null; }
   }
 

@@ -290,6 +290,9 @@ const config: ExpoConfig = {
         },
       },
     ],
+    // R9: a watch file shared from another application opens the session form (src/lib/sharedFile.ts). Android has no type for « .fit », which
+    // travels as application/octet-stream. One file at a time. iPhone: nothing (a share extension is another target to sign).
+    ["expo-sharing", { ios: { enabled: false }, android: { enabled: true, singleShareMimeTypes: ["application/gpx+xml", "application/vnd.garmin.tcx+xml", "application/vnd.ant.fit", "application/fit", "application/xml", "text/xml", "application/octet-stream"] } }],
     "./plugins/with-release-signing",
     "./plugins/with-play-billing",
     "./plugins/with-app-shortcuts",

@@ -147,3 +147,50 @@ test("un parcours, un fichier compressé et un fichier d'un autre genre se refus
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
+
+/* Un fichier partagé avec le site installé : le service worker le garde sur l'appareil, la saisie le lit. */
+async function partager(nom, contenu, { importer = false } = {}) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce" });
+  await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
+  if (importer) await context.addInitScript(() => {
+    let vrai;
+    Object.defineProperty(window, "titanFlags", { configurable: true, get: () => vrai, set(v) { const avant = v.enabled; v.enabled = (k, f) => (k === "screens.activityhub" ? true : avant(k, f)); vrai = v; } });
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  await page.goto(`${BASE}/training`, { waitUntil: "load" });
+  await page.waitForFunction(() => window.state?.user && window.TitanData?.owner?.());
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js?dev=1");
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  });
+  // Ce que fait le téléphone : un formulaire envoyé à l'adresse du manifeste, avec le champ qu'il nomme.
+  const cible = await page.evaluate(async () => (await (await fetch("/manifest.json")).json()).share_target);
+  await page.evaluate(({ action, champ }) => {
+    document.body.insertAdjacentHTML("beforeend", `<form id="partage" action="${action}" method="post" enctype="multipart/form-data"><input type="file" name="${champ}"></form>`);
+  }, { action: cible.action, champ: cible.params.files[0].name });
+  await page.locator('#partage input[type="file"]').setInputFiles({ name: nom, mimeType: "application/octet-stream", buffer: Buffer.from(contenu) });
+  await Promise.all([page.waitForURL(/\/training(\?|$)/), page.evaluate(() => document.getElementById("partage").submit())]);
+  return { page, context };
+}
+
+test("un fichier partagé avec TITAN s'ouvre dans la saisie, au sport du fichier, même quand la porte d'import est fermée", async () => {
+  const { page, context } = await partager("sortie.fit", M.course());
+  try {
+    await resume(page).waitFor();
+    assert.match(await page.locator("h1").first().innerText(), /Course/);
+    assert.match(plat(await resume(page).innerText()), /^Fichier FIT 3,6 km, 20 min$/);
+    // Il ne sert qu'une fois : rouvrir la page ne le relit pas.
+    const reste = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open("titan_import_v1", 1); r.onsuccess = () => { const q = r.result.transaction("fichier").objectStore("fichier").get(1); q.onsuccess = () => { r.result.close(); ok(q.result ?? null); }; }; }));
+    assert.equal(reste, null);
+  } finally { await context.close(); }
+});
+
+test("un fichier partagé que TITAN ne lit pas : la raison est dite, et on peut en choisir un autre", async () => {
+  const { page, context } = await partager("parcours.fit", M.parcours(), { importer: true });
+  try {
+    await page.getByText("Ce fichier est un parcours ou un réglage, pas une séance.").first().waitFor();
+    assert.equal(await page.locator('input[type="file"]').count() > 0, true);
+  } finally { await context.close(); }
+});

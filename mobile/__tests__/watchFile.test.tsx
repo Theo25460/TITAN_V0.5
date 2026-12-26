@@ -22,10 +22,11 @@ jest.mock("../src/lib/haptics", () => ({ haptic: jest.fn() }));
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { ToastProvider } = require("../src/components/Toast");
 const { DialogHost } = require("../src/components/Dialog");
+const files = require("expo-file-system/legacy");
+files.cacheDirectory = "file:///cache/"; // before the screen reads it
 const { SessionFormScreen } = require("../src/screens/session/SessionFormScreen");
 const { readActivityFile, activityFields } = require("../src/lib/activityFile");
 const picker = require("expo-document-picker");
-const files = require("expo-file-system/legacy");
 const M = require("../../tests/fixtures/fichiers-montre.cjs");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
@@ -150,4 +151,20 @@ test("another file replaces what the first one wrote, never what was typed since
   const typed = applyGpxImport({ ...first, distance: "2", extras: { ...first.extras, avg_hr: "133" } }, two, now, activityFields("running", two));
   expect([typed.distance, typed.extras?.avg_hr, typed.durM]).toEqual(["2", "133", "20"]);
   expect(typed.gpx?.kept).toBe(true);
+});
+
+test("a file shared with TITAN is read without the chooser, at its own sport, and its copy is deleted", async () => {
+  pickFile("sortie.fit", M.course());
+  const file = { uri: "file:///cache/DocumentPicker/partage-1", name: "sortie.fit", size: M.course().length };
+  const view = render(tree({ sport: "running", importGpx: true, file }));
+  await screen.findByTestId("gpx-preview");
+  expect(picker.getDocumentAsync).not.toHaveBeenCalled();
+  expect(files.deleteAsync).toHaveBeenCalledWith(file.uri, { idempotent: true });
+  expect(nav.setParams).toHaveBeenCalledWith({ importGpx: undefined, file: undefined });
+  expect(screen.getByTestId("distance").props.value).toBe("3,6");
+  // A second one, over the same form: it is read too.
+  spies.splice(0).forEach((s) => s.mockRestore());
+  pickFile("sortie.fit", M.course(601));
+  view.rerender(tree({ sport: "running", importGpx: true, file: { ...file, uri: "file:///cache/DocumentPicker/partage-2" } }));
+  await waitFor(() => expect(screen.getByTestId("distance").props.value).toBe("1,8"));
 });
