@@ -186,10 +186,12 @@
   const mieuxVitesse = (sport) => (enAllure(sport) ? "bas" : "haut");
   const progres = (mieux, ecart) => (mieux === "bas" ? ecart < 0 : ecart > 0);
 
+  /** Le côté qui n'a pas assez de séances : « ici », la période regardée, ou « avant ». null : les deux se comparent. */
+  const ilManque = (avant, apres, min) => (apres < min ? "ici" : avant < min ? "avant" : null);
   /** Deux périodes de même longueur : celle-ci, et celle juste avant. */
   function comparerDeux(avant, apres, mieux) {
     const g = deuxGroupes(avant, apres);
-    return { assez: g.assez, net: g.net, avant: resumeDe(avant), apres: resumeDe(apres), part: g.part === null ? null : Math.round((mieux === "bas" ? 1 - g.part : g.part) * 100) };
+    return { assez: g.assez, manque: ilManque(avant.length, apres.length, SEUILS.groupe), net: g.net, avant: resumeDe(avant), apres: resumeDe(apres), part: g.part === null ? null : Math.round((mieux === "bas" ? 1 - g.part : g.part) * 100) };
   }
 
   /* ---------- Rythme : un an, jour par jour ---------- */
@@ -326,13 +328,15 @@
     });
     const points = courbe(lues), series = [{ cle: "maintenant", points }], prudence = [];
     if (!points.length) return rendre("efforts", c, { manque: manquer("trace") });
-    const r = { n: lues.length, seances: [...new Set(points.map((p) => p.id))], etat: "lu", cle: "efforts.lu", valeurs: { durees: points.length, longue: points[points.length - 1].x } };
+    const r = { n: lues.length, seances: [...new Set(points.map((p) => p.id))], etat: "lu", cle: "efforts.lu", valeurs: { durees: points.length, longue: points[points.length - 1].x, suivante: DUREES.find((d) => d > points[points.length - 1].x) ?? null } };
     if (ctx.comparer) {
-      const p0 = courbe(avant), assez = lues.length >= SEUILS.sortiesEffort && avant.length >= SEUILS.sortiesEffort, tri = { mieux: [], moins: [], pareil: [] };
+      // Une sortie ne compte que si elle porte cette mesure : une période sans capteur de puissance n'a rien à comparer.
+      const p0 = courbe(avant), [n0, n1] = [avant, lues].map((liste) => liste.filter((x) => Object.keys(x.r[champ] || {}).length).length), tri = { mieux: [], moins: [], pareil: [] };
+      const manque = ilManque(n0, n1, SEUILS.sortiesEffort) || (points.some((p) => p0.some((q) => q.x === p.x)) ? null : "avant"), assez = !manque;
       if (p0.length) series.push({ cle: "avant", points: p0 });
       if (assez) for (const p of points) { const q = p0.find((y) => y.x === p.x); if (q) { const e = p.brut / q.brut - 1; tri[e > SEUILS.effort ? "mieux" : e < -SEUILS.effort ? "moins" : "pareil"].push(p.x); } }
-      r.comparaison = { assez, ...tri, avant: { n: avant.length }, apres: { n: lues.length } };
-      if (assez && Math.max(avant.length, lues.length) / Math.min(avant.length, lues.length) >= SEUILS.inegal) prudence.push({ cle: "sorties_inegales", valeurs: { avant: avant.length, apres: lues.length } });
+      r.comparaison = { assez, manque, ...tri, avant: { n: n0 }, apres: { n: n1 } };
+      if (assez && Math.max(n0, n1) / Math.min(n0, n1) >= SEUILS.inegal) prudence.push({ cle: "sorties_inegales", valeurs: { avant: n0, apres: n1 } });
     }
     return rendre("efforts", c, { ...r, prudence, dessin: { series, mesures, mesure, axe: "minutes", unite: mesure === "puissance" ? "W" : uniteVitesse(c.sport), mieux: mesure === "puissance" ? "haut" : mieuxVitesse(c.sport) } });
   }
@@ -351,7 +355,7 @@
     };
     const points = courbe(lues), series = [{ cle: "maintenant", points }], plat = points.find((p) => p.x === 0), raide = points.filter((p) => p.x > 0).pop();
     if (ctx.comparer) { const p0 = courbe(avant); if (p0.length > 1) series.push({ cle: "avant", points: p0 }); }
-    const r = { n: lues.length, seances: lues.map((x) => idDe(x.l)), dessin: { series, axe: "pente", unite: uniteVitesse(c.sport), mieux: mieuxVitesse(c.sport) }, ...(ctx.comparer ? { comparaison: { assez: series.length > 1, avant: { n: avant.length }, apres: { n: lues.length } } } : {}) };
+    const r = { n: lues.length, seances: lues.map((x) => idDe(x.l)), dessin: { series, axe: "pente", unite: uniteVitesse(c.sport), mieux: mieuxVitesse(c.sport) }, ...(ctx.comparer ? { comparaison: { assez: series.length > 1, manque: series.length > 1 ? null : points.length < 2 ? "ici" : "avant", avant: { n: avant.length }, apres: { n: lues.length } } } : {}) };
     if (points.length < 2 || !plat || !raide) return rendre("pente", c, { ...r, etat: "peu", cle: "pente.valeur", manque: manquer("relief") });
     return rendre("pente", c, { ...r, etat: "lu", cle: "pente.monter", valeurs: { pente: raide.x, plat: plat.v, montee: raide.v, surplus: raide.v - plat.v } });
   }
@@ -476,7 +480,7 @@
     const t = tendance(points.map((p) => p.v)), meme = nages.length < 2 && bassins.length < 2;
     Object.assign(dessin, nuage(points, SEUILS.points));
     if (!t.assez) return rendre("nage", c, { ...r, etat: "peu", cle: "nage.valeur", valeurs: { fin: points[points.length - 1]?.v ?? null }, manque: manquer("seances", { n: t.manque }) });
-    return rendre("nage", c, { ...r, etat: t.net && meme ? "net" : "lu", cle: !t.net || !meme ? "nage.pas_net" : t.ecart < 0 ? "nage.plus_vite" : "nage.moins_vite", valeurs: { debut: t.debut, fin: t.fin, ecart: t.ecart, variation: t.variation } });
+    return rendre("nage", c, { ...r, etat: t.net && meme ? "net" : "lu", cle: !t.net ? "nage.pas_net" : !meme ? "nage.melange" : t.ecart < 0 ? "nage.plus_vite" : "nage.moins_vite", valeurs: { debut: t.debut, fin: t.fin, ecart: t.ecart, variation: t.variation } });
   }
 
   /* ---------- Avant et après un cycle ---------- */
@@ -783,16 +787,17 @@
   /* ---------- Les échelles des dessins : les mêmes à l'écran, dans l'application et sur papier ---------- */
   const r1 = (n) => Math.round(n * 10) / 10;
   const minutesPar = (unite) => /^min\/|^allure/.test(unite || "");
-  /** Un à trois nombres ronds entre deux valeurs. Une allure compte en secondes rondes : 5:30, 5:45, 6:00. */
+  /** Deux ou trois nombres ronds entre deux valeurs : un seul ne dirait pas l'échelle. Une allure compte en secondes rondes : 5:30, 5:45, 6:00. */
   function gradins(min, max, unite = "") {
     if (!(max > min)) return [min];
     const k = minutesPar(unite) ? 60 : 1, a = min * k, b = max * k, pas = k === 60 ? [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 1800] : [];
     if (k === 1) for (let e = Math.floor(Math.log10((b - a) / 3)) - 1; pas.length < 12; e++) pas.push(...[1, 2, 5].map((m) => m * 10 ** e));
-    for (const p of pas) {
-      const debut = Math.ceil(a / p - 1e-9), fin = Math.floor(b / p + 1e-9);
-      if (fin - debut <= 2) return fin < debut ? [(a + b) / 2 / k] : Array.from({ length: fin - debut + 1 }, (_, i) => Number((((debut + i) * p) / k).toPrecision(12)));
-    }
-    return [(a + b) / 2 / k];
+    const de = (p) => { const debut = Math.ceil(a / p - 1e-9), n = Math.floor(b / p + 1e-9) - debut + 1; return { n, liste: () => Array.from({ length: n }, (_, i) => Number((((debut + i) * p) / k).toPrecision(12))) }; };
+    const i = pas.findIndex((p) => de(p).n <= 3);
+    if (i < 0) return [(a + b) / 2 / k];
+    // De 2 en 2 il y en a trop, de 5 en 5 un seul : de 4 en 4, il y en a deux ou trois.
+    const g = de(pas[i]).n > 1 || !i ? de(pas[i]) : de(2 * pas[i - 1]);
+    return g.n > 0 ? g.liste() : [(a + b) / 2 / k];
   }
 
   /** L'échelle d'un dessin : du plus petit au plus grand, avec un peu d'air. mieux « bas » : une allure plus rapide se lit plus haut. */
@@ -820,10 +825,34 @@
     return 10 * p;
   }
 
+  /* ---------- L'exemple d'une analyse fermée ---------- */
+  /** Des séances inventées, écrites ici, les mêmes pour tout le monde : ni journal, ni tracé, ni note du compte n'entre dans ce calcul.
+      Le résultat se dessine comme un vrai. Il n'a ni réponse, ni séance à ouvrir. */
+  const HAUTS_ET_BAS = [2, -1, 3, -2, 0, 4, -3, 1, -1, 3, -4, 0, 2, -2, 1, -1, 3, -3];
+  const ALLURES = { running: 2.8, trail: 2.3, cycling: 7.2, water: 2.2, mixed: 2.6 };
+  function exemple(id, { sport = null, now = Date.now() } = {}) {
+    const c = { n: 26, sport, debut: lundis(now, 26)[0], garde: registre() }, famille = sport ? familleDe(sport) : null, roule = famille === "pieds" || famille === "roues";
+    const base = ALLURES[sport && S().profileOf(sport)] || (roule && enAllure(sport) ? 1.4 : 3.3), vite = (x) => arrondi(direVitesse(sport, base * x), 3), vitesse = roule ? { unite: uniteVitesse(sport), mieux: mieuxVitesse(sport) } : {};
+    const suite = (n, v, depart = 0) => Array.from({ length: n }, (_, k) => v(k, HAUTS_ET_BAS[(k + depart) % HAUTS_ET_BAS.length])), fin = new Date(now).getTime();
+    const dates = (n, v) => suite(n, (k, e) => ({ t: fin - Math.round((172 - (k * 168) / (n - 1)) * F().DAY), v: v(k, e) })), croix = (xs, x, y) => suite(xs.length, (k, e) => ({ x: xs[k] * x, y: Math.min(10, Math.max(1, y(xs[k], e))) }));
+    const groupe = (vs) => ({ points: vs.map((v) => ({ v })), ...resumeDe(vs) }), une = (axe, liste) => ({ series: [{ cle: "maintenant", points: liste.map(([x, f]) => ({ x, v: vite(f) })) }], axe, ...vitesse });
+    const DESSINS = {
+      coeur: () => { const points = dates(18, (k, e) => vite(1 + 0.005 * k + 0.008 * e)); return { points, ...nuage(points, SEUILS.sorties), ...vitesse }; },
+      efforts: () => une("minutes", [[1, 1.55], [5, 1.36], [10, 1.28], [20, 1.2], [30, 1.15], [60, 1.07], [90, 1.02]]),
+      pente: () => une("pente", [[-8, 1.13], [-4, 1.12], [0, 1], [4, 0.82], [8, 0.65], [12, 0.52]]),
+      muscles: () => ({ lignes: MUSCLES, totaux: [42, 18, 36, 30, 21, 15, 12, 0] }),
+      cycle: () => { const [avant, apres] = [[0, 1], [6, 1.05]].map(([depart, f]) => groupe(suite(8, (_, e) => (roule ? vite(f * (1 + 0.012 * e)) : 6 + Math.sign(e) + (depart ? -1 : 0)), depart))); return { avant, apres, contre: "apres", mesure: roule ? "allure" : "ressenti", ...(roule ? vitesse : { unite: "/10", mieux: null }) }; },
+      jours: () => ({ jours: [6, 22, 4, 18, 8, 15, 11].map((seances) => ({ prevues: 0, faites: 0, seances, minutes: seances * 50, ressenti: null })), colonnes: [], cases: [] }),
+      sommeil: () => ({ points: croix([2, 3, 4, 3, 5, 1, 4, 2, 3, 4, 5, 3], 1, (x, e) => 7.5 - 0.5 * x + 0.5 * e), x: "sommeil", y: "ressenti" }),
+      composer: () => ({ points: croix([30, 45, 60, 40, 75, 50, 90, 35, 60, 80, 45, 100, 55, 70], 1, (x, e) => Math.round(1.5 + x / 14 + 0.6 * e)), x: "duree", y: "ressenti", uniteX: "min", unite: "/10" }),
+    };
+    return { ...rendre(id, c, { etat: "exemple", forme: id === "composer" ? "nuage" : ANALYSES[id]?.forme, valeurs: id === "jours" ? { jour: 1, egaux: [1] } : {}, dessin: DESSINS[id]() }), exemple: true };
+  }
+
   /** Les terrains notés sur les séances : de quoi filtrer une composition. */
   const terrains = (logs) => [...new Set((logs || []).map((l) => l.details?.extras?.surface || l.details?.extras?.terrain).filter((x) => typeof x === "string" && x.trim()))].slice(0, 20);
 
-  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
+  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, exemple, aLire, croisement, composer, terrains, repere, enBref, evenement, cotation,
     disposition: { lire, ordre, trois, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, etiquette, sommet } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;

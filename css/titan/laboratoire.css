@@ -13,6 +13,10 @@
 .lab-rep > :is(.lab-contre, .lab-lecture) { justify-self: stretch; }
 .lab-rep > .bt { margin-top: 4px; }
 .lab-chiffre { color: var(--espace); }
+/* L'exemple d'une analyse fermée : un cadre en pointillés, comme tout ce qui n'est pas encore à soi. */
+.lab-exemple { margin-top: 16px; padding: 12px 12px 8px; border: 1.5px dashed var(--trait-ctl); border-radius: var(--r-moyen); }
+.lab-exemple .gr > :is(.gr-cadre, .parts) { margin-top: 12px; }
+.lab-fig .lab-exemple .gr .gr-dessin { height: var(--m-graphique); }
 .lab-lecture { display: grid; gap: 8px; justify-items: start; }
 .lab-lecture > [data-lecture] { display: grid; gap: 8px; justify-self: stretch; }
 .lab-contre { display: grid; gap: 4px; margin-top: 8px; }
@@ -91,7 +95,7 @@
 /* Un groupe par ligne : ses séances, la moitié du milieu, sa médiane. */
 .gr-groupes > ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
 .gr-groupes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
-.gr-groupes .piste { position: relative; grid-column: 1 / -1; height: 24px; border-bottom: 1px solid var(--trait); }
+.gr-groupes .gr-voie { position: relative; grid-column: 1 / -1; height: 24px; border-bottom: 1px solid var(--trait); }
 .gr-groupes .bt50 { position: absolute; inset-block: 4px; border-radius: var(--r-petit); background: var(--espace-doux); }
 .gr-groupes .pt { position: absolute; inset-block-start: 9px; width: 6px; height: 6px; margin-inline: -3px; border-radius: 50%; background: var(--espace); opacity: .6; }
 .gr-groupes .md { position: absolute; inset-block: 2px; width: 3px; margin-inline: -1.5px; border-radius: var(--r-petit); background: var(--encre); }
@@ -106,6 +110,8 @@
   .lab-base { grid-area: comp; }
   .lab-fig :is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise, .gr-barres, .gr-ligne) .gr-dessin { height: 320px; }
   .lab-comp :is(.gr-barres, .gr-ligne) .gr-dessin { height: var(--m-graphique); }
+  .lab-exemple { padding: 16px 20px 12px; }
+  .lab-fig .lab-exemple .gr .gr-dessin { height: var(--m-graphique-large); }
   .lab-liste > .lig, .lab-outils > .lig { min-height: var(--m-cible); }
   .gr-annee > span > i { border-radius: var(--r-petit); }
 }

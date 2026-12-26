@@ -136,8 +136,24 @@ test("sans TITAN+ : l'analyse fermée dit ce qu'elle regarde, sans rien calculer
   await montrer({ sport: "running", analyse: "pente" });
   expect(screen.getByTestId("labo-offre")).toHaveTextContent(/Tes séances restent les tiennes/);
   expect(screen.queryByTestId("labo-chiffre")).toBeNull();
+  // Le seul dessin est un exemple : marqué dans son cadre, inventé, et lu d'un bloc par un lecteur d'écran.
+  const exemple = screen.getByTestId("labo-exemple");
+  expect(exemple).toHaveTextContent(/^ExempleDes séances inventées, pas les tiennes\./);
+  expect(exemple.props).toMatchObject({ accessible: true, accessibilityRole: "image", accessibilityLabel: "Exemple. Des séances inventées, pas les tiennes.", pointerEvents: "none" });
   await toucher("labo-plus");
   expect(nav.navigate).toHaveBeenLastCalledWith("TitanPlus");
+  expect(mockAppels.filter(([n]) => n === "titan_routes_v1")).toEqual([]);
+});
+
+test("chaque analyse fermée, et composer, a son exemple ; aucune ne lit une sortie", async () => {
+  mockCompte.plus = false;
+  for (const [sport, analyse] of [["running", "coeur"], ["running", "efforts"], ["running", "pente"], ["running", "cycle"], ["running", "jours"], ["tous", "sommeil"], ["muscu_gym", "muscles"], ["running", "composer"]] as const) {
+    await montrer({ sport, analyse });
+    expect(screen.getAllByTestId("labo-exemple")).toHaveLength(1);
+    expect(screen.queryByTestId("labo-chiffre")).toBeNull();
+    expect(screen.queryByTestId("labo-base")).toBeNull();
+    screen.unmount();
+  }
   expect(mockAppels.filter(([n]) => n === "titan_routes_v1")).toEqual([]);
 });
 

@@ -26,7 +26,7 @@ test.each(["fr", "en", "de"] as const)("PRO-08 : %s, chaque réponse, chaque man
   setLocaleForTests(langue);
   const lus: string[] = [], fautes: string[] = [];
   const lire = (ou: string, ...textes: (string | undefined)[]) => {
-    for (const x of textes) if (x) { lus.push(x); if (/[{}]|laboratoire\.|(analyses|reponses|manque|raisons|prudence|composer|bilan)\.\w|undefined|NaN|null|Infinity|\[object/.test(x)) fautes.push(`${ou} : ${x}`); }
+    for (const x of textes) if (x) { lus.push(x); if (/[{}]|laboratoire\.|(analyses|reponses|manque|raisons|prudence|composer|bilan)\.\w|undefined|NaN|null|Infinity|\[object|(?<!\.)\.\.(?!\.)/.test(x)) fautes.push(`${ou} : ${x}`); }
   };
   for (const [nom, quoi, ctx] of [...scenes.SCENES, ...scenes.VIDES]) {
     const r = scenes.calculer(Laboratoire, quoi, ctx), d = Mots.dire(r), m = Mots.modele(r, { now: scenes.NOW.getTime(), cycles: ctx.cycle ? [ctx.cycle as never] : [] });
@@ -34,6 +34,11 @@ test.each(["fr", "en", "de"] as const)("PRO-08 : %s, chaque réponse, chaque man
     lire(`${nom}, valeurs`, ...Mots.rangs(r).flat().map(String));
     lire(`${nom}, dessin`, ...textesDe(m));
     for (const c of Mots.choix(r, { cycles: CYCLES, cycle: "c1" })) lire(`${nom}, choix`, c.libelle, c.titre, c.nom, ...c.options.flatMap((o) => [o.libelle, o.note]));
+  }
+  for (const [id, sport] of [["coeur", "running"], ["efforts", "cycling"], ["pente", "hiking"], ["muscles", "muscu_gym"], ["cycle", "football"], ["jours", null], ["sommeil", null], ["composer", null]] as const) {
+    const textes = textesDe(Mots.modele(Laboratoire.exemple(id, { sport, now: scenes.NOW.getTime() })));
+    expect(textes.length).toBeGreaterThan(0);
+    lire(`exemple ${id}`, ...textes);
   }
   for (const x of REGROUPEMENTS) for (const y of MESURES) {
     const def = { x, y, filtres: {}, semaines: 26 } as unknown as Composition;
@@ -65,4 +70,20 @@ test("PRO-08 : chaque clé écrite en toutes lettres reçoit les mots que sa phr
   }
   expect(vues.length).toBeGreaterThan(80);
   expect(fautes).toEqual([]);
+});
+
+test("les phrases corrigées disent la même chose dans les trois langues : ni cause, ni « pareil », ni comparaison sans nom", () => {
+  const dit = (nom: string, o: Record<string, unknown> = {}) => { const [, q, c] = scenes.SCENES.find((s) => s[0] === nom)!; return Mots.dire(scenes.calculer(Laboratoire, q, { ...c, ...o })); };
+  const plat = (...x: (string | undefined)[]) => x.join(" ").replace(/[\u00a0\u202f]/g, " ");
+  const attendu = {
+    fr: ["De 50 min à 1 h : pas de changement net. La différence reste dans ta variation habituelle, de 10 min.", "Les 6 mois d’avant ont trop peu de séances comparables.", "14 sorties ont été ressenties dures : elles peuvent changer la courbe.", "Aucune sortie lue n’atteint 1 h."],
+    en: ["From 50 min to 1 h: no clear change. The difference stays within your usual variation of 10 min.", "The 6 months before have too few comparable sessions.", "14 outings felt hard: they may change the curve.", "No outing read reaches 1 h."],
+    de: ["Von 50 Min. auf 1 Std.: keine deutliche Änderung. Der Unterschied bleibt in deiner üblichen Schwankung von 10 Min.", "Die 6 Monate davor haben zu wenige vergleichbare Einheiten.", "14 Einheiten waren hart: Sie können die Kurve verändern.", "Keine gelesene Einheit erreicht 1 Std."],
+  };
+  for (const langue of ["fr", "en", "de"] as const) {
+    setLocaleForTests(langue);
+    const stable = dit("composer : durée stable"), coeur = scenes.calculer(Laboratoire, "coeur", scenes.SCENES.find((s) => s[0] === "coeur plus vite")![2]);
+    expect([plat(stable.phrase, ...stable.suite), plat(dit("force plus lourde", { comparer: true }).comparaison?.phrase), plat(Mots.dire({ ...coeur, prudence: [{ cle: "dures", valeurs: { n: 14 } }] } as Resultat).prudence[0]), plat(...dit("efforts à vélo").suite)]).toEqual(attendu[langue]);
+  }
+  setLocaleForTests("fr");
 });

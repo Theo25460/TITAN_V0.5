@@ -1,6 +1,6 @@
 /* N7 : les morceaux d'une réponse du laboratoire : la question et son dessin, le chiffre, sur combien de séances il repose, ce qui manque et ce
    qui peut le fausser. Les phrases viennent du module commun (lib/laboratoirePhrases.ts), les mêmes que sur le site. */
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { Sports } from "../../core";
 import { Laboratoire, type Choix, type Cycle, type Dit, type Resultat } from "../../core/laboratoire";
@@ -8,7 +8,7 @@ import type { Lecture } from "../../data/lectureLabo";
 import { t } from "../../i18n";
 import { Mots, T } from "../../lib/laboratoirePhrases";
 import { useOnline } from "../../lib/network";
-import { layout } from "../../theme/tokens";
+import { colors, layout, radius } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { Heading } from "../../ui/Charts";
 import { DessinLabo } from "../../ui/ChartsLabo";
@@ -25,6 +25,17 @@ const joindre = (...phrases: (string | undefined)[]) => phrases.filter(Boolean).
 export function FigureLabo({ r, cycles, titre, action }: { r: Resultat; cycles: Cycle[]; /** le nom d'une composition */ titre?: string; action?: ReactNode }) {
   const d = Mots.dire(r), m = Mots.modele(r, { cycles: AVEC_PROGRAMMES.includes(r.id) ? cycles : [] }), tete = { sentence: d.question || titre || "", detail: d.detail || undefined, action };
   return m ? <DessinLabo m={m} {...tete} /> : <Heading {...tete} />;
+}
+
+/** Une analyse fermée montre à quoi elle ressemble, sur des séances inventées : rien du compte n'est lu. L'exemple se dit deux fois comme tel,
+    ne se touche pas, et un lecteur d'écran l'entend d'un bloc, sans ses valeurs. */
+export function ExempleLabo({ id, sport }: { id: Resultat["id"]; sport: string | null }) {
+  const m = useMemo(() => Mots.modele(Laboratoire.exemple(id, { sport })), [id, sport]), titre = T("exemple.titre"), note = T("exemple.note");
+  return m ? (
+    <View accessible accessibilityRole="image" accessibilityLabel={`${titre}. ${note}`} pointerEvents="none" style={styles.exemple} testID="labo-exemple">
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><DessinLabo m={m} sentence={titre} detail={note} /></View>
+    </View>
+  ) : null;
 }
 
 export type Gestes = { accord: () => void; noter: () => void; planning: () => void };
@@ -133,6 +144,7 @@ export function RepereLabo({ sport, logs }: { sport: string | null; logs: Parame
 
 const styles = StyleSheet.create({
   reponse: { gap: 8 },
+  exemple: { marginVertical: 8, padding: 12, borderWidth: 1, borderStyle: "dashed", borderColor: colors.line4, borderRadius: radius.r2 },
   lecture: { gap: 8 },
   contre: { gap: 4, marginTop: 8 },
   autre: { gap: 8, marginTop: layout.section },

@@ -165,7 +165,8 @@
   }
 
   /* ---------- La page d'une analyse ---------- */
-  const offre = (question, detail) => `<section class="reponse lab-fig"><div class="gr"><h2 class="t-section">${ecrire(question)}</h2>${p(detail)}</div></section>
+  /** Une analyse fermée montre à quoi elle ressemble, sur des séances inventées : rien du compte n'est lu, aucune sortie n'est demandée. */
+  const offre = (id, question, detail) => `<section class="reponse lab-fig"><div class="gr"><h2 class="t-section">${ecrire(question)}</h2>${p(detail)}</div>${M.exemple(id, { sport: vue.sport })}</section>
     <div class="lab-rep" data-offre>${p(T("offre.titre"), "t-ligne")}${p(T("offre.rassure"))}${UI.bouton({ libelle: T("voirPlus"), genre: "second", href: PLUS })}</div>`;
   /** Ce qu'une analyse laisse choisir : son exercice, son échelle, sa séance, son cycle. */
   const choixDe = (r) => M.choix(r, { cycles: r.id === "cycle" ? DO.cycles(new Date()) : [], cycle: vue.options.cycle });
@@ -182,7 +183,7 @@
   }
   function uneAnalyse(id) {
     if (!L.pour(vue.sport).includes(id)) return `${sports()}${UI.vide({ phrase: T("pasIci"), bouton: { libelle: T("titre"), genre: "second", href: adresse(vue.sport) } })}`;
-    if (!ouverte(id)) return `${sports()}<div class="lab lab-page">${offre(T(`analyses.${id}.question`), T(`analyses.${id}.court`))}${liste(id)}</div>`;
+    if (!ouverte(id)) return `${sports()}<div class="lab lab-page">${offre(id, T(`analyses.${id}.question`), T(`analyses.${id}.court`))}${liste(id)}</div>`;
     const r = calculer(id, true);
     void preparer(id);
     const comparer = compare(id) && (vue.comparer || r.etat !== "rien") ? UI.filtre({ libelle: T("comparer"), actif: vue.comparer, attrs: { "data-labo": "comparer" } }) : "", fixe = id === "rythme" ? "" : pucePeriode();
@@ -195,7 +196,7 @@
   function composer() {
     const c = maComposition();
     if (vue.analyse !== NEUVE && !c) return UI.vide({ phrase: T("reponses.refus.inconnu"), bouton: { libelle: T("titre"), genre: "second", href: adresse(vue.sport) } });
-    if (!plus()) return `<div class="lab lab-page">${offre(c?.nom || T("composer.quoi"), T("composer.offre"))}${c ? `<div class="lab-base">${bouton("composer.supprimer", "supprimer")}</div>` : ""}${liste(vue.analyse)}</div>`;
+    if (!plus()) return `<div class="lab lab-page">${offre("composer", c?.nom || T("composer.quoi"), T("composer.offre"))}${c ? `<div class="lab-base">${bouton("composer.supprimer", "supprimer")}</div>` : ""}${liste(vue.analyse)}</div>`;
     vue.def ||= c ? structuredClone(c.def) : { x: "temps", y: "duree", filtres: vue.sport ? { sport: vue.sport } : {}, semaines: semaines() };
     const def = vue.def, r = L.composer(def, DO.contexte({ sport: null, semaines: def.semaines })), d = M.dire(r), [y, x, ...filtres] = champs();
     const possible = r.etat !== "refus", change = !c || JSON.stringify(c.def) !== JSON.stringify(def);

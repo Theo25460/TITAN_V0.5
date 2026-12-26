@@ -255,7 +255,7 @@ test("meilleurs efforts : deux périodes superposées, et seulement ce qui dépa
   for (const x of avant) x.r.efforts = { 1: 300, 5: 1400, 30: 7000 };
   for (const x of apres) x.r.efforts = { 1: 303, 5: 1450, 30: 6700, 60: 13000 };
   const d = lot([...avant, ...apres]), r = L.analyser("efforts", ctx(d.logs, { ...d, comparer: true }));
-  assert.deepEqual(r.comparaison, { assez: true, mieux: [5], moins: [30], pareil: [1], avant: { n: 3 }, apres: { n: 3 } });
+  assert.deepEqual(r.comparaison, { assez: true, manque: null, mieux: [5], moins: [30], pareil: [1], avant: { n: 3 }, apres: { n: 3 } });
   assert.equal(r.dessin.series.length, 2);
   const peu = L.analyser("efforts", ctx([], { ...d, logs: d.logs.slice(1), comparer: true }));
   assert.equal(peu.comparaison.assez, false);
@@ -584,4 +584,55 @@ test("l'étiquette d'un bout de courbe se pose hors de la courbe, du côté où 
   assert.deepEqual(etiquette(ligne([80, 30], 100), true, 25), { y: 30, dessous: false }, "une montée finale");
   assert.deepEqual(etiquette(ligne([30, 80], 100), true, 25), { y: 80, dessous: true }, "une descente finale : dessous, sinon elle couvrirait la pente");
   assert.deepEqual(etiquette(ligne([4, 4, 4, 4]), true, 15), { y: 4, dessous: true }, "tout en haut du dessin, il n'y a pas de place au-dessus");
+});
+
+/* ---------- Dire juste : ce qui change, ce qui manque, et ce qui est inventé ---------- */
+test("la nage : une allure qui change avec la nage ou le bassin ne se dit ni stable, ni en progrès", () => {
+  const de = (n, o = {}) => Array.from({ length: n }, (_, k) => nage(100 - k * 10, null, { duree: 44 - k * 0.8, ...o }));
+  const melees = de(10).map((l, k) => ({ ...l, details: { ...l.details, extras: { ...l.details.extras, stroke: k % 2 ? "Brasse" : "Crawl" } } }));
+  const r = L.analyser("nage", ctx(melees, { sport: "swimming" }));
+  assert.ok(Math.abs(r.valeurs.ecart) > r.valeurs.variation, "le jeu d'essai dépasse bien la variation habituelle");
+  assert.equal(r.cle, "nage.melange");
+  assert.equal(r.etat, "lu");
+  assert.equal(L.analyser("nage", ctx(de(10), { sport: "swimming" })).cle, "nage.plus_vite", "une seule nage : la réponse revient");
+});
+test("meilleurs efforts : la première durée jamais atteinte est nommée, et rien quand elles y sont toutes", () => {
+  const de = (efforts, puissance = null) => { const a = sortie(10, { sport: "cycling" }); a.r.efforts = efforts; a.r.puissance = puissance; const d = lot([a]); return (o) => L.analyser("efforts", ctx(d.logs, { ...d, sport: "cycling", ...o })).valeurs; };
+  assert.equal(de({ 1: 600, 5: 2800, 30: 15000 })().suivante, 60);
+  assert.equal(de({ 1: 600, 60: 30000, 90: 44000 })().suivante, null);
+  assert.equal(de({ 1: 600, 60: 30000 }, { 5: 260 })({ options: { mesure: "puissance" } }).suivante, 10, "chaque mesure a sa propre fin");
+});
+test("deux périodes : le côté où il manque des séances est nommé, pour chaque analyse qui compare", () => {
+  const cote = (id, logs, o = {}) => L.analyser(id, ctx(logs, { comparer: true, ...o })).comparaison;
+  const fer = (n, de) => Array.from({ length: n }, (_, k) => muscu(de - k * 8, [{ weight: 60 + k, reps: 8 }]));
+  assert.equal(cote("force", fer(8, 80), { sport: "muscu_gym" }).manque, "avant");
+  assert.equal(cote("force", [...fer(8, 300), ...fer(2, 20)], { sport: "muscu_gym" }).manque, "ici");
+  assert.equal(cote("force", [...fer(8, 300), ...fer(8, 80)], { sport: "muscu_gym" }).manque, null);
+  const d = lot([5, 15, 25, 35].map((j) => sortie(j)));
+  for (const r of Object.values(d.resumes)) Object.assign(r, { efforts: { 5: 1400 }, pente: [[0, 6000, 2100], [4, 1500, 600]] });
+  const e = L.analyser("efforts", ctx(d.logs, { ...d, comparer: true }));
+  assert.deepEqual([e.comparaison.assez, e.comparaison.manque], [false, "avant"]);
+  assert.equal(L.analyser("pente", ctx(d.logs, { ...d, comparer: true })).comparaison.manque, "avant");
+  assert.equal(L.analyser("coeur", ctx(d.logs, { ...d, sante: true, comparer: true })).comparaison.manque, "ici");
+});
+test("deux périodes : sans aucune durée en commun, les efforts ne se comparent pas ; ils ne sont pas « pareils »", () => {
+  const avec = (j, puissance) => { const x = sortie(j, { sport: "cycling" }); x.r.efforts = { 5: 3000 }; x.r.puissance = puissance; return x; };
+  const d = lot([...[200, 210, 220].map((j) => avec(j, null)), ...[20, 30, 40].map((j) => avec(j, { 5: 250 }))]), lire = (mesure) => L.analyser("efforts", ctx(d.logs, { ...d, sport: "cycling", comparer: true, options: { mesure } })).comparaison;
+  assert.deepEqual([lire("vitesse").assez, lire("vitesse").pareil], [true, [5]]);
+  assert.deepEqual([lire("puissance").assez, lire("puissance").manque, lire("puissance").pareil], [false, "avant", []]);
+});
+
+test("l'exemple d'une analyse fermée est inventé, toujours le même, et n'annonce aucune réponse", () => {
+  const fermees = Object.keys(L.ANALYSES).filter((id) => L.ANALYSES[id].acces === "plus");
+  assert.deepEqual(fermees, ["coeur", "efforts", "pente", "muscles", "cycle", "jours", "sommeil"]);
+  for (const id of [...fermees, "composer"]) for (const sport of ["running", "hiking", "cycling", "kayak", "muscu_gym", "swimming", "bouldering", "football", null]) {
+    if (id !== "composer" && !L.pour(sport).includes(id)) continue;
+    const r = L.exemple(id, { sport, now: NOW }), nom = `${id}, ${sport}`;
+    assert.ok(r.dessin, nom);
+    assert.deepEqual([r.exemple, r.id, r.sport, r.n, r.cle, r.etat, r.seances, r.ecartees, r.manque], [true, id, sport, 0, null, "exemple", [], [], null], nom);
+    assert.deepEqual(L.exemple(id, { sport, now: NOW }), r, `${nom} : le même à chaque fois`);
+    const chiffres = JSON.stringify(r.dessin);
+    assert.doesNotMatch(chiffres, /"v":null|"mediane":null|NaN|"id"/, `${nom} : aucune séance à ouvrir`);
+  }
+  assert.throws(() => L.exemple("inconnue", { now: NOW }), "une analyse sans exemple se voit tout de suite");
 });

@@ -33,7 +33,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Etiquette, EtiquetteSport, RangeeFiltres } from "./Filtres";
 import { BilanLabo } from "./LaboBilan";
-import { AutreReponse, ChoixLabo, Ecartees, FigureLabo, ReponseLabo, RepereLabo, type Gestes } from "./LaboMorceaux";
+import { AutreReponse, ChoixLabo, Ecartees, ExempleLabo, FigureLabo, ReponseLabo, RepereLabo, type Gestes } from "./LaboMorceaux";
 import { Valeurs } from "./Reponse";
 
 const D = Laboratoire.disposition, NEUVE = "composer";
@@ -164,10 +164,11 @@ function Ranger({ labo, sport, plus, visible, onClose }: Pick<Commun, "labo" | "
 }
 
 /* ---------- La page d'une analyse ---------- */
-function Offre({ question, detail, navigation }: { question: string; detail: string; navigation: Props["navigation"] }) {
+function Offre({ id, sport, question, detail, navigation }: { id: Resultat["id"]; sport: string | null; question: string; detail: string; navigation: Props["navigation"] }) {
   return (
     <View style={styles.premiere} testID="labo-offre">
       <Heading sentence={question} detail={detail} />
+      <ExempleLabo id={id} sport={sport} />
       <Txt as="row">{T("offre.titre")}</Txt>
       <Txt as="secondary">{T("offre.rassure")}</Txt>
       {offreVisible(false) ? <Button kind="secondary" label={T("voirPlus")} onPress={() => navigation.navigate("TitanPlus")} testID="labo-plus" /> : null}
@@ -185,7 +186,7 @@ function UneAnalyse({ source, labo, sport, plus, navigation, id, etiquette }: Co
     <>
       <RangeeFiltres>{etiquette}</RangeeFiltres>
       <View style={styles.corps}>
-        {ici ? <Offre question={T(`analyses.${id}.question`)} detail={T(`analyses.${id}.court`)} navigation={navigation} />
+        {ici ? <Offre id={id} sport={sport} question={T(`analyses.${id}.question`)} detail={T(`analyses.${id}.court`)} navigation={navigation} />
           : <View style={styles.pasIci} testID="labo-pas-ici"><Txt>{T("pasIci")}</Txt><Button kind="secondary" label={T("titre")} onPress={() => navigation.popTo("Laboratoire", { sport: sport ?? "tous" })} testID="labo-retour" /></View>}
       </View>
     </>
@@ -255,7 +256,7 @@ function Composer({ source, labo, sport, plus, navigation, id }: Commun & { id: 
   ]);
   const jeter = c ? <Button kind="secondary" label={T("composer.supprimer")} onPress={supprimer} testID="labo-supprimer" /> : null;
   if (id !== NEUVE && !c) return <View style={styles.vide} testID="labo-inconnue"><Txt>{T("reponses.refus.inconnu")}</Txt><Button kind="secondary" label={T("titre")} onPress={() => navigation.popTo("Laboratoire")} testID="labo-retour" /></View>;
-  if (!r) return <View style={styles.corps}><Offre question={c?.nom ?? T("composer.quoi")} detail={T("composer.offre")} navigation={navigation} />{jeter ? <View style={styles.pied}>{jeter}</View> : null}</View>;
+  if (!r) return <View style={styles.corps}><Offre id="composer" sport={sport} question={c?.nom ?? T("composer.quoi")} detail={T("composer.offre")} navigation={navigation} />{jeter ? <View style={styles.pied}>{jeter}</View> : null}</View>;
   const [y, x, ...filtres] = Mots.champs(def, { sports, terrains, cycles: source.cycles }), poser = (quoi: string, v: string) => setDef((avant) => Mots.remplir(avant, quoi, v));
   const possible = r.etat !== "refus", change = !c || JSON.stringify(c.def) !== JSON.stringify(def), nom = c?.nom ?? Mots.nomPropose(def);
   const enregistrer = async (saisi: string) => {

@@ -58,7 +58,8 @@ test("chaque réponse possible se lit : une clé attendue, des phrases courtes, 
     assert.ok(lignes.length && lignes.every(([a, b]) => a && b), nom);
     for (const t of lignes.flat()) propre(nom, String(t));
   }
-  const possibles = Object.entries(TEXTES.reponses).flatMap(([id, x]) => (typeof x === "string" || ["refus"].includes(id) ? [] : Object.keys(x).filter((k) => !/Reps$|Pendant$|Suite$|^(creux|sansCreux|bande|part|partAvant|rien|tout|mesures)$/.test(k)).map((k) => `${id}.${k}`)));
+  // Les phrases qui complètent une réponse, et « dates_egal », ont leurs propres essais plus bas.
+  const possibles = Object.entries(TEXTES.reponses).flatMap(([id, x]) => (typeof x === "string" || ["refus"].includes(id) ? [] : Object.keys(x).filter((k) => !/Reps$|Pendant$|Suite$|^(creux|sansCreux|bande|part|partAvant|rien|tout|mesures|sansSortie|sansPuissance|dates_egal)$/.test(k)).map((k) => `${id}.${k}`)));
   assert.deepEqual(possibles.filter((k) => !vues.has(k)), [], "chaque réponse écrite est rejouée ici");
 });
 
@@ -130,7 +131,68 @@ test("deux périodes comparées : deux valeurs, une phrase, le hasard dit", () =
   const [, q, ctx] = SCENES.find((s) => s[0] === "efforts comparés"), d = M.dire(calculer(L, q, ctx));
   assert.match(d.comparaison.phrase, /^Mieux sur 1, 5, 10, 20 et 30 min\.$/);
   const [, q2, ctx2] = SCENES.find((s) => s[0] === "force plus lourde");
-  assert.equal(M.dire(calculer(L, q2, ctx2)).comparaison.phrase, TEXTES.comparaison.manque, "rien avant : la comparaison le dit");
+  assert.equal(M.dire(calculer(L, q2, ctx2)).comparaison.phrase, "Les 6 mois d’avant ont trop peu de séances comparables.", "rien avant : la comparaison dit quelle période, et pourquoi");
+});
+
+const deScene = (nom, o = {}) => { const [, q, ctx] = SCENES.find((s) => s[0] === nom); return M.dire(calculer(L, q, { ...ctx, ...o })); };
+const plat = (t) => t.replace(/\u00a0/g, " ");
+
+test("ce qui ne se compare pas est nommé : cette période, ou celle d'avant, avec sa durée", () => {
+  const phrase = (semaines, logs) => { const [, q, ctx] = SCENES.find((s) => s[0] === "force plus lourde"); return M.dire(calculer(L, q, { ...ctx, semaines, comparer: true, ...(logs ? { logs: logs(ctx.logs) } : {}) })).comparaison.phrase; };
+  assert.equal(phrase(26), "Les 6 mois d’avant ont trop peu de séances comparables.");
+  assert.equal(phrase(52), "L’année d’avant a trop peu de séances comparables.");
+  assert.equal(phrase(12, (x) => x.slice(-6)), "Les 12 semaines d’avant ont trop peu de séances comparables.");
+  assert.equal(phrase(26, (x) => x.slice(-2)), "Cette période a trop peu de séances comparables.");
+});
+
+test("sans changement net, rien n'est dit « pareil » à côté de deux valeurs différentes ; la différence reste dans la variation habituelle", () => {
+  const durees = deScene("composer : durée stable");
+  assert.equal(plat(durees.phrase), "De 50 min à 1 h : pas de changement net.");
+  assert.deepEqual(durees.suite.map(plat), ["La différence reste dans ta variation habituelle, de 10 min."]);
+  for (const nom of ["coeur sans changement", "force égale", "composer : durée stable"]) {
+    const d = deScene(nom), dit = plat([d.phrase, ...d.suite].join(" "));
+    assert.match(dit, /nettement|changement net/, nom);
+    assert.match(dit, /La différence reste dans ta variation habituelle, de /, nom);
+  }
+  // Des séances toutes identiques : une seule valeur, et aucune « variation de 0 ».
+  const egales = deScene("composer : durée stable", { logs: SCENES.find((s) => s[0] === "composer : durée stable")[2].logs.map((l) => ({ ...l, details: { ...l.details, duration: 45 } })) });
+  assert.equal(plat(egales.phrase), "Au début comme à la fin : 45 min.");
+  assert.deepEqual(egales.suite, []);
+  // Une nage mêlée à une autre change d'allure sans que rien ne progresse : ni « stable », ni « dans ta variation ».
+  const melee = deScene("nage qui change, plusieurs nages");
+  assert.equal(melee.phrase, "Ton allure change, mais tes séances ne se comparent pas.");
+  assert.deepEqual(melee.suite, []);
+  assert.ok(melee.prudence.includes("Tes séances mélangent 2 nages."));
+  const feuilles = (o) => (typeof o === "string" ? [o] : Object.values(o).flatMap(feuilles));
+  for (const t of feuilles(TEXTES.reponses)) assert.doesNotMatch(t, /reste(nt)? (la|les|le) mêmes?(?!\p{L})/u, t);
+  for (const t of feuilles(TEXTES.comparaison)) assert.doesNotMatch(t, /pareil/iu, t);
+});
+
+test("une sortie dure est un fait ; ce qu'elle change à la courbe reste une possibilité", () => {
+  assert.equal(M.dire({ ...calculer(L, ...SCENES.find((s) => s[0] === "coeur plus vite").slice(1, 3)), prudence: [{ cle: "dures", valeurs: { n: 14 } }] }).prudence[0], "14 sorties ont été ressenties dures : elles peuvent changer la courbe.");
+  const feuilles = (o) => (typeof o === "string" ? [o] : Object.values(o).flatMap(feuilles));
+  for (const t of feuilles(TEXTES.prudence)) assert.doesNotMatch(t, /ralenti|accélèr|fausse(nt)?(?!\p{L})/iu, t);
+});
+
+test("meilleurs efforts : quand la courbe s'arrête avant 90 minutes, la réponse dit pourquoi", () => {
+  assert.deepEqual(deScene("efforts à vélo").suite.map(plat), ["Aucune sortie lue n’atteint 1 h."]);
+  const [, q, ctx] = SCENES.find((s) => s[0] === "efforts à vélo"), avec = (o, options) => M.dire(calculer(L, q, { ...ctx, options, resumes: Object.fromEntries(Object.entries(ctx.resumes).map(([k, r]) => [k, { ...r, ...o }])) })).suite.map(plat);
+  assert.deepEqual(avec({ efforts: { 1: 600, 60: 30000, 90: 44000 } }), [], "toutes les durées y sont : rien à ajouter");
+  assert.deepEqual(avec({ puissance: { 5: 260, 30: 220 } }, { mesure: "puissance" }), ["Aucune mesure de puissance n’atteint 1 h."]);
+});
+
+test("l'exemple d'une analyse fermée se dessine comme les vrais, sans rien annoncer sur la personne", () => {
+  assert.equal(TEXTES.exemple.titre, "Exemple");
+  for (const t of Object.values(TEXTES.exemple)) propre("exemple", t);
+  for (const [id, sport] of [["coeur", "running"], ["efforts", "cycling"], ["pente", "hiking"], ["muscles", "muscu_gym"], ["cycle", "running"], ["cycle", "football"], ["cycle", "swimming"], ["jours", "running"], ["jours", null], ["sommeil", null], ["composer", "running"], ["composer", null]]) {
+    const html = M.exemple(id, { sport, now: NOW }), nom = `${id}, ${sport}`;
+    assert.match(html, /<figure/, nom);
+    assert.equal((html.match(/<figure/g) || []).length, 1, nom);
+    assert.match(html, /<h3[^>]*>Exemple<\/h3>/, `${nom} : son titre est « Exemple »`);
+    assert.ok(html.includes(TEXTES.exemple.note), nom);
+    assert.match(html, /^<div [^>]*role="img" aria-label="Exemple\. [^"]+"[^>]*><div inert>/, `${nom} : un lecteur d'écran entend « exemple », jamais ses valeurs`);
+    assert.doesNotMatch(html, /NaN|undefined|Infinity|laboratoire\.\w/, nom);
+  }
 });
 
 test("ce qu'une analyse laisse choisir : un vrai choix seulement, et le suivant se calcule", () => {

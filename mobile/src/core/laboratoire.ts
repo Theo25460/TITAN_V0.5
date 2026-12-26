@@ -35,7 +35,7 @@ export type Contexte = {
 /** Ce qu'un écran ou un bilan demande : le contexte se construit à partir de là. */
 export type Demande = { sport?: string | null; semaines: number; options?: Options; comparer?: boolean; cycle?: string | null; /** l'analyse demandée : une seule lit le Planning */ pour?: string; now?: Date };
 /** Une analyse, telle que le module la rend. dessin : lu par le modèle, jamais par un écran. */
-export type Resultat = { id: AnalyseId | "composer"; etat: "net" | "lu" | "peu" | "rien" | "refus"; sport: string | null; n: number; du?: string; manque: { cle: string } | null; dessin: unknown | null; seances: string[]; ecartees: { raison: string; n: number }[]; valeurs: Record<string, unknown> };
+export type Resultat = { id: AnalyseId | "composer"; etat: "net" | "lu" | "peu" | "rien" | "refus" | "exemple"; sport: string | null; n: number; du?: string; manque: { cle: string } | null; dessin: unknown | null; seances: string[]; ecartees: { raison: string; n: number }[]; valeurs: Record<string, unknown> };
 export type ALire = { id: string; date: string; km: number | null; sport: string };
 
 type Geste = "epingler" | "monter" | "descendre";
@@ -47,6 +47,8 @@ export const Laboratoire = g.TitanLaboratoire as {
   terrains(logs: TrainingLog[]): string[];
   analyser(id: AnalyseId, contexte: Contexte): Resultat;
   composer(def: Composition, contexte: Contexte): Resultat;
+  /** Des séances inventées, les mêmes pour tout le monde : de quoi montrer une analyse fermée. */
+  exemple(id: AnalyseId | "composer", o: { sport: string | null; now?: number }): Resultat;
   aLire(contexte: Contexte): ALire[];
   repere(sport: string, logs: TrainingLog[]): { etat: string; phrase?: string };
   enBref(logs: TrainingLog[], p: { du: string; au: string; sport: string | null }): { seances: number; minutes: number; jours: number; sansDuree: number };

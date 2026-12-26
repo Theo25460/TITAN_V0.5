@@ -56,6 +56,7 @@ export const SCENES = [
   ["nage plus vite", "nage", c(serie(10, (k) => nage(100 - k * 10, 44 - k * 0.6)), { sport: "swimming" }), "nage.plus_vite"],
   ["nage moins vite", "nage", c(serie(10, (k) => nage(100 - k * 10, 38 + k * 0.6)), { sport: "swimming" }), "nage.moins_vite"],
   ["nage égale, plusieurs nages", "nage", c(serie(10, (k) => nage(100 - k * 10, 40 + (k % 2), null, { stroke: k % 2 ? "Crawl" : "Brasse", pool: k % 2 ? "25" : "50" })), { sport: "swimming" }), "nage.pas_net"],
+  ["nage qui change, plusieurs nages", "nage", c(serie(10, (k) => nage(100 - k * 10, 44 - k * 0.8, null, { stroke: k % 2 ? "Brasse" : "Crawl" })), { sport: "swimming" }), "nage.melange"],
   ["nage, début", "nage", c([nage(3, 40, [90, 90, 90])], { sport: "swimming" }), "nage.valeur"],
   ["série qui ralentit", "nage", c([nage(3, 40, [90, 92, 95, 99])], { sport: "swimming" }), "nage.ralentit"],
   ["série qui accélère", "nage", c([nage(3, 40, [99, 95, 92, 91])], { sport: "swimming" }), "nage.accelere"],

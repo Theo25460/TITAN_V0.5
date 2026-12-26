@@ -58,23 +58,23 @@
         en_dessous: "La semaine dernière est sous ton habitude.", vide: "La semaine dernière est sans charge notée.", bande: "Ton habitude va de {bas} à {haut}.",
       },
       coeur: {
-        valeur: "Tes sorties sont ramenées à {battements} battements.", pas_net: "À {battements} battements, ton allure reste la même.",
+        valeur: "Tes sorties sont ramenées à {battements} battements.", pas_net: "À {battements} battements, ton allure ne change pas nettement.",
         plus_vite: "À {battements} battements, tu vas plus vite qu’au début.", moins_vite: "À {battements} battements, tu vas moins vite qu’au début.",
       },
-      efforts: { lu: "C’est ta meilleure moyenne sur {duree}." },
+      efforts: { lu: "C’est ta meilleure moyenne sur {duree}.", sansSortie: "Aucune sortie lue n’atteint {duree}.", sansPuissance: "Aucune mesure de puissance n’atteint {duree}." },
       pente: { valeur: "Ton allure est lue sur chaque pente.", monter: "C’est ce que te coûte une pente de {pente} %." },
       force: {
-        valeur: "C’est ta dernière charge.", valeurReps: "C’est ta dernière série.", pas_net: "Ta charge reste la même.", pas_netReps: "Tes répétitions restent les mêmes.",
+        valeur: "C’est ta dernière charge.", valeurReps: "C’est ta dernière série.", pas_net: "Ta charge ne change pas nettement.", pas_netReps: "Tes répétitions ne changent pas nettement.",
         plus_lourd: "Tu soulèves plus lourd qu’au début.", moins_lourd: "Tu soulèves moins lourd qu’au début.", plus_de_reps: "Tu fais plus de répétitions qu’au début.", moins_de_reps: "Tu fais moins de répétitions qu’au début.",
       },
       muscles: { lu: "{muscle} : c’est ce que tu travailles le plus.", rien: "Rien de noté pour : {liste}.", tout: "Chaque groupe a eu ses séries." },
-      cotations: { lu: "C’est ta plus haute réussite.", pas_net: "Ton niveau habituel reste le même.", plus_haut: "Ton niveau habituel monte : de {debut} à {fin}.", moins_haut: "Ton niveau habituel baisse : de {debut} à {fin}." },
+      cotations: { lu: "C’est ta plus haute réussite.", pas_net: "Ton niveau habituel ne change pas nettement.", plus_haut: "Ton niveau habituel monte : de {debut} à {fin}.", moins_haut: "Ton niveau habituel baisse : de {debut} à {fin}." },
       nage: {
-        valeur: "C’est ta dernière allure.", pas_net: "Ton allure reste la même.", plus_vite: "Tu nages plus vite qu’au début.", moins_vite: "Tu nages moins vite qu’au début.",
+        valeur: "C’est ta dernière allure.", pas_net: "Ton allure ne change pas nettement.", melange: "Ton allure change, mais tes séances ne se comparent pas.", plus_vite: "Tu nages plus vite qu’au début.", moins_vite: "Tu nages moins vite qu’au début.",
         reguliere: "Tu tiens la même allure du début à la fin.", ralentit: "Tu finis plus lentement que tu ne commences.", accelere: "Tu finis plus vite que tu ne commences.", varie: "Ton allure change d’une répétition à l’autre.",
       },
       cycle: {
-        valeur: "Il manque des séances pour comparer.", pas_net: "Rien ne distingue les deux périodes.", mieux: "Après ce programme, {mesure} progresse.", moins_bien: "Après ce programme, {mesure} recule.",
+        valeur: "Il manque des séances pour comparer.", pas_net: "Rien ne distingue nettement les deux périodes.", mieux: "Après ce programme, {mesure} progresse.", moins_bien: "Après ce programme, {mesure} recule.",
         mieuxPendant: "Pendant ce programme, {mesure} progresse.", moins_bienPendant: "Pendant ce programme, {mesure} recule.",
         mesures: { allure: "ton allure", vitesse: "ta vitesse", allure100: "ton allure", cotation: "ton niveau", charge_reps: "ta charge", ressenti: "ton ressenti" },
         plus: "Le ressenti est plus élevé ensuite.", moins: "Le ressenti est plus bas ensuite.", part: "Une séance d’après fait mieux {n} fois sur 100.", partAvant: "Une séance d’avant fait mieux {n} fois sur 100.",
@@ -89,7 +89,7 @@
         peu: "Pas encore assez de séances pour répondre.", aucun: "Aucun lien ne ressort entre les deux.",
         ensemble: "Les deux montent souvent ensemble.", oppose: "Quand l’une monte, l’autre descend souvent.",
         groupes_net: "« {haut} » est au-dessus de « {bas} ».", groupes_pas_net: "Aucun groupe ne se détache.",
-        dates_plus: "La valeur monte sur la période.", dates_moins: "La valeur baisse sur la période.", dates_pas_net: "La valeur reste la même sur la période.",
+        dates_plus: "La valeur monte sur la période.", dates_moins: "La valeur baisse sur la période.", dates_pas_net: "De {debut} à {fin} : pas de changement net.", dates_egal: "Au début comme à la fin : {fin}.",
       },
       refus: {
         meme: "Choisis deux mesures différentes.", contient: "L’une se calcule avec l’autre : elles montent toujours ensemble.", un_sport: "Cette mesure se lit dans un seul sport. Choisis-le.",
@@ -98,7 +98,7 @@
       egalite: "À égalité en tête : {liste}.", sansTete: "Rien ne se détache.",
       cause: "Aller ensemble ne dit pas que l’un cause l’autre.",
       net: "Le changement dépasse ta variation habituelle, qui est de {variation}.",
-      pasNet: "Le changement ne dépasse pas ta variation habituelle, de {variation}.",
+      pasNet: "La différence reste dans ta variation habituelle, de {variation}.",
     },
     /* Ce qui manque pour répondre, et comment l'avoir. */
     manque: {
@@ -135,7 +135,7 @@
       sans_terrain: "Sans terrain noté", sans_sommeil: "Sans sommeil noté", sans_jour: "Sans date", sans_mois: "Sans date", sans_sport: "Sans sport", sans_temps: "Sans date",
     },
     prudence: {
-      dures: { un: "{n} sortie a été ressentie dure : elle ralentit la courbe.", plusieurs: "{n} sorties ont été ressenties dures : elles ralentissent la courbe." },
+      dures: { un: "{n} sortie a été ressentie dure : elle peut changer la courbe.", plusieurs: "{n} sorties ont été ressenties dures : elles peuvent changer la courbe." },
       sorties_inegales: "Tu as {apres} sorties ici, contre {avant} avant.", reserve: "Tu gardais {avant} répétitions en réserve, tu en gardes {apres}.",
       nages: "Tes séances mélangent {n} nages.", bassins: "Tes séances mélangent {n} bassins.",
       parcours: "Le terrain, le vent et la chaleur changent aussi l’allure.", gps: "Un tracé GPS se trompe parfois de quelques mètres.", ressenti: "Le ressenti est ton avis : il varie d’un jour à l’autre.",
@@ -143,8 +143,9 @@
     },
     comparaison: {
       titre: "Contre la période d’avant", ici: { 12: "Ces 12 semaines", 26: "Ces 6 mois", 52: "Cette année" }, avant: { 12: "Les 12 semaines d’avant", 26: "Les 6 mois d’avant", 52: "L’année d’avant" },
-      net: "La différence est nette.", pasNet: "La différence peut venir du hasard.", manque: "Il manque des séances pour comparer.",
-      mieux: "Mieux sur {durees}.", moins: "Moins bien sur {durees}.", pareil: "Pareil partout.", plus: "TITAN+ compare deux périodes.",
+      net: "La différence est nette.", pasNet: "La différence peut venir du hasard.", manque: { 12: "Les 12 semaines d’avant ont trop peu de séances comparables.", 26: "Les 6 mois d’avant ont trop peu de séances comparables.", 52: "L’année d’avant a trop peu de séances comparables." },
+      manqueIci: "Cette période a trop peu de séances comparables.",
+      mieux: "Mieux sur {durees}.", moins: "Moins bien sur {durees}.", pareil: "Aucune durée ne change nettement.", plus: "TITAN+ compare deux périodes.",
     },
     options: { choisirExercice: "Quel exercice ?", reps: { un: "{n} répétition", plusieurs: "{n} répétitions" }, choisirReps: "Combien de répétitions ?", vitesse: "Vitesse", puissance: "Puissance", choisirMesure: "Quelle mesure ?", choisirEchelle: "Quelle échelle ?", choisirSeance: "Quelle séance ?", choisirCycle: "Quel programme ?", contre: { apres: "Avant et après", pendant: "Avant et pendant" }, choisirContre: "Que comparer ?" },
     lecture: { encours: "Lecture des sorties : {n} sur {total}", rate: "Des sorties n’ont pas pu être lues.", horsLigne: "Pas de réseau. La lecture reprendra avec lui." },
@@ -153,6 +154,8 @@
     joursCourts: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
     graphiques: { avant: "avant {valeur}", axes: "En bas : {x}. En hauteur : {y}.", avantCycle: "Avant", apresCycle: "Après", pendantCycle: "Pendant" },
     offre: { titre: "Cette analyse est dans TITAN+.", rassure: "Tes séances restent les tiennes, avec ou sans TITAN+." },
+    /* Le dessin d’une analyse fermée : il dit deux fois qu’il est inventé. */
+    exemple: { titre: "Exemple", note: "Des séances inventées, pas les tiennes." },
     repere: { titre: "Ton repère de progrès" },
     composer: {
       titre: "Composer une analyse", mesure: "Mesure", selon: "Selon", quoi: "Que veux-tu regarder ?", contreQuoi: "Selon quoi ?", filtres: "Seulement",

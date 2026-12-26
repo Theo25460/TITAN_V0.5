@@ -24,6 +24,12 @@
     return G()[m.forme]({ ...commun, ...m });
   }
 
-  root.TitanLaboMots = { ...M, h, dessiner };
+  /** Le dessin d'une analyse fermée : inventé, dit deux fois comme tel, et inerte. Un lecteur d'écran entend « exemple », jamais ses valeurs. */
+  function exemple(id, { sport = null, now } = {}) {
+    const titre = h.T("exemple.titre"), note = h.T("exemple.note");
+    return `<div class="lab-exemple" data-exemple role="img" aria-label="${UI.esc(`${titre}. ${note}`)}"><div inert>${dessiner(root.TitanLaboratoire.exemple(id, { sport, now }), { niveau: 3, tableau: false, phrase: titre, legende: note, now })}</div></div>`;
+  }
+
+  root.TitanLaboMots = { ...M, h, dessiner, exemple };
   if (typeof module !== "undefined") module.exports = root.TitanLaboMots;
 })(typeof window === "undefined" ? globalThis : window);

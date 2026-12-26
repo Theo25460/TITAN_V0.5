@@ -8,10 +8,11 @@ import { formatDate, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
 import { nomMuscle } from "./bibliotheque";
 import { ecrireValeur, minuscule } from "./progresPhrases";
+import { unSeulPoint } from "./recordPhrases";
 
 // i18n-dynamic: "laboratoire."
-/** Le site écrit {n} ; ici, {count} choisit en plus le singulier ou le pluriel. */
-export const T: Hote["T"] = (cle, v) => t(`laboratoire.${cle}` as MessageKey, v ? { ...(v as Record<string, string | number>), ...(typeof v.n === "number" ? { count: v.n } : {}) } : undefined);
+/** « Std. » finit déjà par un point : la phrase allemande n'en ajoute pas un second. Le site écrit {n} ; ici, {count} choisit en plus le singulier ou le pluriel. */
+export const T: Hote["T"] = (cle, v) => unSeulPoint(t(`laboratoire.${cle}` as MessageKey, v ? { ...(v as Record<string, string | number>), ...(typeof v.n === "number" ? { count: v.n } : {}) } : undefined));
 
 export const hote: Hote = {
   T, existe: (cle) => hasMessage(`laboratoire.${cle}`, "fr"),

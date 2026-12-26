@@ -21,6 +21,12 @@ test("les graduations sont rondes, trois au plus, et restent dans l'échelle", (
     assert.ok(g.every((v) => v >= a - 1e-9 && v <= b + 1e-9), `${a}–${b} : ${g}`);
   }
   assert.deepEqual(gradins(7, 7), [7]);
+  // Un seul repère ne dit pas l'échelle : dès que les valeurs s'étalent, il y en a deux ou trois, ronds.
+  assert.deepEqual(gradins(1.2, 9.3, "/10"), [4, 8]);
+  for (const u of ["/10", "kg", "min/km", "min", ""]) for (let a = 0; a < 60; a++) for (let e = 1; e < 60; e++) {
+    const min = a / 2, max = min + e / 4, g = gradins(min, max, u);
+    assert.ok(g.length >= 2 && g.length <= 3 && g.every((v) => v >= min - 1e-9 && v <= max + 1e-9), `${min} à ${max} ${u} : ${g}`);
+  }
 });
 
 test("nuage : la place d'un point est sa date, pas son rang ; une allure plus rapide est plus haute", () => {

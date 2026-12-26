@@ -72,12 +72,21 @@ test("sans TITAN+, les analyses libres répondent, les autres disent leur questi
     assert.equal(await page.locator(".lab-liste [data-une]").count(), 8);
     const fermees = await page.locator(".lab-liste .lig", { hasText: "TITAN+" }).count();
     assert.equal(fermees, 7, "cinq analyses, composer et le bilan");
-    for (const id of ["coeur", "efforts", "pente", "composer"]) {
-      await aller(`${LABO}&sport=running&analyse=${id}`);
-      const offre = page.locator("[data-offre]");
+    for (const [sport, id] of [["running", "coeur"], ["running", "efforts"], ["running", "pente"], ["running", "cycle"], ["running", "jours"], ["tous", "sommeil"], ["muscu_gym", "muscles"], ["running", "composer"]]) {
+      await aller(`${LABO}&sport=${sport}&analyse=${id}`);
+      const offre = page.locator("[data-offre]"), exemple = page.locator("[data-exemple]");
       await offre.waitFor();
       assert.equal(await offre.locator('a[href="/profile#titan-plus"]').count(), 1);
-      assert.equal(await page.locator("main figure .gr-dessin").count(), 0, `${id} : aucun dessin inventé derrière l'offre`);
+      // Le seul dessin est un exemple : marqué dans son cadre, identique pour tout le monde, et sans commande.
+      assert.equal(await page.locator("main figure").count(), 1, `${id} : un seul dessin`);
+      assert.equal(await exemple.locator("figure").count(), 1, `${id} : et il est dans le cadre de l'exemple`);
+      assert.match((await exemple.innerText()).replace(/\s+/g, " "), /^Exemple Des séances inventées, pas les tiennes\./, id);
+      assert.equal(await exemple.getAttribute("role"), "img");
+      assert.equal(await exemple.getAttribute("aria-label"), "Exemple. Des séances inventées, pas les tiennes.");
+      assert.equal(await exemple.locator("[inert] figure").count(), 1, `${id} : rien à toucher, rien à lire comme une vraie valeur`);
+      assert.equal(await page.locator(".lab-chiffre, .lab-base .valeurs").count(), 0, `${id} : aucune réponse annoncée`);
+      // Le dessin « avant et après » garde son propre fond : une règle de Progrès le recouvrait d'un bloc gris.
+      if (id === "cycle") assert.deepEqual(await page.locator(".gr-voie").evaluateAll((xs) => xs.map((x) => [getComputedStyle(x).backgroundColor, getComputedStyle(x.querySelector(".pt")).marginTop])), Array(2).fill(["rgba(0, 0, 0, 0)", "0px"]));
     }
     await aller(`${LABO}&sport=muscu_gym&analyse=force`);
     await page.locator(".lab-chiffre").waitFor();
