@@ -244,6 +244,8 @@ do $$
 declare
   c uuid := current_setting('titan.pg_c')::uuid; a uuid[] := string_to_array(current_setting('titan.pg_a'), ',')::uuid[]; pi uuid := current_setting('titan.pg_pi')::uuid;
   wk date := current_setting('titan.pg_wk')::date; today date := (now() at time zone 'Europe/Paris')::date; r jsonb; r1 jsonb; w1 text; v1 jsonb; x public.coach_assignments;
+  -- The day she prefers must still be ahead: the Saturday before, or the Monday after when this test runs on that very Sunday.
+  hers date := case when today > wk + 5 then wk + 7 else wk + 5 end;
 begin
   x := public.zz_pg_row(pi, 'w1-tue');
   r := public.zz_pg_follow(a[4], 'link', jsonb_build_object('id', x.id, 'revision', x.revision, 'session_id', current_setting('titan.pg_s1')));
@@ -262,9 +264,9 @@ begin
   r1 := public.zz_pg(c, 'revise', jsonb_build_object('id', pi, 'scope', 'week', 'week', 2, 'shift_days', 2, 'dry_run', true, 'note', 'Déplacement pro dimanche'));
   assert (select string_agg((e->>'key') || '=' || (e->>'effect'), ' ' order by e->>'key') from jsonb_array_elements(r1->'effects') e) = 'w2-sat=change_proposed w2-thu=change_proposed w2-tue=kept_done',
     'preview of the week: '||(r1->'effects')::text;
-  -- Meanwhile Inès moves her Sunday long run to Saturday (V1.9.1): the preview is stale and its application refused.
+  -- Meanwhile Inès moves her Sunday long run to another day (V1.9.1): the preview is stale and its application refused.
   x := public.zz_pg_row(pi, 'w2-sat');
-  perform public.zz_pg_follow(a[4], 'move', jsonb_build_object('id', x.id, 'revision', x.revision, 'date', x.planned_date - 1, 'note', 'Plus simple le samedi'));
+  perform public.zz_pg_follow(a[4], 'move', jsonb_build_object('id', x.id, 'revision', x.revision, 'date', hers, 'note', 'Plus simple ce jour-là'));
   assert public.zz_pg_err(c, 'revise', jsonb_build_object('id', pi, 'scope', 'week', 'week', 2, 'shift_days', 2, 'note', 'Déplacement pro dimanche',
     'preview_key', r1->>'preview_key', 'op_id', '19400000-0000-4000-8000-000000000002')) = 'COACH_CONFLICT', 'a stale preview is refused';
   assert public.zz_pg_err(c, 'revise', jsonb_build_object('id', pi, 'scope', 'week', 'week', 2, 'shift_days', 2, 'note', 'Déplacement pro dimanche',
@@ -283,11 +285,11 @@ begin
   r := public.zz_pg(c, 'revise', jsonb_build_object('id', pi, 'scope', 'week', 'week', 2, 'shift_days', 2, 'note', 'Déplacement pro dimanche',
     'preview_key', r1->>'preview_key', 'op_id', '19400000-0000-4000-8000-000000000002'));
   assert (r->>'already')::boolean and r->>'version' = '3' and public.zz_pg_versions(pi) = '1:sent,2:revision,3:revision', 'replay: no new version';
-  -- Inès accepts the Thursday change, keeps her version of the long run (moved to Saturday by her).
+  -- Inès accepts the Thursday change, keeps her version of the long run (moved by her).
   r := public.zz_pg(a[4], 'answer', jsonb_build_object('id', pi, 'decisions', '[{"key":"w2-thu","answer":"accept_change"},{"key":"w2-sat","answer":"keep_version"}]'::jsonb));
   assert (select string_agg((e->>'key') || '=' || (e->>'effect'), ' ' order by e->>'key') from jsonb_array_elements(r->'results') e) = 'w2-sat=version_kept w2-thu=change_accepted', 'answers on changes';
   assert (public.zz_pg_row(pi, 'w2-thu')).planned_date = wk + 8 and (public.zz_pg_row(pi, 'w2-thu')).accepted_version->>'planned_date' = (wk + 6)::text
-     and (public.zz_pg_row(pi, 'w2-sat')).planned_date = wk + 6 and (public.zz_pg_row(pi, 'w2-sat')).moved_date = wk + 5, 'first accepted version kept; her move kept';
+     and (public.zz_pg_row(pi, 'w2-sat')).planned_date = wk + 6 and (public.zz_pg_row(pi, 'w2-sat')).moved_date = hers, 'first accepted version kept; her move kept';
   -- The version of the send still shows week 2 as it was.
   v1 := (select e from jsonb_array_elements(public.zz_pg(c, 'plan', jsonb_build_object('id', pi))->'versions') e where e->>'version' = '1');
   assert (select e->>'planned_date' from jsonb_array_elements(v1->'snapshot') e where e->>'key' = 'w2-thu') = (wk + 20)::text, 'version 1 keeps its dates (before the 14 days of the fixture)';

@@ -1,5 +1,5 @@
 // L2 (SEA-21 à SEA-25) : le résultat d'une séance. D'abord le sport, puis une phrase utile ou rien, puis l'XP et la balise.
-import test from "node:test";
+import test, { mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readdirSync, readFileSync } from "node:fs";
@@ -22,6 +22,8 @@ const M = require("../js/app/moment.js");
 const { BANNIES, MOTS_PAR_PHRASE } = await import("../tools/ecriture.mjs");
 const plat = (html) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;| /g, " ").replace(/\s+/g, " ").trim();
 const MAINTENANT = new Date("2026-12-23T19:00:00");
+// Toute la page vit à cette heure : une séance de plus de trente jours est « ancienne », donc ces essais tomberaient seuls le 23/01/2027.
+mock.timers.enable({ apis: ["Date"], now: MAINTENANT });
 let suite = 0;
 const seance = (sport, jour, champs = {}, details = {}) => ({ id: `s${++suite}`, client_event_id: `e${suite}`, sport, date: new Date(`${jour}T18:30:00`).toISOString(), created_at: new Date(`${jour}T18:31:00`).toISOString(), unit: "km", val: 0, xp: 0, syncStatus: "confirmed", ...champs, details: { ...details } });
 const course = (jour, km, min, plus = {}) => seance("running", jour, { val: km, ...plus }, { duration: min });
