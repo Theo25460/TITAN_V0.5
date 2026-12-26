@@ -15,6 +15,7 @@ const CADENCE_WEEK_CREDITS = 50;
 const FREE = [
   "Journal multisport complet : 260 sports, liste, calendrier, édition, export CSV et JSON",
   "Records avec leur séance source, objectifs datés, récap de la semaine",
+  "Bilan simple du mois et de l’année, avec une image à partager",
   "Grades, niveau par sport, jours visés par semaine, collection",
   "Quatre campagnes complètes : 36 chapitres, 4 gardiens",
   "Communauté : amis par consentement, fil, défis sans mise, défis communs, équipe",
@@ -24,7 +25,7 @@ const FREE = [
 const PLUS = [
   "Tout le Classique, avec exactement les mêmes règles d’XP et de crédits",
   "Comparaisons de 4, 12 ou 26 semaines, tous sports ou un sport",
-  "Bilans mensuels et annuels avec CSV agrégé",
+  "Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé",
   "10 vues d’analyse privées pour retrouver tes filtres",
   "20 routines nommées au lieu de 5",
   "Jusqu’à 20 sportifs dans l’espace coach",
@@ -250,7 +251,7 @@ guide({
   ],
   faqItems: [
     ["Combien coûte le premier essai ?", "Rien. L’essai, le journal, les analyses, la progression et quatre campagnes complètes sont gratuits, sans carte bancaire."],
-    ["Puis-je installer TITAN sur mon téléphone ?", "Oui : depuis le navigateur, « Ajouter à l’écran d’accueil ». TITAN s’ouvre alors comme une application et fonctionne hors ligne."],
+    ["Puis-je installer TITAN sur mon téléphone ?", "Oui. Sur Android, l’application TITAN Ascent est sur Google Play. Sur iPhone, ouvre le site dans Safari, puis « Partager » et « Sur l’écran d’accueil ». Les deux fonctionnent hors ligne."],
   ],
 });
 
@@ -308,7 +309,7 @@ writeFileSync(
     description: "Compare les offres TITAN. Le journal reste gratuit. Avec TITAN+, passe à 20 routines et compare jusqu’à 26 semaines. Abonnement sur Android via Google Play.",
     schema: [tarifsFaq.schema, { "@type": "Product", name: "TITAN+", description: "Abonnement optionnel : comparaisons de périodes, bilans avec CSV agrégé, routines, capacité coach et cosmétiques, sans avantage de progression.", brand: { "@type": "Brand", name: "TITAN" }, offers: { "@type": "Offer", availability: "https://schema.org/InStock", url: `${SITE}/titan-plus` } }],
     styles: ["/css/titan/offre.css?v=1"],
-    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, consulte tes bilans et garde 20 routines. Le journal et les records restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
+    body: `<header class="pub-page-head tp-head"><div class="pub-wrap"><h1>TITAN+</h1><p class="pub-lead">Compare jusqu’à 26 semaines d’entraînement, détaille tes bilans et garde 20 routines. Le journal, les records et le bilan simple de l’année restent gratuits.</p><div class="tp-head-actions">${playLink}<a class="pub-link" href="#comparer">Comparer les offres</a></div><div class="tp-free"><a class="pub-link" href="/onboarding">Commencer gratuitement ${icon("arrow")}</a></div><p class="pub-fine">Abonne-toi dans l’application Android. Google Play indique le prix avant confirmation. Aucun achat sur le site.</p></div></header>
       <section class="pub-section tp-offers"><div class="pub-wrap">
         <div class="pub-head"><h2>Classique ou TITAN+</h2></div>
         <div class="tp-plans">${planFree(true)}${planPlus(true)}</div>
@@ -349,8 +350,8 @@ writeFileSync(
 
 /* ---------- Fonctionnalités ---------- */
 const featFaq = faq([
-  ["Qu’est-ce qui est gratuit ?", "Le journal, les analyses, les records, les objectifs, la progression, quatre campagnes, la Communauté, l’Atelier, cinq routines et le suivi de trois sportifs."],
-  ["TITAN est-il une application mobile ?", "C’est une application web installable : depuis ton navigateur, ajoute-la à l’écran d’accueil. Elle fonctionne hors ligne."],
+  ["Qu’est-ce qui est gratuit ?", "Le journal, les analyses de base, le bilan simple du mois et de l’année, les records, les objectifs, la progression, quatre campagnes, la Communauté, l’Atelier, cinq routines et le suivi de trois sportifs."],
+  ["TITAN est-il une application mobile ?", "Oui, de deux façons. Sur Android, installe l’application TITAN Ascent depuis Google Play. Sur iPhone et sur ordinateur, installe le site depuis ton navigateur : il s’ouvre alors comme une application. Dans les deux cas, tes séances s’enregistrent aussi hors ligne."],
   ["Mon coach voit-il mon journal automatiquement ?", "Non. Le partage commence après ton accord explicite, sur le périmètre que tu choisis, et se révoque à tout moment."],
 ]);
 writeFileSync(

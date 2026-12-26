@@ -1,6 +1,6 @@
 # Drapeaux de fonctionnalité côté serveur (IDEA10, ADS17)
 
-Objet : déployer progressivement le RPG, les publicités et de nouveaux écrans, et couper vite une régie, un format ou un emplacement **sans nouvelle version**. État au 20/10/2026 : infrastructure livrée dans le code, **aucune fonctionnalité ne consomme encore un drapeau** et la migration 27 n'est pas appliquée.
+Objet : déployer progressivement le RPG, les publicités et de nouveaux écrans, et couper vite une régie, un format ou un emplacement **sans nouvelle version**. **La liste des clés lues par le code est dans `js/admin-drapeaux.js`** ; la page « Drapeaux » de l'administration la montre avec l'état de chaque clé, et `tests/drapeaux-admin.test.mjs` la compare au code. Les tableaux ci-dessous expliquent ces écrans ; leurs dates et leurs « à créer » sont ceux de leur version.
 
 ## Fonctionnement
 
