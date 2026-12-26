@@ -1,9 +1,12 @@
 // La Communauté d'un geste à l'autre (ONE L11, réécrit au lot L6) : répondre d'un pouce sans perdre sa place, ouvrir un ami, bloquer et
 // revenir dessus ; le fil, les demandes et les défis gardent tout ce qui existe, au clavier aussi, même quand une lecture arrive tard.
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import { test } from "node:test";
 import { demarrer, envoye, etat, fautes, fermee, feuille, MECHANT, nombre, plat, servi } from "./_communaute.mjs";
 import { retiree } from "./_progres.mjs";
+
+const LECTURE = createRequire(import.meta.url)("../../js/core/accords.js").SIGNALEMENT_HEURES;
 demarrer();
 const serveur = ({ vue }) => {
   window.vue = vue;
@@ -93,13 +96,13 @@ test("R7 : un partage, un défi et une demande d'ami se signalent, avec le déla
     await page.locator('[data-partage="m1"] [data-geste="signaler"]').click();
     const d = page.locator('dialog[data-signalement="partage"]');
     await d.waitFor();
-    assert.match(plat(await d.innerText()), /sous 24 heures/);
+    assert.match(plat(await d.innerText()), new RegExp(`sous ${LECTURE} heures`));
     assert.deepEqual(await fautes(page), []);
     await d.getByText("Ce partage", { exact: true }).click();
     assert.equal(plat(await page.locator("dialog[open]").last().locator("h2").first().innerText()), "Signaler ce partage");
     await motif(page, "Publicité");
     assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "moment", p_target_user: null, p_target_id: "m1", p_reason: "spam", p_details: null });
-    await page.getByText("Signalement envoyé. L’équipe le lit sous 24 heures.").first().waitFor();
+    await page.getByText(`Signalement envoyé. L’équipe le lit sous ${LECTURE} heures.`).first().waitFor();
     await d.locator('[data-geste="bloquer"]').click();
     await page.locator("dialog[open]").last().getByRole("button", { name: "Bloquer", exact: true }).last().click();
     assert.equal((await envoye(page, "titan_block_user")).p_blocked_id, "u-inconnue");
