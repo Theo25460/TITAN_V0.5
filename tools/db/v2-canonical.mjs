@@ -160,6 +160,13 @@ export const BUNDLES = [
       { lot: "R4", version: "20261226040300", name: "corrected_effort", note: "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten." },
     ].map((m) => ({ ...m, old: null, oldPackage: null })),
   },
+  {
+    name: "v2-12", title: "Garde contre les suppressions massives (mission R6)", by: "R6 (fiabilité et sauvegarde, 26/12/2026)",
+    requires: "v2-11. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R6", version: "20261226060200", name: "shield_guard", note: "TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

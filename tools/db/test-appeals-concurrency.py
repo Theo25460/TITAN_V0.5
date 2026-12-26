@@ -203,4 +203,5 @@ finally:
         query(original_submit)
     # Delete synthetic audits explicitly before FK SET NULL would anonymise their fixture owner.
     ids = ','.join(f"'{value}'" for value in owners + [admin, second_admin])
-    query(f"delete from public.titan_admin_audit where target_user_id in ({ids}) or admin_id in ({ids});delete from auth.users where id in ({ids});")
+    # Nine accounts in one statement: declared, as the Shield guard asks (20261226060200).
+    query(f"begin;select set_config('titan.shield_allow','on',true);delete from public.titan_admin_audit where target_user_id in ({ids}) or admin_id in ({ids});delete from auth.users where id in ({ids});commit;")

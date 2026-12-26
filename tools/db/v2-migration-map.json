@@ -173,6 +173,16 @@
         "20261226040200",
         "20261226040300"
       ]
+    },
+    {
+      "name": "v2-12",
+      "applied": null,
+      "title": "Garde contre les suppressions massives (mission R6)",
+      "requires": "v2-11. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-12",
+      "versions": [
+        "20261226060200"
+      ]
     }
   ],
   "migrations": [
@@ -1094,6 +1104,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060200_shield_guard.sql",
+        "version": "20261226060200",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "f46bb14c58c22738a0f4a7b149003f1f32a199f211e55fec6e41fd0a9f906fe9"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6.",
       "edit": null
     }
   ]
