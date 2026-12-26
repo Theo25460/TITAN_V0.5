@@ -29,7 +29,7 @@ import { coaching, drapeauxCoach, memoire } from "./coach";
 import { adventure, logs, profile, social } from "./fixtures";
 import type { OfflineRouteMeta } from "../src/lib/routeLibrary";
 import { traceInventee } from "./trace";
-import { previewState } from "./state";
+import { ANALYSE, previewState } from "./state";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { _setAppleIapForTests, IOS_PLANS } from "../src/lib/appleBilling";
 import { TitanPlusIos } from "../src/screens/settings/TitanPlusIos";
@@ -84,7 +84,7 @@ const TABS = ["QG", "Progress", "Record", "Adventure", "Community"];
 const ref = createNavigationContainerRef();
 // The routes and the points read this browser's storage; the account answers with the routes this browser keeps, nothing else.
 const parcours = ["Routes", "Places", "RoutePlanner"].includes(previewState.route);
-const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || parcours || coaching } } });
+const client = new QueryClient({ defaultOptions: { queries: { enabled: aventure || parcours || coaching || ANALYSE } } });
 if (parcours && typeof window !== "undefined") {
   const gardes = JSON.parse(window.localStorage.getItem("titan.route-offline-index.v1:owner-a") ?? "[]") as OfflineRouteMeta[];
   client.setQueryDefaults(["routes", "owner-a", "library"], { staleTime: Infinity });

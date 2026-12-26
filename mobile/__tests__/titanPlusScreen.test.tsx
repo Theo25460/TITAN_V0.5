@@ -88,7 +88,25 @@ test("an account that already has access sees no buy button, only a way to manag
   expect(screen.queryByTestId("subscribe-titan_plus")).toBeNull();
   expect(screen.queryByText("4,99 € / mois")).toBeNull();
   fireEvent.press(screen.getByTestId("plus-stats"));
-  expect(go).toHaveBeenCalledWith("Tabs", { screen: "Progress", params: { tab: "stats" } });
+  // « Comparer mes périodes » opens the comparison itself (R12), no longer the tab from which it had to be looked for.
+  expect(go).toHaveBeenLastCalledWith("Analyse", { kind: "comparison" });
+});
+
+test("R12: with TITAN+ each advantage of the card opens in the app; without it the card is only read; none opens the website", async () => {
+  const open = jest.spyOn(require("react-native").Linking, "openURL").mockResolvedValue(true);
+  fake([{ id: "titan01", price: "x" }]);
+  show();
+  await screen.findByTestId("subscribe-titan_plus");
+  for (const id of ["comparer", "bilans", "routines"]) expect(screen.getByTestId(`plus-avantage-${id}`).props.accessibilityRole).toBeUndefined();
+  screen.unmount();
+  mockProfile.data = { is_elite: true };
+  show();
+  await screen.findByTestId("plus-stats");
+  go.mockClear();
+  for (const id of ["comparer", "bilans", "routines"]) fireEvent.press(screen.getByTestId(`plus-avantage-${id}`));
+  expect(go.mock.calls).toEqual([["Analyse", { kind: "comparison" }], ["Analyse", { kind: "report" }], ["Routines"]]);
+  expect(open).not.toHaveBeenCalled();
+  open.mockRestore();
 });
 
 test("an athlete whose TITAN+ is only a coach seat can still buy an offer of their own, Coach included", async () => {
