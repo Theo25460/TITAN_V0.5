@@ -1,0 +1,239 @@
+{
+ "note": "Totaux écrits par la montre, relevés dans les fichiers d'origine avec un autre lecteur que celui de TITAN (fitdecode 0.11). null : le fichier ne le dit pas. Mode d'emploi, sources et licences : README.md.",
+ "fichiers": {
+  "edge1000-pause.fit": {
+   "appareil": "Garmin Edge 1000",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "2020-06-01-16-52-40.fit",
+   "parties": [
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 0.668,
+      "secondes": 93.7,
+      "montee": 1,
+      "fc": 150,
+      "fcMax": 156
+     }
+    }
+   ]
+  },
+  "edge1000-pause.tcx": {
+   "appareil": "Garmin Edge 1000, exporté par Garmin Connect",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "activity_5039744860.tcx",
+   "totauxDe": "edge1000-pause.fit",
+   "parties": [
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 0.668,
+      "secondes": 93.7,
+      "montee": 1,
+      "fc": 150,
+      "fcMax": 156
+     },
+     "ecarts": {
+      "montee": "L'altitude ne varie que de quelques mètres : TITAN ne compte une montée qu'à partir de 3 m, pour ne pas additionner le tremblement du GPS."
+     }
+    }
+   ]
+  },
+  "edge1000-pause.gpx": {
+   "appareil": "Garmin Edge 1000, exporté par Garmin Connect",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "activity_5039744860.gpx",
+   "totauxDe": "edge1000-pause.fit",
+   "parties": [
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 0.668,
+      "secondes": 93.7,
+      "montee": 1,
+      "fc": 150,
+      "fcMax": 156
+     },
+     "ecarts": {
+      "km": "Le GPX n'écrit ni la pause ni la distance de la montre. La personne a roulé 0,24 km chrono arrêté, entre deux points : le tracé les compte, la montre non.",
+      "secondes": "Le GPX n'écrit ni la pause ni la distance de la montre. Ces 32 secondes sans point, avec un déplacement, ressemblent à du vélo.",
+      "montee": "L'altitude ne varie que de quelques mètres : TITAN ne compte une montée qu'à partir de 3 m, pour ne pas additionner le tremblement du GPS."
+     }
+    }
+   ]
+  },
+  "fr935-velo.fit": {
+   "appareil": "Garmin Forerunner 935",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "4801048867.fit",
+   "parties": [
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 36.323,
+      "secondes": 5158.6,
+      "montee": 79,
+      "fc": 130,
+      "fcMax": 160
+     }
+    }
+   ]
+  },
+  "fr935-velo.gpx": {
+   "appareil": "Garmin Forerunner 935, exporté par Garmin Connect",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "activity_4801048867.gpx",
+   "totauxDe": "fr935-velo.fit",
+   "parties": [
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 36.323,
+      "secondes": 5158.6,
+      "montee": 79,
+      "fc": 130,
+      "fcMax": 160
+     },
+     "ecarts": {
+      "km": "La distance est recalculée point par point ; la montre a la sienne, plus longue de 0,15 %.",
+      "secondes": "Le GPX n'écrit pas le chrono : TITAN retire les moments presque immobiles, la montre les comptait.",
+      "montee": "Le GPX n'écrit pas le total de la montre. Sur un parcours plat, les bosses de moins de 3 m ne comptent pas dans TITAN ; la montre a sa propre règle, que le fichier ne dit pas."
+     }
+    }
+   ]
+  },
+  "fenix2-course.fit": {
+   "appareil": "Garmin fēnix 2",
+   "source": "https://github.com/tormoder/fit",
+   "licence": "fit",
+   "original": "activity-small-fenix2-run.fit",
+   "parties": [
+    {
+     "sport": "running",
+     "montre": {
+      "km": 9.008,
+      "secondes": 2832.0,
+      "montee": 64,
+      "fc": null,
+      "fcMax": null
+     }
+    }
+   ]
+  },
+  "fr920xt-triathlon.fit": {
+   "appareil": "Garmin Forerunner 920XT",
+   "source": "https://github.com/stadelmanma/fitparse-rs",
+   "licence": "fitparse-rs",
+   "original": "sample_mulitple_header.fit",
+   "parties": [
+    {
+     "sport": "open_water_swimming",
+     "montre": {
+      "km": 1.645,
+      "secondes": 1987.5,
+      "montee": 0,
+      "fc": 165,
+      "fcMax": 175
+     }
+    },
+    {
+     "sport": "cycling",
+     "montre": {
+      "km": 40.909,
+      "secondes": 4422.1,
+      "montee": 30,
+      "fc": 172,
+      "fcMax": 183
+     }
+    },
+    {
+     "sport": "running",
+     "montre": {
+      "km": 9.806,
+      "secondes": 2850.7,
+      "montee": 2,
+      "fc": 176,
+      "fcMax": 187
+     }
+    }
+   ]
+  },
+  "polar-m400-course.tcx": {
+   "appareil": "Polar M400, exporté par Polar Flow",
+   "source": "https://github.com/GoldenCheetah/sweatpy",
+   "licence": "sweatpy",
+   "original": "3173437224.tcx",
+   "parties": [
+    {
+     "sport": "running",
+     "montre": {
+      "km": 4.509,
+      "secondes": 3510.0,
+      "montee": null,
+      "fc": 130.4,
+      "fcMax": 168
+     }
+    }
+   ]
+  },
+  "fenix6-course.tcx": {
+   "appareil": "Garmin fēnix 6, exporté par Garmin Connect",
+   "source": "https://github.com/msimms/rust_tcx",
+   "licence": "rust_tcx",
+   "original": "20210119_run_garmin_fenix6.tcx",
+   "parties": [
+    {
+     "sport": "running",
+     "montre": {
+      "km": 5.125,
+      "secondes": 1230.5,
+      "montee": null,
+      "fc": 157.0,
+      "fcMax": 189
+     }
+    }
+   ]
+  },
+  "fenix6-yoga.tcx": {
+   "appareil": "Garmin fēnix 6, exporté par Garmin Connect",
+   "source": "https://github.com/msimms/rust_tcx",
+   "licence": "rust_tcx",
+   "original": "20210323_yoga.tcx",
+   "parties": [
+    {
+     "sport": "",
+     "montre": {
+      "km": 0.0,
+      "secondes": 1169.2,
+      "montee": null,
+      "fc": 69.0,
+      "fcMax": 93
+     }
+    }
+   ]
+  },
+  "fr305-course.tcx": {
+   "appareil": "Garmin Forerunner 305",
+   "source": "https://github.com/philhofer/tcx",
+   "licence": "tcx",
+   "original": "files/sample.tcx",
+   "parties": [
+    {
+     "sport": "running",
+     "montre": {
+      "km": 8.349,
+      "secondes": 2325.0,
+      "montee": null,
+      "fc": null,
+      "fcMax": null
+     }
+    }
+   ]
+  }
+ }
+}

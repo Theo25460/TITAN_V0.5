@@ -168,6 +168,15 @@
   }
 
   /* ---------- TCX ---------- */
+  /** La montre s'est tue plus de vingt secondes et sa distance n'a pas suivi (moins de 0,4 m/s, le seuil d'arrêt de js/core/gpx.js) : le chrono
+      était arrêté, même si la personne a changé de place. Sans distance, ou pour une séance sur place, rien n'est déduit. */
+  const chronoArrete = (a, b) => Boolean(a) && nombre(a.distance) && nombre(b.distance) && b.distance > 0 && b.time - a.time > 20000 && (b.distance - a.distance) / ((b.time - a.time) / 1000) < 0.4;
+  /** La durée d'un tour sans ses pauses. Garmin Connect écrit le temps de l'horloge, d'un départ à l'autre ; une montre écrit déjà son chrono,
+      plus court que l'horloge : il ne se touche pas. */
+  function chronoDuTour(tour, fin, silences) {
+    const horloge = (fin - tour.debut) / 1000, pause = silences.reduce((n, [d, f]) => n + Math.max(0, Math.min(f, fin) - Math.max(d, tour.debut)) / 1000, 0);
+    return pause && pause < tour.secondes && Math.abs(horloge - tour.secondes) <= 2 ? tour.secondes - pause : tour.secondes;
+  }
   function lireTcx(source, garder) {
     const X = G().xml, non = (error) => ({ ok: false, error });
     if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(source)) return non("illisible");
@@ -184,12 +193,11 @@
     if (!liste.length) return non(enfants(corps, "Courses", "Workouts").length ? "pasUneSeance" : "vide");
     const parties = [], repos = [];
     for (const a of liste) {
-      const tours = a.transition ? [a] : enfants(a.body, "Lap"), releves = [], marques = [];
+      const tours = a.transition ? [a] : enfants(a.body, "Lap"), releves = [], marques = [], bilans = [], silences = [];
       let secondes = 0, metres = 0, battements = 0, poids = 0, battementsMax = null, segment = -1, invalides = 0;
       for (const tour of tours) {
         const s = chiffre(texte(tour.body, "TotalTimeSeconds")) || 0, fc = chiffre(texte(enfants(tour.body, "AverageHeartRateBpm")[0]?.body || "", "Value")), haut = chiffre(texte(enfants(tour.body, "MaximumHeartRateBpm")[0]?.body || "", "Value"));
-        secondes += s; metres += chiffre(texte(tour.body, "DistanceMeters")) || 0;
-        if (fc && s) { battements += fc * s; poids += s; }
+        metres += chiffre(texte(tour.body, "DistanceMeters")) || 0;
         if (haut) battementsMax = Math.max(battementsMax || 0, haut);
         const premierReleve = releves.length;
         for (const piste of enfants(tour.body, "Track")) {
@@ -202,13 +210,21 @@
             if (premier && (!avant || time - avant.time > 10000 || time < avant.time)) segment++;
             premier = false;
             const lieu = enfants(pt.body, "Position")[0]?.body || "", lat = chiffre(texte(lieu, "LatitudeDegrees")), lon = chiffre(texte(lieu, "LongitudeDegrees")), ele = entre(chiffre(texte(pt.body, "AltitudeMeters")), -500, 10000);
+            const distance = chiffre(texte(pt.body, "DistanceMeters")) ?? undefined;
+            if (chronoArrete(avant, { time, distance })) { silences.push([avant.time, time]); if (avant.segment === segment && silences.length < 150) segment++; }
             const ici = lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180, plus = pt.body.includes("xtensions") ? X.capteurs(enfants(pt.body, "Extensions")[0]?.body || "") : {};
-            releves.push({ time, segment, ...(ici ? { lat, lon } : {}), ele, distance: chiffre(texte(pt.body, "DistanceMeters")) ?? undefined, hr: entre(chiffre(texte(enfants(pt.body, "HeartRateBpm")[0]?.body || "", "Value")), 25, 250), cad: entre(chiffre(texte(pt.body, "Cadence")), 0, 254) ?? plus.cad ?? null, power: plus.power ?? null });
+            releves.push({ time, segment, ...(ici ? { lat, lon } : {}), ele, distance, hr: entre(chiffre(texte(enfants(pt.body, "HeartRateBpm")[0]?.body || "", "Value")), 25, 250), cad: entre(chiffre(texte(pt.body, "Cadence")), 0, 254) ?? plus.cad ?? null, power: plus.power ?? null });
           }
         }
         const depart = X.instant(/StartTime\s*=\s*["']([^"']+)["']/.exec(tour.attributes || "")?.[1]), un = releves[premierReleve], dernier = releves[releves.length - 1];
+        bilans.push({ debut: Number.isFinite(depart) ? depart : un?.time, secondes: s, fc });
         if (un) marques.push({ start: Number.isFinite(depart) ? depart : un.time, end: dernier.time, manuel: texte(tour.body, "TriggerMethod") === "Manual" });
       }
+      bilans.forEach((b, i) => {
+        const s = chronoDuTour(b, bilans[i + 1]?.debut ?? releves[releves.length - 1]?.time, silences);
+        secondes += s;
+        if (b.fc && s) { battements += b.fc * s; poids += s; }
+      });
       if (a.transition) { repos.push(secondes); continue; }
       if (!secondes && releves.length < 2) continue;
       const mot = /(?:^|\s)Sport\s*=\s*["']([^"']{1,60})["']/.exec(a.attributes)?.[1] || "", start = X.instant(texte(a.body, "Id"));
