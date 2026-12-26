@@ -120,8 +120,10 @@ jobs:
           cache: pnpm
       - name: Installer les dependances verrouillees
         run: pnpm install --frozen-lockfile
+      # No --with-deps: the GitHub image already has every library Chromium needs. That option only added Asian and Cyrillic fonts from an
+      # Ubuntu mirror, and a slow mirror once cost one part four minutes (25/12/2026).
       - name: Installer Chromium
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
       - name: Parcours de bout en bout
         run: pnpm run test:e2e --lot ${{ matrix.lot }}/${{ strategy.job-total }} --rapport test-results/parcours/lot-${{ matrix.lot }}.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
