@@ -140,7 +140,7 @@ function Messages({ owner, list, moderation, onOptions }: { owner: string; list:
           <View key={m.id} style={follows ? undefined : styles.start}>
             {first ? <Txt as="secondary" center style={styles.day}>{today.charAt(0).toUpperCase() + today.slice(1)}</Txt> : null}
             <View style={[styles.line, mine && styles.mine]} testID={`guild-msg-${m.id}`}>
-              {mine ? null : <View style={styles.face}>{follows ? null : <Face id={portraitOf(m.sender_id, friends)} name={name} size={28} />}</View>}
+              {mine ? null : <View style={styles.face}>{follows ? null : <Face id={portraitOf(m.sender_id, friends)} who={m.sender_id} name={name} size={28} />}</View>}
               <View style={[styles.words, mine && styles.right]}>
                 {follows ? null : <Txt as="secondary">{`${mine ? t("community.common.you") : name}, ${Format.time(m.created_at).replace(/^0/, "")}`}</Txt>}
                 <View style={[styles.bubble, mine && { backgroundColor: space.soft }]}><Txt selectable>{m.content}</Txt></View>

@@ -16,6 +16,7 @@ import { useFiltre } from "../../lib/progresFiltre";
 import { dernierRecord, ecrireMarque, nomMarque, pourPartage, quandEtGain } from "../../lib/recordPhrases";
 import { layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
+import { RecordsAVenir, Socle } from "../../components/AVenir";
 import { Block, ListRow } from "../../ui/Rows";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, Txt } from "../../ui/Txt";
@@ -65,10 +66,13 @@ export function RecordsScreen({ tab = false }: { /** Une vue de l'onglet Progrè
               </View>
             ) : null}
             {liste.length ? null : (
-              <View style={styles.vide}>
-                <Txt>{t("progres.marque.vide")}</Txt>
-                <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="records-noter" />
-              </View>
+              <>
+                <Socle>
+                  <Txt>{t("progres.marque.vide")}</Txt>
+                  <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="records-noter" />
+                </Socle>
+                <RecordsAVenir noms={["5 km", "10 km", t("progres.marque.distance"), t("progres.marque.duree"), t("progres.marque.denivele")]} />
+              </>
             )}
           </View>
         </>
@@ -93,5 +97,4 @@ function Dernier({ r, maintenant, onPress }: { r: RecordLu; maintenant: Date; on
 
 const styles = StyleSheet.create({
   corps: { paddingHorizontal: layout.margin, paddingTop: 20, gap: 16 },
-  vide: { gap: 16 },
 });

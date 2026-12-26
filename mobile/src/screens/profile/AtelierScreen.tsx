@@ -91,7 +91,7 @@ export function AtelierScreen() {
   const avatar = adventure?.avatar ?? "scout", level = adventure?.level ?? a?.level ?? 1;
   const apparence = a?.appearance ?? (profile?.appearance as Record<string, string> | undefined) ?? {};
   const objetsDe = (g: Genre): Objet[] => {
-    if (g === "portrait") return Codex.avatars.map(localAvatar).map((x) => ({ id: x.id, nom: x.name, dessin: x.id, niveau: x.level, prix: 0, prete: false, vendu: false, etat: x.id === avatar ? "porte" : x.level <= level ? "acquis" : "niveau" }));
+    if (g === "portrait") return Codex.avatars.map(localAvatar).map((x) => ({ id: x.id, nom: x.id === "scout" ? t("profil.objets.montagne") : x.name, dessin: x.id, niveau: x.level, prix: 0, prete: false, vendu: false, etat: x.id === avatar ? "porte" : x.level <= level ? "acquis" : "niveau" }));
     return (a?.items ?? []).filter((i) => i.slot === g).map((i) => {
       const porte = apparence[i.slot] === i.cosmetic || (!apparence[i.slot] && i.unlock === "default"), prete = i.owned && !definitif(i);
       return { id: i.id, nom: g === "frame" ? i.name.replace(/^Cadre\s+/, "") : i.name, dessin: i.cosmetic, prix: Number(i.price) || 0, niveau: Number(i.min_level) || 0, prete, vendu: i.unlock === "credits",
@@ -148,7 +148,7 @@ export function AtelierScreen() {
   const haute = height >= SHORT_WINDOW;
   const entete = (
     <View key="entete" style={styles.entete}>
-      <Scene genre={genre} vu={vu} avatar={genre === "portrait" && vu ? vu.dessin : avatar} cadre={genre === "frame" && vu ? vu.dessin : apparence.frame} ambiance={genre === "map" && vu ? vu.dessin : apparence.map} monde={monde} logs={active} nom={profile?.username ?? ""} />
+      <Scene person={owner} genre={genre} vu={vu} avatar={genre === "portrait" && vu ? vu.dessin : avatar} cadre={genre === "frame" && vu ? vu.dessin : apparence.frame} ambiance={genre === "map" && vu ? vu.dessin : apparence.map} monde={monde} logs={active} nom={profile?.username ?? ""} />
       <View style={styles.categories}>
         <Segmented label={t("profil.objets.categories")} value={genre} onChange={(g) => { setGenre(g); setEssai(null); }} options={GENRES.map((g) => ({ value: g, label: nomGenre(g) }))} testID="atelier-genre" />
       </View>
@@ -173,7 +173,7 @@ export function AtelierScreen() {
                       return (
                         <Tap key={o.id} onPress={() => setEssai(o.id)} accessibilityRole="radio" accessibilityState={{ checked: choisi }} accessibilityLabel={`${o.nom}, ${mention(o)}`} testID={`atelier-preview-${o.id}`}
                           style={[styles.objet, { width: fontScale > LARGE || width < ETROIT ? "50%" : "33.33%" }, choisi && styles.choisi]}>
-                          <View style={styles.vue} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Vignette genre={genre} o={o} avatar={avatar} monde={monde} /></View>
+                          <View style={styles.vue} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden><Vignette person={owner} genre={genre} o={o} avatar={avatar} monde={monde} /></View>
                           <Txt as="row" center>{o.nom}</Txt>
                           <View style={styles.mention}>{o.etat === "porte" ? <Icon name="check" size={16} color={colors.tx} strokeWidth={2} /> : null}<Txt as="secondary" center>{mention(o)}</Txt></View>
                         </Tap>
@@ -202,13 +202,13 @@ export function AtelierScreen() {
 }
 
 /** L'aperçu : le portrait dans son cadre devant le monde et son ambiance, ou la carte à partager. */
-function Scene({ genre, vu, avatar, cadre, ambiance, monde, logs, nom }: { genre: Genre; vu: Objet | null; avatar: string; cadre?: string; ambiance?: string; monde: string; logs: Parameters<typeof CareerRules.build>[0]; nom: string }) {
+function Scene({ person, genre, vu, avatar, cadre, ambiance, monde, logs, nom }: { person: string; genre: Genre; vu: Objet | null; avatar: string; cadre?: string; ambiance?: string; monde: string; logs: Parameters<typeof CareerRules.build>[0]; nom: string }) {
   const voile = MAP_OVERLAYS[ambiance ?? "map-default"];
   return (
     <View style={styles.scene} accessible accessibilityRole="image" accessibilityLabel={t("profil.objets.apercu", { nom: vu?.nom ?? "" })} testID="atelier-scene">
       <Image source={worldImages[monde] ?? worldImages.valley} style={styles.fond} resizeMode="cover" accessibilityIgnoresInvertColors />
       {voile?.opacity ? <View style={[StyleSheet.absoluteFill, { backgroundColor: voile.color, opacity: voile.opacity }]} /> : null}
-      {genre === "card" ? <Carte style={vu?.dessin ?? "card-default"} logs={logs} nom={nom} /> : <Avatar id={avatar} frame={cadre} size={160} trait={2} />}
+      {genre === "card" ? <Carte style={vu?.dessin ?? "card-default"} logs={logs} nom={nom} /> : <Avatar id={avatar} person={person} frame={cadre} size={160} trait={2} />}
     </View>
   );
 }
@@ -229,9 +229,9 @@ function Carte({ style, logs, nom }: { style: string; logs: Parameters<typeof Ca
   );
 }
 
-function Vignette({ genre, o, avatar, monde }: { genre: Genre; o: Objet; avatar: string; monde: string }) {
-  if (genre === "portrait") return <Avatar id={o.dessin} size={72} />;
-  if (genre === "frame") return <Avatar id={avatar} frame={o.dessin} size={64} />;
+function Vignette({ person, genre, o, avatar, monde }: { person: string; genre: Genre; o: Objet; avatar: string; monde: string }) {
+  if (genre === "portrait") return <Avatar id={o.dessin} person={person} size={72} />;
+  if (genre === "frame") return <Avatar id={avatar} person={person} frame={o.dessin} size={64} />;
   if (genre === "map") {
     const voile = MAP_OVERLAYS[o.dessin];
     return (

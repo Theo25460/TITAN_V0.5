@@ -155,6 +155,17 @@ test("the route is drawn in every style when there is one; the week in Champ and
   assert.ok(S.layout(manual, "champ").ops.some((o) => o.t === "text" && o.text === "Ma semaine"));
 });
 
+test("the bottom that the networks cover carries the relief and no text, and no caption is tiny", () => {
+  for (const style of S.STYLES) for (const [name, [make, input, opts]] of Object.entries(CASES)) {
+    const { ops } = S.layout(make(input, { ...opts, style }), style);
+    const bas = ops.filter((o) => o.t === "relief" && o.clip.y >= S.SIZE.height - S.SAFE.bottom);
+    assert.equal(bas.length, 1, `${style}, ${name}: the bottom is never empty`);
+    assert.equal(bas[0].clip.y + bas[0].clip.h, S.SIZE.height);
+    // 26 on the 1080 grid is 9 pt on a 390 pt phone: the floor for a caption that had to shrink.
+    for (const o of ops) if (o.t === "text") assert.ok(o.size >= 26, `${style}, ${name}: « ${o.text} » at ${o.size}`);
+  }
+});
+
 test("the export has a neutral file name and the analytics names carry no sport data", () => {
   assert.equal(S.fileName("session"), "titan-seance.png");
   assert.equal(S.fileName("achievement"), "titan-succes.png");

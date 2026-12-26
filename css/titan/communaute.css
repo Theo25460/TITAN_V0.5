@@ -192,3 +192,8 @@
   .cm-page:not(:has(> aside:not([hidden]))) > #communaute { max-width: 640px; }
   .cm-ecrire { inset-inline: auto; width: min(640px, 100vw - var(--rail) - 2 * var(--marge) - 348px); padding-inline: 0; }
 }
+
+/* ---------- La place des partages et des amis à venir ---------- */
+.cm-a-venir { display: grid; gap: 24px; }
+.cm-a-venir .cm-partage { justify-items: stretch; }
+.cm-a-venir + * { margin-top: var(--m-section); }

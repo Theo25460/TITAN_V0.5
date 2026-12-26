@@ -32,10 +32,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main cm-main" id="contenu">
       <header class="asc-page-head"><h1>Communauté</h1><div class="cm-outils" data-outils></div><nav class="asc-subnav" aria-label="Vues de la Communauté"><a href="/social">Fil</a><a href="/social?vue=defis">Défis</a><a href="/social?vue=clubs">Clubs</a></nav></header>
-      <div class="cm-page"><div id="communaute" aria-busy="true"></div><aside id="cm-cote" hidden></aside></div>
+      <div class="cm-page"><div id="communaute" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><div class="sq-fil"><div class="sq-rangee ronde"><i></i><span><i class="tr" style="width:26%"></i><i class="tr" style="width:16%"></i></span></div><i class="tr h" style="width:44%"></i><i class="tr" style="width:38%"></i><i class="sq-bt" style="width:72px"></i></div><div class="sq-fil"><div class="sq-rangee ronde"><i></i><span><i class="tr" style="width:26%"></i><i class="tr" style="width:16%"></i></span></div><i class="tr h" style="width:82%"></i><i class="tr" style="width:28%"></i><i class="sq-bt" style="width:76px"></i></div><div class="sq-fil"><div class="sq-rangee ronde"><i></i><span><i class="tr" style="width:26%"></i><i class="tr" style="width:16%"></i></span></div><i class="tr h" style="width:70%"></i><i class="tr" style="width:22%"></i><i class="sq-bt" style="width:72px"></i></div></div></div>
+      </div><aside id="cm-cote" hidden></aside></div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>

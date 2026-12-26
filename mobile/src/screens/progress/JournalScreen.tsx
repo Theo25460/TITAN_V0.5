@@ -25,6 +25,7 @@ import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, spaceOfRoute } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
+import { SeancesAVenir } from "../../components/AVenir";
 import { SearchField } from "../../ui/Controls";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
@@ -141,6 +142,7 @@ export function JournalScreen({ navigation, route, tab = false }: NativeStackScr
                 ? <Button kind="secondary" label={t("progres.tousSports")} onPress={() => changer(null)} testID="seances-tous" />
                 : q.archived.length ? <Button kind="secondary" label={t("progres.voirArchives")} onPress={() => navigation.navigate("Journal", { archived: true })} testID="seances-archives" />
                 : <Button session icon="plus" label={t("progres.noter")} onPress={() => navigation.navigate("NewSession")} testID="seances-noter" />}
+              {vide && !archived && weekStart == null && !recherche && !q.archived.length ? <SeancesAVenir /> : null}
             </View>
           }
           ListFooterComponent={weekStart != null ? <View style={styles.pied}><Button kind="text" label={t("progres.toutesLesSeances")} onPress={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /></View> : null}

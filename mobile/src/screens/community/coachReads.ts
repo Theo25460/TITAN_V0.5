@@ -34,6 +34,8 @@ export function coachRefusal(e: unknown): string {
   return /^[A-Z_]+$/.test(code) && hasMessage(`coach.refus.${code}`) ? t(`coach.refus.${code as "AUTH_REQUIRED"}`) : t("coach.refus.autre");
 }
 /** Never the name of a place kept for nobody: an account without a name is « Compte TITAN ». */
+/** The other person of a follow: their portrait is the mountain of their identifier, the same as in Communauté. */
+export const otherOf = (link: CoachLink, side: Side) => (side === "coach" ? link.athlete_id : link.coach_id);
 export const nameOf = (link: CoachLink, side: Side) => (side === "coach" ? link.athlete_name : link.coach_name) || t("coach.personne");
 const first = (s: string) => (getLocale() === "fr" ? s.replace(/^1 /, "1er ") : s);
 /** « 24 décembre », with the year when it is another one. */

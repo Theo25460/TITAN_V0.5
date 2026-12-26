@@ -94,7 +94,7 @@
 /* Segments et filtres : un seul style de choix (DES-14). Le choix se voit au fond et au soulignement, pas à la seule couleur. */
 .seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; background: var(--creux); border-radius: var(--r-moyen); }
 .titan .seg > * { flex: 1; min-width: min-content; display: flex; align-items: center; justify-content: center; min-height: var(--m-cible); padding: 4px 8px; border-radius: var(--r-petit); font-size: var(--t-14); line-height: 1.3; font-weight: 650; text-align: center; color: var(--encre-2); transition: background-color var(--d-fondu) ease-out; }
-.titan .seg > :is([aria-selected="true"], [aria-current="page"]) { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
+.titan .seg > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]) { background: var(--creux-2); color: var(--encre); box-shadow: inset 0 -2px 0 var(--espace); }
 .seg > :focus-visible { position: relative; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; }
 .titan .puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: var(--m-filtre); margin-block: 2px; padding: 4px 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); font-size: var(--t-14); line-height: 1.3; font-weight: 650; }
@@ -258,8 +258,22 @@
 .bandeau > span:first-child::before { content: ""; position: absolute; inset-inline-start: 0; inset-block-start: 16px; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
 .bandeau.e > span:first-child::before { background: var(--erreur); }
 .vide { display: grid; gap: 16px; }
-.vide-image { opacity: .5; }
+.vide-image { opacity: .9; }
 .vide .m, .vide .m.ici { fill: var(--creux-2); }
+/* La place de ce qui viendra : les vrais visuels, une barre pour chaque mot, sans mouvement. S'efface vers le bas. */
+.a-venir { margin-top: 28px; -webkit-mask-image: linear-gradient(black 35%, transparent 128%); mask-image: linear-gradient(black 35%, transparent 128%); }
+.a-venir .lig { border-color: var(--creux-2); }
+.a-venir .c { flex: 1; display: grid; gap: 9px; }
+.a-venir .lig > .d { width: 26%; }
+.a-venir .sp, .a-venir .i { color: var(--massif); }
+.a-venir .t-ligne { color: var(--encre-2); }
+.tr { display: block; height: 10px; border-radius: var(--r-petit); background: var(--creux-2); }
+.tr + .tr { height: 8px; background: var(--creux); }
+.tr.h { height: 16px; background: var(--creux-2); }
+.tr.n { height: 20px; background: var(--creux-2); }
+.tr-graphique { height: var(--m-graphique); border-radius: var(--r-moyen); background: var(--creux); }
+.av-titre { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.av.libre { box-sizing: border-box; flex: none; display: block; border: 1.5px dashed var(--trait-ctl); background: none; }
 .sq { opacity: 0; animation: paraitre var(--d-fondu) linear var(--d-attente) forwards; }
 @keyframes paraitre { to { opacity: 1; } }
 .sq :is(i, .sq-graphique, .sq-chiffre) { display: block; background: var(--creux); border-radius: var(--r-petit); }
@@ -270,6 +284,70 @@
 .sq-rangee > span > i + i { width: 34%; }
 .sq-graphique { height: var(--m-graphique); }
 .sq-chiffre { width: 40%; height: 72px; }
+/* L'ouverture : les formes déjà écrites dans le HTML de la page. Elles sont là dès la première image, et le script qui prend la suite
+   garde les mêmes tant que le contenu n'est pas arrivé : rien ne clignote. */
+.sq.la, [data-ouverture][aria-busy="true"] .sq { opacity: 1; animation: none; }
+.sq-page { display: grid; gap: 20px; padding-top: 16px; }
+.sq-page .sq-rangee + .sq-rangee { border-top: 1px solid var(--creux); }
+.sq-page > .sq-rangee + .sq-rangee { margin-top: -20px; }
+.sq-page.etroit { max-width: var(--lecture); }
+.sq-page.seance { padding-top: 64px; }
+.sq-page .tr { background: var(--creux-2); }
+.sq .sq-rangee.ronde > i:first-child { width: 44px; height: 44px; border-radius: 50%; }
+.sq-rangee.nue > i:first-child { display: none; }
+.sq-rangee > .sq-bt { width: auto; border-radius: var(--r-moyen); }
+.sq-rangee > .tr.n { width: auto; height: 20px; border-radius: var(--r-petit); }
+.sq-page .tr.h { height: 16px; }
+.sq-ligne { display: flex; gap: 8px; }
+.sq-ligne.egal > i { flex: 1; }
+.sq-bt { height: 40px; }
+.sq-bt.large, .sq-ligne.egal > .sq-bt { height: 52px; }
+.sq .sq-bloc, .sq .sq-bulle, .sq .sq-scene, .sq-cartes > i { border-radius: var(--r-grand); }
+.sq-bulle { height: 76px; }
+.sq-bulle.moi { height: 48px; justify-self: end; }
+.sq-scene { height: 200px; }
+/* La crête : une ligne de sommets, comme celle du graphique. */
+.sq .sq-mont { height: 64px; border-radius: 0; clip-path: polygon(0 100%, 7% 12%, 14% 88%, 21% 52%, 28% 92%, 36% 40%, 44% 90%, 52% 48%, 59% 88%, 67% 24%, 75% 90%, 82% 44%, 89% 88%, 95% 56%, 100% 100%); }
+.sq-chiffre + .sq-mont { margin-top: 24px; }
+.sq-cases { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.sq-cases > i { aspect-ratio: 1; max-height: 40px; }
+.sq-cases.jours { margin-bottom: 16px; }
+.sq-cartes { display: grid; grid-template-columns: repeat(3, minmax(120px, 1fr)); gap: 8px; overflow: hidden; }
+.sq-cartes > i { height: 88px; }
+.sq-tetes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
+.sq-bt + .sq-tetes { margin-top: 24px; }
+.sq-tetes.sports { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sq-tetes > span { display: grid; justify-items: center; gap: 8px; }
+.sq .sq-tetes > span > i:first-child { width: 64px; height: 64px; border-radius: 50%; }
+.sq .sq-tetes.sports > span > i:first-child { height: 52px; border-radius: var(--r-moyen); }
+.sq-mesure { display: flex; align-items: center; gap: 16px; }
+.sq-objectif { display: grid; gap: 10px; padding-block: 8px 20px; border-bottom: 1px solid var(--creux); }
+.sq-fil { display: grid; gap: 10px; padding-bottom: 12px; }
+.sq-visage { display: flex; align-items: center; gap: 20px; }
+.sq .sq-visage > i { width: 92px; height: 92px; border-radius: 50%; }
+.sq-visage > span { flex: 1; display: grid; gap: 12px; }
+.sq-jour { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 12px; }
+/* L'Aventure : le sentier, puis la feuille du bas. */
+.sq-sentier { position: absolute; inset: 96px 0 220px; width: 100%; height: calc(100% - 316px); fill: var(--creux-2); }
+.sq-sentier > path { fill: none; stroke: var(--creux-2); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 2 12; }
+.sq-page > .cr-mission { display: grid; gap: 14px; background: var(--creux); }
+.sq-page > .cr-mission > .sq-bt { background: var(--creux-2); }
+.sq-deux { display: grid; gap: 20px; }
+.sq-deux.fiche > div + div, .sq-cases.mois { display: none; }
+@media (min-width: 1000px) {
+  .sq-page { gap: 24px; }
+  .sq-page > .sq-rangee + .sq-rangee { margin-top: -24px; }
+  :is(#reglages, .ac) > .sq.la { grid-column: 1 / -1; }
+  .sq-deux { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 48px; }
+  .sq-deux.fiche { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .sq-deux.scene { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .sq-deux.fiche > div + div { display: block; }
+  .sq .sq-mont { height: 120px; }
+  .sq-scene { height: 480px; }
+  .sq-jour { display: none; }
+  .sq-cases.mois { display: grid; gap: 1px; }
+  .sq-cases.mois > i { max-height: none; height: 112px; aspect-ratio: auto; border-radius: 0; }
+}
 
 /* Ordinateur et tablette */
 @media (min-width: 700px) {
@@ -284,6 +362,22 @@
   main .vide > .bt { width: auto; justify-self: start; }
   .serie { grid-template-columns: 24px minmax(0, 1fr) 96px 88px 44px; }
 }
+/* ---------- Une image à partager (js/app/card.js et js/app/story.js) ---------- */
+.cd-sheet { display: grid; gap: 24px; }
+.cd-sheet > section { display: grid; gap: 8px; }
+.cd-sheet [hidden] { display: none; }
+.cd-preview { width: min(100%, 280px); margin-inline: auto; overflow: hidden; border-radius: var(--r-moyen); background: var(--creux); }
+.cd-preview img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
+/* L'image d'une séance est haute : l'aperçu laisse voir les choix sous lui. */
+.st-preview { width: min(62%, 232px); }
+.st-preview img { aspect-ratio: 9 / 16; }
+.cd-pied { display: grid; gap: 8px; }
+.cd-pied > :is([hidden], :empty) { display: none; }
+.cd-pied > [role="alert"] { color: var(--erreur); }
+.cd-pied > [data-story-actions] { display: flex; flex-wrap: wrap; gap: 8px; }
+.titan .cd-pied > [data-story-actions] > .bt { flex: 1 1 140px; width: auto; }
+.cd-liens { display: grid; gap: 4px; margin-top: 8px; }
+
 @media (hover: hover) {
   .titan .bt.c:hover, .titan .ib:hover { background: var(--creux-2); }
   a.lig:hover .t-ligne, button.lig:hover .t-ligne { text-decoration: underline; text-underline-offset: 3px; }
@@ -297,7 +391,7 @@
 [data-motion="reduced"] :is(.feuille[open], .toast, .gr-crete.pousse svg) { animation: none; }
 [data-motion="reduced"] :is(.bt, .seg > *, .inter input, .inter input::before) { transition: none; }
 @media (forced-colors: active) {
-  .seg > :is([aria-selected="true"], [aria-current="page"]), .puce.on { outline: 2px solid Highlight; outline-offset: -2px; }
+  .seg > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"]), .puce.on { outline: 2px solid Highlight; outline-offset: -2px; }
   .titan .inter input:checked { background: Highlight; }
   .titan .choix button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .bar > i, .gr-b, .carre.fait { forced-color-adjust: none; }

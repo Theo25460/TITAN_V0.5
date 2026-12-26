@@ -54,11 +54,13 @@
     if (!classement) tableau = "semaine";
     return `${classement ? segments({ "data-amis-vues": true }) : ""}<div data-amis-vue="${tableau}">${tableau === "classement" ? root.TitanRanking.html() : semaineHtml(nombre)}</div>`;
   }
+  /** La place des amis à venir : ma semaine telle qu'elle est, puis celle de deux personnes. */
+  const amisAVenir = () => `<div class="a-venir" inert aria-hidden="true">${[C.moiMeme(), { id: "ami-8" }, null].map((p, i) => `<div class="lig cm-ami">${p ? portrait(p) : '<span class="av libre"></span>'}<span class="c">${UI.trace([22, 40, 30][i])}${pastilles(i ? 0 : mesJours())}</span></div>`).join("")}</div>`;
   const lien = (libelle, href, attrs = {}) => UI.bouton({ libelle, genre: "texte", petit: true, href, attrs });
   function amisHtml() {
     const invitation = invitationHtml(), recues = demandesHtml(), rien = !amis().length;
     return `${invitation}${recues ? `<section class="cm-demandes" aria-label="${esc(T("amisAttente", { n: C.donnees().requests_in.length }))}">${recues}</section>` : ""}
-      ${rien ? `<section class="cm-accueil"><p class="t-texte">${ecrire(T("fil.phrase"))}</p></section>` : `<section class="cm-vues">${vuesHtml(enAttente() ? 3 : 4)}</section>`}
+      ${rien ? `<section class="cm-accueil"><p class="t-texte">${ecrire(T("fil.phrase"))}</p></section>${amisAVenir()}` : `<section class="cm-vues">${vuesHtml(enAttente() ? 3 : 4)}</section>`}
       <div class="cm-suite">${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}${lien(T("amiPage.voient"), "/reglages#confidentialite")}</div>`;
   }
   const enAttente = () => Boolean((C.donnees()?.requests_in || []).length || invitationHtml());

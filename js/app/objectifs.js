@@ -105,7 +105,7 @@
   function oublier() {
     contexte = null; sequence++; goals = null; panne = false;
     zone.setAttribute("aria-busy", "true");
-    zone.innerHTML = UI.squelette({ nombre: 3 });
+    zone.innerHTML = UI.ouverture(zone, { nombre: 3 });
     if (outils) outils.innerHTML = "";
     if (feuille?.open) feuille.close();
   }
@@ -133,7 +133,7 @@
   async function relire() {
     const c = contexte;
     zone.setAttribute("aria-busy", "true");
-    UI.poser(zone, UI.squelette({ nombre: 3 }));
+    UI.poser(zone, UI.ouverture(zone, { nombre: 3 }));
     await lire(true, c);
     if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
   }

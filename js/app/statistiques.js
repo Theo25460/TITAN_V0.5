@@ -24,7 +24,7 @@
   function effacer() {
     attend = true; panne = false; filtre = null; faits = null; pas = { ...SANS_PAS };
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
-    if (zone) { poser(UI.squelette()); zone.setAttribute("aria-busy", "true"); }
+    if (zone) { poser(UI.ouverture(zone)); zone.setAttribute("aria-busy", "true"); }
   }
   /** Rien n'est encore arrivé dans ce compte : ni « première courbe », ni total. */
   const inconnu = () => mesure !== "pas" && !logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;

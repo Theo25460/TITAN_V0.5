@@ -96,7 +96,7 @@
   function objets(g) {
     if (g === "portrait") {
       const mien = root.titanShell.user().avatar || "scout", n = niveau();
-      return (C()?.avatars || []).map((a) => ({ id: a.id, nom: a.name, dessin: a.id, niveau: a.level, etat: a.id === mien ? "porte" : a.level <= n ? "acquis" : "niveau" }));
+      return (C()?.avatars || []).map((a) => ({ id: a.id, nom: a.id === "scout" ? T("montagne") : a.name, dessin: a.id, niveau: a.level, etat: a.id === mien ? "porte" : a.level <= n ? "acquis" : "niveau" }));
     }
     return (data?.items || []).filter((i) => i.slot === g).map((i) => ({
       id: i.id, nom: g === "frame" ? i.name.replace(/^Cadre\s+/, "") : i.name, dessin: i.cosmetic, prix: Number(i.price) || 0, niveau: Number(i.min_level) || 0,
@@ -113,7 +113,8 @@
   const enCredits = (n) => texte("profil.credits", { n }).replace(/^-?\d+/, F().number(n));
 
   /* ---------- Les dessins ---------- */
-  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="/assets/renaissance/${esc(avatar)}-s.webp"${taille > 96 ? ` srcset="/assets/renaissance/${esc(avatar)}-s.webp 192w, /assets/renaissance/${esc(avatar)}.webp 640w" sizes="(min-width: 1000px) 240px, ${taille}px"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
+  const moi = () => { const u = root.titanShell.user(); return u.guest ? null : u.id; };
+  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait" data-frame="${esc(cadre || "frame-standard")}"><img src="${root.TitanCime.adresse(avatar, moi())}"${taille > 96 && root.TitanCime.choisi(avatar) ? ` srcset="/assets/renaissance/${esc(avatar)}-s.webp 192w, /assets/renaissance/${esc(avatar)}.webp 640w" sizes="(min-width: 1000px) 240px, ${taille}px"` : ""} alt="" width="${Math.min(taille, 80)}" height="${Math.min(taille, 80)}" decoding="async"></span>`;
   /** La carte d'aventure montre le monde où la personne se trouve. */
   const monde = () => { const s = A()?.snapshot, m = C()?.worlds || []; return (m.find((w) => w.id === s?.selected_world) || m[0])?.image || "valley"; };
   const vignette = (o) => (genre === "portrait" ? portrait(o.dessin, "", 72)

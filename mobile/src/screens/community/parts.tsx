@@ -5,7 +5,7 @@ import { StyleSheet, View } from "react-native";
 import { Avatar } from "../../components/Avatar";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
-import { avatarImages } from "../../core/images";
+import { Cime } from "../../core";
 import { useSpace } from "../../theme/space";
 import { colors, layout, radius } from "../../theme/tokens";
 import { ButtonRow, TARGET } from "../../ui/Button";
@@ -23,10 +23,10 @@ export function useLast<V>(value: V | null | undefined): V | null {
   return value ?? last.current;
 }
 
-/** Somebody: the portrait they chose; without one that this phone knows, their initial, never the face of another. */
-export type Somebody = { id?: string | null; name?: string | null };
-export function Face({ id, name, size = 44 }: Somebody & { size?: number }) {
-  if (id && avatarImages[id]) return <Avatar id={id} size={size} />;
+/** Somebody: the portrait they chose (`id`), else the mountain of their identifier (`who`); with neither, their initial, never the face of another. */
+export type Somebody = { id?: string | null; who?: string | null; name?: string | null };
+export function Face({ id, who, name, size = 44 }: Somebody & { size?: number }) {
+  if (who || Cime.choisi(id)) return <Avatar id={id} person={who} size={size} />;
   return <View style={[styles.initial, { width: size, height: size, borderRadius: size / 2 }]}><Txt as={size > 40 ? "row" : "label"} maxFontSizeMultiplier={1.2} accessible={false}>{(name?.trim() || "?").charAt(0).toUpperCase()}</Txt></View>;
 }
 

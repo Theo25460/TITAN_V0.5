@@ -8,7 +8,6 @@
   const { esc, ecrire } = UI;
   const T = (cle, v) => UI.texte(`communaute.${cle}`, v);
   const F = () => root.TitanFormat, SP = () => root.TitanSports;
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   const SEGMENTS = ["", "defis", "clubs"];
   /** Une page fille et la vue où elle se range. */
   const PARENTE = { amis: "", equipe: "clubs", club: "clubs", cordee: "defis" };
@@ -366,9 +365,9 @@
   /** Le début d'un message ou d'une annonce, coupé à un mot : la suite est dans sa page. */
   const debut = (texte, max = 48) => { const s = String(texte || "").replace(/\s+/g, " ").trim(); return s.length <= max ? s : `${s.slice(0, max).replace(/[\s,;:.!?—-]*\s\S*$/, "")}…`; };
   const prenom = (nom) => String(nom || "").trim().split(/\s+/)[0] || T("ami");
-  /** Une personne : son portrait choisi dans l'aventure ; sans portrait connu, son initiale. */
-  const portrait = (p, classe = "") => (p && AVATARS.includes(p.avatar)
-    ? `<img class="av${classe ? ` ${classe}` : ""}" src="/assets/renaissance/${p.avatar}-s.webp" alt="" width="44" height="44" decoding="async">`
+  /** Une personne : le portrait qu'elle a choisi, sinon sa montagne. Sans rien pour la reconnaître, son initiale. */
+  const portrait = (p, classe = "") => (p && (p.id || root.TitanCime.choisi(p.avatar))
+    ? `<img class="av${classe ? ` ${classe}` : ""}" src="${root.TitanCime.adresse(p.avatar, p.id)}" alt="" width="44" height="44" decoding="async">`
     : `<span class="av cm-lettre${classe ? ` ${classe}` : ""}" aria-hidden="true">${esc(String(p?.name || "?").trim().charAt(0).toUpperCase())}</span>`);
   const moiMeme = () => ({ id: compte(), name: T("toi"), avatar: root.titanShell?.user?.()?.avatar || "scout" });
   const connue = (id) => (id && id === compte() ? moiMeme() : id ? (donnees?.friends || []).find((f) => f.id === id) || null : null);
@@ -396,7 +395,7 @@
   }
   const suiteInscription = () => (codes.ami || codes.equipe || codes.invitation || codes.rdv ? `&next=${encodeURIComponent(location.pathname + location.search)}` : "&next=%2Fsocial");
   function corps() {
-    if (etat === "chargement") return UI.squelette({ nombre: 4 });
+    if (etat === "chargement") return UI.ouverture(zone, { nombre: 4 });
     if (etat === "session") return `<p class="t-texte" role="status">${ecrire(T("etats.session"))}</p>`;
     if (etat === "visiteur") {
       const invite = codes.ami || codes.equipe || codes.invitation;
@@ -459,12 +458,17 @@
     const liste = donnees.moments || [];
     const montres = grand.matches ? Math.max(5, partages) : partages;
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
-    if (!liste.length) return UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" } });
+    if (!liste.length) return UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir(donnees.friends[0]) });
     return `<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
+  }
+  /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. */
+  function filAVenir(autre = null) {
+    const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
+    return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait(moiMeme()), 24, 62)}${place(portrait(autre || { id: "ami-8" }), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
   }
   function sansAmi() {
     const ouvert = vues.defis?.ouvertATous?.() || "";
-    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${ouvert}`;
+    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${filAVenir()}${ouvert}`;
   }
   vues[""] = { html: filHtml };
 
