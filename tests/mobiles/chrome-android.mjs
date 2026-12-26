@@ -11,7 +11,7 @@ import { borner, demarrer, fenetreEtrangere, sansBlocage } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
-/** Les applications qu'Android a jugées bloquées. Rien d'autre n'est demandé à ce journal : le lire en entier fait planter `logcat` sur Android 14. */
+/** Les applications qu'Android a jugées bloquées. Rien d'autre n'est demandé : après un blocage, lire un journal entier fait planter `logcat` sur Android 14. */
 const BLOCAGES = "logcat -d -b events -v time am_anr:I '*:S'";
 /** Pourquoi un Chrome s'arrête : ses erreurs fatales, ce que le système a fermé, et ce qu'il a jugé bloqué. */
 const JOURNAL_CHROME = `logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25; ${BLOCAGES}`;
@@ -30,6 +30,9 @@ try {
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
   // Sans fenêtre « … ne répond plus » en cours d'essai : le système arrête l'application bloquée. Si c'est Chrome, l'essai perd sa page et échoue.
   await telephone.shell("settings put global hide_error_dialogs 1");
+  // L'essai appuie brièvement sur retour. Sur un téléphone lent, la touche est relâchée trop tard : Chrome y voyait un appui long et ouvrait son
+  // propre historique par-dessus la page, que l'appui suivant fermait à la place de TITAN.
+  await telephone.shell("settings put secure long_press_timeout 5000");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
   const lancer = async () => {
