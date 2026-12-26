@@ -938,6 +938,7 @@ test("session save: a typed distance stays when a GPX is added, the page says so
   await enregistre(page);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.val), 10);
   assert.equal(await page.evaluate(() => window.sessionCalls[0].log.details.hasGpx), true);
+  assert.equal(await page.evaluate(() => new Date(window.sessionCalls[0].log.date).toISOString()), "2026-10-29T07:00:00.000Z", "the file still gives the time");
   await releaseSession(page);
   assert.deepEqual(errors, []);
 });
