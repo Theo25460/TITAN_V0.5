@@ -141,3 +141,49 @@ test("R10 : par e-mail, une adresse déjà inscrite (« identities » vide) n'es
   await inscrireParEmail(refus.page, { accorde: false });
   assert.deepEqual(refus.mesures, [], "sans accord simulé, l'inscription par e-mail n'envoie rien (règle de L9)");
 });
+
+/* ---------- Point 4 : « Comment as-tu connu TITAN ? », facultatif, une réponse parmi six ---------- */
+const QUESTION = "Comment as-tu connu TITAN ?";
+const REPONSES = { Google: "google", "Réseaux sociaux": "reseaux", "Bouche-à-oreille": "bouche-a-oreille", "Google Play": "store", "Une IA": "ia", Autre: "autre" };
+const premierSport = (page) => page.locator('.entree-sports a[data-sport="running"]').click();
+const finis = (mesures) => mesures.filter((m) => m.event_name === "onboarding_completed").map((m) => [m.user_id, m.source, m.metadata]);
+
+test("R10 : la question a six réponses, la réponse choisie part avec la fin du premier écran, sans identité", async (t) => {
+  for (const [libelle, valeur] of Object.entries(REPONSES)) {
+    const { page, mesures, errors } = await ouvrir(t);
+    await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+    await page.getByRole("button", { name: QUESTION }).click();
+    const feuille = page.getByRole("dialog", { name: QUESTION });
+    assert.deepEqual((await feuille.getByRole("radio").allInnerTexts()).map((x) => x.trim()), Object.keys(REPONSES));
+    assert.equal(await feuille.locator('[aria-checked="true"]').count(), 0, "rien n'est coché d'avance");
+    await feuille.getByRole("radio", { name: libelle, exact: true }).click();
+    await feuille.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: `Connu par : ${libelle}` }).waitFor();
+    assert.doesNotMatch(await appareil(page), new RegExp(`"${valeur}"`), "la réponse n'est pas gardée sur l'appareil");
+    await premierSport(page);
+    await page.waitForURL("**/training?sport=running");
+    assert.deepEqual(finis(mesures), [[null, null, { count: 1, source: valeur, consent: "anonymous", v: 300 }]]);
+    assert.deepEqual(errors, []);
+  }
+});
+
+test("R10 : sans réponse, ou la feuille fermée, l'événement ne dit rien de plus qu'avant", async (t) => {
+  const { page, mesures } = await ouvrir(t);
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.getByRole("button", { name: QUESTION }).click();
+  await page.getByRole("dialog", { name: QUESTION }).getByRole("button", { name: "Fermer" }).click();
+  await page.getByRole("button", { name: QUESTION }).waitFor();
+  await premierSport(page);
+  await page.waitForURL("**/training?sport=running");
+  assert.deepEqual(finis(mesures), [[null, null, { count: 1, consent: "anonymous", v: 300 }]]);
+});
+
+test("R10 : après un refus des statistiques, la question n'est pas posée et rien ne part", async (t) => {
+  const { page, mesures } = await ouvrir(t, { accord: "denied" });
+  await page.goto(BASE + "/onboarding", { waitUntil: "load" });
+  await page.locator(".entree-sports a").first().waitFor();
+  assert.equal(await page.getByRole("button", { name: QUESTION }).count(), 0);
+  await premierSport(page);
+  await page.waitForURL("**/training?sport=running");
+  assert.deepEqual(mesures, []);
+});
