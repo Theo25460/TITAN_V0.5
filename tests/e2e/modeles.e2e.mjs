@@ -107,7 +107,7 @@ test("l'application fermée à chaque étape : la saisie revient telle quelle, p
     await page.locator('[data-act="save"]').click();
     const { structure, exercises } = (await recue(serveur)).p_details;
     assert.deepEqual(exercises.slice(0, 2).map(x => [x.name, x.sets]), [["Squat", 1], ["Presse à cuisses", 2]]);
-    assert.ok(structure.parts[0].blocks.some(b => b.swap), "le remplacement du jour est écrit");
+    assert.equal(structure.parts[0].blocks.find(b => b.name === "Presse à cuisses").swap, "Squat", "le remplacement du jour est écrit");
     assert.equal(serveur.templates.find(x => x.id === SQUAT.id).structure.parts[0].blocks[0].name, "Squat", "le modèle n'a pas changé");
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
@@ -143,6 +143,27 @@ test("triathlon : trois sports, deux transitions, une seule ligne au journal et 
       assert.match(plat(await ailleurs.page.locator(`${FEUILLE}, main`).last().innerText()), /Natation.*Cyclisme sur route.*Course à pied/);
       assert.deepEqual(ailleurs.erreurs, []);
     } finally { await ailleurs.context.close(); }
+  } finally { await context.close(); }
+});
+
+test("course puis musculation : le titre dit les deux sports, la ligne du journal est en minutes", async () => {
+  const serveur = bibliothequeSimulee(), { page, context, aller, erreurs } = await ouvrir(s, { serveur });
+  try {
+    await aller("/training?sport=running");
+    await page.locator('[data-k="distance"]').fill("8"); await page.locator('[data-k="durM"]').fill("45");
+    await page.locator('[data-ajouter=""]').click(); await feuille(page).getByText("Ajouter un sport").click();
+    await feuille(page).locator("input[type=search]").fill("musculation"); await feuille(page).locator('[data-sport="muscu_gym"]').first().click();
+    await page.locator(".parties").waitFor(); await fermees(page);
+    assert.match(plat(await page.locator("h1").first().innerText()), /^Course à pied, Musculation en salle$/);
+    assert.equal(await page.inputValue('[data-k="parties.0.distance"]'), "8", "ce qui était tapé reste");
+    // Chaque sport a sa durée : l'oubli se dit au bon endroit, avec le clavier dedans.
+    await page.locator('[data-act="save"]').click();
+    await page.waitForFunction(() => document.activeElement?.dataset?.k === "parties.1.durM");
+    assert.equal(serveur.seances.length, 0);
+    await page.locator('[data-k="parties.1.durM"]').fill("30"); await page.locator('[data-act="save"]').click();
+    const e = await recue(serveur);
+    assert.deepEqual([e.p_sport, e.p_val, e.p_unit, e.p_details.structure.parts.length], ["running", 75, "min", 2]);
+    assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 

@@ -53,7 +53,7 @@
     return `${b.sets.length} × ${m >= 1000 ? F.distance(m / 1000) : m ? `${m} m` : s % 60 === 0 ? `${s / 60} min` : s > 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s} s`}`;
   }
   /** « 8 km, 45 min » ; « 8 à 60 kg », « 45 s » : ce qui est prévu ou fait, sur une partie puis sur une série. */
-  const direMesures = (v) => { const F = root.TitanFormat; return [v?.km ? F.distance(v.km) : v?.m ? `${F.number(v.m)} m` : "", v?.min ? (v.min < 1 ? `${Math.round(v.min * 60)} s` : F.duration(v.min)) : ""].filter(Boolean).join(", "); };
+  const direMesures = (v) => { const F = root.TitanFormat; return [v?.km ? F.distance(v.km) : v?.m ? `${F.number(v.m)} m` : "", v?.min ? (v.min < 1 ? F.duration(v.min) : F.clock(v.min)) : ""].filter(Boolean).join(", "); };
   const direSerie = (v) => { const F = root.TitanFormat; return !v ? "" : v.s ? `${v.s} s` : v.m ? `${F.number(v.m)} m` : v.reps ? (v.kg ? texte("modeles.aCharge", { n: v.reps, kg: F.number(v.kg, 2) }) : String(v.reps)) : v.kg ? `${F.number(v.kg, 2)} kg` : ""; };
   /** « 5 exercices », « 8 km, 45 min », « Natation, Vélo » : un modèle en une ligne. */
   function direModele(structure) {

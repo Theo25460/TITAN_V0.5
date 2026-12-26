@@ -174,6 +174,7 @@ test("N2 : le dernier modèle utilisé a sa place dans « Refaire », dit en une
 
 test("N2 : une séance se nomme par ses sports, une série par sa cible", () => {
   const parties = (...sports) => ({ details: { structure: { v: 1, parts: sports.map((sport) => ({ sport, done: { min: 20 } })) } } });
+  assert.deepEqual([N.direMesures({ min: 1.5 }), N.direMesures({ min: 0.5 }), N.direMesures({ km: 8, min: 45 })].map((x) => x.replace(/\s/g, " ")), ["1:30", "30 s", "8 km, 45 min"], "une transition garde ses secondes");
   assert.equal(N.titre({ sport: "running", ...parties("running", "transition", "muscu_gym", "running") }, (x) => x), "running, muscu_gym");
   assert.equal(N.titre({ sport: "triathlon", ...parties("swimming", "cycling_road", "running") }, (x) => x), "triathlon");
   assert.deepEqual([{ reps: 8, kg: 60 }, { reps: 8, kg: 82.5 }, { reps: 12 }, { s: 45 }, null].map(N.direSerie), ["8 à 60 kg", "8 à 82,5 kg", "12", "45 s", ""]);

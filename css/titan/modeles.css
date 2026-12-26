@@ -42,6 +42,6 @@
 .fiche-exercice > .schema { display: block; width: 100%; max-height: 220px; color: var(--encre); }
 
 @media (min-width: 700px) {
-  .bloc .mesures { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 6.5rem), (100% - 72px) / 4), 1fr)); }
+  .bloc .mesures { grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 6rem), (100% - 72px) / 4), 1fr)); }
   .filtres { flex-wrap: wrap; overflow: visible; }
 }
