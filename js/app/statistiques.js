@@ -270,7 +270,7 @@
         else if ("bilan" in d) root.TitanBilan?.ouvrir();
         else partager();
       });
-      root.TitanAnalytics?.track("weekly_recap_viewed");
+      root.TitanAnalytics?.track("progress_opened");
       rendre();
       adresses();
       return;

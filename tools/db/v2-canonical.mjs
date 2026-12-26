@@ -160,6 +160,14 @@ export const BUNDLES = [
       { lot: "R4", version: "20261226040300", name: "corrected_effort", note: "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten." },
     ].map((m) => ({ ...m, old: null, oldPackage: null })),
   },
+  {
+    name: "v2-12", title: "Première semaine d'un inscrit (mission R8)", by: "R8 (première semaine, 26/12/2026)",
+    requires: "v2-11. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R8", version: "20261226080100", name: "analytics_first_week", note: "Two product events: one opening of « Progrès » a day, and the first session of a visitor without account. Every earlier name is kept." },
+      { lot: "R8", version: "20261226080200", name: "admin_first_weeks", note: "The first weeks of an account in six figures, read by an administrator only. Counts, no account. Read only." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

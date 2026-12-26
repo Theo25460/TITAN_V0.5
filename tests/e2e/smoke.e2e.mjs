@@ -682,7 +682,7 @@ async function sessionSavePage({ width = 360 } = {}) {
     window.addEventListener("titan:session-stored", e => window.sessionEvents.push(e.detail));
     const track = window.TitanAnalytics.track;
     window.TitanAnalytics.track = (name, props) => {
-      if (!["first_session", "second_session"].includes(name)) return track(name, props);
+      if (!["first_session", "second_session", "guest_first_session"].includes(name)) return track(name, props);
       window.sessionAnalytics.push({ name, props });
       return Promise.resolve(true);
     };
@@ -732,7 +732,8 @@ test("session save: repeated activations create one durable record and one compl
   assert.equal(await page.evaluate(() => window.state.history.length), 1);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 1);
   assert.equal(await page.evaluate(() => window.sessionEvents.length), 1);
-  assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["first_session"]);
+  // R8 (changé exprès) : une personne sans compte a son propre évènement, une seule fois.
+  assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["guest_first_session"]);
   assert.match(await page.locator('[data-test="resultat"][open]').innerText(), /10\s*km/);
   await page.goBack();
   await page.locator('[data-test="resultat"]').waitFor({ state: "detached" });
@@ -742,7 +743,7 @@ test("session save: repeated activations create one durable record and one compl
   await page.locator('[data-k="distance"]').fill("2");
   await page.locator('[data-act="save"]').click();
   await releaseSession(page, 1);
-  assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["first_session", "second_session"]);
+  assert.deepEqual(await page.evaluate(() => window.sessionAnalytics.map(e => e.name)), ["guest_first_session"]);
   assert.equal(await page.evaluate(async () => (await window.TitanQueue.readHistory(window.state.user.id)).length), 2);
   assert.deepEqual(errors, []);
 });
