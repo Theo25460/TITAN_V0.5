@@ -28,7 +28,8 @@ const user = { id: "00000000-0000-4000-8000-000000000a10", aud: "authenticated",
 const session = () => ({ access_token: "synthetic.synthetic.synthetic", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: "synthetic", user });
 const PROFIL = { id: user.id, username: "fixture", friend_code: "TN-FIXTURE", level: 1, xp: 0, credits: 0, state_version: 1, game_state: { user: { id: user.id }, history: [] } };
 
-/** Un appareil neuf devant le serveur simulé. « vues » : les pages demandées, dans l'ordre (la Communauté retire le code de son adresse). */
+/** Un appareil neuf devant le serveur simulé. « vues » : les pages demandées, dans l'ordre (la Communauté retire le code de son adresse).
+    « arriver » : attend que la page soit demandée, puis vraiment là et chargée. Entre les deux, l'ancienne page disparaît : rien ne s'y lit. */
 async function appareil(t, garde = null) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block", hasTouch: true, isMobile: true });
   const dire = (r, status, body) => r.request().method() === "OPTIONS" ? r.fulfill({ status: 204, headers: ENTETES }) : r.fulfill({ status, headers: ENTETES, contentType: "application/json", body: JSON.stringify(body) });
@@ -41,12 +42,14 @@ async function appareil(t, garde = null) {
   await context.route("**/auth/v1/signup*", (r) => dire(r, 200, { ...user, confirmation_sent_at: "2026-12-01T08:00:00Z", identities: [{}] }));
   await context.route("**/auth/v1/token?*", (r) => dire(r, 200, session()));
   if (garde) await context.addInitScript(([cle, v]) => { if (!sessionStorage.getItem("semis")) { sessionStorage.setItem("semis", "1"); localStorage.setItem(cle, v); } }, [CLE, JSON.stringify(garde)]);
-  const page = await context.newPage(), errors = [], vues = [];
+  const page = await context.newPage(), errors = [], vues = [], ouvertes = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("request", (r) => { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) { const u = new URL(r.url()); vues.push(u.origin === BASE ? u.pathname + u.search : r.url()); } });
+  page.on("framenavigated", (f) => { if (f === page.mainFrame()) { const u = new URL(f.url()); ouvertes.push(u.pathname + u.search); } });
+  const arriver = async (chemin) => { await attendre(vues, chemin); await attendre(ouvertes, chemin); await page.waitForLoadState("load"); };
   page.setDefaultTimeout(6000);
   t.after(() => context.close());
-  return { page, errors, vues };
+  return { page, errors, vues, arriver };
 }
 const garde = (page) => page.evaluate((cle) => localStorage.getItem(cle), CLE);
 const attendre = async (vues, chemin) => { for (let i = 0; i < 60 && !vues.includes(chemin); i++) await new Promise((r) => setTimeout(r, 100)); assert.ok(vues.includes(chemin), `${chemin} attendu, vu : ${vues.join(" , ")}`); };
@@ -67,13 +70,34 @@ async function connecter(page) {
 
 for (const [quoi, lien] of Object.entries(LIENS)) {
   test(`R10 : ${quoi}, puis l'inscription par e-mail : la confirmation ramène à l'invitation, une seule fois`, async (t) => {
-    const { page, errors, vues } = await appareil(t);
+    const { page, errors, vues, arriver } = await appareil(t);
     await inscrire(page, lien);
     vues.length = 0;
     await page.goto(BASE + "/onboarding?code=synthetic-code", { waitUntil: "load" });
-    await attendre(vues, lien);
+    await arriver(lien);
     assert.equal(await garde(page), null);
     assert.deepEqual(errors, []);
+  });
+}
+
+for (const [quoi, revenir] of [["recharge la page", async (page) => page], ["ferme l'onglet et rouvre TITAN", async (page) => { const p = await page.context().newPage(); p.setDefaultTimeout(6000); await page.close(); return p; }]]) {
+  test(`R10 : la page de l'invitation tarde, la personne ${quoi} : son invitation n'est pas perdue, et ne sert qu'une fois`, async (t) => {
+    const { page, vues } = await appareil(t), lien = LIENS["une invitation personnelle"];
+    await inscrire(page, lien);
+    let lente = true;
+    await page.context().route("**/social?invitation=*", (r) => (lente ? undefined : r.continue())); // connexion lente : aucune réponse
+    vues.length = 0;
+    await page.goto(BASE + "/onboarding?code=synthetic-code", { waitUntil: "commit" });
+    await attendre(vues, lien);
+    lente = false;
+    const p = await revenir(page);
+    await p.goto(BASE + "/onboarding", { waitUntil: "commit" });
+    await p.waitForURL("**" + lien);
+    await p.waitForLoadState("load");
+    assert.equal(await garde(p), null, "arrivée, elle a servi");
+    await p.goto(BASE + "/onboarding", { waitUntil: "load" });
+    await p.locator(".ob-start").waitFor();
+    assert.equal(new URL(p.url()).pathname, "/onboarding");
   });
 }
 
@@ -90,7 +114,7 @@ test("R10 : l'adresse d'un autre site est ignorée : rien n'est gardé, le premi
 
 test("R10 : confirmée ailleurs, la personne revient ici : « Ton invitation t'attend », un bouton, puis l'invitation", async (t) => {
   const lien = LIENS["un défi"];
-  const { page, errors, vues } = await appareil(t, { next: lien, at: Date.now() - 2 * 86400000 });
+  const { page, errors, arriver } = await appareil(t, { next: lien, at: Date.now() - 2 * 86400000 });
   await page.goto(BASE + "/onboarding", { waitUntil: "load" });
   const avis = page.locator(".ob-link-notice");
   await avis.waitFor();
@@ -102,7 +126,7 @@ test("R10 : confirmée ailleurs, la personne revient ici : « Ton invitation t'a
   await page.waitForURL("**/login?next=" + encodeURIComponent(lien));
   assert.ok(await garde(page), "l'adresse reste tant qu'elle n'a pas servi");
   await connecter(page);
-  await attendre(vues, lien);
+  await arriver(lien);
   assert.equal(await garde(page), null);
   assert.deepEqual(errors, []);
 });
@@ -126,12 +150,12 @@ test("R10 : une connexion sans page demandée ouvre l'invitation gardée ; avec 
   const a = await appareil(t, { next: lien, at: Date.now() });
   await a.page.goto(BASE + "/login", { waitUntil: "load" });
   await connecter(a.page);
-  await attendre(a.vues, lien);
+  await a.arriver(lien);
   assert.equal(await garde(a.page), null);
   const b = await appareil(t, { next: lien, at: Date.now() });
   await b.page.goto(BASE + "/login?next=%2Fstats", { waitUntil: "load" });
   await connecter(b.page);
-  await attendre(b.vues, "/stats");
+  await b.arriver("/stats");
   assert.ok(await garde(b.page));
 });
 

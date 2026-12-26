@@ -38,10 +38,10 @@
     }
   }
 
-  /** Où mène une connexion réussie : la page demandée, sinon l'invitation gardée à l'inscription (js/app/invitation.js), qui a alors servi. */
+  /** Où mène une connexion réussie : la page demandée, sinon l'invitation gardée à l'inscription (js/app/invitation.js), qui part alors. */
   function apresConnexion(fallback) {
     const invitation = window.TitanSuite?.invitation() || "", vers = nextUrl(invitation || fallback);
-    if (invitation && vers === invitation) window.TitanSuite.retirer();
+    if (invitation && vers === invitation) window.TitanSuite.partir(vers);
     return vers;
   }
 
