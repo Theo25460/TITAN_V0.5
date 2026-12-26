@@ -2,6 +2,7 @@
    declared age of 15 or more. The account and the network are simulated. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const mockAccount = { id: "00000000-0000-4000-8000-000000000001", created_at: "2026-01-02T00:00:00Z", user_metadata: {} as Record<string, unknown> };
@@ -135,6 +136,12 @@ test("the age: asked at once for a new account, later for an older one, and only
   expect(accords.get().adsAge).toBe(true);
   holdAccount(null);
   expect(accords.get()).toMatchObject({ owner: null, adsAge: false });
+});
+
+test("the age question has no header above it: it starts under the status bar", () => {
+  start({}, { created_at: "2026-12-28T00:00:00Z" });
+  render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 360, height: 780 }, insets: { top: 42, left: 0, right: 0, bottom: 24 } }}><AgeScreen /></SafeAreaProvider>);
+  expect(StyleSheet.flatten(screen.getByTestId("age-screen").props.style).paddingTop).toBe(42);
 });
 
 test("a Google account: nothing is chosen beforehand, the age is saved with the accepted terms, and signing out stays possible", async () => {
