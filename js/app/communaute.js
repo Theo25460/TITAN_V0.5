@@ -446,8 +446,14 @@
     const sport = m.sport && SP()?.iconOf ? UI.sport({ icone: SP().iconOf(m.sport), famille: SP().familyOf(m.sport) }) : "";
     const bravo = m.mine ? (n ? `<p class="t-secondaire" data-recus>${ecrire(T("fil.recus", { n }))}</p>` : "")
       : `<button type="button" class="bt c p44 cm-bravo" data-geste="bravo" data-id="${esc(m.id)}" aria-pressed="${m.cheered === true}">${bravoTexte(n, m.title)}</button>`;
-    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(String(m.title).replaceAll(" · ", ", "))}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
+    return `<article class="cm-partage" data-partage="${esc(m.id)}" aria-labelledby="partage-${esc(m.id)}"><div class="cm-tete">${tete}${sport}${m.mine ? "" : signalerBouton("partage", m.id, nom)}</div><div class="cm-dit"><h2 class="t-section" id="partage-${esc(m.id)}">${ecrire(String(m.title).replaceAll(" · ", ", "))}</h2>${m.detail ? `<p class="t-texte">${ecrire(String(m.detail).replaceAll(" · ", ", "))}</p>` : ""}</div>${bravo}</article>`;
   }
+  /** « … » à côté d'un contenu, ou une rangée dans une feuille : la même feuille « Signaler » s'ouvre (communaute-amis.js). */
+  const signalables = {};
+  const signalerAttrs = (dans, id) => ({ "data-geste": "signaler", "data-dans": dans, "data-id": id, "aria-haspopup": "dialog" });
+  const signalerBouton = (dans, id, nom) => UI.boutonIcone({ icone: "more", nom: T("signalement.autour", { nom }), attrs: signalerAttrs(dans, id) });
+  const signalerRangee = (dans, id, titre = T("signalement.titre")) => (signalables[dans](id).some((c) => c.id) ? `<div class="cm-liste">${UI.rangee({ titre, action: true, attrs: signalerAttrs(dans, id) })}</div>` : "");
+  signalables.partage = (id) => (donnees?.moments || []).filter((m) => m.id === id && !m.mine).flatMap((m) => [{ type: "moment", id }, { type: "profile", id: m.author?.id, nom: m.author?.name }]);
   const bravoTexte = (n, titre) => `<span>${ecrire(n ? T("fil.bravos", { n: F().number(n) }) : T("fil.bravo"))}</span><span class="hors-ecran">, ${esc(titre)}</span>`;
   function filHtml() {
     const liste = donnees.moments || [];
@@ -585,7 +591,7 @@
     return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null });
   };
   root.TitanCommunaute = {
-    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
+    T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,
     donnees: () => donnees, job: () => job, ici: () => ici, grand, etat: () => etat, occupe,
     invitation: (v) => { if (v !== undefined) { invitation = v; if (v?.faite) { codes = { ...codes, invitation: "" }; history.replaceState(history.state, "", adresse(ici.vue)); } } return codes.invitation || invitation?.faite ? invitation : null; },
     jeton: () => codes.invitation,

@@ -141,8 +141,8 @@ doc({
   title: "Règles de la communauté et modération | TITAN",
   h1: "Règles de la communauté et modération",
   eyebrow: "Confiance",
-  ref: "Version 2",
-  updated: "14 novembre 2026",
+  ref: "Version 3",
+  updated: "26 décembre 2026",
   description: "Ce qui est interdit dans la communauté TITAN, comment signaler, ce que l’équipe peut décider, ce qui est automatique ou non, et comment contester une décision.",
   nav: legalNav,
   body: `<div class="pub-note"><strong>En une phrase.</strong> La communauté TITAN est faite pour s’encourager à bouger. Une personne de l’équipe décide de toute sanction, la motive, et tu peux la contester.</div>
@@ -150,7 +150,8 @@ doc({
 <ul><li>Le harcèlement, les menaces et les propos haineux ou discriminatoires.</li><li>Les contenus illégaux.</li><li>L’usurpation d’identité : se faire passer pour une autre personne ou pour l’équipe.</li><li>La fraude et la triche : séances fictives, automatisation, exploitation d’une faille (voir les <a href="/legal_cgu">conditions d’utilisation</a>, article 6).</li><li>Le spam.</li><li>Les informations personnelles de tiers.</li></ul>
 <p>Cela vaut pour ce que tu écris ou choisis d’afficher : nom affiché, Moments, messages de guilde et de discussion, intitulés de défis, nom et annonces d’un club, messages entre un coach et un sportif. Tu peux à tout moment bloquer une personne.</p>
 <h2>Signaler un contenu ou un comportement</h2>
-<p>Dans un club, les boutons « Signaler ce club » et « Signaler cette annonce » envoient ton signalement à l’équipe ; dans un suivi, un message se signale depuis la conversation. Pour tout le reste, écris à <a href="mailto:${SUPPORT}">${SUPPORT}</a> en indiquant où tu as vu le problème (espace, date, nom affiché). Une personne de l’équipe lit chaque signalement. TITAN est un projet indépendant : nous ne garantissons pas de délai de réponse, et un signalement abusif peut lui-même être sanctionné.</p>
+<p>« Signaler » se trouve à côté de ce que les autres montrent : un club, une annonce, un message de coach, un Moment, un défi, une équipe et ses messages, une demande d’ami, une personne. Tu choisis un motif ; seule l’équipe TITAN le lit, avec une copie du contenu. Là où le bouton n’envoie pas encore directement, il ouvre cette page : écris alors à <a href="mailto:${SUPPORT}">${SUPPORT}</a> en indiquant où tu as vu le problème (espace, date, nom affiché).</p>
+<p><strong>Une personne de l’équipe lit chaque signalement sous 24 heures</strong>, retire le contenu contraire aux règles et, si besoin, agit sur le compte. La décision peut demander plus de temps, et tu ne reçois pas toujours de réponse. Un signalement abusif peut lui-même être sanctionné.</p>
 <h2>Ce que l’équipe peut décider</h2>
 ${table(["Mesure", "Ce qu’elle change", "Ce qu’elle ne change pas"], [
   ["Retirer un message", "Un message de discussion signalé n’est plus visible des autres. Un nom affiché ou un autre contenu contraire aux règles est traité au cas par cas, par écrit.", "Ton compte."],

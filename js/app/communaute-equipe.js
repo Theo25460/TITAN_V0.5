@@ -19,6 +19,10 @@
   const demoi = (m) => (m.sender_id ? m.sender_id === C.compte() : m.sender_name && m.sender_name === (semaine()?.members || []).find((x) => x.id === C.compte())?.name);
   const auteur = (m) => { if (demoi(m)) return C.moiMeme(); return C.connue(m.sender_id || (semaine()?.members || []).find((x) => x.name === m.sender_name)?.id) || { name: m.sender_name }; };
 
+  const autres = () => membres().filter((m) => m.id !== C.compte()).map((m) => ({ type: "profile", id: m.id, nom: m.name }));
+  C.signalables.equipe = () => [...(equipe() && !dirige() ? [{ type: "guild", id: equipe().id }] : []), ...autres()];
+  C.signalables.message = (id) => messages().filter((m) => String(m.id) === id && !demoi(m)).flatMap((m) => [{ type: "message", id }, { type: "profile", id: m.sender_id, nom: m.sender_name }]);
+
   /* ---------- Le bloc de l'équipe ---------- */
   const visage = (m) => (m.id === C.compte() ? C.moiMeme() : C.connue(m.id) || m);
   /** Le prénom suffit dans le bloc, sauf si deux personnes ont le même. */
@@ -60,7 +64,7 @@
     if (!e || !s) return null;
     return `<div class="cm-liste"><div class="lig"><span class="c"><span class="t-secondaire">${ecrire(T("code"))}</span><span class="t-chiffre-rangee" data-equipe-code>${esc(e.code || "—")}</span></span>${UI.boutonIcone({ icone: "copy", nom: T("copierCode"), attrs: { "data-geste": "equipe-copier" } })}${UI.boutonIcone({ icone: "share", nom: C.T("inviter.lien"), attrs: { "data-geste": "equipe-inviter" } })}</div></div><div data-lien-pret hidden></div>
       ${dirige() ? `<form class="cm-forme" data-forme="equipe-objectif" novalidate>${UI.champ({ id: "cm-equipe-objectif", libelle: T("regler"), valeur: s.target, unite: T("minutes"), clavier: "numeric", attrs: { name: "minutes" } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("enregistrer"), genre: "second", envoi: true })}</form>` : ""}
-      <ul class="cm-lignes t-secondaire"><li data-conservation>${ecrire(T("conservation"))}</li><li>${ecrire(T("voient"))}</li></ul>${UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "equipe-quitter" } })}`;
+      <ul class="cm-lignes t-secondaire"><li data-conservation>${ecrire(T("conservation"))}</li><li>${ecrire(T("voient"))}</li></ul>${C.signalerRangee("equipe", e.id)}${UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "equipe-quitter" } })}`;
   } });
   gestes["equipe-copier"] = async () => { const code = equipe()?.code || ""; try { await navigator.clipboard.writeText(code); UI.message({ texte: T("codeCopie") }); } catch { UI.message({ texte: C.T("inviter.copieImpossible", { code }) }); } };
   gestes["equipe-inviter"] = (b) => C.transmettre({ texte: T("inviter"), url: `${location.origin}/social?guilde=${encodeURIComponent(equipe()?.code || "")}` }, b.closest("dialog"));
@@ -79,7 +83,7 @@
       const moi = demoi(m), nouveauJour = F().relativeDay(m.created_at), suite = i > 0 && liste[i - 1].sender_name === m.sender_name && nouveauJour === jour;
       const titre = nouveauJour === jour ? "" : `<li class="cm-jour t-secondaire">${ecrire(nouveauJour.replace(/^./, (l) => l.toUpperCase()))}</li>`;
       jour = nouveauJour;
-      return `${titre}<li class="cm-message${moi ? " moi" : ""}${suite ? " suite" : ""}">${moi || suite ? "" : portrait(auteur(m), "petit")}<div>${suite ? "" : `<p class="t-secondaire">${ecrire(moi ? C.T("toi") : m.sender_name)}, <time datetime="${esc(m.created_at)}">${ecrire(F().time(m.created_at).replace(/^0/, ""))}</time></p>`}<p class="t-texte cm-bulle">${ecrire(m.content)}</p></div></li>`;
+      return `${titre}<li class="cm-message${moi ? " moi" : ""}${suite ? " suite" : ""}">${moi || suite ? "" : portrait(auteur(m), "petit")}<div>${suite ? "" : `<p class="t-secondaire">${ecrire(moi ? C.T("toi") : m.sender_name)}, <time datetime="${esc(m.created_at)}">${ecrire(F().time(m.created_at).replace(/^0/, ""))}</time></p>`}<p class="t-texte cm-bulle">${ecrire(m.content)}</p></div>${moi || !m.id ? "" : C.signalerBouton("message", m.id, m.sender_name)}</li>`;
     }).join("");
   }
   function discussionHtml() {

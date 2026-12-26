@@ -72,6 +72,7 @@
 .cm-tete { display: flex; align-items: center; gap: 12px; width: 100%; }
 .titan .cm-qui { flex: 1; display: flex; align-items: center; gap: 12px; min-height: var(--m-cible); }
 .cm-qui .c { display: flex; flex-direction: column; }
+.cm-tete > .ib { flex: none; margin-inline-end: -8px; color: var(--encre-2); }
 .cm-dit { display: grid; gap: 2px; overflow-wrap: anywhere; }
 .cm-dit > p { color: var(--encre-2); }
 .titan .cm-bravo[aria-pressed="true"] { background: var(--espace-doux); color: var(--espace); }
@@ -135,6 +136,8 @@
 .cm-discussion ol { display: grid; gap: 12px; }
 .cm-jour { text-align: center; padding-block: 8px; }
 .cm-message { display: flex; align-items: flex-end; gap: 8px; max-width: max(86%, min(100%, (1rem - 18px) * 999)); }
+.cm-message:has(> .ib) { max-width: 100%; }
+.cm-message > .ib { flex: none; align-self: center; margin-inline-end: -8px; color: var(--encre-2); }
 .cm-message.suite { margin-top: -6px; }
 .cm-message:not(.moi).suite { padding-inline-start: 36px; }
 .cm-message.moi { justify-self: end; text-align: end; }
