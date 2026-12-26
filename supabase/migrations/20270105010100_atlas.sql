@@ -496,7 +496,8 @@ set search_path = ''
 as $function$ select (array[0, 6, 10, 12, 13, 14])[least(greatest(p_days, 0), 5) + 1]; $function$;
 
 -- The days before the opening share one line, 14 at most, kept under the Monday of the first of those thirty days: no later week can take it.
--- The days since the opening count in full, at their rank in their week. Same rules as cibles() and solder() in the shared module.
+-- The days since the opening count in full, at their rank in their week. A line older than the 120 days read again is settled: neither read nor
+-- given again, even when some of its sessions still are in them. Same rules as cibles() and solder() in the shared module.
 create or replace function private.titan_atlas_sync(p_user uuid)
 returns void
 language plpgsql
@@ -533,7 +534,7 @@ begin
              private.titan_atlas_week_elan(w.n) - private.titan_atlas_week_elan(w.early)
         from weeks w where w.n > w.early)
     select coalesce(w.week, e.week) as week, coalesce(w.days, '{}'::date[]) as days, coalesce(w.worth, 0) as worth, coalesce(e.elan, 0) as before, e.days as known
-      from lines w full join (select * from private.atlas_elan where user_id = p_user and week >= v_low) e on e.week = w.week
+      from (select * from lines where week >= v_low) w full join (select * from private.atlas_elan where user_id = p_user and week >= v_low) e on e.week = w.week
      order by 1
   loop
     v_delta := v_week.worth - v_week.before;

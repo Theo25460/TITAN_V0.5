@@ -314,6 +314,14 @@ test("le livre d'Élan : un jour de plus donne la différence, une séance retir
   r = Atlas.solder(r.livre, { ...j("2027-01-04"), ...c({ "2027-01-11": ["2027-01-12"] }) }, 0, "2027-01-12");
   assert.equal(r.elan, 6, "la semaine suivante repart sans dette");
   assert.deepEqual(Atlas.solder({ "2026-01-05": 10 }, {}, 10, t).mouvements, [], "une vieille semaine n'est plus relue");
+  // Des mois plus tard, la ligne d'accueil est sortie des 120 jours relus alors que des séances d'avant l'ouverture y sont encore : elle reste réglée.
+  const jourA = (n) => new Date(Date.UTC(2027, 0, 4 + n)).toISOString().slice(0, 10), avant = [20, 12, 2, 1].map((n) => ({ jour: jourA(-n), minutes: 40 }));
+  let livre = {}, elan = 0;
+  for (let n = 0; n <= 200; n++) {
+    const aujourdhui = jourA(n), s = Atlas.solder(livre, Atlas.cibles(Atlas.semaines(avant, { ouvert: "2027-01-04", aujourdhui }), "2027-01-04"), elan, aujourdhui);
+    ({ livre, elan } = s);
+    assert.equal(elan, 14, `jour ${n}`);
+  }
 });
 
 test("le robot finit la région avec les huit profils, sans blocage, quel que soit le choix", () => {

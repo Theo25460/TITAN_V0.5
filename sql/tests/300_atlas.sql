@@ -117,6 +117,24 @@ begin
   assert (public.titan_atlas_v1() #>> '{state,elan}')::int = 9, 'a flagged session is not a day';
 end $$;
 
+-- 4 bis. Months later, the line of the welcome is older than the 120 days read again, while some of its sessions still are in them: it is settled,
+-- and every visit gives the same balance.
+do $$
+declare u uuid := pg_temp.player(); r jsonb; o date := pg_temp.today() - 100;
+begin
+  perform pg_temp.as_user(u);
+  perform private.titan_atlas_open(u);
+  update private.atlas_state set opened = o where user_id = u;
+  insert into private.atlas_elan(user_id, week, days, elan) values (u, pg_temp.welcome(o)::date, array[o - 2, o - 1], 10);
+  update private.atlas_state set state = jsonb_set(state, '{elan}', '10') where user_id = u;
+  perform pg_temp.session(u, o - 2, 40), pg_temp.session(u, o - 1, 40);
+  for i in 1..3 loop
+    r := public.titan_atlas_v1();
+    assert (r #>> '{state,elan}')::int = 10 and r #> array['weeks', pg_temp.welcome(o)] = '10', format('visit %s: %s in hand, book %s', i, r #>> '{state,elan}', r -> 'weeks');
+  end loop;
+  assert not exists (select 1 from private.atlas_events where user_id = u and kind = 'elan'), 'nothing is given a second time';
+end $$;
+
 -- 5. One action, once. The same id again gives the same state; another content under that id is refused; a refusal writes nothing.
 do $$
 declare u uuid := pg_temp.player(); a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); r jsonb; again jsonb; n bigint;
