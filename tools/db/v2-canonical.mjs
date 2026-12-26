@@ -183,6 +183,12 @@ export const BUNDLES = [
     migrations: [{ lot: "R9", old: null, version: "20261226090100", name: "complete_session", oldPackage: null,
       note: "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it." }],
   },
+  {
+    name: "v2-15", title: "L'Atlas des passeurs, première région (mission N5)", by: "N5 (Atlas, 26/12/2026)",
+    requires: "v2-14 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+    migrations: [{ lot: "N5", old: null, version: "20270105010100", name: "atlas", oldPackage: null,
+      note: "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

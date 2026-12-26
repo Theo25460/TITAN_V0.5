@@ -21,7 +21,9 @@ begin
     -- V1.8 cordée and clubs
     'cordeeRelays','cordeeRelayTurns','cordeeSuites','cordeeTitles','clubs','clubAgenda','clubMatches','clubSeasons',
     -- V1.9 coaching
-    'coachAssignments','coachMessages','coachFeedback','coachPlans','coachPrograms','coachReviewDrafts','coachCycleReports','coachGroups'
+    'coachAssignments','coachMessages','coachFeedback','coachPlans','coachPrograms','coachReviewDrafts','coachCycleReports','coachGroups',
+    -- N5 the Atlas
+    'atlas'
   ]) k where not ex ? k;
   assert missing is null, 'export sections lost in the integrated candidate: ' || coalesce(missing::text, '');
 end $$;

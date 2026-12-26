@@ -21,6 +21,8 @@ export const BANNIES = [
   ["Souffle", /(?<!\p{L})Souffles?(?!\p{L})/gu], ["Élan", /(?<!\p{L})Élans?(?!\p{L})/gu], ["Écho", /(?<!\p{L})Échos?(?!\p{L})/gu],
   ["Voie d’effort", /voies? d[’']effort/gi], ["Observatoire", /(?<!\p{L})Observatoires?(?!\p{L})/gu],
 ];
+/** « Élan » est revenu, pour l'Atlas seulement : nom confirmé par le propriétaire (tâche T7, mission N5). Ailleurs il reste refusé. */
+export const PERMIS = { Élan: ["js/textes/atlas.js", "mobile/src/i18n/messages/atlas.ts"] };
 export const MOTS_PAR_PHRASE = 12;
 
 const LETTRE = /\p{L}/u;
@@ -84,7 +86,7 @@ function francais(f, source) {
 export function releve() {
   const bilan = {};
   const compter = (f, textes, source) => {
-    const bannies = textes.flatMap((t) => BANNIES.filter(([, re]) => { re.lastIndex = 0; return re.test(t); }).map(([mot]) => ({ mot, texte: t })));
+    const bannies = textes.flatMap((t) => BANNIES.filter(([mot, re]) => { re.lastIndex = 0; return !PERMIS[mot]?.includes(f) && re.test(t); }).map(([mot]) => ({ mot, texte: t })));
     const longues = textes.flatMap(phrasesLongues);
     const volets = (source.match(/<details\b/g) || []).length, choix = (source.match(/<select\b/g) || []).length;
     bilan[f] = { bannies, longues, volets, choix };

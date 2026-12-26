@@ -3,6 +3,7 @@ import accords from "./accords";
 import accueil from "./accueil";
 import adventure from "./adventure";
 import analyses from "./analyses";
+import atlas from "./atlas";
 import auth from "./auth";
 import coach from "./coach";
 import common from "./common";
@@ -24,9 +25,9 @@ import ui from "./ui";
 import vuesGardees from "./vuesGardees";
 import type { Catalog, Plural } from "../define";
 
-export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil, coach, analyses, vuesGardees, routines, accords };
+export const DOMAINS = { common, auth, home, session, progress, settings, adventure, community, live, ui, entry, progres, accueil, objectifs, planning, programme, comparer, profil, coach, analyses, vuesGardees, routines, accords, atlas };
 
-type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr & typeof coach.fr & typeof analyses.fr & typeof vuesGardees.fr & typeof routines.fr & typeof accords.fr;
+type FR = typeof common.fr & typeof auth.fr & typeof home.fr & typeof session.fr & typeof progress.fr & typeof settings.fr & typeof adventure.fr & typeof community.fr & typeof live.fr & typeof ui.fr & typeof entry.fr & typeof progres.fr & typeof accueil.fr & typeof objectifs.fr & typeof planning.fr & typeof programme.fr & typeof comparer.fr & typeof profil.fr & typeof coach.fr & typeof analyses.fr & typeof vuesGardees.fr & typeof routines.fr & typeof accords.fr & typeof atlas.fr;
 export type MessageKey = keyof FR & string;
 /** Keys whose message has plural forms: they need a {count}. */
 export type PluralKey = { [K in MessageKey]: FR[K] extends Plural ? K : never }[MessageKey];

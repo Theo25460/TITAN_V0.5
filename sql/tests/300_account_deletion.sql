@@ -80,6 +80,10 @@ do $$ declare a uuid:=current_setting('titan.del_a')::uuid; begin
   update public.profiles set guild_id=(select id from public.guilds where code='QALEG1')
     where id=current_setting('titan.del_c')::uuid;
   update public.profiles set is_suspended=true where id=current_setting('titan.del_d')::uuid;
+  -- N5: the Atlas of A, its journal (which nothing else can change) and its free works go with A.
+  perform private.titan_atlas_open(a), private.titan_atlas_sync(a);
+  insert into private.atlas_marks(user_id,region,place,kind) values (a,'aube','hameau','banc');
+  assert (select count(*) from private.atlas_events where user_id=a)>0,'A has begun the Atlas';
   -- CHEAT19: A's own appeal goes with A; an appeal of another player that A decided keeps its decision, detached from A.
   insert into private.titan_appeals(user_id,kind,message) values (a,'account','QA appeal by the deleted account');
   insert into private.titan_appeals(user_id,kind,message,status,decided_by,decision_note,decided_at)

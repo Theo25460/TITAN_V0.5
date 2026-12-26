@@ -206,6 +206,16 @@
       "versions": [
         "20261226090100"
       ]
+    },
+    {
+      "name": "v2-15",
+      "applied": null,
+      "title": "L'Atlas des passeurs, première région (mission N5)",
+      "requires": "v2-14 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
+      "out": "supabase/release-v2-15",
+      "versions": [
+        "20270105010100"
+      ]
     }
   ],
   "migrations": [
@@ -1265,6 +1275,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it.",
+      "edit": null
+    },
+    {
+      "lot": "N5",
+      "bundle": "v2-15",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105010100_atlas.sql",
+        "version": "20270105010100",
+        "package": "supabase/release-v2-15",
+        "present": true,
+        "sha256": "33ecd31a728957b98d4560181d030f17132745707c011a623a41f726007d6d2e"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed.",
       "edit": null
     }
   ]
