@@ -172,13 +172,15 @@ const Piece = memo(function Piece({ nom, place: [left, top, width, height], neuv
 });
 
 /** One path, in its own small drawing: the whole valley in one would hold tens of megabytes on Android. */
-const Fil = memo(function Fil({ chemin: { id, etat, points }, zoom }: { chemin: AtlasChemin; zoom: number }) {
+const Fil = memo(function Fil({ chemin: { id, etat, points, traits }, zoom }: { chemin: AtlasChemin; zoom: number }) {
   const bord = 10, xs = points.map((p) => p[0]), ys = points.map((p) => p[1]), left = Math.min(...xs) - bord, top = Math.min(...ys) - bord, width = Math.max(...xs) + bord - left, height = Math.max(...ys) + bord - top;
-  const d = `M${points.map((p) => p.join(" ")).join("L")}`, trait = { d, fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const, pointille = [1 / zoom, 10 / zoom];
+  const trait = { fill: "none", strokeLinecap: "round", strokeLinejoin: "round" } as const, pointille = [1 / zoom, 10 / zoom], barque = [7 / zoom, 8 / zoom];
   return (
     <Svg width={width} height={height} viewBox={`${left} ${top} ${width} ${height}`} style={{ position: "absolute", left, top }} testID={`chemin-${id}`}>
-      {etat === "fait" ? <><Path {...trait} stroke={colors.bg} strokeOpacity={0.55} strokeWidth={6.5 / zoom} /><Path {...trait} stroke={colors.tx} strokeWidth={3 / zoom} /></>
-        : <Path {...trait} stroke={etat === "suite" ? accent : colors.tx2} strokeOpacity={etat === "suite" ? 1 : 0.7} strokeWidth={(etat === "suite" ? 4 : 3) / zoom} strokeDasharray={pointille} />}
+      {etat === "fait" ? <>
+        {traits.filter((t) => !t.eau).map((t) => <Path key={`bord-${t.d}`} {...trait} d={t.d} stroke={colors.bg} strokeOpacity={0.55} strokeWidth={6.5 / zoom} />)}
+        {traits.map((t) => <Path key={t.d} {...trait} d={t.d} stroke={colors.tx} strokeWidth={3 / zoom} strokeDasharray={t.eau ? barque : undefined} />)}
+      </> : traits.map((t) => <Path key={t.d} {...trait} d={t.d} stroke={etat === "suite" ? accent : colors.tx2} strokeOpacity={etat === "suite" ? 1 : 0.7} strokeWidth={(etat === "suite" ? 4 : 3) / zoom} strokeDasharray={pointille} />)}
     </Svg>
   );
 });

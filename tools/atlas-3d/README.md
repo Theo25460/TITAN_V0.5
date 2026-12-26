@@ -44,7 +44,7 @@ Chaque script accepte des noms (`scenes.py cercle refuge`), `--spp N` et, sauf `
 Dans `socle/` : la carte se refait avec `land.py sortie.png 64 '<état JSON>' 2560x1707` (l'état de `r-releve` est dans `pont.py`, variable `ETAT`), les blocs
 avec `blocs.py`. `region.py` attend `aube.json`, le tracé d'origine, qui n'a pas été fourni : seul son résultat `aube.region.json` est disponible.
 
-Durées mesurées avec 3 fils (2 pour le renard des épreuves, 11 min la paire), sans carte graphique, machine partagée : une scène 2 min 30 à 9 min, une paire d'épreuves 6 à 7 min, un portrait 2 min 30, un pion 3 s, les dix objets 3 min 20,
+Durées mesurées avec 3 fils (2 pour le renard des épreuves, 11 min la paire), sans carte graphique, machine partagée : une scène 2 min 30 à 9 min, une paire d'épreuves 6 à 7 min, un portrait et ses quatre couleurs 6 min, un pion 6 s, les dix objets 3 min 20,
 les deux ponts et leur témoin 1 min, un modèle de personnage 7 à 17 s.
 
 Trois retouches des modèles sont postérieures aux scènes livrées, jugées bonnes et non recalculées : capuche arrondie (`personnages.py`), branches mortes effilées et
@@ -66,10 +66,16 @@ Les deux images du Veilleur (`sc-porte0`, `sc-porte`) ont été éclaircies dans
 
 ## Recolorer la cape
 
-Trois calques de même taille : `-fond` ; la couleur choisie, découpée par l'alpha de `-cape` ; `-ombre` par-dessus, en mode normal. `perso.py` (fonction
-`recolorer`) fait exactement cela et `essai-capes.jpg` en est la preuve. La table `OMBRE` de `perso.py` règle le ton de la cape des portraits : 0,64 sur « aucune »
-et « baton », pour que la couleur ne change pas avec l'aide. En CSS : `mask-image: url(…-cape.webp)` sur un aplat de couleur.
+Trois calques de même taille : `-fond` ; la couleur choisie, découpée par l'alpha de `-cape` ; `-ombre` par-dessus, en mode normal. `-ombre` porte tout ce qui
+fait l'étoffe : ombre froide, lumière chaude, laine, poussière de l'ourlet. Elle est déduite de vrais rendus de la cape en sarcelle, garance, ocre et ivoire :
+c'est la couche unique qui, posée sur chaque aplat, s'en approche le plus. La braise, calculée à part, mesure l'écart (6 sur 255 en moyenne sur le portrait).
+`perso.py capes` range les douze couleurs et les cinq aides dans `essai-capes.jpg`, à regarder après tout changement. Une nouvelle couleur ne demande aucun calcul.
 `perso-renard.webp` a la même toile que le portrait (600 x 800) : le poser à la même taille, au même endroit.
+
+## Les chemins de la carte
+
+`python traces.py sortie.json`, puis `node ../atlas/poser-traces.mjs sortie.json` : chaque point du sentier est posé à sa hauteur sur le relief, vu par la caméra de la
+carte, puis adouci. Sur l'eau, la barque suit un arc d'une rive à l'autre ; `eau`, dans `js/core/atlas-aube.js`, donne ses points.
 
 ## Licences et attributions
 

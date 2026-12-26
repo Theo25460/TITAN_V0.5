@@ -180,3 +180,28 @@ test("la chronique garde la région de chaque ligne : une seconde lecture s'écr
   const r = faire(neuve(12), true, { v: "allumer" });
   assert.deepEqual(Partie.projeter(r).journal.map((x) => x.region), ["aube"]);
 });
+
+test("les chemins de la carte suivent le relief : aucun saut, aucun angle vif, et la barque seule passe sur l'eau", () => {
+  const { traces, eau, taille: [L, H] } = AUBE.carte, tour = (a, b, c) => { const d = Math.abs(Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(c[1] - b[1], c[0] - b[0])) * 180 / Math.PI; return d > 180 ? 360 - d : d; };
+  for (const [id, p] of Object.entries(traces)) {
+    assert.ok(p.every(([x, y]) => x > 0 && x < L && y > 0 && y < H), `${id} reste dans la carte`);
+    for (let i = 2; i < p.length; i++) assert.ok(tour(p[i - 2], p[i - 1], p[i]) < 100, `${id} : demi-tour au point ${i - 1}`);
+    // Un long trait tout droit, juste après un virage : le sentier a quitté le relief pour rejoindre son lieu d'un coup.
+    for (let i = 1; i < p.length; i++) assert.ok(Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) < 130, `${id} : saut au point ${i}`);
+  }
+  assert.deepEqual(Object.keys(eau).sort(), Object.entries(AUBE.chemins).filter(([, c]) => (c.si || []).includes("ouvrage.barque")).map(([id]) => id).sort());
+  for (const [id, [i, j]] of Object.entries(eau)) assert.ok(i >= 0 && j > i && j < traces[id].length, id);
+});
+
+test("un chemin se dessine en traits arrondis, la traversée en barque à part", () => {
+  const e = Atlas.nouveau(AUBE);
+  Object.assign(Atlas.faits(AUBE, e), { "chemin.corniche~cascade": 1, "chemin.halte~gue": 1 });
+  const par = new Map(Partie.chemins(AUBE, e).map((c) => [c.id, c.traits]));
+  const terre = par.get("halte~gue"), lac = par.get("corniche~cascade");
+  assert.deepEqual(terre.map((t) => t.eau), [false]);
+  assert.deepEqual(lac.map((t) => t.eau), [false, true, false]);
+  // Chaque virage est une courbe : autant de « Q » que de points intérieurs, et les bouts restent sur les lieux.
+  assert.equal(terre[0].d.split("Q").length - 1, AUBE.carte.traces["halte~gue"].length - 2);
+  assert.ok(terre[0].d.startsWith(`M${AUBE.carte.traces["halte~gue"][0].join(" ")}`) && terre[0].d.endsWith(`L${AUBE.carte.traces["halte~gue"].at(-1).join(" ")}`));
+  assert.equal(lac[0].d.split("L").at(-1), lac[1].d.slice(1).split("L")[0], "la barque part de la rive où le sentier s'arrête");
+});

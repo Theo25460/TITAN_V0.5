@@ -47,7 +47,7 @@ export type AtlasPoint = {
   lieu: string; xy: Point; vu: boolean; ici: boolean; chemin: string; cout: number; relais: boolean; histoire: boolean; boussole: boolean; balise: boolean;
   etat: "ici" | "ouvert" | "suite" | "ferme" | "relais" | "vu" | "boussole" | "loin";
 };
-export type AtlasChemin = { id: string; etat: "fait" | "suite" | "ferme"; points: Point[] };
+export type AtlasChemin = { id: string; etat: "fait" | "suite" | "ferme"; points: Point[]; /** On foot, then by boat over the lake: one stroke each. */ traits: { d: string; eau: boolean }[] };
 export type AtlasSeance = { id: string; jour: string; minutes: number; cree: string };
 export type AtlasQuete = { id: string; genre: string; etapes: { id: string; fait: boolean }[]; faite: boolean };
 type Sortie = { id: string; vers: string; cout: number; ouvert: boolean; ok: boolean; raisons: unknown[] };

@@ -18,6 +18,7 @@
 .at-chemins > path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: calc(3px / var(--z, 1)); }
 .at-chemins > .bord { stroke: var(--fond); stroke-opacity: .55; stroke-width: calc(6.5px / var(--z, 1)); }
 .at-chemins > .fait { stroke: var(--encre); }
+.at-chemins > .fait.eau { stroke-dasharray: calc(7px / var(--z, 1)) calc(8px / var(--z, 1)); }
 .at-chemins > .suite { stroke: var(--espace); stroke-width: calc(4px / var(--z, 1)); stroke-dasharray: calc(1px / var(--z, 1)) calc(10px / var(--z, 1)); }
 .at-chemins > .ferme { stroke: var(--encre-2); stroke-opacity: .7; stroke-dasharray: calc(1px / var(--z, 1)) calc(10px / var(--z, 1)); }
 .at-halo { position: absolute; z-index: 3; width: 640px; height: 640px; margin: -320px; border-radius: 50%; background: radial-gradient(var(--ambre), transparent 68%); opacity: 0; pointer-events: none; animation: at-halo 1.2s ease-out; }
@@ -142,10 +143,8 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 .at-capes > button > i, .at-pastille { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--cape); box-shadow: inset 0 0 0 1px var(--trait-ctl); }
 .at-capes > button[aria-pressed="true"] > i { outline: 3px solid var(--espace); outline-offset: 3px; }
 .at-capes > button[aria-pressed="true"] > span { color: var(--encre); }
-.at-capes > button:disabled { cursor: default; }
-.at-capes > button:disabled > i { opacity: .55; }
-.at-capes .i { width: 18px; height: 18px; }
-.at-pastille { width: 32px; height: 32px; }
+.at-pastille { width: 40px; height: 40px; opacity: .7; }
+.at-pastille > .i { width: 16px; height: 16px; color: var(--encre); }
 .titan .at-page .choix, .titan .at-creation .choix { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
 .titan .at-page .choix button, .titan .at-creation .choix button { padding: 6px 8px; font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
 [data-at-creation] { flex: 1; min-height: 0; overflow-y: auto; }
@@ -169,7 +168,7 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 @media (min-width: 700px) { .at-monde { grid-template-columns: 1fr 1fr; } .at-monde > :first-child, .at-sources { grid-column: 1 / -1; } }
 .titan .at-region { display: grid; justify-items: center; gap: 2px; text-align: center; }
 .at-region > img { width: min(100%, 420px); height: auto; margin-bottom: -8px; }
-.at-region.nuit > img { filter: brightness(.42) saturate(.3); }
+.at-region.nuit > img { filter: brightness(.8) saturate(.6); }
 .at-region.nuit > .t-section { color: var(--encre-2); }
 .at-sources { text-align: center; }
 .at-semaine { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

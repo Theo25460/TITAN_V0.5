@@ -93,11 +93,22 @@
   /** Ce que les choix payants ont laissé, sur la carte et dans la phrase de leur lieu : [{ id, lieu, lueurs }]. */
   const marques = (pack, etat) => Object.entries(pack.carte.marques || {}).filter(([, m]) => A().si(pack, etat, m.si)).map(([id, m]) => ({ id, lieu: m.lieu, lueurs: m.lueurs }));
   const trace = (pack, id) => pack.carte.traces[id] || id.split("~").map((l) => pack.carte.lieux[l]);
+  /** Le trait d'un chemin : chaque virage est arrondi, à quelques pixels près du sentier. */
+  function trait(points, rayon = 26) {
+    const vers = (de, a) => { const l = Math.hypot(a[0] - de[0], a[1] - de[1]), k = l ? Math.min(rayon, l / 2) / l : 0; return [0, 1].map((i) => Math.round((de[i] + (a[i] - de[i]) * k) * 10) / 10).join(" "); };
+    return `M${points[0].join(" ")}${points.slice(1, -1).map((p, i) => `L${vers(p, points[i])}Q${p.join(" ")} ${vers(p, points[i + 2])}`).join("")}L${points.at(-1).join(" ")}`;
+  }
+  /** Les traits d'un chemin : à pied, puis en barque sur l'eau, puis à pied. */
+  function traits(pack, id, points) {
+    const [i, j] = pack.carte.eau?.[id] || [0, 0], fin = points.length - 1;
+    if (!j) return [{ d: trait(points), eau: false }];
+    return [[0, i, false], [i, j, true], [j, fin, false]].filter(([a, b]) => b > a).map(([a, b, eau]) => ({ d: trait(points.slice(a, b + 1)), eau }));
+  }
   /** Les chemins dessinés : « fait » (ouvert), « suite » (possible d'ici), « ferme » (d'ici, mais bloqué). */
   function chemins(pack, etat) {
     const f = A().faits(pack, etat), out = Object.keys(f).filter((k) => k.startsWith("chemin.")).map((k) => ({ id: k.slice(7), etat: "fait" }));
     for (const s of A().sorties(pack, etat)) if (!s.ouvert) out.push({ id: s.id, etat: s.ok ? "suite" : "ferme" });
-    return out.map((c) => ({ ...c, points: trace(pack, c.id) }));
+    return out.map((c) => { const points = trace(pack, c.id); return { ...c, points, traits: traits(pack, c.id, points) }; });
   }
   /** Les lieux dessinés, et ce qu'un toucher y fait. */
   function points(pack, etat) {

@@ -308,7 +308,8 @@
 
   /* ---------- Le personnage ---------- */
   const nomDe = (perso) => perso.nom || T("perso.anonyme");
-  const capesHtml = ({ pack, etat }) => `<div class="at-capes" role="group" aria-label="${esc(T("perso.capes"))}">${A().capes(pack, etat).map((c) => `<button type="button" data-cape="${c.id}" aria-pressed="${c.id === etat.perso.cape}"${c.ouverte ? "" : " disabled"} style="--cape:${c.couleur}"><i aria-hidden="true">${c.ouverte ? "" : icone("lock")}</i><span class="t-secondaire">${ecrire(T(`cape.${c.id}`))}</span></button>`).join("")}</div>`;
+  /** Les capes que l'on peut mettre. Les autres attendent dessous, chacune avec sa condition. */
+  const capesHtml = ({ pack, etat }) => `<div class="at-capes" role="group" aria-label="${esc(T("perso.capes"))}">${A().capes(pack, etat).filter((c) => c.ouverte).map((c) => `<button type="button" data-cape="${c.id}" aria-pressed="${c.id === etat.perso.cape}" style="--cape:${c.couleur}"><i aria-hidden="true"></i><span class="t-secondaire">${ecrire(T(`cape.${c.id}`))}</span></button>`).join("")}</div>`;
   const aidesHtml = ({ etat }) => UI.choix({ nom: T("perso.aides"), options: A().AIDES.map((a) => ({ id: a, libelle: T(`aide.${a}`) })), actif: etat.perso.aide, attrs: { "data-aides": true } });
   const nomHtml = ({ etat }) => `<form class="at-nom-champ" data-nom>${UI.champ({ id: "at-nom", libelle: `${T("perso.nom")}. ${T("perso.nomAide")}`, valeur: etat.perso.nom, taille: "texte", clavier: "text", attrs: { maxlength: A().NOM_MAX } })}</form>`;
   const portraitHtml = ({ pack, etat }) => `<div class="at-portrait" role="img" aria-label="${esc(T("perso.portrait", { nom: nomDe(etat.perso), cape: T(`cape.${etat.perso.cape}`).toLocaleLowerCase("fr-FR") }))}${etat.compagnon ? `, ${esc(T(`objet.${etat.compagnon}`))}` : ""}">${C().porteur(etat.perso, pack, "perso", etat.compagnon || "")}</div>`;
@@ -320,7 +321,7 @@
     }).join("")}</section>`;
   }
   const choisie = ({ pack, etat }) => { const c = pack.capes[etat.perso.cape]; return `<p class="t-secondaire">${ecrire(`${T(`cape.${etat.perso.cape}`)}${c.motif ? `. ${T("perso.motif", { famille: T(`cape.${etat.perso.cape}`).toLocaleLowerCase("fr-FR") })}` : ""}`)}</p>`; };
-  const fermees = ({ pack, etat }) => A().capes(pack, etat).filter((c) => !c.ouverte).map((c) => rangee({ visuel: `<span class="at-pastille" style="--cape:${c.couleur}"></span>`, titre: T(`cape.${c.id}`), detail: T(`capeAide.${c.id}`), attrs: { "data-cape-fermee": c.id } })).join("");
+  const fermees = ({ pack, etat }) => A().capes(pack, etat).filter((c) => !c.ouverte).map((c) => rangee({ visuel: `<span class="at-pastille" style="--cape:${c.couleur}">${icone("lock")}</span>`, titre: T(`cape.${c.id}`), detail: T(`capeAide.${c.id}`), attrs: { "data-cape-fermee": c.id } })).join("");
   function persoHtml(v) {
     return `<div class="at-page at-perso">${portraitHtml(v)}<div class="at-colonne"><p class="t-titre">${ecrire(nomDe(v.etat.perso))}</p>${savoirsHtml(v)}
       <section><h2 class="t-section">${ecrire(T("perso.capes"))}</h2>${choisie(v)}${capesHtml(v)}${fermees(v)}</section><section><h2 class="t-section">${ecrire(T("perso.aides"))}</h2>${aidesHtml(v)}</section><section>${nomHtml(v)}</section></div></div>`;

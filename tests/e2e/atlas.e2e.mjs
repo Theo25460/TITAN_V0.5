@@ -229,7 +229,10 @@ test("le Carnet mène au personnage, au sac et à l'histoire ; ce qu'on y change
     await aller("personnage");
     await page.getByRole("img", { name: /, de dos, cape .*, Renard de brume$/ }).locator('[data-compagnon="renard"]').waitFor();
     const libres = await page.evaluate(() => window.TitanAtlas.rangsLibres(window.TitanAtlasEtat.vue().etat));
-    await page.locator("[data-cape]:not(:disabled)").nth(1).click();
+    // Chaque cape se montre une seule fois : à mettre, ou à gagner avec sa condition.
+    const capes = await page.evaluate(() => ({ toutes: Object.keys(window.TitanAtlasEtat.vue().pack.capes).sort(), vues: [...document.querySelectorAll('[data-page="personnage"] :is([data-cape], [data-cape-fermee])')].map((e) => e.dataset.cape || e.dataset.capeFermee).sort() }));
+    assert.deepEqual(capes.vues, capes.toutes);
+    await page.locator("[data-cape]").nth(1).click();
     if (libres) await page.locator("[data-placer]").first().click();
     await page.locator("[data-nom] input").fill("  Lou   des cimes ");
     await page.locator("[data-nom] input").press("Enter");
@@ -259,6 +262,8 @@ test("la région terminée et la carte du monde, à 320 px comme sur ordinateur"
       assert.ok(x > 0 && x < width && y > 0 && y <= bas + 12, `le personnage se voit au-dessus de la feuille (${x}, ${y}, ${bas})`);
       await page.locator('a[href="#monde"]').first().click();
       await page.locator('[data-page="monde"]:not([hidden]) .at-region').first().waitFor();
+      // Les cinq feuilles ont leur image, celles de la nuit comprises.
+      await page.waitForFunction(() => { const i = [...document.querySelectorAll('[data-page="monde"] .at-region > img')]; return i.length === 5 && i.every((x) => x.complete && x.naturalWidth > 0); });
       await tient(page, `monde ${width}`);
       await axe(page, `monde ${width}`);
       assert.equal(await page.locator(".at-region:not(.nuit)").count(), 1, "une seule feuille est ouverte");

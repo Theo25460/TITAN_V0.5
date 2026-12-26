@@ -33,4 +33,4 @@ function Monde({ vue: { pack, etat } }: { vue: AtlasVue }) {
     </Screen>
   );
 }
-const styles = StyleSheet.create({ region: { alignItems: "center", gap: 2 }, image: { width: "100%", maxWidth: 420, aspectRatio: 640 / 486, marginBottom: -8 }, nuit: { opacity: 0.32 } });
+const styles = StyleSheet.create({ region: { alignItems: "center", gap: 2 }, image: { width: "100%", maxWidth: 420, aspectRatio: 640 / 486, marginBottom: -8 }, nuit: { opacity: 0.72 } });

@@ -8,7 +8,6 @@
   const T = (cle, v) => root.TitanUI.texte(`atlas.${cle}`, v);
   const PRES = 2.2, OUVERTURE = 1.05, MARGE = 48, DOSSIER = "/assets/atlas/";
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fil = (points) => `M${points.map((q) => q.join(" ")).join("L")}`;
 
   /** Le porte-atlas, de dos dans sa cape : un fond, la cape teinte, puis l'ombre du tissu. famille : « pion » sur la carte, « perso » en grand,
       où son compagnon s'assoit à côté de lui. */
@@ -136,7 +135,7 @@
       // Ce que les choix payants ont laissé : de petites lumières, dessinées sans image.
       root.TitanUI.poser(lueurs, P().marques(pack, etat).flatMap((m) => m.lueurs.map(([x, y, r]) => `<i data-marque="${m.id}" style="left:${x}px;top:${y}px;--r:${r}px"></i>`)).join(""));
       const liste = P().chemins(pack, etat);
-      svg.innerHTML = [["fait", "bord"], ["fait", "fait"], ["ferme", "ferme"], ["suite", "suite"]].flatMap(([e, classe]) => liste.filter((c) => c.etat === e).map((c) => `<path class="${classe}" data-chemin="${c.id}" d="${fil(c.points)}"/>`)).join("");
+      svg.innerHTML = [["fait", "bord"], ["fait", "fait"], ["ferme", "ferme"], ["suite", "suite"]].flatMap(([e, classe]) => liste.filter((c) => c.etat === e).flatMap((c) => c.traits.filter((t) => !t.eau || classe !== "bord").map((t) => `<path class="${classe}${t.eau ? " eau" : ""}" data-chemin="${c.id}" d="${t.d}"/>`))).join("");
       const points = P().points(pack, etat), actif = lieux.contains(document.activeElement) ? document.activeElement.dataset.lieu : "";
       lieux.innerHTML = points.map((q) => `<li>${lieuHtml(q, choisi)}</li>`).join("");
       poses = points.map((q, i) => ({ xy: q.xy, el: lieux.children[i] }));
