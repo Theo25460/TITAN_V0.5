@@ -88,6 +88,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
 | `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
+| `v2-23` (F4) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -97,7 +98,7 @@ Avant le premier paquet, deux choses obligatoires :
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
-- Le numéro `v2-17` est réservé à un lot qui n'est pas entré.
+- Les numéros `v2-17` et `v2-19` à `v2-22` sont réservés à des lots qui ne sont pas entrés.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 

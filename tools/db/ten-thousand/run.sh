@@ -23,8 +23,10 @@ cleanup() { for d in "${NAMES[@]}"; do "${PSQL[@]}" -d postgres -c "drop databas
 trap cleanup EXIT
 
 # build NAME LAST_VERSION [without]: the structure of production, then the migrations up to a version, with or without the package.
+# One processor for each request: the small server of production has no other to lend, and a container has little shared memory.
 build() {
-  "${PSQL[@]}" -d postgres -c "create database $1" -c "alter database $1 set timezone to 'UTC'"
+  "${PSQL[@]}" -d postgres -c "create database $1" -c "alter database $1 set timezone to 'UTC'" \
+    -c "alter database $1 set max_parallel_workers_per_gather = 0" -c "alter database $1 set max_parallel_maintenance_workers = 0"
   local f v; { for f in "$ROOT/tools/db/supabase-shim.sql" "$ROOT"/tools/db/baseline/*.sql; do echo "\\i $f"; done
   for f in "$ROOT"/supabase/migrations/*.sql; do
     v="$(basename "$f" | cut -d_ -f1)"

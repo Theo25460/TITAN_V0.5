@@ -221,10 +221,24 @@ jobs:
           node-version: 22
       - name: Rejouer les migrations en attente et les tests SQL
         run: bash tools/db/test-migrations.sh
-      # F4: every main reading under a second with 10,000 fictitious accounts, same answers before and after, way back replayed.
-      - name: Tenir a 10 000 comptes fictifs
-        if: ${{ !cancelled() }}
-        run: bash tools/db/ten-thousand/run.sh
       - name: Verifier le bundle historique et ses migrations correctives
         if: ${{ !cancelled() }}
         run: env RELEASE_SQL=supabase/release-300.sql bash tools/db/test-migrations.sh
+
+  # F4: every main reading under a second with 10,000 fictitious accounts, same answers before and after, way back replayed. Apart from « database »,
+  # which takes ten minutes already.
+  ten-thousand:
+    name: 10 000 comptes fictifs (Postgres 17.6)
+    runs-on: ubuntu-24.04
+    container:
+      image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
+    env:
+      PGBIN: /usr/lib/postgresql/17/bin
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Lectures, memes reponses qu'avant, retour arriere
+        run: bash tools/db/ten-thousand/run.sh
