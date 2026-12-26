@@ -2,6 +2,8 @@
 // with Premium access. Re-reads, from Google, the few subscriptions the database names as due and records the answer.
 // Second job (incident of 18 November 2026): processes the real-time notifications kept in the private inbox while billing was off or while a
 // try failed (titan_play_notifications_due_v1 schedules each retry with a bounded back-off). A new token is only granted to the account Google binds.
+// A run that leaves something behind answers 503, never 200, and writes its figures in the log (no token, no account): the hourly summary of the
+// database (titan_health_v1, code purchases_waiting) tells the owner when a purchase waits for more than two hours.
 // Disabled unless PLAY_BILLING_ENABLED=true. Never trusts anything but Google's answer.
 import { acknowledgePlaySubscription, googleAccessToken, interpretSubscription, network, playEntitlementPayload } from './play-billing.mjs';
 import { lazyGoogleHeaders, playNotificationConfig, processPlayNotification } from './play-notifications.mjs';
@@ -19,6 +21,12 @@ export default async function handler(_request, { budgetMs = 20_000, now = () =>
     let validUrl = false;
     try { const parsed = new URL(url); validUrl = parsed.protocol === 'https:' && !parsed.username && !parsed.password && parsed.pathname === '/' && !parsed.search && !parsed.hash; } catch (_) { /* Fail closed. */ }
     const summary = (status, extra = {}) => new Response(JSON.stringify({ checked: 0, updated: 0, failed: 0, ...extra }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    /** The end of a run: a success only when nothing was left behind. */
+    const report = figures => {
+        if (!figures.failed && !figures.notificationsFailed) return summary(200, figures);
+        console.error(JSON.stringify({ fn: 'play-reconcile', ...figures }));
+        return summary(503, figures);
+    };
     // Switched off on purpose (billing not opened yet): the hourly run reports "disabled" with 200, so Netlify's error log is not polluted by an expected state.
     // Switched ON but misconfigured (missing secret, bad product list) stays a 503: that one is a real alert.
     if (env('PLAY_BILLING_ENABLED') !== 'true') return summary(200, { disabled: true });
@@ -38,7 +46,8 @@ export default async function handler(_request, { budgetMs = 20_000, now = () =>
         // One row is claimed at a time, so a row is only charged an attempt (and pushed back) when it is really processed.
         for (let i = 0; i < 25 && now() - begin <= budgetMs / 2; i++) {
             const rows = await rpc('titan_play_notifications_due_v1', { p_limit: 1 });
-            // Inbox missing (migration not applied yet), unreachable or empty: the entitlement sweep below still runs.
+            // Inbox missing (404: migration not applied yet), unreachable (a failure) or empty: the entitlement sweep below still runs.
+            if (rows.status !== 404 && !(rows.ok && Array.isArray(rows.data))) counts.notificationsFailed++;
             if (!rows.ok || !Array.isArray(rows.data) || rows.data.length === 0) break;
             const row = rows.data[0];
             counts.notifications++;
@@ -46,17 +55,18 @@ export default async function handler(_request, { budgetMs = 20_000, now = () =>
             try {
                 result = await processPlayNotification({ purchaseToken: row.purchase_token, kind: row.kind, notificationType: row.notification_type }, config, headers);
             } catch (_) { result = { outcome: 'exception', final: false }; }
-            if (!result.final) counts.notificationsFailed++;
-            try { await rpc('titan_finish_play_notification_v1', { p_message_id: row.message_id, p_outcome: result.outcome, p_final: result.final }); }
-            catch (_) { counts.notificationsFailed++; }
+            let written = false;
+            try { written = (await rpc('titan_finish_play_notification_v1', { p_message_id: row.message_id, p_outcome: result.outcome, p_final: result.final })).ok; }
+            catch (_) { /* counted below: the row stays pending */ }
+            if (!result.final || !written) counts.notificationsFailed++;
         }
-        return counts.notifications ? counts : {};
+        return counts.notifications || counts.notificationsFailed ? counts : {};
     }
     try {
         const due = await rpc('titan_play_entitlements_due_v1', { p_limit: 50 });
         if (!due.ok || !Array.isArray(due.data)) return summary(503);
         const inbox = await processInbox(started);
-        if (due.data.length === 0) return summary(200, inbox);
+        if (due.data.length === 0) return report({ checked, updated, failed, ...inbox });
         const accessToken = await googleAccessToken(account);
         const googleHeaders = { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' };
         for (const row of due.data) {
@@ -89,6 +99,6 @@ export default async function handler(_request, { budgetMs = 20_000, now = () =>
                 updated++;
             } catch (_) { failed++; }
         }
-        return summary(200, { checked, updated, failed, ...inbox });
+        return report({ checked, updated, failed, ...inbox });
     } catch (_) { return summary(503, { checked, updated, failed }); }
 }

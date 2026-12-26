@@ -50,7 +50,7 @@
   function discardSessionDraft() {
     const id = owner();
     if (!id) return;
-    try { localStorage.removeItem(sessionDraftKey(id)); localStorage.removeItem(sessionTimerKey(id)); } catch {}
+    try { localStorage.removeItem(sessionDraftKey(id)); localStorage.removeItem(`${sessionDraftKey(id)}:trace`); localStorage.removeItem(sessionTimerKey(id)); } catch {}
   }
   /** B2 (SIM-04): the GPS outing of this account kept on this device by /sortie — a small marker written beside the recording
       (the recording itself lives in IndexedDB). Read strictly: a damaged marker is no outing. */

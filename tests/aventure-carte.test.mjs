@@ -88,3 +88,8 @@ test("une fin entre parenthèses suit le dernier nombre écrit, dans les trois l
   assert.equal(K.accorder("2 Einheit(en), 1 Versuch(e), 4 Geschichte(n)", "de"), "2 Einheiten, 1 Versuch, 4 Geschichten");
   assert.equal(K.accorder("La corniche (jamais suivie)"), "La corniche (jamais suivie)"); assert.equal(K.accorder(null), "");
 });
+
+test("un départ manqué se refait après 30 secondes, 2 minutes, puis toutes les 10 minutes", () => {
+  assert.deepEqual([1, 2, 3, 4, 50].map(K.attente), [30_000, 120_000, 600_000, 600_000, 600_000]);
+  assert.equal(K.attente(0), 30_000);
+});

@@ -2407,7 +2407,8 @@
     }
 
     // Feature flags (IDEA10, ADS17): switch an ad network, format, placement or a progressive roll-out on or off without a release.
-    // The server returns each flag resolved per player; nothing in the app consumes a flag until a feature asks for one.
+    // The keys the code reads, and what they open, are in js/admin-drapeaux.js (checked against the code by tests/drapeaux-admin.test.mjs):
+    // an absent key is shown too, since absent means closed.
     const FLAG_ERRORS = {
         KEY_INVALID: 'Clé invalide : 3 à 49 caractères, minuscules, chiffres, point, tiret ou souligné, en commençant par une lettre.',
         ROLLOUT_INVALID: 'Le pourcentage doit être compris entre 0 et 100.',
@@ -2419,7 +2420,7 @@
     };
 
     async function renderFlags() {
-        const head = sectionHead('Drapeaux de fonctionnalité', 'Active ou coupe une fonctionnalité sans nouvelle version. Un drapeau désactivé l’emporte sur la valeur par défaut de l’application ; un pourcentage inférieur à 100 ne concerne que des joueurs connectés, toujours les mêmes. Les clés sont publiques : n’y mets rien de sensible. Chaque changement est consigné.', [
+        const head = sectionHead('Drapeaux de fonctionnalité', 'Active ou coupe une fonctionnalité sans nouvelle version. Un drapeau absent est fermé. Un pourcentage inférieur à 100 ne concerne que des joueurs connectés, toujours les mêmes. Les clés sont publiques : n’y mets rien de sensible. Chaque changement est consigné.', [
             buttonMarkup('Actualiser', 'ri-refresh-line', 'secondary', 'data-refresh-current')
         ]);
         const { data, error } = await state.client.rpc('titan_admin_feature_flags_v1');
@@ -2432,16 +2433,24 @@
             return;
         }
         const flags = Array.isArray(data && data.flags) ? data.flags.filter((flag) => flag && typeof flag === 'object') : [];
-        const row = (flag) => `
-            <tr data-flag-row data-flag-key="${escapeHtml(flag.key)}" data-flag-updated="${escapeHtml(flag.updatedAt || '')}">
-                <td><code>${escapeHtml(flag.key)}</code><br><small>${escapeHtml(flag.description || '')}</small></td>
-                <td><label><input type="checkbox" name="enabled"${flag.enabled ? ' checked' : ''} aria-label="Activé : ${escapeHtml(flag.key)}"> Activé</label></td>
-                <td><input class="admin-input" name="rollout" type="number" min="0" max="100" step="1" value="${escapeHtml(flag.rollout)}" aria-label="Pourcentage de joueurs : ${escapeHtml(flag.key)}"> %</td>
-                <td>${buttonMarkup('Enregistrer', 'ri-save-line', 'primary', `data-flag-save aria-label="Enregistrer le drapeau ${escapeHtml(flag.key)}"`)}</td>
+        const { lus, autres } = window.TitanAdminDrapeaux.inventaire(flags);
+        const lieux = { site: 'Site', application: 'Application', serveur: 'Serveur' };
+        const compte = (code) => lus.filter((item) => item.etat.code === code).length;
+        const etatBadge = (etat) => `<span class="status-badge${{ ouverte: ' badge-success', fermee: ' badge-warning' }[etat.code] || ''}" data-flag-etat="${etat.code}">${escapeHtml(etat.texte)}</span>`;
+        // An absent flag is created from its own row; the base keeps the description of the list.
+        const row = ({ cle, texte, ou, lu, drapeau, etat }) => `
+            <tr data-flag-row data-flag-key="${escapeHtml(cle)}"${drapeau ? ` data-flag-updated="${escapeHtml(drapeau.updatedAt || '')}"` : ` data-flag-absent data-flag-description="${escapeHtml(texte)}"`}>
+                <td><code>${escapeHtml(cle)}</code><br><small>${escapeHtml(texte || (drapeau && drapeau.description) || '')}</small><br>
+                    <small data-flag-lieux>${lu ? `Lu par : ${escapeHtml(ou.map((lieu) => lieux[lieu]).join(', '))}` : 'Le code ne lit pas cette clé.'}</small></td>
+                <td>${etatBadge(etat)}<br><label><input type="checkbox" name="enabled"${drapeau && drapeau.enabled ? ' checked' : ''} aria-label="Activé : ${escapeHtml(cle)}"> Activé</label></td>
+                <td><input class="admin-input" name="rollout" type="number" min="0" max="100" step="1" value="${escapeHtml(drapeau ? drapeau.rollout : 100)}" aria-label="Pourcentage de joueurs : ${escapeHtml(cle)}"> %</td>
+                <td>${drapeau
+                    ? buttonMarkup('Enregistrer', 'ri-save-line', 'primary', `data-flag-save aria-label="Enregistrer le drapeau ${escapeHtml(cle)}"`)
+                    : buttonMarkup('Créer', 'ri-add-line', 'secondary', `data-flag-save aria-label="Créer le drapeau ${escapeHtml(cle)}"`)}</td>
             </tr>`;
         const create = `
             <tr data-flag-row data-flag-new>
-                <td><input class="admin-input" name="key" type="text" autocomplete="off" spellcheck="false" placeholder="ads.web" aria-label="Clé du nouveau drapeau"><br>
+                <td><input class="admin-input" name="key" type="text" autocomplete="off" spellcheck="false" placeholder="screens.nom" aria-label="Clé du nouveau drapeau"><br>
                     <input class="admin-input" name="description" type="text" maxlength="200" placeholder="Description (facultatif)" aria-label="Description du nouveau drapeau"></td>
                 <td><label><input type="checkbox" name="enabled" aria-label="Activé : nouveau drapeau"> Activé</label></td>
                 <td><input class="admin-input" name="rollout" type="number" min="0" max="100" step="1" value="100" aria-label="Pourcentage de joueurs : nouveau drapeau"> %</td>
@@ -2449,22 +2458,24 @@
             </tr>`;
         $('#admin-view').innerHTML = `
             ${head}
+            <p data-flag-compte>${lus.length} clés lues par le code. Ouvertes : ${compte('ouverte')}. Fermées : ${compte('fermee')}. Absentes : ${compte('absente')}.</p>
             ${tableShell(`<table class="admin-table" data-flag-table aria-label="Drapeaux de fonctionnalité">
                 <thead><tr><th>Drapeau</th><th>État</th><th>Joueurs concernés</th><th>Action</th></tr></thead>
-                <tbody>${flags.map(row).join('')}${create}</tbody></table>`)}
-            ${flags.length ? '' : '<p><small>Aucun drapeau pour l’instant : l’application garde ses valeurs par défaut.</small></p>'}
+                <tbody>${lus.concat(autres).map(row).join('')}${create}</tbody></table>`)}
+            ${flags.length ? '' : '<p><small>Aucun drapeau pour l’instant : toutes ces fonctions sont fermées.</small></p>'}
         `;
     }
 
     async function saveFlag(row) {
         if (!row) return;
-        const isNew = row.hasAttribute('data-flag-new');
-        const key = isNew ? String((row.querySelector('[name=key]') || {}).value || '').trim() : row.dataset.flagKey;
+        const typed = row.hasAttribute('data-flag-new');
+        const isNew = typed || row.hasAttribute('data-flag-absent');
+        const key = typed ? String((row.querySelector('[name=key]') || {}).value || '').trim() : row.dataset.flagKey;
         const rolloutText = String((row.querySelector('[name=rollout]') || {}).value || '').trim();
         const rollout = Number(rolloutText);
         if (!key) { notify('Clé requise', FLAG_ERRORS.KEY_INVALID, 'warning'); return; }
         if (rolloutText === '' || !Number.isInteger(rollout) || rollout < 0 || rollout > 100) { notify('Pourcentage invalide', FLAG_ERRORS.ROLLOUT_INVALID, 'warning'); return; }
-        const description = isNew ? String((row.querySelector('[name=description]') || {}).value || '').trim() : null;
+        const description = typed ? String((row.querySelector('[name=description]') || {}).value || '').trim() : (isNew ? row.dataset.flagDescription : null);
         const { error } = await state.client.rpc('titan_admin_feature_flag_set_v1', {
             p_key: key,
             p_enabled: Boolean(row.querySelector('[name=enabled]').checked),

@@ -218,10 +218,30 @@
       ]
     },
     {
+      "name": "v2-16",
+      "applied": null,
+      "title": "Trace version 2 : cardio, puissance, cadence, tours et pauses (mission N3)",
+      "requires": "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
+      "out": "supabase/release-v2-16",
+      "versions": [
+        "20270103010100"
+      ]
+    },
+    {
+      "name": "v2-18",
+      "applied": null,
+      "title": "Le résumé horaire surveille les achats (mission F1)",
+      "requires": "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-18",
+      "versions": [
+        "20270105120100"
+      ]
+    },
+    {
       "name": "v2-19",
       "applied": null,
       "title": "Dernière séance de chaque suivi, pour le tableau du coach (mission F3)",
-      "requires": "v2-15. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
+      "requires": "v2-18. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
       "out": "supabase/release-v2-19",
       "versions": [
         "20270105130100"
@@ -1308,6 +1328,52 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N2: the structure of a session (planned and done, parts, rest) is checked when it is recorded; the sessions without one cost nothing. Session templates (5, or 20 with TITAN+) and one's own exercises (100) in two private tables, in the export and erased with the account. No existing row is read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "N3",
+      "bundle": "v2-16",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270103010100_trace_v2.sql",
+        "version": "20270103010100",
+        "package": "supabase/release-v2-16",
+        "present": true,
+        "sha256": "f5483f2913196ff6e5eb82aec5c5ff4b581537da2a5e3ae2761c4156fe78f46f"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F1",
+      "bundle": "v2-18",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105120100_health_purchases.sql",
+        "version": "20270105120100",
+        "package": "supabase/release-v2-18",
+        "present": true,
+        "sha256": "92ea211bb127b30c33d8390e6da8c2ae35fe1ab36c05cfbe1bd063082cefb309"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read.",
       "edit": null
     },
     {

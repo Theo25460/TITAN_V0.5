@@ -1,6 +1,6 @@
 # Drapeaux de fonctionnalité côté serveur (IDEA10, ADS17)
 
-Objet : déployer progressivement le RPG, les publicités et de nouveaux écrans, et couper vite une régie, un format ou un emplacement **sans nouvelle version**. État au 20/10/2026 : infrastructure livrée dans le code, **aucune fonctionnalité ne consomme encore un drapeau** et la migration 27 n'est pas appliquée.
+Objet : déployer progressivement le RPG, les publicités et de nouveaux écrans, et couper vite une régie, un format ou un emplacement **sans nouvelle version**. **La liste des clés lues par le code est dans `js/admin-drapeaux.js`** ; la page « Drapeaux » de l'administration la montre avec l'état de chaque clé, et `tests/drapeaux-admin.test.mjs` la compare au code. Les tableaux ci-dessous expliquent ces écrans ; leurs dates et leurs « à créer » sont ceux de leur version.
 
 ## Fonctionnement
 
@@ -41,6 +41,7 @@ Aucun drapeau n'est créé par une migration, donc rien n'apparaît tant que le 
 | `screens.clubs` | espaces de clubs, signalements et trophées | 52, 53, 54 | V11-71, V11-73, V11-74 |
 | `screens.coachtools` | messagerie par suivi, check-in hebdomadaire partagé au choix du sportif, modèles de séances du coach | 57 | V11-81 |
 | `screens.routes` | « Mes parcours » du Journal et carte du parcours dans le détail d'une séance (traces GPS enregistrées avec l'application Android ; privées) | 59 | V11-83 |
+| `screens.traces` | N3 : « Garder le tracé » d'un fichier de montre, et les pauses d'une sortie GPS. Sur le site, demande aussi `screens.routes` ou `screens.gps`. Fermé ou absent : rien ne change | 20270103010100 | N3 |
 | `screens.gps` | V1.7.7, Web : « Sortie GPS » dans le navigateur (enregistrement au premier plan), bibliothèque de parcours v2 (import GPX, nom, origine, résumé, « Suivre ce parcours », retour par le même chemin), planification d’un itinéraire ou d’une boucle, points personnels et points utiles. Éteint ou absent : la bibliothèque reste celle de `screens.routes` ; un enregistrement non terminé reste accessible. **Le drapeau n’est pas un contrôle de sécurité** : le serveur applique lui-même la propriété, les plafonds et les quotas. La planification demande en plus `ROUTING_PROVIDER` et `ROUTING_API_KEY`, les points utiles `POI_OVERPASS_URL` (variables Netlify) ; sans elles l’écran dit que le service n’est pas configuré | 20261130102100 (paquet v25 ; sans elle, les clients retombent sur les fonctions v1 et gardent les points sur l’appareil) | V1.7.7 |
 | `auth.google` | bouton « Continuer avec Google » (web ; Android par `EXPO_PUBLIC_TITAN_GOOGLE`) | — (fournisseur Google à activer côté Supabase par Théo) | V11-77 |
 | `screens.factions` | trois factions | 54 | V11-74 |

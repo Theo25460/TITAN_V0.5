@@ -1,6 +1,7 @@
 // IDEA10 / ADS17: the flags page of the admin control center, driven in Chromium with a recording client (nothing real is reached).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { chromium } from "playwright";
@@ -129,5 +130,46 @@ test("flags page: a save from a stale list is refused, explained, and the list i
   await row.locator("[data-flag-save]").click();
   await page.getByText(/modifié entre-temps/).first().waitFor();
   await page.waitForFunction((n) => window.__flags.calls.filter((c) => c.name === "titan_admin_feature_flags_v1").length > n, before);
+  await context.close();
+});
+
+test("flags page: every key the code reads is listed with its state; an absent one is created from its row", async () => {
+  const { page, context, errors } = await open();
+  await page.locator("[data-flag-table]").waitFor();
+  const { DRAPEAUX } = createRequire(import.meta.url)("../../js/admin-drapeaux.js");
+  assert.deepEqual(await page.locator("[data-flag-key][data-flag-absent]").evaluateAll((rows) => rows.map((r) => r.dataset.flagKey)), DRAPEAUX.map((d) => d.cle), "nothing the code reads is in this base");
+  assert.match(await page.locator("[data-flag-compte]").innerText(), new RegExp(`^${DRAPEAUX.length} clés lues par le code\\. Ouvertes : 0\\. Fermées : 0\\. Absentes : ${DRAPEAUX.length}\\.$`));
+  const etat = (key) => page.locator(`[data-flag-key="${key}"] [data-flag-etat]`).innerText();
+  assert.match(await etat("screens.gps"), /^Absente$/i);
+  assert.match(await etat("ads.web"), /^Ouverte$/i);
+  assert.match(await etat("rpg.rollout"), /^Ouverte pour 30 %$/i);
+  assert.match(await page.locator('[data-flag-key="rpg.rollout"] [data-flag-lieux]').innerText(), /ne lit pas cette clé/);
+  assert.match(await page.locator('[data-flag-key="screens.live"] [data-flag-lieux]').innerText(), /Site, Application, Serveur/);
+  const row = page.locator('[data-flag-key="screens.gps"]');
+  assert.equal(await row.locator("[name=enabled]").isChecked(), false, "nothing is ready to open by itself");
+  await row.locator("[data-flag-save]").click();
+  await page.locator('[data-flag-key="screens.gps"] [data-flag-etat="fermee"]').waitFor();
+  assert.deepEqual(await calls(page, "titan_admin_feature_flag_set_v1"), [{ p_key: "screens.gps", p_enabled: false, p_rollout: 100, p_description: DRAPEAUX.find((d) => d.cle === "screens.gps").texte, p_expected_updated_at: null, p_create: true }]);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("flags page: showing, refreshing or ticking writes nothing; only the button of the row does", async () => {
+  const { page, context, errors } = await open();
+  const row = page.locator('[data-flag-key="screens.gps"]'), sent = () => calls(page, "titan_admin_feature_flag_set_v1");
+  await row.waitFor();
+  assert.equal(await page.locator("[data-flag-absent] [name=enabled]:checked").count(), 0, "every absent key starts unticked");
+  const before = (await calls(page, "titan_admin_feature_flags_v1")).length;
+  await page.locator("[data-refresh-current]").first().click();
+  await page.waitForFunction((n) => window.__flags.calls.filter((c) => c.name === "titan_admin_feature_flags_v1").length > n, before);
+  await row.locator("[name=enabled]").check();
+  await row.locator("[name=rollout]").fill("10");
+  await row.locator("[name=rollout]").press("Enter");
+  assert.deepEqual(await sent(), [], "reading, ticking and Enter send nothing");
+  assert.deepEqual(await page.evaluate(() => window.__flags.db.flags.map((f) => f.key)), ["ads.web", "rpg.rollout"], "the base is untouched");
+  await row.locator("[data-flag-save]").click();
+  await page.locator('[data-flag-key="screens.gps"] [data-flag-etat="ouverte"]').waitFor();
+  assert.deepEqual((await sent()).map((c) => [c.p_key, c.p_enabled, c.p_rollout, c.p_create]), [["screens.gps", true, 10, true]], "one click, one flag");
+  assert.deepEqual(errors, []);
   await context.close();
 });

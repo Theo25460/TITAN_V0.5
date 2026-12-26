@@ -28,3 +28,7 @@ android/local.properties
 
 # Browser tool traces
 .playwright-mcp/
+
+# Fond de carte produit sur place (docs/CARTE.md)
+.carte/
+__pycache__/

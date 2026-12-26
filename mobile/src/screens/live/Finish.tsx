@@ -14,6 +14,7 @@ import { LiveEngine, type LiveState } from "../../core/live";
 import { buildSession, type SessionDraft } from "../../core/session";
 import { storedUnitLabel } from "../../core/sportMetrics";
 import { routeLink, routeSave } from "../../data/api";
+import { tracesOpen } from "../../data/traces";
 import { saveDraft } from "../../data/drafts";
 import { useLogs, useRecordSession } from "../../data/hooks";
 import { formatDate, t } from "../../i18n";
@@ -98,7 +99,7 @@ export function FinishScreen({ navigation, owner, of, sport, live, state, outing
     const a = done ? recorder.analysis(done) : null;
     if (done && a && measured(a)) {
       const from = a.firstFixAt ?? done.startedAt;
-      const pending = buildPending({ track: done.track, sport: done.sport, startedAt: from, distanceKm: a.distanceKm, activeSeconds: a.effortS, ascent: a.ascentM, id: `gps-${done.startedAt.toString(36)}`, summary: GpsEngine.digest(a) });
+      const pending = buildPending({ track: done.track, sport: done.sport, startedAt: from, distanceKm: a.distanceKm, activeSeconds: a.effortS, ascent: a.ascentM, id: `gps-${done.startedAt.toString(36)}`, summary: GpsEngine.digest(a), ...(tracesOpen() ? { stretches: done.stretches } : {}) });
       if (pending) {
         await queueRoute(owner, pending);
         draft.gpsRouteId = pending.clientRouteId;

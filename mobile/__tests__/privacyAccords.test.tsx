@@ -4,7 +4,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const mockUpdateUser = jest.fn(), mockErase = jest.fn();
-jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { updateUser: async ({ data }: { data: unknown }) => { mockUpdateUser(data); return { data: { user: { user_metadata: data } }, error: null }; } } } }));
+const mockRpc = jest.fn();
+jest.mock("../src/lib/supabase", () => ({ supabase: { rpc: (name: string, p: unknown) => ({ setHeader: async () => mockRpc(name, p) ?? { data: null, error: { code: "PGRST202", message: "Could not find the function" } } }), auth: { getSession: async () => ({ data: { session: { user: { id: "owner-a" }, access_token: "t" } } }), updateUser: async ({ data }: { data: unknown }) => { mockUpdateUser(data); return { data: { user: { user_metadata: data } }, error: null }; } } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a" }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));
 jest.mock("../src/data/coachMemory", () => ({ useCoachMemory: () => null }));
@@ -67,4 +68,18 @@ test("the agreement on health data is given, shown with its date and taken back;
   expect(mockErase.mock.calls.map(([x]) => [x.log.id, x.patch])).toEqual([["l1", { extras: { avg_hr: null } }], ["l4", { extras: { pain_after: null } }]]);
   expect(row().props.accessibilityState).toMatchObject({ checked: false });
   expect(screen.getByText(/Refusé le /)).toBeTruthy();
+});
+
+test("N3: taking the agreement back also counts the traces that hold a heart rate, and erases it from them", async () => {
+  healthAgreed("owner-a");
+  require("../src/data/api")._resetRpcMissing(); // the test above met a server without the function // eslint-disable-line @typescript-eslint/no-require-imports
+  mockRpc.mockImplementation(() => ({ data: { count: 3 }, error: null }));
+  show();
+  await press(screen.getByTestId("privacy-health"));
+  expect(await screen.findByText("2 séances portent une fréquence cardiaque ou une gêne. Le reste de la séance ne change pas. 3 tracés portent aussi ta fréquence cardiaque.")).toBeTruthy();
+  expect(mockRpc).toHaveBeenLastCalledWith("titan_routes_health_v1", { p_erase: false });
+  await press(screen.getByText("Effacer ces valeurs"));
+  expect(mockErase).toHaveBeenCalledTimes(2);
+  expect(mockRpc).toHaveBeenLastCalledWith("titan_routes_health_v1", { p_erase: true });
+  mockRpc.mockReset();
 });

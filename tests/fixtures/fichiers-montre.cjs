@@ -8,6 +8,7 @@ const MESSAGES = {
   file: [0, { type: [0, "enum"], manufacturer: [1, "u16"], created: [4, "date"] }],
   session: [18, { time: [253, "date"], start: [2, "date"], sport: [5, "enum"], sub: [6, "enum"], elapsed: [7, "u32", 1000], timer: [8, "u32", 1000], distance: [9, "u32", 100], hr: [16, "u8"], hrMax: [17, "u8"], cadence: [18, "u8"], power: [20, "u16"], powerMax: [21, "u16"], ascent: [22, "u16"], descent: [23, "u16"], powerNormalized: [34, "u16"], stroke: [43, "enum"], pool: [44, "u16", 100], lengths: [47, "u16"] }],
   record: [20, { time: [253, "date"], lat: [0, "s32", 2 ** 31 / 180], lon: [1, "s32", 2 ** 31 / 180], altitude: [2, "u16", 5, 500], hr: [3, "u8"], cadence: [4, "u8"], distance: [5, "u32", 100], power: [7, "u16"] }],
+  lap: [19, { time: [253, "date"], start: [2, "date"], elapsed: [7, "u32", 1000], timer: [8, "u32", 1000], distance: [9, "u32", 100], trigger: [24, "enum"] }],
   event: [21, { time: [253, "date"], event: [0, "enum"], kind: [1, "enum"] }],
   length: [101, { time: [253, "date"], start: [2, "date"], elapsed: [3, "u32", 1000], timer: [4, "u32", 1000], strokes: [5, "u16"], stroke: [7, "enum"], kind: [12, "enum"] }],
   set: [225, { time: [254, "date"], duration: [0, "u32", 1000], reps: [3, "u16"], weight: [4, "u16", 16], kind: [5, "u8"], start: [6, "date"], category: [7, "u16"], exercise: [8, "u16"] }],

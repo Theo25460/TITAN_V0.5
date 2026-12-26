@@ -135,13 +135,18 @@ test('release gate: passes a clean checkout and fails closed on anything it cann
   assert.equal(gate(opaque).status, 1); assert.match(gate(opaque).stderr, /not scanned: data\/blob\.dat/);
   const image = sandbox({ ...base, 'image/p.png': 'a\0b' });
   assert.equal(gate(image).status, 0, 'known image formats are not text');
+  // N3: the three small map files of the tests are a known binary format; a map anywhere else has no place in the repository.
+  const map = sandbox({ ...base, 'tests/fixtures/carte/fond.pmtiles': 'PMTiles\0' });
+  assert.equal(gate(map).status, 0, gate(map).stderr);
+  const stray = sandbox({ ...base, 'image/fond.pmtiles': 'PMTiles\0' });
+  assert.equal(gate(stray).status, 1); assert.match(gate(stray).stderr, /not scanned: image\/fond\.pmtiles/);
   const adsOff = sandbox({ ...base, 'index.html': '<ins data-ad-client="ca-pub-1234567890123456"></ins>' });
   assert.equal(gate(adsOff).status, 1);
   const adsOn = sandbox({ ...base, 'js/config.js': 'window.x = { adsEnabled: true };', 'index.html': '<ins data-ad-client="ca-pub-1234567890123456"></ins>' });
   assert.equal(gate(adsOn).status, 0, 'real publisher ids are allowed once ads are enabled');
   const testAd = sandbox({ ...base, 'js/config.js': 'window.x = { adsEnabled: true, unit: "ca-app-pub-3940256099942544/6300978111" };' });
   assert.equal(gate(testAd).status, 1, 'Google test units are never allowed');
-  for (const dir of [clean, leak, noGit, shell, opaque, image, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
+  for (const dir of [clean, leak, noGit, shell, opaque, image, map, stray, adsOff, adsOn, testAd]) rmSync(dir, { recursive: true, force: true });
 });
 
 

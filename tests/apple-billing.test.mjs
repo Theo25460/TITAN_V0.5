@@ -412,9 +412,16 @@ test('the hourly job re-reads due subscriptions and kept notifications, and clos
         assert.equal(appleReads(calls)[0].host, 'api.storekit-sandbox.itunes.apple.com', 'a sandbox subscription is read from the sandbox');
     }, { appleStatus: 404, dueEntitlements: [{ user_id: USER, external_id: ORIGINAL, is_test: true }] });
     await run(async calls => {
-        assert.deepEqual(await (await reconcile(new Request('https://titan.example.test/'))).json(), { checked: 1, updated: 0, failed: 1 });
+        const response = await reconcile(new Request('https://titan.example.test/'));
+        assert.equal(response.status, 503, 'F1: a subscription that could not be read is not a success');
+        assert.deepEqual(await response.json(), { checked: 1, updated: 0, failed: 1 });
         assert.equal(writes(calls).length, 0, 'Apple unavailable: nothing changes, the next hour tries again');
     }, { appleStatus: 503, dueEntitlements: [{ user_id: USER, external_id: ORIGINAL, is_test: false }] });
+    await run(async () => {
+        const response = await reconcile(new Request('https://titan.example.test/'));
+        assert.equal(response.status, 503, 'F1: a kept purchase still waits');
+        assert.deepEqual(await response.json(), { checked: 0, updated: 0, failed: 0, notifications: 1, notificationsFailed: 1 });
+    }, { appleStatus: 503, owner: USER, dueNotifications: [{ notification_uuid: '0f8fad5b-d9cb-469f-a165-70867728950e', original_transaction_id: ORIGINAL, notification_type: 'DID_RENEW', subtype: null, environment: 'Production', attempts: 1 }] });
 });
 
 // ---- E4.2 (RO-E42-02): a 404 from Apple is "unknown subscription" only when Apple says so ----
