@@ -322,7 +322,8 @@ window.flushPendingTrainingLogs = function(options = {}) {
             sent += pass.sent;
             remaining = items.filter(item => item.ownerId === ownerId).length - pass.sent;
             // N2: the network came back while this pass was failing: nothing else would send the queue before the next visit.
-            if (pass.blocked && !job.reconnected) break;
+            // « Envoyer » pressed while this pass was failing: that press gets its own pass, once.
+            if (pass.blocked && !job.reconnected && !job.retry) break;
         } while ((job.rescan || job.reconnected) && current());
         if (!current()) return { sent, remaining };
         window.saveState?.();
