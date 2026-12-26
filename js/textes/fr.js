@@ -49,6 +49,7 @@
       confirmee: "Ton adresse est confirmée. Connecte-toi.",
       confirmeeApp: "Ton adresse est confirmée. Retourne dans l’application, ou connecte-toi ici.",
       confirmeeSimple: "Ton adresse est confirmée.",
+      invitationAttend: "Ton invitation t’attend.",
       confirmerTitre: "Confirme ton adresse e-mail",
       confirmer: "Confirmer mon adresse",
       confirmerApp: "Compte créé dans l’application ? Retournes-y ensuite.",

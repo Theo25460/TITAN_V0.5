@@ -38,6 +38,13 @@
     }
   }
 
+  /** Où mène une connexion réussie : la page demandée, sinon l'invitation gardée à l'inscription (js/app/invitation.js), qui a alors servi. */
+  function apresConnexion(fallback) {
+    const invitation = window.TitanSuite?.invitation() || "", vers = nextUrl(invitation || fallback);
+    if (invitation && vers === invitation) window.TitanSuite.retirer();
+    return vers;
+  }
+
   const UNAVAILABLE = "Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.";
   const MESSAGES = [
     [/invalid login|invalid credentials/i, "E-mail ou mot de passe incorrect."],
@@ -267,7 +274,7 @@
       if (mode === "signin") {
         const { error } = await c.auth.signInWithPassword({ email, password });
         if (error) throw error;
-        location.href = nextUrl();
+        location.href = apresConnexion("/aujourdhui");
         return;
       }
       // La case facultative « statistiques d'usage » a quitté l'inscription : sans elle, l'envoi reste celui d'une case laissée vide, un
@@ -288,11 +295,7 @@
         return;
       }
       // Le lien de l'e-mail ouvre /onboarding, sans la page demandée : elle attend ici, dans ce navigateur (js/app/onboarding.js la reprend).
-      try {
-        const suite = nextUrl("");
-        if (suite) localStorage.setItem("titan_signup_next_v1", JSON.stringify({ next: suite, at: Date.now() }));
-        else localStorage.removeItem("titan_signup_next_v1");
-      } catch { /* sans mémoire, le premier écran s'ouvre comme avant */ }
+      window.TitanSuite?.garder(nextUrl(""));
       sent(email, "signup");
       if (!consentSaved) message(REFUS_NON_ECRIT);
     } catch (error) {
@@ -463,7 +466,7 @@
     try {
       const session = (await (await ready())?.auth.getSession())?.data?.session;
       if (session?.user && !refused && new URLSearchParams(location.search).get("via") === "google") {
-        location.replace(nextUrl("/onboarding"));
+        location.replace(apresConnexion("/onboarding"));
         return;
       }
       if (session?.user) {

@@ -39,9 +39,8 @@
   // Un lien valable sur tout appareil (« token_hash ») : { token, type }. Il n'est envoyé au serveur qu'au toucher, car des messageries
   // ouvrent les liens avant leur lecteur (même règle que js/app/update-password.js).
   let jeton = null, verifie = false;
-  // La page demandée avant l'inscription (js/app/auth.js la pose) : retrouvée une fois, dans ce navigateur, pendant une semaine.
-  const SUITE = "titan_signup_next_v1", SUITE_MS = 7 * 86400000;
-  let suitePrise = null;
+  // La page demandée avant l'inscription (js/app/invitation.js la garde) : retrouvée une fois, dans ce navigateur, pendant une semaine.
+  let suitePrise = "";
   // M1: discovery sessions this device kept before the account existed (js/app/data.js guestCandidates): a new account is told
   // where to add them (the QG's explicit button), since a confirmation e-mail brings it here and not back to the QG.
   let guestWaiting = 0;
@@ -130,14 +129,11 @@
 
   /** La page demandée avant l'inscription, une seule fois ; toujours sur ce site. */
   function suiteDemandee() {
-    if (suitePrise) return suitePrise;
-    try {
-      const v = JSON.parse(localStorage.getItem(SUITE) || "null");
-      localStorage.removeItem(SUITE);
-      const u = v && Date.now() - Number(v.at) < SUITE_MS ? new URL(String(v.next), location.origin) : null;
-      return suitePrise = u && u.origin === location.origin && !u.pathname.startsWith("//") && !/^\/(login|onboarding)\b/.test(u.pathname) ? u.pathname + u.search + u.hash : null;
-    } catch { return null; }
+    if (!suitePrise) { suitePrise = window.TitanSuite?.lire() || ""; window.TitanSuite?.retirer(); }
+    return suitePrise;
   }
+  /** L'invitation qui attend une personne pas encore connectée ici : adresse confirmée sur un autre appareil, lien expiré, page rouverte. */
+  const invitation = () => (guest() && mode !== "confirmer" && window.TitanSuite?.invitation()) || "";
 
   /** « Confirmer mon adresse » : la seule action qui consomme le lien. */
   async function confirmer(bouton) {
@@ -225,15 +221,19 @@
     const porte = document.querySelector("[data-connexion]");
     if (!porte) return;
     const wanted = intentSport();
-    porte.hidden = !guest() || confirmee || mode === "confirmer";
+    porte.hidden = !guest() || confirmee || mode === "confirmer" || Boolean(invitation());
     porte.setAttribute("href", `/login${wanted ? `?next=${encodeURIComponent(intentHref(wanted))}` : ""}`);
   }
 
   function render() {
     if (!root) return;
-    const notice = confirmee && !guest() ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t("confirmeeSimple"))}</p></div>`
-      : confirmee ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t(depuisLApp ? "confirmeeApp" : "confirmee"))}</p>${UI.bouton({ libelle: t("connexion"), href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` })}</div>`
-      : linkNotice ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>` : "";
+    const attend = invitation(), dit = attend ? t("invitationAttend") : "";
+    const avis = (role, phrases, href) => `<div class="auth-note ob-link-notice" role="${role}">${phrases.filter(Boolean).map((p) => `<p>${ecrire(p)}</p>`).join("")}${href ? UI.bouton({ libelle: t("connexion"), href }) : ""}</div>`;
+    const connexion = `/login?next=${encodeURIComponent(attend || location.pathname + location.search)}`;
+    const notice = confirmee && !guest() ? avis("status", [t("confirmeeSimple")])
+      : confirmee ? avis("status", [t(depuisLApp ? "confirmeeApp" : "confirmee"), dit], connexion)
+      : linkNotice && !attend ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>`
+      : attend ? avis(linkNotice ? "alert" : "status", [linkNotice, dit], connexion) : "";
     root.innerHTML = `${notice}<div class="ob-${mode}">${mode === "confirmer" ? confirmerView() : mode === "cap" ? capView() : startView()}</div>`;
     tete();
   }
