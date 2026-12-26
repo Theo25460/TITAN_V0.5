@@ -10,7 +10,9 @@
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
   const rempli = (v) => v !== undefined && v !== null && v !== "";
   const accents = (mot) => root.TITAN_TEXTES.accents[mot] || String(mot);
-  const idOf = (l) => String(l?.client_event_id || l?.details?.client_event_id || l?.id || "");
+  const idOf = (l) => String(l?.client_event_id || l?.details?.client_event_id || l?.partieDe || l?.id || "");
+  /** Le nom de la séance : son sport, ou ceux d'une séance combinée (N2). */
+  const nommer = (log) => root.TitanNouvelle?.titre(log) ?? SP().label(log.sport);
   const adresse = (id) => `/journal?session=${encodeURIComponent(id)}`;
 
   /* ---------- Une rangée ---------- */
@@ -40,7 +42,7 @@
   function rangee(log, { now = new Date(), record = false, alerte = "", sources = "", actif = false, dite = "" } = {}) {
     const m = mesure(log), [, valeur, unite] = couper(m.valeur), id = idOf(log);
     return UI.rangee({
-      visuel: UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) }), titre: SP().label(log.sport), signe: record ? { icone: "trophy", dit: T("record") } : null,
+      visuel: UI.sport({ icone: SP().iconOf(log.sport), famille: SP().familyOf(log.sport) }), titre: nommer(log), signe: record ? { icone: "trophy", dit: T("record") } : null,
       detail: [dite || jour(root.TitanTraining.at(log), now), m.duree, sources].filter(Boolean).join(", "), alerte, valeur, unite, complement: m.sous, href: adresse(id), chevron: false, attrs: { "data-open": id, "aria-current": actif ? "true" : null },
     });
   }
@@ -159,17 +161,33 @@
   }
 
   /* ---------- Les séries ---------- */
+  const horlogeRepos = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`, MO = (cle, v) => texte(`modeles.${cle}`, v);
+  const N = () => root.TitanNouvelle;
+  /** Une séance structurée : ce qui était prévu à côté de ce qui a été fait, sport par sport. Les autres se lisent comme avant. */
   function series(log) {
-    return (log.details?.exercises || []).map((e) => {
+    const St = root.TitanStructure, s = log.details?.structure && St ? St.lire(log) : null;
+    if (!s) return (log.details?.exercises || []).map((e) => tableau(e)).join("");
+    const seule = s.parts.length === 1;
+    return s.parts.map((p) => {
+      const plan = N().direMesures(p.plan), fait = seule ? "" : N().direMesures(p.done), nom = p.sport === St.TRANSITION ? MO("transition") : SP().label(p.sport);
+      const blocs = (p.blocks || []).map((b) => (b.kind === "effort"
+        ? `<section class="pg-bloc"><header class="pg-exercice"><h3 class="t-ligne">${ecrire(N().direEffort(b))}</h3><p class="t-secondaire">${ecrire(b.sets.every((x) => x.done) ? MO("commePrevu") : MO("nonFait"))}</p></header>${b.rest ? `<p class="t-secondaire">${ecrire(MO("reposDe", { v: horlogeRepos(b.rest) }))}</p>` : ""}</section>`
+        : tableau({ name: b.name, variant: b.variant, remplace: b.swap, setRows: b.sets.map((x) => ({ weight: x.done?.kg, reps: x.done?.reps, seconds: x.done?.s, rir: x.done?.rir, prevu: x.plan, fait: Boolean(x.done) })), volume: b.sets.reduce((n, x) => n + (x.done?.kg || 0) * (x.done?.reps || 0), 0) }))).join("");
+      const mesures = [fait, plan ? MO("ditPrevu", { v: plan }) : ""].filter(Boolean).map((v) => `<p class="t-secondaire">${ecrire(v)}</p>`).join("");
+      return seule ? `${mesures ? `<section class="pg-bloc" data-prevu>${mesures}</section>` : ""}${blocs}` : `<section class="pg-bloc" data-partie><h3 class="t-section">${ecrire(nom)}</h3>${mesures}</section>${blocs}`;
+    }).join("");
+  }
+  function tableau(e) {
       const lignes = e.setRows || [], colonnes = [
+        [MO("prevu"), (x) => N().direSerie(x.prevu)],
         [D("kilos"), (s) => (Number(s.weight) ? F().number(s.weight, 2) : "")], [D("repetitions"), (s) => (Number(s.reps) && !s.seconds ? F().number(s.reps) : "")],
         [D("temps"), (s) => (s.seconds ? `${s.seconds} s` : "")], [D("reserve"), (s) => (rempli(s.rir) ? String(s.rir) : "")],
       ].filter(([, de]) => lignes.some((s) => de(s)));
       const nom = [e.name, e.variant].filter(Boolean).join(", "), total = Number(e.volume) ? F().weight(e.volume) : !lignes.length && e.sets ? T("series", { n: e.sets }) : "";
       const table = lignes.length ? `<table class="pg-series" data-series><caption class="hors-ecran">${esc(nom)}</caption><thead><tr>${[D("serie"), ...colonnes.map(([c]) => c)].map((c) => `<th scope="col">${ecrire(c)}</th>`).join("")}</tr></thead><tbody>${lignes
         .map((s, k) => `<tr><th scope="row">${k + 1}</th>${colonnes.map(([, de]) => `<td class="n">${ecrire(de(s))}</td>`).join("")}</tr>`).join("")}</tbody></table>` : "";
-      return `<section class="pg-bloc"><header class="pg-exercice"><h3 class="t-ligne">${ecrire(nom)}</h3>${total ? `<p class="t-secondaire">${ecrire(total)}</p>` : ""}</header>${table}</section>`;
-    }).join("");
+      const manquent = lignes.filter((x) => x.prevu && !x.fait).length;
+      return `<section class="pg-bloc"><header class="pg-exercice"><h3 class="t-ligne">${ecrire(nom)}</h3>${total ? `<p class="t-secondaire">${ecrire(total)}</p>` : ""}</header>${e.remplace ? `<p class="t-secondaire">${ecrire(MO("alaplace", { nom: e.remplace }))}</p>` : ""}${table}${manquent ? `<p class="t-secondaire">${ecrire(MO("ditReste", { n: manquent }))}</p>` : ""}</section>`;
   }
 
   /* ---------- La page ---------- */
@@ -181,7 +199,7 @@
     const { grille, autres } = mesures(log), dit = phrase(log, logs, now), km = kilometres(log, points), famille = SP().familyOf(log.sport), ou = lieu(log), gagne = xp(log), note = log.details?.note;
     const carte = trace === "attend" ? '<div class="trace" data-trace="attend"></div>' : trace ? (parcours ? `<button type="button" class="trace" data-trace data-menu="parcours" aria-label="${esc(D("voirParcours"))}">${trace}</button>` : `<div class="trace" data-trace>${trace}</div>`) : "";
     return `${carte}<div class="pg-corps">
-      <header class="pg-titre">${carte ? "" : UI.sport({ icone: SP().iconOf(log.sport), famille, cadre: true })}<h2 class="t-titre" tabindex="-1">${ecrire(SP().label(log.sport))}</h2>
+      <header class="pg-titre">${carte ? "" : UI.sport({ icone: SP().iconOf(log.sport), famille, cadre: true })}<h2 class="t-titre" tabindex="-1">${ecrire(nommer(log))}</h2>
         <p class="t-secondaire">${ecrire(dateDite(log, now))}</p>${ou ? `<p class="t-secondaire">${ecrire(ou)}</p>` : ""}${log.archived_at ? `<p class="t-secondaire alerte">${ecrire(D("archivee"))}</p>` : ""}${gagne ? `<p class="t-secondaire" data-xp>${ecrire(gagne)}</p>` : ""}</header>
       <dl class="pg-grille">${grille.map((m) => `<div data-mesure><dd>${UI.chiffre({ valeur: m.valeur, unite: m.unite })}${m.dit ? `<span class="hors-ecran">, ${esc(m.dit)}</span>` : ""}</dd><dt class="t-secondaire">${ecrire(m.nom)}</dt></div>`).join("")}</dl>${origines.map((o) => `<p class="t-secondaire" data-origine>${ecrire(o)}</p>`).join("")}
       ${envoi}${verifier ? UI.rangee({ visuel: UI.icone("alert", "alerte"), titre: D("aVerifier"), action: true, attrs: { "data-verifier": true } }) : ""}
@@ -191,10 +209,10 @@
       ${relief(log)}${series(log)}
       ${autres.length ? section(T("autres"), autres.map(([nom, valeur, marque]) => UI.rangee({ titre: nom, complement: valeur, attrs: marque ? { [marque]: true } : {} })).join("")) : ""}
       ${note ? section(D("note"), `<p class="t-texte">${esc(note)}</p>`, " data-note") : ""}
-      ${UI.bouton({ libelle: D("refaire"), genre: "second", attrs: { "data-refaire": true } })}</div>`;
+      ${UI.bouton({ libelle: D("refaire"), genre: "second", attrs: { "data-refaire": true } })}${root.TitanNouvelle?.structuree?.() && root.TitanStructure ? UI.bouton({ libelle: MO("garder"), genre: "texte", attrs: { "data-garder-modele": true, "aria-haspopup": "dialog" } }) : ""}</div>`;
   }
 
-  const api = { idOf, adresse, jour, mesure, couper, rangee, mesures, lieu, phrase, xp, kilometres, dessinKm, relief, series, corps };
+  const api = { idOf, nommer, adresse, jour, mesure, couper, rangee, mesures, lieu, phrase, xp, kilometres, dessinKm, relief, series, corps };
   root.TitanFiche = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

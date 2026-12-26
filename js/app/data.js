@@ -390,6 +390,8 @@
     if (isGuest(id)) throw new Error("ACCOUNT_REQUIRED");
     const list = await guestCandidates();
     const done = importedIds();
+    // N2 : ses modèles et ses exercices suivent, sans jamais retenir ses séances.
+    try { if (window.TitanNouvelle?.structuree?.()) { await window.TitanNouvelle.outils(); window.TitanBibliotheque?.reprendre(localStorage.getItem("titan_guest_device_id_v1")); } } catch { /* ils restent sur cet appareil */ }
     if (list.length) await window.TitanAccordsCompte?.reprendre(id); // R7 : la réponse donnée pendant l'essai suit ses séances
     if (list.length) await window.TitanDepart?.avant(id); // D3 : le départ passe avant la reprise des séances
     let queued = 0; // B3: the toast tells what really joined the queue, never a session skipped for want of an event id

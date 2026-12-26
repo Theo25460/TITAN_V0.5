@@ -15,6 +15,12 @@
   const visuel = (id, cadre = false) => UI.sport({ icone: S().iconOf(id), famille: S().familyOf(id), cadre });
   const parDate = (logs) => (Array.isArray(logs) ? logs : []).filter((l) => l && connu(l.sport) && Number.isFinite(Date.parse(l.date))).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
+  /** « Vélo, Course à pied » : une séance combinée porte le nom de ses sports. Un triathlon garde le sien. */
+  function titre(l, nommer = (id) => S().label(id)) {
+    const parties = l?.details?.structure?.parts, sports = [...new Set((Array.isArray(parties) ? parties : []).map((p) => p?.sport).filter(connu))];
+    return sports.length > 1 && sports.includes(l.sport) ? sports.map(nommer).join(", ") : nommer(l.sport);
+  }
+
   /** « 8 km, 45 min », « 5 exercices », « 1 h 30 » : la séance passée en deux mesures au plus. */
   function resume(l) {
     const F = root.TitanFormat, m = root.TitanProgress.minutesOf(l), exercices = l.details?.exercises?.length;
@@ -26,16 +32,58 @@
 
   /** Trois au plus : les sports les plus fréquents des huit dernières semaines, chacun avec sa dernière séance, puis les routines ; une
       place leur est gardée. Après une longue pause, les dernières séances prennent la suite. Même règle : mobile/src/lib/repeat.ts. */
-  function aRefaire({ logs = [], routines = [], now = Date.now() } = {}) {
+  function aRefaire({ logs = [], routines = [], modeles = [], now = Date.now() } = {}) {
     const tries = parDate(logs), vus = new Map();
     const compter = (liste) => { for (const l of liste) { const v = vus.get(l.sport); if (v) v.n++; else vus.set(l.sport, { l, n: 1 }); } };
     compter(tries.filter((l) => now - Date.parse(l.date) <= SEMAINES * SEMAINE));
     if (!vus.size) { compter(tries); vus.forEach((v) => { v.n = 1; }); }
-    const siennes = (Array.isArray(routines) ? routines : []).filter((r) => r?.id && String(r.label || "").trim() && r.exercises?.length);
-    const seances = [...vus.values()].sort((a, b) => b.n - a.n).slice(0, siennes.length ? TUILES - 1 : TUILES)
-      .map(({ l }) => ({ sport: l.sport, nom: nomCourt(l.sport), detail: resume(l), log: cle(l), routine: "" }));
-    return [...seances, ...siennes.slice(0, TUILES - seances.length).map((r) => ({ sport: sportDesRoutines(), nom: String(r.label).trim(), detail: texte("nouvelle.exercices", { n: r.exercises.length }), log: "", routine: String(r.id) }))];
+    const siennes = modeles.length ? [] : (Array.isArray(routines) ? routines : []).filter((r) => r?.id && String(r.label || "").trim() && r.exercises?.length), modele = dernierModele(modeles, logs);
+    const seances = [...vus.values()].sort((a, b) => b.n - a.n).slice(0, siennes.length || modele ? TUILES - 1 : TUILES)
+      .map(({ l }) => ({ sport: l.sport, nom: titre(l, nomCourt), detail: resume(l), log: cle(l), routine: "" }));
+    return [...seances, ...(modele ? [{ sport: sportDuModele(modele), nom: modele.title, detail: direModele(modele.structure), log: "", routine: "", modele: modele.id }] : []), ...siennes.slice(0, TUILES - seances.length).map((r) => ({ sport: sportDesRoutines(), nom: String(r.label).trim(), detail: texte("nouvelle.exercices", { n: r.exercises.length }), log: "", routine: String(r.id) }))];
   }
+
+  /* ---------- Les modèles (N2) ----------
+     Derrière un drapeau fermé : sans lui, rien de ce qui suit ne se voit ni ne se charge. */
+  const vraies = (s) => (Array.isArray(s?.parts) ? s.parts : []).filter((p) => p?.sport !== "transition");
+  const sportDuModele = (m) => vraies(m.structure)[0]?.sport;
+  /** « 6 × 400 m », « 8 × 30 s » : un effort répété. */
+  function direEffort(b) {
+    const { m, s } = b?.sets?.[0]?.plan || b?.sets?.[0]?.done || {}, F = root.TitanFormat;
+    return `${b.sets.length} × ${m >= 1000 ? F.distance(m / 1000) : m ? `${m} m` : s % 60 === 0 ? `${s / 60} min` : s > 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s} s`}`;
+  }
+  /** « 8 km, 45 min » ; « 8 à 60 kg », « 45 s » : ce qui est prévu ou fait, sur une partie puis sur une série. */
+  const direMesures = (v) => { const F = root.TitanFormat; return [v?.km ? F.distance(v.km) : v?.m ? `${F.number(v.m)} m` : "", v?.min ? (v.min < 1 ? F.duration(v.min) : F.clock(v.min)) : ""].filter(Boolean).join(", "); };
+  const direSerie = (v) => { const F = root.TitanFormat; return !v ? "" : v.s ? `${v.s} s` : v.m ? `${F.number(v.m)} m` : v.reps ? (v.kg ? texte("modeles.aCharge", { n: v.reps, kg: F.number(v.kg, 2) }) : String(v.reps)) : v.kg ? `${F.number(v.kg, 2)} kg` : ""; };
+  /** « 5 exercices », « 8 km, 45 min », « Natation, Vélo » : un modèle en une ligne. */
+  function direModele(structure) {
+    const parties = vraies(structure), p = parties[0], blocs = p?.blocks || [];
+    if (parties.length > 1) return [...new Set(parties.map((x) => nomCourt(x.sport)))].join(", ");
+    const n = blocs.filter((b) => b.kind !== "effort").length, prevu = direMesures(p?.plan);
+    return n ? texte("nouvelle.exercices", { n }) : prevu || (blocs[0] ? direEffort(blocs[0]) : "");
+  }
+  /** Le dernier modèle utilisé, sinon le premier de la liste. */
+  function dernierModele(modeles, logs) {
+    const id = modeles.length ? parDate(logs).map((l) => l.details?.structure?.from).find((x) => x && modeles.some((m) => m.id === x)) : "";
+    return modeles.find((m) => m.id === id) || modeles[0] || null;
+  }
+  /** La copie de l'appareil (js/app/bibliotheque.js), lue sans rien charger de plus. */
+  function modelesGardes() {
+    try {
+      const v = JSON.parse(localStorage.getItem(`titan_library_v1:${compte() || "unassigned"}`) || "null");
+      return (Array.isArray(v?.templates) ? v.templates : []).filter((m) => m?.id && String(m.title || "").trim() && connu(sportDuModele(m)));
+    } catch { return []; }
+  }
+  /** La séance prévue aujourd'hui et pas encore faite, ou null. */
+  function prevueDuJour({ schedule, logs = [], pauses = [], now = new Date() } = {}) {
+    if (!schedule || !root.TitanWeekPlan || !root.TitanPrevision || !root.TitanProchaine) return null;
+    const today = root.TitanFormat.dateKey(now);
+    let zone = null;
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { /* le jour de l'appareil suffit */ }
+    const p = root.TitanProchaine.avenir(schedule, logs, { today, zone, pauses }).find((x) => x.jour === today && connu(x.sport));
+    return p ? { sport: p.sport, minutes: p.minutes || null, km: p.km || null, note: p.note || "" } : null;
+  }
+  const direPrevue = (p) => [texte("modeles.prevue"), p.km ? root.TitanFormat.distance(p.km) : p.minutes ? root.TitanFormat.duration(p.minutes) : ""].filter(Boolean).join(", ");
   const sportDesRoutines = () => (connu("muscu_gym") ? "muscu_gym" : "muscu_builder");
 
   /** Huit sports : les favoris, ceux du journal, puis les plus courants. */
@@ -58,13 +106,13 @@
   const fichier = (classe, libelle) => `<label class="${classe}">${UI.icone("upload")}<span>${ecrire(texte(libelle))}</span><input type="file" class="hors-ecran" accept="${FICHIERS}" data-fichier aria-label="${esc(texte("nouvelle.importerTitre"))}"></label>`;
 
   /** Le contenu de la feuille et de la page. importer : l'import est ouvert à ce compte (drapeau screens.activityhub). */
-  function contenu({ logs = [], routines = [], favoris = [], attente = {}, importer = false, now = Date.now() } = {}) {
-    const refaire = aRefaire({ logs, routines, now }), attend = enAttente(attente);
+  function contenu({ logs = [], routines = [], favoris = [], attente = {}, importer = false, modeles = null, prevue = null, now = Date.now() } = {}) {
+    const refaire = aRefaire({ logs, routines, modeles: modeles || [], now }), attend = `${enAttente(attente)}${prevue ? UI.rangee({ visuel: visuel(prevue.sport), titre: prevue.note || S().label(prevue.sport), detail: direPrevue(prevue), href: adresse(prevue.sport), attrs: { "data-prevue": JSON.stringify(prevue) } }) : ""}`;
     return `${attend ? `<div class="nouvelle-attente">${attend}</div>` : ""}
-      ${refaire.length ? `<h3 class="hors-ecran">${ecrire(texte("nouvelle.refaire"))}</h3><ul class="refaire">${refaire.map((r) => `<li><a href="${esc(adresse(r.sport))}"${UI.attributs(r.routine ? { "data-routine": r.routine } : { "data-refaire": r.log })}>${visuel(r.sport)}<span><span class="t-ligne">${ecrire(r.nom)}</span><span class="t-secondaire">${ecrire(r.detail)}</span></span></a></li>`).join("")}</ul>` : ""}
+      ${refaire.length ? `<h3 class="hors-ecran">${ecrire(texte("nouvelle.refaire"))}</h3><ul class="refaire">${refaire.map((r) => `<li><a href="${esc(adresse(r.sport))}"${UI.attributs(r.modele ? { "data-modele": r.modele } : r.routine ? { "data-routine": r.routine } : { "data-refaire": r.log })}>${visuel(r.sport)}<span><span class="t-ligne">${ecrire(r.nom)}</span><span class="t-secondaire">${ecrire(r.detail)}</span></span></a></li>`).join("")}</ul>` : ""}
       <h3 class="hors-ecran">${ecrire(texte("nouvelle.sports"))}</h3>
       <ul class="grille4">${huitSports({ favoris, logs }).map((id) => `<li><a href="${esc(adresse(id))}" data-sport="${esc(id)}">${visuel(id, true)}<span class="t-etiquette">${ecrire(nomCourt(id))}</span></a></li>`).join("")}</ul>
-      <div class="duo">${UI.bouton({ libelle: texte("nouvelle.tous"), genre: "second", icone: "search", attrs: { "data-tous": true, "aria-haspopup": "dialog", "aria-label": texte("nouvelle.tousTitre") } })}${importer ? fichier("bt c", "nouvelle.importer") : ""}</div>
+      <div class="duo">${UI.bouton({ libelle: texte("nouvelle.tous"), genre: "second", icone: "search", attrs: { "data-tous": true, "aria-haspopup": "dialog", "aria-label": texte("nouvelle.tousTitre") } })}${importer ? fichier("bt c", "nouvelle.importer") : ""}</div>${modeles ? UI.rangee({ visuel: `<span class="sp">${UI.icone("layers")}</span>`, titre: texte("modeles.titre"), complement: modeles.length ? String(modeles.length) : "", href: "/training?vue=modeles", attrs: { "data-mes-modeles": true } }) : ""}
       <p class="t-secondaire" role="status" data-etat></p>`;
   }
 
@@ -159,6 +207,36 @@
     } catch { return null; }
   }
 
+  /* ---------- Ce qui se charge à la demande (N2) ---------- */
+  const structuree = () => root.titanFlags?.enabled?.("screens.structure", false) === true;
+  const MODELES = { TitanStructure: "/js/core/structure.js?v=1", TitanModeles: "/js/core/modeles.js?v=1", TitanBibliotheque: "/js/app/bibliotheque.js?v=1", TitanSaisieStructure: "/js/app/seance-structure.js?v=1", TitanChoixExercice: "/js/app/choix-exercice.js?v=1", TitanMesModeles: "/js/app/modeles.js?v=1" };
+  const PLANNING = { TitanWeekPlan: "/js/core/week-plan.js?v=1", TitanPrevision: "/js/core/prevision.js?v=1", TitanProchaine: "/js/core/prochaine.js?v=1" };
+  const enRoute = new Map();
+  /** Les fichiers qui manquent, dans l'ordre. Un échec s'oublie : le prochain geste réessaie. */
+  const charger = (fichiers) => Promise.all(Object.entries(fichiers).map(([nom, src]) => {
+    if (root[nom]) return null;
+    if (!enRoute.has(src)) enRoute.set(src, new Promise((ok, non) => {
+      const s = document.createElement("script");
+      s.src = src; s.async = false;
+      s.onload = () => ok(null);
+      s.onerror = () => { s.remove(); enRoute.delete(src); non(new Error("fichier")); };
+      document.head.append(s);
+    }));
+    return enRoute.get(src);
+  }));
+  const FEUILLE = "/css/titan/modeles.css?v=1";
+  /** La feuille de style des modèles. Sans elle, l'écran reste lisible : un échec ne bloque rien. */
+  const style = () => new Promise((ok) => {
+    const la = [...document.querySelectorAll("link[rel=stylesheet]")].some((l) => (l.getAttribute("href") || "").split("?")[0] === FEUILLE.split("?")[0]);
+    if (la) return ok(null);
+    const l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = FEUILLE;
+    l.onload = () => ok(null); l.onerror = () => { l.remove(); ok(null); };
+    document.head.append(l);
+  });
+  const outils = () => Promise.all([charger(MODELES), style()]).then(() => { void root.TitanBibliotheque.accorder(); });
+  const planning = () => (structuree() && Object.keys(root.state?.user?.schedule || {}).length ? charger(PLANNING) : Promise.resolve([]));
+
   /* ---------- La feuille ---------- */
   function directOuvert() {
     try {
@@ -171,6 +249,7 @@
     logs: root.TitanProgress.activeLogs(root.state?.history || []),
     routines: root.state?.user?.gymRoutines || [], favoris: root.state?.user?.favoriteSports || [],
     importer: root.titanFlags?.enabled?.("screens.activityhub", false) === true,
+    ...(structuree() ? { modeles: modelesGardes(), prevue: prevueDuJour({ schedule: root.state?.user?.schedule, logs: root.TitanProgress.activeLogs(root.state?.history || []), pauses: root.TitanData?.cadenceSettings?.().pauses }) } : {}),
     attente: { sortie: root.TitanData?.outing?.() || null, direct: directOuvert(), brouillon: root.TitanData?.sessionDraft?.() || null, file: root.TitanQueue?.list?.() || [] },
   });
 
@@ -179,6 +258,14 @@
     zone.addEventListener("click", (e) => {
       if (!clicSimple(e)) return;
       if (e.target.closest("[data-tous]")) { tous({ choisir: actions.choisir || null }); return; }
+      const mes = e.target.closest("a[data-mes-modeles]"), choisi = e.target.closest("a[data-modele], a[data-prevue]");
+      if (mes) { if (actions.modeles) { e.preventDefault(); actions.modeles(); } return; }
+      if (choisi) {
+        const { modele } = choisi.dataset, prevue = choisi.dataset.prevue ? JSON.parse(choisi.dataset.prevue) : null;
+        if (modele ? actions.modele : actions.prevue) { e.preventDefault(); return modele ? actions.modele(modele) : actions.prevue(prevue); }
+        try { sessionStorage.setItem("titan_duplicate_session", JSON.stringify({ ownerId: compte(), modele: modele || null, prevue })); } catch { /* la saisie s'ouvre sur ce sport */ }
+        return;
+      }
       const lien = e.target.closest("a[data-sport], a[data-refaire], a[data-routine]");
       if (!lien) return;
       const { sport, refaire, routine } = lien.dataset;
@@ -211,10 +298,12 @@
     d.classList.add("titan", "nouvelle");
     brancher(d);
     ouverte = d;
+    // La séance prévue se lit avec le Planning : s'il n'était pas encore chargé, elle rejoint la feuille, sauf si on y est déjà au clavier.
+    if (structuree() && !root.TitanProchaine) planning().then(() => { const corps = d.querySelector(".feuille-corps"), vus = etat(); if (d.open && vus.prevue && !corps.contains(document.activeElement)) corps.innerHTML = contenu(vus); }, () => { /* hors ligne : la feuille reste sans elle */ });
     return d;
   }
 
-  const api = { FICHIERS, aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
+  const api = { FICHIERS, titre, direModele, direEffort, direMesures, direSerie, prevueDuJour, structuree, charger, outils, planning, aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
   root.TitanNouvelle = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -225,5 +314,6 @@
     const lien = clicSimple(e) && e.target.closest('a[href="/training"]');
     if (lien && !lien.target && !enSeance() && prete()) { e.preventDefault(); ouvrir(); }
   });
+  root.addEventListener("titan:flags-updated", () => { if (structuree() && !root.TitanProchaine) (root.requestIdleCallback || setTimeout)(() => planning().catch(() => { /* la feuille réessaiera */ })); });
   root.addEventListener("titan:account-changing", () => { ouverte?.close(); rayon("readwrite", (r) => r.delete(1)).catch(() => {}); });
 })(typeof window === "undefined" ? globalThis : window);

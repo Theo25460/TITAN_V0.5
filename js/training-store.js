@@ -283,6 +283,7 @@
   /* R6 (F5) : ce qui n'existe que sur cet appareil, rangé sous « début:compte ». La séance en direct et sa récompense, la sortie GPS,
      les noms donnés aux parcours ; un point ou un parcours seulement tant que le serveur ne l'a pas reçu. */
   const DEVICE_ONLY = ["titan_live_v1:", "titan_live_settle_v1:", "titan.gps.marker.v1:", "titan.gps.rec.v2:", "titan.gps.follow.v1:", "titan.routes.meta.v1:",
+    "titan_library_v1:", // N2 : les modèles et les exercices pas encore reçus par le compte
     "titan_accords_v1:"]; // R7 : la réponse sur les données de santé, tant que le compte ne l'a pas reçue
   const GUEST_ONLY = ["titan_goals_v1:", "titan_adventure_v1:"]; // la découverte n'a pas de serveur
   const PLACES = "titan.places.v1:", ROUTES = "titan.routes.offline.v1:", ASIDE = "titan_pending_training_logs_v1_aside_";

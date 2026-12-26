@@ -66,6 +66,7 @@ export const linking: LinkingOptions<RootParams> = {
       Profile: "profil",
       Inbox: "notifications",
       Journal: "journal",
+      Modeles: "modeles",
       Sentiers: "sentiers",
       Carnet: "carnet",
       Rencontres: "rencontres",

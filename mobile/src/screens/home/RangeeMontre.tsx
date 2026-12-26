@@ -16,6 +16,7 @@ import { errorMessage } from "../../lib/errors";
 import { healthConnect, type SessionCandidate } from "../../lib/healthConnect";
 import { Button } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
+import { contientSport } from "../../lib/structure";
 
 const WINDOW_MS = 48 * 3600_000;
 const MATCH_MS = 45 * 60_000;
@@ -26,7 +27,7 @@ export function newHealthSessions(candidates: SessionCandidate[], logs: Training
     const start = Date.parse(c.startedAt);
     if (!Number.isFinite(start) || now - start > WINDOW_MS || start > now) return false;
     // Same sport within 45 minutes, or the same effort under a neighbouring id (a treadmill session typed as running).
-    if (logs.some((l) => l.sport === c.sport && Math.abs(Date.parse(l.date) - start) <= MATCH_MS)) return false;
+    if (logs.some((l) => contientSport(l, c.sport) && Math.abs(Date.parse(l.date) - start) <= MATCH_MS)) return false;
     return !SportContracts.findDuplicate({ sport: c.sport, date: c.startedAt, minutes: c.minutes }, logs);
   });
 }
