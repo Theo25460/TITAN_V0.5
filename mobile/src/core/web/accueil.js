@@ -44,13 +44,14 @@
   /* ---------- La semaine ---------- */
   const minutesDe = (liste) => liste.reduce((n, l) => n + (P().minutesOf(l).minutes || 0), 0);
   const JEUNE = 14;
-  /** Le grand chiffre. Aucun zéro : sans séance cette semaine, il dit la cible ; dans les deux premières semaines du carnet, pas de cible.
+  /** Le grand chiffre. Aucun zéro : sans séance cette semaine, il dit la cible ; dans les deux premières semaines du carnet, pas de cible,
+      sauf si la personne l'a choisie. cible : null tant que rien n'est choisi, et aucun ratio ne se montre.
       @returns {{ etat: "vide" | "attente" | "cible" | "pause" | "jours", jours: number, cible: number | null, minutes: number }} */
-  function tete(logs, { cible = 3, pauses = [], now = new Date() } = {}) {
+  function tete(logs, { cible = 3, choisie = false, pauses = [], now = new Date() } = {}) {
     const siennes = carnet(logs, now), debut = F().weekStart(now).getTime(), semaine = siennes.filter((l) => heure(l) >= debut);
     const jours = P().activeDays(semaine).size, minutes = Math.round(minutesDe(semaine));
     if (!siennes.length) return { etat: "vide", jours: 0, cible: null, minutes: 0 };
-    const jeune = F().daysSince(heure(siennes[siennes.length - 1]), now) < JEUNE, pause = pauses.includes(F().dateKey(F().weekStart(now)));
+    const jeune = cible === null || (!choisie && F().daysSince(heure(siennes[siennes.length - 1]), now) < JEUNE), pause = pauses.includes(F().dateKey(F().weekStart(now)));
     if (jours) return { etat: "jours", jours, cible: jeune || pause ? null : cible, minutes };
     return { etat: pause ? "pause" : jeune ? "attente" : "cible", jours: 0, cible: pause || jeune ? null : cible, minutes: 0 };
   }
