@@ -381,12 +381,13 @@
       longGaps:count?{count,seconds:round(seconds,1),missedCount,missedKm:round(missed/1000)}:null};
   }
 
-  /** @param {unknown} text @param {{maxChars?:number}} [options] */
-  function analyse(text,options) {return analysePoints(read(text,options));}
+  /** @param {unknown} text @param {{maxChars?:number,keep?:boolean}} [options] */
+  function analyse(text,options) {return analysePoints(read(text,options),options);}
 
   /** The same analysis for any file that gives points: a GPX read above, a TCX or a FIT (js/core/activity-file.js).
-      @param {{ok:boolean,error:string,points:GpxPoint[],invalidPoints:number,invalidTimes:number,recording:boolean}} parsed */
-  function analysePoints(parsed) {
+      `keep`: also returns the points it measured (`track`), for the caller that keeps the trace (js/core/trace.js). Never by default.
+      @param {{ok:boolean,error:string,points:GpxPoint[],invalidPoints:number,invalidTimes:number,recording:boolean}} parsed @param {{keep?:boolean}} [options] */
+  function analysePoints(parsed,{keep=false}={}) {
     const pts=parsed.points;
     if(!parsed.ok)return {ok:false,error:parsed.error,points:pts.length};
     if(pts.length<2)return {ok:false,error:"Ce fichier ne contient pas de trace exploitable.",points:pts.length};
@@ -431,6 +432,7 @@
       altitudeSource:altitudeComplete?'gpx_unverified':rawProfile.some(p=>p.altitude!==null)?'partial':'missing',
       start:complete&&first!==null?new Date(first).toISOString():null,
       sensors:sensors(clean),segmentCount,longGaps,profile,...terrain(clean,complete),splits:complete?splitKilometres(edges):[],analysisVersion:'gpx-v2',
+      ...(keep?{track:{points:clean,raw:pts}}:{}),
     };
   }
   // js/core/activity-file.js reads TCX and FIT files with the same tools and the same rules.

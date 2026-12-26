@@ -4,10 +4,6 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { ownerRpc } from "./api";
 import { useOwner } from "./auth";
 
-/** B2 navigation A of B1 (Accueil, Journal, Séance, Aventure, Communauté). Closed by default: opening it
-    is the owner's decision, on the server. */
-export const NAV_B1_FLAG = "screens.nav_b1";
-
 export const flagsKey = (owner: string) => ["server-flags", owner] as const;
 export const flagsQuery = (owner: string) => queryOptions({
   queryKey: flagsKey(owner),

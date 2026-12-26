@@ -3,6 +3,7 @@ import { randomUUID } from "expo-crypto";
 import { useEffect, useSyncExternalStore } from "react";
 import type { SessionDraft } from "../core/session";
 import { ownerKey, readJSON, readJSONOrSetAside, readJSONStrict, remove, writeJSON } from "../lib/storage";
+import { holdTrace } from "../lib/fileTrace";
 import { useAuth } from "./auth";
 
 const DAY = 86400000;
@@ -56,6 +57,7 @@ export function saveDraft(owner: string, draft: SessionDraft, { release = false,
   return serialize(owner, async () => {
     if (pinned(await readJSONOrSetAside<Stored>(ownerKey("draft", owner), ownerKey("draft.unreadable", owner), null))) return false;
     await writeJSON(ownerKey("draft", owner), stored);
+    if (!draft.keepTrace) await holdTrace(owner, null);
     if (current.owner === owner) {
       current = { ...current, stored };
       emit();
@@ -75,6 +77,7 @@ export function discardDraft(owner: string, { resetTimer = false }: { resetTimer
   }
   return serialize(owner, async () => {
     await remove(ownerKey("draft", owner));
+    await holdTrace(owner, null);
     if (resetTimer) await remove(ownerKey("draft-timer", owner));
   });
 }
@@ -99,7 +102,7 @@ export function draftCleanup(owner: string, submitted: SessionDraft) {
       }
       return;
     }
-    if (expected) await remove(key);
+    if (expected) { await remove(key); await holdTrace(owner, null); }
     if (current.owner !== owner || !matches(current.stored)) return;
     current = { ...current, stored: null };
     if (current.timer === timer) {

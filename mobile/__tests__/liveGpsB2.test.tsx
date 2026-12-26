@@ -55,6 +55,7 @@ const { saveLive } = require("../src/data/live");
 const { LiveEngine } = require("../src/core/live");
 const { LiveSessionScreen, LIVE_CONTROL_MIN } = require("../src/screens/live/LiveSessionScreen");
 const { recorder: mockRecorder } = require("../src/lib/gpsNative");
+const { openTraces } = require("../src/data/traces");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -197,4 +198,25 @@ test("« Terminer » after a GPS outing: the totals measured by the phone, one s
   expect(kept() ?? null).toBeNull();
   expect(mockStore.has("titan.live.v1:owner-a")).toBe(false);
   expect(mockState.active).toBeNull();
+});
+
+test("N3 : une sortie avec une pause garde cette pause dans sa trace quand les tracés sont ouverts, et la même trace qu'avant sinon", async () => {
+  for (const open of [true, false]) {
+    openTraces(open);
+    mockStore.clear(); nav.replace.mockClear();
+    await seedBoth("running", 600);
+    const rec = mockGps.get("titan.gps.v1:owner-a")!, points = rec.track.segs[0]!, half = Math.floor(points.length / 2);
+    mockGps.set("titan.gps.v1:owner-a", { ...rec, track: { ...rec.track, segs: [points.slice(0, half), points.slice(half + 30)] }, stretches: [{ s: rec.startedAt, e: points[half - 1]!.t, why: "pause" }, { s: points[half + 30]!.t, e: null, why: "pause" }] });
+    await mockRecorder.reconcile("owner-a");
+    const view = show("running");
+    await screen.findByTestId("gps-main-distance");
+    await act(async () => { fireEvent(screen.getByTestId("live-finish"), "longPress"); });
+    await screen.findByTestId("live-end");
+    await act(async () => { fireEvent.press(screen.getByTestId("end-save")); });
+    await waitFor(() => expect(nav.replace).toHaveBeenCalledWith("SessionResult", expect.anything()));
+    const [route] = mockStore.get("titan.routes-outbox.v1:owner-a") as import("../src/lib/routeSync").PendingRoute[];
+    expect([route!.track.v, route!.track.pauses?.length]).toEqual(open ? [2, 1] : [1, undefined]);
+    view.unmount();
+  }
+  openTraces(false);
 });

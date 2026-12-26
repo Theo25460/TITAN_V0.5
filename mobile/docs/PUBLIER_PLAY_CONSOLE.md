@@ -15,7 +15,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 | Élément | État |
 |---|---|
 | Identifiant et clé | `fr.titanapp.app`, même clé d'envoi que la TWA (empreinte SHA-256 `8E:35:9E:DE:…:20:5C`) : Play verra une mise à jour, pas une nouvelle application |
-| Numéro de version | Registre : `1301` (1.2.1) distribué en test fermé ; `1302`, `1303` (deux fois), `1304` (1.3.2, 17/11) signés mais non distribués — à confirmer dans l'explorateur d'App Bundles. Dernier code signé : `mobile/docs/last-version-code.txt`. Un build `upload` **refuse** un `version_code` vide ou inférieur ou égal, et un `version_name` vide ou `1.0.0` |
+| Numéro de version | Registre : `1301` (1.2.1) distribué en test fermé ; `1302`, `1303` (deux fois), `1304` (1.3.2, 17/11), `1400` (2.0.0, 09/12) et `2000` (2.0.0, 10/12) signés ; leur distribution reste à confirmer dans l'explorateur d'App Bundles. Dernier code signé : `mobile/docs/last-version-code.txt` ; **prochain envoi : 2005** (choix de Théo, 26/12/2026). Un build `upload` **refuse** un `version_code` vide ou inférieur ou égal, et un `version_name` vide ou `1.0.0` |
 | Secrets GitHub | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD` sont créés : le build signé avec la vraie clé a déjà réussi (artefact `titan-android-1011-upload`). Ils passent dans l'environnement `play-upload` (`docs/GITHUB_PROTECTIONS.md`) : chaque signature attend l'accord du propriétaire. Le workflow **refuse** une clé dont l'empreinte n'est pas la bonne |
 | Contrôles du paquet | identifiant, `versionCode`, cible API ≥ 36, permissions en liste fermée, Play Billing 9.1.0 unique, `AD_ID` présent avec annonces et absent sans, signature de l'APK **et de l'AAB** par la clé d'envoi, adresse Supabase de production, aucun trafic en clair ; l'AAB signé n'est publié que si le parcours émulateur a réussi (job « AAB signé pour Play ») |
 | Visuels | 6 captures 1080 × 2160 dans `mobile/docs/play-store/` ; icône `image/logo-512.png` et image 1024 × 500 `docs/play-store/feature-graphic-1024x500.png` (PR #115) |
@@ -24,7 +24,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 1. GitHub › Actions › **Android natif (React Native)** › *Run workflow*.
 2. Branche : `main` (le commit publié sur le Web).
-3. `signing` = **upload** ; `version_code` = le suivant de `mobile/docs/last-version-code.txt` ; `version_name` explicite (x.y.z) ;
+3. `signing` = **upload** ; `version_code` = **2005** pour le prochain envoi (choix de Théo, 26/12/2026), ensuite un numéro supérieur à `mobile/docs/last-version-code.txt` ; `version_name` explicite (x.y.z) ;
    `ads`, `billing`, `google_signin`, `partial_release` selon le § 4 bis ; `e2e` et `e2e_post_migrations` cochés.
 4. À la fin, télécharge l'artefact `titan-android-<code>-upload` (produit par le job « AAB signé pour Play », seulement si tout est vert) :
    il contient le `.aab` (pour Play Console), un `.apk` (installation directe), `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` dans le
@@ -62,7 +62,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 | Achats intégrés / abonnements | **Oui** avec `billing=true` (`titan01`, `titan02`, `titan03`) | la feuille de paiement ne s'ouvre qu'après le feu vert du serveur (`GET play-billing` = 204) ; sans `PLAY_BILLING_ENABLED=true` sur Netlify, aucun achat n'est possible |
 | Accès à l'application | Compte nécessaire. **Fournis un compte de test** | crée un compte dédié (pas un vrai) sur titan-app.fr, confirme son e-mail, finis son accueil, et saisis l'identifiant et le mot de passe dans le formulaire |
 | Public cible | **13-15, 16-17 et 18 et plus** ; aucune tranche sous 13 ans (décision du 26/12/2026 : 13 ans au minimum, comme les conditions d'utilisation) | l'inscription demande la tranche d'âge et refuse les moins de 13 ans ; aucune publicité n'est demandée sans une déclaration de 15 ans ou plus |
-| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | « Signaler » et « Bloquer » sont à côté de chaque contenu ; un signalement est lu sous 24 heures (règles de la communauté, version 3). **Prérequis : ouvrir les deux drapeaux du § 4 ter**, sinon le bouton renvoie vers les règles et l'e-mail |
+| Classification (IARC) | utilitaire / santé et forme ; **contenu généré par les utilisateurs : oui** (pseudos, messages d'équipe) ; violence, sexe, jeux d'argent, substances : non | « Signaler » et « Bloquer » sont à côté de chaque contenu ; un signalement est lu sous 48 heures (règles de la communauté, version 3). **Prérequis : ouvrir les deux drapeaux du § 4 ter**, sinon le bouton renvoie vers les règles et l'e-mail |
 | Application de santé | Activité et forme physique ; pas un dispositif médical, aucun conseil médical **(à vérifier dans la console : le formulaire « Applications de santé »)**. Dire que l'application traite des données de santé : fréquence cardiaque, gêne, check-in | elles demandent un accord à part (écran « Noter des données de santé ? »), retirable dans Réglages › Confidentialité |
 | Suppression de compte | Dans l'application : Profil › Réglages › Supprimer mon compte. **URL web exigée par Google** : `https://titan-app.fr/supprimer-mon-compte` | **cette page n'est en ligne qu'avec la version Web de la PR #115** : voir §7, c'est un prérequis de la production |
 
@@ -105,7 +105,7 @@ Prestataires de traitement à indiquer si le formulaire le demande : Supabase (h
 Les fonctions sont en production, les deux drapeaux sont fermés. Tant qu'ils le sont, « Signaler » ouvre les règles de la communauté.
 L'ouverture se fait connecté en administrateur, dans le centre de contrôle, rubrique Drapeaux : `content_report_v1` et `guild_report_v1`, à
 100 %. L'appel équivalent est écrit ci-dessous ; il exige une session administrateur, l'éditeur SQL de Supabase le refuse. Avant de les
-ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 24 heures.
+ouvrir, vérifier qu'une personne lit la file de l'espace d'administration **chaque jour** : le site et l'application annoncent 48 heures.
 Ce délai s'écrit à un seul endroit, `SIGNALEMENT_HEURES` dans `js/core/accords.js` ; le changer demande de régénérer les pages et de recopier le module.
 
 ```sql

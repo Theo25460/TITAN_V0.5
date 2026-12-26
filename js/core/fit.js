@@ -24,6 +24,7 @@
       18: ["cadence"], 19: ["cadenceMax"], 20: ["power"], 21: ["powerMax"], 22: ["ascent"], 23: ["descent"], 34: ["powerNormalized"], 43: ["stroke"],
       44: ["pool", 100], 47: ["lengths"],
     }],
+    19: ["lap", { 2: ["start"], 24: ["trigger"] }],
     20: ["record", {
       0: ["lat"], 1: ["lon"], 2: ["altitude", 5, 500], 3: ["hr"], 4: ["cadence"], 5: ["distance", 100], 7: ["power"], 78: ["altitudeFine", 5, 500],
     }],
@@ -58,7 +59,7 @@
   }
 
   /** Un fichier peut en contenir plusieurs bout à bout : ils se lisent l'un après l'autre.
-      Rend { ok, error, damaged, truncated, files: [{ file, session, record, event, length, set }] } ; dates en millisecondes. */
+      Rend { ok, error, damaged, truncated, files: [{ file, session, lap, record, event, length, set }] } ; dates en millisecondes. */
   function decode(entree) {
     const o = enOctets(entree), non = (error) => ({ ok: false, error, damaged: false, truncated: false, files: [] });
     if (!o || o.length < 14 || !signature(o, 0)) return non("format");
@@ -75,7 +76,7 @@
         const ecrit = vue.getUint16(corps + annonce, true);
         if (ecrit && ecrit !== crc(o, debut, corps + annonce)) damaged = true;
       }
-      const sortie = { file: [], session: [], record: [], event: [], length: [], set: [] }, definitions = [];
+      const sortie = { file: [], session: [], lap: [], record: [], event: [], length: [], set: [] }, definitions = [];
       let p = corps, derniere = 0;
       while (p < jusque) {
         const tete = o[p++];

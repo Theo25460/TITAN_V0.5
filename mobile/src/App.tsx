@@ -21,6 +21,7 @@ import { IosAdsClock } from "./ads/IosAdsClock";
 import { BillingRecovery } from "./data/BillingRecovery";
 import { persister, PERSIST_BUSTER, queryClient, shouldPersist } from "./data/queryClient";
 import { ModelesSync } from "./data/modeles";
+import { TracesSync } from "./data/traces";
 import { SyncManager } from "./data/SyncManager";
 import "./lib/network";
 import "./lib/prefsLocal";
@@ -69,6 +70,7 @@ export default function App() {
                 <StatusBar style="light" />
                 <SyncManager />
                 <ModelesSync />
+                <TracesSync />
                 <BillingRecovery />
                 <IosAdsClock />
                 <GpsAccountGuard />
