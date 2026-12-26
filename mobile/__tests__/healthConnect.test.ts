@@ -1,4 +1,4 @@
-import { availabilityOf, createHealthConnect, localDay, sportOf, SPORT_BY_EXERCISE, toCandidate, windowOf, type HcLib } from "../src/lib/healthConnect";
+import { availabilityOf, createHealthConnect, kilometres, localDay, sportOf, SPORT_BY_EXERCISE, toCandidate, windowOf, type HcLib } from "../src/lib/healthConnect";
 
 const NOW = new Date(2026, 10, 2, 9, 30); // Monday 2 November 2026, 09:30 (phone time)
 const iso = (y: number, m: number, d: number, h = 0, mi = 0) => new Date(y, m, d, h, mi).toISOString();
@@ -110,5 +110,44 @@ describe("Health Connect (read only, on request)", () => {
     const lib = fakeLib();
     await createHealthConnect(lib).revoke();
     expect(lib.calls).toContain("revoke");
+  });
+});
+
+describe("R9: the distance of a session, in a build that declares it", () => {
+  const all = async () => [{ accessType: "read", recordType: "Steps" }, { accessType: "read", recordType: "ExerciseSession" }, { accessType: "read", recordType: "Distance" }];
+  const record = (exerciseType: number, id: string, dataOrigin?: string) => ({ startTime: iso(2026, 10, 1, 8, 0), endTime: iso(2026, 10, 1, 8, 45), exerciseType, metadata: { id, dataOrigin } });
+  test("by default the distance is neither asked for nor read", async () => {
+    const aggregateRecord = jest.fn(async () => ({ DISTANCE: { inKilometers: 8 } }));
+    const lib = fakeLib({ getGrantedPermissions: all, aggregateRecord, readRecords: async () => ({ records: [record(56, "a", "com.watch")] }) });
+    const hc = createHealthConnect(lib);
+    await hc.request();
+    expect(lib.calls).toContain("request:Steps,ExerciseSession");
+    expect((await hc.readSessions(NOW))[0]).not.toHaveProperty("km");
+    expect(aggregateRecord).not.toHaveBeenCalled();
+  });
+  test("it is the total of the session's own hours, for the app that recorded it alone", async () => {
+    const aggregateRecord = jest.fn(async () => ({ DISTANCE: { inKilometers: 8.12345 } }));
+    const lib = fakeLib({ getGrantedPermissions: all, aggregateRecord, readRecords: async () => ({ records: [record(56, "a", "com.watch")] }) });
+    const hc = createHealthConnect(lib, { distance: true });
+    expect(await hc.request()).toEqual({ steps: true, exercise: true, distance: true });
+    expect(lib.calls).toContain("request:Steps,ExerciseSession,Distance");
+    expect((await hc.readSessions(NOW))[0]).toMatchObject({ externalId: "a", minutes: 45, km: 8.123 });
+    expect(aggregateRecord).toHaveBeenCalledWith({ recordType: "Distance", timeRangeFilter: { operator: "between", startTime: iso(2026, 10, 1, 8, 0), endTime: iso(2026, 10, 1, 8, 45) }, dataOriginFilter: ["com.watch"] });
+  });
+  test("no distance for a sport that does not count one, without a known origin, or refused in Android: the session is still offered", async () => {
+    const aggregateRecord = jest.fn(async () => ({ DISTANCE: { inKilometers: 3 } }));
+    const records = [record(83, "yoga", "com.watch"), record(51, "climb", "com.watch"), record(56, "unknown")];
+    const read = async (granted: typeof all) => createHealthConnect(fakeLib({ getGrantedPermissions: granted, aggregateRecord, readRecords: async () => ({ records }) }), { distance: true }).readSessions(NOW);
+    expect((await read(all)).map((c) => c.km)).toEqual([undefined, undefined, undefined]);
+    records.push(record(74, "pool", "com.watch"));
+    expect((await read(all)).find((c) => c.externalId === "pool")?.km).toBe(3);
+    expect((await read(async () => (await all()).slice(0, 2))).every((c) => c.km === undefined)).toBe(true);
+    expect(aggregateRecord).toHaveBeenCalledTimes(1);
+  });
+  test("a failing or absurd total is unknown, never zero, and never loses the session", async () => {
+    const lib = fakeLib({ getGrantedPermissions: all, aggregateRecord: async () => { throw new Error("quota"); }, readRecords: async () => ({ records: [record(56, "a", "com.watch")] }) });
+    expect(await createHealthConnect(lib, { distance: true }).readSessions(NOW)).toHaveLength(1);
+    expect([0, -1, NaN, undefined, 1000.1, "x"].map(kilometres)).toEqual([undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect([0.0004, 0.001, 42.195, 1000].map(kilometres)).toEqual([undefined, 0.001, 42.195, 1000]);
   });
 });

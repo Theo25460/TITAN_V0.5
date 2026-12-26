@@ -468,8 +468,8 @@ export const sourceCenter = (owner: string, current?: () => boolean) =>
 export const reportSourceRun = (owner: string, run: Record<string, unknown>, current?: () => boolean) =>
   ownerRpc<import("../core").SourceRun>(owner, "titan_source_run_v1", { p_source: "health_connect", p_run: run }, current);
 export type ImportResult = { status: "imported" | "linked" | "duplicate"; log_id?: string; needs_review?: boolean };
-export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number }, current?: () => boolean) =>
-  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: null }, current);
+export const importActivity = (owner: string, p: { externalId: string; sport: string; startedAt: string; minutes: number; km?: number }, current?: () => boolean) =>
+  ownerRpc<ImportResult>(owner, "titan_import_activity_v1", { p_source: "health_connect", p_external_id: p.externalId, p_sport: p.sport, p_started_at: p.startedAt, p_duration_minutes: p.minutes, p_distance_km: p.km ?? null }, current);
 export async function importDailySteps(owner: string, day: string, steps: number, current?: () => boolean) {
   const result = await ownerRpc<{ day: string; steps: number }>(owner, "titan_import_daily_activity_v1", { p_source: "health_connect", p_day: day, p_steps: steps }, current);
   if (result?.day !== day || result.steps !== steps) throw new Error("STEPS_IMPORT_UNCONFIRMED");

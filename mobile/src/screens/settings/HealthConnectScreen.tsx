@@ -8,13 +8,13 @@ import { Screen } from "../../components/Screen";
 import { Section } from "../../components/Section";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Sports } from "../../core";
+import { Format, Sports } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { invalidateAfterSession } from "../../data/hooks";
 import { invalidateAfterSteps } from "../../data/steps";
 import { errorMessage } from "../../lib/errors";
-import { healthConnect, type Access, type Availability, type DaySteps, type SessionCandidate } from "../../lib/healthConnect";
+import { DISTANCE_BUILD, healthConnect, type Access, type Availability, type DaySteps, type SessionCandidate } from "../../lib/healthConnect";
 import { useOnline } from "../../lib/network";
 import { formatNumber, getLocaleTag, t } from "../../i18n";
 
@@ -122,7 +122,7 @@ export function HealthConnectScreen() {
     if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) { setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: "error" } : r))); return; }
     setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: "busy" } : r)));
     try {
-      const res = await api.importActivity(asked, { externalId, sport: row.sport, startedAt: row.startedAt, minutes }, current);
+      const res = await api.importActivity(asked, { externalId, sport: row.sport, startedAt: row.startedAt, minutes, ...(row.km ? { km: row.km } : {}) }, current);
       if (!current()) return;
       setRows((rs) => rs && rs.map((r) => (r.externalId === externalId ? { ...r, state: res.status } : r)));
       invalidateAfterSession(qc, asked);
@@ -162,7 +162,7 @@ export function HealthConnectScreen() {
     <Screen>
       <Card style={{ gap: 8 }}>
         <T variant="bodyStrong">{t("settings.healthConnect.readsTitle")}</T>
-        <T variant="small">{t("settings.healthConnect.readsText")}</T>
+        <T variant="small">{t(DISTANCE_BUILD ? "settings.healthConnect.readsTextDistance" : "settings.healthConnect.readsText")}</T>
         <T variant="small">{t("settings.healthConnect.rulesText")}</T>
       </Card>
       {!connected ? (
@@ -185,7 +185,7 @@ export function HealthConnectScreen() {
             {rows ? (rows.length ? rows.map((r) => (
               <Card key={r.externalId} style={{ gap: 8 }} testID={`hc-row-${r.externalId}`}>
                 <T variant="bodyStrong">{`${Sports.label(r.sport)}${r.title ? `, ${r.title}` : ""}`}</T>
-                <T variant="small">{timeLabel(r.startedAt)}</T>
+                <T variant="small">{[timeLabel(r.startedAt), r.km ? Format.distance(r.km) : null].filter(Boolean).join(", ")}</T>
                 {r.state === "imported" || r.state === "linked" || r.state === "duplicate" ? (
                   <T variant="small" tone="ok">{r.state === "imported" ? t("settings.healthConnect.imported") : r.state === "linked" ? t("settings.healthConnect.linked") : t("settings.healthConnect.duplicate")}</T>
                 ) : (

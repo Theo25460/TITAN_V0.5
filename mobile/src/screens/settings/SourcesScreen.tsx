@@ -160,7 +160,7 @@ export function SourcesScreen() {
       return c ? c.granted : null;
     },
     report: (run) => api.reportSourceRun(asked, run, current),
-    importOne: (c) => api.importActivity(asked, { externalId: c.externalId, sport: c.sport, startedAt: c.startedAt, minutes: c.minutes }, current),
+    importOne: (c) => api.importActivity(asked, { externalId: c.externalId, sport: c.sport, startedAt: c.startedAt, minutes: c.minutes, ...(c.km ? { km: c.km } : {}) }, current),
     newId: randomUUID,
     active: current,
   });

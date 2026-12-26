@@ -1,14 +1,20 @@
 /* AUD-27 : une séance déjà enregistrée par la montre ou le téléphone (Santé Connect), et que le carnet n'a pas. Lue seulement quand
-   l'autorisation est déjà donnée, sur quarante-huit heures. L'import se fait sur l'écran Santé Connect, où le serveur relie les doublons. */
+   l'autorisation est déjà donnée, sur quarante-huit heures. « Ajouter » l'enregistre d'un geste, avec sa distance quand la source la donne ;
+   le serveur relie les doublons, et l'écran Santé Connect garde le détail quand plusieurs séances attendent. */
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useState } from "react";
-import { AppState } from "react-native";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { AppState, View } from "react-native";
+import { useToast } from "../../components/Toast";
 import { Format, SportContracts, Sports } from "../../core";
 import type { TrainingLog } from "../../core/types";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
+import { invalidateAfterSession } from "../../data/hooks";
 import { t } from "../../i18n";
+import { errorMessage } from "../../lib/errors";
 import { healthConnect, type SessionCandidate } from "../../lib/healthConnect";
+import { Button } from "../../ui/Button";
 import { ListRow, Sport } from "../../ui/Rows";
 
 const WINDOW_MS = 48 * 3600_000;
@@ -30,6 +36,12 @@ export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
   const owner = useOwner();
   const [found, setFound] = useState<SessionCandidate[]>([]);
   const [tick, setTick] = useState(0);
+  const [envoi, setEnvoi] = useState(false);
+  // Ce qui vient d'être ajouté ne revient pas dans la liste le temps que le carnet soit relu.
+  const [faites, setFaites] = useState<string[]>([]);
+  const qc = useQueryClient(), toast = useToast();
+  const ici = useRef(owner);
+  ici.current = owner;
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => s === "active" && setTick((n) => n + 1));
     return () => sub.remove();
@@ -54,12 +66,33 @@ export function RangeeMontre({ logs }: { logs: TrainingLog[] }) {
       alive = false;
     };
   }, [logs, tick, owner]);
-  if (!found.length) return null;
-  const first = found[0]!, seule = found.length === 1;
+  useEffect(() => () => { ici.current = ""; }, []);
+  useEffect(() => { setFound([]); setFaites([]); setEnvoi(false); }, [owner]);
+  const reste = found.filter((c) => !faites.includes(c.externalId));
+  if (!reste.length) return null;
+  const c = reste[0]!, nom = Sports.label(c.sport), autres = reste.length - 1;
+  const detail = [Format.duration(c.minutes), c.km ? Format.distance(c.km) : null, Format.relativeDay(c.startedAt)].filter(Boolean).join(", "), attend = t("accueil.montre.une");
+  const ajouter = async () => {
+    const moi = owner;
+    setEnvoi(true);
+    try {
+      const r = await api.importActivity(moi, { externalId: c.externalId, sport: c.sport, startedAt: c.startedAt, minutes: c.minutes, ...(c.km ? { km: c.km } : {}) }, () => ici.current === moi);
+      invalidateAfterSession(qc, moi);
+      if (ici.current !== moi) return;
+      setFaites((x) => [...x, c.externalId]);
+      toast({ kind: "ok", title: t(r.status === "imported" ? "accueil.montre.ajoutee" : "accueil.montre.deja"), message: r.status === "imported" ? [nom, detail].join(", ") : undefined });
+    } catch (e) {
+      if (ici.current === moi) toast({ kind: "err", title: t("accueil.montre.echec"), message: errorMessage(e) });
+    } finally {
+      if (ici.current === moi) setEnvoi(false);
+    }
+  };
   return (
-    <ListRow visual={<Sport icon={Sports.iconOf(first.sport)} family={Sports.familyOf(first.sport)} />}
-      title={seule ? Sports.label(first.sport) : t("accueil.montre.titre", { n: found.length })}
-      detail={seule ? [Format.duration(first.minutes), Format.relativeDay(first.startedAt)].join(", ") : undefined}
-      alert={t(seule ? "accueil.montre.une" : "accueil.montre.plusieurs")} onPress={() => navigation.navigate("HealthConnect")} last testID="qg-health-detect" />
+    <View>
+      <ListRow visual={<Sport icon={Sports.iconOf(c.sport)} family={Sports.familyOf(c.sport)} />} title={nom} detail={detail} alert={attend}
+        control={<Button kind="secondary" label={t("accueil.montre.ajouter")} accessibilityLabel={t("accueil.montre.ajouterA11y", { seance: [nom, detail].join(", ") })} loading={envoi} onPress={ajouter} testID="qg-health-add" />}
+        accessibilityLabel={[nom, detail, attend].join(", ")} last={!autres} testID="qg-health-detect" />
+      {autres ? <ListRow title={t("accueil.montre.autres", { count: autres })} onPress={() => navigation.navigate("HealthConnect")} last testID="qg-health-more" /> : null}
+    </View>
   );
 }

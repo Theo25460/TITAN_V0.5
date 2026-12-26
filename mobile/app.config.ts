@@ -6,6 +6,9 @@ const PACKAGE = "fr.titanapp.app";
 const MIN_VERSION_CODE = 1000;
 const versionCode = Math.max(MIN_VERSION_CODE, Number.parseInt(process.env.TITAN_VERSION_CODE ?? "", 10) || MIN_VERSION_CODE);
 const version = process.env.TITAN_VERSION_NAME || "1.0.0";
+// R9: the distance of a Health Connect session. Off unless a person switches it on for a build, after the Play declaration and the privacy
+// policy that name it (mobile/docs/SANTE_CONNECT_PLAY.md). src/lib/healthConnect.ts reads the same variable.
+const HEALTH_DISTANCE = process.env.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1" ? ["android.permission.health.READ_DISTANCE"] : [];
 
 // V2.1 / C1 — iOS architecture prototype (docs/IOS_ARCHITECTURE_C1.md). The bundle identifier mirrors the Android package and stays a
 // PROPOSAL until the owner registers it in an Apple Developer account (no account exists yet: nothing is signed or uploaded from here).
@@ -148,7 +151,7 @@ const config: ExpoConfig = {
       },
     ],
     softwareKeyboardLayoutMode: "resize",
-    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
+    permissions: ["android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "com.android.vending.BILLING", "android.permission.POST_NOTIFICATIONS", "android.permission.VIBRATE", "android.permission.health.READ_STEPS", "android.permission.health.READ_EXERCISE", ...HEALTH_DISTANCE, "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_LOCATION"],
     blockedPermissions: [
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
