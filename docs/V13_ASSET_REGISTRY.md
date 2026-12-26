@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 488 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 363 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 496 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 363 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 278 | 5910387 | 5910387 |
+| brand | 286 | 6027587 | 6027587 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -101,6 +101,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/carte/montee.webp` | brand | 27632 | 540×540 | retain |
 | `assets/atlas/carte/nuit.webp` | brand | 107844 | 2560×1707 | retain |
 | `assets/atlas/carte/passerelle.webp` | brand | 23726 | 540×540 | retain |
+| `assets/atlas/carte/pont-bois.webp` | brand | 15626 | 340×340 | retain |
+| `assets/atlas/carte/pont-cordes.webp` | brand | 15786 | 340×340 | retain |
 | `assets/atlas/carte/pont-r.webp` | brand | 15126 | 340×340 | retain |
 | `assets/atlas/carte/pont.webp` | brand | 33962 | 540×540 | retain |
 | `assets/atlas/carte/ponton-r.webp` | brand | 7736 | 250×250 | retain |
@@ -136,6 +138,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
 | `assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
+| `assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
 | `assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
 | `assets/atlas/perso/aucune-fond.webp` | brand | 28036 | 600×800 | retain |
 | `assets/atlas/perso/aucune-ombre.webp` | brand | 15230 | 600×800 | retain |
@@ -151,6 +154,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
 | `assets/atlas/perso/lame-fond.webp` | brand | 34338 | 600×800 | retain |
 | `assets/atlas/perso/lame-ombre.webp` | brand | 6844 | 600×800 | retain |
+| `assets/atlas/perso/renard.webp` | brand | 14942 | 600×800 | retain |
 | `assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
 | `assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
 | `assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |
@@ -430,6 +434,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/carte/montee.webp` | brand | 27632 | 540×540 | retain |
 | `mobile/assets/atlas/carte/nuit.webp` | brand | 107844 | 2560×1707 | retain |
 | `mobile/assets/atlas/carte/passerelle.webp` | brand | 23726 | 540×540 | retain |
+| `mobile/assets/atlas/carte/pont-bois.webp` | brand | 15626 | 340×340 | retain |
+| `mobile/assets/atlas/carte/pont-cordes.webp` | brand | 15786 | 340×340 | retain |
 | `mobile/assets/atlas/carte/pont-r.webp` | brand | 15126 | 340×340 | retain |
 | `mobile/assets/atlas/carte/pont.webp` | brand | 33962 | 540×540 | retain |
 | `mobile/assets/atlas/carte/ponton-r.webp` | brand | 7736 | 250×250 | retain |
@@ -465,6 +471,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
 | `mobile/assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `mobile/assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
+| `mobile/assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
 | `mobile/assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
 | `mobile/assets/atlas/perso/aucune-fond.webp` | brand | 28036 | 600×800 | retain |
 | `mobile/assets/atlas/perso/aucune-ombre.webp` | brand | 15230 | 600×800 | retain |
@@ -480,6 +487,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
 | `mobile/assets/atlas/perso/lame-fond.webp` | brand | 34338 | 600×800 | retain |
 | `mobile/assets/atlas/perso/lame-ombre.webp` | brand | 6844 | 600×800 | retain |
+| `mobile/assets/atlas/perso/renard.webp` | brand | 14942 | 600×800 | retain |
 | `mobile/assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
 | `mobile/assets/atlas/pion/aucune-fond.webp` | brand | 5646 | 240×340 | retain |
 | `mobile/assets/atlas/pion/aucune-ombre.webp` | brand | 4064 | 240×340 | retain |

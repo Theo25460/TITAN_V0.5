@@ -203,6 +203,10 @@ test("the character: a free rank is placed, a cape changes, the name is cleaned"
   mockServer = serveurAtlas(partie(ACTIONS.filter((a) => a.v !== "equiper"), 9));
   await show(<PersonnageScreen />);
   await screen.findByTestId("atlas-personnage");
+  // The companion sits beside the bearer, and the picture says so.
+  expect(mockServer.etat.compagnon).toBe("renard");
+  expect(within(screen.getByTestId("atlas-portrait")).getByTestId("compagnon-renard", { includeHiddenElements: true })).toBeTruthy();
+  expect(screen.getByTestId("atlas-portrait").props.accessibilityLabel).toMatch(/, Renard de brume$/);
   const placer = screen.getAllByTestId(/^placer-/)[0]!.props.testID as string;
   await touch(placer);
   await touch("cape-mousse");

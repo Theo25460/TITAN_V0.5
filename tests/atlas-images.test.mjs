@@ -20,7 +20,7 @@ test("chaque scène, chaque épreuve, chaque objet et chaque aide de marche a so
   const voulues = new Set(["scenes/bivouac", "monde/aube", "carte/nuit"]);
   for (const s of Object.values(AUBE.scenes)) voulues.add(`scenes/${s.image}`);
   for (const id of Object.keys(AUBE.epreuves)) for (const suite of ["", "-regard"]) voulues.add(`epreuves/${id}${suite}`);
-  for (const id of Object.keys(AUBE.objets)) voulues.add(`objets/${id}`);
+  for (const [id, o] of Object.entries(AUBE.objets)) for (const nom of [`objets/${id}`, ...(o.genre === "compagnon" ? [`perso/${id}`] : [])]) voulues.add(nom);
   for (const a of AIDES) for (const couche of ["fond", "cape", "ombre"]) for (const d of ["perso", "pion"]) voulues.add(`${d}/${a}-${couche}`);
   assert.ok(voulues.size > 60, `${voulues.size} images`);
   assert.deepEqual([...voulues].filter((n) => !la(n)), []);
@@ -39,6 +39,7 @@ test("les couches d'un personnage se superposent au point près", () => {
     const premiere = taille(`${d}/aucune-fond`);
     for (const a of AIDES) for (const couche of ["fond", "cape", "ombre"]) assert.deepEqual(taille(`${d}/${a}-${couche}`), premiere, `${d}/${a}-${couche}`);
   }
+  for (const [id, o] of Object.entries(AUBE.objets)) if (o.genre === "compagnon") assert.deepEqual(taille(`perso/${id}`), taille("perso/aucune-fond"), id);
   for (const id of Object.keys(AUBE.epreuves)) assert.deepEqual(taille(`epreuves/${id}-regard`), taille(`epreuves/${id}`), id);
 });
 

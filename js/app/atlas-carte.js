@@ -10,10 +10,11 @@
   const calme = () => root.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fil = (points) => `M${points.map((q) => q.join(" ")).join("L")}`;
 
-  /** Le porte-atlas, de dos dans sa cape : un fond, la cape teinte, puis l'ombre du tissu. famille : « pion » sur la carte, « perso » en grand. */
-  function porteur(perso, pack, famille) {
+  /** Le porte-atlas, de dos dans sa cape : un fond, la cape teinte, puis l'ombre du tissu. famille : « pion » sur la carte, « perso » en grand,
+      où son compagnon s'assoit à côté de lui. */
+  function porteur(perso, pack, famille, compagnon = "") {
     const base = `${DOSSIER}${famille}/${perso.aide}`, cape = pack.capes[perso.cape];
-    return `<span class="at-porteur" data-famille="${famille}"${cape.motif ? ` data-motif="${cape.motif}"` : ""} style="--cape:${cape.couleur};--forme:url('${base}-cape.webp')"><img src="${base}-fond.webp" alt="" decoding="async"><i></i><img src="${base}-ombre.webp" alt="" decoding="async"></span>`;
+    return `<span class="at-porteur" data-famille="${famille}"${cape.motif ? ` data-motif="${cape.motif}"` : ""} style="--cape:${cape.couleur};--forme:url('${base}-cape.webp')"><img src="${base}-fond.webp" alt="" decoding="async"><i></i><img src="${base}-ombre.webp" alt="" decoding="async">${compagnon ? `<img data-compagnon="${compagnon}" src="${DOSSIER}${famille}/${compagnon}.webp" alt="" decoding="async">` : ""}</span>`;
   }
 
   /** hote : l'élément à remplir. surLieu(lieu) : un lieu touché. cadre() : { haut, bas, gauche } déjà pris par le titre et la feuille, en pixels. */

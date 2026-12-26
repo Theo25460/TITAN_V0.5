@@ -19,10 +19,10 @@ type Part = { vue: AtlasVue; jouer: (action: AtlasAction) => AtlasEvent[] | null
 
 /** `height`: the top of the picture, over the whole width; otherwise all of it. */
 export function Portrait({ vue: { pack, etat }, height }: { vue: AtlasVue; height?: number }) {
-  const { perso } = etat;
+  const { perso, compagnon } = etat;
   return (
-    <View style={[styles.portrait, height ? { height, borderRadius: 0 } : { aspectRatio: 3 / 4, maxWidth: 420, width: "100%", alignSelf: "center" }]} accessible accessibilityRole="image" accessibilityLabel={dit("perso.portrait", { nom: nomDe(perso.nom), cape: dedans(dit(`cape.${perso.cape}`)) })} testID="atlas-portrait">
-      <View style={{ width: "100%", aspectRatio: 3 / 4 }}><Porteur perso={perso} pack={pack} famille="perso" width="100%" height="100%" /></View>
+    <View style={[styles.portrait, height ? { height, borderRadius: 0 } : { aspectRatio: 3 / 4, maxWidth: 420, width: "100%", alignSelf: "center" }]} accessible accessibilityRole="image" accessibilityLabel={`${dit("perso.portrait", { nom: nomDe(perso.nom), cape: dedans(dit(`cape.${perso.cape}`)) })}${compagnon ? `, ${dit(`objet.${compagnon}`)}` : ""}`} testID="atlas-portrait">
+      <View style={{ width: "100%", aspectRatio: 3 / 4 }}><Porteur perso={perso} pack={pack} famille="perso" compagnon={compagnon} width="100%" height="100%" /></View>
     </View>
   );
 }

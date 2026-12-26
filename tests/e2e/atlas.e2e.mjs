@@ -216,6 +216,7 @@ test("le Carnet mène au personnage, au sac et à l'histoire ; ce qu'on y change
   try {
     await page.locator('[data-page="carnet"] a[href="#personnage"]').waitFor();
     await aller("personnage");
+    await page.getByRole("img", { name: /, de dos, cape .*, Renard de brume$/ }).locator('[data-compagnon="renard"]').waitFor();
     const libres = await page.evaluate(() => window.TitanAtlas.rangsLibres(window.TitanAtlasEtat.vue().etat));
     await page.locator("[data-cape]:not(:disabled)").nth(1).click();
     if (libres) await page.locator("[data-placer]").first().click();
