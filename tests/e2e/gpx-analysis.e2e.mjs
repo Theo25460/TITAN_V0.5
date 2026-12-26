@@ -190,7 +190,7 @@ test('a GPX read from an earlier account epoch cannot change the current form',a
   await page.locator('[data-k="distance"]').fill('3');
   await page.evaluate(()=>{
    const input=document.querySelector('[data-gpx]');
-   Object.defineProperty(input,'files',{configurable:true,value:[{size:100,text:()=>new Promise(resolve=>{window.releaseOldGpx=resolve;})}]});
+   Object.defineProperty(input,'files',{configurable:true,value:[{size:100,arrayBuffer:()=>new Promise(resolve=>{window.releaseOldGpx=texte=>resolve(new TextEncoder().encode(texte).buffer);})}]});
    input.dispatchEvent(new Event('change',{bubbles:true}));
    window.titanAccountTransition={...(window.titanAccountTransition||{}),epoch:(window.titanAccountTransition?.epoch||0)+1,active:false};
   });

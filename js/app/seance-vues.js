@@ -73,7 +73,7 @@
     const { ouvertes, boutons, reste } = repartir(m.optionnelles, m.S.ouverts);
     const bouton = (id, libelle) => `<button type="button" class="puce ajout" data-ajouter="${esc(id)}"${id ? "" : ' aria-haspopup="dialog"'}>${UI.icone("plus")}<span>${ecrire(libelle)}</span></button>`;
     return `${ouvertes.length ? `<div class="mesures">${ouvertes.map(mesure).join("")}</div>` : ""}
-      ${boutons.length || reste.length || m.importer ? `<div class="puces ajouts">${m.importer ? `<label class="puce ajout">${UI.icone("upload")}<span>${ecrire(t("fichier"))}</span><input type="file" class="hors-ecran" accept=".gpx,application/gpx+xml" data-gpx></label>` : ""}${boutons.map((o) => bouton(o.id, o.label)).join("")}${reste.length ? bouton("", t("autre")) : ""}</div>` : ""}`;
+      ${boutons.length || reste.length || m.importer ? `<div class="puces ajouts">${m.importer ? `<label class="puce ajout">${UI.icone("upload")}<span>${ecrire(t("ajouterFichier"))}</span><input type="file" class="hors-ecran" accept="${esc(root.TitanNouvelle?.FICHIERS || ".gpx,.tcx,.fit")}" data-gpx></label>` : ""}${boutons.map((o) => bouton(o.id, o.label)).join("")}${reste.length ? bouton("", t("autre")) : ""}</div>` : ""}`;
   }
 
   /* ---------- La durée ---------- */

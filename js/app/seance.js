@@ -15,6 +15,7 @@
 
   const COMMON_EXERCISES = ["Développé couché", "Squat", "Soulevé de terre", "Développé militaire", "Rowing barre", "Tractions", "Dips", "Fentes", "Presse à cuisses", "Hip thrust", "Tirage vertical", "Tirage horizontal", "Curl biceps", "Extension triceps", "Élévations latérales", "Leg curl", "Leg extension", "Mollets", "Pompes", "Gainage"];
   const COMMON_MOVES = ["Pompes", "Tractions", "Dips", "Squats", "Fentes", "Gainage (planche)", "Planche latérale", "Burpees", "Relevés de jambes", "Muscle-up", "Pistol squat", "L-sit", "Front lever", "Handstand"];
+  const FICHIER_MAX = window.TitanGpx?.WEB_MAX_CHARS || 40 * 1048576; // un fichier de montre de douze heures tient dedans
   const MAX_DISTANCE_KM = 1000; // ultra-distance is plausible; beyond this a typo is far likelier than an effort
   const MAX_AVERAGE_KMH = 120; // no session of the distance form exceeds this average speed
   const GRADE_SYSTEMS = { Bloc: ["Fontainebleau bloc", "V-scale bloc"], Voie: ["Français voie"] };
@@ -45,11 +46,20 @@
     return ++gpxSequence;
   }
 
-  function analyseGpx(text) {
-    if (!window.Worker) return window.TitanGpx.analyse(text);
+  /* Le lecteur de fichiers se charge quand un fichier est choisi, jamais avant. Les octets se lisent hors de la page ; un navigateur sans
+     Worker les lit ici, et charge alors aussi le lecteur FIT. */
+  const charger = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = () => ok(null); s.onerror = () => { s.remove(); non(new Error("lecteur")); }; document.head.append(s); });
+  let lecteurs = null;
+  const lecteur = () => (window.TitanActivityFile ? Promise.resolve() : (lecteurs ||= charger("/js/core/activity-file.js?v=1").catch((e) => { lecteurs = null; throw e; })));
+  async function lireIci(octets) {
+    if (window.TitanActivityFile.estFit(new Uint8Array(octets)) && !window.TitanFit) await charger("/js/core/fit.js?v=1");
+    return window.TitanActivityFile.lire(new Uint8Array(octets), { maxChars: FICHIER_MAX });
+  }
+  function lireFichier(octets) {
+    if (!window.Worker) return lireIci(octets);
     let worker;
     try { worker = new Worker("/js/core/gpx-worker.js"); }
-    catch { return window.TitanGpx.analyse(text); }
+    catch { return lireIci(octets); }
     return new Promise((resolve, reject) => {
       const finish = (settle, value) => {
         worker.terminate();
@@ -59,8 +69,8 @@
       const cancel = () => finish(resolve, null);
       cancelGpxWorker = cancel;
       worker.onmessage = ({ data }) => finish(resolve, data);
-      worker.onerror = () => finish(reject, new Error("L’analyse du GPX a échoué. Réessaie."));
-      worker.postMessage(text);
+      worker.onerror = () => finish(reject, new Error("lecture"));
+      worker.postMessage(octets, [octets]);
     });
   }
 
@@ -344,6 +354,11 @@
       }
       Object.assign(data.extras, collectExtras());
     }
+    if (S.gpx?.start && form !== "distance") {
+      // Un bassin ou une musculation lus dans un fichier : l'heure est celle de la montre, et le même fichier se reconnaît la fois suivante.
+      data.hasGpx = true;
+      data.gpxFingerprint = window.TitanSessionMatch?.gpxFingerprint?.(S.gpx) || undefined;
+    }
     unit = data.unitOverride || unit;
     let val = Number(data.val1) || 0;
     if (!val && data.exercises?.length) {
@@ -439,11 +454,18 @@
     if (!mesuree(g)) return t("coupureInconnue", quoi);
     return [t("coupure", quoi), c.missedKm > 0 ? t("coupureSansTrace", { km: F().distance(c.missedKm) }) : ""].filter(Boolean).join(" ");
   }
+  /** Ce que la lecture a laissé de côté ou complété se dit, comme les coupures : rien ne se corrige en silence. */
+  function remarques(g) {
+    return [coupures(g), g.ignoredPoints > 0 ? t("pointsEcartes", { n: g.ignoredPoints }) : "", g.filledAltitudes > 0 ? t("altitudesCompletees", { n: g.filledAltitudes }) : "",
+      g.seriesSautees > 0 ? t("seriesSautees", { n: g.seriesSautees }) : "", g.abime ? t("fichierAbime") : "", S.valeursGardees ? t("valeursGardees") : ""].filter(Boolean).join(" ");
+  }
+  const nomFichier = (g) => t("fichierNomme", { format: String(g?.format || "gpx").toUpperCase() });
   function fichier() {
     const g = S.gpx;
     if (!g) return null;
-    const detail = [Number.isFinite(g.distanceKm) ? F().distance(g.distanceKm) : "", mesuree(g) ? F().duration(g.movingMinutes) : t(g.kind === "route" ? "fichierSansTemps" : "fichierDuree")].filter(Boolean).join(", ");
-    return { trace: window.TitanGpxView?.trace?.(g) || "", detail, coupures: coupures(g) };
+    const distance = g.meters ? `${F().number(g.meters)} m` : g.distanceKm > 0 ? F().distance(g.distanceKm) : "";
+    const detail = [distance, mesuree(g) ? F().duration(g.movingMinutes) : t(g.kind === "route" ? "fichierSansTemps" : "fichierDuree")].filter(Boolean).join(", ");
+    return { trace: window.TitanGpxView?.trace?.(g) || "", titre: nomFichier(g), detail, coupures: remarques(g) };
   }
 
   const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: l.details?.extras || {} } : null; };
@@ -742,59 +764,121 @@
     }
   }
 
-  /* ---------- Le fichier GPX ----------
+  /* ---------- Le fichier de montre ----------
      Du choix du sport ou de la page d'import, le sport se lit dans le fichier ; depuis un formulaire, celui du formulaire reste. */
+  /** Pourquoi un fichier ne se lit pas, en une phrase. Un nom en .gpx, .tcx ou .fit dont le contenu est autre chose est nommé. */
+  function motif(r, nom) {
+    if (r.error === "gpx" && r.message) return r.message;
+    if (r.error !== "format" && r.error !== "illisible") return t(`fichierRefuse.${r.error}`, { n: FICHIER_MAX / 1048576 });
+    const ext = /\.(gpx|tcx|fit)$/i.exec(nom || "")?.[1];
+    return ext ? t("fichierRefuse.illisible", { format: ext.toUpperCase() }) : t(r.error === "format" ? "fichierRefuse.format" : "gpxIllisible");
+  }
+  const logsDuJournal = () => window.state?.history || [];
+  /** Plusieurs sports dans un fichier : l'épreuve entière d'abord, puis chacun. */
+  async function choisirPartie(parties) {
+    const dire = (p) => [p.meters ? `${F().number(p.meters)} m` : p.distanceKm > 0 ? F().distance(p.distanceKm) : "", p.movingMinutes ? F().duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
+    const id = await UI.choisir({ titre: t("fichierPlusieurs"), espace: "seance", options: parties.map((p, i) => ({ id: String(i), libelle: [S_().label(N().sportDuFichier("", { logs: logsDuJournal(), partie: p })), dire(p)].filter(Boolean).join(" : ") })) });
+    return id === null ? null : parties[Number(id)];
+  }
+  const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
+
   async function onGpx(file) {
     if (!file || saving || !S) return;
     const dire = (message, kind = "warn") => {
       const el = root.querySelector("[data-etat]");
       if (el) { el.dataset.kind = kind; el.textContent = UI.insecables(message); } else status(message, kind);
     };
-    if (file.name && !/\.gpx$/i.test(file.name)) return dire(t("gpxFormat"));
-    if (file.size > 15 * 1024 * 1024) return dire(t("gpxLourd"));
+    if (file.size > FICHIER_MAX) return dire(motif({ error: "tropLourd" }));
     if (S.step === "form" && S_().formOf(S.sport) !== "distance") return dire(t("gpxDistance"));
     const draft = S, sequence = invalidateGpx();
     const requestOwner = owner(), epoch = window.titanAccountTransition?.epoch, client = window.titanClient;
     const current = () => !saving && S === draft && sequence === gpxSequence && owner() === requestOwner
       && epoch === window.titanAccountTransition?.epoch && client === window.titanClient && !window.titanAccountTransition?.active;
     dire(UI.texte("nouvelle.lecture"), "info");
-    let r, texte;
+    let r;
     try {
-      texte = await file.text();
+      const octets = await file.arrayBuffer();
+      await lecteur();
       if (!current()) return;
-      r = await analyseGpx(texte);
+      r = await lireFichier(octets);
     } catch {
-      if (current()) dire(t("gpxIllisible"));
+      if (current()) dire(motif({ error: "illisible" }, file.name));
       return;
     }
     if (!current() || !r) return;
-    if (!r.ok) return dire(r.error || t("gpxIllisible"));
+    if (!r.ok) return dire(motif(r, file.name));
     dire("", "info");
     const original = { file, owner: requestOwner, epoch, client };
-    if (S.step === "form") return applyGpx(r, original);
-    if (!(await placeLibre()) || !current()) return;
-    choose(N().sportDuFichier(texte, { logs: window.state?.history || [] }));
-    applyGpx(r, original);
+    const toutes = [...(r.ensemble ? [r.ensemble] : []), ...r.parties].map((p) => (r.damaged ? { ...p, abime: true } : p));
+    if (S.step === "form") {
+      const memes = toutes.filter((p) => p.sport === S.sport), possibles = memes.length ? memes : toutes.filter((p) => !p.sport || S_().formOf(p.sport) === "distance");
+      if (!possibles.length) return dire(t("fichierAutreSport", { sport: S_().label(toutes[0].sport) }));
+      const partie = possibles.length > 1 ? await choisirPartie(possibles) : possibles[0];
+      if (partie && current()) applyGpx(partie, original);
+      return;
+    }
+    const partie = toutes.length > 1 ? await choisirPartie(toutes) : toutes[0];
+    if (!partie || !current()) return;
+    // Sans sport écrit ni distance, rien ne permet de deviner : la personne le dit.
+    const sport = partie.sport || partie.distanceKm > 0 ? N().sportDuFichier("", { logs: logsDuJournal(), partie }) : await demanderSport();
+    if (!sport || !current() || !(await placeLibre()) || !current()) return;
+    choose(sport);
+    applyGpx(partie, original);
   }
 
+  /** Ce que le fichier précédent avait écrit dans la saisie : cela seul peut être remplacé ou retiré. */
+  function ecritParLeFichier() {
+    if (S.duFichier) return S.duFichier;
+    const g = S.gpx;
+    return g ? { distance: String(g.distanceKm), elevation: g.ascent === null ? "" : String(g.ascent), ...(S.gpxDurationEdited ? {} : durationFields(g.movingMinutes)) } : {};
+  }
+  const TEMPS = ["durH", "durM", "durS"];
+  const pareil = (a, b) => (num(a) !== null && num(b) !== null ? num(a) === num(b) : String(a ?? "") === String(b ?? ""));
+  const tapee = (v, avant) => v !== undefined && v !== null && String(v) !== "" && !pareil(v, avant);
+
+  /** Le fichier remplit ce qui est vide. Une valeur tapée reste, et la fiche du fichier le dit. */
   function applyGpx(r, original) {
-    const previousDuration = durationFields(S.gpx?.movingMinutes);
-    const hadDerivedTime = S.gpx && !S.gpxDurationEdited && Object.keys(previousDuration).every(key => S[key] === previousDuration[key]);
-    if (r.movingMinutes > 0 || hadDerivedTime) {
-      Object.assign(S, durationFields(r.movingMinutes));
+    const avant = ecritParLeFichier(), neuf = {}, forme = S_().formOf(S.sport);
+    let gardees = false;
+    const poser = (objet, cle, valeur, nom = cle) => {
+      if (tapee(objet[cle], avant[nom])) { if (valeur && !pareil(objet[cle], valeur)) gardees = true; return; }
+      objet[cle] = valeur;
+      if (valeur) neuf[nom] = valeur;
+    };
+    if (TEMPS.some((k) => tapee(S[k], avant[k]))) { if (r.movingMinutes > 0 && Math.abs((duration() || 0) - r.movingMinutes) >= 1) gardees = true; }
+    else {
+      const temps = durationFields(r.movingMinutes);
+      Object.assign(S, temps);
+      Object.assign(neuf, temps);
       S.gpxDurationEdited = false;
     }
-    S.gpx = r;
-    direct = false;
-    localGpxOriginal = { ...original, draft: S };
-    S.distance = String(r.distanceKm);
-    S.elevation = r.ascent === null ? "" : String(r.ascent);
-    if (r.start) {
+    if (forme === "distance") {
+      poser(S, "distance", r.distanceKm > 0 ? String(r.distanceKm) : "");
+      poser(S, "elevation", r.ascent === null ? "" : String(r.ascent));
+    } else if (forme === "swim") {
+      poser(S, "meters", String(r.meters || Math.round(r.distanceKm * 1000) || ""));
+      if (r.pool && (S.pool === "25" || S.pool === avant.pool)) { S.pool = r.pool; neuf.pool = r.pool; }
+    } else if (["strength", "bodyweight"].includes(forme) && r.exercises?.length) {
+      if (avant.exercises || !S.exercises.some((e) => (e.sets || []).some((s) => [s.weight, s.reps, s.seconds].some((v) => String(v ?? "") !== "")))) {
+        S.exercises = r.exercises.map((e, i) => ({ ...e, ouvert: i === 0, sets: e.sets.map((s) => ({ ...s })) }));
+        neuf.exercises = true;
+      } else gardees = true;
+    }
+    const champs = window.TitanActivityFile.champs(S.sport, r);
+    for (const nom of Object.keys(avant)) if (nom.startsWith("extras.") && !(nom.slice(7) in champs) && pareil(S.extras[nom.slice(7)], avant[nom])) delete S.extras[nom.slice(7)];
+    for (const [id, valeur] of Object.entries(champs)) poser(S.extras, id, valeur, `extras.${id}`);
+    if (r.start && (S.when === "now" || (avant.quand && avant.quand === `${S.date} ${S.time}`))) {
       const d = new Date(r.start);
       S.when = "other";
       S.date = F().dateKey(d);
       S.time = heure(d);
+      neuf.quand = `${S.date} ${S.time}`;
     }
+    S.gpx = { ...r, exercises: undefined };
+    S.duFichier = neuf;
+    S.valeursGardees = gardees;
+    direct = false;
+    localGpxOriginal = { ...original, draft: S };
     render();
     persist();
     root.querySelector("[data-gpx-summary]")?.focus({ preventScroll: true });
@@ -803,16 +887,26 @@
   function retirerGpx() {
     invalidateGpx();
     localGpxOriginal = null;
-    S.gpx = null; S.distance = ""; S.elevation = "";
+    // Ce que le fichier avait écrit part avec lui ; ce que la personne a tapé reste.
+    const avant = ecritParLeFichier();
+    for (const [nom, valeur] of Object.entries(avant)) {
+      const id = nom.startsWith("extras.") ? nom.slice(7) : "";
+      if (id) { if (pareil(S.extras[id], valeur)) delete S.extras[id]; }
+      else if (nom === "exercises") S.exercises = [];
+      else if (nom === "pool") S.pool = "25";
+      else if (nom === "quand") { if (valeur === `${S.date} ${S.time}`) S.when = "now"; }
+      else if (!TEMPS.includes(nom) && pareil(S[nom], valeur)) S[nom] = "";
+    }
     if (!S.gpxDurationEdited) Object.assign(S, durationFields(null));
-    S.when = "now";
+    if (!S.duFichier) S.when = "now";
+    S.gpx = null; S.duFichier = null; S.valeursGardees = false;
     render(); persist();
-    root.querySelector('[data-k="distance"]')?.focus();
+    root.querySelector('[data-k="distance"], [data-k="meters"], [data-k="durM"]')?.focus();
   }
   function detailsGpx() {
     const original = localGpxOriginal?.draft === S;
     const d = UI.feuille({
-      titre: t("fichier"), espace: "seance", large: true, contenu: `<div data-parcours>${window.TitanGpxView?.route(S.gpx) || ""}</div>${window.TitanGpxView?.render(S.gpx, {}) || ""}`,
+      titre: nomFichier(S.gpx), espace: "seance", large: true, contenu: `<div data-parcours>${window.TitanGpxView?.route(S.gpx) || ""}</div>${window.TitanGpxView?.render(S.gpx, {}) || ""}`,
       pied: `<div class="question">${original ? UI.bouton({ libelle: t("telecharger"), genre: "second", icone: "download", attrs: { "data-act": "download-gpx" } }) : ""}${UI.bouton({ libelle: t("retirerFichier"), genre: "danger", attrs: { "data-act": "clear-gpx" } })}</div>`,
     });
     d.classList.add("titan");
@@ -1183,7 +1277,7 @@
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
       if (forme === autre) garder.push("distance", "meters", "pool", "value", "exercises", "climbing", "cotes", "elevation");
-      if (forme === "distance" && autre === "distance") garder.push("gpx");
+      if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees");
       const original = localGpxOriginal;
       const reste = Object.fromEntries(garder.filter((k) => avant[k] !== undefined).map((k) => [k, avant[k]]));
       // Une mesure que les deux sports ont en commun reste aussi.

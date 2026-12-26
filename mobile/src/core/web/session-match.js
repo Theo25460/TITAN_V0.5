@@ -33,6 +33,8 @@
   const SOURCES = {
     manual: "Saisie manuelle",
     gpx: "Fichier GPX",
+    fit: "Fichier FIT",
+    tcx: "Fichier TCX",
     gps: "GPS TITAN",
     live: "En direct",
     health_connect: "Santé Connect",
@@ -89,6 +91,8 @@
     const d = l?.details || {};
     if (d.import_source && SOURCES[d.import_source]) return d.import_source;
     if (d.live) return "live";
+    const file = /^(fit|tcx):/.exec(d.gpxFingerprint || "");
+    if (file) return file[1];
     if (d.gpxStats?.source === "gpx_import" || d.gpxFingerprint) return "gpx";
     if (d.hasGpx) return "gps";
     return "manual";
@@ -221,12 +225,12 @@
     return rows;
   }
 
-  /** A short reference of a GPX analysis: the same file imported again has the same one (replay keeps the earlier choice). */
+  /** A short reference of a file (GPX, FIT or TCX): the same file imported again has the same one (replay keeps the earlier choice). */
   function gpxFingerprint(g) {
     if (!g || !g.start) return null;
     const t = new Date(g.start).getTime();
     if (!Number.isFinite(t)) return null;
-    return `gpx:${Math.round(t / 1000)}:${Math.round((num(g.distanceKm) || 0) * 1000)}:${num(g.points) || num(g.cleanPoints) || 0}`;
+    return `${g.format === "fit" || g.format === "tcx" ? g.format : "gpx"}:${Math.round(t / 1000)}:${Math.round((num(g.distanceKm) || 0) * 1000)}:${num(g.points) || num(g.cleanPoints) || 0}`;
   }
 
   /**
