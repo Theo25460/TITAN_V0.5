@@ -112,8 +112,8 @@
   "hash": "710d8f5a1f83583b"
  },
  "/journal-course-a-pied": {
-  "date": "2026-12-25",
-  "hash": "ac356d3c03883c8b"
+  "date": "2026-12-26",
+  "hash": "14fdaac1517eaf38"
  },
  "/carnet-musculation": {
   "date": "2026-12-25",
@@ -137,11 +137,11 @@
  },
  "/alternative-strava": {
   "date": "2026-12-26",
-  "hash": "714d3b165c38535d"
+  "hash": "5538ee954c4ddff7"
  },
  "/suivi-velo": {
-  "date": "2026-12-25",
-  "hash": "454d9f620c974223"
+  "date": "2026-12-26",
+  "hash": "063d6313333270a7"
  },
  "/progression-sportive": {
   "date": "2026-12-25",
@@ -157,7 +157,7 @@
  },
  "/changelog": {
   "date": "2026-12-26",
-  "hash": "5b1cd70d06f4bbb7"
+  "hash": "228f78f1ca156334"
  },
  "/service": {
   "date": "2026-12-26",
@@ -169,7 +169,7 @@
  },
  "/legal_privacy": {
   "date": "2026-12-26",
-  "hash": "f3044632518fd11c"
+  "hash": "69c425767c0c7f0c"
  },
  "/legal_cgu": {
   "date": "2026-12-26",
@@ -209,7 +209,7 @@
  },
  "/en/privacy": {
   "date": "2026-12-26",
-  "hash": "e3eed0bb6efd049b"
+  "hash": "0d480f6b00d93191"
  },
  "/de/": {
   "date": "2026-12-26",
@@ -229,6 +229,6 @@
  },
  "/de/datenschutz": {
   "date": "2026-12-26",
-  "hash": "d7063ed97102597d"
+  "hash": "786503e769bed2a5"
  }
 }
