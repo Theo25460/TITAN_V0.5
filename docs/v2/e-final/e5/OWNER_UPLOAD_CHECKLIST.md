@@ -13,8 +13,11 @@ Le détail des étapes existantes reste dans `../e4/RELEASE_RUNBOOK.md` (séquen
 > **Fait le 09/12/2026 avec ton accord** :
 > - § 0 : PR #170 ouverte, CI verte ;
 > - § 4 : sauvegarde vérifiée, puis 28 + 8 migrations en production ;
-> - § 5 :  avancé à , site en ligne, bouclier SEO de production P0 0 / P1 0 ;
-> - § 2 : AAB 1400 signé produit ().
+> - § 5 : `main` avancé à `89efd93`, site en ligne, bouclier SEO de production P0 0 / P1 0 ;
+> - § 2 : AAB 1400 signé produit (`titan-2.0.0-1400-upload.aab`, run 48406652709).
+>
+> **Fait le 10/12/2026** : § 2, AAB **2000** (version 2.0.0) signé avec la clé d’envoi, run 48490988316, commit `1d5070f3`. Il remplace le 1400. Son fichier,
+> `titan-android-2000-upload`, reste sur GitHub jusqu’au 09/01/2027.
 >
 > Il te reste : les secrets iOS (§ 3), l’envoi de l’AAB sur la piste interne (§ 2.2), les essais (§ 1), le mot de passe de la base à changer, et Search Console à J+1, J+7, J+14 et J+28.
 
@@ -44,7 +47,7 @@ Chaque essai donne « ça marche » ou « ça ne marche pas » avec une capture.
 
 1. GitHub → Actions → « Android natif (React Native) » → *Run workflow* sur `integration/e5-release-candidate`, avec :
    - `signing = upload` (secrets de la clé d'envoi) ;
-   - `version_code` supérieur au dernier code signé (`mobile/docs/RELEASE.md`) ;
+   - `version_code` supérieur à 2000, le dernier code signé (`mobile/docs/last-version-code.txt`) ; **prochain envoi : 2005** (choix de Théo, 26/12/2026) ;
    - `version_name` de la forme `x.y.z`, pas `1.0.0` ;
    - `ads = off` ou `test` pour la recette ; `live` seulement après tes essais.
 2. Télécharge l'artefact AAB signé, puis Play Console → piste de **test interne** → importer.

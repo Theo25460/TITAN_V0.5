@@ -847,7 +847,7 @@ direct: {
       telecharger: "Télécharger (CSV)",
       telecharge: "Bilan téléchargé.",
       plusComparer: "TITAN+ compare tes périodes, sport par sport.",
-      plusBilan: "TITAN+ fait le bilan de tes mois et de tes années.",
+      plusBilan: "TITAN+ détaille tes mois et tes années, sport par sport. Le bilan simple est gratuit : « Partager une période », dans Progrès.",
       voirPlus: "Voir TITAN+",
       invite: "Avec un compte, tes séances se comparent d’une période à l’autre.",
       session: "Ton compte se reconnecte. Réessaie dans un instant.",
@@ -3222,7 +3222,7 @@ direct: {
         avantages: {
           comparer: "Compare deux périodes",
           comparerDetail: "Jusqu’à 26 semaines, sport par sport",
-          bilans: "Bilans du mois et de l’année",
+          bilans: "Bilans détaillés, mois et année",
           bilansDetail: "À télécharger",
           routines: "20 routines, 10 vues enregistrées",
           routinesDetail: "5 routines en gratuit",

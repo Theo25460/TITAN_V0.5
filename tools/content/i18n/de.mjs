@@ -51,6 +51,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const FREE = [
     "Vollständiges Multisport-Trainingstagebuch: 260 Sportarten, Liste, Kalender, Bearbeitung, Export als CSV und JSON",
     "Rekorde mit ihrer Quelleinheit, datierte Ziele, Wochenrückblick",
+    "Einfacher Monats- und Jahresrückblick mit einem Bild zum Teilen",
     "Ränge, Level je Sportart, angepeilte aktive Tage, Sammlung",
     "Vier vollständige Kampagnen: 36 Kapitel, 4 Wächter",
     "Community: Freunde mit Einwilligung, Feed, Herausforderungen ohne Einsatz, gemeinsame Herausforderungen, Team",
@@ -60,7 +61,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
   const PLUS = [
     "Alles aus Klassisch, mit genau denselben Regeln für XP und Credits",
     "Vergleiche über 4, 12 oder 26 Wochen, alle Sportarten oder eine Sportart",
-    "Monats- und Jahresrückblicke mit zusammengefasster CSV",
+    "Ausführliche Monats- und Jahresrückblicke je Sportart, mit Kalender und zusammengefasster CSV",
     "10 private Analyseansichten, um deine Filter wiederzufinden",
     "20 benannte Routinen statt 5",
     "Bis zu 20 Sportler im Coach-Bereich",
@@ -145,7 +146,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     faqTitle: "Häufige Fragen",
     faqItems: [
       ["Was kostet das erste Ausprobieren?", "Nichts. Das Ausprobieren, das Trainingstagebuch, die Analysen, der Fortschritt und vier vollständige Kampagnen sind kostenlos, ohne Kreditkarte."],
-      ["Kann ich TITAN auf meinem Handy installieren?", "Ja: im Browser „Zum Startbildschirm hinzufügen“. TITAN öffnet sich dann wie eine App und funktioniert offline."],
+      ["Kann ich TITAN auf meinem Handy installieren?", "Ja. Auf Android gibt es die App TITAN Ascent bei Google Play. Auf dem iPhone öffnest du die Website in Safari, dann „Teilen“ und „Zum Home-Bildschirm“. Beide funktionieren offline."],
     ],
   });
 
@@ -162,7 +163,7 @@ export default function de({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       ["Meine Einheit zeigt „wartet auf Übertragung“: Ist sie verloren?", "Nein. Sie ist auf deinem Gerät gespeichert und wird von selbst gesendet, sobald das Netz zurück ist. Du findest sie oben unter Fortschritt. Trag sie nicht ein zweites Mal ein."],
       ["Warum hat diese Einheit keine XP gebracht?", "Drei mögliche Gründe: Die Tages- oder Wochenobergrenze war erreicht, die Einheit wurde mehr als 30 Tage nach ihrem Datum eingetragen (sie zählt dann als Verlauf), oder sie wartet noch auf die Bestätigung durch den Server."],
       ["Wie korrigiere oder lösche ich eine Einheit?", "Fortschritt, dann die Einheit: „Bearbeiten“ oder „Archivieren“. Analysen und Rekorde werden aktualisiert; die XP werden nicht erneut vergeben."],
-      ["Wie installiere ich TITAN auf meinem Handy?", "Android (Chrome): Menü ⋮, dann „App installieren“. iPhone (Safari): Teilen-Taste, dann „Zum Home-Bildschirm“."],
+      ["Wie installiere ich TITAN auf meinem Handy?", "Android: Installiere die App TITAN Ascent bei Google Play. Lieber die Website? In Chrome: Menü ⋮, dann „App installieren“. iPhone (Safari): Teilen-Taste, dann „Zum Home-Bildschirm“."],
     ]],
     account: ["Konto und Anmeldung", "Bestätigung, Passwort oder Zugang zu deinem Konto.", [
       ["Ich habe die Bestätigungs-E-Mail nicht bekommen.", "Sieh im Spam-Ordner nach und nutze dann „E-Mail erneut senden“ auf dem Anmeldebildschirm. Der Link führt dich direkt zum Rest der Registrierung."],
