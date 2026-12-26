@@ -43,8 +43,13 @@
 .ac-reunir { display: grid; gap: 8px; justify-items: start; }
 .ac-reunir > :is(h2, p) { margin: 0; }
 
-/* « Prévoir la prochaine » est la première rangée de la liste qui suit. */
-.ac-cote > :has(> [data-suite]) { margin-bottom: -20px; border-bottom: 1px solid var(--trait); }
+/* Une question, des réponses en une touche (R8). */
+.ac-question { display: grid; gap: 12px; }
+.ac-question > :is(h2, p) { margin: 0; }
+.titan .ac-question .puce { color: var(--encre); text-decoration: none; }
+.titan .ac-posee > button.c:not(.bt) { min-height: var(--m-cible); justify-content: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; }
+/* La séance prévue est la première rangée de la liste qui suit. */
+.ac-cote > :has(> .ac-posee) { margin-bottom: -20px; border-bottom: 1px solid var(--trait); }
 
 /* ---------- Objectif, aventure, séances, ami ---------- */
 .ac-monde { width: 56px; height: 56px; flex: none; border-radius: var(--r-moyen); object-fit: cover; }

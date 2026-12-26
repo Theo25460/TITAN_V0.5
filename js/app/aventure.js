@@ -340,7 +340,7 @@
     const u = root.state?.user, reglage = root.TitanData?.cadenceSettings?.();
     if (!u?.id || !releve() || !reglage || !A().weeklyQuestPaths) return null;
     const ici = new Date(), semaine = F().dateKey(F().weekStart(ici));
-    return A().weeklyQuestPaths(root.TitanData.logs(), reglage.target, ici, { favoriteSports: u.favoriteSports, cadencePaused: reglage.pauses.includes(semaine) })?.main || null;
+    return A().weeklyQuestPaths(root.TitanData.logs(), reglage.target ?? undefined, ici, { favoriteSports: u.favoriteSports, cadencePaused: reglage.pauses.includes(semaine) })?.main || null;
   }
   const quetes = () => { const q = Q()?.get?.(); return K.quetes({ semaine: q?.week, mois: q?.month, libre: piste() }); };
   const ICONES = { starter: "flag", return: "leaf", constancy: "route", progress: "clock", multisport: "compass", regularity: "calendar", perspective: "journal", context: "clock", rest: "leaf", "sport-rhythm": "flag" };

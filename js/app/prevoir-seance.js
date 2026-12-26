@@ -11,6 +11,8 @@
   const majuscule = (s) => s.charAt(0).toLocaleUpperCase("fr-FR") + s.slice(1);
   /** « vendredi 25 décembre » */
   const jourLong = (k) => date(k).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }).replace(/ 1 /, " 1er ");
+  /** « demain », sinon « vendredi 25 décembre ». */
+  const jourDit = (k, today) => (k === root.TitanWeekPlan.addDays(today, 1) ? T("demain") : jourLong(k));
   const jourNom = (k) => date(k).toLocaleDateString("fr-FR", { weekday: "long" });
   const visuel = (id, cadre = false) => UI.sport({ icone: S().iconOf(id), famille: S().familyOf(id), cadre });
   const connu = (id) => Boolean(id && root.SPORTS_CONFIG?.[id]);
@@ -88,7 +90,7 @@
     else if (d.deja && (d.minutes || d.km)) poser("titan_duplicate_session", { ownerId: compte, log: { sport: d.deja, ...(d.km ? { val: Number(d.km), unit: "km" } : { val: Number(d.minutes), unit: "min" }), details: d.minutes ? { duration: Number(d.minutes) } : {} }, routine: null, replaces: null });
   }
 
-  const api = { sports, tuiles, mesures, habituelle, mesure, nom, detail, de, dansPhrase, phrase, contenu, verifier, jourLong, jourNom, liens, confier };
+  const api = { sports, tuiles, mesures, habituelle, mesure, nom, detail, de, dansPhrase, phrase, contenu, verifier, jourLong, jourDit, jourNom, liens, confier };
   root.TitanPrevoir = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -111,8 +113,8 @@
   }
 
   /** Ouvre la feuille. prevue : la séance à changer. surChoix(v) : l'appelant garde lui-même la réponse (le jour d'un programme) ; sans
-      lui, la feuille écrit dans le planning. */
-  function ouvrir({ jour = aujourdhui(), prevue = null, titre = "", surChoix = null, surFin = null, retirable = Boolean(prevue), ...reste } = {}) {
+      lui, la feuille écrit dans le planning, et surPose(id) dit laquelle. */
+  function ouvrir({ jour = aujourdhui(), prevue = null, titre = "", surChoix = null, surPose = null, surFin = null, retirable = Boolean(prevue), ...reste } = {}) {
     if (ouverte?.open || !D()?.owner() || root.titanAccountTransition?.active) return null;
     const c = contexte(), today = aujourdhui(), o = { logs: D().logs(), favoris: root.state?.user?.favoriteSports, today };
     const manquee = prevue && prevue.jour < today, v = depart({ jour: manquee ? today : jour, prevue, ...reste, chaque: prevue && !surChoix ? P().chaqueSemaine(root.state.user.schedule || {}, prevue.id) : false });
@@ -195,11 +197,28 @@
       let r;
       try { r = P().prevoir(root.state.user.schedule || {}, choix, { today }); }
       catch (err) { erreur.textContent = UI.insecables(T(`erreurs.${/PLEINE/.test(err.message) ? "pleine" : "non"}`)); return; }
+      surPose?.(r.id);
       D().scenarioSave(r.schedule);
       d.close();
-      UI.message({ texte: !choix.chaque ? T("posee", { jour: jourLong(v.jour) }) : T(P().programmeApres(r.schedule, v.jour) ? "poseeChaqueSauf" : "poseeChaque", { jour: jourNom(v.jour) }) });
+      const posee = { id: r.id, jour: v.jour, sport: v.sport, minutes: v.minutes, km: v.km, note: v.note };
+      UI.message({ ...(root.TitanProchaine && !choix.chaque ? { action: { libelle: T("calendrier.mien"), faire: () => { if (courant(c)) void auCalendrier(posee); } } } : {}), texte: !choix.chaque ? T("posee", { jour: jourLong(v.jour) }) : T(P().programmeApres(r.schedule, v.jour) ? "poseeChaqueSauf" : "poseeChaque", { jour: jourNom(v.jour) }) });
     }
     return d;
+  }
+
+  /** Le calendrier de la personne, avec ses propres rappels : TITAN lui remet un fichier et n'envoie rien. Le Planning garde un jour, pas
+      une heure : elle se choisit ici. */
+  async function auCalendrier(p) {
+    const c = contexte(), heures = { matin: "08:00", midi: "12:30", soir: "18:00", journee: "" };
+    const r = await UI.choisir({ titre: T("calendrier.titre"), actif: "", espace: "planning", options: Object.keys(heures).map((id) => ({ id, libelle: T(`calendrier.${id}`) })) });
+    if (!r || !courant(c)) return false;
+    const fichier = root.TitanProchaine.calendrier({ id: p.id, jour: p.jour, titre: [nom(p), mesure(p)].filter(Boolean).join(", "), minutes: p.minutes, heure: heures[r], adresse: `${location.origin}/prevoir` });
+    const url = URL.createObjectURL(new Blob([fichier], { type: "text/calendar;charset=utf-8" })), a = document.createElement("a");
+    a.href = url; a.download = `titan-${p.jour}.ics`; a.hidden = true;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    UI.message({ texte: T("calendrier.pret") });
+    return true;
   }
 
   /** Le dit, avec « Annuler » : la séance prévue retrouve ce qu'elle avait avant ce geste. */
@@ -252,5 +271,5 @@
   }
 
   root.addEventListener("titan:account-changing", () => ouverte?.close());
-  Object.assign(api, { ouvrir, retirer, deplacee });
+  Object.assign(api, { ouvrir, retirer, deplacee, auCalendrier });
 })(typeof window === "undefined" ? globalThis : window);

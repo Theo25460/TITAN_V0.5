@@ -13,7 +13,8 @@
   const NEUF = 9;
 
   let picked = [];
-  let target = 3;
+  /** @type {number | null} */
+  let target = null;
   let root = null;
   let operation = null;
   let view = null;
@@ -195,6 +196,7 @@
       ${wanted ? `<div data-intent-sport="${esc(wanted)}">${UI.bouton({ libelle: t("noter", { sport: SP().label(wanted) }), seance: true, icone: "plus", href: intentHref(wanted), attrs: { "data-intent": "done" } })}</div>` : ""}
       <ul class="entree-sports" aria-label="${esc(t("sports"))}">${neuf.map(tuile).join("")}</ul>
       <div class="duo">${UI.bouton({ libelle: t("chercher"), genre: "second", icone: "search", attrs: { "data-chercher": true, "aria-haspopup": "dialog", "aria-label": t("chercherTous") } })}${UI.bouton({ libelle: t("importer"), genre: "second", icone: "upload", href: flag("screens.activityhub") ? "/training?mode=import" : "/reglages#importer", attrs: { "data-intent": "import" } })}</div>
+      ${UI.bouton({ libelle: t("prevuePlusTard"), genre: "texte", href: `/prevoir?seance=demain${wanted ? `&sport=${encodeURIComponent(wanted)}` : ""}`, attrs: { "data-intent": "plan" } })}
       ${!guest() && guestWaiting ? UI.rangee({ titre: t("enAttente", { n: guestWaiting }), detail: t("enAttenteDetail"), href: "/aujourdhui", attrs: { "data-guest-waiting": true } }) : ""}`;
   }
 
@@ -247,11 +249,13 @@
       if (sport && window.SPORTS_CONFIG?.[sport] && !picked.includes(sport) && picked.length < 5) u.favoriteSports = [...picked, sport];
       u.onboardedAt = new Date().toISOString();
       offerCap(u.id);
-      return window.saveState?.({ forceCloud: true });
+      const saved = window.saveState?.({ forceCloud: true });
+      window.TitanAnalytics?.track("onboarding_completed", { count: (u.favoriteSports || []).length });
+      return saved;
     }
     // The optional objective puts its sport first among the favourites it keeps; it never touches the statistics consent.
     u.favoriteSports = capSport ? [capSport, ...picked.filter((s) => s !== capSport)].slice(0, 5) : picked.slice(0, 5);
-    u.weeklyGoalSessions = target;
+    if (target) { u.weeklyGoalSessions = target; D()?.repondrePremiere?.({ choisie: true }); }
     u.onboardedAt = new Date().toISOString();
     u.onboardingComplete = true; // kept by every server version
     const saved = window.saveState?.({ forceCloud: true });
@@ -385,7 +389,8 @@
     view = {owner:u.id,client:window.titanClient,epoch:window.titanAccountTransition?.epoch};
     forgetDraft(u.id);
     picked = Array.isArray(u.favoriteSports) ? u.favoriteSports.filter((s) => window.SPORTS_CONFIG?.[s]).slice(0, 5) : [];
-    target = Math.min(7, Math.max(1, parseInt(u.weeklyGoalSessions, 10) || 3));
+    // Days per week: only those the person already chose (R8). Nothing is ticked for them.
+    target = D()?.cadenceSettings?.().target ?? null;
     // M1: someone who came to record a given sport and already has a session goes to that form; the optional objective stays offered.
     if (intentSport() && !lien && !params.has("again") && !params.has("cap") && sessions().length) return redirectOnce(intentHref(intentSport()));
     // « ?again » opens the first screen; « ?cap », or a first session already made, the optional objective.
