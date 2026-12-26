@@ -6,6 +6,7 @@
 (function (root) {
   "use strict";
   const G = () => root.TitanGpx || (typeof require === "function" ? require("./gpx.js") : null);
+  const TRACE = () => root.TitanTrace || (typeof require === "function" ? require("./trace.js") : null);
   const FIT = () => root.TitanFit || (typeof require === "function" ? require("./fit.js") : null);
   const rond = (v, n = 2) => Number(v.toFixed(n));
   const nombre = (v) => typeof v === "number" && Number.isFinite(v);
@@ -98,11 +99,41 @@
     return cotes.length ? G().splitKilometres(cotes) : [];
   }
 
-  /** releves : tous les instants, { time, segment, lat?, lon?, ele?, hr?, cad?, power?, distance? }. montre : ce qu'elle a mesuré elle-même. */
-  function partie({ format, sport, releves, montre = {}, points = releves.filter((r) => nombre(r.lat) && nombre(r.lon)), invalides = 0 }) {
-    const trace = points.length > 1 ? G().analysePoints({ ok: true, error: "", points, invalidPoints: invalides, invalidTimes: 0, recording: true }) : null;
+  /* ---------- Le tracé, quand on le demande (mission N3) ----------
+     Les points déjà retenus par l'analyse, leurs mesures, les tours et les pauses. Ce qui n'est écrit nulle part n'est pas deviné : un trajet
+     sans signal n'est pas une pause, un arrêt long sur place en est une (la règle de js/core/gpx.js). */
+  const ARRET_S = 300, SUR_PLACE_M = 25;
+  function pausesDe(bruts, ecrites) {
+    const pauses = [...(ecrites || [])];
+    bruts.forEach((p, i) => {
+      const a = bruts[i - 1];
+      if (!a || !nombre(a.time) || !nombre(p.time) || p.time <= a.time) return;
+      const arret = a.segment !== p.segment ? !ecrites : p.time - a.time >= ARRET_S * 1000 && G().haversine(a, p) <= SUR_PLACE_M;
+      if (arret && !pauses.some(([d, f]) => d < p.time && f > a.time)) pauses.push([a.time, p.time]);
+    });
+    return pauses.sort((x, y) => x[0] - y[0]);
+  }
+  /** Les tours d'un fichier : { start, end, manuel } devient { start, end, src }. Le dernier se ferme avec la séance : sa sorte est celle d'avant. */
+  const toursDe = (tours) => tours.map((t, i) => {
+    const suivant = tours[i + 1], sorte = t.ferme && i ? tours[i - 1] : t;
+    return { start: t.start, end: suivant && suivant.start >= t.end && suivant.start - t.end <= 10000 ? suivant.start : t.end, src: sorte.manuel ? "manuel" : "auto" };
+  });
+  function traceDe(track, tours = [], pauses = null) {
+    if (!track) return null;
+    const segs = [];
+    let avant = null;
+    for (const p of track.points) { if (!avant || avant.segment !== p.segment) segs.push([]); segs[segs.length - 1].push({ ...p, t: p.time }); avant = p; }
+    return TRACE().encoder({ segs, laps: toursDe(tours), pauses: pausesDe(track.raw, pauses) });
+  }
+
+  /** releves : tous les instants, { time, segment, lat?, lon?, ele?, hr?, cad?, power?, distance? }. montre : ce qu'elle a mesuré elle-même.
+      garder : rend aussi le tracé, avec tours et pauses quand le fichier les écrit. */
+  function partie({ format, sport, releves, montre = {}, garder = false, tours = [], pauses = null, points = releves.filter((r) => nombre(r.lat) && nombre(r.lon)), invalides = 0 }) {
+    const trace = points.length > 1 ? G().analysePoints({ ok: true, error: "", points, invalidPoints: invalides, invalidTimes: 0, recording: true }, { keep: garder }) : null;
     // Une trace refusée (trop de points, trop de fragments) ne retire rien à ce que la montre a compté.
-    const r = { ...VIDE, ...(trace?.ok ? trace : {}), format, sport };
+    const { track = null, ...lue } = trace?.ok ? trace : {};
+    const r = { ...VIDE, ...lue, format, sport };
+    if (garder) { r.trace = traceDe(track, tours, pauses); r.brut = { track, tours, pauses }; }
     const temps = releves.map((x) => x.time).filter(nombre), debut = montre.start ?? temps[0] ?? null, fin = temps[temps.length - 1] ?? null;
     // Sans chrono écrit (montre éteinte trop tôt) et sans trace, le temps est celui des relevés qui se suivent.
     const secondes = entre(montre.timer, 1, 7 * 86400) ?? (trace?.ok ? null : entre(suivi(releves), 1, 7 * 86400)), ecoule = entre(montre.elapsed, 1, 7 * 86400) ?? (debut !== null && fin !== null && fin > debut ? (fin - debut) / 1000 : null);
@@ -128,15 +159,16 @@
   const dernierMetre = (releves) => { for (let i = releves.length - 1; i >= 0; i--) if (nombre(releves[i].distance)) return entre(releves[i].distance, 1, 2e6); return null; };
 
   /* ---------- GPX ---------- */
-  function lireGpx(texte, options) {
-    const r = G().analyse(texte, options);
+  function lireGpx(texte, { maxChars, trace }) {
+    const { track = null, ...r } = G().analyse(texte, { maxChars, keep: trace });
     if (!r.ok) return r;
+    if (trace) r.trace = r.kind === "recorded" ? traceDe(track) : null;
     const s = r.sensors || {}, mot = motDuGpx(texte);
     return { ...r, format: "gpx", sport: sportDuMot(mot), mot, mesures: { hr: s.hr?.avg ?? null, hrMax: s.hr?.max ?? null, cadence: s.cadence?.avg ?? null, power: s.power?.avg ?? null, powerMax: s.power?.max ?? null, powerNormalized: null } };
   }
 
   /* ---------- TCX ---------- */
-  function lireTcx(source) {
+  function lireTcx(source, garder) {
     const X = G().xml, non = (error) => ({ ok: false, error });
     if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(source)) return non("illisible");
     const xml = X.nettoyer(source);
@@ -152,13 +184,14 @@
     if (!liste.length) return non(enfants(corps, "Courses", "Workouts").length ? "pasUneSeance" : "vide");
     const parties = [], repos = [];
     for (const a of liste) {
-      const tours = a.transition ? [a] : enfants(a.body, "Lap"), releves = [];
+      const tours = a.transition ? [a] : enfants(a.body, "Lap"), releves = [], marques = [];
       let secondes = 0, metres = 0, battements = 0, poids = 0, battementsMax = null, segment = -1, invalides = 0;
       for (const tour of tours) {
         const s = chiffre(texte(tour.body, "TotalTimeSeconds")) || 0, fc = chiffre(texte(enfants(tour.body, "AverageHeartRateBpm")[0]?.body || "", "Value")), haut = chiffre(texte(enfants(tour.body, "MaximumHeartRateBpm")[0]?.body || "", "Value"));
         secondes += s; metres += chiffre(texte(tour.body, "DistanceMeters")) || 0;
         if (fc && s) { battements += fc * s; poids += s; }
         if (haut) battementsMax = Math.max(battementsMax || 0, haut);
+        const premierReleve = releves.length;
         for (const piste of enfants(tour.body, "Track")) {
           let premier = true;
           for (const pt of enfants(piste.body, "Trackpoint")) {
@@ -173,12 +206,14 @@
             releves.push({ time, segment, ...(ici ? { lat, lon } : {}), ele, distance: chiffre(texte(pt.body, "DistanceMeters")) ?? undefined, hr: entre(chiffre(texte(enfants(pt.body, "HeartRateBpm")[0]?.body || "", "Value")), 25, 250), cad: entre(chiffre(texte(pt.body, "Cadence")), 0, 254) ?? plus.cad ?? null, power: plus.power ?? null });
           }
         }
+        const depart = X.instant(/StartTime\s*=\s*["']([^"']+)["']/.exec(tour.attributes || "")?.[1]), un = releves[premierReleve], dernier = releves[releves.length - 1];
+        if (un) marques.push({ start: Number.isFinite(depart) ? depart : un.time, end: dernier.time, manuel: texte(tour.body, "TriggerMethod") === "Manual" });
       }
       if (a.transition) { repos.push(secondes); continue; }
       if (!secondes && releves.length < 2) continue;
       const mot = /(?:^|\s)Sport\s*=\s*["']([^"']{1,60})["']/.exec(a.attributes)?.[1] || "", start = X.instant(texte(a.body, "Id"));
       const depart = X.instant(/StartTime\s*=\s*["']([^"']+)["']/.exec(tours[0]?.attributes || "")?.[1]);
-      parties.push({ ...partie({ format: "tcx", sport: sportDuMot(mot), releves, invalides, montre: { start: Number.isFinite(depart) ? depart : Number.isFinite(start) ? start : undefined, timer: secondes || null, distance: metres || null, hr: poids ? battements / poids : null, hrMax: battementsMax } }), mot });
+      parties.push({ ...partie({ format: "tcx", sport: sportDuMot(mot), releves, invalides, garder, tours: marques, montre: { start: Number.isFinite(depart) ? depart : Number.isFinite(start) ? start : undefined, timer: secondes || null, distance: metres || null, hr: poids ? battements / poids : null, hrMax: battementsMax } }), mot });
     }
     return parties.length ? { ok: true, error: "", format: "tcx", damaged: false, parties, repos } : non("vide");
   }
@@ -230,7 +265,7 @@
   }
 
   const DEMI_CERCLE = 180 / 2 ** 31;
-  function lireFit(octets) {
+  function lireFit(octets, garder) {
     const non = (error) => ({ ok: false, error }), lu = FIT().decode(octets);
     if (!lu.ok) return non(lu.error === "long" ? "tropLong" : "illisible");
     // Une activité vaut 4 ; un parcours, un entraînement ou les pas d'une journée ne sont pas des séances.
@@ -238,7 +273,7 @@
     if (!fichiers.length) return non(lu.files.some((f) => nombre(f.file[0]?.type) && f.file[0].type !== 4) ? "pasUneSeance" : "vide");
     const parties = [], repos = [];
     for (const f of fichiers) {
-      const releves = coudre(f);
+      const { releves, pauses } = coudre(f);
       const sessions = f.session.length ? f.session.slice().sort((a, b) => (a.start ?? 0) - (b.start ?? 0)) : [{}];
       sessions.forEach((s, i) => {
         const suivante = sessions[i + 1]?.start ?? Infinity, debut = i && nombre(s.start) ? s.start : -Infinity;
@@ -254,7 +289,8 @@
         const fausse = nombre(s.start) && nombre(s.time) && s.elapsed && Math.abs(s.start + s.elapsed * 1000 - s.time) > 120000, premier = miens.find((x) => nombre(x.time))?.time;
         const start = fausse && nombre(premier) && Math.abs(premier + s.elapsed * 1000 - s.time) < 120000 ? premier : s.start;
         const montre = { start, timer: s.timer, elapsed: s.elapsed, distance: metres, hr: s.hr, hrMax: s.hrMax, cadence: nageur ? null : s.cadence, power: s.power, powerMax: s.powerMax, powerNormalized: s.powerNormalized, ascent: s.ascent, descent: s.descent };
-        const r = partie({ format: "fit", sport, releves: ici, montre });
+        const tours = f.lap.filter((l) => nombre(l.start) && nombre(l.time) && dedans(l.start)).map((l) => ({ start: l.start, end: l.time, manuel: l.trigger === 0, ferme: l.trigger === 7 }));
+        const r = partie({ format: "fit", sport, releves: ici, montre, garder, tours, pauses: f.event.some((e) => e.event === 0) ? pauses.filter(([d]) => dedans(d)) : null });
         if (!r.movingMinutes && !r.distanceKm) return;
         if (nageur) {
           // Un bassin de 25 ou de 50 m est un choix de l'écran ; un autre se lit dans la distance.
@@ -269,27 +305,28 @@
     }
     return parties.length ? { ok: true, error: "", format: "fit", damaged: lu.damaged, parties, repos } : non("vide");
   }
-  /** Les relevés d'un fichier FIT. Un arrêt du chrono de plus de vingt secondes coupe la trace : on a pu se déplacer sans être mesuré. */
+  /** Les relevés d'un fichier FIT, et les arrêts du chrono. Un arrêt de plus de vingt secondes coupe la trace : on a pu se déplacer sans être mesuré. */
   function coudre(f) {
-    const arrets = [];
+    const arrets = [], pauses = [];
     let arret = null;
     for (const e of f.event) {
       if (e.event !== 0 || !nombre(e.time)) continue;
       if ([1, 4, 8, 9].includes(e.kind)) arret ??= e.time;
-      else if (e.kind === 0 && arret !== null) { if (e.time - arret > 20000 && arrets.length < 150) arrets.push(e.time); arret = null; }
+      else if (e.kind === 0 && arret !== null) { if (e.time > arret) pauses.push([arret, e.time]); if (e.time - arret > 20000 && arrets.length < 150) arrets.push(e.time); arret = null; }
     }
     let segment = 0;
-    return f.record.map((r) => {
+    const releves = f.record.map((r) => {
       while (segment < arrets.length && nombre(r.time) && r.time >= arrets[segment]) segment++;
       const lat = nombre(r.lat) ? r.lat * DEMI_CERCLE : null, lon = nombre(r.lon) ? r.lon * DEMI_CERCLE : null, ici = lat !== null && lon !== null && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
       return { time: nombre(r.time) ? r.time : null, segment, ...(ici ? { lat, lon } : {}), ele: entre(r.altitudeFine ?? r.altitude, -500, 10000), distance: r.distance, hr: entre(r.hr, 25, 250), cad: entre(r.cadence, 0, 254), power: entre(r.power, 0, 3000) };
     });
+    return { releves, pauses };
   }
 
   /* ---------- Une épreuve à plusieurs sports ---------- */
   const GENRES = { running: "course", trail: "course", treadmill: "course", swimming: "nage", open_water_swimming: "nage", cycling: "velo", gravel: "velo", mountain_bike: "velo", cycling_indoor: "velo", cyclocross: "velo" };
   /** L'épreuve entière en une séance (triathlon, duathlon, aquathlon, swimrun), ou rien si la suite des sports n'en est pas une. */
-  function ensemble(parties, repos) {
+  function ensemble(parties, repos, garder) {
     const suite = parties.map((p) => GENRES[p.sport] || "?").join(" ");
     const sport = suite === "nage velo course" ? "triathlon" : suite === "course velo course" ? "duathlon" : suite === "nage course" || suite === "course nage course" ? "aquathlon" : /^(?:(?:nage course|course nage)(?: |$)){2,}(?:nage|course)?$/.test(suite) || /^course(?: nage course){2,}$/.test(suite) ? "swimrun" : "";
     if (!sport || parties.some((p) => !p.start || !p.distanceKm)) return null;
@@ -301,8 +338,17 @@
       ...VIDE, format: premier.format, sport, distanceKm: rond(somme("distanceKm")), movingMinutes: rond(bougees + arrets / 60), elapsedMinutes: rond(Math.max(ecoule, bougees + arrets / 60), 1), pauseMinutes: rond(Math.max(0, ecoule - bougees - arrets / 60), 1),
       ascent: parties.some((p) => p.ascent !== null) ? somme("ascent") : null, descent: parties.some((p) => p.descent !== null) ? somme("descent") : null, start: premier.start, points: somme("points"), cleanPoints: somme("cleanPoints"), ignoredPoints: somme("ignoredPoints"),
       previewSegments: parties.flatMap((p) => p.previewSegments || []).slice(0, 160), previewMetrics: parties.flatMap((p) => p.previewMetrics || []).slice(0, 160),
+      ...(garder ? { trace: traceEntiere(parties) } : {}),
       mesures: { hr: poids ? moyenne.reduce((n, p) => n + p.mesures.hr * p.movingMinutes, 0) / poids : null, run_km: km("course") || null, bike_km: km("velo") || null, swim_m: parties.filter((p) => GENRES[p.sport] === "nage").reduce((n, p) => n + (p.meters || p.distanceKm * 1000), 0) || null, transitions_s: arrets || null },
     };
+  }
+
+  /** Le tracé de l'épreuve : celui de chaque sport, l'un après l'autre. Un changement de sport n'est pas une pause. */
+  function traceEntiere(parties) {
+    const avec = parties.map((p) => p.brut).filter((b) => b?.track);
+    if (!avec.length) return null;
+    const points = avec.flatMap((b, i) => b.track.points.map((p) => ({ ...p, segment: `${i}:${p.segment}` }))), pauses = avec.flatMap((b) => pausesDe(b.track.raw, b.pauses));
+    return traceDe({ points, raw: [] }, avec.flatMap((b) => b.tours), pauses);
   }
 
   /* ---------- L'entrée ---------- */
@@ -313,26 +359,28 @@
     return new root.TextDecoder(utf16 || "utf-8").decode(o);
   }
   const LIMITE = 15 * 1024 * 1024;
-  /** entree : les octets du fichier, ou son texte. maxChars : la limite de cet appareil.
+  /** entree : les octets du fichier, ou son texte. maxChars : la limite de cet appareil. trace : rend aussi, dans chaque partie, le tracé prêt à
+      être gardé (js/core/trace.js), ou null sans GPS ; sans cette option le tracé n'est pas rendu.
       Rend { ok, error, message, format, damaged, parties, ensemble }. error est un mot (« zip », « tropLourd », « illisible »…) que l'écran traduit ; message est la phrase déjà écrite de js/core/gpx.js. */
-  function lire(entree, { maxChars = LIMITE } = {}) {
+  function lire(entree, { maxChars = LIMITE, trace = false } = {}) {
     const non = (error, message = "") => ({ ok: false, error, message, format: "", damaged: false, parties: [], ensemble: null });
     const octets = typeof entree === "string" ? null : entree instanceof Uint8Array ? entree : new Uint8Array(entree || 0);
     if ((octets ? octets.length : entree.length) > maxChars) return non("tropLourd");
     let lu;
-    if (octets && estFit(octets)) lu = lireFit(octets);
+    if (octets && estFit(octets)) lu = lireFit(octets, trace);
     else {
       if (octets && ((octets[0] === 0x50 && octets[1] === 0x4b) || (octets[0] === 0x1f && octets[1] === 0x8b))) return non("compresse");
       const texte = (octets ? texteDe(octets) : entree).replace(/^\uFEFF/, "");
-      if (/<(?:[A-Za-z_][\w.-]*:)?TrainingCenterDatabase\b/.test(texte.slice(0, 4000))) lu = lireTcx(texte);
+      if (/<(?:[A-Za-z_][\w.-]*:)?TrainingCenterDatabase\b/.test(texte.slice(0, 4000))) lu = lireTcx(texte, trace);
       else {
-        const r = lireGpx(texte, { maxChars });
+        const r = lireGpx(texte, { maxChars, trace });
         if (!r.ok) return non(/<(?:[A-Za-z_][\w.-]*:)?gpx\b/i.test(texte.slice(0, 4000)) ? "gpx" : "format", r.error);
         lu = { ok: true, format: "gpx", damaged: false, parties: [r], repos: [] };
       }
     }
     if (!lu.ok) return non(lu.error);
-    return { ok: true, error: "", message: "", format: lu.format, damaged: Boolean(lu.damaged), parties: lu.parties, ensemble: lu.parties.length > 1 ? ensemble(lu.parties, lu.repos) : null };
+    const tout = lu.parties.length > 1 ? ensemble(lu.parties, lu.repos, trace) : null;
+    return { ok: true, error: "", message: "", format: lu.format, damaged: Boolean(lu.damaged), parties: lu.parties.map(({ brut, ...p }) => p), ensemble: tout };
   }
 
   const api = { lire, champs, estFit, sportDuMot, motDuGpx, sportDuNumero };

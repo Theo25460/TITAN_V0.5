@@ -415,6 +415,16 @@ test("privacy: V1.7.7 GPS — the ceiling of personal points, the route limits a
   assert.ok(privacy.includes("Parcours GPS, points personnels, pas, lien et activités Garmin Tant que le compte existe ; un parcours ou un point personnel se supprime à l’unité"));
 });
 
+test("privacy: N3 — a watch file's track is kept only when asked, heart rate only with the consent, and no text says otherwise", () => {
+  const privacy = page("legal_privacy.html");
+  assert.ok(privacy.includes("GPX, TCX ou FIT (son tracé n’est gardé que si tu le demandes)"));
+  assert.ok(privacy.includes("altitude, cadence, puissance, tours et, seulement avec ton accord pour les données de santé, fréquence cardiaque"));
+  assert.ok(privacy.includes("La fréquence cardiaque, moyenne d’une séance ou de chaque point d’une trace que tu gardes"));
+  assert.match(sql("20270103010100_trace_v2.sql"), /create or replace function public\.titan_routes_health_v1\(/, "the values of the traces can be erased when the consent is withdrawn");
+  for (const file of ["legal_privacy.html", "journal-course-a-pied.html", "suivi-velo.html", "alternative-strava.html"])
+    assert.doesNotMatch(page(file), /tracé (?:du fichier|d’un GPX) importé n’est pas conservé|son tracé n’est pas conservé/, file);
+});
+
 test("privacy: the limits and the device-side features the policy quotes are the ones of the code", () => {
   const privacy = page("legal_privacy.html");
   const capsules = sql("20261117130000_time_capsules.sql");

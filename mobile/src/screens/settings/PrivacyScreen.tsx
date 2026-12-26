@@ -19,6 +19,8 @@ import { Accords, Format, type AgeBand } from "../../core";
 import { useOwner } from "../../data/auth";
 import { accords, answerHealth, declareAge, useAccords } from "../../data/accords";
 import { useCoachMemory } from "../../data/coachMemory";
+import { routesHealth } from "../../data/api";
+import { tracesOpen } from "../../data/traces";
 import { useLogs, useProfile, useSavePrefs, useUpdateSession } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
 import { askHealth } from "../../lib/askHealth";
@@ -55,11 +57,16 @@ function AccordsGroup({ online }: { online: boolean }) {
     setBusy(true);
     try {
       await answerHealth(false);
-      const n = held().length;
-      if (!n || !online || !(await ask(t("accords.health.eraseTitle"), t("accords.health.eraseText", { count: n }), { confirmLabel: t("accords.health.eraseYes"), cancelLabel: t("accords.health.eraseNo") }))) return;
+      // N3: a kept trace can hold the heart rate of each point. Null: the account did not answer.
+      const n = held().length, traces = owner && online ? await routesHealth(owner, false).catch(() => null) : 0, unknown = traces === null && tracesOpen();
+      if (!n && unknown && same()) toast({ kind: "warn", title: t("accords.health.tracesLeft") });
+      if (!(n || traces) || !online || !same()) return;
+      const text = [n ? t("accords.health.eraseText", { count: n }) : "", traces ? t(n ? "accords.health.eraseTraces" : "accords.health.eraseTracesOnly", { count: traces }) : ""].filter(Boolean).join(" ");
+      if (!(await ask(t("accords.health.eraseTitle"), text, { confirmLabel: t("accords.health.eraseYes"), cancelLabel: t("accords.health.eraseNo") }))) return;
       let left = n;
       try { for (const log of held()) { if (!same()) return; await update.mutateAsync({ log, patch: Accords.effacerSante(log.details)! }); left--; } } catch { /* what is left is said below */ }
-      if (same()) toast(left ? { kind: "warn", title: t("accords.health.eraseLeft", { count: left }) } : { kind: "ok", title: t("accords.health.erased") });
+      const tracesLeft = unknown || (!!traces && !!owner && same() && await routesHealth(owner, true).then(() => false, () => true));
+      if (same()) toast(tracesLeft && !left ? { kind: "warn", title: t("accords.health.tracesLeft") } : left ? { kind: "warn", title: t("accords.health.eraseLeft", { count: left }) } : { kind: "ok", title: t("accords.health.erased") });
     } finally { setBusy(false); }
   }
   const said = health ? ` ${t(health.granted ? "accords.health.agreedOn" : "accords.health.refusedOn", { day: Format.longDate(new Date(health.at)) })}` : "";

@@ -167,7 +167,11 @@ export function gpsShortcutSport(favorites: string[], recent: string[]): string 
 }
 
 /* ---- Route library: compact, privacy-neutral encoding (the server stores it as is; nothing here leaves the phone on its own) ---- */
-export type EncodedTrack = { v: 1; t0: number; segs: (number | null)[][][] };
+/** Version 2 (N3, js/core/trace.js) adds, only when they exist: one value per point (heart rate, power, cadence), the laps and the pauses. */
+export type EncodedTrack = {
+  v: 1 | 2; t0: number; segs: (number | null)[][][];
+  hr?: (number | null)[]; pw?: (number | null)[]; cad?: (number | null)[]; laps?: { i: number; j: number; src: "manuel" | "auto" }[]; pauses?: number[][];
+};
 export const MAX_ROUTE_POINTS = 3000;
 
 /** lat/lon in 1e-5 degrees (about 1 m), time in seconds since the first fix, altitude in decimetres or null when not reliable.

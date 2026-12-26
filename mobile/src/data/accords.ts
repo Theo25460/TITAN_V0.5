@@ -4,6 +4,8 @@
 import { useSyncExternalStore } from "react";
 import { Accords, type AgeBand, type HealthAnswer } from "../core";
 import { ownerKey, readJSON, remove, writeJSON } from "../lib/storage";
+import type { EncodedTrack } from "../lib/gpsTrack";
+import { trace } from "../lib/trace";
 import { supabase } from "../lib/supabase";
 
 type Meta = Record<string, unknown>;
@@ -103,6 +105,10 @@ export async function detailsToSend<T>(owner: string, meta: Meta | null | undefi
 }
 export async function patchToSend<T extends { extras?: Record<string, unknown> }>(owner: string, meta: Meta | null | undefined, patch: T): Promise<T> {
   return Accords.porteSante({ extras: patch.extras }) ? Accords.patchPourEnvoi(patch, await answered(owner, meta ?? {})) : patch;
+}
+/** N3: the trace of a session. Its heart rate leaves with the agreement of the account only. */
+export async function trackToSend(owner: string, meta: Meta | null | undefined, track: EncodedTrack): Promise<EncodedTrack> {
+  return track.hr && !Accords.santeAccordee(await answered(owner, meta ?? {})) ? trace().sansSante(track) : track;
 }
 /** « Compléter la séance »: the values that may leave, possibly none. */
 export async function completionToSend<T extends object>(owner: string, meta: Meta | null | undefined, values: T): Promise<Partial<T>> {

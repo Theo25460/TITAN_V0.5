@@ -716,7 +716,7 @@
       // The trace joins the private library when the library can take it; otherwise it stays here and the screen says so.
       if (canKeepTrace() && keepTrace && a.points >= 2) {
         let kept = null;
-        try { kept = await window.TitanRoutes.saveRecorded({ segs: rec.track.segs, sport: rec.sport, startedAt: rec.startedAt, eventId: rec.eventId }, a); } catch { kept = null; }
+        try { kept = await window.TitanRoutes.saveRecorded({ segs: rec.track.segs, sport: rec.sport, startedAt: rec.startedAt, stretches: rec.stretches, eventId: rec.eventId }, a); } catch { kept = null; }
         if (current()) rec = { ...rec, saved: { ...rec.saved, route: kept?.ok ? (kept.local ? "queued" : "saved") : "failed" } };
         if (current()) await persist(true);
       }

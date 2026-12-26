@@ -11,6 +11,8 @@ const root = resolve(process.env.TITAN_RELEASE_ROOT || fileURLToPath(new URL('..
 const problems = [];
 const MAX_BYTES = 20 * 1024 * 1024;
 const BINARY = /\.(?:png|jpe?g|webp|gif|ico|avif|woff2?|ttf|otf|eot|mp4|webm|mp3|wav|ogg|pdf|zip|gz|br|wasm|mov|heic)$/i;
+/** N3: the map files of the tests (tests/fixtures/carte), and only those. A real map is never committed. */
+const TEST_MAP = /^tests\/fixtures\/carte\/[a-z]+\.pmtiles$/;
 const unscanned = [];
 
 function tracked() {
@@ -34,7 +36,7 @@ function walk(dir) {
 // Returns the text, or null for a known binary format. Anything else that cannot be read as text is reported:
 // a gate that silently skips a file is not a gate.
 function readText(path) {
-  if (BINARY.test(path)) return null;
+  if (BINARY.test(path) || TEST_MAP.test(relative(root, path).replaceAll('\\', '/'))) return null;
   try {
     if (statSync(path).size > MAX_BYTES) {
       unscanned.push(`${relative(root, path)} (larger than ${MAX_BYTES / 1024 / 1024} MB)`);
