@@ -60,6 +60,20 @@ test("sans réseau, puis avec un serveur qui ne connaît pas les modèles : tout
   assert.deepEqual([B.etat().templates.length, B.etat().attente.length], [2, 0]);
 });
 
+test("le réseau revient pendant un envoi qui échoue : le modèle repart tout de suite, une seule fois de plus", async () => {
+  for (const reparee of [true, false]) {
+    compte(A);
+    let echouer;
+    serveur = () => new Promise((_, non) => { echouer = () => non(new TypeError("Failed to fetch")); });
+    B.changer(poser(1));
+    const suite = B.accorder({ retour: true });
+    serveur = reparee ? compteSimule() : () => { throw new TypeError("Failed to fetch"); };
+    echouer();
+    await suite;
+    assert.deepEqual([appels.length, B.etat().attente.length], reparee ? [2, 0] : [2, 1]);
+  }
+});
+
 test("drapeau fermé : aucun appel", async () => {
   compte(A, { drapeau: false }); serveur = compteSimule();
   await B.accorder({ relire: true });

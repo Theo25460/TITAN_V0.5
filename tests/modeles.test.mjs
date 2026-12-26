@@ -96,6 +96,24 @@ test("« Annuler » remet un modèle supprimé, même quand la liste dépasse la
   assert.equal(M.refus(e, modele(3, " "), { retour: true }), "sansNom");
 });
 
+test("TITAN+ terminé avec douze modèles : tous restent, se changent et se suppriment ; seule la liste ne grandit plus", () => {
+  const reponse = compte(12), ids = (e) => e.templates.map((m) => m.id).sort();
+  let e = M.recu(M.VIDE, reponse, []).etat;
+  assert.deepEqual([e.templates.length, e.limits.templates], [12, 5]);
+  assert.deepEqual(ids(M.relire(JSON.parse(JSON.stringify(e)))), ids(e), "relus sur l'appareil sans rien perdre");
+  const change = { do: "template", id: ID(107), title: "Renommé", structure: squat(), at: 9000 };
+  assert.equal(M.refus(e, change), null);
+  e = M.appliquer(e, change);
+  const envoi = M.aEnvoyer(e);
+  assert.deepEqual(envoi.map((o) => o.id), [ID(107)]);
+  reponse.library.templates = reponse.library.templates.map((m) => (m.id === ID(107) ? { ...m, title: "Renommé" } : m));
+  const r = M.recu(e, { ...reponse, refused: [] }, envoi);
+  assert.deepEqual([r.refus, r.etat.templates.length, r.etat.attente.length, r.etat.gardes.length], [[], 12, 0, 0]);
+  assert.equal(r.etat.templates.find((m) => m.id === ID(107)).title, "Renommé");
+  assert.equal(M.refus(r.etat, modele(1)), "plein");
+  assert.equal(M.appliquer(r.etat, { do: "template_remove", id: ID(107), at: 9500 }).templates.length, 11);
+});
+
 test("ce qui est refusé avant d'être gardé : sans nom, vide, plein, nom déjà pris", () => {
   let e = M.VIDE;
   for (let n = 1; n <= 5; n++) e = M.appliquer(e, modele(n));

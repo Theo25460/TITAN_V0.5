@@ -43,9 +43,10 @@
   }
 
   /** Envoie ce qui attend, puis lit le compte. Une seule demande à la fois. Sans réseau, ou devant un serveur qui ne connaît pas encore
-      les modèles, rien ne se perd : tout reste ici et repart plus tard. */
-  function accorder({ relire = false } = {}) {
-    if (envoi) return envoi;
+      les modèles, rien ne se perd : tout reste ici et repart plus tard. « retour » : le réseau revient, un envoi qui échouait à cet instant
+      est refait. */
+  function accorder({ relire = false, retour = false } = {}) {
+    if (envoi) return retour ? envoi.then(() => accorder()) : envoi;
     const client = root.titanClient, de = cle(), epoque = root.titanAccountTransition?.epoch;
     if (!ouverte() || visiteur() || !client?.rpc || root.navigator?.onLine === false || root.titanAccountTransition?.active) return Promise.resolve();
     const la = () => cle() === de && client === root.titanClient && epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
@@ -87,7 +88,7 @@
   root.TitanBibliotheque = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
-  root.addEventListener("online", () => void accorder());
+  root.addEventListener("online", () => void accorder({ retour: true }));
   root.addEventListener("titan:flags-updated", () => void accorder());
   root.addEventListener("titan:account-changed", () => void accorder());
   root.addEventListener("storage", (e) => { if (e.key === null || e.key === cle()) root.dispatchEvent(new CustomEvent("titan:library-updated")); });

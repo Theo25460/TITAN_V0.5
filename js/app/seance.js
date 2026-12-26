@@ -512,7 +512,8 @@
       structure: seul, autreSport: seul && !window.TitanStructure.MULTISPORT.includes(S.sport), garderModele: structuree() && garnie,
       S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine ? null : direct ? "direct" : "fait",
       quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
-      routines: (window.state?.user?.gymRoutines || []).length, garderRoutine: !structuree() && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
+      routines: (window.state?.user?.gymRoutines || []).length, // N2 : le modèle prend la place de la routine, sauf pour qui en a déjà : elles restent modifiables.
+      garderRoutine: (!structuree() || routines().length > 0) && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
       fichier: fichier(), correction: correction(), reprise: resumed ? ago(resumed.at) : "",
       importer: forme === "distance" && !S.gpx && !S.parties && (Boolean(S.replaces) || !drapeau("screens.activityhub")),
     };

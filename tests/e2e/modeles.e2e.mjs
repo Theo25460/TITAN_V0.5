@@ -226,6 +226,51 @@ test("« Mes modèles » s'ouvre aussi quand la réponse sur les fonctions ouver
   } finally { await context.close(); }
 });
 
+test("TITAN+ terminé : les douze modèles restent utilisables et modifiables, seul un treizième est refusé", async () => {
+  const serveur = bibliothequeSimulee(), { page, context, aller, erreurs } = await ouvrir(s, { serveur });
+  for (let n = 1; n <= 12; n++) serveur.templates.push({ ...structuredClone(SQUAT), id: `00000000-0000-4000-8000-0000000008${String(n).padStart(2, "0")}`, title: `Séance ${String.fromCharCode(64 + n)}` });
+  try {
+    await aller("/training?vue=modeles");
+    await feuille(page).locator("[data-m]").nth(11).waitFor(); assert.equal(await feuille(page).locator("[data-m]").count(), 12);
+    await bouton(page, "Créer un modèle").click();
+    await page.locator(".toast").filter({ hasText: "Tu as déjà 5 modèles." }).waitFor();
+    await feuille(page).locator("[data-m]").filter({ hasText: "Séance L" }).click(); await bouton(page, "Modifier").click();
+    await page.locator("#e-titre").fill("Séance changée"); await page.locator("#e-0-0-reps").fill("5"); await bouton(page, "Garder le modèle").click();
+    await bouton(page, "Commencer").waitFor();
+    assert.equal(serveur.templates.length, 12);
+    assert.equal(serveur.templates.find(m => m.title === "Séance changée").structure.parts[0].blocks[0].sets[0].plan.reps, 5);
+    await bouton(page, "Commencer").click(); await page.locator(".saisie").waitFor(); await fermees(page);
+    assert.equal(await serie(page, 0, 0, "repetitions").getAttribute("placeholder"), "5");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("les routines d'avant restent modifiables à côté des modèles ; sans routine, seul le modèle se propose", async () => {
+  const ancienne = { id: "r-1", label: "Haut du corps", exercises: [{ name: "Développé couché", variant: "", kind: "weighted", setRows: [{ weight: 50, reps: 8 }] }] };
+  for (const routines of [[ancienne], []]) {
+    const { page, context, aller, erreurs } = await ouvrir(s, { serveur: garni(), preparer: d => { d.profile.game_state.user.gymRoutines = routines; } });
+    try {
+      if (routines.length) {
+        await aller("/training?sport=muscu_gym"); await page.locator('[data-act="load-routine"]').click();
+        await feuille(page).locator("[data-r]").filter({ hasText: "Haut du corps" }).click(); await fermees(page);
+        await serie(page, 0, 0, "charge").fill("55"); await serie(page, 0, 0, "repetitions").fill("8");
+        await page.locator('[data-act="garder-modele"]').waitFor();
+        await page.locator('[data-act="save-routine"]').click(); await feuille(page).locator("[data-garder] button").click();
+        await page.locator(".toast").filter({ hasText: "Routine gardée" }).waitFor();
+        const gardees = await page.evaluate(() => window.state.user.gymRoutines);
+        assert.deepEqual(gardees.map(r => [r.id, r.label, Number(r.exercises[0].setRows[0].weight)]), [["r-1", "Haut du corps", 55]]);
+      } else {
+        await aller("/training?vue=modeles"); await commencer(page, "Bas du corps"); await fermees(page);
+        await serie(page, 0, 0, "charge").fill("60"); await serie(page, 0, 0, "repetitions").fill("8");
+        await page.locator('[data-act="add-set"]').first().click(); // les boutons suivent au prochain dessin du formulaire
+        await page.locator('[data-act="garder-modele"]').waitFor();
+        assert.equal(await page.locator('[data-act="save-routine"]').count(), 0);
+      }
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("un compte déjà plein : le modèle écrit hors ligne reste sur l'appareil, puis part quand une place se libère", async () => {
   const serveur = bibliothequeSimulee({ coupee: true }), { page, context, aller, erreurs } = await ouvrir(s, { serveur });
   const relire = () => page.evaluate(() => window.TitanBibliotheque.accorder({ relire: true })), titres = () => page.evaluate(() => window.TitanBibliotheque.etat().templates.map(m => m.title));
