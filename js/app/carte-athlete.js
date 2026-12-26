@@ -6,7 +6,7 @@
   const { esc, ecrire, texte, icone, rangee } = UI;
   const T = (cle, v) => texte(`profil.publique.${cle}`, v);
   const F = () => root.TitanFormat, SP = () => root.TitanSports, P = () => root.TitanProgress;
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"], CADRE = /^frame-[a-z]+$/;
+  const CADRE = /^frame-[a-z]+$/;
   const CHAPITRES = ["compass", "route", "journal", "leaf", "layers", "target", "bolt", "shield", "crown"];
 
   /** Un insigne d'aventure prend l'icône de son chapitre ; un titre d'expédition, une montagne.
@@ -17,7 +17,9 @@
   }
   const medaille = (i) => `<span class="pf-medaille" aria-hidden="true">${icone(i.icone)}</span>`;
   const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li class="bloc" data-insigne>${medaille(i)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
-  const portrait = (avatar, cadre, taille) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="/assets/renaissance/${AVATARS.includes(avatar) ? avatar : "scout"}-s.webp" alt="" width="${taille}" height="${taille}"></span>`;
+  /** graine : ce qui dessine la montagne d'une personne sans portrait choisi. Dans l'application, son identifiant ; sur sa carte publique, qui
+      ne le donne pas, son lien. */
+  const portrait = (avatar, cadre, taille, graine = null) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="${root.TitanCime.adresse(avatar, graine)}" alt="" width="${taille}" height="${taille}"></span>`;
   const chiffres = (t) => { const [n, unite] = F().hours(Number(t.minutes) || 0).split(" "); return `<ul class="pf-chiffres" data-carte-totaux>${[[F().number(t.sessions), texte("profil.seances", { n: t.sessions })], [n, `${unite} ${texte("profil.heures")}`], [F().number(t.weeks), texte("profil.actives", { n: t.weeks })]].map(([v, nom]) => `<li>${UI.chiffre({ valeur: v })} <span class="t-secondaire">${ecrire(nom)}</span></li>`).join("")}</ul>`; };
   const niveauSport = (s) => P().masteryLevel((Number(s.minutes) || 0) / 60, Number(s.weeks) || 0).level;
   const visuel = (id) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id) });
@@ -33,7 +35,7 @@
       : `<section class="pf-sec" data-carte-sports><h2 class="t-section">${ecrire(T("sports"))}</h2>${sports.map((s) => rangee({ visuel: visuel(s.sport), titre: SP().label(s.sport), detail: texte("profil.pratique", { duree: F().duration(Number(s.minutes) || 0), semaines: texte("profil.semaines", { n: Number(s.weeks) || 0 }) }), complement: texte("profil.sport", { n: niveauSport(s) }), attrs: { "data-sport": s.sport } })).join("")}</section>`;
     const gagnes = [...expeditions.map((t) => rangee({ visuel: icone("mountain"), titre: t.title, detail: t.expedition || "" })), ...(insignes ? [rangee({ visuel: icone("compass"), titre: T("insignes", { n: insignes }) })] : [])].join("");
     return `<article class="pf-carte${apercu ? " bloc" : ""}">
-      <div class="pf-moi">${portrait(c.avatar, c.appearance?.frame, apercu ? 72 : 88)}<div><${H} class="t-titre" data-carte-nom>${ecrire(c.name)}</${H}>${titre ? `<p class="t-secondaire" data-carte-titre>${ecrire(titre)}</p>` : ""}
+      <div class="pf-moi">${portrait(c.avatar, c.appearance?.frame, apercu ? 72 : 88, c.graine)}<div><${H} class="t-titre" data-carte-nom>${ecrire(c.name)}</${H}>${titre ? `<p class="t-secondaire" data-carte-titre>${ecrire(titre)}</p>` : ""}
         ${grade ? `<p class="t-etiquette" data-carte-niveau>${ecrire(texte("profil.niveau", { n: c.level, grade }))}</p>` : ""}${!apercu && depuis ? `<p class="t-secondaire">${ecrire(texte("profil.membre", { mois: depuis }))}</p>` : ""}</div></div>
       ${c.totals ? chiffres(c.totals) : ""}${apercu ? nomsSports : ""}${apercu ? "" : trio(c.vitrine || [])}${apercu ? "" : nomsSports}
       ${apercu ? (c.vitrine || []).length ? trio(c.vitrine) : "" : gagnes ? `<section class="pf-sec" data-carte-insignes><h2 class="t-section">${ecrire(T("gagnes"))}</h2>${gagnes}</section>` : ""}</article>`;

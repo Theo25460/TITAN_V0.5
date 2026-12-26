@@ -25,10 +25,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main pg-main" id="contenu">
       <header class="asc-page-head"><h1>Progrès</h1><div class="pg-outils" data-outils></div><nav class="asc-subnav" aria-label="Vues de Progrès"><a href="/journal">Séances</a><a href="/stats">Statistiques</a><a href="/records" aria-current="page">Records</a></nav></header>
-      <div id="records" aria-busy="true"></div>
+      <div id="records" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><i class="sq-bt" style="width:100px"></i><div class="sq-deux fiche"><div><i class="sq-bloc" style="height:154px"></i><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:16%"></i><i class="tr" style="width:44%"></i></span></div><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:18%"></i><i class="tr" style="width:46%"></i></span></div><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:40%"></i><i class="tr" style="width:48%"></i></span><i class="tr n" style="width:18%"></i></div><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:36%"></i><i class="tr" style="width:50%"></i></span><i class="tr n" style="width:17%"></i></div></div><div><i class="sq-bloc" style="height:420px"></i></div></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>

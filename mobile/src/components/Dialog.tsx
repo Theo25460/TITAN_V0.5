@@ -33,11 +33,11 @@ export const Alert = {
 };
 
 /** A yes/no question in a TITAN dialog, as a promise: `true` only when the confirm button was chosen (back, tap outside and cancel are `false`). */
-export function ask(title: string, message: string, { confirmLabel = t("common.continue"), cancelLabel = t("common.notNow") }: { confirmLabel?: string; cancelLabel?: string } = {}): Promise<boolean> {
+export function ask(title: string, message: string, { confirmLabel = t("common.continue"), cancelLabel = t("common.notNow"), destructive = false }: { confirmLabel?: string; cancelLabel?: string; /** What is confirmed cannot be undone: in red. */ destructive?: boolean } = {}): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: cancelLabel, style: "cancel", onPress: () => resolve(false) },
-      { text: confirmLabel, onPress: () => resolve(true) },
+      { text: confirmLabel, ...(destructive ? { style: "destructive" as const } : {}), onPress: () => resolve(true) },
     ]);
   });
 }

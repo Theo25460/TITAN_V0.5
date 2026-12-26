@@ -100,6 +100,10 @@
   "ratio": 1.72
  },
  {
+  "key": "laboratoire.garde.rate",
+  "ratio": 1.72
+ },
+ {
   "key": "adventure.web.campaigns.aurores-arc1.route.histoire.outcome.name",
   "ratio": 1.71
  },
@@ -132,6 +136,10 @@
   "ratio": 1.67
  },
  {
+  "key": "laboratoire.repere.titre",
+  "ratio": 1.67
+ },
+ {
   "key": "adventure.web.campaigns.forge-arc1.map.clue",
   "ratio": 1.65
  },
@@ -153,6 +161,10 @@
  },
  {
   "key": "live.rec.skipFailed",
+  "ratio": 1.63
+ },
+ {
+  "key": "laboratoire.base.sorties",
   "ratio": 1.63
  },
  {

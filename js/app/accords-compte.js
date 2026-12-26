@@ -38,11 +38,19 @@
     return { ...recu, health_consent: ici };
   }
 
+  /** Le laboratoire garde ici le résumé des sorties lues : sans accord, le cœur en sort, même quand le laboratoire n'est pas ouvert. */
+  function oublierCoeur(id) {
+    const nom = `titan_labo_traces_v1:${id}`, garde = lire(nom);
+    if (!garde?.r) return;
+    for (const r of Object.values(garde.r)) if (r) delete r.coeur;
+    try { localStorage.setItem(nom, JSON.stringify(garde)); } catch { localStorage.removeItem(nom); }
+  }
   /** Écrit la réponse. L'appareil la garde tant que le compte ne l'a pas reçue. */
   async function repondreSante(accord) {
     const id = moi(), dit = A.repondreSante(accord);
     if (!id) return false;
     localStorage.setItem(cle(id), JSON.stringify(dit));
+    if (!accord) oublierCoeur(id);
     root.dispatchEvent(new CustomEvent("titan:accords"));
     if (!invite(id)) await porter(id, compte()?.user_metadata).catch(() => { /* hors ligne : elle partira avec le prochain envoi */ });
     return true;

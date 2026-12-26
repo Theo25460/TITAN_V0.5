@@ -117,6 +117,7 @@ Fermé : l'entrée n'existe pas, sans message ni place vide, et rien n'est deman
 | Sortie GPS du site | `portes.e2e` « Sortie GPS, drapeau fermé : rien » ; `en-direct.e2e` « SEA-20 : drapeau GPS fermé, aucun mot ne promet le GPS » | `portes.e2e` « Sortie GPS, drapeau ouvert » ; `en-direct.e2e` « SEA-20 : drapeau GPS ouvert » ; `sortie-gps.e2e` |
 | Outils du coach : suivi, retours, revue, programmes, groupes, bilan de cycle | `coach-l8.e2e` « COA-07 » ; `coach-followup.e2e`, `coach-feedback.e2e`, `coach-review.e2e`, `coach-program.e2e`, `coach-group.e2e`, `coach-cycle.e2e`, chacun son essai « flag closed » ; `b2Coach.test.tsx`, `coachFeedback.test.tsx`, `coachProposals.test.tsx` | les autres essais des mêmes fichiers |
 | Conversation et modèles du coach (ouvert en production) | `coach-tools.e2e` « flag off: no coach tools and no tool request » ; `b2Coach.test.tsx` « conversation closed by its flag » | `coach-tools.e2e`, `coach-l8.e2e` |
+| Laboratoire de performances (`screens.laboratoire`) : Statistiques, « Autres mesures », Laboratoire | `laboratoire.e2e` « drapeau fermé : aucune entrée, aucun fichier du laboratoire, et l'adresse directe le dit » ; `portes.test.tsx` « Autres mesures, le laboratoire fermé » | `laboratoire.e2e` « depuis Statistiques, une question principale, deux autres » ; `portes.test.tsx` « Laboratoire de performances » ; `laboratoire.test.tsx` |
 
 ## Lignes qui ne suivent pas la mission mot pour mot
 

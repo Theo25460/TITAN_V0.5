@@ -1,0 +1,120 @@
+/* TITAN · Le laboratoire de performances (mission N7, HUMAN DESIGN III). Chargé à la demande par js/app/statistiques.js.
+   Les valeurs viennent de jetons.css (tests/jetons.test.mjs). */
+
+/* ---------- Les sports, puis la période ---------- */
+.lab-sports { margin-top: 4px; }
+@media (max-width: 999.98px) { .lab-sports > [data-large] { display: none; } }
+@media (min-width: 1000px) { .lab-sports > [data-court] { display: none; } }
+.lab-sports + .lab { margin-top: 0; }
+
+/* ---------- Une question, sa réponse, le reste ---------- */
+.lab > .lab-fig { margin-top: 20px; }
+.lab-rep { display: grid; justify-items: start; gap: 8px; margin-top: 16px; }
+.lab-rep > :is(.lab-contre, .lab-lecture) { justify-self: stretch; }
+.lab-rep > .bt { margin-top: 4px; }
+.lab-chiffre { color: var(--espace); }
+/* L'exemple d'une analyse fermée : un cadre en pointillés, comme tout ce qui n'est pas encore à soi. */
+.lab-exemple { margin-top: 16px; padding: 12px 12px 8px; border: 1.5px dashed var(--trait-ctl); border-radius: var(--r-moyen); }
+.lab-exemple .gr > :is(.gr-cadre, .parts) { margin-top: 12px; }
+.lab-fig .lab-exemple .gr .gr-dessin { height: var(--m-graphique); }
+.lab-lecture { display: grid; gap: 8px; justify-items: start; }
+.lab-lecture > [data-lecture] { display: grid; gap: 8px; justify-self: stretch; }
+.lab-contre { display: grid; gap: 4px; margin-top: 8px; }
+.lab-ligne { margin-top: 8px; }
+.lab-ligne + * { margin-top: 12px; }
+/* Texte agrandi : les deux flèches passent sous le nom plutôt que de le couper. */
+.lab-rang { flex-wrap: wrap; justify-content: flex-end; min-height: var(--m-rangee-tableau); }
+.lab-rang > .lig { flex: 1 1 8.5rem; min-height: 0; }
+.lab-autre { padding-top: 20px; border-top: 1px solid var(--trait); }
+.lab-autre > .ib { inset-block-start: 12px; }
+.lab-autre > .gr > h3 { padding-inline-end: 48px; }
+/* Des lignes équilibrées couperaient « est-elle » en deux. */
+.lab .gr > :is(h2, h3) { text-wrap: wrap; }
+.lab-liste, .lab-base, .lab-repere { margin-top: var(--m-section); }
+.lab-tete { display: flex; align-items: center; justify-content: space-between; }
+.lab-tete > .ib { margin-inline-end: -10px; color: var(--encre-2); }
+.lab-liste > .lig, .lab-outils > .lig { min-height: var(--m-rangee-tableau); }
+.lab-liste .lig[aria-current="page"] { background: var(--creux); box-shadow: -8px 0 0 var(--creux), 8px 0 0 var(--creux); }
+.lab-outils { margin-top: 12px; }
+.lab-base > * + * { margin-top: 12px; }
+.lab-base > .lig, .lab-base > .lig + .lig { margin-top: 0; }
+.lab-base > h2 + .lig, .lab-base > table + .lig { margin-top: 8px; }
+
+/* ---------- Composer ---------- */
+.lab-choix { margin-top: 12px; }
+.lab-seulement { margin-top: 16px; }
+.lab-seulement + .puces { margin-top: 8px; }
+
+/* ---------- Le bilan ---------- */
+.lab-bilan { display: grid; gap: 16px; }
+.lab-mot { display: grid; gap: 8px; }
+.titan .lab-texte { width: 100%; padding: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); resize: vertical; }
+
+/* ---------- Les dessins du laboratoire ---------- */
+.lab :is(.gr-barres, .gr-ligne) { --trace: var(--espace); }
+.lab .parts b { background: var(--espace); }
+:is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise) { --trace: var(--espace); --axe: clamp(48px, 48px + (1rem - 16px) * 4, 92px); }
+:is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise) .gr-dessin { height: var(--m-graphique); margin-inline: 4px var(--axe); }
+:is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise) > .gr-x { margin-inline: 4px var(--axe); }
+.lab-fig :is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise, .gr-barres, .gr-ligne) .gr-dessin { height: var(--m-graphique-large); }
+.gr polygon.gr-bande { fill: var(--espace-doux); stroke: none; }
+.gr-nuage polyline, .gr-courbes polyline { fill: none; stroke: var(--encre); stroke-width: 2.5px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.gr-courbes polyline { stroke: var(--trace); }
+.gr-courbes polyline.attendu { stroke: var(--encre-2); stroke-width: 1.5px; stroke-dasharray: 4 4; }
+.gr-nuage .gr-p { opacity: .75; }
+.gr-croise .gr-p { width: 8px; height: 8px; margin: -4px; opacity: .75; }
+.gr-courbes .gr-p { width: 8px; height: 8px; margin: -4px; box-shadow: 0 0 0 2px var(--fond); }
+.gr-courbes .gr-p.avant { border: 1.5px solid var(--encre-2); background: var(--fond); }
+.gr-note { position: absolute; transform: translate(-50%, calc(-100% - 6px)); padding-inline: 3px; border-radius: var(--r-petit); background: var(--fond); color: var(--encre); font-size: var(--t-12); line-height: 1.33; font-weight: 700; }
+.gr-note.debut { transform: translate(0, calc(-100% - 6px)); }
+.gr-note.fin { transform: translate(-100%, calc(-100% - 6px)); }
+.gr-note.debut.dessous { transform: translate(0, 6px); }
+.gr-note.fin.dessous { transform: translate(-100%, 6px); }
+.gr-jalon { position: absolute; inset-block: 0; border-inline-start: 1.5px dotted var(--encre-2); font-style: normal; }
+.gr-jalon > span { position: absolute; inset-block-end: 2px; inset-inline-start: 4px; max-width: 12ch; overflow: hidden; color: var(--encre-2); font-size: var(--t-12); line-height: 1.33; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.gr-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
+.gr-legende li { display: flex; align-items: center; gap: 6px; }
+.gr-legende i { width: 16px; border-top: 2.5px solid var(--trace); }
+.gr-legende i.avant { border-top: 1.5px dashed var(--encre-2); }
+
+.gr-charge .gr-dessin > .gr-serie { gap: 2px; }
+.gr-charge .gr-b { width: 70%; max-width: 20px; opacity: .55; }
+.gr-charge .gr-b.ici { opacity: 1; }
+
+/* Un an : cinquante-deux colonnes de sept cases. */
+.gr-annee .gr-dessin { height: auto; }
+.gr-dessin > .gr-annee { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+.gr-annee > span { display: grid; gap: 2px; }
+.gr-annee > span > i { aspect-ratio: 1; background: var(--espace); }
+.gr-annee > span > i[data-force=""] { background: none; }
+.gr-annee > span > i[data-force="0"] { background: var(--creux-2); }
+.gr-annee > span > i[data-force="1"] { opacity: .4; }
+.gr-annee > span > i[data-force="2"] { opacity: .6; }
+.gr-annee > span > i[data-force="3"] { opacity: .8; }
+
+/* Un groupe par ligne : ses séances, la moitié du milieu, sa médiane. */
+.gr-groupes > ul { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.gr-groupes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+.gr-groupes .gr-voie { position: relative; grid-column: 1 / -1; height: 24px; border-bottom: 1px solid var(--trait); }
+.gr-groupes .bt50 { position: absolute; inset-block: 4px; border-radius: var(--r-petit); background: var(--espace-doux); }
+.gr-groupes .pt { position: absolute; inset-block-start: 9px; width: 6px; height: 6px; margin-inline: -3px; border-radius: 50%; background: var(--espace); opacity: .6; }
+.gr-groupes .md { position: absolute; inset-block: 2px; width: 3px; margin-inline: -1.5px; border-radius: var(--r-petit); background: var(--encre); }
+
+@media (min-width: 1000px) {
+  .lab { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "fig rep" "fig liste" "comp liste" "repere liste"; grid-template-rows: auto auto auto 1fr; column-gap: 48px; align-items: start; }
+  .lab-fig { grid-area: fig; }
+  .lab-rep { grid-area: rep; margin-top: 20px; }
+  .lab-comp { grid-area: comp; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  .lab-repere { grid-area: repere; }
+  .lab-liste { grid-area: liste; }
+  .lab-base { grid-area: comp; }
+  .lab-fig :is(.gr-nuage, .gr-charge, .gr-courbes, .gr-croise, .gr-barres, .gr-ligne) .gr-dessin { height: 320px; }
+  .lab-comp :is(.gr-barres, .gr-ligne) .gr-dessin { height: var(--m-graphique); }
+  .lab-exemple { padding: 16px 20px 12px; }
+  .lab-fig .lab-exemple .gr .gr-dessin { height: var(--m-graphique-large); }
+  .lab-liste > .lig, .lab-outils > .lig { min-height: var(--m-cible); }
+  .gr-annee > span > i { border-radius: var(--r-petit); }
+}
+/* Au téléphone, la page d'une analyse garde sa question ; la liste reste sur l'écran du sport. */
+@media (max-width: 999.98px) { .lab-page > .lab-liste { display: none; } }
+@media (forced-colors: active) { .gr-annee > span > i, .gr-p, .gr-groupes :is(.pt, .md) { forced-color-adjust: none; } }

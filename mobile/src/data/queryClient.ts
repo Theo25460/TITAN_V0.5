@@ -32,5 +32,7 @@ const NEVER = [
   "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
   // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
   "analyses",
+  // Les zones privées disent où la personne habite : elles restent en mémoire (screens/settings/PrivateZonesScreen.tsx).
+  "private-zones",
 ];
 export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

@@ -77,6 +77,11 @@ dialog.at-plein { position: fixed; inset: 0; width: 100%; max-width: none; heigh
 dialog.at-plein::backdrop { background: var(--voile); }
 dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: flex-end; animation: at-monter var(--d-crete) ease; }
 @keyframes at-monter { from { opacity: 0; } }
+/* Un message y a sa propre place : en haut de l'image, ou juste au-dessus du pied. Il ne couvre donc aucun bouton, même en grands caractères. */
+dialog.at-plein > .messages { position: relative; inset: auto; order: -1; flex: none; width: 100%; box-sizing: border-box; margin-bottom: auto; padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px; }
+dialog.at-plein > .messages:empty { display: none; }
+dialog.at-plein > [data-at-creation] ~ .messages { order: 1; margin: 0; padding: 0 12px 12px; }
+dialog.at-plein > .at-pied { order: 2; }
 @media (min-width: 700px) { dialog.at-plein { width: 480px; height: min(94dvh, 900px); margin: auto; border-radius: var(--r-grand); } }
 .at-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
 .at-regard { opacity: 0; transition: opacity var(--d-crete) ease; }
@@ -149,7 +154,7 @@ dialog.at-plein[open] { display: flex; flex-direction: column; justify-content: 
 .titan .at-page .choix button, .titan .at-creation .choix button { padding: 6px 8px; font-size: var(--t-14); font-weight: 650; font-stretch: 100%; }
 [data-at-creation] { flex: 1; min-height: 0; overflow-y: auto; }
 .at-creation { display: grid; gap: 14px; padding: 0 var(--m-marge) 16px; }
-.at-creation > .at-portrait { margin-inline: calc(var(--m-marge) * -1); aspect-ratio: auto; height: 42dvh; border-radius: 0; }
+.at-creation > .at-portrait { position: static; margin-inline: calc(var(--m-marge) * -1); aspect-ratio: auto; height: 42dvh; border-radius: 0; }
 .at-pied { padding: 12px var(--m-marge) calc(16px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--trait); }
 
 /* ---------- Le sac, l'histoire, le monde ---------- */

@@ -64,7 +64,7 @@
     const titre = !guest() && e.porte && (porte || gagnes().length)
       ? `<button type="button" class="pf-porte" data-titre aria-haspopup="dialog"${porte ? ` aria-label="${esc(T("porte", { titre: porte }))}"` : ""}${S.occupe("porte") ? " disabled" : ""}><span>${ecrire(porte || T("porterTitre"))}</span>${icone("chevronDown")}</button>` : "";
     const pionnier = e.pionnier?.cohort ? `<p class="t-secondaire" data-pionnier>${ecrire(T("pionnier", { cohorte: e.pionnier.cohort }))}</p>` : "";
-    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88)}
+    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88, guest() ? null : u.id)}
       <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>
       <button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.svg(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
   }
@@ -337,7 +337,7 @@
     panne = false;
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
     if (!zone) return;
-    zone.innerHTML = UI.squelette();
+    zone.innerHTML = UI.ouverture(zone);
     zone.setAttribute("aria-busy", "true");
     dessine = null;
   }

@@ -156,7 +156,7 @@
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D()?.owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
     sequence++; contexte = null; objectifs = []; illisibles = false; panne = "";
-    zone.innerHTML = UI.squelette({ nombre: 7 });
+    zone.innerHTML = UI.ouverture(zone, { nombre: 7 });
     if (outils) outils.innerHTML = "";
     titrer();
     zone.removeAttribute("data-pret");

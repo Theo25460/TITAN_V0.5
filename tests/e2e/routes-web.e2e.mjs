@@ -36,6 +36,8 @@ async function fixture({ flag = true, width = 360 } = {}) {
         if (fn === "titan_route_get_v1") return { data: { ...routes[0], track: long } };
         if (fn === "titan_route_for_event_v1") return { data: args.p_event_id === "evt-session-0001" ? routes[0] : null };
         if (fn === "titan_route_delete_v1") { routes = []; return { data: true }; }
+        // N4: a server without the migration of the outing map. The cut made by the server is tested in carte-sortie.e2e.mjs.
+        if (fn === "titan_route_shared_v1") return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${fn} in the schema cache` }, status: 404 };
         return { data: null }; } };
     const old = window.titanFlags.enabled;
     window.titanFlags.enabled = (k, f) => (k === "screens.routes" ? flag : old(k, f));

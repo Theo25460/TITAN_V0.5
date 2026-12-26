@@ -22,6 +22,11 @@
       "note": "Supabase project (auth, database, realtime), region eu-west-1 (Ireland). Contacted for sessions and cloud sync of signed-in users. Also allowed for images (img-src): avatars are served from the project's public storage."
     },
     {
+      "host": "carte.titan-app.fr",
+      "kind": "runtime-on-demand",
+      "note": "TITAN's own map host (Cloudflare R2, docs/CARTE.md), named in js/config.js and in the CSP connect-src. The browser asks it for carte.json, one style and ranges of three PMTiles files, only when a map of an outing opens and only behind the flag screens.carte (closed). The requests carry no cookie, no account and no trace: the ranges tell which map tiles are read. Not created yet on 2026-12-26: without it, the trace is drawn on this device."
+    },
+    {
       "host": "cdn.paddle.com",
       "kind": "runtime-on-demand",
       "note": "Paddle checkout script, loaded only when the player opens the TITAN+ checkout (js/main.js)."

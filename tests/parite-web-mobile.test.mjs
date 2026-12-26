@@ -22,3 +22,11 @@ test("chaque module partagé est identique sur le site et dans l'application", (
   const ecarts = modules.filter((m) => !lire(m).equals(lire(copie(m))));
   assert.deepEqual(ecarts, [], "modules différents dans l'application. Recopier : cd mobile && node scripts/sync-web-core.mjs .. $(git rev-parse HEAD), puis relancer aussi les essais de mobile/");
 });
+
+test("la carte vient du même hébergeur sur le site et dans l'application, et il est déclaré", () => {
+  const adresse = (chemin, motif) => lire(chemin).toString("utf8").match(motif)?.[1];
+  const site = adresse("js/config.js", /base: "(https:\/\/carte\.[^"]+)"/), app = adresse("mobile/src/lib/carte.ts", /export const CARTE_URL = "([^"]*)"/);
+  assert.ok(site, "l'adresse de la carte n'est plus dans js/config.js");
+  assert.equal(app, site);
+  assert.ok(JSON.parse(lire("docs/third-party-hosts.json").toString("utf8")).hosts.some((h) => h.host === new URL(site).host), "hôte absent de docs/third-party-hosts.json");
+});

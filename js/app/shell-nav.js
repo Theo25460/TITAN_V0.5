@@ -24,6 +24,7 @@
   /* L'espace d'une page (data-territory) et l'entrée où elle se range. data-entree précise les pages qui n'ont pas la leur. */
   const RANGEMENT = { qg: "accueil", progres: "progres", journal: "progres", seance: "seance", aventure: "aventure", communaute: "communaute" };
 
+  /* « scout » est la valeur du serveur pour qui n'a rien choisi : ce compte porte sa montagne (js/core/cime.js). */
   const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   const KEY = "titan_shell_nav_v1", KEY_COACH = "titan_coach_v1:", KEY_AVIS = "titan_avis_v1:";
   const GUEST = { id: null, guest: true, name: "Découverte", avatar: "scout", frame: null };
@@ -132,7 +133,7 @@
   }
 
   function avatarImg(u) {
-    return `<span class="asc-avatar"${u.frame ? ` data-frame="${esc(u.frame)}"` : ""}><img src="/assets/renaissance/${u.avatar}-s.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span>`;
+    return `<span class="asc-avatar"${u.frame ? ` data-frame="${esc(u.frame)}"` : ""}><img src="${window.TitanCime.adresse(u.avatar, u.guest ? null : u.id)}" alt="" width="64" height="64" decoding="async"></span>`;
   }
 
   // Un dessin identique ne touche à rien : aucun élément remplacé, aucun focus ni survol perdu.

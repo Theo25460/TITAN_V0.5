@@ -33,7 +33,7 @@ function Portrait({ navigation }: { navigation: Nav }) {
   const frame = (profile?.appearance as Record<string, unknown> | undefined)?.frame;
   return (
     <Tap onPress={() => navigation.navigate("Profile")} accessibilityRole="button" accessibilityLabel={t("common.nav.profile")} testID="tab-profile-button" borderless style={styles.portrait}>
-      <Avatar id={avatar?.owner === owner ? avatar.avatar : null} frame={typeof frame === "string" ? frame : null} size={30} />
+      <Avatar id={avatar?.owner === owner ? avatar.avatar : null} person={owner} frame={typeof frame === "string" ? frame : null} size={30} />
     </Tap>
   );
 }

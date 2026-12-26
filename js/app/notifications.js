@@ -7,7 +7,6 @@
   const UI = root.TitanUI;
   const { esc, ecrire, icone, bouton, vide, squelette } = UI;
   const t = (cle, v) => root.titanTexte(`notifications.${cle}`, v);
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   const ICONES = { celebrate: "medal", together: "route", circle: "heart", memory: "compass" };
   const UNITES = { distance_km: "km", effort_minutes: "min", active_days: "jours actifs", sessions: "séances" };
   const liste = (v) => (Array.isArray(v) ? v : []);
@@ -29,7 +28,7 @@
     const voir = (href) => ({ libelle: t("voir"), href });
     const ailleurs = (href) => (String(href).startsWith("#") ? `/social${href}` : href);
     return [
-      ...liste(vue?.requests_in).map((r) => ({ id: `ami-${r.id}`, avatar: AVATARS.includes(r.avatar) ? r.avatar : "scout", titre: t("ami", { nom: r.name }), nom: r.name, action: { libelle: t("accepter"), geste: "ami", cible: r.id, principal: true } })),
+      ...liste(vue?.requests_in).map((r) => ({ id: `ami-${r.id}`, portrait: root.TitanCime.adresse(r.avatar, r.id), titre: t("ami", { nom: r.name }), nom: r.name, action: { libelle: t("accepter"), geste: "ami", cible: r.id, principal: true } })),
       ...liste(vue?.challenges).filter(attend).map((c) => ({ id: `defi-${c.id}`, icone: "target", titre: t("defi", { nom: c.title }), nom: c.title,
         detail: [Number.isFinite(Number(c.target)) && UNITES[c.metric] ? `${Number(c.target).toLocaleString("fr-FR")} ${UNITES[c.metric]}` : "", c.ends_at ? t("jusquau", { jour: jour(c.ends_at) }) : ""].filter(Boolean).join(", "),
         action: { libelle: t("relever"), geste: "defi", cible: c.id, principal: true } })),
@@ -133,7 +132,7 @@
     // Un seul bouton plein par écran : la première réponse attendue.
     const premiere = l === toutes.find((x) => x.action.principal);
     const occupe = reponse?.cible === l.action.cible && l.action.cible !== undefined;
-    const visuel = l.avatar ? `<img class="av" src="/assets/renaissance/${esc(l.avatar)}-s.webp" alt="" width="44" height="44">` : `<span class="nt-icone">${icone(l.icone)}</span>`;
+    const visuel = l.portrait ? `<img class="av" src="${esc(l.portrait)}" alt="" width="44" height="44">` : `<span class="nt-icone">${icone(l.icone)}</span>`;
     const action = l.action.href
       ? bouton({ libelle: l.action.libelle, genre: "second", petit: true, href: l.action.href, attrs: { "aria-label": `${l.action.libelle} : ${l.titre}` } })
       : bouton({ libelle: l.action.libelle, genre: premiere ? "principal" : "second", petit: true, inactif: Boolean(reponse), attrs: { "data-geste": l.action.geste, "data-cible": l.action.cible, "data-nom": l.nom, "aria-label": `${l.action.libelle} : ${l.titre}`, "aria-busy": occupe ? "true" : null } });
@@ -145,7 +144,7 @@
     const l = visiteur() ? [] : lignes(donnees), phrase = t(horsLigne ? "horsLigne" : l.length ? "partie" : "erreur"), manque = !enCours && manques.length > 0;
     const liste = l.length ? `<ul>${l.map(ligneHtml).join("")}</ul>` : "";
     const html = visiteur() ? vide({ phrase: t("visiteur"), bouton: { libelle: root.titanTexte("reglages.creer"), href: "/login?mode=signup&next=%2Fnotifications" } })
-      : enCours ? liste + squelette({ forme: "rangees", nombre: liste ? 1 : 3 })
+      : enCours ? (liste ? liste + squelette({ nombre: 1 }) : UI.ouverture(hote, { nombre: 3 }))
       : manque && liste ? `<div class="nt-manque"><p class="t-secondaire" role="status">${ecrire(phrase)}</p>${bouton({ ...reessayer, petit: true })}</div>${liste}`
       : manque ? vide({ phrase, bouton: reessayer })
       : liste || vide({ phrase: t("vide"), bouton: { libelle: t("inviter"), genre: "second", href: "/social#inviter" } });

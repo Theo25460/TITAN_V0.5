@@ -27,7 +27,6 @@ import { useReceipt } from "../../data/receipts";
 import { t } from "../../i18n";
 import { readAutoShare } from "../../lib/community";
 import { errorMessage } from "../../lib/errors";
-import type { Track } from "../../lib/gpsTrack";
 import { haptic } from "../../lib/haptics";
 import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
@@ -35,7 +34,9 @@ import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
 import { beaconNear, firstSentence, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
-import { sessionTrack } from "../../lib/storyRoute";
+import { CarteApercu, useSuite, type Trace } from "../../components/CarteApercu";
+import { useCarte } from "../../data/carte";
+import { sessionRoute } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
 import { CoachQuestion } from "./CoachQuestion";
 import { SpaceProvider } from "../../theme/space";
@@ -74,7 +75,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const [celebrating, setCelebrating] = useState<{ beacon: Beacon; leaves: boolean } | null>(null);
   /** The beacon this session lights: the call the website and the World screen make, started by itself. The server keeps the last word. */
   const [claim, setClaim] = useState<{ step: BeaconStep; state: "sending" | "lit" | "failed" } | null>(null);
-  const [track, setTrack] = useState<Track | null | "none">(null);
+  const [track, setTrack] = useState<Trace | null | "none">(null);
+  const suite = useSuite(useCarte(), track === "none" ? null : track);
 
   const queued = queue.owner === owner ? queue.items.find((i) => i.payload.details.client_event_id === eventId) : undefined;
   const payload = queued?.payload ?? (stored?.owner === owner && stored.payload.details.client_event_id === eventId ? stored.payload : undefined);
@@ -106,7 +108,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   useEffect(() => {
     if (!traced) return;
     let alive = true;
-    void sessionTrack(owner, eventId, routeId).then((found) => { if (alive) setTrack((now) => found ?? (now && now !== "none" ? now : "none")); });
+    void sessionRoute(owner, eventId, routeId).then((found) => { if (alive) setTrack((now) => found ?? (now && now !== "none" ? now : "none")); });
     return () => { alive = false; };
     // Once per session: the queue empties itself while this screen is open, the route it held is already drawn.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -260,7 +262,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
           <InkContext.Provider value={ink ?? null}>
             <FillContext.Provider value={ink ? colors.amDeep : colors.bg2}>
               <View style={ink ? styles.amber : success ? styles.kept : undefined} testID={success ? `result-success-${success.kind}` : undefined}>
-                {drawn ? <View><RouteTrace track={track} height={top} top={insets.top} ink={ink} /><View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
+                {drawn ? <View>{suite ? <CarteApercu suite={suite} height={top} top={insets.top} /> : <RouteTrace track={track?.track ?? null} height={top} top={insets.top} ink={ink} />}<View style={[styles.over, { top: insets.top + 8 }]}>{share}</View></View> : null}
                 <View style={styles.column}>
                   {drawn ? null : <View style={[styles.head, { marginTop: insets.top + 12 }]}><Sport icon={Sports.iconOf(log.sport)} family={Sports.familyOf(log.sport)} framed ink={ink} />{share}</View>}
                   <Txt as="secondary" accessibilityRole="header">{`${nomSeance(log)}, ${when}`}</Txt>

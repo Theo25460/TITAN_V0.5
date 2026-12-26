@@ -17,7 +17,7 @@ function chrono(minutes: number): string {
   return h ? `${h}:${deux(Math.floor((s % 3600) / 60))}:${deux(s % 60)}` : `${Math.floor(s / 60)}:${deux(s % 60)}`;
 }
 /** « le 13 nov. » finit déjà par un point : la phrase n'en ajoute pas un second. */
-const unSeulPoint = (s: string) => s.replace(/\.\.(?=\s|$)/g, ".");
+export const unSeulPoint = (s: string) => s.replace(/\.\.(?=\s|$)/g, ".");
 
 export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom" | "sport">): string {
   if (r.kind === "time" && r.km) return markDistance(r.km, r.sport);

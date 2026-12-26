@@ -14,6 +14,7 @@ const target = new URL("../src/core/web/", import.meta.url);
 // Load order matters: each module reads the previous ones from the global object.
 export const MODULES = [
   "js/core/format.js",
+  "js/core/cime.js",
   "js/training-store.js",
   "js/core/effort.js",
   "js/core/sports-catalog.js",
@@ -77,8 +78,15 @@ export const MODULES = [
   "js/core/discipline-analysis.js",
   "js/core/gps-engine.js",
   "js/core/gps-nav.js",
+  "js/core/carte-sortie.js",
   "js/core/gps-session.js",
   "js/core/source-center.js",
+  "js/core/pdf.js",
+  "js/core/resume-trace.js",
+  "js/core/laboratoire.js",
+  "js/core/laboratoire-mots.js",
+  "js/core/bilan-pdf.js",
+  "js/core/laboratoire-bilan.js",
   "js/core/coach-followup.js",
   "js/core/coach-feedback.js",
   "js/core/coach-program.js",

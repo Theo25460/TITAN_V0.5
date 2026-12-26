@@ -74,15 +74,29 @@ de lectures gratuites par mois puis 0,36 $ le million, aucun frais de sortie. De
 La couche `landcover` (ESA WorldCover, CC BY 4.0) est dans le fichier mais n'est pas dessinée. L'afficher demande un crédit de plus.
 Les serveurs publics d'OpenStreetMap et ceux de Protomaps ne servent jamais la carte aux utilisateurs.
 
-## Pour la mission N4
+## Ce qu'en font le site et l'application (N4)
 
-- Lire `carte.json`, puis `styles.fr`, `styles.en` ou `styles.de`. Ajouter l'hôte de la carte, et lui seul, à la CSP de `netlify.toml` et à
-  `docs/third-party-hosts.json`.
-- Garder le crédit déplié (`attributionControl: { compact: false }`) ; `tests/e2e/carte-credit.e2e.mjs` le vérifie sur la page d'essai.
-- Écrire les crédits du relief dans les mentions, en trois langues.
-- Dans l'application, MapLibre a besoin de fichiers de police : `style({ polices })` les attend dans un dossier à côté de la carte. Sur le site,
-  la police de la page suffit.
-- L'altitude des sommets n'est pas dans les données : elle se lit dans le relief.
+La carte des sorties est derrière le drapeau `screens.carte`. Fermé, aucun fichier de carte ne se charge et l'hébergeur n'est jamais appelé. Ouvert
+sans hébergeur, le tracé se dessine sans fond et une phrase le dit : rien n'attend, rien ne casse. Une panne ne se redemande pas avant cinq minutes.
+
+| | Site | Application |
+|---|---|---|
+| Moteur | MapLibre, copié dans `js/vendor/`, chargé quand une carte s'ouvre | `@maplibre/maplibre-react-native` |
+| Code | `js/app/carte-plan.js` (fond), `carte.js` (profil, mesures) | `src/components/CartePlan.tsx`, `src/screens/session/CarteSortie.tsx` |
+| Choisir un lieu (zones privées) | `viser`, dans `carte-plan.js` : la carte glisse sous un point fixe | `src/components/CarteVisee.tsx`, mêmes règles |
+| Calculs | `js/core/carte-sortie.js` | La même copie, dans `src/core/web/` |
+| Ce qu'il lit dans `carte.json` | `styles.fr`, `.en`, `.de` | `applications.fr`, `.en`, `.de` |
+| Lettres | La police de la page | Le dossier `polices-…`, fait par `tools/carte/polices.mjs` |
+
+L'adresse de la carte est écrite à quatre endroits, vérifiés par les essais : `js/config.js`, `mobile/src/lib/carte.ts`, la CSP de `netlify.toml` et
+`docs/third-party-hosts.json`. Si le propriétaire choisit un autre nom que `carte.titan-app.fr`, les changer ensemble.
+
+- L'application n'utilise la carte qu'après une publication faite avec `polices.mjs` : avant, `applications` manque et le tracé reste sans fond.
+- Le crédit « © OpenStreetMap » reste visible tant qu'un fond est affiché. Les images partagées n'ont pas de fond : elles n'ont pas de crédit à porter.
+- Les crédits du relief sont dans les mentions, en trois langues.
+- L'altitude d'un sommet n'est pas dans les données : elle se lit dans le relief.
+- L'hébergeur reçoit l'adresse IP et les morceaux de carte demandés, jamais le tracé ni le compte. Les zones privées et la coupe d'un partage se font
+  sur le serveur de TITAN (`supabase/migrations/20270105150100_outing_map.sql`).
 
 ## Outils, pour produire une carte sur sa machine
 

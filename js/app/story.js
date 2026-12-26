@@ -6,8 +6,8 @@
    profile setting changes here. The route is a shape without map or coordinates, its first and last 300 m removed. */
 (function () {
   "use strict";
-  const esc = (s) => window.titanEsc(s);
-  const icon = (n, c) => window.titanIcon(n, c);
+  const UI = () => window.TitanUI;
+  const T = (cle, v) => window.titanTexte(`profil.image.${cle}`, v);
   const S = () => window.TitanShareStory;
 
   /* ---------- Inputs: only what the page already holds ---------- */
@@ -243,7 +243,7 @@
   /** `request`: { kind: "session" | "achievement", input }. `route`: an optional promise of the session's route shape, drawn as
       soon as it arrives. `isCurrent`: false once the account or the source changed. */
   async function open(request, { isCurrent = () => true, route = null } = {}) {
-    if (!S() || !window.titanShell?.sheet) return null;
+    if (!S() || !UI()?.feuille) return null;
     const job = { owner: window.state?.user?.id, epoch: window.titanAccountTransition?.epoch };
     let closed = false;
     const current = () => !closed && isCurrent() && job.owner === window.state?.user?.id && job.epoch === window.titanAccountTransition?.epoch && !window.titanAccountTransition?.active;
@@ -252,22 +252,26 @@
     const choice = { ...S().DEFAULTS };
     const build = () => (kind === "achievement" ? S().achievement(input, choice) : S().session(input, choice));
     const body = document.createElement("div");
-    body.className = "asc-stack cd-sheet st-sheet";
-    body.innerHTML = `<div class="cd-preview st-preview"><img alt="Aperçu de l’image à partager" width="1080" height="1920"></div>
-      <div class="asc-field st-styles"><span>Style</span><div class="asc-seg" role="group" aria-label="Style de l’image">${S().STYLES.map((id) => `<button type="button" data-style="${id}" aria-pressed="${choice.style === id}">${esc(S().STYLE_LABELS[id])}</button>`).join("")}</div></div>
-      <fieldset class="st-options" data-story-options></fieldset>
-      <p class="asc-small asc-muted">${icon("lock")} Image créée sur ton appareil. Jamais dessus : fond de carte, coordonnées, lieu, notes, ressenti ou données de santé. Rien n’est publié tant que tu ne la partages pas.</p>
-      <p class="asc-small asc-muted" role="status" data-story-status></p>
-      <p class="asc-small jr-edit-error" role="alert" data-story-error hidden></p>
-      <button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-story-retry hidden>Réessayer</button>
-      <div class="asc-confirm-actions" data-story-actions aria-busy="false"><button type="button" class="asc-btn asc-btn-secondary" data-story-save>${icon("download")} Télécharger</button><button type="button" class="asc-btn asc-btn-primary" data-story-share>${icon("share")} Partager</button></div>
-      <p class="asc-small asc-faint" data-story-help></p>
-      <section class="st-discover" aria-labelledby="st-discover-title"><h3 class="asc-h3" id="st-discover-title">Faire découvrir TITAN</h3>
-        <p class="asc-small asc-muted">Une adresse écrite sur une image ne se clique pas. Là où c’est possible, envoie le lien à part.</p>
-        <div class="asc-row-flex"><button type="button" class="asc-btn asc-btn-ghost asc-btn-sm" data-story-link>${icon("copy")} Copier le lien titan-app.fr</button><a class="asc-btn asc-btn-ghost asc-btn-sm" href="/social#amis" data-story-invite>${icon("userPlus")} Inviter un ami</a></div></section>`;
-    const sheet = window.titanShell.sheet({ title: "Partager", body, onClose: () => { closed = true; } });
-    const $ = (sel) => body.querySelector(sel);
-    const img = $("img"), status = $("[data-story-status]"), error = $("[data-story-error]"), retry = $("[data-story-retry]"), optionsBox = $("[data-story-options]");
+    const { bouton, ecrire, esc } = UI();
+    body.className = "cd-sheet";
+    body.innerHTML = `<div class="cd-preview st-preview"><img alt="${esc(T("seance.apercu"))}" width="1080" height="1920"></div>
+      <div class="seg" role="group" aria-label="${esc(T("seance.style"))}">${S().STYLES.map((id) => `<button type="button" data-style="${id}" aria-pressed="${choice.style === id}">${ecrire(S().STYLE_LABELS[id])}</button>`).join("")}</div>
+      <section data-story-options></section>
+      <p class="t-secondaire">${ecrire(T("seance.prive"))}</p>
+      <p class="t-secondaire" data-story-help></p>
+      <section><h3 class="t-section">${ecrire(T("seance.decouvrir"))}</h3>
+        <p class="t-secondaire">${ecrire(T("seance.lien"))}</p>
+        <div class="cd-liens">${bouton({ libelle: T("seance.copier"), genre: "second", icone: "copy", attrs: { "data-story-link": true } })}${bouton({ libelle: T("seance.inviter"), genre: "texte", icone: "userPlus", href: "/social#amis", attrs: { "data-story-invite": true } })}</div></section>`;
+    // Ce qui se passe se lit juste au-dessus des boutons : un message flottant les couvrirait.
+    const foot = document.createElement("div");
+    foot.className = "cd-pied";
+    foot.innerHTML = `<p class="t-secondaire" role="status" data-story-status></p>
+      <p class="t-texte" role="alert" data-story-error hidden></p>
+      ${bouton({ libelle: window.titanTexte("commun.reessayer"), genre: "texte", attrs: { "data-story-retry": true, hidden: true } })}
+      <div data-story-actions aria-busy="false">${bouton({ libelle: T("seance.telecharger"), genre: "second", icone: "download", attrs: { "data-story-save": true } })}${bouton({ libelle: T("partager"), icone: "share", attrs: { "data-story-share": true } })}</div>`;
+    const sheet = UI().feuille({ titre: T("partager"), contenu: body, pied: foot, surFermeture: () => { closed = true; } });
+    const $ = (sel) => sheet.querySelector(sel);
+    const img = $(".st-preview img"), status = $("[data-story-status]"), error = $("[data-story-error]"), retry = $("[data-story-retry]"), optionsBox = $("[data-story-options]");
     const shareBtn = $("[data-story-share]"), saveBtn = $("[data-story-save]"), actions = $("[data-story-actions]"), help = $("[data-story-help]");
     let canvas = null, file = null, painting = false, pending = false, sequence = 0, failedAction = "paint";
     const live = () => { if (!current()) { if (sheet.open) sheet.close(); return false; } return sheet.isConnected && sheet.open; };
@@ -280,11 +284,11 @@
     const renderOptions = () => {
       const available = S().availableOptions(input, choice.style);
       optionsBox.hidden = !available.length;
-      optionsBox.innerHTML = available.length ? `<legend class="asc-small">Ce que montre l’image</legend>${available.map((id) => `<label class="auth-check"><input type="checkbox" data-option="${id}" ${choice[id] ? "checked" : ""}><span>${esc(S().OPTION_LABELS[id])}${S().OPTION_HINTS[id] ? `<br><small class="asc-faint">${esc(S().OPTION_HINTS[id])}</small>` : ""}</span></label>`).join("")}` : "";
+optionsBox.innerHTML = available.length ? `<h3 class="t-section">${ecrire(T("seance.montre"))}</h3>${available.map((id) => UI().interrupteur({ libelle: S().OPTION_LABELS[id], detail: S().OPTION_HINTS[id] || "", coche: choice[id], attrs: { "data-option": id } })).join("")}` : "";
     };
     const fail = (message, action) => { failedAction = action; error.textContent = message; error.hidden = false; sync(); };
     const canShareFiles = (f) => Boolean(navigator.share && navigator.canShare && navigator.canShare({ files: [f] }));
-    help.textContent = navigator.share && navigator.canShare ? "« Partager » ouvre le partage de ton appareil : tu choisis l’application et ce que tu publies." : "Ce navigateur ne partage pas les images : « Partager » télécharge l’image, à publier ensuite depuis l’application de ton choix.";
+    help.innerHTML = ecrire(T(navigator.share && navigator.canShare ? "seance.choix" : "seance.sansPartage"));
 
     /** The marks before a beaten record: read once, when the drawing of the summits is there. */
     async function completer() {
@@ -298,7 +302,7 @@
       const seq = ++sequence;
       painting = true; canvas = null; file = null;
       error.textContent = ""; error.hidden = true;
-      status.textContent = "Création de l’image…";
+      status.textContent = T("creation");
       sync();
       try {
         await completer();
@@ -307,7 +311,7 @@
         canvas = next;
         img.src = next.toDataURL("image/png");
       } catch {
-        if (seq === sequence && live()) fail("L’aperçu n’a pas pu être créé. Réessaie.", "paint");
+        if (seq === sequence && live()) fail(T("rate"), "paint");
       } finally {
         if (seq === sequence) { painting = false; status.textContent = ""; sync(); }
       }
@@ -318,13 +322,13 @@
       a.href = url; a.download = f.name;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      window.titanShell.toast({ type: "ok", title: "Image téléchargée", message: "Retrouve-la dans tes téléchargements." });
     }
     async function act(action) {
       if (pending || painting || !canvas || !live()) return;
       pending = true;
+      let dit = "";
       error.textContent = ""; error.hidden = true;
-      status.textContent = "Préparation de l’image…";
+      status.textContent = T("preparation");
       sync();
       try {
         try {
@@ -336,19 +340,19 @@
         track("exported", kind);
         if (!live()) return;
         if (action === "share" && canShareFiles(file)) {
-          status.textContent = "Partage en cours…";
+          status.textContent = T("partage");
           track("sheet", kind);
           try {
             await navigator.share({ files: [file], title: "TITAN" });
           } catch (e) {
             if (e?.name !== "AbortError") throw e; // closing the share sheet is not an error
           }
-        } else download(file);
+        } else { download(file); dit = T("seance.telechargee"); }
       } catch {
-        if (live()) fail("L’image n’a pas pu être partagée ou téléchargée. Réessaie, ou utilise « Télécharger ».", action);
+        if (live()) fail(T("seance.rate"), action);
       } finally {
         pending = false;
-        status.textContent = "";
+        status.textContent = dit;
         sync();
       }
     }
@@ -372,9 +376,9 @@
     $("[data-story-link]").addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText("https://titan-app.fr");
-        window.titanShell.toast({ type: "ok", title: "Lien copié", message: "Colle-le dans ton message, à côté de l’image." });
+        status.textContent = T("seance.copie");
       } catch {
-        window.titanShell.toast({ type: "warn", title: "Copie impossible", message: "Le lien est https://titan-app.fr" });
+        status.textContent = T("seance.copieRatee");
       }
     });
     renderOptions();

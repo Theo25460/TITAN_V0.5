@@ -172,6 +172,8 @@ test("un temps garde ses secondes, même rond ; une durée reste en heures et mi
 test("sans record : une phrase, un bouton", async () => {
   await ouvrir(RecordsScreen);
   expect(textes()).toContain("Tes meilleures marques apparaîtront ici.");
+  // F5 : la place des marques à venir, sans aucun faux résultat.
+  expect(screen.getByTestId("records-a-venir", { includeHiddenElements: true })).toBeTruthy();
   fireEvent.press(screen.getByTestId("records-noter"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("NewSession");
 });

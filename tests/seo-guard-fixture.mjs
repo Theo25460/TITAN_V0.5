@@ -25,8 +25,8 @@ function buildSandbox(env) {
   for (const f of ["tools/build-public.mjs", "tools/lib/build-context.mjs"]) copyFileSync(join(ROOT, f), join(dir, f));
   // en/ and de/: the translated public pages (C2), published by tools/build-public.mjs like the French ones.
   for (const d of ["css", "js", "assets", "licenses", "en", "de", "design/demonstration"]) cpSync(join(ROOT, d), join(dir, d), { recursive: true });
-  mkdirSync(join(dir, "image"), { recursive: true });
-  copyFileSync(join(ROOT, "image/logo-192.png"), join(dir, "image/logo-192.png"));
+  // Every image the pages name (the build refuses a broken address), without the heavy collections it leaves out.
+  cpSync(join(ROOT, "image"), join(dir, "image"), { recursive: true, filter: (from) => !/image\/(?:boss|mob|avatar)$/.test(from) });
   for (const f of readdirSync(ROOT)) if (/\.(html|txt|xml|json|ico|js)$/.test(f) && statSync(join(ROOT, f)).isFile() && !["package.json"].includes(f)) copyFileSync(join(ROOT, f), join(dir, f));
   const r = spawnSync(process.execPath, [join(dir, "tools/build-public.mjs")], { encoding: "utf8", env: { ...process.env, NETLIFY: "", CONTEXT: "", COMMIT_REF: COMMIT, ...env } });
   assert.equal(r.status, 0, r.stderr);

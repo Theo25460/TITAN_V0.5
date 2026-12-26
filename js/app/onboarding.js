@@ -129,7 +129,7 @@
 
   /** La page demandée avant l'inscription, une seule fois ; toujours sur ce site. */
   function suiteDemandee() {
-    if (!suitePrise) { suitePrise = window.TitanSuite?.lire() || ""; window.TitanSuite?.retirer(); }
+    if (!suitePrise) suitePrise = window.TitanSuite?.partir() || "";
     return suitePrise;
   }
   /** L'invitation qui attend une personne pas encore connectée ici : adresse confirmée sur un autre appareil, lien expiré, page rouverte. */

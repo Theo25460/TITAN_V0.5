@@ -25,10 +25,14 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main wk-main" id="contenu">
       <header class="asc-page-head fille"><a class="coq-retour" data-retour href="/service" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Recours</h1></header>
-      <div id="recours" aria-busy="true"></div>
+      <div id="recours" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><div class="av-titre"><i class="tr h" style="width:48%"></i></div><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:60%"></i><i class="tr" style="width:40%"></i></span></div><div class="sq-rangee nue"><i></i><span><i class="tr" style="width:52%"></i><i class="tr" style="width:34%"></i></span></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
     <script src="/js/config.js?v=300.0-v13"></script>

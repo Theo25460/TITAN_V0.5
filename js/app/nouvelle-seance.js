@@ -225,12 +225,12 @@
     return enRoute.get(src);
   }));
   const FEUILLE = "/css/titan/modeles.css?v=1";
-  /** La feuille de style des modèles. Sans elle, l'écran reste lisible : un échec ne bloque rien. */
-  const style = () => new Promise((ok) => {
-    const la = [...document.querySelectorAll("link[rel=stylesheet]")].some((l) => (l.getAttribute("href") || "").split("?")[0] === FEUILLE.split("?")[0]);
+  /** Une feuille de style à la demande : celle des modèles, ou une autre. Sans elle, l'écran reste lisible : un échec ne bloque rien. */
+  const style = (feuille = FEUILLE) => new Promise((ok) => {
+    const la = [...document.querySelectorAll("link[rel=stylesheet]")].some((l) => (l.getAttribute("href") || "").split("?")[0] === feuille.split("?")[0]);
     if (la) return ok(null);
     const l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = FEUILLE;
+    l.rel = "stylesheet"; l.href = feuille;
     l.onload = () => ok(null); l.onerror = () => { l.remove(); ok(null); };
     document.head.append(l);
   });
@@ -303,7 +303,7 @@
     return d;
   }
 
-  const api = { FICHIERS, titre, direModele, direEffort, direMesures, direSerie, prevueDuJour, structuree, charger, outils, planning, aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
+  const api = { FICHIERS, titre, direModele, direEffort, direMesures, direSerie, prevueDuJour, structuree, charger, style, outils, planning, aRefaire, huitSports, enAttente, contenu, resultats, sportDuFichier, resume, nomCourt, fichier, etat, brancher, tous, ouvrir, deposer, reprendre };
   root.TitanNouvelle = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

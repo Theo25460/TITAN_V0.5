@@ -21,6 +21,7 @@ import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
 import { colors, layout } from "../../theme/tokens";
 import { Button, IconButton } from "../../ui/Button";
+import { AmisAVenir } from "../../components/AVenir";
 import { Segmented } from "../../ui/Controls";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { useMessage } from "../../ui/Message";
@@ -40,11 +41,17 @@ const shared = (v: number | null | undefined): v is number => v !== null && v !=
 /** Those who show their week first, the most active on top; the others after, by name. */
 const inOrder = (friends: readonly api.Friend[]) => [...friends].sort((a, b) => (shared(b.week_days) ? b.week_days : -1) - (shared(a.week_days) ? a.week_days : -1) || a.name.localeCompare(b.name));
 
-function WeekRow({ id, name, days, mine = false, last, onPress }: { id?: string | null; name: string; days: number | null; mine?: boolean; last: boolean; onPress?: () => void }) {
+/** The days of this week when I moved. */
+function useMyDays() {
+  const logs = useLogs();
+  return useMemo(() => Progress.activeDays(Progress.activeLogs(logs.active).filter((l) => Training.at(l) >= Format.weekStart())).size, [logs.active]);
+}
+
+function WeekRow({ id, who, name, days, mine = false, last, onPress }: { id?: string | null; who: string; name: string; days: number | null; mine?: boolean; last: boolean; onPress?: () => void }) {
   const said = days === null ? "" : days > 0 ? t("common.days", { count: days }) : t("community.friends.rest");
   const body = (
     <>
-      <Face id={id} name={name} />
+      <Face id={id} who={who} name={name} />
       <View style={styles.main}>
         <Txt as="row">{name}</Txt>
         {days === null ? null : <View style={styles.week} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"><Steps value={Math.min(7, days)} max={7} label={name} tone={mine ? "space" : "other"} height={8} /></View>}
@@ -57,16 +64,14 @@ function WeekRow({ id, name, days, mine = false, last, onPress }: { id?: string 
 }
 
 function Week({ owner, friends, shown, onPerson, onAll }: { owner: string; friends: api.Friend[]; shown: number; onPerson: (p: Person) => void; onAll: () => void }) {
-  const logs = useLogs();
-  const face = useMyFace(owner);
-  const mine = useMemo(() => Progress.activeDays(Progress.activeLogs(logs.active).filter((l) => Training.at(l) >= Format.weekStart())).size, [logs.active]);
+  const face = useMyFace(owner), mine = useMyDays();
   const list = inOrder(friends).slice(0, shown);
   const at = list.filter((f) => shared(f.week_days) && f.week_days > mine).length;
-  const row = (f: api.Friend, last: boolean) => <WeekRow key={f.id} id={f.avatar} name={f.name} days={f.week_days ?? null} last={last} onPress={() => onPerson(f)} />;
+  const row = (f: api.Friend, last: boolean) => <WeekRow key={f.id} id={f.avatar} who={f.id} name={f.name} days={f.week_days ?? null} last={last} onPress={() => onPerson(f)} />;
   return (
     <View>
       {list.slice(0, at).map((f) => row(f, false))}
-      <WeekRow id={face} name={t("community.common.you")} days={mine} mine last={at === list.length} />
+      <WeekRow id={face} who={owner} name={t("community.common.you")} days={mine} mine last={at === list.length} />
       {list.slice(at).map((f, i) => row(f, at + i === list.length - 1))}
       {friends.length > shown ? <Button kind="text" label={t("community.friends.all", { count: friends.length })} onPress={onAll} testID="friends-all" /> : null}
     </View>
@@ -161,7 +166,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
             <>
               {requests.map((r, i) => (
                 <Answer key={r.id} testID={`request-${r.id}`} first={i === 0 && !invitation} busy={!!busy} item={{
-                  id: r.id, face: <Face id={r.avatar} name={r.name} />, title: r.name, detail: t("community.friends.request"),
+                  id: r.id, face: <Face id={r.avatar} who={r.id} name={r.name} />, title: r.name, detail: t("community.friends.request"),
                   yes: { label: t("community.friends.accept"), name: t("community.friends.acceptA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, true), { done: t("community.friends.accepted", { name: r.name }), named: true }), testID: `accept-${r.id}` },
                   no: { label: t("community.friends.refuse"), name: t("community.friends.refuseA11y", { name: r.name }), onPress: () => act(r.id, () => api.friendRespond(r.id, false), { done: t("community.friends.refused") }), testID: `refuse-${r.id}` },
                   control: <PlayerSafetyButton target={{ userId: r.id, name: r.name, where: "friend_request" }} testID={`safety-request-${r.id}`} />,
@@ -176,6 +181,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
                 <View style={styles.empty}>
                   <Txt>{t("community.shares.invite")}</Txt>
                   <Button kind={waiting ? "secondary" : "primary"} icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={() => { setCode(undefined); setSheet("invite"); }} testID="invite-somebody" />
+                  <AmisAVenir moi={owner} />
                 </View>
               )}
               <View style={styles.after}>
@@ -189,7 +195,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
       <InviteSheet visible={sheet === "invite"} code={code} onClose={close} />
       <SearchSheet visible={sheet === "search"} onClose={close} />
       <LocalSheet visible={sheet === "all"} tall onClose={close} title={t("community.friends.yours")}>
-        <View>{inOrder(friends).map((f, i) => <WeekRow key={f.id} id={f.avatar} name={f.name} days={f.week_days ?? null} last={i === friends.length - 1} onPress={then(() => setPerson(f))} />)}</View>
+        <View>{inOrder(friends).map((f, i) => <WeekRow key={f.id} id={f.avatar} who={f.id} name={f.name} days={f.week_days ?? null} last={i === friends.length - 1} onPress={then(() => setPerson(f))} />)}</View>
       </LocalSheet>
       <LocalSheet visible={sheet === "options"} onClose={close} title={t("community.options")}>
         <View>

@@ -1,16 +1,13 @@
 /* N3 : le dessin de la carte, le même pour le site et l'application. Les couleurs viennent de design/jetons.json : aucune n'est écrite ici. */
 import { readFileSync } from 'node:fs';
+import { CREDITS } from './credits.mjs';
+
+export { CREDITS };
 
 const CHARTE = JSON.parse(readFileSync(new URL('../../design/jetons.json', import.meta.url), 'utf8'));
 
 /** Toujours visible dans le coin de la carte et sur une image partagée. */
 export const CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>';
-/** À écrire dans les mentions. */
-export const CREDITS = {
-  carte: '© OpenStreetMap, données sous licence ODbL (openstreetmap.org/copyright). Fond de carte : Protomaps. Littoral et petites échelles : Natural Earth, domaine public.',
-  relief: 'Relief : produit à partir de Copernicus WorldDEM-30 © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni dans le cadre de COPERNICUS par l’Union européenne et l’ESA ; tous droits réservés',
-  responsabilite: 'Les organismes chargés du programme Copernicus n’assument aucune responsabilité pour l’usage du relief Copernicus WorldDEM-30.',
-};
 
 const rvb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mele = (a, b, part) => `#${rvb(a).map((v, i) => Math.round(v + (rvb(b)[i] - v) * part).toString(16).padStart(2, '0')).join('')}`;

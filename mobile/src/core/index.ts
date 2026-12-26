@@ -7,6 +7,7 @@ import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/format.js");
+require("./web/cime.js");
 require("./web/training-store.js");
 require("./web/effort.js");
 require("./web/sports-catalog.js");
@@ -435,6 +436,9 @@ export const Questions = g.TitanQuestions as {
 export type QuestView = { scope: "week" | "month"; kind: string; scopeLabel: string; title: string; text: string; value: number; target: number; percent: number; unit: string[]; state: "claimed" | "ready" | "open"; focus: string[] };
 /** Wording of the server's weekly and monthly quests (no rule lives here). */
 export const PeriodicQuests = g.TitanPeriodicQuestText as { describe(q: unknown, options?: { sportLabel?: (sport: string) => string }): QuestView | null };
+/** Le portrait calculé d'une personne qui n'en a pas choisi : une montagne tirée de son identifiant, la même que sur le site (F5). */
+export type CimeDessin = { lumiere: string; ciel: [string, string]; formes: { couleur: string; d: string }[] };
+export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null };
 export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; routes: RouteDef[]; version: number };
 
 type WeeklyQuest = { id: string; name: string; text: string; href: string; value?: number; target?: number; unit?: string; icon?: string };
