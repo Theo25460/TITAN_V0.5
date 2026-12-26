@@ -1,4 +1,4 @@
-/* TITAN — validate server report aggregates and export the same calendar snapshot. */
+/* TITAN — validate the aggregates of a report or of a comparison, and export the same calendar snapshot. Shared with the application. */
 (function () {
   "use strict";
   const stamp = v => typeof v === "string" && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(v) && Number.isFinite(Date.parse(v));
@@ -76,6 +76,17 @@
       return true;
     } catch { return false; }
   }
+  /* titan_compare_periods: whole weeks, the recent ones right after the previous ones, one line per week. */
+  function validComparison(j, options, owner) {
+    try {
+      if (!uuid(owner) || j?.version !== 1 || j.owner !== owner || j.available !== true || !Number.isFinite(Date.parse(j.as_of))
+        || j.weeks !== options.p_weeks || j.sport !== options.p_sport || j.timezone !== options.p_timezone) return false;
+      const right = p => p && day(p.from) && day(p.to) && p.from < p.to && count(p.sessions) && count(p.active_days) && p.active_days <= j.weeks * 7 && number(p.minutes)
+        && count(p.estimated_sessions) && p.estimated_sessions <= p.sessions && Array.isArray(p.series) && p.series.length === j.weeks
+        && p.series.every(s => day(s.from) && day(s.to) && count(s.sessions) && count(s.active_days) && number(s.minutes));
+      return Boolean(right(j.recent) && right(j.previous) && j.previous.to === j.recent.from);
+    } catch { return false; }
+  }
   function csv(j, labelOf = v => v) {
     const cell = v => {
       // E4.1 (E1-R-07): a « ; » CSV is the French spreadsheet format: its decimal separator is the comma (37,5 and not 37.5).
@@ -90,5 +101,5 @@
     for (const s of j.series) add(j.period === "month" ? "Jour" : "Mois", s.from, s, s.from, s.to);
     return "\uFEFF" + rows.map(r => r.map(cell).join(";")).join("\r\n") + "\r\n";
   }
-  window.TitanReports = { valid, csv };
+  window.TitanReports = { valid, validComparison, csv };
 })();

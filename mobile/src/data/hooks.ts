@@ -46,7 +46,7 @@ export function useProfile() {
   return useQuery(profileQuery(owner));
 }
 
-export type Prefs = { /** Les jours visés ; null tant que la personne ne les a pas choisis (R8). */ weeklyGoalSessions: number | null; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, kept by the website; read only here. */ routines: Routine[] };
+export type Prefs = { /** Les jours visés ; null tant que la personne ne les a pas choisis (R8). */ weeklyGoalSessions: number | null; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, shared with the website; changed by data/routines.ts. */ routines: Routine[] };
 
 export function prefsOf(profile: Profile | null | undefined): Prefs {
   const u = (profile?.game_state?.user ?? {}) as Record<string, unknown>;

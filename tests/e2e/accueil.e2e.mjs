@@ -45,6 +45,9 @@ async function ouvrir({ nom = "regulier", width = 390, height = 844, drapeaux = 
   return { page, context, erreurs, aller, pret };
 }
 const plat = t => t.replace(/\s+/g, " ").trim();
+/** Des partages frais, sans bravo, dans l'ordre du serveur : le premier est le plus récent, une minute entre chacun. Datés un par un par
+ *  Date.now(), une milliseconde de plus suffisait à mettre le dernier devant : l'Accueil le proposait, et le fil, qui en montre trois, ne l'avait pas. */
+const recents = (moments, age, maintenant = Date.now()) => moments.forEach((m, i) => { m.cheered = false; m.created_at = new Date(maintenant - age - i * 60000).toISOString(); });
 const texte = async (page, sel = "#qg") => plat(await page.locator(sel).innerText());
 const partie = (page, nom) => page.locator(`[data-partie="${nom}"]`);
 
@@ -151,7 +154,7 @@ test("ACC-01 : la séance du jour est faite, le bloc disparaît sans laisser de 
 });
 
 test("ACC-02, ACC-03, ACC-04, ACC-12, ACC-15 : l'ordre, les plafonds et une seule fois chaque chose, à 390 × 844", async () => {
-  const { page, context, erreurs } = await ouvrir({ preparer: d => { for (const v of Object.values(d.rpc)) if (Array.isArray(v?.moments)) v.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - JOUR / 2).toISOString(); }); } });
+  const { page, context, erreurs } = await ouvrir({ preparer: d => { for (const v of Object.values(d.rpc)) if (Array.isArray(v?.moments)) recents(v.moments, JOUR / 2); } });
   try {
     await page.locator("[data-bravo]").waitFor();
     const m = await page.evaluate(() => {
@@ -178,7 +181,7 @@ test("ACC-02, ACC-03, ACC-04, ACC-12, ACC-15 : l'ordre, les plafonds et une seul
 });
 
 test("ACC-08 : sur un ordinateur, tout tient dans 1440 × 900, en deux colonnes, avec un vrai tableau", async () => {
-  const { page, context, erreurs } = await ouvrir({ width: 1440, height: 900, preparer: d => { for (const v of Object.values(d.rpc)) if (Array.isArray(v?.moments)) v.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - JOUR / 2).toISOString(); }); } });
+  const { page, context, erreurs } = await ouvrir({ width: 1440, height: 900, preparer: d => { for (const v of Object.values(d.rpc)) if (Array.isArray(v?.moments)) recents(v.moments, JOUR / 2); } });
   try {
     await page.locator("[data-bravo]").waitFor();
     assert.ok(await page.evaluate(() => [...document.querySelectorAll("#qg [data-partie]")].every(e => e.getBoundingClientRect().bottom <= innerHeight)), "rien sous la ligne de 900 px");
@@ -312,7 +315,7 @@ test("Une séance commencée dans un autre onglet arrive ici sans recharger", as
 });
 
 test("Un ami : une rangée et « Bravo », envoyé une fois ; une seule lecture pour l'Accueil et la cloche, gardée d'une page à l'autre", async () => {
-  const { page, context, erreurs, aller } = await ouvrir({ preparer: d => { const v = d.rpc.titan_social_overview; d.rpc.titan_moment_cheer = { cheered: true, count: 1 }; v.requests_in = [{ id: "r1", name: "Maya", avatar: "ranger" }]; v.challenges = []; v.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - JOUR / 2).toISOString(); }); } });
+  const { page, context, erreurs, aller } = await ouvrir({ preparer: d => { const v = d.rpc.titan_social_overview; d.rpc.titan_moment_cheer = { cheered: true, count: 1 }; v.requests_in = [{ id: "r1", name: "Maya", avatar: "ranger" }]; v.challenges = []; recents(v.moments, JOUR / 2); } });
   try {
     const bravo = page.locator("[data-bravo]"), id = await bravo.getAttribute("data-bravo");
     assert.equal(await partie(page, "ami").locator(".lig").count(), 1);
@@ -339,7 +342,7 @@ test("Un bravo donné dans la Communauté ne se propose plus sur l'Accueil, et r
       if (n !== "titan_social_overview") return avant(n, a);
       return tenir(Promise.resolve(avant(n, a)).then((r) => { const v = structuredClone(r.data); for (const m of v.moments) if (!m.mine) m.cheered = donnes().includes(m.id); return { data: v, error: null }; }));
     };`;
-  const { page, context, erreurs, aller } = await ouvrir({ script: bascule, preparer: d => d.rpc.titan_social_overview.moments.forEach(m => { m.cheered = false; m.created_at = new Date(Date.now() - 3600000).toISOString(); }) });
+  const { page, context, erreurs, aller } = await ouvrir({ script: bascule, preparer: d => recents(d.rpc.titan_social_overview.moments, 3600000) });
   try {
     const bravo = page.locator("[data-bravo]"), id = await bravo.getAttribute("data-bravo"), donnes = () => page.evaluate(() => JSON.parse(localStorage.getItem("essai_bravos") || "[]"));
     await aller("/social");
