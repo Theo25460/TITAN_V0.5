@@ -92,6 +92,11 @@ test("PRO-27, PRO-28 : ni badge répété, ni illustration d'aventure ; rien à 
   } finally { await context.close(); }
   const vide = await ouvrir("regulier", "/records", { changer: (d) => { d.history = []; } });
   try {
+    // F5 : sous la phrase, le nom des marques à venir, cachés à la lecture et sans aucun chiffre de résultat.
+    const formes = vide.page.locator("#records .a-venir");
+    assert.equal(await formes.evaluateAll((l) => l.length === 1 && l[0].inert && l[0].getAttribute("aria-hidden") === "true"), true);
+    assert.equal(plat(await formes.innerText()), "5 km 10 km Plus longue distance Plus longue durée Plus grand dénivelé");
+    await formes.evaluate((e) => { e.style.display = "none"; });
     assert.match(plat(await vide.page.locator("#records").innerText()), /^Tes meilleures marques apparaîtront ici\. Noter une séance$/);
     assert.equal(await vide.page.locator("[data-partager]").count(), 0);
   } finally { await vide.context.close(); }

@@ -30,8 +30,8 @@ Aide : `outils/mots-juridiques.py` compare le texte de deux versions d'une page.
 **Tous les lots sont fusionnés dans `design/hd3`.** Rien n'est en ligne et `main` n'a pas changé. La suite appartient au propriétaire : les essais
 sur de vrais téléphones, puis les accords écrits, action par action. Le guide est dans [PUBLICATION.md](PUBLICATION.md). Aucune action n'y est faite.
 
-**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N5, F1, F2, F3 et F5 (état du 26/12/2026). Ils changent des
-chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent seize migrations **non appliquées**. Le guide de publication en tient
+**`design/hd3` contient aussi une autre mission**, entrée après L10 : les lots R1 à R12, N2, N3, N5, F1, F2, F3, F4 et F5 (état du 26/12/2026). Ils changent des
+chiffres affichés, les textes légaux et la règle d'âge de la publicité, et préparent vingt-trois migrations **non appliquées**. Le guide de publication en tient
 compte. À chaque nouveau lot, relire son tableau « Ce qui change » et sa section « La base de données ».
 
 ## Décisions du propriétaire
