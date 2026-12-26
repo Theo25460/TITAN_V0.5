@@ -2,6 +2,8 @@
    site et l'application font à la base (option `fetch` du client Supabase ; copié tel quel dans l'application par mobile/scripts/sync-web-core.mjs).
    - Après trois erreurs du serveur de suite, les lectures secondaires attendent : elles échouent tout de suite, sans rien demander, et l'écran
      montre ce qu'il sait déjà dire d'une panne avec la copie de l'appareil.
+     Une demande sans réponse lisible compte aussi (un navigateur ne montre pas toujours l'erreur d'un serveur tombé), mais seulement si rien n'a
+     répondu depuis dix secondes : une coupure d'un instant, dans un tunnel, ne fait rien attendre.
    - L'attente est tirée au hasard (10 à 30 secondes, puis 30 à 90, puis 90 à 270), pour que mille appareils ne reviennent pas ensemble. À la
      fin, une seule lecture essaie ; les autres attendent sa réponse. Elle réussit : tout repart. Elle échoue : l'attente s'allonge.
    - Une page qui s'ouvre et un geste de la personne valent un essai immédiat : personne n'est bloqué devant un serveur déjà revenu.
@@ -11,6 +13,7 @@
 (function (root) {
   "use strict";
   const ERREURS = 3;
+  const COUPURE = 10_000; // sans aucune réponse lisible, une panne ne se distingue d'une coupure d'un instant que si elle dure
   const PAS = [20_000, 60_000, 180_000];
   const GESTE = 5_000; // un geste vaut un essai pendant cinq secondes
   const ESSAI = 8_000; // au-delà, un essai sans réponse est un échec
@@ -48,7 +51,7 @@
       memoire : ce qui passe d'une page à la suivante. surEssai : l'attente est finie, une lecture peut essayer. surRetour : le serveur répond, et des
       lectures avaient été refusées. */
   function creer({ fetch: demander = (...a) => root.fetch(...a), maintenant = Date.now, hasard = Math.random, enLigne = () => true, minuterie = { poser: (f, ms) => setTimeout(f, ms), retirer: (id) => clearTimeout(id) }, memoire = null, surEssai = () => {}, surRetour = () => {} } = {}) {
-    let erreurs = 0, pas = 0, jusqua = 0, attente = null, essai = null, refusees = 0;
+    let erreurs = 0, duServeur = 0, debut = 0, pas = 0, jusqua = 0, attente = null, essai = null, refusees = 0;
     let geste = Infinity; // une page qui s'ouvre vaut un essai, même si elle met du temps à demander
 
     const garder = () => { try { memoire?.ecrire(jusqua ? JSON.stringify({ jusqua, pas }) : null); } catch { /* sans mémoire, chaque page compte pour elle */ } };
@@ -67,11 +70,13 @@
       garder(); armer();
     }
     function echec(reseau, moi) {
-      erreurs++;
-      if (!jusqua ? erreurs >= ERREURS : moi && moi === essai) pause(reseau);
+      if (!erreurs++) debut = maintenant();
+      if (!reseau) duServeur++;
+      const panne = duServeur >= ERREURS || (erreurs >= ERREURS && maintenant() - debut >= COUPURE);
+      if (!jusqua ? panne : moi && moi === essai) pause(reseau);
     }
     function reussite() {
-      erreurs = 0;
+      erreurs = duServeur = 0;
       if (!jusqua) return;
       jusqua = pas = 0;
       if (attente !== null) { minuterie.retirer(attente); attente = null; }
@@ -109,7 +114,7 @@
     return {
       fetch: calme,
       /** La personne agit, revient ou retrouve le réseau : la lecture suivante peut essayer tout de suite. */
-      geste() { geste = maintenant() + GESTE; },
+      geste() { geste = Math.max(geste, maintenant() + GESTE); },
       enPause: () => jusqua > maintenant(),
     };
   }

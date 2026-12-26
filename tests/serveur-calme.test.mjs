@@ -184,6 +184,7 @@ test("une page lente à s'ouvrir garde son essai : sa première lecture part, m�
   const s = await enPause({ hasard: 0.999999 });
   await s.avancer(30_001); await s.lire(); // deuxième attente : 90 secondes
   s.ouvrirPage(); s.appels.length = 0; s.etat = 200;
+  s.calme.geste(); // le navigateur annonce la page (pageshow), la personne touche l'écran : l'essai gardé ne se raccourcit pas
   await s.avancer(60_000);
   assert.equal(await s.lire(), 200);
   assert.equal(s.appels.length, 1);
@@ -199,14 +200,30 @@ test("une mémoire illisible, trop vieille ou écrite par une horloge fausse ne 
   assert.equal((await s.calme.fetch(LECTURE)).status, 200);
 });
 
-test("connexion coupée sans réponse lisible : même attente, mais elle ne s'allonge pas ; hors ligne, rien n'est compté", async () => {
+test("une coupure d'un instant n'est pas une panne : quinze lectures perdues ensemble ne font rien attendre", async () => {
   const s = scene({ etat: "coupe" });
-  for (let i = 0; i < 3; i++) await assert.rejects(s.lire(), TypeError);
+  await Promise.all(Array.from({ length: 15 }, () => assert.rejects(s.lire(), TypeError)));
+  await s.avancer(9_000);
+  await assert.rejects(s.lire(), TypeError);
+  s.etat = 200;
+  assert.equal(await s.lire(), 200);
+  // Une réponse remet tout à zéro : la coupure suivante a de nouveau dix secondes.
+  s.etat = "coupe";
+  await s.avancer(9_000);
+  for (let i = 0; i < 5; i++) await assert.rejects(s.lire(), TypeError);
+  assert.equal(s.appels.length, 22);
+});
+
+test("aucune réponse lisible depuis dix secondes : même attente, mais elle ne s'allonge pas ; hors ligne, rien n'est compté", async () => {
+  const s = scene({ etat: "coupe" });
+  for (let i = 0; i < 2; i++) await assert.rejects(s.lire(), TypeError);
+  await s.avancer(10_000);
+  await assert.rejects(s.lire(), TypeError);
   assert.equal(await s.lire(), 504);
   for (let i = 0; i < 3; i++) { await s.avancer(20_001); await assert.rejects(s.lire(), TypeError); }
   assert.equal(s.appels.length, 6, "toujours vingt secondes");
   const h = scene({ etat: "coupe", enLigne: false });
-  for (let i = 0; i < 8; i++) await assert.rejects(h.lire(), TypeError);
+  for (let i = 0; i < 8; i++) { await assert.rejects(h.lire(), TypeError); await h.avancer(5_000); }
   assert.equal(h.appels.length, 8);
 });
 
