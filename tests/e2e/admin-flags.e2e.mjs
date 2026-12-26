@@ -153,3 +153,23 @@ test("flags page: every key the code reads is listed with its state; an absent o
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("flags page: showing, refreshing or ticking writes nothing; only the button of the row does", async () => {
+  const { page, context, errors } = await open();
+  const row = page.locator('[data-flag-key="screens.gps"]'), sent = () => calls(page, "titan_admin_feature_flag_set_v1");
+  await row.waitFor();
+  assert.equal(await page.locator("[data-flag-absent] [name=enabled]:checked").count(), 0, "every absent key starts unticked");
+  const before = (await calls(page, "titan_admin_feature_flags_v1")).length;
+  await page.locator("[data-refresh-current]").first().click();
+  await page.waitForFunction((n) => window.__flags.calls.filter((c) => c.name === "titan_admin_feature_flags_v1").length > n, before);
+  await row.locator("[name=enabled]").check();
+  await row.locator("[name=rollout]").fill("10");
+  await row.locator("[name=rollout]").press("Enter");
+  assert.deepEqual(await sent(), [], "reading, ticking and Enter send nothing");
+  assert.deepEqual(await page.evaluate(() => window.__flags.db.flags.map((f) => f.key)), ["ads.web", "rpg.rollout"], "the base is untouched");
+  await row.locator("[data-flag-save]").click();
+  await page.locator('[data-flag-key="screens.gps"] [data-flag-etat="ouverte"]').waitFor();
+  assert.deepEqual((await sent()).map((c) => [c.p_key, c.p_enabled, c.p_rollout, c.p_create]), [["screens.gps", true, 10, true]], "one click, one flag");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
