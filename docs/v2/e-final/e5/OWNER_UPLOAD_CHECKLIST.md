@@ -47,7 +47,7 @@ Chaque essai donne « ça marche » ou « ça ne marche pas » avec une capture.
 
 1. GitHub → Actions → « Android natif (React Native) » → *Run workflow* sur `integration/e5-release-candidate`, avec :
    - `signing = upload` (secrets de la clé d'envoi) ;
-   - `version_code` supérieur à 2000, le dernier code signé (`mobile/docs/last-version-code.txt`), et au plus grand code vu dans l’explorateur d’App Bundles de Play Console ;
+   - `version_code` supérieur à 2000, le dernier code signé (`mobile/docs/last-version-code.txt`) ; **prochain envoi : 2005** (choix de Théo, 26/12/2026) ;
    - `version_name` de la forme `x.y.z`, pas `1.0.0` ;
    - `ads = off` ou `test` pour la recette ; `live` seulement après tes essais.
 2. Télécharge l'artefact AAB signé, puis Play Console → piste de **test interne** → importer.
