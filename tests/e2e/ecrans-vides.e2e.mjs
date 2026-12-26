@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { carte as carteAtlas, demarrer as demarrerAtlas, ouvrir as ouvrirAtlas, partie } from "./_atlas.mjs";
+import { carte as carteAtlas, demarrer as demarrerAtlas, ouvrir as ouvrirAtlas, partie, plein } from "./_atlas.mjs";
 import { demarrer, etat, ouvrir } from "./_progres.mjs";
 demarrer();
 demarrerAtlas();
@@ -98,6 +98,59 @@ for (const [width, height] of [[390, 844], [834, 1100], [1440, 900]]) test(`« Q
   const [message, mission, bouton] = await Promise.all([".messages > *", "[data-at-feuille]", "[data-at-feuille] .bt"].map((s) => f.page.locator(s).first().boundingBox()));
   assert.ok(message.y >= mission.y - 1 && message.x >= mission.x - 1 && message.x + message.width <= mission.x + mission.width + 1, JSON.stringify({ message, mission }));
   assert.ok(message.y + message.height <= bouton.y + 1, JSON.stringify({ message, bouton }));
+});
+
+/** Les textes de l'Atlas en allemand, tels que l'application les affiche, rangés par leur texte français. Le site connecté n'existe qu'en
+    français : ils servent ici à essayer des mots plus longs, comme ceux d'une page traduite par le navigateur. */
+const ALLEMAND = (() => {
+  const lire = (nom) => [...readFileSync(new URL(`../../mobile/src/i18n/messages/${nom}.ts`, import.meta.url), "utf8").matchAll(/^\s*"([\w.-]+)": "(.*)",?$/gm)].map(([, cle, texte]) => [cle, texte]);
+  const parCle = new Map(), fil = {};
+  for (const [cle, texte] of [...lire("atlas"), ...lire("adventure")]) parCle.set(cle, [...(parCle.get(cle) || []), texte]); // français, anglais, allemand
+  for (const [fr, , de] of parCle.values()) if (de) fil[fr] ??= de;
+  return { fil, quete: parCle.get("adventure.week.kept")[2] };
+})();
+const traduire = (page) => page.evaluate((fil) => {
+  const net = (t) => t.replace(/[\u00a0\u202f]/g, " ").trim(), table = new Map(Object.entries(fil).map(([fr, de]) => [net(fr), de])), w = document.createTreeWalker(document.querySelector("dialog[open]"), NodeFilter.SHOW_TEXT);
+  let n = 0;
+  while (w.nextNode()) { const de = table.get(net(w.currentNode.data)); if (de) { w.currentNode.data = de; n++; } }
+  return n;
+}, ALLEMAND.fil);
+/** Les boutons de la fenêtre que le message couvre, en haut puis en bas du défilement ; et si le bouton du pied se voit en entier. */
+const couverts = (page) => page.evaluate(() => {
+  const d = document.querySelector("dialog[open]"), m = d.querySelector(".messages > *").getBoundingClientRect(), cadre = d.getBoundingClientRect(), sous = new Set();
+  const zones = [...d.querySelectorAll("*")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY));
+  for (const part of [0, 0.5, 1]) {
+    for (const z of zones) z.scrollTop = part * z.scrollHeight;
+    for (const b of d.querySelectorAll("button, [role=radio], input, a[href]")) {
+      if (b.closest(".messages")) continue;
+      const z = zones.find((x) => x.contains(b))?.getBoundingClientRect() || cadre, r = b.getBoundingClientRect(), haut = Math.max(r.top, z.top), bas = Math.min(r.bottom, z.bottom);
+      if (bas - haut > 1 && haut < m.bottom - 1 && bas > m.top + 1 && r.left < m.right - 1 && r.right > m.left + 1) sous.add(b.textContent.trim());
+    }
+  }
+  const fin = [...d.querySelectorAll("button")].at(-1).getBoundingClientRect();
+  return { sous: [...sous], fin: fin.top >= cadre.top - 1 && fin.bottom <= cadre.bottom + 1, dedans: m.top >= cadre.top - 1 && m.bottom <= cadre.bottom + 1 && m.left >= cadre.left && m.right <= cadre.right, large: d.scrollWidth <= d.clientWidth };
+});
+for (const [width, height] of [[360, 640], [390, 844], [834, 1100], [1440, 900]]) test(`première ouverture de l'Atlas à ${width} px : « Quête gagnée » ne couvre aucun bouton, en français, en allemand, et à 200 %`, async (t) => {
+  const f = await ouvrirAtlas("regulier", "/adventure", { width, height }), { page } = f;
+  t.after(() => f.context.close());
+  const essayer = async (fenetre) => {
+    for (const langue of ["fr", "de"]) {
+      if (langue === "de") assert.ok(await traduire(page) >= 1, `${fenetre} : rien de traduit`);
+      for (const taille of [100, 200]) {
+        await page.evaluate(([taille, texte]) => { document.documentElement.style.setProperty("font-size", `${taille}%`, "important"); window.TitanUI.message({ texte, duree: 60000 }); }, [taille, langue === "fr" ? "Quête gagnée : Garder ton rythme" : ALLEMAND.quete.replace(/\{\w+\}/, "Deinen Rhythmus halten")]);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        assert.deepEqual(await couverts(page), { sous: [], fin: true, dedans: true, large: true }, `${fenetre}, ${langue}, ${taille} %`);
+      }
+    }
+    await page.evaluate(() => document.documentElement.style.removeProperty("font-size"));
+  };
+  const creation = plein(page, "creation");
+  await creation.waitFor();
+  assert.equal(await creation.evaluate((d) => d.querySelector(".at-portrait").getBoundingClientRect().bottom <= d.querySelector("h2").getBoundingClientRect().top), true, "l'image ne coupe pas le titre");
+  await essayer("Qui porte l'Atlas ?");
+  await creation.locator("[data-fin]").click();
+  await plein(page, "scene").waitFor();
+  await essayer("la première scène");
 });
 
 test("le paquet : les pages construites ne nomment aucune image retirée", () => {
