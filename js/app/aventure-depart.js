@@ -11,18 +11,32 @@
   const invite = (id) => String(id || "").startsWith("guest_");
   const lire = (cle) => { try { return JSON.parse(root.localStorage.getItem(cle) || "null"); } catch { return null; } };
   const marque = (id) => (id ? lire(`${CLE}:${id}`)?.etat || "" : "");
-  const noter = (id, etat) => { try { root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify({ etat, le: Date.now() })); } catch { /* le serveur reste la seule preuve */ } };
+  let ecrite = 0; // l'heure de la dernière note de cet onglet : elle la distingue de celle d'un autre
+  const noter = (id, etat) => { ecrite = Date.now(); try { root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify({ etat, le: ecrite })); } catch { /* le serveur reste la seule preuve */ } };
   const lance = (s) => (s?.campaigns || []).some((c) => c.chapter > 0);
   let vol = null;
 
   /** Le relevé du compte ouvert, ou rien : jamais celui d'un autre. Un relevé gardé sur l'appareil peut être ancien : il ne suffit pas. */
   const releve = (id) => { const s = A()?.snapshot; return s && s.owner === id && (invite(id) || A().status === "ready") ? s : null; };
 
+  /** Le navigateur donne parfois le tour avant la note de l'onglet qui vient de partir (quelques millisecondes). Une note « à refaire »
+      venue d'ailleurs laisse donc à la suivante le temps d'arriver, un quart de seconde au plus. Rien ne vient : l'autre a échoué. */
+  async function laisserArriver(id) {
+    for (let i = 0; i < 10; i++) {
+      const note = lire(`${CLE}:${id}`);
+      if (note?.etat !== "a-refaire" || note.le === ecrite) return;
+      await new Promise((suite) => { setTimeout(suite, 25); });
+    }
+  }
+
   /** envoi : une séance attend. Un compte qui a déjà une histoire ne démarre alors pas : ce sera à l'ouverture de l'onglet. */
   async function partir(id, envoi) {
     if (!A() || owner() !== id) return "indisponible";
     let s = releve(id);
     if (s && lance(s)) { noter(id, "fait"); return "deja"; }
+    await laisserArriver(id);
+    if (owner() !== id) return "indisponible";
+    s = releve(id);
     // Un autre onglet vient de partir, ou rien de frais ici : on relit avant de décider.
     const ailleurs = marque(id) === "fait";
     if (!s || ailleurs) { await A().refresh({ force: ailleurs }); s = releve(id); }
