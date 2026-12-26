@@ -161,8 +161,25 @@ export const BUNDLES = [
     ].map((m) => ({ ...m, old: null, oldPackage: null })),
   },
   {
+    name: "v2-12", title: "Résumé horaire, garde contre les suppressions massives, compteur d'erreurs (mission R6)", by: "R6 (fiabilité et sauvegarde, 26/12/2026)",
+    requires: "v2-11. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R6", version: "20261226060100", name: "health_summary", note: "Every hour: sign-ups, e-mail confirmations, sessions received, scheduled tasks in error. The figures stay in `private.titan_health_hourly`; `titan_health_v1` tells the probe « ok » or the codes of what looks broken. No personal data, existing tables only read." },
+      { lot: "R6", version: "20261226060200", name: "shield_guard", note: "TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6." },
+      { lot: "R6", version: "20261226060300", name: "app_error_counter", note: "« Envoyer un rapport » on the application's error screen: day, system, version, screen, kind of error and a number. No message, no account, no exact time; 300 lines a day at most, 90 days." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
+  {
+    name: "v2-13", title: "Première semaine d'un inscrit (mission R8)", by: "R8 (première semaine, 26/12/2026)",
+    requires: "v2-12. Les applications marchent avec et sans ce paquet",
+    migrations: [
+      { lot: "R8", version: "20261226080100", name: "analytics_first_week", note: "Two product events: one opening of « Progrès » a day, and the first session of a visitor without account. Every earlier name is kept." },
+      { lot: "R8", version: "20261226080200", name: "admin_first_weeks", note: "The first weeks of an account in six figures, read by an administrator only. Counts, no account. Read only." },
+    ].map((m) => ({ ...m, old: null, oldPackage: null })),
+  },
+  {
     name: "v2-14", title: "Compléter une séance avec une autre source (mission R9)", by: "R9 (imports de montres, 26/12/2026)",
-    requires: "v2-11 (calcul de l'effort de R4). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
+    requires: "v2-13 (et le calcul de l'effort de R4, v2-11). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
     migrations: [{ lot: "R9", old: null, version: "20261226090100", name: "complete_session", oldPackage: null,
       note: "Written by R9: fills only the empty distance, elevation and heart rate of a session, with the source of each value. No existing session is changed by the file itself. When an import is split, the distance it had given goes back with it." }],
   },

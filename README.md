@@ -18,7 +18,7 @@ Ton sport réel, une progression qui dure. Journal multisport (260 sports), stat
 
 Le dépôt porte le nom historique `TITAN_V0.5`. La version des assets est `300.0` (`js/config.js`, pages, `sw.js` : cache `titan-os-v300-ascension`).
 
-> **Déploiement actuel :** au moment de cette migration, le site Netlify `titano-app` est publié par CLI et n'expose aucun `commit_ref` GitHub. Un push sur `main` ne met donc pas automatiquement `titan-app.fr` en production. Voir [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+> **Déploiement :** Netlify construit `main`, et ne publie que le commit autorisé dont les tests sont verts. Cinq gestes : [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). En cas de panne : [`docs/URGENCE.md`](docs/URGENCE.md).
 
 ## Démarrer en cinq minutes
 

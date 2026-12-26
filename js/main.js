@@ -183,7 +183,7 @@ async function submitTrainingSessionToCloud(payload, session) {
         signal:AbortSignal.timeout(20000)
     });
     // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».
-    const body=await response.json().catch(()=>({message:`HTTP_${response.status}`,code:`HTTP_${response.status}`}));const result=response.ok?{data:body}:{error:body};
+    const body=await response.json().catch(()=>({message:`HTTP_${response.status}`,code:`HTTP_${response.status}`}));const result=response.ok?{data:body}:{error:{...body,status:response.status}};
     const row=Array.isArray(result.data)?result.data[0]:result.data;
     return result.error?{error:result.error}:row?.log_id?{data:{id:row.log_id,serverReward:row}}:{error:new Error('SERVER_AUTHORITY_REQUIRED')};
 }
@@ -226,11 +226,13 @@ window.flushPendingTrainingLogs = function(options = {}) {
     const job = { client, epoch, rescan: false, retry: options.retry === true, promise: null };
 
     /** What the athlete reads: never a raw server code. */
-    const refusalReason = (error, rateLimited) => {
+    const refusalReason = (error, failure) => {
         const m = String(error?.message || '');
-        if (rateLimited) return 'Beaucoup de séances envoyées en peu de temps : envoi repris automatiquement dans un moment';
+        if (failure.rate) return 'Beaucoup de séances envoyées en peu de temps : envoi repris automatiquement dans un moment';
         // V1.6.1: a lost connection reached the session sheet as « Failed to fetch »; it reads as on Android.
         if (error instanceof TypeError || error?.name === 'TimeoutError' || error?.name === 'AbortError' || /Failed to fetch|NetworkError|Load failed|network/i.test(m)) return 'Connexion indisponible';
+        // R6: a fault of the server (right removed, missing function, internal error) is never told as a refusal, nor in its raw words.
+        if (!failure.refused) return error?.code || error?.status ? 'TITAN n’a pas pu l’enregistrer pour le moment' : 'Connexion indisponible';
         if (m.includes('TRAINING_REJECTED')) return 'une valeur sort des limites acceptées (distance, durée, vitesse ou date)';
         if (m.includes('TRAINING_DATE_OUT_OF_RANGE')) return 'la date est hors de la période acceptée';
         // V1.6.1: the same reasons as the Android app (mobile/src/lib/errors.ts) for the refusals the server names.
@@ -238,15 +240,14 @@ window.flushPendingTrainingLogs = function(options = {}) {
         if (m.includes('TRAINING_DURATION_OUT_OF_RANGE')) return 'une séance dure au maximum 24 h';
         if (m.includes('EVENT_CONTENT_CONFLICT')) return 'cette séance a déjà été envoyée avec un contenu différent';
         if (error?.code === '42501') return 'ce compte n’a pas le droit d’enregistrer cette séance';
-        if (['22023', '22P02', '23514', '23505'].includes(error?.code)) return 'données refusées par le serveur';
-        return m && !/^[A-Z_]+$/.test(m) ? m : 'Connexion indisponible';
+        return 'données refusées par le serveur';
     };
 
     const sendPass = async (items, session, retry) => {
         let sent = 0;
         for (const item of items) {
             if (!current()) break;
-            if (item.ownerId !== ownerId || (item.status === 'error' && !item.deferred && !retry)) continue;
+            if (item.ownerId !== ownerId || (item.status === 'error' && !item.deferred && !retry && !window.TitanTraining?.wronglyRefused?.(item))) continue;
             const eventId = item.payload.details.client_event_id;
             const matchesEvent = log => log.client_event_id === eventId || log.details?.client_event_id === eventId;
             let result;
@@ -258,8 +259,10 @@ window.flushPendingTrainingLogs = function(options = {}) {
                 if (!current()) break;
                 // A rate limit is temporary even though the server raises it with SQLSTATE 23514: it used to mark every session
                 // after the 12th of the hour « refused », until the athlete retried by hand or typed them again (duplicates).
-                const rateLimited = /RATE_LIMIT|rate limit|too many/i.test(String(error.message || '')) || error.status === 429;
-                const permanent = !rateLimited && ['22023', '22P02', '23514', '23505', '42501'].includes(error.code);
+                // R6: so is a fault of the server. The rule is shared with the application (js/training-store.js, sendFailure).
+                const failure = window.TitanTraining?.sendFailure?.(error) || { refused: false, stop: true, rate: false };
+                const rateLimited = failure.rate;
+                const permanent = !rateLimited && failure.refused;
                 const tooOld = String(error.message || '').includes('TRAINING_DATE_OUT_OF_RANGE')
                     && new Date(item.payload.date).getTime() < Date.now() - 30 * 86400000;
                 const status = permanent ? 'error' : 'pending';
@@ -267,11 +270,11 @@ window.flushPendingTrainingLogs = function(options = {}) {
                 await window.TitanQueue.put({ ...item, status, deferred: tooOld,
                     attempts: (Number(item.attempts) || 0) + 1, lastAttemptAt: new Date().toISOString(),
                     code: String(error.message || error.code || '').slice(0, 80),
-                    reason: tooOld ? 'Séance de plus de 30 jours : pas encore acceptée par le serveur' : refusalReason(error, rateLimited) });
+                    reason: tooOld ? 'Séance de plus de 30 jours : pas encore acceptée par le serveur' : refusalReason(error, failure) });
                 if (!current()) break;
                 const failedLocal = window.state.history.find(matchesEvent);
                 if (failedLocal) failedLocal.syncStatus = status;
-                if (!permanent) return { sent, blocked: true };
+                if (failure.stop) return { sent, blocked: true };
                 continue;
             }
             // Let the next sign-in reconcile with the same idempotency key if the receipt crossed a transition.

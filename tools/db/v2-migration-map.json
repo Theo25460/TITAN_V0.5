@@ -175,10 +175,33 @@
       ]
     },
     {
+      "name": "v2-12",
+      "applied": null,
+      "title": "Résumé horaire, garde contre les suppressions massives, compteur d'erreurs (mission R6)",
+      "requires": "v2-11. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-12",
+      "versions": [
+        "20261226060100",
+        "20261226060200",
+        "20261226060300"
+      ]
+    },
+    {
+      "name": "v2-13",
+      "applied": null,
+      "title": "Première semaine d'un inscrit (mission R8)",
+      "requires": "v2-12. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-13",
+      "versions": [
+        "20261226080100",
+        "20261226080200"
+      ]
+    },
+    {
       "name": "v2-14",
       "applied": null,
       "title": "Compléter une séance avec une autre source (mission R9)",
-      "requires": "v2-11 (calcul de l'effort de R4). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
+      "requires": "v2-13 (et le calcul de l'effort de R4, v2-11). Les applications marchent avec et sans ce paquet : sans lui, le choix « Compléter » n'est pas proposé",
       "out": "supabase/release-v2-14",
       "versions": [
         "20261226090100"
@@ -1104,6 +1127,121 @@
       "identical": null,
       "written_by_a2": true,
       "note": "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060100_health_summary.sql",
+        "version": "20261226060100",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "8cb308a415cdbf466824f0ffe857d534a02267c55764bcd4772d676fea20e700"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Every hour: sign-ups, e-mail confirmations, sessions received, scheduled tasks in error. The figures stay in `private.titan_health_hourly`; `titan_health_v1` tells the probe « ok » or the codes of what looks broken. No personal data, existing tables only read.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060200_shield_guard.sql",
+        "version": "20261226060200",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "f46bb14c58c22738a0f4a7b149003f1f32a199f211e55fec6e41fd0a9f906fe9"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060300_app_error_counter.sql",
+        "version": "20261226060300",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "ba05fd41d9308f1a57213f84c9098c5e0bee95b108803be9f2ccbf77a3af3b65"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "« Envoyer un rapport » on the application's error screen: day, system, version, screen, kind of error and a number. No message, no account, no exact time; 300 lines a day at most, 90 days.",
+      "edit": null
+    },
+    {
+      "lot": "R8",
+      "bundle": "v2-13",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226080100_analytics_first_week.sql",
+        "version": "20261226080100",
+        "package": "supabase/release-v2-13",
+        "present": true,
+        "sha256": "43e50f37e651a0bdeb82febc3ca514d501ef5384002f9527d478b835f1436899"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Two product events: one opening of « Progrès » a day, and the first session of a visitor without account. Every earlier name is kept.",
+      "edit": null
+    },
+    {
+      "lot": "R8",
+      "bundle": "v2-13",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226080200_admin_first_weeks.sql",
+        "version": "20261226080200",
+        "package": "supabase/release-v2-13",
+        "present": true,
+        "sha256": "505bdd46bb31a932b90913af775b6418eab2d42e8507fe2ce68f9549e0048b40"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "The first weeks of an account in six figures, read by an administrator only. Counts, no account. Read only.",
       "edit": null
     },
     {

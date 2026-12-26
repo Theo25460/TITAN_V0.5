@@ -47,6 +47,10 @@ export async function fetchPublicFlags(): Promise<Record<string, boolean>> {
   }
 }
 
+/** One more in the anonymous counter of broken screens (lib/appErrors.ts): never called without a touch on « Envoyer un rapport ». */
+export const reportAppError = (r: { platform: string; version: string; screen: string; code: string }) =>
+  rpc<{ counted?: boolean }>("titan_report_app_error_v1", { p_platform: r.platform, p_version: r.version, p_screen: r.screen, p_code: r.code }, 8000);
+
 /** Ensures the request runs for the account that asked for it (no cross-account leak after a switch). */
 export async function assertOwner(owner: string) {
   const { data } = await supabase.auth.getSession();
@@ -510,8 +514,9 @@ export type RouteFull = RouteMeta & { track: import("../lib/gpsTrack").EncodedTr
 export async function ownerRpc<T>(owner: string, name: string, params: Record<string, unknown>, current?: () => boolean, timeout?: number): Promise<T> {
   const session = await assertOwner(owner);
   if (current && !current()) throw Object.assign(new Error("AUTH_REQUIRED"), { code: "AUTH_REQUIRED" });
-  const { data, error } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
-  if (error) throw error;
+  const { data, error, status } = await withTimeout(supabase.rpc(name, params).setHeader("Authorization", `Bearer ${session.access_token}`), timeout);
+  // The HTTP status travels with the error: it tells a service that is down (503) from one request in error (500).
+  if (error) throw status ? Object.assign(error, { status }) : error;
   return data as T;
 }
 /** A recorded trace joins the private library. With the v2 library (V1.7.7) it carries the summary of the GPS engine, so outings on the

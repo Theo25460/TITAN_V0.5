@@ -69,10 +69,10 @@ function ofComparison(log: TrainingLog, logs: TrainingLog[], now: Date): Sentenc
   return null;
 }
 
-export type Week = { target: number; pauses: string[] };
+export type Week = { target: number | null; pauses: string[] };
 /** The goal of the week, on the day it is reached, once. */
 function ofWeek(log: TrainingLog, logs: TrainingLog[], week: Week | null | undefined, now: Date): Sentence | null {
-  if (!week) return null;
+  if (!week?.target) return null;
   const c = Progress.cadence(logs, { target: week.target, pauses: week.pauses, now });
   if (c.currentPaused || c.currentDays !== c.target || Format.weekStart(Training.at(log)).getTime() !== Format.weekStart(now).getTime()) return null;
   const key = Training.dayOf(log);

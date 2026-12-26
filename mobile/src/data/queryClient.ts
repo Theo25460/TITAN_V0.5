@@ -26,5 +26,9 @@ export const persister = createAsyncStoragePersister({ storage: AsyncStorage, ke
 export const PERSIST_BUSTER = "titan-android-1";
 /* What a coach and an athlete share is never kept on the phone: a follow can be stopped from the other side at any moment. Only the short
    memory of data/coachMemory.ts is ("mon-coach": names, titles, days). */
-const NEVER = ["logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles"];
+const NEVER = [
+  // Written in their own place on the phone (lib/premiereSemaine.ts, lib/rappelSeance.ts): one copy, never two that disagree.
+  "premiere-semaine", "seance-notee", "rappel-seance",
+  "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
+];
 export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

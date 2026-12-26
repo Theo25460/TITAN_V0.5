@@ -12,6 +12,7 @@ import * as api from "./api";
 import { useOwner } from "./auth";
 import { beforeFirstSend } from "./depart";
 import { HistoryWindow, type Schedule } from "../core";
+import { Prochaine } from "../core/planning";
 import { historyViews } from "./history";
 import { coverageOf, setCoverage, useCoverage } from "./historyCoverage";
 import { saveLogsCache } from "./logsCache";
@@ -45,14 +46,14 @@ export function useProfile() {
   return useQuery(profileQuery(owner));
 }
 
-export type Prefs = { weeklyGoalSessions: number; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, kept by the website; read only here. */ routines: Routine[] };
+export type Prefs = { /** Les jours visés ; null tant que la personne ne les a pas choisis (R8). */ weeklyGoalSessions: number | null; cadencePauses: string[]; favoriteSports: string[]; schedule: Record<string, { sport: string | null; minutes?: number | null; note?: string }>; onboardedAt: string | null; notifications: Record<string, unknown>; /** Strength routines, kept by the website; read only here. */ routines: Routine[] };
 
 export function prefsOf(profile: Profile | null | undefined): Prefs {
   const u = (profile?.game_state?.user ?? {}) as Record<string, unknown>;
   const pauses = Array.isArray(u.cadencePauses) ? (u.cadencePauses as string[]).filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) : [];
   const fav = Array.isArray(u.favoriteSports) ? (u.favoriteSports as string[]) : Array.isArray(u.preferredSports) ? (u.preferredSports as string[]) : [];
   return {
-    weeklyGoalSessions: Math.min(7, Math.max(1, parseInt(String(u.weeklyGoalSessions ?? 3), 10) || 3)),
+    weeklyGoalSessions: Prochaine.cible(u.weeklyGoalSessions),
     cadencePauses: pauses,
     favoriteSports: fav.filter((s) => typeof s === "string").slice(0, 12),
     schedule: (u.schedule && typeof u.schedule === "object" ? u.schedule : {}) as Prefs["schedule"],

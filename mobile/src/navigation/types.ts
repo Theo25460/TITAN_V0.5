@@ -79,7 +79,7 @@ export type RootParams = {
   /** Every goal, or the page of one (`objectif`); `nouveau`: its form, empty; `archives`: those put away. */
   Goals: { objectif?: string; nouveau?: boolean; archives?: boolean } | undefined;
   /** The planning. `ouvrir`: the sheet that plans a session is open at once, on the first free day. `semaine`: a day of the week to show. */
-  Plan: { ouvrir?: "prevoir"; semaine?: string } | undefined;
+  Plan: { ouvrir?: "prevoir" | "demain"; /** Le sport de la feuille « demain ». */ sport?: string; semaine?: string } | undefined;
   /** Les programmes et leurs trois questions ; `modele` : l'un des trois programmes prêts. */
   Programmes: undefined;
   ProgrammeNouveau: { modele?: string } | undefined;

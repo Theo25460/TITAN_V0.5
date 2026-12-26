@@ -826,7 +826,6 @@ window.ensureStateIntegrity = function() {
         recoveryCheckIns: [],
         lastSessionSummary: null,
         adventureJournal: [],
-        weeklyGoalSessions: 3,
         privacy: { publicProfile: false, showStats: false, socialPresence: false, friendRankings: false },
         unlockedTitles: ['title-recruit'],
         activeTitle: 'title-recruit',
@@ -905,7 +904,8 @@ window.ensureStateIntegrity = function() {
     if (typeof window.state.user.dailyHealth === 'undefined') window.state.user.dailyHealth = null;
     if (!Array.isArray(window.state.user.recoveryCheckIns)) window.state.user.recoveryCheckIns = [];
     if (!Array.isArray(window.state.user.adventureJournal)) window.state.user.adventureJournal = [];
-    if (isNaN(window.state.user.weeklyGoalSessions)) window.state.user.weeklyGoalSessions = 3;
+    // R8 : sans choix de la personne, il n'y a pas de jours visés. Rien n'est écrit à sa place ; un 3 déjà enregistré reste.
+    if (window.state.user.weeklyGoalSessions !== undefined && isNaN(parseInt(window.state.user.weeklyGoalSessions, 10))) delete window.state.user.weeklyGoalSessions;
     window.state.user.privacy = Object.assign({ publicProfile: false, showStats: false, socialPresence: false, friendRankings: false }, window.state.user.privacy || {});
     if (!window.state.user.unlockedTitles) window.state.user.unlockedTitles = ['title-recruit'];
     if (!window.state.user.unlockedTitles.includes('title-recruit')) window.state.user.unlockedTitles.unshift('title-recruit');
@@ -979,7 +979,6 @@ function buildDefaultTitanState() {
             recoveryCheckIns: [],
             lastSessionSummary: null,
             adventureJournal: [],
-            weeklyGoalSessions: 3,
             privacy: { publicProfile: false, showStats: false, socialPresence: false, friendRankings: false },
             unlockedTitles: ['title-recruit'],
             activeTitle: 'title-recruit',

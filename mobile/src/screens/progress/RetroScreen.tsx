@@ -31,7 +31,7 @@ export function RetroScreen({ route }: { route?: { params?: { year?: number; mon
   const { label, from } = periodBounds(period);
   const [busy, setBusy] = useState<number | null>(null);
   const cards = useMemo(() => {
-    const cadence = Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses });
+    const cadence = prefs.weeklyGoalSessions ? Progress.cadence(active, { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses }) : null;
     const level = Number(profile?.level) || 0;
     const rank = level ? { name: EffortRules.rank(level).name, level } : null;
     return buildRetro(active, { ...period, cadence, rank });

@@ -747,7 +747,8 @@
       if (!ajout) window.dispatchEvent(new CustomEvent("titan:session-stored", { detail: { ownerId: submitOwner, logId: log.client_event_id } }));
       if (!current()) return;
       const count = P().activeLogs(window.state?.history || []).length;
-      if (count <= 2 && !ajout) window.TitanAnalytics?.track(count === 1 ? "first_session" : "second_session", { family: S_().familyOf(sport) });
+      const mesure = ajout ? null : window.TitanAnalytics?.sessionEvent?.(count);
+      if (mesure) window.TitanAnalytics.track(mesure, { family: S_().familyOf(sport) });
       localGpxOriginal = null;
       const fromPicker = history.state?.seance === "form";
       const feuille = terminer, trace = draft.gpx ? window.TitanGpxView?.trace?.(draft.gpx) || "" : "";

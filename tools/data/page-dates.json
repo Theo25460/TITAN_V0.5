@@ -168,8 +168,8 @@
   "hash": "7f7dc21481172c91"
  },
  "/legal_privacy": {
-  "date": "2026-12-25",
-  "hash": "6f9832dfaa688aab"
+  "date": "2026-12-26",
+  "hash": "86848c53ed946852"
  },
  "/legal_cgu": {
   "date": "2026-12-25",
@@ -208,8 +208,8 @@
   "hash": "1424446bcad104f6"
  },
  "/en/privacy": {
-  "date": "2026-12-25",
-  "hash": "10beafdedc58ec9c"
+  "date": "2026-12-26",
+  "hash": "cd52c9418018c026"
  },
  "/de/": {
   "date": "2026-12-25",
@@ -228,7 +228,7 @@
   "hash": "d011beb3efb8ac01"
  },
  "/de/datenschutz": {
-  "date": "2026-12-25",
-  "hash": "f5d7ecbb5dbb54e0"
+  "date": "2026-12-26",
+  "hash": "85a4b20bc6f28392"
  }
 }

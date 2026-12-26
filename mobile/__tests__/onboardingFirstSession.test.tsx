@@ -32,11 +32,13 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
-test("one title, nine sports, a search, an import, « Plus tard »: no paragraph, no step, no setting", () => {
+// R8, changed on purpose: one more door, « Ma séance est prévue plus tard ».
+test("one title, nine sports, a search, an import, a session planned for later, « Plus tard »: no paragraph, no step, no setting", () => {
   open();
   expect(screen.getByText("Par quoi commences-tu ?")).toBeTruthy();
   expect(sports()).toHaveLength(9);
-  expect(screen.getAllByRole("button")).toHaveLength(12);
+  expect(screen.getAllByRole("button")).toHaveLength(13);
+  expect(screen.getByText("Ma séance est prévue plus tard")).toBeTruthy();
   expect(screen.getByLabelText("Chercher un sport")).toBeTruthy();
   expect(screen.getByLabelText("Importer des séances")).toBeTruthy();
   expect(screen.queryByRole("progressbar")).toBeNull();
@@ -75,6 +77,16 @@ test("the search opens every sport; import opens the history import: both over A
   expect(mockReset).toHaveBeenLastCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "AllSports" }] });
   await press("onboarding-intent-import");
   expect(mockReset).toHaveBeenLastCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "HistoryImport" }] });
+});
+
+test("R8: « Ma séance est prévue plus tard » opens the planning on tomorrow, over Accueil; days per week are never written for the person", async () => {
+  (mockPrefs as { weeklyGoalSessions: number | null }).weeklyGoalSessions = null;
+  try {
+    open();
+    await press("onboarding-plan");
+    expect(mockReset).toHaveBeenCalledWith({ index: 1, routes: [{ name: "Tabs" }, { name: "Plan", params: { ouvrir: "demain" } }] });
+    expect(mockSave).toHaveBeenCalledWith({ prefs: { favoriteSports: [], onboardedAt: expect.any(String) } });
+  } finally { mockPrefs.weeklyGoalSessions = 3; }
 });
 
 test("C2-01: a door writes onboardedAt before it opens, with nothing else (no consent)", async () => {

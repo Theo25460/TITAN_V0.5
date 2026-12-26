@@ -135,18 +135,21 @@ const a = (href, text) => `<a href="${href}" style="color:${C.link};text-decorat
 // A mail scanner that opens the link therefore does not use it up (js/app/update-password.js).
 export const RECOVERY_LINK = `${SITE}/update-password?token_hash={{ .TokenHash }}&amp;type=recovery`;
 
+// The confirmation link follows the same rule, and works in any browser: the sign-up may come from the app (js/app/onboarding.js).
+export const CONFIRMATION_LINK = `${SITE}/onboarding?token_hash={{ .TokenHash }}&amp;type=email`;
+
 /** key = the Supabase template name; `subjectField`/`contentField` = the fields of the project's Auth configuration. */
 export const TEMPLATES = [
   {
     key: "confirmation", dashboard: "Confirm sign up", subjectField: "mailer_subjects_confirmation", contentField: "mailer_templates_confirmation_content",
-    subject: "Bienvenue sur TITAN — Confirme ton adresse e-mail", variables: ["ConfirmationURL"],
+    subject: "Bienvenue sur TITAN — Confirme ton adresse e-mail", variables: ["TokenHash"],
     sentWhen: "création de compte par e-mail (Web et application), et « Renvoyer l’e-mail »",
     html: () => layout({
       title: "Confirme ton adresse e-mail", preheader: "Plus qu'une étape : confirme ton adresse e-mail pour activer ton compte TITAN.",
       eyebrow: "ACTIVATION DU COMPTE", heading: `Bienvenue<br>sur ${cyan("TITAN.")}`, lead: "Ta progression commence ici.",
       body: "Ton compte est presque prêt. Il ne reste qu'à confirmer ton adresse e-mail pour l'activer et commencer à enregistrer tes séances.",
-      button: "Confirmer mon adresse", link: "{{ .ConfirmationURL }}", linkText: "{{ .ConfirmationURL }}",
-      hint: "Ce bouton vérifie ton adresse et active ton compte. Il ne sert qu'une fois.",
+      button: "Confirmer mon adresse", link: CONFIRMATION_LINK, linkText: CONFIRMATION_LINK,
+      hint: "Ouvre-le sur l'appareil de ton choix, puis touche « Confirmer mon adresse ». Il ne sert qu'une fois.",
       asideTitle: "UN VRAI CARNET. UNE PROGRESSION DURABLE.",
       aside: "Enregistre tes séances, retrouve tes records et vois tes progrès prendre forme, sport après sport. Ici, seul l'effort fait avancer.",
       foot: "Tu n'as pas créé de compte TITAN ? Ignore simplement cet e-mail.",

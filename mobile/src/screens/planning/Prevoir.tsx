@@ -10,6 +10,7 @@ import { formatDate, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
 import { mesureSeance } from "../../lib/ligneSeance";
 import { connu, dateDe, depart, detailPrevue, habituelle, jourLong, jourNom, majuscule, mesures, nomDansPhrase, nomPrevue, phrasePoser, verifier, type Champ, type Reponse } from "../../lib/prevoir";
+import { momentsDe } from "../../lib/rappelSeance";
 import { Button, ButtonRow } from "../../ui/Button";
 import { Chip, FieldRow, MeasureField, TextField } from "../../ui/Controls";
 import type { Message } from "../../ui/Message";
@@ -18,6 +19,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { Bascule, Choisir, Erreur, RangeeJour, TuilesSports, VisuelSport, ecrit, nombre, useDemande } from "./Commun";
 import type { Planning } from "./donnees";
+import type { ARappeler } from "./RappelFeuille";
 
 export type SeanceChoisie = Mesure & { sport: string };
 export type DemandePrevoir = {
@@ -35,12 +37,14 @@ const annuler = (plan: Planning, id: string, apres: Schedule): Message["action"]
   onPress: () => { void plan.ecrire({ schedule: Prevision.retablir(apres, id, plan.schedule, { today: plan.today }).schedule }, "").then((phrase) => { if (phrase) plan.message({ text: phrase }); }); },
 });
 
-export function Prevoir({ demande, plan, onClose }: { demande: DemandePrevoir | null; plan: Planning; onClose: () => void }) {
+/** `onPosee` : la séance posée une fois, pas « chaque semaine » ; `rappel` : ce que le message propose ensuite pour elle. */
+type Suites = { onPosee?: (p: ARappeler) => void; rappel?: (p: ARappeler) => void };
+export function Prevoir({ demande, plan, onClose, onPosee, rappel }: { demande: DemandePrevoir | null; plan: Planning; onClose: () => void } & Suites) {
   const d = useDemande(demande);
-  return d ? <Feuille key={d.numero} visible={Boolean(demande)} d={d.quoi} plan={plan} onClose={onClose} /> : null;
+  return d ? <Feuille key={d.numero} visible={Boolean(demande)} d={d.quoi} plan={plan} onClose={onClose} onPosee={onPosee} rappel={rappel} /> : null;
 }
 
-function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePrevoir; plan: Planning; onClose: () => void }) {
+function Feuille({ visible, d, plan, onClose, onPosee, rappel }: { visible: boolean; d: DemandePrevoir; plan: Planning; onClose: () => void } & Suites) {
   const { today, schedule, logs, favoris } = plan, { prevue = null, jourDe } = d;
   const manquee = Boolean(prevue && prevue.jour < today), aChanger = prevue ?? jourDe?.seance ?? null;
   const [v, setV] = useState<Reponse>(() => depart({ jour: manquee ? today : d.jour, prevue: aChanger, sport: jourDe?.sport ?? d.sport, logs, favoris, chaque: Boolean(prevue) && !manquee && Prevision.chaqueSemaine(schedule, prevue!.id) }));
@@ -72,11 +76,13 @@ function Feuille({ visible, d, plan, onClose }: { visible: boolean; d: DemandePr
     await poserAvec(choix);
   };
   const poserAvec = async (choix: Demande) => {
-    let suite: Schedule;
-    try { suite = Prevision.prevoir(schedule, choix, { today }).schedule; }
+    let suite: Schedule, id: string;
+    try { ({ schedule: suite, id } = Prevision.prevoir(schedule, choix, { today })); }
     catch (e) { return setRefus({ champ: "", phrase: refusDe(e) }); }
-    const jour = jourNom(choix.jour);
-    await envoyer(suite, !choix.chaque ? t("planning.posee", { jour: jourLong(choix.jour) }) : Prevision.programmeApres(suite, choix.jour) ? t("planning.poseeChaqueSauf", { jour }) : t("planning.poseeChaque", { jour }));
+    const jour = jourNom(choix.jour), posee: ARappeler | null = choix.chaque ? null : { id, jour: choix.jour, sport: choix.sport, minutes: choix.minutes ?? null, km: choix.km ?? null, note: choix.note ?? "" };
+    if (posee) onPosee?.(posee);
+    await envoyer(suite, !choix.chaque ? t("planning.posee", { jour: jourLong(choix.jour) }) : Prevision.programmeApres(suite, choix.jour) ? t("planning.poseeChaqueSauf", { jour }) : t("planning.poseeChaque", { jour }),
+      posee && rappel && momentsDe(posee.jour).length ? { label: t("accueil.rappel.bouton"), onPress: () => rappel(posee) } : undefined);
   };
   const envoyer = async (suite: Schedule, texte: string, action?: Message["action"]) => {
     const phrase = await plan.ecrire({ schedule: suite }, texte, action);
