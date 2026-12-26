@@ -29,7 +29,9 @@
   "devDependencies": {
     "axe-core": "4.10.2",
     "fake-indexeddb": "^6.2.5",
+    "maplibre-gl": "6.23.1",
     "playwright": "1.56.1",
+    "pmtiles": "4.5.0",
     "typescript": "5.9.3"
   }
 }

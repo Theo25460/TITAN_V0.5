@@ -8,7 +8,9 @@ import { supabase } from "../lib/supabase";
 import type { AdventureSnapshot, Goal, Privacy, Profile, TrainingLog, TrainingPayload } from "../core/types";
 import type { HistoryCoverage, ImportBatch, ImportBatchRow } from "../core";
 import { Accords, HistoryWindow } from "../core";
-import { completionToSend, detailsToSend, patchToSend } from "./accords";
+import { completionToSend, detailsToSend, patchToSend, trackToSend } from "./accords";
+import { heartRateHere } from "../lib/fileTrace";
+import { trace } from "../lib/trace";
 
 import { listProfileCopies, preferenceBase, preferenceSignature, protectPreferences, removeProfileCopy } from "./profileCopies";
 import { isOnline } from "../lib/network";
@@ -531,8 +533,18 @@ export async function ownerRpc<T>(owner: string, name: string, params: Record<st
 }
 /** A recorded trace joins the private library. With the v2 library (V1.7.7) it carries the summary of the GPS engine, so outings on the
     same route can be compared on moving time; a server that only has v1 keeps the trace without it (same route, same id, no duplicate). */
-export const routeSave = (owner: string, p: { clientRouteId: string; sport: string; startedAt: string; distanceM: number; durationS: number; ascentM: number | null; track: unknown; summary?: Record<string, unknown> | null }) =>
-  routeSaveV2(owner, { clientRouteId: p.clientRouteId, sport: p.sport, startedAt: p.startedAt, distanceM: p.distanceM, durationS: p.durationS, ascentM: p.ascentM, track: p.track, origin: "recorded", summary: (p.summary ?? null) as RouteSummary | null });
+export async function routeSave(owner: string, p: { clientRouteId: string; sport: string; startedAt: string; distanceM: number; durationS: number; ascentM: number | null; track: import("../lib/gpsTrack").EncodedTrack; summary?: Record<string, unknown> | null; name?: string }) {
+  const track = p.track.hr ? await trackToSend(owner, (await assertOwner(owner)).user.user_metadata, p.track) : p.track;
+  const save = (sent: typeof track) => routeSaveV2(owner, { clientRouteId: p.clientRouteId, sport: p.sport, startedAt: p.startedAt, distanceM: p.distanceM, durationS: p.durationS, ascentM: p.ascentM, track: sent, name: p.name, origin: "recorded", summary: (p.summary ?? null) as RouteSummary | null });
+  try { return await save(track); }
+  // N3: a server without its migration refuses a version 2 trace. The same positions leave as version 1.
+  catch (e) { if (track.v !== 2 || (e as Error)?.message !== "BAD_TRACK") throw e; return save(trace().enV1(track)); }
+}
+/** R7 and N3: how many traces carry a heart rate, on the account and on this phone; `erase` removes it and keeps the traces. */
+export async function routesHealth(owner: string, erase: boolean): Promise<number> {
+  const here = await heartRateHere(owner, erase), there = await newerRpc<{ count: number }>(owner, "titan_routes_health_v1", { p_erase: erase });
+  return here + (there.ok ? there.data?.count ?? 0 : 0);
+}
 export const routeLink = (owner: string, clientRouteId: string, eventId: string) => ownerRpc<boolean>(owner, "titan_route_link_v1", { p_client_route_id: clientRouteId, p_event_id: eventId });
 export const routeForEvent = (owner: string, eventId: string) => ownerRpc<RouteMeta | null>(owner, "titan_route_for_event_v1", { p_event_id: eventId });
 export const routesList = (owner: string) => ownerRpc<RouteMeta[]>(owner, "titan_routes_v1", { p_limit: 100 });

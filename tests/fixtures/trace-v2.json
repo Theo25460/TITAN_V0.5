@@ -1,0 +1,34 @@
+{
+  "quoi": "Mêmes cas pour le site (tests/trace.test.mjs), l'application (mobile/__tests__/trace.test.ts) et le serveur (sql/tests/300_trace_v2.sql). Positions inventées.",
+  "valides": [
+    {"nom": "version 1, comme avant", "n": 3, "t": {"v": 1, "t0": 1790000000000, "segs": [[[4500000, 600000, 0, 5000], [4500100, 600100, 10, null]], [[4500200, 600200, 30, 5010]]]}},
+    {"nom": "version 2 sans rien de plus", "n": 2, "t": {"v": 2, "t0": 1790000000000, "segs": [[[4500000, 600000, 0, 5000], [4500100, 600100, 10, 5005]]]}},
+    {"nom": "version 2 complète", "n": 4, "t": {"v": 2, "t0": 1790000000000, "segs": [[[4500000, 600000, 0, 5000], [4500100, 600100, 10, 5005]], [[4500200, 600200, 70, 5010], [4500300, 600300, 80, 5012]]], "hr": [120, 125, null, 131], "pw": [0, 210, 205, null], "cad": [0, 84, 85, 86], "laps": [{"i": 0, "j": 1, "src": "manuel"}, {"i": 1, "j": 3, "src": "auto"}], "pauses": [[10, 70]]}},
+    {"nom": "une colonne vide de mesures", "n": 2, "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 0, null]]], "hr": [null, null]}},
+    {"nom": "les bornes", "n": 2, "t": {"v": 2, "t0": 1, "segs": [[[9000000, 18000000, 0, null], [-9000000, -18000000, 1, null]]], "hr": [25, 250], "pw": [0, 3000], "cad": [0, 254], "laps": [], "pauses": []}}
+  ],
+  "refuses": [
+    {"nom": "version inconnue", "t": {"v": 3, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]]}},
+    {"nom": "clé inconnue", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "note": "x"}},
+    {"nom": "colonne trop courte", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "hr": [120]}},
+    {"nom": "colonne trop longue", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "pw": [120, 121, 122]}},
+    {"nom": "cardio hors bornes", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "hr": [120, 251]}},
+    {"nom": "puissance négative", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "pw": [120, -1]}},
+    {"nom": "cadence à virgule", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "cad": [80, 80.5]}},
+    {"nom": "cardio écrit en texte", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "hr": ["120", 121]}},
+    {"nom": "colonne qui n'est pas une liste", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "hr": {"0": 120}}},
+    {"nom": "tour hors de la trace", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "laps": [{"i": 0, "j": 2, "src": "auto"}]}},
+    {"nom": "tour à l'envers", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "laps": [{"i": 1, "j": 0, "src": "auto"}]}},
+    {"nom": "tour sans source connue", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "laps": [{"i": 0, "j": 1, "src": "montre"}]}},
+    {"nom": "tour avec une clé de plus", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "laps": [{"i": 0, "j": 1, "src": "auto", "nom": "x"}]}},
+    {"nom": "pause à l'envers", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "pauses": [[20, 10]]}},
+    {"nom": "pause à trois nombres", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "pauses": [[10, 20, 30]]}},
+    {"nom": "position hors de la Terre", "t": {"v": 2, "t0": 0, "segs": [[[9000001, 600000, 0, null], [4500100, 600100, 1, null]]]}},
+    {"nom": "un point seul", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null]]]}},
+    {"nom": "version 2 sans instant zéro", "t": {"v": 2, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]]}},
+    {"nom": "altitude en texte", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, "5000"], [4500100, 600100, 1, null]]]}},
+    {"nom": "colonne nulle", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "hr": null}},
+    {"nom": "tours nuls", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null], [4500100, 600100, 1, null]]], "laps": null}},
+    {"nom": "point à cinq valeurs", "t": {"v": 2, "t0": 0, "segs": [[[4500000, 600000, 0, null, 120], [4500100, 600100, 1, null, 121]]]}}
+  ]
+}

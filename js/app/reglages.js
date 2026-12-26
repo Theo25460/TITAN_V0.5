@@ -572,6 +572,15 @@
     try { await root.TitanAccordsCompte.declarerAge(tranche); if (la()) dire(A("age.fait")); } catch { if (la()) dire(A("age.echec")); }
     if (la()) render();
   }
+  let parcours = null;
+  /** Combien de tracés portent une fréquence cardiaque, null si le compte n'a pas répondu ; effacer : la retire et garde les tracés. Le module se
+      charge à cet instant seulement. */
+  async function cardioDesTraces(effacer) {
+    if (guest()) return 0;
+    parcours ||= root.TitanRoutes?.cardio ? Promise.resolve() : new Promise((ok, non) => { const s = document.createElement("script"); s.src = "/js/app/parcours.js?v=302.0"; s.onload = () => ok(null); s.onerror = () => { s.remove(); parcours = null; non(new Error("parcours")); }; document.head.append(s); });
+    if (effacer) { await parcours; return root.TitanRoutes.cardio(true); }
+    return parcours.then(() => root.TitanRoutes.cardio(false)).catch(() => null);
+  }
   /** Le choix d'abord ; ce qui est déjà noté ensuite, seulement s'il y en a. */
   async function changerSante(accord) {
     const la = memeCompte(), C = root.TitanAccordsCompte;
@@ -581,10 +590,17 @@
     render();
     dire(A("sante.retire"));
     const notees = () => [...(root.state?.history || []), ...(root.state?.archivedHistory || [])].filter((l) => root.TitanAccords.effacerSante(l.details) && (guest() || !l.syncStatus || l.syncStatus === "confirmed"));
-    const n = notees().length;
-    if (!n || !(await root.TitanUI.demander({ titre: A("sante.effacerTitre"), phrase: A(n > 1 ? "sante.effacerPhrase" : "sante.effacerPhraseUne", { n }), oui: A("sante.effacerOui"), non: A("sante.effacerNon"), danger: true })) || !la()) return;
+    // N3 : un tracé gardé peut porter la fréquence cardiaque point par point. Un compte d'essai n'en a pas dans TITAN.
+    const n = notees().length, traces = await cardioDesTraces(false);
+    if (!la()) return;
+    let tracesRestent = traces === null && root.titanFlags?.enabled?.("screens.traces", false) === true;
+    if (!n && tracesRestent) return void dire(A("sante.tracesRestent"));
+    const phrase = n ? [A(n > 1 ? "sante.effacerPhrase" : "sante.effacerPhraseUne", { n }), traces ? A("sante.effacerTraces", { n: traces }) : ""].filter(Boolean).join(" ") : A("sante.effacerTracesSeules", { n: traces });
+    if (!(n || traces) || !(await root.TitanUI.demander({ titre: A("sante.effacerTitre"), phrase, oui: A("sante.effacerOui"), non: A("sante.effacerNon"), danger: true })) || !la()) return;
     try { for (const l of notees()) { await root.TitanSessions.update(l, root.TitanAccords.effacerSante(l.details)); if (!la()) return; } } catch { /* une panne : le compte de ce qui reste est dit ci-dessous */ }
+    if (traces) { try { await cardioDesTraces(true); } catch { tracesRestent = true; } if (!la()) return; }
     const reste = notees().length;
+    if (tracesRestent && !reste) return void dire(A("sante.tracesRestent"));
     dire(reste ? A("sante.effaceEnPartie", { n: reste }) : A("sante.efface"));
   }
   function confidentialiteHtml() {

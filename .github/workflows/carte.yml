@@ -1,0 +1,141 @@
+name: Fond de carte
+
+# N3 : produit le fond de carte de TITAN (docs/CARTE.md). Chaque trimestre et à la demande ; sur une demande de fusion qui touche la chaîne,
+# seulement un essai sur les dix lieux témoins, sans aucun secret et sans rien envoyer.
+# Tant que les réglages CARTE_… ne sont pas posés, le travail s'arrête au vert avant de rien produire.
+on:
+  pull_request:
+    paths:
+      - "tools/carte/**"
+      - ".github/workflows/carte.yml"
+  schedule:
+    - cron: "23 3 5 1,4,7,10 *"   # le 5 de janvier, avril, juillet et octobre, à 03 h 23 UTC
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "produire : une carte neuve ; revenir : remettre la carte précédente en service"
+        type: choice
+        options: [produire, revenir]
+        default: produire
+      zone:
+        description: "temoins : dix petits morceaux, pour essayer les réglages ; france : la vraie carte"
+        type: choice
+        options: [temoins, france]
+        default: temoins
+      relief_neuf:
+        description: "Refaire aussi le relief et les courbes (25 minutes de plus). Inutile sauf si leur calcul a changé."
+        type: boolean
+        default: false
+      accepter_changement:
+        description: "J'ai regardé les vues : le changement de poids ou d'image est voulu"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: carte-${{ github.event_name == 'pull_request' && github.ref || 'production' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PMTILES_VERSION: v1.31.2
+
+jobs:
+  essai:
+    name: Essai sur les dix lieux témoins
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Outils
+        run: bash tools/carte/outils.sh
+      - name: Produire
+        run: node tools/carte/carte.mjs produire --zone temoins
+      - name: Contrôler
+        run: node tools/carte/carte.mjs controler
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() }}
+        with:
+          name: carte-vues
+          path: |
+            .carte/vues
+            .carte/rapport.json
+          include-hidden-files: true
+          retention-days: 14
+
+  produire:
+    name: Produire, contrôler, publier
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTE_R2_BUCKET: ${{ vars.CARTE_R2_BUCKET }}
+      CARTE_BASE_URL: ${{ vars.CARTE_BASE_URL }}
+      CARTE_R2_ACCOUNT_ID: ${{ secrets.CARTE_R2_ACCOUNT_ID }}
+      ACTION: ${{ inputs.action || 'produire' }}
+      ZONE: ${{ inputs.zone || 'france' }}
+    steps:
+      - name: Vérifier les réglages
+        id: pret
+        run: |
+          if [ -n "$CARTE_R2_BUCKET" ] && [ -n "$CARTE_BASE_URL" ]; then echo "pret=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::réglages CARTE_… absents : rien n'est produit ni envoyé (docs/CARTE.md)"; fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: ${{ steps.pret.outputs.pret == 'true' }}
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        if: ${{ steps.pret.outputs.pret == 'true' }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        if: ${{ steps.pret.outputs.pret == 'true' }}
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Outils
+        if: ${{ steps.pret.outputs.pret == 'true' && env.ACTION == 'produire' }}
+        run: bash tools/carte/outils.sh
+      # Les clés d'écriture ne sont lues que par les étapes qui en ont besoin.
+      - name: Produire
+        if: ${{ steps.pret.outputs.pret == 'true' && env.ACTION == 'produire' }}
+        env:
+          CARTE_R2_ACCESS_KEY_ID: ${{ secrets.CARTE_R2_ACCESS_KEY_ID }}
+          CARTE_R2_SECRET_ACCESS_KEY: ${{ secrets.CARTE_R2_SECRET_ACCESS_KEY }}
+          RELIEF: ${{ inputs.relief_neuf && ' ' || '--garder-relief' }}
+        run: node tools/carte/carte.mjs produire --zone "$ZONE" $RELIEF
+      - name: Contrôler
+        if: ${{ steps.pret.outputs.pret == 'true' && env.ACTION == 'produire' }}
+        env:
+          CARTE_R2_ACCESS_KEY_ID: ${{ secrets.CARTE_R2_ACCESS_KEY_ID }}
+          CARTE_R2_SECRET_ACCESS_KEY: ${{ secrets.CARTE_R2_SECRET_ACCESS_KEY }}
+          ACCEPTER: ${{ inputs.accepter_changement && '--accepter-changement' || '' }}
+        run: node tools/carte/carte.mjs controler $ACCEPTER
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() && steps.pret.outputs.pret == 'true' && env.ACTION == 'produire' }}
+        with:
+          name: carte-vues
+          path: |
+            .carte/vues
+            .carte/rapport.json
+          include-hidden-files: true
+          retention-days: 90
+      - name: Publier
+        if: ${{ steps.pret.outputs.pret == 'true' && env.ACTION == 'produire' }}
+        env:
+          CARTE_R2_ACCESS_KEY_ID: ${{ secrets.CARTE_R2_ACCESS_KEY_ID }}
+          CARTE_R2_SECRET_ACCESS_KEY: ${{ secrets.CARTE_R2_SECRET_ACCESS_KEY }}
+        run: node tools/carte/carte.mjs publier
+      - name: Revenir à la carte précédente
+        if: ${{ steps.pret.outputs.pret == 'true' && env.ACTION == 'revenir' }}
+        env:
+          CARTE_R2_ACCESS_KEY_ID: ${{ secrets.CARTE_R2_ACCESS_KEY_ID }}
+          CARTE_R2_SECRET_ACCESS_KEY: ${{ secrets.CARTE_R2_SECRET_ACCESS_KEY }}
+        run: node tools/carte/carte.mjs revenir

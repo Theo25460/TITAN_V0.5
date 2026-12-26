@@ -1,5 +1,7 @@
 # TITAN OS - TODO LIST VERSION GRAND PUBLIC
 
+> **Archivé le 26/12/2026.** Ne suis plus cette liste : voir [docs/ARCHIVES.md](docs/ARCHIVES.md).
+
 Document de relais pour les prochains clavardages Codex.
 
 But: transformer TITAN OS V0.5, aujourd'hui beta jouable, en version grand public fiable, securisee et comprehensible sans perdre son identite de jeu sportif.
