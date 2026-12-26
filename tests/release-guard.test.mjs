@@ -8,6 +8,12 @@ import { join } from "node:path";
 const root = new URL("..", import.meta.url).pathname;
 const guard = (env = {}) => spawnSync(process.execPath, ["tools/check-release-guard.mjs"], { cwd: root, encoding: "utf8", env: { ...process.env, ...env } });
 
+// GitHub's answer about the tests of a commit, given to the guard without any network: a preloaded module replaces fetch.
+const github = (...answers) => ({ NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(`let n = 0; const a = ${JSON.stringify(answers)};
+  globalThis.fetch = async (url) => { console.log("asked " + url); const [status, body] = a[Math.min(n++, a.length - 1)]; return new Response(JSON.stringify(body), { status }); };`)}` });
+const run = (conclusion, created_at = "2026-12-26T10:00:00Z", status = "completed") => ({ status, conclusion, created_at });
+const runs = (...workflow_runs) => [200, { workflow_runs }];
+
 function sandbox(mutate) {
   const dir = mkdtempSync(join(tmpdir(), "titan-guard-"));
   for (const p of ["tools/check-release-guard.mjs", "netlify", "functions", "netlify.toml", "js/app/auth.js", "js/vendor/supabase-2.111.0.js", "login.html", "index.html", "profile.html"]) {
@@ -32,7 +38,7 @@ test("the Netlify build runs the guard before anything else, so an incomplete br
 
 test("a production build cannot follow a merge unless the exact commit was approved", () => {
   const commit = "a".repeat(40);
-  const env = { NETLIFY: "true", CONTEXT: "production", COMMIT_REF: commit };
+  const env = { NETLIFY: "true", CONTEXT: "production", COMMIT_REF: commit, ...github(runs(run("success"))) };
   for (const approval of ["", "b".repeat(40), "a".repeat(7)]) {
     const result = guard({ ...env, TITAN_APPROVED_RELEASE_SHA: approval });
     assert.equal(result.status, 1);
@@ -41,6 +47,49 @@ test("a production build cannot follow a merge unless the exact commit was appro
   assert.equal(guard({ ...env, TITAN_APPROVED_RELEASE_SHA: commit }).status, 0);
   assert.equal(guard({ ...env, COMMIT_REF: "", TITAN_APPROVED_RELEASE_SHA: "" }).status, 1);
   assert.equal(guard({ ...env, CONTEXT: "deploy-preview", TITAN_APPROVED_RELEASE_SHA: "" }).status, 0);
+});
+
+test("a production build is refused while the tests of that very commit are red, missing or unfinished (17b2a2f, 23/12/2026)", () => {
+  const commit = "c".repeat(40);
+  const env = { NETLIFY: "true", CONTEXT: "production", COMMIT_REF: commit, TITAN_APPROVED_RELEASE_SHA: commit, TITAN_GUARD_RETRY_MS: "1" };
+  const cases = [
+    [runs(run("failure")), /tests sont rouges/],
+    [runs(run("success", "2026-12-26T09:00:00Z"), run("failure", "2026-12-26T10:00:00Z")), /tests sont rouges/],
+    [runs(run("timed_out")), /tests sont rouges/],
+    [runs(run(null, undefined, "in_progress")), /pas encore terminés/],
+    [runs(run("cancelled")), /pas encore terminés/],
+    [runs(), /pas encore terminés/],
+    [[403, { message: "rate limit" }], /GitHub ne répond pas/],
+    [[200, { message: "odd" }], /GitHub ne répond pas/],
+  ];
+  for (const [answer, message] of cases) {
+    const r = guard({ ...env, ...github(answer) });
+    assert.equal(r.status, 1, JSON.stringify(answer));
+    assert.match(r.stderr, message);
+  }
+  // Green once, and the push to main starts the same tests again: the finished run counts. A new green run after a red one too.
+  for (const answer of [runs(run("success"), run(null, "2026-12-26T11:00:00Z", "queued")), runs(run("failure", "2026-12-26T09:00:00Z"), run("success"), run("cancelled", "2026-12-26T12:00:00Z"))]) {
+    const r = guard({ ...env, ...github(answer) });
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, new RegExp(`asked https://api\\.github\\.com/repos/theo25460/titan_v0\\.5/actions/workflows/ci\\.yml/runs\\?head_sha=${commit}`));
+  }
+  assert.equal(guard({ ...env, ...github([500, {}], runs(run("success"))) }).status, 0, "a passing trouble is tried again");
+});
+
+test("when GitHub stays silent, only a written, exact approval replaces the reading; it never covers red tests", () => {
+  const commit = "d".repeat(40);
+  const env = { NETLIFY: "true", CONTEXT: "production", COMMIT_REF: commit, TITAN_APPROVED_RELEASE_SHA: commit, TITAN_GUARD_RETRY_MS: "1" };
+  assert.equal(guard({ ...env, ...github([503, {}]), TITAN_TESTS_SEEN_GREEN_SHA: commit }).status, 0);
+  assert.equal(guard({ ...env, ...github([503, {}]), TITAN_TESTS_SEEN_GREEN_SHA: "e".repeat(40) }).status, 1);
+  assert.equal(guard({ ...env, ...github(runs(run("failure"))), TITAN_TESTS_SEEN_GREEN_SHA: commit }).status, 1);
+});
+
+test("previews and the test suite never ask GitHub", () => {
+  for (const env of [{ NETLIFY: "true", CONTEXT: "deploy-preview", COMMIT_REF: "a".repeat(40) }, {}]) {
+    const r = guard({ ...env, ...github([500, {}]) });
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stdout, /asked/);
+  }
 });
 
 test("the guard refuses a build where the Google button disappears", () => {

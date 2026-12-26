@@ -1,7 +1,7 @@
 // Release guard (production incident of 4 November 2026): a Git-linked Netlify build of a branch that lacks the sign-in or the
 // server functions replaced a healthy site. This script runs BEFORE every Netlify build (netlify.toml) and in the test suite.
 // If it fails, the build fails and Netlify keeps serving the previous deploy: an incomplete branch can never be published.
-// No network, no dependency: it only reads the repository.
+// No dependency: it reads the repository, and for a PRODUCTION build only, GitHub's public answer about the tests of that commit.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -15,6 +15,31 @@ if (process.env.NETLIFY === "true" && process.env.CONTEXT === "production") {
   const commit = process.env.COMMIT_REF || "";
   need(/^[a-f0-9]{40}$/.test(commit) && process.env.TITAN_APPROVED_RELEASE_SHA === commit,
     "SHA de production non autorisé : TITAN_APPROVED_RELEASE_SHA doit correspondre au commit validé pour cette mise en ligne");
+  if (!problems.length) await needGreenTests(commit);
+}
+
+// The tests of the very commit about to be published must be green: 17b2a2f went live on 23/12/2026 with red tests (audit 05, F8).
+// The last FINISHED run counts: a push to main starts the same tests again, and a cancelled run says nothing. When GitHub stays silent,
+// TITAN_TESTS_SEEN_GREEN_SHA (the same number, written by hand after looking at the Actions page) replaces the reading, never a red result.
+async function needGreenTests(commit) {
+  const page = `https://github.com/theo25460/titan_v0.5/commit/${commit}/checks`;
+  let runs = null;
+  for (let attempt = 1; attempt <= 3 && !runs; attempt += 1) {
+    try {
+      const response = await fetch(`https://api.github.com/repos/theo25460/titan_v0.5/actions/workflows/ci.yml/runs?head_sha=${commit}&per_page=50`,
+        { headers: { accept: "application/vnd.github+json", "user-agent": "release-guard" }, signal: AbortSignal.timeout(15_000) });
+      const body = response.ok ? await response.json() : null;
+      if (Array.isArray(body?.workflow_runs)) runs = body.workflow_runs;
+    } catch { /* tried again below */ }
+    if (!runs && attempt < 3) await new Promise((resolve) => setTimeout(resolve, Number(process.env.TITAN_GUARD_RETRY_MS) || 5_000));
+  }
+  if (!runs) {
+    need(process.env.TITAN_TESTS_SEEN_GREEN_SHA === commit, `GitHub ne répond pas, les tests du commit n'ont pas pu être lus. Relancer la construction dans dix minutes, ou regarder ${page} puis écrire ce même numéro dans TITAN_TESTS_SEEN_GREEN_SHA`);
+    return;
+  }
+  const last = runs.filter((run) => run.status === "completed" && run.conclusion !== "cancelled").sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0];
+  need(!!last, `les tests de ce commit ne sont pas encore terminés : attendre leur résultat (${page}), puis relancer la construction`);
+  if (last) need(last.conclusion === "success", `les tests sont rouges pour ce commit (${last.conclusion}) : ${page}`);
 }
 
 // 1. Server functions that must ship: each Netlify entry exists and re-exports an existing implementation.
