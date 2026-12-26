@@ -11,6 +11,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { juger, mesurer } from './controles.mjs';
+import { ecrirePolices } from './polices.mjs';
 import { configuration, coutMensuel, publier, revenir } from './publication.mjs';
 import { ZONES, ZOOMS } from './zones.mjs';
 
@@ -56,6 +57,11 @@ function r2(c) {
       const f = nom.endsWith('.json') ? dans(nom) : contenu; if (f !== contenu) { mkdirSync(o.sortie, { recursive: true }); writeFileSync(f, contenu); }
       aws(['s3', 'cp', '--only-show-errors', f, `s3://${c.compartiment}/${nom}`, '--cache-control', cache, '--content-type', nom.endsWith('.json') ? 'application/json' : 'application/vnd.pmtiles']);
     },
+    envoyerDossier: async (nom, dossier, cache) => { aws(['s3', 'cp', '--recursive', '--only-show-errors', dossier, `s3://${c.compartiment}/${nom}`, '--cache-control', cache, '--content-type', 'application/x-protobuf']); },
+    verifierLettres: async (nom) => {
+      const r = await fetch(`${c.base}/${nom}`, { signal: AbortSignal.timeout(20000) });
+      if (!r.ok || !(await r.arrayBuffer()).byteLength) throw new Error(`${nom} : l’adresse publique répond ${r.status}, la carte en service n’a pas changé`);
+    },
     effacer: async (nom) => { aws(['s3', 'rm', '--only-show-errors', `s3://${c.compartiment}/${nom}`]); },
     verifier: async (nom) => {
       const r = await fetch(`${c.base}/${nom}`, { headers: { range: 'bytes=0-6', origin: SITE }, signal: AbortSignal.timeout(20000) });
@@ -76,7 +82,8 @@ const ORDRES = {
     lancer(process.env.PMTILES || 'pmtiles', ['extract', origine, ...reste, dans(fichiers.fond), `--region=${dans('zone.geojson')}`, `--maxzoom=${ZOOMS.fond[1]}`, '--quiet']);
     if (avant?.zone === zone) { fichiers.courbes = avant.fichiers.courbes; fichiers.relief = avant.fichiers.relief; dire(`relief et courbes gardés : ${fichiers.relief}`); }
     else lancer(process.env.PYTHON || 'python3', ['-I', path.join(ICI, 'relief.py'), '--zone', dans('zone.geojson'), '--sortie', o.sortie, '--version', version]);
-    writeFileSync(dans('produit.json'), JSON.stringify({ version, zone, fichiers }));
+    const polices = ecrirePolices(o.sortie);
+    writeFileSync(dans('produit.json'), JSON.stringify({ version, zone, fichiers, polices }));
     dire(`produit : ${version}, zone ${zone}`);
   },
   async controler() {
