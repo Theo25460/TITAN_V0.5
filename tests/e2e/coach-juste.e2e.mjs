@@ -47,7 +47,7 @@ test("lundi à 8 h : la semaine passée se lit, prévu et fait ; mercredi, la se
       if (width < 1100) await page.locator("[data-suite-sportifs]").click();
       else {
         assert.deepEqual((await page.locator("[data-co-tableau] thead th").allInnerTexts()).slice(2, 4), ["Semaine passée", "Prévu"]);
-        assert.match(await lu(ines), /1 h 40\s+2 faites sur 3/);
+        assert.match(await lu(ines), /1 h 40\s+2 sur 3\s+1 refusée/);
       }
       if (width < 1100) await page.locator("[data-co-tableau] .t-secondaire").filter({ hasText: /la semaine passée, 2 faites sur 3/ }).first().waitFor();
       // La page d'un sportif dit la même chose.
@@ -63,6 +63,60 @@ test("lundi à 8 h : la semaine passée se lit, prévu et fait ; mercredi, la se
     await cinqLus(b.page);
     assert.deepEqual((await b.page.locator("[data-co-tableau] thead th").allInnerTexts()).slice(2, 4), ["Cette semaine", "Prévu"]);
   } finally { await b.context.close(); }
+});
+
+test("à l'ordinateur, le tableau tient dans sa page à toutes les largeurs, un lundi comme un jeudi, avec un refus et de longs noms", async () => {
+  for (const now of [JEUDI, LUNDI]) {
+    const { page, context } = await ouvrir("coach", "/coaching?vue=coach", { width: 1440, height: 900, now });
+    try {
+      await cinqLus(page);
+      assert.ok(await page.locator("[data-refus]").count() > 0);
+      for (const taille of [100, 125, 150]) {
+        const trop = await page.evaluate(async (taille) => {
+          const zone = document.getElementById("coaching"), dit = [], pose = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          document.documentElement.style.fontSize = `${taille}%`;
+          for (let l = 1000; l >= 560; l -= 4) {
+            zone.style.width = `${l}px`;
+            await pose();
+            const t = document.querySelector("table[data-co-tableau]");
+            if (!t) continue;
+            // Le texte est plus ou moins large d'un ordinateur à l'autre, selon ses polices : le tableau le plus serré garde 24 px de reste.
+            t.style.width = "0";
+            const reste = t.parentElement.clientWidth - t.offsetWidth;
+            t.style.width = "";
+            if (reste < 24) dit.push([l, reste]);
+          }
+          zone.style.width = "";
+          return dit;
+        }, taille);
+        assert.deepEqual(trop, [], `${now.toISOString()}, texte à ${taille} %`);
+        await page.locator("table[data-co-tableau]").waitFor();
+      }
+    } finally { await context.close(); }
+  }
+});
+
+test("dans le menu de l'ordinateur, « Espace coach » tient sur une ligne, même en gras et avec un texte deux fois plus grand", async () => {
+  for (const width of [1100, 1440]) {
+    const { page, context } = await ouvrir("coach", "/coaching?vue=coach", { width, height: 900 });
+    try {
+      await page.locator(".asc-rail-link[aria-current]").filter({ hasText: "Espace coach" }).waitFor();
+      for (const taille of [100, 150, 200]) {
+        // Le menu peut se redessiner entre deux tailles : le lien se cherche dans le même geste que la mesure.
+        const reste = await page.evaluate((taille) => {
+          document.documentElement.style.fontSize = `${taille}%`;
+          const a = [...document.querySelectorAll(".asc-rail-link[aria-current]")].find((l) => l.textContent.includes("Espace coach"));
+          const nom = [...a.querySelectorAll("*")].findLast((e) => !e.children.length && e.textContent.trim());
+          nom.style.cssText = "white-space: nowrap; width: max-content";
+          const { left, width } = nom.getBoundingClientRect(), fin = a.getBoundingClientRect().right - parseFloat(getComputedStyle(a).paddingInlineEnd);
+          nom.style.cssText = "";
+          return fin - left - width;
+        }, taille);
+        // Les polices changent d'un ordinateur à l'autre : il reste toujours un peu de place.
+        assert.ok(reste >= 8, `${width} px, texte à ${taille} % : ${reste.toFixed(1)} px de reste`);
+      }
+    } finally { await context.close(); }
+  }
 });
 
 /* ---------- Le planning de l'athlète : la séance du coach garde son titre et ses consignes ---------- */
@@ -105,10 +159,11 @@ for (const [width, height] of TAILLES) test(`le Planning à ${width} px : la sé
   try {
     await page.locator("[data-prochaine]").waitFor();
     await aller("/prevoir?vue=semaine"); await page.locator("[data-pret]").waitFor();
-    await mienne(page); await page.locator("[data-seance]").filter({ hasText: "Footing" }).first().waitFor();
-    // Sa ligne porte son titre et le portrait ; celle de la personne ne porte rien.
-    const sienne = page.locator("[data-seance-coach]"), footing = page.locator("[data-seance]").filter({ hasText: "Footing" }).filter({ hasText: "45" }).first();
-    assert.match(await lu(sienne), /Côtes courtes/); assert.equal(await footing.locator(".pl-coach").count(), 0);
+    await mienne(page);
+    // Sans réponse encore, une ligne porte les deux noms : le titre du coach et son portrait, puis la séance de la personne.
+    const sienne = page.locator("[data-seance-coach]");
+    await sienne.filter({ hasText: /Côtes courtes\s*et Footing, 45\smin/ }).waitFor();
+    assert.equal(await page.locator('[data-jour="2027-01-15"] [data-seance]').filter({ hasText: "Footing" }).count(), 0);
     assert.equal(await page.evaluate(() => window.__connected.rpcCalls.filter(([n]) => n === "titan_coach_portal").length), 0, "rien n'est lu avant le toucher");
     await sienne.click();
     const fiche = page.locator("[data-fiche-coach]");
@@ -127,6 +182,27 @@ for (const [width, height] of TAILLES) test(`le Planning à ${width} px : la sé
     await posee.click(); await fiche.getByText("Retour en marchant").waitFor();
     await fiche.getByRole("button", { name: "Déplacer ou modifier" }).click();
     await page.locator("dialog.prevoir").waitFor();
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("« Garder les deux » depuis la fiche : chacune a sa ligne, et chacune s'ouvre", async () => {
+  const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { now: JEUDI, changer: (d) => { duCoach(d); } });
+  try {
+    await page.locator("[data-prochaine]").waitFor();
+    await aller("/prevoir?vue=semaine"); await page.locator("[data-pret]").waitFor();
+    await mienne(page); await page.locator("[data-seance-coach]").filter({ hasText: "et Footing" }).click();
+    const fiche = page.locator("[data-fiche-coach]"), du15 = page.locator('[data-jour="2027-01-15"] [data-seance]');
+    await fiche.getByText("6 × 1 min en côte").waitFor();
+    assert.equal(await tient(page), true); await audit(page, "dialog[open]");
+    const cadres = await fiche.locator(".feuille-pied > .bt").evaluateAll((l) => l.map((b) => b.getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+    assert.ok(cadres.length >= 2 && cadres.slice(1).every(([haut], i) => haut - cadres[i][1] >= 8), "deux boutons ne se touchent pas");
+    await fiche.getByRole("button", { name: "Garder les deux" }).click();
+    await page.locator(".toast").filter({ hasText: /Séance prévue vendredi 15\sjanvier/ }).waitFor();
+    await du15.filter({ hasText: "Côtes courtes" }).waitFor();
+    assert.equal(await page.locator("[data-seance-coach]").count(), 0);
+    assert.equal(await du15.filter({ hasText: "Côtes courtes" }).locator(".pl-coach").count(), 1); assert.equal(await du15.filter({ hasText: "Footing" }).locator(".pl-coach").count(), 0);
+    await du15.filter({ hasText: "Footing" }).click(); await page.locator("dialog.prevoir").waitFor();
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

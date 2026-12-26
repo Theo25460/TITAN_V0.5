@@ -55,3 +55,22 @@ test("trois séances types par famille : la même séance part, drapeau fermé o
     for (const c of cotes) assert.deepEqual(c.erreurs, []);
   } finally { await Promise.all(cotes.map(c => c.context.close())); }
 });
+
+test("les outils arrivent un fichier après l'autre : « Ajouter un exercice » ouvre une liste à tout moment", async () => {
+  const { page, context, aller, erreurs } = await ouvrir(s, { nom: "coach", drapeau: true, serveur: bibliothequeSimulee() });
+  let lacher; const retenu = new Promise(ok => { lacher = ok; });
+  try {
+    // La saisie structurée est là, la liste d'exercices pas encore : c'est l'instant où le toucher se perdait.
+    await context.route(url => url.pathname === "/js/app/choix-exercice.js", async route => { await retenu; await route.continue(); });
+    await aller("/training?sport=powerlifting"); await page.locator(".saisie").waitFor();
+    await page.waitForFunction(() => window.TitanSaisieStructure && !window.TitanChoixExercice);
+    await page.locator('[data-act="add-ex"]').click();
+    await page.locator("dialog[open] input[type=search]").fill("Squat");
+    await page.locator("dialog[open] [data-exercice]").first().click();
+    await page.locator('[data-ex="0"]').waitFor(); await page.waitForFunction(() => !document.querySelector("dialog[open]") && !history.state?.titanCouche);
+    lacher(); await page.waitForFunction(() => window.TitanChoixExercice && window.TitanMesModeles);
+    assert.equal(await page.locator("[data-ex]").count(), 1, "l'exercice choisi reste quand la suite arrive");
+    await page.locator('[data-act="add-ex"]').click(); await page.locator("dialog[open] [data-filtres]").waitFor();
+    assert.deepEqual(erreurs, []);
+  } finally { lacher(); await context.close(); }
+});

@@ -40,12 +40,23 @@ const semaine = (j) => V.joursHtml({ jours: [j] });
 const lignes = (h) => [...h.matchAll(/class="lig pl-seance/g)].length, portraits = (h) => [...h.matchAll(/class="av pl-coach"/g)].length;
 beforeEach(() => { boite.clear(); compte = "u1"; });
 
-test("F3, acceptée un jour où la personne a déjà ce sport : deux lignes, chacune avec son titre ; le portrait n'est que sur celle du coach", () => {
+test("F3, acceptée un jour à venir où la personne a déjà ce sport, sans choix encore : une ligne, le titre et le portrait du coach, puis la séance de la personne", () => {
   retenir(du());
   const h = semaine(jour({ prevues: [prevue()] }));
-  assert.equal(lignes(h), 2); assert.equal(portraits(h), 1);
-  assert.match(h, /data-seance="[^"]+"[\s\S]*Footing[\s\S]*data-du-coach="accepted"[\s\S]*Côtes courtes[\s\S]*pl-coach" aria-hidden="true">H<[\s\S]*proposée par Hélène Marchetti/);
-  assert.ok(h.indexOf("pl-coach") > h.indexOf("Côtes courtes"), "jamais sur « Footing »");
+  assert.equal(lignes(h), 1); assert.equal(portraits(h), 1);
+  assert.match(h, /data-du-coach="accepted" data-seance-coach="t1"[\s\S]*Côtes courtes[\s\S]*et Footing, 45.min[\s\S]*pl-coach" aria-hidden="true">H<[\s\S]*proposée par Hélène Marchetti/);
+  assert.doesNotMatch(h, /data-seance="/, "la fiche mène aux deux choix");
+});
+test("F3, aujourd'hui, ou deux séances à soi de ce sport : chacune a sa ligne et son titre ; le portrait n'est que sur celle du coach", () => {
+  const chaque = [[{ aujourdhui: true }, [prevue({ jour: AUJ, etat: "aujourdhui" })], AUJ], [{}, [prevue(), prevue({ id: `${LUNDI}/1`, note: "Piste", titre: "Piste" })], DEMAIN]];
+  for (const [plus, prevues, k] of chaque) {
+    retenir(du({ planned_date: k }));
+    const h = semaine(jour({ ...plus, prevues }, k));
+    assert.equal(lignes(h), prevues.length + 1); assert.equal(portraits(h), 1);
+    assert.match(h, /data-seance="[^"]+"[\s\S]*Footing[\s\S]*data-du-coach="accepted"[\s\S]*Côtes courtes[\s\S]*pl-coach" aria-hidden="true">H<[\s\S]*proposée par Hélène Marchetti/);
+    assert.ok(h.indexOf("pl-coach") > h.indexOf("Côtes courtes"), "jamais sur « Footing »");
+    assert.doesNotMatch(h, /et Footing/);
+  }
 });
 test("acceptée et déjà posée sous son titre, par un autre appareil ou un programme : le portrait va sur cette ligne, aucune seconde ligne", () => {
   retenir(du());

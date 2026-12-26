@@ -59,10 +59,11 @@ test("ABO-01, 02, 03: one screen — two periods, the advantages, the store's ow
   expect(screen.getByTestId("plus-fairplay").props.children).toBe("Aucun avantage dans l’aventure ni dans les défis.");
   expect(screen.getByRole("button", { name: "S’abonner" }).props.testID).toBe("subscribe-titan_plus");
   expect(screen.getByTestId("restore-purchases")).toBeTruthy();
-  // 80 with « Aucune publicité », which this build does not show. F3: « Exemple » is written under the drawing, no longer only said by a screen
-  // reader: with fewer than eight sessions, the two periods are not the person's own. One word more.
+  // F3: « Exemple » is written under the drawing, no longer only said by a screen reader: with fewer than eight sessions, the two periods are
+  // not the person's own.
   expect(screen.getByText("Exemple")).toBeTruthy();
-  expect(`${words()} ${words() <= 79 ? "" : texts()}`).toMatch(/^\d+ $/);
+  // 80 with « Aucune publicité », which this build does not show.
+  expect(`${words()} ${words() <= 78 ? "" : texts()}`).toMatch(/^\d+ $/);
   // The coach offers wait in a sheet: each price is what Google Play returned, a missing product says so, no price is invented.
   expect(screen.queryByText("19,99 € / mois")).toBeNull();
   await coachs();

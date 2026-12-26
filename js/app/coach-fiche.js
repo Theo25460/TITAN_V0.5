@@ -57,7 +57,7 @@
   function actions(s, prevue, jour, autres) {
     if (s.etat === "proposed") return UI.bouton({ libelle: T("repondre"), href: "/coaching" });
     const { demarrer } = root.TitanPrevoir.liens(prevue || { sport: s.sport });
-    return `${jour === aujourdhui() ? UI.bouton({ libelle: texte("planning.demarrer"), seance: true, href: demarrer.href, attrs: demarrer.attrs }) : ""}${prevue ? UI.bouton({ libelle: T("changer"), genre: "second", attrs: { "data-changer": true } }) : ""}${autres.map((p) => UI.bouton({ libelle: T("remplacer", { quoi: nommer(p) }), genre: "second", attrs: { "data-remplacer": p.id } })).join("")}`;
+    return `${jour === aujourdhui() ? UI.bouton({ libelle: texte("planning.demarrer"), seance: true, href: demarrer.href, attrs: demarrer.attrs }) : ""}${prevue ? UI.bouton({ libelle: T("changer"), genre: "second", attrs: { "data-changer": true } }) : ""}${autres.map((p) => UI.bouton({ libelle: T("remplacer", { quoi: nommer(p) }), genre: "second", attrs: { "data-remplacer": p.id } })).join("")}${autres.length ? UI.bouton({ libelle: T("garder"), genre: "second", attrs: { "data-garder": true } }) : ""}`;
   }
 
   /** seance : ce que la mémoire en sait ({ id, lien, titre, sport, jour, etat, coach }). prevue : sa ligne du planning, quand elle en a une ;
@@ -77,13 +77,14 @@
         : lu ? `<h3 class="t-ligne">${ecrire(T("consignes"))}</h3><p class="t-texte">${ecrire(lu)}</p>` : `<p class="t-secondaire">${ecrire(T(lu === null ? "partie" : "sansConsigne"))}</p>`;
     }
     d.addEventListener("click", (e) => {
-      const b = e.target instanceof Element ? e.target.closest("[data-relire-consignes], [data-changer], [data-remplacer], [data-demarrer]") : null;
+      const b = e.target instanceof Element ? e.target.closest("[data-relire-consignes], [data-changer], [data-remplacer], [data-garder], [data-demarrer]") : null;
       if (!(b instanceof HTMLElement)) return;
       if (!encore()) return void d.close();
       if ("relireConsignes" in b.dataset) return void lire();
       if (b.dataset.demarrer) return void root.TitanPrevoir.confier(b.dataset, compte);
       const quoi = b.dataset.remplacer;
       d.close();
+      if ("garder" in b.dataset) return void UI.message({ texte: texte(`coach.seances.${M().poser(compte, t)}`, { jour: jourLong(jour) }) });
       if (!quoi) return void changer?.(prevue);
       const prise = M().place(compte, t).autres.find((p) => p.id === quoi);
       if (prise && M().poser(compte, t, { remplace: quoi }) === "posee") UI.message({ texte: T("remplacee", { seance: s.titre, quoi: nommer(prise) }) });

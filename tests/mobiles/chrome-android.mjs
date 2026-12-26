@@ -7,12 +7,14 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
-import { borner, demarrer, fenetreEtrangere } from "./releve.mjs";
+import { borner, demarrer, fenetreEtrangere, sansBlocage } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
-/** Pourquoi un Chrome s'arrête : ses erreurs fatales, et ce que le système a fermé. */
-const JOURNAL_CHROME = "logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25";
+/** Les applications qu'Android a jugées bloquées. Rien d'autre n'est demandé : après un blocage, lire un journal entier fait planter `logcat` sur Android 14. */
+const BLOCAGES = "logcat -d -b events -v time am_anr:I '*:S'";
+/** Pourquoi un Chrome s'arrête : ses erreurs fatales, ce que le système a fermé, et ce qu'il a jugé bloqué. */
+const JOURNAL_CHROME = `logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25; ${BLOCAGES}`;
 const dossier = process.argv[2] || "test-results/chrome-android";
 mkdirSync(dossier, { recursive: true });
 const serveur = await servir();
@@ -28,6 +30,9 @@ try {
   await telephone.shell("pm grant com.android.chrome android.permission.POST_NOTIFICATIONS");
   // Sans fenêtre « … ne répond plus » en cours d'essai : le système arrête l'application bloquée. Si c'est Chrome, l'essai perd sa page et échoue.
   await telephone.shell("settings put global hide_error_dialogs 1");
+  // L'essai appuie brièvement sur retour. Sur un téléphone lent, la touche est relâchée trop tard : Chrome y voyait un appui long et ouvrait son
+  // propre historique par-dessus la page, que l'appui suivant fermait à la place de TITAN.
+  await telephone.shell("settings put secure long_press_timeout 5000");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
   const lancer = async () => {
@@ -36,10 +41,13 @@ try {
     const p = c.pages()[0] ?? await c.newPage();
     p.setDefaultTimeout(15000);
     await c.addInitScript(etapes);
+    // Lancé ne veut pas dire prêt : Chrome a la main sur l'écran, puis ouvre une page vide. Son blocage éventuel est alors déjà au journal.
+    await attendre("Chrome est à l'écran", async () => String(await telephone.shell("dumpsys window | grep mCurrentFocus")).trim(), (vu) => vu.includes("com.android.chrome/"), 45000);
+    await p.goto("about:blank");
     return [c, p];
   };
   const muet = async (erreur) => console.log(`${erreur.message} : son journal, puis un seul nouveau départ\n${await telephone.shell(`ps -A | grep chrome; grep devtools /proc/net/unix; ${JOURNAL_CHROME}`).catch((e) => e.message)}`);
-  const ouvrirChrome = async () => { [contexte, page] = await demarrer(lancer, muet); contexteOuvert = contexte; };
+  const ouvrirChrome = async () => { [contexte, page] = await demarrer(() => sansBlocage(lancer, () => telephone.shell(BLOCAGES)), muet); contexteOuvert = contexte; };
   await ouvrirChrome();
   const etat = () => borner("la page répond", () => page.evaluate(ETAT), 5000).catch(() => ({}));
   const retour = () => telephone.shell("input keyevent KEYCODE_BACK");
