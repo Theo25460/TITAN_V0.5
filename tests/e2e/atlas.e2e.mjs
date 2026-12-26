@@ -163,6 +163,12 @@ test("une épreuve se gagne avec les gestes annoncés, et son issue est la même
     await feuilleDuLieu(page).locator('[data-at="epreuve"]').click();
     const duel = plein(page, "epreuve");
     await duel.locator("[data-coup]").first().waitFor();
+    // Ce que l'on affronte reste au-dessus du texte, sur ce téléphone comme sur un petit.
+    for (const taille of [{ width: 360, height: 640 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(taille);
+      const p = await duel.evaluate((d) => ({ sujet: parseFloat(d.querySelector(".at-cadre").style.getPropertyValue("--y")) / 100 * d.querySelector(".at-cadre").clientHeight, texte: d.querySelector(".at-geste").getBoundingClientRect().top }));
+      assert.ok(p.sujet > 60 && p.sujet < p.texte - 24, `${taille.width} px : ${JSON.stringify(p)}`);
+    }
     assert.match(await duel.locator(".at-geste").innerText(), /Fais \d+ pas, ou gagne sa confiance après \d+ pas au moins\./);
     await axe(page, "épreuve");
     await tient(page, "épreuve");

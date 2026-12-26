@@ -41,6 +41,18 @@ export function Plein({ moment, ...suite }: Suite & { moment: Moment | null }) {
 }
 
 const Fond = ({ image }: { image: string }) => <Image source={ATLAS_IMAGES[image]} style={styles.fond} resizeMode="cover" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors testID="atlas-fond" />;
+/** The picture of a trial fits in the room left above the text, and what is faced there (`y`, from the top of the picture) stays in sight. */
+function Cadre({ image, y, oeil }: { image: string; y: number; oeil: Animated.Value }) {
+  const { width, height: h } = useWindowDimensions(), height = Math.max(h * 0.4, h - 330), k = Math.max(width / 780, height / 1688);
+  const pose = { position: "absolute" as const, width: 780 * k, height: 1688 * k, left: (width - 780 * k) / 2, top: y * (height - 1688 * k) };
+  return (
+    <View style={[styles.cadre, { height }]} pointerEvents="none" testID="atlas-cadre">
+      <Image source={ATLAS_IMAGES[image]} style={pose} resizeMode="cover" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors testID="atlas-fond" />
+      <Animated.Image source={ATLAS_IMAGES[`${image}-regard`]} style={[pose, { opacity: oeil }]} resizeMode="cover" fadeDuration={0} accessible={false} />
+      <View style={styles.fondu}><Shade from={0} start={0} end={1} to={1} /></View>
+    </View>
+  );
+}
 /** What is said stands at the bottom, on the dark; with a large text it scrolls. */
 function Bas({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets(), { height } = useWindowDimensions();
@@ -157,8 +169,7 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
   const coups = ["avancer", "tenir", "souffler", ...(outil ? ["outil"] : [])];
   return (
     <>
-      <Fond image={`epreuves/${id}`} />
-      <Animated.Image source={ATLAS_IMAGES[`epreuves/${id}-regard`]} style={[styles.fond, { opacity: oeil }]} resizeMode="cover" fadeDuration={0} accessible={false} />
+      <Cadre image={`epreuves/${id}`} y={pack.carte.cadres[id]!} oeil={oeil} />
       {fin ? null : (
         <View style={[styles.haut, { paddingTop: insets.top + 16 }]}>
           <View style={StyleSheet.absoluteFill} pointerEvents="none"><Shade from={0.85} start={0.2} end={1} to={0} /></View>
@@ -199,6 +210,8 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, justifyContent: "flex-end" },
   fond: { ...StyleSheet.absoluteFill, width: "100%", height: "100%" },
+  cadre: { position: "absolute", left: 0, right: 0, top: 0, overflow: "hidden" },
+  fondu: { position: "absolute", left: 0, right: 0, bottom: 0, height: 96 },
   dit: { width: "100%", maxWidth: 560, alignSelf: "center", gap: 14, paddingTop: 88, paddingHorizontal: layout.margin },
   parole: { fontFamily: fonts.textSemi, fontSize: 20, lineHeight: 27, color: colors.tx },
   qui: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: 8 },

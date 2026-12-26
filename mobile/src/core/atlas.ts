@@ -33,7 +33,7 @@ export type AtlasPack = {
   objets: Record<string, { genre: AtlasGenre }>;
   capes: Record<string, { couleur: string; motif?: string; si?: Condition }>;
   couts: Record<string, number>; libres: string[];
-  carte: { taille: Point; lieux: Record<string, Point>; traces: Record<string, Point[]>; places: Record<string, [number, number, number, number]>; marques: Record<string, { lieu: string; si: Condition; lueurs: [number, number, number][] }> };
+  carte: { taille: Point; cadres: Record<string, number>; lieux: Record<string, Point>; traces: Record<string, Point[]>; places: Record<string, [number, number, number, number]>; marques: Record<string, { lieu: string; si: Condition; lueurs: [number, number, number][] }> };
 };
 /** One line of the chronicle: what was done, the day, and what it cost (n). `attend`: played here, not confirmed yet. */
 export type AtlasNote = { t: string; le: string; /** The region, or « aube#2 » for a second reading. */ region?: string; n?: number; lieu?: string; id?: string; choix?: string; issue?: string; attend?: boolean };

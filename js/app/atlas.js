@@ -231,7 +231,7 @@
     const d = pleinEcran("epreuve", T(`epreuve.${id}`)), loin = A().vrai(v.pack, v.etat, "savoir.reperage.3") ? 3 : 2;
     let e, gestes;
     const recommencer = () => { e = A().epreuveDebut(ep, outil); gestes = []; montrer(); };
-    d.innerHTML = `${fond(`epreuves/${id}`)}<img class="at-fond at-regard" src="${DOSSIER}epreuves/${id}-regard.webp" alt="" width="780" height="1688" decoding="async"><div class="at-duel" data-at-duel></div>`;
+    d.innerHTML = `<div class="at-cadre" style="--y:${v.pack.carte.cadres[id] * 100}%">${fond(`epreuves/${id}`)}<img class="at-fond at-regard" src="${DOSSIER}epreuves/${id}-regard.webp" alt="" width="780" height="1688" decoding="async"></div><div class="at-duel" data-at-duel></div>`;
     const zone = d.querySelector("[data-at-duel]");
     function montrer(dit = "") {
       const g = A().annonce(ep, e.tour), actif = zone.contains(document.activeElement) ? document.activeElement.dataset.coup : "";

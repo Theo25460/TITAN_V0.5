@@ -144,6 +144,11 @@ test("a trial is won with the gestures announced, and the account keeps the same
   await carte();
   await touch("geste-epreuve");
   expect(screen.getAllByTestId(/^jauge-/).map((j) => j.props.accessibilityLabel)).toHaveLength(3);
+  // The picture is framed above the text: both looks of the guardian take the same place.
+  const poses = within(screen.getByTestId("atlas-cadre", { includeHiddenElements: true })).UNSAFE_getAllByType(require("react-native").Image).map((i) => StyleSheet.flatten(i.props.style) as { top: number; height: number });
+  expect(poses.length).toBe(2);
+  expect(poses[0]!.top).toBeLessThanOrEqual(0);
+  expect([poses[1]!.top, poses[1]!.height]).toEqual([poses[0]!.top, poses[0]!.height]);
   expect(textIn("atlas-geste")).toMatch(/Fais \d+ pas, ou gagne sa confiance après \d+ pas au moins\./);
   for (const g of ACTIONS[EPREUVE]!.gestes as string[]) await touch(`coup-${g}`);
   await touch("atlas-fin");

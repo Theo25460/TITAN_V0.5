@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 496 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 363 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 504 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 363 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 286 | 6027587 | 6027587 |
+| brand | 294 | 6362955 | 6362955 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -117,6 +117,10 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
 | `assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
+| `assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard-regard.webp` | brand | 42582 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard.webp` | brand | 41702 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur-regard.webp` | brand | 45840 | 780×1688 | retain |
 | `assets/atlas/epreuves/veilleur.webp` | brand | 35670 | 780×1688 | retain |
 | `assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
@@ -450,6 +454,10 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
 | `mobile/assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
 | `mobile/assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `mobile/assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard-regard.webp` | brand | 42582 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard.webp` | brand | 41702 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur-regard.webp` | brand | 45840 | 780×1688 | retain |
 | `mobile/assets/atlas/epreuves/veilleur.webp` | brand | 35670 | 780×1688 | retain |
 | `mobile/assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |

@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "d9779526f6f01722fbc59ac239f1835027720078",
+  "sha": "c51992f4320c3ab198fd35b6ee0d343e3340e218",
   "files": {
     "format.js": "949603b8e71eeb6cd4e3b434a53a3472460d81b81b0e5ed6905a414d9128bb11",
     "training-store.js": "173a479bc55a2848f341497f0108b4f4eaec9e66a8e356d8b2e5fefd4ca8280d",
@@ -75,7 +75,7 @@
     "share-story.js": "967547b42650282d38a9c7ba0e5319cc1eba683d6aac00b52006e5bee7a3a9ad",
     "aventure-carte.js": "2aeeb40834d2d98df9709ce7024a2a6778db4e96dfdf1600bc9506a49fc56dc7",
     "atlas-moteur.js": "5f3841d1fe0c582dfc46a7fd9f45b0c5e6914e560a110689a8e9e8f6206384dd",
-    "atlas-aube.js": "e2bb9f9e12d09f3c29488ae553fb3c57e1de9b82bb9f3d61f6377632ded7b382",
+    "atlas-aube.js": "40da2d2dba1364231f083034b96697761233f0e7585d897245d05769b5c38466",
     "atlas-partie.js": "6aff11c07bcf73c9841d1e37438d324af1da4b49366825bfbf529d3b79b74dda"
   }
 }
