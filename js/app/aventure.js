@@ -133,6 +133,8 @@
   /* ---------- La mission ---------- */
   /** Ce qui part au serveur, et ce qu'il a refusé : une seule demande à la fois, une seule tentative d'elle-même par balise. */
   let envoi = "", refus = null, tentees = new Set(), depart = "";
+  /** Les départs manqués de suite, et l'essai qui suivra tout seul. */
+  let echecs = 0, reprise = 0;
   const REFUS = { LOCAL_STORAGE_UNAVAILABLE: "appareil", ADVENTURE_CONFLICT: "ailleurs", TITAN_PLUS_REQUIRED: "ferme", AUTH_REQUIRED: "compte", QUEST_INCOMPLETE: "pasFini", GUARDIAN_EFFORT_INCOMPLETE: "gardien" };
   const cleDe = (p) => `${compte()}:${p.id}:${p.chapter}`;
   const avancement = (m) => (m.segments
@@ -150,7 +152,7 @@
   function missionHtml(w, p, s) {
     const m = K.mission({ monde: w, p, acces: acces(s, w.id), lancee: lancee(s) });
     if (m.etat === "ferme") return ["ferme", dit(w.name, T("mission.ferme")) + bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } })];
-    if (m.etat === "preparation") return ["preparation", dit(m.titre, T(depart === "echec" ? "mission.attente" : "preparation")) + faire() + lienQuetes()];
+    if (m.etat === "preparation") return ["preparation", dit(m.titre, T(echecs ? "mission.attente" : "preparation")) + faire() + (echecs ? bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", inactif: depart !== "echec", attrs: { "data-repartir": true } }) : "") + lienQuetes()];
     const erreur = refus && refus.cle === cleDe(p) ? `<p class="t-secondaire cr-erreur" role="alert">${ecrire(refus.phrase)}</p>` : "";
     if (m.etat === "choix") {
       const choix = ["rhythm", "journal"].map((r) => `<button type="button" data-depart="${r}"${envoi ? " disabled" : ""}><span class="t-ligne">${ecrire(T(`suivant.${r}`))}</span><span class="t-secondaire">${ecrire(T(`suivant.${r}Note`))}</span></button>`).join("");
@@ -414,6 +416,7 @@
     else if (d.monde) { const id = d.monde; if (feuille) { feuille.d.close(); } choisir(id); }
     else if (d.depart) void commencer(d.depart);
     else if (d.allumer) { const s = releve(), w = montre(s); void allumer(w, partie(s, w.id)); }
+    else if (d.repartir !== undefined) repartir();
     else if (d.relire !== undefined) void A().refresh({ force: true });
     else if (d.relireQuetes !== undefined) void Q().refresh(true);
     else if (d.relireLieux !== undefined) void J().charger(true);
@@ -431,14 +434,23 @@
     history.replaceState(history.state, "", location.pathname + location.search);
     FEUILLES[nom]();
   }
-  /** Première ouverture de l'onglet : l'aventure démarre. Un compte déjà parti ne demande rien de plus. */
+  /** Première ouverture de l'onglet : l'aventure démarre. Un compte déjà parti ne demande rien de plus. Après un échec, seuls le temps
+      (K.attente), le retour du réseau ou un geste relancent : chaque réponse du serveur redessine la page, et repasse donc ici. */
   async function partir() {
     const s = releve(), id = compte();
-    if (!s || A().status !== "ready" || lancee(s) || depart === `cours:${id}` || depart === `fait:${id}`) return;
+    if (!s || A().status !== "ready" || lancee(s) || depart === "echec" || depart === `cours:${id}` || depart === `fait:${id}`) return;
     depart = `cours:${id}`;
     const r = await root.TitanDepart?.ouverture(id);
     if (compte() !== id) return;
     depart = r === "echec" || r === "indisponible" ? "echec" : `fait:${id}`;
+    if (depart === "echec") reprise = setTimeout(repartir, K.attente(++echecs)); else echecs = 0;
+    dessiner();
+  }
+  function repartir() {
+    clearTimeout(reprise);
+    if (depart !== "echec") return;
+    depart = "";
+    void partir();
     dessiner();
   }
   let demarre = false;
@@ -469,7 +481,7 @@
   let prevu = false;
   const suivre = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; demarrer(); }); };
   for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
-  root.addEventListener("online", () => { if (depart === "echec") depart = ""; suivre(); });
+  root.addEventListener("online", () => { repartir(); suivre(); });
   root.addEventListener("titan:periodic-quests-updated", (e) => {
     suivre();
     rafraichir("quetes");
@@ -495,7 +507,8 @@
   root.addEventListener("titan:account-changing", () => {
     feuille?.d.querySelector(".cr-feuille").replaceChildren();
     feuille?.d.close();
-    envoi = ""; refus = null; depart = ""; tentees = new Set(); centree = ""; lues.clear();
+    clearTimeout(reprise);
+    envoi = ""; refus = null; depart = ""; echecs = 0; tentees = new Set(); centree = ""; lues.clear();
     // Au premier chargement aucun compte n'a encore de carte : le monde nommé par l'adresse attend le sien.
     if (dessinee) choisi = null;
     dessinee = "";

@@ -1,9 +1,11 @@
 /* Routes recorded with the GPS wait in a durable local outbox until the server has them. The server answers the same client route id
    with the first row, so a retry, a lost answer or two phones never duplicate a route (and a route never creates XP). */
 import { ownerKey, readJSONStrict as readJSON, writeJSON } from "./storage";
-import { encodeTrack, type EncodedTrack, type Track } from "./gpsTrack";
+import type { GpsStretch } from "../core";
+import { ascentM, encodeTrack, MAX_ROUTE_POINTS, type EncodedTrack, type Track } from "./gpsTrack";
+import { trace } from "./trace";
 
-export type PendingRoute = { clientRouteId: string; sport: string; startedAt: string; distanceM: number; durationS: number; ascentM: number | null; track: EncodedTrack; attempts: number; rejected?: boolean; /** V1.7.7: the GPS engine's digest of the outing (moving, total, stopped time…), kept with the route when the server has the v2 library. */ summary?: Record<string, unknown> | null };
+export type PendingRoute = { clientRouteId: string; sport: string; startedAt: string; distanceM: number; durationS: number; ascentM: number | null; track: EncodedTrack; attempts: number; rejected?: boolean; /** V1.7.7: the GPS engine's digest of the outing (moving, total, stopped time…), kept with the route when the server has the v2 library. */ summary?: Record<string, unknown> | null; name?: string };
 export type Saver = (r: Omit<PendingRoute, "attempts">) => Promise<unknown>;
 export type Linker = (clientRouteId: string, eventId: string) => Promise<unknown>;
 export type PendingLink = { clientRouteId: string; eventId: string; attempts: number };
@@ -31,8 +33,14 @@ const MAX_PENDING = 20;
 
 export const newRouteId = (rand: () => number = Math.random, now = Date.now) => `r${now().toString(36)}-${Math.floor(rand() * 36 ** 8).toString(36).padStart(8, "0")}`;
 
-export function buildPending(opts: { track: Track; sport: string; startedAt: number; distanceKm: number; activeSeconds: number; ascent: number | null; id?: string; summary?: Record<string, unknown> | null }): PendingRoute | null {
-  const track = encodeTrack(opts.track);
+function withPauses(track: Track, stretches: readonly GpsStretch[] = []): EncodedTrack | null {
+  if (stretches.length < 2) return null;
+  const pauses = trace().pausesDe(stretches), reliable = ascentM(track) !== null;
+  return pauses.length ? trace().encoder({ segs: track.segs.map((s) => (reliable ? s : s.map((f) => ({ ...f, alt: null })))), pauses }, { max: MAX_ROUTE_POINTS }) : null;
+}
+
+export function buildPending(opts: { track: Track; sport: string; startedAt: number; distanceKm: number; activeSeconds: number; ascent: number | null; id?: string; summary?: Record<string, unknown> | null; /** N3: the periods the recording was running; given, the pauses between them are kept. */ stretches?: readonly GpsStretch[] }): PendingRoute | null {
+  const track = withPauses(opts.track, opts.stretches) ?? encodeTrack(opts.track);
   if (!track) return null;
   return {
     clientRouteId: opts.id ?? newRouteId(),
@@ -72,6 +80,9 @@ export async function discardPendingRoute(owner: string, clientRouteId: string):
     return true;
   });
 }
+
+/** R7: the agreement on health data was taken back. The routes still here lose their heart rate, and only that. */
+export const stripPendingHeartRate = (owner: string) => mutate(owner, async () => writeJSON(KEY(owner), (await readJSON<PendingRoute[]>(KEY(owner), [])).map((r) => (r.track.hr ? { ...r, track: trace().sansSante(r.track) } : r))));
 
 let flushing = new Map<string, Promise<void>>();
 /** Sends oldest first. Failures keep the only local copy; each item is independent, so a refused route never blocks the others.

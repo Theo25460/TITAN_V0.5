@@ -1,11 +1,11 @@
 /* L8 (section 5, Planning: « Une séance proposée par un coach porte son portrait »). One case per test, the same as the website's
    (tests/coach-planning.test.mjs): its own line, the one already there, to accept, moved, taken away, cancelled by the coach; then the
    screens that say it without a call: the Planning, the bell, « Confidentialité ». No word of the coach is kept but the title. */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { RefreshControl } from "react-native";
 import { type Schedule, WeekPlan } from "../src/core";
 import { Prevision } from "../src/core/planning";
-import { type CoachMemory, followLine, intactLine, linkLine, memoryKey, placeCoach, proposedTo, rememberCoach, takenLines, tidyCoach } from "../src/data/coachMemory";
+import { type CoachMemory, followLine, intactLine, linkLine, memoryKey, placeCoach, proposedTo, rememberCoach, spotOf, takenLines, tidyCoach } from "../src/data/coachMemory";
 import { attendre, dans, dit, ecrits, garde, mockNav, monde, montrer, partir, poser, seance, textes } from "../test-fixtures/planning";
 
 const mockPortal = jest.fn(async (_owner: string, _name: string, _params: { p_action?: string }): Promise<unknown> => { throw new Error("AUTH_REQUIRED"); });
@@ -52,13 +52,36 @@ beforeEach(async () => { await partir(); schedule = {}; });
 afterEach(() => jest.useRealTimers());
 
 /* ---------- One place, and only one ---------- */
-test("accepted and already in the week: the portrait goes on that line, no second line", () => {
+test("F3: the person's own session of the same sport stays theirs, the coach's has its own line; the coach's title on a line is the coach's", () => {
   prevoir({ jour: DEMAIN, sport: "running", minutes: 45, note: "Footing" });
   retenir(du());
-  expect(montre()).toEqual([`${DEMAIN} sa ligne`]);
+  // Before F3 the portrait went on « Footing », and « Côtes courtes » was seen nowhere.
+  expect(montre()).toEqual([`${DEMAIN} seule, accepted`]);
   // Two lines of the same sport: the one that carries the coach's title.
   prevoir({ jour: DEMAIN, sport: "running", note: "Côtes courtes" });
-  expect(placeCoach(sait(), tous(), schedule, AUJ).on).toEqual(new Map([[ligneDe("Côtes courtes").id, "Hélène Marchetti"]]));
+  expect(montre()).toEqual([`${DEMAIN} sa ligne`]);
+  const { on, sessions } = placeCoach(sait(), tous(), schedule, AUJ), id = ligneDe("Côtes courtes").id;
+  expect(on).toEqual(new Map([[id, "Hélène Marchetti"]]));
+  expect(sessions.get(id)).toMatchObject({ id: "t1", title: "Côtes courtes", coach: "Hélène Marchetti" });
+});
+test("F3: a link made before, on a line of the person's own, is not read any more; one made on the coach's title is", () => {
+  prevoir({ jour: DEMAIN, sport: "running", minutes: 45, note: "Footing" });
+  retenir(du());
+  const pose = (line: object) => garde.qc.setQueryData<CoachMemory>(memoryKey(O), (m) => ({ ...m!, sessions: m!.sessions.map((s) => ({ ...s, line: { id: ligneDe("Footing").id, born: `${DEMAIN}`, placed: false, ...line } })) }));
+  pose({});
+  expect(montre()).toEqual([`${DEMAIN} seule, accepted`]);
+  expect(takenLines(sait(), schedule)).toEqual([]);
+});
+test("F3: can the coach's session take its day? here, the person already has this sport, free, or past", () => {
+  const x = { ...du(), link: "l1" }, ou = () => { const { state, others } = spotOf(sait(), schedule, lire, x, AUJ); return [state, others.map((p) => p.note)]; };
+  retenir(du());
+  expect(ou()).toEqual(["free", []]);
+  prevoir({ jour: DEMAIN, sport: "running", minutes: 45, note: "Footing" });
+  prevoir({ jour: DEMAIN, sport: "cycling", minutes: 60, note: "Vélo" });
+  expect(ou()).toEqual(["busy", ["Footing"]]);
+  accepter();
+  expect(ou()).toEqual(["here", []]);
+  expect(spotOf(sait(), schedule, lire, { ...x, planned_date: "2026-12-23" }, AUJ).state).toBe("past");
 });
 test("accepted without a line, or proposed: a line of its own; once the sport is done, the done line is enough", () => {
   retenir(du());
@@ -185,7 +208,7 @@ test("an accepted session has a new day or a new title: the untouched line follo
 /* ---------- The Planning ---------- */
 const ouvrir = () => montrer(<PlanningScreen navigation={mockNav} route={{ key: "p", name: "Plan" }} />);
 const lus = () => mockPortal.mock.calls.map(([, , p]) => p.p_action);
-test("the Planning: a session to accept has the portrait of the coach and opens « Mon coach »; an accepted one has it on its line", async () => {
+test("the Planning: a session to accept has the portrait of the coach and opens its sheet, then « Mon coach »; an accepted one has it on its line", async () => {
   prevoir({ jour: DEMAIN, sport: "running", note: "Côtes courtes" });
   retenir(du(), du({ id: "t2", title: "Rameur", sport: "rowing", status: "proposed", planned_date: "2026-12-26" }));
   poser({ prefs: { ...monde.prefs, schedule } });
@@ -193,9 +216,46 @@ test("the Planning: a session to accept has the portrait of the coach and opens 
   expect(dit(`prevue-${ligneDe("Côtes courtes").id}`)).toMatch(/Côtes courtes.*proposée par Hélène Marchetti/);
   expect(dit("coach-t2")).toMatch(/Rameur.*À accepter.*proposée par Hélène Marchetti/);
   expect(screen.queryByTestId("coach-t1")).toBeNull();
-  fireEvent.press(screen.getByTestId("coach-t2"));
-  expect(mockNav.navigate).toHaveBeenCalledWith("MyCoach");
   expect(lus()).toEqual([]); // the phone knew: not one call
+  // F3: its sheet comes first, with what the coach wrote; « Répondre » opens « Mon coach ».
+  serveur({ l1: [du(), du({ id: "t2", title: "Rameur", instructions: "2 x 1500 m, récupération 3 min" })] });
+  fireEvent.press(screen.getByTestId("coach-t2"));
+  expect(await screen.findByText("2 x 1500 m, récupération 3 min")).toBeTruthy();
+  fireEvent.press(screen.getByTestId("coach-fiche-repondre"));
+  await attendre();
+  expect(mockNav.navigate).toHaveBeenCalledWith("MyCoach");
+});
+test("F3, two sessions the same day: the coach's one has its title and its instructions, and takes the place of the person's own only when asked", async () => {
+  prevoir({ jour: AUJ, sport: "running", minutes: 45, note: "Footing" });
+  retenir(du({ planned_date: AUJ }));
+  poser({ prefs: { ...monde.prefs, schedule } });
+  serveur({ l1: [du({ planned_date: AUJ })] });
+  await ouvrir();
+  const footing = ligneDe("Footing").id;
+  expect(dit(`prevue-${footing}`)).toMatch(/Footing/);
+  expect(dit(`prevue-${footing}`)).not.toMatch(/Hélène/);
+  expect(dit("coach-t1")).toMatch(/Côtes courtes.*Hélène Marchetti/);
+  fireEvent.press(screen.getByTestId("coach-t1"));
+  expect(await screen.findByText("PRIVÉ 6 x 1 min")).toBeTruthy();
+  expect(JSON.stringify(sait())).not.toMatch(/PRIVÉ/); // read now, never written on the phone
+  expect(screen.getByTestId("coach-fiche-demarrer")).toBeTruthy();
+  expect(ecrits).toHaveLength(0);
+  await act(async () => { fireEvent.press(screen.getByTestId(`coach-fiche-remplacer-${footing}`)); });
+  await attendre();
+  schedule = monde.prefs.schedule;
+  expect(prevues().map((p) => p.note)).toEqual(["Côtes courtes"]);
+  expect(textes()).toMatch(/« Côtes courtes » remplace « Footing, 45 min »\./);
+  expect(ecrits).toHaveLength(1);
+});
+test("F3: the instructions cannot be read: the sheet says so and tries again; no longer in the follow, it says that too", async () => {
+  retenir(du());
+  mockPortal.mockRejectedValue(new Error("network"));
+  await ouvrir();
+  fireEvent.press(screen.getByTestId("coach-t1"));
+  expect(await screen.findByText("Les consignes n’ont pas pu être lues.")).toBeTruthy();
+  serveur({ l1: [] });
+  fireEvent.press(within(screen.getByTestId("coach-fiche-consignes")).getByRole("button"));
+  expect(await screen.findByText("Cette séance n’est plus dans ton suivi.")).toBeTruthy();
 });
 test("the Planning: an accepted session shows its name and the portrait, its state is only said; one to accept shows it", async () => {
   retenir(du(), du({ id: "t2", title: "Rameur", sport: "rowing", status: "proposed", planned_date: "2026-12-26" }));

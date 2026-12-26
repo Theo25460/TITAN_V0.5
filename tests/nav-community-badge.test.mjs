@@ -92,3 +92,14 @@ test("la lecture de l'Accueil ajoute à la cloche ce qu'elle voit, sans effacer 
   for (const [id, n] of [["u2", 9], ["u1", "9"], [null, 9]]) nav.auMoins(id, n);
   assert.equal(nom(cloche()), "Notifications, 4 en attente");
 });
+
+test("F3 : les messages du coaching s'ajoutent à la cloche, et une lecture plus récente les corrige, zéro compris", () => {
+  const { nav, cloche, store } = boot({ memoire: { "titan_avis_v1:u1": JSON.stringify({ communaute: 1, coach: 1 }) } });
+  nav.avis("u1", { messages: 3 });
+  assert.equal(nom(cloche()), "Notifications, 5 en attente");
+  nav.conversationLue("u1");
+  assert.equal(nom(cloche()), "Notifications, 4 en attente", "une conversation lue sur une page qui ne connaît pas les autres");
+  nav.avis("u1", { messages: 0 }); nav.conversationLue("u1"); nav.conversationLue(null);
+  assert.equal(nom(cloche()), "Notifications, 2 en attente");
+  assert.deepEqual(JSON.parse(store.get("titan_avis_v1:u1")), { communaute: 1, coach: 1 });
+});

@@ -209,9 +209,20 @@
     }
     return [...map.values()];
   }
-  const swims = (sport) =>
-    (root.SPORTS_CONFIG?.[sport]?.balanceProfile ||
-      root.TitanSports?.profileOf?.(sport)) === "swimming";
+  const profil = (sport) =>
+    root.SPORTS_CONFIG?.[sport]?.balanceProfile ||
+    root.TitanSports?.profileOf?.(sport);
+  const swims = (sport) => profil(sport) === "swimming";
+  /** Les distances où un temps est un record, en kilomètres, par famille. Les repères d'avant restent pour tous : aucun record ne disparaît. */
+  const REPERES = [1, 5, 10, 21.1, 42.2],
+    PAR_FAMILLE = {
+      cycling: [1, 5, 10, 21.1, 40, 42.2, 100],
+      swimming: [0.1, 0.2, 0.4, 0.8, 1.5, 3, 5, 10],
+    };
+  const reperes = (sport) => PAR_FAMILLE[profil(sport)] || REPERES;
+  /** « 10 km », et « 1 500 m » pour une nage. */
+  const ecrit = (km, swim) =>
+    `${(swim ? Math.round(km * 1000) : km).toLocaleString("fr-FR")} ${swim ? "m" : "km"}`;
   /** Ce qu'une marque pèse face à une autre du même record : un nombre, ou les points de sa cotation dans son échelle. */
   const points = (r) =>
     r.kind === "climbing"
@@ -254,8 +265,7 @@
           (l) => (l.unit === "km" || (swim && l.unit === "m")) && num(l.val) > 0,
         );
       if (far.length) {
-        const longest = holder(far, size),
-          distance = far.filter((l) => l.unit === "km");
+        const longest = holder(far, size);
         out.push({
           id: `distance:${key}`,
           kind: "distance",
@@ -267,10 +277,10 @@
           context:
             "Distance totale de la séance, selon la saisie ou le fichier importé.",
         });
-        for (const km of [1, 5, 10, 21.1, 42.2]) {
-          const candidates = distance.filter(
+        for (const km of reperes(key)) {
+          const candidates = far.filter(
             (l) =>
-              Math.abs(Number(l.val) - km) <= km * 0.01 &&
+              Math.abs(size(l) / (swim ? 1000 : 1) - km) <= km * 0.01 &&
               root.TitanTraining?.duration(l) > 0,
           );
           if (!candidates.length) continue;
@@ -283,13 +293,30 @@
             id: `time:${key}:${km}`,
             kind: "time",
             sport: key,
-            label: `Durée sur ${km.toLocaleString("fr-FR")} km`,
+            label: `Durée sur ${ecrit(km, swim)}`,
             value: root.TitanTraining.duration(best),
             unit: "min",
             log: best,
-            context: `Séances dont la distance totale est à ±1 % de ${km.toLocaleString("fr-FR")} km. Ce n’est pas un temps de segment GPS.`,
+            context: `Séances dont la distance totale est à ±1 % de ${ecrit(km, swim)}. Ce n’est pas un temps de segment ${swim ? "ni de longueur" : "GPS"}.`,
           });
         }
+      }
+      // Le dénivelé noté, ou celui du fichier : la même lecture que le résultat d'une séance.
+      const climbed = (l) => num(l.details?.elevation) || num(l.details?.gpxStats?.ascent) || 0,
+        high = entries.filter((l) => climbed(l) > 0);
+      if (high.length) {
+        const highest = holder(high, climbed);
+        out.push({
+          id: `elevation:${key}`,
+          kind: "elevation",
+          sport: key,
+          label: "Plus grand dénivelé",
+          value: climbed(highest),
+          unit: "m",
+          log: highest,
+          context:
+            "Dénivelé positif total de la séance, selon la saisie ou le fichier importé.",
+        });
       }
       const timed = entries.filter((l) => root.TitanTraining?.duration(l) > 0);
       if (timed.length) {
@@ -351,14 +378,20 @@
   function goalProgress(goal, logs, now = new Date()) {
     const from = new Date(`${goal.start_date}T00:00:00`),
       to = new Date(`${goal.end_date}T23:59:59.999`);
+    // The instant first, two days wide around the goal (no two zones are further apart): a long journal is not read session by session.
+    const near = (logs || []).filter((l) => {
+      const t = l ? new Date(l.date).getTime() : NaN;
+      return t >= from.getTime() - 172800000 && t <= to.getTime() + 172800000;
+    });
     const sources = (
       goal.sport && goal.sport !== "all" ? parties : (l) => l
-    )(active(logs, now.getTime())).filter(
+    )(active(near, now.getTime())).filter(
       (l) =>
         clock(l) >= from &&
         clock(l) <= to &&
         (!goal.sport || goal.sport === "all" || l.sport === goal.sport),
     );
+    const km = root.TitanTraining.distanceKm;
     let value = 0,
       measured = 0;
     if (goal.metric === "sessions") {
@@ -375,8 +408,8 @@
       value = values.reduce((a, b) => a + b, 0);
       measured = values.length;
     } else if (goal.metric === "distance") {
-      const values = sources.filter((l) => l.unit === "km" && num(l.val) > 0);
-      value = values.reduce((a, b) => a + Number(b.val), 0);
+      const values = sources.map(km).filter((n) => n !== null);
+      value = Math.round(values.reduce((a, b) => a + b, 0) * 1e6) / 1e6;
       measured = values.length;
     }
     const target = num(goal.target) || 1;
@@ -384,7 +417,7 @@
       goal.metric === "minutes"
         ? sources.filter((l) => root.TitanTraining.duration(l) !== null)
         : goal.metric === "distance"
-          ? sources.filter((l) => l.unit === "km" && num(l.val) > 0)
+          ? sources.filter((l) => km(l) !== null)
           : sources;
     return {
       value,
@@ -411,6 +444,7 @@
   root.TitanInsights = {
     num,
     active,
+    swims,
     sets,
     exerciseKey,
     strength,

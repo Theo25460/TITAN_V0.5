@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { Progress } from "../src/core";
 import { keys, matchesQuery } from "../src/data/hooks";
+import { rememberCoach } from "../src/data/coachMemory";
 import { inboxItems } from "../src/data/inbox";
 import { setLocaleForTests } from "../src/i18n";
 
@@ -51,6 +52,12 @@ test("a beacon ready to be lit waits too; the answers of another account are nev
     expect(list({ adventure: { owner: "a", campaigns } })).toEqual(["beacon-w1"]);
     expect(list({ adventure: { owner: "b", campaigns }, coaching: { owner: "b", rows: [row()] } })).toEqual([]);
   } finally { spy.mockRestore(); }
+});
+
+test("F3: a message waits too: the athletes of a coach are counted, a coach is named", () => {
+  const items = inboxItems({ owner: "a", messages: { coaches: [{ id: "l1", name: "Hélène" }], athletes: ["l2", "l3"] } } as never, NOW);
+  expect(items).toMatchObject([{ id: "message-athletes", waits: true, kind: "message", athletes: 2 }, { id: "message-l1", waits: true, kind: "message", coach: "Hélène" }]);
+  expect(list({ messages: { coaches: [], athletes: [] } })).toEqual([]);
 });
 
 const held = (over: object = {}) => ({ week: "2026-12-21", days: 3, target: 3, held: true, claimed: false, reward: 50, ...over });
@@ -168,4 +175,24 @@ test("offline, the credits stay on the line and the button says why it cannot co
   expect(mockRpc.mock.calls.map(([, n]) => n)).not.toContain("titan_cadence_week_claim_v1");
   expect(screen.getByText("Reconnecte-toi pour répondre.")).toBeTruthy();
   expect(screen.getByTestId("inbox-week-2026-12-21")).toBeTruthy();
+});
+
+test("F3: a coach opens the bell: who wrote is read there, said on one line, and leads to the coach space; nobody followed, nothing asked", async () => {
+  const lus = () => mockRpc.mock.calls.filter((c) => c[1] === "titan_coach_unread_v1").length;
+  mockRpc.mockImplementation(async (_o, nom) => (nom === "titan_feature_flags_v1" ? { flags: { "screens.coachtools": true } } : nom === "titan_coach_unread_v1" ? { l1: 2, l9: 0, x: 1 } : null));
+  const sait = (liens: object[], space: boolean) => (qc: QueryClient) => rememberCoach(qc, "a", { links: liens as never, space });
+  await show(social(), social(), sait([], true));
+  const rangee = await screen.findByTestId("inbox-message-athletes");
+  expect(within(rangee).getByText(/^2\s*sportifs t’ont écrit$/)).toBeTruthy();
+  fireEvent.press(within(rangee).getByRole("button"));
+  expect(mockNavigate).toHaveBeenCalledWith("Coach");
+  expect(lus()).toBe(1);
+  screen.unmount();
+  await show(social(), social(), sait([{ id: "l1", coach_name: "Hélène" }], false));
+  fireEvent.press(within(await screen.findByTestId("inbox-message-l1")).getByRole("button"));
+  expect(mockNavigate).toHaveBeenLastCalledWith("MyCoach");
+  screen.unmount(); mockRpc.mockClear();
+  await show(social(), social(), sait([], false));
+  await act(async () => {});
+  expect(lus()).toBe(0);
 });

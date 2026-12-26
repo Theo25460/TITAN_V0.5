@@ -9,8 +9,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimensions, View } from "react-native";
 import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
+import { TitanSwitch } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Accords, EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, SportContracts, Sports, Structure } from "../../core";
 import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
@@ -22,10 +23,15 @@ import type { MessageKey } from "../../i18n/messages";
 import { useOwner } from "../../data/auth";
 import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDrafts } from "../../data/drafts";
 import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hooks";
+import { routeLink, routeSave } from "../../data/api";
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useModeles, useStructure } from "../../data/modeles";
+import { useTraces } from "../../data/traces";
 import { useQueue } from "../../data/queue";
 import type { SharedFile } from "../../lib/sharedFile";
+import { heldTrace, holdTrace, queueTrace } from "../../lib/fileTrace";
+import type { EncodedTrack } from "../../lib/gpsTrack";
+import { flushRoutes, queueRouteLink } from "../../lib/routeSync";
 import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
 import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
@@ -82,7 +88,7 @@ export function SessionFormScreen(props: Props) {
 type Original = { owner: string; sport: string; name: string; text: string };
 /** A file whose sport is not the one of the open form: its session waits here for the form of that sport, which takes it as it opens.
     `before` (N2): the same session with the sport that was just taken out of it, to put it back. */
-let handed: { owner: string; draft: SessionDraft; original: Original | null; before?: SessionDraft } | null = null;
+let handed: { owner: string; draft: SessionDraft; original: Original | null; trace?: EncodedTrack | null; before?: SessionDraft } | null = null;
 
 type Add = { id: string; label: string; /** On its button. */ short?: string; number?: boolean; filled: boolean; render: () => ReactNode };
 /** Buttons shown at once, before « Autre ». */
@@ -125,6 +131,9 @@ function SessionForm({ navigation, route }: Props) {
   const [errors, setErrors] = useState<{ field: string | null; message: string } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [gpxOriginal, setGpxOriginal] = useState<Original | null>(() => (handed?.owner === owner && handed.draft.sport === sport ? handed.original : null));
+  /** N3: the trace of the file read here, or the one kept beside the draft. */
+  const tracesOpen = useTraces();
+  const [fileTrace, setFileTrace] = useState<EncodedTrack | null>(() => (handed?.owner === owner && handed.draft.sport === sport ? handed.trace ?? null : null));
   const [exportingGpx, setExportingGpx] = useState(false);
   const gpxRead = useRef(0);
   const [gpxBusy, setGpxBusy] = useState(false);
@@ -205,6 +214,29 @@ function SessionForm({ navigation, route }: Props) {
       if (mounted.current && draftRef.current === next && !saved.current) toast({ kind: "warn", title: t("session.form.draftNotSaved") });
     });
   };
+  useEffect(() => {
+    if (!draft.keepTrace || fileTrace) return;
+    let here = true;
+    void heldTrace(owner).then((kept) => { if (!here) return; if (kept) setFileTrace(kept); else setDraft({ keepTrace: undefined }); });
+    return () => { here = false; };
+  }, [owner, draft.keepTrace]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function keepTrace(on: boolean) {
+    if (!fileTrace) return;
+    try { if (on) await holdTrace(owner, fileTrace); if (mounted.current) setDraft({ keepTrace: on || undefined }); }
+    catch { if (mounted.current) toast({ kind: "warn", title: t("session.file.traceNotKept") }); }
+  }
+  /** The trace of the file joins the routes to send. The session is saved whatever happens to it. */
+  async function queueFileTrace(from: SessionDraft): Promise<string | null> {
+    if (!tracesOpen || !from.keepTrace || !from.gpx) return null;
+    try {
+      const doc = fileTrace ?? await heldTrace(owner), startedAt = Date.parse(from.gpx.start ?? "");
+      if (!doc || !Number.isFinite(startedAt)) throw new Error("NO_TRACE");
+      return await queueTrace(owner, doc, { sport: from.sport, startedAt, distanceKm: from.gpx.fileKm ?? 0, minutes: from.gpx.movingMinutes || from.gpx.elapsedMinutes || 0, ascent: from.gpx.ascent });
+    } catch {
+      toast({ kind: "warn", title: t("session.file.traceNotKept") });
+      return null;
+    }
+  }
   const setDraft = (patch: Partial<SessionDraft> | ((d: SessionDraft) => SessionDraft)) => {
     if (saving.current || saved.current) return;
     dirty.current = true;
@@ -347,7 +379,7 @@ function SessionForm({ navigation, route }: Props) {
         if (size == null) return warn(t("session.form.sizeUnknownText"), t("session.form.sizeUnknownTitle"));
         if (size > ACTIVITY_MAX_BYTES) return warn(activityProblem({ error: "tropLourd", message: "" }), t("session.form.tooBigTitle"));
         setGpxBusy(true);
-        read = await readActivityFile(file.uri);
+        read = await readActivityFile(file.uri, { trace: tracesOpen });
       } finally {
         // DocumentPicker makes its own cache copy. Never delete the source supplied by a document provider.
         if (FileSystem.cacheDirectory && file.uri.startsWith(`${FileSystem.cacheDirectory}DocumentPicker/`)) {
@@ -370,13 +402,14 @@ function SessionForm({ navigation, route }: Props) {
       const fields = activityFields(target, part);
       if (target === sport) {
         setGpxOriginal(source);
+        setFileTrace(part.trace ?? null);
         setDraft((d) => applyGpxImport(d, part, new Date(), fields));
       } else {
         const waitingDraft = drafts.stored?.draft;
         if (waitingDraft && !waitingDraft.gpsRouteId && waitingDraft.sport !== target && !(await mayReplace(Sports.label(waitingDraft.sport)))) return;
         if (!current()) return;
         const lastOfTarget = Structure.duSport(logs, target)[0] ?? null;
-        handed = { owner, original: source, draft: applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields) };
+        handed = { owner, original: source, trace: part.trace, draft: applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields) };
         navigation.replace("SessionForm", { sport: target });
       }
       toast({ kind: "ok", title: t("session.file.imported"), message: [Sports.label(target), partText(part)].filter(Boolean).join(", ") });
@@ -438,6 +471,7 @@ function SessionForm({ navigation, route }: Props) {
 
   const duplicateAccepted = useRef<string | null>(null);
   const untickedKept = useRef(false);
+  const gapKept = useRef("");
   const looking = useRef(false);
   /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
   async function complete(log: TrainingLog, asked: CompletionPlan) {
@@ -457,6 +491,11 @@ function SessionForm({ navigation, route }: Props) {
     try {
       const row = await completeSession(owner, log, plan);
       saved.current = true;
+      const traceId = await queueFileTrace(draftRef.current);
+      if (traceId && row.client_event_id) {
+        await queueRouteLink(owner, traceId, row.client_event_id).catch(() => {});
+        void flushRoutes(owner, (r) => routeSave(owner, r), (id, event) => routeLink(owner, id, event)).catch(() => {});
+      }
       await clearSubmitted().catch(() => {});
       if (!here()) return;
       haptic("success");
@@ -483,6 +522,17 @@ function SessionForm({ navigation, route }: Props) {
         { text: t("common.cancel"), style: "cancel" },
         { text: t("entry.sets.uncheckedKeep"), onPress: () => { untickedKept.current = true; void save(); } },
         { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done || s.prevu).map((s) => (s.done ? s : { ...emptySet(), prevu: s.prevu })) })).filter((e) => e.sets.length) })); void save(); } },
+      ]);
+      return;
+    }
+    // F2: the parts of a race do not make its distance: which one is right? Asked once for the same two numbers.
+    const gap = b.unit === "km" && !combinee(submitted) ? SportContracts.partsGap(b.sport ?? sport, b.val, b.details.extras) : null;
+    if (gap && gapKept.current !== `${gap.parts}/${gap.total}`) {
+      const [parts, total] = [Format.distance(gap.parts), Format.distance(gap.total)];
+      Alert.alert(t("entry.gap.title"), t("entry.gap.text", { parts, total }), [
+        { text: t("entry.gap.review"), style: "cancel" },
+        { text: t("entry.gap.keep", { value: total }), onPress: () => { gapKept.current = `${gap.parts}/${gap.total}`; void save(); } },
+        { text: t("entry.gap.keep", { value: parts }), onPress: () => { setDraft({ distance: typed(gap.parts) }); void save(); } },
       ]);
       return;
     }
@@ -531,7 +581,8 @@ function SessionForm({ navigation, route }: Props) {
     saving.current = true;
     ++gpxRead.current;
     try {
-      const payload = await record.mutateAsync(submitted);
+      const traceId = await queueFileTrace(submitted);
+      const payload = await record.mutateAsync(traceId ? { ...submitted, gpsRouteId: traceId } : submitted);
       saved.current = true;
       await clearSubmitted().catch(() => {});
       if (!mounted.current || gpxScope.current.owner !== owner || gpxScope.current.sport !== sport) return;
@@ -713,7 +764,7 @@ function SessionForm({ navigation, route }: Props) {
               </>
             ) : (
               <>
-                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
+                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={Sports.unitOf(sport) === "saut" ? t("entry.form.jumps") : Sports.unitOf(sport) === "m" ? t("session.edit.distanceM") : t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}
@@ -728,9 +779,11 @@ function SessionForm({ navigation, route }: Props) {
                 {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
                 {fileNotes(draft.gpx).length ? <Txt as="secondary" testID="file-notes">{fileNotes(draft.gpx).join(" ")}</Txt> : null}
                 {original || (draft.gpx.format ?? "gpx") !== "gpx" ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}
+                {tracesOpen && fileTrace ? <ListRow title={t("session.file.keepTrace")} detail={t("session.file.keepTraceHint")} chevron={false} last
+                  control={<TitanSwitch label={t("session.file.keepTrace")} hint={t("session.file.keepTraceHint")} value={draft.keepTrace === true} onValueChange={(on) => { void keepTrace(on); }} testID="keep-trace" />} /> : null}
                 <ButtonRow buttons={[
                   ...(original ? [{ kind: "text" as const, label: t("session.form.exportGpx"), loading: exportingGpx, onPress: exportGpx }] : []),
-                  { kind: "text", label: t("session.form.manual"), onPress: () => { ++gpxRead.current; setGpxOriginal(null); setDraft(removeGpxImport); } },
+                  { kind: "text", label: t("session.form.manual"), onPress: () => { ++gpxRead.current; setGpxOriginal(null); setFileTrace(null); setDraft(removeGpxImport); } },
                 ]} />
               </>
             ) : null}

@@ -37,6 +37,10 @@
     return { ...base, etat: "encours", phrase: `${jours.value > 0 ? "reste" : "jours"}${note}`, valeurs: { n: retard.remaining, b } };
   }
 
+  /** Après un départ manqué, l'attente avant chaque nouvel essai : 30 secondes, 2 minutes, puis 10 minutes à chaque fois. */
+  const REPRISES = [30_000, 120_000, 600_000];
+  const attente = (echecs) => REPRISES[Math.min(Math.max(1, echecs), REPRISES.length) - 1];
+
   /* ---------- Les lieux ---------- */
   /** modele : TitanJourney.model(). Sur la carte d'un monde : ses derniers lieux trouvés, et le prochain s'il est ici. */
   function lieux(modele, monde) {
@@ -69,6 +73,6 @@
     });
   }
 
-  root.TitanCarte = { LARGEUR, HAUTEUR, BALISES, CHEMINS, PROCHAIN, LIEUX, allumees, balises, mission, lieux, quetes, ouvertes, accorder };
+  root.TitanCarte = { LARGEUR, HAUTEUR, BALISES, CHEMINS, PROCHAIN, LIEUX, allumees, balises, mission, attente, lieux, quetes, ouvertes, accorder };
   if (typeof module !== "undefined") module.exports = root.TitanCarte;
 })(typeof window === "undefined" ? globalThis : window);

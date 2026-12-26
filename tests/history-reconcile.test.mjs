@@ -61,7 +61,7 @@ test("the fixed set gives the expected controls after every mutation, with zero 
     assert.deepEqual(r.A.week, r.B.week, `${id}: same week records on both devices`);
   }
   // Restoring brings back the totals before the archive (S1 plus the synced session) and credits nothing twice.
-  assert.deepEqual(byId.S5.A.period, { sessions: 6, minutes: 340, km: 67.4 });
+  assert.deepEqual(byId.S5.A.period, { sessions: 6, minutes: 340, km: 68.9 });
   assert.equal(byId.S5.A.xp, byId.S3.A.xp, "a restore grants no reward");
   assert.deepEqual(byId.S6.A, byId.S3.A, "archiving again comes back exactly to S3");
   assert.equal(byId.S7.answer.status, "duplicate", "the source replay is not read again");

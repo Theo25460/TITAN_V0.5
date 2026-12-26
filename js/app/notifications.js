@@ -13,10 +13,15 @@
   const liste = (v) => (Array.isArray(v) ? v : []);
   const attend = (c) => c && c.my_status === "invited" && c.status !== "ended";
   const invites = (n) => liste(n?.cordees).filter((c) => c?.status === "active" && c.myStatus === "invited").length + (n?.duo?.status === "invited" ? 1 : 0);
-  const duCoach = (coach) => liste(coach?.liens).flatMap((l) => [
-    ...liste(l.taches).filter((x) => x?.status === "proposed").map((x) => ({ id: `seance-${x.id}`, titre: t("seance", { coach: l.coach_name, seance: x.title }) })),
-    ...(liste(l.messages).some((m) => m && !m.mine && !m.read) ? [{ id: `message-${l.id}`, titre: t("message", { coach: l.coach_name }) }] : []),
-  ]);
+  const seances = (coach) => liste(coach?.liens).flatMap((l) => liste(l.taches).filter((x) => x?.status === "proposed").map((x) => ({ id: `seance-${x.id}`, lien: l.id, titre: t("seance", { coach: l.coach_name, seance: x.title }) })));
+  const ecrits = (coach) => liste(coach?.liens).filter((l) => liste(l.messages).some((m) => m && !m.mine && !m.read)).map((l) => ({ id: `message-${l.id}`, lien: l.id, titre: t("message", { coach: l.coach_name }) }));
+  /** Côté sportif : par coach, ses séances puis son message. Côté coach (F3) : le nom de celui qui a écrit, ou combien ils sont. */
+  function duCoach(coach) {
+    const s = liste(coach?.sportifs), MESSAGES = "/coaching?vue=coach&onglet=messages";
+    const siens = [...seances(coach), ...ecrits(coach)], ordre = liste(coach?.liens).map((l) => l.id);
+    return [...siens.sort((a, b) => ordre.indexOf(a.lien) - ordre.indexOf(b.lien)).map(({ id, titre }) => ({ id, titre, href: "/coaching" })),
+      ...(s.length === 1 ? [{ id: `sportif-${s[0].id}`, titre: t("message", { coach: s[0].nom }), href: `${MESSAGES}&sportif=${encodeURIComponent(s[0].id)}` }] : s.length ? [{ id: "sportifs", titre: t("sportifs", { n: s.length }), href: MESSAGES }] : [])];
+  }
 
   /** Les lignes, dans l'ordre où l'on y répond : les personnes, les défis, le coach, puis les nouvelles. */
   function lignes({ vue = null, nouvelles = null, coach = null, now = Date.now() }) {
@@ -28,7 +33,7 @@
       ...liste(vue?.challenges).filter(attend).map((c) => ({ id: `defi-${c.id}`, icone: "target", titre: t("defi", { nom: c.title }), nom: c.title,
         detail: [Number.isFinite(Number(c.target)) && UNITES[c.metric] ? `${Number(c.target).toLocaleString("fr-FR")} ${UNITES[c.metric]}` : "", c.ends_at ? t("jusquau", { jour: jour(c.ends_at) }) : ""].filter(Boolean).join(", "),
         action: { libelle: t("relever"), geste: "defi", cible: c.id, principal: true } })),
-      ...duCoach(coach).map((l) => ({ ...l, icone: "shield", action: voir("/coaching") })),
+      ...duCoach(coach).map(({ href, ...l }) => ({ ...l, icone: "shield", action: voir(href) })),
       // Les demandes d'ami sont déjà en tête ; une suggestion n'est pas une nouvelle.
       ...(nouvelles ? root.TitanSocialDigest.lines(nouvelles, now) : []).filter((l) => l.id !== "requests" && l.kind !== "suggest")
         .map((l) => ({ id: l.id, icone: ICONES[l.kind] || "bell", titre: l.text, action: voir(ailleurs(l.href)) })),
@@ -38,7 +43,7 @@
   function compte({ vue, nouvelles, coach }, manques = []) {
     const lu = (nom) => !manques.includes(nom);
     return { ...(vue && lu("vue") && lu("nouvelles") ? { communaute: liste(vue.requests_in).length + liste(vue.challenges).filter(attend).length + invites(nouvelles) } : {}),
-      ...(coach && lu("coach") ? { coach: duCoach(coach).length } : {}) };
+      ...(coach && lu("coach") ? { coach: seances(coach).length, messages: ecrits(coach).length + liste(coach.sportifs).length } : {}) };
   }
   if (typeof module !== "undefined") module.exports = { lignes, compte };
   if (typeof document === "undefined") return;
@@ -79,6 +84,9 @@
     const s = await portail("snapshot");
     // Même règle que l'espace coach (coaching.js, coachAccess) : une offre, ou un suivi actif où j'accompagne.
     if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner && !l.paused));
+    // Les messages de ses sportifs : un nombre par suivi, en une lecture, jamais leur texte.
+    const accompagnes = liste(s?.links).filter((l) => l.coach_id === job.owner && !l.paused);
+    const attendus = accompagnes.length && root.titanFlags?.enabled?.("screens.coachtools", false) === true ? rpc(job, "titan_coach_unread_v1").then((r) => ({ lu: r || {} }), () => ({ rate: true })) : Promise.resolve({ lu: {} });
     const liens = liste(s?.links).filter((l) => l.athlete_id === job.owner && !l.paused).slice(0, 3);
     const suivis = await Promise.all(liens.map(async (l) => {
       const [taches, messages] = await Promise.allSettled([portail("assignments", { link_id: l.id, offset: 0 }), rpc(job, "titan_coach_messages_v1", { p_link: l.id, p_before: null })]);
@@ -87,7 +95,8 @@
     // Le Planning et le Profil savent qui est le coach sans relire : js/app/coach-memoire.js (L8).
     // Un compte parti pendant les lectures n'y laisse rien.
     if (s && actuel(job)) root.TitanCoachMemoire?.retenir(job.owner, { liens: liste(s.links).filter((l) => l.athlete_id === job.owner), seances: Object.fromEntries(suivis.filter((l) => l.taches).map((l) => [l.id, l.taches])) });
-    return { liens: suivis };
+    const { lu, rate } = await attendus;
+    return { liens: suivis, sportifs: rate ? [] : accompagnes.filter((l) => Number(lu[l.id]) > 0).map((l) => ({ id: l.id, nom: l.athlete_name || UI.texte("coach.personne") })), manque: rate === true };
   }
   /* Les lignes arrivent toujours par le bas : les personnes et les défis, le coach, puis les nouvelles. Rien ne bouge sous le doigt. */
   const LECTURES = {
@@ -110,7 +119,7 @@
       if (n !== sequence || !actuel(job)) return;
       vuePour = job.owner;
       if (lu) donnees = { ...donnees, [nom]: valeur };
-      if (!lu || (nom === "coach" && valeur.liens.some((l) => l.manque))) manques = [...manques, nom];
+      if (!lu || (nom === "coach" && (valeur.manque || valeur.liens.some((l) => l.manque)))) manques = [...manques, nom];
       if (nom === "nouvelles" && valeur) try { localStorage.setItem(cleVu(job.owner), new Date().toISOString()); } catch { /* mémoire fermée : sept jours la prochaine fois */ }
       dessiner();
     }

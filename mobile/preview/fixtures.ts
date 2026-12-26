@@ -1,6 +1,7 @@
 /* Preview only: twelve weeks of a plausible multisport athlete, deterministic (no Math.random). */
 import type { TrainingLog } from "../src/core/types";
 import { adventure as baseAdventure, archived, atelier as baseAtelier, goals as baseGoals, profile as baseProfile, social as baseSocial } from "../test-fixtures/data";
+import { previewState } from "./state";
 
 const at = (daysAgo: number, hour: number) => {
   const d = new Date();
@@ -56,13 +57,15 @@ const gymRoutines = [{ id: "haut", label: "Haut du corps", exercises: [
   { name: "Tractions", kind: "weighted", setRows: Array.from({ length: 4 }, () => ({ weight: "", reps: "" })) },
   { name: "Rowing barre", kind: "weighted", setRows: Array.from({ length: 3 }, () => ({ weight: "", reps: "" })) },
 ] }];
-export const profile = { ...baseProfile, username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
+export const profile = { ...baseProfile, is_elite: previewState.params.plus === "1", username: "Camille", level: LEVEL, xp: 1850, credits: CREDITS, game_state: { ...baseProfile.game_state, user: { ...baseProfile.game_state?.user, gymRoutines } } };
 export const adventure = {
   ...baseAdventure, level: LEVEL, xp: 1850, next_level_xp: 6275, credits: CREDITS,
   // The archipelago is at chapter 9: its first eight beacons are lit (the test fixture only lights the valley's).
   rewards: [...baseAdventure.rewards, ...Array.from({ length: 8 }, (_, i) => ({ world: "marees", chapter: i + 1, earned_at: at(40 - i * 4, 19) }))],
 };
-export const atelier = { ...baseAtelier, credits: CREDITS, level: LEVEL };
+/** `plus=1`: TITAN+ is on, renewed in twelve days (the offer, and the sheet that says how to stop it). */
+const PLUS = previewState.params.plus === "1";
+export const atelier = { ...baseAtelier, credits: CREDITS, level: LEVEL, ...(PLUS ? { plus: { active: true, status: "active", renews_at: new Date(Date.now() + 12 * 86_400_000).toISOString(), ends_at: null } } : {}) };
 /* The test fixtures are dated around a fixed week; here the goals follow today, so a goal listed « En cours » has not ended. */
 const dayKey = (daysAgo: number) => at(daysAgo, 12).slice(0, 10);
 export const goals = baseGoals.map((g) => ({ ...g, start_date: dayKey(10), end_date: dayKey(g.archived_at ? -20 : -18), archived_at: g.archived_at ? at(2, 18) : null }));

@@ -33,7 +33,9 @@ const tenir = (page) => page.evaluate(() => {
 const large = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test("Profil : un écran, 55 mots, 11 commandes au plus, tout ce que la mission demande et rien en double", async (t) => {
-  const { page } = await compte(t);
+  // Ce compte n'accompagne personne : depuis F3, un appareil neuf le demande et montre l'espace coach à qui en a un (coach-juste.e2e.mjs).
+  const { page } = await compte(t, "regulier", "/profile", { changer: (d) => { const s = d.rpc.titan_coach_portal.cases.snapshot; s.links = s.links.filter((l) => l.coach_id !== d.owner); s.plan = null; } });
+  await page.waitForFunction(() => window.TitanCoachMemoire.lire(window.state.user.id));
   const r = await releve(page);
   assert.ok(r.mots <= 55, `${r.mots} mots`);
   assert.ok(r.ecrans <= 1, `${r.ecrans} écran`);
@@ -326,7 +328,8 @@ test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play 
   assert.doesNotMatch(texte, /\d\s?€|\d,\d\d/, "aucun prix écrit en dur");
   assert.equal(texte.match(/Aucun avantage/g).length, 1); assert.match(texte, /Aucun avantage dans l’aventure ni dans les défis\.$/);
   // ABO-02 : les deux moitiés de l'année, côte à côte, au-dessus de la même crête.
-  assert.deepEqual(await page.locator(".pf-deux figcaption span").allInnerTexts(), ["26 semaines d’avant", "26 dernières semaines"]);
+  // Ce compte a six mois d'historique : depuis F3, les périodes sont celles qu'il remplit. Avec un an, 26 et 26 (essai suivant).
+  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
   await page.locator("[data-retour]").click();
   await page.getByRole("heading", { level: 1, name: "Profil" }).waitFor();
 });
@@ -351,6 +354,47 @@ test("TITAN+ : sans compte, l'offre se lit et le bouton crée le compte ; sans s
   assert.equal(await page.locator("[data-avantage]").count(), 4);
   assert.equal(await page.getByRole("link", { name: "Créer un compte" }).getAttribute("href"), "/login?mode=signup&next=%2Fprofile%23titan-plus");
   assert.equal(await page.locator(".pf-deux svg").count(), 1);
+  assert.equal(await page.locator(".pf-exemple").innerText(), "Exemple", "un dessin d'exemple le dit aussi à l'œil");
+});
+test("TITAN+ : un an d'historique, 26 semaines contre 26", async (t) => {
+  const recule = (v) => (v ? new Date(Date.parse(v) - 182 * 864e5).toISOString() : v);
+  const { page } = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.history = [...d.history, ...d.history.map((l) => ({ ...l, id: l.id.replace(/^.{4}/, "f3f3"), client_event_id: l.client_event_id && `an-${l.client_event_id}`, date: recule(l.date), performed_at: recule(l.performed_at), created_at: recule(l.created_at) }))]; } });
+  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["26 semaines d’avant", "26 dernières semaines"]);
+});
+test("TITAN+ : six mois d'historique, deux périodes pleines (F3)", async (t) => {
+  const { page } = await compte(t, "abonne", "/profile#titan-plus");
+  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
+  const montagnes = await page.locator(".pf-deux path.m").evaluateAll((l) => l.map((x) => x.getBoundingClientRect().x)), milieu = await page.locator(".pf-deux").evaluate((x) => { const r = x.getBoundingClientRect(); return r.x + r.width / 2; });
+  assert.ok(montagnes.filter((x) => x < milieu).length >= 6, "la moitié « d'avant » est remplie"); assert.equal(await page.locator(".pf-exemple").count(), 0);
+});
+for (const [width, height] of [[390, 844], [1440, 900]]) test(`TITAN+ à ${width} px : partir s'explique sur une feuille : la date, ce qui s'arrête, ce qui reste, le magasin (F3)`, async (t) => {
+  const { page } = await compte(t, "abonne", "/profile#titan-plus", { width, height });
+  await page.getByText(/^Prochain renouvellement le \d/).waitFor();
+  const date = /le (.*)\.$/.exec(plat(await page.getByText(/^Prochain renouvellement le \d/).innerText()))[1];
+  await page.getByRole("button", { name: "Résilier ou être remboursé" }).click();
+  const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Arrêter TITAN+" }).waitFor();
+  const dit = plat(await f.innerText());
+  assert.ok(dit.includes(`Il reste actif jusqu’au ${date}, même si tu l’arrêtes aujourd’hui.`), dit);
+  assert.match(dit, /Ce qui s’arrête.*Comparaisons.*3 sportifs.*Pièces empruntées.*publicité.*Ce qui reste.*Ton journal, tes records.*insignes.*Tes pièces acquises.*là où tu t’es abonné/);
+  assert.equal(await f.locator('[data-magasin="play"]').getAttribute("href"), "https://play.google.com/store/account/subscriptions");
+  assert.deepEqual(await f.locator("a").evaluateAll((l) => l.map((a) => [a.textContent.trim().replace(/\s/g, " "), new URL(a.href).host.replace(location.host, "titan")])), [["Mes abonnements Google Play", "play.google.com"], ["Demander un remboursement", "support.google.com"], ["Abonné sur iPhone", "apps.apple.com"], ["Conditions", "titan"]]);
+  assert.equal(await f.locator(".feuille-corps").evaluate((x) => x.scrollHeight <= x.clientHeight + 1), true, "un seul écran, sans défiler");
+  assert.equal(await large(page), true); assert.deepEqual(await axe(page), []);
+  await f.getByRole("button", { name: "Fermer" }).click(); await ferme(page);
+  assert.equal(await page.evaluate(() => "resilier" in document.activeElement.dataset), true, "le clavier revient au bouton");
+});
+test("TITAN+ : offert par un coach, il n'y a rien à résilier ; déjà arrêté, la date de fin ; sur iPhone, l'App Store seul (F3)", async (t) => {
+  const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Résilier ou être remboursé" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };
+  const a = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: false, viaCoach: true, coachName: "Hélène" }; } });
+  let f = await ouvrirFeuille(a.page), dit = plat(await f.innerText());
+  assert.match(dit, /Hélène te l’offre\. Tu ne paies rien/); assert.equal(await f.locator("[data-magasin], a[href^='http']").count(), 0); assert.equal(await f.getByRole("link", { name: "Voir mon coach" }).getAttribute("href"), "/coaching");
+  const fin = new Date(Date.now() + 20 * 864e5), b = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { Object.assign(d.rpc.titan_atelier.plus, { renews_at: null, ends_at: fin.toISOString() }); } });
+  await b.page.getByText(/^Accès jusqu’au \d/).waitFor();
+  f = await ouvrirFeuille(b.page); assert.match(plat(await f.innerText()), /Il s’arrête le \d.* Tu n’as rien à faire\./);
+  const c = await compte(t, "abonne", "/profile#titan-plus");
+  await c.page.evaluate((ua) => { Object.defineProperty(navigator, "userAgent", { get: () => ua }); }, IPHONE);
+  f = await ouvrirFeuille(c.page); dit = plat(await f.innerText());
+  assert.doesNotMatch(dit, /Google/); assert.equal(await f.locator('[data-magasin="apple"]').getAttribute("href"), "https://apps.apple.com/account/subscriptions");
 });
 
 test("À 320 px, le nom d'un insigne se lit en entier, dans le Profil comme sur la Carte publique", async (t) => {
@@ -365,10 +409,10 @@ test("À 320 px, le nom d'un insigne se lit en entier, dans le Profil comme sur 
 });
 
 /* ---------- Accessibilité ---------- */
-const axe = async (page) => {
+async function axe(page) {
   await page.addScriptTag({ path: new URL("../../node_modules/axe-core/axe.min.js", import.meta.url).pathname });
   return page.evaluate(() => window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)));
-};
+}
 for (const [nom, chemin, repere] of [["regulier", "/profile", "[data-annee]"], ["regulier", "/profile#public", "[data-carte-active]"], ["regulier", "/profile#titan-plus", "[data-plus]"], ["abonne", "/profile#titan-plus", '[data-plus="actif"]'], [null, "/profile", "[data-annee]"], [null, "/profile#titan-plus", "[data-plus]"], ["regulier", "/boutique", "[data-objets]"]])
   test(`Accessibilité, ${nom || "sans compte"} sur ${chemin} : axe sans faute`, async (t) => {
     const f = await ouvrir(nom, chemin);

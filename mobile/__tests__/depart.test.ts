@@ -78,6 +78,12 @@ test("a refused start: the session leaves anyway, once; the start is made again 
   expect(await mark()).toBe("done");
 });
 
+test("a refused start is one reading and one start: nothing is read again to learn the same thing", async () => {
+  mockServer.start = "refused";
+  expect(await atOpening(qc, "a", adventureQuery("a"))).toBe("failed");
+  expect(mockCalls).toEqual(["read", "start aube rhythm"]);
+});
+
 test("a start that never answers: the session leaves after six seconds, once, and is not sent again", async () => {
   mockServer.start = "silent";
   await queue.enqueue("a", payload("s1"));

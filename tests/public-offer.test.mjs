@@ -83,7 +83,7 @@ test("generated report offer explains aggregated CSV, provisional periods and fr
   assert.doesNotMatch(answer, /mise à jour/i, "no obsolete server-update caveat once the migrations are live");
   assert.ok(shows(html, answer));
   assert.match(html, /href="\/stats#bilans"/);
-  assert.match(generated("index.html"), /Bilans mensuels et annuels avec CSV agrégé/);
+  assert.match(generated("index.html"), /Bilans mensuels et annuels détaillés par sport, avec calendrier et CSV agrégé/);
   assert.equal(graph.find(x => x["@type"] === "Product").offers.availability, "https://schema.org/InStock");
   assert.ok(!("price" in graph.find(x => x["@type"] === "Product").offers), "the current local price is supplied by Google Play");
 });

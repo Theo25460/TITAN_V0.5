@@ -26,6 +26,14 @@
     }
     return null;
   }
+  /** Une nage se note en mètres, les autres sports de distance en kilomètres. La même règle que TitanInsights.records. */
+  const swims = (sport) => (root.SPORTS_CONFIG?.[sport]?.balanceProfile || root.TitanSports?.profileOf?.(sport)) === "swimming";
+  /** Les kilomètres d'une séance, une nage comprise ; null quand elle n'a pas de distance. Une charge portée sur 200 m n'en est pas une. */
+  function distanceKm(log) {
+    const v = number(log?.val);
+    if (v === null || v <= 0) return null;
+    return log.unit === "km" ? v : log.unit === "m" && swims(log.sport) ? v / 1000 : null;
+  }
   function load(log) {
     const r = number(log?.details?.bio?.rpe),
       m = duration(log);
@@ -43,9 +51,10 @@
   const ACTIVE_MINUTES = 10;
   /** The names the server accepts too: never a hand-written offset (« UTC+5 »), which PostgreSQL would read as a zone. */
   const ZONE_NAME = /^(?:UTC|GMT|[A-Za-z_]+(?:\/[A-Za-z_-]+){1,2}|Etc\/GMT(?:\+(?:\d|1[0-2])|-(?:\d|1[0-4])))$/;
-  const QUARTER = 900000;
+  const QUARTER = 900000, WEEK = 7 * 86400000;
   const clocks = new Map(); // zone → its clock, null when the device does not know it
   const offsets = new Map(); // zone + quarter of an hour → minutes ahead of UTC (a five-year journal asks for the same instants on every screen)
+  const weeks = new Map(); // zone + week → the same, when it is the same at both ends of the week; null in a week where the clocks change
   function clockOf(zone) {
     if (!clocks.has(zone)) {
       let clock = null;
@@ -61,17 +70,31 @@
     return typeof zone === "string" && clockOf(zone) ? zone : null;
   };
   const zoneOf = (log) => recordedZone(log) || HOME_ZONE;
-  /** Minutes ahead of UTC in the session's zone at that instant; the device's own offset when it knows no zone at all. */
+  /** Minutes ahead of UTC in the session's zone at that instant; the device's own offset when it knows no zone at all. Asking the device is
+      slow: a week whose two ends agree has one offset (no zone changes its clocks twice in seven days), so a journal of 5 000 sessions
+      asks for its weeks, not for each of its sessions. */
   function offsetOf(log, t) {
-    const zone = zoneOf(log), quarter = Math.floor(t / QUARTER), key = `${zone}|${quarter}`;
+    const zone = zoneOf(log), week = Math.floor(t / WEEK), key = `${zone}|${week}`;
+    let offset = weeks.get(key);
+    if (offset === undefined) {
+      const first = quarterOffset(zone, week * WEEK);
+      offset = first !== null && first === quarterOffset(zone, (week + 1) * WEEK) ? first : null;
+      if (weeks.size > 20000) weeks.clear();
+      weeks.set(key, offset);
+    }
+    return offset ?? quarterOffset(zone, t) ?? -new Date(t).getTimezoneOffset();
+  }
+  /** The same, read from the device for one quarter of an hour; null when it cannot say. */
+  function quarterOffset(zone, t) {
+    const quarter = Math.floor(t / QUARTER), key = `${zone}|${quarter}`;
     let offset = offsets.get(key);
     if (offset === undefined) {
       const clock = clockOf(zone);
-      if (!clock) return -new Date(t).getTimezoneOffset();
+      if (!clock) return null;
       const part = {};
       for (const p of clock.formatToParts(new Date(quarter * QUARTER))) part[p.type] = Number(p.value);
       offset = (Date.UTC(part.year, part.month - 1, part.day, part.hour % 24, part.minute) - quarter * QUARTER) / 60000;
-      if (!Number.isFinite(offset)) return -new Date(t).getTimezoneOffset();
+      if (!Number.isFinite(offset)) return null;
       if (offsets.size > 20000) offsets.clear();
       offsets.set(key, offset);
     }
@@ -129,8 +152,9 @@
         minutes += m;
         measured++;
       }
-      if (l.unit === "km" && number(l.val) !== null) {
-        distance += number(l.val);
+      const km = distanceKm(l);
+      if (km !== null) {
+        distance += km;
         distanceMeasured++;
       }
       const b = buckets.get(dayOf(l));
@@ -267,6 +291,7 @@
     number,
     declared,
     duration,
+    distanceKm,
     load,
     dateKey,
     ACTIVE_MINUTES,
@@ -338,7 +363,7 @@
       try { localStorage.removeItem(key); } catch { /* keep the remaining owner erasure paths running */ }
     } } catch { /* unavailable storage must not stop IndexedDB erasure */ }
     // B2 C2-13: the optional heading of /onboarding (« Plus tard », still offered) is remembered per account on this device: erased too.
-    for (const key of [`titan_training_draft_${ownerId}`, `titan_seance_draft_v3:${ownerId}`, `titan_seance_timer_v3:${ownerId}`, `titan_onboarding_draft_v1:${ownerId}`,
+    for (const key of [`titan_training_draft_${ownerId}`, `titan_seance_draft_v3:${ownerId}`, `titan_seance_draft_v3:${ownerId}:trace`, `titan_seance_timer_v3:${ownerId}`, `titan_onboarding_draft_v1:${ownerId}`,
       `titan_onboarding_cap_later_v1:${ownerId}`, `titan_onboarding_cap_offer_v1:${ownerId}`]) {
       try {
         localStorage.removeItem(key);

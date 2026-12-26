@@ -11,7 +11,7 @@ export const ACTIVITY_TYPES = ["application/gpx+xml", "application/vnd.garmin.tc
 
 export type ActivityRead = { ok: boolean; error: string; message: string; format: "" | "gpx" | "tcx" | "fit"; damaged: boolean; parties: FilePart[]; ensemble: FilePart | null };
 type Reader = {
-  lire(source: Uint8Array | string, options?: { maxChars?: number }): ActivityRead;
+  lire(source: Uint8Array | string, options?: { maxChars?: number; trace?: boolean }): ActivityRead;
   champs(sport: string, part: FilePart): Record<string, string>;
   estFit(bytes: Uint8Array): boolean;
 };
@@ -52,9 +52,9 @@ function bytesOf(base64: string): Uint8Array {
 }
 
 /** `text`: the file as it is, when it is a text (GPX, TCX), for « Exporter le GPX original ». */
-export async function readActivityFile(uri: string): Promise<ActivityRead & { text: string | null }> {
+export async function readActivityFile(uri: string, { trace = false } = {}): Promise<ActivityRead & { text: string | null }> {
   const { lire, estFit } = reader();
-  const options = { maxChars: ACTIVITY_MAX_BYTES };
+  const options = { maxChars: ACTIVITY_MAX_BYTES, trace };
   const base64 = { encoding: "base64" as const };
   const head = bytesOf(await FileSystem.readAsStringAsync(uri, { ...base64, position: 0, length: 24 }));
   if (estFit(head)) return { ...lire(bytesOf(await FileSystem.readAsStringAsync(uri, base64)), options), text: null };

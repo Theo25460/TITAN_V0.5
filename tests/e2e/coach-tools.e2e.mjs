@@ -23,7 +23,7 @@ async function fixture({mode='coach',flag=true,width=360}={}){
    if(fn==='titan_coach_checkins_v1')return{data:{role:mode,rows:db.checkins}};
    if(fn==='titan_coach_templates_v1')return{data:db.templates};
    if(fn==='titan_coach_message_send_v1'){db.messages.push({id:'m'+db.messages.length+1,body:args.p_body,at:new Date().toISOString(),mine:true,read:false});return{data:'x'};}
-   if(fn==='titan_coach_template_save_v1'){db.templates.unshift({id:'t2',title:args.p_title,sport:args.p_sport,instructions:args.p_instructions});return{data:'t2'};}
+   if(fn==='titan_coach_template_save_v1'){if(args.p_id){Object.assign(db.templates.find(t=>t.id===args.p_id),{title:args.p_title,sport:args.p_sport,instructions:args.p_instructions});return{data:args.p_id};}db.templates.unshift({id:'t2',title:args.p_title,sport:args.p_sport,instructions:args.p_instructions});return{data:'t2'};}
    if(fn==='titan_coach_template_delete_v1'){db.templates=db.templates.filter(t=>t.id!==args.p_id);return{data:true};}
    // E4.1 (E4-12): the server accepts four reasons only (titan_coach_message_report_v1, 20261121100000); anything else is BAD_REASON.
    if(fn==='titan_coach_message_report_v1')return['spam','harassment','inappropriate','other'].includes(args.p_reason)?{data:true}:{data:null,error:{message:'BAD_REASON',code:'22023'}};
@@ -102,6 +102,26 @@ test('coach: a saved template stays in the list even when reading the list again
   await liste.locator('[data-ct-use="t2"]').waitFor();
   assert.deepEqual(await liste.locator('[data-modele]').evaluateAll(l=>l.map(x=>x.dataset.modele)),['t2','t1']);
   assert.deepEqual(f.errors,[]);
+ }finally{await f.context.close();}
+});
+test('coach: a template is corrected in place, and a failed reread keeps one corrected copy (F3)',async()=>{
+ const f=await fixture(),{page}=f;try{
+  await page.locator('[data-propose]').click();
+  await page.locator('dialog[open] [data-partir-modele]').click();
+  const liste=page.locator('dialog[open]').filter({has:page.locator('[data-ct-templates]')}),fiche=page.locator('dialog[open]').filter({has:page.locator('[data-ct-tpl]')});
+  await liste.getByRole('button',{name:'Modifier Fractionné court'}).click();
+  await fiche.getByRole('heading',{name:'Modifier ce modèle'}).waitFor();
+  assert.deepEqual([await fiche.getByLabel('Nom de la séance').inputValue(),await fiche.locator('textarea[name="instructions"]').inputValue()],['Fractionné court','8 x 1 min']);
+  await fiche.locator('textarea[name="instructions"]').fill('10 x 1 min');await fiche.getByRole('button',{name:'Enregistrer'}).click();
+  await fiche.waitFor({state:'detached'});
+  assert.deepEqual((await appels(page)).filter(c=>c.fn==='titan_coach_template_save_v1').map(c=>[c.args.p_id,c.args.p_title,c.args.p_instructions]),[['t1','Fractionné court','10 x 1 min']]);
+  await page.evaluate(()=>{const vrai=window.titanClient.rpc;window.titanClient.rpc=(fn,args)=>fn==='titan_coach_templates_v1'?Promise.resolve({data:null,error:{message:'UNAVAILABLE'}}):vrai(fn,args);});
+  await liste.getByRole('button',{name:'Modifier Fractionné court'}).click();
+  assert.equal(await fiche.locator('textarea[name="instructions"]').inputValue(),'10 x 1 min');
+  await fiche.getByLabel('Nom de la séance').fill('Fractionné long');await fiche.getByRole('button',{name:'Enregistrer'}).click();
+  await liste.getByText('Fractionné long').waitFor();
+  assert.deepEqual(await liste.locator('[data-modele]').evaluateAll(l=>l.map(x=>x.dataset.modele)),['t1']);
+  await audit(page,'dialog[open]');assert.deepEqual(f.errors,[]);
  }finally{await f.context.close();}
 });
 test('athlete: saves a private check-in, toggles sharing, sees no templates',async()=>{

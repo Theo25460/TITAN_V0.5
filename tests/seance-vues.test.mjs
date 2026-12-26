@@ -33,7 +33,8 @@ test("SEA-05 : la saisie de la course au repos tient en 35 mots et 14 commandes"
 test("SEA-05 : Dénivelé, Fréquence cardiaque et Note s'ajoutent d'un toucher ; le reste est derrière « Autre »", () => {
   const ajouts = (html) => [...html.matchAll(/data-ajouter="([^"]*)"/g)].map((x) => x[1]);
   assert.deepEqual(ajouts(V.formulaire(modele("trail"))), ["elevation", "avg_hr", "note", ""]);
-  assert.deepEqual(ajouts(V.formulaire(modele("running"))), ["avg_hr", "cadence", "note", ""], "la course sur route n'a pas de dénivelé dans le catalogue");
+  assert.deepEqual(ajouts(V.formulaire(modele("running"))), ["elevation", "avg_hr", "note", ""], "F2 : le dénivelé se note aussi en course à pied");
+  assert.deepEqual(ajouts(V.formulaire(modele("treadmill"))).includes("elevation"), false, "un tapis ne monte nulle part");
   assert.match(V.formulaire(modele("running", { elevation: "84" })), /data-k="elevation"/, "un fichier GPX en a mesuré un : il se voit et se corrige");
   const ouvert = V.formulaire(modele("running", { ouverts: ["avg_hr", "note"] }));
   assert.match(ouvert, /data-k="extras\.avg_hr"/);

@@ -1,0 +1,8 @@
+# Les outils Python de la carte. Le verrou, avec ses empreintes, est requirements.txt (docs/CARTE.md).
+contourpy==1.4.0
+mapbox-vector-tile==2.3.0
+numpy==2.5.5
+pillow==13.0.0
+pmtiles==3.8.2
+rasterio==1.5.2
+shapely==2.2.0

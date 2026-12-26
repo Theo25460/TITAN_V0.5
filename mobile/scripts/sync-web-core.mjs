@@ -30,6 +30,7 @@ export const MODULES = [
   "js/core/sport-navigation.js",
   "js/core/gpx.js",
   "js/core/fit.js",
+  "js/core/trace.js",
   "js/core/activity-file.js",
   "js/core/adventure-rpg.js",
   "js/core/adventure-branches.js",
@@ -88,6 +89,8 @@ export const MODULES = [
   "js/core/atlas-moteur.js",
   "js/core/atlas-aube.js",
   "js/core/atlas-partie.js",
+  "js/app/coach-tableau.js",
+  "js/app/coach-apres.js",
 ];
 
 const manifest = { source: "Theo25460/TITAN_V0.5", sha, files: {} };

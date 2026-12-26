@@ -1,7 +1,7 @@
 /* Session form → server payload. Port of js/app/seance.js build() and titanSanitizeSessionDetails() from the website,
    so a session recorded on Android has exactly the same shape as one recorded on titan-app.fr: same units, same
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
-import { Insights, SessionMatch, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
+import { Insights, SessionMatch, SportContracts, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
 import type { Bloc, ExerciceSaisi, Mesures, PartieSaisie, Serie } from "./structureTypes";
 import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
 import { catalogSlug, entryMetricFields, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
@@ -30,7 +30,7 @@ type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" 
   format?: "gpx" | "tcx" | "fit"; meters?: number; ignoredPoints?: number; filledAltitudes?: number; skippedSets?: number; damaged?: boolean; kept?: boolean; filled?: Record<string, string>;
 };
 /** One session read in a watch file (src/lib/activityFile.ts). `sport` is empty when the file does not say it. */
-export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean };
+export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean; /** N3: only when it was asked for, null for a session without positions. */ trace?: import("../lib/gpsTrack").EncodedTrack | null };
 
 export type SessionDraft = {
   sport: string;
@@ -53,6 +53,8 @@ export type SessionDraft = {
   gpx?: DraftGpx | null;
   gpxDurationEdited?: boolean;
   gpsRouteId?: string;
+  /** N3: the athlete keeps the trace of the file; it waits beside the draft (lib/fileTrace.ts). */
+  keepTrace?: boolean;
   /** V1.7.7: what TITAN's own GPS recording measured (the engine's digest, the structured session and the goal when there were
       any). Travels to `details.gps` with the session; holds totals only, never a position. */
   gps?: Record<string, unknown> | null;
@@ -121,7 +123,7 @@ export function freshDraft(sport: string, now = new Date()): SessionDraft {
     durM: "",
     durS: "",
     elevation: "",
-    pool: "25",
+    pool: SportContracts.defaultPool(sport),
     exercises: form === "strength" || form === "bodyweight" ? [emptyExercise(form === "bodyweight" ? "bodyweight" : "weighted")] : [],
     climbing: { discipline: "Bloc", location: "Salle", system: "Fontainebleau bloc", belay: "", attempts: "", successes: "", best: "" },
     rpe: null,
@@ -187,7 +189,7 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
     if (value) filled[id] = value;
     return value;
   };
-  const next: SessionDraft = { ...draft, gpsRouteId: undefined, gps: undefined };
+  const next: SessionDraft = { ...draft, gpsRouteId: undefined, gps: undefined, keepTrace: undefined };
   if (hasDerivedDuration(draft) || draftDuration(draft) === null) {
     if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) Object.assign(next, durationFields(movingMinutes), { gpxDurationEdited: false });
   } else if ((movingMinutes ?? 0) > 0 && Math.abs(draftDuration(draft)! - movingMinutes!) >= 1) kept = true;
@@ -196,7 +198,7 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
     next.elevation = String(pick("elevation", draft.elevation, ascent !== null ? String(ascent) : ""));
   } else if (form === "swim") {
     next.meters = String(pick("meters", draft.meters, String(result.meters || Math.round((fileKm ?? 0) * 1000) || "")));
-    if (result.pool && (draft.pool === "25" || draft.pool === before.pool)) next.pool = filled.pool = result.pool;
+    if (result.pool && (draft.pool === SportContracts.defaultPool(draft.sport) || draft.pool === before.pool)) next.pool = filled.pool = result.pool;
   } else if ((form === "strength" || form === "bodyweight") && result.exercises?.length) {
     const typed = draft.exercises.some((e) => e.sets.some((s) => [s.weight, s.reps, s.seconds].some(written)));
     if (typed && !before.exercises) kept = true;
@@ -223,7 +225,7 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
 }
 
 export function removeGpxImport(draft: SessionDraft): SessionDraft {
-  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), gpx: null, gpsRouteId: undefined, gps: undefined };
+  return { ...draft, ...(hasDerivedDuration(draft) ? durationFields(null) : {}), gpx: null, gpsRouteId: undefined, gps: undefined, keepTrace: undefined };
 }
 
 export function performedAt(d: SessionDraft, now = new Date()): Date | null {

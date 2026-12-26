@@ -37,7 +37,7 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 
 | Table | Contenu | Durée |
 |---|---|---|
-| `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur | 90 jours |
+| `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur, d'achats en attente | 90 jours |
 | `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
 
 ## Conservé volontairement, sans purge

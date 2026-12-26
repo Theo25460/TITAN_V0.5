@@ -218,13 +218,43 @@
       ]
     },
     {
-      "name": "v2-17",
+      "name": "v2-16",
       "applied": null,
-      "title": "L'Atlas des passeurs, première région (mission N5)",
-      "requires": "v2-15 (et les jours actifs de R4, v2-11). Les applications marchent avec et sans ce paquet : la nouvelle aventure reste fermée tant que le drapeau « screens.atlas » n'est pas créé puis ouvert",
-      "out": "supabase/release-v2-17",
+      "title": "Trace version 2 : cardio, puissance, cadence, tours et pauses (mission N3)",
+      "requires": "v2-15. Les applications marchent avec et sans ce paquet : sans lui, le serveur garde le tracé en version 1, sans ses mesures. Le drapeau `screens.traces` n'est ni créé ni ouvert",
+      "out": "supabase/release-v2-16",
       "versions": [
-        "20270105010100"
+        "20270103010100"
+      ]
+    },
+    {
+      "name": "v2-18",
+      "applied": null,
+      "title": "Le résumé horaire surveille les achats (mission F1)",
+      "requires": "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-18",
+      "versions": [
+        "20270105120100"
+      ]
+    },
+    {
+      "name": "v2-19",
+      "applied": null,
+      "title": "Dernière séance de chaque suivi, pour le tableau du coach (mission F3)",
+      "requires": "v2-18. Les applications marchent avec et sans ce paquet : sans lui, l'ancien ordre du tableau reste. Aucun drapeau",
+      "out": "supabase/release-v2-19",
+      "versions": [
+        "20270105130100"
+      ]
+    },
+    {
+      "name": "v2-20",
+      "applied": null,
+      "title": "La distance des nages dans les défis (mission F2)",
+      "requires": "v2-11, dont il reprend deux fonctions. Les applications marchent avec et sans ce paquet : sans lui, un défi de distance en natation reste à 0. Un défi en cours compte, à sa lecture suivante, les mètres déjà nagés",
+      "out": "supabase/release-v2-20",
+      "versions": [
+        "20270105140100"
       ]
     }
   ],
@@ -1311,8 +1341,8 @@
       "edit": null
     },
     {
-      "lot": "N5",
-      "bundle": "v2-17",
+      "lot": "N3",
+      "bundle": "v2-16",
       "old": {
         "file": null,
         "version": null,
@@ -1322,15 +1352,84 @@
         "sha256": null
       },
       "new": {
-        "file": "20270105010100_atlas.sql",
-        "version": "20270105010100",
-        "package": "supabase/release-v2-17",
+        "file": "20270103010100_trace_v2.sql",
+        "version": "20270103010100",
+        "package": "supabase/release-v2-16",
         "present": true,
-        "sha256": "2e3ab6bcf0742d809da5185cfccbbf19d9fc1bc41f56244f78613ca5698c7e73"
+        "sha256": "f5483f2913196ff6e5eb82aec5c5ff4b581537da2a5e3ae2761c4156fe78f46f"
       },
       "identical": null,
       "written_by_a2": true,
-      "note": "Written by N5: six private tables, the rules of region 1 as data, two functions behind the closed flag « screens.atlas », and the Atlas in the account export. No existing table, row, XP or credit is changed.",
+      "note": "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F1",
+      "bundle": "v2-18",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105120100_health_purchases.sql",
+        "version": "20270105120100",
+        "package": "supabase/release-v2-18",
+        "present": true,
+        "sha256": "92ea211bb127b30c33d8390e6da8c2ae35fe1ab36c05cfbe1bd063082cefb309"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read.",
+      "edit": null
+    },
+    {
+      "lot": "F3",
+      "bundle": "v2-19",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105130100_coach_last_sessions.sql",
+        "version": "20270105130100",
+        "package": "supabase/release-v2-19",
+        "present": true,
+        "sha256": "e0b53101d63a71370ca9b74d1ec0eea59376ba8e10ae2f98215b686fb3018c68"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F3: one read gives a coach the date of the last shared session of every active follow, under the contract of the portal's « sessions » action. Read only: no table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F2",
+      "bundle": "v2-20",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105140100_swim_distance.sql",
+        "version": "20270105140100",
+        "package": "supabase/release-v2-20",
+        "present": true,
+        "sha256": "92153413d204e8d2bd776dc613b7e948006056b295fd925516da3ab229710e8a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F2: the metres of a swim count as kilometres in the distance challenges, the days of an event and the report of an outing. The ceiling of 300 km a session and every other sport are unchanged. No table, no column, no existing row read or changed by the file itself.",
       "edit": null
     }
   ]

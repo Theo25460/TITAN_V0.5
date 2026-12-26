@@ -51,12 +51,14 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   const [refusal, setRefusal] = useState<{ key: string; text: string } | null>(null);
   const [lit, setLit] = useState<Beacon | null>(null);
   const [departure, setDeparture] = useState<{ owner: string; state: Departure | "asking" } | null>(null);
+  /** The starts that failed in a row, and the turn of the next try. */
+  const [misses, setMisses] = useState(0), [turn, setTurn] = useState(0);
   const [frame, setFrame] = useState<Frame>({ width: 0, height: 0, top: 0, bottom: 0 });
   const tried = useRef(new Set<string>()), front = useRef(owner);
   front.current = owner;
   // Another account: nothing of the first one stays, neither its world, nor an open sheet, nor an answer still on its way.
   const [shown, setShown] = useState(owner);
-  if (shown !== owner) { setShown(owner); setChosen(null); setSheet(null); setRefusal(null); setLit(null); setDeparture(null); }
+  if (shown !== owner) { setShown(owner); setChosen(null); setSheet(null); setRefusal(null); setLit(null); setDeparture(null); setMisses(0); }
 
   const s = q.data ?? null, worlds = localWorlds();
   const world = worlds.find((w) => w.id === chosen) ?? worlds.find((w) => w.id === s?.selected_world) ?? worlds[0]!;
@@ -68,14 +70,22 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
   const next = others.find((w) => (partOf(w.id)?.chapter ?? 0) > 0) ?? others[0] ?? null;
 
   /* The adventure starts at the first opening of the tab; an account already on its way asks for nothing more. */
-  const starts = focused && online && q.isSuccess && !!s && !started && (departure?.owner !== owner || departure.state === "failed" || departure.state === "unavailable");
+  const missed = departure?.owner === owner && (departure.state === "failed" || departure.state === "unavailable");
+  const starts = focused && online && q.isSuccess && !!s && !started && (departure?.owner !== owner || missed);
   useEffect(() => {
     if (!starts) return;
     setDeparture({ owner, state: "asking" });
-    void atOpening(qc, owner, adventureQuery(owner)).then((state) => { if (front.current === owner) setDeparture({ owner, state }); });
-    // One try per opening or return of the network: a refusal does not loop.
+    void atOpening(qc, owner, adventureQuery(owner)).then((state) => { if (front.current !== owner) return; setDeparture({ owner, state }); setMisses((n) => (state === "failed" || state === "unavailable" ? n + 1 : 0)); });
+    // One try per opening, return of the network, gesture or turn below: a refusal does not loop.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focused, online, owner, q.isSuccess, !!s, started]);
+  }, [focused, online, owner, q.isSuccess, !!s, started, turn]);
+  // The next try by itself: after 30 seconds, 2 minutes, then every 10 minutes, as on the website (js/app/aventure.js).
+  const again = missed && focused && online && !started;
+  useEffect(() => {
+    if (!again) return;
+    const next = setTimeout(() => setTurn((n) => n + 1), Carte.attente(misses));
+    return () => clearTimeout(next);
+  }, [again, misses]);
 
   /* ---------- Asking the server ---------- */
   async function ask(what: "claim" | "start", params: { world: string; chapter?: number; route?: string }) {
@@ -141,7 +151,7 @@ export function AdventureMap({ opened, places = false, before, after }: { opened
               {s ? (
                 <>
                   {q.isError && online ? <Txt as="legend" testID="map-old">{t("adventure.map.old")}</Txt> : null}
-                  <Mission world={world} part={part} access={access} started={started} waiting={departure?.state === "failed" || departure?.state === "unavailable" || !online}
+                  <Mission world={world} part={part} access={access} started={started} waiting={misses > 0 || !online} restart={misses > 0 && online ? { busy: !missed, go: () => setTurn((n) => n + 1) } : null}
                     asked={{ busy: action.isPending, refusal: refusal?.key === key ? refusal.text : null }} next={next} quests={Carte.ouvertes(lines)}
                     onSession={session} onQuests={() => setSheet({ name: "quests" })} onStart={(route) => void ask("start", { world: world.id, route })} onLight={() => void light()} onWorld={choose} onRetry={() => void q.refetch()} />
                 </>

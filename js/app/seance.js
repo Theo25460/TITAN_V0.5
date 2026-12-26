@@ -60,8 +60,19 @@
   async function lireIci(contenu) {
     const entree = typeof contenu === "string" ? contenu : new Uint8Array(contenu);
     if (typeof entree !== "string" && window.TitanActivityFile.estFit(entree) && !window.TitanFit) await charger("/js/core/fit.js?v=1");
-    return window.TitanActivityFile.lire(entree, { maxChars: FICHIER_MAX });
+    const trace = tracesOuvertes();
+    if (trace && !window.TitanTrace) await charger("/js/core/trace.js?v=1");
+    return window.TitanActivityFile.lire(entree, { maxChars: FICHIER_MAX, trace });
   }
+  /* N3 : garder le tracé du fichier. La personne le demande, sinon il n'est écrit nulle part. Il rejoint « Mes parcours », privé, relié à la séance.
+     Sans porte ouverte pour le revoir et l'effacer, la question n'est pas posée. */
+  const tracesOuvertes = () => drapeau("screens.traces") && (drapeau("screens.routes") || drapeau("screens.gps")) && !window.TitanData.isGuest();
+  let parcours = null;
+  const bibliotheque = () => (parcours ||= (async () => {
+    if (!window.TitanTrace) await charger("/js/core/trace.js?v=1");
+    if (!window.TitanGpsNav) await charger("/js/core/gps-nav.js?v=1");
+    if (!window.TitanRoutes?.garderTrace) await charger("/js/app/parcours.js?v=302.0");
+  })().catch((e) => { parcours = null; throw e; }));
   function lireFichier(contenu) {
     if (!window.Worker) return lireIci(contenu);
     let worker;
@@ -77,7 +88,7 @@
       cancelGpxWorker = cancel;
       worker.onmessage = ({ data }) => finish(resolve, data);
       worker.onerror = () => finish(reject, new Error("lecture"));
-      worker.postMessage(contenu, typeof contenu === "string" ? [] : [contenu]);
+      worker.postMessage(tracesOuvertes() ? { contenu, trace: true } : contenu, typeof contenu === "string" ? [] : [contenu]);
     });
   }
 
@@ -85,6 +96,7 @@
   const draftKey = () => window.TitanData.sessionDraftKey(owner());
   const timerKey = () => `titan_seance_timer_v3:${owner()}`;
 
+  const bassinDe = (sport) => window.TitanSportContracts?.defaultPool?.(sport) || "25";
   function fresh(sport = null) {
     const now = new Date();
     return {
@@ -100,7 +112,7 @@
       durM: "",
       durS: "",
       elevation: "",
-      pool: "25",
+      pool: bassinDe(sport),
       exercises: [],
       climbing: { discipline: "Bloc", location: "Salle", system: "Fontainebleau bloc", belay: "", attempts: "", successes: "", best: "" },
       extras: {},
@@ -121,28 +133,37 @@
   /* ---------- Le brouillon ----------
      Gardé à chaque frappe. Un formulaire vide n'efface jamais la séance commencée d'un autre sport. */
   const vide = () => !S || !P().draftHasContent(S);
+  /** Le tracé que la personne veut garder attend à côté du brouillon : trop lourd pour être réécrit à chaque frappe. */
+  let rangee = null;
+  function rangerTrace(doc = null) {
+    const cle = `${draftKey()}:trace`;
+    if (rangee?.cle === cle && rangee.doc === doc) return;
+    try { if (doc) localStorage.setItem(cle, JSON.stringify(doc)); else localStorage.removeItem(cle); rangee = { cle, doc }; } catch { /* appareil plein : il reste dans la page */ }
+  }
   function persist(submissionId) {
     // La séance en direct est déjà gardée par js/app/en-direct.js tant qu'elle n'est pas enregistrée : pas de second exemplaire.
     if (S?.step !== "form" || window.titanAccountTransition?.active) return;
     if (terminer) return S.graine ? D().rapporter(S.graine, { repere: S.repere, tape: { ...S, live: undefined, gpx: null, rempli: undefined }, rempli: S.rempli }) : undefined;
     if (vide()) {
-      try { if (JSON.parse(localStorage.getItem(draftKey()))?.sport === S.sport) localStorage.removeItem(draftKey()); } catch {}
+      try { if (JSON.parse(localStorage.getItem(draftKey()))?.sport === S.sport) { localStorage.removeItem(draftKey()); rangerTrace(); } } catch {}
       return;
     }
     try {
-      localStorage.setItem(draftKey(), JSON.stringify({ ...S, submissionId, gpx: S.gpx ? {...S.gpx, previewSegments: undefined, previewMetrics: undefined} : null, gpxPath: undefined, updatedAt: Date.now() }));
+      localStorage.setItem(draftKey(), JSON.stringify({ ...S, submissionId, gpx: S.gpx ? {...S.gpx, previewSegments: undefined, previewMetrics: undefined, trace: undefined} : null, gpxPath: undefined, updatedAt: Date.now() }));
     } catch {
       if (!saving) status(t("brouillon.plein"), "warn");
     }
+    rangerTrace((S.garderTrace && S.gpx?.trace) || null);
   }
   function clearDraft() {
     try {
       localStorage.removeItem(draftKey());
     } catch {}
+    rangerTrace();
   }
   function clearSubmittedDraft(key, submissionId) {
     try {
-      if (JSON.parse(localStorage.getItem(key))?.submissionId === submissionId) localStorage.removeItem(key);
+      if (JSON.parse(localStorage.getItem(key))?.submissionId === submissionId) { localStorage.removeItem(key); localStorage.removeItem(`${key}:trace`); rangee = null; }
     } catch {}
   }
   function timer() {
@@ -502,7 +523,7 @@
     if (!g) return null;
     const distance = g.meters ? `${F().number(g.meters)} m` : g.distanceKm > 0 ? F().distance(g.distanceKm) : "";
     const detail = [distance, mesuree(g) ? F().duration(g.movingMinutes) : t(g.kind === "route" ? "fichierSansTemps" : "fichierDuree")].filter(Boolean).join(", ");
-    return { trace: window.TitanGpxView?.trace?.(g) || "", titre: nomFichier(g), detail, coupures: remarques(g) };
+    return { trace: window.TitanGpxView?.trace?.(g) || "", titre: nomFichier(g), detail, coupures: remarques(g), garder: g.trace && tracesOuvertes() ? { coche: S.garderTrace === true } : null };
   }
 
   // R7 : sans accord, la fréquence cardiaque notée la dernière fois ne rouvre pas sa case.
@@ -720,6 +741,19 @@
     return garder === null ? "" : garder ? "tout" : "cochees";
   }
 
+  /** Les parties d'une épreuve ne font pas son total : on demande une fois laquelle des deux distances garder. Rend vrai pour continuer. */
+  let ecartVu = null;
+  async function reglerParties(b) {
+    const ecart = !S.parties && b.unit === "km" ? window.TitanSportContracts?.partsGap?.(b.sport, b.val, b.data.extras) : null;
+    if (!ecart || (ecartVu?.S === S && ecartVu.parts === ecart.parts && ecartVu.total === ecart.total)) return true;
+    const avant = S, parts = F().distance(ecart.parts), total = F().distance(ecart.total);
+    const oui = await UI.demander({ titre: t("ecart.titre"), phrase: t("ecart.phrase", { parts, total }), oui: t("ecart.garder", { v: parts }), autre: t("ecart.garder", { v: total }), non: t("ecart.revoir"), espace: "seance" });
+    if (!oui || S !== avant) return false;
+    if (oui === true) { S.distance = String(ecart.parts).replace(".", ","); render(); }
+    else ecartVu = { S, ...ecart };
+    return oui === true ? "refait" : true;
+  }
+
   let cherche = false;
   /** series : la réponse déjà donnée sur les séries non cochées, quand l'enregistrement reprend après une autre question.
       ajout : la saisie complète la séance du journal au lieu d'en créer une seconde. */
@@ -729,6 +763,10 @@
     series ||= await reglerCoches();
     if (!series || !la() || !btn.isConnected) return;
     const b = build({ cochees: series === "cochees" });
+    const parties = b.errors.length || ajout ? true : await reglerParties(b);
+    if (!parties || !la() || saving) return;
+    if (parties === "refait") { const bouton = zone.querySelector('[data-act="save"]'); return bouton instanceof HTMLButtonElement ? save(bouton, series) : undefined; }
+    if (!btn.isConnected) return;
     const found = !b.errors.length ? duplicateOf(b) : null;
     const twin = found?.log || null;
     if (twin && !ajout && duplicateAccepted !== X_id(twin)) {
@@ -791,6 +829,7 @@
       const log = ajout ? await window.TitanCompleter.remplir(ajout.log, ajout.valeurs, ajout.ref) : await window.logActivity(sport, b.data, { quiet: true, replaces: draft.replaces || null });
       if (log) clearSubmittedDraft(submittedKey, submissionId);
       if (log && draft.graine) D().oublier(submitOwner, draft.graine);
+      if (log && draft.garderTrace && draft.gpx?.trace && tracesOuvertes()) void garderTrace(draft.gpx, sport, log.client_event_id);
       // La séance est écrite : son règlement attend dans la file de son compte, quoi que montre l'écran maintenant.
       if (log && b.data.live && !ajout) queueLiveSettlement(submitOwner, log.client_event_id);
       if (!current()) return;
@@ -837,6 +876,27 @@
       if (saving === task) saving = null;
       if (btn.isConnected && !btn.disabled && document.activeElement === document.body) btn.focus();
     }
+  }
+
+  /** Le tracé rejoint la bibliothèque après la séance : d'abord sur l'appareil, puis dans le compte. Un échec se dit, la séance reste. */
+  async function garderTrace(g, sport, eventId) {
+    const debut = Date.parse(g.start);
+    let r = null;
+    try {
+      await bibliotheque();
+      // Le serveur date de son arrivée une sortie de plus d'un an : son nom garde le vrai jour.
+      const name = Date.now() - debut > 399 * 86400000 ? t("traceAncienne", { jour: new Date(debut).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) }) : "";
+      r = await window.TitanRoutes.garderTrace(g.trace, { sport, eventId, startedAt: debut, distanceM: g.distanceKm * 1000, durationS: (g.movingMinutes || g.elapsedMinutes || 0) * 60, ascentM: g.ascent, name });
+    } catch { /* dit ci-dessous */ }
+    if (!r?.ok) UI.message({ texte: t("traceNon") });
+  }
+  async function basculerTrace(el) {
+    const la = memeSeance();
+    S.garderTrace = el.checked;
+    persist();
+    if (!el.checked) return;
+    try { await bibliotheque(); }
+    catch { if (!la()) return; S.garderTrace = false; if (el.isConnected) el.checked = false; persist(); UI.message({ texte: t("traceNon") }); }
   }
 
   /* ---------- Le fichier de montre ----------
@@ -937,7 +997,7 @@
       poser(S, "elevation", r.ascent === null ? "" : String(r.ascent));
     } else if (forme === "swim") {
       poser(S, "meters", String(r.meters || Math.round(r.distanceKm * 1000) || ""));
-      if (r.pool && (S.pool === "25" || S.pool === avant.pool)) { S.pool = r.pool; neuf.pool = r.pool; }
+      if (r.pool && (S.pool === bassinDe(S.sport) || S.pool === avant.pool)) { S.pool = r.pool; neuf.pool = r.pool; }
     } else if (["strength", "bodyweight"].includes(forme) && r.exercises?.length) {
       if (avant.exercises || !S.exercises.some((e) => (e.sets || []).some((s) => [s.weight, s.reps, s.seconds].some((v) => String(v ?? "") !== "")))) {
         S.exercises = r.exercises.map((e, i) => ({ ...e, ouvert: i === 0, sets: e.sets.map((s) => ({ ...s })) }));
@@ -955,6 +1015,7 @@
       neuf.quand = `${S.date} ${S.time}`;
     }
     S.gpx = { ...r, exercises: undefined };
+    S.garderTrace = false;
     S.duFichier = neuf;
     S.valeursGardees = gardees;
     direct = false;
@@ -973,13 +1034,13 @@
       const id = nom.startsWith("extras.") ? nom.slice(7) : "";
       if (id) { if (pareil(S.extras[id], valeur)) delete S.extras[id]; }
       else if (nom === "exercises") S.exercises = [];
-      else if (nom === "pool") S.pool = "25";
+      else if (nom === "pool") S.pool = bassinDe(S.sport);
       else if (nom === "quand") { if (valeur === `${S.date} ${S.time}`) S.when = "now"; }
       else if (!TEMPS.includes(nom) && pareil(S[nom], valeur)) S[nom] = "";
     }
     if (!S.gpxDurationEdited) Object.assign(S, durationFields(null));
     if (!S.duFichier) S.when = "now";
-    S.gpx = null; S.duFichier = null; S.valeursGardees = false;
+    S.gpx = null; S.duFichier = null; S.valeursGardees = false; S.garderTrace = false;
     render(); persist();
     root.querySelector('[data-k="distance"], [data-k="meters"], [data-k="durM"]')?.focus();
   }
@@ -1397,6 +1458,12 @@
     invalidateGpx();
     direct = false;
     S = { ...fresh(draft.sport), ...draft, step: "form" };
+    if (S.gpx && S.garderTrace) {
+      const cle = `${draftKey()}:trace`;
+      try { S.gpx.trace = JSON.parse(localStorage.getItem(cle)); } catch { /* illisible : plus rien à garder */ }
+      if (S.gpx.trace) { rangee = { cle, doc: S.gpx.trace }; if (tracesOuvertes()) bibliotheque().catch(() => { /* redemandée à l'enregistrement */ }); }
+      else S.garderTrace = false;
+    }
     resumed = { at: Number(draft.updatedAt) || Date.now() };
     address(() => {
       if (step && history.state?.seance !== "form") history.pushState({ seance: "form" }, "", adresseDe(draft.sport));
@@ -1453,8 +1520,9 @@
       if (!meme() || sport === S.sport) return;
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
-      if (forme === autre) garder.push("distance", "meters", "pool", "value", "exercises", "climbing", "cotes", "elevation");
-      if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees");
+      if (avant.pool !== bassinDe(avant.sport)) garder.push("pool"); // un bassin choisi, pas celui coché d'avance
+      if (forme === autre) garder.push("distance", "meters", "value", "exercises", "climbing", "cotes", "elevation");
+      if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees", "garderTrace");
       const original = localGpxOriginal;
       const reste = Object.fromEntries(garder.filter((k) => avant[k] !== undefined).map((k) => [k, avant[k]]));
       // Une mesure que les deux sports ont en commun reste aussi.
@@ -1559,7 +1627,9 @@
   }
   function onChange(e) {
     const el = e.target;
-    if (saving || !(el instanceof HTMLInputElement) || !el.matches("[data-gpx]")) return;
+    if (saving || !(el instanceof HTMLInputElement)) return;
+    if (el.matches("[data-garder-trace]")) return void basculerTrace(el);
+    if (!el.matches("[data-gpx]")) return;
     onGpx(el.files?.[0]);
     el.value = "";
   }

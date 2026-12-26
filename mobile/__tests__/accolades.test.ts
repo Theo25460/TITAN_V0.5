@@ -94,7 +94,6 @@ const A_PART: Record<string, string> = {
   "screens/community/Challenges.tsx community.new.": "« ensemble », « face » ou « lien »",
   "screens/community/NewChallengeSheet.tsx community.new.": "« ensemble », « face » ou « lien »",
   "screens/community/CoachJoin.tsx coach.accepter.": "les deux choix de partage, et leur détail",
-  "screens/community/CoachProposals.tsx coach.seances.": "le compte rendu d'un placement, qui dit le jour",
   "screens/community/CoachTasks.tsx coach.seances.": "le compte rendu d'un placement, qui dit le jour",
   "screens/community/CoachWeek.tsx coach.point.": "fatigue, énergie, sommeil ou motivation",
   "screens/profile/CapsuleScreen.tsx adventure.letters.": "« then » ou « now »",

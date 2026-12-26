@@ -28,7 +28,7 @@
   }
   /** Les mesures du contrat de ce sport, par priorité, celles que la saisie ne demande pas déjà. */
   function duContrat(sport, extras) {
-    const brutes = (root.SPORTS_CONFIG?.[sport]?.extraFields || []).filter((f) => f?.id && ["number", "select", "checkbox", "text"].includes(f.type));
+    const brutes = (root.SPORTS_CONFIG?.[sport]?.extraFields || []).filter((f) => f?.id && ["number", "select", "checkbox", "text"].includes(f.type) && (!f.eliteOnly || rempli(extras?.[f.id])));
     const C = root.TitanSportContracts, ignorees = DEJA_DEMANDEES[S_().formOf(sport)] || [];
     return (C ? C.entryFields(sport, brutes, { values: extras, skip: [...new Set([...ignorees, ...C.structuredKeys(sport)])] }) : brutes.filter((f) => !ignorees.includes(f.id)))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
@@ -51,6 +51,8 @@
   /** Le résultat d'un match fait partie de la séance, comme la durée : il est ouvert d'office. */
   const deMatch = (liste) => { const r = liste.filter((o) => o.id === "match_result"); return (r.length ? r : liste.filter((o) => ["score_for", "score_against"].includes(o.id))).map((o) => o.id); };
   const PLACES = 4;
+  /** « Sauts », sans répéter l'unité à côté ; « Distance » en mètres, le nom que lui donne le résultat ; « Valeur » pour les autres. */
+  const valeurDe = (unite) => (unite === "saut" ? [t("sauts"), ""] : [t(unite === "m" ? "distance" : "valeur"), unite]);
   /** Ouvertes : ajoutées, remplies, ou notées la dernière fois. Quatre places en tout ; ce qui n'y tient pas est derrière « Autre ». */
   function repartir(liste, ouverts = []) {
     const match = deMatch(liste);
@@ -177,13 +179,14 @@
     if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
     if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", t("valeur"), unite)}${duree(m)}</div>`;
+    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m)}</div>`;
   }
 
   function fichier(f) {
     if (!f) return "";
     return `<section class="fichier" data-gpx-summary tabindex="-1" aria-label="${esc(t("fichier"))}">${f.trace ? `<div class="trace">${f.trace}</div>` : ""}
-      ${UI.rangee({ visuel: `<span class="sp">${UI.icone("route")}</span>`, titre: f.titre || t("fichier"), detail: f.detail, action: true, attrs: { "data-act": "details-gpx", "aria-haspopup": "dialog" } })}${f.coupures ? `<p class="asc-small asc-muted" data-gpx-coupure>${esc(f.coupures)}</p>` : ""}</section>`;
+      ${UI.rangee({ visuel: `<span class="sp">${UI.icone("route")}</span>`, titre: f.titre || t("fichier"), detail: f.detail, action: true, attrs: { "data-act": "details-gpx", "aria-haspopup": "dialog" } })}${f.coupures ? `<p class="asc-small asc-muted" data-gpx-coupure>${esc(f.coupures)}</p>` : ""}
+      ${f.garder ? UI.interrupteur({ libelle: t("garderTrace"), detail: t("garderTraceDetail"), coche: f.garder.coche, attrs: { "data-garder-trace": true } }) : ""}</section>`;
   }
 
   const enTete = (m) => `<header class="asc-page-head fille"><button type="button" class="coq-retour" data-act="back" aria-label="${esc(texte("commun.retour"))}">${UI.icone("chevronLeft")}</button><h1 tabindex="-1" data-form-title>${ecrire(m.titre || S_().label(m.S.sport))}</h1>${m.S.parties ? "" : UI.bouton({ libelle: t("changer"), genre: "texte", petit: true, attrs: { "data-act": "changer", "aria-haspopup": "dialog" } })}</header>`;
@@ -214,7 +217,7 @@
     const avant = m.reference || {};
     // La valeur de la dernière fois est proposée, jamais remplie d'office : avec un autre temps, elle donnerait un faux record.
     const grand = (k, libelle, u, clavier) => `<div>${UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(avant[k]) || "0", unite: u, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } })}${rempli(avant[k]) && !rempli(S[k]) ? `<button type="button" class="puce ajout comme-avant" data-act="comme-avant" data-champ="${k}" data-v="${esc(virgule(avant[k]))}">${UI.icone("copy")}<span>${ecrire(d("avant", { v: `${virgule(avant[k])} ${u}` }))}</span></button>` : ""}</div>`;
-    const mesure_ = forme === "distance" ? grand("distance", t("distance"), "km") : forme === "swim" ? grand("meters", t("distance"), "m", "numeric") : forme === "practice" && !["min", "h"].includes(unite) ? grand("value", t("valeur"), unite) : "";
+    const mesure_ = forme === "distance" ? grand("distance", t("distance"), "km") : forme === "swim" ? grand("meters", t("distance"), "m", "numeric") : forme === "practice" && !["min", "h"].includes(unite) ? grand("value", ...valeurDe(unite)) : "";
     const corps_ = forme === "strength" || forme === "bodyweight" ? exercices({ ...m, plies: true }, forme === "bodyweight") : forme === "climbing" ? escalade(m) : mesure_;
     return `<form class="saisie terminer" data-saisie novalidate autocomplete="off">
       ${S.dureeOuverte ? duree(m) : `<div class="temps-fait"><div>${UI.chiffre({ valeur: minutes < 60 ? minutes : root.TitanFormat.duration(minutes), unite: minutes < 60 ? "min" : "", taille: "grand" })}<span class="t-secondaire">${ecrire(t("duree"))}</span></div>${UI.boutonIcone({ icone: "edit", nom: d("modifier"), attrs: { "data-act": "corriger-duree" } })}</div>`}

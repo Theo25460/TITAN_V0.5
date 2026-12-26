@@ -36,7 +36,7 @@
   /* ---------- Les séances d'un coach ---------- */
   /** Où vont, dans ces jours, les séances que la page Mon coach a gardées (js/app/coach-memoire.js, L8) : le portrait du coach sur la ligne
       de la personne, ou une ligne à elles quand elles n'en ont pas. */
-  const duCoach = (jours) => root.TitanCoachMemoire?.placer(D()?.owner?.(), jours) || { sur: new Map(), seules: new Map() };
+  const duCoach = (jours) => root.TitanCoachMemoire?.placer(D()?.owner?.(), jours) || { sur: new Map(), seules: new Map(), seances: new Map() };
   const visage = (nom) => (nom ? `<span class="av pl-coach" aria-hidden="true">${esc(Array.from(nom)[0].toLocaleUpperCase("fr-FR"))}</span>${cache(T("duCoach", { nom }))}` : "");
 
   /* ---------- Les sept jours ---------- */
@@ -45,7 +45,7 @@
   const mesureDe = (log) => N().resume(log).split(/,\s/)[0];
   const faite = ({ log }) => `<a class="lig pl-seance faite" href="/journal?session=${encodeURIComponent(W().sessionId(log))}" data-open="${esc(W().sessionId(log))}">${visuel(log.sport)}${texteDe(S().label(log.sport), mesureDe(log), cache(T("faite")))}${UI.icone("check", "fin")}</a>`;
   /** « À accepter » demande un geste : il se voit. « Acceptée » n'en demande aucun : le portrait suffit à l'œil, le lecteur d'écran l'entend. */
-  const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
+  const coachSeul = (s) => `<a class="lig pl-seance prevue" href="/coaching" data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog">${visuel(s.sport, true)}${texteDe(s.titre, s.etat === "proposed" ? T("aAccepter") : "", s.etat === "proposed" ? "" : cache(T("acceptee")))}${visage(s.coach)}${UI.icone("chevron", "fin")}</a>`;
   function prevue(p, coach = "", rang = 0) {
     // Une séance qui a un nom montre son sport par l'icône ; le lecteur d'écran l'entend en toutes lettres.
     const sport = p.note ? S().label(p.sport).toLocaleLowerCase("fr-FR") : "";
@@ -68,7 +68,7 @@
   /* ---------- Le mois ---------- */
   const PLACES = 2;
   const adresseSemaine = (jour, today) => `/prevoir?vue=semaine&semaine=${W().daysBetween(W().weekOf(jour), W().weekOf(today)) / 7}`;
-  const puceCoach = (s) => `<a class="pl-puce prevue" href="/coaching" data-du-coach="${esc(s.etat)}" draggable="false">${visuel(s.sport)}<span>${ecrire(s.titre)}</span>${visage(s.coach)}</a>`;
+  const puceCoach = (s) => `<a class="pl-puce prevue" href="/coaching" data-du-coach="${esc(s.etat)}" data-seance-coach="${esc(s.id)}" data-le="${esc(s.jour)}" aria-haspopup="dialog" draggable="false">${visuel(s.sport)}<span>${ecrire(s.titre)}</span>${visage(s.coach)}</a>`;
   function puce(x, coach = "") {
     if (x.log) {
       const m = mesureDe(x.log);
@@ -312,9 +312,21 @@
   function ouvrirSeance(id) {
     const { prevue: p, v } = trouver(id), surFin = revenir(`[data-seance="${CSS.escape(id)}"], [data-manquee="${CSS.escape(id)}"]`);
     if (!p) return redessiner();
-    if (p.etat !== "manquee") return V().ouvrir({ jour: p.jour, prevue: p, surFin });
+    const changer = (x) => V().ouvrir({ jour: x.jour, prevue: x, surFin }), du = duCoach(lireSemaine(W().weekOf(p.jour)).s.jours).seances.get(id);
+    // La séance d'un coach s'ouvre sur ce qu'il a écrit ; la changer reste à un toucher.
+    if (du && root.TitanCoachFiche) return ficheCoach({ seance: du, prevue: p, changer, surFin });
+    if (p.etat !== "manquee") return changer(p);
     const logs = new Map(D().logs().map((l) => [W().sessionId(l), l])), autres = v.extra.map((e) => e.id).filter((x) => !p.candidats.includes(x));
     V().deplacee(p, [...p.candidats, ...autres].map((x) => logs.get(x)).filter(Boolean).slice(0, 4), { surFin });
+  }
+  function ficheCoach(o) { const c = contexte; return root.TitanCoachFiche.ouvrir({ ...o, encore: () => courant(c) }); }
+  /** La séance d'un coach qui n'a pas de ligne au planning. Sans la fiche, le lien mène à Mon coach. */
+  function ouvrirDuCoach(e, { seanceCoach: id, le }) {
+    if (!root.TitanCoachFiche || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const seance = (duCoach(lireSemaine(W().weekOf(le)).s.jours).seules.get(le) || []).find((s) => s.id === id);
+    e.preventDefault();
+    if (!seance) return redessiner();
+    ficheCoach({ seance, surFin: revenir(`[data-seance-coach="${CSS.escape(id)}"]`) });
   }
   function deplacer(id, jour) {
     const c = contexte, today = aujourdhui();
@@ -333,10 +345,11 @@
   }
 
   const clic = (e) => {
-    const b = e.target instanceof Element ? e.target.closest(["relire", "relire-objectifs", "prevoir", "seance", "manquee", "sens", "ici", "vers", "demarrer", "pause", "lundi", "choix-bilan"].map((n) => `[data-${n}]`).join()) : null;
+    const b = e.target instanceof Element ? e.target.closest(["relire", "relire-objectifs", "prevoir", "seance", "seance-coach", "manquee", "sens", "ici", "vers", "demarrer", "pause", "lundi", "choix-bilan"].map((n) => `[data-${n}]`).join()) : null;
     if (!(b instanceof HTMLElement) || !courant(contexte)) return;
     const d = b.dataset;
     if (d.demarrer) { if (!e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) V().confier(d, contexte.compte); return; }
+    if (d.seanceCoach) return ouvrirDuCoach(e, d);
     if ("relire" in d) return void relire();
     if ("relireObjectifs" in d) return void lireObjectifs(true).then(revenir("[data-relire-objectifs], [data-objectif], [data-nouvel-objectif]"));
     if ("prevoir" in d) return void V().ouvrir({ jour: d.prevoir || jourLibre(), surFin: revenir(`[data-prevoir="${d.prevoir}"], [data-jour="${d.prevoir}"] button`) });

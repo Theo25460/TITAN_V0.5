@@ -42,8 +42,10 @@ async function leave(qc: QueryClient, owner: string, query: Read, sending: boole
     const next = await adventureAction(s, "start", { world: "aube", route: "rhythm" }, Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris");
     if (!here(owner)) return "unavailable";
     if (next?.owner === owner) qc.setQueryData(query.queryKey, next);
-  } catch {
-    // It may have started at the same moment on another device: the next reading says so.
+  } catch (e) {
+    // It may have started at the same moment on another device: the next reading says so. After any other failure a reading teaches nothing:
+    // a start that went through without its answer meets this same conflict at the next try.
+    if ((e as Error)?.message !== "ADVENTURE_CONFLICT") return "failed";
     if (!here(owner) || !started(await look(0)) || !here(owner)) return "failed";
   }
   await note(owner, "done");

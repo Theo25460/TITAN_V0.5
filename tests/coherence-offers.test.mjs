@@ -245,7 +245,8 @@ test("advertising: the texts describe what the Android ad code and the website r
   const adClaim = /sans publicité|aucune publicité|retire (?:aussi )?les publicités|des publicités|n’en affichent aucune/i;
   const claiming = mobileSources("mobile/src/screens").filter(([, text]) => adClaim.test(text));
   // L9 (ABO-05): the welcome, the sign-up and the visit no longer speak of ads. The list is closed: another screen that does fails here.
-  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx"], "the screens that talk about ads");
+  // F3: « Arrêter TITAN+ » lists what stops with the subscription, ads included, behind the same SHOWS_ADS as the offer.
+  assert.deepEqual(claiming.map(([file]) => file).sort(), ["settings/Arret.tsx", "settings/LegalScreen.tsx", "settings/Offre.tsx", "settings/PrivacyScreen.tsx"], "the screens that talk about ads");
   // E3: SHOWS_ADS is the same question asked for either phone (the Android switch, or the iPhone one on an iPhone).
   assert.match(read("mobile/src/ads/iosAdIds.ts"), /export const SHOWS_ADS = ADS_BUILD \|\| \(Platform\.OS === "ios" && IOS_ADS_BUILD\);/);
   for (const [file, text] of claiming) assert.match(text, /\b(?:ADS_BUILD|IOS_ADS_BUILD|SHOWS_ADS)\b/, `${file}: a sentence about ads is shown whatever the build`);
@@ -418,6 +419,16 @@ test("privacy: V1.7.7 GPS — the ceiling of personal points, the route limits a
   assert.ok(privacy.includes("Calcul d’itinéraire (si la fonction est activée) : les points de départ, d’arrivée et d’étape que tu saisis") && privacy.includes("au fournisseur de calcul d’itinéraire nommé à l’écran, sans ton identité"));
   assert.ok(privacy.includes("Points utiles (si la fonction est activée) : la zone demandée") && privacy.includes("au service de données OpenStreetMap nommé à l’écran, sans ton identité"));
   assert.ok(privacy.includes("Parcours GPS, points personnels, pas, lien et activités Garmin Tant que le compte existe ; un parcours ou un point personnel se supprime à l’unité"));
+});
+
+test("privacy: N3 — a watch file's track is kept only when asked, heart rate only with the consent, and no text says otherwise", () => {
+  const privacy = page("legal_privacy.html");
+  assert.ok(privacy.includes("GPX, TCX ou FIT (son tracé n’est gardé que si tu le demandes)"));
+  assert.ok(privacy.includes("altitude, cadence, puissance, tours et, seulement avec ton accord pour les données de santé, fréquence cardiaque"));
+  assert.ok(privacy.includes("La fréquence cardiaque, moyenne d’une séance ou de chaque point d’une trace que tu gardes"));
+  assert.match(sql("20270103010100_trace_v2.sql"), /create or replace function public\.titan_routes_health_v1\(/, "the values of the traces can be erased when the consent is withdrawn");
+  for (const file of ["legal_privacy.html", "journal-course-a-pied.html", "suivi-velo.html", "alternative-strava.html"])
+    assert.doesNotMatch(page(file), /tracé (?:du fichier|d’un GPX) importé n’est pas conservé|son tracé n’est pas conservé/, file);
 });
 
 test("privacy: the limits and the device-side features the policy quotes are the ones of the code", () => {

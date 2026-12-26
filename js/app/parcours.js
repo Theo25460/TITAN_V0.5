@@ -18,9 +18,10 @@
   };
   const SHARE_TRIM_M = 300;
 
-  /** {v:1, t0, segs:[[lat*1e5, lon*1e5, seconds since t0, altitude in dm|null]...]} -> segments of {lat, lon, t, alt}. Anything malformed is dropped. */
+  /** {v:1|2, t0, segs:[[lat*1e5, lon*1e5, seconds since t0, altitude in dm|null]...]} -> segments of {lat, lon, t, alt}. Anything malformed is dropped.
+      The columns a version 2 adds (heart rate, power, laps…) are read by js/core/trace.js; the positions are at the same place in both. */
   function decode(doc) {
-    if (!doc || doc.v !== 1 || !Array.isArray(doc.segs)) return [];
+    if (!doc || (doc.v !== 1 && doc.v !== 2) || !Array.isArray(doc.segs)) return [];
     return doc.segs.map((s) => (Array.isArray(s) ? s : []).filter((p) => Array.isArray(p) && p.length === 4 && Number.isFinite(p[0]) && Number.isFinite(p[1]) && Number.isFinite(p[2]) && Math.abs(p[0]) <= 9000000 && Math.abs(p[1]) <= 18000000)
       .map((p) => ({ lat: p[0] / 1e5, lon: p[1] / 1e5, t: (Number(doc.t0) || 0) + p[2] * 1000, alt: Number.isFinite(p[3]) ? p[3] / 10 : null }))).filter((s) => s.length);
   }
@@ -65,6 +66,7 @@
   const dep = (name, file) => root[name] || (typeof module !== "undefined" && typeof require === "function" ? require(file) : null);
   const NAV = () => dep("TitanGpsNav", "../core/gps-nav.js");
   const ENG = () => dep("TitanGpsEngine", "../core/gps-engine.js");
+  const TRACE = () => dep("TitanTrace", "../core/trace.js");
   const ORIGINS = { recorded: "Enregistré", imported: "Importé", planned: "Planifié" };
   const MAX_OFFLINE = 40; // copies kept in this browser: the least recently opened one leaves when the 41st arrives
   const CANDIDATES_MAX = 25;
@@ -108,8 +110,13 @@
     return `${origin === "planned" ? "pln" : "imp"}-${digestOf(key)}`;
   }
 
+  /** N3: the trace of a watch file is named after its session, so a retry never makes a second route. */
+  const traceId = (eventId) => { const e = String(eventId || ""); return /^[A-Za-z0-9_.:-]{8,60}$/.test(e) ? `fic-${e}` : `fic-${digestOf(e)}`; };
+  const routeOfTrace = (doc) => NAV()?.decode(doc, { origin: "recorded" }) || null;
+
   /** Everything one save needs, built once: the v2 arguments, the same for a server that only knows v1, and what the list shows meanwhile.
-      `o`: { origin, sport, name, startedAt (ms), distanceM, durationS, ascentM, summary, eventId, now }. */
+      `o`: { origin, sport, name, startedAt (ms), distanceM, durationS, ascentM, summary, eventId, now, track }. `track`: the trace already
+      prepared by js/core/trace.js, with its measures; without it, the positions of the route are written as before. */
   function saveArgs(route, o) {
     const N = NAV(), opt = o || {};
     if (!N || !route || !Array.isArray(route.segs) || !route.segs.length) return { ok: false, error: "Ce parcours n’a pas de trace à enregistrer." };
@@ -118,7 +125,8 @@
     const first = route.segs[0][0], timed = route.segs.some((s) => s.some((p) => Number.isFinite(p.t) && p.t > 0));
     const now = Number.isFinite(opt.now) ? opt.now : Date.now();
     const t0 = timed ? (origin === "recorded" && Number.isFinite(opt.startedAt) ? opt.startedAt : first.t) : undefined;
-    const track = N.encode(route, t0);
+    const track = opt.track || N.encode(route, t0);
+    if (opt.track && TRACE()?.defaut(track)) return { ok: false, error: "Ce tracé n’a pas pu être préparé pour l’enregistrement." };
     const points = track.segs.reduce((n, s) => n + s.length, 0);
     if (points < 2 || points > N.MAX_ROUTE_POINTS) return { ok: false, error: "Cette trace est trop détaillée pour être enregistrée (3 000 points au plus, même allégée)." };
     if (track.segs.length > 200) return { ok: false, error: "Cette trace a trop de tronçons séparés (200 au plus) pour être enregistrée." };
@@ -234,7 +242,7 @@
     return "L’enregistrement n’a pas abouti. Réessaie dans un instant.";
   }
 
-  const api = { decode, project, gpx, trimEnds, SHARE_TRIM_M, ORIGINS, MAX_OFFLINE, CANDIDATES_MAX, missing, unreachable, cleanName, normalize, clientRouteId, digestOf, saveArgs, v1Args, offlineStore, candidates, effortOf, comparison, followKey, handoff, saveError };
+  const api = { decode, project, gpx, trimEnds, SHARE_TRIM_M, ORIGINS, MAX_OFFLINE, CANDIDATES_MAX, missing, unreachable, cleanName, normalize, clientRouteId, digestOf, saveArgs, traceId, routeOfTrace, v1Args, offlineStore, candidates, effortOf, comparison, followKey, handoff, saveError };
   root.TitanRoutes = Object.assign(root.TitanRoutes || {}, api);
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -427,6 +435,15 @@
     if (!(enabled() || gpsEnabled()) || !log?.client_event_id) return null;
     const ctx = context();
     if (!same(ctx, context())) return null;
+    // N3 : un tracé qui attend encore ici part maintenant ; sans réseau, il se montre quand même.
+    const attente = () => { const c = copies(ctx.owner), m = c.list().find((x) => x.queued && x.eventId === log.client_event_id); return m ? c.get(m.id) : null; };
+    if (attente()) await flush(ctx);
+    if (!same(ctx, context())) return null;
+    const reste = attente();
+    if (reste) {
+      const segs = decode(reste.doc);
+      return segs.length ? { meta: { ...rowOf(reste.meta), id: gpsEnabled() ? reste.meta.id : "" }, segs, timed: true } : null;
+    }
     try {
       const meta = await call(ctx, "titan_route_for_event_v1", { p_event_id: log.client_event_id });
       if (!meta) return null;
@@ -509,6 +526,57 @@
     inFlight.set(key, run);
     return run;
   }
+  /* N3: the measures of a trace. js/core/trace.js is only loaded for a trace that carries some. */
+  let chargement = null;
+  const outilsTrace = () => (TRACE() ? Promise.resolve(TRACE()) : (chargement ||= new Promise((ok, non) => {
+    const s = document.createElement("script");
+    s.src = "/js/core/trace.js?v=1"; s.onload = () => ok(TRACE()); s.onerror = () => { s.remove(); chargement = null; non(Error("TRACE")); };
+    document.head.append(s);
+  })));
+  /** The document that may leave now. A heart rate is health data (R7): it leaves only once the consent is written on the account; without
+      the consent it is removed; null while the account could not be told. */
+  async function pret(doc) {
+    if (doc?.v !== 2 || !doc.hr) return doc;
+    const T = await outilsTrace(), A = window.TitanAccordsCompte;
+    if (!A) return null;
+    if (!T.porteSante(doc) || !A.accordee()) return T.sansSante(doc);
+    try { await A.exiger(); return doc; } catch { return A.accordee() ? null : T.sansSante(doc); }
+  }
+  /** One save, whatever the server knows. Without the N3 migration it refuses a version 2 trace: the same positions leave as version 1. */
+  async function envoyer(ctx, v2, v1) {
+    try { return await versioned(ctx, "titan_route_save_v2", v2, "titan_route_save_v1", v1); }
+    catch (e) {
+      if (e.message !== "BAD_TRACK" || v2.p_track?.v !== 2) throw e;
+      const p_track = (await outilsTrace()).enV1(v2.p_track);
+      return versioned(ctx, "titan_route_save_v2", { ...v2, p_track }, "titan_route_save_v1", { ...v1, p_track });
+    }
+  }
+  /** N3: keeps the trace of a watch file, linked to its session. It is written in this browser first, so leaving the page loses nothing, then
+      sent. Resolves { ok, id, local?, queued?, error? } and never throws. `o`: { sport, eventId, startedAt, distanceM, durationS, ascentM, name }. */
+  async function garderTrace(doc, o) {
+    const ctx = context(), T = TRACE();
+    if (!T || !same(ctx, context()) || !o?.eventId) return { ok: false, error: "Ce tracé n’a pas pu être gardé." };
+    const track = window.TitanAccordsCompte?.accordee?.() ? doc : T.sansSante(doc);
+    const spec = saveArgs(routeOfTrace(track), { ...o, origin: "recorded", track, clientRouteId: traceId(o.eventId) });
+    if (!spec.ok) return spec;
+    const kept = keepLocal(ctx, spec, true);
+    if (!kept.ok) return saveRoute(ctx, routeOfTrace(track), { ...o, origin: "recorded", track, clientRouteId: traceId(o.eventId) });
+    void flush(ctx);
+    return kept;
+  }
+  /** R7 and N3: how many traces carry a heart rate, on the account and waiting here. `effacer`: removes it everywhere and keeps the traces. */
+  async function cardio(effacer = false) {
+    const ctx = context(), c = copies(ctx.owner);
+    let n = 0;
+    for (const meta of c.list()) {
+      const doc = c.get(meta.id)?.doc;
+      if (!doc?.hr) continue;
+      if (meta.queued) n++;
+      if (effacer) { const { hr, ...reste } = doc; c.put(meta.id, meta, reste, meta.savedAt); }
+    }
+    if (!same(ctx, context())) return n;
+    try { return n + (Number((await call(ctx, "titan_routes_health_v1", { p_erase: effacer }))?.count) || 0); } catch (e) { if (e.missing) return n; throw e; }
+  }
   function keepLocal(ctx, spec, queued) {
     const id = `local:${spec.clientRouteId}`;
     const kept = copies(ctx.owner).put(id, { ...spec.meta, queued, clientRouteId: spec.clientRouteId, eventId: spec.eventId }, spec.v2.p_track);
@@ -518,12 +586,14 @@
     if (isGuest(ctx.owner) || !ctx.client?.rpc) return keepLocal(ctx, spec, false);
     if (!online()) return keepLocal(ctx, spec, true);
     try {
-      const { v, data } = await versioned(ctx, "titan_route_save_v2", spec.v2, "titan_route_save_v1", spec.v1);
+      const doc = await pret(spec.v2.p_track);
+      if (!doc) return keepLocal(ctx, spec, true);
+      const { v, data } = await envoyer(ctx, { ...spec.v2, p_track: doc }, { ...spec.v1, p_track: doc });
       if (!data?.id) return { ok: false, error: saveError("") };
       const id = String(data.id), nameLocal = v === 1;
       if (nameLocal) setLocalMeta(ctx.owner, id, { name: spec.meta.name, origin: spec.meta.origin, summary: spec.meta.summary });
       copies(ctx.owner).remove(`local:${spec.clientRouteId}`);
-      keepCopy(ctx.owner, { ...spec.meta, id }, spec.v2.p_track, true);
+      keepCopy(ctx.owner, { ...spec.meta, id }, doc, true);
       if (spec.eventId) { try { await call(ctx, "titan_route_link_v1", { p_client_route_id: spec.clientRouteId, p_event_id: spec.eventId }); } catch { /* the route is saved; the link to its session is retried by nobody: it only adds the map to the journal */ } }
       return { ok: true, id, created: data.created !== false, nameLocal: nameLocal && !!spec.meta.name };
     } catch (e) {
@@ -543,18 +613,20 @@
       for (const meta of c.list().filter((m) => m.queued && !m.refused)) {
         const entry = c.get(meta.id);
         if (!entry) { c.remove(meta.id); continue; }
-        const v1 = { p_client_route_id: meta.clientRouteId, p_sport: meta.sport, p_started_at: meta.startedAt, p_distance_m: meta.distanceM, p_duration_s: meta.durationS, p_ascent_m: meta.ascentM, p_track: entry.doc };
         try {
-          const { v, data } = await versioned(ctx, "titan_route_save_v2", { ...v1, p_name: meta.name || null, p_origin: meta.origin, p_summary: summaryOf(meta.summary) }, "titan_route_save_v1", v1);
+          const doc = await pret(entry.doc);
+          if (!doc) continue; // the consent could not reach the account: the trace waits, as a session would
+          const v1 = { p_client_route_id: meta.clientRouteId, p_sport: meta.sport, p_started_at: meta.startedAt, p_distance_m: meta.distanceM, p_duration_s: meta.durationS, p_ascent_m: meta.ascentM, p_track: doc };
+          const { v, data } = await envoyer(ctx, { ...v1, p_name: meta.name || null, p_origin: meta.origin, p_summary: summaryOf(meta.summary) }, v1);
           if (!data?.id) continue;
           const id = String(data.id);
           if (v === 1) setLocalMeta(ctx.owner, id, { name: meta.name, origin: meta.origin, summary: meta.summary });
           c.remove(meta.id);
-          keepCopy(ctx.owner, { ...meta, id, queued: undefined }, entry.doc, true);
+          if (gpsEnabled()) keepCopy(ctx.owner, { ...meta, id, queued: undefined }, doc, true); // a copy only serves to follow the route offline
           if (meta.eventId) { try { await call(ctx, "titan_route_link_v1", { p_client_route_id: meta.clientRouteId, p_event_id: meta.eventId }); } catch { /* see doSave */ } }
           sent++;
         } catch (e) {
-          if (e.message === "STALE" || e.unreachable) break;
+          if (e.message === "STALE" || e.unreachable || e.message === "TRACE") break;
           c.patch(meta.id, { refused: saveError(e.message) });
         }
       }
@@ -562,18 +634,27 @@
     if (sent) window.dispatchEvent(new CustomEvent("titan:routes-updated"));
     return sent;
   }
-  window.addEventListener("online", () => { const ctx = context(); if (gpsEnabled() && same(ctx, context())) flush(ctx); });
+  // N3: what was kept without a network leaves when it returns, or on the next visit, without waiting for the library to be opened.
+  function envoyerAttente() {
+    const ctx = context();
+    if ((gpsEnabled() || enabled()) && same(ctx, context()) && copies(ctx.owner).list().some((m) => m.queued && !m.refused)) flush(ctx);
+  }
+  for (const signal of ["online", "titan:history-updated", "titan:flags-updated"]) window.addEventListener(signal, envoyerAttente);
+  if (window.titanCloudHistoryLoadedAt) envoyerAttente();
 
   /** Called by the outing page once the session is saved: the recorded trace enters the library (origin « recorded ») with the engine's
       digest as its summary. Resolves { ok, id, local? } and never throws; a retry of the same recording never makes a second route. */
-  function saveRecorded(recording, analysis, name) {
+  async function saveRecorded(recording, analysis, name) {
     const N = NAV(), E = ENG();
-    if (!N || !E || !recording || !Array.isArray(recording.segs)) return Promise.resolve({ ok: false, error: "Le module GPS n’est pas chargé sur cette page." });
+    if (!N || !E || !recording || !Array.isArray(recording.segs)) return { ok: false, error: "Le module GPS n’est pas chargé sur cette page." };
     const route = N.fromFixes(recording.segs, { sport: recording.sport, name: cleanName(name) });
-    if (!route) return Promise.resolve({ ok: false, error: "Cette sortie n’a pas assez de positions pour faire un parcours." });
+    if (!route) return { ok: false, error: "Cette sortie n’a pas assez de positions pour faire un parcours." };
     const a = analysis || E.analyse(recording);
     const startedAt = Number.isFinite(recording.startedAt) ? recording.startedAt : a.start;
-    return saveRoute(context(), route, { origin: "recorded", sport: recording.sport, name, startedAt, distanceM: a.distanceM, durationS: Number.isFinite(a.effortS) ? a.effortS : a.movingS, ascentM: a.ascentM,
+    // N3: with its pauses, when the traces are open. The positions stay the ones of the route.
+    const track = flag("screens.traces") && (recording.stretches || []).length > 1
+      ? await outilsTrace().then((T) => T.encoder({ segs: route.segs, pauses: T.pausesDe(recording.stretches) }, { t0: startedAt }), () => null) : null;
+    return saveRoute(context(), route, { origin: "recorded", sport: recording.sport, name, startedAt, ...(track ? { track } : {}), distanceM: a.distanceM, durationS: Number.isFinite(a.effortS) ? a.effortS : a.movingS, ascentM: a.ascentM,
       summary: E.digest(a), eventId: recording.eventId || recording.clientEventId || null, clientRouteId: clientRouteId("recorded", startedAt, recording.sport) });
   }
 
@@ -1001,5 +1082,5 @@
   const followRoute = (route, id, say, onFollow) => follow(context(), route, id, say, onFollow);
   const ui = { esc, icon, sheet, confirm, guardSheet, askPosition, mapSvg, routeMap, context, alive, isGuest, online, km, when, stamp, store, sportLabel, gpsSports, lastGpsSport, titleOf };
 
-  Object.assign(root.TitanRoutes, { trace, dessin, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
+  Object.assign(root.TitanRoutes, { trace, dessin, shapeForSession, openLibrary, enabled, gpsEnabled, saveRecorded, garderTrace, cardio, save, follow: followRoute, catalog, load: loadRoute, offline, flush: () => flush(context()), ui });
 })(typeof window !== "undefined" ? window : globalThis);
