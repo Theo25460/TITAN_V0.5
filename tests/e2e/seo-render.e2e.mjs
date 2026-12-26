@@ -55,6 +55,30 @@ test("scripts that empty the content, rewrite the canonical from the host or add
   } finally { await emu.close(); }
 });
 
+// R10: every public page ends with a Google Play link that names this page. The cancellation link of the three deletion pages stays the
+// only other one, and stays the first.
+test("a Play link names its own page and nothing else, and never takes the place of the cancellation link", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "titan-seo-render-"));
+  temps.push(dir);
+  for (const name of readdirSync(DIST)) {
+    const from = join(DIST, name);
+    if (statSync(from).isDirectory()) symlinkSync(from, join(dir, name), "dir"); else copyFileSync(from, join(dir, name));
+  }
+  const lien = (campagne) => `https://play.google.com/store/apps/details?id=fr.titanapp.app&referrer=${encodeURIComponent(`utm_source=titan-site&utm_medium=web&utm_campaign=${campagne}`)}`;
+  writeFileSync(join(dir, "autre-page.js"), `addEventListener("load",()=>{document.querySelector("footer a[data-play-store]").href=${JSON.stringify(lien("accueil"))};});`);
+  writeFileSync(join(dir, "sans-gestion.js"), 'addEventListener("load",()=>{document.querySelector(\'main a[href*="play.google.com"]\').remove();});');
+  const inject = (file, script) => writeFileSync(join(dir, file), readFileSync(join(dir, file), "utf8").replace("</head>", `<script src="/${script}"></script></head>`));
+  inject("sports.html", "autre-page.js");
+  inject("supprimer-mon-compte.html", "sans-gestion.js");
+  const emu = await startEmulator({ dist: dir, netlifyToml: TOML });
+  try {
+    const paths = ["/suivi-escalade", "/en/support", "/en/delete-account", "/sports", "/supprimer-mon-compte"];
+    const report = await renderCheck({ base: emu.url, manifest: MANIFEST, chromium, paths });
+    const play = report.findings.filter((f) => f.rule.startsWith("render-play")).map((f) => `${f.severity} ${f.rule} ${f.url}`).sort();
+    assert.deepEqual(play, ["P1 render-play-link /sports @desktop", "P1 render-play-link /sports @mobile", "P1 render-play-management /supprimer-mon-compte @desktop", "P1 render-play-management /supprimer-mon-compte @mobile"]);
+  } finally { await emu.close(); }
+});
+
 /* On GitHub's fonts the consent banner sat on the first sport of /sports; a few pixels higher here, the check passed. A person scrolls. */
 test("a button under the banner is noted when scrolling frees it, and refused when nothing frees it", async () => {
   const dir = mkdtempSync(join(tmpdir(), "titan-seo-render-"));
