@@ -2,7 +2,7 @@
 -- production: production needs the written consent of the owner, like a migration.
 --   psql --single-transaction -v ON_ERROR_STOP=1 -f tools/db/ten-thousand/rollback.sql
 -- It holds the previous functions word for word, as PostgreSQL wrote them down before the package, and removes what the package added. No session, no account,
--- no reward is touched: the tables removed hold totals, a queue and settings, which the package computes again.
+-- no reward is touched: the tables removed hold totals, states and settings, which the package computes again.
 -- Kept on purpose: the two deferrable keys of 20270105170100 (without them, some accounts cannot be erased).
 -- tools/db/ten-thousand/run.sh replays it and compares every function, table, index and right with a database that never had the package.
 -- Written before a later mission changes one of these functions again? Take the body of that mission instead.
@@ -861,7 +861,7 @@ drop function if exists private.titan_friend_ids(uuid);
 drop function if exists private.titan_adventure_quests_from(text, jsonb);
 drop function if exists private.titan_receipts_compact(integer);
 drop function if exists private.titan_receipt_digest(jsonb);
-drop table if exists private.titan_shared_totals, private.titan_shared_state, private.titan_risk_queue, private.titan_risk_state, private.titan_receipt_rule, private.titan_capacity;
+drop table if exists private.titan_shared_totals, private.titan_shared_state, private.titan_risk_state, private.titan_receipt_rule, private.titan_capacity;
 alter table private.titan_health_hourly drop column if exists database_percent;
 create index if not exists training_logs_user_date_idx on public.training_logs using btree (user_id, date desc);
 drop index if exists public.training_logs_created_idx;

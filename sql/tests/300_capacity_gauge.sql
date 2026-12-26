@@ -60,6 +60,7 @@ begin
   -- 3. The analysis.
   update private.titan_risk_state set last_run_at = now() - interval '9 hours', waiting = 0; assert pg_temp.line('risk') ->> 'state' = 'ok', 'everybody was looked at';
   update private.titan_risk_state set waiting = 1200; l := pg_temp.line('risk'); assert l ->> 'state' = 'watch' and (l ->> 'waiting')::integer = 1200, 'how many are left: ' || l::text;
+  update private.titan_risk_state set waiting = 0, failed = 2; l := pg_temp.line('risk'); assert l ->> 'state' = 'watch' and (l ->> 'failed')::integer = 2, 'an account could not be read: ' || l::text;
   update private.titan_risk_state set last_run_at = now() - interval '27 hours'; assert pg_temp.line('risk') ->> 'state' = 'act', 'no pass last night';
 
   -- 4. The sessions. Under a thousand, no average is invented.
@@ -80,6 +81,7 @@ begin
   insert into private.titan_health_hourly (hour, signups, confirmations, sessions, jobs_failed, problems, computed_at) values (date_trunc('hour', now()), 0, 0, 0, 0, '{}', now());
   assert pg_temp.line('tasks') ->> 'state' = 'ok', 'normal';
   update private.titan_health_hourly set problems = '{sessions_stopped}'; assert pg_temp.line('tasks') ->> 'state' = 'watch', 'a problem of another kind';
+  update private.titan_health_hourly set problems = '{capacity,totals_late}'; assert pg_temp.line('tasks') ->> 'state' = 'ok', 'the room and the totals are not told twice';
   update private.titan_health_hourly set problems = '{jobs_failed}'; assert pg_temp.line('tasks') ->> 'state' = 'act', 'a task failed since yesterday';
   update private.titan_health_hourly set problems = '{}', computed_at = now() - interval '4 hours'; assert pg_temp.line('tasks') ->> 'state' = 'act', 'the summary has stopped';
 end $$;

@@ -7,7 +7,7 @@
 --   public.titan_admin_capacity_v1()       administrators only (private.titan_admin_assert(), like the other administration functions). Five lines:
 --       database   size, limit, percentage, threshold passed (50, 70 or 85)
 --       totals     last pass, large groups and members counted, groups that failed
---       risk       accounts that still wait for the analysis, last pass
+--       risk       accounts that still wait for the analysis, accounts it could not read, last pass
 --       sessions   room of a session and share of its receipt, how many sessions still fit, how many days that makes at the pace of the last 30 days
 --       tasks      scheduled tasks that failed, problems of the last hourly summary
 --     Each line has its state: ok, watch, act. Only counts and sizes: no account, no name.
@@ -135,8 +135,8 @@ begin
       'members', (select coalesce(sum(t.members), 0) from private.titan_shared_totals t where t.computed_at > now() - interval '26 hours'))
     into v_totals from private.titan_shared_state s;
 
-  select jsonb_build_object('key', 'risk', 'state', case when coalesce(r.last_run_at < now() - interval '26 hours', true) then 'act' when r.waiting > 0 then 'watch' else 'ok' end,
-      'lastRunAt', r.last_run_at, 'waiting', r.waiting)
+  select jsonb_build_object('key', 'risk', 'state', case when coalesce(r.last_run_at < now() - interval '26 hours', true) then 'act' when r.waiting > 0 or r.failed > 0 then 'watch' else 'ok' end,
+      'lastRunAt', r.last_run_at, 'waiting', r.waiting, 'failed', r.failed)
     into v_risk from private.titan_risk_state r;
 
   select count(*), count(*) filter (where l.created_at > now() - interval '30 days') into v_count, v_month from public.training_logs l;
@@ -149,7 +149,8 @@ begin
   end if;
 
   select jsonb_build_object('key', 'tasks', 'state', case when h.computed_at < now() - interval '3 hours' or coalesce(h.jobs_failed, 0) > 0 or 'jobs_failed' = any (h.problems) then 'act'
-        when h.problems <> '{}' then 'watch' else 'ok' end, 'summaryAt', h.computed_at, 'problems', to_jsonb(h.problems))
+        -- The room and the totals have their own line.
+        when not h.problems <@ array['capacity', 'totals_late'] then 'watch' else 'ok' end, 'summaryAt', h.computed_at, 'problems', to_jsonb(h.problems))
     into v_tasks from private.titan_health_hourly h order by h.hour desc limit 1;
 
   return jsonb_build_object('version', 1, 'computedAt', now(), 'lines', jsonb_build_array(

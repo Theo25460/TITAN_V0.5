@@ -40,6 +40,20 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur, d'achats en attente | 90 jours |
 | `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
 
+## Prêt, éteint : les reçus de séance de plus de 90 jours (mission F4, migration préparée, non appliquée)
+
+Un reçu (`training_receipts`) garde, pour chaque séance, la demande reçue et la réponse donnée : c'est ce qui permet de renvoyer une séance deux
+fois sans la compter deux fois. Il pèse presque autant que la séance, qui contient déjà la même chose. La migration `20270105170600` prépare la
+règle et la livre **éteinte** (`private.titan_receipt_rule`, `enabled = false`) : aucun reçu ne change, aucune tâche n'est planifiée.
+
+Allumée, avec l'accord écrit du propriétaire, elle ne supprime aucun reçu : au bout de 90 jours, la demande est remplacée par son empreinte. La
+réponse reste (ses crédits comptent pour les trophées), et une séance renvoyée des mois plus tard est encore reconnue. Le contenu remplacé ne
+revient pas : l'original reste dans la séance. `select private.titan_receipts_compact();` dit, sans rien changer, combien de reçus attendent et
+combien de place ils rendraient. Les reçus sont supprimés avec le compte, règle allumée ou non.
+
+La même mission ajoute des tables où aucun compte n'est écrit : `private.titan_shared_totals` (un total par groupe ; 90 jours) et quatre lignes
+de réglage ou d'état.
+
 ## Conservé volontairement, sans purge
 
 | Donnée | Pourquoi | Garantie |

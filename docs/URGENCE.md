@@ -33,6 +33,14 @@ Tout va bien pour toi mais quelqu'un se plaint : demande l'écran, l'heure et un
 | 9 | Achat Play non crédité | Un acheteur écrit, ou la sonde dit « un achat attend depuis plus de deux heures » | Garder son numéro de commande. La reprise automatique repasse chaque heure ; sinon, demander à un agent de comparer Play et la base. Ne jamais créditer à la main | 30 min |
 | 10 | Crédits Netlify épuisés | Le site est coupé, un e-mail de Netlify | [Netlify › Billing](https://app.netlify.com) : changer d'offre. Tous les sites du compte sont coupés | 10 min |
 
+**Deux alertes de la sonde qui laissent du temps** (le détail est dans l'administration, « Est-ce que tout tient ? ») :
+
+- « La base a passé un seuil » : à 50 et 70 %, dit pendant deux jours, choisir la suite. À 85 %, dit tant que ça dure,
+  [changer d'offre](https://supabase.com/dashboard/project/oubmftfufwwzwpgvrcag/settings/billing), puis faire noter la nouvelle limite par un
+  agent. Pleine, la base refuse les séances ; elles attendent sur les téléphones.
+- « Les totaux communs ne sont plus recalculés » : personne ne perd rien, le chiffre est seulement ancien. Demander à un agent de lire la tâche
+  `titan_refresh_shared_totals`.
+
 ## 3. Avant de demander de l'aide
 
 - **Copie les journaux tout de suite** : sur l'offre gratuite, Supabase ne les garde qu'un jour

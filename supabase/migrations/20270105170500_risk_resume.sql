@@ -3,11 +3,13 @@
 -- Before: private.titan_run_risk_analysis looked once a night at the 200 accounts that had trained last. Beyond 200 active accounts, the others
 -- were never looked at, and nothing said so.
 -- Now:
---   private.titan_risk_queue    the accounts with a session recorded since their last analysis, the oldest first. Two dates, no result.
---   private.titan_risk_state    one line: until when the sessions were seen, what the last pass did, how many accounts still wait
---   private.titan_run_risk_analysis(hours, accounts)   same name, same signals, never twice the same one. It puts the new sessions in the queue,
---       then takes the accounts from its head. « waiting » in the answer: how many are left. An account whose analysis fails goes to the end,
---       three times at most. With hours above 0 (a call by hand), the accounts already seen that trained within these hours come next.
+--   private.titan_risk_state    one line: the instant until which everybody was looked at, what the last pass did, how many accounts wait.
+--                               No account is written down.
+--   private.titan_run_risk_analysis(hours, accounts)   same name, same signals, never twice the same one. « waiting » in the answer: how many are left.
+--       hours = 0 (the task)       the accounts with a session recorded after that instant, in the order of their last session; then the instant moves
+--                                  forward to the last account looked at. In this order nobody is read twice, however many sessions they recorded.
+--                                  An account whose analysis fails is counted and never stops the others.
+--       hours above 0 (by hand)    as before: the accounts that trained last within these hours. The instant does not move.
 --   task titan_run_risk_analysis   eighteen short passes a night (every ten minutes from 3:05 to 5:55 UTC, 300 accounts each) instead of one:
 --       up to 5,400 accounts, and a pass with nothing to do reads only the last ten minutes.
 --   index training_logs_created_idx on the date of recording: the passes and the hourly summary read the new sessions, not the whole table.
@@ -17,25 +19,18 @@
 -- The applications do not change. Requires 20261019220000 and 20261226040100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 -- Rollback: tools/db/ten-thousand/rollback.sql (it holds the previous function word for word, and is replayed by the tests).
 
-create table if not exists private.titan_risk_queue (
-  user_id uuid primary key references auth.users(id) on delete cascade,
-  waiting_since timestamptz not null,
-  failures smallint not null default 0
-);
-create index if not exists titan_risk_queue_since_idx on private.titan_risk_queue (waiting_since);
 create table if not exists private.titan_risk_state (
   one boolean primary key default true check (one),
-  seen_until timestamptz,              -- sessions recorded until then are in the queue or already analysed
+  seen_until timestamptz,              -- the accounts whose last session was recorded until then were looked at; null: no pass yet
   last_run_at timestamptz,
   accounts integer not null default 0,
   signals integer not null default 0,
-  failed integer not null default 0,
+  failed integer not null default 0,   -- since the beginning of the night
   waiting integer not null default 0
 );
 insert into private.titan_risk_state (one) values (true) on conflict do nothing;
-alter table private.titan_risk_queue enable row level security;
 alter table private.titan_risk_state enable row level security;
-revoke all on table private.titan_risk_queue, private.titan_risk_state from public, anon, authenticated, service_role;
+revoke all on table private.titan_risk_state from public, anon, authenticated, service_role;
 
 create index if not exists training_logs_created_idx on public.training_logs (created_at);
 drop index if exists public.training_logs_user_date_idx;
@@ -51,35 +46,34 @@ declare
   v_max integer := greatest(1, least(coalesce(p_max_accounts, 200), 1000));
   -- A session being recorded at this instant is not visible yet: it belongs to the next pass.
   v_until timestamptz := now() - interval '2 minutes';
+  v_from timestamptz;
+  v_last timestamptz;
+  v_users uuid[];
   v_user uuid;
   v_session jsonb;
   v_accounts integer := 0;
   v_signals integer := 0;
   v_failed integer := 0;
-  v_waiting integer;
+  v_waiting integer := 0;
 begin
   -- Two overlapping runs (a manual call during the nightly job) must not both insert the same signal.
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('titan_run_risk_analysis', 0));
-  insert into private.titan_risk_state (one) values (true) on conflict do nothing;
-  -- The very first pass goes back fifty hours, as every night did before.
-  insert into private.titan_risk_queue (user_id, waiting_since)
-    select l.user_id, min(l.created_at) from public.training_logs l
-     where l.created_at > (select coalesce(s.seen_until, now() - interval '50 hours') from private.titan_risk_state s) and l.created_at <= v_until
-       and l.archived_at is null and l.user_id is not null
-     group by l.user_id
-    on conflict (user_id) do nothing;
-  update private.titan_risk_state set seen_until = greatest(seen_until, v_until);
-  for v_user in
-    select x.user_id from (
-      select q.user_id, 1 as turn, q.waiting_since as since, null::timestamptz as last_at from private.titan_risk_queue q
-      union all
-      select l.user_id, 2, null, max(l.created_at) from public.training_logs l
-       where v_hours > 0 and l.created_at > now() - make_interval(hours => v_hours) and l.archived_at is null and l.user_id is not null
-         and not exists (select 1 from private.titan_risk_queue q where q.user_id = l.user_id)
-       group by l.user_id) x
-    order by x.turn, x.since, x.last_at desc, x.user_id
-    limit v_max
-  loop
+  if v_hours > 0 then
+    select array_agg(x.user_id order by x.last_at desc, x.user_id) into v_users from (
+      select l.user_id, max(l.created_at) as last_at from public.training_logs l
+       where l.created_at > now() - make_interval(hours => v_hours) and l.archived_at is null and l.user_id is not null
+       group by l.user_id order by max(l.created_at) desc, l.user_id limit v_max) x;
+  else
+    insert into private.titan_risk_state (one) values (true) on conflict do nothing;
+    -- The very first pass goes back fifty hours, as every night did before.
+    select coalesce(s.seen_until, now() - interval '50 hours') into v_from from private.titan_risk_state s;
+    -- « with ties »: two accounts of the same instant are never separated, so the instant always moves forward.
+    select array_agg(x.user_id order by x.last_at, x.user_id), max(x.last_at) into v_users, v_last from (
+      select l.user_id, max(l.created_at) as last_at from public.training_logs l
+       where l.created_at > v_from and l.created_at <= v_until and l.archived_at is null and l.user_id is not null
+       group by l.user_id order by max(l.created_at) fetch first v_max rows with ties) x;
+  end if;
+  foreach v_user in array coalesce(v_users, '{}') loop
     v_accounts := v_accounts + 1;
     begin
       for v_session in
@@ -99,18 +93,21 @@ begin
           v_signals := v_signals + 1;
         end if;
       end loop;
-      delete from private.titan_risk_queue where user_id = v_user;
     exception when others then
       -- One account that cannot be analysed must not stop the others, nor roll back their signals.
       v_failed := v_failed + 1;
       raise warning 'titan_run_risk_analysis: account skipped (%): %', v_user, sqlerrm;
-      update private.titan_risk_queue set failures = failures + 1, waiting_since = now() where user_id = v_user;
-      delete from private.titan_risk_queue where user_id = v_user and failures >= 3;
     end;
   end loop;
-  select count(*)::integer into v_waiting from private.titan_risk_queue;
-  update private.titan_risk_state set last_run_at = now(), accounts = v_accounts, signals = v_signals, failed = v_failed, waiting = v_waiting;
-  return jsonb_build_object('accounts', v_accounts, 'signals', v_signals, 'failed', v_failed, 'hours', v_hours, 'waiting', v_waiting);
+  if v_hours = 0 then
+    select count(distinct l.user_id)::integer into v_waiting from public.training_logs l
+     where l.created_at > coalesce(v_last, v_until) and l.created_at <= v_until and l.archived_at is null and l.user_id is not null;
+    -- Nobody left: everything is seen.
+    if v_waiting = 0 then v_last := v_until; end if;
+    update private.titan_risk_state s set seen_until = greatest(s.seen_until, v_last), last_run_at = now(), accounts = v_accounts, signals = v_signals,
+      failed = v_failed + case when s.last_run_at > now() - interval '12 hours' then s.failed else 0 end, waiting = v_waiting;
+  end if;
+  return jsonb_build_object('accounts', v_accounts, 'signals', v_signals, 'failed', v_failed, 'hours', v_hours) || case when v_hours = 0 then jsonb_build_object('waiting', v_waiting) else '{}' end;
 end;
 $function$;
 revoke all on function private.titan_run_risk_analysis(integer, integer) from public, anon, authenticated, service_role;

@@ -200,6 +200,26 @@ export const BUNDLES = [
     migrations: [{ lot: "F1", old: null, version: "20270105120100", name: "health_purchases", oldPackage: null,
       note: "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read." }],
   },
+  {
+    name: "v2-23", title: "Un serveur prêt à grandir : 10 000 comptes (mission F4)", by: "F4 (un serveur prêt à grandir, 26/12/2026)",
+    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+    migrations: [
+      { lot: "F4", old: null, version: "20270105170100", name: "relay_erasure", oldPackage: null,
+        note: "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order." },
+      { lot: "F4", old: null, version: "20270105170200", name: "shared_totals", oldPackage: null,
+        note: "Written by F4: the totals of the world goal, common quest, factions and expeditions count every member (only the first 5,000 before) and are recomputed every 15 minutes above 200 members. Finished seasons are closed by the same task. Same answers, no account in the stored lines." },
+      { lot: "F4", old: null, version: "20270105170300", name: "friend_feed", oldPackage: null,
+        note: "Written by F4: the feed, the bell and the ranking start from the list of friends instead of reading everybody's lines. Same answers." },
+      { lot: "F4", old: null, version: "20270105170400", name: "adventure_once", oldPackage: null,
+        note: "Written by F4: the adventure counts each proof once instead of four times. Same answers." },
+      { lot: "F4", old: null, version: "20270105170500", name: "risk_resume", oldPackage: null,
+        note: "Written by F4: the nightly analysis starts again where it stopped and says how many accounts wait. It changes no account and no reward. Replaces the index training_logs_user_date_idx, covered by training_history_page, with one on the date of recording." },
+      { lot: "F4", old: null, version: "20270105170600", name: "receipts_rule", oldPackage: null,
+        note: "Written by F4: the rule that lightens the receipts older than ninety days, delivered SWITCHED OFF. No receipt changes; no task is scheduled. Switching it on needs the written consent of the owner." },
+      { lot: "F4", old: null, version: "20270105170700", name: "capacity_gauge", oldPackage: null,
+        note: "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only." },
+    ],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old
