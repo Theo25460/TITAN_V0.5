@@ -24,7 +24,7 @@ automatiquement** : chaque envoi est une action que tu fais.
 
 1. GitHub › Actions › **Android natif (React Native)** › *Run workflow*.
 2. Branche : `main` (le commit publié sur le Web).
-3. `signing` = **upload** ; `version_code` = le suivant de `mobile/docs/last-version-code.txt` ; `version_name` explicite (x.y.z) ;
+3. `signing` = **upload** ; `version_code` = **2005** pour le prochain envoi (choix de Théo, 26/12/2026), ensuite un numéro supérieur à `mobile/docs/last-version-code.txt` ; `version_name` explicite (x.y.z) ;
    `ads`, `billing`, `google_signin`, `partial_release` selon le § 4 bis ; `e2e` et `e2e_post_migrations` cochés.
 4. À la fin, télécharge l'artefact `titan-android-<code>-upload` (produit par le job « AAB signé pour Play », seulement si tout est vert) :
    il contient le `.aab` (pour Play Console), un `.apk` (installation directe), `SHA256SUMS.txt` (`sha256sum -c SHA256SUMS.txt` dans le
