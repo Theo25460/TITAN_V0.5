@@ -10,15 +10,27 @@
   const ABSENCE = 10, REPRISE = 20;
   /** L'heure de la séance là où elle a été faite (js/training-store.js) : elle se compare aux jours et aux semaines du calendrier. */
   const heure = (l) => root.TitanTraining.at(l).getTime();
-  /** Les séances qui comptent, la plus récente d'abord. */
-  const carnet = (logs, now) => P().activeLogs(logs || [], now).filter((l) => Number.isFinite(heure(l)) && (!root.SPORTS_CONFIG || root.SPORTS_CONFIG[l.sport])).sort((a, b) => heure(b) - heure(a));
+  /** Les séances qui comptent, la plus récente d'abord, chacune avec son heure `t` : elle se lit une fois par séance, jamais dans un tri ni
+      dans une boucle (avec 5 000 séances, la relire pour chacune des 52 semaines figeait l'Accueil). */
+  const lire = (logs, now) => P().activeLogs(logs || [], now).filter((l) => !root.SPORTS_CONFIG || root.SPORTS_CONFIG[l.sport]).map((log) => ({ log, t: heure(log) })).filter((s) => Number.isFinite(s.t)).sort((a, b) => b.t - a.t);
+
+  /** Un écran pose ses quatre questions sur le même carnet au même instant : les quatre lisent alors la même liste. */
+  const lus = new WeakMap();
+  function carnet(logs, now) {
+    if (!(now instanceof Date) || !logs) return lire(logs, now);
+    const lu = lus.get(now);
+    if (lu && lu.logs === logs && lu.nombre === logs.length && lu.t === now.getTime()) return lu.liste;
+    const liste = lire(logs, now);
+    lus.set(now, { logs, nombre: logs.length, t: now.getTime(), liste });
+    return liste;
+  }
 
   /* ---------- Aujourd'hui ---------- */
   const EN_ROUTE = ["recording", "paused", "ended"];
   /** Le sport le plus fréquent d'une liste triée, et sa dernière séance. À égalité, le plus récent. */
   function habituelle(liste) {
     const vus = new Map();
-    for (const l of liste) { const v = vus.get(l.sport); if (v) v.n++; else vus.set(l.sport, { log: l, n: 1 }); }
+    for (const { log } of liste) { const v = vus.get(log.sport); if (v) v.n++; else vus.set(log.sport, { log, n: 1 }); }
     return [...vus.values()].sort((a, b) => b.n - a.n)[0] || null;
   }
   /** Un seul bloc, ou rien. semaine : TitanPrevision.semaine() de la semaine en cours.
@@ -34,24 +46,24 @@
     if (prevue) return { etat: "prevue", prevue };
     if (!siennes.length) return { etat: "premiere" };
     const cle = F().dateKey(now);
-    if (root.TitanTraining.dayOf(siennes[0]) === cle) return null;
-    const recentes = siennes.filter((l) => new Date(now).getTime() - heure(l) <= HABITUDE * JOUR);
-    if (F().daysSince(heure(siennes[0]), now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
-    const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((l) => new Date(heure(l)).getDay() === quantieme));
+    if (root.TitanTraining.dayOf(siennes[0].log) === cle) return null;
+    const recentes = siennes.filter((s) => new Date(now).getTime() - s.t <= HABITUDE * JOUR);
+    if (F().daysSince(siennes[0].t, now) >= ABSENCE) return { etat: "retour", sport: (habituelle(recentes) || habituelle(siennes)).log.sport, minutes: REPRISE };
+    const quantieme = new Date(now).getDay(), memeJour = habituelle(recentes.filter((s) => new Date(s.t).getDay() === quantieme));
     return { etat: "refaire", log: (memeJour?.n >= 2 ? memeJour : habituelle(recentes)).log };
   }
 
   /* ---------- La semaine ---------- */
-  const minutesDe = (liste) => liste.reduce((n, l) => n + (P().minutesOf(l).minutes || 0), 0);
+  const minutesDe = (s) => P().minutesOf(s.log).minutes || 0;
   const JEUNE = 14;
   /** Le grand chiffre. Aucun zéro : sans séance cette semaine, il dit la cible ; dans les deux premières semaines du carnet, pas de cible,
       sauf si la personne l'a choisie. cible : null tant que rien n'est choisi, et aucun ratio ne se montre.
       @returns {{ etat: "vide" | "attente" | "cible" | "pause" | "jours", jours: number, cible: number | null, minutes: number }} */
   function tete(logs, { cible = 3, choisie = false, pauses = [], now = new Date() } = {}) {
-    const siennes = carnet(logs, now), debut = F().weekStart(now).getTime(), semaine = siennes.filter((l) => heure(l) >= debut);
-    const jours = P().activeDays(semaine).size, minutes = Math.round(minutesDe(semaine));
+    const siennes = carnet(logs, now), debut = F().weekStart(now).getTime(), semaine = siennes.filter((s) => s.t >= debut);
+    const jours = P().activeDays(semaine.map((s) => s.log)).size, minutes = Math.round(semaine.reduce((n, s) => n + minutesDe(s), 0));
     if (!siennes.length) return { etat: "vide", jours: 0, cible: null, minutes: 0 };
-    const jeune = cible === null || (!choisie && F().daysSince(heure(siennes[siennes.length - 1]), now) < JEUNE), pause = pauses.includes(F().dateKey(F().weekStart(now)));
+    const jeune = cible === null || (!choisie && F().daysSince(siennes[siennes.length - 1].t, now) < JEUNE), pause = pauses.includes(F().dateKey(F().weekStart(now)));
     if (jours) return { etat: "jours", jours, cible: jeune || pause ? null : cible, minutes };
     return { etat: pause ? "pause" : jeune ? "attente" : "cible", jours: 0, cible: pause || jeune ? null : cible, minutes: 0 };
   }
@@ -59,20 +71,25 @@
   /** « 25 min de plus que d'habitude » : cette semaine jusqu'à maintenant, contre les mêmes jours des semaines d'avant ; sur un an quand
       l'année existe, sinon sur quatre semaines. Rien quand c'est moins, ou presque pareil : l'Accueil ne reproche rien. */
   function comparaison(logs, { now = new Date() } = {}) {
-    const siennes = carnet(logs, now), lundi = F().weekStart(now), premiere = siennes.length ? heure(siennes[siennes.length - 1]) : Infinity;
+    const siennes = carnet(logs, now), lundi = F().weekStart(now), premiere = siennes.length ? siennes[siennes.length - 1].t : Infinity;
     const an = premiere <= F().addDays(lundi, -52 * 7).getTime(), n = an ? 52 : 4;
     if (premiere > F().addDays(lundi, -4 * 7 + 6).getTime()) return null;
-    const partie = (k) => minutesDe(siennes.filter((l) => heure(l) >= F().addDays(lundi, -k * 7).getTime() && heure(l) <= F().addDays(now, -k * 7).getTime()));
-    let somme = 0;
-    for (let k = 1; k <= n; k++) somme += partie(k);
-    const plus = Math.round(partie(0) - somme / n);
+    // Un seul passage : les séances vont de la plus récente à la plus ancienne, les semaines aussi.
+    const semaines = Array.from({ length: n + 1 }, (_, k) => ({ debut: F().addDays(lundi, -k * 7).getTime(), fin: F().addDays(now, -k * 7).getTime(), minutes: 0 }));
+    let k = 0;
+    for (const s of siennes) {
+      while (k <= n && s.t < semaines[k].debut) k++;
+      if (k > n) break;
+      if (s.t <= semaines[k].fin) semaines[k].minutes += minutesDe(s);
+    }
+    const plus = Math.round(semaines[0].minutes - semaines.slice(1).reduce((somme, x) => somme + x.minutes, 0) / n);
     return plus >= 5 ? { minutes: plus, sur: an ? "an" : "mois" } : null;
   }
 
   /** Les sommets de la crête : une somme de minutes par semaine, la dernière est celle en cours. */
   function sommets(logs, { now = new Date(), semaines = 12 } = {}) {
-    const lundi = F().weekStart(now), sommes = new Map();
-    for (const l of carnet(logs, now)) { const k = F().dateKey(F().weekStart(heure(l))); sommes.set(k, (sommes.get(k) || 0) + (P().minutesOf(l).minutes || 0)); }
+    const lundi = F().weekStart(now), debut = F().addDays(lundi, (1 - semaines) * 7).getTime(), sommes = new Map();
+    for (const s of carnet(logs, now)) { if (s.t < debut) break; const k = F().dateKey(F().weekStart(s.t)); sommes.set(k, (sommes.get(k) || 0) + minutesDe(s)); }
     return Array.from({ length: semaines }, (_, i) => { const cle = F().dateKey(F().addDays(lundi, (i - semaines + 1) * 7)); return { lundi: cle, minutes: Math.round(sommes.get(cle) || 0) }; });
   }
 
@@ -86,7 +103,7 @@
     const etat = p.complete ? "atteint" : p.ended ? "fini" : p.upcoming ? "avenir" : "encours";
     const base = { etat, mesure: goal.metric, valeur, cible, part: rond(p.ratio), reste, jours, seances: null };
     if (etat !== "encours" || !["distance", "minutes"].includes(goal.metric)) return base;
-    const quatre = [...p.contributors].sort((a, b) => heure(b) - heure(a)).slice(0, 4).map((l) => (goal.metric === "distance" ? Number(l.val) : root.TitanTraining.duration(l)));
+    const quatre = p.contributors.map((log) => ({ log, t: heure(log) })).sort((a, b) => b.t - a.t).slice(0, 4).map(({ log: l }) => (goal.metric === "distance" ? Number(l.val) : root.TitanTraining.duration(l)));
     const n = quatre.length < 2 ? 0 : Math.ceil(reste / (quatre.reduce((a, b) => a + b, 0) / quatre.length));
     return { ...base, seances: n > 0 && n <= jours ? n : null };
   }

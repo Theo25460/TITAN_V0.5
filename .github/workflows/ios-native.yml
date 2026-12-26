@@ -133,8 +133,13 @@ jobs:
         run: |
           set -x
           mkdir -p ../ios-out/shots
+          # F1: one simulator at a time, and the app is closed only where it was opened. Three simulators stayed on together, and closing an app
+          # that had never been launched took 1 to 11 minutes each time (« found nothing to terminate », runs 51953169427, 51946110280, 51935271236).
+          xcrun simctl shutdown all || true
+          OPENED=
           shoot() { # $1 udid, $2 label, $3 lang, $4 locale
-            xcrun simctl terminate "$1" fr.titanapp.app || true
+            if [ "$OPENED" = "$1" ]; then xcrun simctl terminate "$1" fr.titanapp.app || true; fi
+            OPENED="$1"
             xcrun simctl launch "$1" fr.titanapp.app -AppleLanguages "($3)" -AppleLocale "$4" > /dev/null
             sleep 30
             xcrun simctl io "$1" screenshot "../ios-out/shots/$2-$3.png"
@@ -156,6 +161,7 @@ jobs:
           SMALL=$(xcrun simctl create "TITAN SE" com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation "$RT" 2>/dev/null || xcrun simctl create "TITAN 16e" com.apple.CoreSimulator.SimDeviceType.iPhone-16e "$RT" 2>/dev/null || true)
           if [ -n "$SMALL" ]; then
             xcrun simctl list devices | grep "$SMALL" | tee -a ../ios-out/simulator.txt
+            xcrun simctl shutdown "$BIG" || true
             xcrun simctl boot "$SMALL"
             xcrun simctl bootstatus "$SMALL" -b
             xcrun simctl install "$SMALL" "$APP"

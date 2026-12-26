@@ -58,10 +58,11 @@ test('sign-ups closed, or no public key on the site: said, and failed', async ()
 });
 
 test('an abnormal or old hourly summary fails the probe and names the cause in plain words', async () => {
-  const r = await probe({ health: [200, { version: 1, state: 'alert', problems: ['confirmations_stopped', 'jobs_failed'], computedAt: now() }] });
+  const r = await probe({ health: [200, { version: 1, state: 'alert', problems: ['confirmations_stopped', 'jobs_failed', 'purchases_waiting'], computedAt: now() }] });
   assert.equal(r.status, 1);
   assert.match(r.out, /personne ne confirme/);
   assert.match(r.out, /tâche planifiée/);
+  assert.match(r.out, /un achat .* attend depuis plus de deux heures/, 'F1: a purchase left behind');
   assert.equal((await probe({ health: [200, { version: 1, state: 'ok', problems: [], computedAt: new Date(Date.now() - 4 * 36e5).toISOString() }] })).status, 1, 'too old, whatever it says');
   assert.equal((await probe({ health: [500, { code: 'XX000' }] })).status, 1);
 });

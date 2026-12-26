@@ -226,6 +226,16 @@
       "versions": [
         "20270103010100"
       ]
+    },
+    {
+      "name": "v2-18",
+      "applied": null,
+      "title": "Le résumé horaire surveille les achats (mission F1)",
+      "requires": "v2-12, dont il complète le résumé horaire. Les applications marchent avec et sans ce paquet",
+      "out": "supabase/release-v2-18",
+      "versions": [
+        "20270105120100"
+      ]
     }
   ],
   "migrations": [
@@ -1331,6 +1341,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by N3: a route trace may carry one heart rate, power and cadence per point, its laps and its pauses. Version 1 traces are judged, kept and read exactly as before. One new function counts or erases the heart rate of one's own traces, for someone who withdraws the health consent. No table, no column, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F1",
+      "bundle": "v2-18",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105120100_health_purchases.sql",
+        "version": "20270105120100",
+        "package": "supabase/release-v2-18",
+        "present": true,
+        "sha256": "92ea211bb127b30c33d8390e6da8c2ae35fe1ab36c05cfbe1bd063082cefb309"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F1: the hourly summary also counts the purchases and subscriptions of Google Play and the App Store that wait for more than two hours, and says `purchases_waiting`. A figure only: no account, no token. Existing tables only read.",
       "edit": null
     }
   ]
