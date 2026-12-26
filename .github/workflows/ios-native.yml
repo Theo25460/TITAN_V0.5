@@ -8,13 +8,6 @@ name: iOS natif (C1-C3, compilation sans signature)
 # C3 adds: a secret scan of the compiled app, and simulator screenshots of the REAL build in fr/en/de on a large and a small iPhone and
 # with the largest accessibility text size (evidence for the UX acceptance; not App Store screenshots until checked on a device).
 on:
-  push:
-    branches: [claude/festive-mayer-z48rc1, ccr-6654920d-rftcni]
-    paths:
-      - "mobile/**"
-      - "!mobile/docs/**"
-      - "!mobile/**/*.md"
-      - ".github/workflows/ios-native.yml"
   # Pushes from the agent sandbox do not start workflows: a pull request (even a draft that is never merged) or a manual run does.
   pull_request:
     paths:

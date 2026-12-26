@@ -182,7 +182,7 @@ do $$
 declare
   e uuid := current_setting('titan.xv_e')::uuid; s jsonb; r jsonb; typed record; before jsonb; rev int; err text;
   -- The effort is one hour old and an adventure counts from the day it starts: just after midnight in Paris that hour belongs to the day before,
-  -- so the adventure and the session then follow a clock where it is still the evening (since R4, a session's day is read on its own clock).
+  -- so the adventure and its session (R4: a day is read on the clock of the session) then follow a clock where it is still the evening.
   -- The server rule itself is not touched.
   tz text := case when extract(hour from now() at time zone 'Europe/Paris') < 2 then 'America/New_York' else 'Europe/Paris' end;
 begin

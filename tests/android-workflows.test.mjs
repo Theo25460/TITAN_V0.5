@@ -1,66 +1,50 @@
-// AND03: both Android workflows are manual, pin the same toolchain, and keep real secrets out of the trial build.
+// AND03: the Android build is least-privilege, uses a fixed toolchain and keeps real secrets out of what a pull request runs. These checks were
+// written for the old shell (a web page in a Chrome tab, removed on 25 December 2026); they now read the workflow of the native application.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 
 const root = new URL("..", import.meta.url).pathname;
-const release = readFileSync(`${root}.github/workflows/android-twa.yml`, "utf8");
-const trial = readFileSync(`${root}.github/workflows/android-twa-debug.yml`, "utf8");
+const dir = `${root}.github/workflows/`;
+const native = readFileSync(`${dir}android-native.yml`, "utf8");
+const [head, body] = native.split(/^jobs:\s*$/m);
+const job = (name) => { const start = body.indexOf(`\n  ${name}:\n`), rest = body.slice(start + 1), next = rest.slice(1).search(/\n  [a-z][\w-]*:\n/); assert.ok(start >= 0, name); return next < 0 ? rest : rest.slice(0, next + 1); };
 
-test("the release workflow is manual only; both are least-privilege with a time limit", () => {
-  for (const [name, text] of [["release", release], ["trial", trial]]) {
-    assert.match(text, /^on:\s*(?:#[^\n]*)?\n(?:\s*#[^\n]*\n)*\s+workflow_dispatch:/m, `${name}: manual trigger`);
-    assert.doesNotMatch(text, /^\s+(push|schedule|pull_request_target):/m, `${name}: no push, schedule or privileged pull-request trigger`);
-    assert.match(text, /^permissions:\s*\n(?:\s+[a-z-]+: (?:read|none)\n)*\s+contents: read/m, `${name}: read-only token`);
-    assert.doesNotMatch(text, /^\s+[a-z-]+: write\s*$/m, `${name}: no write permission`);
-    assert.match(text, /timeout-minutes:\s*\d+/, `${name}: timeout`);
+test("one workflow builds the Android application, and the old shell is gone", () => {
+  for (const file of readdirSync(dir)) assert.doesNotMatch(readFileSync(dir + file, "utf8"), /bubblewrap|twa-manifest/i, file);
+});
+
+test("it runs on pull requests that touch the application, or by hand; it only reads, with a time limit", () => {
+  assert.match(head, /^  workflow_dispatch:/m, "manual trigger");
+  assert.match(head, /^  pull_request:\s*\n\s+paths:\s*\n\s+- "mobile\/\*\*"/m, "limited to the application");
+  assert.doesNotMatch(head, /^\s+(push|schedule|pull_request_target):/m, "no push, schedule or privileged pull-request trigger");
+  assert.match(head, /^permissions:\s*\n(?:\s+[a-z-]+: (?:read|none)\n)*\s+contents: read/m, "read-only token");
+  assert.doesNotMatch(native, /^\s+[a-z-]+: write\s*$/m, "no write permission");
+  assert.equal(body.match(/^    runs-on:/gm).length, body.match(/^    timeout-minutes: \d+/gm).length, "every job has a timeout");
+});
+
+test("the same toolchain builds, signs and drives the application", () => {
+  const pins = (re) => new Set([...native.matchAll(re)].map((m) => m[1]));
+  assert.deepEqual([...pins(/java-version:\s*(\S+)/g)], ["17"]);
+  assert.equal(pins(/node-version:\s*(\S+)/g).size, 1);
+});
+
+test("the build uses no signing secret: its key is drawn at random for each run and masked", () => {
+  const build = job("build");
+  assert.doesNotMatch(build, /\$\{\{\s*secrets\./, "no repository secret");
+  for (const secret of ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD"]) assert.match(job("publish"), new RegExp(`secrets\\.${secret}`), `publish uses ${secret}`);
+  assert.match(build, /NE-PAS-PUBLIER/, "the trial artifact says it must not be published");
+  assert.match(build, /keytool -genkeypair/, "the trial key is generated on the runner");
+  assert.match(build, /openssl rand -hex/, "its password is drawn at random for each run, not written in the file");
+  assert.match(build, /::add-mask::/, "and masked in the logs");
+});
+
+test("Play Billing is verified in the package before the file is offered for download (issue #112, decision 21/10/2026)", () => {
+  const build = job("build"), offered = build.indexOf("actions/upload-artifact");
+  for (const check of ['grep -q "com.android.vending.BILLING" permissions.txt', "com.android.billingclient:billing"]) {
+    const at = build.indexOf(check);
+    assert.ok(at > 0 && at < offered, check);
   }
-});
-
-test("only the secret-free trial may run on pull requests, and only for Android changes", () => {
-  assert.doesNotMatch(release, /^\s+pull_request:/m, "the release workflow never runs on a pull request");
-  assert.match(trial, /^\s+pull_request:\s*\n\s+paths:/m, "the trial is limited to Android paths");
-});
-
-test("the same pinned toolchain builds the trial and the release bundle", () => {
-  const pin = (text, re) => (text.match(re) || [])[1];
-  assert.match(release, /java-version:\s*17\b/, "Java 17");
-  assert.ok(pin(release, /@bubblewrap\/cli@(\d+\.\d+\.\d+)/), "Bubblewrap is pinned to an exact version");
-  assert.equal(pin(trial, /@bubblewrap\/cli@(\d+\.\d+\.\d+)/), pin(release, /@bubblewrap\/cli@(\d+\.\d+\.\d+)/));
-  assert.equal(pin(trial, /java-version:\s*(\d+)/), pin(release, /java-version:\s*(\d+)/));
-  assert.equal(pin(trial, /node-version:\s*(\d+)/), pin(release, /node-version:\s*(\d+)/));
-});
-
-test("the release workflow needs the upload key secrets and the trial build uses none", () => {
-  for (const secret of ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_PASSWORD"]) {
-    assert.match(release, new RegExp(`secrets\\.${secret}`), `release uses ${secret}`);
-    assert.doesNotMatch(trial, new RegExp(secret), `trial never references ${secret}`);
-  }
-  assert.doesNotMatch(trial, /\$\{\{\s*secrets\./, "trial uses no repository secret");
-  assert.match(trial, /NE-PAS-PUBLIER/, "the trial artifact says it must not be published");
-  assert.match(trial, /keytool -genkeypair/, "the trial key is generated on the runner");
-  assert.match(trial, /openssl rand -hex/, "its password is drawn at random for each run, not written in the file");
-  assert.match(trial, /::add-mask::/, "and masked in the logs");
-});
-
-test("an icon that is not published yet is served from the checkout, in the trial and in the release workflow (404 on the maskable icon broke the first real build)", () => {
-  for (const [name, text] of [["release", release], ["trial", trial]]) {
-    assert.match(text, /python3 -m http\.server 8765 --bind 127\.0\.0\.1/, `${name}: local icon server`);
-    assert.match(text, /m\.\$key='http:\/\/127\.0\.0\.1:8765\/\$file'/, `${name}: icon URL rewritten to the local copy`);
-    assert.ok(!text.includes("m.$key='https://titan-app.fr/image/logo-512.png'"), `${name}: no silent fallback to the wrong icon`);
-  }
-});
-
-test("Play Billing is enabled in the Android bundle and verified before the file is offered for download (issue #112, decision 21/10/2026)", () => {
-  const manifest = JSON.parse(readFileSync(`${root}android/twa-manifest.json`, "utf8"));
-  assert.equal(manifest.features?.playBilling?.enabled, true, "native Play Billing in the TWA project");
-  assert.equal(manifest.alphaDependencies?.enabled, true, "Bubblewrap needs the alpha dependencies for it");
-  assert.equal(manifest.enableNotifications, true, "and the notifications delegation (\"Play Billing requires enableNotifications to be true\")");
-  for (const [name, text] of [["release", release], ["trial", trial]]) {
-    assert.match(text, /com\.android\.vending\.BILLING/, `${name}: the billing permission is expected`);
-    assert.match(text, /grep -q "com\.android\.vending\.BILLING" permissions\.txt/, `${name}: and required`);
-    assert.match(text, /grep -q "com\/android\/billingclient"/, `${name}: the billing library is looked for in the bundle`);
-  }
-  // Purchases themselves stay off in the application until the validation of issue #112.
+  // Purchases themselves stay off on the website until the validation of issue #112.
   assert.match(readFileSync(`${root}js/config.js`, "utf8"), /window\.TITAN_PLAY_BILLING = \{\s*enabled: false/);
 });

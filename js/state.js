@@ -8,11 +8,10 @@ window.TITAN_DB_STATUS.softIssues = window.TITAN_DB_STATUS.softIssues || [];
 window.TITAN_CLOUD_SYNC_DELAY_MS = 2000;
 window.TITAN_CACHE_RECONCILIATION_VERSION = 'v1';
 const TITAN_PROFILE_SYNC_DIAG_KEY = 'titan_profile_sync_diag_v1';
-const TITAN_CORE_DATA_TABLES = new Set(['mobs', 'bosses', 'sports', 'shop_items']);
+const TITAN_CORE_DATA_TABLES = new Set(['sports', 'shop_items']);
 const TITAN_SOFT_DATA_TABLES = new Set([
     'achievements_config',
     'global_config',
-    'fun_stats',
     'talents',
     'user_achievements',
     'shop_history',
@@ -385,45 +384,6 @@ function safeObject(value) {
         }
     }
     return {};
-}
-
-function mapDynamicCreature(creature, kind) {
-    const metadata = safeObject(creature.metadata);
-    const level = Number(creature.required_level || metadata.level || 1) || 1;
-    const id = creature.slug || creature.id;
-    if (kind === 'boss') {
-        return {
-            id,
-            name: creature.name,
-            baseHp: Number(metadata.hp_max || metadata.baseHp || (900 + level * 160)),
-            weak: metadata.weakness || creature.required_grade || 'general',
-            level,
-            img: creature.image_url,
-            desc: creature.description || '',
-            source: 'creatures'
-        };
-    }
-    return {
-        id,
-        name: creature.name,
-        img: creature.image_url,
-        desc: creature.description || '',
-        weak: metadata.weakness || creature.required_grade || 'general',
-        rarity: creature.rarity,
-        required_level: level,
-        type: creature.type,
-        source: 'creatures'
-    };
-}
-
-function dedupeById(rows) {
-    const seen = new Set();
-    return safeArray(rows).filter(row => {
-        const key = String(row?.id || row?.name || '').toLowerCase();
-        if (!key || seen.has(key)) return false;
-        seen.add(key);
-        return true;
-    });
 }
 
 window.titanCleanProfileName = window.titanCleanProfileName || function(value) {
@@ -1097,7 +1057,7 @@ window.loadServerData = async function() {
     window.TITAN_DB_STATUS.issues = [];
     window.TITAN_DB_STATUS.softIssues = [];
     const CACHE_MAX_AGE_MS = 12 * 60 * 60 * 1000;
-    // IDEA09: the shared catalogues (sports, shop, creatures...) change rarely. A copy younger than this is reused without asking the
+    // IDEA09: the shared catalogues (sports, shop, talents...) change rarely. A copy younger than this is reused without asking the
     // server again; the per-account tables are always read. The admin screens always read the live catalogues.
     const CATALOG_REUSE_MS = 10 * 60 * 1000;
     // D1: past those 10 minutes, the sports catalogue (~880 KB) is reused only while the server says its version is unchanged
@@ -1144,14 +1104,10 @@ window.loadServerData = async function() {
 
     try {
         const queries = [
-            ['mobs', window.titanClient.from('mobs').select('*')],
-            ['bosses', window.titanClient.from('bosses').select('*').order('level', { ascending: true })],
-            ['creatures', window.titanClient.from('creatures').select('*').eq('is_active', true).order('sort_order', { ascending: true })],
             ['talents', window.titanClient.from('talents').select('*')],
             ['sports', window.titanClient.from('sports').select('*')],
             ['achievements_config', window.titanClient.from('achievements_config').select('*')],
             ['global_config', window.titanClient.from('global_config').select('*')],
-            ['fun_stats', window.titanClient.from('fun_stats').select('*')],
             ['user_achievements', isCloudUser() ? window.titanClient.from('user_achievements').select('achievement_id').eq('user_id', window.state.user.id) : Promise.resolve({ data: [] })],
             ['shop_items', window.titanClient.from('shop_items').select('*').eq('is_active', true)],
             ['shop_history', isCloudUser() ? window.titanClient.from('shop_history').select('*').eq('user_id', window.state.user.id) : Promise.resolve({ data: [] })],
@@ -1163,7 +1119,7 @@ window.loadServerData = async function() {
         const reuseCatalog = catalogAge >= 0 && catalogAge <= CATALOG_REUSE_MS && !/admin/.test(page)
             && Array.isArray(cachedData?.sports) && cachedData.sports.length > 0;
         if (reuseCatalog) {
-            const cachedKeyByTable = { mobs: 'mobs', bosses: 'bosses', creatures: 'creatures', talents: 'talents', sports: 'sports', achievements_config: 'achievements', global_config: 'globalConf', fun_stats: 'funStats', shop_items: 'shopItems' };
+            const cachedKeyByTable = { talents: 'talents', sports: 'sports', achievements_config: 'achievements', global_config: 'globalConf', shop_items: 'shopItems' };
             queries.forEach((entry, index) => {
                 const key = cachedKeyByTable[entry[0]];
                 if (key) queries[index] = [entry[0], Promise.resolve({ data: Array.isArray(cachedData[key]) ? cachedData[key] : null, error: null })];
@@ -1175,8 +1131,8 @@ window.loadServerData = async function() {
         if (!reuseCatalog) {
             // The version is read before the table: if the catalogue changes in between, the copy is newer than its version and the
             // next visit reads it again; the reverse order could keep an old copy under a new version.
-            const sportsQuery = queries[4][1];
-            queries[4] = ['sports', titanReadSportsCatalogVersion().then(version => {
+            const sportsIndex = queries.findIndex(([name]) => name === 'sports'), sportsQuery = queries[sportsIndex][1];
+            queries[sportsIndex] = ['sports', titanReadSportsCatalogVersion().then(version => {
                 sportsVersion = version;
                 const cachedSports = cachedData?.sports;
                 // The ceiling counts from the last full read, not from the last visit: everyone reads the table at least weekly.
@@ -1191,7 +1147,7 @@ window.loadServerData = async function() {
             })];
         }
         const gamePage=/adventure|talents|boutique|trophies|admin/.test(page);
-        const optional=new Set(['mobs','bosses','creatures','talents','fun_stats','shop_items','shop_history']);
+        const optional=new Set(['talents','shop_items','shop_history']);
         if(!gamePage)queries.forEach((entry,index)=>{if(optional.has(entry[0]))queries[index]=[entry[0],Promise.resolve({data:null,error:null})];});
         const DB_QUERY_TIMEOUT_MS = 10000;
         const results = await Promise.all(queries.map(([name, query]) => Promise.race([
@@ -1208,15 +1164,12 @@ window.loadServerData = async function() {
                 }, DB_QUERY_TIMEOUT_MS);
             })
         ])));
+        const read = Object.fromEntries(queries.map(([name], index) => [name, results[index]]));
         const fallbackKeyByTable = {
-            mobs: 'mobs',
-            bosses: 'bosses',
-            creatures: 'creatures',
             talents: 'talents',
             sports: 'sports',
             achievements_config: 'achievements',
             global_config: 'globalConf',
-            fun_stats: 'funStats',
             shop_items: 'shopItems',
             user_achievements: 'userUnlocks',
             shop_history: 'shopHistory',
@@ -1236,7 +1189,7 @@ window.loadServerData = async function() {
                 coreTable: isCoreTable
             }));
         });
-        if (!results[4].error && Array.isArray(results[4].data) && results[4].data.length === 0) {
+        if (!read.sports.error && Array.isArray(read.sports.data) && read.sports.data.length === 0) {
             trackDbSoftIssue('sports', {
                 code: 'EMPTY_RESULT',
                 message: 'Catalogue distant vide: conservation du catalogue local actif.',
@@ -1246,21 +1199,17 @@ window.loadServerData = async function() {
         }
 
         const freshData = {
-            mobs: results[0].data || cachedData?.mobs || [],
-            bosses: results[1].data || cachedData?.bosses || [],
-            creatures: results[2].data || cachedData?.creatures || [],
-            talents: results[3].data || cachedData?.talents || [],
-            sports: Array.isArray(results[4].data) && results[4].data.length
-                ? results[4].data
+            talents: read.talents.data || cachedData?.talents || [],
+            sports: Array.isArray(read.sports.data) && read.sports.data.length
+                ? read.sports.data
                 : (Array.isArray(cachedData?.sports) && cachedData.sports.length ? cachedData.sports : null),
-            achievements: results[5].data || cachedData?.achievements || [],
-            globalConf: results[6].data || cachedData?.globalConf || [],
-            funStats: results[7].data || cachedData?.funStats || [],
+            achievements: read.achievements_config.data || cachedData?.achievements || [],
+            globalConf: read.global_config.data || cachedData?.globalConf || [],
             // E4.1 (E1-R-09): a read that failed keeps what this account already had, never an empty list.
-            userUnlocks: results[8].error ? (cachedData?.userUnlocks || []) : (results[8].data || []),
-            shopItems: results[9].data || cachedData?.shopItems || [],
-            shopHistory: results[10].error ? (cachedData?.shopHistory || []) : (results[10].data || []),
-            socialChallenges: results[11].error ? (cachedData?.socialChallenges || []) : (results[11].data || [])
+            userUnlocks: read.user_achievements.error ? (cachedData?.userUnlocks || []) : (read.user_achievements.data || []),
+            shopItems: read.shop_items.data || cachedData?.shopItems || [],
+            shopHistory: read.shop_history.error ? (cachedData?.shopHistory || []) : (read.shop_history.data || []),
+            socialChallenges: read.social_challenges.error ? (cachedData?.socialChallenges || []) : (read.social_challenges.data || [])
         };
 
         applyGameData(freshData);
@@ -1310,28 +1259,6 @@ async function titanReadSportsCatalogVersion() {
 
 window.applyGameData = function(data) {
     data = data || {};
-    const dynamicCreatures = safeArray(data.creatures).filter(c => c && c.is_active !== false);
-    const dynamicMobs = dynamicCreatures
-        .filter(c => !['boss'].includes(String(c.type || '').toLowerCase()))
-        .map(c => mapDynamicCreature(c, 'mob'));
-    const dynamicBosses = dynamicCreatures
-        .filter(c => String(c.type || '').toLowerCase() === 'boss')
-        .map(c => mapDynamicCreature(c, 'boss'));
-
-    if (data.mobs || data.creatures) {
-        window.MOBS_DB = dedupeById([
-            ...safeArray(data.mobs).map(m => ({ id: m.id, name: m.name, img: m.image_url, desc: m.description, weak: m.weakness, rarity: m.rarity, level: m.id, source: 'mobs' })),
-            ...dynamicMobs
-        ]);
-    }
-    if (data.bosses || data.creatures) window.BOSS_DB = dedupeById([
-            ...safeArray(data.bosses)
-                .map(b => ({ id: b.id, name: b.name, baseHp: b.hp_max, weak: b.weakness, level: b.level, img: b.image_url, desc: b.description || "", source: 'bosses' })),
-            ...dynamicBosses
-        ])
-        .slice()
-        .sort((a, b) => (Number(a.level) || 0) - (Number(b.level) || 0))
-        .map(b => ({ id: b.id, name: b.name, baseHp: b.baseHp, weak: b.weak, level: b.level, img: b.img, desc: b.desc || "", rarity: b.rarity, required_level: b.required_level, source: b.source }));
     if (data.achievements) window.ACHIEVEMENTS_DB = safeArray(data.achievements).map(a => ({ id: a.id, title: a.title, desc: a.description, icon: a.icon, target: a.target_value, reward: a.reward_credits, type: String(a.id || '').split('_')[0] }));
 
     window.TALENT_TREE = {};
@@ -1339,10 +1266,6 @@ window.applyGameData = function(data) {
         safeArray(data.talents).forEach(t => {
             window.TALENT_TREE[t.id] = { id: t.id, name: t.name, icon: t.icon, desc: t.description, cost: t.cost, stat: t.stat_modifier, bonus: t.bonus_value, prev: t.prerequisite_id, path: t.path, type: t.is_major ? 'major' : 'normal' };
         });
-    }
-
-    if (data.funStats) {
-        window.FUN_STATS_DB = safeArray(data.funStats).map(f => ({ id: f.id, type: f.type, val: f.val, label: f.label, icon: f.icon }));
     }
 
     if (data.sports) {

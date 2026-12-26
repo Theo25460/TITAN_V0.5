@@ -1,4 +1,4 @@
-// AND10 / AND11: the Android launcher icon and the splash come from the current logo and survive the adaptive-icon mask.
+// AND10 / AND11: the launcher icon of the installed site and the splash of the Android application come from the current logo and survive the adaptive-icon mask.
 // Pure Node PNG decoding (no image library): dimensions, opacity, size, safe zone of the glyph and colour coherence.
 import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
@@ -6,8 +6,9 @@ import { test } from "node:test";
 import { inflateSync } from "node:zlib";
 
 const root = new URL("..", import.meta.url).pathname;
-const twa = JSON.parse(readFileSync(`${root}android/twa-manifest.json`, "utf8"));
-const local = (url) => `${root}${new URL(url).pathname.replace(/^\//, "")}`;
+const manifest = JSON.parse(readFileSync(`${root}manifest.json`, "utf8"));
+const icon = (purpose) => manifest.icons.find((i) => i.sizes === "512x512" && i.purpose === purpose).src;
+const local = (src) => `${root}${src.replace(/^\//, "")}`;
 
 function decode(path) {
   const buf = readFileSync(path);
@@ -39,7 +40,7 @@ const pixel = (img, x, y) => [...img.pixels.subarray((y * img.width + x) * img.b
 
 // The launcher icon is judged on the W3C safe circle (80 %); the maskable one becomes the 108 dp adaptive foreground, whose
 // guaranteed-visible circle is 66 dp, about 61 % of the icon: it gets its own, smaller glyph.
-for (const [label, url, safe] of [["launcher icon", twa.iconUrl, 0.4], ["maskable icon", twa.maskableIconUrl, 0.305]]) {
+for (const [label, url, safe] of [["launcher icon", icon("any"), 0.4], ["maskable icon", icon("maskable"), 0.305]]) {
   test(`${label} meets the Play and adaptive-icon rules`, () => {
     const path = local(url);
     assert.ok(statSync(path).size <= 1024 * 1024, "at most 1 MB");
@@ -60,26 +61,25 @@ for (const [label, url, safe] of [["launcher icon", twa.iconUrl, 0.4], ["maskabl
 }
 
 test("the manifest maskable icons are the padded variants and share the background", () => {
-  const manifest = JSON.parse(readFileSync(`${root}manifest.json`, "utf8"));
   const maskable = manifest.icons.filter((i) => /maskable/.test(i.purpose || ""));
   assert.ok(maskable.length >= 2);
-  const bg = pixel(decode(local(twa.iconUrl)), 2, 2).join();
-  for (const icon of maskable) {
-    assert.match(icon.src, /logo-maskable-/, `${icon.src} is a dedicated maskable icon`);
-    const img = decode(`${root}${icon.src.replace(/^\//, "")}`);
-    assert.equal(img.width, Number(icon.sizes.split("x")[0]), `${icon.src} has the declared size`);
-    assert.equal(pixel(img, 1, 1).join(), bg, `${icon.src} shares the launcher background`);
+  const bg = pixel(decode(local(icon("any"))), 2, 2).join();
+  for (const { src, sizes } of maskable) {
+    assert.match(src, /logo-maskable-/, `${src} is a dedicated maskable icon`);
+    const img = decode(local(src));
+    assert.equal(img.width, Number(sizes.split("x")[0]), `${src} has the declared size`);
+    assert.equal(pixel(img, 1, 1).join(), bg, `${src} shares the launcher background`);
   }
-  assert.equal(new URL(twa.maskableIconUrl).pathname, "/image/logo-maskable-512.png");
+  assert.equal(icon("maskable"), "/image/logo-maskable-512.png");
 });
 
-test("the splash and system colours match the icon background", () => {
-  const img = decode(local(twa.iconUrl));
-  const [r, g, b] = pixel(img, 2, 2);
+test("the splash and system colours of the Android application match the icon background", () => {
+  const [r, g, b] = pixel(decode(local(icon("any"))), 2, 2);
   const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`.toLowerCase();
-  for (const key of ["backgroundColor", "themeColor", "themeColorDark", "navigationColor", "navigationColorDark", "navigationDividerColor", "navigationDividerColorDark"]) {
-    assert.equal(String(twa[key]).toLowerCase(), hex, `${key} equals the icon background ${hex}`);
-  }
-  assert.ok(twa.splashScreenFadeOutDuration > 0 && twa.splashScreenFadeOutDuration <= 500, "a short splash fade");
-  for (const shortcut of twa.shortcuts || []) assert.ok(statSync(local(shortcut.chosenIconUrl)).size > 500, `${shortcut.name}: icon exists`);
+  const config = readFileSync(`${root}mobile/app.config.ts`, "utf8");
+  assert.equal(/^const BG = "([^"]+)";$/m.exec(config)?.[1].toLowerCase(), hex, `BG equals the icon background ${hex}`);
+  const colours = [...config.matchAll(/^\s+backgroundColor: ([^,\n]+),/gm)].map((m) => m[1]);
+  assert.ok(colours.length >= 3, "application, adaptive icon and splash");
+  assert.deepEqual(colours.filter((c) => c !== "BG"), [], "and every background uses it");
+  for (const { name, icons } of manifest.shortcuts) for (const { src } of icons) assert.ok(statSync(local(src)).size > 500, `${name}: icon exists`);
 });
