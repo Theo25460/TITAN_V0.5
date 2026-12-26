@@ -60,9 +60,19 @@ begin
   assert (select coalesce(jsonb_agg(r -> 'quest_id' order by r ->> 'quest_id'), '[]') from jsonb_array_elements(s -> 'quest_rewards') r)
     = (select coalesce(jsonb_agg(i -> 'id' order by i ->> 'id'), '[]') from jsonb_array_elements(q -> 'items') i where (i ->> 'complete')::boolean) and jsonb_array_length(s -> 'quest_rewards') > 0, 'the keepsakes of the objectives that were complete: ' || q::text;
 end $$;
+-- Given the proofs of someone else, the private function finds nothing: neither its note nor its chapter.
+do $$
+declare me uuid := (select id from people where n = 12); other uuid := (select id from people where n = 3); proofs jsonb; q jsonb; seen boolean;
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', other, 'role', 'authenticated')::text, true);
+  select public.titan_adventure_evidence(w) into proofs from unnest(array['aube', 'marees', 'forge']) w where exists (select 1 from jsonb_array_elements(public.titan_adventure_quests(w) -> 'items') i where i ->> 'id' = 'note' and (i ->> 'complete')::boolean) limit 1;
+  assert jsonb_array_length(proofs -> 'source_ids') > 0, 'the other player has a note among its proofs';
+  perform set_config('request.jwt.claims', json_build_object('sub', me, 'role', 'authenticated')::text, true);
+  q := private.titan_adventure_quests_from('aube', proofs);
+  assert q is not null and not (select (i ->> 'complete')::boolean from jsonb_array_elements(q -> 'items') i where i ->> 'id' = 'note'), 'the note of someone else is not read: ' || q::text;
+end $$;
 reset role;
 do $$ begin
   assert not has_function_privilege('anon', 'private.titan_adventure_quests_from(text,jsonb)', 'execute'), 'closed to visitors';
-  assert not (select prosecdef from pg_proc where oid = 'private.titan_adventure_quests_from(text,jsonb)'::regprocedure), 'it reads with the rights of the player';
 end $$;
 rollback;

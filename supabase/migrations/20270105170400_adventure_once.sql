@@ -6,7 +6,8 @@
 --   public.titan_adventure_quests(world)     unchanged for its callers: counts the proofs, then calls it
 --   public.titan_adventure_snapshot()        counts the proofs of a world once, shows them and passes them on
 --   private.titan_adventure_action(...)      claiming a chapter: the proofs that opened the reward are the ones that give the keepsakes
--- Same answers, same keys, same rules, same rights. The private function reads the lines of the player who calls (security invoker, as the others).
+-- Same answers, same keys, same rules, same rights. The private function reads the lines of the player who calls and of nobody else
+-- (auth.uid() in both of its readings): given the sessions of someone else as proofs, it finds nothing.
 --
 -- No table, no column, no row changes. The applications work with and without it. Requires 20261226040100. Idempotent.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
@@ -15,7 +16,7 @@
 create or replace function private.titan_adventure_quests_from(p_world text, p_evidence jsonb)
 returns jsonb
 language sql
-stable
+stable security definer
 set search_path = ''
 set statement_timeout = '5s'
 as $function$
