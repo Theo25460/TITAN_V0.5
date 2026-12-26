@@ -1,0 +1,145 @@
+// L'Atlas du site et son compte : l'action s'affiche tout de suite, part dans l'ordre, attend hors ligne, et un refus se rattrape seul.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+const FICHIERS = ["js/core/atlas-moteur.js", "js/core/atlas-aube.js", "js/core/atlas-partie.js", "js/app/atlas-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
+const pur = (x) => JSON.parse(JSON.stringify(x)); // les objets viennent d'un autre contexte
+const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000000000", JOUR = "2026-12-24", LUNDI = "2026-12-21";
+const seance = (jour, minutes = 30) => ({ id: jour, date: `${jour}T10:00:00.000Z`, created_at: `${jour}T10:00:00.000Z`, minutes });
+
+/** Une page, avec son appareil et, si demandé, un compte qui applique les vraies règles. */
+function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveur = null } = {}) {
+  const evenements = new EventTarget(), appels = [], vus = [], srv = { panne: "", refus: {}, ...serveur };
+  const disque = new Map(Object.entries(appareil));
+  const w = {
+    console, JSON, Math, Date, setTimeout: (f, n) => setTimeout(f, n).unref(), clearTimeout, CustomEvent, Event, structuredClone,
+    crypto: { randomUUID: () => crypto.randomUUID() },
+    addEventListener: evenements.addEventListener.bind(evenements), dispatchEvent: (e) => { if (e.type === "titan:atlas-updated") vus.push(e.detail); return evenements.dispatchEvent(e); },
+    localStorage: { getItem: (k) => disque.get(k) ?? null, setItem: (k, v) => { if (srv.plein) throw new Error("QuotaExceededError"); disque.set(k, String(v)); } },
+    state: { user: { id }, history: seances }, titanAccountTransition: { epoch: 1, active: false }, titanFlags: { enabled: (k, d) => (k === "screens.atlas" ? drapeau : d) },
+    TitanFormat: { dateKey: () => JOUR }, TitanTraining: { counted: (l) => !l.archived_at, dayOf: (l) => l.date.slice(0, 10) }, TitanProgress: { minutesOf: (l) => ({ minutes: l.minutes }) },
+  };
+  w.window = w; w.globalThis = w;
+  const ctx = vm.createContext(w);
+  for (const f of FICHIERS) f.runInContext(ctx);
+  const A = w.TitanAtlas, pack = w.TitanAtlasAube;
+  srv.etat ||= { state: { ...A.nouveau(pack), elan: srv.elan ?? 12 }, journal: [] };
+  const reponse = () => ({ data: pur({ version: 1, since: LUNDI, startedAt: `${LUNDI}T00:00:00Z`, weeks: { [LUNDI]: 12 }, ...srv.etat }), error: null });
+  w.titanClient = {
+    auth: { getSession: async () => ({ data: { session: { access_token: "jeton", user: { id: w.state.user.id } } } }) },
+    rpc: (nom, p) => ({ setHeader: async (h, v) => {
+      appels.push(nom === "titan_atlas_v1" ? "lire" : pur(p.p_action).v);
+      assert.equal(v, "Bearer jeton");
+      if (srv.panne) throw new TypeError("Failed to fetch");
+      if (srv.absente) return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
+      if (nom === "titan_atlas_v1") return reponse();
+      assert.match(p.p_action_id, /^[0-9a-f-]{36}$/);
+      if (srv.refus[p.p_action.v]) return { data: null, error: { code: "22023", message: srv.refus[p.p_action.v] } };
+      try {
+        const r = A.agir(pack, srv.etat.state, p.p_action);
+        srv.etat = { state: r.etat, journal: r.note ? [{ ...r.note, le: JOUR, n: -r.cout }, ...srv.etat.journal] : srv.etat.journal };
+        return reponse();
+      } catch (e) { return { data: null, error: { code: "22023", message: e.code } }; }
+    } }),
+  };
+  return { w, E: w.TitanAtlasEtat, srv, appels, vus, disque, envoyer: (nom) => evenements.dispatchEvent(new Event(nom)) };
+}
+const calme = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((ok) => setTimeout(ok, 1)); };
+
+test("drapeau fermé, ou serveur qui ne connaît pas l'Atlas : l'Aventure garde son écran", async () => {
+  assert.equal(page({ drapeau: false }).E.ouvert(), false);
+  const { E } = page({ serveur: { absente: true } });
+  assert.equal(E.ouvert(), true);
+  await E.relire();
+  assert.equal(E.ouvert(), false); assert.equal(E.vue(), null); assert.equal(E.statut(), "ferme");
+});
+
+test("sans compte : l'Atlas naît avec l'Élan des jours actifs, se joue sans réseau, et une séance de plus rapporte la suite", async () => {
+  const f = page({ id: VISITEUR, seances: [seance("2026-12-21"), seance("2026-12-22"), seance("2026-12-23", 5)] });
+  assert.equal(f.E.vue(), null);
+  await f.E.relire();
+  assert.equal(f.E.vue().etat.elan, 10, "un jour de cinq minutes ne compte pas");
+  assert.deepEqual(pur(f.E.semaine()), { jours: 2, gagne: 10, prochain: 2 });
+  f.E.agir({ v: "allumer" });
+  const apres = f.E.vue().etat.elan;
+  assert.ok(apres < 10);
+  f.w.state.history.push(seance(JOUR));
+  f.envoyer("titan:history-updated");
+  await calme();
+  assert.equal(f.E.vue().etat.elan, apres + 2);
+  assert.deepEqual(f.appels, [], "aucun appel au serveur");
+  assert.throws(() => f.E.agir({ v: "allumer" }), (e) => e.code === "ATLAS_DEJA");
+});
+
+test("sans compte et sans place sur l'appareil : l'écran le sait", async () => {
+  const f = page({ id: VISITEUR, serveur: { plein: true } });
+  await f.E.relire();
+  assert.equal(f.E.statut(), "appareil"); assert.equal(f.E.vue(), null);
+});
+
+test("avec un compte : l'action s'affiche avant la réponse, puis part dans l'ordre", async () => {
+  const f = page();
+  await f.E.relire();
+  assert.equal(f.E.vue().etat.elan, 12);
+  f.E.agir({ v: "allumer" });
+  assert.equal(f.E.vue().attend, 1, "affichée sans attendre");
+  f.E.agir({ v: "voyager", chemin: "hameau~pont" });
+  assert.equal(f.E.vue().etat.regions.aube.lieu, "pont");
+  await calme();
+  assert.deepEqual(f.appels, ["lire", "allumer", "voyager"]);
+  assert.equal(f.E.vue().attend, 0); assert.equal(f.E.statut(), "pret");
+  assert.deepEqual(pur(f.E.vue().etat), pur(f.srv.etat.state));
+  assert.deepEqual(pur(f.E.vue().journal).map((x) => x.t), ["vu", "balise"]);
+});
+
+test("hors ligne : les actions attendent, survivent à la page, et partent au retour du réseau", async () => {
+  const f = page();
+  await f.E.relire();
+  f.srv.panne = "oui";
+  f.E.agir({ v: "allumer" }); f.E.agir({ v: "voyager", chemin: "hameau~pont" });
+  await calme();
+  assert.equal(f.E.statut(), "attend"); assert.equal(f.E.vue().attend, 2);
+  const g = page({ appareil: Object.fromEntries(f.disque) });
+  assert.equal(g.E.vue().etat.regions.aube.lieu, "pont", "la page suivante montre la même carte");
+  g.envoyer("online");
+  await calme();
+  assert.deepEqual(g.appels, ["allumer", "voyager"]);
+  assert.equal(g.E.vue().attend, 0);
+});
+
+test("un refus : l'action et ce qui en dépend disparaissent, l'Élan revient, l'écran est prévenu une fois", async () => {
+  const f = page({ serveur: { elan: 12 } });
+  await f.E.relire();
+  // Un autre appareil a tout dépensé entre-temps.
+  f.srv.etat.state = { ...f.srv.etat.state, elan: 0 };
+  f.E.agir({ v: "allumer" }); f.E.agir({ v: "voyager", chemin: "hameau~pont" }); f.E.agir({ v: "equiper", nom: "Lou" });
+  await calme(10);
+  assert.deepEqual(f.appels, ["lire", "allumer", "lire", "equiper"]);
+  assert.equal(f.E.vue().etat.elan, 0); assert.equal(f.E.vue().etat.perso.nom, "Lou"); assert.equal(f.E.vue().attend, 0);
+  assert.equal(f.vus.filter((x) => x.annule).length, 1);
+});
+
+test("un compte créé sur cet appareil reprend la partie du visiteur, seulement si ses séances l'ont suivi", async () => {
+  const v = page({ id: VISITEUR, seances: [seance("2026-12-21"), seance("2026-12-22")] });
+  await v.E.relire();
+  v.E.agir({ v: "allumer" }); v.E.agir({ v: "voyager", chemin: "hameau~pont" });
+  const garde = { ...Object.fromEntries(v.disque), titan_guest_device_id_v1: VISITEUR };
+  const sans = page({ appareil: garde });
+  await sans.E.relire();
+  assert.deepEqual(sans.appels, ["lire"]); assert.equal(sans.E.vue().etat.regions.aube.lieu, "hameau");
+  const avec = page({ appareil: { ...garde, titan_guest_imported_v1: JSON.stringify({ account: COMPTE, ids: [] }) } });
+  await avec.E.relire();
+  await calme();
+  assert.deepEqual(avec.appels, ["lire", "allumer", "voyager"]);
+  assert.equal(avec.srv.etat.state.regions.aube.lieu, "pont");
+});
+
+test("pendant un changement de compte, rien ne s'affiche ni ne se joue", async () => {
+  const f = page();
+  await f.E.relire();
+  f.w.titanAccountTransition = { epoch: 2, active: true };
+  f.envoyer("titan:account-changing");
+  assert.equal(f.E.vue(), null);
+  assert.throws(() => f.E.agir({ v: "allumer" }), /AUTH_REQUIRED/);
+});

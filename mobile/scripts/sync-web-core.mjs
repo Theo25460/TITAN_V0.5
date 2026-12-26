@@ -81,6 +81,9 @@ export const MODULES = [
   "js/core/club-match.js",
   "js/core/share-story.js",
   "js/app/aventure-carte.js",
+  "js/core/atlas-moteur.js",
+  "js/core/atlas-aube.js",
+  "js/core/atlas-partie.js",
 ];
 
 const manifest = { source: "Theo25460/TITAN_V0.5", sha, files: {} };

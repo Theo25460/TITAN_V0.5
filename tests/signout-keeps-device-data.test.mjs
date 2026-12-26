@@ -119,6 +119,17 @@ test("effacer un compte qui n'a jamais enregistré de sortie ne crée pas la bas
   assert.equal((await factory.databases()).some((b) => b.name === "titan_gps_web_v1"), false);
 });
 
+// N5 : l'Atlas joué sans compte n'est qu'ici ; celui d'un compte n'est qu'une copie, sauf les actions qui attendent encore de partir.
+test("l'Atlas : la partie sans compte et les actions en attente survivent à la fin de session, la copie d'un compte non", async () => {
+  const p = (...file) => JSON.stringify({ base: { etat: { regions: {} } }, file, actes: [] });
+  const gardes = { "titan_atlas_v1:guest_1": p(), "titan_atlas_v1:user-a": p({ id: "x" }) };
+  const { window, store } = device({ ...gardes, "titan_atlas_v1:user-b": p(), "titan_atlas_v1:user-c": "{illisible" });
+  window.titanSafeClearCache();
+  assert.deepEqual(Object.keys(store).sort(), Object.keys(gardes).sort());
+  await window.TitanQueue.deleteOwner("user-a");
+  assert.deepEqual(Object.keys(store), ["titan_atlas_v1:guest_1"], "effacer le compte emporte aussi ce qui attendait");
+});
+
 const fini = (demande) => new Promise((oui, non) => { demande.onsuccess = () => oui(demande.result); demande.onerror = () => non(demande.error); });
 function ouvrirTraces(factory) {
   const demande = factory.open("titan_gps_web_v1", 1);
