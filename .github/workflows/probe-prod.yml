@@ -82,15 +82,10 @@ jobs:
           check "assetlinks.json valide (fr.titanapp.app, clé d envoi)" 'python3 -c "import json,sys; d=json.load(open(\"/tmp/assetlinks.json\")); t=[s[\"target\"] for s in d if \"delegate_permission/common.handle_all_urls\" in s[\"relation\"]]; sys.exit(0 if any(x[\"package_name\"]==\"fr.titanapp.app\" and \"8E:35:9E:DE:A7:2E:48:F0:76:0D:1B:7F:F6:64:94:43:9B:BA:4B:5F:73:85:DE:44:C7:CF:A5:92:9D:EC:20:5C\" in x[\"sha256_cert_fingerprints\"] for x in t) else 1)" 2>/dev/null'
           python3 -c "import json; d=json.load(open('/tmp/assetlinks.json')); print('empreintes publiées :', sum(len(s['target'].get('sha256_cert_fingerprints',[])) for s in d), '(attendu : 2, clé d envoi et clé de signature Play)')" 2>/dev/null || true
           exit $fail
-      - name: Supabase Auth (réglages publics) et Google
-        run: |
-          KEY=$(curl -sS -m 20 https://titan-app.fr/js/config.js 2>/dev/null | grep -oE 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | head -1 || true)
-          echo "clé publique lue sur le site : $([ -n "$KEY" ] && echo oui || echo non)"
-          if [ -n "$KEY" ]; then
-            curl -sS -m 20 -H "apikey: $KEY" https://oubmftfufwwzwpgvrcag.supabase.co/auth/v1/settings | python3 -c "import sys,json; d=json.load(sys.stdin); print('providers:', {k:v for k,v in d.get('external',{}).items() if v}); print('disable_signup:', d.get('disable_signup'), 'mailer_autoconfirm:', d.get('mailer_autoconfirm'))"
-            printf 'authorize google -> '
-            curl -sS -o /dev/null -m 20 -H "apikey: $KEY" -w '%{http_code} %{redirect_url}\n' "https://oubmftfufwwzwpgvrcag.supabase.co/auth/v1/authorize?provider=google&redirect_to=https%3A%2F%2Ftitan-app.fr%2Flogin%3Fvia%3Dgoogle" | sed -E 's/(client_id=)[^&]*/\1<masqué>/'
-          fi
+      # Fails when Supabase Auth does not answer with its settings, or when the hourly summary is abnormal or too old.
+      - name: Supabase (connexion et résumé horaire)
+        if: ${{ !cancelled() }}
+        run: node tools/probe-supabase.mjs
       - name: Secrets présents (booléens)
         run: |
           echo "PLAY_SERVICE_ACCOUNT_JSON présent : $HAS_PLAY_SA"

@@ -177,10 +177,11 @@
     {
       "name": "v2-12",
       "applied": null,
-      "title": "Garde contre les suppressions massives (mission R6)",
+      "title": "Résumé horaire et garde contre les suppressions massives (mission R6)",
       "requires": "v2-11. Les applications marchent avec et sans ce paquet",
       "out": "supabase/release-v2-12",
       "versions": [
+        "20261226060100",
         "20261226060200"
       ]
     }
@@ -1104,6 +1105,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "A correction computes the effort again and never touches the XP. Sessions corrected earlier are not rewritten.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060100_health_summary.sql",
+        "version": "20261226060100",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "1452f92a936b41c8bb0c8a41022caddbe362b5d7332655abc3517cb355f88ab6"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Every hour: sign-ups, e-mail confirmations, sessions received, scheduled tasks in error. The figures stay in `private.titan_health_hourly`; `titan_health_v1` tells the probe « ok » or the codes of what looks broken. No personal data, existing tables only read.",
       "edit": null
     },
     {
