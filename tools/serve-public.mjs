@@ -61,4 +61,9 @@ const server = createServer((req, res) => {
 });
 // Node ferme une connexion inactive après 5 s ; un essai qui la réutilise à cet instant précis reçoit « socket hang up ».
 server.keepAliveTimeout = 0;
-server.listen(port, '127.0.0.1', () => log(`listening http://127.0.0.1:${port}/`));
+// Port 0 : le système en choisit un de libre. Un essai qui lance ce serveur avec un canal (« ipc ») reçoit le port dès qu'il écoute.
+server.listen(port, '127.0.0.1', () => {
+  const ici = server.address().port;
+  log(`listening http://127.0.0.1:${ici}/`);
+  process.send?.({ port: ici });
+});
