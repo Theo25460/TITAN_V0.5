@@ -165,14 +165,16 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
   }
+  // French writes the name of a record in lower case inside a line; English and German take it as it is named.
+  const named = (inline: string) => (inline.toLowerCase() === model.record?.label.toLowerCase() ? model.record.label : inline);
   let m = /^Record, (.+?) : (.+) \(avant (.+)\)$/.exec(text);
-  if (m) return t("session.story.recordLineBefore", { label: m[1]!, value: m[2]!, previous: m[3]! });
+  if (m) return t("session.story.recordLineBefore", { label: named(m[1]!), value: m[2]!, previous: m[3]! });
   m = /^Record, (.+?) : (.+)$/.exec(text);
-  if (m) return t("session.story.recordLine", { label: m[1]!, value: m[2]! });
+  if (m) return t("session.story.recordLine", { label: named(m[1]!), value: m[2]! });
   m = /^Record personnel, (.+)$/.exec(text);
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
   m = /^Record, (.+)$/.exec(text);
-  if (m) return t("session.story.recordLabel", { label: m[1]! });
+  if (m) return t("session.story.recordLabel", { label: named(m[1]!) });
   m = /^(.+), avant (.+)$/.exec(text);
   if (m) return t("session.story.valueBefore", { value: m[1]!, previous: m[2]! });
   m = /^avant : (.+)$/.exec(text);

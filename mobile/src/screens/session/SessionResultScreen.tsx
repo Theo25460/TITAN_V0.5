@@ -33,7 +33,7 @@ import { queryClient } from "../../data/queryClient";
 import { useOnline } from "../../lib/network";
 import { noter } from "../../lib/premiereSemaine";
 import { recordLabel } from "../../lib/recordBook";
-import { beaconNear, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
+import { beaconNear, firstSentence, isOld, measuresFor, resultBeacon, resultSentence, resultSuccess, resultXp, successRange, type BeaconStep } from "../../lib/result";
 import { maybeAskForReview } from "../../lib/review";
 import { sessionTrack } from "../../lib/storyRoute";
 import type { RootParams } from "../../navigation/types";
@@ -61,7 +61,7 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const toast = useToast();
   const receipt = useReceipt(owner, eventId);
   const queue = useQueue();
-  const { logs } = useLogs();
+  const { logs, archived, coverage } = useLogs();
   const prefs = usePrefs();
   const profile = useProfile().data;
   const adventureQuery = useAdventure();
@@ -118,8 +118,8 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const { success, sentence, measures } = useMemo(() => {
     const o = { logs, week: { target: prefs.weeklyGoalSessions, pauses: prefs.cadencePauses } }, told = log && status !== "error";
     const success = told ? resultSuccess(log, o) : null;
-    return { success, sentence: success?.sentence ?? (told ? resultSentence(log, o) : null), measures: log ? measuresFor(log, success) : [] };
-  }, [log, logs, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
+    return { success, sentence: success?.sentence ?? (told ? resultSentence(log, o) : null) ?? (log && status === "confirmed" && coverage?.complete ? firstSentence(log, [...logs, ...archived], true) : null), measures: log ? measuresFor(log, success) : [] };
+  }, [log, logs, archived, coverage, status, prefs.weeklyGoalSessions, prefs.cadencePauses]);
   // The window may be shorter than the design: the range gives its height back first, so the screen still holds without scrolling.
   const rangeHeight = success ? Math.round(Math.max(success.record ? 84 : 68, Math.min(success.record ? 150 : 110, height * (success.record ? 0.17 : 0.13)))) : 0;
   const range = useMemo(() => (success ? successRange(success, logs, { largeur: width, hauteur: rangeHeight }) : []), [success, logs, width, rangeHeight]);

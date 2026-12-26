@@ -21,7 +21,7 @@ test("Six montagnes différentes, au relief gravé, posées sur leur base : jama
   assert.equal(S.GRAVURES.length, 6);
   assert.equal(new Set(S.GRAVURES.map((g) => g[0])).size, 6);
   for (const gravure of S.GRAVURES) {
-    assert.equal(gravure.length, 3);
+    assert.equal(gravure.length, 4);
     const [silhouette] = gravure, points = [];
     let [x, y] = [0, 0];
     for (const [, lettre, suite] of silhouette.matchAll(/([Ml])([^Mlz]+)/g)) {
@@ -33,6 +33,7 @@ test("Six montagnes différentes, au relief gravé, posées sur leur base : jama
     assert.ok(Math.min(...points.map((p) => p[1])) < 60 && Math.max(...points.map((p) => p[1])) >= S.H - 3, "du sommet à la base");
     assert.ok(points.every(([a, b]) => (a > 5 && a < S.L - 5) || b > S.H * 0.9), "aucun bord coupé net");
     for (const ombre of gravure.slice(1)) assert.ok(ombre.split("M").length > 2, "plusieurs couloirs d'ombre");
+    assert.ok(gravure[1].split("M").length > 12, "le flanc éclairé est gravé, pas une surface unie");
   }
 });
 
@@ -77,5 +78,5 @@ test("Les semaines : rien avant la première séance, celle-ci en dernier", () =
 
 test("Les teintes du dernier sommet viennent des jetons", () => {
   const plat = JSON.stringify(jetons).toUpperCase();
-  for (const c of [S.TEINTES.record.dernier[2], S.TEINTES.semaine.dernier[0], S.TEINTES.semaine.dernier[2], S.TEINTES.semaine.autres[0]]) assert.ok(plat.includes(c), c);
+  for (const c of [S.TEINTES.record.dernier[3], S.TEINTES.semaine.dernier[0], S.TEINTES.semaine.dernier[3], S.TEINTES.semaine.autres[0]]) assert.ok(plat.includes(c), c);
 });

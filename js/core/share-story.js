@@ -169,6 +169,9 @@
 
   /* ---------- Content ---------- */
 
+  /** A name inside a line: « Record, plus longue distance ». An acronym keeps its capitals. */
+  const inline = (/** @type {string} */ s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLocaleLowerCase("fr-FR") + s.slice(1));
+
   /** What a beaten record adds to « Champ » (F7): its own figure, and the marks of the sessions before it, drawn as summits under the
       new one (js/core/sommets.js). Null for a first mark, which beats nothing.
       @param {any} hero [label, value] @param {any} previous @param {any} marks */
@@ -423,7 +426,7 @@
         const r = model.record;
         ground.push({ h: 64, draw: (y) => {
           ops.push({ t: "line", x1: L, y1: y, x2: R, y2: y, color: C.line, width: 2 });
-          const label = text({ x: L, y: y + 18, w: W * 0.5, text: `Record, ${r.label}`, font: "bold", size: 32, lh: 40, color: C.amber, min: 24 });
+          const label = text({ x: L, y: y + 18, w: W * 0.5, text: `Record, ${inline(r.label)}`, font: "bold", size: 32, lh: 40, color: C.amber, min: 24 });
           const lw = measure(label.text, "bold", label.size) + 24;
           text({ x: L + lw, y: y + 14, w: W - lw, text: r.previous ? `${r.value}, avant ${r.previous}` : r.value, font: "figureBold", size: 44, lh: 48, color: C.amber, align: "right", min: 28 });
         } });
@@ -511,7 +514,7 @@
       const rows = [];
       if (model.hero) rows.push({ label: model.hero.label || (model.kind === "achievement" ? (model.tone === "amber" ? "Record" : "Atteint") : "Mesure"), value: model.hero.value, size: 104, font: "figure", color: model.kind === "achievement" ? accent : C.tx });
       for (const [k, v] of model.facts) rows.push({ label: k, value: v, size: 58, font: "figureBold", color: C.tx });
-      if (model.record) rows.push({ label: `Record, ${model.record.label}`, value: model.record.value, size: 58, font: "figureBold", color: C.amber, detail: model.record.previous ? `avant ${model.record.previous}` : null });
+      if (model.record) rows.push({ label: `Record, ${inline(model.record.label)}`, value: model.record.value, size: 58, font: "figureBold", color: C.amber, detail: model.record.previous ? `avant ${model.record.previous}` : null });
       const rowH = (/** @type {any} */ r) => Math.round(r.size * 1.05) + 28 + (r.detail ? 44 : 0);
       const footer = BOTTOM - 40;
       const tableH = rows.reduce((n, r) => n + rowH(r), 0);
@@ -583,7 +586,7 @@
       }
       if (model.record && rule <= lastRule - 1) {
         const r = model.record;
-        const line = `Record, ${r.label} : ${r.value}${r.previous ? ` (avant ${r.previous})` : ""}`;
+        const line = `Record, ${inline(r.label)} : ${r.value}${r.previous ? ` (avant ${r.previous})` : ""}`;
         const size = fit(line, "semi", 40, room - 32, 26);
         ops.push({ t: "rect", x: left - 14, y: rule * pitch - 50, w: Math.min(room + 14, measure(line, "semi", size) + 32), h: 60, color: C.amber, radius: 4 });
         text({ x: left, y: on(rule, size) - 2, w: room - 16, text: line, font: "semi", size, lh: Math.round(size * 1.02), color: C.amberInk, fit: false });

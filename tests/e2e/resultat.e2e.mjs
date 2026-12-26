@@ -324,6 +324,7 @@ test("F7 : un record prend le fond ambre, un très grand chiffre et un sommet de
         if (nom === "record") await ecran(page).locator('[data-zone="sommets"] .dernier').waitFor({ state: "attached" });
         else await page.waitForFunction(() => window.TitanSommets && window.TitanProgression);
         vus[nom] = await haut(page);
+        assert.equal(await ecran(page).getByText("Ta première séance est enregistrée.").count(), nom === "premiere" ? 1 : 0, nom);
         assert.equal(vus[nom].deborde, 0, `${nom}, ${width} × ${height} : tout tient sans défiler`);
         assert.deepEqual(erreurs, []);
       } finally { await context.close(); }

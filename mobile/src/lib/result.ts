@@ -109,6 +109,10 @@ export function resultSuccess(log: TrainingLog, { logs, week = null, now = new D
 export function resultSentence(log: TrainingLog, { logs, week = null, now = new Date() }: { logs: TrainingLog[]; week?: Week | null; now?: Date }): Sentence | null {
   return resultSuccess(log, { logs, week, now })?.sentence ?? (Progress.activeLogs(logs, now).some((l) => idOf(l) === idOf(log)) ? ofComparison(log, logs, now) : null);
 }
+/** The very first session, with nothing else in the journal, archives included: it is said, not celebrated. `whole`: the journal of the
+    account is all here; without it nobody knows whether this one is the first. */
+export const firstSentence = (log: TrainingLog, everything: TrainingLog[], whole: boolean): Sentence | null =>
+  whole && everything.length > 0 && everything.every((l) => idOf(l) === idOf(log)) ? { strong: t("entry.result.first"), rest: t("entry.result.firstRest") } : null;
 
 /** The figure of a record, written very large: its value, and its name when it does not speak for itself. */
 export function recordFigure(r: RecordEntry): Measure {

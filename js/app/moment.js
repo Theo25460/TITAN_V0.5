@@ -159,6 +159,9 @@
   function phrase(log, { logs = root.state?.history || [], semaine = null, maintenant = new Date() } = {}) {
     return reussite(log, { logs, semaine, maintenant })?.phrase || phraseDeComparaison(log, logs, maintenant);
   }
+  /** La toute première séance, et rien d'autre au journal, archives comprises. Elle se dit, elle ne se fête pas.
+      entier : le journal du compte est là en entier ; sans cela, on ne sait pas si c'est la première. */
+  const phrasePremiere = (log, logs, entier) => (entier && logs.length && logs.every((l) => idOf(l) === idOf(log)) ? { fort: t("premiere"), suite: t("premiereSuite") } : null);
   /** Le chiffre d'un record, écrit en très grand : sa valeur, et son nom si elle ne se comprend pas seule. */
   function chiffreDuRecord(r) {
     const nom = ["distance", "duration", "elevation", "climbing"].includes(r.kind) ? t(`mesureDuRecord.${r.kind}`) : r.label;
@@ -250,7 +253,7 @@
     const logs = o.logs || root.state?.history || [], comptee = !refus && P().activeLogs(logs, maintenant).some((l) => idOf(l) === idOf(log)), gagne = comptee ? reussite(log, { logs, semaine: o.semaine, maintenant }) : null;
     return {
       titre: `${root.TitanNouvelle?.titre(log) ?? S().label(log.sport)}, ${quand(root.TitanTraining.shown(log), maintenant)}`, icone: S().iconOf(log.sport), famille: S().familyOf(log.sport), trace: o.trace || "", partage: Boolean(o.partage),
-      mesures: mesuresDe(log, gagne), phrase: comptee ? gagne?.phrase || phraseDeComparaison(log, logs, maintenant) : null, refus,
+      mesures: mesuresDe(log, gagne), phrase: comptee ? gagne?.phrase || phraseDeComparaison(log, logs, maintenant) || phrasePremiere(log, logs, o.entier && (visiteur(compte) || log.syncStatus === "confirmed")) : null, refus,
       reussite: gagne?.genre || "", sommets: htmlSommets(gagne, logs, maintenant, o.largeur || 390), visiteur: visiteur(compte), sansNom: !visiteur(compte) && Boolean(root.TitanNom?.provisoire(root.state?.user?.name)),
       xp: refus ? null : xp(log, { compte, enLigne: o.enLigne }), balise: refus ? null : o.balise !== undefined ? o.balise : balise(log, { snapshot: o.snapshot, compte }),
       atlas: refus ? null : ligneAtlas(o.atlas),
@@ -357,7 +360,7 @@
     };
     const calculer = () => {
       const l = actuelle(log), la = atlasOuvert();
-      return modele(l, { compte, trace, largeur: root.innerWidth < 700 ? root.innerWidth : 480, partage: parImage() || parAmis(), logs: root.state?.history || [], semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
+      return modele(l, { compte, trace, largeur: root.innerWidth < 700 ? root.innerWidth : 480, partage: parImage() || parAmis(), logs: root.state?.history || [], entier: visiteur(compte) || Boolean(root.titanHistoryCoverageOf?.(compte)?.complete), semaine: root.TitanData?.cadenceSettings?.(), refus: refusDe(l), balise: la ? null : ligneBalise(l),
         atlas: la && (visiteur(compte) || l.syncStatus === "confirmed") ? root.TitanAtlasEtat?.bilan(idOf(l)) : null });
     };
 

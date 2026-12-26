@@ -250,6 +250,18 @@ test("F7 : une séance ordinaire et une première séance ne fêtent rien", () =
   }
 });
 
+test("F7 : la toute première séance se dit, seulement quand on sait que le journal n'en a aucune autre", () => {
+  const log = course("2026-12-23", 5, 31), dit = (l, logs, plus) => { const m = modele(l, logs, { entier: true, ...plus }); return [m.reussite, m.sommets, m.phrase ? plat(`${m.phrase.fort}${m.phrase.suite}`) : ""]; };
+  const PREMIERE = ["", "", "Ta première séance est enregistrée."], RIEN = ["", "", ""];
+  assert.deepEqual(dit(log, [log]), PREMIERE);
+  assert.deepEqual(dit(log, [log], { entier: false }), RIEN, "journal pas encore chargé en entier");
+  const autre = seance("yoga", "2026-10-02", { unit: "min", val: 30 }, { duration: 30 });
+  assert.deepEqual(dit(log, [autre, log]), RIEN, "un autre sport compte");
+  assert.deepEqual(dit(log, [{ ...autre, archived_at: "2026-10-03T08:00:00Z" }, log]), RIEN, "une séance archivée aussi");
+  const attente = { ...log, syncStatus: "pending" };
+  assert.deepEqual(dit(attente, [attente]), RIEN, "pas encore enregistrée");
+});
+
 test("F7 : la semaine tenue pose son sommet, sans prendre les couleurs d'un record ; elle passe avant une comparaison", () => {
   const vieux = course("2026-12-01", 20, 130), lundi = course("2026-12-21", 8, 50), mardi = seance("yoga", "2026-12-22", { unit: "min", val: 30 }, { duration: 30 }), log = course("2026-12-23", 8.1, 45), logs = [vieux, lundi, mardi, log];
   const m = modele(log, logs, { semaine: { target: 3, pauses: [] } });

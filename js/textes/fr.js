@@ -425,7 +425,7 @@ direct: {
       cote: "Ta meilleure cotation", record: "Nouveau record", charge: "{nom} à {v}", repetitions: "{nom}, {v}",
       allure: "{n} s par kilomètre plus vite", allureNage: "{n} s plus vite aux 100 m", vitesse: "{n} km/h plus vite", que: " que le {jour}.",
       plusLourd: "{nom} : {n} kg de plus", plusDeSeries: "{nom} : {n} kg soulevés de plus", plusDeFois: { un: "{nom} : {n} répétition de plus", plusieurs: "{nom} : {n} répétitions de plus" },
-      mieuxQue: ", mieux que {avant} le {jour}.", semaine: "Semaine tenue", semaineSuite: " : {n} jours sur {de}.",
+      mieuxQue: ", mieux que {avant} le {jour}.", semaine: "Semaine tenue", semaineSuite: " : {n} jours sur {de}.", premiere: "Ta première séance", premiereSuite: " est enregistrée.",
       xp: "+{n} XP", niveau: "Niveau {n}, encore {reste}", niveauAtteint: "Niveau {n} atteint", plafond: "Plafond atteint", plafondXp: "Plafond d’XP atteint",
       verification: "{n} XP en vérification", seanceVerification: "Séance en vérification", heures: "{n} h au plus", confirmer: "{n} XP à confirmer", plusTard: "XP comptée à la prochaine connexion",
       sansXp: "Sans XP", ancienne: "Plus de 30 jours", estimee: "{n} XP", appareil: "Sur cet appareil",

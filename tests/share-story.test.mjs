@@ -188,6 +188,12 @@ test("F7: a beaten record keeps its own figure, over the summits of the sessions
   }
 });
 
+test("F7: the name of a record is written in lower case inside a line, an acronym keeps its capitals", () => {
+  const said = (label) => ["champ", "feuille", "carnet"].map((style) => S.layout(S.session({ ...battu, record: { ...battu.record, label } }, { style }), style).ops.map((o) => o.text || "").find((x) => x.startsWith("Record, ")));
+  for (const line of said("Plus longue distance")) assert.match(line, /^Record, plus longue distance/);
+  for (const line of said("RM estimé")) assert.match(line, /^Record, RM estimé/);
+});
+
 test("F7: no summit for a first mark, an ordinary session or a milestone; the other styles do not change", () => {
   const summits = (model, style = "champ") => S.layout(model, style).ops.filter((o) => o.t === "summit").length;
   assert.equal(summits(S.session({ ...battu, record: { ...battu.record, previous: null } })), 0);

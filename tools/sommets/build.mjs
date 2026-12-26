@@ -1,5 +1,5 @@
 // TITAN · Les sommets des réussites (mission F7). Un vrai relief, calculé puis gravé : un terrain, l'eau qui le creuse, une lumière
-// venue d'en haut à gauche, et ce qu'on en voit de face, en deux tons. Aucune image : des tracés, les mêmes sur le site et dans l'application.
+// venue d'en haut à gauche, et ce qu'on en voit de face, en quatre tons. Aucune image : des tracés, les mêmes sur le site et dans l'application.
 //   node tools/sommets/build.mjs           écrit les gravures dans js/core/sommets.js, entre les deux repères
 //   node tools/sommets/build.mjs --check   échoue si elles ont changé
 // Le terrain ne dépend que de sa graine : la même commande redonne les mêmes tracés.
@@ -175,7 +175,11 @@ export function graver(massif) {
   const s = Float64Array.from(l1).filter((v) => !Number.isNaN(v)).sort(), q = (p) => s[Math.floor(p * (s.length - 1))];
   const teinte = (seuil) => contours((k) => { const v = Number.isNaN(l1[k]) ? -1 : (seuil - l1[k]) * 12; return Math.max(-1, Math.min(v, 1, bord[k] * 2)) || -1e-6; });
   const plein = contours((k) => bord[k] || -1e-6).sort((a, b) => aire(b) - aire(a)).slice(0, 1);
-  return [chemin(plein, 10, 0.4), chemin(teinte(q(0.48)), 60, 0.5), chemin(teinte(q(0.22)), 60, 0.5)];
+  // Le flanc éclairé n'est pas lisse : ses ravines sont les creux plus sombres que la roche autour d'eux. Les plus profondes sont à l'ombre.
+  const fin = lisser(lum, 3), autour = lisser(lum, 26), creux = Float64Array.from(fin, (v, k) => (Number.isNaN(v) ? NaN : autour[k] - v));
+  const c = Float64Array.from(creux).filter((v, k) => l1[k] > q(0.48)).sort(), seuil = (p) => c[Math.floor(p * (c.length - 1))];
+  const ravines = (p) => contours((k) => Math.max(-1, Math.min(Number.isNaN(creux[k]) ? -1 : (creux[k] - seuil(p)) * 12, 1, (l1[k] - q(0.46)) * 12, bord[k] * 2)) || -1e-6);
+  return [chemin(plein, 10, 0.4), chemin(ravines(0.72), 45, 0.55), chemin([...teinte(q(0.48)), ...ravines(0.93)], 45, 0.5), chemin(teinte(q(0.22)), 60, 0.5)];
 }
 
 if (!isMainThread && workerData?.massif) parentPort.postMessage(graver(workerData.massif));

@@ -6,12 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { setLocaleForTests } from "../src/i18n";
 import { colors, motion } from "../src/theme/tokens";
 
-const mock = { logs: [] as Record<string, unknown>[], target: 7 };
+const mock = { logs: [] as Record<string, unknown>[], target: 7, archived: [] as Record<string, unknown>[], complete: true };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), usePreventRemove: jest.fn(), useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn() }) }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: false }) }));
 jest.mock("../src/data/hooks", () => ({
-  useLogs: () => ({ logs: mock.logs, active: mock.logs, confirmed: mock.logs }),
+  useLogs: () => ({ logs: mock.logs, active: mock.logs, confirmed: mock.logs, archived: mock.archived, coverage: { complete: mock.complete } }),
   useProfile: () => ({ data: { level: 1, xp: 0, username: null } }),
   usePrefs: () => ({ weeklyGoalSessions: mock.target, cadencePauses: [] }),
   useSocial: () => ({ data: undefined }),
@@ -44,7 +44,7 @@ const wrap = (node: React.ReactNode) => (
 const result = () => wrap(<SessionResultScreen navigation={nav} route={{ key: "r", name: "SessionResult", params: { eventId: "now" } }} />);
 const BEFORE = [run(60, 14.2, 86), run(39, 9.4, 58), run(32, 8, 46)];
 const hidden = { includeHiddenElements: true };
-beforeEach(() => { setLocaleForTests("fr"); mock.target = 7; });
+beforeEach(() => { setLocaleForTests("fr"); mock.target = 7; mock.archived = []; mock.complete = true; });
 
 test("a record: amber, its figure and one summit more", async () => {
   mock.logs = [...BEFORE, run(0, 15.8, 98)];
@@ -66,6 +66,21 @@ test("an ordinary session and a first one celebrate nothing", async () => {
     expect(StyleSheet.flatten(screen.getByText(/^(8,2|5)/).props.style).fontSize).toBeLessThan(104);
     view.unmount();
   }
+});
+
+test("the very first session is said, only when the whole journal is known and holds no other", async () => {
+  const said = async (logs: Record<string, unknown>[], archived: Record<string, unknown>[] = [], complete = true) => {
+    Object.assign(mock, { logs, archived, complete });
+    const view = render(result());
+    await act(async () => {});
+    const found = screen.queryByText("Ta première séance est enregistrée.") !== null;
+    view.unmount();
+    return found;
+  };
+  expect(await said([run(0, 5, 31)])).toBe(true);
+  expect(await said([run(0, 5, 31)], [], false)).toBe(false);
+  expect(await said([run(0, 5, 31)], [run(50, 3, 20)])).toBe(false);
+  expect(await said([run(50, 6, 40), run(0, 5, 31)])).toBe(false);
 });
 
 test("the week kept puts its summit, on the dark ground", async () => {
