@@ -1,4 +1,4 @@
-# Paquet canonique v2-12 — Résumé horaire et garde contre les suppressions massives (mission R6) — NON APPLIQUÉ
+# Paquet canonique v2-12 — Résumé horaire, garde contre les suppressions massives, compteur d'erreurs (mission R6) — NON APPLIQUÉ
 
 > **Statut** : préparé par la mission R6 (fiabilité et sauvegarde, 26/12/2026) sur la branche d'intégration. **Aucune application en production**
 > sans l'accord explicite du propriétaire, une sauvegarde préalable (PITR ou copie logique) et la recette A3.
@@ -13,13 +13,14 @@ Ordre : v2-01 → v2-02 → v2-03 → v2-04 → v2-05 → v2-06 → v2-07 → v2
 |---|---|---|---|---|
 | `01-20261226060100_health_summary.sql` | R6 | nouvelle migration écrite par R6 | — | Every hour: sign-ups, e-mail confirmations, sessions received, scheduled tasks in error. The figures stay in `private.titan_health_hourly`; `titan_health_v1` tells the probe « ok » or the codes of what looks broken. No personal data, existing tables only read. |
 | `02-20261226060200_shield_guard.sql` | R6 | nouvelle migration écrite par R6 | — | TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6. |
+| `03-20261226060300_app_error_counter.sql` | R6 | nouvelle migration écrite par R6 | — | « Envoyer un rapport » on the application's error screen: day, system, version, screen, kind of error and a number. No message, no account, no exact time; 300 lines a day at most, 90 days. |
 
 ## Procédure
 
 1. `00-check-before.sql` : chaque ligne `ok = true` (état attendu, registre à la version `20261226040300`) : `private` 290 fonctions, droits `35080c75c455`, corps `135ad8966202` ; `public` 389 fonctions, droits `05c54005f851`, corps `3a117227c98c`.
-2. Les fichiers `01-…` à `02-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
+2. Les fichiers `01-…` à `03-…` dans l'ordre, un appel par fichier. Chacun est une transaction gardée : refusé s'il est
    rejoué ou si la migration précédente manque ; un refus ne garde rien et le même fichier peut être rejoué.
-3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 295 fonctions, droits `8dfb39b576ee`, corps `dfa52f05f9d4` ; `public` 390 fonctions, droits `81b8840da24d`, corps `57d447886b52`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
+3. `99-check-after.sql` : chaque ligne `ok = true` (`private` 295 fonctions, droits `8dfb39b576ee`, corps `a99b4e2cddc1` ; `public` 391 fonctions, droits `2765963802a5`, corps `2912b9044404`), puis `tools/db/postflight-v11.sql`, `postflight-v13.sql` et `postflight-v131.sql` : toutes vraies.
 
 Empreintes mesurées sur une réplique vierge par `tools/db/measure-v2-fingerprints.sh` (`tools/db/v2-fingerprints.json`).
 Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v2-replica-rehearsal.sh` (réplique synthétique de l'état actuel).

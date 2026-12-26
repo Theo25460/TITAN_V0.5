@@ -177,12 +177,13 @@
     {
       "name": "v2-12",
       "applied": null,
-      "title": "Résumé horaire et garde contre les suppressions massives (mission R6)",
+      "title": "Résumé horaire, garde contre les suppressions massives, compteur d'erreurs (mission R6)",
       "requires": "v2-11. Les applications marchent avec et sans ce paquet",
       "out": "supabase/release-v2-12",
       "versions": [
         "20261226060100",
-        "20261226060200"
+        "20261226060200",
+        "20261226060300"
       ]
     }
   ],
@@ -1123,7 +1124,7 @@
         "version": "20261226060100",
         "package": "supabase/release-v2-12",
         "present": true,
-        "sha256": "1452f92a936b41c8bb0c8a41022caddbe362b5d7332655abc3517cb355f88ab6"
+        "sha256": "8cb308a415cdbf466824f0ffe857d534a02267c55764bcd4772d676fea20e700"
       },
       "identical": null,
       "written_by_a2": true,
@@ -1151,6 +1152,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "TITAN Shield: one statement cannot delete the data of more than three accounts, nor empty or drop a core table, unless the transaction says so. Every erased account leaves a fingerprint for 45 days, so that a restore never brings it back. The weekly purge of abandoned accounts says so itself. No row is read or changed. See `docs/TITAN_SHIELD.md` §6.",
+      "edit": null
+    },
+    {
+      "lot": "R6",
+      "bundle": "v2-12",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20261226060300_app_error_counter.sql",
+        "version": "20261226060300",
+        "package": "supabase/release-v2-12",
+        "present": true,
+        "sha256": "8ae466547fa2f514efbb2bf3b8fd4efdfb0d7115a19ff9425b3f0102a744cd68"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "« Envoyer un rapport » on the application's error screen: day, system, version, screen, kind of error and a number. No message, no account, no exact time; 300 lines a day at most, 90 days.",
       "edit": null
     }
   ]

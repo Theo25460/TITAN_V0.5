@@ -38,6 +38,7 @@
     }
   }
 
+  const UNAVAILABLE = "Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.";
   const MESSAGES = [
     [/invalid login|invalid credentials/i, "E-mail ou mot de passe incorrect."],
     [/email not confirmed/i, "Ton adresse n’est pas encore confirmée. Ouvre le lien reçu par e-mail. S’il a expiré, demandes-en un autre."],
@@ -257,7 +258,7 @@
       if (!fd.get("terms")) return invalidField("terms", "Accepte les conditions pour créer ton compte.");
     }
     const c = await ready();
-    if (!c) return message("Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.");
+    if (!c) return message(UNAVAILABLE);
     const btn = form.querySelector(".auth-submit");
     const task = begin(mode === "signin" ? "Connexion en cours…" : "Création du compte en cours…", btn);
     if (!task) return;
@@ -328,7 +329,7 @@
     if (operation) return;
     clearValidation();
     const c = await ready();
-    if (!c) return message("Le service de connexion est indisponible. Vérifie ton réseau puis réessaie.");
+    if (!c) return message(UNAVAILABLE);
     const task = begin("Ouverture de Google…", button);
     if (!task) return;
     let failed = false;
@@ -394,7 +395,7 @@
       message(reset ? "Demande prise en compte. Si un e-mail arrive, utilise le lien le plus récent." : "E-mail renvoyé.", "ok");
       sent = true;
     } catch (error) {
-      message(error?.message === "SUPABASE_CLIENT_UNAVAILABLE" ? "Le service de connexion est indisponible. Vérifie ton réseau puis réessaie." : human(error));
+      message(error?.message === "SUPABASE_CLIENT_UNAVAILABLE" ? UNAVAILABLE : human(error));
     } finally {
       // The button stays focusable while on hold (aria-disabled), so the keyboard keeps its place.
       finish(task, true);

@@ -29,7 +29,7 @@ Tout va bien pour toi mais quelqu'un se plaint : demande l'écran, l'heure et un
 | 5 | Supabase en panne | Plus personne ne se connecte | Attendre. Les séances restent en attente sur les téléphones | selon Supabase |
 | 6 | Projet Supabase en pause | La sonde dit « projet en pause » ; un e-mail de Supabase | [Le projet](https://supabase.com/dashboard/project/oubmftfufwwzwpgvrcag) › Restore project | 5 à 30 min |
 | 7 | Données effacées par erreur | Des comptes ou des séances manquent | Noter l'heure. Ne plus rien lancer. Restaurer une copie **à part**, puis remettre ce qui manque ([TITAN Shield, § 5](TITAN_SHIELD.md)). Sans copie, c'est impossible | 2 h ou plus |
-| 8 | Version Android qui plante | [Play Console](https://play.google.com/console) › Android vitals | Suspendre le déploiement progressif, puis publier un correctif avec un numéro plus grand | 1 à 7 jours |
+| 8 | Version Android qui plante | [Play Console](https://play.google.com/console) › Android vitals ; les rapports envoyés ([comment les lire](../mobile/docs/RELEASE.md)) | Suspendre le déploiement progressif, puis publier un correctif avec un numéro plus grand | 1 à 7 jours |
 | 9 | Achat Play non crédité | Un acheteur écrit | Garder son numéro de commande. La reprise automatique repasse chaque heure ; sinon, demander à un agent de comparer Play et la base. Ne jamais créditer à la main | 30 min |
 | 10 | Crédits Netlify épuisés | Le site est coupé, un e-mail de Netlify | [Netlify › Billing](https://app.netlify.com) : changer d'offre. Tous les sites du compte sont coupés | 10 min |
 

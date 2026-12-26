@@ -25,7 +25,7 @@ end $titan_guard$;
 --   sessions_stopped       no session received for 24 h, while the seven days before brought five a day or more
 --   jobs_failed            a scheduled task failed during the last 24 h
 --   summary_stale          (at reading time) no computation for three hours: the scheduled tasks themselves have stopped
--- Only reads the existing tables. The caller owns the transaction: never BEGIN/COMMIT here. Idempotent.
+-- Reads the existing tables and changes none of them. The caller owns the transaction: never BEGIN/COMMIT here. Idempotent.
 -- Rollback: select cron.unschedule('titan_health_refresh'); drop function public.titan_health_v1(), private.titan_health_refresh_v1();
 -- drop table private.titan_health_hourly.
 
@@ -81,6 +81,10 @@ begin
     on conflict (hour) do update set signups = excluded.signups, confirmations = excluded.confirmations, sessions = excluded.sessions,
       jobs_failed = excluded.jobs_failed, problems = excluded.problems, computed_at = excluded.computed_at;
   delete from private.titan_health_hourly where hour < v_now - interval '90 days';
+  -- The error reports of the application (20261226060300) have the same life, announced in the privacy policy.
+  if to_regclass('private.titan_app_errors') is not null then
+    execute 'delete from private.titan_app_errors where day < current_date - 90';
+  end if;
   return v_line;
 end;
 $function$;

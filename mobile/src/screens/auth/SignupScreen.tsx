@@ -7,6 +7,7 @@ import { Checkbox } from "../../components/Checkbox";
 import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
+import { fetchPublicFlags } from "../../data/api";
 import { useAuth } from "../../data/auth";
 import { rich, t } from "../../i18n";
 import { SITE_URL } from "../../lib/config";
@@ -53,8 +54,14 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
       const { needsConfirmation } = await signUp(clean, email, password);
       if (needsConfirmation) setSent(email.trim().toLowerCase());
     } catch (e) {
-      setCrowded((e as { code?: string }).code === "EMAIL_UNAVAILABLE");
-      setErrors({ form: (e as Error).message });
+      let form = (e as Error).message;
+      if ((e as { code?: string }).code === "EMAIL_UNAVAILABLE") {
+        // Only the doors that are really open are named: discovery accounts have a flag, like on the welcome screen.
+        const open = (await fetchPublicFlags())["auth.anonymous"] === true, google = googleOffered();
+        setCrowded(open);
+        form = t(google && open ? "auth.signup.crowdedBoth" : google ? "auth.signup.crowdedGoogle" : open ? "auth.signup.crowded" : "auth.signup.crowdedNone");
+      } else setCrowded(false);
+      setErrors({ form });
     } finally {
       setBusy(false);
     }

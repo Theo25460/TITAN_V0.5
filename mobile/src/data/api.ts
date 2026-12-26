@@ -47,6 +47,10 @@ export async function fetchPublicFlags(): Promise<Record<string, boolean>> {
   }
 }
 
+/** One more in the anonymous counter of broken screens (lib/appErrors.ts): never called without a touch on « Envoyer un rapport ». */
+export const reportAppError = (r: { platform: string; version: string; screen: string; code: string }) =>
+  rpc<{ counted?: boolean }>("titan_report_app_error_v1", { p_platform: r.platform, p_version: r.version, p_screen: r.screen, p_code: r.code }, 8000);
+
 /** Ensures the request runs for the account that asked for it (no cross-account leak after a switch). */
 export async function assertOwner(owner: string) {
   const { data } = await supabase.auth.getSession();

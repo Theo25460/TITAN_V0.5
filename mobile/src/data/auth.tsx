@@ -199,9 +199,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         if (error) {
           const { code, message } = toAppError(error);
-          // No e-mail can leave: the sign-up screen names the ways in that need none (audit 05, F2).
-          if (code === "EMAIL_UNAVAILABLE") throw Object.assign(new Error(t(googleOffered() ? "auth.signup.crowdedGoogle" : "auth.signup.crowded")), { code });
-          throw new Error(message);
+          // EMAIL_UNAVAILABLE: the sign-up screen names the ways in that need no e-mail (audit 05, F2).
+          throw Object.assign(new Error(message), { code });
         }
         return { needsConfirmation: !data.session };
       },

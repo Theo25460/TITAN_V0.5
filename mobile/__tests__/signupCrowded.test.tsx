@@ -6,11 +6,12 @@ import { toAppError } from "../src/lib/errors";
 jest.setTimeout(60000);
 const mockSignUp = jest.fn();
 const mockAnonymous = jest.fn(async () => ({ error: null as null | { message: string } }));
-let mockGoogle = false;
+let mockGoogle = false, mockOpen = true;
 jest.mock("../src/lib/supabase", () => ({
   supabase: { auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signUp: (...a: unknown[]) => mockSignUp(...a), signInAnonymously: () => mockAnonymous(), startAutoRefresh() {}, stopAutoRefresh() {} } },
 }));
 jest.mock("../src/lib/googleAuth", () => ({ ...jest.requireActual("../src/lib/googleAuth"), googleOffered: () => mockGoogle }));
+jest.mock("../src/data/api", () => ({ ...jest.requireActual("../src/data/api"), fetchPublicFlags: async () => ({ "auth.anonymous": mockOpen }) }));
 jest.mock("../src/lib/network", () => ({ ...jest.requireActual("../src/lib/network"), useOnline: () => true }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -42,7 +43,7 @@ async function submit(error: object) {
   fireEvent.press(screen.getByLabelText(t("auth.signup.termsA11y")));
   await act(async () => { fireEvent.press(screen.getByTestId("signup-submit")); });
 }
-afterEach(() => { setLocaleForTests("fr"); mockGoogle = false; jest.clearAllMocks(); });
+afterEach(() => { setLocaleForTests("fr"); mockGoogle = false; mockOpen = true; jest.clearAllMocks(); });
 
 test.each([LIMIT, REFUSED])("the refusal is told as it is, and trying without an account starts from there: %j", async (error) => {
   await submit(error);
@@ -58,6 +59,17 @@ test("with Google on this phone, it is named first; another error offers nothing
   screen.unmount();
   await submit({ message: "User already registered" });
   expect(screen.queryByTestId("signup-discovery")).toBeNull();
+});
+
+test("a door that is closed is never named: discovery accounts have a flag, Google a build switch", async () => {
+  mockOpen = false;
+  await submit(LIMIT);
+  expect(screen.getByText("Beaucoup d’inscriptions en ce moment : l’e-mail de confirmation n’est pas parti. Reviens dans une heure.")).toBeTruthy();
+  expect(screen.queryByTestId("signup-discovery")).toBeNull();
+  screen.unmount();
+  mockGoogle = true;
+  await submit(REFUSED);
+  expect(screen.getByText("Beaucoup d’inscriptions en ce moment : l’e-mail de confirmation n’est pas parti. Continue avec Google, ou reviens dans une heure.")).toBeTruthy();
 });
 
 test("a link asked again says the real wait, in the three languages", () => {
