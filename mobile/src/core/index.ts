@@ -131,6 +131,7 @@ export const SessionMatch = g.TitanSessionMatch as {
   toKm(val: unknown, unit: unknown): number | null;
   facts(x: unknown): MatchFacts | null;
   FILL: readonly CompletionField[];
+  mayComplete(log: unknown, values: Partial<Record<CompletionField, number | null>>): boolean;
   complement(gaps: string[] | null, values: Partial<Record<CompletionField, number | null>>, file: ({ format: string } & Partial<Record<CompletionField, number | null>>) | null): Completion | null;
   complementOf(gaps: string[] | null | undefined, row: SessionMatchRow): Completion | null;
   completed(log: Partial<TrainingLog> | null): { field: CompletionField; source: string }[];

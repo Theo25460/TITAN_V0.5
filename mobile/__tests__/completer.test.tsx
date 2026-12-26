@@ -32,7 +32,7 @@ const { ToastProvider } = require("../src/components/Toast");
 const { DialogHost, resetDialogs } = require("../src/components/Dialog");
 const { SessionFormScreen } = require("../src/screens/session/SessionFormScreen");
 const { MatchCard } = require("../src/components/MatchCard");
-const { completedNotes, completionText, gapsOf } = require("../src/lib/complete");
+const { completedNotes, completionFor, completionText, gapsOf } = require("../src/lib/complete");
 const picker = require("expo-document-picker");
 const files = require("expo-file-system/legacy");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -137,6 +137,14 @@ test("la fiche dit d'où vient chaque valeur ajoutée, dans les trois langues", 
   setLocaleForTests("de");
   expect(completedNotes(log)).toEqual(["Ergänzt aus der FIT-Datei: Distanz, Höhenmeter."]);
   expect(Ledger.changeLines([{ field: "val", before: 5, after: 1.1, unit: "km" }, { field: "unit", before: "min", after: "km" }])).toEqual(["Distance : non renseignée → 1,1 km"]);
+});
+
+test("deux séances saisies à la main qui se ressemblent : rien à ajouter, rien n'est demandé au compte", async () => {
+  const saisie = { val: 6, unit: "km", details: { extras: {} } } as never, draft = { sport: "running" } as never;
+  expect(await completionFor("owner-a", montre({ unit: "km", val: 6 }), draft, saisie)).toBeNull();
+  expect(mockGaps).not.toHaveBeenCalled();
+  expect((await completionFor("owner-a", montre(), draft, saisie))?.values).toEqual({ distance: { value: 6, source: "manual" } });
+  expect(mockGaps).toHaveBeenCalledTimes(1);
 });
 
 test("rien n'est demandé pour une séance pas encore envoyée, archivée ou d'un visiteur", async () => {

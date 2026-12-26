@@ -131,6 +131,13 @@ test("R9: only what the session lacks is offered, each value with its source", (
   assert.equal(M.complement(all, { distance: 0, elevation: "", avg_hr: null }, null), null);
   assert.equal(M.complement(all, { elevation: 90 }, null), null, "an elevation needs a distance");
   for (const f of M.FILL) assert.ok(COMPLETE.includes(`'${f}'`), `${f} is filled by the server`);
+  // The device's own copy already answers most of the time: then the server is not asked at all.
+  const km = { sport: "running", unit: "km", val: 6, details: {} }, minutes = { sport: "running", unit: "min", val: 50, details: {} };
+  assert.equal(M.mayComplete(km, { distance: 6, elevation: null, avg_hr: "" }), false, "two typed runs: nothing to add");
+  assert.equal(M.mayComplete(minutes, { distance: 6 }), true);
+  assert.equal(M.mayComplete(km, { distance: 6, elevation: 90 }), true);
+  assert.equal(M.mayComplete({ ...km, details: { elevation: 0, extras: { avg_hr: "140" } } }, { distance: 6, elevation: 90, avg_hr: 148 }), false, "a zero was written: it counts as a value");
+  assert.equal(M.mayComplete(km, { avg_hr: 148 }), true);
 });
 
 test("R9: a linked import gives its distance, and nothing once the session has one", () => {

@@ -33,7 +33,7 @@ const fichierGpx=(type='')=>`<gpx><trk>${type?`<type>${type}</type>`:''}<trkseg>
 const upload=(page,text=fichierGpx(),name='sortie.gpx')=>page.locator('main [data-fichier]').setInputFiles({name,mimeType:'application/gpx+xml',buffer:Buffer.from(text)});
 const etat=(page,motif)=>page.locator('main [data-etat]').filter({hasText:motif}).waitFor();
 /** Un fichier dont la lecture attend : window.lireFichier(texte) la termine. */
-const fichierLent=page=>page.evaluate(()=>{const e=document.querySelector('main [data-fichier]');Object.defineProperty(e,'files',{configurable:true,value:[{name:'lent.gpx',size:100,arrayBuffer:()=>new Promise(r=>{window.lireFichier=texte=>r(new TextEncoder().encode(texte).buffer);})}]});e.dispatchEvent(new Event('change',{bubbles:true}));});
+const fichierLent=page=>page.evaluate(()=>{const e=document.querySelector('main [data-fichier]');Object.defineProperty(e,'files',{configurable:true,value:[{name:'lent.gpx',size:100,text:()=>new Promise(r=>{window.lireFichier=r;})}]});e.dispatchEvent(new Event('change',{bubbles:true}));});
 
 test('drapeau fermé : aucun import et aucune place vide ; ouvert : l’import est à un toucher et la saisie à la main reste libre',async()=>{
  const {page,context}=await fixture();try{

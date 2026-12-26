@@ -46,20 +46,21 @@
     return ++gpxSequence;
   }
 
-  /* Le lecteur de fichiers se charge quand un fichier est choisi, jamais avant. Les octets se lisent hors de la page ; un navigateur sans
+  /* Le lecteur de fichiers se charge quand un fichier est choisi, jamais avant. Le contenu se lit hors de la page ; un navigateur sans
      Worker les lit ici, et charge alors aussi le lecteur FIT. */
   const charger = (src) => new Promise((ok, non) => { const s = document.createElement("script"); s.src = src; s.onload = () => ok(null); s.onerror = () => { s.remove(); non(new Error("lecteur")); }; document.head.append(s); });
   let lecteurs = null;
   const lecteur = () => (window.TitanActivityFile ? Promise.resolve() : (lecteurs ||= charger("/js/core/activity-file.js?v=1").catch((e) => { lecteurs = null; throw e; })));
-  async function lireIci(octets) {
-    if (window.TitanActivityFile.estFit(new Uint8Array(octets)) && !window.TitanFit) await charger("/js/core/fit.js?v=1");
-    return window.TitanActivityFile.lire(new Uint8Array(octets), { maxChars: FICHIER_MAX });
+  async function lireIci(contenu) {
+    const entree = typeof contenu === "string" ? contenu : new Uint8Array(contenu);
+    if (typeof entree !== "string" && window.TitanActivityFile.estFit(entree) && !window.TitanFit) await charger("/js/core/fit.js?v=1");
+    return window.TitanActivityFile.lire(entree, { maxChars: FICHIER_MAX });
   }
-  function lireFichier(octets) {
-    if (!window.Worker) return lireIci(octets);
+  function lireFichier(contenu) {
+    if (!window.Worker) return lireIci(contenu);
     let worker;
     try { worker = new Worker("/js/core/gpx-worker.js"); }
-    catch { return lireIci(octets); }
+    catch { return lireIci(contenu); }
     return new Promise((resolve, reject) => {
       const finish = (settle, value) => {
         worker.terminate();
@@ -70,7 +71,7 @@
       cancelGpxWorker = cancel;
       worker.onmessage = ({ data }) => finish(resolve, data);
       worker.onerror = () => finish(reject, new Error("lecture"));
-      worker.postMessage(octets, [octets]);
+      worker.postMessage(contenu, typeof contenu === "string" ? [] : [contenu]);
     });
   }
 
@@ -652,7 +653,7 @@
   async function complements(b, log) {
     const M = window.TitanSessionMatch, x = b.data.extras || {}, f = S.duFichier || {};
     const valeurs = { distance: x.distance_unknown ? null : M.toKm(b.val, b.unit), elevation: b.data.elevation, avg_hr: x.avg_hr };
-    if (S.replaces || !Object.values(valeurs).some((v) => Number(v) > 0)) return null;
+    if (S.replaces || !M.mayComplete(log, valeurs)) return null;
     const lu = S.gpx && { format: S.gpx.format || "gpx", distance: f.distance ?? (num(f.meters) > 0 ? num(f.meters) / 1000 : null), elevation: f.elevation, avg_hr: f["extras.avg_hr"] };
     try { if (!window.TitanCompleter) await charger("/js/app/completer.js?v=1"); } catch { return null; }
     const trouve = M.complement(await window.TitanCompleter.manques(log), valeurs, lu);
@@ -803,6 +804,11 @@
   }
   const demanderSport = () => new Promise((ok) => { N().tous({ choisir: ok }).addEventListener("close", () => setTimeout(() => ok(""), 0)); });
 
+  /** Un GPX ou un TCX se lit comme un texte. Un caractère de commande au début dit autre chose (FIT, archive, UTF-16) : là, ce sont les octets. */
+  async function contenuDe(file) {
+    const debut = new Uint8Array((await file.slice?.(0, 16).arrayBuffer()) || 0);
+    return debut.some((o) => o < 32 && o !== 9 && o !== 10 && o !== 13) ? file.arrayBuffer() : file.text();
+  }
   async function onGpx(file) {
     if (!file || saving || !S) return;
     const dire = (message, kind = "warn") => {
@@ -818,10 +824,10 @@
     dire(UI.texte("nouvelle.lecture"), "info");
     let r;
     try {
-      const octets = await file.arrayBuffer();
+      const contenu = await contenuDe(file);
       await lecteur();
       if (!current()) return;
-      r = await lireFichier(octets);
+      r = await lireFichier(contenu);
     } catch {
       if (current()) dire(motif({ error: "illisible" }, file.name));
       return;

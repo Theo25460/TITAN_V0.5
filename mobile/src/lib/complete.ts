@@ -30,7 +30,7 @@ export async function gapsOf(owner: string, log: TrainingLog): Promise<string[] 
 export async function completionFor(owner: string, twin: TrainingLog, draft: SessionDraft, b: BuildResult): Promise<CompletionPlan | null> {
   const details = b.details as { elevation?: number; extras?: Record<string, unknown>; gpxFingerprint?: string }, extras = details.extras ?? {};
   const values = { distance: extras.distance_unknown ? null : SessionMatch.toKm(b.val, b.unit), elevation: details.elevation ?? null, avg_hr: num(extras.avg_hr as string | undefined) };
-  if (draft.replaces || !Object.values(values).some((v) => Number(v) > 0)) return null;
+  if (draft.replaces || !SessionMatch.mayComplete(twin, values)) return null;
   const f = draft.gpx?.filled ?? {}, meters = num(f.meters);
   const file = draft.gpx ? { format: draft.gpx.format ?? "gpx", distance: num(f.distance) ?? (meters ? meters / 1000 : null), elevation: num(f.elevation), avg_hr: num(f["extras.avg_hr"]) } : null;
   const found = SessionMatch.complement(await gapsOf(owner, twin), values, file);

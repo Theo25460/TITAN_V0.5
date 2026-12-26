@@ -3,7 +3,7 @@ importScripts('/js/core/gpx.js?v=300.2');
 importScripts('/js/core/activity-file.js?v=1');
 
 self.onmessage = ({ data }) => {
-    const bytes = new Uint8Array(data);
-    if (self.TitanActivityFile.estFit(bytes) && !self.TitanFit) importScripts('/js/core/fit.js?v=1');
-    self.postMessage(self.TitanActivityFile.lire(bytes, { maxChars: self.TitanGpx.WEB_MAX_CHARS }));
+    const input = typeof data === 'string' ? data : new Uint8Array(data);
+    if (typeof input !== 'string' && self.TitanActivityFile.estFit(input) && !self.TitanFit) importScripts('/js/core/fit.js?v=1');
+    self.postMessage(self.TitanActivityFile.lire(input, { maxChars: self.TitanGpx.WEB_MAX_CHARS }));
 };

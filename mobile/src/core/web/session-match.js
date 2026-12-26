@@ -232,6 +232,11 @@
 
   /* ---------- R9: completing the counted entry ---------- */
   const FILL = Object.freeze(["distance", "elevation", "avg_hr"]);
+  /** Does the new entry give something the journal's own copy shows as empty? If not, there is nothing to ask the server. */
+  function mayComplete(log, values) {
+    const has = { distance: toKm(log?.val, log?.unit), elevation: num(log?.details?.elevation), avg_hr: num(log?.details?.extras?.avg_hr) };
+    return FILL.some((f) => num(values?.[f]) > 0 && has[f] === null);
+  }
   /** What an entry about to be saved can give: { distance: { value, source }… } or null. `gaps` comes from the server (null when it does not
       know how), `values` are those of the form (distance in km), `file` the ones the file itself wrote there, with its format. */
   function complement(gaps, values, file) {
@@ -327,7 +332,7 @@
     return { sessions, minutes: Math.round(minutes * 10) / 10, km: Math.round(kmSum * 100) / 100 };
   }
 
-  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct, FILL, complement, complementOf, completed };
+  const api = { version: 1, THRESHOLDS, SOURCES, REASONS, POLICY, RULE, toKm, knownMinutes, sourceOf, facts, compare, classify, fields, describe, gpxFingerprint, totals, declaredDistinct, FILL, mayComplete, complement, complementOf, completed };
   root.TitanSessionMatch = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
