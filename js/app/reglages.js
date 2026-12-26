@@ -557,11 +557,43 @@
     ["showStats", "Mes amis voient mes statistiques", "Jamais ta santé, ton poids, ton GPS ni tes notes."],
     ["friendRankings", "Apparaître dans les classements entre amis", ""],
   ];
+  /* R7 : l'âge déclaré et l'accord sur les données de santé (js/app/accords-compte.js). */
+  const A = (cle, valeurs) => root.titanTexte(`accords.${cle}`, valeurs);
+  const AGES = () => ({ "15+": A("age.adulte"), "13-14": A("age.jeune") });
+  function santeDetail() {
+    const r = root.TitanAccords.santeDe(root.TitanAccordsCompte.reponse());
+    return `${A("sante.reglageAide")}${r ? ` ${A(r.granted ? "sante.accepte" : "sante.refuse", { jour: new Date(r.at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) })}` : ""}`;
+  }
+  const memeCompte = () => { const id = root.state?.user?.id; return () => root.state?.user?.id === id && !root.titanAccountTransition?.active; };
+  async function changerAge() {
+    const la = memeCompte();
+    const tranche = await root.TitanUI.choisir({ titre: A("age.titre"), options: Object.entries(AGES()).map(([id, libelle]) => ({ id, libelle })), actif: root.TitanAccordsCompte.age() });
+    if (!tranche || !la()) return;
+    try { await root.TitanAccordsCompte.declarerAge(tranche); if (la()) dire(A("age.fait")); } catch { if (la()) dire(A("age.echec")); }
+    if (la()) render();
+  }
+  /** Le choix d'abord ; ce qui est déjà noté ensuite, seulement s'il y en a. */
+  async function changerSante(accord) {
+    const la = memeCompte(), C = root.TitanAccordsCompte;
+    if (accord) { await C.demanderSante(); if (la()) render(); return; }
+    try { await C.repondreSante(false); } catch { dire(A("sante.echec")); return render(); }
+    if (!la()) return;
+    render();
+    dire(A("sante.retire"));
+    const notees = () => [...(root.state?.history || []), ...(root.state?.archivedHistory || [])].filter((l) => root.TitanAccords.effacerSante(l.details) && (guest() || !l.syncStatus || l.syncStatus === "confirmed"));
+    const n = notees().length;
+    if (!n || !(await root.TitanUI.demander({ titre: A("sante.effacerTitre"), phrase: A(n > 1 ? "sante.effacerPhrase" : "sante.effacerPhraseUne", { n }), oui: A("sante.effacerOui"), non: A("sante.effacerNon"), danger: true })) || !la()) return;
+    try { for (const l of notees()) { await root.TitanSessions.update(l, root.TitanAccords.effacerSante(l.details)); if (!la()) return; } } catch { /* une panne : le compte de ce qui reste est dit ci-dessous */ }
+    const reste = notees().length;
+    dire(reste ? A("sante.effaceEnPartie", { n: reste }) : A("sante.efface"));
+  }
   function confidentialiteHtml() {
     const privacy = root.state?.user?.privacy || {};
     return `<div class="pf-privacy">${guest() ? `<p class="t-secondaire">${ecrire("Rien ne quitte cet appareil.")}</p>` : PRIVACY.map(([k, libelle, detail]) => interrupteur({ libelle, detail, coche: privacy[k] === true, attrs: { "data-privacy": k } })).join("")}
       ${(root.TitanCoachMemoire?.coachs(root.state?.user?.id) || []).map((c) => rangee({ titre: t("coachVoit"), detail: c.nom, href: `/coaching#partage=${encodeURIComponent(c.id)}`, attrs: { "data-coach-voit": c.id } })).join("")}
       ${guest() ? "" : rangee({ titre: root.titanTexte("coach.mien"), href: "/coaching", attrs: { "data-mon-coach": true } })}
+      ${guest() ? "" : rangee({ titre: A("age.titre"), detail: AGES()[root.TitanAccordsCompte.age()] || A("age.aDire"), action: true, attrs: { "data-age": true, "aria-haspopup": "dialog" } })}
+      ${interrupteur({ libelle: A("sante.reglage"), detail: santeDetail(), coche: root.TitanAccordsCompte.accordee(), attrs: { "data-sante": true } })}
       ${interrupteur({ libelle: "Statistiques d’usage", detail: "Jamais ta santé, ton poids, ton GPS ni tes notes.", coche: root.TitanAnalytics?.consent() === "granted", attrs: { "data-analytics": true } })}
       ${rangee({ titre: t("frequentation"), detail: t("frequentationDetail"), action: true, attrs: { "data-ga4-open": true } })}
       ${rangee({ titre: t("cache"), detail: t("cacheDetail"), action: true, attrs: { "data-clear-cache": true } })}</div>`;
@@ -698,6 +730,7 @@
     const b = e.target.closest("button");
     if (!b || b.disabled) return;
     demande = "";
+    if (b.hasAttribute("data-age")) return void changerAge();
     // La question s'affiche en bas de la page (ga4-consent.js) : sous une feuille ouverte, elle ne pourrait pas recevoir de réponse.
     if (b.hasAttribute("data-ga4-open")) return feuille?.d.close();
     const reglage = b.dataset.reglage;
@@ -731,6 +764,7 @@
       root.saveState?.({ forceCloud: true });
       return render();
     }
+    if (c.matches("[data-sante]")) return void changerSante(c.checked);
     if (c.matches("[data-analytics]") && root.TitanAnalytics?.setConsent(c.checked) !== true) dire("Ton choix n’est pas enregistré. Réessaie avant de quitter la page.");
   }
   function onInput(e) {

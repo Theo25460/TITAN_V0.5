@@ -176,10 +176,13 @@ function queuePendingTrainingLog(payload, reason = '', replaces = null) {
 }
 async function submitTrainingSessionToCloud(payload, session) {
     if(!session?.access_token||session.user?.id!==window.state?.user?.id)return {error:new Error('NO_CLOUD_SESSION')};
+    // R7 : une donnée de santé ne part qu'avec l'accord enregistré sur le compte (js/app/accords-compte.js). Si ce fichier manque, la séance attend.
+    let details=payload.details;
+    if(/"(?:avg_hr|pain_before|pain_after)":/.test(JSON.stringify(details)))try{details=await window.TitanAccordsCompte.pourEnvoi(details,session);}catch(error){return {error};}
     // Bind this queued operation to the captured owner's token even if another tab signs in meanwhile.
     const response=await fetch(`${window.TITAN_SUPABASE_URL}/rest/v1/rpc/titan_submit_training_session`,{
         method:'POST',headers:{'Content-Type':'application/json',apikey:window.TITAN_SUPABASE_ANON_KEY,Authorization:`Bearer ${session.access_token}`},
-        body:JSON.stringify({p_sport:payload.sport,p_category:payload.category,p_val:payload.val,p_unit:payload.unit,p_details:payload.details,p_date:payload.date}),
+        body:JSON.stringify({p_sport:payload.sport,p_category:payload.category,p_val:payload.val,p_unit:payload.unit,p_details:details,p_date:payload.date}),
         signal:AbortSignal.timeout(20000)
     });
     // E4.1 (E1-17): a gateway or CDN error answers an HTML page; reading it as JSON threw « Unexpected token '<' ».

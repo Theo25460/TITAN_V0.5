@@ -53,6 +53,7 @@
     return `<ol class="cm-camps" aria-label="${esc(T("camps"))}">${mots.route.camps.map(([nom], i) => `<li data-reached="${i < faits}"${i === faits ? ' data-next="true"' : ""}><span class="cm-camp" aria-hidden="true">${i < faits ? UI.icone("check") : i === 3 ? UI.icone("flag") : i + 1}</span><span class="t-texte">${ecrire(nom)}${i < faits ? `<span class="hors-ecran">, ${esc(T("atteint"))}</span>` : ""}</span><span class="t-secondaire">${n(Math.ceil((Number(c.target) * (i + 1)) / 4))}</span></li>`).join("")}</ol>`;
   }
   const visage = (m) => (m.me ? C.moiMeme() : C.connue(m.id) || { name: m.name });
+  C.signalables.cordee = (id) => (trouver(id)?.members || []).filter((m) => !m.me).map((m) => ({ type: "profile", id: m.id, nom: m.name }));
   function membresHtml(c) {
     return `<ul class="cm-liste" data-cordee-membres>${(c.members || []).map((m) => {
       const nom = m.me ? C.T("toi") : m.name || T("membre"), connu = m.status === "joined" && m.pitches !== null && m.pitches !== undefined;
@@ -99,7 +100,7 @@
       <img class="cm-paysage" src="/assets/renaissance/${paysage(c.route)}-small.webp" srcset="/assets/renaissance/${paysage(c.route)}-xs.webp 480w, /assets/renaissance/${paysage(c.route)}-small.webp 800w" sizes="(min-width: 1100px) 640px, 100vw" alt="" width="800" height="450" decoding="async">
       ${repondre}<section class="cm-vues"><p class="cm-ligne-tete"><span class="t-section">${ecrire(longueurs(c))}</span><span class="t-secondaire">${ecrire(etat)}</span></p>${UI.barre({ valeur: c.total, max: c.target, nom: T("progression"), ton: "espace" })}${actif ? `<p class="t-texte" data-cordee-goal>${ecrire(mots.goal)}</p><p class="t-texte" data-cordee-mine>${ecrire(mots.mine)}</p>` : ""}${mots.kept ? `<p class="t-secondaire" data-cordee-kept>${ecrire(mots.kept)}</p>` : ""}${mots.together ? `<p class="t-secondaire" data-cordee-alone>${ecrire(mots.together)}</p>` : ""}${campsHtml(c, mots)}</section>
       ${repartir}${fierte}
-      <section class="cm-vues" aria-labelledby="cm-membres"><h2 class="t-section" id="cm-membres">${ecrire(T("membres"))}</h2>${membresHtml(c)}${actif && dedans && c.mine ? liensHtml(c) : ""}</section>
+      <section class="cm-vues" aria-labelledby="cm-membres"><h2 class="t-section" id="cm-membres">${ecrire(T("membres"))}</h2>${membresHtml(c)}${C.signalerRangee("cordee", id)}${actif && dedans && c.mine ? liensHtml(c) : ""}</section>
       ${relaisHtml(c)}
       <div class="cm-suite">${histoire(c).length ? UI.bouton({ libelle: T("histoire"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-histoire", "data-id": id, "aria-haspopup": "dialog" } }) : ""}${UI.bouton({ libelle: T("compter"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-regles", "data-id": id, "aria-haspopup": "dialog" } })}${actif && dedans ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "cordee-quitter", "data-id": id } }) : ""}</div></article>`;
   }

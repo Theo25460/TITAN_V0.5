@@ -22,10 +22,13 @@ reward=$(q "select count(*) from adventure_rewards where user_id='$A' and world_
 offline=$(q "select count(*) from training_logs where user_id='$A' and sport='yoga'")
 note=$(q "select count(*) from training_logs where user_id='$A' and details->>'note' = 'E2E hors ligne'")
 b_logs=$(q "select count(*) from training_logs where user_id='$B'")
+# R7: each account said its age in the application, once, with a date.
+ages=$(q "select string_agg(raw_user_meta_data->>'age_band', ' ' order by email) from auth.users where id in ('$A','$B') and (raw_user_meta_data->>'age_declared_at')::timestamptz <= now() + interval '5 minutes'")
 
 echo "Account A: $logs sessions ($distinct distinct client_event_id), $xp_logs XP in the journal, $xp_profile cumulated XP on the profile, $held XP held for review"
 echo "Account A: onboarded=$onboarded favorite=$favorite aube chapter 1 reward=$reward offline session=$offline (yoga) note kept=$note (information, the note is typed through adb)"
 echo "Account B: $b_logs sessions"
+[[ "$ages" == "15+ 13-14" ]] || fail "declared ages not saved on the accounts: '$ages'"
 [[ "$logs" -ge 3 ]] || fail "expected at least 3 sessions for A, got $logs"
 [[ "$logs" == "$distinct" ]] || fail "duplicate sessions: $logs rows for $distinct events"
 [[ "$xp_logs" -gt 0 ]] || fail "no XP granted"

@@ -14,7 +14,7 @@ import { t } from "../i18n";
    Dialogs queue instead of replacing each other; a button runs once even if it is tapped twice. */
 
 export type DialogButton = { text: string; style?: "default" | "cancel" | "destructive"; onPress?: () => unknown };
-type Entry = { id: number; title: string; message?: string; buttons: DialogButton[] };
+type Entry = { id: number; title: string; message?: string; buttons: DialogButton[]; onDismiss?: () => void };
 
 let counter = 0;
 let queue: Entry[] = [];
@@ -24,10 +24,10 @@ const emit = () => listener?.(queue[0] ?? null);
 
 /** The dialog API: same shape as the system Alert so call sites could be migrated mechanically. Nothing here ever opens a system dialog. */
 export const Alert = {
-  alert(title: string, message?: string, buttons?: DialogButton[]) {
+  alert(title: string, message?: string, buttons?: DialogButton[], options?: { /** Closed without a button, when none of them means « cancel ». */ onDismiss?: () => void }) {
     const list = buttons?.length ? buttons : [{ text: t("common.ok"), style: "default" as const }];
     // No system fallback, ever: if the host is not mounted yet (very early start), the question waits and appears the moment it is.
-    queue.push({ id: ++counter, title, message, buttons: list });
+    queue.push({ id: ++counter, title, message, buttons: list, onDismiss: options?.onDismiss });
     if (queue.length === 1) emit();
   },
 };
@@ -93,9 +93,10 @@ function DialogView({ entry }: { entry: Entry }) {
       done.current = true;
       settle(entry.id);
       // The handler runs after the dialog left, so a handler that opens another dialog or navigates never races with this one.
-      if (button?.onPress) setTimeout(() => void Promise.resolve(button.onPress!()).catch(() => {}), 0);
+      const next = button ? button.onPress : entry.onDismiss;
+      if (next) setTimeout(() => void Promise.resolve(next()).catch(() => {}), 0);
     },
-    [entry.id],
+    [entry.id, entry.onDismiss],
   );
 
   // Back gesture and tap outside: the cancel choice when there is one, otherwise simply close (a lone "OK" is a notice).

@@ -153,6 +153,7 @@
     const mien = m.id && m.id === C.compte(), connu = m.progress !== null && m.progress !== undefined && m.status === "joined";
     return `<li class="lig cm-part${mien ? " moi" : ""}">${portrait(m.id ? visage(m) : { name: T("nonNomme") })}<span class="c"><span class="t-ligne">${ecrire(nomDe(m))}</span>${connu ? UI.barre({ valeur: m.progress, max: c.target, nom: T("progression", { nom: nomDe(m) }), ton: mien ? "espace" : "autre" }) : m.status === "invited" ? `<span class="t-secondaire">${ecrire(T("invite"))}</span>` : ""}</span>${connu ? `<span class="t-secondaire">${ecrire(valeur(c.metric, m.progress))}</span>` : ""}</li>`;
   }
+  C.signalables.defi = (id) => { const c = defi(id); return c ? [...(c.mine ? [] : [{ type: "challenge", id }]), ...(c.members || []).filter((m) => m.id !== C.compte()).map((m) => ({ type: "profile", id: m.id, nom: m.name }))] : []; };
   gestes.defi = (b) => ouvrirDefi(b.dataset.id);
   function ouvrirDefi(id) {
     const c0 = defi(id);
@@ -166,7 +167,7 @@
       const total = estEnsemble(c) ? `${avance(somme(c), Number(c.target), T("progressionEnsemble"))}<p class="t-texte">${ecrire(ensembleCarte(c).phrase)}</p>` : "";
       const fige = fini ? Liens()?.resultat?.(id)?.valeur : null, partager = fige && root.TitanCard ? UI.bouton({ libelle: C.T("partager"), genre: "second", icone: "share", attrs: { "data-geste": "resultat-partager", "data-id": id } }) : "";
       const reponse = !fini && c.my_status === "invited" ? `<div class="duo">${recuDefi(c).boutons(true)}</div>` : "";
-      return `<p class="t-texte">${ecrire(but)}</p>${total}<ul class="cm-liste">${fige ? resultatHtml(fige) : liste.map((m) => partHtml(c, m)).join("")}</ul>${reponse}${partager}${!fini && c.mine ? Liens()?.html?.(id) || "" : ""}${!fini && c.my_status === "joined" ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "defi-repondre", "data-id": id, "data-action": "leave" } }) : ""}`;
+      return `<p class="t-texte">${ecrire(but)}</p>${total}<ul class="cm-liste">${fige ? resultatHtml(fige) : liste.map((m) => partHtml(c, m)).join("")}</ul>${reponse}${partager}${!fini && c.mine ? Liens()?.html?.(id) || "" : ""}${!fini && c.my_status === "joined" ? UI.bouton({ libelle: T("quitter"), genre: "texte", petit: true, attrs: { "data-geste": "defi-repondre", "data-id": id, "data-action": "leave" } }) : ""}${C.signalerRangee("defi", id)}`;
     } });
   }
   /** Le résultat figé par le serveur à la fin du défi : lui seul fait foi. */

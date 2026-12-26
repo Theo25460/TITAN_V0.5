@@ -3,9 +3,11 @@ import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@
 import * as SplashScreen from "expo-splash-screen";
 import { useContext, useEffect, useRef } from "react";
 import { SharedFileGate } from "../components/SharedFileGate";
+import { useAccords } from "../data/accords";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
 import { colors, fonts, textStyles } from "../theme/tokens";
+import { AgeScreen } from "../screens/auth/AgeScreen";
 import { ForgotScreen } from "../screens/auth/ForgotScreen";
 import { LoginScreen } from "../screens/auth/LoginScreen";
 import { OnboardingScreen } from "../screens/auth/OnboardingScreen";
@@ -83,6 +85,7 @@ import { Tabs } from "./Tabs";
 import { LiveSessionGate } from "../screens/live/LiveSessionScreen";
 import { CampScreen } from "../screens/live/CampScreen";
 import { useReducedMotion } from "../lib/motion";
+import { useOnline } from "../lib/network";
 import { usePutOff } from "../lib/premierEcran";
 import type { RootParams } from "./types";
 import { t } from "../i18n";
@@ -119,6 +122,8 @@ export function RootNavigator() {
   const reduced = useReducedMotion();
   const options: NativeStackNavigationOptions = reduced ? { ...stackOptions, animation: "none" } : stackOptions;
   const ready = status !== "loading";
+  // R7: a new account says its age before anything else. Offline nothing is blocked: the question comes back with the network.
+  const { ageRequired } = useAccords(), online = useOnline(), askAge = ageRequired && online;
   useInvitationSansSession(status);
   // Another account closes everything: the container keeps its routes when the navigator below starts again, and a result, a sheet or a
   // conversation belongs to the account that opened it. The effect runs once the new navigator listens to the container.
@@ -133,6 +138,7 @@ export function RootNavigator() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
   if (!ready) return null;
+  if (status === "signedIn" && owner && askAge) return <AgeScreen />;
   if (status === "signedOut" || !owner)
     return (
       <Stack.Navigator screenOptions={options} initialRouteName="Welcome">

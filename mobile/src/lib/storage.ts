@@ -49,6 +49,8 @@ const KEPT_ON_SIGN_OUT = [
   "titan.live.", "titan.live-settle.",
   // N2: session templates and own exercises changed on this phone and not yet on the account (the copy of the account itself is erased).
   "titan.models-pending.",
+  // R7: the answer on health data, until the account has received it.
+  "titan.accords.",
 ];
 
 type ErasureListener = (owner: string) => void;

@@ -221,6 +221,13 @@
       const r = lire();
       if (!("patch" in r)) return fautif(r.champ, r.phrase);
       juste();
+      // R7 : une donnée de santé ajoutée ici demande le même accord qu'à la saisie. L'effacer ne demande rien.
+      if (root.TitanAccords.porteSante({ extras: r.patch.extras }) && !root.TitanAccordsCompte.accordee()) {
+        const oui = await root.TitanAccordsCompte.demanderSante();
+        if (oui === null || !d.open || !encore()) return;
+        if (!oui) r.patch = root.TitanAccords.patchPourEnvoi(r.patch, null);
+        if (!Object.keys(r.patch).length) return fautif(null, C("rien"));
+      }
       envoi = true; envoyer.disabled = true; d.setAttribute("aria-busy", "true");
       try {
         const faite = await root.TitanSessions.update(l, r.patch);

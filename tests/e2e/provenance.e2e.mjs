@@ -125,6 +125,7 @@ async function inscrireParEmail(page, { accorde }) {
   await page.evaluate(() => { const track = window.TitanAnalytics.track; window.envois = []; window.TitanAnalytics.track = (...a) => { const p = track(...a); window.envois.push(p); return p; }; });
   await page.locator('#auth-form [name="email"]').fill("fixture@example.test");
   await page.locator('#auth-form [name="password"]').fill("synthetic-password-1");
+  await page.locator('#auth-form [name="age"][value="15+"]').check();
   await page.locator('#auth-form [name="terms"]').check({ force: true });
   await page.locator(".auth-submit").click();
   await page.getByText("Vérifie ta boîte mail").waitFor();

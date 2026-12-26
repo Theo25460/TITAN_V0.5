@@ -81,7 +81,7 @@ async function authPage({ hold = [], signup = false, width = 360, next = "" } = 
 async function fillAuth(page, signup = false) {
   await page.locator('[name="email"]').fill("fixture@example.test");
   await page.locator('[name="password"]').fill("synthetic-password");
-  if (signup) await page.locator('[name="terms"]').check();
+  if (signup) { await page.locator('[name="age"][value="15+"]').check(); await page.locator('[name="terms"]').check(); }
 }
 
 async function releaseAuth(page, index, response) {
@@ -161,17 +161,20 @@ test("ENT-01 : Google fermé, dit tardivement : le formulaire ne bouge pas penda
   assert.deepEqual(errors, []);
 });
 
-test("ENT-02 : créer un compte demande deux champs et une case, et envoie le nom provisoire", async (t) => {
+test("ENT-02 : créer un compte demande deux champs, une tranche d'âge et une case, et envoie le nom provisoire", async (t) => {
   for (const width of [320, 390, 1440]) {
     const { page, context, errors } = await authPage({ signup: true, width });
-    assert.deepEqual(await page.locator("#auth-form input").evaluateAll((l) => l.map((i) => [i.name, i.type])), [["email", "email"], ["password", "password"], ["terms", "checkbox"]]);
-    assert.equal(await page.locator('[name="terms"]').isChecked(), false, "la case n'est jamais cochée d'avance");
+    assert.deepEqual(await page.locator("#auth-form input").evaluateAll((l) => l.map((i) => [i.name, i.type])), [["email", "email"], ["password", "password"], ["age", "radio"], ["age", "radio"], ["terms", "checkbox"]]);
+    assert.equal(await page.locator("#auth-form :checked").count(), 0, "ni l'âge ni la case ne sont choisis d'avance");
     assert.equal(await page.evaluate((w) => document.documentElement.scrollWidth - w, width), 0);
     await fillAuth(page, true);
     await page.locator(".auth-submit").click();
     await page.locator(".auth-sent").waitFor();
-    assert.deepEqual(await page.evaluate(() => window.authCalls.map((c) => [c.name, c.params])), [["signUp", { email: "fixture@example.test", password: "synthetic-password",
-      options: { emailRedirectTo: "https://titan-app.fr/onboarding", data: { full_name: "Athlète", username: "Athlète" } } }]]);
+    const appels = await page.evaluate(() => window.authCalls.map((c) => [c.name, c.params])), dit = appels[0][1].options.data;
+    // R7 : l'âge et la version des conditions partent avec l'heure de la réponse.
+    for (const quand of ["age_declared_at", "terms_accepted_at"]) { assert.ok(Date.now() - Date.parse(dit[quand]) < 60000); delete dit[quand]; }
+    assert.deepEqual(appels, [["signUp", { email: "fixture@example.test", password: "synthetic-password",
+      options: { emailRedirectTo: "https://titan-app.fr/onboarding", data: { full_name: "Athlète", username: "Athlète", age_band: "15+", terms_version: 13 } } }]]);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -345,6 +348,7 @@ for (const [name, error] of [
     const { page, context, errors } = await authPage({ signup: true });
     t.after(() => context.close());
     await fillAuth(page);
+    await page.locator('[name="age"][value="15+"]').check();
     await page.locator('[name="terms"]').check();
     await page.evaluate(error => { window.authResponses.signUp = { data: {}, error }; }, error);
     await page.locator(".auth-submit").click();
@@ -757,7 +761,7 @@ test('analysis analytics: standalone signup uses its receipt owner and separate 
     await page.evaluate(()=>{const ecrire=window.TitanAnalytics.setConsent;window.TitanAnalytics.setConsent=()=>ecrire(true);});
     const submit=async()=>{
       await page.locator('[name=email]').fill('agent@example.test');await page.locator('[name=password]').fill('fixture-password');
-      await page.locator('[name=terms]').check();await page.locator('.auth-submit').click();
+      await page.locator('[name=age][value="15+"]').check();await page.locator('[name=terms]').check();await page.locator('.auth-submit').click();
       await page.waitForSelector('.auth-sent');return page.evaluate(()=>window.lastAnalyticsResult);
     };
     assert.equal(await submit(),false,'a foreign session cannot receive the signup event');
@@ -784,7 +788,7 @@ test("consent storage: signup exposes an unsaved choice before automatic navigat
       client.auth.getSession = async () => ({ data: { session: null } });
     }, session);
     await page.fill("[name=email]", "fixture@example.test");
-    await page.fill("[name=password]", "synthetic-password"); await page.check("[name=terms]"); await page.click(".auth-submit");
+    await page.fill("[name=password]", "synthetic-password"); await page.check("[name=age][value='15+']"); await page.check("[name=terms]"); await page.click(".auth-submit");
     await page.getByRole("alert").filter({ hasText: "rechargement" }).waitFor({ timeout: 3000 });
     assert.match(page.url(), /\/login\?mode=signup$/);assert.equal(await page.evaluate(() => window.TitanAnalytics.consent()), "denied");
     if (session) { await page.locator("#auth a[href='/onboarding']").click(); await page.waitForURL("**/onboarding"); }

@@ -10,7 +10,9 @@ import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimen
 import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { accords, useAccords } from "../../data/accords";
+import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
@@ -438,8 +440,16 @@ function SessionForm({ navigation, route }: Props) {
   const untickedKept = useRef(false);
   const looking = useRef(false);
   /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
-  async function complete(log: TrainingLog, plan: CompletionPlan) {
+  async function complete(log: TrainingLog, asked: CompletionPlan) {
     if (saving.current || saved.current) return;
+    let plan = asked;
+    // R7: a heart rate read in the file asks for the agreement first. A refusal takes it away, the rest is added; closing adds nothing.
+    if (Accords.porteSante({ extras: plan.values }) && !accords.get().healthAgreed) {
+      const before = draftRef.current, agreed = await askHealth();
+      if (agreed === null || !mounted.current || draftRef.current !== before || saving.current || saved.current) return;
+      if (!agreed) plan = { ...plan, values: Accords.ajoutPourEnvoi(plan.values, null) };
+      if (!Object.keys(plan.values).length) return toast({ kind: "info", title: t("session.complete.failed"), message: t("session.complete.noHealth") });
+    }
     const clearSubmitted = draftCleanup(owner, draftRef.current);
     const here = () => mounted.current && gpxScope.current.owner === owner && gpxScope.current.sport === sport;
     saving.current = true;
@@ -510,6 +520,13 @@ function SessionForm({ navigation, route }: Props) {
       );
       return;
     }
+    // R7: a value that came with a draft, a session done again or a file. A refusal takes it away and the session is saved; closing the
+    // question saves nothing.
+    if (Accords.porteSante({ extras: submitted.extras }) && !accords.get().healthAgreed) {
+      const agreed = await askHealth();
+      if (agreed === null || !mounted.current || draftRef.current !== submitted) return;
+      if (!agreed) { setDraft((d) => ({ ...d, extras: Accords.sansSante({ extras: d.extras }).extras })); void save(); return; }
+    }
     const clearSubmitted = draftCleanup(owner, submitted);
     saving.current = true;
     ++gpxRead.current;
@@ -536,7 +553,9 @@ function SessionForm({ navigation, route }: Props) {
   const fields = entryMetricFields(lineSport, plus, draft.extras ?? {}).filter((f) => metricVisible(f, draft.extras ?? {}) && ofWhole(f));
   // Only held sets of a template: the time says the session (session.ts).
   const held = !!draft.structure && !parties && form === "strength" && draft.exercises.some((e) => e.name.trim()) && draft.exercises.every((e) => !e.name.trim() || e.kind === "hold");
-  const usual = useMemo(() => [...usedLastTime(last, plus), ...(form === "practice" ? ["match_result"] : []), ...(held ? ["duration"] : [])], [last, plus, form, held]);
+  // R7: without the agreement, what was measured last time does not open its field again.
+  const { healthAgreed } = useAccords();
+  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? ["match_result"] : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
@@ -575,9 +594,13 @@ function SessionForm({ navigation, route }: Props) {
   // One more sport: the last line of « Autre ». An event has its own button, in sight.
   const alone = structureOpen && !parties && !draft.replaces && !draft.gpx && !draft.gpsRouteId, another = alone && !Structure.MULTISPORT.includes(sport);
   const [listing, setListing] = useState(false);
-  const add = (id: string, fromList = false) => {
+  const add = async (id: string, fromList = false) => {
+    if (Accords.CHAMPS_SANTE.includes(id) && !accords.get().healthAgreed) {
+      if (fromList) setListing(false);
+      if (!(await askHealth()) || !mounted.current) return;
+    }
     wanted.current = { id, wait: fromList ? 350 : 50 };
-    setAdded([...added, id]);
+    setAdded((ids) => [...ids, id]);
     setListing(false);
   };
   // Two numbers side by side, anything else on its own line.

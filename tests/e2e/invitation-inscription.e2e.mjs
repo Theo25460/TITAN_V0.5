@@ -54,6 +54,7 @@ async function inscrire(page, next) {
   await page.goto(BASE + "/login?mode=signup&next=" + encodeURIComponent(next), { waitUntil: "load" });
   await page.locator('#auth-form [name="email"]').fill("fixture@example.test");
   await page.locator('#auth-form [name="password"]').fill("synthetic-password-1");
+  await page.locator('#auth-form [name="age"][value="15+"]').check();
   await page.locator('#auth-form [name="terms"]').check({ force: true });
   await page.locator(".auth-submit").click();
   await page.getByText("Vérifie ta boîte mail").waitFor();

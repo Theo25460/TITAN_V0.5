@@ -46,6 +46,14 @@ const enregistrer = async (page) => {
   await page.locator(RESULTAT).waitFor();
   return page.evaluate(() => window.state.history.at(-1));
 };
+/** Mission R7 : le premier fichier qui porte une fréquence cardiaque pose la question de l'accord santé, au moment d'enregistrer. */
+const accord = async (page, oui) => {
+  await page.locator('[data-act="save"]').click();
+  const q = page.locator("dialog[open]").filter({ hasText: "Noter des données de santé" });
+  await q.getByRole("button", { name: oui ? "J’accepte" : "Je refuse" }).click();
+  await page.locator(RESULTAT).waitFor();
+  return page.evaluate(() => window.state.history.at(-1));
+};
 const valeur = (page, k) => page.locator(`[data-k="${k}"]`).inputValue();
 
 test("une course FIT : le sport, la distance, la durée et le cardio viennent du fichier ; le lecteur ne se charge qu'à ce moment", async () => {
@@ -59,11 +67,24 @@ test("une course FIT : le sport, la distance, la durée et le cardio viennent du
     assert.equal(Number((await valeur(page, "distance")).replace(",", ".")), 3.6);
     assert.ok(demandes.includes("/js/core/fit.js"), "le lecteur FIT arrive avec le premier fichier FIT");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "rien ne dépasse à 360 px");
-    const log = await enregistrer(page);
+    const log = await accord(page, true);
     assert.equal(log.sport, "running");
     assert.equal(Number(log.details.extras.avg_hr), 151);
     assert.match(log.details.gpxFingerprint, /^fit:/);
     assert.ok(!JSON.stringify(log).includes("previewSegments"), "la position exacte n'est pas gardée");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("R7 : refuser l'accord santé garde la séance du fichier, sans sa fréquence cardiaque nulle part", async () => {
+  const { page, context, erreurs } = await ouvrir("/training");
+  try {
+    await donner(page, "sortie.fit", M.course());
+    await resume(page).waitFor();
+    const log = await accord(page, false);
+    assert.equal(log.sport, "running");
+    assert.equal(Number(log.val), 3.6, "la distance du fichier reste");
+    assert.doesNotMatch(JSON.stringify(log), /avg_hr|"hr"|hrMax|max_hr|heart/i);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -75,7 +96,7 @@ test("une piscine sans GPS, puis une musculation : chacune dans son formulaire",
     await resume(nage.page).waitFor();
     const metres = Number(await valeur(nage.page, "meters"));
     assert.ok(metres > 0);
-    const log = await enregistrer(nage.page);
+    const log = await accord(nage.page, true);
     assert.equal(log.sport, "swimming");
     assert.equal(log.unit, "m");
     assert.equal(Number(log.val), metres);

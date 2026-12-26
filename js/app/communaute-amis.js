@@ -9,7 +9,6 @@
   const F = () => root.TitanFormat;
   /** Les liens personnels s'ouvrent avec le drapeau du serveur ; un lien reçu se lit toujours. */
   const liensOuverts = () => C.drapeau("screens.friendlinks");
-  const signalerOuvert = () => C.drapeau("content_report_v1");
   const amis = () => C.donnees()?.friends || [];
   const ami = (id) => amis().find((f) => f.id === id) || null;
   const partage = (v) => v !== null && v !== undefined;
@@ -78,7 +77,7 @@
     if (tableau === "classement") root.TitanRanking?.demander?.();
     C.dessiner();
   });
-  gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>` });
+  gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>${C.signalerRangee("demande", "", T("signalement.demande"))}` });
 
   gestes.accepter = (b) => { const r = (C.donnees().requests_in || []).find((x) => x.id === b.dataset.id); return r && faire(b, (j) => rpc("titan_social_respond", { p_user: r.id, p_accept: true }, j), { dit: T("amiPage.accepte", { nom: r.name }), social: true }); };
   gestes.refuser = (b) => faire(b, (j) => rpc("titan_social_respond", { p_user: b.dataset.id, p_accept: false }, j), { dit: T("amiPage.refusee") });
@@ -160,24 +159,40 @@
       const recents = (C.donnees()?.moments || []).filter((m) => !m.mine && m.author?.id === id).slice(0, 2);
       return `<div class="cm-personne">${portrait(p, "grand")}${dits.length ? `<ul class="t-secondaire">${dits.map((x) => `<li>${ecrire(x)}</li>`).join("")}</ul>` : ""}</div>${UI.bouton({ libelle: T("personneFeuille.defier"), icone: "bolt", attrs: { "data-geste": "defier", "data-id": id } })}
         ${recents.length ? `<div class="cm-liste">${recents.map((m) => UI.rangee({ titre: m.title, detail: m.detail || F().relativeDay(m.created_at) })).join("")}</div>` : ""}
-        <div class="cm-liste">${UI.rangee({ titre: T("personneFeuille.retirer"), action: true, chevron: false, attrs: { "data-geste": "retirer", "data-id": id } })}${UI.rangee({ titre: T("personneFeuille.bloquer"), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": id } })}${signalerOuvert() ? UI.rangee({ titre: T("personneFeuille.signaler"), action: true, attrs: { "data-geste": "signaler-personne", "data-id": id, "aria-haspopup": "dialog" } }) : UI.rangee({ titre: T("personneFeuille.signaler"), href: "/regles-communaute" })}</div>`;
+        <div class="cm-liste">${UI.rangee({ titre: T("personneFeuille.retirer"), action: true, chevron: false, attrs: { "data-geste": "retirer", "data-id": id } })}${UI.rangee({ titre: T("personneFeuille.bloquer"), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": id } })}${rangeeCible({ type: "profile", id, nom: p.name }, T("personneFeuille.signaler"), "signaler-personne")}</div>`;
     } });
   }
   gestes.defier = (b) => { C.fermer(b); vues.defis?.nouveau?.("face", b.dataset.id); };
   gestes.retirer = (b) => { const p = ami(b.dataset.id); return p && C.confirmer({ titre: T("personneFeuille.retirerTitre", { nom: p.name }), phrase: T("personneFeuille.retirerPhrase"), oui: T("personneFeuille.retirerOui") }, (j) => rpc("titan_social_remove", { p_user: p.id }, j), { dit: T("personneFeuille.retire", { nom: p.name }) }); };
   gestes.bloquer = async (b) => {
-    const p = ami(b.dataset.id), k = C.job();
+    const p = ami(b.dataset.id) || (b.dataset.nom ? { id: b.dataset.id, name: b.dataset.nom } : null), k = C.job();
     if (!p) return;
     const { ok } = await C.confirmer({ titre: T("personneFeuille.bloquerTitre", { nom: p.name }), phrase: T("personneFeuille.bloquerPhrase"), oui: T("personneFeuille.bloquerOui") }, (j) => rpc("titan_block_user", { p_blocked_id: p.id, p_reason: "blocked_from_community" }, j));
     if (ok) UI.message({ texte: T("personneFeuille.bloque", { nom: p.name }), action: { libelle: T("personneFeuille.debloquer"), faire: () => C.courant(k) && faire(null, (j) => rpc("titan_unblock_user", { p_blocked_id: p.id }, j), { dit: T("personneFeuille.debloque") }) } });
   };
   /** Les quatre motifs d'un signalement, partout les mêmes. */
   const motifs = () => ["spam", "harassment", "inappropriate", "other"].map((id) => ({ id, libelle: T(`motifs.${id}`) }));
-  gestes["signaler-personne"] = async (b) => {
-    const p = ami(b.dataset.id), j = C.job();
-    if (!p) return;
-    const motif = await UI.choisir({ titre: T("personneFeuille.signalerTitre", { nom: p.name }), options: motifs() });
-    if (motif && C.courant(j)) faire(null, (k) => rpc("titan_content_report_v1", { p_kind: "profile", p_target_user: p.id, p_target_id: null, p_reason: motif, p_details: null }, k), { dit: T("personneFeuille.signale"), relire: false });
+  /* R7 : tout ce qu'une autre personne montre se signale. Un drapeau fermé sur le serveur : « Signaler » mène aux règles, qui disent à qui écrire. */
+  const ouvert = (type) => C.drapeau({ message: "guild_report_v1" }[type] || "content_report_v1");
+  const nomCible = (c) => (c.type === "profile" ? c.nom : T(`signalement.${c.type}`));
+  const rangeeCible = (c, titre = nomCible(c), geste = "signaler-cible") => (ouvert(c.type) ? UI.rangee({ titre, action: true, attrs: { "data-geste": geste, "data-type": c.type, "data-id": c.id, "data-nom": c.nom || "", "aria-haspopup": "dialog" } }) : UI.rangee({ titre, href: "/regles-communaute" }));
+  /** Ce qui se signale à cet endroit, un nom d'écran à la fois : le contenu, puis les personnes. Chaque vue remplit la sienne. */
+  C.signalables.demande = () => (C.donnees()?.requests_in || []).map((r) => ({ type: "profile", id: r.id, nom: r.name }));
+  gestes.signaler = (b) => {
+    const { dans, id } = b.dataset, cibles = () => (C.signalables[dans]?.(id) || []).filter((c) => c.id);
+    if (cibles().length) feuille({ titre: T("signalement.titre"), attrs: { "data-signalement": dans }, html: () => {
+      const la = cibles(), gens = la.filter((c) => c.type === "profile" && !ami(c.id));
+      return la.length ? `<p class="t-secondaire">${ecrire(T("signalement.phrase", { h: root.TitanAccords.SIGNALEMENT_HEURES }))}</p><div class="cm-liste">${la.map((c) => rangeeCible(c)).join("")}</div>${gens.length ? `<div class="cm-liste">${gens.map((c) => UI.rangee({ titre: T("signalement.bloquer", { nom: c.nom }), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": c.id, "data-nom": c.nom } })).join("")}</div>` : ""}` : null;
+    } });
+  };
+  /** Un motif, un seul envoi. Le serveur retrouve l'auteur et copie le texte lui-même. */
+  gestes["signaler-cible"] = gestes["signaler-personne"] = async (b) => {
+    const { type, id, nom } = b.dataset, j = C.job(), envoi = { p_reason: "", p_details: null };
+    const motif = await UI.choisir({ titre: T("personneFeuille.signalerTitre", { nom: nomCible({ type, nom }).replace(/^C(?=e)/, type === "profile" ? "C" : "c") }), options: motifs() });
+    if (!motif || !C.courant(j)) return;
+    envoi.p_reason = motif;
+    faire(null, (k) => (type === "message" ? rpc("titan_guild_message_report_v1", { p_message: id, ...envoi }, k)
+      : rpc("titan_content_report_v1", { p_kind: type, p_target_user: type === "profile" ? id : null, p_target_id: type === "profile" ? null : id, ...envoi }, k)), { dit: T("personneFeuille.signale", { h: root.TitanAccords.SIGNALEMENT_HEURES }), relire: false });
   };
 
   /* ---------- Les comptes bloqués ---------- */

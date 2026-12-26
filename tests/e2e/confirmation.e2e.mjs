@@ -125,6 +125,7 @@ test("R8 : même navigateur, la page demandée avant l'inscription se retrouve a
   await page.goto(BASE + "/login?mode=signup&next=" + encodeURIComponent("/training?sport=cycling"), { waitUntil: "load" });
   await page.locator('#auth-form [name="email"]').fill("fixture@example.test");
   await page.locator('#auth-form [name="password"]').fill("synthetic-password-1");
+  await page.locator('#auth-form [name="age"][value="15+"]').check();
   await page.locator('#auth-form [name="terms"]').check({ force: true });
   await page.locator(".auth-submit").click();
   await page.getByText("Vérifie ta boîte mail").waitFor();

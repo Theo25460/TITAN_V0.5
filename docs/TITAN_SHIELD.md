@@ -32,7 +32,8 @@ Volontairement exclus :
 - les schémas gérés par Supabase (`extensions`, `realtime`, `vault`, `cron`, `net`…). Les tâches planifiées se remettent avec
   `restore.sh cron` (§5). Les secrets du Vault sont à ressaisir ;
 - les copies faites à la main avant une version (`titan_backup_…`). `titan_backup_20261118` contient encore les données de comptes supprimés
-  depuis : la sauvegarder les garderait en vie.
+  depuis : la sauvegarder les garderait en vie. Règle : une copie faite à la main vit 30 jours au plus et chaque suppression de compte y est
+  rejouée. Celle-ci a dépassé ce délai ; la procédure est prête, non exécutée : `tools/db/copie-20261118/`.
 
 ## 2. Fonctionnement
 

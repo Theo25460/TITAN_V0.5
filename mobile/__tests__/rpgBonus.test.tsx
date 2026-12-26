@@ -32,7 +32,7 @@ const { iosCadence, cadenceConfig, createCadence } = require("../src/ads/iosCade
 const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
+const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
 const status = (over: Record<string, unknown> = {}) => ({ today: 0, dailyMax: 3, left: 3, bonusCredits: 25, lastAt: null, lastCredits: null, lastOutcome: null, ...over });
 const show = () => render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><RpgBonusCard confirmTries={3} confirmEveryMs={5} /></QueryClientProvider>);
 const fire = (k: string) => act(() => mockAds.at(-1)!.listeners[k]!.forEach((l) => l()));
