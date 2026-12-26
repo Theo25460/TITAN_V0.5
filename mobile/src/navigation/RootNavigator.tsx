@@ -2,6 +2,7 @@ import { NavigationContainerRefContext } from "@react-navigation/native";
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from "@react-navigation/native-stack";
 import * as SplashScreen from "expo-splash-screen";
 import { useContext, useEffect, useRef } from "react";
+import { SharedFileGate } from "../components/SharedFileGate";
 import { useAuth } from "../data/auth";
 import { prefsOf, useProfile } from "../data/hooks";
 import { colors, fonts, textStyles } from "../theme/tokens";
@@ -150,6 +151,7 @@ function SignedIn({ owner, options, reduced }: { owner: string; options: NativeS
   return (
     <>
     <ReminderSync />
+    <SharedFileGate />
     <Stack.Navigator screenOptions={options} UNSTABLE_router={oneSetOfTabs as never}>
       {needsOnboarding && !later ? <Stack.Screen name="Onboarding" component={OnboardingScreen} options={{ headerShown: false }} /> : null}
       <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />

@@ -52,8 +52,9 @@ test('sparse timing and invalid calendar dates are not turned into a zero active
   assert.equal(impossible.movingMinutes,null);
 });
 
+// Since R9 one missing altitude is filled from its two neighbours (tests/gpx-import-montre.test.mjs): the gap here is a real one, two points long.
 test('altitude gaps remain separate in the sampled profile', () => {
-  let body='';for(let i=0;i<1000;i++)body+=pt(45+i*.00001,i,i===501?null:100+i*.01);
+  let body='';for(let i=0;i<1000;i++)body+=pt(45+i*.00001,i,i===501||i===502?null:100+i*.01);
   const r=G.analyse(track(body));assert.equal(r.ascent,null);
   const runs=new Set(r.profile.filter(p=>p.altitude!==null).map(p=>p.segment));
   assert.ok(runs.size>=2,'sampling must not reconnect the missing altitude interval');
@@ -145,7 +146,7 @@ test('stationary altitude spikes and tiny noisy rises never create a main climb 
 });
 
 test('sampled colour values use travelled distance and do not bridge missing altitude',()=>{
- let body='';for(let i=0;i<=1200;i++)body+=pt(45+i*.00002,i,i===501?null:100+i*.01);
+ let body='';for(let i=0;i<=1200;i++)body+=pt(45+i*.00002,i,i===501||i===502?null:100+i*.01);
  const r=G.analyse(track(body));
  assert.equal(r.previewMetrics.flat().length,r.previewSegments.flat().length);assert.ok(r.previewMetrics.flat().length<=320);
  assert.ok(r.previewMetrics.flat().some((p,i)=>i>0&&p.gradePercent===null));

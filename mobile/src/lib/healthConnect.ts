@@ -1,18 +1,28 @@
 /* V11 (HC-P0, REC-06/08): reading steps and exercise sessions from Android Health Connect, on the user's explicit request only.
+   R9: the distance of a session too, in a build made with EXPO_PUBLIC_TITAN_HC_DISTANCE=1 only (READ_DISTANCE is then in the manifest).
+   Without it nothing changes: the privacy policy in force names two data types, and the Play declaration comes first
+   (mobile/docs/SANTE_CONNECT_PLAY.md). The distance is the total of the session's own hours, for the app that recorded it alone:
+   a phone in the pocket that counted the same run never adds to the watch.
    Scope kept to the minimum: READ_STEPS and READ_EXERCISE, the last seven days, read when the user taps (never in the background); no heart rate, sleep,
    weight, calories, location or route. Steps are Health Connect's own daily aggregate (it already merges overlapping sources, so the same walk is never
    counted twice); a step total never becomes a session and never grants anything. Sessions are offered one by one and sent through the server import
    (which refuses duplicates and links an overlapping session already in the journal). Nothing here goes to analytics or advertising. */
 import { Platform } from "react-native";
+import { Sports } from "../core";
 
 export const READ_DAYS = 7;
 export const MAX_SESSION_MINUTES = 1440;
+/** The bound of the server (titan_import_activity_v1). */
+export const MAX_SESSION_KM = 1000;
+/** The distance is read only in a build that declares it. */
+export const DISTANCE_BUILD = process.env.EXPO_PUBLIC_TITAN_HC_DISTANCE === "1";
+type HcRecord = "Steps" | "ExerciseSession" | "Distance";
 
 /** The part of react-native-health-connect used here: a fake with the same shape stands in for it in tests. */
 export type HcLib = {
   getSdkStatus: () => Promise<number>;
   initialize: () => Promise<boolean>;
-  requestPermission: (p: { accessType: "read"; recordType: "Steps" | "ExerciseSession" }[]) => Promise<{ accessType: string; recordType: string }[]>;
+  requestPermission: (p: { accessType: "read"; recordType: HcRecord }[]) => Promise<{ accessType: string; recordType: string }[]>;
   getGrantedPermissions: () => Promise<{ accessType: string; recordType: string }[]>;
   revokeAllPermissions: () => Promise<unknown>;
   openHealthConnectSettings: () => void;
@@ -21,6 +31,11 @@ export type HcLib = {
     timeRangeFilter: { operator: "between"; startTime: string; endTime: string };
     timeRangeSlicer: { period: "DAYS"; length: number };
   }) => Promise<{ result: { COUNT_TOTAL?: number }; startTime: string; endTime: string }[]>;
+  aggregateRecord?: (r: {
+    recordType: "Distance";
+    timeRangeFilter: { operator: "between"; startTime: string; endTime: string };
+    dataOriginFilter: string[];
+  }) => Promise<{ DISTANCE?: { inKilometers?: number } }>;
   readRecords: (
     type: "ExerciseSession",
     o: { timeRangeFilter: { operator: "between"; startTime: string; endTime: string }; pageSize?: number; pageToken?: string },
@@ -33,9 +48,9 @@ export const SDK_UPDATE_REQUIRED = 2;
 export const SDK_AVAILABLE = 3;
 
 export type Availability = "unsupported" | "unavailable" | "update_required" | "ready";
-export type Access = { steps: boolean; exercise: boolean };
+export type Access = { steps: boolean; exercise: boolean; /** Only in a build that reads it. */ distance?: boolean };
 export type DaySteps = { day: string; steps: number };
-export type SessionCandidate = { externalId: string; sport: string; startedAt: string; minutes: number; title: string | null };
+export type SessionCandidate = { externalId: string; sport: string; startedAt: string; minutes: number; title: string | null; /** Kilometres of the session, when the source gives them. */ km?: number };
 
 /** Android Health Connect exercise types (react-native-health-connect ExerciseType) recognised as a TITAN sport. Only an
     unambiguous type is mapped: « martial arts », « skiing », « paddling » or « frisbee » could each be several sports, so they are
@@ -92,7 +107,15 @@ export function availabilityOf(status: number): Availability {
   return status === SDK_AVAILABLE ? "ready" : status === SDK_UPDATE_REQUIRED ? "update_required" : "unavailable";
 }
 
-export function createHealthConnect(lib: HcLib | null) {
+/** A distance worth sending: a real number, within what the server accepts, to the metre. */
+export function kilometres(value: unknown): number | undefined {
+  const km = Math.round(Number(value) * 1000) / 1000;
+  return Number.isFinite(km) && km > 0 && km <= MAX_SESSION_KM ? km : undefined;
+}
+/** Sports whose measure is a distance covered. Climbing counts metres too, but metres climbed. */
+const countsDistance = (sport: string) => Sports.unitOf(sport) === "km" || sport === "swimming" || sport === "open_water_swimming";
+
+export function createHealthConnect(lib: HcLib | null, { distance = DISTANCE_BUILD }: { distance?: boolean } = {}) {
   async function availability(): Promise<Availability> {
     if (!lib) return "unsupported";
     try { return availabilityOf(await lib.getSdkStatus()); } catch { return "unavailable"; }
@@ -100,16 +123,17 @@ export function createHealthConnect(lib: HcLib | null) {
   const accessOf = (granted: { accessType: string; recordType: string }[]): Access => ({
     steps: granted.some((p) => p.accessType === "read" && p.recordType === "Steps"),
     exercise: granted.some((p) => p.accessType === "read" && p.recordType === "ExerciseSession"),
+    ...(distance ? { distance: granted.some((p) => p.accessType === "read" && p.recordType === "Distance") } : {}),
   });
   async function granted(): Promise<Access> {
     if (!lib) return { steps: false, exercise: false };
     try { return accessOf(await lib.getGrantedPermissions()); } catch { return { steps: false, exercise: false }; }
   }
-  /** Asks Android for the two read permissions (the system screen decides); returns what was actually granted. */
+  /** Asks Android for the read permissions (the system screen decides); returns what was actually granted. */
   async function request(): Promise<Access> {
     if (!lib) return { steps: false, exercise: false };
     if (!(await lib.initialize())) return { steps: false, exercise: false };
-    return accessOf(await lib.requestPermission([{ accessType: "read", recordType: "Steps" }, { accessType: "read", recordType: "ExerciseSession" }]));
+    return accessOf(await lib.requestPermission([{ accessType: "read", recordType: "Steps" }, { accessType: "read", recordType: "ExerciseSession" }, ...(distance ? [{ accessType: "read" as const, recordType: "Distance" as const }] : [])]));
   }
   async function readSteps(now = new Date()): Promise<DaySteps[]> {
     if (!lib) return [];
@@ -129,11 +153,21 @@ export function createHealthConnect(lib: HcLib | null) {
     }
     return w.days.filter((d) => byDay.has(d)).map((day) => ({ day, steps: byDay.get(day) as number }));
   }
+  /** The distance of one session, from the app that recorded it. Unknown is not zero, and never stops the import. */
+  async function readDistance(r: HcExercise): Promise<number | undefined> {
+    const origin = r.metadata?.dataOrigin;
+    if (!lib?.aggregateRecord || !origin) return undefined;
+    try {
+      const total = await lib.aggregateRecord({ recordType: "Distance", timeRangeFilter: { operator: "between", startTime: r.startTime, endTime: r.endTime }, dataOriginFilter: [origin] });
+      return kilometres(total?.DISTANCE?.inKilometers);
+    } catch { return undefined; }
+  }
   /** V1.6.5: one bounded window, every record either offered or excluded with its reason. `complete` is false when more than
       1 000 records would have to be read (the resume then says the window was not read to its end). */
   async function readWindow(from: Date, to: Date): Promise<WindowRead> {
     if (!lib) return { candidates: [], excluded: {}, complete: true };
     await lib.initialize();
+    const withDistance = distance && Boolean((await granted()).distance);
     const out: SessionCandidate[] = [];
     const excluded: Partial<Record<Exclusion, number>> = {};
     let pageToken: string | undefined;
@@ -142,7 +176,10 @@ export function createHealthConnect(lib: HcLib | null) {
       const res = await lib.readRecords("ExerciseSession", { timeRangeFilter: { operator: "between", startTime: from.toISOString(), endTime: to.toISOString() }, pageSize: 100, pageToken });
       for (const r of res.records) {
         const c = classify(r);
-        if ("candidate" in c) out.push(c.candidate);
+        if ("candidate" in c) {
+          const km = withDistance && countsDistance(c.candidate.sport) ? await readDistance(r) : undefined;
+          out.push(km ? { ...c.candidate, km } : c.candidate);
+        }
         else excluded[c.excluded] = (excluded[c.excluded] ?? 0) + 1;
       }
       pageToken = res.pageToken;

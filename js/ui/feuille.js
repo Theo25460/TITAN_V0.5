@@ -74,18 +74,18 @@
   }
 
   /** Une question : une phrase, un bouton qui nomme l'action, un autre qui laisse tout en place. La réponse : true, false, ou null si
-      la personne ferme sans répondre. */
-  function demander({ titre, phrase = "", details = "", oui, non = texte("commun.annuler"), danger = false, espace = "" }) {
+      la personne ferme sans répondre. Avec autre, une seconde action se place entre les deux : la réponse est alors "autre". */
+  function demander({ titre, phrase = "", details = "", oui, autre = "", non = texte("commun.annuler"), danger = false, espace = "" }) {
     return new Promise((repondre) => {
       let reponse = null;
       const d = feuille({
         titre, espace, contenu: `${phrase ? `<p class="t-texte">${ecrire(phrase)}</p>` : ""}${details}`,
-        pied: `<div class="question">${UI.bouton({ libelle: oui, genre: danger ? "danger" : "principal", attrs: { "data-reponse": "oui" } })}${UI.bouton({ libelle: non, genre: "second", attrs: { "data-reponse": "non" } })}</div>`,
+        pied: `<div class="question">${UI.bouton({ libelle: oui, genre: danger ? "danger" : "principal", attrs: { "data-reponse": "oui" } })}${autre ? UI.bouton({ libelle: autre, genre: "second", attrs: { "data-reponse": "autre" } }) : ""}${UI.bouton({ libelle: non, genre: "second", attrs: { "data-reponse": "non" } })}</div>`,
         surFermeture: () => repondre(reponse),
       });
       d.addEventListener("click", (e) => {
         const b = e.target instanceof Element ? e.target.closest("[data-reponse]") : null;
-        if (b instanceof HTMLElement) { reponse = b.dataset.reponse === "oui"; d.close(); }
+        if (b instanceof HTMLElement) { reponse = b.dataset.reponse === "autre" ? "autre" : b.dataset.reponse === "oui"; d.close(); }
       });
     });
   }

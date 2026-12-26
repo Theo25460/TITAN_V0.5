@@ -10,6 +10,7 @@ import * as api from "../data/api";
 import { useOwner } from "../data/auth";
 import { keys, matchesQuery } from "../data/hooks";
 import { hasMessage, t, useLocale } from "../i18n";
+import { completeSession, completionError, completionText, gapsOf } from "../lib/complete";
 import { useOnline } from "../lib/network";
 import { colors } from "../theme/tokens";
 import { Button } from "../ui/Button";
@@ -45,7 +46,25 @@ export function MatchCard({ log, logs, onAsk }: { log: TrainingLog; logs: Traini
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const rows = useMatches(log);
+  // R9: asked only when a joined source knows a distance this session does not have.
+  const lacks = SessionMatch.facts(log)?.km === null && rows.some((r) => !(r.needs_review && !r.decision) && SessionMatch.complementOf(["distance"], r));
+  const gaps = useQuery({ queryKey: ["session-gaps", owner, log.id, log.revision], queryFn: () => gapsOf(owner, log), enabled: lacks && online, staleTime: 60_000, retry: false }).data;
   if (!rows.length) return null;
+
+  async function complete(row: SessionMatchRow) {
+    const values = SessionMatch.complementOf(gaps, row);
+    if (!values || busy) return;
+    if (onAsk) { onAsk(); await sheetsClosed(); }
+    setBusy(true);
+    try {
+      await completeSession(owner, log, { values, ref: row.external_id }, qc);
+      toast({ kind: "ok", title: t("session.complete.done"), message: completionText(values, log.sport) });
+    } catch (e) {
+      toast({ kind: "warn", title: t("session.complete.failed"), message: completionError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function decide(row: SessionMatchRow, decision: MatchDecision) {
     const c = confirmText(decision);
@@ -76,13 +95,14 @@ export function MatchCard({ log, logs, onAsk }: { log: TrainingLog; logs: Traini
   return (
     <View style={{ gap: 32 }}>
       {rows.map((row) => (
-        <MatchView key={`${row.source}:${row.external_id}`} view={SessionMatch.describe(row, log, logs)} limit={Ledger.sourceLimit(row.source)} busy={busy} online={online} onDecide={(d) => { void decide(row, d); }} />
+        <MatchView key={`${row.source}:${row.external_id}`} view={SessionMatch.describe(row, log, logs)} limit={Ledger.sourceLimit(row.source)} busy={busy} online={online} onDecide={(d) => { void decide(row, d); }}
+          onComplete={lacks && row.status === "linked" && !(row.needs_review && !row.decision) && SessionMatch.complementOf(gaps, row) ? () => { void complete(row); } : undefined} />
       ))}
     </View>
   );
 }
 
-function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; limit: string | null; busy: boolean; online: boolean; onDecide: (d: MatchDecision) => void }) {
+function MatchView({ view, limit, busy, online, onDecide, onComplete }: { view: MatchView; limit: string | null; busy: boolean; online: boolean; onDecide: (d: MatchDecision) => void; onComplete?: () => void }) {
   const diverging = new Set(view.divergences.map((d) => d.field));
   const line = (label: string, field: string, pick: (s: MatchView["sources"][number]) => string) => (
     <View key={field} style={{ flexDirection: "row", gap: 12 }} testID={`match-row-${field}`}>
@@ -110,6 +130,7 @@ function MatchView({ view, limit, busy, online, onDecide }: { view: MatchView; l
       {view.events.map((e, i) => <Txt key={`${e.at}-${i}`} as="secondary">{t("community.match.event", { at: e.at, text: e.text, by: e.by })}</Txt>)}
       {/* Une source dont les changements ne reviennent jamais le dit : la séance se corrige ici. */}
       {limit ? <Txt as="secondary" testID="match-source-limit">{limit}</Txt> : null}
+      {onComplete ? <Button kind="primary" label={t("session.complete.fromSource")} disabled={!online || busy} loading={busy} onPress={onComplete} testID="match-complete" /> : null}
       {view.actions.map((a, i) => <Button key={a.id} kind={i === 0 && view.state === "review" ? "primary" : "secondary"} label={a.label} disabled={!online || busy} loading={busy} onPress={() => onDecide(a.id)} testID={`match-${a.id}`} />)}
     </View>
   );

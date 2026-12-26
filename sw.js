@@ -53,8 +53,36 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// R9: a watch file shared with the installed site (manifest.json, share_target). The request stops here: the file is never sent. It waits in
+// the browser like a file chosen on another page (js/app/nouvelle-seance.js reads the same place, once, within five minutes).
+const SHARE_PATH = '/partage';
+function keepShared(file) {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open('titan_import_v1', 1);
+    opening.onupgradeneeded = () => opening.result.createObjectStore('fichier');
+    opening.onerror = opening.onblocked = () => reject(opening.error || new Error('base'));
+    opening.onsuccess = () => {
+      const base = opening.result, write = base.transaction('fichier', 'readwrite');
+      write.objectStore('fichier').put({ partage: true, a: Date.now(), nom: file.name, f: file }, 1);
+      write.oncomplete = () => { base.close(); resolve(); };
+      write.onerror = write.onabort = () => { base.close(); reject(write.error || new Error('base')); };
+    };
+  });
+}
+async function receiveShared(request) {
+  try {
+    const file = (await request.formData()).get('fichier');
+    if (file && typeof file !== 'string') await keepShared(file);
+  } catch { /* no room, or nothing readable: the page asks for the file again */ }
+  return Response.redirect(new URL('/training?mode=import', self.location.href).href, 303);
+}
+
 self.addEventListener('fetch', (event) => {
   if (['localhost', '127.0.0.1', '[::1]'].includes(self.location.hostname) && !new URL(self.location.href).searchParams.has('dev')) return;
+  if (event.request.method === 'POST' && new URL(event.request.url).pathname === SHARE_PATH && event.request.url.startsWith(self.location.origin)) {
+    event.respondWith(receiveShared(event.request));
+    return;
+  }
   if (new URL(event.request.url).pathname.startsWith('/.netlify/functions/') || event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
     return;
   }

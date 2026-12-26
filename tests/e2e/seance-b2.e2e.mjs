@@ -353,7 +353,7 @@ test("SIM-09 : un GPX se montre avant d'être enregistré ; sans heure, aucune d
   try {
     await wrong.page.locator("[data-form-title]").waitFor();
     await choisir(wrong.page, "montre.fit", "not a gpx", "application/octet-stream");
-    await wrong.page.getByText(/Choisis un fichier GPX\. Les fichiers FIT et TCX ne\s+marchent pas\./).waitFor();
+    await wrong.page.getByText(/Ce fichier FIT n’a pas pu être\s+lu\./).waitFor();
     await choisir(wrong.page, "faux.gpx", "<html>pas un gpx</html>");
     await wrong.page.locator("main [role=status], main [role=alert]").filter({ hasText: /GPX|fichier/ }).filter({ hasNotText: /FIT/ }).first().waitFor();
     assert.equal(await wrong.page.locator("[data-gpx-summary]").count(), 0);

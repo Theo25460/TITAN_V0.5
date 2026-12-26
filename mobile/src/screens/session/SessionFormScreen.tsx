@@ -6,11 +6,11 @@ import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system/legacy";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { type LayoutChangeEvent, type ScrollView, type TextInput, useWindowDimensions, View } from "react-native";
-import { Alert } from "../../components/Dialog";
+import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { useToast } from "../../components/Toast";
-import { EffortRules, Format, GpsEngine, Gpx, Sports } from "../../core";
-import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type SessionDraft } from "../../core/session";
+import { EffortRules, Format, GpsEngine, Sports } from "../../core";
+import { applyGpxImport, buildSession, draftDuration, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
 import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
@@ -21,11 +21,14 @@ import { discardDraft, draftCleanup, elapsedMs, saveDraft, setStopwatch, useDraf
 import { useLogs, usePrefs, useProfile, useRecordSession } from "../../data/hooks";
 import { useLiveFlag, useSavedLive } from "../../data/live";
 import { useQueue } from "../../data/queue";
+import type { SharedFile } from "../../lib/sharedFile";
+import { ACTIVITY_MAX_BYTES, ACTIVITY_TYPES, activityFields, activityProblem, readActivityFile, refusedActivity } from "../../lib/activityFile";
 import { DEFAULT_DIRECT, directBlocked, type DirectSettings } from "../../lib/direct";
+import { completeSession, completionError, completionFor, completionText, type CompletionPlan } from "../../lib/complete";
 import { duplicateText, twinOf } from "../../lib/duplicate";
 import { blankDraft, changeSport, lastDraft, prefillFrom, redoFrom, typed, usedLastTime, wasLive } from "../../lib/entry";
 import { shareTextFile } from "../../lib/exportFile";
-import { gpxRefusal, refusedFormat } from "../../lib/gpxFile";
+import { gpxRefusal } from "../../lib/gpxFile";
 import { haptic } from "../../lib/haptics";
 import { useGpsRecording } from "../../lib/useGpsRecording";
 import type { RootParams } from "../../navigation/types";
@@ -40,7 +43,7 @@ import { Figure, LARGE, Txt } from "../../ui/Txt";
 import { DirectButton, DirectMeasures, FollowRow } from "../live/DirectStart";
 import { ClimbingEditor } from "./ClimbingEditor";
 import { ExerciseEditor, isFilled } from "./ExerciseEditor";
-import { GpxPreview, gpxGapText } from "./GpxPreview";
+import { fileNotes, GpxPreview, gpxGapText } from "./GpxPreview";
 import { RestBar, useRest } from "./RestBar";
 import { RoutineTools } from "./RoutineTools";
 import { MetricControl } from "./SportMetricsEditor";
@@ -67,13 +70,17 @@ export function SessionFormScreen(props: Props) {
   return <SessionForm key={props.route.params.sport} {...props} />;
 }
 
+type Original = { owner: string; sport: string; name: string; text: string };
+/** A file whose sport is not the one of the open form: its session waits here for the form of that sport, which takes it as it opens. */
+let handed: { owner: string; draft: SessionDraft; original: Original | null } | null = null;
+
 type Add = { id: string; label: string; /** On its button. */ short?: string; number?: boolean; filled: boolean; render: () => ReactNode };
 /** Buttons shown at once, before « Autre ». */
 const ADDS = 4;
 
 function SessionForm({ navigation, route }: Props) {
   const owner = useOwner();
-  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, chrono: wantsChrono } = route.params;
+  const { sport, duplicateOf, prevue, replaces, routine: routineId, from, mode: askedMode, follow, importGpx: wantsImport, file: sharedFile, chrono: wantsChrono } = route.params;
   const drafts = useDrafts();
   const { logs } = useLogs();
   const { routines } = usePrefs();
@@ -103,7 +110,7 @@ function SessionForm({ navigation, route }: Props) {
   };
   const [errors, setErrors] = useState<{ field: string | null; message: string } | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [gpxOriginal, setGpxOriginal] = useState<{ owner: string; sport: string; name: string; text: string } | null>(null);
+  const [gpxOriginal, setGpxOriginal] = useState<Original | null>(() => (handed?.owner === owner && handed.draft.sport === sport ? handed.original : null));
   const [exportingGpx, setExportingGpx] = useState(false);
   const gpxRead = useRef(0);
   const [gpxBusy, setGpxBusy] = useState(false);
@@ -112,7 +119,8 @@ function SessionForm({ navigation, route }: Props) {
   gpxScope.current = { owner, sport };
   useEffect(() => {
     mounted.current = true;
-    setGpxOriginal(null);
+    handed = null;
+    setGpxOriginal((o) => (o?.owner === owner && o.sport === sport ? o : null));
     setExportingGpx(false);
     return () => { mounted.current = false; ++gpxRead.current; };
   }, [owner, sport]);
@@ -124,6 +132,10 @@ function SessionForm({ navigation, route }: Props) {
   const asked = !!duplicateOf || !!routine || !!from || !!prevue;
   const carried = useRef(false);
   const [draft, setDraftState] = useState<SessionDraft>(() => {
+    if (handed?.owner === owner && handed.draft.sport === sport) {
+      carried.current = true;
+      return handed.draft;
+    }
     const stored = drafts.stored?.draft;
     if (stored && stored.sport === sport && !asked) {
       editing.current = stored.gpsRouteId;
@@ -193,6 +205,7 @@ function SessionForm({ navigation, route }: Props) {
   const [chosen, setMode] = useState<"done" | "live" | null>(() => {
     const stored = drafts.stored?.draft.sport;
     if (follow) return "live";
+    if (carried.current) return "done";
     if (duplicateOf || routine || prevue || wantsImport || wantsChrono || stored === sport || (from && stored === from)) return "done";
     return askedMode ?? null;
   });
@@ -246,28 +259,41 @@ function SessionForm({ navigation, route }: Props) {
     haptic("success");
   }
 
-  async function importGpx() {
+  /* Several sports in one file: the whole event, or one of them. */
+  const [parts, setParts] = useState<FilePart[] | null>(null);
+  const answer = useRef<((part: FilePart | null) => void) | null>(null);
+  const askPart = (list: FilePart[]) => new Promise<FilePart | null>((resolve) => { answer.current = resolve; setParts(list); });
+  const answerPart = (part: FilePart | null) => { setParts(null); answer.current?.(part); answer.current = null; };
+  const partText = (p: FilePart) => [p.meters ? `${Format.number(p.meters)} m` : p.distanceKm > 0 ? Format.distance(p.distanceKm) : "", p.movingMinutes ? Format.duration(p.movingMinutes) : ""].filter(Boolean).join(", ");
+  /** The unfinished session of another sport would be replaced by the one of the file: the athlete says so first. */
+  const mayReplace = (name: string) => ask(t("session.file.waitingTitle"), t("session.file.waitingText", { sport: name }), { confirmLabel: t("session.file.waitingReplace"), cancelLabel: t("session.file.waitingKeep") });
+
+  // Opened to import (Nouvelle séance, or a file shared with TITAN): the sport is the one of the file. From a form already open, its sport stays.
+  const free = useRef(!!wantsImport);
+  async function importGpx(shared?: SharedFile) {
     if (saving.current || saved.current) return;
     const sequence = ++gpxRead.current;
     const current = () => sequence === gpxRead.current && gpxScope.current.owner === owner && gpxScope.current.sport === sport && !saved.current;
+    const warn = (message: string, title = t("session.file.unreadable")) => toast({ kind: "warn", title, message });
     try {
-      const pick = await DocumentPicker.getDocumentAsync({ type: ["application/gpx+xml", "application/xml", "text/xml", "application/octet-stream"], copyToCacheDirectory: true });
-      if (pick.canceled || !pick.assets?.[0]) return;
-      const file = pick.assets[0];
-      let source: string;
+      let file: { uri: string; name: string; size?: number | null } | undefined = shared;
+      if (!file) {
+        const pick = await DocumentPicker.getDocumentAsync({ type: ACTIVITY_TYPES, copyToCacheDirectory: true });
+        if (pick.canceled || !pick.assets?.[0]) return;
+        file = pick.assets[0];
+      }
+      let read: Awaited<ReturnType<typeof readActivityFile>>;
       try {
         if (!current()) return;
-        // SIM-09: a file of another format says which one TITAN reads (the website's words), before anything is read.
-        if (refusedFormat(file.name)) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: gpxRefusal(file.name) });
+        // SIM-09: a file of another format says which ones TITAN reads (the website's words), before anything is read.
+        if (refusedActivity(file.name)) return warn(t("session.file.format"));
         // Some document providers give no size: the cached copy is measured instead, so a huge file is refused before it is read.
         const size = file.size ?? (await FileSystem.getInfoAsync(file.uri).then((info) => (info.exists ? info.size : null)).catch(() => null));
         if (!current()) return;
-        if (size == null) return toast({ kind: "warn", title: t("session.form.sizeUnknownTitle"), message: t("session.form.sizeUnknownText") });
-        if (size > 15 * 1024 * 1024) return toast({ kind: "warn", title: t("session.form.tooBigTitle"), message: t("session.form.tooBigText") });
+        if (size == null) return warn(t("session.form.sizeUnknownText"), t("session.form.sizeUnknownTitle"));
+        if (size > ACTIVITY_MAX_BYTES) return warn(activityProblem({ error: "tropLourd", message: "" }), t("session.form.tooBigTitle"));
         setGpxBusy(true);
-        source = await FileSystem.readAsStringAsync(file.uri);
-        // The analysis is synchronous: let « Analyse du fichier… » reach the screen before it starts.
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        read = await readActivityFile(file.uri);
       } finally {
         // DocumentPicker makes its own cache copy. Never delete the source supplied by a document provider.
         if (FileSystem.cacheDirectory && file.uri.startsWith(`${FileSystem.cacheDirectory}DocumentPicker/`)) {
@@ -275,14 +301,33 @@ function SessionForm({ navigation, route }: Props) {
         }
       }
       if (!current()) return;
-      const result = Gpx.analyse(source);
-      if (!result.ok) return toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: result.error });
+      if (!read.ok) return warn(activityProblem(read, file.name));
+      const known = (p: FilePart) => (p.sport && Sports.conf(p.sport) ? p.sport : "");
+      const all = [...(read.ensemble ? [read.ensemble] : []), ...read.parties].map((p) => (read.damaged ? { ...p, damaged: true } : p));
+      const same = all.filter((p) => known(p) === sport);
+      const fitting = free.current ? all : same.length ? same : all.filter((p) => !known(p) || (form === "distance" && Sports.formOf(known(p)) === "distance"));
+      if (!fitting.length) return warn(t("session.file.otherSport", { sport: Sports.label(known(all[0]!)) }), t("session.file.otherSportTitle"));
+      setGpxBusy(false);
+      const part = fitting.length > 1 ? await askPart(fitting) : fitting[0]!;
+      if (!part || !current()) return;
+      const target = free.current ? known(part) || sport : sport;
       const filename = file.name.replace(/[/\\%?#\x00-\x1f]/g, "-");
-      setGpxOriginal({ owner, sport, name: /\.gpx$/i.test(filename) ? filename : "titan-import.gpx", text: source });
-      setDraft(d => applyGpxImport(d, result));
-      toast({ kind: "ok", title: t("session.form.imported"), message: result.ignoredPoints ? t("session.form.importedIgnored", { distance: Format.distance(result.distanceKm), points: result.points, ignored: result.ignoredPoints }) : t("session.form.importedPoints", { distance: Format.distance(result.distanceKm), points: result.points }) });
+      const source: Original | null = read.format === "gpx" && read.text !== null ? { owner, sport: target, name: /\.gpx$/i.test(filename) ? filename : "titan-import.gpx", text: read.text } : null;
+      const fields = activityFields(target, part);
+      if (target === sport) {
+        setGpxOriginal(source);
+        setDraft((d) => applyGpxImport(d, part, new Date(), fields));
+      } else {
+        const waitingDraft = drafts.stored?.draft;
+        if (waitingDraft && !waitingDraft.gpsRouteId && waitingDraft.sport !== target && !(await mayReplace(Sports.label(waitingDraft.sport)))) return;
+        if (!current()) return;
+        const lastOfTarget = logs.find((log) => log.sport === target) ?? null;
+        handed = { owner, original: source, draft: applyGpxImport(blankDraft(target, lastOfTarget), part, new Date(), fields) };
+        navigation.replace("SessionForm", { sport: target });
+      }
+      toast({ kind: "ok", title: t("session.file.imported"), message: [Sports.label(target), partText(part)].filter(Boolean).join(", ") });
     } catch {
-      if (current()) toast({ kind: "warn", title: t("session.form.gpxUnreadable"), message: t("session.form.gpxReadFailed") });
+      if (current()) warn(t("session.form.gpxReadFailed"));
     } finally {
       if (mounted.current) setGpxBusy(false);
     }
@@ -291,14 +336,17 @@ function SessionForm({ navigation, route }: Props) {
   // B2 (R-5): opened from « Importer » (Nouvelle séance), the file chooser opens at once, once.
   // C2-16: like the chrono below, only once the stored draft is read (cold start): the restored draft is adopted first, and the file
   // is then applied over it, instead of the two overwriting each other.
-  const askedImport = useRef(false);
+  // R9: a file shared with TITAN comes the same way, also over a form already open: each file is read once.
+  const askedImport = useRef("");
   useEffect(() => {
-    if (!wantsImport || askedImport.current || form !== "distance" || !drafts.ready) return;
-    askedImport.current = true;
-    navigation.setParams?.({ importGpx: undefined });
-    void importGpx();
+    const asked = sharedFile?.uri ?? "choose";
+    if (!wantsImport || askedImport.current === asked || !drafts.ready) return;
+    askedImport.current = asked;
+    if (sharedFile) free.current = true;
+    navigation.setParams?.({ importGpx: undefined, file: undefined });
+    void importGpx(sharedFile);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wantsImport, form, drafts.ready]);
+  }, [wantsImport, sharedFile, form, drafts.ready]);
   // `chrono`: once the stored stopwatch is read, it runs. B2 C2-11: as the form's own Démarrer / Reprendre button (and the website's chrono intent), a stopped stopwatch that holds time resumes from that time,
   // never from zero; a running one is left running. Only « Remettre à zéro » clears it.
   const startedChrono = useRef(false);
@@ -336,8 +384,32 @@ function SessionForm({ navigation, route }: Props) {
 
   const duplicateAccepted = useRef<string | null>(null);
   const untickedKept = useRef(false);
-  async function save() {
+  const looking = useRef(false);
+  /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
+  async function complete(log: TrainingLog, plan: CompletionPlan) {
     if (saving.current || saved.current) return;
+    const clearSubmitted = draftCleanup(owner, draftRef.current);
+    const here = () => mounted.current && gpxScope.current.owner === owner && gpxScope.current.sport === sport;
+    saving.current = true;
+    ++gpxRead.current;
+    try {
+      const row = await completeSession(owner, log, plan);
+      saved.current = true;
+      await clearSubmitted().catch(() => {});
+      if (!here()) return;
+      haptic("success");
+      toast({ kind: "ok", title: t("session.complete.done"), message: completionText(plan.values, log.sport) });
+      navigation.replace("SessionDetail", { id: String(row.id) });
+    } catch (e) {
+      if (!here()) return;
+      refuse({ field: null, message: completionError(e) });
+      toast({ kind: "err", title: t("session.complete.failed"), message: completionError(e) });
+    } finally {
+      saving.current = false;
+    }
+  }
+  async function save() {
+    if (saving.current || saved.current || looking.current) return;
     const submitted = draftRef.current;
     const b = buildSession(submitted);
     if (b.errors.length) return refuse(b.errors[0]!);
@@ -360,12 +432,16 @@ function SessionForm({ navigation, route }: Props) {
     const pool = replacedId ? logs.filter((l) => (l.client_event_id || l.id) !== replacedId) : logs;
     const twin = twinOf(sport, b, pool);
     if (twin && duplicateAccepted.current !== twin.id) {
-      const { title, message } = duplicateText(twin.match, twin.twin);
+      looking.current = true;
+      const plan = await completionFor(owner, twin.twin, submitted, b).catch(() => null).finally(() => { looking.current = false; });
+      if (!mounted.current || draftRef.current !== submitted) return;
+      const { title, message } = duplicateText(twin.match, twin.twin, plan ? completionText(plan.values, twin.twin.sport) : "");
       Alert.alert(
         title,
         message,
         [
           { text: t("session.dup.keep"), style: "cancel" },
+          ...(plan ? [{ text: t("session.complete.action"), onPress: () => complete(twin.twin, plan) }] : []),
           {
             text: t("session.dup.distinct"),
             onPress: () => {
@@ -530,17 +606,6 @@ function SessionForm({ navigation, route }: Props) {
                     <Txt as="figureMid" color={computed ? colors.tx : colors.tx2} maxFontSizeMultiplier={1.6} style={{ paddingTop: 3 }}>{computed ?? lastSpeed ?? "–"}</Txt>
                   </View>
                 </View>
-                {draft.gpx ? (
-                  <>
-                    <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
-                    {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
-                    {original ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}
-                    <ButtonRow buttons={[
-                      ...(original ? [{ kind: "text" as const, label: t("session.form.exportGpx"), loading: exportingGpx, onPress: exportGpx }] : []),
-                      { kind: "text", label: t("session.form.manual"), onPress: () => { ++gpxRead.current; setGpxOriginal(null); setDraft(removeGpxImport); } },
-                    ]} />
-                  </>
-                ) : null}
               </>
             ) : form === "swim" ? (
               <>
@@ -565,6 +630,18 @@ function SessionForm({ navigation, route }: Props) {
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}
+            {draft.gpx ? (
+              <>
+                <GpxPreview sport={sport} gpx={draft.gpx} distance={draft.distance} />
+                {draft.gpx.timing === "missing" ? <Txt as="secondary">{t("session.form.gpxNoTime")}</Txt> : gpxGapText(draft.gpx) ? <Txt as="secondary" testID="gpx-gap">{gpxGapText(draft.gpx)}</Txt> : draft.gpx.movingMinutes ? null : <Txt as="secondary">{t("session.form.gpxNoDuration")}</Txt>}
+                {fileNotes(draft.gpx).length ? <Txt as="secondary" testID="file-notes">{fileNotes(draft.gpx).join(" ")}</Txt> : null}
+                {original || (draft.gpx.format ?? "gpx") !== "gpx" ? null : <Txt as="secondary">{t("session.form.reselectGpx")}</Txt>}
+                <ButtonRow buttons={[
+                  ...(original ? [{ kind: "text" as const, label: t("session.form.exportGpx"), loading: exportingGpx, onPress: exportGpx }] : []),
+                  { kind: "text", label: t("session.form.manual"), onPress: () => { ++gpxRead.current; setGpxOriginal(null); setDraft(removeGpxImport); } },
+                ]} />
+              </>
+            ) : null}
           </View>
 
           <EffortSlider value={draft.rpe} onChange={(rpe) => setDraft({ rpe })} />
@@ -582,6 +659,9 @@ function SessionForm({ navigation, route }: Props) {
           </LocalSheet>
         </>
       )}
+      <LocalSheet visible={!!parts} onClose={() => answerPart(null)} title={t("session.file.several")}>
+        {(parts ?? []).map((p, i, all) => <ListRow key={i} testID={`file-part-${i}`} title={p.sport ? Sports.label(p.sport) : Sports.label(sport)} detail={partText(p)} chevron={false} last={i === all.length - 1} onPress={() => answerPart(p)} />)}
+      </LocalSheet>
     </Screen>
   );
 }

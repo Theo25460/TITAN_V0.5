@@ -21,6 +21,17 @@ export function gpxGapText(gpx: Pick<NonNullable<SessionDraft["gpx"]>, "movingMi
   return [t("session.form.gpxGap", params), gaps.missedKm > 0 ? t("session.form.gpxGapMissed", { distance: Format.distance(gaps.missedKm) }) : ""].filter(Boolean).join(" ");
 }
 
+/** What the reading left out or completed is said, like the silences: nothing is corrected in silence. */
+export function fileNotes(gpx: NonNullable<SessionDraft["gpx"]>): string[] {
+  return [
+    gpx.ignoredPoints ? t("session.file.setAside", { count: gpx.ignoredPoints }) : "",
+    gpx.filledAltitudes ? t("session.file.altitudes", { count: gpx.filledAltitudes }) : "",
+    gpx.skippedSets ? t("session.file.skippedSets", { count: gpx.skippedSets }) : "",
+    gpx.damaged ? t("session.file.damaged") : "",
+    gpx.kept ? t("session.file.kept") : "",
+  ].filter(Boolean);
+}
+
 /** A value the file does not hold is a dash, never a guess: a GPX without times gets no duration.
     B2 C2-10: date, duration and distance are those kept from the file when it was imported (draft.gpx), never the fields the athlete
     may have corrected since. A draft stored before the read distance was kept has only the Distance field: that line then says
@@ -32,14 +43,15 @@ export function GpxPreview({ sport, gpx, distance }: { sport: string; gpx: NonNu
   const total = gpx.elapsedMinutes && gpx.elapsedMinutes > 0 ? gpx.elapsedMinutes : null;
   const duration = moving ? (total ? t("session.gpx.movingTotal", { moving: Format.duration(moving), total: Format.duration(total) }) : t("session.gpx.moving", { moving: Format.duration(moving) })) : "—";
   const read = typeof gpx.fileKm === "number" && Number.isFinite(gpx.fileKm) ? gpx.fileKm : null;
-  const kind = gpxKindLabel(gpx);
+  // A watch file is named by its format; a GPX keeps saying what it holds.
+  const kind = gpx.format && gpx.format !== "gpx" ? gpx.format.toUpperCase() : gpxKindLabel(gpx);
   const typed = !("fileKm" in gpx);
   const rows: [string, string, string][] = [
     ["sport", t("session.gpx.sport"), Sports.label(sport)],
     ...(kind ? [["kind", t("session.gpx.file"), kind] as [string, string, string]] : []),
     ["date", t("session.gpx.date"), date],
     ["duration", t("session.gpx.duration"), duration],
-    !typed ? ["distance", t("session.gpx.distance"), read !== null ? Format.distance(read) : "—"] : ["distance", t("session.gpx.typedDistance"), distance.trim() ? `${distance.trim()} km` : "—"],
+    !typed ? ["distance", t("session.gpx.distance"), gpx.meters ? `${Format.number(gpx.meters)} m` : read ? Format.distance(read) : "—"] : ["distance", t("session.gpx.typedDistance"), distance.trim() ? `${distance.trim()} km` : "—"],
   ];
   return (
     <View testID="gpx-preview">

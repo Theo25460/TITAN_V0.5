@@ -18,7 +18,13 @@ type AnalysedGpx = Extract<GpxResult, { ok: true }>;
     Distance field the athlete may correct; `kind` and `routeType` say what the file is (recorded track, track without times, planned
     route), as the parser read it. Display only: none of them is sent with the session (gpxStats lists its own fields). Drafts stored
     before them simply lack them. */
-type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType" | "longGaps">> & { fileKm?: number | null };
+type DraftGpx = Pick<AnalysedGpx, "movingMinutes" | "elapsedMinutes" | "ascent" | "descent" | "points"> & Partial<Pick<AnalysedGpx, "timing" | "start" | "kind" | "routeType" | "longGaps">> & {
+  fileKm?: number | null;
+  /** Mission R9. `filled`: what the file wrote in the form, the only values another file may replace. `kept`: a typed value was kept. */
+  format?: "gpx" | "tcx" | "fit"; meters?: number; ignoredPoints?: number; filledAltitudes?: number; skippedSets?: number; damaged?: boolean; kept?: boolean; filled?: Record<string, string>;
+};
+/** One session read in a watch file (src/lib/activityFile.ts). `sport` is empty when the file does not say it. */
+export type FilePart = AnalysedGpx & { format?: "gpx" | "tcx" | "fit"; sport?: string; meters?: number; pool?: string; exercises?: ExerciseDraft[]; seriesSautees?: number; damaged?: boolean };
 
 export type SessionDraft = {
   sport: string;
@@ -151,26 +157,60 @@ function gpxDate(start: string | null | undefined, now: Date) {
   return { date: localDateKey(date), time: `${pad(date.getHours())}:${pad(date.getMinutes())}` };
 }
 
-/** Copy only measured values. Replacing a trace must not reuse its time or erase manual edits. */
-export function applyGpxImport(draft: SessionDraft, result: AnalysedGpx, now = new Date()): SessionDraft {
+const written = (v: unknown) => v !== undefined && v !== null && String(v).trim() !== "";
+const sameValue = (a: unknown, b: unknown) => { const [x, y] = [num(a), num(b)]; return x !== null && y !== null ? x === y : String(a ?? "") === String(b ?? ""); };
+/** What an earlier file wrote. A draft stored before R9 only tells its distance and its climb. */
+const filledBy = (gpx: SessionDraft["gpx"]): Record<string, string> => gpx?.filled ?? (gpx ? { distance: String(gpx.fileKm ?? ""), elevation: String(gpx.ascent ?? "") } : {});
+
+/** Copy only measured values. A file fills what is empty and what an earlier file wrote; a typed value always stays, and `gpx.kept`
+    says so. Same rule as the website (js/app/seance.js, applyGpx). `fields`: the other measures of the file this sport can keep. */
+export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new Date(), fields: Record<string, string> = {}): SessionDraft {
   const { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps } = result;
   const fileKm = Number.isFinite(result.distanceKm) ? result.distanceKm : null;
-  const next: SessionDraft = {
-    ...draft,
-    gpsRouteId: undefined,
-    gps: undefined,
-    gpx: { movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps, fileKm },
-    distance: String(result.distanceKm).replace(".", ","),
+  const form = Sports.formOf(draft.sport);
+  const before = filledBy(draft.gpx);
+  const filled: Record<string, string> = {};
+  let kept = false;
+  const pick = (id: string, current: unknown, value: string) => {
+    if (written(current) && !sameValue(current, before[id])) {
+      if (value && !sameValue(current, value)) kept = true;
+      return current;
+    }
+    if (value) filled[id] = value;
+    return value;
   };
-  if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) {
-    Object.assign(next, durationFields(movingMinutes), { gpxDurationEdited: false });
+  const next: SessionDraft = { ...draft, gpsRouteId: undefined, gps: undefined };
+  if (hasDerivedDuration(draft) || draftDuration(draft) === null) {
+    if ((movingMinutes ?? 0) > 0 || hasDerivedDuration(draft)) Object.assign(next, durationFields(movingMinutes), { gpxDurationEdited: false });
+  } else if ((movingMinutes ?? 0) > 0 && Math.abs(draftDuration(draft)! - movingMinutes!) >= 1) kept = true;
+  if (form === "distance") {
+    next.distance = String(pick("distance", draft.distance, fileKm ? String(fileKm).replace(".", ",") : ""));
+    next.elevation = String(pick("elevation", draft.elevation, ascent !== null ? String(ascent) : ""));
+  } else if (form === "swim") {
+    next.meters = String(pick("meters", draft.meters, String(result.meters || Math.round((fileKm ?? 0) * 1000) || "")));
+    if (result.pool && (draft.pool === "25" || draft.pool === before.pool)) next.pool = filled.pool = result.pool;
+  } else if ((form === "strength" || form === "bodyweight") && result.exercises?.length) {
+    const typed = draft.exercises.some((e) => e.sets.some((s) => [s.weight, s.reps, s.seconds].some(written)));
+    if (typed && !before.exercises) kept = true;
+    else {
+      next.exercises = result.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => ({ ...s })) }));
+      filled.exercises = "1";
+    }
   }
-  if (ascent !== null) next.elevation = String(ascent);
-  else if (draft.gpx?.ascent != null && draft.elevation === String(draft.gpx.ascent)) next.elevation = "";
+  const extras = { ...(draft.extras ?? {}) };
+  for (const [id, value] of Object.entries(before)) if (id.startsWith("extras.") && !(id.slice(7) in fields) && sameValue(extras[id.slice(7)], value)) delete extras[id.slice(7)];
+  for (const [id, value] of Object.entries(fields)) extras[id] = pick(`extras.${id}`, extras[id], value);
+  if (Object.keys(extras).length || draft.extras) next.extras = extras;
   const measuredDate = gpxDate(start, now);
   const previousDate = gpxDate(draft.gpx?.start, now);
-  if (measuredDate) Object.assign(next, measuredDate, { when: "other" });
-  else if (previousDate && draft.when === "other" && draft.date === previousDate.date && draft.time === previousDate.time) next.when = "now";
+  const datedByFile = previousDate && draft.when === "other" && draft.date === previousDate.date && draft.time === previousDate.time;
+  if (measuredDate && (draft.when === "now" || datedByFile)) Object.assign(next, measuredDate, { when: "other" });
+  else if (!measuredDate && datedByFile) next.when = "now";
+  next.gpx = {
+    movingMinutes, elapsedMinutes, ascent, descent, points, timing, start, kind, routeType, longGaps, fileKm, filled,
+    ...(result.format ? { format: result.format } : {}), ...(result.meters ? { meters: result.meters } : {}), ...(result.ignoredPoints ? { ignoredPoints: result.ignoredPoints } : {}),
+    ...(result.filledAltitudes ? { filledAltitudes: result.filledAltitudes } : {}), ...(result.seriesSautees ? { skippedSets: result.seriesSautees } : {}), ...(result.damaged ? { damaged: true } : {}), ...(kept ? { kept } : {}),
+  };
   return next;
 }
 
@@ -320,7 +360,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
       if (dur !== null && (!measured || Math.abs(dur - movingMinutes) >= 1 / 60)) data.gpxStats.durationSource = "declared";
       // V1.6.2: the same file imported again is recognised as such (shared with the website, src/core/web/session-match.js).
       const analysed = d.gpx as DraftGpx & { distanceKm?: number | null };
-      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.fileKm ?? analysed.distanceKm ?? num(d.distance), points });
+      const fingerprint = SessionMatch.gpxFingerprint({ start: analysed.start ?? null, distanceKm: analysed.fileKm ?? analysed.distanceKm ?? num(d.distance), points, format: d.gpx.format });
       if (fingerprint) data.gpxFingerprint = fingerprint;
       const gps = gpsDetails(d.gps);
       if (gps) data.gps = gps;
@@ -394,6 +434,12 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   // Only this build says the distance is unknown: a session redone from one recorded without distance may have one now.
   if ((data.extras as Record<string, unknown>).distance_unknown !== true) delete extras.distance_unknown;
   data.extras = extras;
+  if (d.gpx?.start && form !== "distance") {
+    // A pool or a strength session read in a file: the time is the watch's, and the same file is recognised the next time.
+    data.hasGpx = true;
+    const fingerprint = SessionMatch.gpxFingerprint({ start: d.gpx.start, distanceKm: d.gpx.fileKm, points: d.gpx.points, format: d.gpx.format });
+    if (fingerprint) data.gpxFingerprint = fingerprint;
+  }
   const live = sanitizeLiveJournal(d.live);
   if (live) data.live = live;
   if (d.distinctFrom?.length) data.match = { distinct_from: [...new Set(d.distinctFrom.map(String))].slice(0, 4), decided_at: now.toISOString() };

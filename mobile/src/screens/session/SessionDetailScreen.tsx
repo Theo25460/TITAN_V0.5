@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { completedNotes } from "../../lib/complete";
 import { ChangesCard, useChanges } from "../../components/ChangesCard";
 import { Icon, type IconName } from "../../components/Icon";
 import { MatchCard, useMatches } from "../../components/MatchCard";
@@ -186,6 +187,7 @@ function Fiche({ navigation, log, logs }: Props & { log: TrainingLog; logs: Trai
             </View>
           ))}
         </View>
+        {completedNotes(log).map((n) => <Txt key={n} as="secondary" testID="detail-origine">{n}</Txt>)}
         {!confirmed ? <View style={styles.bloc}><SyncCard log={log} onCorrect={(item) => navigation.navigate("SessionForm", { sport: log.sport, duplicateOf: item.payload.details.client_event_id!, replaces: item.key })} onRemoved={() => navigation.goBack()} onPending={() => navigation.navigate("Pending")} /></View> : null}
         {sources.some((s) => s.needs_review) ? <View style={styles.bloc}><ListRow visual={<Icon name="alert" size={24} color={colors.warn} />} title={t("progres.fiche.aVerifier")} last onPress={() => setFeuille("sources")} testID="detail-verifier" /></View> : null}
         {records.length ? (

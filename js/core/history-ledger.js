@@ -211,7 +211,16 @@
     return `${VALUE_LABEL[c.unit] || "Valeur"} : ${shown(c.before)} → ${shown(c.after)}${c.unit ? ` ${c.unit}` : ""}`;
   }
 
-  const api = { version: 1, STATES, MATRIX, VIEWS, SOURCE_LIMITS, sourceLimit, canonicalId, reference, stateOf, inView, split, period, records, CSV_HEAD, csvRows, controls, gaps, changes, changeText };
+  /** The lines of one correction. A session kept in minutes that received its distance (R9, titan_complete_session_v1), or gave it back when
+      an import was split: the minutes were its duration, never its distance. */
+  function changeLines(list) {
+    const all = Array.isArray(list) ? list : [], unit = all.find((c) => c?.field === "unit"), val = all.find((c) => c?.field === "val"), long = (u) => u === "km" || u === "m";
+    if (!unit || !val || !((unit.before === "min" && long(unit.after)) || (unit.after === "min" && long(unit.before)))) return all.map(changeText).filter(Boolean);
+    const line = long(unit.after) ? changeText({ ...val, before: null, unit: unit.after }) : `${VALUE_LABEL[unit.before]} : ${fr(num(val.before))} ${unit.before} → non renseignée`;
+    return all.filter((c) => c !== unit).map((c) => (c === val ? line : changeText(c))).filter(Boolean);
+  }
+
+  const api = { version: 1, STATES, MATRIX, VIEWS, SOURCE_LIMITS, sourceLimit, canonicalId, reference, stateOf, inView, split, period, records, CSV_HEAD, csvRows, controls, gaps, changes, changeText, changeLines };
   root.TitanLedger = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

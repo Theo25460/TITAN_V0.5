@@ -115,6 +115,9 @@ export type MatchView = {
   rows: { field: string; label: string; value: string; from: "counted" | "other"; other: string; shownOnly: boolean }[];
   divergences: MatchResult["divergences"]; reasons: string[]; events: { text: string; by: string; at: string }[]; actions: { id: MatchDecision; label: string }[];
 };
+/** R9: what completes a session already in the journal, each value with its source (distance in km). */
+export type CompletionField = "distance" | "elevation" | "avg_hr";
+export type Completion = Partial<Record<CompletionField, { value: number; source: string }>>;
 /** V1.6.2 — Rapprochement des séances, the same rules and words as the website (src/core/web/session-match.js). */
 export const SessionMatch = g.TitanSessionMatch as {
   THRESHOLDS: Record<string, number>;
@@ -124,8 +127,14 @@ export const SessionMatch = g.TitanSessionMatch as {
   classify(candidate: Partial<TrainingLog> & { sport: string; date: string }, logs: TrainingLog[]): MatchResult | null;
   compare(a: unknown, b: unknown): MatchResult;
   describe(row: SessionMatchRow, log: TrainingLog | null, logs: TrainingLog[]): MatchView;
-  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null } | null | undefined): string | null;
+  gpxFingerprint(g: { start?: string | null; distanceKm?: number | null; points?: number | null; format?: "gpx" | "tcx" | "fit" } | null | undefined): string | null;
   toKm(val: unknown, unit: unknown): number | null;
+  facts(x: unknown): MatchFacts | null;
+  FILL: readonly CompletionField[];
+  mayComplete(log: unknown, values: Partial<Record<CompletionField, number | null>>): boolean;
+  complement(gaps: string[] | null, values: Partial<Record<CompletionField, number | null>>, file: ({ format: string } & Partial<Record<CompletionField, number | null>>) | null): Completion | null;
+  complementOf(gaps: string[] | null | undefined, row: SessionMatchRow): Completion | null;
+  completed(log: Partial<TrainingLog> | null): { field: CompletionField; source: string }[];
 };
 
 /** V1.6.3 — Contrôle et réconciliation: the state matrix and its controls, the same as the website (src/core/web/history-ledger.js). */
@@ -149,6 +158,7 @@ export const Ledger = g.TitanLedger as {
   gaps(expected: unknown, actual: unknown): string[];
   changes(before: Partial<TrainingLog>, after: Partial<TrainingLog>): LedgerChange[];
   changeText(change: LedgerChange): string;
+  changeLines(changes: LedgerChange[] | undefined): string[];
   sourceLimit(source: string | null | undefined): string | null;
 };
 
@@ -399,7 +409,7 @@ export const CampaignEncounters = g.TitanCampaignEncounters as { describe(c: unk
 
 /** The silences of 5 minutes or more of a timed file; `missed` are those that hide a real displacement. */
 export type LongGaps = { count: number; seconds: number; missedCount: number; missedKm: number };
-export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null } | { ok: false; error: string; points: number };
+export type GpxResult = { ok: true; points: number; ignoredPoints: number; distanceKm: number; movingMinutes: number | null; elapsedMinutes: number | null; ascent: number | null; descent: number | null; kind: "recorded" | "route" | "incomplete"; timing: "complete" | "invalid" | "partial" | "missing"; routeType: "track" | "planned_route"; start: string | null; longGaps?: LongGaps | null; filledAltitudes?: number } | { ok: false; error: string; points: number };
 export const Gpx = g.TitanGpx as { analyse(text: string): GpxResult };
 
 export type CareerRange = "7d" | "30d" | "year" | "all";

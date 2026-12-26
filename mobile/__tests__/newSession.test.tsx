@@ -193,7 +193,7 @@ describe("sports, every sport, a file", () => {
     show();
     fireEvent.press(screen.getByTestId("record-choose-sport"));
     expect(mockNavigate).toHaveBeenLastCalledWith("AllSports", undefined);
-    expect(screen.getByTestId("record-gpx").props.accessibilityLabel).toBe("Importer un fichier GPX");
+    expect(screen.getByTestId("record-gpx").props.accessibilityLabel).toBe("Importer un fichier GPX ou de montre");
     fireEvent.press(screen.getByTestId("record-gpx"));
     expect(mockNavigate).toHaveBeenLastCalledWith("SessionForm", { sport: "running", importGpx: true });
   });
