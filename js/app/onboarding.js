@@ -33,6 +33,14 @@
   let linkNotice = null;
   // Le lien de confirmation a été ouvert là où personne n'est connecté : l'adresse est confirmée, il reste à se connecter.
   let confirmee = false;
+  // Le compte vient de l'application : c'est elle que la personne retrouve d'abord.
+  let depuisLApp = false;
+  // Un lien valable sur tout appareil (« token_hash ») : { token, type }. Il n'est envoyé au serveur qu'au toucher, car des messageries
+  // ouvrent les liens avant leur lecteur (même règle que js/app/update-password.js).
+  let jeton = null, verifie = false;
+  // La page demandée avant l'inscription (js/app/auth.js la pose) : retrouvée une fois, dans ce navigateur, pendant une semaine.
+  const SUITE = "titan_signup_next_v1", SUITE_MS = 7 * 86400000;
+  let suitePrise = null;
   // M1: discovery sessions this device kept before the account existed (js/app/data.js guestCandidates): a new account is told
   // where to add them (the QG's explicit button), since a confirmation e-mail brings it here and not back to the QG.
   let guestWaiting = 0;
@@ -103,6 +111,71 @@
     if (root && current() && !operation) render();
   }
 
+  /** Un compte créé dans l'application revient avec des jetons dans l'adresse. Ils prouvent que l'adresse est confirmée ; ils ne connectent
+      personne ici (js/config.js) et quittent l'adresse aussitôt. */
+  function lireFragment() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.has("access_token") && !h.has("refresh_token")) return;
+    nettoyer([]);
+    if (["signup", "email", "email_change", "invite"].includes(h.get("type") || "")) confirmee = depuisLApp = true;
+  }
+
+  function lireJeton() {
+    const q = new URLSearchParams(location.search), token = q.get("token_hash"), type = q.get("type") || "";
+    if (token === null || q.has("error")) return;
+    if (/^[\w-]{16,256}$/.test(token) && ["email", "signup", "email_change"].includes(type)) jeton = { token, type };
+    else { nettoyer(["token_hash", "type"]); linkNotice = t("lienRefuse"); }
+  }
+
+  /** La page demandée avant l'inscription, une seule fois ; toujours sur ce site. */
+  function suiteDemandee() {
+    if (suitePrise) return suitePrise;
+    try {
+      const v = JSON.parse(localStorage.getItem(SUITE) || "null");
+      localStorage.removeItem(SUITE);
+      const u = v && Date.now() - Number(v.at) < SUITE_MS ? new URL(String(v.next), location.origin) : null;
+      return suitePrise = u && u.origin === location.origin && !u.pathname.startsWith("//") && !/^\/(login|onboarding)\b/.test(u.pathname) ? u.pathname + u.search + u.hash : null;
+    } catch { return null; }
+  }
+
+  /** « Confirmer mon adresse » : la seule action qui consomme le lien. */
+  async function confirmer(bouton) {
+    if (verifie || !jeton) return;
+    verifie = true;
+    const dire = (texte, role) => {
+      root.querySelector("[data-verification]")?.remove();
+      if (!texte) return;
+      const p = document.createElement("p");
+      p.className = role === "alert" ? "auth-msg" : "t-secondaire"; p.dataset.verification = ""; p.setAttribute("role", role); p.textContent = texte;
+      bouton.after(p);
+    };
+    bouton.setAttribute("aria-busy", "true"); bouton.disabled = true;
+    dire(t("verification"), "status");
+    let use = false;
+    try {
+      const c = await window.waitForTitanSupabase?.(10000);
+      // Un compte déjà ouvert ici reste ouvert : l'adresse se confirme à part, sans changer de compte.
+      const occupe = Boolean((await c?.auth.getSession())?.data?.session), client = occupe ? window.initTitanRecoveryClient?.() : c;
+      if (!client) throw new Error("SUPABASE_CLIENT_UNAVAILABLE");
+      const { data, error } = await client.auth.verifyOtp({ token_hash: jeton.token, type: jeton.type });
+      if (error) throw error;
+      nettoyer(["token_hash", "type"]);
+      // La page repart : elle lit le compte qui vient de s'ouvrir comme à toute autre arrivée.
+      if (!occupe && data?.session) return location.replace(suiteDemandee() || location.pathname + location.search);
+      jeton = null; confirmee = true;
+    } catch (e) {
+      const statut = Number(e?.status) || 0;
+      use = /expired|invalid|otp/i.test(String(e?.message || "")) || (statut >= 400 && statut < 500 && statut !== 429);
+      if (use) { nettoyer(["token_hash", "type"]); jeton = null; linkNotice = t("lienExpire"); }
+      else { bouton.disabled = false; bouton.removeAttribute("aria-busy"); dire(t("nonVerifie"), "alert"); bouton.focus(); }
+    }
+    verifie = false;
+    if (jeton) return;
+    delete root.dataset.ready;
+    start();
+    root.querySelector(".ob-link-notice a")?.focus();
+  }
+
   /** What a confirmation link put in the address when it could not be used (expired, already used, refused); the address is cleaned. */
   function readLinkError() {
     const q = new URLSearchParams(location.search);
@@ -141,21 +214,25 @@
       </div>`;
   }
 
+  /** Le lien reçu par e-mail : un seul geste. */
+  const confirmerView = () => `<h1 class="t-titre" tabindex="-1">${ecrire(t("confirmerTitre"))}</h1>
+      ${UI.bouton({ libelle: t("confirmer"), attrs: { "data-confirmer": true } })}<p class="t-secondaire">${ecrire(t("confirmerApp"))}</p>`;
+
   /** La tête de page : la marque et, sans compte, la porte de celui qui en a déjà un. */
   function tete() {
     const porte = document.querySelector("[data-connexion]");
     if (!porte) return;
     const wanted = intentSport();
-    porte.hidden = !guest() || confirmee;
+    porte.hidden = !guest() || confirmee || mode === "confirmer";
     porte.setAttribute("href", `/login${wanted ? `?next=${encodeURIComponent(intentHref(wanted))}` : ""}`);
   }
 
   function render() {
     if (!root) return;
-    if (!guest()) confirmee = false;
-    const notice = confirmee ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t("confirmee"))}</p>${UI.bouton({ libelle: t("connexion"), href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` })}</div>`
+    const notice = confirmee && !guest() ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t("confirmeeSimple"))}</p></div>`
+      : confirmee ? `<div class="auth-note ob-link-notice" role="status"><p>${ecrire(t(depuisLApp ? "confirmeeApp" : "confirmee"))}</p>${UI.bouton({ libelle: t("connexion"), href: `/login?next=${encodeURIComponent(location.pathname + location.search)}` })}</div>`
       : linkNotice ? `<p class="auth-note ob-link-notice" role="alert">${ecrire(linkNotice)} <a href="/login">${ecrire(t("connexion"))}</a></p>` : "";
-    root.innerHTML = `${notice}<div class="ob-${mode}">${mode === "cap" ? capView() : startView()}</div>`;
+    root.innerHTML = `${notice}<div class="ob-${mode}">${mode === "confirmer" ? confirmerView() : mode === "cap" ? capView() : startView()}</div>`;
     tete();
   }
 
@@ -271,6 +348,7 @@
     root = document.getElementById("onboarding");
     if (!root || !window.state?.user || !window.TitanSports) return;
     if (root.dataset.ready && current()) return;
+    if (verifie) return; // la réponse du serveur décide de la suite
     recherche?.close(); recherche = null;
     if (operation) {
       clearTimeout(operation.timer); operation.notice?.remove(); operation.cancel(); operation = null;
@@ -287,7 +365,9 @@
     // An expired or refused confirmation link lands here: say what happened and what to do, once, then clean the address.
     linkNotice = readLinkError() || linkNotice;
     // Someone who already tried TITAN here without an account still reads what the link did.
-    const lien = guest() && Boolean(linkNotice || confirmee || params.has("code"));
+    const lien = Boolean(jeton || (confirmee && !guest() && !depuisLApp)) || (guest() && Boolean(linkNotice || confirmee || params.has("code")));
+    // Le compte vient de s'ouvrir par l'e-mail de confirmation : la page demandée avant l'inscription passe d'abord.
+    if (!guest() && !lien && !params.has("again") && !params.has("cap")) { const suite = suiteDemandee(); if (suite) return redirectOnce(suite); }
     // Already set up (e.g. "Commencer" clicked again from the public site): straight to the QG. An account marked by the first screen
     // of this device, whose optional heading is not answered yet, keeps this page as before (first screen, or the heading after a session).
     const startedHere = Boolean(window.state.user.onboardedAt) && !window.state.user.onboardingComplete && capStillOffered(window.state.user.id);
@@ -309,7 +389,7 @@
     // M1: someone who came to record a given sport and already has a session goes to that form; the optional objective stays offered.
     if (intentSport() && !lien && !params.has("again") && !params.has("cap") && sessions().length) return redirectOnce(intentHref(intentSport()));
     // « ?again » opens the first screen; « ?cap », or a first session already made, the optional objective.
-    mode = params.has("again") ? "start" : params.has("cap") || sessions().length ? "cap" : "start";
+    mode = jeton ? "confirmer" : params.has("again") ? "start" : params.has("cap") || sessions().length ? "cap" : "start";
     capSport = sessions()[0]?.sport || picked[0] || null;
     render();
     guestWaiting = 0;
@@ -362,6 +442,7 @@
       }
       const b = e.target.closest("button");
       if (!b || b.disabled) return;
+      if (b.hasAttribute("data-confirmer")) return void confirmer(b);
       if (b.dataset.capSport) {
         capSport = b.dataset.capSport;
         root.querySelectorAll("[data-cap-sport]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
@@ -377,6 +458,7 @@
   window.addEventListener("titan:history-updated", () => setTimeout(start, 0));
   window.addEventListener("titan:account-changing", start);
   window.addEventListener("titan:account-changed", start);
+  lireFragment(); lireJeton();
   void lireConfirmation();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);
