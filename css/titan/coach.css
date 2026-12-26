@@ -34,8 +34,6 @@
 .titan .co-ecrire > input { flex: 1; min-width: 0; min-height: var(--m-bouton); padding: 0 14px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); }
 .titan .co-ecrire > .ib { color: var(--espace); }
 .titan .co-ecrire > input:focus { outline: none; border-color: var(--espace); box-shadow: inset 0 0 0 1px var(--espace); }
-.cm-message:has(> .ib) { max-width: 100%; }
-.cm-message > .ib { flex: none; align-self: center; margin-inline-end: -8px; color: var(--encre-2); }
 .co-consignes { white-space: pre-line; overflow-wrap: anywhere; }
 .co-etat { color: var(--encre-2); }
 .co-etat[data-ton="attente"] { color: var(--espace); }

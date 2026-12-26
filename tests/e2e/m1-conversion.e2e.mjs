@@ -184,10 +184,10 @@ test("account creation: back to the page asked for (same site only); without it,
         client.auth.signUp = async () => ({ data: { user, session: { user, access_token: "fixture-token" } }, error: null });
         client.auth.getSession = async () => ({ data: { session: null } });
       });
-      // The form asks for two fields and one box, not ticked in advance.
-      assert.equal(await page.locator("#auth-form input[type=checkbox]:checked").count(), 0);
+      // The form asks for two fields, an age band and one box, nothing chosen in advance.
+      assert.equal(await page.locator("#auth-form :is([type=checkbox], [type=radio]):checked").count(), 0);
       await page.fill("[name=email]", "fixture@example.test");
-      await page.fill("[name=password]", "synthetic-password"); await page.check("[name=terms]");
+      await page.fill("[name=password]", "synthetic-password"); await page.check("[name=age][value='15+']"); await page.check("[name=terms]");
       await page.route("**/*", (r) => (new URL(r.request().url()).origin === BASE ? r.continue() : r.abort()));
       const nav = page.waitForRequest((r) => r.isNavigationRequest() && !r.url().includes("/login"));
       await page.click(".auth-submit");

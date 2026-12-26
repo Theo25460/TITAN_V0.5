@@ -15,6 +15,12 @@
   async function appeler(c, nom, params) {
     const { data } = await c.client.auth.getSession(), s = data?.session;
     if (!encore(c) || !s?.access_token || s.user?.id !== c.id) throw new Error("AUTH_REQUIRED");
+    // R7 : la fréquence cardiaque ne part qu'avec l'accord du compte, quel que soit l'écran qui complète.
+    if (params.p_values) {
+      params = { ...params, p_values: await root.TitanAccordsCompte.ajoutPourEnvoi(params.p_values, s) };
+      if (!encore(c)) throw new Error("AUTH_REQUIRED");
+      if (!Object.keys(params.p_values).length) throw new Error("NOTHING_TO_COMPLETE");
+    }
     const r = await c.client.rpc(nom, params).setHeader("Authorization", `Bearer ${s.access_token}`);
     if (!encore(c)) throw new Error("AUTH_REQUIRED");
     if (r.error) throw r.error;

@@ -1,12 +1,14 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useRef, useState } from "react";
 import { Linking, type TextInput } from "react-native";
+import { AgeChoice } from "../../components/AgeChoice";
 import { Button } from "../../components/Button";
 import { GoogleButton } from "../../components/GoogleButton";
 import { Checkbox } from "../../components/Checkbox";
 import { Field } from "../../components/Field";
 import { Screen } from "../../components/Screen";
 import { T } from "../../components/Text";
+import type { AgeBand } from "../../core";
 import { fetchPublicFlags } from "../../data/api";
 import { useAuth } from "../../data/auth";
 import { rich, t } from "../../i18n";
@@ -23,6 +25,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [age, setAge] = useState<AgeBand | null>(null);
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string | undefined>>({});
   const [busy, setBusy] = useState(false);
@@ -41,9 +44,10 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
     if (clean.length < 2) next.name = t("auth.signup.nameError");
     if (!EMAIL_RE.test(email.trim())) next.email = t("auth.field.emailInvalid");
     if (password.length < 8) next.password = t("auth.signup.passwordError");
+    if (!age) next.age = t("accords.age.missing");
     if (!terms) next.terms = t("auth.signup.termsError");
     setErrors(next);
-    if (Object.keys(next).length) {
+    if (Object.keys(next).length || !age) {
       const invalid = next.name ? nameRef : next.email ? emailRef : next.password ? passwordRef : null;
       invalid?.current?.focus();
       return;
@@ -51,7 +55,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
     if (!online) return setErrors({ form: t("auth.signup.offline") });
     setBusy(true);
     try {
-      const { needsConfirmation } = await signUp(clean, email, password);
+      const { needsConfirmation } = await signUp(clean, email, password, age);
       if (needsConfirmation) setSent(email.trim().toLowerCase());
     } catch (e) {
       let form = (e as Error).message;
@@ -110,6 +114,7 @@ export function SignupScreen({ navigation }: NativeStackScreenProps<RootParams, 
       <Field ref={nameRef} label={t("auth.signup.name")} value={name} onChangeText={setName} error={errors.name} maxLength={24} autoComplete="name" returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} testID="signup-name" />
       <Field ref={emailRef} label={t("auth.field.email")} value={email} onChangeText={setEmail} error={errors.email} autoCapitalize="none" keyboardType="email-address" autoComplete="email" returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} testID="signup-email" />
       <Field ref={passwordRef} label={t("auth.field.password")} value={password} onChangeText={setPassword} error={errors.password} hint={t("auth.signup.passwordHint")} secure autoComplete="new-password" testID="signup-password" />
+      <AgeChoice value={age} onChange={setAge} error={errors.age} />
       <Checkbox checked={terms} onChange={setTerms} accessibilityLabel={t("auth.signup.termsA11y")} error={!!errors.terms}>
         <T variant="small" tone="default">
           {rich("auth.signup.terms", {

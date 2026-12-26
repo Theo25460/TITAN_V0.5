@@ -40,7 +40,7 @@ const { IOS_TEST_UNITS } = require("../src/ads/iosAdIds");
 const { __Focus: FocusContext } = require("@react-navigation/native");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
+const free = { enabled: true, interstitial: false, now: 0, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false };
 function native(over: Record<string, unknown> = {}) {
   const listeners: (() => void)[] = [];
   const Part = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
@@ -135,7 +135,7 @@ test("one ad per window for the whole app: after an impression no other screen a
 });
 
 test("no request at all for an account without ads, unknown rights, no consent, a session in progress, offline or a closed switch", async () => {
-  for (const blocked of [{ premium: true }, { profileKnown: false }, { consent: false }, { sdkReady: false }, { sessionActive: true }, { online: false }, { enabled: false }]) {
+  for (const blocked of [{ premium: true }, { profileKnown: false }, { adsAge: false }, { consent: false }, { sdkReady: false }, { sessionActive: true }, { online: false }, { enabled: false }]) {
     mockContext = { ...free, ...blocked };
     iosCadence.reset();
     iosCadence.resume();

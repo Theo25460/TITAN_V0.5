@@ -31,7 +31,7 @@ test("with the flag on, « Essayer sans compte » starts a discovery account", a
   await waitFor(() => expect(mockAuth.startDiscovery).toHaveBeenCalled());
 });
 
-test("saving keeps everything and asks only for name, e-mail and password", async () => {
+test("saving keeps everything and asks only for name, e-mail, password and age", async () => {
   wrap(<SaveAccountScreen />);
   fireEvent.press(screen.getByTestId("save-submit"));
   expect(await screen.findByText("Indique une adresse e-mail valide.")).toBeTruthy();
@@ -40,7 +40,11 @@ test("saving keeps everything and asks only for name, e-mail and password", asyn
   fireEvent.changeText(screen.getByTestId("save-email"), "athlete@example.com");
   fireEvent.changeText(screen.getByTestId("save-password"), "motdepasse");
   fireEvent.press(screen.getByTestId("save-submit"));
-  await waitFor(() => expect(mockAuth.saveDiscovery).toHaveBeenCalledWith("Théo", "athlete@example.com", "motdepasse"));
+  expect(await screen.findByText("Indique ton âge pour continuer.")).toBeTruthy();
+  expect(mockAuth.saveDiscovery).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByTestId("age-15+"));
+  fireEvent.press(screen.getByTestId("save-submit"));
+  await waitFor(() => expect(mockAuth.saveDiscovery).toHaveBeenCalledWith("Théo", "athlete@example.com", "motdepasse", "15+"));
   expect(await screen.findByText(/Confirme ton adresse/)).toBeTruthy();
 });
 

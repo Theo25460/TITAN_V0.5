@@ -5,8 +5,10 @@ import { StyleSheet, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Format } from "../../core";
+import { accords, requireHealth } from "../../data/accords";
 import { ownerRpc } from "../../data/api";
 import { t } from "../../i18n";
+import { askHealth } from "../../lib/askHealth";
 import { haptic } from "../../lib/haptics";
 import { useSpace } from "../../theme/space";
 import { colors, radius } from "../../theme/tokens";
@@ -32,8 +34,10 @@ export const weekOf = (c: Checkin) => t("coach.point.semaine", { jour: dayOf(c.w
 export function WeekRow({ read, last, onPress }: { read: Read; last?: boolean; onPress: () => void }) {
   if (!read.open) return null;
   const now = read.rows?.find((c) => c.week === monday());
+  // R7: fatigue, energy, sleep and motivation are health data: the agreement comes before the first note.
+  const open = async () => { if (await askHealth()) onPress(); };
   const said = read.failed ? t("coach.point.panne") : !read.rows ? (read.away ? t("coach.app.horsLigne") : undefined) : !now ? t("coach.point.aFaire") : t(now.shared ? "coach.point.partage" : "coach.point.prive");
-  return <ListRow visual={<Icon name="gauge" size={24} color={colors.tx2} />} title={t("coach.point.titre")} detail={said} onPress={read.failed ? () => { void read.refetch(); } : onPress} last={last} testID="coach-week" />;
+  return <ListRow visual={<Icon name="gauge" size={24} color={colors.tx2} />} title={t("coach.point.titre")} detail={said} onPress={read.failed ? () => { void read.refetch(); } : () => { void open(); }} last={last} testID="coach-week" />;
 }
 
 export function WeekSheet({ owner, link, read, visible, onClose }: { owner: string; link: CoachLink; read: Read; visible: boolean; onClose: () => void }) {
@@ -50,8 +54,9 @@ export function WeekSheet({ owner, link, read, visible, onClose }: { owner: stri
   }, [visible, ready, filled, now]);
   const save = async () => {
     if (!SCORES.some((k) => scores[k])) return setError(t("coach.refus.BAD_SCORES"));
+    if (!accords.get().healthAgreed) return setError(t("accords.health.needed"));
     setError("");
-    const refused = await run("save", () => ownerRpc(owner, "titan_coach_checkin_v1", { p_link: link.id, p_scores: Object.fromEntries(SCORES.filter((k) => scores[k]).map((k) => [k, scores[k]])), p_note: note.trim() || null, p_shared: shared }), { done: t("coach.point.fait"), read: part });
+    const refused = await run("save", async () => { await requireHealth(owner); return ownerRpc(owner, "titan_coach_checkin_v1", { p_link: link.id, p_scores: Object.fromEntries(SCORES.filter((k) => scores[k]).map((k) => [k, scores[k]])), p_note: note.trim() || null, p_shared: shared }); }, { done: t("coach.point.fait"), read: part });
     if (refused) setError(refused); else onClose();
   };
   const show = async (c: Checkin, on: boolean) => {

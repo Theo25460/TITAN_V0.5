@@ -229,7 +229,7 @@ guide({
   ],
   faqItems: [
     ["Mes corrections changent-elles les records ?", "Oui. Records et analyses sont recalculés depuis le journal actuel. Corriger ou archiver une séance met tout à jour."],
-    ["TITAN mesure-t-il ma santé ?", "Non. TITAN n’est pas un dispositif médical et ne partage jamais de données de santé ou de poids dans les espaces sociaux."],
+    ["TITAN mesure-t-il ma santé ?", "Non. TITAN n’est pas un dispositif médical. Tu peux noter une fréquence cardiaque ou une gêne, si tu l’acceptes. Elles ne sont jamais partagées, et ton poids non plus."],
   ],
 });
 
@@ -272,7 +272,7 @@ guide({
   faqItems: [
     ["Le coach peut-il modifier mes séances ?", "Non. Il lit le périmètre que tu as choisi et propose des séances. Ton journal ne change que par toi."],
     ["Puis-je retirer seulement mes notes ?", "Oui. Modifie le périmètre sans arrêter le suivi ; les prochaines lectures appliquent tes nouveaux choix."],
-    ["Les données de santé sont-elles partagées ?", "Non. Le partage porte sur les séances : dates, sports, mesures, durées, et, si tu l’acceptes, les détails techniques et les notes."],
+    ["Les données de santé sont-elles partagées ?", "Seulement ce que tu choisis : check-in et notes. La fréquence cardiaque et la gêne ne sont jamais envoyées au coach. Le reste du partage porte sur les séances : dates, sports, mesures, durées et, si tu l’acceptes, détails techniques."],
   ],
 });
 

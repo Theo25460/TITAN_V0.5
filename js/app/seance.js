@@ -469,7 +469,8 @@
     return { trace: window.TitanGpxView?.trace?.(g) || "", titre: nomFichier(g), detail, coupures: remarques(g) };
   }
 
-  const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: l.details?.extras || {} } : null; };
+  // R7 : sans accord, la fréquence cardiaque notée la dernière fois ne rouvre pas sa case.
+  const reference = () => { const l = S.replaces ? null : lastOfSport(); return l ? { ...prefillFromLog(l), extras: window.TitanAccords.pourEnvoi({ extras: l.details?.extras || {} }, window.TitanAccordsCompte.reponse()).extras } : null; };
   function modele() {
     const forme = S_().formOf(S.sport), ref = reference(), at = performedAt();
     return {
@@ -704,6 +705,17 @@
     }
     if (twin && duplicateAccepted === X_id(twin)) b.data.match = { distinct_from: [...new Set([X_id(twin), twin.id].filter(Boolean).map(String))], decided_at: new Date().toISOString() };
     if (b.errors.length) return montrerErreur(b.errors[0], b.fields[0]);
+    // R7 : une valeur venue d'un brouillon, d'un fichier ou de la séance en direct. Un refus la retire, la séance s'enregistre.
+    // « Compléter » n'envoie que ce qui manquait : la question porte sur ces valeurs-là.
+    if (window.TitanAccords.porteSante(ajout ? { extras: ajout.valeurs } : b.data) && !window.TitanAccordsCompte.accordee()) {
+      const oui = await window.TitanAccordsCompte.demanderSante();
+      if (oui === null || !la() || !btn.isConnected || saving) return; // fermée sans répondre : rien ne s'enregistre
+      if (!oui) {
+        b.data = window.TitanAccords.sansSante(b.data);
+        if (ajout) ajout = { ...ajout, valeurs: window.TitanAccords.ajoutPourEnvoi(ajout.valeurs, null) };
+        if (ajout && !Object.keys(ajout.valeurs).length) return status(UI.texte("completer.sansSante"));
+      }
+    }
     effacerErreurs();
     const form = zone.querySelector("[data-saisie]") || zone;
     const task = { controls: new Map(), labels: new Map(), busy: new Map() };
@@ -1041,7 +1053,10 @@
       if (b instanceof HTMLElement && meme()) { d.close(); ajouter(b.dataset.ajouter); }
     });
   }
-  function ajouter(id) {
+  async function ajouter(id) {
+    // R7 : une donnée de santé demande un accord, avant la première valeur.
+    const la = memeSeance();
+    if (window.TitanAccords.CHAMPS_SANTE.includes(id) && (!(await window.TitanAccordsCompte.demanderSante()) || !la())) return;
     S.ouverts = [...new Set([...(S.ouverts || []), id])];
     render();
     const boite = zone.querySelector(`[data-mesure="${CSS.escape(id)}"]`);

@@ -1,7 +1,7 @@
 import { bannerAllowed, countSession, freshState, interstitialAllowed, localDay, recordShown, RULES, type AdState, type Context } from "../src/ads/policy";
 
 const T = new Date(2026, 10, 2, 10, 0, 0).getTime();
-const ctx = (o: Partial<Context> = {}): Context => ({ now: T, premium: false, profileKnown: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false, ...o });
+const ctx = (o: Partial<Context> = {}): Context => ({ now: T, premium: false, profileKnown: true, adsAge: true, consent: true, sdkReady: true, online: true, sessionActive: false, busy: false, ...o });
 const after = (n: number): AdState => {
   let s = freshState();
   for (let i = 0; i < n; i++) s = countSession(s, `e${i}`);
@@ -12,6 +12,7 @@ test("banners: shown only to a free account with consent, SDK ready, online and 
   expect(bannerAllowed(ctx())).toEqual({ ok: true });
   expect(bannerAllowed(ctx({ premium: true }))).toEqual({ ok: false, why: "premium" });
   expect(bannerAllowed(ctx({ profileKnown: false }))).toEqual({ ok: false, why: "rights-unknown" });
+  expect(bannerAllowed(ctx({ adsAge: false }))).toEqual({ ok: false, why: "age-unknown" });
   expect(bannerAllowed(ctx({ consent: false }))).toEqual({ ok: false, why: "no-consent" });
   expect(bannerAllowed(ctx({ sdkReady: false }))).toEqual({ ok: false, why: "sdk-not-ready" });
   expect(bannerAllowed(ctx({ online: false }))).toEqual({ ok: false, why: "offline" });

@@ -12,6 +12,7 @@ import { scoresOf } from "../src/screens/community/CoachWeek";
 import { Prevision } from "../src/core/planning";
 import { ecrits, monde } from "../test-fixtures/planning";
 import { Alone, plain } from "../test-fixtures/stack";
+import { healthAgreed, undeclared } from "../test-fixtures/accords";
 
 jest.setTimeout(20000);
 const slow = { timeout: 5000 };
@@ -153,7 +154,17 @@ test("point 7: the coach changed the session meanwhile; it is read again, said, 
   await waitFor(() => expect(poses()).toEqual(["Séance changée"]), slow);
 });
 
+test("the week asks for the agreement on health data before its first note (R7)", async () => {
+  undeclared(serveur.compte);
+  monCoach();
+  fireEvent.press(await screen.findByTestId("coach-week", undefined, slow));
+  await attendre(0);
+  expect(screen.queryByTestId("coach-week-sheet")).toBeNull();
+  expect(envois("titan_coach_checkin_v1")).toEqual([]);
+});
+
 test("the week is private until the switch is on, and only the chosen scores leave", async () => {
+  healthAgreed(serveur.compte);
   monCoach();
   fireEvent.press(await screen.findByTestId("coach-week", undefined, slow));
   await waitFor(() => expect(screen.getByTestId("coach-week-save").props.accessibilityState?.disabled).toBeFalsy(), slow);

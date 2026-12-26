@@ -81,6 +81,17 @@ appId: fr.titanapp.app
 - inputText: "TitanE2E-b-2026"
 - tapOn:
     id: "login-submit"
+# R7 : ce compte n'a jamais dit son âge ; la question passe avant tout le reste, et verify-backend.sh relit la réponse sur le serveur.
+- extendedWaitUntil:
+    visible:
+      id: "age-13-14"
+    timeout: 30000
+- assertVisible: "Ton âge"
+- takeScreenshot: 19c-age-compte-b
+- tapOn:
+    id: "age-13-14"
+- tapOn:
+    id: "age-save"
 # « Par quoi commences-tu ? » est demandé à ce compte aussi (L9) : « Plus tard » mène à un Accueil vide, et rien ne part au serveur.
 - extendedWaitUntil:
     visible:

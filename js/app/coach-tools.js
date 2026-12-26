@@ -60,7 +60,7 @@
     const r = await C.choisir({ titre: T("messages.titreMessage"), actif: "", options: [{ id: "signaler", libelle: T("messages.signaler"), visuel: UI.icone("flag") }] });
     if (r !== "signaler") return;
     // Le serveur accepte quatre motifs ; aucun texte libre n'est envoyé.
-    C.confirmer({ titre: T("messages.signalerTitre"), phrase: T("messages.signalerPhrase"), oui: T("messages.signaler"), danger: true }, (j) => C.rpc("", { p_message: id, p_reason: "other" }, j, "titan_coach_message_report_v1", true), { dit: T("messages.signale"), relit: false });
+    C.confirmer({ titre: T("messages.signalerTitre"), phrase: T("messages.signalerPhrase", { h: root.TitanAccords.SIGNALEMENT_HEURES }), oui: T("messages.signaler"), danger: true }, (j) => C.rpc("", { p_message: id, p_reason: "other" }, j, "titan_coach_message_report_v1", true), { dit: T("messages.signale", { h: root.TitanAccords.SIGNALEMENT_HEURES }), relit: false });
   };
   C.gestes["data-ct-feedback"] = (b, id) => C.retours?.ouvrir(id, b);
 
@@ -85,11 +85,13 @@
     if (!L.de(l).points) { b.disabled = true; await L.points(l, { force: true }); b.disabled = false; if (!C.courant(j) || C.lien()?.id !== l.id) return; C.dessiner(); }
     const passes = L.de(l).points, c = passes?.find((x) => x.week === lundi());
     if (!passes) return UI.message({ texte: T("point.panne") });
+    // R7 : fatigue, énergie, sommeil et motivation sont des données de santé. L'accord vient avant la première note.
+    if (!(await root.TitanAccordsCompte.demanderSante()) || !C.courant(j) || C.lien()?.id !== l.id) return;
     const d = C.formulaire({
       titre: T("point.titre"), oui: T("enregistrer"), dit: T("point.fait"),
       corps: `${P.phrase(T("point.aide"))}${POINTS.map((k) => P.note({ nom: k, libelle: nomPoint(k), valeur: c?.scores?.[k] || "" })).join("")}${P.champ({ id: "co-point-note", nom: "note", libelle: T("point.mot"), valeur: c?.note || "", max: 500 })}${P.interrupteur({ nom: "shared", libelle: T("point.partager", { nom: C.autre(l) }), detail: T("point.partagerDetail"), coche: c?.shared === true })}`,
       avant: (f) => (POINTS.some((k) => f.get(k)) ? "" : T("refus.BAD_SCORES")),
-      envoyer: (f, _d, jj) => C.rpc("", { p_link: l.id, p_scores: Object.fromEntries(POINTS.filter((k) => f.get(k)).map((k) => [k, Number(f.get(k))])), p_note: String(f.get("note") || "") || null, p_shared: f.has("shared") }, jj, "titan_coach_checkin_v1", true),
+      envoyer: (f, _d, jj) => root.TitanAccordsCompte.exiger().then(() => C.rpc("", { p_link: l.id, p_scores: Object.fromEntries(POINTS.filter((k) => f.get(k)).map((k) => [k, Number(f.get(k))])), p_note: String(f.get("note") || "") || null, p_shared: f.has("shared") }, jj, "titan_coach_checkin_v1", true)),
       relit: false, apres: async () => { await L.points(l, { force: true }); C.dessiner(); },
     });
     if (!d) return;

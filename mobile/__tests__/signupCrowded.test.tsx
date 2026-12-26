@@ -41,6 +41,7 @@ async function submit(error: object) {
   fireEvent.changeText(screen.getByTestId("signup-email"), "fixture@example.test");
   fireEvent.changeText(screen.getByTestId("signup-password"), "motdepasse");
   fireEvent.press(screen.getByLabelText(t("auth.signup.termsA11y")));
+  fireEvent.press(screen.getByTestId("age-15+"));
   await act(async () => { fireEvent.press(screen.getByTestId("signup-submit")); });
 }
 afterEach(() => { setLocaleForTests("fr"); mockGoogle = false; mockOpen = true; jest.clearAllMocks(); });

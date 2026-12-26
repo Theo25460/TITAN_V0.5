@@ -11,6 +11,8 @@ import { isOnline } from "../lib/network";
 import { NOM_PROVISOIRE } from "../lib/nom";
 import { forgetAccountCache } from "../lib/storage";
 import { supabase } from "../lib/supabase";
+import { Accords, type AgeBand } from "../core";
+import { holdAccount, loadAnswer } from "./accords";
 import { createProfile, fetchProfile } from "./api";
 import { setCoverage } from "./historyCoverage";
 import { readLogsCache } from "./logsCache";
@@ -30,12 +32,12 @@ type AuthValue = {
   clearNotice(): void;
   signIn(email: string, password: string): Promise<void>;
   signInWithGoogle(): Promise<void>;
-  signUp(name: string, email: string, password: string): Promise<{ needsConfirmation: boolean }>;
+  signUp(name: string, email: string, password: string, age: AgeBand): Promise<{ needsConfirmation: boolean }>;
   /** AUD-20: true for a discovery account (Supabase anonymous sign-in) that has not been saved with an e-mail yet. */
   isDiscovery: boolean;
   startDiscovery(): Promise<void>;
   /** Turns the discovery account into a regular one: same id, same sessions and progress. Supabase confirms the e-mail. */
-  saveDiscovery(name: string, email: string, password: string): Promise<{ needsConfirmation: boolean }>;
+  saveDiscovery(name: string, email: string, password: string, age: AgeBand): Promise<{ needsConfirmation: boolean }>;
   resendConfirmation(email: string): Promise<void>;
   resetPassword(email: string): Promise<void>;
   updatePassword(password: string): Promise<void>;
@@ -63,6 +65,7 @@ async function enterAccount(owner: string | null, previous: string | null) {
   }
   await loadQueue(owner);
   if (owner) {
+    await loadAnswer(owner);
     const cached = await readLogsCache(owner);
     if (cached && !queryClient.getQueryData(["logs", owner])) {
       setCoverage(owner, cached.coverage);
@@ -81,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const apply = useCallback(async (next: Session | null) => {
     const owner = next?.user.id ?? null;
     const previous = account.current;
+    holdAccount(next?.user ?? null);
     if (previous?.owner === owner) {
       previous.session = next;
       if (!previous.preparing) setSession(next);
@@ -191,11 +195,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       async signInWithGoogle() {
         try { await startGoogle(); googleWatch.current?.start(); } catch (e) { throw new Error(toAppError(e).message); }
       },
-      async signUp(name, email, password) {
+      async signUp(name, email, password, age) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
           password,
-          options: { emailRedirectTo: `${SITE_URL}/onboarding`, data: { full_name: name.trim(), username: name.trim() } },
+          options: { emailRedirectTo: `${SITE_URL}/onboarding`, data: { full_name: name.trim(), username: name.trim(), ...Accords.declarerAge(age), ...Accords.accepterConditions() } },
         });
         if (error) {
           const { code, message } = toAppError(error);
@@ -208,9 +212,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.signInAnonymously({ options: { data: { username: NOM_PROVISOIRE } } });
         if (error) throw new Error(/disabled/i.test(error.message) ? t("auth.notice.discoveryClosed") : toAppError(error).message);
       },
-      async saveDiscovery(name, email, password) {
+      async saveDiscovery(name, email, password, age) {
         const { data, error } = await supabase.auth.updateUser(
-          { email: email.trim().toLowerCase(), password, data: { full_name: name.trim(), username: name.trim() } },
+          { email: email.trim().toLowerCase(), password, data: { full_name: name.trim(), username: name.trim(), ...Accords.declarerAge(age) } },
           { emailRedirectTo: `${SITE_URL}/onboarding` },
         );
         if (error) throw new Error(toAppError(error).message);

@@ -88,16 +88,16 @@
   "hash": "099b7adefd86f620"
  },
  "/comprendre-mes-donnees": {
-  "date": "2026-12-25",
-  "hash": "1d5784fb4e135822"
+  "date": "2026-12-26",
+  "hash": "5ba3c50189e88542"
  },
  "/debuter-titan": {
   "date": "2026-12-25",
   "hash": "9648f15601454079"
  },
  "/pour-les-coachs": {
-  "date": "2026-12-25",
-  "hash": "95c4650105f7f0cc"
+  "date": "2026-12-26",
+  "hash": "2ef42080566ee317"
  },
  "/sports": {
   "date": "2026-12-25",
@@ -136,8 +136,8 @@
   "hash": "0b6d3fcd1291725a"
  },
  "/alternative-strava": {
-  "date": "2026-12-25",
-  "hash": "3374009dfa753497"
+  "date": "2026-12-26",
+  "hash": "770500c820599d19"
  },
  "/suivi-velo": {
   "date": "2026-12-25",
@@ -157,7 +157,7 @@
  },
  "/changelog": {
   "date": "2026-12-26",
-  "hash": "05d8cf250d9cdadb"
+  "hash": "81824e08fe630d4f"
  },
  "/service": {
   "date": "2026-12-25",
@@ -169,23 +169,23 @@
  },
  "/legal_privacy": {
   "date": "2026-12-26",
-  "hash": "59e82f6862906e4c"
+  "hash": "0477fcdaf7f65584"
  },
  "/legal_cgu": {
-  "date": "2026-12-25",
-  "hash": "f7bb9a0dac2bc24b"
+  "date": "2026-12-26",
+  "hash": "1282b041779ea3f8"
  },
  "/legal_mentions": {
-  "date": "2026-12-25",
-  "hash": "b5fee65c83c2237f"
+  "date": "2026-12-26",
+  "hash": "6ac509f3b7cd81e7"
  },
  "/legal_hub": {
   "date": "2026-12-25",
   "hash": "24875763c6e0ceba"
  },
  "/regles-communaute": {
-  "date": "2026-12-25",
-  "hash": "70b945f6cd1c0847"
+  "date": "2026-12-26",
+  "hash": "f25b12f45b27174d"
  },
  "/supprimer-mon-compte": {
   "date": "2026-12-25",
@@ -209,7 +209,7 @@
  },
  "/en/privacy": {
   "date": "2026-12-26",
-  "hash": "dbc6dfcf4a192a4b"
+  "hash": "a258056dcb22f7c5"
  },
  "/de/": {
   "date": "2026-12-25",
@@ -229,6 +229,6 @@
  },
  "/de/datenschutz": {
   "date": "2026-12-26",
-  "hash": "49aa3812f9e00732"
+  "hash": "4c708a60f7ab1ac4"
  }
 }

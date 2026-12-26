@@ -55,6 +55,7 @@ export const MODULES = [
   "js/core/club-agenda.js",
   "js/core/social-digest.js",
   "js/core/sync-state.js",
+  "js/core/accords.js",
   "js/core/session-match.js",
   "js/core/history-ledger.js",
   "js/core/history-migration.js",

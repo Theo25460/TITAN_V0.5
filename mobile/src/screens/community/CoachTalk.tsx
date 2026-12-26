@@ -3,6 +3,7 @@
    conversation for good. */
 import { type Ref, useState } from "react";
 import { StyleSheet, type TextInput, View } from "react-native";
+import { Accords } from "../../core";
 import { ownerRpc } from "../../data/api";
 import { t } from "../../i18n";
 import { useSpace } from "../../theme/space";
@@ -33,7 +34,7 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
   const report = async (m: CoachMessage) => {
     setAbout(null);
     await sheetsClosed();
-    setAsked({ titre: t("coach.messages.signalerTitre"), phrase: t("coach.messages.signalerPhrase"), oui: t("coach.messages.signaler"), danger: true, faire: () => run(`report ${m.id}`, () => ownerRpc(owner, "titan_coach_message_report_v1", { p_message: m.id, p_reason: "other" }), { done: t("coach.messages.signale"), read: [] }) });
+    setAsked({ titre: t("coach.messages.signalerTitre"), phrase: t("coach.messages.signalerPhrase", { h: Accords.SIGNALEMENT_HEURES }), oui: t("coach.messages.signaler"), danger: true, faire: () => run(`report ${m.id}`, () => ownerRpc(owner, "titan_coach_message_report_v1", { p_message: m.id, p_reason: "other" }), { done: t("coach.messages.signale", { h: Accords.SIGNALEMENT_HEURES }), read: [] }) });
   };
   return (
     /* A message shares its line with a face (36), a menu (52) and the two sides of its bubble (28): 116 points. */

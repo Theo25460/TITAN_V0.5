@@ -295,3 +295,52 @@ test("R9: a linked import that knows the distance offers it from the sources she
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });
+
+/** Une course de 46 minutes lue dans un GPX qui porte 151 battements par minute. */
+const avecCardio = () => `<gpx xmlns:g="x"><trk><type>running</type><trkseg>${Array.from({ length: 24 }, (_, i) => `<trkpt lat="${45 + i * 0.0032}" lon="6"><time>${new Date(Date.parse("2026-11-22T17:01:00Z") + i * 120000).toISOString()}</time><extensions><g:hr>151</g:hr></extensions></trkpt>`).join("")}</trkseg></trk></gpx>`;
+test("R7: a heart rate read in a file completes the session only with the health agreement; a refusal adds the rest", async () => {
+  for (const cas of ["refus", "accord", "fermée", "cardio seul, refus"]) {
+    cloud = cloudState();
+    const seul = cas === "cardio seul, refus";
+    cloud.logs.push(seul ? { ...sansDistance(), unit: "km", val: 8.2, details: { duration: 45, elevation: 12 } } : sansDistance());
+    const { page, context, errors } = await device();
+    try {
+      await saitCompleter(context);
+      await signIn(page, "/training?sport=running");
+      await page.evaluate((owner) => {
+        window.__ecrits = [];
+        // Comme le vrai client : ce que le compte reçoit revient avec la session suivante.
+        const user = { id: owner, user_metadata: {} };
+        window.titanClient.auth.getSession = async () => ({ data: { session: { user: structuredClone(user), access_token: "synthetic-token" } }, error: null });
+        window.titanClient.auth.updateUser = async ({ data }) => { window.__ecrits.push(data); Object.assign(user.user_metadata, data); return { data: { user: structuredClone(user) }, error: null }; };
+      }, OWNER);
+      await page.locator('input[type="file"]').first().setInputFiles({ name: "sortie.gpx", mimeType: "application/gpx+xml", buffer: Buffer.from(avecCardio()) });
+      await page.locator("[data-gpx-summary]").waitFor();
+      await page.locator('[data-act="save"]').click();
+      const dialog = page.locator(FEUILLE);
+      await dialog.locator('[data-reponse="autre"]').waitFor();
+      assert.match(plat(await dialog.innerText()), /cardio moyen 151 bpm/, cas);
+      await dialog.locator('[data-reponse="oui"]').click();
+      const question = page.locator("dialog[open]").filter({ hasText: "Noter des données de santé" });
+      await question.waitFor();
+      assert.ok(!cloud.calls.some((c) => c.startsWith("complete:")), "rien ne part avant la réponse");
+      if (cas === "fermée") {
+        await page.keyboard.press("Escape");
+        await question.waitFor({ state: "detached" });
+      } else await question.getByRole("button", { name: cas === "accord" ? "J’accepte" : "Je refuse" }).click();
+      if (cas === "fermée" || seul) {
+        if (seul) await page.locator("#seance-status", { hasText: "Rien à ajouter sans la fréquence cardiaque." }).waitFor();
+        assert.equal(await page.locator('[data-act="save"]').isEnabled(), true, "la saisie reste");
+        assert.ok(!cloud.calls.some((c) => c.startsWith("complete:") || c.startsWith("submit:")), cas);
+      } else {
+        await page.locator(".toast", { hasText: "Séance complétée" }).waitFor();
+        const { values } = JSON.parse(cloud.calls.find((c) => c.startsWith("complete:")).slice(9));
+        assert.equal(values.distance.source, "gpx");
+        assert.deepEqual(values.avg_hr, cas === "accord" ? { value: 151, source: "gpx" } : undefined, cas);
+        assert.ok(!cloud.calls.some((c) => c.startsWith("submit:")), "aucune seconde séance");
+      }
+      assert.deepEqual((await page.evaluate(() => window.__ecrits)).map((e) => e.health_consent.granted), cas === "fermée" ? [] : [cas === "accord"], cas);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+});

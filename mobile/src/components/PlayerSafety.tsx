@@ -7,6 +7,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { StyleSheet } from "react-native";
+import { Accords } from "../core";
 import { useOwner } from "../data/auth";
 import { useServerFlag } from "../data/flags";
 import { t } from "../i18n";
@@ -49,7 +50,7 @@ export function usePlayerSafety() {
 
   const report = useCallback((target: SafetyTarget) => {
     const kind = target.kind ?? "profile";
-    Alert.alert(kind === "profile" ? t("community.safety.reportTitle", { name: target.name }) : t("community.safety.reportContentTitle"), t("community.safety.reportPrivacy"), [
+    Alert.alert(kind === "profile" ? t("community.safety.reportTitle", { name: target.name }) : t("community.safety.reportContentTitle"), t("community.safety.reportPrivacy", { h: Accords.SIGNALEMENT_HEURES }), [
       ...GUILD_REPORT_REASONS.map((reason) => ({
         text: t(`community.guildChat.reason.${reason}`),
         onPress: async () => {
@@ -126,7 +127,7 @@ export function ClubReportButton({ clubId, announcementId = null, name, testID }
   const owner = useOwner();
   const online = useOnline();
   const toast = useToast();
-  const report = () => Alert.alert(announcementId ? t("community.safety.reportContentTitle") : t("community.safety.reportTitle", { name }), t("community.safety.reportPrivacy"), [
+  const report = () => Alert.alert(announcementId ? t("community.safety.reportContentTitle") : t("community.safety.reportTitle", { name }), t("community.safety.reportPrivacy", { h: Accords.SIGNALEMENT_HEURES }), [
     ...GUILD_REPORT_REASONS.map((reason) => ({
       text: t(`community.guildChat.reason.${reason}`),
       onPress: async () => {

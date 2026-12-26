@@ -26,6 +26,17 @@ appId: fr.titanapp.app
 - takeScreenshot: 02-connexion
 - tapOn:
     id: "login-submit"
+# R7 : ce compte n'a jamais dit son âge ; la question passe avant tout le reste, et verify-backend.sh relit la réponse sur le serveur.
+- extendedWaitUntil:
+    visible:
+      id: "age-15\\+"
+    timeout: 30000
+- assertVisible: "Ton âge"
+- takeScreenshot: 02b-age
+- tapOn:
+    id: "age-15\\+"
+- tapOn:
+    id: "age-save"
 # « Par quoi commences-tu ? » (L9) : neuf sports, Chercher, Importer, « Plus tard ». Le sport touché ouvre sa saisie ; le compte garde
 # `onboardedAt` et ce sport en premier favori, ce que verify-backend.sh relit sur le serveur.
 - extendedWaitUntil:

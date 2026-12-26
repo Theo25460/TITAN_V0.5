@@ -3,6 +3,7 @@ import type React from "react";
 import { createAdsManager, type AdsSdk } from "./manager";
 import { createInterstitial, type FullscreenAd } from "./interstitial";
 import { interstitialUnit } from "./adIds";
+import { phoneInEurope } from "./region";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const lib = () => require("react-native-google-mobile-ads") as typeof import("react-native-google-mobile-ads");
@@ -20,7 +21,7 @@ const real = (): AdsSdk => {
   };
 };
 
-export const adsManager = createAdsManager(real);
+export const adsManager = createAdsManager(real, Date.now, phoneInEurope);
 
 export const sessionInterstitial = createInterstitial((): FullscreenAd => {
   const g = lib();

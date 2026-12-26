@@ -32,6 +32,7 @@ const { ToastProvider } = require("../src/components/Toast");
 const { DialogHost, resetDialogs } = require("../src/components/Dialog");
 const { SessionFormScreen } = require("../src/screens/session/SessionFormScreen");
 const { MatchCard } = require("../src/components/MatchCard");
+const { accords, answerHealth, holdAccount, loadAnswer } = require("../src/data/accords");
 const { completedNotes, completionFor, completionText, gapsOf } = require("../src/lib/complete");
 const picker = require("expo-document-picker");
 const files = require("expo-file-system/legacy");
@@ -41,6 +42,7 @@ const ID = "abcdef01-0000-4000-8000-000000000000", FIN = Date.now() - 3600_000, 
 /** Une course de cinq minutes venue de Santé Connect, sans distance. */
 const montre = (o: Partial<TrainingLog> = {}): TrainingLog => ({ id: ID, client_event_id: ID, user_id: "owner-a", sport: "running", category: "cardio", unit: "min", val: 5, xp: 10, revision: 3, archived_at: null, syncStatus: "confirmed", date: DEBUT, details: { duration: 5, note: "Pluie fine" }, ...o }) as TrainingLog;
 const gpx = `<gpx><trk><trkseg>${Array.from({ length: 11 }, (_, i) => `<trkpt lat="${45 + i * 0.001}" lon="6"><time>${new Date(FIN - (10 - i) * 30000).toISOString()}</time></trkpt>`).join("")}</trkseg></trk></gpx>`;
+let fichier = gpx;
 const nav = { navigate: jest.fn(), goBack: jest.fn(), replace: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), dispatch: jest.fn() };
 const boite = (enfant: React.ReactElement) => render(
   <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -49,8 +51,8 @@ const boite = (enfant: React.ReactElement) => render(
 );
 const plat = (s: string) => s.replace(/[  ]/g, " ");
 const importer = async () => {
-  jest.spyOn(picker, "getDocumentAsync").mockResolvedValue({ canceled: false, assets: [{ uri: "file:///cache/DocumentPicker/sortie.gpx", name: "sortie.gpx", size: gpx.length }] });
-  jest.spyOn(files, "readAsStringAsync").mockResolvedValue(gpx);
+  jest.spyOn(picker, "getDocumentAsync").mockResolvedValue({ canceled: false, assets: [{ uri: "file:///cache/DocumentPicker/sortie.gpx", name: "sortie.gpx", size: fichier.length }] });
+  jest.spyOn(files, "readAsStringAsync").mockResolvedValue(fichier);
   jest.spyOn(files, "deleteAsync").mockResolvedValue(undefined);
   boite(<SessionFormScreen navigation={nav} route={{ key: "k", name: "SessionForm", params: { sport: "running", importGpx: true } }} />);
   await screen.findByTestId("gpx-preview");
@@ -79,6 +81,52 @@ test("Santé Connect puis le fichier : « Compléter » remplit la séance du jo
   expect(values.distance.source).toBe("gpx");
   expect(ref).toMatch(/^gpx:/);
   expect(mockRecord).not.toHaveBeenCalled();
+});
+
+/* Mission R7: a heart rate read in the file asks for the health agreement, and leaves only with it. */
+const avecCardio = gpx.replaceAll("</time>", "</time><extensions><hr>151</hr></extensions>");
+const importerCardio = async () => {
+  await importer();
+  expect(screen.getByTestId("gpx-preview")).toBeTruthy();
+};
+describe("la fréquence cardiaque du fichier et l'accord santé", () => {
+  beforeEach(async () => { holdAccount({ id: "owner-a", created_at: "2026-01-02T00:00:00Z", user_metadata: {} }); await loadAnswer("owner-a"); fichier = avecCardio; });
+  afterEach(() => { holdAccount(null); fichier = gpx; });
+
+  test.each([["J’accepte", ["avg_hr", "distance"]], ["Je refuse", ["distance"]]])("« %s » : ce qui s'ajoute", async (reponse, champs) => {
+    await importerCardio();
+    await enregistrer();
+    expect(screen.getByText(/cardio moyen 151 bpm/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByText("Compléter la séance")); });
+    expect(await screen.findByText("Noter des données de santé ?")).toBeTruthy();
+    expect(mockComplete).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.press(screen.getByText(reponse)); });
+    await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+    expect(Object.keys(mockComplete.mock.calls[0][2]).sort()).toEqual(champs);
+    expect(accords.get().healthAgreed).toBe(reponse === "J’accepte");
+  });
+
+  test("rien d'autre à ajouter et un refus : rien ne part, la saisie reste", async () => {
+    mockGaps.mockResolvedValue(["avg_hr"]);
+    await importerCardio();
+    await enregistrer();
+    await act(async () => { fireEvent.press(screen.getByText("Compléter la séance")); });
+    await screen.findByText("Noter des données de santé ?");
+    await act(async () => { fireEvent.press(screen.getByText("Je refuse")); });
+    expect(await screen.findByText("Rien à ajouter sans la fréquence cardiaque.")).toBeTruthy();
+    expect(mockComplete).not.toHaveBeenCalled();
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(screen.getByTestId("gpx-preview")).toBeTruthy();
+  });
+
+  test("un accord déjà donné ne repose pas la question", async () => {
+    await answerHealth(true);
+    await importerCardio();
+    await enregistrer();
+    await act(async () => { fireEvent.press(screen.getByText("Compléter la séance")); });
+    await waitFor(() => expect(mockComplete).toHaveBeenCalled());
+    expect(mockComplete.mock.calls[0][2].avg_hr).toEqual({ value: 151, source: "gpx" });
+  });
 });
 
 test("une distance retouchée après la lecture est dite écrite à la main", async () => {

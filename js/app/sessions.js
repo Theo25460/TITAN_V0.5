@@ -153,7 +153,10 @@
     if (!currentAccount(account)) return null;
     const session = auth?.session;
     if (authError || !session?.access_token || session.user?.id !== owner) throw new Error(changedAccount);
-    const { data, error } = await client.rpc("titan_update_training_session", { p_id: log.id, p_revision: log.revision || 1, p_patch: patch })
+    // R7 : sans accord enregistré, une donnée de santé peut s'effacer, jamais se poser.
+    const envoi = await window.TitanAccordsCompte.patchPourEnvoi(patch, session);
+    if (!currentAccount(account)) return null;
+    const { data, error } = await client.rpc("titan_update_training_session", { p_id: log.id, p_revision: log.revision || 1, p_patch: envoi })
       .setHeader("Authorization", `Bearer ${session.access_token}`);
     if (!currentAccount(account)) return null;
     if (error) throw humanize(error);

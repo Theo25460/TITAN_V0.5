@@ -13,6 +13,8 @@ const serveur = ({ vue }) => {
     titan_social_respond: ({ p_user, p_accept }) => { const r = window.vue.requests_in.find((x) => x.id === p_user); window.vue.requests_in = window.vue.requests_in.filter((x) => x.id !== p_user); if (p_accept) window.vue.friends.push({ ...window.vue.friends[0], id: r.id, name: r.name }); return { status: p_accept ? "friends" : "declined" }; },
     titan_block_user: ({ p_blocked_id }) => { window.vue.friends = window.vue.friends.filter((f) => f.id !== p_blocked_id); return true; },
     titan_unblock_user: () => true,
+    titan_content_report_v1: () => true,
+    titan_guild_message_report_v1: () => true,
   };
 };
 const AMI = { name: "Sam Petit", avatar: "scout", level: 4, active_days: 2, week_minutes: 90 };
@@ -20,7 +22,7 @@ const base = (o, plus) => ({ me: o.me, friends: [{ ...AMI, id: "u-lea", name: `L
 async function ouvre(chemin, plus = {}, options = {}) {
   let vue;
   const donnees = { get vue() { return vue; } };
-  return servi(chemin, { serveur, donnees, drapeaux: { "screens.cordee": false, "screens.buddy": false, content_report_v1: true }, ...options, changer: (d) => { vue = base(d.rpc.titan_social_overview, plus); } });
+  return servi(chemin, { serveur, donnees, drapeaux: { "screens.cordee": false, "screens.buddy": false, content_report_v1: true }, ...options, changer: (d) => { vue = base(d.rpc.titan_social_overview, plus); if (options.equipe) d.rpc.titan_get_my_guild = options.equipe; } });
 }
 
 test("une demande se répond d'un pouce : l'écran reste en place pendant l'attente, puis l'ami est là", async () => {
@@ -77,6 +79,76 @@ test("signalements fermés par le drapeau : on peut toujours bloquer, et « Sign
     assert.equal(await d.locator('[data-geste="bloquer"]').count(), 1);
     assert.equal(await d.locator('[data-geste="signaler-personne"]').count(), 0);
     assert.equal(await d.getByRole("link", { name: "Signaler" }).getAttribute("href"), "/regles-communaute");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+/* ---------- R7 : tout ce que montre une autre personne se signale ---------- */
+const PARTAGE = { id: "m1", kind: "effort", title: "Sortie longue", detail: "12 km", mine: false, author: { id: "u-inconnue", name: "Nour", avatar: "scout" }, cheers: 0, cheered: false, created_at: new Date().toISOString() };
+const DEFI = { id: "d1", metric: "active_days", target: 5, title: "Défi reçu", status: "active", my_status: "joined", mine: false, sport: null, starts_at: new Date(Date.now() - 864e5).toISOString(), ends_at: new Date(Date.now() + 864e5).toISOString(), members: [{ id: "u-nour", name: "Nour", status: "joined", progress: 2 }] };
+const motif = async (page, nom) => { await page.locator("dialog[open]").last().getByText(nom, { exact: false }).click(); };
+test("R7 : un partage, un défi et une demande d'ami se signalent, avec le délai annoncé ; un inconnu se bloque aussi", async () => {
+  const { page, context, erreurs } = await ouvre("/social", { moments: [PARTAGE], challenges: [DEFI] }, { width: 320 });
+  try {
+    await page.locator('[data-partage="m1"] [data-geste="signaler"]').click();
+    const d = page.locator('dialog[data-signalement="partage"]');
+    await d.waitFor();
+    assert.match(plat(await d.innerText()), /sous 24 heures/);
+    assert.deepEqual(await fautes(page), []);
+    await d.getByText("Ce partage", { exact: true }).click();
+    assert.equal(plat(await page.locator("dialog[open]").last().locator("h2").first().innerText()), "Signaler ce partage");
+    await motif(page, "Publicité");
+    assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "moment", p_target_user: null, p_target_id: "m1", p_reason: "spam", p_details: null });
+    await page.getByText("Signalement envoyé. L’équipe le lit sous 24 heures.").first().waitFor();
+    await d.locator('[data-geste="bloquer"]').click();
+    await page.locator("dialog[open]").last().getByRole("button", { name: "Bloquer", exact: true }).last().click();
+    assert.equal((await envoye(page, "titan_block_user")).p_blocked_id, "u-inconnue");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await page.goto(`${etat.base}/social?vue=defis`); await page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
+    await page.locator('#communaute [data-geste="defi"][data-id="d1"]').first().click();
+    await page.locator('dialog[data-defi="d1"] [data-geste="signaler"]').click();
+    await page.locator('dialog[data-signalement="defi"]').getByText("Ce défi", { exact: true }).click();
+    await motif(page, "Contenu déplacé");
+    assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "challenge", p_target_user: null, p_target_id: "d1", p_reason: "inappropriate", p_details: null });
+    await page.goto(`${etat.base}/social?vue=amis`); await page.waitForFunction(() => window.TitanCommunaute?.etat() === "pret");
+    await page.locator('[data-geste="options-amis"]').click();
+    await page.getByText("Signaler une demande d’ami", { exact: false }).click();
+    assert.match(plat(await page.locator('dialog[data-signalement="demande"]').innerText()), /Zoé.*Bloquer Zoé/);
+    await page.locator('dialog[data-signalement="demande"] [data-geste="signaler-cible"]').click();
+    await motif(page, "Autre chose");
+    assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "profile", p_target_user: "u-zoe", p_target_id: null, p_reason: "other", p_details: null });
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+const EQUIPE = { id: "g1", name: "Les Aubes", code: "ABCD", owner_id: "u-chef", messages: [{ id: "g-1", sender_id: "u-chef", sender_name: "Chef", content: "Bravo à tous", created_at: new Date().toISOString() }] };
+for (const ouverts of [true, false]) test(`R7 : une équipe et ses messages, drapeaux ${ouverts ? "ouverts : le signalement part" : "fermés : la page des règles, et rien ne part"}`, async () => {
+  const drapeaux = { "screens.cordee": false, "screens.buddy": false, content_report_v1: ouverts, guild_report_v1: ouverts };
+  const { page, context, erreurs } = await ouvre("/social?vue=equipe", { guild: { minutes: 90, target: 300, members: [{ id: "u-chef", name: "Chef", minutes: 90 }] } }, { drapeaux, equipe: EQUIPE });
+  try {
+    await page.getByRole("button", { name: "Signaler, Chef", exact: true }).click();
+    const d = page.locator('dialog[data-signalement="message"]');
+    await d.waitFor();
+    if (ouverts) {
+      await d.getByText("Ce message", { exact: true }).click();
+      await motif(page, "Harcèlement");
+      assert.deepEqual(await envoye(page, "titan_guild_message_report_v1"), { p_message: "g-1", p_reason: "harassment", p_details: null });
+    } else {
+      assert.equal(await d.locator('a[href="/regles-communaute"]').count(), 2);
+      assert.equal(await d.locator('[data-geste="signaler-cible"]').count(), 0);
+      assert.equal(await nombre(page, "report_v1"), 0);
+    }
+    await page.keyboard.press("Escape"); await fermee(page);
+    await page.locator('[data-geste="equipe-reglages"]').first().click();
+    await page.locator('dialog[data-equipe-reglages] [data-geste="signaler"]').click();
+    const equipe = page.locator('dialog[data-signalement="equipe"]');
+    await equipe.waitFor();
+    assert.match(plat(await equipe.innerText()), /Cette équipe.*Chef/);
+    if (ouverts) {
+      await equipe.getByText("Cette équipe", { exact: true }).click();
+      await motif(page, "Publicité");
+      assert.deepEqual(await envoye(page, "titan_content_report_v1"), { p_kind: "guild", p_target_user: null, p_target_id: "g1", p_reason: "spam", p_details: null });
+    }
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

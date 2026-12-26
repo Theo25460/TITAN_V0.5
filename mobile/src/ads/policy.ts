@@ -39,6 +39,7 @@ export type Context = {
   now: number;
   premium: boolean; // server-validated right (own TITAN+, coach plan, or a seat included by a coach)
   profileKnown: boolean; // rights not known yet => no ad
+  adsAge: boolean; // the account said 15 or more (data/accords.ts); not said => no ad
   consent: boolean; // the consent framework allows ad requests
   sdkReady: boolean;
   online: boolean;
@@ -53,6 +54,7 @@ const no = (why: string): Verdict => ({ ok: false, why });
 export function bannerAllowed(c: Context): Verdict {
   if (!c.profileKnown) return no("rights-unknown");
   if (c.premium) return no("premium");
+  if (!c.adsAge) return no("age-unknown");
   if (!c.consent) return no("no-consent");
   if (!c.sdkReady) return no("sdk-not-ready");
   if (!c.online) return no("offline");
