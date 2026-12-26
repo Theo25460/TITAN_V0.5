@@ -4,30 +4,10 @@
 (function (root) {
   "use strict";
   const UI = root.TitanUI;
-  const { ecrire, texte, cadreGraphique } = UI;
+  const { ecrire, texte, cadreGraphique } = UI, { gradins, echelle } = root.TitanLaboratoire.calculs;
   const r1 = (n) => Math.round(n * 10) / 10;
   const t = (cle, v) => texte(`laboratoire.graphiques.${cle}`, v);
-  const minutes = (unite) => /^min\/|^allure/.test(unite || "");
 
-  /** Un à trois nombres ronds entre deux valeurs. Une allure compte en secondes rondes : 5:30, 5:45, 6:00. */
-  function gradins(min, max, unite = "") {
-    if (!(max > min)) return [min];
-    const k = minutes(unite) ? 60 : 1, a = min * k, b = max * k, pas = k === 60 ? [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 1800] : [];
-    if (k === 1) for (let e = Math.floor(Math.log10((b - a) / 3)) - 1; pas.length < 12; e++) pas.push(...[1, 2, 5].map((m) => m * 10 ** e));
-    for (const p of pas) {
-      const debut = Math.ceil(a / p - 1e-9), fin = Math.floor(b / p + 1e-9);
-      if (fin - debut <= 2) return fin < debut ? [(a + b) / 2 / k] : Array.from({ length: fin - debut + 1 }, (_, i) => Number((((debut + i) * p) / k).toPrecision(12)));
-    }
-    return [(a + b) / 2 / k];
-  }
-
-  /** L'échelle d'un dessin : du plus petit au plus grand, avec un peu d'air. mieux « bas » : une allure plus rapide se lit plus haut. */
-  function echelle(valeurs, { inverse = false, air = 0.12 } = {}) {
-    const v = valeurs.filter((x) => typeof x === "number" && Number.isFinite(x));
-    if (!v.length) return { min: 0, max: 1, y: () => 50 };
-    const bas = Math.min(...v), haut = Math.max(...v), marge = (haut - bas) * air, min = bas - marge, max = haut + marge;
-    return { min, max, y: (x) => { const p = max > min ? (x - min) / (max - min) : 0.5; return r1((inverse ? p : 1 - p) * 100); } };
-  }
   const lignesY = (e, unite, ecrireY) => `<div class="gr-grille" aria-hidden="true">${gradins(e.min, e.max, unite).map((v) => `<i style="top:${e.y(v)}%"><span class="gr-y">${ecrire(ecrireY(v))}</span></i>`).join("")}</div>`;
   const svg = (dedans) => (dedans ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">${dedans}</svg>` : "");
   const couleur = (famille) => (famille ? ` data-famille="${UI.famille(famille)}"` : "");
@@ -88,7 +68,7 @@
       .replace(/<\/figure>$/, `<p class="t-legende" aria-hidden="true">${ecrire(t("axes", { x: nomX, y: nomY }))}</p></figure>`);
   }
 
-  const api = { gradins, nuage, annee, charge, courbes, groupes, croise };
+  const api = { nuage, annee, charge, courbes, groupes, croise };
   root.TitanGraphiquesLabo = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -147,16 +147,19 @@
   const objet = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
   const entre = (v, a, b) => fini(v) && v >= a && v <= b;
   const parDuree = (o, max) => objet(o) && Object.keys(o).every((k) => DUREES.includes(Number(k)) && String(Number(k)) === k && entre(o[k], 0, max));
+  // « coeur » absent : cette partie n’a pas été gardée, faute d’accord. « coeur » à null : la trace n’a pas de fréquence cardiaque.
+  const cles = (r) => Object.keys("coeur" in r ? r : { ...r, coeur: null }).sort().join(",");
   function juste(r) {
-    if (!objet(r) || Object.keys(r).sort().join(",") !== CLES || r.v !== VERSION || !entre(r.secondes, 1, 1e7) || !entre(r.metres, 0, 1e7)) return false;
+    if (!objet(r) || cles(r) !== CLES || r.v !== VERSION || !entre(r.secondes, 1, 1e7) || !entre(r.metres, 0, 1e7)) return false;
     if (!parDuree(r.efforts, 1e6) || (r.puissance !== null && !parDuree(r.puissance, 3000))) return false;
     if (r.pente !== null && !(Array.isArray(r.pente) && r.pente.length <= PENTE_MAX + 1 && r.pente.every((x) => Array.isArray(x) && x.length === 3 && entre(x[0], -PENTE_MAX, PENTE_MAX) && entre(x[1], 0, 1e7) && entre(x[2], 0, 1e7)))) return false;
     const c = r.coeur;
-    if (c === null) return true;
+    if (c === null || c === undefined) return true;
     return objet(c) && Object.keys(c).sort().join(",") === "fc,n,part,sxx,sxy,vit" && entre(c.part, 0, 1) && entre(c.n, 0, 1e5) && entre(c.sxx, 0, 1e9) && entre(c.sxy, -1e9, 1e9) && (c.n === 0 ? c.fc === null && c.vit === null : entre(c.fc, 25, 250) && entre(c.vit, 0, 60));
   }
   const porteSante = (r) => Boolean(r?.coeur);
-  const sansSante = (r) => (r ? { ...r, coeur: null } : r);
+  /** Sans la fréquence cardiaque, et sans dire qu’elle n’existe pas : la trace sera relue si l’accord arrive. */
+  const sansSante = (r) => { if (!r) return r; const { coeur: _, ...reste } = r; return reste; };
 
   const api = { VERSION, DUREES, resumer, juste, porteSante, sansSante };
   /** @type {any} */ (root).TitanResumeTrace = api;

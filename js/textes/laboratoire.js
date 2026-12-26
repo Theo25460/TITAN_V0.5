@@ -5,6 +5,7 @@
   "use strict";
   const TEXTES = {
     titre: "Laboratoire",
+    onglet: "{nom}, Progrès — TITAN",
     et: "et",
     sur: "sur",
     detail: "Une question à la fois, sur tes séances",
@@ -26,6 +27,8 @@
     epingler: "Mettre {nom} en premier",
     monter: "Monter {nom}",
     descendre: "Descendre {nom}",
+    premier: "Mettre en premier",
+    pasIci: "Cette analyse n’existe pas dans ce sport.",
     epinglee: "{nom} passe en premier.",
     aussi: "Aussi sur cette période",
     ouvrir: "Ouvrir : {nom}",
@@ -43,8 +46,8 @@
       muscles: { nom: "Séries par muscle", question: "Quels muscles travailles-tu ?", detail: "Les séries faites, pour le muscle principal de chaque exercice.", court: "Tes séries, muscle par muscle." },
       cotations: { nom: "Cotations réussies", question: "Quelles cotations réussis-tu ?", detail: "{echelle} : tes passages réussis.", court: "Tes réussites, cotation par cotation." },
       equilibre: { nom: "Types de séance", question: "De quoi est faite ta pratique ?", detail: "Ton temps, selon le type noté.", court: "Ton temps, selon le type de séance." },
-      rythme: { nom: "Rythme de l’année", question: "Ton année est-elle régulière ?", detail: "Un an. Une case par jour, plus vive quand il est long.", court: "Un an de séances, jour par jour." },
-      charge: { nom: "Charge de la semaine", question: "Ta semaine sort-elle de ton habitude ?", detail: "Minutes × ressenti, tous sports réunis. La bande est ton habitude.", court: "Tes minutes multipliées par ton ressenti." },
+      rythme: { nom: "Rythme de l’année", question: "Ton année est-elle régulière ?", detail: "Une case par jour, plus vive quand il est long.", court: "Un an de séances, jour par jour." },
+      charge: { nom: "Charge de la semaine", question: "Ta semaine est-elle habituelle ?", detail: "Minutes × ressenti, tous sports réunis. La bande est ton habitude.", court: "Tes minutes multipliées par ton ressenti." },
       cycle: { nom: "Avant et après un cycle", question: "Qu’est-ce qui change après ce cycle ?", detail: "« {titre} », à séances comparables.", court: "Tes séances avant et après un cycle." },
       jours: { nom: "Jours d’entraînement", question: "Quels jours t’entraînes-tu vraiment ?", detail: "Le nombre de séances, jour par jour.", court: "Ce qui est prévu, ce qui est fait." },
       sommeil: { nom: "Sommeil et ressenti", question: "Ton sommeil et ton ressenti vont-ils ensemble ?", detail: "Un point par semaine notée.", court: "Ton sommeil noté et l’effort ressenti." },
@@ -121,7 +124,7 @@
     action: { accord: "Donner mon accord", lire: { un: "Lire {n} sortie", plusieurs: "Lire {n} sorties" }, noter: "Noter une séance", planning: "Ouvrir le Planning", arreter: "Arrêter" },
     /* Sur quoi la réponse repose. */
     base: {
-      titre: "Sur quoi ça repose",
+      titre: "Sur quoi ça repose", raison: "Raison",
       seances: { un: "Sur {n} séance.", plusieurs: "Sur {n} séances." }, sorties: { un: "Sur {n} sortie.", plusieurs: "Sur {n} sorties." }, semaines: { un: "Sur {n} semaine notée.", plusieurs: "Sur {n} semaines notées." },
       ecartees: { un: "{n} séance laissée de côté", plusieurs: "{n} séances laissées de côté" }, voir: "Voir les séances",
       prudence: "À lire avec prudence", points: "Chaque point est une séance. La bande en réunit quatre sur cinq.", pointsSeuls: "Chaque point est une séance.",
@@ -154,20 +157,20 @@
     joursCourts: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
     graphiques: { avant: "avant {valeur}", axes: "En bas : {x}. En hauteur : {y}.", caseVaut: { un: "Une case vaut {n} semaine.", plusieurs: "Une case vaut {n} semaines." }, avantCycle: "Avant", apresCycle: "Après", pendantCycle: "Pendant" },
     offre: { titre: "Cette analyse est dans TITAN+.", rassure: "Tes séances restent les tiennes, avec ou sans TITAN+." },
-    repere: { titre: "Ton repère de progrès", absent: "Le repère propre à chaque sport arrive bientôt ici." },
+    repere: { titre: "Ton repère de progrès" },
     composer: {
       titre: "Composer une analyse", nouvelle: "Composer une analyse", mesure: "Mesure", selon: "Selon", quoi: "Que veux-tu regarder ?", contreQuoi: "Selon quoi ?", filtres: "Seulement",
       mesures: { duree: "Durée", ressenti: "Ressenti", charge: "Charge", distance: "Distance", allure: "Allure", montee: "Dénivelé", cardio: "Cardio moyen", cotation: "Cotation", volume: "Poids soulevé", sommeil: "Sommeil" },
       groupes: { temps: "Dans le temps", jour: "Jour de la semaine", mois: "Mois", sport: "Sport", type: "Type de séance", terrain: "Terrain" },
       durees: { courte: "Moins de 45 min", moyenne: "De 45 à 90 min", longue: "90 min et plus" }, sport: "Tous les sports", duree: "Toutes les durées", terrain: "Tous les terrains", cycle: "Hors cycle ou dedans", jour: "Tous les jours",
       choisirDuree: "Quelle durée ?", choisirTerrain: "Quel terrain ?", choisirCycle: "Quel cycle ?", choisirJour: "Quel jour ?",
-      impossible: "Ce croisement ne dirait rien.", garder: "Garder cette analyse", garderCourt: "Garder", nom: "Nom de l’analyse", nomPropose: "{y} selon {x}", nomErreur: "Il faut un nom, de 60 caractères au plus.",
+      impossible: "Ce croisement ne dirait rien.", garder: "Garder cette analyse", garderCourt: "Garder", nom: "Nom de l’analyse", nomPropose: "{y} selon {x}", nomTemps: "{y} dans le temps", nomErreur: "Il faut un nom, de 60 caractères au plus.",
       gardee: "Analyse gardée.", supprimer: "Supprimer", supprimerTitre: "Supprimer « {nom} » ?", supprimerOui: "Supprimer l’analyse", supprimee: "Analyse supprimée.", limite: "Dix analyses au plus. Supprimes-en une d’abord.",
       miennes: "Mes compositions", offre: "TITAN+ croise deux mesures de ton choix.", plus: "Composer demande TITAN+. Tes analyses gardées restent ici.",
     },
     bilan: {
       titre: "Bilan", mois: "Bilan du mois", cycle: "Bilan du cycle", detail: "Tes analyses et ton mot, en PDF", quel: "Quel bilan ?", question: "Ta question", choisirQuestion: "Quelle question ouvre le bilan ?", commentaire: "Ton mot", commentaireAide: "Ce que tu retiens, avec tes mots.", creer: "Créer le PDF", pret: "Bilan téléchargé.", rate: "Le PDF n’a pas pu être créé.",
-      offre: "TITAN+ réunit tes analyses et ton mot dans un PDF.", moisEn: "Bilan de {periode}", cycleDe: "Bilan de « {titre} »", du: "Du {du} au {au}", enBref: "En bref", seances: "Séances", temps: "Temps de sport", jours: "Jours actifs", reponses: "Tes réponses", pied: "Créé avec TITAN, le {date}. Aucun avis médical.", vide: "Aucune séance sur cette période.", fichier: "titan-bilan-{periode}.pdf", reprend: "Ta question du dernier bilan est reprise.",
+      offre: "TITAN+ réunit tes analyses et ton mot dans un PDF.", moisEn: "Bilan de {periode}", moisEnVoyelle: "Bilan d’{periode}", ceMois: "Ce mois-ci", sportDe: "{sport}. {periode}", sansDuree: { un: "Une séance n’a pas de durée.", plusieurs: "{n} séances n’ont pas de durée." }, jusqu: "Tes réponses, sur {duree}", cycleDe: "Bilan de « {titre} »", du: "Du {du} au {au}", enBref: "En bref", seances: "Séances", temps: "Temps de sport", jours: "Jours actifs", reponses: "Tes réponses", pied: "Créé avec TITAN, le {date}. Aucun avis médical.", vide: "Aucune séance sur cette période.", fichier: "titan-bilan-{periode}.pdf", reprend: "Ta question du dernier bilan est reprise.",
     },
     garde: { ailleurs: "Tes réglages ont changé ailleurs. Voici les derniers.", appareil: "Tes réglages restent sur cet appareil pour l’instant.", rate: "Ce réglage n’a pas été gardé. Réessaie." },
   };

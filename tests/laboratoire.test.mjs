@@ -230,7 +230,9 @@ test("à cœur égal : un cœur qui ne suit pas la vitesse ne permet aucune lect
   const xs = Array.from({ length: 14 }, (_, i) => sortie(100 - i * 5));
   for (const x of xs) x.r.coeur.sxy = -3;
   const d = lot(xs), r = L.analyser("coeur", ctx(d.logs, d));
-  assert.equal(r.etat, "peu");
+  assert.equal(r.etat, "rien", "rien à montrer : pas de dessin vide, pas de phrase qui annonce une comparaison");
+  assert.equal(r.dessin, null);
+  assert.equal(r.n, 14, "les sorties lues sont dites quand même");
   assert.equal(r.manque.cle, "lien_cardio");
 });
 test("à cœur égal : beaucoup de sorties dures, la lecture demande de la prudence", () => {
@@ -280,6 +282,14 @@ test("la pente : l'allure du milieu par tranche de 2 %, un kilomètre et deux so
   assert.equal(r.valeurs.pente, 4);
   assert.equal(Math.round(r.valeurs.surplus * 60), 105);
   assert.equal(L.analyser("pente", ctx([], {})).etat, "rien");
+});
+
+test("à cœur égal : un résumé gardé sans la fréquence cardiaque, faute d'accord, est à relire quand l'accord arrive", () => {
+  const { l, r } = sortie(5), { coeur: _, ...nu } = r, c = ctx([l], { resumes: { [l.client_event_id]: nu }, sante: true });
+  assert.equal(L.analyser("coeur", c).manque.cle, "a_lire");
+  assert.deepEqual(L.aLire(c).map((x) => x.id), [l.client_event_id]);
+  assert.deepEqual(L.aLire({ ...c, sante: false }), [], "sans accord, rien à relire");
+  assert.equal(L.analyser("efforts", c).etat !== "rien" || L.analyser("efforts", c).manque.cle !== "a_lire", true, "le reste du résumé sert déjà");
 });
 
 /* ---------- La force ---------- */
@@ -465,8 +475,8 @@ test("composer : par groupe, la médiane et le nombre de séances de chacun", ()
 /* ---------- La disposition ---------- */
 test("la disposition : une par sport, réparée si elle est abîmée", () => {
   const D = L.disposition;
-  assert.deepEqual(D.lire(null), { v: 1, sports: {}, compositions: [], bilan: null });
-  assert.deepEqual(D.lire({ v: 9, sports: { running: { ordre: ["coeur", "magie", "coeur", "pente"], semaines: 7 } }, compositions: "non" }), { v: 1, sports: { running: { ordre: ["coeur", "pente"], semaines: 26 } }, compositions: [], bilan: null });
+  assert.deepEqual(D.lire(null), { v: 1, sports: {}, compositions: [], bilan: null, oubliees: [] });
+  assert.deepEqual(D.lire({ v: 9, sports: { running: { ordre: ["coeur", "magie", "coeur", "pente"], semaines: 7 } }, compositions: "non" }), { v: 1, sports: { running: { ordre: ["coeur", "pente"], semaines: 26 } }, compositions: [], bilan: null, oubliees: [] });
   let d = D.lire(null);
   assert.deepEqual(D.ordre(d, "running", { plus: true }).slice(0, 3), ["coeur", "efforts", "pente"]);
   assert.ok(D.ordre(d, "running", { plus: false }).slice(0, 3).every((id) => L.ANALYSES[id].acces === "libre" || !L.pour("running").some((x) => L.ANALYSES[x].acces === "libre" && !D.ordre(d, "running", { plus: false }).slice(0, 3).includes(x))), "sans TITAN+, les analyses ouvertes d'abord");
@@ -494,6 +504,15 @@ test("la disposition : deux appareils réunis, la plus récente de chaque sport 
     assert.equal(D.ordre(r, "running", { plus: true })[0], "charge");
     assert.equal(D.ordre(r, "cycling", { plus: true })[0], "charge");
   }
+});
+
+test("la disposition : une composition effacée hors ligne ne revient pas de l'autre appareil", () => {
+  const D = L.disposition, id = "00000000-0000-4000-8000-000000000001", d = D.garder(D.lire(null), { id, nom: "Vue", def: { x: "duree", y: "ressenti" } }), sans = D.oublier(d, id);
+  for (const r of [D.reunir(d, sans), D.reunir(sans, d)]) assert.deepEqual(r.compositions, []);
+  let plein = D.lire(null);
+  for (let i = 0; i < 60; i++) plein = D.oublier(plein, `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`);
+  assert.equal(plein.oubliees.length, L.disposition.lire(plein).oubliees.length);
+  assert.ok(plein.oubliees.length <= 40 && plein.oubliees.at(-1).endsWith("59"));
 });
 
 /* ---------- La place de F6 et les promesses ---------- */
@@ -528,4 +547,14 @@ test("composer : deux échelles de cotation ne se mélangent jamais, la moins no
   assert.equal(r.n, 9);
   assert.equal(raisons(r).autre_echelle, 3);
   assert.equal(r.dessin.echelle, "Fontainebleau bloc");
+});
+
+test("en bref : la période seule, le temps connu, et ce qui n'a pas de durée est compté à part", () => {
+  const l = (date, duree, sport = "running", plus = {}) => ({ id: date + duree, client_event_id: date + duree, date: `${date}T08:00:00Z`, sport, val: 5, unit: "km", details: { timezone: "UTC", ...(duree ? { duration: duree } : {}) }, ...plus });
+  const logs = [l("2026-12-01", 30), l("2026-12-01", 45, "cycling"), l("2026-12-24", 60), l("2026-11-30", 500), l("2026-12-10", 0), l("2026-12-12", 20, "running", { archived_at: "2026-12-13" })], o = { du: "2026-12-01", au: "2026-12-31", now: new Date("2026-12-24T12:00:00Z") };
+  const tous = L.enBref(logs, o);
+  assert.deepEqual([tous.seances, tous.jours, tous.sansDuree], [4, 3, 1]);
+  assert.equal(tous.minutes, 135);
+  assert.deepEqual(L.enBref(logs, { ...o, sport: "cycling" }), { seances: 1, minutes: 45, jours: 1, sansDuree: 0 });
+  assert.deepEqual(L.enBref([], o), { seances: 0, minutes: 0, jours: 0, sansDuree: 0 });
 });

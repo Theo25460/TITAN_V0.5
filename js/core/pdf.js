@@ -76,6 +76,8 @@
         if (niveau === 2) { place(90); if (y > MARGE) { y += 10; filet(); y += 4; } } else if (niveau === 3) place(60);
         return ecrire(t, { taille: [22, 15, 12][niveau - 1] || 12, gras: true, apres: niveau === 1 ? 8 : 4 });
       },
+      /** Ce qui suit reste ensemble : sans la place demandée, il passe à la page suivante. */
+      ensemble: (h) => { place(Math.min(h, PAGE.h - 2 * MARGE - PIED)); return api; },
       paragraphe: (t, { discret = false } = {}) => ecrire(t, discret ? { taille: 9.5, couleur: GRIS } : {}),
       /** Un nom à gauche, sa valeur à droite. */
       lignes: (liste) => {
@@ -100,7 +102,7 @@
           surface: (points, couleur = FILET) => page().push(`${teinte(couleur)} rg ${chemin(points)} h f`),
           trait: (points, { couleur = ENCRE, epais = 1, pointille = false } = {}) => page().push(`q ${teinte(couleur)} RG ${n3(epais)} w 1 J 1 j ${pointille ? "[3 3] 0 d " : ""}${chemin(points)} S Q`),
           // Un rond est un trait de longueur nulle au bout arrondi : tous les lecteurs le dessinent.
-          point: (x, v, rayon = 2, couleur = ENCRE) => page().push(`q ${teinte(couleur)} RG ${n3(rayon * 2)} w 1 J ${X(x)} ${Y(v)} m ${X(x)} ${Y(v)} l S Q`),
+          point: (x, v, rayon = 2, couleur = ENCRE) => page().push([`q ${teinte(couleur)} RG`, `${n3(rayon * 2)} w 1 J`, `${X(x)} ${Y(v)} m`, `${X(x)} ${Y(v)} l S Q`].join(" ")),
           texte: (t, x, v, options = {}) => poser(t, MARGE + x, de + v, { taille: 8.5, couleur: GRIS, ...options }),
         });
         y = de + haut + 8;
@@ -114,9 +116,9 @@
         for (const [police] of [["Helvetica"], ["Helvetica-Bold"]]) ajouter(`<< /Type /Font /Subtype /Type1 /BaseFont /${police} /Encoding /WinAnsiEncoding >>`);
         ajouter(`<< /Title ${chaineLarge(titre)} /Producer (TITAN) >>`);
         pages.forEach((lignes, i) => {
-          const numero = `${i + 1} / ${N}`, pied = `${teinte(GRIS)} rg BT /N 8.5 Tf ${MARGE} ${MARGE - 12} Td (TITAN) Tj ET ${teinte(GRIS)} rg BT /N 8.5 Tf ${n3(PAGE.l - MARGE - largeur(numero, 8.5))} ${MARGE - 12} Td ${chaine(numero)} Tj ET`;
-          const flux = [...lignes, pied].join("\n");
-          ajouter(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE.l} ${PAGE.h}] /Resources << /Font << /N 3 0 R /G 4 0 R >> >> /Contents ${7 + i * 2} 0 R >>`);
+          const numero = `${i + 1} / ${N}`, petit = (x, t) => `${teinte(GRIS)} rg BT /N 8.5 Tf ${n3(x)} ${MARGE - 12} Td ${chaine(t)} Tj ET`;
+          const flux = [...lignes, petit(MARGE, "TITAN"), petit(PAGE.l - MARGE - largeur(numero, 8.5), numero)].join("\n");
+          ajouter(["<< /Type /Page /Parent 2 0 R", `/MediaBox [0 0 ${PAGE.l} ${PAGE.h}]`, "/Resources << /Font << /N 3 0 R /G 4 0 R >> >>", `/Contents ${7 + i * 2} 0 R >>`].join(" "));
           ajouter(`<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`);
         });
         let s = "%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n";

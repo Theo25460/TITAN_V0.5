@@ -168,7 +168,7 @@
   }
   const rang = (c, t) => { for (let i = c.debuts.length - 1; i >= 0; i--) if (t >= c.debuts[i]) return i; return -1; };
 
-  const rendre = (id, c, r) => ({ id, sport: c.sport, semaines: c.n, etat: "rien", cle: null, valeurs: {}, n: 0, ecartees: c.garde.dire(), manque: null, prudence: [], forme: ANALYSES[id]?.forme || r.forme || null, dessin: null, seances: [], ...r });
+  const rendre = (id, c, r) => ({ id, sport: c.sport, semaines: c.n, du: cleJour(c.debut), etat: "rien", cle: null, valeurs: {}, n: 0, ecartees: c.garde.dire(), manque: null, prudence: [], forme: ANALYSES[id]?.forme || r.forme || null, dessin: null, seances: [], ...r });
   const manquer = (cle, valeurs = {}) => ({ cle, valeurs });
 
   /** Un nuage daté : les points, la médiane de cinq en cinq, et la bande où tombent quatre points sur cinq. */
@@ -262,11 +262,11 @@
 
   /* ---------- Les traces ---------- */
   /** Le résumé d'une sortie, ou la raison de son absence. « a_lire » : la trace existe peut-être, elle n'a pas encore été lue. */
-  function resumeLu(c, x, { garde = c.garde } = {}) {
+  function resumeLu(c, x, { garde = c.garde, coeur = false } = {}) {
     if (x.l.partieDe) { garde.ecarter(x.l, "combinee"); return null; }
     const cle = evenement(x.l), r = c.resumes?.[cle];
-    if (r) return r;
-    garde.ecarter(x.l, r === undefined || !c.resumes || !(cle in c.resumes) ? "a_lire" : "sans_trace");
+    if (r && !(coeur && r.coeur === undefined)) return r;
+    garde.ecarter(x.l, r || r === undefined || !c.resumes || !(cle in c.resumes) ? "a_lire" : "sans_trace");
     return null;
   }
   const silence = { ecarter() {} };
@@ -279,7 +279,7 @@
     const lire = (liste, garde) => {
       const out = [];
       for (const x of liste) {
-        const non = (raison) => garde.ecarter(x.l, raison), r = resumeLu(c, x, { garde });
+        const non = (raison) => garde.ecarter(x.l, raison), r = resumeLu(c, x, { garde, coeur: true });
         if (!r) continue;
         const km = kmDe(x.l) ?? r.metres / 1000, montee = monteeDe(x.l), k = r.coeur;
         if (!k || !k.n || !k.fc || !k.vit) non("sans_cardio");
@@ -295,7 +295,7 @@
     if (!lues.length) return rendre("coeur", c, { manque: manquer(c.garde.dire().some((e) => e.raison === "a_lire") ? "a_lire" : "cardio") });
     // Le même lien vitesse–cœur pour toutes les sorties, tiré de ce qui se passe à l'intérieur de chacune : le niveau du jour n'y entre pas.
     const ref = mediane(lues.map((x) => x.k.fc)), lien = somme(lues.map((x) => x.k.sxy)) / Math.max(1e-9, somme(lues.map((x) => x.k.sxx)));
-    if (!(lien > 0)) return rendre("coeur", c, { etat: "peu", cle: "coeur.valeur", n: lues.length, manque: manquer("lien_cardio"), valeurs: { battements: Math.round(ref) }, dessin: { points: [], mediane: [], bande: null, mieux: mieuxVitesse(c.sport), unite: uniteVitesse(c.sport) } });
+    if (!(lien > 0)) return rendre("coeur", c, { n: lues.length, manque: manquer("lien_cardio") });
     const ramener = (liste, garde) => liste.flatMap((x) => {
       if (Math.abs(ref - x.k.fc) > SEUILS.loin) { garde.ecarter(x.l, "coeur_loin"); return []; }
       const v = x.k.vit + lien * (ref - x.k.fc);
@@ -597,7 +597,8 @@
   /** Les sorties dont la trace n'a pas encore été lue, de la plus récente à la plus ancienne. */
   function aLire(ctx) {
     const c = preparer(ctx, { semaines: (ctx.semaines || 26) * (ctx.comparer ? 2 : 1) });
-    return c.dans.filter((x) => !x.l.partieDe && !(evenement(x.l) in (c.resumes || {}))).map((x) => ({ id: evenement(x.l), km: kmDe(x.l), sport: x.l.sport, date: x.l.date })).reverse();
+    const lu = (cle) => cle in (c.resumes || {}) && !(ctx.sante === true && c.resumes[cle] && c.resumes[cle].coeur === undefined);
+    return c.dans.filter((x) => !x.l.partieDe && !lu(evenement(x.l))).map((x) => ({ id: evenement(x.l), km: kmDe(x.l), sport: x.l.sport, date: x.l.date })).reverse();
   }
 
   /* ---------- Composer ---------- */
@@ -695,7 +696,7 @@
   }
 
   /* ---------- La disposition : une par sport, la même sur tous les appareils ---------- */
-  const MAX = Object.freeze({ compositions: 10, nom: 60, sports: 40, commentaire: 600 });
+  const MAX = Object.freeze({ compositions: 10, nom: 60, sports: 40, commentaire: 600, oubliees: 40 });
   const TOUS = "tous", UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, SPORT = /^[a-z0-9_]{1,60}$/;
   const objet = (v) => v !== null && typeof v === "object" && !Array.isArray(v), propre = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n).trim();
   function filtresJustes(f) {
@@ -710,15 +711,17 @@
   }
   const defJuste = (d) => (objet(d) ? { x: String(d.x), y: String(d.y), filtres: filtresJustes(d.filtres), semaines: PERIODES.includes(d.semaines) ? d.semaines : 26 } : null);
   function lire(v) {
-    const d = { v: 1, sports: {}, compositions: [], bilan: null };
+    const d = { v: 1, sports: {}, compositions: [], bilan: null, oubliees: [] };
     if (!objet(v)) return d;
+    // Une composition effacée ne revient pas d’un autre appareil : son identifiant reste noté.
+    d.oubliees = [...new Set(Array.isArray(v.oubliees) ? v.oubliees : [])].filter((id) => typeof id === "string" && UUID.test(id)).slice(-MAX.oubliees);
     for (const [s, r] of Object.entries(objet(v.sports) ? v.sports : {}).slice(0, MAX.sports)) if (SPORT.test(s) && objet(r)) {
       const ordre = [...new Set(Array.isArray(r.ordre) ? r.ordre : [])].filter((id) => Object.prototype.hasOwnProperty.call(ANALYSES, id));
       d.sports[s] = { ordre, semaines: PERIODES.includes(r.semaines) ? r.semaines : 26, ...(fini(r.quand) ? { quand: r.quand } : {}) };
     }
     for (const c of Array.isArray(v.compositions) ? v.compositions : []) {
       const def = defJuste(c?.def), nom = propre(c?.nom, MAX.nom);
-      if (def && nom && UUID.test(String(c.id)) && croisement(def).possible && d.compositions.length < MAX.compositions && !d.compositions.some((x) => x.id === c.id)) d.compositions.push({ id: c.id, nom, def, ...(fini(c.quand) ? { quand: c.quand } : {}) });
+      if (!d.oubliees.includes(c?.id) && def && nom && UUID.test(String(c.id)) && croisement(def).possible && d.compositions.length < MAX.compositions && !d.compositions.some((x) => x.id === c.id)) d.compositions.push({ id: c.id, nom, def, ...(fini(c.quand) ? { quand: c.quand } : {}) });
     }
     if (objet(v.bilan) && typeof v.bilan.question === "string" && (ANALYSES[v.bilan.question] || UUID.test(v.bilan.question))) d.bilan = { question: v.bilan.question, sport: SPORT.test(String(v.bilan.sport)) ? v.bilan.sport : TOUS, commentaire: String(v.bilan.commentaire ?? "").trim().slice(0, MAX.commentaire), le: /^\d{4}-\d{2}-\d{2}$/.test(String(v.bilan.le)) ? v.bilan.le : null, ...(fini(v.bilan.quand) ? { quand: v.bilan.quand } : {}) };
     return d;
@@ -747,11 +750,11 @@
     const neuve = { id, nom: n, def: juste, ...(fini(quand) ? { quand } : {}) }, i = d.compositions.findIndex((c) => c.id === id);
     return { ...d, compositions: i < 0 ? [...d.compositions, neuve] : d.compositions.map((c) => (c.id === id ? neuve : c)) };
   }
-  const oublier = (d, id) => ({ ...d, compositions: d.compositions.filter((c) => c.id !== id) });
+  const oublier = (d, id) => lire({ ...d, oubliees: [...(d.oubliees || []), id] });
   const noterBilan = (d, b, { quand = Date.now() } = {}) => lire({ ...d, bilan: { ...b, quand } });
   /** Deux appareils : pour chaque sport, chaque composition et le bilan, le dernier réglage gagne. */
   function reunir(a, b) {
-    const x = lire(a), y = lire(b), recent = (p, q) => (!p ? q : !q ? p : (q.quand || 0) > (p.quand || 0) ? q : p), out = { v: 1, sports: {}, compositions: [], bilan: recent(x.bilan, y.bilan) || null };
+    const x = lire(a), y = lire(b), recent = (p, q) => (!p ? q : !q ? p : (q.quand || 0) > (p.quand || 0) ? q : p), out = { v: 1, sports: {}, compositions: [], bilan: recent(x.bilan, y.bilan) || null, oubliees: [...x.oubliees, ...y.oubliees] };
     for (const s of new Set([...Object.keys(x.sports), ...Object.keys(y.sports)])) out.sports[s] = recent(x.sports[s], y.sports[s]);
     for (const id of new Set([...x.compositions, ...y.compositions].map((c) => c.id))) out.compositions.push(recent(x.compositions.find((c) => c.id === id), y.compositions.find((c) => c.id === id)));
     return lire(out);
@@ -760,8 +763,46 @@
   /** F6 : le repère de progrès propre à chaque sport arrivera dans son propre module, js/core/repere.js (TitanRepere.pour). Ici, sa place. */
   const repere = (sport, logs) => root.TitanRepere?.pour?.(sport, logs) || { etat: "absent" };
 
-  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, repere, evenement, cotation,
-    disposition: { lire, ordre, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour } };
+  /** Les trois nombres d'un bilan : les séances d'une période, leur temps connu et les jours où il y en a eu une. sansDuree : à dire. */
+  function enBref(logs, { du, au, sport = null, now = new Date() }) {
+    const dans = journal(logs, { now, sport, garde: null }).filter((x) => cleJour(x.t) >= du && cleJour(x.t) <= au), minutes = dans.map((x) => dureeDe(x.l));
+    return { seances: dans.length, minutes: Math.round(minutes.reduce((n, m) => n + (m || 0), 0)), jours: new Set(dans.map((x) => cleJour(x.t))).size, sansDuree: minutes.filter((m) => !m).length };
+  }
+
+  /* ---------- Les échelles des dessins : les mêmes à l'écran, dans l'application et sur papier ---------- */
+  const r1 = (n) => Math.round(n * 10) / 10;
+  const minutesPar = (unite) => /^min\/|^allure/.test(unite || "");
+  /** Un à trois nombres ronds entre deux valeurs. Une allure compte en secondes rondes : 5:30, 5:45, 6:00. */
+  function gradins(min, max, unite = "") {
+    if (!(max > min)) return [min];
+    const k = minutesPar(unite) ? 60 : 1, a = min * k, b = max * k, pas = k === 60 ? [1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600, 1800] : [];
+    if (k === 1) for (let e = Math.floor(Math.log10((b - a) / 3)) - 1; pas.length < 12; e++) pas.push(...[1, 2, 5].map((m) => m * 10 ** e));
+    for (const p of pas) {
+      const debut = Math.ceil(a / p - 1e-9), fin = Math.floor(b / p + 1e-9);
+      if (fin - debut <= 2) return fin < debut ? [(a + b) / 2 / k] : Array.from({ length: fin - debut + 1 }, (_, i) => Number((((debut + i) * p) / k).toPrecision(12)));
+    }
+    return [(a + b) / 2 / k];
+  }
+
+  /** L'échelle d'un dessin : du plus petit au plus grand, avec un peu d'air. mieux « bas » : une allure plus rapide se lit plus haut. */
+  function echelle(valeurs, { inverse = false, air = 0.12 } = {}) {
+    const v = valeurs.filter((x) => typeof x === "number" && Number.isFinite(x));
+    if (!v.length) return { min: 0, max: 1, y: () => 50 };
+    const bas = Math.min(...v), haut = Math.max(...v), marge = (haut - bas) * air, min = bas - marge, max = haut + marge;
+    return { min, max, y: (x) => { const p = max > min ? (x - min) / (max - min) : 0.5; return r1((inverse ? p : 1 - p) * 100); } };
+  }
+  function sommet(max, entier = false) {
+    if (!(max > 0)) return 1;
+    const p = 10 ** Math.floor(Math.log10(max));
+    for (const k of [1, 1.2, 1.6, 2, 3, 4, 5, 6, 8, 10, 12]) {
+      const haut = Number((k * p).toPrecision(3));
+      if (haut >= max - 1e-9 && (!entier || haut <= 1 || Number.isInteger(haut / 2))) return haut;
+    }
+    return 10 * p;
+  }
+
+  const api = { VERSION, SEUILS, PERIODES, FAMILLES, MUSCLES, ANALYSES, MESURES: Object.keys(MESURES), REGROUPEMENTS: Object.keys(REGROUPEMENTS), DUREES: Object.keys(DUREES), MAX, familleDe, pour, sports, analyser, aLire, croisement, composer, repere, enBref, evenement, cotation,
+    disposition: { lire, ordre, periodeDe, placer, choisirPeriode, garder, oublier, noterBilan, reunir }, calculs: { mediane, quantile, tendance, deuxGroupes, ensemble, cleJour, gradins, echelle, sommet } };
   /** @type {any} */ (root).TitanLaboratoire = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

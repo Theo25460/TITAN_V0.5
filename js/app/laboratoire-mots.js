@@ -34,7 +34,7 @@
   }
   const sansSigne = (unite, e) => ecart(unite, Math.abs(e)).slice(e ? 1 : 0);
   const dureeMin = (n) => F().duration(n);
-  const jourDe = (t, forme = { day: "numeric", month: "short" }) => new Date(t).toLocaleDateString("fr-FR", forme);
+  const jourDe = (t, forme = { day: "numeric", month: "short" }) => new Date(t).toLocaleDateString("fr-FR", forme).replace(/^1(?= |$)/, "1er");
   const deCle = (cle) => new Date(`${cle}T12:00:00`).getTime();
   const enumerer = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${T("et")} ${xs[xs.length - 1]}`);
   const muscle = (m) => root.TITAN_TEXTES.exercices.muscles[m] || m;
@@ -133,7 +133,9 @@
     if (d.barres) return { forme: "charge", barres: d.barres, bande: d.bande, format: (v) => nb(v), libelles: d.barres.map((b) => T("unites.semaine", { date: jourDe(deCle(b.debut)) })), dits: d.barres.map((b) => [b.partielle && b.valeur ? T("unites.partielle", { valeur: nb(b.valeur) }) : nb(b.valeur), b.encours ? T("unites.encours") : ""].filter(Boolean).join(", ")), reperes: troisSemaines(d.barres.map((b) => b.debut)) };
     if (d.semaines) {
       const dit = (s) => { const jours = s.jours.filter((j) => j?.ids.length), min = jours.reduce((n, j) => n + j.minutes, 0); return jours.length ? [T("unites.jours", { n: jours.length }), min ? dureeMin(min) : ""].filter(Boolean).join(", ") : T("unites.aucunJour"); };
-      return { forme: "annee", semaines: d.semaines, libelles: d.semaines.map((s) => T("unites.semaine", { date: jourDe(deCle(s.debut)) })), valeurs: d.semaines.map(dit), reperes: troisSemaines(d.semaines.map((s) => s.debut)) };
+      // Avant la première séance, il n'y a rien à montrer : le dessin garde alors six mois au moins.
+      const vues = d.semaines.slice(Math.max(0, Math.min(d.semaines.findIndex((s) => s.jours.some(Boolean)), d.semaines.length - 26)));
+      return { forme: "annee", semaines: vues, libelles: vues.map((s) => T("unites.semaine", { date: jourDe(deCle(s.debut)) })), valeurs: vues.map(dit), reperes: troisSemaines(vues.map((s) => s.debut)) };
     }
     if (d.axe) {
       const xs = [...new Set(d.series.flatMap((s) => s.points.map((p) => p.x)))].sort((a, b) => a - b), dire = (x) => (d.axe === "pente" ? T("unites.pourcent", { n: nb(x) }) : dureeMin(x)), n = r.semaines;
@@ -143,14 +145,14 @@
     if (d.niveaux) return { forme: "parts", lignes: d.niveaux.slice(0, 8).map((x) => ({ nom: x.label, valeur: x.reussites, texte: nb(x.reussites), dit: T("unites.passages", { n: x.reussites }) })), toutes: d.niveaux.map((x) => ({ nom: x.label, texte: T("unites.passages", { n: x.reussites }) })) };
     if (d.totaux) return { forme: "parts", lignes: d.lignes.map((m, i) => ({ nom: muscle(m), valeur: d.totaux[i], texte: nb(d.totaux[i]) })).filter((l, i) => d.lignes[i] !== "corps" || l.valeur).sort((a, b) => b.valeur - a.valeur) };
     if (d.parts) return { forme: "parts", lignes: d.parts.slice(0, 6).map((p) => ({ nom: accents(p.type), valeur: p.minutes, texte: dureeMin(p.minutes) })), toutes: d.parts.map((p) => ({ nom: accents(p.type), texte: `${dureeMin(p.minutes)}, ${V.valeur("seances", p.seances)}` })) };
-    if (d.jours && d.cases) return { forme: "barres", valeurs: d.jours.map((j) => j.seances), libelles: X().jours.slice(), dits: d.jours.map((j) => [V.valeur("seances", j.seances), j.minutes ? dureeMin(j.minutes) : "", j.prevues ? T("unites.prevues", j) : ""].filter(Boolean).join(", ")), ici: r.valeurs.jour, reperes: [0, 3, 6].map((index) => ({ index, texte: X().joursCourts[index] })) };
+    if (d.jours && d.cases) return { forme: "barres", valeurs: d.jours.map((j) => j.seances), libelles: X().jours.slice(), dits: d.jours.map((j) => [V.valeur("seances", j.seances), j.minutes ? dureeMin(j.minutes) : "", j.prevues ? T("unites.prevues", j) : ""].filter(Boolean).join(", ")), format: nb, ici: r.valeurs.jour, reperes: [0, 3, 6].map((index) => ({ index, texte: X().joursCourts[index] })) };
     if (d.avant && d.apres) return { forme: "groupes", mieux: d.mieux || "haut", format, groupes: [["avantCycle", d.avant], [d.contre === "pendant" ? "pendantCycle" : "apresCycle", d.apres]].filter(([, g]) => g.n).map(([cle, g]) => ({ nom: T(`graphiques.${cle}`), valeurs: g.points.map((p) => p.v), mediane: g.mediane, q1: g.q1, q3: g.q3 })) };
     if (d.groupes) return { forme: "groupes", mieux: u.startsWith("min/") ? "bas" : "haut", format, groupes: d.groupes.map((g) => ({ nom: groupe(d.x, g.cle), valeurs: g.points.map((p) => p.v), mediane: g.mediane, q1: g.q1, q3: g.q3 })) };
-    if (r.id === "nage" && r.valeurs?.series >= 3) return { forme: "ligne", valeurs: d.series.map((s) => s.v / 60), inverse: true, format, court: bref, libelles: d.series.map((s, k) => `${k + 1}. ${nb(s.m)} m`), reperes: [{ index: 0, texte: "1" }, { index: d.series.length - 1, texte: nb(d.series.length) }] };
+    if (r.id === "nage" && r.valeurs?.series >= 3) return { forme: "ligne", valeurs: d.series.map((s) => s.v / 60), inverse: true, unite: u, format, court: bref, libelles: d.series.map((s, k) => `${k + 1}. ${nb(s.m)} m`), reperes: [{ index: 0, texte: "1" }, { index: d.series.length - 1, texte: nb(d.series.length) }] };
     if (!d.points?.length) return null;
     if (r.id === "sommeil" || r.forme === "nuage" && r.id === "composer") {
       const ux = r.id === "sommeil" ? "/5" : uniteDe(d.uniteX, sport), uy = r.id === "sommeil" ? "/10" : u;
-      return { forme: "croise", points: d.points, nomX: T(`composer.mesures.${d.x}`), nomY: T(`composer.mesures.${d.y}`), uniteX: ux, unite: uy, formatX: (v) => valeur(ux, v, d.echelle), formatY: (v) => valeur(uy, v, d.echelle), courtX: (v) => court(ux, v, d.echelle), courtY: (v) => court(uy, v, d.echelle) };
+      return { forme: "croise", points: d.points, nomX: T(`composer.mesures.${d.x}`), nomY: T(`composer.mesures.${d.y}`), uniteX: ux, unite: uy, formatX: (v) => valeur(ux, v, d.echelle), formatY: (v) => valeur(uy, v, d.echelle), courtX: (v) => court(ux, v, d.echelle), courtY: (v) => court(uy, v, d.echelle), axes: T("graphiques.axes", { x: T(`composer.mesures.${d.x}`), y: T(`composer.mesures.${d.y}`) }) };
     }
     const de = d.points[0].t, a = Math.max(Number(new Date(now)), d.points[d.points.length - 1].t);
     return { forme: "nuage", points: d.points, mediane: d.mediane || [], bande: d.bande, de, a, mieux: d.mieux || (u.startsWith("min/") ? "bas" : "haut"), unite: u, format, court: bref, libelles: d.points.map((p) => jourDe(p.t)), reperes: reperesDates(de, a), jalons: r.id === "composer" ? [] : cycles.map((c) => ({ t: deCle(c.start), texte: c.title })).slice(-2) };

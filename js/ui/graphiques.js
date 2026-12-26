@@ -91,7 +91,7 @@
   /** Les parts : une barre couchée par sport, depuis zéro, la plus longue prend toute la place. Le nom et la valeur sont écrits. */
   function parts({ phrase, detail = "", lignes, niveau = 2, tableau: lu = true }) {
     const haut = Math.max(0, ...lignes.map((l) => nb(l.valeur)));
-    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}"><b style="width:${haut ? r1((nb(l.valeur) / haut) * 100) : 0}%"></b></i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
+    const rangs = lignes.map((l) => `<span class="t-etiquette">${ecrire(l.nom)}</span><i data-famille="${UI.famille(l.famille)}">${nb(l.valeur) > 0 ? `<b style="width:${r1((nb(l.valeur) / haut) * 100)}%"></b>` : ""}</i><span class="t-etiquette n">${ecrire(l.texte)}</span>`).join("");
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
 

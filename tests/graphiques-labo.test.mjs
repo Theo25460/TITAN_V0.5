@@ -7,7 +7,8 @@ require("../js/textes/fr.js");
 require("../js/textes/laboratoire.js");
 require("../js/ui/base.js");
 require("../js/ui/graphiques.js");
-const { nuage, annee, charge, courbes, groupes, croise, gradins } = require("../js/ui/graphiques-labo.js");
+const { gradins } = require("../js/core/laboratoire.js").calculs;
+const { nuage, annee, charge, courbes, groupes, croise } = require("../js/ui/graphiques-labo.js");
 const JOUR = 86400000, positions = (html) => /data-positions="([^"]*)"/.exec(html)[1].split(" ").map(Number), lignes = (html) => [...html.matchAll(/<tr><th scope="row">([^<]*)<\/th><td>([^<]*)<\/td><\/tr>/g)].map((m) => [m[1], m[2]]);
 const hauts = (html) => [...html.matchAll(/class="gr-p[^"]*" style="left:([\d.]+)%;top:([\d.]+)%"/g)].map((m) => [Number(m[1]), Number(m[2])]);
 

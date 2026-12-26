@@ -135,7 +135,10 @@ test("sans l'accord sur la santé, le cœur est retiré et le reste demeure", ()
   const r = R.resumer(trace([{ s: 2400, v: 3, fc: 140 }]));
   assert.equal(R.porteSante(r), true);
   const nu = R.sansSante(r);
-  assert.equal(nu.coeur, null);
+  assert.equal("coeur" in nu, false, "pas gardé : ce n'est pas une trace sans fréquence cardiaque, qui dit null");
+  assert.equal(R.juste(nu), true);
+  assert.equal(R.juste({ ...nu, coeur: null }), true);
+  assert.equal(R.sansSante(null), null);
   assert.equal(R.porteSante(nu), false);
   assert.deepEqual(nu.efforts, r.efforts);
 });

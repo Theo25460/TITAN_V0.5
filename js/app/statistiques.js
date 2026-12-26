@@ -10,7 +10,7 @@
   const logs = () => root.state?.history || [];
   const compte = () => root.state?.user?.id || "";
   const demande = new URLSearchParams(location.search);
-  const PAGES = ["pas", "discipline", "moments"];
+  const PAGES = ["pas", "discipline", "moments", "laboratoire"];
   const mesure = PAGES.includes(demande.get("mesure")) || R.MESURES.includes(demande.get("mesure")) ? demande.get("mesure") : "";
 
   const page = document.getElementById("contenu"), zone = document.getElementById("statistiques");
@@ -35,8 +35,9 @@
     if (proprietaire === compte() && filtre) return;
     const premiere = proprietaire === null;
     proprietaire = compte();
-    filtre = V.lireFiltre(compte(), premiere ? location.search : "");
-    if (!premiere || !(demande.has("sport") || demande.has("periode"))) return;
+    // Le laboratoire garde le sport dans son adresse : chaque sport y a son écran, sans toucher au filtre des Statistiques.
+    filtre = V.lireFiltre(compte(), premiere && mesure !== "laboratoire" ? location.search : "");
+    if (!premiere || mesure === "laboratoire" || !(demande.has("sport") || demande.has("periode"))) return;
     V.garderFiltre(compte(), filtre);
     demande.delete("sport"); demande.delete("periode");
     history.replaceState(history.state, "", `${location.pathname}${demande.size ? `?${demande}` : ""}${location.hash}`);
@@ -83,7 +84,7 @@
       poser(absentes ? `<p class="t-texte" role="status">${ecrire(T("nonArrivees"))}</p>` : UI.squelette());
       return zone.setAttribute("aria-busy", String(!absentes));
     }
-    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage", "data-reessayer"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
+    const actif = document.activeElement, garde = actif && zone.contains(actif) ? ["data-filtre", "data-valeurs", "data-comparer", "data-bilan", "data-autres", "data-choisir-totaux", "data-reglage", "data-reessayer", "data-labo"].map((a) => (actif.hasAttribute(a) ? `[${a}${actif.getAttribute(a) ? `="${actif.getAttribute(a)}"` : ""}]` : "")).find(Boolean) : "";
     poser(mesure ? pageMesure() : ecran());
     zone.setAttribute("aria-busy", "false");
     if (garde) zone.querySelector(garde)?.focus({ preventScroll: true });
@@ -111,7 +112,7 @@
   }
 
   function autres() {
-    const plus = [{ id: "pas" }, ...(root.TitanDiscipline ? [{ id: "discipline" }] : []), { id: "moments" }];
+    const plus = [...(laboOuvert() ? [{ id: "laboratoire" }] : []), { id: "pas" }, ...(root.TitanDiscipline ? [{ id: "discipline" }] : []), { id: "moments" }];
     UI.feuille({ titre: T("autres"), contenu: `<nav aria-label="${esc(T("autres"))}">${V.autresMesures(logs(), { ...filtre, now: new Date(), plus })}</nav>` });
   }
 
@@ -122,6 +123,7 @@
       if (outils) outils.innerHTML = UI.boutonIcone({ icone: "share", nom: T("partager"), attrs: { "data-partager": true, "aria-haspopup": "dialog" } });
       return;
     }
+    if (mesure === "laboratoire") return V.entete(page, { vue: "laboratoire", titre: T("mesure.laboratoire"), retour: "/stats" });
     V.entete(page, { vue: "mesure", titre: T(`mesure.${mesure}`), retour: "/stats" });
     document.title = `${T(`mesure.${mesure}`)}, Progrès — TITAN`;
   }
@@ -129,6 +131,7 @@
     if (mesure === "pas") return pagePas();
     if (mesure === "discipline") return V.couverture() + (root.TitanDiscipline?.html() || UI.vide({ phrase: T("momentsVide") }));
     if (mesure === "moments") return pageMoments();
+    if (mesure === "laboratoire") return pageLaboratoire();
     const m = R.mesure(logs(), mesure, { ...filtre, now: new Date() }), f = { ...filtre, ...m, famille: filtre.sport ? SP().familyOf(filtre.sport) : null, forme: null };
     const corps = m.valeurs.some((v) => v > 0) ? `${V.dessin(m, f, { tableau: false })}${V.tableau(m, f)}` : UI.vide({ phrase: T("mesureVide", { periode: T(`surPeriode.${filtre.periode}`) }) });
     return `${V.couverture()}${V.etiquettes(filtre)}<section class="reponse">${V.estimees(m.estimees)}${corps}</section>`;
@@ -137,6 +140,31 @@
     const liste = root.TitanCareer.build(logs(), { range: "all" }).milestones;
     if (!liste.length) return UI.vide({ phrase: T("momentsVide") });
     return `<ol class="pg-moments">${liste.map((m) => `<li class="pg-moment" data-moment><span class="t-ligne">${ecrire(m.title)}</span><time class="t-secondaire" datetime="${esc(F().dateKey(m.date))}">${ecrire(F().relativeDay(m.date))}</time></li>`).join("")}</ol>`;
+  }
+
+  /* Le laboratoire (N7) : ses fichiers n'arrivent qu'avec lui. Son drapeau est fermé par défaut. */
+  const laboOuvert = () => root.titanFlags?.enabled?.("screens.laboratoire", false) === true;
+  const LABO = { TitanTrace: "/js/core/trace.js?v=1", TitanGpsEngine: "/js/core/gps-engine.js?v=1", TitanExercices: "/js/core/exercices.js?v=1", TitanExercicesFr: "/js/core/exercices-fr.js?v=1", TitanModeles: "/js/core/modeles.js?v=1", TitanBibliotheque: "/js/app/bibliotheque.js?v=1",
+    TitanResumeTrace: "/js/core/resume-trace.js?v=1", TitanLaboratoire: "/js/core/laboratoire.js?v=1", TitanTextesLabo: "/js/textes/laboratoire.js?v=1", TitanGraphiquesLabo: "/js/ui/graphiques-labo.js?v=1", TitanLaboMots: "/js/app/laboratoire-mots.js?v=1", TitanLaboDonnees: "/js/app/laboratoire-donnees.js?v=1", TitanLabo: "/js/app/laboratoire.js?v=1" };
+  /** « » : rien demandé ; « attend » : drapeau ou fichiers en route ; « ferme » : le compte n'y a pas droit ; « rate » : un fichier manque. */
+  let labo = "";
+  async function chargerLabo() {
+    labo = "attend";
+    if (!laboOuvert()) await root.titanFlags?.refresh?.();
+    if (!laboOuvert()) { labo = "ferme"; return rendre(); }
+    try {
+      await Promise.all([root.TitanNouvelle.charger(LABO), root.TitanNouvelle.style("/css/titan/laboratoire.css?v=1")]);
+      root.TitanLabo.brancher(page, plusTard);
+      labo = "pret";
+    } catch { labo = "rate"; }
+    rendre();
+  }
+  function pageLaboratoire() {
+    if (labo === "pret") return laboOuvert() ? root.TitanLabo.html() : UI.vide({ phrase: T("laboFerme"), bouton: { libelle: T("titre"), genre: "second", href: "/stats" } });
+    if (labo === "ferme" && !laboOuvert()) return UI.vide({ phrase: T("laboFerme"), bouton: { libelle: T("titre"), genre: "second", href: "/stats" } });
+    if (labo === "rate") return UI.vide({ phrase: T("laboRate"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } } });
+    if (labo !== "attend") void chargerLabo();
+    return UI.squelette();
   }
 
   /* Les pas : un nombre par jour, celui que le serveur garde. 400 jours au plus par demande. */
@@ -281,8 +309,9 @@
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
   // Le téléphone a pu envoyer de nouveaux pas pendant que la page était cachée : une relecture par minute au plus.
   if (mesure === "pas") document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && pas.etat === "lu" && pas.pour === compte() && Date.now() - pas.a > 60000) void lirePas(true); });
-  const reprendrePas = () => { if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
+  const reprendrePas = () => { if (labo === "rate") labo = ""; if (pas.etat === "erreur") pas = { ...SANS_PAS }; plusTard(); };
   for (const ev of ["titan:account-changing", "titan:account-changed"]) root.addEventListener(ev, effacer);
+  if (mesure === "laboratoire") root.addEventListener("titan:flags-updated", () => { if (labo === "ferme") labo = ""; plusTard(); });
   // Les pas ne dépendent pas des séances : ils se lisent dès que le compte est là, même si les séances tardent ou n'arrivent jamais.
   if (mesure === "pas") root.addEventListener("titan:account-changed", () => { attend = false; plusTard(); });
   root.addEventListener("titan:history-updated", () => { attend = false; panne = false; plusTard(); });
