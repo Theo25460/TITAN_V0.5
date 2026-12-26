@@ -94,7 +94,7 @@ doc({
   h1: "Conditions d’utilisation",
   eyebrow: "Confiance",
   description: "Les règles d’utilisation de TITAN : service, santé, TITAN+, monnaie virtuelle, communauté, coaching, profil public, triche et responsabilités.",
-  ref: "Version 14",
+  ref: "Version 13",
   updated: "26 décembre 2026",
   nav: legalNav,
   body: `<div class="pub-note"><strong>Santé d’abord.</strong> TITAN est un journal et un outil de motivation. Ce n’est ni un dispositif médical, ni un diagnostic, ni un coaching professionnel. En cas de douleur, malaise, blessure, pathologie ou reprise après une longue pause, arrête-toi et consulte un professionnel de santé. Aucune récompense ne justifie de forcer.</div>
@@ -149,7 +149,7 @@ doc({
   title: "Règles de la communauté et modération | TITAN",
   h1: "Règles de la communauté et modération",
   eyebrow: "Confiance",
-  ref: "Version 4",
+  ref: "Version 3",
   updated: "26 décembre 2026",
   description: "Ce qui est interdit dans la communauté TITAN, comment signaler, ce que l’équipe peut décider, ce qui est automatique ou non, et comment contester une décision.",
   nav: legalNav,
@@ -263,9 +263,9 @@ writeFileSync(
 // An entry without a version number (null) records a change of the legal documents between two releases (privacy policy § 13).
 const releases = [
   [null, "Conditions, confidentialité et règles de la communauté mises à jour", "26 décembre 2026", [
-    "Conditions (versions 13 et 14) : l’âge déclaré à l’inscription, la rétractation, la garantie légale de conformité et la façon dont les conditions changent.",
+    "Conditions (version 13) : l’âge déclaré à l’inscription, la rétractation, la garantie légale de conformité et la façon dont les conditions changent.",
     "Politique de confidentialité (version 25) : la fréquence cardiaque, la gêne et le check-in hebdomadaire demandent un accord à part, que tu peux retirer dans Réglages. L’âge déclaré et les événements de partage sont nommés.",
-    `Règles de la communauté (versions 3 et 4) : « Signaler » se trouve à côté de ce que les autres montrent, et chaque signalement est lu sous ${LECTURE} heures.`,
+    "Règles de la communauté (version 3) : « Signaler » se trouve à côté de ce que les autres montrent, et chaque signalement est lu sous 24 heures.",
   ]],
   [null, "Politique de confidentialité mise à jour", "26 décembre 2026", [
     "Politique de confidentialité (version 24) : si tu acceptes la mesure d’audience Google Analytics, Google reçoit aussi d’où vient ta visite, c’est-à-dire le domaine du site d’où tu viens et la campagne écrite dans le lien. La question t’est posée de nouveau, et un refus reste un refus.",

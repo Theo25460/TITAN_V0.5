@@ -36,7 +36,7 @@ test("les deux fonctions dépendent de leur drapeau, et aucun n'est ouvert ici",
 test("le même délai est annoncé partout, et il ne s'écrit qu'à un endroit : js/core/accords.js", () => {
   createRequire(import.meta.url)("../js/textes/fr.js");
   const h = createRequire(import.meta.url)("../js/core/accords.js").SIGNALEMENT_HEURES, c = globalThis.TITAN_TEXTES.communaute;
-  assert.equal(h, 72);
+  assert.equal(h, 24);
   assert.match(c.signalement.phrase, /sous \{h\} heures/);
   assert.match(c.personneFeuille.signale, /sous \{h\} heures/);
   assert.ok((textes.match(/sous \{h\} heures/g) || []).length >= 6, "club, message de coach, personne et contenus");

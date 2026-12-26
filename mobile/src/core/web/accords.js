@@ -11,14 +11,14 @@
   /** @typedef {{ extras?: Record<string, unknown>|null, live?: any, completed?: any, [k: string]: unknown }} Details */
 
   // Les mêmes nombres que tools/content/etat-commercial.json (tests/etat-commercial.test.mjs refuse un écart).
-  const AGE_MIN = 13, AGE_PUBLICITE = 15, CONDITIONS_VERSION = 14, SANTE_VERSION = 1;
+  const AGE_MIN = 13, AGE_PUBLICITE = 15, CONDITIONS_VERSION = 13, SANTE_VERSION = 1;
   const TRANCHES = Object.freeze(["15+", "13-14"]);
   // Un compte né à partir de ce jour a déclaré son âge à l'inscription. S'il ne l'a pas fait (retour de Google interrompu), la question
   // passe avant le reste. Un compte plus ancien peut répondre plus tard ; en attendant, il ne voit aucune publicité.
   const AGE_DEPUIS = "2026-12-26T00:00:00Z";
   // En combien d'heures l'équipe lit un signalement. Le seul endroit où changer cette durée : le site, l'application et les pages publiques la
   // lisent ici (puis « node tools/build-public-docs.mjs », et une nouvelle version des pages légales).
-  const SIGNALEMENT_HEURES = 72;
+  const SIGNALEMENT_HEURES = 24;
   const CHAMPS_SANTE = Object.freeze(["avg_hr", "pain_before", "pain_after"]);
   const iso = (/** @type {number} */ quand) => new Date(quand).toISOString();
   const objet = (/** @type {unknown} */ v) => (v && typeof v === "object" ? /** @type {Record<string, any>} */ (v) : null);

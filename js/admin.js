@@ -2693,7 +2693,7 @@
         return `<h3>${escapeHtml(title)} (${list.length})</h3>${tableShell(`<table class="admin-table" data-member-reports="${queue}" aria-label="${escapeHtml(title)}"><thead><tr><th>Date</th><th>Contenu</th><th>Motif</th><th>Décision</th></tr></thead><tbody>${memberReportRows(list, queue)}</tbody></table>`)}`;
     }
     async function renderMemberReports() {
-        const head = sectionHead('Signalements des membres', 'Ce que les joueurs signalent depuis les applications et le site. L’équipe s’engage à lire cette file sous 72 heures (règles de la communauté). La personne signalée n’est jamais informée de l’auteur.', [
+        const head = sectionHead('Signalements des membres', 'Ce que les joueurs signalent depuis les applications et le site. L’équipe s’engage à lire cette file sous 24 heures (règles de la communauté). La personne signalée n’est jamais informée de l’auteur.', [
             buttonMarkup('Actualiser', 'ri-refresh-line', 'secondary', 'data-refresh-current')
         ]);
         const [content, guild] = await Promise.all([state.client.rpc('titan_content_reports_admin_list_v1'), state.client.rpc('titan_guild_message_reports_admin_list_v1')]);
