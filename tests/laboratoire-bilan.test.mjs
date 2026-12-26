@@ -55,6 +55,18 @@ test("le bilan d'un mois passé s'arrête à la fin de ce mois : la suite n'y en
   assert.ok(tout.includes(M.dire(alors).chiffre.replace(/\u00a0/g, " ")));
 });
 
+test("chaque analyse dit les jours qu'elle regarde : le bilan annonce un mois, une analyse en lit six", () => {
+  const [mois, novembre, programme] = B.periodes(NOW), dit = (periode, question, ids = []) => ecrits(B.faire({ sport: "running", periode, question, ids, now: NOW }).octets).join(" ").replace(/[\u00a0\u202f]/g, " ");
+  const jours = (question, now) => B.dates({ du: L.analyser(question, DO.contexte({ sport: "running", semaines: 26, pour: question, now })).du, au: now.toISOString().slice(0, 10) }).replace(/[\u00a0\u202f]/g, " ");
+  const papier = dit(mois, "charge", ["jours", "rythme"]), fenetre = jours("charge", NOW);
+  assert.match(fenetre, /^Du 29 juin au 24 décembre 2026$/);
+  assert.equal(papier.split(`${fenetre}.`).length - 1, 2, "une fois par analyse");
+  assert.ok(papier.includes("Du 29 juillet au 24 décembre 2026. Sur 50 séances."), "le rythme de l'année part de la première séance, pas d'un an plus tôt");
+  assert.ok(dit(novembre, "rythme").includes(`${jours("rythme", new Date("2026-11-30T23:59:59Z"))}.`), "un mois passé s'arrête à sa fin");
+  assert.ok(!dit(mois, "coeur").includes(`${fenetre}.`), "sans réponse, aucune période n'est annoncée");
+  assert.ok(!dit(programme, "cycle").includes("au 15 novembre 2026."), "un programme a ses propres jours, déjà nommés");
+});
+
 test("une analyse sans réponse ne remplit pas le papier ; la question choisie, elle, dit ce qui manque", () => {
   const [mois] = B.periodes(NOW), dit = (question, ids) => ecrits(B.faire({ sport: "running", periode: mois, question, ids, now: NOW }).octets).join(" ");
   const coeur = M.question(L.analyser("coeur", DO.contexte({ sport: "running", semaines: 26, now: NOW }))).replace(/[\u00a0\u202f]/g, " ");

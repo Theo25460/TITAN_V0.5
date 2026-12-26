@@ -213,7 +213,7 @@
     for (const [i, x] of pleines.entries()) { suite = x || i === pleines.length - 1 ? 0 : suite + 1; creux = Math.max(creux, suite); }
     const valeurs = { actives: pleines.filter(Boolean).length, semaines: vecues.length, jours: parJour.size, creux };
     const assez = vecues.length >= SEUILS.semaines;
-    return rendre("rythme", c, { etat: assez ? "lu" : "peu", cle: assez ? "rythme.semaines" : "rythme.jours", valeurs, n: c.dans.length, manque: assez ? null : manquer("semaines", { n: SEUILS.semaines - vecues.length }), dessin: { semaines }, seances: c.dans.map((x) => idDe(x.l)) });
+    return rendre("rythme", c, { du: cleJour(Math.max(c.debut, naissance)), etat: assez ? "lu" : "peu", cle: assez ? "rythme.semaines" : "rythme.jours", valeurs, n: c.dans.length, manque: assez ? null : manquer("semaines", { n: SEUILS.semaines - vecues.length }), dessin: { semaines }, seances: c.dans.map((x) => idDe(x.l)) });
   }
 
   /* ---------- Charge : minutes × ressenti, contre son habitude ---------- */

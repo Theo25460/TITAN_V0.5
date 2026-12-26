@@ -42,7 +42,8 @@
       const x = composition(id), semaines = L().disposition.periodeDe(c.disposition(), sport);
       const r = x ? L().composer(x.def, c.contexte({ sport: null, semaines: x.def.semaines, now: fin })) : L().analyser(id, c.contexte({ sport, semaines, pour: id, now: fin, cycle: p.cycle, comparer: L().ANALYSES[id].comparer && !p.cycle }));
       const d = M.dire(r);
-      return { question: x?.nom || d.question, detail: d.detail, modele: M.modele(r, { now: fin }), chiffre: d.chiffre, textes: [d.phrase, ...d.suite], discrets: [d.base, d.manque?.phrase, d.detailManque, ...d.prudence], lignes: d.comparaison?.lignes || [], phraseLignes: d.comparaison?.phrase || "", vide: r.etat === "rien" || r.etat === "refus" };
+      const vide = r.etat === "rien" || r.etat === "refus", jours = vide || id === "cycle" ? "" : `${dates({ du: r.du, au: F().dateKey(fin) })}.`; // l'analyse lit plus loin que le mois annoncé
+      return { question: x?.nom || d.question, detail: d.detail, modele: M.modele(r, { now: fin }), chiffre: d.chiffre, textes: [d.phrase, ...d.suite], discrets: [jours, d.base, d.manque?.phrase, d.detailManque, ...d.prudence], lignes: d.comparaison?.lignes || [], phraseLignes: d.comparaison?.phrase || "", vide };
     }
     /** Le fichier. ids : les analyses de l'écran ; la question passe devant. Une analyse sans réponse ne prend pas de place, sauf la question. */
     function faire({ sport, periode: p, question, mot = "", ids = [], now = new Date() }) {
