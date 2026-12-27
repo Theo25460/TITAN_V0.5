@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 1154 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 410 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 1262 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 410 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 664 | 10756201 | 10756201 |
+| brand | 772 | 11546889 | 11546889 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -288,6 +288,60 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/hameau/ete-nuit-ruche-rive.webp` | brand | 738 | 58×47 | retain |
 | `assets/atlas/hameau/ete-nuit-ruche-seuil.webp` | brand | 638 | 52×42 | retain |
 | `assets/atlas/hameau/ete-nuit-ruche-source.webp` | brand | 436 | 26×41 | retain |
+| `assets/atlas/hameau/printemps-jour-1.webp` | brand | 96644 | 810×1012 | retain |
+| `assets/atlas/hameau/printemps-jour-10.webp` | brand | 21924 | 586×391 | retain |
+| `assets/atlas/hameau/printemps-jour-2.webp` | brand | 23132 | 716×458 | retain |
+| `assets/atlas/hameau/printemps-jour-3.webp` | brand | 57100 | 810×508 | retain |
+| `assets/atlas/hameau/printemps-jour-4.webp` | brand | 16152 | 442×414 | retain |
+| `assets/atlas/hameau/printemps-jour-5.webp` | brand | 27652 | 810×276 | retain |
+| `assets/atlas/hameau/printemps-jour-6.webp` | brand | 33470 | 748×670 | retain |
+| `assets/atlas/hameau/printemps-jour-7.webp` | brand | 8302 | 267×389 | retain |
+| `assets/atlas/hameau/printemps-jour-8.webp` | brand | 10724 | 594×348 | retain |
+| `assets/atlas/hameau/printemps-jour-9.webp` | brand | 21772 | 689×685 | retain |
+| `assets/atlas/hameau/printemps-jour-banc-chemin.webp` | brand | 2310 | 199×181 | retain |
+| `assets/atlas/hameau/printemps-jour-banc-rive.webp` | brand | 1762 | 147×46 | retain |
+| `assets/atlas/hameau/printemps-jour-banc-seuil.webp` | brand | 1118 | 113×31 | retain |
+| `assets/atlas/hameau/printemps-jour-banc-source.webp` | brand | 670 | 52×32 | retain |
+| `assets/atlas/hameau/printemps-jour-cairn-chemin.webp` | brand | 2236 | 196×180 | retain |
+| `assets/atlas/hameau/printemps-jour-cairn-rive.webp` | brand | 1662 | 117×50 | retain |
+| `assets/atlas/hameau/printemps-jour-cairn-seuil.webp` | brand | 1150 | 102×41 | retain |
+| `assets/atlas/hameau/printemps-jour-cairn-source.webp` | brand | 670 | 29×45 | retain |
+| `assets/atlas/hameau/printemps-jour-charrette-chemin.webp` | brand | 5000 | 202×194 | retain |
+| `assets/atlas/hameau/printemps-jour-charrette-rive.webp` | brand | 3906 | 202×87 | retain |
+| `assets/atlas/hameau/printemps-jour-charrette-seuil.webp` | brand | 3528 | 186×138 | retain |
+| `assets/atlas/hameau/printemps-jour-charrette-source.webp` | brand | 1506 | 89×61 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-anselme.webp` | brand | 784 | 30×49 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-gil.webp` | brand | 2510 | 107×93 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-ilde.webp` | brand | 1686 | 55×111 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-joren.webp` | brand | 728 | 21×76 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-lison.webp` | brand | 1418 | 39×110 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-marthe.webp` | brand | 1448 | 42×91 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-odile.webp` | brand | 1720 | 69×97 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-perrine.webp` | brand | 1014 | 55×91 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-sacha.webp` | brand | 2138 | 69×107 | retain |
+| `assets/atlas/hameau/printemps-jour-fete-tomaz.webp` | brand | 878 | 24×77 | retain |
+| `assets/atlas/hameau/printemps-jour-fleurs-chemin.webp` | brand | 2784 | 198×184 | retain |
+| `assets/atlas/hameau/printemps-jour-fleurs-rive.webp` | brand | 2042 | 134×49 | retain |
+| `assets/atlas/hameau/printemps-jour-fleurs-seuil.webp` | brand | 1404 | 100×39 | retain |
+| `assets/atlas/hameau/printemps-jour-fleurs-source.webp` | brand | 734 | 34×39 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-anselme.webp` | brand | 542 | 19×49 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-gil.webp` | brand | 232 | 12×12 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-ilde.webp` | brand | 2218 | 122×69 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-joren.webp` | brand | 1064 | 56×81 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-lison.webp` | brand | 1118 | 58×51 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-marthe.webp` | brand | 1616 | 97×75 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-odile.webp` | brand | 1856 | 126×94 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-perrine.webp` | brand | 1642 | 55×114 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-sacha.webp` | brand | 996 | 38×95 | retain |
+| `assets/atlas/hameau/printemps-jour-gens-tomaz.webp` | brand | 1440 | 77×63 | retain |
+| `assets/atlas/hameau/printemps-jour-lanterne-chemin.webp` | brand | 3566 | 186×194 | retain |
+| `assets/atlas/hameau/printemps-jour-lanterne-rive.webp` | brand | 2650 | 178×161 | retain |
+| `assets/atlas/hameau/printemps-jour-lanterne-seuil.webp` | brand | 4636 | 222×161 | retain |
+| `assets/atlas/hameau/printemps-jour-lanterne-source.webp` | brand | 1844 | 155×87 | retain |
+| `assets/atlas/hameau/printemps-jour-ruche-chemin.webp` | brand | 2576 | 197×180 | retain |
+| `assets/atlas/hameau/printemps-jour-ruche-rive.webp` | brand | 1758 | 124×52 | retain |
+| `assets/atlas/hameau/printemps-jour-ruche-seuil.webp` | brand | 1322 | 173×129 | retain |
+| `assets/atlas/hameau/printemps-jour-ruche-source.webp` | brand | 590 | 27×44 | retain |
 | `assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
 | `assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
 | `assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |
@@ -969,6 +1023,60 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/hameau/ete-nuit-ruche-rive.webp` | brand | 738 | 58×47 | retain |
 | `mobile/assets/atlas/hameau/ete-nuit-ruche-seuil.webp` | brand | 638 | 52×42 | retain |
 | `mobile/assets/atlas/hameau/ete-nuit-ruche-source.webp` | brand | 436 | 26×41 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-1.webp` | brand | 96644 | 810×1012 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-10.webp` | brand | 21924 | 586×391 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-2.webp` | brand | 23132 | 716×458 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-3.webp` | brand | 57100 | 810×508 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-4.webp` | brand | 16152 | 442×414 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-5.webp` | brand | 27652 | 810×276 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-6.webp` | brand | 33470 | 748×670 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-7.webp` | brand | 8302 | 267×389 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-8.webp` | brand | 10724 | 594×348 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-9.webp` | brand | 21772 | 689×685 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-banc-chemin.webp` | brand | 2310 | 199×181 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-banc-rive.webp` | brand | 1762 | 147×46 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-banc-seuil.webp` | brand | 1118 | 113×31 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-banc-source.webp` | brand | 670 | 52×32 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-cairn-chemin.webp` | brand | 2236 | 196×180 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-cairn-rive.webp` | brand | 1662 | 117×50 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-cairn-seuil.webp` | brand | 1150 | 102×41 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-cairn-source.webp` | brand | 670 | 29×45 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-charrette-chemin.webp` | brand | 5000 | 202×194 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-charrette-rive.webp` | brand | 3906 | 202×87 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-charrette-seuil.webp` | brand | 3528 | 186×138 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-charrette-source.webp` | brand | 1506 | 89×61 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-anselme.webp` | brand | 784 | 30×49 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-gil.webp` | brand | 2510 | 107×93 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-ilde.webp` | brand | 1686 | 55×111 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-joren.webp` | brand | 728 | 21×76 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-lison.webp` | brand | 1418 | 39×110 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-marthe.webp` | brand | 1448 | 42×91 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-odile.webp` | brand | 1720 | 69×97 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-perrine.webp` | brand | 1014 | 55×91 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-sacha.webp` | brand | 2138 | 69×107 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fete-tomaz.webp` | brand | 878 | 24×77 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fleurs-chemin.webp` | brand | 2784 | 198×184 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fleurs-rive.webp` | brand | 2042 | 134×49 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fleurs-seuil.webp` | brand | 1404 | 100×39 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-fleurs-source.webp` | brand | 734 | 34×39 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-anselme.webp` | brand | 542 | 19×49 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-gil.webp` | brand | 232 | 12×12 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-ilde.webp` | brand | 2218 | 122×69 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-joren.webp` | brand | 1064 | 56×81 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-lison.webp` | brand | 1118 | 58×51 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-marthe.webp` | brand | 1616 | 97×75 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-odile.webp` | brand | 1856 | 126×94 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-perrine.webp` | brand | 1642 | 55×114 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-sacha.webp` | brand | 996 | 38×95 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-gens-tomaz.webp` | brand | 1440 | 77×63 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-lanterne-chemin.webp` | brand | 3566 | 186×194 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-lanterne-rive.webp` | brand | 2650 | 178×161 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-lanterne-seuil.webp` | brand | 4636 | 222×161 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-lanterne-source.webp` | brand | 1844 | 155×87 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-ruche-chemin.webp` | brand | 2576 | 197×180 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-ruche-rive.webp` | brand | 1758 | 124×52 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-ruche-seuil.webp` | brand | 1322 | 173×129 | retain |
+| `mobile/assets/atlas/hameau/printemps-jour-ruche-source.webp` | brand | 590 | 27×44 | retain |
 | `mobile/assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
 | `mobile/assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
 | `mobile/assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |
