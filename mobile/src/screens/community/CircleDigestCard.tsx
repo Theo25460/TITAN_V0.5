@@ -19,6 +19,8 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Mark } from "./parts";
 
 const ICON: Record<DigestLine["kind"], IconName> = { celebrate: "medal", together: "route", circle: "heart", memory: "compass", suggest: "sparkle" };
+/** Un sommet atteint donne un titre d'expédition : son insigne l'annonce. */
+const dessin = (l: DigestLine) => (l.id.startsWith("summit-") ? "expedition" : undefined);
 /** An anchor of the website's Communauté, or a whole address. */
 const address = (href: string) => (href.startsWith("#") ? `/social${href}` : href);
 
@@ -46,9 +48,9 @@ export function CircleDigestCard({ owner, navigation }: { owner: string; navigat
   const only = lines.length === 1;
   return (
     <View testID="circle-digest">
-      <ListRow visual={<Mark icon={ICON[first.kind]} />} title={only ? first.text : t("community.digest.title")} detail={only ? undefined : t("community.digest.more", { count: lines.length })} onPress={() => (only ? go(first) : setOpen(true))} last testID="digest-open" />
+      <ListRow visual={<Mark icon={ICON[first.kind]} dessin={only ? dessin(first) : undefined} />} title={only ? first.text : t("community.digest.title")} detail={only ? undefined : t("community.digest.more", { count: lines.length })} onPress={() => (only ? go(first) : setOpen(true))} last testID="digest-open" />
       <LocalSheet visible={open} onClose={() => setOpen(false)} title={t("community.digest.title")}>
-        <View>{lines.map((l, i) => <ListRow key={l.id} visual={<Mark icon={ICON[l.kind]} framed={false} />} title={l.text} onPress={later(l)} last={i === lines.length - 1} testID={`digest-${l.id}`} />)}</View>
+        <View>{lines.map((l, i) => <ListRow key={l.id} visual={<Mark icon={ICON[l.kind]} dessin={dessin(l)} framed={false} />} title={l.text} onPress={later(l)} last={i === lines.length - 1} testID={`digest-${l.id}`} />)}</View>
       </LocalSheet>
     </View>
   );

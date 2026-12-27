@@ -1,23 +1,21 @@
 /* Les insignes d'une personne (L7) : un par chapitre d'aventure terminé, un par expédition d'équipe. Le serveur dit lesquels sont gagnés ;
    ici, leur nom dans la langue de l'app et leur dessin. Mêmes clés que js/core/titles.js sur le site. */
-import type { IconName } from "../components/Icon";
+import { Insignes } from "../core";
 import type { AdventureSnapshot } from "../core/types";
 import { localWorlds } from "./adventureAccess";
 
 export type Insigne = { key: string; label?: string | null };
 export type Gagne = Insigne & { nom: string; detail: string };
-const CHAPITRES: IconName[] = ["compass", "route", "journal", "leaf", "layers", "target", "bolt", "shield", "crown"];
 const lire = (key: string) => {
   const m = /^chapter:(aube|marees|forge|aurores):([1-9])$/.exec(key);
   const monde = m ? localWorlds().find((w) => w.id === m[1]) : undefined;
-  return monde ? { monde, numero: Number(m![2]), chapitre: monde.chapters[Number(m![2]) - 1] } : null;
+  return monde ? { monde, chapitre: monde.chapters[Number(m![2]) - 1] } : null;
 };
 
 /** Le nom, vide quand rien ne le dit : un insigne sans nom ne s'affiche pas. Celui d'une expédition vient du serveur. */
-export function dessiner(x: Insigne | null | undefined): { nom: string; icon: IconName } {
+export function dessiner(x: Insigne | null | undefined): { nom: string; dessin: string } {
   const c = x ? lire(x.key) : null;
-  if (c) return { nom: c.chapitre?.title ?? "", icon: CHAPITRES[c.numero - 1]! };
-  return { nom: x?.key.startsWith("exp:") ? (x.label ?? "") : "", icon: "mountain" };
+  return { nom: c ? (c.chapitre?.title ?? "") : x?.key.startsWith("exp:") ? (x.label ?? "") : "", dessin: Insignes.cle(x?.key) };
 }
 
 /** Tout ce que cette personne peut porter ou montrer, le plus récent d'abord. */

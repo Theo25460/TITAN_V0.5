@@ -1,8 +1,7 @@
 /* The sheets of the notebook (L5): the seven ranks, the stories of a world, a face, the badges, the season. Each reads what the notebook
    already holds. */
-import { Image, StyleSheet, View } from "react-native";
-import { RankCrest, type RankId } from "../../components/Crest";
-import { Icon, type IconName } from "../../components/Icon";
+import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Insigne, RankCrest, type RankId } from "../../components/Crest";
 import { Carte, Codex, EffortRules, Format, Sports, type World } from "../../core";
 import { worldImages } from "../../core/images";
 import type { AdventureSnapshot } from "../../core/types";
@@ -33,7 +32,7 @@ export function RanksSheet({ level, xp, total, milestones, onClose }: Shut & { l
             const won = milestones.filter((m) => EffortRules.rank(m.level).id === r.id), last = i === EffortRules.RANKS.length - 1;
             return (
               <View key={r.id} style={!last && won.length ? styles.line : null} testID={`ranks-group-${r.id}`}>
-                <ListRow last={last || won.length > 0} visualWidth={52} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} glow={false} /></View>} title={rankName(r.level, r.name)}
+                <ListRow last={last || won.length > 0} visualWidth={52} visual={<View style={[styles.crest, level < r.level && { opacity: 0.35 }]}><RankCrest rank={r.id as RankId} size={52} /></View>} title={rankName(r.level, r.name)}
                   detail={t("adventure.ranks.level", { level: r.level })} note={r.id === mine ? t("adventure.ranks.here") : level < r.level ? t("adventure.ranks.left", { count: r.level - level }) : undefined} testID={`ranks-row-${r.id}`} />
                 {won.map((m) => (
                   <View key={m.id} style={styles.milestone} testID={`milestone-${m.level}`}>
@@ -103,22 +102,25 @@ export function FaceSheet({ face, onClose, onChoose }: Shut & { face: Face; onCh
   );
 }
 
-type Pill = { icon: IconName; text: string; id: string };
-const Pills = ({ title, list, children }: { title: string; list: Pill[]; children?: React.ReactNode }) => list.length ? (
-  <Section first title={title}>
-    <View style={styles.pills}>{list.map((x) => <View key={x.id} accessible accessibilityLabel={x.text} style={styles.pill} testID={`badge-${x.id}`}><Icon name={x.icon} size={18} color={colors.am} /><Txt as="label" style={{ flexShrink: 1 }}>{x.text}</Txt></View>)}</View>
+type Pill = { dessin: string; text: string; id: string };
+function Pills({ title, list, children }: { title: string; list: Pill[]; children?: React.ReactNode }) {
+  // Trois de front au téléphone, deux quand le texte est agrandi, davantage sur une tablette.
+  const { width, fontScale } = useWindowDimensions(), front = Math.max(2, Math.min(6, Math.floor((width - 40) / (104 * Math.min(fontScale, 1.7)))));
+  if (!list.length) return null;
+  return <Section first title={title}>
+    <View style={styles.pills}>{list.map((x) => <View key={x.id} accessible accessibilityLabel={x.text} style={[styles.pill, { width: `${100 / front}%` }]} testID={`badge-${x.id}`}><Insigne cle={x.dessin} size={84} /><Txt as="label" style={{ textAlign: "center" }}>{x.text}</Txt></View>)}</View>
     {children}
-  </Section>
-) : null;
+  </Section>;
+}
 export function BadgesSheet({ snapshot, titles, kept, steps, onClose }: Shut & { snapshot: AdventureSnapshot; titles: ExpeditionTitle[]; kept?: { weeks: number; months: number }; steps: ReturnType<typeof journalSteps> }) {
   const won = snapshot.rewards.slice().sort((a, b) => new Date(b.earned_at).getTime() - new Date(a.earned_at).getTime()).flatMap((r) => {
     const w = Codex.worlds.find((x) => x.id === r.world), title = w && localWorld(w).chapters[r.chapter - 1]?.title;
-    return title ? [{ icon: "shield" as const, text: title, id: `${r.world}-${r.chapter}` }] : [];
+    return title ? [{ dessin: `${r.world}-${r.chapter}`, text: title, id: `${r.world}-${r.chapter}` }] : [];
   });
-  const quests: Pill[] = [...(kept?.weeks ? [{ icon: "medal" as const, text: t("adventure.badges.weeks", { count: kept.weeks }), id: "weeks" }] : []), ...(kept?.months ? [{ icon: "medal" as const, text: t("adventure.badges.months", { count: kept.months }), id: "months" }] : [])];
+  const quests: Pill[] = [...(kept?.weeks ? [{ dessin: "semaine", text: t("adventure.badges.weeks", { count: kept.weeks }), id: "weeks" }] : []), ...(kept?.months ? [{ dessin: "mois", text: t("adventure.badges.months", { count: kept.months }), id: "months" }] : [])];
   const journal: Pill[] = [
-    ...steps.sessions.map((n) => ({ icon: "flag" as const, text: t("adventure.badges.sessions", { count: n }), id: `sessions-${n}` })), ...steps.hours.map((n) => ({ icon: "clock" as const, text: t("adventure.badges.hours", { count: n }), id: `hours-${n}` })),
-    ...(steps.held ? [{ icon: "check" as const, text: t("adventure.badges.held", { count: steps.held }), id: "held" }] : []),
+    ...steps.sessions.map((n) => ({ dessin: `seances-${n}`, text: t("adventure.badges.sessions", { count: n }), id: `sessions-${n}` })), ...steps.hours.map((n) => ({ dessin: `heures-${n}`, text: t("adventure.badges.hours", { count: n }), id: `hours-${n}` })),
+    ...(steps.held ? [{ dessin: "tenue", text: t("adventure.badges.held", { count: steps.held }), id: "held" }] : []),
   ];
   const none = !won.length && !titles.length && !quests.length && !journal.length;
   return (
@@ -126,7 +128,7 @@ export function BadgesSheet({ snapshot, titles, kept, steps, onClose }: Shut & {
       <View style={{ gap: 24 }} testID="badges-sheet">
         {none ? <Txt>{t("adventure.badges.empty")}</Txt> : null}
         <Pills title={t("adventure.badges.adventure")} list={won} />
-        <Pills title={t("adventure.badges.expedition")} list={titles.map((x) => ({ icon: "mountain", text: `${x.title}, ${x.expedition}`, id: `title-${x.id}` }))} />
+        <Pills title={t("adventure.badges.expedition")} list={titles.map((x) => ({ dessin: "expedition", text: `${x.title}, ${x.expedition}`, id: `title-${x.id}` }))} />
         <Pills title={t("adventure.badges.quests")} list={quests} />
         <Pills title={t("adventure.badges.steps")} list={journal}>{steps.next ? <Txt as="secondary">{t("adventure.badges.next", { name: t("adventure.badges.sessions", { count: steps.next }) })}</Txt> : null}</Pills>
       </View>
@@ -178,6 +180,6 @@ const styles = StyleSheet.create({
   art: { width: "100%", height: 150, borderRadius: radius.r2 },
   sessions: { flexDirection: "row", flexWrap: "wrap", marginTop: -2 },
   face: { width: "100%", height: undefined, aspectRatio: 1, borderRadius: radius.r3 },
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40, paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.r2, backgroundColor: colors.bg2, maxWidth: "100%" },
+  pills: { flexDirection: "row", flexWrap: "wrap", rowGap: 20 },
+  pill: { alignItems: "center", gap: 8, paddingHorizontal: 4 },
 });

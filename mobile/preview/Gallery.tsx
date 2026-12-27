@@ -10,7 +10,7 @@ const CREST_SIZES = [24, 32, 48, 64, 96, 128, 160] as const;
 export function Gallery() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.bg }} contentContainerStyle={styles.wrap}>
-      <T variant="h2">Blasons de rang</T>
+      <T variant="h2">Grades</T>
       <View style={styles.grid}>
         {RANK_IDS.map((id) => (
           <View key={id} style={styles.cell}>
@@ -21,13 +21,13 @@ export function Gallery() {
       </View>
       <T variant="h2">Balises</T>
       <View style={styles.grid}>
-        {["#3DD9E8", "#9EE6C8", "#F4BB54", "#B693FF"].map((c) => (
-          <View key={c} style={styles.cell}>
-            <BeaconEmblem color={c} size={92} />
+        {["aube", "marees", "forge", "aurores"].map((w) => (
+          <View key={w} style={styles.cell}>
+            <BeaconEmblem world={w} number={9} size={92} />
           </View>
         ))}
         <View style={styles.cell}>
-          <BeaconEmblem color="#3DD9E8" size={92} lit={false} />
+          <BeaconEmblem world="aube" number={9} size={92} lit={false} />
           <T variant="caption">éteinte</T>
         </View>
       </View>
@@ -36,7 +36,7 @@ export function Gallery() {
         <T variant="h3">{EffortRules.RANKS.find((rank: { id: string }) => rank.id === id)?.name}</T>
         <View style={styles.grid}>
           {CREST_SIZES.map(size => <View key={size} style={{ alignItems: "center", gap: 4 }}>
-            <RankCrest rank={id} size={size} glow={false} /><T variant="caption">{size} dp</T>
+            <RankCrest rank={id} size={size} /><T variant="caption">{size} dp</T>
           </View>)}
         </View>
       </View>)}

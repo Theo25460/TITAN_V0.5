@@ -83,7 +83,7 @@ test("NAV-13 : la barre du haut n'a que deux cibles, une cloche et un portrait, 
   assert.deepEqual(liens(haut).map(l => l.href), ["/notifications", "/profile"]);
   assert.match(haut, /href="\/notifications"[^>]*aria-label="Notifications"/);
   assert.match(haut, /href="\/profile"[^>]*aria-label="Profil"/);
-  for (const html of [haut, colonne]) assert.doesNotMatch(html, /NIV|Niveau|asc-sync|assets\/ranks/);
+  for (const html of [haut, colonne]) assert.doesNotMatch(html, /NIV|Niveau|asc-sync|assets\/(?:ranks|insignes)/);
   assert.match(colonne, /<span class="coq-nom">Camille R\.<\/span>/);
   assert.match(colonne, /data-frame="frame-tide"/);
 });

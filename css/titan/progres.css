@@ -57,9 +57,10 @@
   body[data-fille] .asc-topbar { display: none; }
   body[data-fille] .pg-main > header > .pg-outils { margin-inline-end: -8px; }
 }
-.pg-moment > .t-ligne { flex: 1 1 min(100%, 5.5rem); min-width: 0; }
+.pg-moment > .t-ligne { flex: 1 1 5.5rem; min-width: 0; }
+.pg-moment > .sp { width: 44px; height: 44px; color: var(--encre-2); }
 .pg-moment > time { flex: none; margin-inline-start: auto; }
-.pg-moment { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; padding-block: 14px; border-top: 1px solid var(--trait); }
+.pg-moment { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; padding-block: 10px; border-top: 1px solid var(--trait); }
 
 /* ---------- Records ---------- */
 .pg-dernier { display: flex; flex-direction: column; gap: 4px; margin-top: 20px; color: var(--sur-ambre); text-decoration: none; }

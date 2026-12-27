@@ -267,7 +267,7 @@
       + (m.refus.corrigible ? u.bouton({ libelle: t("corriger"), genre: "second", attrs: { "data-resultat": "corriger" } }) : m.refus.repart ? "" : u.bouton({ libelle: t("voirSeances"), genre: "second", href: "/journal#attente", attrs: { "data-resultat": "voir" } }));
     const lignes = [u.rangee({ visuel: u.icone("ascent"), titre: m.xp.titre, complement: m.xp.note, attrs: { "data-xp": m.xp.etat } })];
     if (m.balise) lignes.push(u.rangee({
-      visuel: u.icone("compass"), titre: m.balise.titre, complement: m.balise.note, href: m.balise.href || "", action: Boolean(m.balise.allumee), attrs: { "data-balise": m.balise.allumee ? "allumee" : m.balise.gagnee ? "gagnee" : "avance", "data-resultat": m.balise.allumee ? "balise" : null },
+      visuel: m.balise.dessin && root.TitanCrest ? root.TitanCrest.signe(m.balise.dessin) : u.icone("compass"), titre: m.balise.titre, complement: m.balise.note, href: m.balise.href || "", action: Boolean(m.balise.allumee), attrs: { "data-balise": m.balise.allumee ? "allumee" : m.balise.gagnee ? "gagnee" : "avance", "data-resultat": m.balise.allumee ? "balise" : null },
     }));
     if (m.atlas) lignes.push(u.rangee({ visuel: u.icone("compass"), titre: m.atlas.titre, complement: m.atlas.note, href: "/adventure", attrs: { "data-resultat": "atlas" } }));
     if (m.sansNom) lignes.push(u.rangee({ visuel: u.icone("user"), titre: root.titanTexte("entree.nom"), href: "/reglages#identite", attrs: { "data-resultat": "nom" } }));
@@ -355,7 +355,7 @@
     /** La balise allumée par cette séance ; elle se fête une fois. */
     let gain = null, fetee = false, envoi = null, ratee = null;
     const ligneBalise = (l) => {
-      if (gain) return { titre: t("allumee", { n: gain.index }), note: t("voir"), allumee: true };
+      if (gain) return { titre: t("allumee", { n: gain.index }), note: t("voir"), allumee: true, dessin: `${gain.monde}-${gain.index}` };
       if (ratee) return { titre: t("balise", { n: ratee.numero }), note: t("allumer"), href: `/adventure?world=${encodeURIComponent(ratee.monde)}` };
       return envoi?.balise || balise(l);
     };

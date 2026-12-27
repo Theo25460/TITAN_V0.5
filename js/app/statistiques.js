@@ -139,7 +139,10 @@
   function pageMoments() {
     const liste = root.TitanCareer.build(logs(), { range: "all" }).milestones;
     if (!liste.length) return UI.vide({ phrase: T("momentsVide") });
-    return `<ol class="pg-moments">${liste.map((m) => `<li class="pg-moment" data-moment><span class="t-ligne">${ecrire(m.title)}</span><time class="t-secondaire" datetime="${esc(F().dateKey(m.date))}">${ecrire(F().relativeDay(m.date))}</time></li>`).join("")}</ol>`;
+    /* L'insigne de l'étape, s'il existe ; sinon le signe de ce qu'elle compte. */
+    const SIGNES = { sessions: "flag", hours: "clock", elevation: "mountain" };
+    const visuel = (id) => { const cle = root.TitanInsignes.cle(id); return cle ? root.TitanCrest.insigne(cle, 44) : `<span class="sp">${UI.icone(SIGNES[id.split(":")[0]] || "route")}</span>`; };
+    return `<ol class="pg-moments">${liste.map((m) => `<li class="pg-moment" data-moment="${esc(m.id)}">${visuel(m.id)}<span class="t-ligne">${ecrire(m.title)}</span><time class="t-secondaire" datetime="${esc(F().dateKey(m.date))}">${ecrire(F().relativeDay(m.date))}</time></li>`).join("")}</ol>`;
   }
 
   /* Le laboratoire (N7) : ses fichiers n'arrivent qu'avec lui. Son drapeau est fermé par défaut. */

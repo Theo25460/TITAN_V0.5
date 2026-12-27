@@ -265,6 +265,12 @@
 
   /** Draws the card and returns the canvas. `style` draws it in a given card piece instead of the worn one (the Atelier's
       « essayer »): nothing is saved, the worn style is untouched. */
+  /** L'insigne gagné. Sans réseau et jamais vu, l'image part sans lui. */
+  async function insigne(ctx, cle, x, y, cote) {
+    const i = new Image();
+    i.src = `/assets/insignes/${cle}-512.webp`;
+    try { await i.decode(); ctx.drawImage(i, x, y, cote, cote); } catch { /* l'image reste juste sans l'insigne */ }
+  }
   async function draw(o, { qr = null, style: tried = null } = {}) {
     await fonts();
     const c = document.createElement("canvas");
@@ -287,6 +293,7 @@
       ctx.fillStyle = st.tx2;
       ctx.font = font(600, 34);
       if (o.date) ctx.fillText(o.date, PAD, o.detail ? 800 : 740);
+      if (o.insigne) await insigne(ctx, o.insigne, PAD - 20, o.detail || o.date ? 800 : 720, 320);
       let lines = 0;
       if (o.context) {
         ctx.font = font(600, 30);

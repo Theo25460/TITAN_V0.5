@@ -7,16 +7,14 @@
   const T = (cle, v) => texte(`profil.publique.${cle}`, v);
   const F = () => root.TitanFormat, SP = () => root.TitanSports, P = () => root.TitanProgress;
   const CADRE = /^frame-[a-z]+$/;
-  const CHAPITRES = ["compass", "route", "journal", "leaf", "layers", "target", "bolt", "shield", "crown"];
 
-  /** Un insigne d'aventure prend l'icône de son chapitre ; un titre d'expédition, une montagne.
+  /** Son nom et son dessin (js/core/insignes.js).
       @param {{ key: string, label?: string | null }} x */
   function insigne(x) {
-    const m = /^chapter:(\w+):([1-9])$/.exec(x?.key || "");
-    return { nom: root.TitanTitles?.label(x?.key, { catalog: root.TitanCodex, serverLabel: x?.label }) || "", icone: m ? CHAPITRES[Number(m[2]) - 1] : "mountain" };
+    return { nom: root.TitanTitles?.label(x?.key, { catalog: root.TitanCodex, serverLabel: x?.label }) || "", dessin: root.TitanInsignes.cle(x?.key) };
   }
-  const medaille = (i) => `<span class="pf-medaille" aria-hidden="true">${icone(i.icone)}</span>`;
-  const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li class="bloc" data-insigne>${medaille(i)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
+  const medaille = (i, taille = 44) => (i.dessin ? root.TitanCrest.insigne(i.dessin, taille) : "");
+  const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li class="bloc" data-insigne>${medaille(i, 64)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
   /** graine : ce qui dessine la montagne d'une personne sans portrait choisi. Dans l'application, son identifiant ; sur sa carte publique, qui
       ne le donne pas, son lien. */
   const portrait = (avatar, cadre, taille, graine = null) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="${root.TitanCime.adresse(avatar, graine)}" alt="" width="${taille}" height="${taille}"></span>`;
@@ -33,7 +31,7 @@
     const nomsSports = !sports.length ? "" : apercu
       ? `<ul class="pf-sports" data-carte-sports aria-label="${esc(T("sports"))}">${sports.map((s) => `<li>${visuel(s.sport)}<span class="hors-ecran">${esc(`${SP().label(s.sport)}, ${texte("profil.sport", { n: niveauSport(s) })}`)}</span></li>`).join("")}</ul>`
       : `<section class="pf-sec" data-carte-sports><h2 class="t-section">${ecrire(T("sports"))}</h2>${sports.map((s) => rangee({ visuel: visuel(s.sport), titre: SP().label(s.sport), detail: texte("profil.pratique", { duree: F().duration(Number(s.minutes) || 0), semaines: texte("profil.semaines", { n: Number(s.weeks) || 0 }) }), complement: texte("profil.sport", { n: niveauSport(s) }), attrs: { "data-sport": s.sport } })).join("")}</section>`;
-    const gagnes = [...expeditions.map((t) => rangee({ visuel: icone("mountain"), titre: t.title, detail: t.expedition || "" })), ...(insignes ? [rangee({ visuel: icone("compass"), titre: T("insignes", { n: insignes }) })] : [])].join("");
+    const gagnes = [...expeditions.map((t) => rangee({ visuel: medaille({ dessin: "expedition" }), titre: t.title, detail: t.expedition || "" })), ...(insignes ? [rangee({ visuel: icone("compass"), titre: T("insignes", { n: insignes }) })] : [])].join("");
     return `<article class="pf-carte${apercu ? " bloc" : ""}">
       <div class="pf-moi">${portrait(c.avatar, c.appearance?.frame, apercu ? 72 : 88, c.graine)}<div><${H} class="t-titre" data-carte-nom>${ecrire(c.name)}</${H}>${titre ? `<p class="t-secondaire" data-carte-titre>${ecrire(titre)}</p>` : ""}
         ${grade ? `<p class="t-etiquette" data-carte-niveau>${ecrire(texte("profil.niveau", { n: c.level, grade }))}</p>` : ""}${!apercu && depuis ? `<p class="t-secondaire">${ecrire(texte("profil.membre", { mois: depuis }))}</p>` : ""}</div></div>

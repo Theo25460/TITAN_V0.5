@@ -71,6 +71,7 @@ function familyOf(path) {
   if (/fonts|\.ttf|\.woff/.test(path)) return 'typography';
   if (name.includes('notification')) return 'notifications';
   if (/(^|\/)assets\/ranks?\//.test(path)) return 'ranks';
+  if (/(^|\/)assets\/insignes?\//.test(path)) return 'insignes';
   if (name.startsWith('guardian-')) return 'guardians';
   if (/^(valley|archipelago|forge|aurora)(-|\.)/.test(name)) return 'worlds';
   if (/^(scout|ranger|keeper|artisan|navigator|sentinel)(-|\.)/.test(name) || path.includes('/avatar/')) return 'avatars';
@@ -89,8 +90,8 @@ function usagesOf(path) {
     const dynamic = path.startsWith('assets/renaissance/')
       && /renaissance-catalog|js\/app\/(aventure|profil|shell|atelier)/.test(source.path)
       && source.lines.some(line => /renaissance|TitanCodex/.test(line));
-    // The website builds a rank badge URL from the rank id (js/app/crest.js).
-    const rank = path.startsWith('assets/ranks/') && source.path === 'js/app/crest.js' && source.lines.some(line => line.includes('/assets/ranks/'));
+    // The website builds a rank badge URL from the rank id and an insigne URL from its key (js/app/crest.js).
+    const rank = path.startsWith('assets/insignes/') && source.path === 'js/app/crest.js' && source.lines.some(line => line.includes('/assets/insignes/'));
     return dynamic || rank ? [{ source: source.path, lines: [], evidence: 'dynamic-family' }] : [];
   });
 }
@@ -99,7 +100,7 @@ function cropFor(family) {
   if (family === 'worlds' || family === 'public-auth-hero') return 'cover, protect horizon and focal subject';
   if (family === 'avatars') return 'protect face in square and circular masks';
   if (family === 'guardians') return 'contain, protect full silhouette';
-  if (family === 'ranks') return 'contain, whole badge on a transparent square';
+  if (family === 'ranks' || family === 'insignes') return 'contain, whole badge on a transparent square';
   return 'contain, preserve glyph and proportions';
 }
 
@@ -129,10 +130,10 @@ function inventoryAsset(path) {
   return {
     path, family, bytes: bytes.length, sha256, version: `sha256:${sha256}`, format: extname(path).slice(1),
     width, height, ratio: width ? Number((width / height).toFixed(4)) : null,
-    source: family === 'ranks' && TOP_RANK.test(path) ? 'rank badge candidate « mission-1 » of 2026-11-17, design/titan-visual-library/global-v2/proposed/exports/ranks/mission-1-20261117 (byte-identical to PR #147)'
+    source: family === 'insignes' ? 'drawn with code, design/insignes and tools/insignes (F8, 2026-12-26)' : family === 'ranks' && TOP_RANK.test(path) ? 'rank badge candidate « mission-1 » of 2026-11-17, design/titan-visual-library/global-v2/proposed/exports/ranks/mission-1-20261117 (byte-identical to PR #147)'
       : family === 'ranks' ? 'approved rank badge export, design/titan-visual-library/global-v2/approved/exports/ranks (PR #147)'
       : path.startsWith('mobile/assets/rpg/') ? 'existing bundled reuse of Web artwork' : 'existing repository asset',
-    visualOwner: family === 'ranks' && TOP_RANK.test(path) ? 'integrated by the release of 2026-11-18 after a quality review (same sculpted family, real transparency); owner approval pending'
+    visualOwner: family === 'insignes' ? 'TITAN owner, drawings approved on 2026-12-27' : family === 'ranks' && TOP_RANK.test(path) ? 'integrated by the release of 2026-11-18 after a quality review (same sculpted family, real transparency); owner approval pending'
       : family === 'ranks' ? 'TITAN owner, badge approved for the library on 2026-11-14' : 'not established', usage, platform: native ? 'native' : 'web', distribution,
     expectedDeliveredBytes: original || family === 'store-listing' ? 0 : bytes.length,
     style: legacy ? 'legacy winter and science fiction illustration' : 'Ascension #05070A / #3DD9E8 / #F4BB54',
@@ -140,7 +141,7 @@ function inventoryAsset(path) {
     background: 'dark #05070A and card surface', colorMode: 'dark intended, system/light contrast pending',
     density: { oneX: 'rendered size pending', twoX: 'rendered size pending', threeX: 'rendered size pending' },
     accessibleAlternative: { status: 'check surrounding label or decorative role', sourceEvidence: usage.map(item => item.source) },
-    rpgUsage: ['worlds', 'guardians', 'avatars', 'ranks', 'legacy-encounters', 'world-map-decoration'].includes(family),
+    rpgUsage: ['worlds', 'guardians', 'avatars', 'ranks', 'insignes', 'legacy-encounters', 'world-map-decoration'].includes(family),
     decision, reason, technicalValidation: width ? 'dimensions-read' : 'non-raster or dimensions unavailable',
     visualValidation: 'pending-human-review', capture: null,
   };
@@ -154,8 +155,8 @@ const codeSpecs = [
   ['sport-families', 'sports', 'js/core/sports.js', 'Sport icon and family mapping'],
   ['onboarding', 'tutorial/auth', 'js/app/onboarding.js', 'Existing icons and portraits'],
   ['shell', 'menu/notifications', 'js/app/shell.js', 'Navigation, avatar and menu'],
-  ['crest-web', 'ranks/badges', 'js/app/crest.js', 'Seven heraldic ranks'],
-  ['crest-native', 'ranks/badges', 'mobile/src/components/Crest.tsx', 'Seven native heraldic ranks'],
+  ['crest-web', 'ranks/badges', 'js/app/crest.js', 'Seven ranks and seventy insignes'],
+  ['crest-native', 'ranks/badges', 'mobile/src/components/Crest.tsx', 'Seven ranks and seventy insignes, native'],
   ['profile', 'badges/avatars', 'js/app/profil.js', 'Earned distinctions and passport'],
   ['world-map-native', 'worlds/beacons/fog', 'mobile/src/components/WorldPathMap.tsx', 'Chapter path and guardian'],
   ['world-web', 'worlds/beacons/guardians', 'js/app/aventure.js', 'Landscapes, guardian and chapters'],

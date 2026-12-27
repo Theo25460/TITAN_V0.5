@@ -1,6 +1,6 @@
 /* La vitrine : trois insignes au plus, les mêmes sur le Profil et sur la carte publique (PRF-01). */
 import { StyleSheet, View } from "react-native";
-import { Icon } from "../../components/Icon";
+import { Insigne as Dessin } from "../../components/Crest";
 import { dessiner, type Insigne } from "../../lib/insignes";
 import { colors, radius } from "../../theme/tokens";
 import { Txt } from "../../ui/Txt";
@@ -13,7 +13,7 @@ export function Trio({ insignes, fond = colors.bg2 }: { insignes: Insigne[]; fon
     <View style={styles.trio} testID="vitrine-insignes">
       {dits.map((x) => (
         <View key={x.key} style={[styles.case, { backgroundColor: fond }]} accessible accessibilityLabel={x.nom} testID={`insigne-${x.key}`}>
-          <Icon name={x.icon} size={24} color={colors.tx2} />
+          <View style={styles.dessin}><Dessin cle={x.dessin} size={64} /></View>
           <Txt as="label" numberOfLines={3}>{x.nom}</Txt>
         </View>
       ))}
@@ -25,5 +25,7 @@ export function Trio({ insignes, fond = colors.bg2 }: { insignes: Insigne[]; fon
 const styles = StyleSheet.create({
   trio: { flexDirection: "row", gap: 10 },
   case: { flex: 1, minHeight: 84, gap: 6, padding: 12, borderRadius: radius.r2 },
+  // Le relief a une marge transparente : l'insigne s'aligne avec son nom.
+  dessin: { marginTop: -4, marginLeft: -4 },
   vide: { flex: 1 },
 });

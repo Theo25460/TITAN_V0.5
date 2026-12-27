@@ -27,7 +27,6 @@
 .pf-porte > .i { width: 18px; height: 18px; }
 .pf-porte + .t-secondaire { margin-top: -8px; }
 .titan .pf-niveau { margin-top: 4px; padding-block: 8px; min-height: 0; }
-.pf-niveau svg, .pf-niveau img { width: 52px; height: 52px; }
 .pf-niveau .bar { margin-top: 6px; }
 .pf-compte { margin-top: 20px; }
 
@@ -46,8 +45,8 @@
 .pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 10px; margin-top: 8px; }
 .pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
 .pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
-.pf-medaille { flex: none; color: var(--encre-2); }
-.pf-medaille > .i { width: 24px; height: 24px; }
+/* Le relief a une marge transparente : l'insigne s'aligne avec son nom. */
+.pf-trio .crest { margin: -4px 0 0 -4px; }
 
 /* ---------- Les quatre rangées ---------- */
 .pf-rangees { margin-top: 12px; }
