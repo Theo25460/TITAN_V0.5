@@ -34,9 +34,10 @@ async function appareil(cloud, { compte = OWNER, viewport = { width: 390, height
     if (!localStorage.getItem("titan_supabase_auth_v1")) localStorage.setItem("titan_supabase_auth_v1", JSON.stringify(s));
     localStorage.setItem("titan_first_run_guide_v2", "seen-by-test");
   }, session(compte));
-  const a = { context, appels: [], erreurs: [] };
+  const a = { context, appels: [], erreurs: [], coupe: false };
   await context.route("**/*", async (route) => {
     try {
+      if (a.coupe) return route.abort("internetdisconnected");
       const req = route.request(), url = new URL(req.url());
       if (!url.hostname.endsWith("supabase.co")) return url.hostname === "127.0.0.1" ? route.continue() : route.abort("internetdisconnected");
       const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-expose-headers": "content-range" };
@@ -64,6 +65,8 @@ async function appareil(cloud, { compte = OWNER, viewport = { width: 390, height
   a.page = await context.newPage();
   a.page.on("pageerror", (e) => a.erreurs.push(e.message));
   a.carnet = () => a.appels.filter((x) => ["empreinte", "liste", "séances"].includes(x));
+  /** Coupe ou rend le réseau. « setOffline » ne suffit pas : le serveur simulé répondait encore, et la séance partait parfois avant d'être lue. */
+  a.reseau = async (la) => { a.coupe = !la; await context.setOffline(!la); };
   /** Ouvre une page et attend que le carnet du compte soit entièrement à jour ; rend ce qui a été lu pour lui. */
   a.ouvrir = async (chemin) => {
     a.appels.length = 0;
@@ -213,12 +216,12 @@ test("hors ligne, le carnet entier est là et une séance attend ; au retour du 
   const cloud = nuage(), a = await appareil(cloud), NOTE = "Notée hors ligne";
   try {
     await a.ouvrir("/journal");
-    await a.context.setOffline(true);
+    await a.reseau(false);
     a.appels.length = 0;
     await noter(a.page, NOTE);
     assert.deepEqual(await avecNote(a.page, NOTE), ["pending"]);
     assert.equal(await a.page.evaluate(() => window.titanHistoryCoverage.complete), true);
-    await a.context.setOffline(false);
+    await a.reseau(true);
     await a.page.waitForFunction((note) => window.state.history.some((l) => l.details?.note === note && l.syncStatus === "confirmed"), NOTE);
     const lues = await a.ouvrir("/journal");
     assert.deepEqual([lues[0], lues.filter((x) => x === "séances").length], ["empreinte", 1]);
