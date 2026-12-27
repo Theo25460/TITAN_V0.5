@@ -39,6 +39,7 @@ export type HameauNeuf = Extract<HameauMouvement, { genre: "stade" | "habitant" 
 export type VueHameau = {
   etat: HameauEtat; options: HameauOptions; garde: Garde; atlas: boolean; /** What this person has not seen here yet. */ neuf: HameauNeuf | null;
   /** Keeps what is earned. The first reading of a whole journal shows everything as already known. */ retenir: (o?: { vu?: boolean; geste?: string }) => void;
+  /** The big scene of a session was shown: only what it showed is seen. */ montrer: (etat: HameauEtat, m: HameauMouvement) => void;
   arranger: (village: HameauVillage) => Promise<boolean>; /** The server keeps the village (v2-35): it follows the person to another device. */ compte: boolean;
   /** Gives the account what was arranged here, and keeps here what it received from another device. */ suivre: () => void; rencontrer: (id: string) => void;
 };
@@ -58,6 +59,7 @@ export function useHameau(): VueHameau | null {
     return {
       etat, options, garde, atlas, neuf: !m ? null : etat.stade > m.vu ? { genre: "stade", id: etat.id, de: m.vu, a: etat.stade } : venu ? { genre: "habitant", id: venu } : null,
       retenir: ({ vu = false, geste } = {}) => { if (entier) void keep(owner, { memoire: Hameau.retenir(m, etat, { vu: vu || !m }), ...(geste ? { geste } : {}) }); },
+      montrer: (e, x) => void keep(owner, { memoire: Hameau.apresScene(m, e, x) }),
       compte: la?.sait === true,
       arranger: (v) => keep(owner, { village: v, attend: !visiteur }),
       suivre: () => {

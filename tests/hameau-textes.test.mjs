@@ -6,9 +6,8 @@ import { createRequire } from "node:module";
 import { catalogue, contenu, sortie } from "../tools/build-atlas-textes.mjs";
 
 const H = createRequire(import.meta.url)("../js/core/hameau.js"), langues = catalogue("hameau"), RACINE = new URL("..", import.meta.url);
-/** Les habitants dont la voix est écrite : les trois premiers, montrés à Théo avant les autres. */
-const ECRITS = H.HABITANTS.map((h) => h.id).filter((id) => `hameau.habitant.${id}.nom` in langues.fr);
-const PAROLES = ["nom", "role", "arrivee", "sienne", "seance", "retour", "calme", "scene", "choix", "suite"];
+/** Les dix habitants. « sienne » se dit après une séance de leur sport : seuls ceux qui en ont un la portent. */
+const paroles = ({ famille }) => ["nom", "role", "arrivee", ...(famille ? ["sienne"] : []), "seance", "retour", "calme", "scene", "choix", "suite"];
 
 test("le site lit le français de l'application, sans copie faite à la main", () => {
   assert.equal(readFileSync(new URL(sortie("hameau"), RACINE), "utf8"), contenu(langues.fr, "hameau"), "lance « node tools/build-atlas-textes.mjs »");
@@ -17,7 +16,7 @@ test("le site lit le français de l'application, sans copie faite à la main", (
 test("chaque état, saison, heure, geste, place, décor et habitant a son texte dans les trois langues, sans texte en trop", () => {
   const voulues = [
     ...H.STADES.map((s) => `etat.${s.id}`), ...H.STADES.slice(1).map((s) => `suite.${s.id}`), ...H.SAISONS.map((s) => `saison.${s}`), ...H.MOMENTS.map((m) => `moment.${m}`),
-    ...H.GESTES.map((g) => `geste.${g.id}`), ...H.PLACES.map((p) => `place.${p.id}`), ...H.DECORS.map((d) => `decor.${d.id}`), ...ECRITS.flatMap((id) => PAROLES.map((p) => `habitant.${id}.${p}`)),
+    ...H.GESTES.map((g) => `geste.${g.id}`), ...H.PLACES.map((p) => `place.${p.id}`), ...H.DECORS.map((d) => `decor.${d.id}`), ...H.HABITANTS.flatMap((h) => paroles(h).map((p) => `habitant.${h.id}.${p}`)),
   ].map((c) => `hameau.${c}`);
   for (const l of ["fr", "en", "de"]) assert.deepEqual(voulues.filter((c) => !(c in langues[l])), [], l);
   const contenus = Object.keys(langues.fr).filter((c) => /^hameau\.(etat|suite|saison|moment|geste|place|decor|habitant)\./.test(c));
@@ -25,9 +24,10 @@ test("chaque état, saison, heure, geste, place, décor et habitant a son texte 
   for (const l of ["en", "de"]) assert.deepEqual(Object.keys(langues[l]).sort(), Object.keys(langues.fr).sort(), l);
 });
 
-test("au moins trois habitants ont leur voix ; une réplique tient en deux phrases courtes, sans chiffre ni reproche", () => {
-  assert.ok(ECRITS.length >= 3);
-  for (const l of ["fr", "en", "de"]) for (const id of ECRITS) for (const p of PAROLES) {
+test("les dix habitants ont leur voix ; une réplique tient en deux phrases courtes, sans chiffre ni reproche", () => {
+  assert.equal(H.HABITANTS.length, 10);
+  for (const l of ["fr", "en", "de"]) for (const h of H.HABITANTS) for (const p of paroles(h)) {
+    const { id } = h;
     const t = langues[l][`hameau.habitant.${id}.${p}`], phrases = t.split(/(?<=[.!?…])\s+(?!»)/);
     assert.ok(phrases.length <= 2, `${l} ${id}.${p} : ${t}`);
     for (const x of phrases) assert.ok(x.split(/\s+/).length <= 14, `${l} ${id}.${p} : ${x}`);

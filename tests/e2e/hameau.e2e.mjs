@@ -225,3 +225,46 @@ test("un morceau absent hors ligne : le village s'arrête à l'état d'avant, ja
   await page.locator(".ha-image[data-pret]").waitFor();
   assert.deepEqual(await visibles(page), [1, 2]);
 });
+
+/** La fin de séance, demandée comme le fait js/app/moment.js : moment(), puis montrer(). « rang » : 0 pour la dernière séance. */
+const finir = (page) => page.evaluate(async () => {
+  const v = await window.titanHameau(), logs = window.TitanData.logs(), id = window.state.user.id, derniere = [...logs].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0], vie = v.moment(derniere, logs, id);
+  window.suites = 0;
+  if (vie) v.montrer({ moment: vie, compte: id, suite: () => { window.suites++; } });
+  return vie && { ligne: vie.ligne, detail: vie.detail, genre: vie.mouvement.genre };
+});
+const scene = (page) => page.locator('dialog[data-test="hameau"][open]');
+
+test("fin de séance : un état nouveau se montre en grand, une fois, et « Continuer » passe la main une seule fois", async (t) => {
+  const { page } = await compte(t, { jours: 20, chemin: "/training" });
+  const vie = await finir(page);
+  assert.deepEqual({ ...vie, ligne: plat(vie.ligne), detail: plat(vie.detail) }, { ligne: "Nouveau : le jardin.", detail: "Encore 12 jours actifs avant : le ponton", genre: "stade" });
+  await scene(page).locator(".ha-image[data-pret]").waitFor();
+  assert.equal(await scene(page).locator("img[data-neuve]").count(), 1);
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "ha-scene");
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.equal((await memoire(page)).memoire.vu, 5);
+  await scene(page).locator("[data-continuer]").evaluate((b) => { b.click(); b.click(); });
+  await scene(page).waitFor({ state: "detached" });
+  assert.equal(await page.evaluate(() => window.suites), 1);
+  assert.equal((await finir(page)).genre, "geste", "l'état est vu : il ne revient pas");
+});
+
+test("fin de séance : quelqu'un arrive, puis se présente dans le village ; l'état, lui, reste à découvrir", async (t) => {
+  const { page, aller } = await compte(t, { jours: 26, chemin: "/training" });
+  await page.evaluate(() => localStorage.setItem(`titan_hameau_v1:${window.state.user.id}`, JSON.stringify({ memoire: { stade: 5, habitants: ["odile"], vu: 5, vus: ["odile"] } })));
+  assert.equal(plat((await finir(page)).ligne), "Tomaz vient de s’installer.");
+  await scene(page).locator(".ha-image[data-pret] [data-gens='tomaz'][data-neuve]").waitFor();
+  await scene(page).locator("[data-continuer]").click();
+  assert.deepEqual((await memoire(page)).memoire.vus, ["odile", "tomaz"]);
+  await aller("/adventure#hameau");
+  await presenter(page, "tomaz");
+});
+
+test("fin de séance : un petit changement n'a que sa ligne et passe la main tout de suite", async (t) => {
+  const { page } = await compte(t, { jours: 25, chemin: "/training" });
+  assert.equal((await finir(page)).genre, "geste");
+  assert.equal(await scene(page).count(), 0);
+  assert.equal(await page.evaluate(() => window.suites), 1);
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").filter((r) => /atlas\/hameau/.test(r.name)).length), 0, "aucune image du hameau pour une ligne");
+});

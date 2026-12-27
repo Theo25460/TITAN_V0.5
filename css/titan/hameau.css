@@ -22,7 +22,15 @@
 .ha-gestes { display: grid; gap: 8px; margin-top: 8px; }
 .ha-decors { display: flex; flex-wrap: wrap; gap: 8px; }
 .titan .ha-arranger .choix { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+/* La grande scène de fin de séance : le village en haut, une phrase, un bouton. */
+dialog.ha-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
+dialog.ha-dialogue[open] { display: grid; grid-template-rows: auto 1fr; overflow-y: auto; }
+dialog.ha-dialogue::backdrop { background: var(--voile); }
+.ha-dialogue .ha-image { width: min(100%, 50dvh); margin: 0 auto; border-radius: 0; }
+.ha-texte { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; padding: 24px 20px max(20px, env(safe-area-inset-bottom)); }
+.ha-texte > [data-continuer] { align-self: end; margin-top: 16px; }
 @media (min-width: 900px) {
+  dialog.ha-dialogue { width: min(480px, 50dvh); height: fit-content; max-height: 94dvh; margin: auto; border: 1px solid var(--trait); border-radius: var(--r-grand); background: var(--fond-feuille); }
   .ha-page { grid-template-columns: minmax(0, 560px) minmax(280px, 1fr); align-items: start; gap: 40px; }
   .ha-image { margin-inline: 0; border-radius: var(--r-grand); }
 }

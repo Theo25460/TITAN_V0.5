@@ -3,13 +3,13 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cloneElement } from "react";
-import { StyleSheet } from "react-native";
+import { cloneElement, useRef, useState } from "react";
+import { StyleSheet, Text } from "react-native";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 import { forgetAccountCache } from "../src/lib/storage";
 
-const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null as unknown }, mockAgir = jest.fn(), mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
+const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null as unknown }, mockAgir = jest.fn(), mockFin = jest.fn(), mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: false }) }));
@@ -21,6 +21,7 @@ jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mock.reduit, red
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SafeAreaProvider } = require("react-native-safe-area-context");
 const { HameauScreen } = require("../src/screens/hameau/Hameau");
+const { useMomentHameau } = require("../src/screens/hameau/moment");
 const { RangeeHameau, BoutonHameau } = require("../src/screens/hameau/Rappels");
 const { oublierHameauPourLesEssais } = require("../src/data/hameau");
 /* eslint-enable @typescript-eslint/no-require-imports */
@@ -172,4 +173,38 @@ test("les couches se montrent ensemble : tant qu'une n'est pas lue, le village a
   expect(opacite()).toBe(0);
   for (const c of couches) await act(async () => { fireEvent(c, "loadEnd"); });
   expect(opacite()).toBeUndefined();
+});
+
+/** L'écran de fin garde la première réponse, comme SessionResultScreen. */
+function Fin({ log }: { log: unknown }) {
+  const vie = useMomentHameau(log, mock.logs), tenu = useRef<{ ligne: string; Scene?: React.ComponentType<object>; vu?: () => void } | null>(null), [ouverte, ouvrir] = useState(false);
+  tenu.current = tenu.current ?? vie;
+  const m = tenu.current;
+  return m ? <><Text testID="ligne" onPress={() => { m.vu?.(); ouvrir(true); }}>{m.ligne}</Text>{ouverte && m.Scene ? <m.Scene {...{ onContinue: () => { mockFin(); ouvrir(false); }, onClose: () => ouvrir(false) }} /> : null}</> : null;
+}
+test("fin de séance : un état nouveau a sa ligne et sa scène ; seule la chose montrée est vue", async () => {
+  mock.logs = jours(20);
+  await monter(<Fin log={mock.logs[0]} />);
+  expect(dit("ligne")).toBe("Nouveau : le jardin.");
+  await toucher("ligne");
+  expect(screen.getByTestId("hameau-etat-5", { includeHiddenElements: true })).toBeTruthy();
+  await toucher("hameau-continuer");
+  expect(mockFin).toHaveBeenCalledTimes(1);
+  expect(screen.queryByTestId("hameau-scene")).toBeNull();
+  expect((await garde()).memoire).toMatchObject({ vu: 5, vus: [] });
+});
+test("fin de séance : quelqu'un arrive ; un petit changement n'a que sa ligne ; rien sans séance confirmée", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 5, habitants: ["odile"], vu: 5, vus: ["odile"] } }));
+  mock.logs = jours(26);
+  const vue = await monter(<Fin log={mock.logs[0]} />);
+  expect(dit("ligne")).toBe("Tomaz vient de s’installer.");
+  await toucher("ligne");
+  expect((await garde()).memoire).toMatchObject({ vu: 5, vus: ["odile", "tomaz"] });
+  vue.unmount(); mock.logs = jours(27);
+  const autre = await monter(<Fin log={mock.logs[0]} />);
+  await toucher("ligne");
+  expect(screen.queryByTestId("hameau-scene")).toBeNull();
+  autre.unmount();
+  await monter(<Fin log={null} />);
+  expect(screen.queryByTestId("ligne")).toBeNull();
 });

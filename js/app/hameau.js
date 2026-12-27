@@ -108,7 +108,20 @@
     return UI().rangee({ visuel: `<span class="sp">${UI().icone("home")}</span>`, titre: nomVillage(e), detail, href: "/adventure#hameau", attrs: { "data-hameau": neuf ? "neuf" : "ligne" } });
   }
 
-  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, suivre, imageHtml, pageHtml, ligneHtml, nomVillage };
+  /* ---------- La fin d'une séance (js/app/moment.js) ---------- */
+  /** Ce que cette séance change au village, en une ligne : { ligne, detail, mouvement, etat }, ou null. Le hameau passe après tout le reste. */
+  function moment(seance, logs, id) {
+    const o = options(id), m = H().mouvement(seance, logs, o);
+    if (!m || (m.genre === "habitant" && !ecrit(m.id))) return null;
+    const e = H().etat(logs, o);
+    return { ligne: dire(m), detail: e.suivant && e.reste !== null ? T("reste", { n: e.reste, suite: T(`suite.${e.suivant}`) }) : "", mouvement: m, etat: e };
+  }
+  function sceneHtml({ mouvement: m, etat: e, ligne }, l) {
+    const { ecrire, bouton } = UI(), stade = m.genre === "stade";
+    return `${imageHtml(e, l, { depuis: stade ? m.de : e.stade, neuf: stade ? null : m.id })}<div class="ha-texte"><h2 class="t-ouverture" id="ha-scene" tabindex="-1" autofocus>${ecrire(ligne)}</h2><p class="t-secondaire">${ecrire(stade ? T(`etat.${e.id}`) : T(`habitant.${m.id}.role`))}</p>${bouton({ libelle: T("continuer"), attrs: { "data-continuer": true } })}</div>`;
+  }
+
+  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, suivre, imageHtml, pageHtml, ligneHtml, nomVillage, moment, sceneHtml };
   root.TitanHameauVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -140,11 +153,11 @@
     noter(id, e);
     titre(nomVillage(e), "", "");
     UI().poser(zone, pageHtml(e, H().lumiere(), visite));
-    montrer(zone.querySelector(".ha-image"));
+    devoiler(zone.querySelector(".ha-image"));
   }
   /** Le village se montre d'un seul coup, une fois ses couches décodées. S'il en manque une, il s'arrête à l'état d'avant : la suite serait posée sur rien. */
   const suivies = new WeakSet();
-  function montrer(boite) {
+  function devoiler(boite) {
     if (!boite || suivies.has(boite)) return;
     suivies.add(boite);
     const images = [...boite.querySelectorAll("img")];
@@ -156,6 +169,36 @@
   }
   const redessiner = () => { if (hote?.zone.isConnected && !hote.zone.hidden) dessiner(hote.zone, hote.titre); };
   const quitter = () => { visite = null; hote = null; };
+
+  /** La grande scène, pour un état nouveau ou quelqu'un qui arrive : moins d'une seconde, un geste la pose. Un petit changement n'a que sa ligne sur
+      l'écran de fin et attend dans le village : une scène après chaque séance lasserait. suite : appelée une fois, sur « Continuer ». */
+  function montrer({ moment: vie, compte: id, suite = null }) {
+    if (vie.mouvement.genre === "geste") { suite?.(); return null; }
+    if (document.querySelector('[data-test="hameau"][open]')) return null;
+    const d = document.createElement("dialog");
+    d.className = "titan ha-dialogue";
+    d.dataset.space = "aventure"; d.dataset.test = "hameau";
+    d.setAttribute("aria-labelledby", "ha-scene");
+    d.innerHTML = sceneHtml(vie, H().lumiere());
+    // Montrée une fois, même si la page se ferme au milieu.
+    garder(id, { memoire: H().apresScene(garde(id).memoire, vie.etat, vie.mouvement) });
+    document.body.append(d);
+    d.showModal();
+    devoiler(d.querySelector(".ha-image"));
+    UI().suivreRetour(d);
+    let finie = false;
+    const fermer = () => { if (d.open) d.close(); }, poser = () => d.getAnimations({ subtree: true }).forEach((a) => a.finish());
+    d.addEventListener("pointerdown", poser);
+    d.addEventListener("keydown", (e) => { if (e.key !== "Escape") poser(); });
+    d.addEventListener("click", (e) => {
+      poser();
+      if (finie || !(e.target instanceof Element && e.target.closest("[data-continuer]"))) return;
+      finie = true; fermer(); suite?.();
+    });
+    root.addEventListener("titan:account-changing", fermer);
+    d.addEventListener("close", () => { root.removeEventListener("titan:account-changing", fermer); d.remove(); });
+    return d;
+  }
 
   /* ---------- Parler ---------- */
   function parler(id) {
@@ -214,5 +257,5 @@
   }
   root.addEventListener("titan:account-changing", quitter);
   root.addEventListener("titan:atlas-updated", redessiner);
-  Object.assign(api, { dessiner, quitter, toucher });
+  Object.assign(api, { dessiner, quitter, toucher, montrer });
 })(typeof window === "undefined" ? globalThis : window);

@@ -8,8 +8,7 @@ import { ditHameau as dit } from "../../i18n/hameau";
 import { colors } from "../../theme/tokens";
 import { IconButton } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
-import { direBouge } from "./Hameau";
-import { nomVillage } from "./Village";
+import { direBouge, nomVillage } from "./Village";
 
 export function RangeeHameau() {
   const vue = useHameau(), navigation = useNavigation();

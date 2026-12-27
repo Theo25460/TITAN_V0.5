@@ -55,6 +55,7 @@
       habitant: "{nom} vient de s’installer.",
       voir: "Voir le hameau"
     },
+    continuer: "Continuer",
     geste: {
       oiseaux: "Des oiseaux se sont posés sur le vieux mur.",
       braise: "Quelqu’un a ranimé le feu.",
@@ -135,6 +136,85 @@
         scene: "Sens ces deux feuilles. Laquelle garde-t-on pour l’hiver ?",
         choix: "Sentir les feuilles",
         suite: "Elle range l’autre dans ta poche. « Pour les jours de pluie. »"
+      },
+      ilde: {
+        nom: "Ilde",
+        role: "La tisserande. Elle recommence jusqu’à ce que ce soit juste.",
+        arrivee: "Il me faut de la lumière et une table droite. Tu as les deux.",
+        sienne: "Le même geste, encore et encore. Un jour, la main sait.",
+        seance: "Tu rentres avec de l’air frais plein les manches.",
+        retour: "Ton fil est resté sur le métier. On reprend au même point.",
+        calme: "J’ai défait un rang ce matin. Il était presque bon.",
+        scene: "Choisis un fil pour la bordure. Ne réfléchis pas.",
+        choix: "Choisir un fil",
+        suite: "Elle le passe dans la trame. Toute la couverture change de ton."
+      },
+      sacha: {
+        nom: "Sacha",
+        role: "Toujours un jeu à lancer ou une lanterne à pendre.",
+        arrivee: "Une place, un lac, des voisins. Il ne manque qu’un jeu.",
+        sienne: "Toi, tu as joué. Ça se voit à ta façon de marcher.",
+        seance: "J’ai pendu une lanterne de travers. C’est fait exprès.",
+        retour: "Te revoilà ! Il nous fallait quelqu’un pour compter les points.",
+        calme: "Le vent tombe vers le soir. Ce sera bien pour les lanternes.",
+        scene: "On lance des galets ? Le plus beau rond gagne.",
+        choix: "Lancer un galet",
+        suite: "Le tien fait un très beau rond. Sacha réclame la revanche."
+      },
+      joren: {
+        nom: "Joren",
+        role: "Il porte l’eau, et les nouvelles avec.",
+        arrivee: "Un puits qui marche, ça se sait de loin. J’ai apporté mes seaux.",
+        seance: "Bois d’abord. Tu me raconteras après.",
+        retour: "L’eau est claire aujourd’hui. Prends la première gorgée.",
+        calme: "Un seau dans chaque main, on marche droit.",
+        scene: "Porte celui-ci jusqu’à la maison. Doucement, il est plein.",
+        choix: "Porter le seau",
+        suite: "Presque rien n’a débordé. Il hoche la tête, et chez lui c’est beaucoup."
+      },
+      marthe: {
+        nom: "Marthe",
+        role: "La jardinière. Elle est debout avant le soleil.",
+        arrivee: "La terre est bonne, ici. Personne ne lui avait rien demandé.",
+        seance: "Tu as de la boue aux chevilles, comme moi. Assieds-toi sur la barrière.",
+        retour: "J’ai mis des graines de côté pour toi. On sèmera ensemble.",
+        calme: "Il faut attendre que ça pousse. C’est la partie que je préfère.",
+        scene: "Tiens-moi ce piquet. Le sol est dur par ici.",
+        choix: "Tenir le piquet",
+        suite: "Il est bien droit. Un rouge-gorge l’essaie aussitôt."
+      },
+      gil: {
+        nom: "Gil",
+        role: "Le pêcheur. Il connaît le lac à son bruit.",
+        arrivee: "Un lac sans barque, ça ne va pas. J’ai apporté la mienne.",
+        seance: "Tu souffles comme après une traversée. Appuie-toi contre la coque.",
+        retour: "J’ai laissé la barque amarrée pour toi. La rame est dessous.",
+        calme: "Écoute, l’eau a changé de voix. Il fera beau.",
+        scene: "Monte, on va au milieu. Il n’y a rien, c’est pour ça.",
+        choix: "Monter dans la barque",
+        suite: "Au milieu, on entend tout le village. Il rentre sans un bruit."
+      },
+      lison: {
+        nom: "Lison",
+        role: "La boulangère. On la trouve à l’odeur du pain.",
+        arrivee: "Un four froid, ça me rend triste. Donne-moi du bois.",
+        seance: "Tu tombes bien, il sort du four. Prends le bout.",
+        retour: "J’ai gardé une miche au chaud. Elle était pour toi.",
+        calme: "La pâte lève. On ne la brusque pas.",
+        scene: "Ferme les yeux et goûte. Noix ou seigle ?",
+        choix: "Goûter",
+        suite: "C’était les deux. Elle rit et t’en coupe un autre morceau."
+      },
+      anselme: {
+        nom: "Anselme",
+        role: "Le plus âgé. Il écrit ce que le village oublierait.",
+        arrivee: "On m’a parlé de vieux papiers. Mes yeux peuvent encore servir.",
+        seance: "J’ai noté ton passage dans le cahier. Rien de plus, c’est assez.",
+        retour: "J’ai laissé ta page ouverte. L’encre est fraîche.",
+        calme: "Un tailleur de pierre a vécu ici. Son nom est sous le banc.",
+        scene: "Il reste une ligne en bas de la page. Que faut-il retenir ?",
+        choix: "Dicter une ligne",
+        suite: "Il écrit, souffle sur l’encre et ferme le cahier."
       }
     }
   };

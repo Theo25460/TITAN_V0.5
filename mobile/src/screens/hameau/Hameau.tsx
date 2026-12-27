@@ -16,10 +16,7 @@ import { Chip, TextField } from "../../ui/Controls";
 import { ListRow, Section } from "../../ui/Rows";
 import { Txt } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
-import { nomVillage, Village } from "./Village";
-
-type Bouge = { genre: "stade" | "habitant" | "geste"; id: string };
-export const direBouge = (m: Bouge) => (m.genre === "stade" ? dit("bouge.stade", { suite: dit(`suite.${m.id}`) }) : m.genre === "habitant" ? dit("bouge.habitant", { nom: dit(`habitant.${m.id}.nom`) }) : dit(`geste.${m.id}`));
+import { direBouge, nomVillage, Village, type Bouge } from "./Village";
 
 export function HameauScreen() {
   const vue = useHameau(), navigation = useNavigation(), titre = vue ? nomVillage(vue.etat) : t("hameau.titre");
@@ -54,7 +51,7 @@ function Page({ vue }: { vue: VueHameau }) {
   const gens = etat.habitants.filter((id) => existeHameau(`habitant.${id}.nom`)), bouge = visite?.bouge ?? null;
   return (
     <View style={styles.page} testID="hameau">
-      <View style={styles.image}><Village etat={etat} lumiere={lumiere} depuis={visite?.depuis} geste={bouge?.genre === "geste" ? bouge.id : null} /></View>
+      <View style={styles.image}><Village etat={etat} lumiere={lumiere} depuis={visite?.depuis} geste={bouge?.genre === "geste" ? bouge.id : null} arrive={bouge?.genre === "habitant" ? bouge.id : null} /></View>
       <View style={{ gap: 8 }}>
         <Txt testID="hameau-phrase">{dit(`etat.${etat.id}`)}</Txt>
         {bouge ? <View accessibilityLiveRegion="polite"><Txt as="row" tone="space" testID={`hameau-neuf-${bouge.genre}`}>{direBouge(bouge)}</Txt></View> : null}

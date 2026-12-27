@@ -196,3 +196,9 @@ test("les habitants dans l'image : ceux qui vivent ici, du plus loin au plus pr�
   assert.deepEqual(H.presents(["odile", "tomaz", "gil"], jour, c), [{ id: "tomaz", fichier: "ete-jour-gens-tomaz", cadre: [60, 50, 3, 7] }, { id: "odile", fichier: "ete-jour-gens-odile", cadre: [48, 60, 3, 9] }]);
   assert.deepEqual(H.presents(["odile"], jour, {}), []);
 });
+
+test("après la grande scène, seule la chose montrée est vue : une arrivée du même jour garde son annonce", () => {
+  const e = { stade: 5, habitants: ["odile", "tomaz"] }, avant = { stade: 4, habitants: ["odile"], vu: 4, vus: ["odile"] };
+  assert.deepEqual(H.apresScene(avant, e, { genre: "stade", de: 4, a: 5, id: "jardin" }), { stade: 5, habitants: ["odile", "tomaz"], vu: 5, vus: ["odile"] });
+  assert.deepEqual(H.apresScene(avant, e, { genre: "habitant", id: "tomaz" }), { stade: 5, habitants: ["odile", "tomaz"], vu: 4, vus: ["odile", "tomaz"] });
+});
