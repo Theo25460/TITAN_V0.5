@@ -242,3 +242,10 @@ test("à la création du compte : rien ne part si le compte a déjà joué, ni s
   assert.deepEqual(Partie.reprendre({ ...neuve(0).base, passage: null }, neuve(0)).file, []);
   assert.deepEqual(Partie.reprendre({ ...neuve(0).base, passage: { le: LUNDI, elan: 0, mondes: { aube: { n: 3, dates: [] } } } }, p).file.map((x) => x.action.v), ["passage"], "le compte prend le meilleur des deux");
 });
+
+test("à la création du compte : ce que le compte a déjà repris ne se compte pas deux fois, même le temps d'une réponse", () => {
+  const p = Partie.naitre(AUBE, [], { aujourdhui: LUNDI, ancienne: ancienne(4, 1) }), avec = (aube) => ({ ...neuve(0).base, passage: { le: LUNDI, elan: 6, mondes: { aube } } });
+  assert.deepEqual(Partie.reprendre(avec({ n: 3, dates: [], commence: true }), p).file, [], "le même relevé");
+  assert.deepEqual(Partie.reprendre(avec({ n: 5, dates: [] }), p).file, [], "le compte était plus loin");
+  assert.deepEqual(Partie.reprendre(avec({ n: 1, dates: [], commence: true }), p).file[0].action.mondes, { aube: { n: 3 } }, "les balises de plus, sans les 6 Élan déjà reçus");
+});

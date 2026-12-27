@@ -71,8 +71,16 @@
     const tous = { ...avant, ...Object.fromEntries(plus.map((id) => [id, { ...avant[id], ...mondes[id] }])) };
     return { ...base, etat: poser(pack, base.etat, { elan: 0, mondes: tous }), passage: { le, elan: 0, ...base.passage, mondes: tous } };
   }
-  /** Un relevé fait sans compte, dit au serveur à la création du compte : des nombres, sans les dates. Puis le même, relu ici en attendant la réponse. */
-  const envoi = (passage) => ({ v: "passage", mondes: Object.fromEntries(Object.entries(passage.mondes).map(([id, m]) => [id, { n: m.n, ...(m.commence ? { commence: true } : {}) }])) });
+  /** Un relevé fait sans compte, dit au serveur à la création du compte : des nombres, sans les dates, et seulement ce que le compte n'a pas déjà
+      repris (« deja »). Null s'il n'y a rien à dire. Puis le même, relu ici en attendant la réponse. */
+  function envoi(passage, deja = null) {
+    const mondes = {};
+    for (const [id, m] of Object.entries(passage?.mondes || {})) {
+      const la = deja?.mondes?.[id], commence = Boolean(m.commence) && !la?.commence && m.n >= (la?.n || 0);
+      if (m.n > (la?.n || 0) || commence) mondes[id] = { n: m.n, ...(commence ? { commence } : {}) };
+    }
+    return Object.keys(mondes).length ? { v: "passage", mondes } : null;
+  }
   const relu = (action) => ({ elan: ELAN_CHAPITRE * Object.values(action.mondes).filter((m) => m.commence).length, mondes: action.mondes });
   /** Le plus de balises que tant de jours actifs aient pu allumer dans un monde. */
   function permis(jours) {

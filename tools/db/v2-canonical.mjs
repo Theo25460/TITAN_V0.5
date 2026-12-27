@@ -275,6 +275,12 @@ export const BUNDLES = [
     migrations: [{ lot: "N8", old: null, version: "20270105210100", name: "community_crew", oldPackage: null,
       note: "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Applied again after its rollback, it puts in order what moved in between (a block, a departure, an answered report). Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself." }],
   },
+  {
+    name: "v2-31", title: "Le passage de l'ancienne Aventure à l'Atlas (mission N6)", by: "N6 (le passage de l'ancienne Aventure à l'Atlas, 27/12/2026)",
+    requires: "v2-17 (l'Atlas) et v2-23 (l'ancienne Aventure lue une fois). Les applications marchent avec et sans ce paquet : sans lui, l'ancienne Aventure reste à l'écran, même si le drapeau screens.atlas s'ouvre. Rien ne bouge tant que ce drapeau est fermé, et rien de l'ancienne Aventure n'est modifié",
+    migrations: [{ lot: "N6", old: null, version: "20270105250100", name: "atlas_passage", oldPackage: null,
+      note: "Written by N6. At the first visit of the Atlas, one line of the journal carries what the account had in the previous adventure: beacons lit in the first region with their paths and works, 6 Élan for a chapter under way, the other worlds, guardians and stories kept by name. Later visits add only what an older application lit since. No table, no existing row changed: private.atlas_events gets lines, public.titan_adventure_evidence counts a day in one world only once the account has passed and while screens.atlas is open. One new function for players, titan_atlas_passage_v1, bounded by the active days of the account." }],
+  },
 ];
 
 export const ALL = BUNDLES.flatMap((b) => b.migrations.map((m) => (m.old

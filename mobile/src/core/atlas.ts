@@ -3,6 +3,7 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/atlas-moteur.js");
 require("./web/atlas-aube.js");
+require("./web/atlas-passage.js");
 require("./web/atlas-partie.js");
 /* eslint-enable @typescript-eslint/no-require-imports */
 import { Format, Progress, Training } from ".";

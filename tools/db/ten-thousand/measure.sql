@@ -139,4 +139,30 @@ begin
   assert took < 5000 and jsonb_array_length(r) <= 500, 'notices: ' || took || ' ms'; raise info 'task: % avis pris en % ms sur 10 000 en attente', jsonb_array_length(r), took;
 end $$;
 \endif
+-- 6. N6: two thousand accounts arrive in the Atlas with a previous adventure in every world. Every beacon lit is carried, a second visit changes nothing,
+-- and the account with 3,000 sessions waits less than the others' limit. Skipped on a database that does not have the migration.
+select to_regprocedure('public.titan_atlas_passage_v1(jsonb)') is not null as passage \gset
+\if :passage
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.atlas', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+do $$
+declare a record; r jsonb; t timestamptz; ms numeric; worst numeric := 0; total numeric := 0; people integer := 0; beacons integer := 0; before text; after text;
+begin
+  perform set_config('request.jwt.claims', '', true);
+  select md5(string_agg(p::text, '|' order by p.user_id, p.world_id)) into before from public.adventure_progress p;
+  for a in select id, n from titan_load.accounts where n <= 11 or n % 5 = 0 order by n loop
+    perform set_config('request.jwt.claims', json_build_object('sub', a.id, 'role', 'authenticated')::text, true);
+    t := clock_timestamp(); r := public.titan_atlas_v1(); ms := extract(epoch from clock_timestamp() - t) * 1000;
+    worst := greatest(worst, ms); total := total + ms; people := people + 1;
+    assert not exists (select 1 from public.adventure_progress p where p.user_id = a.id and p.world_id in ('aube', 'marees', 'forge', 'aurores')
+      and coalesce((r #>> array['passage', 'mondes', p.world_id, 'n'])::integer, 0) not in (p.chapter - 1, p.chapter)), 'account ' || a.n || ' loses a beacon: ' || (r ->> 'passage');
+    assert (select count(*) from jsonb_object_keys(r #> '{state,regions,aube,faits}') k where left(k, 7) = 'balise.') = coalesce((r #>> '{passage,mondes,aube,n}')::integer, 0), 'account ' || a.n || ': the map says the same';
+    beacons := beacons + coalesce((select sum((m.value ->> 'n')::integer) from jsonb_each(r #> '{passage,mondes}') m), 0);
+    if a.n % 50 = 0 then assert public.titan_atlas_v1() = r, 'account ' || a.n || ': a second visit changes nothing'; end if;
+  end loop;
+  select md5(string_agg(p::text, '|' order by p.user_id, p.world_id)) into after from public.adventure_progress p;
+  assert before = after, 'the previous adventure did not move';
+  assert worst < current_setting('titan.limit_ms')::numeric and beacons > people, 'the passage: ' || worst || ' ms';
+  raise info 'passage: % comptes, % balises reprises, % ms en moyenne, % ms au pire', people, beacons, round(total / people, 1), round(worst);
+end $$;
+\endif
 rollback;

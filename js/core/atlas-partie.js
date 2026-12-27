@@ -72,8 +72,8 @@
       Les balises de son ancienne Aventure partent d'abord : ses gestes en dépendent. Le compte prend le meilleur des deux. */
   function reprendre(base, visiteur, { id = root.crypto?.randomUUID?.() } = {}) {
     if (base.journal.length || !visiteur) return { base, file: [], actes: [] };
-    const passage = visiteur.base?.passage, le = passage?.le;
-    return { base, file: [...(passage ? [{ id, action: Passage().envoi(passage), le }] : []), ...(visiteur.actes || [])], actes: [] };
+    const passage = visiteur.base?.passage, action = passage ? Passage().envoi(passage, base.passage) : null;
+    return { base, file: [...(action ? [{ id, action, le: passage.le }] : []), ...(visiteur.actes || [])], actes: [] };
   }
 
   /** « garder » : réseau coupé ou serveur occupé, l'action attend. « jeter » : le serveur a répondu non, elle ne passera jamais. */

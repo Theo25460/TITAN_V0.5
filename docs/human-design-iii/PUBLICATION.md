@@ -99,7 +99,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
 | `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
-| `v2-17` (N5) | La progression de la nouvelle Aventure, gardée dans le compte : six tables privées | L'ancienne Aventure reste. À appliquer **avant** d'ouvrir `screens.atlas`, et n'ouvrir ce drapeau qu'après N6, qui reprend la progression des joueurs actuels |
+| `v2-17` (N5) | La progression de la nouvelle Aventure, gardée dans le compte : six tables privées | L'ancienne Aventure reste. À appliquer **avant** d'ouvrir `screens.atlas`, et n'ouvrir ce drapeau qu'après `v2-31`, qui reprend la progression des joueurs actuels |
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
@@ -110,6 +110,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
 | `v2-26` (F6) | Dans 101 sports, les champs qui disent si l'on progresse : gagné, nul ou perdu pour un match, les mètres du rameur, la distance d'une course d'athlétisme, le circuit d'un meilleur tour | Ces champs ne sont pas demandés en ligne. TITAN se sert de ce qui est déjà noté, par exemple le score d'un match de foot. Rien à ouvrir ensuite : aucun drapeau |
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
+| `v2-31` (N6) | Le passage de l'ancienne Aventure à l'Atlas : les balises déjà allumées, un chapitre commencé, les autres mondes et les fins d'histoire arrivent à la première visite, une seule fois. L'ancienne progression n'est jamais modifiée | L'ancienne Aventure reste à l'écran, **même si `screens.atlas` est ouvert**. À appliquer après `v2-17` et `v2-23`, **avant** d'ouvrir `screens.atlas` |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -137,13 +138,13 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
 |---|---|---|---|---|
 | `v2-10` | rien | aucun | rien | Rien |
-| `v2-11` | 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
+| `v2-11` | 31, 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
 | `v2-12` | 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
 | `v2-13` | rien | aucun | rien | Rien |
-| `v2-14` | 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
-| `v2-15` | 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
+| `v2-14` | 31, 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
+| `v2-15` | 31, 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
 | `v2-16` | rien | `screens.traces` | rien | Un nouveau tracé est gardé sans cœur ni cadence. Le cœur d'un ancien tracé ne s'efface plus depuis les réglages. Si quelqu'un retire son accord santé, jouer la ligne donnée dans le fichier |
-| `v2-17` | 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
+| `v2-17` | 31, 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
 | `v2-18` | 27, 23 | aucun | Le compte des achats en attente | Rien |
 | `v2-19` | rien | aucun | rien | Le tableau du coach reprend son ancien ordre |
 | `v2-20` | rien | aucun | rien | Un défi de distance en natation en cours revient à 0 |
@@ -154,6 +155,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-25` | rien | aucun | rien | Rien |
 | `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
 | `v2-27` | rien | `screens.cordee_commune` | Les téléphones inscrits aux avis et les avis en attente, les défis communs et leurs résultats | « Ton équipe », le duo et la quête commune reviennent. Les ouvrages, les sorties, les réponses et les profils sportifs restent dans la base, illisibles, et reviennent avec le paquet |
+| `v2-31` | rien | `screens.atlas` | rien | L'ancienne Aventure revient, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas reste dans la base et revient avec le paquet, sans être compté deux fois |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
