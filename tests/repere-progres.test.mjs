@@ -71,6 +71,15 @@ test("rien pour le parachutisme, la plongée, l’apnée ; rien pour ce qui ne s
   assert.deepEqual(faits(course).reponses.map((r) => r.id), ["volume", "allure", "programme"]);
   assert.equal(R.construire(golf([99, 98, 97, 96]), { now: NOW }).reponses.some((r) => r.id === "repere"), false, "tous les sports : aucune mesure commune");
 });
+test("au laboratoire : le repère du sport, sauf quand Progrès répond déjà par l’allure ou la charge", () => {
+  const L = require("../js/core/laboratoire.js"), dix = (sport, extras, o) => Array.from({ length: 10 }, (_, k) => seance(sport, k * 5 + 1, extras, o));
+  assert.equal(L.repere("golf", dix("golf", { strokes: 96, holes: 18 })).mesure, "coups");
+  const course = dix("running", {}, { val: 10, unit: "km", duree: 50 });
+  assert.equal(TitanRepere.pour("running", course).mesure, "allure");
+  assert.deepEqual(L.repere("running", course), { etat: "absent" });
+  assert.equal(L.repere("surfing", dix("surfing")).etat, "sans", "un sport qui ne se compare pas le dit ici");
+});
+
 test("les réponses d’avant restent toutes, et la période ne change pas la comparaison", () => {
   const logs = golf([104, 105, 103, 102, 100, 97, 96, 95, 94, 93]);
   assert.deepEqual(faits(logs).reponses.map((r) => r.id), ["repere", "temps", "programme"]);
