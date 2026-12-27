@@ -3,18 +3,20 @@
 
    Une partie : { base, file, actes }
    - base : ce que le serveur a confirmé, ou la vérité de l'appareil pour une personne sans compte. { etat, ouvert, livre, journal },
-     où « ouvert » est le jour où la personne a ouvert l'Atlas ;
+     où « ouvert » est le jour où la personne a ouvert l'Atlas ; et « passage » (N6), ce qui vient de l'ancienne Aventure : un relevé, null s'il n'y
+     avait rien, absent tant que la question n'a pas été posée ;
    - file : les actions jouées ici et pas encore confirmées, dans l'ordre : [{ id, action, le }] ;
    - actes : sans compte seulement, tout ce qui a été joué, pour le rejouer à la création du compte.
    Une action s'affiche tout de suite. Si le serveur la refuse, elle disparaît, et ses conséquences avec elle : l'Élan revient de lui-même. */
 (function (root) {
   "use strict";
   const A = () => root.TitanAtlas || (typeof require !== "undefined" ? require("./atlas-moteur.js") : null);
+  const Passage = () => root.TitanAtlasPassage || (typeof require !== "undefined" ? require("./atlas-passage.js") : null);
   const JOURNAL_MAX = 400;
 
-  /** Sans compte : une partie neuve, avec l'Élan des jours déjà actifs. */
-  function naitre(pack, seances, { aujourdhui }) {
-    const base = { etat: A().nouveau(pack), ouvert: aujourdhui, livre: {}, journal: [] };
+  /** Sans compte : une partie neuve, avec l'Élan des jours déjà actifs et ce que l'ancienne Aventure de l'appareil avait allumé. */
+  function naitre(pack, seances, { aujourdhui, ancienne = null, jour }) {
+    const base = Passage().passer(pack, { etat: A().nouveau(pack), ouvert: aujourdhui, livre: {}, journal: [] }, ancienne, { le: aujourdhui, jour });
     return { base: crediter(base, seances, aujourdhui).base, file: [], actes: [] };
   }
   const valeurs = (base, seances, aujourdhui) => A().cibles(A().semaines(seances, { ouvert: base.ouvert, aujourdhui }), base.ouvert);
@@ -38,7 +40,7 @@
   /** La réponse du serveur devient la base ; null si elle n'est pas lisible. */
   function lireServeur(vue) {
     if (!lisible(vue?.state)) return null;
-    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [] };
+    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [], ...(vue.passage === undefined ? {} : { passage: vue.passage }) };
   }
 
   const paquet = (etat) => A().paquets[A().nomRegion(etat.region)];
@@ -49,6 +51,7 @@
     let etat = base.etat;
     const pack = paquet(etat), notes = [], gardees = [], perdues = [];
     for (const x of file) {
+      if (x.action.v === "passage") { etat = Passage().poser(pack, etat, Passage().relu(x.action)); gardees.push(x); continue; }
       try {
         const r = A().agir(pack, etat, x.action);
         etat = r.etat;
@@ -65,8 +68,13 @@
     const journal = r.note ? [ligneDe(r, le), ...partie.base.journal].slice(0, JOURNAL_MAX) : partie.base.journal;
     return { partie: { ...partie, base: { ...partie.base, etat: r.etat, journal }, actes: [...(partie.actes || []), { id, action, le }] }, evenements: r.evenements, cout: r.cout };
   }
-  /** Le compte vient d'être créé sur cet appareil : ce que le visiteur a joué part au serveur, si l'Atlas du compte n'a encore rien reçu. */
-  const reprendre = (base, visiteur) => ({ base, file: base.journal.length || !visiteur?.actes?.length ? [] : visiteur.actes.slice(), actes: [] });
+  /** Le compte vient d'être créé sur cet appareil : ce que le visiteur a joué part au serveur, si l'Atlas du compte n'a encore rien reçu.
+      Les balises de son ancienne Aventure partent d'abord : ses gestes en dépendent. Le compte prend le meilleur des deux. */
+  function reprendre(base, visiteur, { id = root.crypto?.randomUUID?.() } = {}) {
+    if (base.journal.length || !visiteur) return { base, file: [], actes: [] };
+    const passage = visiteur.base?.passage, le = passage?.le;
+    return { base, file: [...(passage ? [{ id, action: Passage().envoi(passage), le }] : []), ...(visiteur.actes || [])], actes: [] };
+  }
 
   /** « garder » : réseau coupé ou serveur occupé, l'action attend. « jeter » : le serveur a répondu non, elle ne passera jamais. */
   function verdict(erreur) {

@@ -205,3 +205,40 @@ test("un chemin se dessine en traits arrondis, la traversée en barque à part",
   assert.ok(terre[0].d.startsWith(`M${AUBE.carte.traces["halte~gue"][0].join(" ")}`) && terre[0].d.endsWith(`L${AUBE.carte.traces["halte~gue"].at(-1).join(" ")}`));
   assert.equal(lac[0].d.split("L").at(-1), lac[1].d.slice(1).split("L")[0], "la barque part de la rive où le sentier s'arrête");
 });
+
+/* ---------------------------------------------------------------- N6 : ce qui vient de l'ancienne Aventure */
+const ancienne = (chapter, jours = 0) => ({ campaigns: [{ id: "aube", chapter, target: [1, 2, 2, 2, 3, 2, 3, 3, 3][chapter - 1], evidence: { days: jours, effort: 0 } }], rewards: [] });
+
+test("ce que dit le serveur du passage : rien à reprendre, une reprise, ou un serveur qui ne le connaît pas", () => {
+  const vue = serveur(neuve(3)), reprise = { le: LUNDI, elan: 6, mondes: { aube: { n: 4, dates: [] } } };
+  assert.equal("passage" in Partie.lireServeur(vue), false);
+  assert.equal(Partie.lireServeur({ ...vue, passage: null }).passage, null);
+  assert.deepEqual(Partie.lireServeur({ ...vue, passage: reprise }).passage, reprise);
+});
+
+test("sans compte : une partie naît avec l'ancienne Aventure de l'appareil", () => {
+  const p = Partie.naitre(AUBE, seances(0), { aujourdhui: jour(1), ancienne: ancienne(4, 1) });
+  assert.deepEqual([p.base.etat.elan, p.base.passage.mondes.aube.n, p.base.journal], [12, 3, []], "6 Élan d'un jour actif, 6 du chapitre commencé");
+  assert.ok("balise.halte" in p.base.etat.regions.aube.faits);
+  assert.equal(Partie.naitre(AUBE, [], { aujourdhui: LUNDI, ancienne: null }).base.passage, null);
+});
+
+test("à la création du compte : les balises reprises partent avant les gestes, qui en dépendent", () => {
+  let p = Partie.naitre(AUBE, [], { aujourdhui: LUNDI, ancienne: ancienne(4, 1) });
+  p = faire(p, false, { v: "voyager", chemin: "hameau~pont" }, { v: "voyager", chemin: "pont~halte" }, { v: "parler", scene: "halte", choix: "lire" });
+  const compte = { ...neuve(0).base, passage: null }, suite = Partie.reprendre(compte, p);
+  assert.deepEqual(suite.file.map((x) => x.action.v), ["passage", "voyager", "voyager", "parler"]);
+  assert.deepEqual(suite.file[0].action, { v: "passage", mondes: { aube: { n: 3, commence: true } } });
+  assert.match(suite.file[0].id, /^[0-9a-f-]{36}$/);
+  const vu = Partie.projeter(suite);
+  assert.deepEqual([vu.perdues, vu.etat.regions.aube.lieu, vu.etat.elan], [[], "halte", 6], "tout se joue sur la partie du compte, avant même la réponse");
+  // Refusé par le compte : les gestes qui en dépendaient tombent avec lui, les autres restent.
+  assert.deepEqual(Partie.projeter({ base: compte, file: suite.file.slice(1) }).perdues.map((x) => x.code), ["ATLAS_ELAN", "ATLAS_INCONNU", "ATLAS_INCONNU"]);
+});
+
+test("à la création du compte : rien ne part si le compte a déjà joué, ni si le visiteur n'avait rien", () => {
+  const p = Partie.naitre(AUBE, [], { aujourdhui: LUNDI, ancienne: ancienne(4, 1) }), joue = faire(neuve(12), false, { v: "allumer" });
+  assert.deepEqual(Partie.reprendre({ ...joue.base, passage: null }, p).file, []);
+  assert.deepEqual(Partie.reprendre({ ...neuve(0).base, passage: null }, neuve(0)).file, []);
+  assert.deepEqual(Partie.reprendre({ ...neuve(0).base, passage: { le: LUNDI, elan: 0, mondes: { aube: { n: 3, dates: [] } } } }, p).file.map((x) => x.action.v), ["passage"], "le compte prend le meilleur des deux");
+});

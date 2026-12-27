@@ -1,10 +1,12 @@
 /* TITAN · L'Atlas sur le site (mission N5) : la partie gardée sur l'appareil, son accord avec le compte, et les actions qui attendent.
    Chargé seulement quand le drapeau « screens.atlas » est ouvert. Les règles sont dans js/core/atlas-moteur.js et js/core/atlas-partie.js ;
    le compte les rejoue (titan_atlas_v1, titan_atlas_act_v1). Une action s'affiche tout de suite, puis part dans l'ordre ; hors ligne, elle attend.
-   Tant que le serveur ne connaît pas ces fonctions, ouvert() rend faux et l'Aventure garde son écran. */
+   Tant que le serveur ne connaît pas ces fonctions, ouvert() rend faux et l'Aventure garde son écran.
+   N6 : un serveur qui ne dit rien de l'ancienne Aventure n'est pas prêt non plus, et l'ancien écran reste. Sans compte, la reprise se fait ici
+   (js/core/atlas-passage.js), depuis la copie de l'appareil, qui n'est jamais modifiée. */
 (function (root) {
   "use strict";
-  const CLE = "titan_atlas_v1", DRAPEAU = "screens.atlas", PAUSE = 30000;
+  const CLE = "titan_atlas_v1", ANCIENNE = "titan_adventure_v1", DRAPEAU = "screens.atlas", PAUSE = 30000;
   const M = () => root.TitanAtlas, P = () => root.TitanAtlasPartie, pack = () => root.TitanAtlasAube;
   const compte = () => root.state?.user?.id || "";
   const invite = (id) => String(id).startsWith("guest_");
@@ -12,10 +14,14 @@
   const annoncer = (detail = {}) => root.dispatchEvent(new CustomEvent("titan:atlas-updated", { detail }));
   let absente = false, statut = "attente", envoi = null, minuterie = 0, memo = null, memoire = null;
 
-  const ouvert = () => !absente && Boolean(root.titanFlags?.enabled?.(DRAPEAU, false));
+  const drapeau = () => Boolean(root.titanFlags?.enabled?.(DRAPEAU, false));
+  /** Un compte jamais lu sur cet appareil, et pas de réponse : l'ancienne Aventure reste à l'écran si l'appareil la connaît. */
+  const injoignable = () => statut === "erreur" && !invite(compte()) && !partieDe(compte()) && Boolean(ancienne(compte())?.campaigns?.some?.((c) => c?.chapter > 0));
+  const ouvert = () => !absente && drapeau() && !injoignable();
 
   /* ---------- Ce que l'appareil garde ---------- */
   const lire = (cle) => { try { return JSON.parse(root.localStorage.getItem(cle) || "null"); } catch { return null; } };
+  const ancienne = (id) => lire(`${ANCIENNE}:${id}`), jourDe = (x) => root.TitanFormat.dateKey(new Date(x));
   function partieDe(id) {
     const p = id && (memoire?.id === id ? memoire.partie : lire(`${CLE}:${id}`));
     return P().lisible(p?.base?.etat) && Array.isArray(p.file) ? p : null;
@@ -49,8 +55,17 @@
     const p = root.titanAccountTransition?.active ? null : partieDe(id);
     if (!p) return null;
     const v = P().projeter(p);
-    memo = { id, vue: { pack: v.pack, etat: v.etat, journal: v.journal, base: p.base, attend: v.gardees.length } };
+    memo = { id, vue: { pack: v.pack, etat: v.etat, journal: v.journal, base: p.base, passage: p.base.passage || null, attend: v.gardees.length } };
     return memo.vue;
+  }
+  /** Ce qui vient de l'ancienne Aventure et n'a pas encore été dit à la personne, ou null. passageLu() : elle vient de le lire. */
+  function passage() {
+    const p = vue() && partieDe(compte());
+    return p?.base.passage && !p.lu && !p.base.passage.vu ? p.base.passage : null;
+  }
+  function passageLu() {
+    const p = partieDe(compte());
+    if (p) try { garder(compte(), { ...p, lu: true }); } catch { /* sans place, l'écran reviendra une fois */ }
   }
   const semaine = () => (vue() ? P().semaine(vue().base, seances(), aujourdhui()) : null);
   const halte = () => P().halte(seances(), aujourdhui());
@@ -80,9 +95,9 @@
     if (!invite(id)) return pousser({ lire: true });
     const p = partieDe(id), jour = aujourdhui();
     try {
-      if (!p) garder(id, P().naitre(pack(), seances(), { aujourdhui: jour }));
+      if (!p) garder(id, P().naitre(pack(), seances(), { aujourdhui: jour, ancienne: ancienne(id), jour: jourDe }));
       else {
-        const c = P().crediter(p.base, seances(), jour);
+        const c = P().crediter(root.TitanAtlasPassage.passer(pack(), p.base, ancienne(id), { le: jour, jour: jourDe }), seances(), jour);
         if (c.base !== p.base) garder(id, { ...p, base: c.base });
       }
       statut = "pret";
@@ -98,13 +113,14 @@
     if (r.error) throw r.error;
     const base = P().lireServeur(r.data);
     if (!base) throw new Error("ANSWER_UNREADABLE"); // pas un refus : l'action attend
+    if (base.passage === undefined) throw Object.assign(new Error("FEATURE_DISABLED"), { code: "PGRST202" }); // la base n'a pas encore la reprise
     return base;
   }
   /** La réponse du compte, posée sous ce qui attend encore. « fini » : l'action qui vient de recevoir sa réponse. */
   function poserBase(id, base, fini = "") {
-    const p = partieDe(id), suite = { base, file: p ? p.file.filter((x) => x.id !== fini) : [], actes: [], repris: Boolean(p?.repris) };
+    const p = partieDe(id), suite = { base, file: p ? p.file.filter((x) => x.id !== fini) : [], actes: [], repris: Boolean(p?.repris), lu: Boolean(p?.lu) };
     const sans = fini || suite.file.length ? null : visiteur(id);
-    return garder(id, sans ? { ...P().reprendre(base, sans), repris: true } : suite);
+    return garder(id, sans ? { ...P().reprendre(base, sans), repris: true, lu: suite.lu || Boolean(sans.lu) } : suite);
   }
   /** La partie jouée sans compte sur cet appareil, une seule fois : elle suit la personne quand ses séances l'ont suivie et sont toutes
       arrivées, car c'est leur Élan que ses gestes dépensent. */
@@ -112,7 +128,12 @@
     const suivies = lire("titan_guest_imported_v1"), appareil = suivies && root.localStorage.getItem("titan_guest_device_id_v1");
     if (!appareil || suivies.account !== id || partieDe(id)?.repris) return null;
     const ids = new Set(suivies.ids || []), attendue = (x) => x.status !== "error" && ids.has(x.payload?.details?.client_event_id);
-    return (root.TitanQueue?.list?.() || []).some(attendue) ? null : partieDe(appareil);
+    return (root.TitanQueue?.list?.() || []).some(attendue) ? null : partieDe(appareil) || laissee(appareil);
+  }
+  /** Le compte a été créé avant l'ouverture de l'Atlas : les balises laissées sans compte sur cet appareil ne sont pas perdues. */
+  function laissee(appareil) {
+    const r = root.TitanAtlasPassage.releve(ancienne(appareil), { jour: jourDe });
+    return r && { base: { passage: { le: aujourdhui(), ...r } }, actes: [] };
   }
   async function vider(c, { lire: demandee }) {
     let lu = false;
@@ -128,7 +149,8 @@
         continue;
       }
       try {
-        poserBase(c.id, await appeler(c, "titan_atlas_act_v1", { p_action_id: x.id, p_action: x.action }), x.id);
+        const envoye = x.action.v === "passage" ? await appeler(c, "titan_atlas_passage_v1", { p_mondes: x.action.mondes }) : await appeler(c, "titan_atlas_act_v1", { p_action_id: x.id, p_action: x.action });
+        poserBase(c.id, envoye, x.id);
         lu = true;
         annoncer();
       } catch (e) {
@@ -162,12 +184,12 @@
   }
 
   const vider_ = () => { memo = null; };
-  root.addEventListener?.("online", () => { if (ouvert()) relire(); });
+  root.addEventListener?.("online", () => { if (drapeau() && !absente) relire(); });
   root.addEventListener?.("titan:history-updated", () => { if (ouvert() && partieDe(compte())) relire(); });
   root.addEventListener?.("titan:account-changing", () => { vider_(); memoire = null; statut = "attente"; clearTimeout(minuterie); });
   root.addEventListener?.("titan:account-changed", () => { vider_(); absente = false; });
   root.addEventListener?.("storage", (e) => { if (e.key === `${CLE}:${compte()}`) { vider_(); annoncer(); } });
 
-  root.TitanAtlasEtat = { DRAPEAU, ouvert, vue, semaine, halte, bilan, seances, aujourdhui, agir, relire, statut: () => statut };
+  root.TitanAtlasEtat = { DRAPEAU, ouvert, vue, passage, passageLu, semaine, halte, bilan, seances, aujourdhui, agir, relire, statut: () => statut };
   if (typeof module !== "undefined") module.exports = root.TitanAtlasEtat;
 })(typeof window === "undefined" ? globalThis : window);
