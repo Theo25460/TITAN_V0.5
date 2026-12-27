@@ -205,6 +205,8 @@
 .gr-fin.attendu { color: var(--encre-2); font-weight: 500; }
 .gr-debut { inset-inline-start: 0; margin-top: 8px; }
 .gr-debut.haut { margin-top: calc(-1.33em - 8px); }
+/* F6 : dans quel sens lire la courbe, ou les cases. */
+.gr-sens { margin: 6px 0 0; }
 .gr-x { position: relative; height: 1.33em; margin-top: 6px; }
 .gr-barres > .gr-x { margin-inline-end: var(--axe); }
 .gr-ligne > .gr-x { margin-inline: 4px var(--axe); }

@@ -39,13 +39,14 @@ export function ridge(minutes: number[], width: number, height: number): { d: st
 export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);
 
 /** La phrase d'un graphique, la mesure dont elle parle, et à droite le bouton qui ouvre ses valeurs (ACS-02). */
-export type Title = { sentence: string; detail?: string; action?: ReactNode };
-export function Heading({ sentence, detail, action }: Title) {
+export type Title = { sentence: string; detail?: string; /** Which way to read the drawing: « Plus haut, c’est mieux ». */ sense?: string; action?: ReactNode };
+export function Heading({ sentence, detail, sense, action }: Title) {
   return (
     <View style={styles.heading}>
       <View style={{ flex: 1, gap: 4 }}>
         <Txt as="section" beside={action ? 56 : 0}>{sentence}</Txt>
         {detail ? <Txt as="secondary" beside={action ? 56 : 0}>{detail}</Txt> : null}
+        {sense ? <Txt as="legend">{sense}</Txt> : null}
       </View>
       {action ? <View testID="bouton-valeurs" style={styles.action}>{action}</View> : null}
     </View>
@@ -53,7 +54,7 @@ export function Heading({ sentence, detail, action }: Title) {
 }
 
 /** The part every chart shares: the sentence, the reading under the finger, the axis. `at` gives the place of a period, 0 to 1. */
-export function Frame({ sentence, detail, action, labels, values, marks, at, height: tall, right = 0, children }: Title & {
+export function Frame({ sentence, detail, sense, action, labels, values, marks, at, height: tall, right = 0, children }: Title & {
   labels: string[]; values: string[]; marks: Mark[]; at: (k: number) => number; /** or what the width makes of it */ height: number | ((width: number) => number); right?: number; children: (width: number, picked: number | null) => ReactNode;
 }) {
   const [width, setWidth] = useState(0);
@@ -71,7 +72,7 @@ export function Frame({ sentence, detail, action, labels, values, marks, at, hei
   const said = (k: number) => `${labels[k]}, ${values[k]}`;
   return (
     <View style={{ gap: 4 }}>
-      <Heading sentence={sentence} detail={detail} action={action} />
+      <Heading sentence={sentence} detail={detail} sense={sense} action={action} />
       {/* The value read under the finger has its own line, so that nothing moves and nothing is hidden by the hand. */}
       <View style={styles.reading} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {picked === null ? null : <Txt as="label" center style={{ left: `${(Math.min(0.8, Math.max(0.2, at(picked))) - 0.5) * 100}%` }}>{values[picked]} <Txt as="secondary">{labels[picked]}</Txt></Txt>}
@@ -176,7 +177,7 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
 
 /** « Faster, heavier? » One measure over time, first and last points labelled (`short`: how they are written, without the unit the
     sentence already gives). `inverse`: less is better (a pace), so it goes up. */
-export function LineChart({ sentence, detail, action, values, labels, marks = [], family, ink = tint(family), format, short = format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; ink?: string; format: (v: number) => string; short?: (v: number) => string; inverse?: boolean }) {
+export function LineChart({ sentence, detail, sense, action, values, labels, marks = [], family, ink = tint(family), format, short = format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; ink?: string; format: (v: number) => string; short?: (v: number) => string; inverse?: boolean }) {
   const { width: window, fontScale } = useWindowDimensions();
   const height = chartHeight(window), n = values.length;
   const low = Math.min(...values), high = Math.max(...values), pad = (high - low) * 0.26 || 1; // room for the value written under the lowest point
@@ -184,7 +185,7 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
   const at = (k: number) => (n > 1 ? k / (n - 1) : 1);
   const scale = Math.min(1.6, fontScale), right = Math.round(48 * scale);
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} sense={sense} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
       {(width, picked) => {
         // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
         const x = (k: number) => r1(7 + at(k) * (width - 14));
@@ -207,7 +208,7 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
 }
 
 /** The last results of a sport played against someone, the oldest first (F6): a square each, a letter, never a colour alone. */
-export function Outcomes({ sentence, detail, action, rows, family }: Title & { rows: { kind: "gagne" | "nul" | "perdu"; letter: string; /** « 6 December 2026, Win ». */ said: string }[]; family?: string }) {
+export function Outcomes({ sentence, detail, sense, action, rows, family }: Title & { rows: { kind: "gagne" | "nul" | "perdu"; letter: string; /** « 6 December 2026, Win ». */ said: string }[]; family?: string }) {
   return (
     <View style={{ gap: 12 }}>
       <Heading sentence={sentence} detail={detail} action={action} />
@@ -218,6 +219,7 @@ export function Outcomes({ sentence, detail, action, rows, family }: Title & { r
           </View>
         ))}
       </View>
+      {sense ? <Txt as="legend" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{sense}</Txt> : null}
     </View>
   );
 }

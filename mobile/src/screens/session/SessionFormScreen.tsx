@@ -16,7 +16,7 @@ import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
-import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
+import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel, withMetric } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
 import { hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -623,7 +623,7 @@ function SessionForm({ navigation, route }: Props) {
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
   const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
   const duration = (size: "mid" | "big" = "mid") => (
-    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed || Reperes.secondes(sport)} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
+    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed || (Reperes.secondes(sport) && "always")} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
   );
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
@@ -633,7 +633,7 @@ function SessionForm({ navigation, route }: Props) {
     ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
     ...fields.map((f): Add => ({
       id: f.id, label: metricLabel(f), short: shortLabel(f.id), number: f.type === "number", filled: extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "",
-      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: { ...d.extras, [f.id]: v } }))} />,
+      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: withMetric(lineSport, d.extras ?? {}, f.id, v) }))} />,
     })),
     { id: "note", label: t("entry.add.note"), filled: !!draft.note, render: () => <TextField testID="session-note" multiline inputRef={input("note")} label={t("entry.add.note")} placeholder={t("entry.add.notePlaceholder")} value={draft.note} maxLength={noteLimit(plus)} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(plus)) })} /> },
   ];

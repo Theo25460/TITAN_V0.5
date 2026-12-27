@@ -15,8 +15,9 @@ import { CATALOGS } from "../src/i18n/messages";
 import { choisirFiltre, oublierFiltres } from "../src/lib/progresFiltre";
 import { direRepere, phrase } from "../src/lib/progresPhrases";
 import { recordLabel } from "../src/lib/recordBook";
-import { quandEtGain } from "../src/lib/recordPhrases";
-import { direCondition, nomRepere } from "../src/lib/repereNoms";
+import { dernierRecord, quandEtGain } from "../src/lib/recordPhrases";
+import { entryMetricFields, metricLabel, metricUnitFor, metricUnitLabel, withMetric } from "../src/core/sportMetrics";
+import { direCondition, direRecord, nomRepere } from "../src/lib/repereNoms";
 import { resultSentence } from "../src/lib/result";
 
 const mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), setParams: jest.fn(), addListener: () => () => {}, isFocused: () => true };
@@ -94,18 +95,19 @@ test("anglais et allemand : aucun mot français, les nombres et les unités de l
   expect(lire("en", "plank")).toMatch(/^You’re improving: 80 s, 65 before \| Planche, longest hold\./);
   expect(lire("en", "football")).toBe("Your last 5 matches: 1 draw, 4 losses | The 5 before: 4 wins, 1 draw. Stronger or weaker opponents change the result.");
   expect(lire("de", "shooting")).toBe("Noch 5 vergleichbare Einheiten, um deinen Fortschritt zu sehen | Ringzahl, 60 Schüsse, 10 m, Stehend. Schon 3 so eingetragen.");
-  expect(lire("en", "disc_golf")).toBe("Nothing to compare yet | To log next time: strokes / throws.");
+  expect(lire("en", "disc_golf")).toBe("Nothing to compare yet | To log next time: the number of throws.");
   setLocaleForTests("en");
   expect(Format.recordValue("chrono", 62.35)).toBe("1:02.35");
   expect(Format.recordValue("coups", 1)).toBe("1 stroke");
   expect(direCondition({ champ: "km", de: 8, a: 8.4 })).toBe("8 to 8.4 km");
-  expect(nomRepere({ mesure: "coups", conditions: [{ champ: "holes", valeur: 18 }] }, "Moins de coups, 18 trous")).toBe("Fewest strokes, 18 holes");
+  expect(nomRepere({ mesure: "coups", conditions: [{ champ: "holes", valeur: 18 }] }, "Meilleur score, 18 trous")).toBe("Best score, 18 holes");
 });
 
 describe("à l'écran", () => {
   test("golf : la réponse vient en premier, et ses valeurs s'ouvrent", async () => {
     const repere = await statistiques("golf");
     expect(screen.getAllByTestId(/^reponse-/)[0]).toBe(repere);
+    expect(within(repere).getByText("Plus haut, c’est mieux")).toBeTruthy();
     expect(plat(within(repere).getByText(/^Tu progresses/).props.children)).toBe("Tu progresses : 96 coups, contre 103 avant");
     fireEvent.press(within(repere).getByTestId("valeurs-repere"));
     expect(plat(String(within(screen.getByTestId("valeurs")).getAllByText(/coups$/)[0]!.props.children))).toBe("93 coups");
@@ -114,6 +116,8 @@ describe("à l'écran", () => {
     const repere = await statistiques("tennis"), cases = within(repere).getAllByTestId(/^resultat-/);
     expect(cases.map((c) => c.props.testID)).toEqual(["resultat-gagne", "resultat-gagne", "resultat-perdu", "resultat-gagne", "resultat-gagne"]);
     expect(cases[2]!.props.accessibilityLabel).toMatch(/^\d+(er)? \S+ \d{4}, Défaite$/);
+    expect(cases[4]!.props.accessibilityLabel).toMatch(/^Dernier match, \d+(er)? \S+ \d{4}, Victoire$/);
+    expect(within(repere).getByText("Dernier match à droite", { includeHiddenElements: true })).toBeTruthy();
     expect(within(repere).getAllByText("V")).toHaveLength(4);
   });
   test("disc golf : ce qu'il faut noter, sans bouton de valeurs ; parachutisme : rien", async () => {
@@ -127,22 +131,47 @@ describe("à l'écran", () => {
     screen.rerender(<RepereLabo sport="skydiving" logs={journal("golf", MAINTENANT)} />);
     expect(screen.queryByTestId("labo-repere")).toBeNull();
   });
-  test("la page du record du golf : moins de coups monte, et le gain porte un moins", async () => {
+  test("la page du record du golf : moins de coups monte, la courbe le dit, et la valeur d'avant se lit seule", async () => {
     mockState.logs = journal("golf", MAINTENANT);
     const r = Reponses.records(mockState.logs, { sport: "golf" }).liste.find((x) => x.mesure === "coups")!;
     expect([r.valeur, r.sens, r.gain]).toEqual([93, -1, 2]);
-    expect(quandEtGain(r, MAINTENANT)).toContain("−2 coups");
+    expect(plat(quandEtGain(r, MAINTENANT))).toMatch(/, avant 95 coups$/);
+    expect(plat(dernierRecord(r, MAINTENANT).phrase)).toMatch(/^Ton meilleur score sur 18 trous\. Avant : 95 coups, le \d+(er)? \S+( \d{4})?\.$/);
     await ouvrir(RecordPageScreen, { sport: "golf", id: r.id });
     expect(screen.getByText(/93 coups, contre 95 avant/)).toBeTruthy();
+    expect(screen.getByText("Plus haut, c’est mieux")).toBeTruthy();
   });
+});
+
+test("chaque record propre à un sport se dit en une phrase, dans les trois langues", () => {
+  const noms = Object.keys(g.TitanRepere.NOMS), dire = (mesure: string, conditions: object[], unite = "coups") => plat(direRecord({ mesure, unite, nom: "", conditions: conditions as never }));
+  for (const locale of ["fr", "en", "de"] as Locale[]) { setLocaleForTests(locale); expect(noms.filter((m) => !CATALOGS[locale][`progres.repere.records.${m}`])).toEqual([]); }
+  setLocaleForTests("fr");
+  expect(dire("rameur", [{ champ: "distance_m", valeur: 2000 }], "chrono")).toBe("Ton meilleur temps sur 2 000 m.");
+  expect(dire("fleche", [{ champ: "distance_m", valeur: 18 }, { champ: "bow", valeur: "Arc nu" }], "points")).toBe("Ta meilleure moyenne par flèche à 18 m, arc nu.");
+  setLocaleForTests("en");
+  expect(dire("coups", [{ champ: "holes", valeur: 18 }])).toBe("Your best score over 18 holes.");
+  setLocaleForTests("de");
+  expect(dire("coups", [{ champ: "holes", valeur: 18 }])).toBe("Dein bestes Ergebnis über 18 Löcher.");
+});
+
+test("deux scores choisissent le résultat, et l'unité du score est celle du sport, dans les trois langues", () => {
+  expect(withMetric("football", { score_for: "2" }, "score_against", "1")).toEqual({ score_for: "2", score_against: "1", match_result: "Victoire" });
+  expect(withMetric("football", { score_for: "1", match_result: "Victoire" }, "score_against", "1")).toEqual({ score_for: "1", score_against: "1", match_result: "Victoire" });
+  const unites = (sport: string) => entryMetricFields(sport).filter((f) => f.id.startsWith("score_")).map((f) => metricUnitLabel(f.unit));
+  expect([unites("football"), unites("rugby"), unites("tennis")]).toEqual([["buts", "buts"], ["points", "points"], []]);
+  setLocaleForTests("en");
+  expect([unites("handball"), metricUnitFor("buts", 1), metricLabel(entryMetricFields("disc_golf").find((f) => f.id === "strokes")!)]).toEqual([["goals", "goals"], "goal", "Throws"]);
+  setLocaleForTests("de");
+  expect([unites("handball"), metricUnitFor("buts", 1), metricLabel(entryMetricFields("golf").find((f) => f.id === "strokes")!)]).toEqual([["Tore", "Tore"], "Tor", "Schläge"]);
 });
 
 test("la fin de séance fête un golf mieux joué, jamais une première partie ni un parcours plus court", () => {
   const logs = journal("golf", MAINTENANT), derniere = logs.at(-1)!;
   const dit = resultSentence(derniere, { logs, now: MAINTENANT })!;
-  expect(plat(`${dit.strong}${dit.rest}`)).toMatch(/^Moins de coups, 18 trous : 93 coups/);
+  expect(plat(`${dit.strong}${dit.rest}`)).toMatch(/^Meilleur score, 18 trous : 93 coups, contre 95 coups avant/);
   setLocaleForTests("en");
-  expect(resultSentence(derniere, { logs, now: MAINTENANT })!.strong).toBe("Fewest strokes, 18 holes");
+  expect(resultSentence(derniere, { logs, now: MAINTENANT })!.strong).toBe("Best score, 18 holes");
   setLocaleForTests("fr");
   const premiere = journal("golf", MAINTENANT, { valeurs: [93] });
   expect(resultSentence(premiere[0]!, { logs: premiere, now: MAINTENANT })?.strong ?? "").not.toMatch(/coups/);
@@ -152,9 +181,9 @@ test("la fin de séance fête un golf mieux joué, jamais une première partie n
 
 test("un record garde son nom et sa valeur dans chaque langue", () => {
   const r = g.TitanInsights.records(journal("golf", MAINTENANT), "golf", MAINTENANT.getTime()).find((x: { kind: string }) => x.kind === "mesure");
-  expect([recordLabel(r), recordText(r)]).toEqual(["Moins de coups, 18 trous", "93 coups"]);
+  expect([recordLabel(r), recordText(r)]).toEqual(["Meilleur score, 18 trous", "93 coups"]);
   setLocaleForTests("de");
-  expect([recordLabel(r), recordText(r)]).toEqual(["Wenigste Schläge, 18 Löcher", "93 Schläge"]);
+  expect([recordLabel(r), recordText(r)]).toEqual(["Bestes Ergebnis, 18 Löcher", "93 Schläge"]);
 });
 
 test("les phrases d'une réponse restent celles d'avant pour la course", () => {

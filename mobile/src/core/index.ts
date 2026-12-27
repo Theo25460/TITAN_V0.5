@@ -374,6 +374,8 @@ export const SportContracts = g.TitanSportContracts as {
   version: number;
   structuredKeys(sport: string): string[];
   retiredReason(sport: string, field: SportContractField): string;
+  /** the field in the words of the sport: goals, throws; `own` is that sport */
+  named<F extends SportContractField>(sport: string, field: F): F & { own?: string };
   entryFields<F extends SportContractField>(sport: string, fields: F[], opts?: { values?: Record<string, unknown>; skip?: string[] }): F[];
   contract(sport: string): { form: SportForm; profile: string; label: string; structured: string[]; progress: string };
   /** What the discipline itself measures, three facts at most: an outcome, a duel (sets, score), a number, a choice. */
@@ -386,7 +388,12 @@ export const SportContracts = g.TitanSportContracts as {
 };
 
 /** Le repère de chaque sport (F6). Ses phrases : src/lib/progresPhrases.ts. */
-export const Reperes = g.TitanRepere as { /** la durée de ce sport se compare à la seconde : sa saisie en demande */ secondes(sport: string): boolean };
+export const Reperes = g.TitanRepere as { 
+  /** la durée de ce sport se compare à la seconde : sa saisie en demande */
+  secondes(sport: string): boolean;
+  /** le résultat que donnent les deux scores, tant que la personne n'en a pas choisi un autre ; "" : aucun */
+  suivre(sport: string, avant: Record<string, unknown>, apres: Record<string, unknown>): string;
+};
 export const Insights = g.TitanInsights as {
   /** A sport measured in metres swum. */
   swims(sport: string): boolean;

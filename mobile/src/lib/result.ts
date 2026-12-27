@@ -36,7 +36,7 @@ export function ownMeasures(log: TrainingLog): (Omit<Measure, "id"> & { id: stri
     // i18n-dynamic: "entry.result.duel."
     if (x.kind === "duel") return { id: x.id, name: t(`entry.result.duel.${x.id}` as MessageKey), value: t("entry.result.duel", { a: formatNumber(Number(x.value)), b: formatNumber(Number(x.against)) }), unit: "" };
     if (x.kind === "choice") return { id: x.id, name: metricLabel(x.field!), value: metricOptionLabel(String(x.value)), unit: "" };
-    return { id: x.id, name: metricLabel(x.field!), value: formatNumber(Number(x.value), 2), unit: x.field!.unit && x.field!.unit !== "points" ? metricUnitLabel(x.field!.unit) : "" };
+    return { id: x.id, name: metricLabel(x.field!), value: formatNumber(Number(x.value), 2), unit: x.field!.unit && !["points", "buts"].includes(x.field!.unit) ? metricUnitLabel(x.field!.unit) : "" };
   });
 }
 

@@ -1,9 +1,9 @@
 /* Ce que dit la page d'une séance (L3) : six mesures au plus, une phrase ou rien, les kilomètres, les séries. Les nombres viennent des
    modules partagés avec le site ; ici on ne fait que les choisir et les écrire. */
-import { Format, GpsEngine, GpsSession, Structure, Training } from "../core";
+import { Format, GpsEngine, GpsSession, SportContracts, Structure, Training } from "../core";
 import type { PhraseSeance } from "../core/reponses";
 import { climbLabel, exerciseLabel, rpeText } from "../core/session";
-import { metricFields, metricLabel, metricOptionLabel, metricUnitLabel, type MetricField } from "../core/sportMetrics";
+import { metricFields, metricLabel, metricOptionLabel, metricUnitFor, type MetricField } from "../core/sportMetrics";
 import type { Bloc, Serie as Cible } from "../core/structureTypes";
 import type { Exercise, TrainingLog } from "../core/types";
 import { formatDate, formatNumber, getLocale, t } from "../i18n";
@@ -19,14 +19,14 @@ const rempli = (v: unknown) => v !== undefined && v !== null && v !== "";
 const ditAilleurs = (id: string, x: Record<string, unknown>) => ["max_done", "successful_routes", "climbing_discipline", "grade_system", "location"].includes(id) || (id === "attempts" && rempli(x.successful_routes));
 function ecrire(f: MetricField, v: unknown): { valeur: string; unite: string } {
   if (typeof v === "boolean") return { valeur: v ? t("common.yes") : t("common.no"), unite: "" };
-  return { valeur: f.type === "number" && Number.isFinite(Number(v)) ? formatNumber(Number(v), 2) : f.type === "select" ? metricOptionLabel(String(v)) : String(v), unite: f.unit ? metricUnitLabel(f.unit) : "" };
+  return { valeur: f.type === "number" && Number.isFinite(Number(v)) ? formatNumber(Number(v), 2) : f.type === "select" ? metricOptionLabel(String(v)) : String(v), unite: metricUnitFor(f.unit, Number(v)) };
 }
 
 /** La mesure principale d'abord, puis cinq autres au plus ; le ressenti ferme la grille. Le reste va dans « Autres mesures ». */
 export function mesuresDetail(log: TrainingLog): { grille: Case[]; autres: Ligne[] } {
   const d = log.details ?? {}, extras = (d.extras ?? {}) as Record<string, unknown>, rpe = Number(d.bio?.rpe), effort = rpe >= 1 && rpe <= 10;
   const grille: Case[] = resultMeasures(log, 4).filter((m) => m.id !== "rpe").map((m) => ({ id: m.id, nom: m.name, valeur: m.value, unite: m.unit }));
-  const autres: Ligne[] = [], champs = metricFields(log.sport, true).filter((f) => !ditAilleurs(f.id, extras) && rempli(extras[f.id]));
+  const autres: Ligne[] = [], champs = metricFields(log.sport, true).filter((f) => !ditAilleurs(f.id, extras) && rempli(extras[f.id])).map((f) => SportContracts.named(log.sport, f));
   // Le cardio est la mesure que tous les sports partagent : il passe avant les champs propres au sport.
   for (const f of [...champs.filter((x) => x.id === "avg_hr"), ...champs.filter((x) => x.id !== "avg_hr")]) {
     const { valeur, unite } = ecrire(f, extras[f.id]), nom = f.id === "avg_hr" ? t("progres.fiche.cardio") : metricLabel(f);

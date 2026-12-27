@@ -31,8 +31,12 @@
   const metresDe = (l) => { const v = positif(l?.val); return v === null ? null : l.unit === "m" ? v : l.unit === "km" ? v * 1000 : null; };
   const monteeDe = (l) => nombre(l?.details?.elevation) ?? nombre(l?.details?.gpxStats?.ascent) ?? nombre(l?.details?.extras?.elevation);
   /** Ce qui se lit hors des champs du sport. */
+  const RONDE = 20;
+  const ronde = (min) => min > 0 && Math.abs(min - Math.round(min)) < 1e-6;
   const LUS = {
     minutes: (l) => T().duration(l),
+    // La durée d'une allure : sous vingt minutes, une minute ronde n'a pas ses secondes, et une demi-minute change la réponse.
+    temps: (l) => { const min = T().duration(l); return ronde(min) && min < RONDE ? null : min; },
     metres: metresDe,
     km: (l) => { const m = metresDe(l); return m === null || l.details?.extras?.distance_unknown ? null : m / 1000; },
     pente: (l) => { const m = metresDe(l), e = monteeDe(l); return m > 0 && e !== null && e >= 0 ? e / (m / 1000) : null; },
@@ -50,7 +54,7 @@
   /** Une mesure tenue par une seule valeur notée. */
   const simple = (id, valeur, sens, unite, memes, o = {}) => ({ id, sens, unite, besoins: [valeur, ...memes], memes, valeur: champ(valeur), ...o });
   const DEHORS = ["surface", "terrain", "session_type", "ride_type", "technique", "water", "snow", "surface_state", "conditions", "bike_type", "route_type"];
-  const SORTIE = { besoins: ["km", "minutes"], ecarts: [["km", 0.1, true]], accord: DEHORS, accordEcarts: [["pente", 20], ["rpe", 1], ["pack_kg", 2]], pasRel: 0.01, prudence: "rpe" };
+  const SORTIE = { besoins: ["km", "temps"], ecarts: [["km", 0.1, true]], accord: DEHORS, accordEcarts: [["pente", 20], ["rpe", 1], ["pack_kg", 2]], pasRel: 0.01, prudence: "rpe" };
   const PARTIES = { accordEcarts: [["pente", 20], ["swim_m", 0.05, true], ["bike_km", 0.05, true], ["run_km", 0.05, true]], ecarts: [["km", 0.05, true]], accord: ["session_type"], prudence: null };
   const surEpreuve = (nom) => ({ besoins: ["event"], si: (l) => l.details?.extras?.event === nom });
   const epreuve = (nom, regle) => ({ ...regle, besoins: ["event", ...regle.besoins], si: surEpreuve(nom).si });
@@ -63,8 +67,8 @@
     serie: { ...simple("serie", "best_break", 1, "points", []), besoins: ["best_break", "frames"], ecarts: [["frames", 0.34, true]], pas: 1, marque: [] },
     allure: { id: "allure", sens: -1, unite: "min/km", memes: [], valeur: (l) => LUS.minutes(l) / LUS.km(l), ...SORTIE },
     vitesse: { id: "vitesse", sens: 1, unite: "km/h", memes: [], valeur: (l) => LUS.km(l) / (LUS.minutes(l) / 60), ...SORTIE },
-    nage: { id: "nage", sens: -1, unite: "min/100 m", besoins: ["metres", "minutes"], memes: [], valeur: (l) => LUS.minutes(l) / (LUS.metres(l) / 100), ecarts: [["metres", 0.1, true]], accord: ["stroke", "pool", "conditions"], accordEcarts: [["rpe", 1]], pasRel: 0.01, prudence: "rpe" },
-    rame: { id: "rame", sens: -1, unite: "min/500 m", besoins: ["distance_m", "minutes"], memes: [], valeur: (l) => LUS.minutes(l) / (positif(l.details.extras.distance_m) / 500), ecarts: [["distance_m", 0.01, true]], pasRel: 0.005 },
+    nage: { id: "nage", sens: -1, unite: "min/100 m", besoins: ["metres", "temps"], memes: [], valeur: (l) => LUS.minutes(l) / (LUS.metres(l) / 100), ecarts: [["metres", 0.1, true]], accord: ["stroke", "pool", "conditions"], accordEcarts: [["rpe", 1]], pasRel: 0.01, prudence: "rpe" },
+    rame: { id: "rame", sens: -1, unite: "min/500 m", besoins: ["distance_m", "temps"], memes: [], valeur: (l) => LUS.minutes(l) / (positif(l.details.extras.distance_m) / 500), ecarts: [["distance_m", 0.01, true]], pasRel: 0.005 },
     puissance: { ...simple("puissance", "avg_power", 1, "W", []), besoins: ["avg_power", "minutes"], ecarts: [["minutes", 0.1, true]], accord: ["bike_type"], accordEcarts: [["rpe", 1]], pasRel: 0.02, prudence: "rpe" },
     chrono: simple("chrono", "best_time_s", -1, "chrono", ["rep_distance_m"], { pasRel: 0.005, marque: true }),
     course: epreuve("Course", simple("course", "best_time_s", -1, "chrono", ["race_distance_m"], { pasRel: 0.005, marque: true })),
@@ -85,8 +89,8 @@
     cibles: simple("cibles", "targets_hit", 1, "cibles", ["shots"], { pas: 1, marque: true, zero: true }),
     balises: { id: "balises", sens: 1, unite: "%", besoins: ["controls", "controls_missed"], memes: [], valeur: (l) => part(l, "controls", "controls_missed"), ecarts: [["controls", 0.25, true]], pas: 2 },
     obstacles: { id: "obstacles", sens: 1, unite: "%", besoins: ["obstacles", "obstacles_failed"], memes: [], valeur: (l) => part(l, "obstacles", "obstacles_failed"), ecarts: [["km", 0.1, true]], pas: 2 },
-    montee: { id: "montee", sens: 1, unite: "m/min", besoins: ["montee", "minutes"], memes: [], valeur: (l) => LUS.montee(l) / LUS.minutes(l), ecarts: [["minutes", 0.1, true]], accordEcarts: [["rpe", 1]], pasRel: 0.02 },
-    ateliers: { id: "ateliers", sens: -1, unite: "min", besoins: ["stations", "minutes"], memes: ["stations"], valeur: LUS.minutes, accord: ["rounds", "session_type"], accordEcarts: [["rpe", 1]], pasRel: 0.01 },
+    montee: { id: "montee", sens: 1, unite: "m/min", besoins: ["montee", "temps"], memes: [], valeur: (l) => LUS.montee(l) / LUS.minutes(l), ecarts: [["minutes", 0.1, true]], accordEcarts: [["rpe", 1]], pasRel: 0.02 },
+    ateliers: { id: "ateliers", sens: -1, unite: "min", besoins: ["stations", "temps"], memes: ["stations"], valeur: LUS.minutes, accord: ["rounds", "session_type"], accordEcarts: [["rpe", 1]], pasRel: 0.01 },
     corde: simple("corde", "repetitions", 1, "sauts", ["work_time"], { accord: ["rounds"], pasRel: 0.02 }),
     charge: { id: "charge", sens: 1, unite: "kg", besoins: ["exercices"], memes: ["exercice"], ecarts: [["reps", 2]], pasRel: 0.02, lire: charges },
     repetitions: { id: "repetitions", sens: 1, unite: "reps", besoins: ["exercices"], memes: ["exercice"], accord: ["assistance"], pas: 1, lire: repetitions },
@@ -94,8 +98,9 @@
     cotation: { id: "cotation", sens: 1, unite: "cotation", besoins: ["max_done", "grade_system"], memes: ["grade_system"], accord: ["climbing_discipline", "location", "belay"], pas: 1, lire: cotations, montre: ["grade_system", "climbing_discipline", "location"] },
   };
   M.trajet = { ...M.vitesse, ...PARTIES };
-  // La même distance, ou la même durée (« 30 min ») : deux groupes à part.
-  M.rameDuree = { ...M.rame, ecarts: [["minutes", 0.01, true]] };
+  M.lancers = { ...M.coups, id: "lancers", unite: "lancers" };
+  // La même distance, ou la même durée (« 30 min ») : deux groupes à part. Une durée choisie est ronde ; 2 000 m en 8 min tout juste sont une distance, sans ses secondes.
+  M.rameDuree = { ...M.rame, besoins: ["distance_m", "minutes"], ecarts: [["minutes", 0.01, true]], si: (l) => { const min = LUS.minutes(l); return ronde(min) && (min >= RONDE || positif(l.details?.extras?.distance_m) % 500 !== 0); } };
   function part(l, fait, rate) { const a = nombre(lireChamp(l, fait)), b = nombre(lireChamp(l, rate)); return a + b > 0 ? (100 * a) / (a + b) : null; }
 
   /* Un exercice est son nom, sa variante et son matériel. Une séance donne une entrée par exercice. */
@@ -129,7 +134,8 @@
   poser("boxing,thaiboxing,kickboxing,savate,mma,bjj,grappling,judo,wrestling,freestyle_wrestling,greco_roman_wrestling,sambo,sumo,hapkido,kung_fu,wushu,karate,taekwondo,fencing,kendo,arnis_eskrima,arm_wrestling,tug_of_war", { matchs: true });
   poser("petanque,bocce,boccia,croquet,curling", { matchs: true });
   // Une mesure, dans ses conditions.
-  poser("golf,disc_golf", [M.coups]);
+  poser("golf", [M.coups]);
+  poser("disc_golf", [M.lancers]);
   poser("archery", [M.fleche]);
   poser("shooting", [M.tir]);
   poser("bowling", [M.partie]);
@@ -178,8 +184,10 @@
   const connu = (sport, id) => CALCULES.includes(id) || (root.SPORTS_CONFIG?.[sport]?.extraFields || []).some((f) => f?.id === id);
 
   /* ---------- Une séance, lue par une règle ---------- */
+  /** Sans durée du tout, c'est elle qui manque, pas ses secondes. */
+  const manquants = (regle, l) => absentsDe(regle, l).map((b) => (b === "temps" && !LUS.minutes(l) ? "minutes" : b));
   const proches = (a, b, ecart, relatif = false) => Math.abs(a - b) <= (relatif ? ecart * Math.max(Math.abs(a), Math.abs(b)) : ecart) + 1e-9;
-  function manquants(regle, l) {
+  function absentsDe(regle, l) {
     if (regle.besoins[0] === "event" && !rempli(lireChamp(l, "event"))) return ["event"];
     if (regle.besoins[0] === "work" && !rempli(lireChamp(l, "work"))) return ["work"];
     if (regle.lire) return regle.lire(l).length ? [] : regle.besoins[0] === "exercices" ? ["exercices"] : regle.besoins.filter((b) => !rempli(l.details?.extras?.[b]));
@@ -253,11 +261,21 @@
   function resultat(l) {
     const x = l?.details?.extras || {};
     if (rempli(x.match_result)) return RESULTATS[x.match_result] || null;
-    if (HORS_MATCH.has(x.session_type)) return null;
+    return HORS_MATCH.has(x.session_type) ? null : parScores(x);
+  }
+  function parScores(x) {
     const a = nombre(x.score_for), b = nombre(x.score_against);
     if (a !== null && b !== null) return a > b ? "gagne" : a < b ? "perdu" : "nul";
     const c = nombre(x.sets_won), d = nombre(x.sets_lost);
     return c === null || d === null || c === d ? null : c > d ? "gagne" : "perdu";
+  }
+  /** Le résultat à montrer quand un score change : celui que donnent les deux scores, tant que la personne n'en a pas choisi un autre (tirs au
+      but, forfait, entraînement). @returns {string} une option du champ, ou "" */
+  function suivre(sport, avant = {}, apres = {}) {
+    const options = (root.SPORTS_CONFIG?.[sport]?.extraFields || []).find((f) => f?.id === "match_result")?.options || [], garde = apres.match_result;
+    if (rempli(garde) && RESULTATS[garde] !== parScores(avant)) return garde;
+    const donne = parScores(apres), mot = Object.keys(RESULTATS).find((m) => RESULTATS[m] === donne);
+    return mot && options.includes(mot) ? mot : "";
   }
   const compter = (xs) => ({ gagne: xs.filter((x) => x === "gagne").length, nul: xs.filter((x) => x === "nul").length, perdu: xs.filter((x) => x === "perdu").length });
   const pointsDe = (c) => c.gagne + c.nul / 2;
@@ -311,7 +329,7 @@
       }
     }
     if (l?.sport === "rowing_machine") {
-      const m = positif(l.details?.extras?.distance_m), min = T().duration(l), pres = m && min ? RAMEUR.find((d) => proches(m, d, 0.002, true)) : null;
+      const m = positif(l.details?.extras?.distance_m), min = T().duration(l), pres = m && LUS.temps(l) ? RAMEUR.find((d) => proches(m, d, 0.002, true)) : null;
       if (pres) out.push({ id: `mesure:rowing_machine:rameur:distance_m=${pres}`, mesure: "rameur", sens: -1, unite: "chrono", valeur: arrondi(min * 60), conditions: [{ champ: "distance_m", valeur: pres }] });
       if (m && min && proches(min, DEMI_HEURE, 0.02)) out.push({ id: "mesure:rowing_machine:demiheure:", mesure: "demiheure", sens: 1, unite: "m", valeur: m, conditions: [] });
     }
@@ -320,7 +338,7 @@
 
   /* ---------- Les noms français des records ---------- */
   const NOMS = {
-    coups: "Moins de coups", fleche: "Moyenne par flèche", tir: "Meilleur score", partie: "Meilleure partie", flechettes: "Moyenne sur trois fléchettes", serie: "Meilleure série", chrono: "Meilleur temps", course: "Meilleur temps", saut: "Meilleur saut", lancer: "Meilleur lancer",
+    coups: "Meilleur score", lancers: "Meilleur score", fleche: "Moyenne par flèche", tir: "Meilleur score", partie: "Meilleure partie", flechettes: "Moyenne sur trois fléchettes", serie: "Meilleure série", chrono: "Meilleur temps", course: "Meilleur temps", saut: "Meilleur saut", lancer: "Meilleur lancer",
     tour: "Meilleur tour", manche: "Meilleure manche", tremplin: "Meilleur saut", reprise: "Meilleure reprise", plongeon: "Meilleure note", epreuve: "Charge la plus lourde", jet: "Plus grande distance", maintien: "Plus longue tenue", porte: "Charge par main", cibles: "Cibles touchées",
     rameur: "Meilleur temps", demiheure: "Distance en 30 min",
   };
@@ -331,10 +349,10 @@
   const direCondition = ({ champ: c, valeur }) => (DIRE[c] ? DIRE[c](valeur) : String(valeur).trim());
   const nom = (m) => [NOMS[m.mesure] || m.mesure, ...m.conditions.map(direCondition)].join(", ");
 
-  /** La durée de ce sport se compare à la seconde : sa saisie en demande (rameur, hyrox). Une course ou une nage en ont déjà. */
-  const secondes = (sport) => regles(sport).some((r) => r.id === "rame" || r.id === "ateliers");
+  /** La durée de ce sport se compare à la seconde : sa saisie en demande (rameur, hyrox, montée de marches). Une course ou une nage en ont déjà. */
+  const secondes = (sport) => regles(sport).some((r) => r.besoins.includes("temps"));
 
-  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, resultat, marquesDe, nom, NOMS };
+  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, resultat, suivre, marquesDe, nom, NOMS };
   root.TitanRepere = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -20,7 +20,7 @@ const battus = (logs, log) => P.newRecords(logs, new Date(log.date).getTime(), I
 test("golf : 93 coups battent 104, un nombre plus grand ne bat rien, et neuf trous ne battent pas dix-huit", () => {
   const logs = [golf(40, 104), golf(30, 99), golf(20, 101), golf(10, 48, 9), golf(3, 93)];
   const r = I.records(logs, "golf", NOW.getTime()).find((x) => x.id === "mesure:golf:coups:holes=18");
-  assert.deepEqual([r.kind, r.value, r.unit, r.sens, r.label, r.log.id], ["mesure", 93, "coups", -1, "Moins de coups, 18 trous", logs[4].id]);
+  assert.deepEqual([r.kind, r.value, r.unit, r.sens, r.label, r.log.id], ["mesure", 93, "coups", -1, "Meilleur score, 18 trous", logs[4].id]);
   assert.deepEqual(battus(logs, logs[4]).map((x) => [x.id, x.previous.value]), [["mesure:golf:coups:holes=18", 99]]);
   assert.deepEqual(battus(logs.slice(0, 3), logs[2]), []);
   assert.deepEqual(battus(logs, logs[3]), [], "la première partie de neuf trous ne bat rien");
@@ -49,8 +49,8 @@ test("la planche : la plus longue tenue est un record, avec un lest ou une aide 
 });
 test("rameur : 2 000 m plus vite, et la distance en 30 minutes", () => {
   const rame = (recul, m, min) => seance("rowing_machine", recul, { val: min, duree: min, extras: { distance_m: m } });
-  const logs = [rame(20, 2000, 8), rame(15, 7000, 30), rame(6, 2000, 7.5), rame(3, 7200, 30)];
-  assert.deepEqual(battus(logs, logs[2]).map((x) => [x.id, x.value, x.previous.value]), [["mesure:rowing_machine:rameur:distance_m=2000", 450, 480]]);
+  const logs = [rame(20, 2000, 8.05), rame(15, 7000, 30), rame(6, 2000, 7.5), rame(3, 7200, 30)];
+  assert.deepEqual(battus(logs, logs[2]).map((x) => [x.id, x.value, x.previous.value]), [["mesure:rowing_machine:rameur:distance_m=2000", 450, 483]]);
   assert.deepEqual(battus(logs, logs[3]).map((x) => [x.id, x.value, x.previous.value]), [["mesure:rowing_machine:demiheure:", 7200, 7000]]);
 });
 

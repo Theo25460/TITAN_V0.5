@@ -38,11 +38,13 @@ test("audit: a correction is checked like the website's (shared bounds on the fi
   mockLog = { ...mockLog, sport: "running", val: 42.2, unit: "km", details: { duration: 180, val2: 180 } };
   render(<SessionEditScreen {...props} />);
   // A marathon corrected to one minute: the speed is implausible, nothing is sent.
-  fireEvent.changeText(screen.getByLabelText("Durée en minutes (facultatif)"), "1");
+  fireEvent.changeText(screen.getByLabelText("Durée, heures"), "");
+  fireEvent.changeText(screen.getByLabelText("Durée, minutes"), "1");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   expect(await screen.findByText(/vitesse moyenne semble irréaliste/)).toBeTruthy();
   // The kept duration counts too: a distance corrected beyond the cap is refused with the duration untouched.
-  fireEvent.changeText(screen.getByLabelText("Durée en minutes (facultatif)"), "180");
+  fireEvent.changeText(screen.getByLabelText("Durée, heures"), "3");
+  fireEvent.changeText(screen.getByLabelText("Durée, minutes"), "0");
   fireEvent.changeText(screen.getByLabelText("Distance (km)"), "1200");
   fireEvent.press(screen.getByText("Enregistrer la correction"));
   expect(await screen.findByText(/limitée à 1000 km/)).toBeTruthy();
@@ -68,6 +70,32 @@ test("F6: a measure the server does not know yet is named, nothing is lost and t
   expect(await screen.findByText("Ne se corrige pas encore : résultat du match. Remets sa valeur d’avant.")).toBeTruthy();
   expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { extras: { match_result: "Nul" } } });
   expect(navigation.goBack).not.toHaveBeenCalled();
+});
+test("F6: the seconds of a rower are corrected; a duration left alone keeps its exact value", async () => {
+  mockLog = { ...mockLog, sport: "rowing_machine", val: 8, unit: "min", details: { duration: 8, val2: 8, extras: { distance_m: 2000 } } };
+  render(<SessionEditScreen {...props} />);
+  expect(screen.getByLabelText("Durée, minutes").props.value).toBe("8");
+  fireEvent.changeText(screen.getByLabelText("Durée, secondes"), "12");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { val: 8.2 } }));
+});
+test("F6: a corrected score takes its result along; the choice of the person stays", async () => {
+  mockLog = { ...mockLog, sport: "football", val: 90, unit: "min", details: { duration: 90, extras: { score_for: 2, score_against: 1, match_result: "Victoire" } } };
+  render(<SessionEditScreen {...props} />);
+  expect(screen.getAllByText("buts")).toHaveLength(2);
+  fireEvent.changeText(screen.getByTestId("metric-score_against"), "3");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(mockSave).toHaveBeenCalledWith({ log: mockLog, patch: { extras: { score_against: 3, match_result: "Defaite" } } }));
+});
+test("F6: without the migration, a corrected score still goes through when the server does not know the result it gives", async () => {
+  mockLog = { ...mockLog, sport: "football", val: 90, unit: "min", details: { duration: 90, extras: { score_for: 2, score_against: 2 } } };
+  mockSave.mockRejectedValueOnce({ code: "23514", message: "EXTRAS_INVALID" });
+  render(<SessionEditScreen {...props} />);
+  fireEvent.changeText(screen.getByTestId("metric-score_against"), "1");
+  fireEvent.press(screen.getByText("Enregistrer la correction"));
+  await waitFor(() => expect(navigation.goBack).toHaveBeenCalled());
+  expect(mockSave.mock.calls.map((c) => c[0].patch)).toEqual([{ extras: { score_against: 1, match_result: "Victoire" } }, { extras: { score_against: 1 } }]);
+  expect(screen.queryByText(/Ne se corrige pas encore/)).toBeNull();
 });
 describe("N2: a session of several sports", () => {
   const serie = (weight: number) => ({ weight, reps: 6, rir: null });

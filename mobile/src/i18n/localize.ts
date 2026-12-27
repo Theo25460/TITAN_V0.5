@@ -10,8 +10,8 @@ const isNum = (v: unknown) => v !== null && v !== undefined && v !== "" && Numbe
 
 /** The units of the measures of each sport (F6), one and several. */
 const UNITS: Record<Exclude<Locale, "fr">, Record<string, [string, string]>> = {
-  en: { coups: ["stroke", "strokes"], points: ["point", "points"], cibles: ["hit", "hits"], sauts: ["jump", "jumps"] },
-  de: { coups: ["Schlag", "Schläge"], points: ["Punkt", "Punkte"], cibles: ["Treffer", "Treffer"], sauts: ["Sprung", "Sprünge"] },
+  en: { coups: ["stroke", "strokes"], lancers: ["throw", "throws"], points: ["point", "points"], cibles: ["hit", "hits"], sauts: ["jump", "jumps"] },
+  de: { coups: ["Schlag", "Schläge"], lancers: ["Wurf", "Würfe"], points: ["Punkt", "Punkte"], cibles: ["Treffer", "Treffer"], sauts: ["Sprung", "Sprünge"] },
 };
 type Words = { h: string; min: string; s: string; hours: string; today: string; yesterday: string; reps: string };
 const WORDS: Record<Exclude<Locale, "fr">, Words> = {

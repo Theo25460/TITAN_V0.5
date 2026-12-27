@@ -27,8 +27,16 @@ export function direCondition({ champ, valeur, de = 0, a = 0 }: RepereCondition)
 
 /** Les champs qui manquent, sous le nom qu'ils ont dans le formulaire. */
 export const nommerChamps = (ids: string[], sport: string): string =>
-  ids.map((id) => (hasMessage(`progres.repere.champs.${id}`) ? R(`champs.${id}`) : suite(metricLabel(metricFields(sport, true).find((f) => f.id === id) ?? { id, label: id })))).join(", ");
+  ids.map((id) => (hasMessage(`progres.repere.champs.${id}_${sport}`) ? R(`champs.${id}_${sport}`) : hasMessage(`progres.repere.champs.${id}`) ? R(`champs.${id}`) : suite(metricLabel(metricFields(sport, true).find((f) => f.id === id) ?? { id, label: id })))).join(", ");
 
-/** « Moins de coups, 18 trous » : le nom d'un record. Le français est celui du module commun. */
+/** « Ton meilleur score sur 18 trous. » : un record propre au sport, en une phrase. Une cible est à 18 m, une course est sur 100 m. */
+export function direRecord(r: { mesure?: string; unite: string; nom: string; conditions?: RepereCondition[] }): string {
+  const conditions = r.conditions ?? [];
+  const place = (c: RepereCondition) => { const cle = c.champ === "distance_m" && r.unite !== "chrono" ? "cible" : c.champ; return hasMessage(`progres.repere.sur.${cle}`) ? R(`sur.${cle}`, { v: Format.number(Number(c.valeur)) }) : ""; };
+  const tete = hasMessage(`progres.repere.records.${r.mesure}`) ? R(`records.${r.mesure}`) : r.nom;
+  return `${[[tete, ...conditions.map(place).filter(Boolean)].join(" "), ...conditions.filter((c) => !place(c)).map(direCondition)].join(", ")}.`;
+}
+
+/** « Meilleur score, 18 trous » : le nom d'un record. Le français est celui du module commun. */
 export const nomRepere = (r: { mesure?: string; conditions?: RepereCondition[] }, francais: string): string =>
   getLocale() === "fr" || !r.mesure || !hasMessage(`progres.repere.noms.${r.mesure}`) ? francais : [R(`noms.${r.mesure}`), ...(r.conditions ?? []).map(direCondition)].join(", ");

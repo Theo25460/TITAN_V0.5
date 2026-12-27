@@ -33,6 +33,8 @@ test("golf : de 104 à 93, la première réponse le dit, et la courbe monte quan
   assert.deepEqual(dit(f), { titre: "Tu progresses : 95 coups, contre 103 avant", detail: "Coups, 18 trous. Tes 5 dernières séances, face aux 5 d’avant. D’un parcours à l’autre, la difficulté change." });
   const html = V.courbes(f, { tableau: false });
   assert.match(html, /data-reponse-id="repere"[\s\S]*data-valeurs="repere"/);
+  assert.match(html, /<p class="gr-sens t-legende">Plus haut, c’est mieux<\/p>/);
+  assert.doesNotMatch(V.courbes(faits(serie("archery", [7, 7.1, 7.2, 7.1, 7, 7.5, 7.6, 7.7, 7.6, 7.8], (avg_score) => ({ avg_score, distance_m: 18, bow: "Arc nu" }))), { tableau: false }), /Plus haut/, "quand plus vaut mieux, rien à expliquer");
   assert.match(plat(V.tableau(repere(f), f)), /18 décembre 2026 93 coups/);
 });
 test("plus de coups : deux nombres, sans reproche ; pareil : stable", () => {
@@ -46,7 +48,7 @@ test("trop peu : TITAN dit combien il en manque ; un champ vide : il dit lequel"
   assert.equal(repere(peu).forme, "mot");
   assert.deepEqual(dit(peu), { titre: "Encore 4 séances comparables pour savoir si tu progresses", detail: "Coups, 18 trous. Déjà 4 notées ainsi." });
   const vide = faits(serie("golf", [1, 2, 3, 4], () => ({ holes: 18 })));
-  assert.deepEqual(dit(vide), { titre: "Pas encore de quoi comparer", detail: "À noter la prochaine fois : coups / lancers." });
+  assert.deepEqual(dit(vide), { titre: "Pas encore de quoi comparer", detail: "À noter la prochaine fois : le nombre de coups." });
   assert.doesNotMatch(V.courbes(peu, { tableau: false }), /data-valeurs="repere"/, "rien à ouvrir");
 });
 test("tennis : les cinq derniers résultats, dès le premier match", () => {
@@ -55,11 +57,34 @@ test("tennis : les cinq derniers résultats, dès le premier match", () => {
   assert.deepEqual([repere(f).forme, repere(f).resultats], ["bilan", ["gagne", "gagne", "perdu", "gagne", "gagne"]]);
   assert.deepEqual(dit(f), { titre: "Tu gagnes plus : 4 victoires sur 5, contre 1 avant", detail: "La force des adversaires change le résultat." });
   assert.deepEqual([...V.courbes(f, { tableau: false }).matchAll(/<span aria-hidden="true">([VND])<\/span>/g)].map((m) => m[1]), ["V", "V", "D", "V", "V"]);
+  assert.match(V.courbes(f, { tableau: false }), /Dernier match à droite/);
+  assert.match(plat(V.courbes(f, { tableau: false })), /D 14 décembre 2026, Défaite V .*V Dernier match, 19 décembre 2026, Victoire|V Dernier match, 19 décembre 2026, Victoire/);
+  assert.doesNotMatch(V.courbes(faits(joue([G])), { tableau: false }), /Dernier match à droite/);
   const trois = faits(joue([P, "Nul", G]));
   assert.deepEqual(dit(trois), { titre: "Tes 3 derniers matchs : 1 victoire, 1 nul, 1 défaite", detail: "Encore 7 résultats pour savoir si tu progresses." });
   assert.deepEqual(dit(faits(joue([G, G, G, G, P, P, P, P, G, P]))), { titre: "Tes 5 derniers matchs : 1 victoire, 4 défaites", detail: "Les 5 d’avant : 4 victoires, 1 défaite. La force des adversaires change le résultat." });
   assert.equal(dit(faits(joue([G, P, G, P, G, P, G, P, G, P]))).titre, "Stable : 2 victoires sur 5");
   assert.match(plat(V.tableau(repere(f), f)), /19 décembre 2026 Victoire/);
+});
+test("le record du golf se dit en une phrase ; un record d’avant garde la sienne", () => {
+  const { dernier } = R.records(golf([104, 105, 103, 102, 100, 97, 96, 95, 94, 93], {}), { sport: "golf" });
+  assert.deepEqual([dernier.mesure, plat(V.marque.dernier(dernier, NOW).phrase)], ["coups", "Ton meilleur score sur 18 trous. Avant : 94 coups, le 12 décembre."]);
+  assert.equal(plat(V.marque.quandEtGain(dernier, NOW)), "18 déc., contre 94 coups avant");
+  assert.match(V.marque.histoire(dernier), /Plus haut, c’est mieux/);
+  const rame = R.records([seance("rowing_machine", 20, { distance_m: 2000 }, { val: 8.1, duree: 8.1 }), seance("rowing_machine", 3, { distance_m: 2000 }, { val: 7.75, duree: 7.75 })], { sport: "rowing_machine" }).dernier;
+  assert.equal(plat(V.marque.dernier(rame, NOW).phrase), "Ton meilleur temps sur 2 000 m. Avant : 8:06, le 4 décembre.");
+  const noms = Object.keys(TitanRepere.NOMS);
+  assert.deepEqual(noms.filter((m) => !TITAN_TEXTES.progres.repere.records[m]), [], "chaque record a sa phrase");
+});
+test("sous une heure, l’axe est en minutes ; au-delà, en heures", () => {
+  assert.deepEqual(V.enHeures([10, 20, 15]).valeurs, [10, 20, 15]);
+  assert.equal(plat(V.enHeures([10, 20, 15]).format(20)), "20 min");
+  assert.deepEqual(V.enHeures([60, 90]).valeurs, [1, 1.5]);
+  assert.equal(plat(V.enHeures([60, 90]).format(1.5)), "1 h 30");
+  const f = faits(serie("darts", Array(12).fill(12), () => ({}), 7).map((l) => ({ ...l, val: 12, details: { ...l.details, duration: 12 } })));
+  const axe = [...V.dessin(f.reponses.find((r) => r.id === "temps"), f).matchAll(/class="gr-y">([^<]+)</g)].map((m) => m[1]);
+  assert.equal(axe.at(-1), "0");
+  assert.ok(axe.every((x) => /^\d+$/.test(x)) && Number(axe[0]) >= 12, `des minutes entières : ${axe}`);
 });
 test("planche : la plus longue tenue remplace une réponse qui n’existait pas", () => {
   const f = faits(serie("plank", [60, 62, 61, 65, 70, 74, 80, 82, 85, 90], (s) => s).map((l, k) => ({ ...l, details: { duration: 20, extras: {}, exercises: [{ name: "Planche", kind: "hold", setRows: [{ seconds: [60, 62, 61, 65, 70, 74, 80, 82, 85, 90][k] }] }] } })));

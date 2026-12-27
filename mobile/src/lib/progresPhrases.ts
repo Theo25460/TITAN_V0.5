@@ -30,12 +30,12 @@ const VALEUR: Record<string, (v: number) => string> = {
   charge: (v) => t("progres.charge10", { n: Format.number(v) }),
   "min/500 m": (v) => `${minSec(v)} /500 m`,
   // F6 : les mesures propres à chaque sport.
-  ...Object.fromEntries(["coups", "points", "cibles", "sauts", "%", "W", "m/min", "s", "chrono", "metres"].map((u) => [u, (v: number) => Format.recordValue(u, v)])),
+  ...Object.fromEntries(["coups", "lancers", "points", "cibles", "sauts", "%", "W", "m/min", "s", "chrono", "metres"].map((u) => [u, (v: number) => Format.recordValue(u, v)])),
 };
 export const ecrireValeur = (mesure: string, v: number): string => (VALEUR[mesure] ?? ((x: number) => Format.number(x)))(v);
 
 /** « 18 km, contre 13 » : l'unité ne se répète pas. Une durée garde les siennes. */
-const UNITES = "\\/km|\\/100 m|\\/500 m|km\\/h|m\\/min|km|m|kg|t|W|%|reps|Wdh\\.|coups|points|cibles|sauts|strokes|hits|jumps|Schläge|Punkte|Treffer|Sprünge";
+const UNITES = "\\/km|\\/100 m|\\/500 m|km\\/h|m\\/min|km|m|kg|t|W|%|reps|Wdh\\.|coups|lancers|points|cibles|sauts|strokes|throws|hits|jumps|Schläge|Würfe|Punkte|Treffer|Sprünge";
 const FIN = new RegExp(` (${UNITES})$`), SECONDES = /^\d+(?:[.,]\d+)?( s)$/;
 export const sansRepeter = (avant: string, recent: string) => {
   const u = FIN.exec(recent)?.[0] ?? SECONDES.exec(recent)?.[1];

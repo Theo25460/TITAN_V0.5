@@ -1588,7 +1588,9 @@
     const k = el.dataset.k;
     if (!k) return;
     if (el.getAttribute("aria-invalid") === "true") { effacerErreurs(); status(""); }
+    const extras = { ...S.extras };
     setPath(S, k, el instanceof HTMLInputElement && el.type === "checkbox" ? el.checked : el.value);
+    V.suivreScore(S.sport, k, extras, S.extras, zone);
     if (terminer) zone.querySelector(`[data-act="comme-avant"][data-champ="${CSS.escape(k)}"]`)?.toggleAttribute("hidden", Boolean(el.value));
     const partie = /^parties\.(\d+)\.dur[HMS]$/.exec(k), boite = partie && el.closest(".duree");
     if (boite) {

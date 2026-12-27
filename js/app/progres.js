@@ -47,11 +47,11 @@
     series: (v) => T("series", { n: v }),
     charge: (v) => T("charge10", { n: F().number(v) }),
     "min/500 m": (v) => `${minSec(v)} /500 m`,
-    ...Object.fromEntries(["coups", "points", "cibles", "sauts", "%", "W", "m/min", "s", "chrono", "metres"].map((u) => [u, (v) => F().recordValue(u, v)])),
+    ...Object.fromEntries(["coups", "lancers", "points", "cibles", "sauts", "%", "W", "m/min", "s", "chrono", "metres"].map((u) => [u, (v) => F().recordValue(u, v)])),
   };
   const valeur = (mesure, v) => (VALEUR[mesure] || ((x) => F().number(x)))(v);
   /** « 18 km, contre 13 » : l'unité ne se répète pas. Une durée garde les siennes. */
-  const sansRepeter = (avant, recent) => { const u = (/ (km|m|kg|t|reps|\/km|\/100 m|\/500 m|km\/h|coups|points|cibles|sauts|%|W|m\/min)$/.exec(recent) || /^\d+(?:,\d+)?( s)$/.exec(recent)?.slice(1))?.[0]; return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant; };
+  const sansRepeter = (avant, recent) => { const u = (/ (km|m|kg|t|reps|\/km|\/100 m|\/500 m|km\/h|coups|lancers|points|cibles|sauts|%|W|m\/min)$/.exec(recent) || /^\d+(?:,\d+)?( s)$/.exec(recent)?.slice(1))?.[0]; return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant; };
   const minuscule = (nom) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1));
   /** « de course à pied », « d’escalade ». */
   /** Une voyelle ou un h muet. Le y de yoga et le h de handball ne s'élident pas ; un seul sport a un h muet. */
@@ -79,7 +79,7 @@
   const accents = (mot) => root.TITAN_TEXTES.accents[mot] || String(mot);
   const REPERE = root.TITAN_TEXTES.progres?.repere;
   /** Les champs qui manquent, sous le nom qu'ils ont dans le formulaire. */
-  const nommerChamps = (ids, sport) => ids.map((id) => REPERE.champs[id] || minuscule(accents((root.SPORTS_CONFIG?.[sport]?.extraFields || []).find((f) => f?.id === id)?.label || id))).join(", ");
+  const nommerChamps = (ids, sport) => ids.map((id) => REPERE.champs[`${id}_${sport}`] || REPERE.champs[id] || minuscule(accents((root.SPORTS_CONFIG?.[sport]?.extraFields || []).find((f) => f?.id === id)?.label || id))).join(", ");
   /** Choisis dans une liste : ils continuent la phrase. Un circuit ou une échelle de cotation garde sa majuscule. */
   const A_CHOIX = new Set(["bow", "position", "jump_type", "throw_type", "focus", "event", "phase", "location", "climbing_discipline"]);
   /** « 18 trous », « 8 à 8,4 km », « arc nu ». */
@@ -91,6 +91,12 @@
   function mesureDuRepere(x) {
     const nom = T(`repere.mesures.${x.mesure}`), tete = x.nom ? T("repere.avecNom", { nom: x.nom, mesure: minuscule(nom) }) : nom;
     return `${[tete, ...x.conditions.map(direCondition)].join(", ")}.`;
+  }
+  /** « Ton meilleur score sur 18 trous. » : un record propre au sport, en une phrase. Une cible est à 18 m, une course est sur 100 m. */
+  function direRecord(r) {
+    const { sur, records } = REPERE, place = (c) => { const cle = c.champ === "distance_m" && r.unite !== "chrono" ? "cible" : c.champ; return sur[cle] ? T(`repere.sur.${cle}`, { v: F().number(Number(c.valeur)) }) : ""; };
+    const ou = r.conditions.map(place).filter(Boolean), autres = r.conditions.filter((c) => !place(c)).map(direCondition);
+    return `${[[records[r.mesure] || r.nom, ...ou].join(" "), ...autres].join(", ")}.`;
   }
   const compteDe = (c) => ["gagne", "nul", "perdu"].filter((g) => c[g]).map((g) => T(`repere.matchs.${g}`, { n: c[g] })).join(", ");
   /** La réponse de js/core/repere.js en mots : { titre, detail }. null : rien à dire. */
@@ -168,13 +174,17 @@
   const ecrisLigne = (r) => (v) => { const k = r.valeurs.indexOf(v); return r.textes[k] || (r.mesure === "sur10" ? F().number(v, 1) : valeur(r.mesure, v)); };
   const libelleDate = (d, par) => (par === "seance" ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : libelle(d, par));
   const jourDe = (cle) => new Date(`${cle}T12:00:00`);
-  /** Un temps se dessine en heures : l'échelle dit « 3 », pas « 180 ». Chaque barre garde son écriture entière. */
-  const enHeures = (minutes) => ({ valeurs: minutes.map((v) => v / 60), format: (v) => valeur("min", Math.round(v * 600) / 10) });
+  /** Un temps se dessine en heures : l'échelle dit « 3 », pas « 180 ». Sous une heure, elle reste en minutes. Chaque barre garde son écriture entière. */
+  const diviseur = (minutes) => (Math.max(0, ...minutes) < 60 ? 1 : 60);
+  const enHeures = (minutes) => { const par = diviseur(minutes); return { valeurs: minutes.map((v) => v / par), format: (v) => valeur("min", Math.round(v * par * 10) / 10) }; };
   function dessin(r, f, { tableau: avecTableau = true } = {}) {
     const { titre, detail } = phrase(r, f), commun = { phrase: titre, detail, reperes: reperes(f), libelles: libelles(f), famille: f.famille || "", tableau: avecTableau };
     if (r.forme === "mot") return `<div class="gr"><h2 class="t-section">${ecrire(titre)}</h2><p class="t-secondaire">${ecrire(detail)}</p></div>`;
-    if (r.forme === "bilan") return UI.bilan({ phrase: titre, detail, famille: f.famille || "", resultats: r.resultats.map((g, k) => ({ genre: g, lettre: T(`repere.lettres.${g}`), dit: `${libelleDate(r.dates[k], "seance")}, ${T(`repere.resultats.${g}`)}` })) });
-    if (r.forme === "barres") return UI.barres({ ...commun, moyenne: r.mesure === "min" && r.moyenne ? r.moyenne / 60 : r.moyenne, ...(r.mesure === "min" ? enHeures(r.valeurs) : { valeurs: r.valeurs, format: (v) => valeur(r.mesure, v) }) });
+    if (r.forme === "bilan") {
+      const dit = (g, k) => `${libelleDate(r.dates[k], "seance")}, ${T(`repere.resultats.${g}`)}`, n = r.resultats.length;
+      return UI.bilan({ phrase: titre, detail, sens: n > 1 ? T("repere.dernierMatch") : "", famille: f.famille || "", resultats: r.resultats.map((g, k) => ({ genre: g, lettre: T(`repere.lettres.${g}`), dit: k === n - 1 && n > 1 ? T("repere.dernier", { dit: dit(g, k) }) : dit(g, k) })) });
+    }
+    if (r.forme === "barres") return UI.barres({ ...commun, moyenne: r.mesure === "min" && r.moyenne ? r.moyenne / diviseur(r.valeurs) : r.moyenne, ...(r.mesure === "min" ? enHeures(r.valeurs) : { valeurs: r.valeurs, format: (v) => valeur(r.mesure, v) }) });
     if (r.forme === "crete") return UI.crete({ ...commun, nom: titre, minutes: r.valeurs, format: (v) => valeur("min", v) });
     if (r.forme === "parts") return UI.parts({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.parts.slice(0, 4)).map((p) => ({ nom: p.nom, famille: p.famille, valeur: p.minutes, texte: valeur("min", p.minutes) })) });
     if (r.forme === "programme") {
@@ -182,7 +192,7 @@
       return UI.programme({ phrase: titre, detail, tableau: avecTableau, lignes: nommer(r.lignes).map((l) => ({ ...l, dit: `${T("unites.semaine", { n: l.actives })} sur ${surCombien(r, l)}` })), reperes: reperesSemaines(debuts), libelles: debuts.map((d) => libelle(d, "semaine")) });
     }
     const dates = r.dates;
-    return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|\/500 m|km\/h|coups|points|cibles|sauts|W|m\/min)$/, "") });
+    return UI.ligne({ ...commun, reperes: reperesDates(dates), libelles: dates.map((d) => libelleDate(d, r.par)), valeurs: r.valeurs, inverse: r.inverse, sens: r.inverse && r.id === "repere" ? T("repere.plusHaut") : "", format: ecrisLigne(r), court: (v) => ecrisLigne(r)(v).replace(/ (\/km|\/100 m|\/500 m|km\/h|coups|lancers|points|cibles|sauts|W|m\/min)$/, "") });
   }
   /** Chaque réponse et le bouton qui ouvre ses valeurs (ACS-02). */
   const reponse = (r, f, options) => `<section class="reponse" data-reponse-id="${esc(r.id)}"${r.forme === "mot" ? " data-mot" : ""}>${dessin(r, f, options)}${r.forme === "mot" ? "" : UI.boutonIcone({ icone: "chevron", nom: T("valeurs", { phrase: phrase(r, f).titre }), attrs: { "data-valeurs": r.id } })}</section>`;
@@ -262,6 +272,8 @@
   const moisLong = (d, now) => d.toLocaleDateString("fr-FR", { month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) });
   const jourAnnee = (d, now) => (d.getFullYear() === now.getFullYear() ? jourMois(d) : premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })));
   const jourLong = (d) => premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }));
+  /** « 11 décembre » ; l'année seulement si elle n'est pas celle d'aujourd'hui. */
+  const jourDuMois = (d, now) => premier(d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", ...(d.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }));
   /** Un mois abrégé finit déjà par un point : la phrase n'en ajoute pas un second. */
   const situer = (cle, d, now, v) => (proche(d, now) ? T(`marque.${cle}Jour`, { ...v, jour: jourMois(d) }) : T(`marque.${cle}`, { ...v, moment: moisLong(d, now) })).replace(/\.\.$/, ".");
   /** « 14 oct., −18 s depuis juin ». */
@@ -269,12 +281,15 @@
     if (!r.date) return "";
     const date = dire(r.date, now);
     if (!r.avant) return T("marque.premier", { jour: date });
+    // F6 : « −2 coups » se lit mal quand moins vaut mieux. La valeur d'avant se comprend seule.
+    if (r.kind === "mesure") return `${date}, ${T("marque.contre", { valeur: ecrireMarque(r, r.avant.valeur) })}`;
     return `${date}, ${r.gain ? situer("depuis", r.avant.date, now, { gain: ecrireGain(r, r.gain) }) : T("marque.contre", { valeur: ecrireMarque(r, r.avant.valeur) })}`;
   }
   /** Le dernier record : quand, puis ce qu'il est et ce qu'il a battu. */
   function dernier(r, now) {
     const ecart = Math.round((F().startOfDay(now).getTime() - F().startOfDay(r.date).getTime()) / JOUR), nom = nomMarque(r);
     const quand = ecart <= 0 ? T("marque.nouveauAujourdhui") : ecart < 7 ? T("marque.nouveau", { jour: r.date.toLocaleDateString("fr-FR", { weekday: "long" }) }) : T("marque.dernier", { jour: jourAnnee(r.date, now) });
+    if (r.kind === "mesure") return { quand, phrase: `${direRecord(r)} ${T("marque.avantLe", { valeur: ecrireMarque(r, r.avant.valeur), jour: jourDuMois(r.avant.date, now) })}` };
     return { quand, phrase: `${r.gain ? T("marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : T("marque.sansGain", { nom })} ${situer("avant", r.avant.date, now, { valeur: ecrireMarque(r, r.avant.valeur) })}` };
   }
   /** Ce qui distingue deux marques proches, sans la règle : les répétitions et la variante d'une charge, l'échelle d'une cotation. */
@@ -289,7 +304,7 @@
     const points = r.suite.map((m) => m.points), textes = r.suite.map((m) => ecrireMarque(r, m.valeur)), dates = r.suite.map((m) => m.date);
     const ecrit = (v) => textes[points.indexOf(v)], recent = textes.at(-1);
     return UI.ligne({ phrase: T("marque.monte", { recent, avant: sansRepeter(textes.at(-2), recent) }), valeurs: points, libelles: dates.map(jourLong), reperes: reperesDates(dates), famille: S().familyOf(r.sport),
-      inverse: r.kind === "time" || r.sens < 0, format: ecrit, court: ecrit, tableau: false });
+      inverse: r.kind === "time" || r.sens < 0, sens: r.kind === "time" || r.sens < 0 ? T("repere.plusHaut") : "", format: ecrit, court: ecrit, tableau: false });
   }
   const marque = { nom: nomMarque, ecrire: ecrireMarque, gain: ecrireGain, quandEtGain, dernier, precision, histoire, jourLong };
 

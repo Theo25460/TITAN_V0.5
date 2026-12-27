@@ -8,7 +8,7 @@ import { formatDate, formatNumber, t } from "../i18n";
 import { capital } from "./direct";
 import { ecrireValeur, jourMois, premier } from "./progresPhrases";
 import { markDistance } from "./recordBook";
-import { nomRepere } from "./repereNoms";
+import { direRecord, nomRepere } from "./repereNoms";
 
 type Marque = Pick<RecordLu, "kind" | "unite" | "sens">;
 const UN_JOUR = 86_400_000;
@@ -51,8 +51,9 @@ const jourAnnee = (d: Date, maintenant: Date) => (d.getFullYear() === maintenant
 const depuis = (gain: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.depuisJour", { gain, jour: jourMois(d) }) : t("progres.marque.depuis", { gain, moment: mois(d, maintenant) }));
 const avant = (valeur: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.avantJour", { valeur, jour: jourMois(d) }) : t("progres.marque.avant", { valeur, moment: mois(d, maintenant) }));
 
-/** Ce qu'un record a gagné sur la marque d'avant ; vide pour une première marque. */
-export const gainDit = (r: Pick<RecordLu, "kind" | "unite" | "sens" | "avant" | "gain">, maintenant: Date): string => (!r.avant ? "" : r.gain ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) }));
+/** Ce qu'un record a gagné sur la marque d'avant ; vide pour une première marque. « −2 coups » se lit mal quand moins vaut mieux : la mesure
+    propre à un sport (F6) dit la valeur d'avant. */
+export const gainDit = (r: Pick<RecordLu, "kind" | "unite" | "sens" | "avant" | "gain">, maintenant: Date): string => (!r.avant ? "" : r.gain && r.kind !== "mesure" ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) }));
 
 /** La date d'un record et ce qu'il a gagné : « 14 oct., −18 s depuis juin ». */
 export function quandEtGain(r: RecordLu, maintenant: Date, jour = jourAnnee): string {
@@ -65,6 +66,7 @@ export function quandEtGain(r: RecordLu, maintenant: Date, jour = jourAnnee): st
 export function dernierRecord(r: RecordLu, maintenant: Date): { quand: string; phrase: string } {
   const date = r.date!, ecart = Math.round((Format.startOfDay(maintenant).getTime() - Format.startOfDay(date).getTime()) / UN_JOUR);
   const quand = ecart <= 0 ? t("progres.marque.nouveauAujourdhui") : ecart < 7 ? t("progres.marque.nouveau", { jour: formatDate(date, { weekday: "long" }) }) : t("progres.marque.dernier", { jour: jourAnnee(date, maintenant) });
+  if (r.kind === "mesure") return { quand, phrase: `${direRecord(r)} ${t("progres.marque.avantLe", { valeur: ecrireMarque(r, r.avant!.valeur), jour: premier(formatDate(r.avant!.date, { day: "numeric", month: "long", ...(r.avant!.date.getFullYear() === maintenant.getFullYear() ? {} : { year: "numeric" }) })) })}` };
   const nom = nomMarque(r);
   return { quand, phrase: unSeulPoint(`${r.gain ? t("progres.marque.gagne", { nom, gain: ecrireGain(r, r.gain) }) : t("progres.marque.sansGain", { nom })} ${avant(ecrireMarque(r, r.avant!.valeur), r.avant!.date, maintenant)}`) };
 }

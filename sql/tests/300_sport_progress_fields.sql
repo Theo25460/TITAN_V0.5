@@ -13,7 +13,31 @@ on conflict (id) do update set extra_fields = excluded.extra_fields, is_active =
 create temporary table f6_before on commit drop as select id, extra_fields, updated_at from public.sports;
 create temporary table f6_version on commit drop as select public.titan_catalog_version_v1()->>'sports' as seen;
 
+-- WITHOUT the migration: the application already knows the new fields and sends them. The session is recorded whole, counts, and its other measures
+-- are still corrected; only the correction of an unknown field is refused (the application then names it).
+create function pg_temp.f6_saves(p_when text) returns void language plpgsql as $f$
+declare owner uuid := gen_random_uuid(); s record; l public.training_logs%rowtype; r jsonb; c record;
+begin
+  perform set_config('request.jwt.claims','{"role":"service_role"}',true);
+  insert into auth.users(id,raw_user_meta_data) values (owner,'{}');
+  update public.profiles set created_at = now() - interval '400 days' where id = owner;
+  perform set_config('request.jwt.claims',json_build_object('sub',owner,'role','authenticated')::text,true);
+  for c in select * from (values
+    ('football', 'team', 90, '{"score_for":2,"score_against":1,"match_result":"Victoire"}'::jsonb, '{"score_for":3}'::jsonb),
+    ('rowing_machine', 'cardio', 7.75, '{"stroke_rate":26,"distance_m":2000}', '{"stroke_rate":28}'),
+    ('athletics', 'mixed', 60, '{"event":"Course","race_distance_m":100}', '{"event":"Lancer"}')) t(sport, category, minutes, extras, known)
+  loop
+    select * into s from public.titan_submit_training_session(c.sport, c.category, c.minutes, 'min', jsonb_build_object('duration', c.minutes, 'extras', c.extras), now() - interval '2 hours');
+    select * into l from public.training_logs where id = s.log_id::uuid;
+    assert l.id is not null and l.details->'extras' @> c.extras, p_when || ', ' || c.sport || ': recorded whole: ' || coalesce(l.details::text, 'nothing');
+    assert (l.details->>'duration')::numeric = c.minutes and l.status = 'valid', p_when || ', ' || c.sport || ': counted, seconds included: ' || coalesce(l.status, 'no status') || ' ' || (l.details->>'duration');
+    r := public.titan_update_training_session(l.id, l.revision, jsonb_build_object('extras', c.known));
+    assert r#>'{details,extras}' @> c.known, p_when || ', ' || c.sport || ': a known measure is still corrected';
+  end loop;
+end $f$;
+select pg_temp.f6_saves('without the migration');
 \ir ../../supabase/migrations/20270105200100_sport_progress_fields.sql
+select pg_temp.f6_saves('with the migration');
 create temporary table f6_once on commit drop as select id, extra_fields from public.sports;
 \ir ../../supabase/migrations/20270105200100_sport_progress_fields.sql
 
@@ -58,4 +82,5 @@ do $$
 begin
   assert not exists (select 1 from public.sports s join f6_before b using (id) where s.id in ('football', 'rowing_machine', 'athletics', 'golf') and s.extra_fields is distinct from b.extra_fields), 'the way back gives the same catalogue';
 end $$;
+select pg_temp.f6_saves('after the way back');
 rollback;

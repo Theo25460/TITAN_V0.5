@@ -113,13 +113,24 @@
     return contract(id).structured;
   }
 
+  /* The catalogue gives one unit and one name to a field shared by many sports. Here a goal is worth one point, and the score is said in goals
+     (F6). Where a goal is worth several points, or does not exist, it stays in points. */
+  const IN_GOALS = new Set(["football", "futsal", "beach_soccer", "blind_football", "handball", "field_hockey", "ice_hockey", "inline_hockey", "floorball", "bandy", "ringette", "water_polo", "lacrosse", "lacrosse_sixes", "canoe_polo", "cycle_ball", "cycle_polo", "polo", "underwater_hockey", "underwater_rugby", "goalball", "korfball", "netball"]);
+  const OWN_NAMES = { golf: { strokes: "Coups" }, disc_golf: { strokes: "Lancers" } };
+  /** The field with the words of the sport. The catalogue itself is never changed. */
+  function named(id, field) {
+    if ((field?.id === "score_for" || field?.id === "score_against") && field.unit === "points" && IN_GOALS.has(id)) return { ...field, unit: "buts" };
+    const label = OWN_NAMES[id]?.[field?.id];
+    return label ? { ...field, label, own: id } : field;
+  }
+
   /** Fields a form shows for a discipline: relevant, not owned by the form itself; a field that already holds a value stays. */
   function entryFields(id, fields, { values = {}, skip } = {}) {
     const own = new Set(skip || structuredKeys(id));
     return (Array.isArray(fields) ? fields : [])
       .filter((f) => f && f.id && !own.has(f.id))
       .filter((f) => filled(values[f.id]) || !retiredReason(id, f))
-      .slice()
+      .map((f) => named(id, f))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
   }
 
@@ -143,7 +154,7 @@
     // The parts of a race are said in the order of the race; every other field in the order of the catalogue.
     const rank = (f) => ((PARTS[id] || []).includes(f.id) ? PARTS[id].indexOf(f.id) - 9 : f.priority || 99);
     const x = values && typeof values === "object" ? values : {}, own = new Set(structuredKeys(id)), used = new Set(), out = [];
-    const asked = (Array.isArray(fields) ? fields : []).filter((f) => f?.id && !own.has(f.id) && filled(x[f.id]) && !retiredReason(id, f)).slice().sort((a, b) => rank(a) - rank(b));
+    const asked = (Array.isArray(fields) ? fields : []).filter((f) => f?.id && !own.has(f.id) && filled(x[f.id]) && !retiredReason(id, f)).map((f) => named(id, f)).sort((a, b) => rank(a) - rank(b));
     if (RESULTS.has(x.match_result)) out.push({ id: "match_result", kind: "result", field: asked.find((f) => f.id === "match_result"), value: x.match_result });
     for (const [name, mine, theirs] of DUELS) {
       const a = count(x[mine]), b = count(x[theirs]);
@@ -252,7 +263,7 @@
     return best ? best.log : null;
   }
 
-  const api = { version: 1, FORM_CONTRACTS, SELF_RATED, DEDUPE_GROUPS, contract, structuredKeys, retiredReason, entryFields, ownFacts, partsGap, defaultPool, audit, dedupeGroup, findDuplicate, findDuplicates, sharedMinutes, minutesOfLog };
+  const api = { version: 1, FORM_CONTRACTS, SELF_RATED, DEDUPE_GROUPS, contract, structuredKeys, retiredReason, entryFields, named, ownFacts, partsGap, defaultPool, audit, dedupeGroup, findDuplicate, findDuplicates, sharedMinutes, minutesOfLog };
   root.TitanSportContracts = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

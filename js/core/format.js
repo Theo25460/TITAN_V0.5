@@ -148,7 +148,7 @@
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), reste = Math.floor(s % 60), fin = cent % 100;
     return `${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${String(reste).padStart(2, "0")}${fin ? `,${String(fin).padStart(2, "0").replace(/0$/, "")}` : ""}`;
   }
-  const UNITES = new Set(["coups", "points", "cibles", "sauts", "%", "W", "m/min"]);
+  const UNITES = new Set(["coups", "lancers", "points", "cibles", "sauts", "%", "W", "m/min"]);
 
   /** A record value in its own unit: km, minutes, kg, repetitions or a climbing grade. @param {unknown} unit @param {unknown} value */
   function recordValue(unit, value) {

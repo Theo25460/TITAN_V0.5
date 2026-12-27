@@ -32,7 +32,7 @@ const VOIES = ["5a", "5b", "5c", "6a", "6b", "6c"];
 /** bas : la valeur la moins bonne ; haut : la meilleure ; bruit : l'écart ordinaire entre deux séances. */
 const CAS = [
   { famille: "golf", sport: "golf", mesure: "coups", bas: 104, haut: 93, bruit: 3, de: extras("strokes", { holes: 18 }) },
-  { famille: "golf", sport: "disc_golf", mesure: "coups", bas: 68, haut: 58, bruit: 3, de: extras("strokes", { holes: 18 }) },
+  { famille: "golf", sport: "disc_golf", mesure: "lancers", bas: 68, haut: 58, bruit: 3, de: extras("strokes", { holes: 18 }) },
   { famille: "tir", sport: "archery", mesure: "fleche", bas: 7.2, haut: 8.4, bruit: 0.4, de: extras("avg_score", { distance_m: 18, bow: "Classique" }) },
   { famille: "tir", sport: "shooting", mesure: "tir", bas: 340, haut: 372, bruit: 10, de: extras("score", { shots: 40, distance_m: 10, position: "Debout" }) },
   { famille: "précision", sport: "bowling", mesure: "partie", bas: 130, haut: 168, bruit: 14, de: extras("best_score", { games: 3 }) },
@@ -123,10 +123,44 @@ test("rameur : même distance, ou même durée, jamais un mélange des deux", ()
   const rame = (k, duree, distance_m) => seance("rowing_machine", 6 * k, { duree, extras: { distance_m } });
   const demi = pour("rowing_machine", [6800, 6850, 6900, 6880, 6950, 7100, 7150, 7200, 7180, 7250].map((m, k) => rame(10 - k, 30, m)));
   assert.deepEqual([demi.etat, demi.mesure, demi.conditions], ["progresse", "rame", [{ champ: "minutes", de: 30, a: 30 }]], "trente minutes : la durée est la condition, pas la distance du jour");
-  const deux = pour("rowing_machine", [8, 7.9, 8.1, 8, 7.9, 7.5, 7.6, 7.5, 7.4, 7.5].map((t, k) => rame(10 - k, t, k % 2 ? 2000 : 2003)));
+  const deux = pour("rowing_machine", [8.05, 7.9, 8.1, 8.05, 7.9, 7.5, 7.6, 7.5, 7.4, 7.5].map((t, k) => rame(10 - k, t, k % 2 ? 2000 : 2003)));
   assert.deepEqual([deux.etat, deux.conditions], ["progresse", [{ champ: "distance_m", de: 2000, a: 2003 }]]);
-  const melange = pour("rowing_machine", [[8, 2000], [7.9, 2000], [8.1, 2000], [8, 2000], [7.5, 2100], [7.5, 2110], [7.5, 2120], [7.5, 2130], [7.5, 2000]].map(([t, m], k) => rame(9 - k, t, m)));
+  const melange = pour("rowing_machine", [[8.05, 2000], [7.9, 2000], [8.1, 2000], [8.05, 2000], [7.5, 2100], [7.5, 2110], [7.5, 2120], [7.5, 2130], [7.5, 2000]].map(([t, m], k) => rame(9 - k, t, m)));
   assert.deepEqual([melange.etat, melange.n], ["manque", 5], "la dernière ressemble aux deux groupes : ils ne se rejoignent pas");
+});
+test("une allure sans les secondes ne se juge pas : TITAN les demande ; au-delà de vingt minutes, la minute suffit", () => {
+  const rame = (k, duree, distance_m = 2000) => seance("rowing_machine", 6 * k, { duree, extras: { distance_m } }), dix = (f) => Array.from({ length: 10 }, (_, k) => f(10 - k, k));
+  const rondes = pour("rowing_machine", dix((k, n) => rame(k, n < 5 ? 8 : 7)));
+  assert.deepEqual([rondes.etat, rondes.n, rondes.manque], ["manque", 0, { quoi: "champs", n: 8, champs: ["temps"] }]);
+  const derniere = pour("rowing_machine", dix((k, n) => rame(k, n === 9 ? 7 : 7.6 + n / 100)));
+  assert.deepEqual([derniere.etat === "progresse", derniere.n], [false, 9], "la séance sans secondes n'entre pas dans le compte");
+  assert.equal(pour("rowing_machine", dix((k, n) => rame(k, n < 5 ? 42 : 39, 10000))).etat, "progresse", "10 000 m : une demi-minute ne change pas la réponse");
+  assert.equal(pour("swimming", dix((k, n) => seance("swimming", 6 * k, { val: 400, unit: "m", duree: n < 5 ? 8 : 7, extras: { stroke: "Crawl", pool: "25" }, rpe: 6 }))).manque.champs[0], "temps");
+  assert.deepEqual(R.marquesDe(rame(1, 8)), [], "ni record sur une minute ronde");
+  assert.equal(R.marquesDe(rame(1, 7.6))[0].valeur, 456);
+  assert.deepEqual(["rowing_machine", "hyrox", "stair_climbing", "golf", "football", "plank"].map(R.secondes), [true, true, true, false, false, false]);
+});
+test("deux scores tapés choisissent le résultat ; le choix de la personne passe toujours avant", () => {
+  const suit = (avant, apres, sport = "football") => R.suivre(sport, avant, apres);
+  assert.equal(suit({ score_for: 2 }, { score_for: 2, score_against: 1 }), "Victoire");
+  assert.equal(suit({ score_for: 2, score_against: 1, match_result: "Victoire" }, { score_for: 2, score_against: 12, match_result: "Victoire" }), "Defaite", "le résultat posé par le score le suit");
+  assert.equal(suit({ score_for: 1 }, { score_for: 1, score_against: 1 }), "Nul");
+  assert.equal(suit({ score_for: 1, match_result: "Victoire" }, { score_for: 1, score_against: 1, match_result: "Victoire" }), "Victoire", "tirs au but : son choix reste");
+  assert.equal(suit({ score_for: 1, score_against: 1, match_result: "Victoire" }, { score_for: 0, score_against: 1, match_result: "Victoire" }), "Victoire", "un choix qui contredit le score reste");
+  assert.equal(suit({ score_for: 1, score_against: 2, match_result: "Defaite" }, { score_for: 1, score_against: "", match_result: "Defaite" }), "", "un score effacé retire le résultat qu'il avait posé");
+  assert.equal(suit({ sets_won: 2 }, { sets_won: 2, sets_lost: 1 }, "tennis"), "Victoire");
+  assert.equal(suit({ sets_won: 2 }, { sets_won: 2, sets_lost: 1, match_result: "Entrainement" }, "tennis"), "Entrainement");
+  assert.equal(suit({ sets_won: 1 }, { sets_won: 1, sets_lost: 1 }, "tennis"), "", "à égalité de sets, rien n'est deviné");
+  assert.equal(suit({}, { score_for: 2, score_against: 1 }, "golf"), "", "un sport sans résultat n'en reçoit pas");
+});
+test("l’unité d’un score et le nom d’un compte sont ceux du sport", () => {
+  const C = globalThis.TitanSportContracts, champs = (id) => Object.fromEntries(C.entryFields(id, globalThis.SPORTS_CONFIG[id].extraFields).map((f) => [f.id, f]));
+  for (const id of ["football", "futsal", "handball", "ice_hockey", "field_hockey", "water_polo", "lacrosse", "korfball", "netball", "goalball", "polo", "cycle_ball"]) assert.deepEqual([champs(id).score_for.unit, champs(id).score_against.unit], ["buts", "buts"], id);
+  // Un but y vaut plusieurs points, ou n'existe pas : le score se compte en points.
+  for (const id of ["rugby", "basketball", "american_football", "australian_rules_football", "gaelic_football", "hurling", "camogie", "beach_handball", "tchoukball", "ultimate", "petanque", "curling", "kabaddi"]) assert.equal(champs(id).score_for.unit, "points", id);
+  for (const id of ["tennis", "padel", "badminton", "table_tennis", "squash", "volleyball"]) assert.deepEqual([champs(id).sets_won.unit, champs(id).score_for], ["", undefined], `${id} : des sets, sans unité`);
+  assert.deepEqual([champs("golf").strokes.label, champs("disc_golf").strokes.label], ["Coups", "Lancers"]);
+  assert.equal(globalThis.SPORTS_CONFIG.football.extraFields.find((f) => f.id === "score_for").unit, "points", "le catalogue reçu n'est pas touché");
 });
 test("un exercice n’est jamais comparé à un autre, ni une planche lestée à une planche sans lest", () => {
   const p = (k, s, nom = "Planche", poids = 0) => seance("plank", 7 * k, { exercices: [{ name: nom, kind: "hold", setRows: [{ weight: poids, seconds: s }] }] });

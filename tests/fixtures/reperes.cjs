@@ -6,7 +6,7 @@ const HUIT = {
   plank: { minutes: 15, exercice: "Planche", valeurs: [60, 65, 60, 70, 65, 75, 80, 85, 80, 95] },
   tennis: { minutes: 85, faire: (match_result) => ({ match_result }), valeurs: ["Defaite", "Victoire", "Defaite", "Defaite", "Defaite", "Victoire", "Victoire", "Defaite", "Victoire", "Victoire"] },
   archery: { minutes: 75, faire: (avg_score) => ({ arrows: 72, distance_m: 30, bow: "Arc nu", avg_score }), valeurs: [7.4, 7.7, 7.5, 7.8, 7.5, 7.6, 7.4, 7.7, 7.6, 7.5] },
-  rowing_machine: { temps: true, faire: () => ({ distance_m: 2000 }), valeurs: [7.6, 7.65, 7.6, 7.7, 7.65, 7.9, 8, 8.05, 8, 8.1] },
+  rowing_machine: { temps: true, faire: () => ({ distance_m: 2000 }), valeurs: [7.6, 7.65, 7.6, 7.7, 7.65, 7.9, 8.02, 8.05, 8.02, 8.1] },
   football: { minutes: 90, faire: ([score_for, score_against]) => ({ score_for, score_against }), valeurs: [[2, 1], [3, 0], [1, 1], [2, 0], [2, 1], [0, 1], [1, 3], [1, 1], [0, 2], [1, 2]] },
   shooting: { minutes: 60, faire: ([distance_m, score]) => ({ shots: 60, distance_m, score, position: "Debout" }), valeurs: [[10, 540], [25, 480], [50, 430], [10, 548], [25, 492], [50, 441], [10, 545]] },
   disc_golf: { minutes: 95, faire: () => ({ holes: 18 }), valeurs: [1, 2, 3, 4] },

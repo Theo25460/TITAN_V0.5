@@ -630,6 +630,9 @@ direct: {
         seances: "Tes {k} dernières séances, face aux {k} d’avant.",
         encore: { un: "Encore {n} séance comparable pour savoir si tu progresses", plusieurs: "Encore {n} séances comparables pour savoir si tu progresses" },
         deja: { un: "Déjà {n} notée ainsi.", plusieurs: "Déjà {n} notées ainsi." },
+        plusHaut: "Plus haut, c’est mieux",
+        dernierMatch: "Dernier match à droite",
+        dernier: "Dernier match, {dit}",
         comparer: "Pas encore de quoi comparer",
         noter: "À noter la prochaine fois : {champs}.",
         matchs: {
@@ -645,7 +648,7 @@ direct: {
         lettres: { gagne: "V", nul: "N", perdu: "D" },
         resultats: { gagne: "Victoire", nul: "Nul", perdu: "Défaite" },
         mesures: {
-          coups: "Coups", fleche: "Moyenne par flèche", tir: "Score", partie: "Meilleure partie", flechettes: "Moyenne sur trois fléchettes", serie: "Meilleure série", allure: "Allure", vitesse: "Vitesse", nage: "Allure", rame: "Allure", puissance: "Puissance moyenne",
+          coups: "Coups", lancers: "Lancers", fleche: "Moyenne par flèche", tir: "Score", partie: "Meilleure partie", flechettes: "Moyenne sur trois fléchettes", serie: "Meilleure série", allure: "Allure", vitesse: "Vitesse", nage: "Allure", rame: "Allure", puissance: "Puissance moyenne",
           chrono: "Meilleur temps", course: "Meilleur temps", saut: "Meilleur saut", lancer: "Meilleur lancer", tour: "Meilleur tour", manche: "Meilleure manche", tremplin: "Meilleur saut", reprise: "Note", plongeon: "Note", fautes: "Points de faute", epreuve: "Charge la plus lourde",
           jet: "Plus grande distance", maintien: "Plus longue tenue", porte: "Charge par main", cibles: "Cibles touchées", balises: "Balises trouvées", obstacles: "Obstacles réussis", montee: "Montée par minute", ateliers: "Temps total", corde: "Sauts", charge: "Charge la plus lourde",
           repetitions: "Meilleure série", tenue: "Plus longue tenue", cotation: "Meilleure cotation",
@@ -656,7 +659,13 @@ direct: {
           holes: "{v} trous", distance_m: "{v} m", rep_distance_m: "{v} m", race_distance_m: "{v} m", metres: "{v} m", km: "{v} km", shots: "{v} tirs", games: { un: "{v} partie", plusieurs: "{v} parties" }, frames: { un: "{v} manche", plusieurs: "{v} manches" }, minutes: "{v} min",
           height_cm: "{v} cm", courses: { un: "{v} parcours", plusieurs: "{v} parcours" }, controls: "{v} balises", stations: { un: "{v} atelier", plusieurs: "{v} ateliers" }, work_time: "{v} min d’effort", hold_seconds: "{v} s", reps: { un: "{v} répétition", plusieurs: "{v} répétitions" }, lest: "lest de {v} kg",
         },
-        champs: { km: "la distance", metres: "la distance", minutes: "la durée", montee: "le dénivelé", exercices: "tes exercices", max_done: "ta meilleure cotation", grade_system: "l’échelle de cotation" },
+        champs: { km: "la distance", metres: "la distance", minutes: "la durée", temps: "les secondes", strokes_golf: "le nombre de coups", strokes_disc_golf: "le nombre de lancers", montee: "le dénivelé", exercices: "tes exercices", max_done: "ta meilleure cotation", grade_system: "l’échelle de cotation" },
+        records: {
+          coups: "Ton meilleur score", lancers: "Ton meilleur score", fleche: "Ta meilleure moyenne par flèche", tir: "Ton meilleur score", partie: "Ta meilleure partie", flechettes: "Ta meilleure moyenne sur trois fléchettes", serie: "Ta meilleure série",
+          chrono: "Ton meilleur temps", course: "Ton meilleur temps", saut: "Ton meilleur saut", lancer: "Ton meilleur lancer", tour: "Ton meilleur tour", manche: "Ta meilleure manche", tremplin: "Ton meilleur saut", reprise: "Ta meilleure reprise", plongeon: "Ta meilleure note",
+          epreuve: "Ta charge la plus lourde", jet: "Ta plus grande distance", maintien: "Ta plus longue tenue", porte: "Ta plus lourde charge par main", cibles: "Ton plus grand nombre de cibles touchées", rameur: "Ton meilleur temps", demiheure: "Ta plus grande distance en 30 min",
+        },
+        sur: { holes: "sur {v} trous", distance_m: "sur {v} m", rep_distance_m: "sur {v} m", race_distance_m: "sur {v} m", cible: "à {v} m" },
         prudence: { parcours: "D’un parcours à l’autre, la difficulté change.", rpe: "Ton ressenti n’était pas noté.", engin: "Le poids de l’engin n’est pas noté.", adversaires: "La force des adversaires change le résultat." },
         sans: {
           titre: "Ces séances ne se comparent pas",
@@ -768,6 +777,7 @@ direct: {
         sansGain: "{nom}.",
         avant: "Avant : {valeur} en {moment}.",
         avantJour: "Avant : {valeur} le {jour}.",
+        avantLe: "Avant : {valeur}, le {jour}.",
         aucune: "Encore aucune course sur {km} km",
         partager: "Partager ce record",
         vide: "Tes meilleures marques apparaîtront ici.",

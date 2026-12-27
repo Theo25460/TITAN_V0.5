@@ -50,6 +50,14 @@
   }
   /** Le résultat d'un match fait partie de la séance, comme la durée : il est ouvert d'office. */
   const DU_MATCH = ["match_result", "score_for", "score_against"];
+  /** F6 : deux scores tapés choisissent le résultat, sans redessiner le champ tapé. Un choix de la personne reste (js/core/repere.js). */
+  function suivreScore(sport, k, avant, extras, zone) {
+    if (!/^extras\.(score_for|score_against|sets_won|sets_lost)$/.test(k) || !root.TitanRepere?.suivre) return;
+    const donne = root.TitanRepere.suivre(sport, avant, extras);
+    if (donne === (extras.match_result || "")) return;
+    extras.match_result = donne;
+    for (const b of zone?.querySelectorAll('[data-pick="extras.match_result"]') || []) { const oui = b.dataset.v === donne; b.classList.toggle("on", oui); b.setAttribute("aria-pressed", String(oui)); }
+  }
   const deMatch = (liste) => liste.filter((o) => DU_MATCH.includes(o.id)).map((o) => o.id);
   const PLACES = 4;
   /** « Sauts », sans répéter l'unité à côté ; « Distance » en mètres, le nom que lui donne le résultat ; « Valeur » pour les autres. */
@@ -82,6 +90,8 @@
   }
 
   /* ---------- La durée ---------- */
+  /** F6 : une allure au rameur se joue à la seconde. Les secondes se voient alors dès le départ. */
+  const precise = (sport) => { const oui = Boolean(root.TitanRepere?.secondes(sport)); return { secondes: oui, toujours: oui }; };
   /** prefixe : la durée d'une partie d'une séance combinée. toujours : les secondes se voient dès le départ (une transition). */
   function duree(m, { secondes = false, libelle = t("duree"), prefixe = "", toujours = false } = {}) {
     const S = m.S, r = m.reference || {};
@@ -180,7 +190,7 @@
     if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
     if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, { secondes: Boolean(root.TitanRepere?.secondes(S.sport)) })}</div>`;
+    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
   }
 
   function fichier(f) {
@@ -230,7 +240,7 @@
     </form>`;
   }
 
-  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);
