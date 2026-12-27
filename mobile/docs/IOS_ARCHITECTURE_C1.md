@@ -136,7 +136,8 @@ types `@expo/config-types` du SDK 57).
 - Info.plist : `ITSAppUsesNonExemptEncryption = false`, `CFBundleDevelopmentRegion = fr`, `UIAppFonts` (8),
   `UIUserInterfaceStyle = Dark`, `NSLocationWhenInUseUsageDescription` (texte TITAN), `UIBackgroundModes = [location]` seulement (décision A3), aucun texte
   Face ID / mouvement / localisation « toujours ».
-- `TITAN.entitlements` : **vide** (le droit `aps-environment` ajouté par expo-notifications est retiré : notifications locales seules).
+- `TITAN.entitlements` : **vide** (le droit `aps-environment` ajouté par expo-notifications est retiré : notifications locales seules). Depuis N8, une
+  construction faite avec `TITAN_EXPO_PROJECT_ID` le garde, en `production` : voir « Les avis sur téléphone » dans `docs/human-design-iii/PUBLICATION.md`.
 - `PrivacyInfo.xcprivacy` : `NSPrivacyTracking = false`, catégories UserDefaults (CA92.1), FileTimestamp (C617.1, 0A2A.1, 3B52.1),
   SystemBootTime (35F9.1), DiskSpace (E174.1, 85F4.1).
 - Pods liés sur iOS (autolinking) : 28 modules Expo (dont `expo-iap`, réintégré après A1) + 8 modules React Native (sans AdMob, sans Health Connect).

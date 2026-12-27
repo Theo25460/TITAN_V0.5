@@ -322,6 +322,16 @@
       "versions": [
         "20270105190100"
       ]
+    },
+    {
+      "name": "v2-27",
+      "applied": null,
+      "title": "La communauté et la Cordée de deux à dix (mission N8)",
+      "requires": "v2-11 (le jour d'une séance), v2-17 (l'Atlas : atlas_works, atlas_marks, atlas_packs), v2-21 (les zones privées, pour couper un parcours partagé) et v2-23 (la liste des relations). Les applications marchent avec et sans ce paquet. Tout reste fermé tant que le drapeau screens.cordee_commune n'est pas ouvert, sauf le relais d'une Grande Cordée, corrigé pour une séance faite sans réseau",
+      "out": "supabase/release-v2-27",
+      "versions": [
+        "20270105210100"
+      ]
     }
   ],
   "migrations": [
@@ -1772,6 +1782,29 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "N8",
+      "bundle": "v2-27",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105210100_community_crew.sql",
+        "version": "20270105210100",
+        "package": "supabase/release-v2-27",
+        "present": true,
+        "sha256": "2d30616a453f118dedf92af895cd3ee34e67596d932ce3c57567651d08d5817a"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself.",
       "edit": null
     }
   ]

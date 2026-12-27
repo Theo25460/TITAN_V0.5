@@ -44,16 +44,17 @@ const P = (p: Record<string, unknown>) => ({ id: "p1", route: "marees", pace: "d
   accepted: [LEA], others: 0, expiresAt: "2099-12-01T00:00:00Z", startedId: null, myStatus: null, joined: null, turn: ["accept", "decline"], ...p });
 const finished = (suite: Record<string, unknown>) => ({ ...CORDEE, suite: { ...SUITE, ...suite } });
 type Answer = { data: unknown; error: unknown };
-let state: { cordees: unknown[]; relay: (args: Record<string, unknown>) => Answer | Promise<Answer>; turn: (args: Record<string, unknown>) => Answer | Promise<Answer>; suite?: (args: Record<string, unknown>) => Answer | Promise<Answer>; afterError?: (l: unknown[]) => unknown[]; preview: unknown; flag?: boolean } =
+let state: { commune?: boolean; cordees: unknown[]; relay: (args: Record<string, unknown>) => Answer | Promise<Answer>; turn: (args: Record<string, unknown>) => Answer | Promise<Answer>; suite?: (args: Record<string, unknown>) => Answer | Promise<Answer>; afterError?: (l: unknown[]) => unknown[]; preview: unknown; flag?: boolean } =
   { cordees: [], relay: () => ({ data: null, error: null }), turn: () => ({ data: null, error: null }), preview: null };
 beforeEach(() => {
   jest.clearAllMocks();
   state.afterError = undefined;
   state.flag = true;
+  state.commune = false;
   resetDialogs();
   mockRpc.mockImplementation((name: string, args: Record<string, unknown>) => {
     let out: Answer | Promise<Answer> = { data: true, error: null };
-    if (name === "titan_feature_flags_v1") out = { data: { flags: { "screens.cordee": true, "screens.cordee_suite": state.flag !== false } }, error: null };
+    if (name === "titan_feature_flags_v1") out = { data: { flags: { "screens.cordee": true, "screens.cordee_suite": state.flag !== false, "screens.cordee_commune": state.commune === true } }, error: null };
     if (name === "titan_cordees_v1") out = { data: { cordees: state.cordees, titles: [] }, error: null };
     if (name === "titan_cordee_relay_turn_v1") out = Promise.resolve(state.turn(args)).then((a) => {
       if (!a.error) state.cordees = state.cordees.map((c) => ((c as { id: string }).id === args.p_id ? { ...(c as object), relay: a.data } : c));
@@ -164,4 +165,14 @@ test("the flag closed: the story stays, only my own proposal can be withdrawn; a
   expect(screen.queryByTestId("cordee-suite-propose-k1")).toBeNull();
   expect(screen.queryByTestId("cordee-suite-hint-k1")).toBeNull();
   expect(plain(screen.getByTestId("cordee-proposal-counts-p3").props.children)).toBe("1 sur 4 a accepté, 2 ont décliné, 1 n’a pas encore répondu");
+});
+
+test("the new Cordée is open (N8): no new route is offered, and what was proposed before can still be withdrawn", async () => {
+  state.commune = true;
+  state.cordees = [finished({ can: ["propose"], proposals: [P({ id: "p3", by: ME, mine: true, myAnswer: "yes", accepted: [ME], turn: ["withdraw"] }), P({ id: "p4" })] })];
+  panel();
+  await screen.findByTestId("cordee-story-open-k1", undefined, slow);
+  expect(await screen.findByTestId("cordee-proposal-withdraw-p3", undefined, slow)).toBeTruthy();
+  await waitFor(() => expect(screen.queryByTestId("cordee-suite-propose-k1")).toBeNull());
+  expect(screen.queryByTestId("cordee-proposal-p4")).toBeNull();
 });

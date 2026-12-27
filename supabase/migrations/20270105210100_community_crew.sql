@@ -656,7 +656,7 @@ begin
     if v_crew is not null then
       select v_guests || coalesce(array_agg(m.user_id), '{}') into v_guests from public.guild_members m where m.guild_id = v_crew and not private.titan_blocked_between(u, m.user_id);
     end if;
-    select coalesce(array_agg(distinct x), '{}') into v_guests from unnest(v_guests) x where x <> u and (private.titan_are_friends(u, x) or private.titan_crew_of(x) = v_crew);
+    select coalesce(array_agg(distinct x), '{}') into v_guests from unnest(v_guests) x where x <> u and not private.titan_blocked_between(u, x) and (private.titan_are_friends(u, x) or private.titan_crew_of(x) = v_crew);
     if cardinality(v_guests) = 0 then raise exception 'OUTING_GUESTS' using errcode = '22023'; end if;
     insert into private.titan_outings (host_id, crew_id, sport, area, place, starts_at, minutes, pace, seats, note, line, distance_m)
       values (u, v_crew, n.sport, n.area, n.place, n.starts_at, n.minutes, n.pace, n.seats, n.note, n.line, n.distance_m) returning id into v_id;

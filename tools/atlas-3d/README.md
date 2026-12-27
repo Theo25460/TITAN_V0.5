@@ -26,6 +26,7 @@ python animaux.py                # renard (4 poses), cerf des racines
 python objets.py                 # o-*.webp
 python scenes.py                 # sc-*.webp
 python epreuves.py               # ep-*.webp et ep-*-regard.webp
+python ouvrages.py four-0 …      # les ouvrages de la Cordée (assets/atlas/ouvrages)
 python pont.py                   # pont-cordes et pont-bois : .png entier, -crop.webp, pont-position.json
 python perso.py                  # perso-*, pion-*, perso-renard, essai-capes.jpg
 python planche.py                # planche-region1.jpg
@@ -49,6 +50,14 @@ les deux ponts et leur témoin 1 min, un modèle de personnage 7 à 17 s.
 
 Trois retouches des modèles sont postérieures aux scènes livrées, jugées bonnes et non recalculées : capuche arrondie (`personnages.py`), branches mortes effilées et
 sommet des pierres levées (`decors.py`). Un nouveau calcul de `scenes.py` donnera donc de très légères différences.
+
+## Les ouvrages de la Cordée
+
+`ouvrages.py` calcule les trois chantiers de la mission N8, le four, la salle et la passerelle, à quatre étapes (`four-0` à `four-3`), l'ouvrage fini avec
+chacun de ses trois décors (`four-3-lanternes`, `-fanions`, `-bois`) et la montagne à deux versants (`versants`). D'une étape à l'autre, seul l'ouvrage
+change : même terrain, même lumière, même caméra. Une image prend 3 à 5 minutes avec 3 fils. `versants` écrit aussi les deux sentiers vus par la caméra, à
+recopier dans `js/core/cordee-commune.js` (`GAUCHE`, `DROITE`). Les sapins semés au loin par le socle changent à chaque calcul : la passerelle n'en a pas.
+Après un calcul : copier les webp dans `assets/atlas/ouvrages/`, puis `node mobile/scripts/sync-atlas-images.mjs` et `node tools/v13-asset-registry.mjs`.
 
 ## Le pont
 

@@ -162,6 +162,11 @@ begin
   perform public.titan_send_guild_message('Bonjour à tous');
   perform pg_temp.as_user(p[4]); perform public.titan_block_user(p[2]); r := public.titan_crew_v1();
   assert pg_temp.member(r, p[2]) is null and r #> '{crew,members}' @> '[{"id":null,"name":null}]' and r #> '{crew,messages}' = '[]', 'a block hides the name and the words';
+  -- An outing for the whole group leaves the blocked person out, even when their number is sent by hand.
+  r := public.titan_outing_save_v1(jsonb_build_object('sport', 'running', 'area', 'Lac d''Aiguebelette', 'place', 'Parking du port', 'startsAt', now() + interval '3 days', 'minutes', 60, 'pace', 'libre', 'seats', 4,
+    'crew', true, 'guests', jsonb_build_array(p[2])));
+  assert (select count(*) from private.titan_outing_guests g where g.user_id = p[2]) = 0 and (select count(*) from private.titan_outing_guests g where g.outing_id = (r #>> '{0,id}')::uuid) >= 2, 'a blocked member is never invited';
+  perform public.titan_outing_act_v1((r #>> '{0,id}')::uuid, 'cancel');
   -- Only the person who opened the group removes somebody; the old code then opens nothing.
   assert pg_temp.err(format('select public.titan_crew_act_v1(''remove'', ''{"user":"%s"}'')', p[2])) = 'CREW_OWNER_REQUIRED', 'owner only';
   perform pg_temp.as_user(p[1]); perform set_config('titan.code', public.titan_crew_v1() #>> '{crew,code}', true);
