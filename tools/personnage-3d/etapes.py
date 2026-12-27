@@ -75,7 +75,8 @@ def modele(aide, rgs):
             Q.couvrir(s, j)
             Q.equiper(s, j)
         else:                                                          # avant la première séance : tête nue, pas de cape
-            aider(s)
+            for o in aider(s):                                         # des volumes d'essai pour la cape : ils ne se voient jamais
+                bpy.data.objects.remove(o)
             c = s.__dict__.pop('cuir')
             T.courts(s, (.020, .013, .009), 60000, .030, recul=-.004, couche=.80)
             s.cuir = c
