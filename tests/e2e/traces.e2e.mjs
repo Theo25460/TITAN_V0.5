@@ -52,7 +52,13 @@ const bibliotheque = ({ sansMigration = false } = {}) => `;(() => { const c = wi
       const n = tout.filter((r) => r.p_track.hr).length; if (a.p_erase) ecrire(tout.map((r) => { const { hr, ...p_track } = r.p_track; return { ...r, p_track }; })); return { data: { count: n }, error: null };
     }
     return { data: [], error: null };
-  }; })();`;
+  };
+  // « essai_drapeaux » : cet appareil ne connaît pas encore les drapeaux du compte, et leur réponse attend window.laisserPasser().
+  if (sessionStorage.getItem("essai_drapeaux")) {
+    const attend = new Promise((r) => { window.laisserPasser = r; }), rpc = c.rpc;
+    Object.keys(localStorage).filter((k) => k.startsWith("titan_flags_v1:")).forEach((k) => localStorage.removeItem(k));
+    c.rpc = async (nom, a) => { if (nom === "titan_feature_flags_v1") await attend; return rpc(nom, a); };
+  } })();`;
 async function ouvrir(t, chemin, { drapeau = true, sansMigration = false } = {}) {
   const context = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "fr-FR", timezoneId: "Europe/Paris", serviceWorkers: "block", reducedMotion: "reduce" });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort("internetdisconnected"));
@@ -185,6 +191,20 @@ test("un brouillon repris garde son tracé ; retirer le fichier l'efface de l'ap
   assert.deepEqual(erreurs, []);
 });
 
+test("les drapeaux du compte arrivent après un brouillon repris : la bibliothèque des tracés se prépare quand même", async (t) => {
+  const { page, erreurs } = await ouvrir(t, "/training");
+  await donner(page);
+  await garder(page).check();
+  await page.waitForFunction(() => window.TitanRoutes);
+  await page.evaluate(() => sessionStorage.setItem("essai_drapeaux", "1"));
+  await page.goto(BASE + "/training?sport=running", { waitUntil: "load" });
+  await page.locator("[data-gpx-summary]").waitFor();
+  assert.equal(await page.evaluate(() => Boolean(window.TitanRoutes)), false, "drapeau encore inconnu : rien n'est chargé");
+  await page.evaluate(() => window.laisserPasser());
+  await page.waitForFunction(() => window.TitanRoutes);
+  assert.deepEqual(erreurs, []);
+});
+
 test("sans réseau, le tracé attend sur l'appareil, se voit déjà dans la fiche, et part à la visite suivante", async (t) => {
   const { page, erreurs } = await ouvrir(t, "/training");
   const attend = () => page.evaluate(() => Object.entries(localStorage).some(([k, v]) => /titan\.routes\.offline/.test(k) && v.includes('"queued":true')));
@@ -211,6 +231,24 @@ test("sans réseau, le tracé attend sur l'appareil, se voit déjà dans la fich
   assert.deepEqual(erreurs, []);
 });
 
+test("les drapeaux du compte arrivent après la fiche : le tracé se montre quand même, sans recharger la page", async (t) => {
+  const { page, erreurs } = await ouvrir(t, "/training");
+  await donner(page);
+  await garder(page).check();
+  await page.waitForFunction(() => window.TitanRoutes);
+  await accord(page, true);
+  await lien(page);
+  // Comme plus haut : le tracé est relié à une séance du compte simulé. Rien n'est gardé des drapeaux, et leur réponse attend.
+  const autre = await page.evaluate((garde) => { const l = window.state.history.find((x) => x.client_event_id && x.client_event_id !== garde), r = JSON.parse(localStorage.getItem("essai_routes")); localStorage.setItem("essai_routes", JSON.stringify([{ ...r[0], eventId: l.client_event_id }])); return l.client_event_id; }, await evenement(page));
+  await page.evaluate(() => sessionStorage.setItem("essai_drapeaux", "1"));
+  await page.goto(`${BASE}/journal?session=${autre}`, { waitUntil: "load" });
+  await page.locator('[data-fiche][data-pret="true"]').first().waitFor();
+  assert.equal(await page.locator(".trace svg").count(), 0, "drapeau encore inconnu : rien n'est montré");
+  await page.evaluate(() => window.laisserPasser());
+  await page.locator(".trace svg").first().waitFor();
+  assert.deepEqual(erreurs, []);
+});
+
 test("retirer l'accord santé propose d'effacer la fréquence cardiaque des tracés, sur le compte et sur l'appareil ; les tracés restent", async (t) => {
   const { page, erreurs } = await ouvrir(t, "/training");
   await donner(page);
@@ -219,6 +257,10 @@ test("retirer l'accord santé propose d'effacer la fréquence cardiaque des trac
   await accord(page, true);
   await lien(page);
   await page.goto(BASE + "/reglages#confidentialite", { waitUntil: "load" });
+  // La question compte aussi les séances. Le compte simulé ne connaît pas celle qui vient d'être notée, et la copie de l'appareil la rend ou non
+  // selon l'instant où elle est lue : elle est retirée ici, il ne reste que le tracé.
+  await page.waitForFunction(() => window.titanCloudHistoryLoadedAt);
+  await page.evaluate(() => { window.state.history = window.state.history.filter((l) => !l.details?.gpxFingerprint); });
   await page.locator("[data-sante]").uncheck();
   const question = page.locator("dialog[open]").filter({ hasText: "Effacer aussi ce qui est noté" });
   await question.waitFor();
