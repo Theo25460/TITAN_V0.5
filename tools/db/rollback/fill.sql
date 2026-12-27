@@ -167,7 +167,7 @@ begin
   elsif p = 'v2-35' then
     update private.titan_feature_flags set enabled = true where key = 'screens.atlas';
     perform rollback_test.be('1');
-    perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Ecrit1 village", "decors": {"rive": "banc"}}}');
+    perform public.titan_atlas_act_v1(rollback_test.who('f'), '{"v": "equiper", "hameau": {"nom": "Val Clair", "decors": {"rive": "banc"}}}');
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
     assert (select g.chat_history::text !~ 'rollback_1' from public.guilds g where g.name = 'Ecrit1'), 'v2-32: the guild names nobody any more';
   end if;

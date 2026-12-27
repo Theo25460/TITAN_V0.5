@@ -2,7 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, feuille, ouvrir, plat, rangee, releve } from "./_progres.mjs";
+import { demarrer as demarrerAtlas, ouvrir as ouvrirAtlas } from "./_atlas.mjs";
 demarrer();
+demarrerAtlas();
 
 const CLE = "screens.hameau";
 /** jours : le nombre de jours actifs, un jour sur deux, le dernier « depuis » jours avant aujourd'hui. */
@@ -163,4 +165,40 @@ test("sans réseau, le village déjà ouvert reste entier et se laisse arranger"
   assert.deepEqual((await memoire(page)).village.decors, { source: "banc" });
   assert.equal(await page.locator(".ha-image").getAttribute("data-etat"), "5");
   await context.setOffline(false);
+});
+
+/** Le compte et son Atlas sur un serveur simulé qui suit les vraies règles. sait : ce serveur garde le village (paquet v2-35). */
+async function relie(t, sait) {
+  const f = await ouvrirAtlas("regulier", null, { hameau: sait, changer: (d) => { for (const o of [d.flags, d.rpc.titan_feature_flags_v1.flags]) o[CLE] = true; } });
+  t.after(async () => { await f.context.close(); assert.deepEqual(f.erreurs, []); });
+  await f.aller("/adventure#hameau");
+  await page_(f.page).waitFor();
+  await f.page.waitForFunction(() => window.atlasSrv?.tout.appels.includes("lire") && window.TitanAtlasEtat?.vue());
+  return f.page;
+}
+
+test("le compte garde le village : ce qui est arrangé ici part une fois, et ce qui vient d'un autre appareil s'affiche", async (t) => {
+  const page = await relie(t, true);
+  await page.locator('[data-ha="arranger"]').click();
+  await feuille(page).getByText("Gardé avec ton compte.").waitFor();
+  await feuille(page).locator('[data-poser="banc"]').click();
+  await page.waitForFunction(() => atlasSrv.tout.etat.hameau?.decors.source === "banc");
+  assert.equal((await memoire(page)).attend, false);
+  assert.equal(await page.evaluate(() => atlasSrv.tout.appels.filter((x) => x === "equiper").length), 1);
+  // Un autre téléphone renomme le village ; ici, on revient sur la page.
+  await page.evaluate(() => atlasSrv.poser((s) => { s.etat.hameau = { nom: "Val Haut", decors: { rive: "ruche" } }; }));
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector("h1")?.textContent === "Val Haut");
+  assert.deepEqual((await memoire(page)).village, { nom: "Val Haut", decors: { rive: "ruche" } });
+  assert.equal(await page.evaluate(() => atlasSrv.tout.appels.filter((x) => x === "equiper").length), 1, "ce qui est reçu n'est pas renvoyé");
+});
+
+test("un serveur sans la migration : rien ne part, le village reste ici et l'écran le dit", async (t) => {
+  const page = await relie(t, false);
+  await page.locator('[data-ha="arranger"]').click();
+  await feuille(page).getByText("Gardé sur cet appareil.").waitFor();
+  await feuille(page).locator('[data-poser="banc"]').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_hameau_v1:${window.state.user.id}`)).village?.decors.source === "banc");
+  assert.equal((await memoire(page)).attend, true);
+  assert.equal(await page.evaluate(() => atlasSrv.tout.appels.includes("equiper")), false);
 });

@@ -60,7 +60,11 @@ export function useHameau(): VueHameau | null {
       compte: la?.sait === true,
       arranger: (v) => keep(owner, { village: v, attend: !visiteur }),
       suivre: () => {
-        if (envoyer) { try { agirAtlas(owner, { v: "equiper", hameau: village }); void keep(owner, { village, attend: false }); } catch { /* it waits for the next visit */ } }
+        if (envoyer) {
+          // Noted before acting: the action draws the screen again, and comes back here.
+          void keep(owner, { village, attend: false });
+          try { agirAtlas(owner, { v: "equiper", hameau: village }); } catch { void keep(owner, { attend: true }); /* it waits for the next visit */ }
+        }
         else if (la?.etat.hameau && !garde.attend) void keep(owner, { village });
       },
       rencontrer: (id) => void keep(owner, { parles: [...new Set([...(garde.parles ?? []), id])], ...(m && !m.vus.includes(id) ? { memoire: { ...m, vus: [...m.vus, id] } } : {}) }),

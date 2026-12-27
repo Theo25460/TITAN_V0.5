@@ -249,6 +249,8 @@
     if (nom !== "hameau") hameau.vue?.quitter();
     else {
       root.TitanAtlasPage?.quitter();
+      // Les ouvrages bâtis et le village arrangé ailleurs viennent de l'Atlas : il se charge derrière la page, qui ne l'attend pas.
+      if (hameau.vue && atlas.ouvert() && !atlas.pret) atlas.charger();
       page.querySelector("#aventure").setAttribute("aria-busy", String(!hameau.vue));
       if (hameau.vue) hameau.vue.dessiner(hote, titre); else { titre(T("titre"), "", ""); poser(hote, UI.squelette({ nombre: 2 })); }
       return;

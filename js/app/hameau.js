@@ -35,7 +35,9 @@
     }
     const { village, envoyer } = H().accorder(g, partieAtlas(compte));
     if (envoyer && root.TitanAtlasEtat?.vue?.()) {
-      try { root.TitanAtlasEtat.agir({ v: "equiper", hameau: village }); garder(compte, { village, attend: false }); } catch { /* il attend la prochaine visite */ }
+      // Noté avant d'agir : l'action redessine l'écran, qui repasse ici.
+      garder(compte, { village, attend: false });
+      try { root.TitanAtlasEtat.agir({ v: "equiper", hameau: village }); } catch { garder(compte, { attend: true }); /* il attend la prochaine visite */ }
     } else if (!g.attend && JSON.stringify(village) !== JSON.stringify(H().ranger(g.village))) garder(compte, { village });
   }
   /** Tout ce qu'un écran demande aux règles, pour ce compte. Les ouvrages viennent de la copie que l'Atlas garde, s'il est ouvert. */
@@ -194,5 +196,6 @@
     return true;
   }
   root.addEventListener("titan:account-changing", quitter);
+  root.addEventListener("titan:atlas-updated", redessiner);
   Object.assign(api, { dessiner, quitter, toucher });
 })(typeof window === "undefined" ? globalThis : window);
