@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "f622a18d233c5fd1a88e195548787166ccec450f",
+  "sha": "cd74ba478ad15cd37c6b60c762da8cf91dee25ed",
   "files": {
     "format.js": "7af80b5c7e36bc301acebd9e055b6510c280ec15f395e97e1f76aa7d31c45cfe",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -16,7 +16,7 @@
     "sommets.js": "b89cae0f1533f9745836703d9b2bd87f2573f902e90927beac01195fa494b594",
     "questions.js": "81fc82636526af6eaf8e5b1471b56bbb6cbe8fd509bfdf211463666cfbb741a9",
     "renaissance-catalog.js": "268b2d4a290cd08ad8092349998632035f2289d3b9c9c78d690f61cd74a2ad83",
-    "renaissance-engine.js": "34e231b1f021667abc1b6e7a407c2aecd4977c668f065ed21897fb2cf1272b18",
+    "renaissance-engine.js": "52a5e632d3ec4255dfce9c2e149c60711bf8f75481aedb200e0ccb486a164d2b",
     "campaign-quests.js": "31ade116d74e8dfcc0fdb2239b406850e19da62ad667b4cb2d71f6fa8150cc83",
     "campaign-encounters.js": "e3f6d81cb1cb665933702536048d0bf92dd254846cb5ff12fb4be669f4c2d1e2",
     "sport-navigation.js": "db1d60e4b6d27fc115169b31a36062baf9b10995294666d16e4c9c61d179ef07",
@@ -56,7 +56,8 @@
     "session-match.js": "52476a8e99d55651c3e025d6a9377659583bfcd5fe80c3ec1234fdaf1414a13f",
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
     "history-migration.js": "ed986ed0683d8d29feff0ff93d184c1fe1649781e14c5adebb3376d248a254fe",
-    "history-window.js": "515d55701a101c48f344a167493cf4dce50adc4a8c3715fdb285490760eac019",
+    "history-window.js": "4a6c65ffa52232c752e407b2df2f0b2eedc5e50d17cf7951753c067145f58653",
+    "serveur-calme.js": "6da3840ecc6cacd475c9dbc258cd57cc54ee9f833925d99ecb4192709a727fe7",
     "week-plan.js": "b7f2ca63ac6f0a4f74c77bb9052575560360ea88179c62a041e2985607f0c528",
     "week-review.js": "2cba9309fc8c7981afc05ef95ca09cacfe81c78c4d3318e2fb50f4238da84753",
     "training-block.js": "68cb2d4a91d633d0e57b0143f7aa3400a6ccbfb4989e72c4b303dd2b834ce908",
@@ -81,6 +82,7 @@
     "coach-feedback.js": "1dd4ef05fa165f0e23fd95199acf31a2d92c9843d391fcc2f1c316e1cc71f5cc",
     "coach-program.js": "233b4ca5e24d687a3e6cf09b13e81bccd944116c212cda8f335b69149945e5df",
     "coach-cycle.js": "0593e3ce80807218a1b52f2d3beb5b5c80634e5da106d862889abbcf413964ee",
+    "coach-analysis.js": "22e66b120f3528bacd0c9be419eca7266166ef5d3452a99298f238504c8c29cb",
     "club-season.js": "098f208ba67557930a6717c6ea5f277c9ad64f95753f83f036524323d48736b4",
     "club-match.js": "9803db7fb3a296dfeadb18f28f234f50326f9025d066e03666046a957738b802",
     "share-story.js": "8d70177de1ed2605c9be7582dca12cab5f5393b38df85d9329ab78addc73d710",
@@ -89,6 +91,7 @@
     "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",
     "atlas-partie.js": "e09632781fd27bcd8b2a3504cf08c1d957f2b4117edbf99e627450a2babe9bb8",
     "coach-tableau.js": "15f38da43763810411e70489e95b74eb0f783e5d70a4f4726023edfaec9334b8",
-    "coach-apres.js": "011cff9342240328d18cc3bc51cbba957a26f8a6e051a69f68b86a898d776635"
+    "coach-apres.js": "011cff9342240328d18cc3bc51cbba957a26f8a6e051a69f68b86a898d776635",
+    "coach-reprise.js": "085f4f64a383ea54c6acfccbb1f077aeb8338de7882ea6c3a5930a25a85742df"
   }
 }

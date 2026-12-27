@@ -1,5 +1,5 @@
 /* V1.6.6 — Journal longue durée. How a device holds a history of thousands of sessions, shared by the website and the Android app
-   (copied unchanged by mobile/scripts/sync-web-core.mjs). Pure, except the three readers that take the Supabase client they are given.
+   (copied unchanged by mobile/scripts/sync-web-core.mjs). Pure, except the readers that take the Supabase client they are given.
    - Paged reading: the history is read by key (date, then id, newest first), 500 rows per page, never by offset (an offset page costs
      the server every row before it, and a row added meanwhile shifts every later page). The first page is usable on its own.
    - Coherent refresh: a device that already holds a complete copy reads only the manifest of the account (id, revision, archive,
@@ -7,6 +7,10 @@
      manifest line changed. An old session corrected on another device has a new revision, so it is read again whatever its date; a
      session removed on the server (withdrawn import batch, V1.6.4) leaves the manifest, so it leaves the device. When a refresh lands
      after a local correction, the higher revision wins: the newer copy is never replaced by an older one.
+   - Stamp (F14): before the manifest, one small question. The server gives the number of sessions and the SHA-256 of the same manifest lines
+     (public.titan_journal_stamp_v1); the device computes it over its own copy. Equal, for the same account: the copy is the journal and nothing
+     else is read. Different, unanswered, malformed or impossible to compute: the manifest is read as before. No clock and no stored stamp is
+     involved, so a damaged copy or a wrong date can only cost a reading, never hide a change.
    - Offline coverage: what the device really holds (complete or not, from which date, how many of how many, checked when), so a view
      never presents a partial copy as a complete total.
    - Journal index: the rows sorted once per history change, with their time, family, day and search text, so a filter is one pass. */
@@ -38,6 +42,10 @@
   /** One manifest line: what any server change of a session moves (revision on every correction, archive or restore; archived_at
       on a bulk archive of an import; status and is_suspicious on a review). */
   const fingerprint = (r) => `${Number(r?.revision) || 1}|${r?.archived_at || ""}|${r?.status || ""}|${r?.is_suspicious ? 1 : 0}`;
+
+  /** The manifest of a copy as one text, by id: what the stamp of the journal is computed over, to the byte the text of the server. */
+  const journalText = (rows) => (rows || []).filter((r) => r && r.id).map((r) => [String(r.id), fingerprint(r)])
+    .sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((l) => l.join("|")).join("\n");
 
   /** What a manifest asks of a cached copy: rows to read again (new or changed), rows to drop (gone from the server). */
   function diff(cached, manifest) {
@@ -198,11 +206,44 @@
     return { rows, requests };
   }
 
+  const STAMP = "titan_journal_stamp_v1";
+  const within = (promise, ms) => {
+    let timer;
+    return Promise.race([promise, new Promise((_, no) => { timer = setTimeout(() => no(new Error("STAMP_TIMEOUT")), ms); })]).finally(() => clearTimeout(timer));
+  };
+  /** Whether the copy is still the journal of the account: { same, requests }. digest(text) → SHA-256 in lower-case hexadecimal, or null where
+      the device cannot compute it (then nothing is asked). memory { get(), set(time) } keeps when the server was seen without the function, so
+      that it costs one question a day and not one per page. Never throws: a doubt is « not the same ». */
+  async function askStamp(client, owner, rows, { digest, memory = null, limit = 8000 }, now) {
+    let requests = 0;
+    try {
+      if (typeof digest !== "function") return { same: false, requests };
+      const missing = Number(await memory?.get()) || 0, since = now() - missing;
+      if (missing && since >= 0 && since < DAY) return { same: false, requests };
+      const mine = await digest(journalText(rows));
+      if (!mine) return { same: false, requests };
+      requests = 1;
+      const { data, error } = await within(client.rpc(STAMP), limit);
+      if (error) {
+        if (error.code === "PGRST202" || error.code === "42883") await memory?.set(now());
+        return { same: false, requests };
+      }
+      if (missing) await memory?.set(0);
+      return { same: Boolean(data) && data.owner === owner && data.count === rows.length && data.stamp === mine, requests };
+    } catch { return { same: false, requests }; }
+  }
+
   /** The account history for this device. cached: { rows, coverage } of a previous read, or null. With a complete cached copy only
-      the manifest and the changed rows travel; otherwise the rows are read page by page (onPage publishes the first ones). */
-  async function refresh(client, owner, cached, { onPage = null, timeout, now = Date.now } = {}) {
+      the stamp travels when nothing changed (stamp: see askStamp; without it, the manifest), then the manifest and the changed rows;
+      otherwise the rows are read page by page (onPage publishes the first ones). */
+  async function refresh(client, owner, cached, { onPage = null, timeout, now = Date.now, stamp = null } = {}) {
     const opts = timeout ? { timeout } : {};
     if (cached && cached.coverage?.complete && Array.isArray(cached.rows)) {
+      const asked = stamp ? await askStamp(client, owner, cached.rows, stamp, now) : { same: false, requests: 0 };
+      if (asked.same) {
+        const count = cached.rows.length;
+        return { rows: cached.rows, removed: [], coverage: coverageOf(cached.rows, { complete: true, total: count, checkedAt: now(), mode: "stamp" }), stats: { mode: "stamp", requests: 1, read: 0, removed: 0, kept: count } };
+      }
       const m = await readManifest(client, owner, opts);
       const d = diff(cached.rows, m.lines);
       const fetched = d.fetch.length ? await readRows(client, owner, d.fetch, opts) : { rows: [], requests: 0 };
@@ -210,7 +251,7 @@
       const got = new Set(fetched.rows.map((r) => String(r.id)));
       const removed = [...d.remove, ...d.fetch.filter((id) => !got.has(id))];
       const rows = merge(cached.rows, fetched.rows, removed);
-      return { rows, removed, coverage: coverageOf(rows, { complete: true, total: m.total - (d.fetch.length - got.size), checkedAt: now(), mode: "manifest" }), stats: { mode: "manifest", requests: m.requests + fetched.requests, read: fetched.rows.length, removed: removed.length, kept: d.kept } };
+      return { rows, removed, coverage: coverageOf(rows, { complete: true, total: m.total - (d.fetch.length - got.size), checkedAt: now(), mode: "manifest" }), stats: { mode: "manifest", requests: asked.requests + m.requests + fetched.requests, read: fetched.rows.length, removed: removed.length, kept: d.kept } };
     }
     const all = await readAll(client, owner, { ...opts, onPage: onPage ? (rows, total) => onPage(rows, coverageOf(rows, { complete: false, total, mode: "pages" })) : null });
     return { rows: all.rows, removed: [], coverage: coverageOf(all.rows, { complete: true, total: all.total, checkedAt: now(), mode: "pages" }), stats: { mode: "pages", requests: all.requests, read: all.rows.length, removed: 0, kept: 0 } };
@@ -249,7 +290,7 @@
     return out;
   }
 
-  const api = { version: 1, PAGE, MANIFEST_PAGE, CHUNK, MANIFEST_COLUMNS, DAY, order, fingerprint, diff, merge, reconcile, coverageOf, covers, describe, readAll, readManifest, readRows, refresh, buildIndex, select, dayKey };
+  const api = { version: 1, PAGE, MANIFEST_PAGE, CHUNK, MANIFEST_COLUMNS, DAY, order, fingerprint, journalText, diff, merge, reconcile, coverageOf, covers, describe, readAll, readManifest, readRows, refresh, buildIndex, select, dayKey };
   root.TitanHistoryWindow = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

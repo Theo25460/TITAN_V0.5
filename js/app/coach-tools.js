@@ -31,10 +31,24 @@
     const corps = `${filHtml(l, { tout, entier: tout || fixe })}${l.paused ? P.phrase(T("refus.COACH_CAPACITY_PAUSED")) : ecrireHtml(l, { fixe })}`;
     return fixe ? `<div data-ct-messages>${corps}</div>` : P.section(titre, corps, { attrs: { "data-ct-messages": true }, fin: reste ? UI.bouton({ libelle: T("messages.tout"), genre: "texte", petit: true, attrs: { "data-ct-older": true } }) : "" });
   }
+  /** Un message part une seule fois. Une réponse perdue ne dit pas s'il est arrivé : avant de renvoyer les mêmes mots, la conversation se relit
+      (js/core/coach-reprise.js, dejaParti). sus : mes messages déjà vus à ce moment-là. */
+  const essais = new Map();
+  C.vider.push(() => essais.clear());
+  async function envoyerMot(l, dit, j) {
+    const avant = essais.get(l.id);
+    if (avant?.dit === dit) {
+      const r = await C.rpc("", { p_link: l.id, p_before: null }, j, "titan_coach_messages_v1", true);
+      if (root.TitanCoachReprise.dejaParti(avant, r?.rows)) { essais.delete(l.id); return { deja: true }; }
+    } else essais.set(l.id, { dit, le: Date.now(), sus: (L.connu(l.id)?.messages?.rows || []).filter((m) => m.mine).map((m) => m.id) });
+    const r = await C.rpc("", { p_link: l.id, p_body: dit }, j, "titan_coach_message_send_v1", true);
+    essais.delete(l.id);
+    return r;
+  }
   C.champs.message = async (f, donnees) => {
     const l = C.lien(), dit = String(donnees.get("body") || "").trim(), champ = f.querySelector("#co-message");
     if (!l || !dit) return champ?.focus();
-    const { ok } = await C.faire(f.querySelector("[data-envoyer]"), (j) => C.rpc("", { p_link: l.id, p_body: dit }, j, "titan_coach_message_send_v1", true), { relit: false });
+    const { ok } = await C.faire(f.querySelector("[data-envoyer]"), (j) => envoyerMot(l, dit, j), { relit: false });
     if (!ok) return champ?.isConnected && champ.focus({ preventScroll: true });
     C.envoye(l.id);
     await L.messages(l, { force: true });
@@ -160,5 +174,5 @@
     d?.querySelector("form").setAttribute("data-ct-tpl", "");
   }
 
-  C.outils = { messagesHtml, filHtml, pointHtml, pointsHtml, lireModeles, ouvrirModeles, descendre, POINTS };
+  C.outils = { envoyerMot, messagesHtml, filHtml, pointHtml, pointsHtml, lireModeles, ouvrirModeles, descendre, POINTS };
 }))(window);

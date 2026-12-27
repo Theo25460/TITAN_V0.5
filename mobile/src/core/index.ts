@@ -34,6 +34,7 @@ require("./web/session-match.js");
 require("./web/history-ledger.js");
 require("./web/history-migration.js");
 require("./web/history-window.js");
+require("./web/serveur-calme.js");
 require("./web/week-plan.js");
 require("./web/week-review.js");
 require("./web/training-block.js");
@@ -487,19 +488,31 @@ export const CareerRules = g.TitanCareer as {
 /** V1.6.6 — Journal longue durée: paged reading by key, refresh by manifest, coverage of the device copy, the same as the website
     (src/core/web/history-window.js). The readers take the app's Supabase client (the same supabase-js as the website). */
 export type HistoryCoverage = { complete: boolean; count: number; total: number | null; oldest: string | null; newest: string | null; checkedAt: string | null; mode: string };
-export type HistoryRefresh = { rows: TrainingLog[]; removed: string[]; coverage: HistoryCoverage; stats: { mode: "manifest" | "pages"; requests: number; read: number; removed: number; kept: number } };
+export type HistoryRefresh = { rows: TrainingLog[]; removed: string[]; coverage: HistoryCoverage; stats: { mode: "stamp" | "manifest" | "pages"; requests: number; read: number; removed: number; kept: number } };
+/** F14: how this device compares its copy with the stamp of the server (history-window.js, askStamp). */
+export type HistoryStamp = { digest: (text: string) => Promise<string | null>; memory?: { get(): unknown; set(at: number): unknown }; limit?: number };
 export const HistoryWindow = g.TitanHistoryWindow as {
   PAGE: number;
   MANIFEST_COLUMNS: string;
   order(a: Partial<TrainingLog>, b: Partial<TrainingLog>): number;
   fingerprint(row: Partial<TrainingLog>): string;
+  journalText(rows: Partial<TrainingLog>[]): string;
   diff(cached: Partial<TrainingLog>[], manifest: Partial<TrainingLog>[]): { fetch: string[]; remove: string[]; kept: number };
   merge<L extends Partial<TrainingLog>>(cached: L[], fetched: L[], removed?: string[]): L[];
   reconcile<L extends Partial<TrainingLog>>(current: L[], refreshed: L[], removed?: string[], startedFrom?: L[]): L[];
   coverageOf(rows: Partial<TrainingLog>[], opts?: { complete?: boolean; total?: number | null; checkedAt?: number | string | null; mode?: string }): HistoryCoverage;
   covers(coverage: HistoryCoverage | null | undefined, since?: number): boolean;
   describe(coverage: HistoryCoverage | null | undefined, opts?: { online?: boolean; loading?: boolean }): { state: "complete" | "partial" | "none"; tone: "info" | "warn"; short: string; text: string } | null;
-  refresh(client: unknown, owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, opts?: { onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown; timeout?: <T>(p: PromiseLike<T>) => Promise<T>; now?: () => number }): Promise<HistoryRefresh>;
+  refresh(client: unknown, owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, opts?: { onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown; timeout?: <T>(p: PromiseLike<T>) => Promise<T>; now?: () => number; stamp?: HistoryStamp | null }): Promise<HistoryRefresh>;
+};
+
+/** F14 — a calm outage (src/core/web/serveur-calme.js): after three server errors in a row the secondary readings wait for a random time.
+    lib/calme.ts plugs it into the Supabase client. */
+export type ServeurCalme = { fetch: typeof fetch; geste(): void; enPause(): boolean };
+export const ServeurCalmeRules = g.TitanServeurCalme as {
+  CODE: string;
+  LECTURES: string[];
+  creer(o: { fetch?: typeof fetch; enLigne?: () => boolean; surEssai?: () => void; surRetour?: () => void; maintenant?: () => number; hasard?: () => number; minuterie?: { poser: (f: () => void, ms: number) => unknown; retirer: (id: unknown) => void } }): ServeurCalme;
 };
 
 /** V1.7.2 — Planifié et réalisé: occurrences of the typical week tied to the sessions really done, the same rules and words as the
