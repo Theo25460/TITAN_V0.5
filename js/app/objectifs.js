@@ -42,12 +42,12 @@
 
   /* ---------- La liste ---------- */
   /** Quatre propositions, la première dans le sport le plus pratiqué. */
-  const PAR_MOIS = { running: 100, trail: 80, cycling: 300, gravel: 250, mountain_bike: 150, walking: 60, hiking: 60 };
+  const PAR_MOIS = { running: 100, trail: 80, cycling: 300, gravel: 250, mountain_bike: 150, walking: 60, hiking: 60, swimming: 12, open_water_swimming: 12, para_swimming: 12, finswimming: 12 };
   function modeles({ logs = [], favoris = [], now = new Date() } = {}) {
     const compte = new Map();
     for (const l of logs) if (connu(l?.sport)) compte.set(l.sport, (compte.get(l.sport) || 0) + 1);
     const sien = [...compte.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || (favoris || []).find(connu) || "";
-    const liste = sien ? [root.SPORTS_CONFIG[sien].unit === "km" ? { metric: "distance", target: PAR_MOIS[sien] || 50, days: 30, sport: sien } : { metric: "sessions", target: 12, days: 28, sport: sien }] : [];
+    const liste = sien ? [["distance", "swim"].includes(S().formOf(sien)) ? { metric: "distance", target: PAR_MOIS[sien] || 50, days: 30, sport: sien } : { metric: "sessions", target: 12, days: 28, sport: sien }] : [];
     liste.push({ metric: "days", target: 12, days: 28, sport: "" }, { metric: "minutes", target: 600, days: 30, sport: "" }, { metric: "sessions", target: 8, days: 28, sport: "" });
     const debut = F().dateKey(new Date(now));
     return liste.map((m) => { const v = { ...m, start_date: debut, end_date: F().dateKey(F().addDays(new Date(now), m.days - 1)) }; return { ...v, title: nomPropose(v) }; });
@@ -105,7 +105,7 @@
   function oublier() {
     contexte = null; sequence++; goals = null; panne = false;
     zone.setAttribute("aria-busy", "true");
-    zone.innerHTML = UI.squelette({ nombre: 3 });
+    zone.innerHTML = UI.ouverture(zone, { nombre: 3 });
     if (outils) outils.innerHTML = "";
     if (feuille?.open) feuille.close();
   }
@@ -133,7 +133,7 @@
   async function relire() {
     const c = contexte;
     zone.setAttribute("aria-busy", "true");
-    UI.poser(zone, UI.squelette({ nombre: 3 }));
+    UI.poser(zone, UI.ouverture(zone, { nombre: 3 }));
     await lire(true, c);
     if (courant(c) && document.activeElement === document.body) /** @type {HTMLElement | null} */ (zone.querySelector("[data-relire-objectifs]") || h1)?.focus({ preventScroll: true });
   }

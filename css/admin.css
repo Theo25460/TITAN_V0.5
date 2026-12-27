@@ -744,6 +744,20 @@ a {
     color: var(--admin-muted);
 }
 
+/* « Est-ce que tout tient ? »: five lines, one bar with its three thresholds */
+.gauge-answer { margin: 0; color: #fff; font-size: 1.15rem; font-weight: 700; }
+.health-row p { margin: 4px 0 0; color: var(--admin-soft); line-height: 1.5; overflow-wrap: anywhere; }
+[data-gauge] .status-badge { justify-self: start; }
+[data-gauge] .badge-success { color: #c7f9df; }
+[data-gauge] .badge-warning { color: #ffdca3; }
+[data-gauge] .badge-danger { color: #ffc6ce; }
+.gauge-bar { position: relative; height: 10px; margin-top: 10px; border-radius: 5px; background: rgba(126, 220, 255, 0.12); overflow: hidden; }
+.gauge-bar b { display: block; height: 100%; border-radius: 5px; background: var(--admin-green); }
+.gauge-bar.badge-warning b { background: var(--admin-orange); }
+.gauge-bar.badge-danger b { background: var(--admin-red); }
+.gauge-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; opacity: 0.75; }
+@media (max-width: 620px) { [data-gauge] .health-row { grid-template-columns: minmax(0, 1fr); } }
+
 @media (max-width: 1180px) {
     .stats-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));

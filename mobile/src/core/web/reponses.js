@@ -210,6 +210,19 @@
     return [...par.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([sport, seances]) => ({ sport, seances, nom: S().label(sport), famille: S().familyOf(sport), forme: S().formOf(sport) }));
   }
 
+  /** F6 : la réponse à « est-ce que je progresse ? », lue par js/core/repere.js sur un an, quelle que soit la période choisie. Une courbe,
+      les derniers résultats, ou ce qui manque pour répondre. entiere : dire aussi ce qui manque. null : ce sport n'a rien à comparer. */
+  function repereDe(logs, sport, now, entiere) {
+    const x = root.TitanRepere?.pour(sport, logs, { now });
+    if (!x || x.etat === "absent" || x.etat === "sans") return null;
+    const base = { id: "repere", repere: x };
+    if (x.mesure === "matchs" && x.derniers.length) return { ...base, forme: "bilan", resultats: x.derniers, dates: x.dates.map((t) => new Date(t)) };
+    if (x.etat === "manque") return entiere ? { ...base, forme: "mot" } : null;
+    const sens = { progresse: "mieux", baisse: "moins", stable: "pareil" }[x.etat];
+    return { ...base, forme: "ligne", mesure: x.unite, par: "seance", inverse: x.sens < 0, dates: x.points.map((p) => new Date(p.t)), valeurs: x.points.map((p) => p.v), textes: x.points.map((p) => p.texte || null),
+      tendance: { sens, recent: x.recent, avant: x.avant, recentTexte: x.recentTexte || null, avantTexte: x.avantTexte || null } };
+  }
+
   /** @param {any[]} logs @param {{ sport?: string | null, periode?: string, now?: Date }} [options] */
   function construire(logs, { sport = null, periode = "3m", now = new Date() } = {}) {
     const p = PERIODES.includes(periode) ? periode : "3m";
@@ -228,7 +241,9 @@
     else if (forme === "distance" && ici.some((l) => km(l) > 0)) reponses = [sommes("volume", "km", km), allure(ici, sport, decoupage, now)];
     else if (forme === "swim" && ici.some((l) => metres(l) > 0)) reponses = [sommes("volume", "m", metres), allure(ici, sport, decoupage, now)];
     else reponses = [sommes("temps", "min", minutes), effortRessenti(ici, decoupage)];
-    base.reponses = [...reponses, programme(root.TitanStructure?.partager(dansLaPeriode) ?? dansLaPeriode, sport, decoupage, now, premiere)].filter(Boolean);
+    // Une seule réponse sur les progrès : l'allure, la charge ou la cotation quand elles existent, sinon le repère du sport.
+    const repere = sport && !reponses.some((r) => r && ["allure", "charge", "cotation"].includes(r.id)) ? repereDe(duSport, sport, now, forme === "practice") : null;
+    base.reponses = [repere, ...reponses, programme(root.TitanStructure?.partager(dansLaPeriode) ?? dansLaPeriode, sport, decoupage, now, premiere)].filter(Boolean);
     return base;
   }
 
@@ -246,12 +261,12 @@
   /* ---------- Records ----------
      Les valeurs et leurs règles sont celles de TitanInsights.records. Ici : ce que chacune a battu, et quand. */
   const DISTANCES_ATTENDUES = [5, 10]; // un coureur les voit toujours, même sans les avoir courues
-  const RANG = { time: 0, distance: 1, strength: 0, climbing: 0, duration: 9 };
+  const RANG = { mesure: 0, time: 0, distance: 1, elevation: 2, strength: 0, climbing: 0, duration: 9 };
 
   /** Chaque fois qu'un record est tombé, la plus ancienne d'abord. Une séance se lit seule, puis se compare au meilleur d'avant (TitanInsights.beats). */
   function suites(logs, sport, now) {
-    const par = new Map();
-    for (const l of logs.slice().sort((a, b) => quand(a) - quand(b))) for (const r of I().records([l], sport, now.getTime())) {
+    const par = new Map(), boucles = I().distances?.(logs);
+    for (const l of logs.slice().sort((a, b) => quand(a) - quand(b))) for (const r of I().records([l], sport, now.getTime(), { boucles })) {
       const suite = par.get(r.id) || [], meilleur = suite.at(-1);
       if (meilleur && !I().beats(r, { ...r, value: meilleur.valeur, log: meilleur.log })) continue;
       suite.push({ valeur: r.value, points: I().points(r), date: new Date(l.date), log: l });
@@ -266,7 +281,7 @@
     const siens = duSport_(P().activeLogs(logs, now), sport), par = suites(siens, sport, now);
     const liste = I().records(siens, sport, now.getTime()).map((r) => {
       const suite = par.get(r.id) || [], prise = suite.at(-1) || { date: new Date(r.log.date), log: r.log }, avant = suite.at(-2) || null, ecart = avant && r.kind !== "climbing" ? arrondi(Math.abs(Number(r.value) - Number(avant.valeur)), 4) : null;
-      return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: prise.log, date: prise.date, avant, gain: ecart > 0 ? ecart : null, suite };
+      return { id: r.id, kind: r.kind, sport: r.sport, nom: r.label, km: r.kind === "time" ? Number(r.id.split(":")[2]) : null, unite: r.unit, valeur: r.value, contexte: r.context, log: prise.log, date: prise.date, avant, gain: ecart > 0 ? ecart : null, suite, ...(r.kind === "mesure" ? { sens: r.sens, mesure: r.mesure, conditions: r.conditions } : {}), ...(r.perso ? { perso: true } : {}) };
     });
     if (sport === "running" && siens.length) for (const km of DISTANCES_ATTENDUES) {
       if (!liste.some((r) => r.km === km)) liste.push({ id: `time:${sport}:${km}`, kind: "time", sport, nom: "", km, unite: "min", valeur: null, contexte: "", log: null, date: null, avant: null, gain: null, suite: [] });
@@ -278,8 +293,8 @@
   }
 
   /** Les records qui se fêtent, pour le signe d'une rangée comme pour la fiche d'une séance : une marque qui en bat une autre, ou un premier temps,
-      une première charge, une première cotation. Ni une première distance, ni la durée. Chacun porte la séance où il est tombé. */
-  const marques = (logs, options) => records(logs, options).liste.filter((r) => r.log && r.kind !== "duration" && (r.avant || r.kind !== "distance"));
+      une première charge, une première cotation. Ni une première distance, ni un premier dénivelé, ni la durée. Chacun porte la séance où il est tombé. */
+  const marques = (logs, options) => records(logs, options).liste.filter((r) => r.log && r.kind !== "duration" && (r.avant || (!r.perso && !["distance", "elevation", "mesure"].includes(r.kind))));
 
   /* ---------- Une séance face aux siennes ----------
      La sélection est celle de TitanProgression.comparables. On ne commente que ce qui progresse ou reste stable : sinon, null. */

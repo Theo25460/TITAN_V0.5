@@ -1,6 +1,7 @@
 /* The result of a session (L2, SEA-21 to SEA-25): the sport first, only what the server confirmed, one filled button, and the beacon that
    lights up once, after « Terminer ». */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 type Send = { action: string; params: Record<string, unknown> };
@@ -28,7 +29,7 @@ jest.mock("../src/lib/community", () => ({ readAutoShare: async () => mockState.
 /** ENT-02: what « Choisir ton nom » answers (its own tests: choisirNom). */
 const mockNommer = jest.fn((): boolean | Promise<boolean> => true);
 jest.mock("../src/components/ChoisirNom", () => ({ useNomAvant: () => mockNommer }));
-jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online }));
+jest.mock("../src/lib/network", () => ({ useOnline: () => mockState.online, isOnline: () => mockState.online }));
 jest.mock("../src/data/hooks", () => ({
   usePrefs: () => ({ weeklyGoalSessions: 3, cadencePauses: [] }), useProfile: () => ({ data: { level: 1, xp: 0 } }),
   useAdventureAction: () => ({ mutateAsync: (x: Send) => mockState.claim(x) }),
@@ -37,6 +38,8 @@ jest.mock("../src/data/hooks", () => ({
 }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { SessionResultScreen } = require("../src/screens/session/SessionResultScreen");
+const { openCarte } = require("../src/data/carte");
+const mockRoutes = require("../src/data/api") as { routeForEvent: jest.Mock; routeGet: jest.Mock };
 /* eslint-enable @typescript-eslint/no-require-imports */
 const nav = { navigate: jest.fn(), replace: jest.fn() };
 const refused = { key: "owner-a:event-1", ownerId: "owner-a", status: "error", code: "INVALID_SESSION_VALUE", reason: "Distance trop grande", payload: { sport: "yoga", category: "training", val: 30, unit: "min", date: new Date().toISOString(), details: { duration: 30, client_event_id: "event-1" } } };
@@ -44,7 +47,9 @@ const refused = { key: "owner-a:event-1", ownerId: "owner-a", status: "error", c
 let shift = 0;
 const clock = Date.now;
 const show = (params: Record<string, unknown> = {}) => { const view = open(params); shift += 1000; return view; };
-const open = (params: Record<string, unknown> = {}) => render(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider>);
+/** The question about the session of a coach (F3, coachQuestion.test) reads what this phone remembers: the screen has the cache of the app. */
+const qc = new QueryClient();
+const open = (params: Record<string, unknown> = {}) => render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1", ...params } } as never} /></SafeAreaProvider></QueryClientProvider>);
 const press = async (id: string) => { const target = await screen.findByTestId(id); await act(async () => { fireEvent.press(target); }); };
 beforeEach(() => {
   jest.spyOn(Date, "now").mockImplementation(() => clock() + shift);
@@ -52,6 +57,20 @@ beforeEach(() => {
   Object.assign(mockState, { fresh: true, status: "confirmed", held: false, source: "session-1", active: true, hasLog: true, discovery: false, online: true, days: 1, item: null, details: {}, ageDays: 0, reduced: false, auto: false });
   mockState.claim = jest.fn(async (_: Send) => ({}));
   jest.clearAllMocks();
+});
+
+test("N4: with the map open, the route of the session is drawn in colour; closed, the drawing before it", async () => {
+  const track = { v: 1, t0: 1_760_000_000_000, segs: [Array.from({ length: 60 }, (_, i) => [i ? 0 : 4_500_000, i ? 30 : 570_000, i ? 10 : 0, 0])] };
+  mockState.details = { gpxStats: { movingMinutes: 30, points: 60 } };
+  for (const ouverte of [true, false]) {
+    mockRoutes.routeForEvent.mockResolvedValueOnce({ id: "route-1" }); mockRoutes.routeGet.mockResolvedValueOnce({ id: "route-1", track });
+    act(() => openCarte(ouverte));
+    const view = show();
+    await waitFor(() => expect(screen.getByTestId(ouverte ? "carte-apercu" : "result-route")).toBeTruthy());
+    expect(screen.queryByTestId(ouverte ? "result-route" : "carte-apercu")).toBeNull();
+    view.unmount();
+  }
+  act(() => openCarte(false));
 });
 
 test("SEA-21: the first figure read is a measure of the sport, before any XP", () => {
@@ -231,7 +250,7 @@ describe("the beacon that lights up", () => {
     mockState.days = 2;
     const view = show();
     await waitFor(() => expect(within(screen.getByTestId("result-beacon")).getByText("Balise 2 allumée")).toBeTruthy());
-    view.rerender(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1" } } as never} /></SafeAreaProvider>);
+    view.rerender(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, bottom: 0, left: 0, right: 0 } }}><SessionResultScreen navigation={nav as never} route={{ params: { eventId: "event-1" } } as never} /></SafeAreaProvider></QueryClientProvider>);
     expect(mockState.claim.mock.calls).toEqual([[{ action: "claim", params: { world: "aube", chapter: 2 } }]]);
     expect(screen.queryByTestId("beacon-moment")).toBeNull();
     await press("result-done");

@@ -1,11 +1,12 @@
 /* Story cards (« Partager », before V2): the website's rules and layout (src/core/web/share-story.js, an unchanged copy) with their
    types, and the inputs the app builds from what its own screens already show. Nothing here writes: a card is a picture of known
    values, and the route is loaded separately (lib/storyRoute.ts) as a shape without coordinates. */
-import { Format, Sports, Training, type RecordEntry } from ".";
+import { Format, Sports, Summits, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
+import { kmOf, markDistance, recordLabel } from "../lib/recordBook";
 import { nomSeance } from "../lib/structure";
-import { METRIC_FR, metricName, recordText, sessionMetrics, sessionRecords, type MetricId } from "./moment";
+import { beatenRecord, METRIC_FR, metricName, recordText, sessionMetrics, type MetricId } from "./moment";
 import { metricLabel, metricOptionLabel } from "./sportMetrics";
 import { Program } from "./program";
 import type { TrainingLog } from "./types";
@@ -26,7 +27,8 @@ export type SessionStoryInput = {
   sportId?: string;
   metrics: [string, string][];
   extras?: { fields: unknown[]; values: Record<string, unknown> } | null;
-  record?: { label: string; value: string; previous?: string | null } | null;
+  /** `hero`: its figure as the result screen writes it; `marks`: what the sessions before it were worth (F7). */
+  record?: { label: string; value: string; previous?: string | null; hero?: [string, string]; marks?: number[] } | null;
   week?: WeekInput | null;
   route?: RouteShapeInput | null;
   /** The session's client_event_id: the preview loads its route from it (never drawn, never sent anywhere else). */
@@ -45,6 +47,8 @@ export type AchievementStoryInput = {
   sportId?: string | null;
   /** The previous value of a record (null: a first mark). */
   previous?: string | null;
+  /** What the sessions before it were worth, the oldest first. */
+  marks?: number[];
   progress?: string | null;
   date?: string | null;
   name?: string | null;
@@ -60,6 +64,8 @@ export type StoryCardModel = {
   hero: { value: string; label: string; number: string; unit: string } | null;
   facts: [string, string][];
   record: { label: string; value: string; previous: string | null } | null;
+  /** What a beaten record adds to « Champ »: its own figure over the summits of the sessions before it. */
+  summit: { hero: { value: string; label: string; number: string; unit: string }; marks: number[] } | null;
   progress: string | null;
   route: unknown;
   week: unknown;
@@ -79,7 +85,8 @@ export type StoryOp =
   | { t: "route"; segs: number[][][]; color: string; width: number }
   | { t: "mark"; x: number; y: number; size: number; bg: string; fg: string }
   | { t: "icon"; name: string; x: number; y: number; size: number; color: string }
-  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } };
+  | { t: "relief"; x: number; y: number; w: number; h: number; color: string; opacity: number; clip?: { x: number; y: number; w: number; h: number } }
+  | { t: "summit"; x: number; y: number; sx: number; sy: number; last: boolean; faces: [string, string][] };
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const g = globalThis as any;
@@ -158,14 +165,16 @@ function storyText(text: string, model: StoryCardModel, fields: Map<string, stri
       return s.charAt(0).toUpperCase() + s.slice(1);
     }
   }
+  // French writes the name of a record in lower case inside a line; English and German take it as it is named.
+  const named = (inline: string) => (inline.toLowerCase() === model.record?.label.toLowerCase() ? model.record.label : inline);
   let m = /^Record, (.+?) : (.+) \(avant (.+)\)$/.exec(text);
-  if (m) return t("session.story.recordLineBefore", { label: m[1]!, value: m[2]!, previous: m[3]! });
+  if (m) return t("session.story.recordLineBefore", { label: named(m[1]!), value: m[2]!, previous: m[3]! });
   m = /^Record, (.+?) : (.+)$/.exec(text);
-  if (m) return t("session.story.recordLine", { label: m[1]!, value: m[2]! });
+  if (m) return t("session.story.recordLine", { label: named(m[1]!), value: m[2]! });
   m = /^Record personnel, (.+)$/.exec(text);
   if (m) return t("session.story.personalRecordSport", { sport: m[1]! });
   m = /^Record, (.+)$/.exec(text);
-  if (m) return t("session.story.recordLabel", { label: m[1]! });
+  if (m) return t("session.story.recordLabel", { label: named(m[1]!) });
   m = /^(.+), avant (.+)$/.exec(text);
   if (m) return t("session.story.valueBefore", { value: m[1]!, previous: m[2]! });
   m = /^avant : (.+)$/.exec(text);
@@ -222,11 +231,19 @@ export function storyWeek(log: TrainingLog, logs: TrainingLog[]): WeekInput | nu
   }
 }
 
+/** The name of a record: the shared rules' own French one; the measure of a sport (F6) is named in the app language. */
+const recordName = (r: RecordEntry) => (r.kind === "mesure" ? recordLabel(r) : r.label);
+/** The figure of a record as the result screen writes it, under the same names. */
+const recordHero = (r: RecordEntry): [string, string] => {
+  const named = ({ distance: "Distance", duration: "Durée", elevation: "Dénivelé", climbing: t("entry.result.grade") } as Partial<Record<RecordEntry["kind"], string>>)[r.kind];
+  return r.kind === "time" ? [markDistance(kmOf(r.id), r.sport), Format.clock(Number(r.value))] : [named ?? recordName(r), recordText(r)];
+};
+
 /** A session as its result screen or its journal sheet shows it: its measures, the discipline's own fields, a record it set,
     its week. No reward: the card is about the sport. */
 export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingLog[]; name?: string | null }): SessionStoryInput {
   const confirmed = log.syncStatus === "confirmed" || !log.syncStatus;
-  const record = confirmed && !log.archived_at ? sessionRecords(logs, log).find((r) => !r.first) : undefined;
+  const record = confirmed && !log.archived_at ? beatenRecord(logs, log) : null;
   const values = (log.details?.extras || null) as Record<string, unknown> | null;
   const catalog = ((Sports.conf(log.sport) as { extraFields?: unknown[] } | null)?.extraFields || []) as unknown[];
   return {
@@ -234,7 +251,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: record.label, value: recordText(record), previous: record.previous ? recordText(record, record.previous.value) : null } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), hero: recordHero(record), marks: Summits.marques(record, logs) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,
@@ -244,16 +261,17 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
 }
 
 /** A record of the Records screen: its value, and the step before it in its own history when there is one. */
-export function recordStory(r: RecordEntry, { previous, name }: { previous?: number | string | null; name?: string | null } = {}): AchievementStoryInput {
+export function recordStory(r: RecordEntry, { previous, marks, name }: { previous?: number | string | null; marks?: number[]; name?: string | null } = {}): AchievementStoryInput {
   const text = (v: number | string) => (typeof v === "number" ? Format.recordValue(r.unit, v) : String(v));
   return {
     type: "record",
-    title: r.label,
+    title: recordName(r),
     value: text(r.value),
     label: null,
     sport: Sports.label(r.sport),
     sportId: r.sport,
     previous: previous === undefined || previous === null ? null : text(previous),
+    marks,
     date: r.log.date,
     name: name ?? null,
   };

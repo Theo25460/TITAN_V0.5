@@ -80,6 +80,7 @@ const SEUL_ICI = (id) => ({
   [`titan_live_v1:${id}`]: "{\"state\":{}}", [`titan_live_settle_v1:${id}`]: "[]", [`titan.gps.marker.v1:${id}`]: "{}", [`titan.gps.rec.v2:${id}`]: "{}",
   [`titan.gps.follow.v1:${id}`]: "{}", [`titan.routes.meta.v1:${id}`]: "{}", [`titan.places.v1:${id}`]: "[{\"id\":\"p\",\"dirty\":true}]",
   [`titan_library_v1:${id}`]: "{\"v\":1}", [`titan.routes.offline.v1:${id}`]: "{\"items\":[{\"id\":\"r\",\"queued\":true}]}", [`titan.routes.offline.v1:${id}:r`]: "{}",
+  [`titan_labo_v1:${id}`]: "{\"attend\":true}", // N7 : les réglages du laboratoire que le compte n'a pas encore
 });
 const COPIES = (id) => ({ [`titan.gps.prefs.v1:${id}`]: "{}", [`titan_goals_v1:${id}`]: "[]", titan_data_cache_v2: "{}" });
 
@@ -90,8 +91,8 @@ test("la fin de session garde la séance en direct, la sortie GPS et ce que le s
   assert.deepEqual(Object.keys(store).sort(), Object.keys(gardes).sort());
 });
 
-test("vider le cache d'un compte ne garde que ses données à lui ; un point déjà envoyé n'est qu'une copie", () => {
-  const envoye = { "titan.places.v1:user-a": "[{\"id\":\"p\",\"serverId\":\"s\"}]" };
+test("vider le cache d'un compte ne garde que ses données à lui ; un point ou un réglage déjà envoyé n'est qu'une copie", () => {
+  const envoye = { "titan.places.v1:user-a": "[{\"id\":\"p\",\"serverId\":\"s\"}]", "titan_labo_v1:user-a": "{\"attend\":false}", "titan_labo_traces_v1:user-a": "{}" };
   const { window, store } = device({ ...SEUL_ICI("user-a"), ...SEUL_ICI("user-b"), ...envoye });
   window.titanSafeClearCache({ only: "user-a" });
   const attendu = Object.keys(SEUL_ICI("user-a")).filter((k) => !(k in envoye));
@@ -117,6 +118,17 @@ test("effacer un compte qui n'a jamais enregistré de sortie ne crée pas la bas
   const { window, factory } = device({});
   await window.TitanQueue.deleteOwner("user-a");
   assert.equal((await factory.databases()).some((b) => b.name === "titan_gps_web_v1"), false);
+});
+
+// N5 : l'Atlas joué sans compte n'est qu'ici ; celui d'un compte n'est qu'une copie, sauf les actions qui attendent encore de partir.
+test("l'Atlas : la partie sans compte et les actions en attente survivent à la fin de session, la copie d'un compte non", async () => {
+  const p = (...file) => JSON.stringify({ base: { etat: { regions: {} } }, file, actes: [] });
+  const gardes = { "titan_atlas_v1:guest_1": p(), "titan_atlas_v1:user-a": p({ id: "x" }) };
+  const { window, store } = device({ ...gardes, "titan_atlas_v1:user-b": p(), "titan_atlas_v1:user-c": "{illisible" });
+  window.titanSafeClearCache();
+  assert.deepEqual(Object.keys(store).sort(), Object.keys(gardes).sort());
+  await window.TitanQueue.deleteOwner("user-a");
+  assert.deepEqual(Object.keys(store), ["titan_atlas_v1:guest_1"], "effacer le compte emporte aussi ce qui attendait");
 });
 
 const fini = (demande) => new Promise((oui, non) => { demande.onsuccess = () => oui(demande.result); demande.onerror = () => non(demande.error); });

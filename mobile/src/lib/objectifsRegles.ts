@@ -1,6 +1,6 @@
 /* Créer un objectif (L4 : PLA-08, PLA-11) : les propositions, le nom proposé, les périodes et ce qui est refusé. Les mêmes choix que le site
    (js/app/objectifs.js). Ce qui compte pour un objectif reste dans core/web/insights.js. */
-import { Format, Sports } from "../core";
+import { Format, Insights, Sports } from "../core";
 import type { Goal, TrainingLog } from "../core/types";
 import { formatDate, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
@@ -23,13 +23,15 @@ export function nomPropose({ metric, target, sport, start_date, end_date }: Omit
   return (plein ? t("objectifs.noms.mois", { nom, mois: formatDate(a, { month: "long" }) }) : nom).replace(/\s/g, " ");
 }
 
-const PAR_MOIS: Record<string, number> = { running: 100, trail: 80, cycling: 300, gravel: 250, mountain_bike: 150, walking: 60, hiking: 60 };
+const PAR_MOIS: Record<string, number> = { running: 100, trail: 80, cycling: 300, gravel: 250, mountain_bike: 150, walking: 60, hiking: 60, swimming: 12, open_water_swimming: 12, para_swimming: 12, finswimming: 12 };
+/** Une distance s'additionne dans un sport compté en kilomètres, et dans une nage : ses mètres sont convertis. */
+export const compteUneDistance = (sport: string) => ["distance", "swim"].includes(Sports.formOf(sport)) && (Sports.unitOf(sport) === "km" || Insights.swims(sport));
 /** Quatre propositions, la première dans le sport le plus pratiqué. */
 export function modeles({ logs = [], favoris = [], now = new Date() }: { logs?: TrainingLog[]; favoris?: string[]; now?: Date }): Modele[] {
   const compte = new Map<string, number>();
   for (const l of logs) if (connu(l.sport)) compte.set(l.sport, (compte.get(l.sport) ?? 0) + 1);
   const sien = [...compte].sort((a, b) => b[1] - a[1])[0]?.[0] ?? favoris.find(connu) ?? "";
-  const liste: { metric: Goal["metric"]; target: number; days: number; sport: string }[] = !sien ? [] : [Sports.unitOf(sien) === "km" ? { metric: "distance", target: PAR_MOIS[sien] ?? 50, days: 30, sport: sien } : { metric: "sessions", target: 12, days: 28, sport: sien }];
+  const liste: { metric: Goal["metric"]; target: number; days: number; sport: string }[] = !sien ? [] : [compteUneDistance(sien) ? { metric: "distance", target: PAR_MOIS[sien] ?? 50, days: 30, sport: sien } : { metric: "sessions", target: 12, days: 28, sport: sien }];
   liste.push({ metric: "days", target: 12, days: 28, sport: "" }, { metric: "minutes", target: 600, days: 30, sport: "" }, { metric: "sessions", target: 8, days: 28, sport: "" });
   return liste.map((m) => { const v = { ...m, start_date: Format.dateKey(now), end_date: Format.dateKey(Format.addDays(now, m.days - 1)) }; return { ...v, title: nomPropose(v) }; });
 }
@@ -50,8 +52,7 @@ export function verifier(v: Saisie): { champ: keyof Saisie; phrase: string } | n
   if (!(v.target > 0)) return non("target", "cible");
   if (v.target > 1000000) return non("target", "cibleHaute");
   if ((v.metric === "sessions" || v.metric === "days") && v.target !== Math.trunc(v.target)) return non("target", "entier");
-  // Une distance ne s'ajoute que dans un sport compté en kilomètres.
-  if (v.metric === "distance" && v.sport && Sports.unitOf(v.sport) !== "km") return { champ: "sport", phrase: t("progress.goals.errDistance") };
+  if (v.metric === "distance" && v.sport && !compteUneDistance(v.sport)) return { champ: "sport", phrase: t("progress.goals.errDistance") };
   if (!jourValide(v.start_date)) return non("start_date", "debut");
   if (!jourValide(v.end_date)) return non("end_date", "fin");
   if (v.end_date < v.start_date) return non("end_date", "ordre");

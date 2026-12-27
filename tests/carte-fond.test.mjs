@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { CREDIT, CREDITS, style, contraste } from '../tools/carte/style.mjs';
 import { dansZone, TEMOINS, ZONES } from '../tools/carte/zones.mjs';
 import { juger } from '../tools/carte/controles.mjs';
+import { dossierPolices, polices } from '../tools/carte/polices.mjs';
 import { configuration, coutMensuel, manifeste, plan, publier, retour, revenir } from '../tools/carte/publication.mjs';
 
 const jetons = JSON.parse(readFileSync('design/jetons.json', 'utf8'));
@@ -147,7 +148,7 @@ test('revenir en arrière : la carte d’avant reprend sa place, sans rien renvo
 function stockage({ existants = [], enService = null, lisible = true } = {}) {
   const gestes = [];
   return { gestes, lister: async () => existants, envoyer: async (nom, contenu, cache) => { gestes.push(['envoyer', nom, cache]); if (nom === 'carte.json') enService = JSON.parse(contenu); }, effacer: async (nom) => { gestes.push(['effacer', nom]); },
-    enService: async () => enService, verifier: async (nom) => { gestes.push(['verifier', nom]); if (!lisible) throw new Error(`${nom} : illisible depuis le site`); } };
+    enService: async () => enService, envoyerDossier: async (nom) => { gestes.push(['envoyer', nom]); }, verifierLettres: async (nom) => { gestes.push(['verifier', nom]); }, verifier: async (nom) => { gestes.push(['verifier', nom]); if (!lisible) throw new Error(`${nom} : illisible depuis le site`); } };
 }
 const rapport = { version: '20270104', zone: 'france', fichiers, poids, refus: [] };
 
@@ -197,4 +198,36 @@ test('le travail GitHub : rien n’est envoyé depuis une demande de fusion ni s
   assert.match(y, /produire:[\s\S]*?if: \$\{\{ github\.event_name != 'pull_request' && github\.ref == 'refs\/heads\/main' \}\}/);
   assert.match(y, /cron: "\d+ \d+ \d+ 1,4,7,10 \*"/);
   assert.match(y, /permissions:\n  contents: read\n/);
+});
+
+/* ---------- Les lettres de l'application (N4) ---------- */
+/** Relire une tranche comme MapLibre la relit. */
+function relire(b) {
+  const lireTout = (x) => { const out = []; let p = 0; const n = () => { let v = 0, k = 1, o; do { o = x[p++]; v += (o & 127) * k; k *= 128; } while (o > 127); return v; }; while (p < x.length) { const t = n(), c = t >> 3; if ((t & 7) === 2) { const l = n(); out.push([c, x.subarray(p, p + l)]); p += l; } else out.push([c, n()]); } return out; };
+  const pile = lireTout(lireTout(b)[0][1]), signe = (v) => (v & 1 ? -(v + 1) / 2 : v / 2);
+  return { nom: pile[0][1].toString(), tranche: pile[1][1].toString(), lettres: new Map(pile.filter(([c]) => c === 3).map(([, g]) => { const o = Object.fromEntries(lireTout(g)); return [o[1], { image: o[2] ?? null, width: o[3], height: o[4], left: signe(o[5]), top: signe(o[6]), advance: o[7] }]; })) };
+}
+test('les lettres de l’application : chaque tranche existe, chaque lettre a la taille que MapLibre attend', () => {
+  const t = polices(); assert.equal(t.length, 256); assert.deepEqual([t[0][0], t[255][0]], ['Archivo/0-255.pbf', 'Archivo/65280-65535.pbf']);
+  const latin = relire(t[0][1]); assert.equal(latin.nom, 'Archivo'); assert.equal(latin.tranche, '0-255');
+  for (const [n, contenu] of t) { const r = relire(contenu); assert.equal(`Archivo/${r.tranche}.pbf`, n); for (const l of r.lettres.values()) assert.equal(l.image?.length ?? 0, l.width ? (l.width + 6) * (l.height + 6) : 0); }
+  for (const c of 'AÀÂÉÈÊÎÔÛÇéèêëïôùûçñöüäßŒœ’–0123456789·,.()-▲') assert.ok(relire(t[c.codePointAt(0) >> 8][1]).lettres.has(c.codePointAt(0)), c);
+  // La hauteur d'une majuscule, sa ligne de base et l'espace : une police mal lue se verrait ici.
+  const H = latin.lettres.get(72), p = latin.lettres.get(112), espace = latin.lettres.get(32);
+  assert.ok(H.height >= 16 && H.height <= 18); assert.ok(p.top - p.height < H.top - H.height, 'le p descend sous la ligne'); assert.equal(espace.width, 0); assert.ok(espace.advance >= 4 && espace.advance <= 8);
+  // Au milieu de la barre du H on est dedans, au coin de l'image on est dehors.
+  const large = H.width + 6; assert.ok(H.image[Math.round((H.height + 6) / 2) * large + 5] > 191); assert.ok(H.image[0] < 191);
+});
+test('le site et l’application reçoivent le même dessin ; seul celui de l’application nomme les lettres', async () => {
+  const s = stockage(), p = dossierPolices(); assert.match(p, /^polices-[0-9a-f]{8}$/);
+  await publier({ config, rapport: { ...rapport, polices: p }, stockage: s, contenu: (n) => n });
+  const m = await s.enService(), noms = s.gestes.map(([g, n]) => `${g} ${n}`);
+  assert.equal(m.applications.de, 'https://carte.example/style-20270104-app-de.json'); assert.equal(m.polices, p);
+  assert.ok(noms.indexOf(`envoyer ${p}`) >= 0 && noms.indexOf(`verifier ${p}/Archivo/0-255.pbf`) < noms.indexOf('envoyer carte.json') && noms.includes('envoyer style-20270104-app-fr.json'));
+  const site = style({ base: config.base, fichiers }), { glyphs, ...app } = style({ base: config.base, fichiers, polices: p });
+  assert.deepEqual(app, site); assert.equal(glyphs, `https://carte.example/${p}/{fontstack}/{range}.pbf`);
+  // Revenir à une carte sans lettres : l'application n'a plus de fond, elle garde le tracé. Un dossier de lettres ne s'efface jamais.
+  assert.equal(retour(manifeste({ ...rapport, polices: p, avant: ancien, base: config.base }), config.base).applications, undefined);
+  assert.equal(retour(manifeste({ ...rapport, avant: { ...ancien, polices: p }, base: config.base }), config.base).applications.fr, 'https://carte.example/style-20261004-app-fr.json');
+  assert.deepEqual(plan({ manifeste: m, existants: [`${p}/Archivo/0-255.pbf`, 'polices-00000000/Archivo/0-255.pbf', 'style-20260706-app-fr.json'] }).effacer, ['style-20260706-app-fr.json']);
 });

@@ -12,6 +12,7 @@ globalThis.window = globalThis;
 require("../js/textes/fr.js");
 Object.assign(globalThis.TitanUI = globalThis.TitanUI || {}, require("../js/ui/base.js"), require("../js/ui/commandes.js"), require("../js/ui/graphiques.js"));
 for (const f of ["core/sports-catalog", "core/sports", "training-store", "renaissance-catalog"]) vm.runInThisContext(lire(`js/${f}.js`));
+globalThis.TitanCime = require("../js/core/cime.js");
 globalThis.TitanFormat = require("../js/core/format.js");
 globalThis.TitanEffort = require("../js/core/effort.js");
 globalThis.TitanProgress = require("../js/core/progress.js");
@@ -117,9 +118,10 @@ test("ACC-08 : deux rangées au téléphone, un vrai tableau de quatre lignes su
 });
 
 test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () => {
-  const h = V.amiHtml({ id: "m1", title: "62 km <b>", detail: "21,3 km · 2 h 04", created_at: new Date().toISOString(), author: { name: "Lucas", avatar: "../x" } });
+  const h = V.amiHtml({ id: "m1", title: "62 km <b>", detail: "21,3 km · 2 h 04", created_at: new Date().toISOString(), author: { id: "u7", name: "Lucas", avatar: "../x" } });
   assert.match(h, /62\s?km\s?&lt;b&gt;/);
-  assert.match(h, /renaissance\/scout-s\.webp/);
+  assert.ok(h.includes(`src="${TitanCime.image("u7")}"`), "un portrait inconnu donne la montagne de cette personne");
+  assert.doesNotMatch(h, /\.\.\/x/);
   assert.match(plat(h), /Lucas, 62 .* 21,3 km, 2 h 04 Bravo$/);
   assert.match(h, /aria-label="Bravo à Lucas"/);
   assert.equal(V.amiHtml(null), "");
@@ -128,4 +130,14 @@ test("Un ami : une rangée et « Bravo », le nom et le titre échappés", () =>
 test("ACC-05, ACC-06, ACC-13, ACC-14, ACC-21 : ni volet, ni « Pourquoi ? », ni pas comptés ailleurs, ni règle de calcul, ni bloc de réserve dans l'écran", () => {
   const source = lire("js/app/accueil.js") + lire("aujourdhui.html") + JSON.stringify(globalThis.TITAN_TEXTES.accueil);
   assert.doesNotMatch(source, /<details|<summary|Pourquoi|[^a-z]XP|grade|À jour|TitanStepsCard|TitanSaison|TitanRanking|[Pp]as du jour|[Cc]omptés? par|Android/);
+});
+
+test("F3 : un message non lu du coaching se voit à l'Accueil, du côté de chacun, et mène à la conversation", () => {
+  const lignes = (m) => [...V.messagesHtml(m).matchAll(/href="([^"]+)"[\s\S]*?class="t-ligne"[^>]*>([^<]+)</g)].map(([, href, dit]) => [dit.replace(/\u00a0/g, " "), href.replace(/&amp;/g, "&")]);
+  const COACH = "/coaching?vue=coach&onglet=messages";
+  assert.deepEqual(lignes({ coachs: [], sportifs: 1 }), [["Un sportif t’a écrit", COACH]]);
+  assert.deepEqual(lignes({ coachs: [], sportifs: 4 }), [["4 sportifs t’ont écrit", COACH]]);
+  assert.deepEqual(lignes({ coachs: [{ id: "l1", nom: "Hélène" }], sportifs: 0 }), [["Hélène t’a écrit", "/coaching"]]);
+  assert.deepEqual(lignes({ coachs: [{ id: "l1", nom: "" }], sportifs: 2 }), [["2 sportifs t’ont écrit", COACH], ["Ton coach t’a écrit", "/coaching"]]);
+  assert.equal(V.messagesHtml(null), ""); assert.equal(V.messagesHtml({ coachs: [], sportifs: 0 }), "");
 });

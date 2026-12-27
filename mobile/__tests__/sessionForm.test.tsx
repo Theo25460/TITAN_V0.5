@@ -371,3 +371,65 @@ describe("once saved, nothing is left to finish", () => {
     expect(await stored()).toBeUndefined();
   });
 });
+
+describe("F2: what is typed can be seen", () => {
+  const race = async () => {
+    show({ sport: "triathlon" });
+    fireEvent.changeText(screen.getByTestId("distance"), "51,5");
+    fireEvent.changeText(screen.getByTestId("duration-h"), "2");
+    fireEvent.changeText(screen.getByTestId("duration-m"), "40");
+    for (const [id, v] of [["swim_m", "1500"], ["bike_km", "20"], ["run_km", "10"]] as const) {
+      if (!screen.queryByTestId(`metric-${id}`)) await press(`add-${id}`);
+      fireEvent.changeText(screen.getByTestId(`metric-${id}`), v);
+    }
+    await press("session-save");
+  };
+  const answer = async (i: number) => { const buttons = mockAlert.mock.calls.at(-1)![2] as { onPress?: () => void }[]; await act(async () => { buttons[i]!.onPress?.(); }); };
+  test("the parts of a triathlon that do not make its distance: one question, the parts or the total", async () => {
+    await race();
+    expect(mockSave).not.toHaveBeenCalled();
+    const [title, message, buttons] = mockAlert.mock.calls.at(-1)!;
+    expect(title).toBe("Quelle distance garder ?");
+    expect(String(message).replace(/\s/g, " ")).toBe("Tes parties font 31,5 km, ta distance 51,5 km.");
+    expect(buttons.map((b: { text: string }) => b.text.replace(/\s/g, " "))).toEqual(["Revoir la séance", "Garder 51,5 km", "Garder 31,5 km"]);
+    await answer(2);
+    expect(mockSave).toHaveBeenCalledTimes(1);
+    expect((mockSave.mock.calls[0]![0] as { distance: string }).distance).toBe("31,5");
+  });
+  test("keeping the total saves it as it is, and nothing is asked twice", async () => {
+    await race();
+    await answer(1);
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+    expect((mockSave.mock.calls[0]![0] as { distance: string }).distance).toBe("51,5");
+  });
+  test("a road run can note its climb by hand; a sky dive counts jumps", async () => {
+    show({ sport: "running" });
+    await press("add-elevation");
+    expect(screen.getByTestId("elevation")).toBeTruthy();
+    show({ sport: "skydiving" });
+    expect(screen.getByLabelText(/^Sauts/)).toBeTruthy();
+    show({ sport: "farmers_walk" });
+    expect(screen.getByLabelText("Distance (m)")).toBeTruthy();
+  });
+});
+
+describe("F6: what says whether a sport improves", () => {
+  test("a football match opens on its result and its two scores; a yoga session asks for none", async () => {
+    const first = show({ sport: "football" });
+    expect(screen.getByLabelText("Buts marqués")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Nul"));
+    await waitFor(async () => expect(await stored()).toMatchObject({ extras: { match_result: "Nul" } }));
+    first.unmount();
+    show({ sport: "yoga" });
+    expect(screen.queryByLabelText("Nul")).toBeNull();
+  });
+  test("a rower counts the seconds once a duration is begun; a football match does not", () => {
+    const first = show({ sport: "rowing_machine" });
+    fireEvent.changeText(screen.getByTestId("duration-m"), "7");
+    expect(screen.getByTestId("duration-s")).toBeTruthy();
+    first.unmount();
+    show({ sport: "football" });
+    fireEvent.changeText(screen.getByTestId("duration-m"), "90");
+    expect(screen.queryByTestId("duration-s")).toBeNull();
+  });
+});

@@ -29,7 +29,7 @@
     const m = new Map(root.TitanMoment.metrics(log)), v = (nom) => (m.get(nom) && m.get(nom) !== "—" ? String(m.get(nom)) : ""), duree = v("Durée"), n = (nom) => Number(String(m.get(nom) || "").replace(/\D/g, ""));
     if (v("Distance")) return [duree ? t("en", { quoi: v("Distance"), duree }) : v("Distance"), v("Dénivelé") && t("denivele", { valeur: v("Dénivelé").replace(/^\+/, "") })].filter(Boolean).join(", ");
     const [reussis, essais] = v("Réussites").split("/");
-    const faits = [v("Exercices") && t("exercices", { n: n("Exercices") }), v("Volume") && t("volume", { valeur: v("Volume") }), v("Répétitions") && t("repetitions", { n: n("Répétitions") }), v("Meilleure"), reussis && (essais ? t("reussites", { reussis, essais }) : t("reussis", { n: Number(reussis) })), !duree && v("Valeur")].filter(Boolean);
+    const faits = [v("Exercices") && t("exercices", { n: n("Exercices") }), v("Volume") && t("volume", { valeur: v("Volume") }), v("Répétitions") && t("repetitions", { n: n("Répétitions") }), v("Meilleure"), v("Sauts") && root.TitanFormat.quantity(log.val, log.unit), reussis && (essais ? t("reussites", { reussis, essais }) : t("reussis", { n: Number(reussis) })), !duree && v("Valeur")].filter(Boolean);
     return faits.length ? (duree ? t("en", { quoi: faits.join(", "), duree }) : faits.join(", ")) : duree;
   }
   /** Titre et détail d'une séance, ou du record qu'elle vient d'établir. Tout reste modifiable dans la feuille. */

@@ -26,12 +26,17 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main pf-main" id="contenu">
       <header class="asc-page-head fille"><a class="coq-retour coq-etroit" data-retour href="/aujourdhui" aria-label="Retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a><h1>Profil</h1><div class="pg-outils" data-outils></div></header>
-      <div id="profil" aria-busy="true"></div>
+      <div id="profil" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><div class="sq-visage"><i></i><span><i class="tr h" style="width:48%"></i><i class="tr" style="width:30%"></i><i class="tr" style="width:56%"></i></span></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:44%"></i><i class="tr" style="width:86%"></i></span></div><div class="av-titre"><i class="tr h" style="width:30%"></i><i class="tr" style="width:20%"></i></div><div class="sq-ligne egal"><i class="tr n"></i><i class="tr n"></i><i class="tr n"></i></div><i class="sq-mont"></i><div class="sq-rangee"><i></i><span><i class="tr" style="width:30%"></i></span></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:34%"></i></span></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:32%"></i></span></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
+    <script src="/js/core/serveur-calme.js?v=1"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
     <script src="/js/data.js?v=300.0"></script>
     <script src="/js/ui.js?v=301.31.2"></script>

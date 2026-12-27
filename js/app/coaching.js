@@ -96,13 +96,13 @@
   }
   async function rpc(action, donnees = {}, j = vu, fonction = "titan_coach_portal", brut = false) {
     const headers = await demanderJeton(j);
-    const reponse = await fetch(`${root.TITAN_SUPABASE_URL}/rest/v1/rpc/${fonction}`, { method: "POST", headers, body: JSON.stringify(brut ? donnees : { p_action: action, p_data: donnees }), signal: AbortSignal.timeout(15000) });
+    const reponse = await (root.titanFetch || fetch)(`${root.TITAN_SUPABASE_URL}/rest/v1/rpc/${fonction}`, { method: "POST", headers, body: JSON.stringify(brut ? donnees : { p_action: action, p_data: donnees }), signal: AbortSignal.timeout(15000) });
     return recevoir(reponse, j);
   }
   /** Une lecture simple de table, bornée par les règles de la base. requete : une chaîne déjà encodée. */
   async function lireTable(table, requete, j = vu) {
     const headers = await demanderJeton(j);
-    return recevoir(await fetch(`${root.TITAN_SUPABASE_URL}/rest/v1/${table}?${requete}`, { headers, signal: AbortSignal.timeout(15000) }), j);
+    return recevoir(await (root.titanFetch || fetch)(`${root.TITAN_SUPABASE_URL}/rest/v1/${table}?${requete}`, { headers, signal: AbortSignal.timeout(15000) }), j);
   }
 
   /* ---------- Les suivis ---------- */
@@ -110,6 +110,7 @@
   const mesLiens = (c = ici.cote) => (instantane?.links || []).filter((l) => (c === "coach" ? l.coach_id : l.athlete_id) === compte());
   /** Le suivi ouvert : côté coach, celui de l'adresse ; côté sportif, le coach choisi, sinon le premier. */
   const lien = () => (ici.cote === "coach" ? mesLiens().find((l) => l.id === ici.sportif) || null : mesLiens().find((l) => l.id === ici.choisi) || mesLiens()[0] || null);
+  const autreId = (l, c = ici.cote) => (c === "coach" ? l?.athlete_id : l?.coach_id) || null;
   const autre = (l, c = ici.cote) => (c === "coach" ? l?.athlete_name : l?.coach_name) || T("personne");
   /** Une offre Coach, ou un suivi actif où j'accompagne : la même règle que la cloche (notifications.js). */
   function acces() {
@@ -417,7 +418,7 @@
   function corps() {
     const coach = ici.cote === "coach", retour = encodeURIComponent(coach ? adresse() : "/coaching");
     if (visiteur()) return `<section class="co-accueil"><h2 class="t-section">${ecrire(T(coach ? "visiteur.titreCoach" : "visiteur.titre"))}</h2><p class="t-texte">${ecrire(T(coach ? "visiteur.phraseCoach" : "visiteur.phrase"))}</p>${UI.bouton({ libelle: T("visiteur.creer"), href: `/login?mode=signup&next=${retour}` })}${UI.bouton({ libelle: T("visiteur.connexion"), genre: "second", href: `/login?next=${retour}` })}${UI.bouton({ libelle: T("visiteur.comment"), genre: "texte", href: "/pour-les-coachs" })}</section>`;
-    if (chargement) return UI.squelette({ nombre: 5 });
+    if (chargement) return UI.ouverture(zone, { nombre: 5 });
     if (!instantane) return `<div role="status">${UI.vide({ phrase: erreur || T("refus.autre"), bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-reessayer": true } } })}</div>`;
     return vues[ici.cote].html();
   }
@@ -489,7 +490,7 @@
   }
 
   const C = {
-    T, F, SP, UI, vues, gestes, champs, vider, relire, compte, contexte, courant, rpc, lireTable, drapeau, mesLiens, lien, autre, acces, adresse, aller, charger, lire, panneDe, faire, occupe, apres, confirmer, choisir, feuille, formulaire,
+    T, F, SP, UI, vues, gestes, champs, vider, relire, compte, contexte, courant, rpc, lireTable, drapeau, mesLiens, lien, autre, autreId, acces, adresse, aller, charger, lire, panneDe, faire, occupe, apres, confirmer, choisir, feuille, formulaire,
     suivre, poser, monter, dessiner, dire, borne, JOUR, grand, vivante, effacer,
     envoye: (id) => { commences.delete(id); for (const c of adresses(page)) if (c.dataset.pour === id) c.value = ""; },
     ici: () => ici, job: () => vu, instantane: () => instantane, choisirCoach: (id) => { ici.choisi = id; montrer(root.scrollY); },

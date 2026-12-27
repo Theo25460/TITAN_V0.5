@@ -8,6 +8,8 @@ import vm from "node:vm";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
+const Cime = require("../js/core/cime.js");
+const cime = readFileSync(ROOT + "js/core/cime.js", "utf8");
 const source = readFileSync(ROOT + "js/app/shell-nav.js", "utf8");
 const pages = readdirSync(ROOT).filter(f => f.endsWith(".html") && /src="\/js\/app\/shell\.js/.test(readFileSync(ROOT + f, "utf8")));
 const COMPTE = { id: "u1", guest: false, name: "Camille R.", avatar: "ranger", frame: "frame-tide" };
@@ -22,7 +24,7 @@ function boot(stored, { shell = "", territory = "progres", entree = "", chemin =
   const window = { titanIcon, titanMark, location: { pathname: chemin, search: recherche }, addEventListener: (n, f) => { (listeners[n] ||= []).push(f); }, ...extra };
   const context = { window, URLSearchParams, document: { body, title: "Progrès — TITAN", documentElement: { setAttribute() {} }, querySelector: s => found[s] || null, createElement: el },
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) } };
-  vm.runInNewContext(source, context);
+  vm.runInNewContext(`${cime}\n${source}`, context);
   [found[".asc-rail"], found[".asc-topbar"], found[".asc-tabbar"]] = made;
   return { nav: window.titanShellNav, made, store, window, colonne: made[0]?.innerHTML, haut: made[1]?.innerHTML, barre: made[2]?.innerHTML, fire: n => (listeners[n] || []).forEach(f => f()) };
 }
@@ -119,8 +121,11 @@ test("nothing remembered, a damaged memory or a forged one: the visitor, and no 
   const { colonne } = boot({ id: "u1", name: `<img src=x onerror=alert(1)>`, avatar: "../../x", frame: `x" onload="y` });
   assert.doesNotMatch(colonne, /<img src=x/);
   assert.match(colonne, /&lt;img src=x onerror=alert\(1\)&gt;/);
-  assert.match(colonne, /renaissance\/scout-s\.webp/);
-  assert.doesNotMatch(colonne, /data-frame|onload/);
+  // Un portrait inconnu donne la montagne du compte, dessinée ici : rien de la mémoire n'arrive dans l'adresse.
+  const [portrait, ...autres] = [...colonne.matchAll(/<img[^>]*class="av[^>]*>|<img[^>]*src="([^"]*)"[^>]*>/g)].map((m) => /src="([^"]*)"/.exec(m[0])[1]);
+  assert.equal(portrait, Cime.image("u1"));
+  assert.deepEqual(autres, []);
+  assert.doesNotMatch(colonne, /data-frame|onload|\.\.\/x/);
 });
 
 test("a focused flow draws no navigation; forgetting removes the memory; the abandoned flag changes nothing", () => {

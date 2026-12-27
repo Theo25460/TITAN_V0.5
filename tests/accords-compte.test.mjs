@@ -54,6 +54,15 @@ test("la question se pose une fois ; l'accord est écrit sur le compte avec sa d
   assert.deepEqual(propre(await p.C.pourEnvoi(seance(), p.session())), seance());
 });
 
+test("N7 : l'accord retiré fait aussi sortir le cœur des sorties lues par le laboratoire, même quand il n'est pas ouvert", async () => {
+  const p = page({ meta: { health_consent: { granted: true, at: "2026-12-01T00:00:00.000Z", version: 1 } } }), cle = `titan_labo_traces_v1:${MOI}`;
+  p.stock.set(cle, JSON.stringify({ r: { s1: { v: 1, metres: 9000, coeur: { fc: 150 } }, s2: { v: 1, metres: 5000 } }, sans: { s3: 4 } }));
+  p.stock.set("titan_labo_traces_v1:autre", JSON.stringify({ r: { s1: { coeur: { fc: 140 } } } }));
+  await p.C.repondreSante(false);
+  assert.deepEqual(JSON.parse(p.stock.get(cle)), { r: { s1: { v: 1, metres: 9000 }, s2: { v: 1, metres: 5000 } }, sans: { s3: 4 } });
+  assert.match(p.stock.get("titan_labo_traces_v1:autre"), /coeur/, "un autre compte garde les siennes");
+});
+
 test("un refus garde sa date et ne laisse partir aucune valeur ; fermer la question n'écrit rien", async () => {
   const p = page({ reponse: false });
   assert.equal(await p.C.demanderSante(), false);

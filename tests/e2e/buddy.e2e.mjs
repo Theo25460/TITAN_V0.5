@@ -46,7 +46,9 @@ test("duo : une invitation s'accepte ou se refuse ; ensuite seuls les jours acti
     assert.deepEqual(await envoye(page, "titan_buddy_respond_v1"), { p_id: "b1", p_accept: true });
     const bloc = page.locator('[data-geste="duo-ouvrir"]');
     await bloc.waitFor();
-    assert.match(plat(await bloc.innerText()), /12 jours à deux 14 jours A Il manque 11 jours, à toi ou à Alex\./);
+    assert.match(plat(await bloc.innerText()), /12 jours à deux 14 jours Il manque 11 jours, à toi ou à Alex\./);
+    // F5 : l'autre personne a sa montagne, tirée de son identifiant, à la place de son initiale.
+    assert.equal(await bloc.locator("img.av").evaluateAll((l) => l.length === 2 && l[1].src === window.TitanCime.image("f1") && l[0].src !== l[1].src), true);
     assert.equal(await bloc.locator(".cm-pas i.on").count(), 1);
     await bloc.click();
     const d = feuille(page);

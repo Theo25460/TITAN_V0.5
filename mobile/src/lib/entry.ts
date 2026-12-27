@@ -91,7 +91,7 @@ export function changeSport(from: SessionDraft, sport: string, last?: TrainingLo
   const [before, after] = [Sports.formOf(from.sport), Sports.formOf(sport)];
   if (after === "distance" && before === after) Object.assign(next, { distance: from.distance, gpx: from.gpx, gpxDurationEdited: from.gpxDurationEdited, ...(Sports.hasElevation(sport) ? { elevation: from.elevation } : {}) });
   if (after !== "distance" && before !== "distance" && from.gpx) Object.assign(next, { gpx: from.gpx, gpxDurationEdited: from.gpxDurationEdited });
-  if (after === "swim" && before === after) Object.assign(next, { meters: from.meters, pool: from.pool });
+  if (after === "swim" && before === after) Object.assign(next, { meters: from.meters, ...(from.pool !== SportContracts.defaultPool(from.sport) ? { pool: from.pool } : {}) });
   if ((after === "strength" || after === "bodyweight") && from.exercises.some((e) => e.name.trim())) next.exercises = from.exercises;
   // N2: what was planned follows when it still means the same thing.
   if (from.structure && !from.structure.parties && (before === after || next.exercises === from.exercises)) next.structure = from.structure;

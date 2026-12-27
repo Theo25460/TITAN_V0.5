@@ -224,7 +224,7 @@
       event.preventDefault();
       send(form);
     });
-    show(UI.squelette({ nombre: 3 }));
+    show(UI.ouverture(document.getElementById("recours"), { nombre: 3 }));
     el.setAttribute("aria-busy", "true");
     load();
   }

@@ -98,16 +98,21 @@
     return `<section class="ac-dernieres" aria-labelledby="ac-dernieres">${tete}<table><thead><tr>${["seance", "date", "duree", "mesure", "detail"].map(c).join("")}</tr></thead><tbody>${lignes}</tbody></table></section>`;
   }
 
-  const AVATARS = ["scout", "ranger", "keeper", "artisan", "navigator", "sentinel"];
   function amiHtml(m) {
     if (!m) return "";
-    const nom = m.author?.name || "", photo = AVATARS.includes(m.author?.avatar) ? m.author.avatar : "scout", jour = majuscule(F().relativeDay(m.created_at));
-    return `<section class="ac-ami" aria-label="${esc(T("ami"))}"><div class="lig"><img class="av" src="/assets/renaissance/${photo}-s.webp" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } })}</div></section>`;
+    const nom = m.author?.name || "", jour = majuscule(F().relativeDay(m.created_at));
+    return `<section class="ac-ami" aria-label="${esc(T("ami"))}"><div class="lig"><img class="av" src="${root.TitanCime.adresse(m.author?.avatar, m.author?.id)}" alt="" width="44" height="44" loading="lazy" decoding="async"><a class="c" href="/social"><span class="t-ligne deux">${ecrire([nom, String(m.title || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span><span class="t-secondaire">${ecrire([jour, String(m.detail || "").replace(/ · /g, ", ")].filter(Boolean).join(", "))}</span></a>${UI.bouton({ libelle: T("bravo"), genre: "second", petit: true, attrs: { "data-bravo": m.id, "aria-label": T("bravoPour", { nom: nom || T("ami") }) } })}</div></section>`;
   }
   /** Les séances notées avant le compte : la question se pose une fois, en haut. */
   const reunirHtml = (n, enCours) => (n ? `<section class="bloc ac-reunir" aria-labelledby="ac-reunir"><h2 class="t-ligne" id="ac-reunir">${ecrire(T("reunir.titre", { n }))}</h2><p class="t-secondaire">${ecrire(T("reunir.phrase"))}</p>${UI.bouton({ libelle: T("reunir.oui"), genre: "second", petit: true, inactif: enCours, attrs: { "data-reunir": true, "aria-busy": enCours ? "true" : null } })}</section>` : "");
   /** Le carnet n'est pas arrivé et cet appareil n'en a aucune copie. relit : la nouvelle lecture est partie. */
   const panneHtml = (relit) => (relit ? UI.squelette({ nombre: 1 }) : `<div role="status">${UI.vide({ phrase: T("panne"), bouton: { libelle: texte("commun.reessayer"), genre: "second", attrs: { "data-relire": true } } })}</div>`);
+  /** F3 : une conversation du coaching attend. Un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
+  function messagesHtml(m) {
+    const ligne = (titre, href) => UI.rangee({ visuel: `<span class="sp">${UI.icone(href === "/coaching" ? "shield" : "group")}</span>`, titre, href, attrs: { "data-messages": true } });
+    return m ? [...(m.sportifs ? [ligne(texte("notifications.sportifs", { n: m.sportifs }), "/coaching?vue=coach&onglet=messages")] : []),
+      ...m.coachs.map((c) => ligne(texte("notifications.message", { coach: c.nom || texte("notifications.tonCoach") }), "/coaching"))].join("") : "";
+  }
   const visiteurHtml = () => UI.rangee({ visuel: `<span class="sp">${UI.icone("shield")}</span>`, titre: T("visiteur"), detail: T("visiteurPhrase"), href: "/login?mode=signup&next=%2Faujourdhui", attrs: { "data-compte": true } });
 
   /** Le monde en cours et sa mission. Une seule source, la même que l'écran Aventure (ACC-07). */
@@ -119,7 +124,7 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, dernieresHtml, amiHtml, reunirHtml, visiteurHtml, panneHtml, aventure };
+  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -128,13 +133,13 @@
   const zone = document.getElementById("qg"), titre = document.getElementById("qg-title"), image = /** @type {HTMLImageElement | null} */ (document.getElementById("qg-art"));
   if (!zone) return;
   const grand = matchMedia("(min-width: 1000px)");
-  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, attendu = false, pousse = true, cadence = null, panne = "", posee = "";
+  let contexte = null, sequence = 0, tri = 0, objectifs = [], aReunir = 0, reunion = null, ami = null, messages = null, messagesLus = null, messagesFermes = null, attendu = false, pousse = true, cadence = null, panne = "", posee = "";
 
   const courant = (c) => Boolean(c) && contexte === c && c.compte === D().owner() && c.client === root.titanClient && c.epoque === root.titanAccountTransition?.epoch && !root.titanAccountTransition?.active;
   function oublier() {
-    sequence++; tri++; contexte = null; objectifs = []; aReunir = 0; reunion = null; ami = null; pousse = true; panne = ""; posee = "";
+    sequence++; tri++; contexte = null; objectifs = []; aReunir = 0; reunion = null; ami = null; messages = null; pousse = true; panne = ""; posee = "";
     const d = cadence; cadence = null; if (d?.open) d.close();
-    zone.innerHTML = UI.squelette({ forme: "graphique" }) + UI.squelette({ nombre: 3 });
+    zone.innerHTML = UI.ouverture(zone, { nombre: 3 });
     zone.removeAttribute("data-pret");
     zone.setAttribute("aria-busy", "true");
   }
@@ -149,12 +154,12 @@
   const inconnu = () => !D().logs().length && !D().isGuest() && !root.titanCloudHistoryLoadedAt;
 
   /* Chaque partie garde sa place : un dessin identique ne touche à rien, et le clavier retrouve le même bouton. */
-  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "objectif", "aventure", "dernieres", "ami"];
+  const PARTIES = ["reunir", "tete", "crete", "jours", "aujourdhui", "messages", "objectif", "aventure", "dernieres", "ami"];
   const ecrits = new WeakMap(), partie = (nom) => /** @type {HTMLElement} */ (zone.querySelector(`[data-partie="${nom}"]`));
   function charpente() {
     if (zone.hasAttribute("data-pret")) return;
     const p = (nom) => `<div data-partie="${nom}"></div>`;
-    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui"].map(p).join("")}<div class="ac-suite">${["objectif", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
+    zone.innerHTML = `<div class="ac-haut">${["tete", "crete"].map(p).join("")}</div><div class="ac-cote">${["reunir", "jours", "aujourdhui", "messages"].map(p).join("")}<div class="ac-suite">${["objectif", "aventure"].map(p).join("")}</div></div>${p("dernieres")}${p("ami")}`;
     zone.setAttribute("data-pret", "");
   }
   /** Sur un ordinateur, l'ami est dans la colonne de droite ; au téléphone, après les séances. */
@@ -202,6 +207,7 @@
     // Sans le carnet, seul ce qui n'en dépend pas se propose : une séance commencée, ou celle qui est prévue.
     const suite = apresSeance({ propose, perdu, premier, logs, now });
     poser("aujourdhui", perdu && propose?.etat === "premiere" ? "" : suite?.html || aujourdhuiHtml(propose, { importer: IMPORTER() }));
+    poser("messages", messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
     poser("aventure", suite?.question ? "" : aventureHtml(av));
@@ -266,6 +272,30 @@
     ami = v;
     root.titanShellNav?.auMoins?.(c.compte, v.attend);
     redessiner();
+  }
+
+  /** Le coaching, après l'écran : un appareil neuf apprend une fois s'il y a un suivi, puis une lecture dit qui a écrit. Un compte sans suivi
+      ne demande rien. L'ouverture de la page et l'arrivée du compte la demandent toutes les deux : une seule part. */
+  async function lireMessages(encore = false) {
+    const c = adopter(), M = root.TitanCoachMemoire;
+    if (!c || !M || D().isGuest() || (messagesLus === c && !encore)) return;
+    messagesLus = c; messagesFermes = null;
+    await M.apprendre();
+    if (courant(c)) await lireNonLus(c);
+  }
+  const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
+  /** Sans son drapeau, rien n'est demandé, et l'écran s'en souvient : les drapeaux du compte arrivent parfois juste après cette lecture. */
+  async function lireNonLus(c) {
+    messagesFermes = ouvert("screens.coachtools") ? null : c;
+    const lus = messagesFermes ? null : await root.TitanCoachMemoire.nonLus();
+    if (!courant(c) || !lus) return;
+    messages = lus;
+    redessiner();
+  }
+  /** Les drapeaux arrivent : ce qui n'a pas pu être demandé l'est maintenant, une fois. Ce qui a déjà été lu ne se relit pas. */
+  function rattraper() {
+    if (messagesFermes && courant(messagesFermes) && ouvert("screens.coachtools")) void lireNonLus(messagesFermes);
+    if (ami?.sansDuo && ouvert("screens.buddy")) void lireAmis();
   }
 
   /* ---------- Les gestes ---------- */
@@ -389,16 +419,17 @@
 
   /* ---------- Ce qui réveille l'écran ---------- */
   for (const ev of ["titan:pending-changed", "titan:flags-updated", "online", "offline", "pageshow"]) root.addEventListener(ev, redessiner);
+  root.addEventListener("titan:flags-updated", rattraper);
   /* Une autre page de ce compte a changé ce que l'écran lit : la saisie, la séance en direct, la sortie. */
   const cles = () => { const id = D()?.owner?.(); return id ? [D().sessionDraftKey(), `titan_seance_timer_v3:${id}`, `titan_live_v1:${id}`, D().outingKey?.()] : []; };
   root.addEventListener("storage", (e) => { if (e.key === null || cles().includes(e.key)) redessiner(); });
   // Le navigateur rend une page gardée telle quelle : un bravo a pu partir entre-temps.
-  root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) void lireAmis(); });
+  root.addEventListener("pageshow", (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) { void lireAmis(); void lireMessages(true); } });
   root.addEventListener("titan:history-updated", () => { lire(); redessiner(); });
   root.addEventListener("titan:history-error", () => { panne = "oui"; redessiner(); });
   root.addEventListener("titan:adventure-updated", redessiner);
   root.addEventListener("titan:account-changing", oublier);
-  root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); redessiner(); });
+  root.addEventListener("titan:account-changed", () => { lire(); void lireAmis(); void lireMessages(); redessiner(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) redessiner(); });
   grand.addEventListener("change", redessiner);
   async function partir() {
@@ -408,7 +439,7 @@
     void lireObjectifs();
     await Promise.resolve(root.TitanAdventure?.refresh?.()).catch(() => {});
     if (courant(c)) { redessiner(); void lireAReunir(); }
-    void lireAmis();
+    void lireAmis(); void lireMessages();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

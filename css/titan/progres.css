@@ -13,7 +13,9 @@
 .reponse { position: relative; margin-top: var(--m-section); }
 .reponse > .gr > h2 { padding-inline-end: 44px; text-wrap: balance; }
 .puces + .pg-courbes > .reponse:first-child, .reponse + .bt { margin-top: 20px; }
-.reponse > .gr > :is(.gr-cadre, .prog, .parts) { margin-top: 12px; }
+[data-analyse] > .puces + p { margin-top: 12px; }
+.reponse > .gr > :is(.gr-cadre, .prog, .parts, .bilan) { margin-top: 12px; }
+.reponse[data-mot] > .gr > p { margin-top: 4px; }
 .reponse > .ib { position: absolute; inset-block-start: -8px; inset-inline-end: -8px; color: var(--encre-2); }
 .valeurs { width: 100%; border-collapse: collapse; }
 .valeurs :is(th, td) { min-height: 44px; padding-block: 12px; border-bottom: 1px solid var(--trait); text-align: start; font-weight: 500; }
@@ -41,8 +43,10 @@
 
 @media (min-width: 1000px) {
   .pg-courbes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  .pg-courbes > .reponse:first-child { grid-column: 1 / -1; }
-  .pg-courbes > .reponse:first-child .gr-dessin { height: var(--m-graphique-large); }
+  .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) { grid-column: 1 / -1; }
+  .pg-courbes > :is(.reponse:first-child, [data-mot] + .reponse) .gr-dessin { height: var(--m-graphique-large); }
+  /* Quatre réponses : la dernière prend la ligne entière, aucune ne reste seule à gauche. */
+  .pg-courbes > .reponse:last-child:nth-child(even):not([data-mot] ~ .reponse) { grid-column: 1 / -1; }
   .pg-suite { display: flex; }
 }
 
@@ -186,3 +190,17 @@ form[data-corriger] .serie { grid-template-columns: 24px repeat(3, minmax(0, 1fr
 [data-differe] > td { color: var(--attention); }
 .gr + .t-secondaire:has(+ .pg-pas) { margin-top: 10px; }
 .pg-pas { margin-block: var(--m-section) 24px; }
+
+/* ---------- La place des séances et des marques à venir ---------- */
+.pg-socle { display: grid; gap: 12px; margin-top: 20px; border: 1.5px dashed var(--ambre); }
+.pg-coupe { display: flex; }
+.pg-socle > .pg-coupe + .vide { margin-top: 0; }
+.pg-coupe .i { width: 44px; height: 44px; color: var(--ambre); }
+.pg-a-venir { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: start; }
+.pg-a-venir > .a-venir { margin-top: 28px; }
+.pg-a-venir:has(.pg-socle) > .a-venir { margin-top: 20px; }
+.pg-valeur > .tr { height: 40px; }
+.pg-paliers { width: 100%; height: var(--m-graphique-large); margin-top: 20px; fill: none; stroke: var(--creux-2); stroke-width: 3px; stroke-linejoin: round; stroke-linecap: round; }
+.pg-paliers > path { vector-effect: non-scaling-stroke; }
+.pg-fiche-a-venir { display: grid; gap: 14px; padding: 24px; border: 1px solid var(--creux-2); border-radius: var(--r-grand); }
+.pg-trois { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-block: 12px; }

@@ -30,12 +30,13 @@
     const catalogue = (root.SPORTS_CONFIG?.[l.sport]?.extraFields || []).filter((f) => f && /^[a-zA-Z0-9_-]+$/.test(f.id) && !gerees.includes(f.id) && ["number", "select", "checkbox", "text"].includes(f.type) && !f.eliteOnly);
     const champs = [...(root.TitanSportContracts ? root.TitanSportContracts.entryFields(l.sport, catalogue, { values: avant, skip: gerees }) : catalogue)].sort((a, b) => (a.priority || 99) - (b.priority || 99));
 
-    const entiere = duree ? Math.round(duree) : 0;
+    // F6 : les secondes se corrigent là où elles décident de la réponse. Ailleurs, la minute suffit.
+    const temps = exercices.length ? {} : Saisie().precise(l.sport), totales = duree ? Math.round(duree * 60) : 0, entiere = temps.secondes ? Math.floor(totales / 60) : duree ? Math.round(duree) : 0;
     const S = {
       extras: { ...Object.fromEntries(champs.filter((f) => rempli(avant[f.id])).map((f) => [f.id, f.type === "number" ? virgule(avant[f.id]) : avant[f.id]])) },
-      elevation: virgule(l.details?.elevation), note: String(l.details?.note || ""), ouverts: ["note"], durH: entiere >= 60 ? String(Math.floor(entiere / 60)) : "", durM: entiere ? String(entiere % 60) : "",
+      elevation: virgule(l.details?.elevation), note: String(l.details?.note || ""), ouverts: ["note"], durH: entiere >= 60 ? String(Math.floor(entiere / 60)) : "", durM: entiere ? String(entiere % 60) : "", durS: temps.secondes && totales % 60 ? String(totales % 60) : "",
     };
-    const depart = { durH: S.durH, durM: S.durM };
+    const depart = { durH: S.durH, durM: S.durM, durS: S.durS };
     const nommer = (f) => root.TITAN_TEXTES.saisie.courts[f.id] || root.TITAN_TEXTES.accents[f.label] || String(f.label || f.id);
     const visible = (f) => {
       const regle = f.visibleWhen;
@@ -68,7 +69,7 @@
     const form = document.createElement("form");
     form.noValidate = true;
     form.dataset.corriger = "";
-    form.innerHTML = `<div class="principales">${principale}${Saisie().duree({ S, reference: {} })}</div>
+    form.innerHTML = `<div class="principales">${principale}${Saisie().duree({ S, reference: {} }, temps)}</div>
       ${corrigeables ? exercices.map(tableau).join("") : exercices.length ? `<p class="t-secondaire">${ecrire(C("maintiens"))}</p>` : ""}
       ${grimpe ? `<div class="mesures">${champ("best", { libelle: C("meilleure"), valeur: avant.max_done || "", clavier: "text" })}${champ("successes", { libelle: C("reussites"), valeur: avant.successful_routes ?? "", clavier: "numeric" })}${champ("attempts", { libelle: C("essais"), valeur: avant.attempts ?? "", clavier: "numeric" })}</div>` : ""}
       <div class="corriger-mesures" data-mesures></div>
@@ -135,8 +136,8 @@
         if (v !== Number(l.val)) patch.val = v;
       }
       // Une durée qui n'a pas bougé garde ses secondes.
-      if (lu("durH") !== depart.durH || lu("durM") !== depart.durM) {
-        const vide = !lu("durH") && !lu("durM"), m = nombre(lu("durH")) * 60 + nombre(lu("durM"));
+      if (["durH", "durM", "durS"].some((k) => lu(k) !== depart[k])) {
+        const vide = !lu("durH") && !lu("durM") && !lu("durS"), m = Math.round((nombre(lu("durH")) * 60 + nombre(lu("durM")) + nombre(lu("durS")) / 60) * 100) / 100;
         if (vide ? auTemps : !(m >= 1 && m <= 1440)) return { champ: de(lu("durH") && !(nombre(lu("durM")) > 1440) ? "durH" : "durM"), phrase: C("dureeFausse") };
         patch.duration = vide ? null : m;
         if (auTemps) patch.val = l.unit === "h" ? Math.round((m / 60) * 100) / 100 : m;
@@ -177,7 +178,7 @@
     }
 
     /* ---------- Les gestes ---------- */
-    const poserValeur = (k, v) => { if (k.startsWith("extras.")) S.extras[k.slice(7)] = v; else S[k] = v; };
+    const poserValeur = (k, v) => { const avant = { ...S.extras }; if (k.startsWith("extras.")) S.extras[k.slice(7)] = v; else S[k] = v; Saisie().suivreScore(l.sport, k, avant, S.extras, zoneMesures); };
     form.addEventListener("input", (e) => {
       const c = e.target;
       if (!(c instanceof HTMLInputElement || c instanceof HTMLTextAreaElement)) return;
@@ -202,7 +203,7 @@
         /** @type {HTMLElement | null} */ (suite?.querySelector("[data-retirer-serie]"))?.focus();
       } else if (b.dataset.pick) {
         const k = b.dataset.pick, id = k.slice(7), v = b.dataset.v;
-        poserValeur(k, S.extras[id] !== undefined && String(S.extras[id]) === v ? "" : v);
+        poserValeur(k, S.extras[id] !== undefined && String(S.extras[id]) === v && !(id === "match_result" && root.TitanRepere?.confirme(l.sport, S.extras, v)) ? "" : v);
         if (!S.ouverts.includes(id)) S.ouverts.push(id);
         dessiner();
         /** @type {HTMLElement | null} */ (zoneMesures.querySelector(`[data-pick="${CSS.escape(k)}"][data-v="${CSS.escape(v)}"]`))?.focus();

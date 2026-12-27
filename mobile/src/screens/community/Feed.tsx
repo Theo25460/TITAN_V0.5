@@ -12,6 +12,7 @@ import { keys } from "../../data/hooks";
 import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
+import { FilAVenir } from "../../components/AVenir";
 import { Chip } from "../../ui/Controls";
 import { sheetsClosed } from "../../ui/modalTurn";
 import { Empty, ListRow, Section, Sport } from "../../ui/Rows";
@@ -60,7 +61,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
     const known = m.mine || !!m.author.id, beside = m.sport ? 58 + 46 : 58;
     const who = (
       <>
-        <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} name={m.author.name} />
+        <Face id={m.mine ? m.author.avatar ?? myFace : m.author.avatar} who={m.mine ? owner : m.author.id} name={m.author.name} />
         <View style={styles.main}><Txt as="row" beside={beside}>{name}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View>
         {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
       </>
@@ -88,13 +89,17 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
             {list.length > shown ? <Button kind="secondary" label={t("community.shares.earlier")} onPress={() => setShown((n) => n + MORE)} style={styles.start} testID="moments-more" /> : null}
           </>
         ) : social.friends.length ? (
-          <Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
+          <>
+            <Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
+            <FilAVenir moi={owner} />
+          </>
         ) : (
           <>
             <Section title={t("community.shares.title")} first>
               <Txt>{t("community.shares.invite")}</Txt>
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
+            <FilAVenir moi={owner} />
             <OpenToAll owner={owner} expedition={social.expedition as Expedition} onOpen={onTogether} onByLink={onByLink} />
           </>
         )}

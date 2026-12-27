@@ -19,9 +19,11 @@ import { ToastProvider } from "./components/Toast";
 import { AuthProvider } from "./data/auth";
 import { IosAdsClock } from "./ads/IosAdsClock";
 import { BillingRecovery } from "./data/BillingRecovery";
+import { toucher } from "./lib/calme";
 import { persister, PERSIST_BUSTER, queryClient, shouldPersist } from "./data/queryClient";
 import { ModelesSync } from "./data/modeles";
 import { TracesSync } from "./data/traces";
+import { CarteSync } from "./data/carte";
 import { SyncManager } from "./data/SyncManager";
 import "./lib/network";
 import "./lib/prefsLocal";
@@ -29,6 +31,7 @@ import { linking } from "./navigation/linking";
 import { RootNavigator } from "./navigation/RootNavigator";
 import { spaceOfRoute } from "./theme/space";
 import { colors, fonts } from "./theme/tokens";
+import { AtlasSync } from "./data/atlas";
 import { LiveSync } from "./data/live";
 import { loadLocalePreference, refreshDeviceLocale, useLocale } from "./i18n";
 
@@ -58,7 +61,7 @@ export default function App() {
     return () => sub.remove();
   }, []);
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }} onStartShouldSetResponderCapture={toucher}>
       <SafeAreaProvider>
         <PersistQueryClientProvider
           client={queryClient}
@@ -71,10 +74,12 @@ export default function App() {
                 <SyncManager />
                 <ModelesSync />
                 <TracesSync />
+                <CarteSync />
                 <BillingRecovery />
                 <IosAdsClock />
                 <GpsAccountGuard />
                 <LiveSync />
+                <AtlasSync />
                 <OfflineVoice />
                 <UpdateNotice />
                 <AgeNotice />

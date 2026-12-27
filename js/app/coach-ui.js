@@ -27,12 +27,13 @@
   /** « Hier à 18:42 » : l'heure d'un message. */
   const heure = (v) => T("le", { jour: majuscule(passe(v)), heure: F().time(v).replace(/^0/, "") });
 
-  const portrait = (nom, taille = "") => `<span class="av cm-lettre${taille ? ` ${taille}` : ""}" aria-hidden="true">${esc((Array.from(String(nom || "").trim())[0] || "T").toLocaleUpperCase("fr-FR"))}</span>`;
+  /** L'autre personne d'un lien : sa montagne, la même que dans la Communauté ; sans identifiant, son initiale. */
+  const portrait = (nom, taille = "", id = null) => (id ? `<img class="av${taille ? ` ${taille}` : ""}" src="${root.TitanCime.image(id)}" alt="" width="44" height="44" decoding="async">` : `<span class="av cm-lettre${taille ? ` ${taille}` : ""}" aria-hidden="true">${esc((Array.from(String(nom || "").trim())[0] || "T").toLocaleUpperCase("fr-FR"))}</span>`);
   const sport = (id, cadre = false) => UI.sport({ icone: SP().iconOf(id), famille: SP().familyOf(id), cadre });
   const nomSport = (id) => (id ? SP().label(id) : T("tousSports"));
   /** « 8 km, 45 min » : la mesure et la durée d'une séance partagée. */
   function mesure(l) {
-    const duree = root.TitanTraining?.duration?.(l), dit = l.unit === "km" ? F().distance(l.val) : l.unit === "min" ? F().duration(l.val) : `${F().number(l.val)} ${l.unit || ""}`.trim();
+    const duree = root.TitanTraining?.duration?.(l), dit = l.unit === "km" ? F().distance(l.val) : l.unit === "min" ? F().duration(l.val) : F().quantity(l.val, l.unit).trim();
     return [dit === "—" ? "" : dit, duree && l.unit !== "min" ? F().duration(duree) : ""].filter(Boolean).join(", ");
   }
 

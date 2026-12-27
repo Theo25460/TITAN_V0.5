@@ -7,6 +7,7 @@ import { localizeFormat, localizeSports } from "../i18n/localize";
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 require("./web/format.js");
+require("./web/cime.js");
 require("./web/training-store.js");
 require("./web/effort.js");
 require("./web/sports-catalog.js");
@@ -14,7 +15,9 @@ require("./web/sports.js");
 require("./web/sport-contracts.js");
 require("./web/structure.js");
 require("./web/sport-insights.js");
+require("./web/repere.js");
 require("./web/progress.js");
+require("./web/sommets.js");
 require("./web/progression.js");
 require("./web/questions.js");
 require("./web/renaissance-catalog.js");
@@ -31,6 +34,7 @@ require("./web/session-match.js");
 require("./web/history-ledger.js");
 require("./web/history-migration.js");
 require("./web/history-window.js");
+require("./web/serveur-calme.js");
 require("./web/week-plan.js");
 require("./web/week-review.js");
 require("./web/training-block.js");
@@ -58,7 +62,9 @@ export type CadenceWeek = { start: string; activeDays: number; state: "held" | "
 export type Cadence = { target: number; weeks: CadenceWeek[]; held: number; window: number; lifetimeHeld: number; currentDays: number; currentPaused: boolean; remaining: number; daysLeftInWeek: number; reachable: boolean };
 export type Mastery = { sport: string; label: string; family: Family; sessions: number; minutes: number; estimatedMinutes: number; hours: number; weeks: number; last: string | null; level: number; name: string; next: { level: number; name: string; hours: number; weeks: number } | null; progress: number };
 export type WeekSummary = { sessions: number; activeDays: number; minutes: number; estimatedMinutes: number; distance: number; effortMinutes: number; xp: number; bySport: Record<string, { sport: string; label: string; sessions: number; minutes: number }> };
-export type RecordEntry = { id: string; kind: "distance" | "time" | "duration" | "strength" | "climbing"; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
+export type RecordEntry = { id: string; kind: "distance" | "time" | "elevation" | "duration" | "strength" | "climbing" | "mesure"; /** mesure (F6) : ce qui compte dans ce sport ; sens -1, moins est mieux. */ mesure?: string; sens?: 1 | -1; conditions?: RepereCondition[]; /** time : une distance refaite trois fois. */ perso?: boolean; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
+/** Ce que deux séances ont en commun pour se comparer (js/core/repere.js) : une valeur, ou une plage. */
+export type RepereCondition = { champ: string; valeur?: string | number; de?: number; a?: number };
 export type Insight = { id: string; tone?: string; priority?: number; eyebrow?: string; title: string; text: string; why?: string; cta?: { label: string; href: string } };
 export type Recap = { from: Date; to: Date; week: WeekSummary; baseline: { sessions: number | null; minutes: number | null; distance: number | null; weeks: number; partial: boolean }; deltaMinutes: number | null; deltaSessions: number | null; topSport: { sport: string; label: string; sessions: number; minutes: number } | null; records: RecordEntry[]; goals: { goal: Goal; value: number; before: number; ratio: number; complete: boolean; completedThisWeek: boolean }[]; bestOfRecentWeeks: boolean; empty: boolean };
 export type WeekChapter = { sessions: number; activeDays: number; comparison: { sport: string; label: string; minutes: number; previousMinutes: number; partial: boolean } | null; story: AdventureSnapshot["rewards"][number] | null; next: { label: string; href: string } };
@@ -262,6 +268,8 @@ export const Training = g.TitanTraining as {
   /** The duration given or corrected by the player, before any file. */
   declared(log: Partial<TrainingLog>): number | null;
   duration(log: Partial<TrainingLog>): number | null;
+  /** The kilometres of a session, a swim converted from its metres; null when it has no distance of its own. */
+  distanceKm(log: Partial<TrainingLog>): number | null;
   load(log: Partial<TrainingLog>): number | null;
   dateKey(d: string | Date): string;
   /** R4: one rule for the day of a session (the zone it was recorded in, Paris otherwise) and for an active day (ten minutes of practice). */
@@ -336,6 +344,16 @@ export type Comparables = {
   reference: { kind: "median" | "best"; value: number; unit: string; display: string; sessions: number } | null;
   signature: string;
 };
+export type Summit = { k: number; x: number; y: number; l: number; h: number; /** The one this session puts there. */ dernier: boolean };
+export type SummitKind = "record" | "semaine";
+/** The mountains of a success (js/core/sommets.js, shared with the website): a record puts one above the others, a week kept puts its own. */
+export const Summits = g.TitanSommets as {
+  /** What the sessions before a record were worth, the oldest first; empty for a first mark. */
+  marques(r: RecordEntry, logs: TrainingLog[]): number[];
+  semaines(logs: TrainingLog[], now?: Date): number[];
+  chaine(kind: SummitKind, before: number[], size: { largeur: number; hauteur: number; dernier?: number }): Summit[];
+  trace(s: Summit, kind: SummitKind): { transforme: string; faces: [string, string][] };
+};
 /** Personal progression from measured values only (js/core/progression.js, shared with the website). */
 export const Progression = g.TitanProgression as {
   RULES_VERSION: string;
@@ -349,19 +367,37 @@ export const Progression = g.TitanProgression as {
   DIRECTION_TEXT: Record<string, string>;
 };
 
-export type SportContractField = { id: string; priority?: number; legacy?: boolean };
+export type SportContractField = { id: string; priority?: number; legacy?: boolean; eliteOnly?: boolean };
+export type OwnFact<F> = { id: string; kind: "result" | "duel" | "number" | "choice"; field?: F; value: string | number; against?: number };
 /** Which catalogue fields a form asks for each discipline (js/core/sport-contracts.js, shared with the website). */
 export const SportContracts = g.TitanSportContracts as {
   version: number;
   structuredKeys(sport: string): string[];
   retiredReason(sport: string, field: SportContractField): string;
+  /** the field in the words of the sport: goals, throws; `own` is that sport */
+  named<F extends SportContractField>(sport: string, field: F): F & { own?: string };
   entryFields<F extends SportContractField>(sport: string, fields: F[], opts?: { values?: Record<string, unknown>; skip?: string[] }): F[];
   contract(sport: string): { form: SportForm; profile: string; label: string; structured: string[]; progress: string };
+  /** What the discipline itself measures, three facts at most: an outcome, a duel (sets, score), a number, a choice. */
+  ownFacts<F extends SportContractField>(sport: string, fields: F[], values: Record<string, unknown> | undefined, max?: number): OwnFact<F>[];
+  /** The parts of a race that do not make its distance, in kilometres; null when they do. */
+  partsGap(sport: string, km: number, values: Record<string, unknown> | undefined): { parts: number; total: number } | null;
+  defaultPool(sport: string): "25" | "open";
   dedupeGroup(sport: string): string;
   findDuplicate<L extends { sport: string; date: string }>(candidate: { sport: string; date: string; minutes?: number | null; id?: string }, logs: L[]): L | null;
 };
 
+/** Le repère de chaque sport (F6). Ses phrases : src/lib/progresPhrases.ts. */
+export const Reperes = g.TitanRepere as { 
+  /** la durée de ce sport se compare à la seconde : sa saisie en demande */
+  secondes(sport: string): boolean;
+  /** le résultat que donnent les deux scores, tant que la personne n'en a pas choisi un autre ; "" : aucun */
+  suivre(sport: string, avant: Record<string, unknown>, apres: Record<string, unknown>): string;
+  confirme(sport: string, extras: Record<string, unknown>, choix: unknown): boolean;
+};
 export const Insights = g.TitanInsights as {
+  /** A sport measured in metres swum. */
+  swims(sport: string): boolean;
   records(logs: TrainingLog[], sport?: string, now?: number | Date): RecordEntry[];
   goalProgress(goal: Goal, logs: TrainingLog[], now?: Date): GoalProgress;
   grade(label: string, system: string): unknown;
@@ -414,6 +450,9 @@ export const Questions = g.TitanQuestions as {
 export type QuestView = { scope: "week" | "month"; kind: string; scopeLabel: string; title: string; text: string; value: number; target: number; percent: number; unit: string[]; state: "claimed" | "ready" | "open"; focus: string[] };
 /** Wording of the server's weekly and monthly quests (no rule lives here). */
 export const PeriodicQuests = g.TitanPeriodicQuestText as { describe(q: unknown, options?: { sportLabel?: (sport: string) => string }): QuestView | null };
+/** Le portrait calculé d'une personne qui n'en a pas choisi : une montagne tirée de son identifiant, la même que sur le site (F5). */
+export type CimeDessin = { lumiere: string; ciel: [string, string]; formes: { couleur: string; d: string }[] };
+export const Cime = g.TitanCime as { COTE: number; PEINTS: string[]; dessin(id: unknown): CimeDessin; choisi(avatar: unknown): string | null };
 export const Codex = g.TitanCodex as { worlds: World[]; ranks: { level: number; name: string }[]; avatars: AvatarDef[]; routes: RouteDef[]; version: number };
 
 type WeeklyQuest = { id: string; name: string; text: string; href: string; value?: number; target?: number; unit?: string; icon?: string };
@@ -457,19 +496,31 @@ export const CareerRules = g.TitanCareer as {
 /** V1.6.6 — Journal longue durée: paged reading by key, refresh by manifest, coverage of the device copy, the same as the website
     (src/core/web/history-window.js). The readers take the app's Supabase client (the same supabase-js as the website). */
 export type HistoryCoverage = { complete: boolean; count: number; total: number | null; oldest: string | null; newest: string | null; checkedAt: string | null; mode: string };
-export type HistoryRefresh = { rows: TrainingLog[]; removed: string[]; coverage: HistoryCoverage; stats: { mode: "manifest" | "pages"; requests: number; read: number; removed: number; kept: number } };
+export type HistoryRefresh = { rows: TrainingLog[]; removed: string[]; coverage: HistoryCoverage; stats: { mode: "stamp" | "manifest" | "pages"; requests: number; read: number; removed: number; kept: number } };
+/** F14: how this device compares its copy with the stamp of the server (history-window.js, askStamp). */
+export type HistoryStamp = { digest: (text: string) => Promise<string | null>; memory?: { get(): unknown; set(at: number): unknown }; limit?: number };
 export const HistoryWindow = g.TitanHistoryWindow as {
   PAGE: number;
   MANIFEST_COLUMNS: string;
   order(a: Partial<TrainingLog>, b: Partial<TrainingLog>): number;
   fingerprint(row: Partial<TrainingLog>): string;
+  journalText(rows: Partial<TrainingLog>[]): string;
   diff(cached: Partial<TrainingLog>[], manifest: Partial<TrainingLog>[]): { fetch: string[]; remove: string[]; kept: number };
   merge<L extends Partial<TrainingLog>>(cached: L[], fetched: L[], removed?: string[]): L[];
   reconcile<L extends Partial<TrainingLog>>(current: L[], refreshed: L[], removed?: string[], startedFrom?: L[]): L[];
   coverageOf(rows: Partial<TrainingLog>[], opts?: { complete?: boolean; total?: number | null; checkedAt?: number | string | null; mode?: string }): HistoryCoverage;
   covers(coverage: HistoryCoverage | null | undefined, since?: number): boolean;
   describe(coverage: HistoryCoverage | null | undefined, opts?: { online?: boolean; loading?: boolean }): { state: "complete" | "partial" | "none"; tone: "info" | "warn"; short: string; text: string } | null;
-  refresh(client: unknown, owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, opts?: { onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown; timeout?: <T>(p: PromiseLike<T>) => Promise<T>; now?: () => number }): Promise<HistoryRefresh>;
+  refresh(client: unknown, owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, opts?: { onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown; timeout?: <T>(p: PromiseLike<T>) => Promise<T>; now?: () => number; stamp?: HistoryStamp | null }): Promise<HistoryRefresh>;
+};
+
+/** F14 — a calm outage (src/core/web/serveur-calme.js): after three server errors in a row the secondary readings wait for a random time.
+    lib/calme.ts plugs it into the Supabase client. */
+export type ServeurCalme = { fetch: typeof fetch; geste(): void; enPause(): boolean };
+export const ServeurCalmeRules = g.TitanServeurCalme as {
+  CODE: string;
+  LECTURES: string[];
+  creer(o: { fetch?: typeof fetch; enLigne?: () => boolean; surEssai?: () => void; surRetour?: () => void; maintenant?: () => number; hasard?: () => number; minuterie?: { poser: (f: () => void, ms: number) => unknown; retirer: (id: unknown) => void } }): ServeurCalme;
 };
 
 /** V1.7.2 — Planifié et réalisé: occurrences of the typical week tied to the sessions really done, the same rules and words as the
@@ -680,6 +731,8 @@ export const DisciplineAnalysis = g.TitanDisciplineAnalysis as {
   groups(logs: Partial<TrainingLog>[], discipline: AnalysisDiscipline, opts?: { sport?: string }): AnalysisGroup[];
   view(logs: Partial<TrainingLog>[], opts: { discipline: AnalysisDiscipline; sport?: string; group?: string; now?: Date; weeks?: number; reference?: AnalysisReference }): AnalysisView | null;
   reading(view: AnalysisView | null): string[];
+  /** What this group lacks to be compared, one thing at a time. */
+  need(view: AnalysisView | null): { code: "none" | "current" | "reference" | "duration" | "grade"; discipline: AnalysisDiscipline; have: number; want: number } | null;
   dateText(t: number, now?: number): string;
 };
 

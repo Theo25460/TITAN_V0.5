@@ -1,7 +1,7 @@
 /* Session form → server payload. Port of js/app/seance.js build() and titanSanitizeSessionDetails() from the website,
    so a session recorded on Android has exactly the same shape as one recorded on titan-app.fr: same units, same
    val/val1/val2/duration fields, same exercise rows, same bounds. The server recomputes effort and rewards. */
-import { Insights, SessionMatch, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
+import { Insights, SessionMatch, SportContracts, Sports, Structure, Training, type GpxResult, type SportForm } from "./index";
 import type { Bloc, ExerciceSaisi, Mesures, PartieSaisie, Serie } from "./structureTypes";
 import type { Exercise, SessionDetails, TrainingLog, TrainingPayload } from "./types";
 import { catalogSlug, entryMetricFields, metricFields, metricLabel, metricUnitLabel, metricValue, metricVisible, sanitizeMetrics } from "./sportMetrics";
@@ -123,7 +123,7 @@ export function freshDraft(sport: string, now = new Date()): SessionDraft {
     durM: "",
     durS: "",
     elevation: "",
-    pool: "25",
+    pool: SportContracts.defaultPool(sport),
     exercises: form === "strength" || form === "bodyweight" ? [emptyExercise(form === "bodyweight" ? "bodyweight" : "weighted")] : [],
     climbing: { discipline: "Bloc", location: "Salle", system: "Fontainebleau bloc", belay: "", attempts: "", successes: "", best: "" },
     rpe: null,
@@ -146,7 +146,7 @@ export function draftDuration(d: Pick<SessionDraft, "durH" | "durM" | "durS">): 
   return total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
-function durationFields(minutes: number | null | undefined) {
+export function durationFields(minutes: number | null | undefined) {
   const seconds = Math.round((minutes ?? 0) * 60);
   if (seconds <= 0) return { durH: "", durM: "", durS: "" };
   return { durH: String(Math.floor(seconds / 3600) || ""), durM: String(Math.floor((seconds % 3600) / 60)), durS: String(seconds % 60 || "") };
@@ -198,7 +198,7 @@ export function applyGpxImport(draft: SessionDraft, result: FilePart, now = new 
     next.elevation = String(pick("elevation", draft.elevation, ascent !== null ? String(ascent) : ""));
   } else if (form === "swim") {
     next.meters = String(pick("meters", draft.meters, String(result.meters || Math.round((fileKm ?? 0) * 1000) || "")));
-    if (result.pool && (draft.pool === "25" || draft.pool === before.pool)) next.pool = filled.pool = result.pool;
+    if (result.pool && (draft.pool === SportContracts.defaultPool(draft.sport) || draft.pool === before.pool)) next.pool = filled.pool = result.pool;
   } else if ((form === "strength" || form === "bodyweight") && result.exercises?.length) {
     const typed = draft.exercises.some((e) => e.sets.some((s) => [s.weight, s.reps, s.seconds].some(written)));
     if (typed && !before.exercises) kept = true;

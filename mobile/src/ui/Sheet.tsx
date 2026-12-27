@@ -53,8 +53,8 @@ export function SheetBody({ title, onClose, children, footer, short = false, loc
   );
 }
 
-/** Its turn to be shown (see modalTurn.ts). */
-function useTurn(visible: boolean) {
+/** Its turn to be shown (see modalTurn.ts). A full-screen window asks for it too. */
+export function useTurn(visible: boolean) {
   const sheet = useRef({}).current, shown = useRef(false);
   const [turn, setTurn] = useState(false);
   // The sheets that close say it first (layout), those that open ask next (effect), in the same change of screen.

@@ -7,13 +7,16 @@ import { useMemo, useState } from "react";
 import { Linking, Platform, StyleSheet, useWindowDimensions, View } from "react-native";
 import { PlayerSafetyButton } from "../../components/PlayerSafety";
 import { Screen } from "../../components/Screen";
+import { Format } from "../../core";
 import { CoachFollowup } from "../../core/coachFollowup";
+import { type BoardAction, CoachBoard, type Planned, type PlannedTask, type Week } from "../../core/coachTableau";
 import { coachFollowup } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { useServerFlag } from "../../data/flags";
-import { getLocale, t, useLocale } from "../../i18n";
+import { t, useLocale } from "../../i18n";
 import { IOS_BILLING_BUILD } from "../../lib/appleBilling";
 import { useOnline } from "../../lib/network";
+import { minuscule } from "../../lib/progresPhrases";
 import { webUrl } from "../../lib/webHub";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider } from "../../theme/space";
@@ -26,7 +29,7 @@ import { InsetContext, LARGE, Txt } from "../../ui/Txt";
 import { VisuelSport } from "../planning/Commun";
 import { AthleteSheet } from "./CoachAthlete";
 import { Waiting, Words } from "./CoachParts";
-import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, pausedFollows, refresh, sportName, useFollows, useUnread } from "./coachReads";
+import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, otherOf, pausedFollows, refresh, sportName, useFollows, useLastSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
 import { Face, Failed } from "./parts";
 
 type QueueRow = { id: string; link_id?: string; athlete_name?: string; title: string; sport: string; state: string; coach_next?: string };
@@ -36,7 +39,8 @@ type Go = { navigate: (name: "CoachTalk" | "TitanPlus", params?: RootParams["Coa
 
 export const COACHING_URL = webUrl("/coaching");
 export const COACH_OFFERS_URL = webUrl("/pour-les-coachs");
-const SEARCH_FROM = 9, FREE = 3;
+/** The past week is read for the first ones only: the others keep what one read says of everybody. */
+const SEARCH_FROM = 9, FREE = 3, FIRST = 5;
 
 /** The places of the offer, in the website's words (js/app/coach-espace.js); a place the server did not give is not invented. */
 export function placesLines(owner: string, s: CoachSnapshot): string[] {
@@ -55,11 +59,31 @@ export function pausedLines(owner: string, s: CoachSnapshot): string[] {
   if (!paused) return [];
   return [t("coach.places.pauses", { count: paused }), ...(s.capacity != null && Number.isFinite(places) && places >= 0 ? [t(s.plan ? "coach.places.pauseOffre" : "coach.places.pauseSans", { count: places })] : []), t("coach.places.garde")];
 }
-/** « À voir d'abord »: who wrote, then who waits for a decision, then by name; a paused follow closes the list. */
-export const inOrder = (links: CoachLink[], unread: Record<string, number>, decisions: ReadonlySet<string>) => {
-  const rank = (l: CoachLink) => (l.paused ? 3 : unread[l.id] ? 0 : decisions.has(l.id) ? 1 : 2);
-  return [...links].sort((a, b) => rank(a) - rank(b) || nameOf(a, "coach").localeCompare(nameOf(b, "coach"), getLocale()) || a.id.localeCompare(b.id));
-};
+/* ---------- Who to see first ---------- */
+type Known = { unread?: Record<string, number>; decisions?: ReadonlySet<string>; /** useLastSessions. */ last?: Record<string, string | null>; /** usePlannedAll. */ planned?: Record<string, PlannedTask[]> };
+type BoardLine = { lien: CoachLink; action: BoardAction; jours: number | null; seen?: string | null; refus: PlannedTask[]; prevues: Planned | null };
+/** « À voir d'abord », in the order of the website (js/app/coach-tableau.js): who wrote, who waits for a decision, who has given no news, who
+    has nothing planned, then by name; a paused follow closes the list. What was not read is not guessed. */
+export function boardOf(links: CoachLink[], { unread = {}, decisions = new Set(), last, planned }: Known, now = new Date()): BoardLine[] {
+  return CoachBoard.ranger(links.map((l): BoardLine => {
+    const seen = l.paused ? undefined : last?.[l.id], { su, jours } = CoachBoard.silence({ derniere: seen }, now), tasks = planned && !l.paused ? planned[l.id] ?? [] : null, lien = { ...l, athlete_name: nameOf(l, "coach") };
+    return { lien, jours, seen, refus: CoachBoard.refus(tasks, now), prevues: tasks && (CoachBoard.passee(now) ? CoachBoard.prevuPasse(tasks, now) : CoachBoard.prevu(tasks, now)),
+      action: CoachBoard.action({ lien, nonLus: unread[l.id] ?? 0, decision: decisions.has(l.id), prevues: tasks && CoachBoard.prevu(tasks, now), lu: su, jours }, now) };
+  }));
+}
+export const inOrder = (links: CoachLink[], unread: Record<string, number>, decisions: ReadonlySet<string>) => boardOf(links, { unread, decisions }).map((x) => x.lien);
+/** One sentence per athlete: no news, a session declined, the week that is over on Monday and Tuesday, otherwise the last session. */
+export function lineSaid(x: BoardLine, week?: Week, now = new Date()): string {
+  if (x.lien.paused) return t("coach.pause");
+  if (x.action === "nouvelles") return x.jours === null ? t("coach.tableau.jamais") : t("coach.tableau.silence", { n: x.jours });
+  if (x.action === "proposer" && x.refus.length) return x.refus.length > 1 ? t("coach.tableau.seancesRefusees", { n: x.refus.length }) : t("coach.tableau.aRefuse", { seance: x.refus[0]!.title });
+  if (CoachBoard.passee(now)) {
+    const done = x.prevues?.sur ? t("coach.tableau.faites", { count: x.prevues.faites, de: x.prevues.sur }) : "";
+    const did = week && (week.seances || done) ? (!week.seances ? t("coach.tableau.repos") : week.minutes ? Format.duration(week.minutes) : t("coach.bilan.seances", { count: week.seances })) : "";
+    if (did || done) return [t("coach.tableau.laSemainePassee", { dit: did || done }), did ? done : ""].filter(Boolean).join(", ");
+  }
+  return x.seen === undefined ? sportName(x.lien.sport) : x.seen ? t("coach.tableau.vu", { jour: minuscule(Format.relativeDay(x.seen)) }) : t("coach.tableau.jamais");
+}
 
 export function CoachScreen() {
   useLocale();
@@ -77,8 +101,10 @@ function CoachSpace({ owner }: { owner: string }) {
   const queue = useQuery({ queryKey: coachingKey(owner, "decisions"), queryFn: async () => { const q = await coachFollowup<Queue>(owner, "queue", {}); if (q?.owner !== owner || !Array.isArray(q.rows)) throw new Error("AUTH_REQUIRED"); return q; }, enabled: online && followup && isMine, retry: false, staleTime: 30_000, gcTime: 5 * 60_000 });
   const [word, setWord] = useState(""), [seen, setSeen] = useState<CoachLink | null>(null);
   const rows = queue.data?.rows ?? [];
-  const list = inOrder(athletes, unread.data ?? {}, new Set(rows.flatMap((r) => r.link_id ?? [])));
-  const wanted = word.trim().toLocaleLowerCase(), found = wanted ? list.filter((l) => nameOf(l, "coach").toLocaleLowerCase().includes(wanted)) : list;
+  const last = useLastSessions(owner, active), planned = usePlannedAll(owner, athletes);
+  const list = boardOf(athletes, { unread: unread.data, decisions: new Set(rows.flatMap((r) => r.link_id ?? [])), last: last.data, planned: planned.data });
+  const weeks = usePastWeeks(owner, list.slice(0, FIRST).map((x) => x.lien), !(unread.loading || queue.isLoading || last.loading || planned.loading));
+  const wanted = word.trim().toLocaleLowerCase(), found = wanted ? list.filter((x) => nameOf(x.lien, "coach").toLocaleLowerCase().includes(wanted)) : list;
   const site = <Button kind="secondary" icon="globe" label={t("coach.app.site")} onPress={() => { Linking.openURL(COACHING_URL).catch(() => {}); }} testID="coach-site" />;
   const paused = s ? pausedLines(owner, s) : [];
   const waiting = (l: CoachLink) => { const n = l.paused ? 0 : unread.data?.[l.id] ?? 0; return n ? t("coach.messages.nouveaux", { count: n }) : undefined; };
@@ -101,14 +127,14 @@ function CoachSpace({ owner }: { owner: string }) {
         {list.length >= SEARCH_FROM ? <SearchField label={t("coach.tableau.chercher")} value={word} onChangeText={setWord} testID="coach-search" /> : null}
         {list.length ? (
           <View testID="coach-athletes">
-            {found.length ? found.map((l, i) => (
+            {found.length ? found.map((x, i) => { const l = x.lien; return (
               /* The menu (44 points, 4 of gap) shares the line of the name: the name keeps to what is left. */
               <View key={l.id} style={[styles.line, i < found.length - 1 && styles.under]} testID={`coach-athlete-${l.id}`}>
-                <View style={styles.main}><InsetContext.Provider value={48}><ListRow visual={<Face name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={l.paused ? t("coach.pause") : waiting(l) ? undefined : sportName(l.sport)} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></InsetContext.Provider></View>
+                <View style={styles.main}><InsetContext.Provider value={48}><ListRow visual={<Face who={otherOf(l, "coach")} name={nameOf(l, "coach")} />} title={nameOf(l, "coach")} detail={waiting(l) ? undefined : lineSaid(x, weeks[l.id])} alert={waiting(l)} chevron={!large} onPress={() => open(l)} last testID={`coach-open-${l.id}`} /></InsetContext.Provider></View>
                 {/* E3 (App Store 1.2): an athlete's chosen name can be reported or the athlete blocked from here too. */}
                 <PlayerSafetyButton target={{ userId: l.athlete_id, name: nameOf(l, "coach"), where: "coach_athletes" }} testID={`safety-athlete-${l.id}`} />
               </View>
-            )) : <Words testID="coach-search-none">{t("coach.tableau.introuvable")}</Words>}
+            ); }) : <Words testID="coach-search-none">{t("coach.tableau.introuvable")}</Words>}
           </View>
         ) : <Txt testID="coach-no-athlete">{t("coach.app.aucun")}</Txt>}
         {followup ? (

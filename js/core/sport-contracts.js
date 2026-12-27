@@ -77,9 +77,11 @@
     intervals: (id) => (["walking", "nordic_walk"].includes(id) ? "une marche ne se fractionne pas" : ""),
     water: (id) => (id === "rowing_machine" ? "rameur d'intérieur" : ""),
     repetitions: (id) => (["elliptical", "stair_climbing"].includes(id) ? "pas de répétitions sur cet appareil" : ""),
+    flights: (id) => (sports()?.unitOf?.(id) === "saut" ? "les sauts sont déjà la valeur de la séance" : ""),
+    distance_m: (id) => (sports()?.unitOf?.(id) === "m" ? "la distance est déjà la valeur de la séance" : ""),
   };
   /* Curated fields that a few disciplines of a group do not share (same rules, applied even below priority 100). */
-  const CURATED_EXCEPTIONS = new Set(["intervals", "water", "repetitions"]);
+  const CURATED_EXCEPTIONS = new Set(["intervals", "water", "repetitions", "flights", "distance_m"]);
 
   const sports = () => root.TitanSports;
   const filled = (v) => v !== undefined && v !== null && v !== "";
@@ -92,6 +94,7 @@
   /** Why a field is not asked anymore for this discipline, or "" when it is. */
   function retiredReason(id, field) {
     if (!field || !field.id) return "champ invalide";
+    if (field.eliteOnly === true) return "champ réservé à une ancienne offre";
     if (field.legacy === true) return "note générique d'avant le catalogue par discipline";
     if (SELF_RATED.has(field.id)) return "auto-évaluation redondante avec l'effort ressenti, ou donnée de santé";
     const curated = (Number(field.priority) || 0) < 100;
@@ -110,15 +113,75 @@
     return contract(id).structured;
   }
 
+  /* The catalogue gives one unit and one name to a field shared by many sports. Here a goal is worth one point, and the score is said in goals
+     (F6). Where a goal is worth several points, or does not exist, it stays in points. */
+  const IN_GOALS = new Set(["football", "futsal", "beach_soccer", "blind_football", "handball", "field_hockey", "ice_hockey", "inline_hockey", "floorball", "bandy", "ringette", "water_polo", "lacrosse", "lacrosse_sixes", "canoe_polo", "cycle_ball", "cycle_polo", "polo", "underwater_hockey", "underwater_rugby", "goalball", "korfball", "netball"]);
+  const OWN_NAMES = { golf: { strokes: "Coups" }, disc_golf: { strokes: "Lancers" } };
+  /** The field with the words of the sport. The catalogue itself is never changed. */
+  function named(id, field) {
+    if ((field?.id === "score_for" || field?.id === "score_against") && field.unit === "points" && IN_GOALS.has(id)) return { ...field, unit: "buts" };
+    const label = OWN_NAMES[id]?.[field?.id];
+    return label ? { ...field, label, own: id } : field;
+  }
+
   /** Fields a form shows for a discipline: relevant, not owned by the form itself; a field that already holds a value stays. */
   function entryFields(id, fields, { values = {}, skip } = {}) {
     const own = new Set(skip || structuredKeys(id));
     return (Array.isArray(fields) ? fields : [])
       .filter((f) => f && f.id && !own.has(f.id))
       .filter((f) => filled(values[f.id]) || !retiredReason(id, f))
-      .slice()
+      .map((f) => named(id, f))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
   }
+
+  /* ---------- What the result of a session says of the discipline ---------- */
+  const DUELS = [["sets", "sets_won", "sets_lost"], ["score", "score_for", "score_against"], ["games", "games_won", "games_lost"], ["touches", "touches", "touches_received"]];
+  const RESULTS = new Set(["Victoire", "Defaite", "Nul"]);
+  /** Rests, faults and settings: true, but they do not tell the session. They come last, when a place is left. */
+  const SECONDARY = new Set([
+    ..."avg_hr minutes_played practice_minutes rest_seconds recovery_min recovery_s warmup_sets tempo_s".split(" "),
+    ..."approach_min work_time round_duration_s transitions_s resistance pack_kg wind_kt tow_speed_kmh".split(" "),
+    ..."start_time_s double_faults unforced_errors serve_errors errors faults falls fall_count".split(" "),
+    ..."turnovers penalties penalty_laps controls_missed navigation_errors obstacles_failed".split(" "),
+  ]);
+  const positive = (v) => { const n = Number(String(v ?? "").replace(",", ".")); return Number.isFinite(n) && n > 0 ? n : null; };
+  const count = (v) => (filled(v) && Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+
+  /** Up to `max` facts of the discipline itself, plain data that each client writes in its language: the result of the match, the two sides
+      of a duel, then what was counted or measured, then the curated choices. Nothing the form already shows, no self-rating, no zero.
+      @returns {{ id: string, kind: "result" | "duel" | "number" | "choice", field?: any, value?: any, against?: number }[]} */
+  function ownFacts(id, fields, values, max = 3) {
+    // The parts of a race are said in the order of the race; every other field in the order of the catalogue.
+    const rank = (f) => ((PARTS[id] || []).includes(f.id) ? PARTS[id].indexOf(f.id) - 9 : f.priority || 99);
+    const x = values && typeof values === "object" ? values : {}, own = new Set(structuredKeys(id)), used = new Set(), out = [];
+    const asked = (Array.isArray(fields) ? fields : []).filter((f) => f?.id && !own.has(f.id) && filled(x[f.id]) && !retiredReason(id, f)).map((f) => named(id, f)).sort((a, b) => rank(a) - rank(b));
+    if (RESULTS.has(x.match_result)) out.push({ id: "match_result", kind: "result", field: asked.find((f) => f.id === "match_result"), value: x.match_result });
+    for (const [name, mine, theirs] of DUELS) {
+      const a = count(x[mine]), b = count(x[theirs]);
+      if (a === null || b === null || a + b === 0) continue;
+      out.push({ id: name, kind: "duel", value: a, against: b });
+      used.add(mine); used.add(theirs);
+    }
+    const numbers = asked.filter((f) => f.type === "number" && !used.has(f.id) && positive(x[f.id]) !== null).map((f) => ({ id: f.id, kind: "number", field: f, value: positive(x[f.id]) }));
+    const choices = asked.filter((f) => f.type === "select" && f.id !== "match_result" && (f.priority || 99) < 100).map((f) => ({ id: f.id, kind: "choice", field: f, value: x[f.id] }));
+    return [...out, ...numbers.filter((n) => !SECONDARY.has(n.id)), ...choices, ...numbers.filter((n) => SECONDARY.has(n.id))].slice(0, Math.max(0, max));
+  }
+
+  /* ---------- A race in several parts ---------- */
+  const PARTS = { triathlon: ["swim_m", "bike_km", "run_km"], duathlon: ["bike_km", "run_km"], aquathlon: ["swim_m", "run_km"], swimrun: ["swim_m", "run_km"], adventure_racing: [], modern_pentathlon: [] };
+  /** The parts typed do not make the distance typed: { parts, total } in kilometres, or null. A race whose parts are not all given may be
+      shorter than its total, never longer. A gap of 5 %, 0.5 km at least, is what transitions and traces make. */
+  function partsGap(id, km, values) {
+    const wanted = PARTS[id], total = positive(km), x = values || {};
+    if (!wanted || total === null) return null;
+    const given = ["swim_m", "bike_km", "run_km"].filter((k) => positive(x[k]) !== null);
+    if (!given.length) return null;
+    const parts = Math.round(given.reduce((n, k) => n + positive(x[k]) / (k === "swim_m" ? 1000 : 1), 0) * 1000) / 1000;
+    const whole = wanted.length > 0 && wanted.every((k) => given.includes(k)), margin = Math.max(0.5, total * 0.05);
+    return parts - total > margin || (whole && total - parts > margin) ? { parts, total } : null;
+  }
+  /** The pool a new swim starts with: none in open water. */
+  const defaultPool = (id) => (id === "open_water_swimming" ? "open" : "25");
 
   /** For tests and documentation: what each discipline asks and what it no longer asks, with the reason. */
   function audit(id, fields) {
@@ -200,7 +263,7 @@
     return best ? best.log : null;
   }
 
-  const api = { version: 1, FORM_CONTRACTS, SELF_RATED, DEDUPE_GROUPS, contract, structuredKeys, retiredReason, entryFields, audit, dedupeGroup, findDuplicate, findDuplicates, sharedMinutes, minutesOfLog };
+  const api = { version: 1, FORM_CONTRACTS, SELF_RATED, DEDUPE_GROUPS, contract, structuredKeys, retiredReason, entryFields, named, ownFacts, partsGap, defaultPool, audit, dedupeGroup, findDuplicate, findDuplicates, sharedMinutes, minutesOfLog };
   root.TitanSportContracts = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

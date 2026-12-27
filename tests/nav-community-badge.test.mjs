@@ -8,6 +8,7 @@ import vm from "node:vm";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const require = createRequire(import.meta.url);
+const cime = readFileSync(ROOT + "js/core/cime.js", "utf8");
 const source = readFileSync(ROOT + "js/app/shell-nav.js", "utf8");
 
 function boot({ extra = {}, memoire = {}, compte = "u1" } = {}) {
@@ -18,7 +19,7 @@ function boot({ extra = {}, memoire = {}, compte = "u1" } = {}) {
   const { titanIcon, titanMark } = require("../js/app/icons.js");
   const window = { titanIcon, titanMark, location: { pathname: "/aujourdhui", search: "" }, addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); }, ...extra };
   const document = { body, title: "Accueil — TITAN", documentElement: { setAttribute() {} }, createElement: el, querySelector: (s) => found[s] || null };
-  vm.runInNewContext(source, { window, document, URLSearchParams, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
+  vm.runInNewContext(`${cime}\n${source}`, { window, document, URLSearchParams, localStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) } });
   [found[".asc-rail"], found[".asc-topbar"], found[".asc-tabbar"]] = made;
   return { nav: window.titanShellNav, window, store, cloche: () => made[1].innerHTML, barre: () => made[2].innerHTML, fire: (name) => (listeners[name] || []).forEach((fn) => fn()) };
 }
@@ -91,4 +92,15 @@ test("la lecture de l'Accueil ajoute à la cloche ce qu'elle voit, sans effacer 
   assert.equal(nom(cloche()), "Notifications, 4 en attente", "une cordée ou un duo peut encore attendre");
   for (const [id, n] of [["u2", 9], ["u1", "9"], [null, 9]]) nav.auMoins(id, n);
   assert.equal(nom(cloche()), "Notifications, 4 en attente");
+});
+
+test("F3 : les messages du coaching s'ajoutent à la cloche, et une lecture plus récente les corrige, zéro compris", () => {
+  const { nav, cloche, store } = boot({ memoire: { "titan_avis_v1:u1": JSON.stringify({ communaute: 1, coach: 1 }) } });
+  nav.avis("u1", { messages: 3 });
+  assert.equal(nom(cloche()), "Notifications, 5 en attente");
+  nav.conversationLue("u1");
+  assert.equal(nom(cloche()), "Notifications, 4 en attente", "une conversation lue sur une page qui ne connaît pas les autres");
+  nav.avis("u1", { messages: 0 }); nav.conversationLue("u1"); nav.conversationLue(null);
+  assert.equal(nom(cloche()), "Notifications, 2 en attente");
+  assert.deepEqual(JSON.parse(store.get("titan_avis_v1:u1")), { communaute: 1, coach: 1 });
 });

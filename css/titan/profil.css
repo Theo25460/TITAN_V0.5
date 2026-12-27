@@ -90,6 +90,14 @@ article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-deux .gr-cadre { margin-top: 10px; }
 .titan .pf-avantages > .lig { min-height: 58px; padding-block: 8px; }
 .pf-pied { display: grid; gap: 4px; }
+.pf-exemple { margin-top: 4px; text-align: center; }
+.pf-arret { margin-top: 18px; }
+.pf-arret ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.pf-arret li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
+.pf-arret li svg { width: 18px; height: 18px; margin-top: 3px; color: var(--encre-2); }
+.pf-arret-magasin { display: grid; gap: 10px; margin-top: 22px; }
+.pf-arret-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 8px; }
+.pf-arret-liens > .bt { width: auto; }
 .titan .pf-prix { justify-self: center; text-align: center; }
 
 /* ---------- Sur un grand écran : ce qui se lit à gauche, ce qui s'ouvre à droite ---------- */
@@ -153,6 +161,7 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
 @media (min-width: 1000px) {
   .titan #atelier.pf-atelier { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: auto auto auto 1fr; column-gap: 48px; }
   .pf-atelier > :not([data-zone="scene"]) { grid-column: 2; }
+  .pf-atelier > .sq.la { grid-column: 1 / -1; }
   .pf-atelier > [data-zone="scene"] { grid-area: 1 / 1 / span 4; top: var(--haut); align-self: start; margin-inline: 0; }
   .pf-atelier > [data-zone="categories"] { top: 0; margin-inline: 0; padding: 0 0 16px; }
   .pf-atelier[data-sans-categories] > [data-zone="objets"] { padding-top: 0; }
@@ -162,9 +171,6 @@ body:has(.pf-geste) > .messages { bottom: calc(var(--tabbar) + var(--safe-b) + 1
   .pf-gestes { bottom: 24px; }
 }
 
-/* ---------- Une image à partager (js/app/card.js) ---------- */
-.titan .cd-preview { width: min(100%, 280px); margin-inline: auto; border-radius: var(--r-moyen); background: var(--creux); }
-.titan .cd-preview img { aspect-ratio: 4 / 5; }
 
 /* ---------- La carte publique que les autres ouvrent (/u/<lien>) ---------- */
 .pf-visite { display: grid; gap: 24px; max-width: 560px; margin-inline: auto; padding: calc(16px + var(--safe-t)) var(--m-marge) calc(32px + var(--safe-b)); }

@@ -65,6 +65,11 @@ window.TITAN_PLAY_BILLING = {
     enabled: false,
     productId: "titan_plus"
 };
+// N4 : l'hébergeur de la carte de TITAN (docs/CARTE.md). Le seul hôte que la carte appelle, et seulement quand une carte s'ouvre. Tant qu'il
+// n'existe pas, le tracé se dessine sans fond. Le même hôte est dans la CSP (netlify.toml) et dans docs/third-party-hosts.json.
+window.TITAN_CARTE = {
+    base: "https://carte.titan-app.fr"
+};
 window.TITAN_EXTERNAL_URLS = {
     supportEmail: "titanteam.app@gmail.com",
     // E1: the address the account e-mails (confirmation, new password) are sent from. It is set in the Supabase dashboard
@@ -86,6 +91,28 @@ window.TITAN_SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiO
 const SUPABASE_URL = window.TITAN_SUPABASE_URL;
 const SUPABASE_KEY = window.TITAN_SUPABASE_ANON_KEY;
 window.titanClient = null;
+
+// F14: a calm outage (js/core/serveur-calme.js). Every request to the database goes through here; after three server errors in a row the
+// secondary readings wait for a random time. Sending a session, signing in and every write always pass. A page without the module asks directly.
+const TITAN_SERVEUR_CALME_KEY = 'titan_serveur_calme_v1';
+const titanServeurCalme = window.TitanServeurCalme?.creer({
+    enLigne: () => navigator.onLine !== false,
+    memoire: {
+        lire: () => localStorage.getItem(TITAN_SERVEUR_CALME_KEY),
+        ecrire: value => (value ? localStorage.setItem(TITAN_SERVEUR_CALME_KEY, value) : localStorage.removeItem(TITAN_SERVEUR_CALME_KEY))
+    },
+    // js/main.js reads the account again, only if the page is looked at.
+    surEssai: () => window.dispatchEvent(new CustomEvent('titan:serveur-essai')),
+    // Every screen already knows how to read again when the network returns: a server that answers again is the same thing for them.
+    surRetour: () => { window.dispatchEvent(new CustomEvent('titan:serveur-revenu')); window.dispatchEvent(new Event('online')); }
+});
+window.titanFetch = (input, init) => (titanServeurCalme ? titanServeurCalme.fetch(input, init) : fetch(input, init));
+if (titanServeurCalme) {
+    // The person acts, comes back or finds the network again: the next reading may try at once.
+    for (const name of ['click', 'online', 'pageshow']) window.addEventListener(name, titanServeurCalme.geste, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') titanServeurCalme.geste(); }, true);
+}
+
 window.TITAN_SUPABASE_CLIENT_OPTIONS = {
     auth: {
         persistSession: true,
@@ -96,6 +123,7 @@ window.TITAN_SUPABASE_CLIENT_OPTIONS = {
         storageKey: 'titan_supabase_auth_v1'
     },
     global: {
+        fetch: window.titanFetch,
         headers: {
             'x-client-info': `titan-os-web/${window.GAME_SETTINGS?.version || 'unknown'}`
         }

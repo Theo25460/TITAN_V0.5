@@ -24,14 +24,15 @@ after(async () => { await browser?.close(); server?.kill(); });
 
 const LOG = "00000000-0000-4000-8000-00000000a001";
 const RECU = { log_id: LOG, xp: 312, credits: 31, requested_xp: 312, level_after: 14, xp_after: 4797, leveled_up: 0 };
-/** reponse : le reçu du serveur, une erreur, ou null (le serveur ne répond pas). balise : le monde en cours avant et après la séance. */
-async function ouvrir({ nom = "regulier", width = 390, height = 844, reponse = RECU, balise = null, mouvement = "reduce" } = {}) {
+/** reponse : le reçu du serveur, une erreur, ou null (le serveur ne répond pas). balise : le monde en cours avant et après la séance.
+    journal : les séances d'avant que la personne garde (toutes par défaut). */
+async function ouvrir({ nom = "regulier", width = 390, height = 844, reponse = RECU, balise = null, mouvement = "reduce", journal = null } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: mouvement, hasTouch: width < 700, isMobile: width < 700 });
   await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
   await context.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });
   if (nom) {
     const data = profil(nom, { flags: "production" }), jour = new Date().toDateString();
-    data.history = data.history.filter(l => new Date(l.performed_at || l.created_at || l.date).toDateString() !== jour);
+    data.history = data.history.filter(l => new Date(l.performed_at || l.created_at || l.date).toDateString() !== jour && (!journal || journal(l)));
     if (reponse) data.rpc.titan_submit_training_session = reponse;
     if (balise) { data.rpc.titan_adventure_snapshot = aventure(data, balise.avant); }
     const script = connectedScript(data);
@@ -299,6 +300,90 @@ test("partager : une icône, puis l'image ou les amis ; le focus revient sur l'i
     await choix.waitFor({ state: "detached" });
     await page.waitForFunction(() => document.activeElement?.dataset?.resultat === "partager");
     assert.equal(await ecran(page).count(), 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+/* ---------- F7 : une réussite se voit avant de se lire ---------- */
+const PETITES = l => l.sport === "running" && Number(l.val) < 8; // 8,2 km battent la plus longue
+const haut = page => ecran(page).evaluate(d => ({
+  reussite: d.dataset.reussite || "", fond: getComputedStyle(d.querySelector(".resultat-haut")).backgroundColor, chiffre: Math.round(parseFloat(getComputedStyle(d.querySelector('[data-zone="mesure"] :is(.t-grand-chiffre, .t-tres-grand-chiffre)')).fontSize)),
+  sommets: d.querySelectorAll('[data-zone="sommets"] svg > g').length, derniers: d.querySelectorAll('[data-zone="sommets"] .dernier').length, deborde: d.querySelector(".resultat-corps").scrollHeight - d.querySelector(".resultat-corps").clientHeight,
+}));
+const AMBRE = "rgb(244, 187, 84)";
+
+test("F7 : un record prend le fond ambre, un très grand chiffre et un sommet de plus ; une séance ordinaire et une première, rien", async () => {
+  for (const [width, height] of [[360, 740], [390, 844], [1440, 900]]) {
+    const vus = {};
+    for (const [nom, journal] of [["record", PETITES], ["ordinaire", null], ["premiere", () => false]]) {
+      const { page, context, aller, erreurs } = await ouvrir({ width, height, journal });
+      try {
+        await aller("/training?sport=running");
+        await noter(page, { minutes: "56" });
+        await ecran(page).locator('[data-xp="confirmee"]').waitFor();
+        if (nom === "record") await ecran(page).locator('[data-zone="sommets"] .dernier').waitFor({ state: "attached" });
+        else await page.waitForFunction(() => window.TitanSommets && window.TitanProgression);
+        vus[nom] = await haut(page);
+        assert.equal(await ecran(page).getByText("Ta première séance est enregistrée.").count(), nom === "premiere" ? 1 : 0, nom);
+        assert.equal(vus[nom].deborde, 0, `${nom}, ${width} × ${height} : tout tient sans défiler`);
+        assert.deepEqual(erreurs, []);
+      } finally { await context.close(); }
+    }
+    assert.deepEqual([vus.record.reussite, vus.record.fond, vus.record.derniers], ["record", AMBRE, 1]);
+    assert.ok(vus.record.sommets > 1 && vus.record.chiffre > vus.ordinaire.chiffre, JSON.stringify(vus));
+    for (const nom of ["ordinaire", "premiere"]) assert.deepEqual([vus[nom].reussite, vus[nom].fond, vus[nom].sommets], ["", "rgba(0, 0, 0, 0)", 0], nom);
+  }
+});
+
+test("F7 : la semaine tenue pose son sommet, sans se faire passer pour un record", async () => {
+  const { page, context, aller, erreurs } = await ouvrir();
+  try {
+    await aller("/training?sport=running");
+    await page.evaluate(() => {
+      // L'objectif de la personne : un jour de plus que ce que sa semaine compte déjà.
+      const jours = window.TitanProgress.cadence(window.state.history, { target: 7, pauses: [], now: new Date() }).currentDays;
+      window.TitanData.cadenceSettings = () => ({ target: jours + 1, pauses: [] });
+    });
+    await noter(page, { minutes: "56" });
+    await ecran(page).locator('[data-zone="sommets"] .dernier').waitFor({ state: "attached" });
+    const vu = await haut(page);
+    assert.deepEqual([vu.reussite, vu.fond, vu.derniers], ["semaine", "rgba(0, 0, 0, 0)", 1]);
+    assert.match(plat(await ecran(page).innerText()), /Semaine tenue : \d jours? sur \d\./);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("F7 : le sommet monte en 400 ms au plus ; mouvement réduit, il est déjà là", async () => {
+  for (const mouvement of ["no-preference", "reduce"]) {
+    const { page, context, aller } = await ouvrir({ mouvement, journal: PETITES });
+    try {
+      await aller("/training?sport=running");
+      await noter(page);
+      const dernier = ecran(page).locator('[data-zone="sommets"] .dernier');
+      await dernier.waitFor({ state: "attached" });
+      const durees = await dernier.evaluate(g => g.getAnimations().map(a => a.effect.getComputedTiming().endTime));
+      if (mouvement === "reduce") assert.deepEqual(durees, []); else assert.ok(durees.length === 1 && durees[0] <= 400, String(durees));
+    } finally { await context.close(); }
+  }
+});
+
+test("F7 : un record refusé, supprimé ou corrigé ne laisse aucune réussite à l'écran", async () => {
+  const { page, context, aller, erreurs } = await ouvrir({ journal: PETITES });
+  try {
+    for (const changement of ["refusee", "supprimee", "corrigee"]) {
+      await aller("/training?sport=running");
+      await noter(page);
+      await ecran(page).locator('[data-xp="confirmee"]').waitFor();
+      await page.waitForFunction(() => document.querySelector(".resultat")?.dataset.reussite === "record");
+      await page.evaluate(quoi => {
+        const id = document.querySelector(".resultat").dataset.seance, h = window.state.history, jour = new Date().toDateString();
+        const sienne = l => new Date(l.date).toDateString() === jour;
+        window.state.history = quoi === "supprimee" ? h.filter(l => !sienne(l)) : h.map(l => (sienne(l) ? { ...l, ...(quoi === "refusee" ? { syncStatus: "error" } : { val: 0.82, details: { ...l.details, duration: 9 } }) } : l));
+        window.dispatchEvent(new CustomEvent("titan:history-updated", { detail: { id } }));
+      }, changement);
+      continue; await page.waitForFunction(() => { const d = document.querySelector(".resultat"); return !d || (!d.dataset.reussite && !d.querySelector('[data-zone="sommets"] svg')); });
+      if (await ecran(page).count()) assert.equal((await haut(page)).fond, "rgba(0, 0, 0, 0)", changement);
+    }
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

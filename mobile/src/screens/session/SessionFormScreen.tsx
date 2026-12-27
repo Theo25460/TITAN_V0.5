@@ -11,12 +11,12 @@ import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { TitanSwitch } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Accords, EffortRules, Format, GpsEngine, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, Reperes, SportContracts, Sports, Structure } from "../../core";
 import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
 import type { Routine } from "../../core/routines";
-import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
+import { entryMetricFields, metricLabel, metricVisible, storedUnitLabel, withMetric } from "../../core/sportMetrics";
 import type { TrainingLog } from "../../core/types";
 import { hasMessage, t } from "../../i18n";
 import type { MessageKey } from "../../i18n/messages";
@@ -94,6 +94,8 @@ type Add = { id: string; label: string; /** On its button. */ short?: string; nu
 /** Buttons shown at once, before « Autre ». */
 const ADDS = 4;
 /** What the parts of an event already say. */
+/** One field for the result of a match, or its two scores when the sport counts them (F6): open from the start. */
+const DU_MATCH = ["match_result", "score_for", "score_against"];
 const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
@@ -471,6 +473,7 @@ function SessionForm({ navigation, route }: Props) {
 
   const duplicateAccepted = useRef<string | null>(null);
   const untickedKept = useRef(false);
+  const gapKept = useRef("");
   const looking = useRef(false);
   /** R9: this entry fills what the session of the journal lacks, instead of making a second one. */
   async function complete(log: TrainingLog, asked: CompletionPlan) {
@@ -521,6 +524,17 @@ function SessionForm({ navigation, route }: Props) {
         { text: t("common.cancel"), style: "cancel" },
         { text: t("entry.sets.uncheckedKeep"), onPress: () => { untickedKept.current = true; void save(); } },
         { text: t("entry.sets.uncheckedRemove"), onPress: () => { setDraft((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => s.done || s.prevu).map((s) => (s.done ? s : { ...emptySet(), prevu: s.prevu })) })).filter((e) => e.sets.length) })); void save(); } },
+      ]);
+      return;
+    }
+    // F2: the parts of a race do not make its distance: which one is right? Asked once for the same two numbers.
+    const gap = b.unit === "km" && !combinee(submitted) ? SportContracts.partsGap(b.sport ?? sport, b.val, b.details.extras) : null;
+    if (gap && gapKept.current !== `${gap.parts}/${gap.total}`) {
+      const [parts, total] = [Format.distance(gap.parts), Format.distance(gap.total)];
+      Alert.alert(t("entry.gap.title"), t("entry.gap.text", { parts, total }), [
+        { text: t("entry.gap.review"), style: "cancel" },
+        { text: t("entry.gap.keep", { value: total }), onPress: () => { gapKept.current = `${gap.parts}/${gap.total}`; void save(); } },
+        { text: t("entry.gap.keep", { value: parts }), onPress: () => { setDraft({ distance: typed(gap.parts) }); void save(); } },
       ]);
       return;
     }
@@ -594,7 +608,7 @@ function SessionForm({ navigation, route }: Props) {
   const held = !!draft.structure && !parties && form === "strength" && draft.exercises.some((e) => e.name.trim()) && draft.exercises.every((e) => !e.name.trim() || e.kind === "hold");
   // R7: without the agreement, what was measured last time does not open its field again.
   const { healthAgreed } = useAccords();
-  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? ["match_result"] : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
+  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? DU_MATCH : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
@@ -609,7 +623,7 @@ function SessionForm({ navigation, route }: Props) {
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
   const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
   const duration = (size: "mid" | "big" = "mid") => (
-    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
+    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed || (Reperes.secondes(sport) && "always")} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
   );
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */
@@ -619,7 +633,7 @@ function SessionForm({ navigation, route }: Props) {
     ...((Sports.formOf(lineSport) === "distance" && Sports.hasElevation(lineSport)) || (parties && draft.elevation) ? [{ id: "elevation", label: t("entry.add.elevation"), number: true, filled: !!draft.elevation, render: () => <MeasureField testID="elevation" keyboardType="number-pad" inputRef={input("elevation")} label={t("entry.add.elevation")} unit="m" placeholder={before?.elevation} value={draft.elevation} onChangeText={(elevation) => setDraft({ elevation })} /> }] : []),
     ...fields.map((f): Add => ({
       id: f.id, label: metricLabel(f), short: shortLabel(f.id), number: f.type === "number", filled: extras[f.id] !== undefined && extras[f.id] !== null && extras[f.id] !== "",
-      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: { ...d.extras, [f.id]: v } }))} />,
+      render: () => <MetricControl field={f} value={extras[f.id]} last={before?.extras?.[f.id]} inputRef={input(f.id)} error={fault(f.id)} onChange={(v) => setDraft((d) => ({ ...d, extras: withMetric(lineSport, d.extras ?? {}, f.id, v) }))} />,
     })),
     { id: "note", label: t("entry.add.note"), filled: !!draft.note, render: () => <TextField testID="session-note" multiline inputRef={input("note")} label={t("entry.add.note")} placeholder={t("entry.add.notePlaceholder")} value={draft.note} maxLength={noteLimit(plus)} onChangeText={(note) => setDraft({ note: note.slice(0, noteLimit(plus)) })} /> },
   ];
@@ -752,7 +766,7 @@ function SessionForm({ navigation, route }: Props) {
               </>
             ) : (
               <>
-                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
+                {["min", "h"].includes(Sports.unitOf(sport)) ? null : <MeasureField size="big" inputRef={input("value")} label={Sports.unitOf(sport) === "saut" ? t("entry.form.jumps") : Sports.unitOf(sport) === "m" ? t("session.edit.distanceM") : t("entry.form.value", { unit: storedUnitLabel(Sports.unitOf(sport)) })} value={draft.value} placeholder={before?.value || "0"} onChangeText={(value) => setDraft({ value })} error={fault("value")} testID="value" />}
                 {duration(["min", "h"].includes(Sports.unitOf(sport)) ? "big" : "mid")}
               </>
             )}

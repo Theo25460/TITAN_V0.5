@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 278 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 327 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 508 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 368 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,13 +9,13 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 68 | 1851839 | 1851839 |
+| brand | 298 | 6668907 | 6668907 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
 | public-auth-hero | 5 | 350839 | 350839 |
 | ranks | 28 | 859472 | 859472 |
-| store-listing | 9 | 5039884 | 0 |
+| store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
 | typography | 12 | 604239 | 604239 |
 | world-map-decoration | 1 | 28400 | 28400 |
@@ -72,6 +72,121 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | Fichier | Famille | Octets | Dimensions | Décision |
 |---|---|---:|---|---|
 | `assets/ascension/contours.svg` | world-map-decoration | 28400 | 800×600 | retain |
+| `assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
+| `assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
+| `assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |
+| `assets/atlas/carte/archive.webp` | brand | 33278 | 540×540 | retain |
+| `assets/atlas/carte/atelier-r.webp` | brand | 8128 | 250×250 | retain |
+| `assets/atlas/carte/atelier.webp` | brand | 27080 | 540×540 | retain |
+| `assets/atlas/carte/belvedere-r.webp` | brand | 8042 | 250×250 | retain |
+| `assets/atlas/carte/belvedere.webp` | brand | 30768 | 475×540 | retain |
+| `assets/atlas/carte/cascade.webp` | brand | 25932 | 540×540 | retain |
+| `assets/atlas/carte/cercle-r.webp` | brand | 10126 | 250×250 | retain |
+| `assets/atlas/carte/cercle.webp` | brand | 34316 | 540×540 | retain |
+| `assets/atlas/carte/clairiere-r.webp` | brand | 6666 | 250×250 | retain |
+| `assets/atlas/carte/clairiere.webp` | brand | 27784 | 540×540 | retain |
+| `assets/atlas/carte/corniche.webp` | brand | 20692 | 540×540 | retain |
+| `assets/atlas/carte/escalier.webp` | brand | 30772 | 540×540 | retain |
+| `assets/atlas/carte/gorge.webp` | brand | 36130 | 540×526 | retain |
+| `assets/atlas/carte/gue.webp` | brand | 27298 | 540×540 | retain |
+| `assets/atlas/carte/guet-r.webp` | brand | 6412 | 250×250 | retain |
+| `assets/atlas/carte/guet.webp` | brand | 25282 | 540×540 | retain |
+| `assets/atlas/carte/halte-r.webp` | brand | 7616 | 250×250 | retain |
+| `assets/atlas/carte/halte.webp` | brand | 30152 | 540×540 | retain |
+| `assets/atlas/carte/hameau-r.webp` | brand | 15174 | 330×330 | retain |
+| `assets/atlas/carte/hameau.webp` | brand | 50056 | 660×660 | retain |
+| `assets/atlas/carte/ilot-r.webp` | brand | 4276 | 250×250 | retain |
+| `assets/atlas/carte/ilot.webp` | brand | 18444 | 540×540 | retain |
+| `assets/atlas/carte/montee-r.webp` | brand | 8144 | 250×250 | retain |
+| `assets/atlas/carte/montee.webp` | brand | 27632 | 540×540 | retain |
+| `assets/atlas/carte/nuit.webp` | brand | 107844 | 2560×1707 | retain |
+| `assets/atlas/carte/passerelle.webp` | brand | 23726 | 540×540 | retain |
+| `assets/atlas/carte/pont-bois.webp` | brand | 15626 | 340×340 | retain |
+| `assets/atlas/carte/pont-cordes.webp` | brand | 15786 | 340×340 | retain |
+| `assets/atlas/carte/pont-r.webp` | brand | 15126 | 340×340 | retain |
+| `assets/atlas/carte/pont.webp` | brand | 33962 | 540×540 | retain |
+| `assets/atlas/carte/ponton-r.webp` | brand | 7736 | 250×250 | retain |
+| `assets/atlas/carte/ponton.webp` | brand | 26986 | 540×540 | retain |
+| `assets/atlas/carte/porte-r.webp` | brand | 10468 | 238×340 | retain |
+| `assets/atlas/carte/porte.webp` | brand | 22520 | 338×540 | retain |
+| `assets/atlas/carte/pre-r.webp` | brand | 10790 | 250×250 | retain |
+| `assets/atlas/carte/pre.webp` | brand | 35548 | 540×540 | retain |
+| `assets/atlas/carte/refuge-ardoises.webp` | brand | 7608 | 250×250 | retain |
+| `assets/atlas/carte/refuge-mousse.webp` | brand | 7490 | 250×250 | retain |
+| `assets/atlas/carte/refuge-r.webp` | brand | 7532 | 250×250 | retain |
+| `assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
+| `assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
+| `assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `assets/atlas/epreuves/cerf-regard.webp` | brand | 42322 | 780×1688 | retain |
+| `assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
+| `assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
+| `assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard-regard.webp` | brand | 39558 | 780×1688 | retain |
+| `assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
+| `assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
+| `assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
+| `assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
+| `assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
+| `assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |
+| `assets/atlas/monde/marees.webp` | brand | 10654 | 640×486 | retain |
+| `assets/atlas/monde/obsidienne.webp` | brand | 10764 | 640×486 | retain |
+| `assets/atlas/objets/bocal.webp` | brand | 10952 | 320×320 | retain |
+| `assets/atlas/objets/boussole.webp` | brand | 7472 | 320×320 | retain |
+| `assets/atlas/objets/broche.webp` | brand | 6230 | 320×320 | retain |
+| `assets/atlas/objets/cle.webp` | brand | 8422 | 320×320 | retain |
+| `assets/atlas/objets/cloche.webp` | brand | 6836 | 320×320 | retain |
+| `assets/atlas/objets/corde.webp` | brand | 8416 | 320×320 | retain |
+| `assets/atlas/objets/engrenage.webp` | brand | 10130 | 320×320 | retain |
+| `assets/atlas/objets/gourde.webp` | brand | 5876 | 320×320 | retain |
+| `assets/atlas/objets/graine.webp` | brand | 7044 | 320×320 | retain |
+| `assets/atlas/objets/lanterne.webp` | brand | 5156 | 320×320 | retain |
+| `assets/atlas/objets/lettres.webp` | brand | 4252 | 320×320 | retain |
+| `assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
+| `assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
+| `assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
+| `assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
+| `assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
+| `assets/atlas/perso/aucune-fond.webp` | brand | 34330 | 600×800 | retain |
+| `assets/atlas/perso/aucune-ombre.webp` | brand | 17426 | 600×800 | retain |
+| `assets/atlas/perso/baton-cape.webp` | brand | 4208 | 600×800 | retain |
+| `assets/atlas/perso/baton-fond.webp` | brand | 34300 | 600×800 | retain |
+| `assets/atlas/perso/baton-ombre.webp` | brand | 16982 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-cape.webp` | brand | 4776 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-fond.webp` | brand | 31980 | 600×800 | retain |
+| `assets/atlas/perso/bequilles-ombre.webp` | brand | 19080 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-cape.webp` | brand | 3050 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-fond.webp` | brand | 41594 | 600×800 | retain |
+| `assets/atlas/perso/fauteuil-ombre.webp` | brand | 10602 | 600×800 | retain |
+| `assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
+| `assets/atlas/perso/lame-fond.webp` | brand | 38680 | 600×800 | retain |
+| `assets/atlas/perso/lame-ombre.webp` | brand | 13212 | 600×800 | retain |
+| `assets/atlas/perso/renard.webp` | brand | 14942 | 600×800 | retain |
+| `assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
+| `assets/atlas/pion/aucune-fond.webp` | brand | 4812 | 240×340 | retain |
+| `assets/atlas/pion/aucune-ombre.webp` | brand | 7652 | 240×340 | retain |
+| `assets/atlas/pion/baton-cape.webp` | brand | 1980 | 240×340 | retain |
+| `assets/atlas/pion/baton-fond.webp` | brand | 5544 | 240×340 | retain |
+| `assets/atlas/pion/baton-ombre.webp` | brand | 7764 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-cape.webp` | brand | 2282 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-fond.webp` | brand | 6278 | 240×340 | retain |
+| `assets/atlas/pion/bequilles-ombre.webp` | brand | 8354 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-cape.webp` | brand | 1434 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-fond.webp` | brand | 10720 | 240×340 | retain |
+| `assets/atlas/pion/fauteuil-ombre.webp` | brand | 5440 | 240×340 | retain |
+| `assets/atlas/pion/lame-cape.webp` | brand | 1596 | 240×340 | retain |
+| `assets/atlas/pion/lame-fond.webp` | brand | 5612 | 240×340 | retain |
+| `assets/atlas/pion/lame-ombre.webp` | brand | 6092 | 240×340 | retain |
+| `assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
+| `assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
+| `assets/atlas/scenes/bivouac.webp` | brand | 30326 | 780×1688 | retain |
+| `assets/atlas/scenes/cercle.webp` | brand | 45396 | 780×1688 | retain |
+| `assets/atlas/scenes/clairiere.webp` | brand | 43642 | 780×1688 | retain |
+| `assets/atlas/scenes/debut.webp` | brand | 65456 | 780×1688 | retain |
+| `assets/atlas/scenes/halte.webp` | brand | 53908 | 780×1688 | retain |
+| `assets/atlas/scenes/ouvert.webp` | brand | 44576 | 780×1688 | retain |
+| `assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
+| `assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
+| `assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
 | `assets/modeles/carnet-entrainement-titan.csv` | brand | 355 | sans dimension raster | retain |
 | `assets/objects/coffre-tactique-256.webp` | brand | 12952 | 256×256 | fix |
 | `assets/objects/coffre-tactique-512.webp` | brand | 34678 | 512×512 | fix |
@@ -130,7 +245,7 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/renaissance/valley.webp` | worlds | 277988 | 1600×900 | retain |
 | `css/fonts/archivo-latin-variable.woff2` | typography | 90104 | sans dimension raster | retain |
 | `css/fonts/remixicon.woff2` | typography | 143720 | sans dimension raster | retain |
-| `docs/play-store/README.md` | store-listing | 3827 | sans dimension raster | fix |
+| `docs/play-store/README.md` | store-listing | 1440 | sans dimension raster | fix |
 | `docs/play-store/feature-graphic-1024x500.png` | store-listing | 353883 | 1024×500 | fix |
 | `favicon.ico` | brand | 1335 | 48×48 | retain |
 | `image/apple-touch-icon.png` | brand | 2447 | 180×180 | retain |
@@ -296,6 +411,121 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
 | `image/titan-mark.svg` | brand | 467 | 100×100 | retain |
 | `image/titan-plus-logo.svg` | subscription | 4702 | 1024×1024 | fix |
+| `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
+| `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
+| `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |
+| `mobile/assets/atlas/carte/archive.webp` | brand | 33278 | 540×540 | retain |
+| `mobile/assets/atlas/carte/atelier-r.webp` | brand | 8128 | 250×250 | retain |
+| `mobile/assets/atlas/carte/atelier.webp` | brand | 27080 | 540×540 | retain |
+| `mobile/assets/atlas/carte/belvedere-r.webp` | brand | 8042 | 250×250 | retain |
+| `mobile/assets/atlas/carte/belvedere.webp` | brand | 30768 | 475×540 | retain |
+| `mobile/assets/atlas/carte/cascade.webp` | brand | 25932 | 540×540 | retain |
+| `mobile/assets/atlas/carte/cercle-r.webp` | brand | 10126 | 250×250 | retain |
+| `mobile/assets/atlas/carte/cercle.webp` | brand | 34316 | 540×540 | retain |
+| `mobile/assets/atlas/carte/clairiere-r.webp` | brand | 6666 | 250×250 | retain |
+| `mobile/assets/atlas/carte/clairiere.webp` | brand | 27784 | 540×540 | retain |
+| `mobile/assets/atlas/carte/corniche.webp` | brand | 20692 | 540×540 | retain |
+| `mobile/assets/atlas/carte/escalier.webp` | brand | 30772 | 540×540 | retain |
+| `mobile/assets/atlas/carte/gorge.webp` | brand | 36130 | 540×526 | retain |
+| `mobile/assets/atlas/carte/gue.webp` | brand | 27298 | 540×540 | retain |
+| `mobile/assets/atlas/carte/guet-r.webp` | brand | 6412 | 250×250 | retain |
+| `mobile/assets/atlas/carte/guet.webp` | brand | 25282 | 540×540 | retain |
+| `mobile/assets/atlas/carte/halte-r.webp` | brand | 7616 | 250×250 | retain |
+| `mobile/assets/atlas/carte/halte.webp` | brand | 30152 | 540×540 | retain |
+| `mobile/assets/atlas/carte/hameau-r.webp` | brand | 15174 | 330×330 | retain |
+| `mobile/assets/atlas/carte/hameau.webp` | brand | 50056 | 660×660 | retain |
+| `mobile/assets/atlas/carte/ilot-r.webp` | brand | 4276 | 250×250 | retain |
+| `mobile/assets/atlas/carte/ilot.webp` | brand | 18444 | 540×540 | retain |
+| `mobile/assets/atlas/carte/montee-r.webp` | brand | 8144 | 250×250 | retain |
+| `mobile/assets/atlas/carte/montee.webp` | brand | 27632 | 540×540 | retain |
+| `mobile/assets/atlas/carte/nuit.webp` | brand | 107844 | 2560×1707 | retain |
+| `mobile/assets/atlas/carte/passerelle.webp` | brand | 23726 | 540×540 | retain |
+| `mobile/assets/atlas/carte/pont-bois.webp` | brand | 15626 | 340×340 | retain |
+| `mobile/assets/atlas/carte/pont-cordes.webp` | brand | 15786 | 340×340 | retain |
+| `mobile/assets/atlas/carte/pont-r.webp` | brand | 15126 | 340×340 | retain |
+| `mobile/assets/atlas/carte/pont.webp` | brand | 33962 | 540×540 | retain |
+| `mobile/assets/atlas/carte/ponton-r.webp` | brand | 7736 | 250×250 | retain |
+| `mobile/assets/atlas/carte/ponton.webp` | brand | 26986 | 540×540 | retain |
+| `mobile/assets/atlas/carte/porte-r.webp` | brand | 10468 | 238×340 | retain |
+| `mobile/assets/atlas/carte/porte.webp` | brand | 22520 | 338×540 | retain |
+| `mobile/assets/atlas/carte/pre-r.webp` | brand | 10790 | 250×250 | retain |
+| `mobile/assets/atlas/carte/pre.webp` | brand | 35548 | 540×540 | retain |
+| `mobile/assets/atlas/carte/refuge-ardoises.webp` | brand | 7608 | 250×250 | retain |
+| `mobile/assets/atlas/carte/refuge-mousse.webp` | brand | 7490 | 250×250 | retain |
+| `mobile/assets/atlas/carte/refuge-r.webp` | brand | 7532 | 250×250 | retain |
+| `mobile/assets/atlas/carte/refuge.webp` | brand | 23122 | 540×540 | retain |
+| `mobile/assets/atlas/carte/vigie-r.webp` | brand | 10472 | 250×250 | retain |
+| `mobile/assets/atlas/carte/vigie.webp` | brand | 34930 | 540×540 | retain |
+| `mobile/assets/atlas/epreuves/cerf-regard.webp` | brand | 42322 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/cerf.webp` | brand | 41546 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/pierres-regard.webp` | brand | 41582 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/pierres.webp` | brand | 41818 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard-regard.webp` | brand | 39558 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/renard.webp` | brand | 40610 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/veilleur-regard.webp` | brand | 47976 | 780×1688 | retain |
+| `mobile/assets/atlas/epreuves/veilleur.webp` | brand | 38070 | 780×1688 | retain |
+| `mobile/assets/atlas/monde/aube.webp` | brand | 14876 | 640×486 | retain |
+| `mobile/assets/atlas/monde/aurores.webp` | brand | 15366 | 640×486 | retain |
+| `mobile/assets/atlas/monde/cime.webp` | brand | 15792 | 640×486 | retain |
+| `mobile/assets/atlas/monde/marees.webp` | brand | 10654 | 640×486 | retain |
+| `mobile/assets/atlas/monde/obsidienne.webp` | brand | 10764 | 640×486 | retain |
+| `mobile/assets/atlas/objets/bocal.webp` | brand | 10952 | 320×320 | retain |
+| `mobile/assets/atlas/objets/boussole.webp` | brand | 7472 | 320×320 | retain |
+| `mobile/assets/atlas/objets/broche.webp` | brand | 6230 | 320×320 | retain |
+| `mobile/assets/atlas/objets/cle.webp` | brand | 8422 | 320×320 | retain |
+| `mobile/assets/atlas/objets/cloche.webp` | brand | 6836 | 320×320 | retain |
+| `mobile/assets/atlas/objets/corde.webp` | brand | 8416 | 320×320 | retain |
+| `mobile/assets/atlas/objets/engrenage.webp` | brand | 10130 | 320×320 | retain |
+| `mobile/assets/atlas/objets/gourde.webp` | brand | 5876 | 320×320 | retain |
+| `mobile/assets/atlas/objets/graine.webp` | brand | 7044 | 320×320 | retain |
+| `mobile/assets/atlas/objets/lanterne.webp` | brand | 5156 | 320×320 | retain |
+| `mobile/assets/atlas/objets/lettres.webp` | brand | 4252 | 320×320 | retain |
+| `mobile/assets/atlas/objets/longuevue.webp` | brand | 4248 | 320×320 | retain |
+| `mobile/assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
+| `mobile/assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
+| `mobile/assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
+| `mobile/assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
+| `mobile/assets/atlas/perso/aucune-fond.webp` | brand | 34330 | 600×800 | retain |
+| `mobile/assets/atlas/perso/aucune-ombre.webp` | brand | 17426 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-cape.webp` | brand | 4208 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-fond.webp` | brand | 34300 | 600×800 | retain |
+| `mobile/assets/atlas/perso/baton-ombre.webp` | brand | 16982 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-cape.webp` | brand | 4776 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-fond.webp` | brand | 31980 | 600×800 | retain |
+| `mobile/assets/atlas/perso/bequilles-ombre.webp` | brand | 19080 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-cape.webp` | brand | 3050 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-fond.webp` | brand | 41594 | 600×800 | retain |
+| `mobile/assets/atlas/perso/fauteuil-ombre.webp` | brand | 10602 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-cape.webp` | brand | 3168 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-fond.webp` | brand | 38680 | 600×800 | retain |
+| `mobile/assets/atlas/perso/lame-ombre.webp` | brand | 13212 | 600×800 | retain |
+| `mobile/assets/atlas/perso/renard.webp` | brand | 14942 | 600×800 | retain |
+| `mobile/assets/atlas/pion/aucune-cape.webp` | brand | 1920 | 240×340 | retain |
+| `mobile/assets/atlas/pion/aucune-fond.webp` | brand | 4812 | 240×340 | retain |
+| `mobile/assets/atlas/pion/aucune-ombre.webp` | brand | 7652 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-cape.webp` | brand | 1980 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-fond.webp` | brand | 5544 | 240×340 | retain |
+| `mobile/assets/atlas/pion/baton-ombre.webp` | brand | 7764 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-cape.webp` | brand | 2282 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-fond.webp` | brand | 6278 | 240×340 | retain |
+| `mobile/assets/atlas/pion/bequilles-ombre.webp` | brand | 8354 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-cape.webp` | brand | 1434 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-fond.webp` | brand | 10720 | 240×340 | retain |
+| `mobile/assets/atlas/pion/fauteuil-ombre.webp` | brand | 5440 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-cape.webp` | brand | 1596 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-fond.webp` | brand | 5612 | 240×340 | retain |
+| `mobile/assets/atlas/pion/lame-ombre.webp` | brand | 6092 | 240×340 | retain |
+| `mobile/assets/atlas/scenes/atelier.webp` | brand | 56820 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/belvedere.webp` | brand | 52880 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/bivouac.webp` | brand | 30326 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/cercle.webp` | brand | 45396 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/clairiere.webp` | brand | 43642 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/debut.webp` | brand | 65456 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/halte.webp` | brand | 53908 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/ouvert.webp` | brand | 44576 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/pont.webp` | brand | 74994 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/porte.webp` | brand | 45840 | 780×1688 | retain |
+| `mobile/assets/atlas/scenes/refuge.webp` | brand | 56566 | 780×1688 | retain |
 | `mobile/assets/brand/adaptive-foreground.png` | brand | 15561 | 1024×1024 | retain |
 | `mobile/assets/brand/adaptive-monochrome.png` | brand | 16169 | 1024×1024 | retain |
 | `mobile/assets/brand/icon.png` | brand | 16531 | 1024×1024 | retain |

@@ -260,3 +260,32 @@ test("the athlete's own name is drawn as typed: never translated, whatever it lo
     setLocaleForTests("fr");
   }
 });
+
+describe("F7: the summits of a beaten record", () => {
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const { sessionStory, recordStory, buildStory: make, storyLayout } = require("../src/core/shareStory"), { StoryCard: Card } = require("../src/components/StoryCard"), { Path } = require("react-native-svg");
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  const run = (id: string, day: string, km: number, min: number) => ({ id, client_event_id: id, sport: "running", date: `${day}T18:00:00Z`, val: km, unit: "km", xp: 0, syncStatus: "confirmed", details: { duration: min } });
+  const far = run("a", "2026-10-01", 20, 130), slow = run("b", "2026-11-01", 10, 60), fast = run("c", "2026-12-01", 10, 51.7);
+  const peaks = (request: object) => storyLayout(make(request), "champ").ops.filter((op: { t: string }) => op.t === "summit");
+
+  test("a session that beats a record hands its figure and the marks before it; the card draws every summit", () => {
+    const input = sessionStory(fast, { logs: [far, slow, fast] });
+    expect(input.record).toMatchObject({ hero: ["10 km", "51:42"], marks: expect.any(Array) });
+    expect(input.record.marks.length).toBeGreaterThan(0);
+    const drawn = peaks({ kind: "session", input });
+    expect(drawn).toHaveLength(input.record.marks.length + 1);
+    render(<Card model={make({ kind: "session", input })} style="champ" width={270} />);
+    const faces = drawn.flatMap((op: { faces: [string, string][] }) => op.faces.map(([d]) => d)), painted = screen.UNSAFE_getAllByType(Path).map((p) => p.props.d as string);
+    for (const d of faces) expect(painted).toContain(d);
+  });
+
+  test("a first mark, an ordinary session and a record without its marks draw none", () => {
+    expect(sessionStory(far, { logs: [far] }).record).toBeNull();
+    const again = run("d", "2026-12-02", 9, 60);
+    expect(sessionStory(again, { logs: [far, slow, fast, again] }).record).toBeNull();
+    const entry = { id: "distance:running", kind: "distance", sport: "running", label: "Plus longue distance", value: 20, unit: "km", log: far, context: "" };
+    expect(peaks({ kind: "achievement", input: recordStory(entry, { previous: null }) })).toHaveLength(0);
+    expect(peaks({ kind: "achievement", input: recordStory(entry, { previous: 14, marks: [12, 14] }) })).toHaveLength(3);
+  });
+});

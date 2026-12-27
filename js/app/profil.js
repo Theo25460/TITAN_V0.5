@@ -23,7 +23,14 @@
     }
     return { debuts, minutes: minutes.map(Math.round), seances, total: Math.round(minutes.reduce((a, b) => a + b, 0)), actives: pleines.size };
   }
-  if (typeof module !== "undefined") module.exports = { annee, SEMAINES };
+  /** Les deux périodes que l'offre TITAN+ met côte à côte : les plus longues, parmi celles des Statistiques, que cet historique remplit.
+      minutes : une somme par semaine, la dernière en cours. 0 : pas encore de quoi comparer. */
+  const PERIODES = [26, 12, 4];
+  function deuxPeriodes(minutes) {
+    const debut = minutes.findIndex((m) => m > 0), vues = debut < 0 ? 0 : minutes.length - debut;
+    return PERIODES.find((n) => vues >= n * 1.5 && minutes.slice(-2 * n, -n).filter((m) => m > 0).length >= Math.max(2, n / 4)) || 0;
+  }
+  if (typeof module !== "undefined") module.exports = { annee, deuxPeriodes, SEMAINES };
   if (typeof document === "undefined") return;
 
   const UI = root.TitanUI, S = root.TitanProfilServeur;
@@ -57,7 +64,7 @@
     const titre = !guest() && e.porte && (porte || gagnes().length)
       ? `<button type="button" class="pf-porte" data-titre aria-haspopup="dialog"${porte ? ` aria-label="${esc(T("porte", { titre: porte }))}"` : ""}${S.occupe("porte") ? " disabled" : ""}><span>${ecrire(porte || T("porterTitre"))}</span>${icone("chevronDown")}</button>` : "";
     const pionnier = e.pionnier?.cohort ? `<p class="t-secondaire" data-pionnier>${ecrire(T("pionnier", { cohorte: e.pionnier.cohort }))}</p>` : "";
-    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88)}
+    return `<section class="pf-moi" aria-label="${esc(T("moi"))}">${portrait(u.avatar, u.frame, 88, guest() ? null : u.id)}
       <div><h2 class="t-titre">${ecrire(guest() ? T("sansCompte") : root.state.user.name || T("nomVide"))}</h2>${guest() ? `<p class="t-secondaire">${ecrire(T("surAppareil"))}</p>` : `${titre}${pionnier}`}</div></section>
       <button type="button" class="lig pf-niveau" data-niveau aria-haspopup="dialog"><span aria-hidden="true">${root.TitanCrest?.svg(root.TitanCrest.rankIdOf(p.level), 52) || ""}</span><span class="c"><span class="t-ligne">${ecrire(nomNiveau(p))}</span>${p.guest || p.confirmed ? UI.barre({ valeur: p.xp, max: p.next, nom: T("vers", { n: p.level + 1 }) }) : ""}</span>${icone("chevron", "fin")}</button>`;
   }
@@ -320,7 +327,8 @@
       rendre();
       ouvrirAdresse();
     } else rendre();
-    void S.lire();
+    // Un appareil neuf ne sait pas si la personne accompagne des sportifs : une lecture, une seule fois, après les autres (coach-memoire.js).
+    void Promise.resolve(S.lire()).then(() => root.TitanCoachMemoire?.apprendre()).then((su) => { if (su) plusTard(); });
   }
   let prevu = false;
   const plusTard = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; partir(); }); };
@@ -329,7 +337,7 @@
     panne = false;
     for (const d of [...document.querySelectorAll("dialog[open]")].reverse()) /** @type {HTMLDialogElement} */ (d).close();
     if (!zone) return;
-    zone.innerHTML = UI.squelette();
+    zone.innerHTML = UI.ouverture(zone);
     zone.setAttribute("aria-busy", "true");
     dessine = null;
   }
@@ -339,6 +347,6 @@
   root.addEventListener("titan:history-error", () => { panne = true; plusTard(); });
   root.addEventListener("popstate", () => { if (parti) changeVue(false); });
   root.addEventListener("hashchange", () => { if (parti) changeVue(false); });
-  root.TitanProfil = { rendre, dire, refus, aventure, annee: () => annee(logs()) };
+  root.TitanProfil = { rendre, dire, refus, aventure, annee: () => annee(logs()), deuxPeriodes };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(partir, 0)); else setTimeout(partir, 0);
 })(typeof window === "undefined" ? globalThis : window);

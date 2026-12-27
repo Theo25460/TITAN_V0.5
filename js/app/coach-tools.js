@@ -10,7 +10,7 @@
   /* ---------- La conversation ---------- */
   function message(m, suite, l) {
     const retour = m.feedback_id ? `<span class="t-secondaire">${ecrire(T("retours.surSeance"))}</span>${C.retours?.ouverts() ? P.petit(T("retours.voir"), { "data-ct-feedback": m.feedback_id }) : ""}` : "";
-    return `<li class="cm-message${m.mine ? " moi" : ""}${suite ? " suite" : ""}" data-message="${esc(m.id)}">${m.mine || suite ? "" : P.portrait(C.autre(l), "petit")}<div>${suite ? "" : `<p class="t-secondaire"><span class="hors-ecran">${ecrire(m.mine ? T("messages.toi") : C.autre(l))}, </span><time datetime="${esc(m.at)}">${ecrire(P.heure(m.at))}</time></p>`}<p class="t-texte cm-bulle">${ecrire(m.body)}</p>${retour}</div>${m.mine ? "" : UI.boutonIcone({ icone: "more", nom: T("messages.autour", { nom: C.autre(l) }), attrs: { "data-message-plus": m.id, "aria-haspopup": "dialog" } })}</li>`;
+    return `<li class="cm-message${m.mine ? " moi" : ""}${suite ? " suite" : ""}" data-message="${esc(m.id)}">${m.mine || suite ? "" : P.portrait(C.autre(l), "petit", C.autreId(l))}<div>${suite ? "" : `<p class="t-secondaire"><span class="hors-ecran">${ecrire(m.mine ? T("messages.toi") : C.autre(l))}, </span><time datetime="${esc(m.at)}">${ecrire(P.heure(m.at))}</time></p>`}<p class="t-texte cm-bulle">${ecrire(m.body)}</p>${retour}</div>${m.mine ? "" : UI.boutonIcone({ icone: "more", nom: T("messages.autour", { nom: C.autre(l) }), attrs: { "data-message-plus": m.id, "aria-haspopup": "dialog" } })}</li>`;
   }
   /** Les deux derniers messages, et tous ceux qui n'étaient pas lus à l'arrivée ; toute la conversation si on la demande. */
   const montres = (d) => { const du = d.messages.rows.findIndex((m) => m.id === d.depuis); return du < 0 ? DERNIERS : Math.max(DERNIERS, d.messages.rows.length - du); };
@@ -31,10 +31,24 @@
     const corps = `${filHtml(l, { tout, entier: tout || fixe })}${l.paused ? P.phrase(T("refus.COACH_CAPACITY_PAUSED")) : ecrireHtml(l, { fixe })}`;
     return fixe ? `<div data-ct-messages>${corps}</div>` : P.section(titre, corps, { attrs: { "data-ct-messages": true }, fin: reste ? UI.bouton({ libelle: T("messages.tout"), genre: "texte", petit: true, attrs: { "data-ct-older": true } }) : "" });
   }
+  /** Un message part une seule fois. Une réponse perdue ne dit pas s'il est arrivé : avant de renvoyer les mêmes mots, la conversation se relit
+      (js/core/coach-reprise.js, dejaParti). sus : mes messages déjà vus à ce moment-là. */
+  const essais = new Map();
+  C.vider.push(() => essais.clear());
+  async function envoyerMot(l, dit, j) {
+    const avant = essais.get(l.id);
+    if (avant?.dit === dit) {
+      const r = await C.rpc("", { p_link: l.id, p_before: null }, j, "titan_coach_messages_v1", true);
+      if (root.TitanCoachReprise.dejaParti(avant, r?.rows)) { essais.delete(l.id); return { deja: true }; }
+    } else essais.set(l.id, { dit, le: Date.now(), sus: (L.connu(l.id)?.messages?.rows || []).filter((m) => m.mine).map((m) => m.id) });
+    const r = await C.rpc("", { p_link: l.id, p_body: dit }, j, "titan_coach_message_send_v1", true);
+    essais.delete(l.id);
+    return r;
+  }
   C.champs.message = async (f, donnees) => {
     const l = C.lien(), dit = String(donnees.get("body") || "").trim(), champ = f.querySelector("#co-message");
     if (!l || !dit) return champ?.focus();
-    const { ok } = await C.faire(f.querySelector("[data-envoyer]"), (j) => C.rpc("", { p_link: l.id, p_body: dit }, j, "titan_coach_message_send_v1", true), { relit: false });
+    const { ok } = await C.faire(f.querySelector("[data-envoyer]"), (j) => envoyerMot(l, dit, j), { relit: false });
     if (!ok) return champ?.isConnected && champ.focus({ preventScroll: true });
     C.envoye(l.id);
     await L.messages(l, { force: true });
@@ -132,10 +146,10 @@
     const d = C.feuille({ titre: T("modeles.titre"), contenu: "<div data-ct-templates></div>", pied: UI.bouton({ libelle: T("modeles.nouveau"), genre: "second", attrs: { "data-ct-nouveau": true } }) });
     if (!d) return;
     const zone = d.querySelector("[data-ct-templates]");
-    const dessiner = () => { zone.innerHTML = modeles.length ? P.liste(modeles.map((t) => `<div class="lig" data-modele="${esc(t.id)}">${P.sport(t.sport)}<span class="c"><span class="t-ligne">${ecrire(t.title)}</span><span class="t-secondaire">${ecrire(P.nomSport(t.sport))}</span></span>${utiliser ? P.petit(T("modeles.utiliser"), { "data-ct-use": t.id }) : ""}${UI.boutonIcone({ icone: "trash", nom: T("modeles.supprimer", { nom: t.title }), attrs: { "data-ct-del": t.id } })}</div>`)) : P.phrase(T("modeles.aucun")); };
+    const dessiner = () => { zone.innerHTML = modeles.length ? P.liste(modeles.map((t) => `<div class="lig" data-modele="${esc(t.id)}">${P.sport(t.sport)}<span class="c"><span class="t-ligne">${ecrire(t.title)}</span><span class="t-secondaire">${ecrire(P.nomSport(t.sport))}</span></span><span class="co-gestes">${utiliser ? P.petit(T("modeles.utiliser"), { "data-ct-use": t.id }) : ""}${UI.boutonIcone({ icone: "edit", nom: T("modeles.modifier", { nom: t.title }), attrs: { "data-ct-edit": t.id } })}${UI.boutonIcone({ icone: "trash", nom: T("modeles.supprimer", { nom: t.title }), attrs: { "data-ct-del": t.id } })}</span></div>`)) : P.phrase(T("modeles.aucun")); };
     dessiner();
     d.addEventListener("click", async (e) => {
-      const x = e.target instanceof Element ? e.target.closest("[data-ct-use], [data-ct-del], [data-ct-nouveau]") : null;
+      const x = e.target instanceof Element ? e.target.closest("[data-ct-use], [data-ct-edit], [data-ct-del], [data-ct-nouveau]") : null;
       if (!(x instanceof HTMLElement) || C.occupe() || !C.vivante()) return;
       if (x.dataset.ctUse) { const t = modeles.find((m) => m.id === x.dataset.ctUse); d.close(); return void utiliser(t); }
       if (x.dataset.ctDel) {
@@ -144,20 +158,21 @@
         if (r.ok) { modeles = modeles.filter((m) => m !== t); if (d.open) dessiner(); }
         return;
       }
-      nouveauModele(() => { if (d.open) dessiner(); });
+      ecrireModele(() => { if (d.open) dessiner(); }, modeles.find((m) => m.id === x.dataset.ctEdit) || null);
     });
   }
-  function nouveauModele(apres) {
+  /** ancien : le modèle à corriger, sinon un nouveau. Les séances déjà proposées avec lui ne changent pas. */
+  function ecrireModele(apres, ancien = null) {
     let neuf = null;
     const d = C.formulaire({
-      titre: T("modeles.nouveau"), oui: T("enregistrer"), dit: T("modeles.garde"), relit: false,
-      corps: `${P.champ({ id: "co-modele-nom", nom: "title", libelle: T("seance.nom"), max: 100, requis: true, vide: T("erreurs.nom") })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: "running" })}${P.zone({ id: "co-modele-texte", nom: "instructions", libelle: T("seance.consignes") })}`,
-      envoyer: async (f, _d, j) => { neuf = { id: await C.rpc("", { p_id: null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true), title: String(f.get("title")).trim(), sport: f.get("sport"), instructions: f.get("instructions") || "" }; },
+      titre: T(ancien ? "modeles.corriger" : "modeles.nouveau"), oui: T("enregistrer"), dit: T("modeles.garde"), relit: false,
+      corps: `${P.champ({ id: "co-modele-nom", nom: "title", libelle: T("seance.nom"), valeur: ancien?.title || "", max: 100, requis: true, vide: T("erreurs.nom") })}${P.selecteur({ nom: "sport", libelle: T("seance.sport"), valeur: ancien?.sport || "running" })}${P.zone({ id: "co-modele-texte", nom: "instructions", libelle: T("seance.consignes"), valeur: ancien?.instructions || "" })}`,
+      envoyer: async (f, _d, j) => { neuf = { id: await C.rpc("", { p_id: ancien?.id || null, p_title: f.get("title"), p_sport: f.get("sport"), p_instructions: f.get("instructions") || "" }, j, "titan_coach_template_save_v1", true), title: String(f.get("title")).trim(), sport: f.get("sport"), instructions: f.get("instructions") || "" }; },
       // La liste se relit. Si cette lecture échoue, le modèle qui vient d'être gardé s'y ajoute : elle ne se dit jamais vide à tort.
-      apres: async (j) => { const avant = modeles || []; modeles = null; await lireModeles(j).catch(() => { modeles = [neuf, ...avant]; }); apres(); },
+      apres: async (j) => { const avant = modeles || []; modeles = null; await lireModeles(j).catch(() => { modeles = [neuf, ...avant.filter((m) => m.id !== neuf.id)]; }); apres(); },
     });
     d?.querySelector("form").setAttribute("data-ct-tpl", "");
   }
 
-  C.outils = { messagesHtml, filHtml, pointHtml, pointsHtml, lireModeles, ouvrirModeles, descendre, POINTS };
+  C.outils = { envoyerMot, messagesHtml, filHtml, pointHtml, pointsHtml, lireModeles, ouvrirModeles, descendre, POINTS };
 }))(window);

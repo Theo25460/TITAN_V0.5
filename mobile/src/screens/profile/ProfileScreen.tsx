@@ -31,6 +31,7 @@ import { Empty, ListRow, Progress, Section, Sport, Table } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Figure, LARGE, Txt } from "../../ui/Txt";
+import { useCoachLearning } from "../community/coachPlaces";
 import { Trio } from "./Vitrine";
 
 const VITRINE = 3;
@@ -44,6 +45,8 @@ export function ProfileScreen() {
   const { owner } = useAuth();
   const coaching = useCoachMemory(owner ?? "");
   const profile = useProfile();
+  // Sur un téléphone neuf, « Espace coach » attend de savoir si ce compte accompagne quelqu'un (F3).
+  useCoachLearning(!!profile.data);
   const adventure = useAdventure();
   const logs = useLogs();
   const porte = usePorte(), vitrine = useVitrine(), pionnier = usePionnier();
@@ -78,7 +81,7 @@ export function ProfileScreen() {
       <Screen padded={false} refreshing={lectures.some((q) => q.isRefetching)} onRefresh={() => lectures.forEach((q) => void q.refetch())}>
         <View style={styles.corps}>
           <View style={[styles.moi, large && styles.dessous]} testID="profile-identity">
-            <Avatar id={a?.avatar} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
+            <Avatar id={a?.avatar} person={owner} frame={String((p?.appearance as Record<string, unknown> | undefined)?.frame ?? "")} size={88} />
             <View style={large ? undefined : { flex: 1 }}>
               <Txt as="screen">{p?.username || t("profil.nomVide")}</Txt>
               {porteNom || (porte.data && recompenses.length) ? (

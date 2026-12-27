@@ -1,6 +1,8 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
-import { QueryClient } from "@tanstack/react-query";
+import { focusManager, onlineManager, QueryClient } from "@tanstack/react-query";
+import { ServeurCalmeRules } from "../core";
+import { onServeurEssai } from "../lib/calme";
 import { toAppError } from "../lib/errors";
 
 export const queryClient = new QueryClient({
@@ -12,12 +14,18 @@ export const queryClient = new QueryClient({
       networkMode: "offlineFirst",
       retry: (count, error) => {
         const e = toAppError(error);
-        return !e.permanent && e.code !== "AUTH_REQUIRED" && count < 2;
+        return !e.permanent && e.code !== "AUTH_REQUIRED" && e.code !== ServeurCalmeRules.CODE && count < 2;
       },
       refetchOnReconnect: true,
     },
     mutations: { networkMode: "online", retry: false },
   },
+});
+
+// F14: the server was down (lib/calme.ts). The open screens left in error read again, only while the person looks at the app.
+onServeurEssai(() => {
+  if (!focusManager.isFocused() || !onlineManager.isOnline()) return;
+  void queryClient.refetchQueries({ type: "active", predicate: (q) => q.state.status === "error" && q.state.fetchStatus === "idle" });
 });
 
 /* Small server answers (profile, adventure, goals, Atelier, community) are kept on the device between launches.
@@ -32,5 +40,7 @@ const NEVER = [
   "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
   // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
   "analyses",
+  // Les zones privées disent où la personne habite : elles restent en mémoire (screens/settings/PrivateZonesScreen.tsx).
+  "private-zones",
 ];
 export const shouldPersist = (key: readonly unknown[]) => !NEVER.includes(String(key[0]));

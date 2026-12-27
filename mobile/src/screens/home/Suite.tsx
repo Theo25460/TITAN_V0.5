@@ -4,7 +4,8 @@ import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
-import { avatarImages, worldImages } from "../../core/images";
+import { worldImages } from "../../core/images";
+import { Avatar } from "../../components/Avatar";
 import { Format, Sports } from "../../core";
 import { Accueil, type EtatObjectif } from "../../core/planning";
 import type { Goal, TrainingLog } from "../../core/types";
@@ -24,6 +25,8 @@ import { Button } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { ListRow, Progress as Barre, Sport } from "../../ui/Rows";
 import { LARGE, Txt } from "../../ui/Txt";
+import { useWaitingMessages } from "../community/coachReads";
+import { messageOf } from "../inbox/InboxScreen";
 import { RangeeSeance } from "../progress/RangeeSeance";
 import { nomSeance } from "../../lib/structure";
 
@@ -114,13 +117,25 @@ export function RangeeAmi({ lire }: { lire: boolean }) {
   return (
     <View style={[styles.ami, grand && styles.dessous]} testID="accueil-ami">
       <Tap onPress={() => navigation.navigate("Tabs", { screen: "Community" })} accessibilityLabel={[nom, m.title].filter(Boolean).join(", ")} style={[styles.quoi, grand && { flex: undefined }]}>
-        <Image source={avatarImages[m.author?.avatar ?? "scout"] ?? avatarImages.scout} style={styles.portrait} accessible={false} accessibilityIgnoresInvertColors />
+        <Avatar id={m.author?.avatar} person={m.author?.id} size={44} />
         <View style={{ flex: 1, minWidth: 0 }}>
           <Txt as="row" beside={grand ? 56 : 160}>{[nom, String(m.title ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
           <Txt as="secondary" beside={grand ? 56 : 160}>{[majuscule(Format.relativeDay(m.created_at)), String(m.detail ?? "").replace(/ · /g, ", ")].filter(Boolean).join(", ")}</Txt>
         </View>
       </Tap>
       <Button kind="secondary" style={styles.bravo} label={t("accueil.bravo")} accessibilityLabel={nom ? t("accueil.bravoPour", { nom }) : undefined} onPress={() => void feliciter()} testID="accueil-bravo" />
+    </View>
+  );
+}
+
+/** Une conversation du coaching attend (F3) : un coach voit combien de ses sportifs lui ont écrit, un sportif voit qui. */
+export function RangeesMessages({ lire }: { lire: boolean }) {
+  const navigation = useNavigation(), { coaches, athletes } = useWaitingMessages(useOwner(), lire);
+  if (!coaches.length && !athletes.length) return null;
+  return (
+    <View testID="accueil-messages">
+      {athletes.length ? <ListRow visual={signe("group")} title={messageOf({ coach: "", athletes: athletes.length })} onPress={() => navigation.navigate("Coach")} last={!coaches.length} testID="accueil-sportifs" /> : null}
+      {coaches.map((c, i) => <ListRow key={c.id} visual={signe("shield")} title={messageOf({ coach: c.name, athletes: 0 })} onPress={() => navigation.navigate("MyCoach")} last={i === coaches.length - 1} testID={`accueil-coach-${c.id}`} />)}
     </View>
   );
 }
@@ -140,5 +155,4 @@ const styles = StyleSheet.create({
   bravo: { minHeight: 48, paddingHorizontal: 14 },
   // Un grand texte : le bouton passe sous le nom, qui n'est jamais coupé.
   dessous: { flexDirection: "column", alignItems: "stretch", paddingBottom: 12 },
-  portrait: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.bg3 },
 });

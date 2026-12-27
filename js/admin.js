@@ -897,10 +897,11 @@
 
     async function renderDashboard() {
         const stats = await fetchDashboardStats();
-        const [userTrend, activityTrend, firstWeeks] = await Promise.all([
+        const [userTrend, activityTrend, firstWeeks, gauge] = await Promise.all([
             fetchTrend('profiles', 'created_at'),
             fetchTrend('training_logs', 'date'),
-            fetchFirstWeeks()
+            fetchFirstWeeks(),
+            fetchGauge()
         ]);
 
         $('#admin-view').innerHTML = `
@@ -908,6 +909,7 @@
                 buttonMarkup('Exporter utilisateurs', 'ri-download-2-line', 'secondary', 'data-export-table="profiles"'),
                 buttonMarkup('Exporter activites', 'ri-download-2-line', 'secondary', 'data-export-table="training_logs"')
             ])}
+            ${gauge.data ? gaugeMarkup(gauge) : ''}
             <div class="stats-grid">
                 ${statCard('Utilisateurs total', stats.users_total, 'Nouveaux aujourd hui: ' + safeNumber(stats.users_today))}
                 ${statCard('Inscrits semaine', stats.users_week, 'Actifs 7 jours: ' + safeNumber(stats.active_7d))}
@@ -922,6 +924,7 @@
                 ${statCard('Pages publiees', stats.pages_published, 'Pages Supabase')}
                 ${statCard('Activites suspectes', stats.suspicious_activities, 'A verifier')}
             </div>
+            ${gauge.data ? '' : gaugeMarkup(gauge)}
             <div class="grid-2">
                 ${trendPanel('Inscriptions', userTrend)}
                 ${trendPanel('Activites', activityTrend)}
@@ -967,6 +970,75 @@
             <div class="grid-2">
                 ${trendPanel('Inscrits par semaine', weeks.map((w) => ({ label: label(w.week), count: Number(w.accounts) || 0 })).reverse())}
                 ${trendPanel('Dont adresse non confirmée', weeks.map((w) => ({ label: label(w.week), count: Number(w.unconfirmed) || 0 })).reverse())}
+            </div>
+        `;
+    }
+
+    // F4: « Est-ce que tout tient ? », five lines counted by the server (20270105170700_capacity_gauge.sql). Sizes and counts only, no account.
+    async function fetchGauge() {
+        const { data, error } = await state.client.rpc('titan_admin_capacity_v1');
+        if (isSessionError(error)) throw sessionExpiredError();
+        if (error || !Array.isArray(data?.lines)) return { missing: ['PGRST202', '42883'].includes(error?.code) };
+        return { data };
+    }
+
+    // The codes of the hourly summary (public.titan_health_v1), in the words of tools/probe-supabase.mjs.
+    const HEALTH_PROBLEMS = {
+        confirmations_stopped: 'personne ne confirme son e-mail depuis 24 h',
+        sessions_stopped: 'aucune séance reçue depuis 24 h',
+        jobs_failed: 'une tâche planifiée a échoué depuis 24 h',
+        purchases_waiting: 'un achat attend depuis plus de deux heures'
+    };
+
+    function gaugeMarkup({ data, missing }) {
+        const head = sectionHead('Est-ce que tout tient ?', 'La place, les totaux, l’analyse, le poids des séances et les tâches.');
+        if (!data) {
+            const why = missing ? 'Cette jauge arrive avec la migration 20270105170700 à appliquer.' : 'Indisponible pour le moment. Ce n’est pas un « oui » : actualise pour réessayer.';
+            return `${head}<p class="empty-state" data-gauge>${escapeHtml(why)}</p>`;
+        }
+        // The space before a unit never breaks at the end of a line.
+        const tie = (text) => text.replace(/ (?=%|Mo\b|Go\b|Ko\b)/g, '\u00a0');
+        const count = (value, one, many) => `${safeNumber(value)} ${Number(value) > 1 ? many : one}`;
+        const size = (bytes) => bytes >= 1024 ** 3 ? `${safeNumber((bytes / 1024 ** 3).toFixed(1))} Go` : `${safeNumber(Math.round(bytes / 1024 ** 2))} Mo`;
+        const span = (days) => days >= 60 ? `${safeNumber(Math.round(days / 30.4))} mois` : count(days, 'jour', 'jours');
+        const last = (at) => at ? `Dernière passe : ${formatDate(at)}.` : 'Aucune passe pour l’instant.';
+        // The room and the totals have their own line above.
+        const ownLine = (codes) => (codes || []).filter((code) => code !== 'capacity' && code !== 'totals_late');
+        const words = {
+            database: ['Place dans la base', (l) => `${size(l.bytes)} sur ${size(l.limit)}, soit ${safeNumber(l.percent)} %. ${{
+                50: 'Premier seuil passé (50 %) : choisis la suite tranquillement.',
+                70: 'Deuxième seuil passé (70 %) : prépare le changement d’offre.',
+                85: 'Dernier seuil passé (85 %) : change d’offre avant que les séances soient refusées.' }[l.level] || 'Alertes à 50, 70 et 85 %.'}`],
+            totals: ['Totaux communs', (l) => `${Number(l.failed) > 0 ? `${count(l.failed, 'groupe', 'groupes')} en erreur. ` : ''}${Number(l.groups) > 0
+                ? `${count(l.groups, 'grand groupe', 'grands groupes')}, ${count(l.members, 'participation comptée', 'participations comptées')}.` : l.lastRunAt ? 'Aucun groupe de plus de 200 membres : tout est compté en direct.' : ''}${
+                l.state === 'act' && !(Number(l.failed) > 0) ? ' Le calcul ne passe plus : ces totaux sont anciens.' : ''} ${last(l.lastRunAt)}`],
+            risk: ['Analyse des séances', (l) => `${Number(l.waiting) > 0 ? `${count(l.waiting, 'compte attend', 'comptes attendent')} encore.` : ''}${
+                l.state === 'act' ? ' L’analyse ne passe plus.' : !l.lastRunAt ? 'La première analyse passe cette nuit.' : l.state === 'ok' ? 'Tous les comptes ont été regardés.' : ''}${Number(l.failed) > 0 ? ` ${count(l.failed, 'compte n’a pas pu être lu', 'comptes n’ont pas pu être lus')}.` : ''} ${last(l.lastRunAt)}`],
+            sessions: ['Poids d’une séance', (l) => !l.bytesPerSession ? 'Trop tôt pour mesurer : il faut au moins 1 000 séances.'
+                : `${safeNumber((l.bytesPerSession / 1024).toFixed(1))} Ko, dont ${safeNumber(l.receiptsPercent)} % pour le reçu. Encore ${count(l.sessionsLeft, 'séance', 'séances')} environ${Number.isFinite(l.daysLeft) ? `, soit ${span(l.daysLeft)} au rythme actuel` : ''}.`],
+            tasks: ['Tâches automatiques', (l) => `${ownLine(l.problems).length ? `À regarder : ${ownLine(l.problems).map((code) => HEALTH_PROBLEMS[code] || code).join(' ; ')}.` : l.state === 'ok' ? 'Rien à signaler.' : l.summaryAt ? 'Le contrôle de chaque heure ne passe plus.' : ''} ${l.summaryAt ? `Dernier contrôle : ${formatDate(l.summaryAt)}.` : 'Aucun contrôle pour l’instant.'}`]
+        };
+        const states = { ok: ['Tient', 'badge-success'], watch: ['À surveiller', 'badge-warning'], act: ['À faire', 'badge-danger'] };
+        const number = (name) => data.lines.filter((l) => l.state === name).length;
+        const answer = number('act') ? `Non. ${count(number('act'), 'ligne demande', 'lignes demandent')} un geste.`
+            : number('watch') ? `Oui, mais ${number('watch') > 1 ? `${number('watch')} lignes sont` : '1 ligne est'} à surveiller.` : 'Oui, tout tient.';
+        return `${head}
+            <p class="gauge-answer" data-gauge-answer>${escapeHtml(answer)}</p>
+            <div class="health-grid" data-gauge>
+                ${data.lines.filter((l) => words[l.key]).map((l) => {
+                    const [title, text] = words[l.key];
+                    const [label, cls] = states[l.state] || ['—', ''];
+                    const percent = Math.max(0, Math.min(100, Number(l.percent) || 0));
+                    return `
+                    <div class="health-row">
+                        <div>
+                            <strong>${escapeHtml(title)}</strong>
+                            <p>${escapeHtml(tie(text(l).trim()))}</p>
+                            ${l.key === 'database' ? `<div class="gauge-bar ${escapeHtml(cls)}" role="meter" aria-label="Place utilisée dans la base" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><b style="width:${percent}%"></b><i style="left:50%"></i><i style="left:70%"></i><i style="left:85%"></i></div>` : ''}
+                        </div>
+                        <span class="status-badge ${escapeHtml(cls)}">${escapeHtml(label)}</span>
+                    </div>`;
+                }).join('')}
             </div>
         `;
     }

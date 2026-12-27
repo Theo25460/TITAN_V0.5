@@ -39,13 +39,14 @@ export function ridge(minutes: number[], width: number, height: number): { d: st
 export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);
 
 /** La phrase d'un graphique, la mesure dont elle parle, et à droite le bouton qui ouvre ses valeurs (ACS-02). */
-type Title = { sentence: string; detail?: string; action?: ReactNode };
-function Heading({ sentence, detail, action }: Title) {
+export type Title = { sentence: string; detail?: string; /** Which way to read the drawing: « Plus haut, c’est mieux ». */ sense?: string; action?: ReactNode };
+export function Heading({ sentence, detail, sense, action }: Title) {
   return (
     <View style={styles.heading}>
       <View style={{ flex: 1, gap: 4 }}>
         <Txt as="section" beside={action ? 56 : 0}>{sentence}</Txt>
         {detail ? <Txt as="secondary" beside={action ? 56 : 0}>{detail}</Txt> : null}
+        {sense ? <Txt as="legend">{sense}</Txt> : null}
       </View>
       {action ? <View testID="bouton-valeurs" style={styles.action}>{action}</View> : null}
     </View>
@@ -53,12 +54,12 @@ function Heading({ sentence, detail, action }: Title) {
 }
 
 /** The part every chart shares: the sentence, the reading under the finger, the axis. `at` gives the place of a period, 0 to 1. */
-function Frame({ sentence, detail, action, labels, values, marks, at, height, right = 0, children }: Title & {
-  labels: string[]; values: string[]; marks: Mark[]; at: (k: number) => number; height: number; right?: number; children: (width: number, picked: number | null) => ReactNode;
+export function Frame({ sentence, detail, sense, action, labels, values, marks, at, height: tall, right = 0, children }: Title & {
+  labels: string[]; values: string[]; marks: Mark[]; at: (k: number) => number; /** or what the width makes of it */ height: number | ((width: number) => number); right?: number; children: (width: number, picked: number | null) => ReactNode;
 }) {
   const [width, setWidth] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
-  const plot = Math.max(0, width - right), n = labels.length;
+  const plot = Math.max(0, width - right), n = labels.length, height = typeof tall === "number" ? tall : tall(plot);
   const seen = useRef<number | null>(null);
   const pick = (k: number) => { if (k !== seen.current) { seen.current = k; haptic("selection"); setPicked(k); } };
   const touch = (e: GestureResponderEvent) => {
@@ -71,7 +72,7 @@ function Frame({ sentence, detail, action, labels, values, marks, at, height, ri
   const said = (k: number) => `${labels[k]}, ${values[k]}`;
   return (
     <View style={{ gap: 4 }}>
-      <Heading sentence={sentence} detail={detail} action={action} />
+      <Heading sentence={sentence} detail={detail} sense={sense} action={action} />
       {/* The value read under the finger has its own line, so that nothing moves and nothing is hidden by the hand. */}
       <View style={styles.reading} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {picked === null ? null : <Txt as="label" center style={{ left: `${(Math.min(0.8, Math.max(0.2, at(picked))) - 0.5) * 100}%` }}>{values[picked]} <Txt as="secondary">{labels[picked]}</Txt></Txt>}
@@ -145,25 +146,25 @@ export function GhostRidge({ minutes = [40, 70, 55, 90, 80, 120], height = 96 }:
   );
 }
 
-const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layout.chart);
+export const chartHeight = (window: number) => (window >= 700 ? layout.chartWide : layout.chart);
 const tint = (family?: string) => (family ? familyColors[family] ?? colors.tx : colors.tx);
 
 /** « How much? » One bar per week or month, from zero, with a dashed mark for the average. Past periods at half strength. */
-export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, current = values.length - 1, format }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; /** The period in progress, the one lit bar; -1: none is. */ current?: number; family?: string; format: (v: number) => string }) {
+export function Bars({ sentence, detail, action, values, labels, marks = [], average, family, ink = tint(family), current = values.length - 1, format, said }: Title & { values: number[]; labels: string[]; marks?: Mark[]; average?: number; /** The period in progress, the one lit bar; -1: none is. */ current?: number; family?: string; /** Another colour than the one of a family. */ ink?: string; format: (v: number) => string; /** What is read for each bar, when it says more than its height. */ said?: string[] }) {
   const { width: window, fontScale } = useWindowDimensions();
-  const height = chartHeight(window), n = values.length, color = tint(family);
+  const height = chartHeight(window), n = values.length;
   const top = niceTop(Math.max(0, ...values, average ?? 0), values.every(Number.isInteger));
   const TOP = 8, y = (v: number) => TOP + (1 - v / top) * (height - TOP - 1);
   const right = Math.round(Math.max(34, 8 + 7 * Format.number(top, 1).length) * Math.min(1.6, fontScale));
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={said ?? values.map((v) => format(v))} marks={marks} at={(k) => (k + 0.5) / Math.max(1, n)} height={height} right={right}>
       {(width, picked) => (
         <>
           <Svg width={width} height={height}>
             {[top, top / 2, 0].map((v) => <SvgLine key={v} x1={0} x2={width} y1={y(v)} y2={y(v)} stroke={colors.line2} strokeWidth={1} />)}
             {values.map((v, k) => {
               const w = (width / n) * 0.62, h = Math.max(0, y(0) - y(v)), x = (width / n) * (k + 0.19), r = Math.min(4, w / 2, h);
-              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={color} fillOpacity={k === current || k === picked ? 1 : 0.5} /> : null;
+              return h > 0 ? <Path key={k} d={`M${r1(x)} ${r1(y(0))}v${-r1(h - r)}q0 ${-r} ${r} ${-r}h${r1(w - 2 * r)}q${r} 0 ${r} ${r}v${r1(h - r)}z`} fill={ink} fillOpacity={k === current || k === picked ? 1 : 0.5} /> : null;
             })}
             {average ? <SvgLine x1={0} x2={width} y1={y(average)} y2={y(average)} stroke={colors.tx2} strokeWidth={1} strokeDasharray="3 3" /> : null}
           </Svg>
@@ -176,15 +177,15 @@ export function Bars({ sentence, detail, action, values, labels, marks = [], ave
 
 /** « Faster, heavier? » One measure over time, first and last points labelled (`short`: how they are written, without the unit the
     sentence already gives). `inverse`: less is better (a pace), so it goes up. */
-export function LineChart({ sentence, detail, action, values, labels, marks = [], family, format, short = format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; format: (v: number) => string; short?: (v: number) => string; inverse?: boolean }) {
+export function LineChart({ sentence, detail, sense, action, values, labels, marks = [], family, ink = tint(family), format, short = format, inverse = false }: Title & { values: number[]; labels: string[]; marks?: Mark[]; family?: string; ink?: string; format: (v: number) => string; short?: (v: number) => string; inverse?: boolean }) {
   const { width: window, fontScale } = useWindowDimensions();
-  const height = chartHeight(window), n = values.length, color = tint(family);
+  const height = chartHeight(window), n = values.length;
   const low = Math.min(...values), high = Math.max(...values), pad = (high - low) * 0.26 || 1; // room for the value written under the lowest point
   const y = (v: number) => { const p = (v - low + pad) / (high - low + 2 * pad); return r1((inverse ? p : 1 - p) * height); };
   const at = (k: number) => (n > 1 ? k / (n - 1) : 1);
   const scale = Math.min(1.6, fontScale), right = Math.round(48 * scale);
   return (
-    <Frame sentence={sentence} detail={detail} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
+    <Frame sentence={sentence} detail={detail} sense={sense} action={action} labels={labels} values={values.map((v) => format(v))} marks={marks} at={at} height={height} right={right}>
       {(width, picked) => {
         // 7: the last point, 6 of radius and its dark ring, stays whole at both ends of the line.
         const x = (k: number) => r1(7 + at(k) * (width - 14));
@@ -194,8 +195,8 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
           <>
             <Svg width={width} height={height}>
               <SvgLine x1={0} x2={width} y1={height - 0.5} y2={height - 0.5} stroke={colors.line2} strokeWidth={1} />
-              <Polyline points={values.map((v, k) => `${x(k)},${y(v)}`).join(" ")} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-              {values.map((v, k) => <Circle key={k} cx={x(k)} cy={y(v)} r={k === n - 1 || k === picked ? 6 : 4} fill={color} stroke={colors.bg} strokeWidth={2} />)}
+              <Polyline points={values.map((v, k) => `${x(k)},${y(v)}`).join(" ")} fill="none" stroke={ink} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+              {values.map((v, k) => <Circle key={k} cx={x(k)} cy={y(v)} r={k === n - 1 || k === picked ? 6 : 4} fill={ink} stroke={colors.bg} strokeWidth={2} />)}
             </Svg>
             <Txt as="label" maxFontSizeMultiplier={1.6} style={[styles.scale, { top: y(values[n - 1]) - 10 * scale, width: right, right: 0 }]}>{short(values[n - 1])}</Txt>
             {n > 1 ? <Txt as="legend" maxFontSizeMultiplier={1.6} style={{ position: "absolute", left: 0, top: falls ? Math.max(0, first - 10 - 18 * scale) : Math.min(height - 18 * scale, first + 10) }}>{short(values[0])}</Txt> : null}
@@ -203,6 +204,23 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
         ) : null;
       }}
     </Frame>
+  );
+}
+
+/** The last results of a sport played against someone, the oldest first (F6): a square each, a letter, never a colour alone. */
+export function Outcomes({ sentence, detail, sense, action, rows, family }: Title & { rows: { kind: "gagne" | "nul" | "perdu"; letter: string; /** « 6 December 2026, Win ». */ said: string }[]; family?: string }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Heading sentence={sentence} detail={detail} action={action} />
+      <View style={styles.outcomes} accessibilityRole="list" testID="bilan">
+        {rows.map((r, k) => (
+          <View key={k} accessible accessibilityLabel={r.said} testID={`resultat-${r.kind}`} style={[styles.outcome, r.kind === "gagne" ? { backgroundColor: tint(family), borderColor: tint(family) } : r.kind === "nul" ? styles.draw : null]}>
+            <Txt as="row" color={r.kind === "gagne" ? colors.bg : colors.tx} maxFontSizeMultiplier={1.6}>{r.letter}</Txt>
+          </View>
+        ))}
+      </View>
+      {sense ? <Txt as="legend" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{sense}</Txt> : null}
+    </View>
   );
 }
 
@@ -237,16 +255,16 @@ export function Programme({ sentence, detail, action, rows, labels, marks = [] }
 }
 
 /** « À quoi va ton temps ? » Une barre couchée par sport, depuis zéro : la plus longue prend toute la place. Le nom et la valeur sont écrits. */
-export function Parts({ sentence, detail, action, rows }: Title & { rows: { name: string; family: string; value: number; text: string }[] }) {
+export function Parts({ sentence, detail, action, rows, ink }: Title & { rows: { name: string; family?: string; value: number; text: string; /** What is read, when it says more. */ said?: string }[]; ink?: string }) {
   const under = useWindowDimensions().fontScale > 1.3;
   const top = Math.max(0, ...rows.map((r) => r.value));
   return (
     <View style={{ gap: layout.titleGap }}>
       <Heading sentence={sentence} detail={detail} action={action} />
       {rows.map((r) => (
-        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.text}`} style={under ? { gap: 4 } : styles.part}>
+        <View key={r.name} accessible accessibilityLabel={`${r.name}, ${r.said ?? r.text}`} style={under ? { gap: 4 } : styles.part}>
           <Txt as="label" style={under ? undefined : styles.programmeName}>{r.name}</Txt>
-          <View style={{ flexGrow: 1, flexShrink: 1, height: 20 }}><View testID="part" style={[styles.length, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: tint(r.family) }]} /></View>
+          <View style={{ flexGrow: 1, flexShrink: 1, height: 20 }}><View testID="part" style={[styles.length, r.value > 0 ? null : styles.none, { width: `${top ? r1((r.value / top) * 100) : 0}%`, backgroundColor: ink ?? tint(r.family) }]} /></View>
           <Txt as="label" style={under ? undefined : styles.partValue}>{r.text}</Txt>
         </View>
       ))}
@@ -288,6 +306,8 @@ const styles = StyleSheet.create({
   action: { marginVertical: BORD, marginRight: BORD },
   part: { flexDirection: "row", alignItems: "center", gap: ECART },
   partValue: { minWidth: 64, textAlign: "right" },
+  /** Zero has no bar: a sliver would read as a little. */
+  none: { minWidth: 0 },
   length: { height: "100%", minWidth: 4, borderTopRightRadius: radius.r1, borderBottomRightRadius: radius.r1 },
   reading: { minHeight: 22, justifyContent: "flex-end" },
   axis: { marginTop: 2 },
@@ -295,4 +315,7 @@ const styles = StyleSheet.create({
   scale: { position: "absolute", textAlign: "right" },
   programme: { flexDirection: "row", alignItems: "center", gap: ECART },
   programmeName: { width: NOM },
+  outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
+  draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },
 });

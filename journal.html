@@ -25,12 +25,17 @@
     <script src="/js/app/icons.js?v=300.1-eq2"></script>
     <script src="/js/app/sport-icons.js?v=1"></script>
     <script src="/js/app/crest.js?v=301.31.1"></script>
+    <script src="/js/core/cime.js?v=1"></script>
     <script src="/js/app/shell-nav.js?v=1"></script>
     <main class="asc-main pg-main" id="contenu">
       <header class="asc-page-head"><h1>Progrès</h1><div class="pg-outils" data-outils></div><nav class="asc-subnav" aria-label="Vues de Progrès"><a href="/journal" aria-current="page">Séances</a><a href="/stats">Statistiques</a><a href="/records">Records</a></nav></header>
-      <div id="seances" aria-busy="true"></div>
+      <div id="seances" aria-busy="true" data-ouverture>
+        <!-- La place du contenu, dès la première image : css/titan/composants.css, .sq.la -->
+        <div class="sq la"><span class="hors-ecran" role="status">Chargement</span><div class="sq-page" aria-hidden="true"><i class="sq-bt" style="width:116px"></i><div class="sq-deux fiche"><div><div class="av-titre"><i class="tr h" style="width:26%"></i><i class="tr" style="width:30%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:36%"></i><i class="tr" style="width:28%"></i></span><i class="tr n" style="width:16%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:32%"></i><i class="tr" style="width:22%"></i></span><i class="tr n" style="width:18%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:24%"></i><i class="tr" style="width:34%"></i></span><i class="tr n" style="width:17%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:44%"></i><i class="tr" style="width:24%"></i></span><i class="tr n" style="width:13%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:40%"></i><i class="tr" style="width:30%"></i></span><i class="tr n" style="width:12%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:20%"></i><i class="tr" style="width:26%"></i></span><i class="tr n" style="width:15%"></i></div><div class="sq-rangee"><i></i><span><i class="tr" style="width:38%"></i><i class="tr" style="width:22%"></i></span><i class="tr n" style="width:14%"></i></div></div><div><i class="sq-bloc" style="height:420px"></i></div></div></div></div>
+      </div>
     </main>
     <script src="/js/vendor/supabase-2.111.0.js"></script>
+    <script src="/js/core/serveur-calme.js?v=1"></script>
     <script src="/js/config.js?v=300.0-v13"></script>
     <script src="/js/data.js?v=300.0"></script>
     <script src="/js/ui.js?v=301.31.2"></script>
@@ -45,6 +50,7 @@
     <script src="/js/app/aventure-depart.js?v=1"></script>
     <script src="/js/core/structure.js?v=1"></script>
     <script src="/js/sport-insights.js?v=300.0"></script>
+    <script src="/js/core/repere.js?v=1"></script>
     <script src="/js/core/sports-catalog.js?v=300.2"></script>
     <script src="/js/core/sports.js?v=300.2-eq2"></script>
     <script src="/js/core/sport-contracts.js?v=1"></script>

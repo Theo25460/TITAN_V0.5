@@ -57,9 +57,10 @@ test('the web never contacts a map server and never publishes: the module only c
     assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(src), 'no network call of its own');
     // V1.7.7 (screens.gps): the v2 readers and the save with their v1 fallbacks, the rename, and the link of a recorded route to its session.
     // N3: the count and the removal of the heart rate of one's own traces (titan_routes_health_v1).
+    // N4: the athlete's own private zones, and the trace the server lets out (titan_route_shared_v1): it returns to its owner, nothing is published.
     const calls = [...src.matchAll(/"(titan_[a-z_]+_v\d)"/g)].map(m => m[1]);
-    assert.deepEqual([...new Set(calls)].sort(), ['titan_route_delete_v1', 'titan_route_for_event_v1', 'titan_route_get_v1', 'titan_route_get_v2', 'titan_route_link_v1',
-        'titan_route_rename_v1', 'titan_route_save_v1', 'titan_route_save_v2', 'titan_routes_health_v1', 'titan_routes_v1', 'titan_routes_v2']);
+    assert.deepEqual([...new Set(calls)].sort(), ['titan_private_zone_delete_v1', 'titan_private_zone_save_v1', 'titan_private_zones_v1', 'titan_route_delete_v1', 'titan_route_for_event_v1', 'titan_route_get_v1', 'titan_route_get_v2', 'titan_route_link_v1',
+        'titan_route_rename_v1', 'titan_route_save_v1', 'titan_route_save_v2', 'titan_route_shared_v1', 'titan_routes_health_v1', 'titan_routes_v1', 'titan_routes_v2']);
     assert.ok(!/analytics|titanTrack|gtag\(/.test(src), 'no analytics event leaves the library: no position, distance or place can be in one');
 });
 

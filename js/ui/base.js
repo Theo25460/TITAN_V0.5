@@ -10,7 +10,7 @@
   /** Un nombre et son unité, un mot et son « : » ne se séparent pas en fin de ligne. Même règle dans mobile/src/ui/keepTogether.ts.
       @param {unknown} t */
   const insecables = (t) => String(t ?? "")
-    .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
+    .replace(/(\d) (?=(?:km|m|kg|t|h|min|s|XP|bpm|W|%|coups|lancers|points|cibles|sauts|trous|\/km|\/h)(?![\p{L}\d]))/gu, "$1\u00a0").replace(/(\d\u00a0h) (?=\d)/g, "$1\u00a0")
     .replace(/ (?=[:;?!»](?:\s|$|[.,)]))/g, "\u00a0").replace(/« /g, "«\u00a0")
     .replace(/(\d|\b1er) (?=(?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)(?!\p{L}))/gu, "$1\u00a0");
   /** Un texte affiché. Une valeur saisie, un identifiant, une adresse ou un texte pour lecteur d'écran passent par esc() seul. @param {unknown} t */
@@ -75,9 +75,17 @@
   const bandeau = ({ texte: phrase, action = "", ton = "attente", attrs = {} }) =>
     `<div class="bandeau ${ton === "erreur" ? "e" : "w"}" role="status"${attributs(attrs)}><span>${ecrire(phrase)}</span>${action ? bouton({ libelle: action, genre: "texte", petit: true, attrs: { "data-bandeau-action": true } }) : ""}</div>`;
 
-  /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton. image : du HTML déjà dessiné par un composant. */
-  const vide = ({ image = "", phrase, bouton: b = null }) =>
-    `<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>`;
+  /** L'état vide : une image de ce que l'écran deviendra, une phrase, un bouton, puis la place des choses à venir. image et formes : du HTML
+      déjà dessiné par un composant, qui ne se touche pas et ne se lit pas. */
+  const vide = ({ image = "", phrase, bouton: b = null, formes = "" }) =>
+    `<div class="vide">${image ? `<div class="vide-image" inert aria-hidden="true">${image}</div>` : ""}<p class="t-texte">${ecrire(phrase)}</p>${b ? bouton(b) : ""}</div>${formes}`;
+
+  /** Une barre à la place d'un mot, sur une part de la largeur : longue pour un nom, courte pour un détail. */
+  const trace = (part, genre = "") => `<i class="tr${genre ? ` ${genre}` : ""}" style="width:${part}%"></i>`;
+  /** Les rangées à venir d'une liste : le vrai visuel de chacune (sport, portrait) et la place de ses mots. Rien ne bouge : ce n'est pas une
+      attente. rangs : { visuel, nom, detail, valeur }, des parts de largeur ; valeur : la place d'un chiffre, à droite. */
+  const aVenir = ({ rangs, titre = 0, classe = "" }) =>
+    `<div class="a-venir${classe ? ` ${classe}` : ""}" inert aria-hidden="true">${titre ? `<div class="av-titre">${trace(titre, "h")}${trace(titre * 0.8)}</div>` : ""}${rangs.map((r) => `<div class="lig">${r.visuel || ""}<span class="c">${trace(r.nom)}${trace(r.detail)}</span>${r.valeur ? `<span class="d">${trace(r.valeur, "n")}</span>` : ""}</div>`).join("")}</div>`;
 
   /** Le squelette : les formes du contenu, sans texte. La feuille de style ne le montre qu'après 300 ms. */
   function squelette({ forme = "rangees", nombre = 3 } = {}) {
@@ -85,6 +93,12 @@
     const piece = { rangees: '<div class="sq-rangee"><i></i><span><i></i><i></i></span></div>', graphique: '<div class="sq-graphique"></div>', chiffre: '<div class="sq-chiffre"></div>' }[forme] || '<div class="sq-graphique"></div>';
     return `<div class="sq"><span class="hors-ecran" role="status">${esc(texte("commun.chargement"))}</span><div aria-hidden="true">${piece.repeat(forme === "rangees" ? n : 1)}</div></div>`;
   }
+
+  /** Les formes que la page montre avant les scripts (data-ouverture, dans son HTML). Tant que la première lecture dure, l'écran garde
+      les mêmes ; ailleurs, ou une fois la place vidée, le squelette ordinaire. */
+  const ouvertures = new Map();
+  if (typeof document !== "undefined") for (const z of document.querySelectorAll?.("[data-ouverture]") || []) { const la = z.querySelector(".sq.la"); if (la) ouvertures.set(z.id, la.outerHTML); }
+  const ouverture = (zone, repli) => ouvertures.get(zone?.id) || squelette(repli);
 
   /** Écrit une partie de l'écran si elle change, et rend le clavier au même bouton : même identifiant, même première donnée, sinon même
       rang. Un dessin identique ne touche à rien, sauf si l'écran a été vidé entre-temps (changement de compte, chargement). */
@@ -108,6 +122,6 @@
     for (const f of fichiers) if (donnee(f)) el.querySelector(`input[type="file"][${donnee(f)}]`)?.replaceWith(f);
   }
 
-  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, squelette, poser, redessiner });
+  root.TitanUI = Object.assign(root.TitanUI || {}, { esc, insecables, ecrire, texte, attributs, famille, icone, bouton, boutonIcone, sport, chiffre, rangee, barre, bandeau, vide, trace, aVenir, squelette, ouverture, poser, redessiner });
   if (typeof module !== "undefined") module.exports = root.TitanUI;
 })(typeof window === "undefined" ? globalThis : window);

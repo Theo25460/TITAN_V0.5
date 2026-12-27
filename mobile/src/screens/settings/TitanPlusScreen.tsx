@@ -13,6 +13,7 @@ import { supabase } from "../../lib/supabase";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
+import { Arret } from "./Arret";
 import { Offre, type AvantageOuvert, type Plan } from "./Offre";
 import { TitanPlusIos } from "./TitanPlusIos";
 
@@ -34,12 +35,13 @@ function IosPlanStatus({ active }: { active: boolean }) {
     with Google. */
 export function TitanPlusScreen({ navigation }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate"> } = {}) {
   const onStats = navigation ? () => navigation.navigate("Analyse", { kind: "comparison" }) : undefined;
+  const onCoach = navigation ? () => navigation.navigate("MyCoach") : undefined;
   // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
   const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
-  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onAvantage={onAvantage} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} onAvantage={onAvantage} />;
+  return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} />;
 }
 
-function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
+function TitanPlusPlay({ onStats, onAvantage, onCoach }: { onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
   useLocale();
   // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
@@ -52,7 +54,7 @@ function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvanta
   const [note, setNote] = useState<string | null>(null);
   /** Where the server says the TITAN+ flag comes from. Without a source of the account's own (only a seat included by a coach, or an
       ended subscription whose summary was not refreshed yet) the player may buy an offer of their own. */
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean } | null>(null);
+  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string } | null>(null);
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -80,7 +82,7 @@ function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvanta
     if (!profile?.is_elite) { setPlan(null); return; }
     let current = true;
     fetchMyPlan(owner)
-      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach }))
+      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName }))
       .catch(() => current && alive.current && setPlan(null));
     return () => { current = false; };
   }, [owner, profile?.is_elite]);
@@ -182,7 +184,8 @@ function TitanPlusPlay({ onStats, onAvantage }: { onStats?: () => void; onAvanta
       plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       pied={BILLING_BUILD ? (
         <>
-          {actif || (live && currentPlayProduct !== null) ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
+          {actif ? <Arret plan={plan} bloque={!!busy} onCoach={onCoach} google magasin={{ libelle: t("settings.plus.openPlay"), onPress: manage }} />
+            : live && currentPlayProduct !== null ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
           <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
         </>
       ) : null}

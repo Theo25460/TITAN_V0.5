@@ -28,7 +28,7 @@
   }
   /** Les mesures du contrat de ce sport, par priorité, celles que la saisie ne demande pas déjà. */
   function duContrat(sport, extras) {
-    const brutes = (root.SPORTS_CONFIG?.[sport]?.extraFields || []).filter((f) => f?.id && ["number", "select", "checkbox", "text"].includes(f.type));
+    const brutes = (root.SPORTS_CONFIG?.[sport]?.extraFields || []).filter((f) => f?.id && ["number", "select", "checkbox", "text"].includes(f.type) && (!f.eliteOnly || rempli(extras?.[f.id])));
     const C = root.TitanSportContracts, ignorees = DEJA_DEMANDEES[S_().formOf(sport)] || [];
     return (C ? C.entryFields(sport, brutes, { values: extras, skip: [...new Set([...ignorees, ...C.structuredKeys(sport)])] }) : brutes.filter((f) => !ignorees.includes(f.id)))
       .sort((a, b) => (a.priority || 99) - (b.priority || 99));
@@ -49,8 +49,19 @@
     return liste;
   }
   /** Le résultat d'un match fait partie de la séance, comme la durée : il est ouvert d'office. */
-  const deMatch = (liste) => { const r = liste.filter((o) => o.id === "match_result"); return (r.length ? r : liste.filter((o) => ["score_for", "score_against"].includes(o.id))).map((o) => o.id); };
+  const DU_MATCH = ["match_result", "score_for", "score_against"];
+  /** F6 : deux scores tapés choisissent le résultat, sans redessiner le champ tapé. Un choix de la personne reste (js/core/repere.js). */
+  function suivreScore(sport, k, avant, extras, zone) {
+    if (!/^extras\.(score_for|score_against|sets_won|sets_lost)$/.test(k) || !root.TitanRepere?.suivre) return;
+    const donne = root.TitanRepere.suivre(sport, avant, extras);
+    if (donne === (extras.match_result || "")) return;
+    extras.match_result = donne;
+    for (const b of zone?.querySelectorAll('[data-pick="extras.match_result"]') || []) { const oui = b.dataset.v === donne; b.classList.toggle("on", oui); b.setAttribute("aria-pressed", String(oui)); }
+  }
+  const deMatch = (liste) => liste.filter((o) => DU_MATCH.includes(o.id)).map((o) => o.id);
   const PLACES = 4;
+  /** « Sauts », sans répéter l'unité à côté ; « Distance » en mètres, le nom que lui donne le résultat ; « Valeur » pour les autres. */
+  const valeurDe = (unite) => (unite === "saut" ? [t("sauts"), ""] : [t(unite === "m" ? "distance" : "valeur"), unite]);
   /** Ouvertes : ajoutées, remplies, ou notées la dernière fois. Quatre places en tout ; ce qui n'y tient pas est derrière « Autre ». */
   function repartir(liste, ouverts = []) {
     const match = deMatch(liste);
@@ -79,6 +90,8 @@
   }
 
   /* ---------- La durée ---------- */
+  /** F6 : une allure au rameur se joue à la seconde. Les secondes se voient alors dès le départ. */
+  const precise = (sport) => { const oui = Boolean(root.TitanRepere?.secondes(sport)); return { secondes: oui, toujours: oui }; };
   /** prefixe : la durée d'une partie d'une séance combinée. toujours : les secondes se voient dès le départ (une transition). */
   function duree(m, { secondes = false, libelle = t("duree"), prefixe = "", toujours = false } = {}) {
     const S = m.S, r = m.reference || {};
@@ -177,7 +190,7 @@
     if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
     if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", t("valeur"), unite)}${duree(m)}</div>`;
+    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, precise(S.sport))}</div>`;
   }
 
   function fichier(f) {
@@ -215,7 +228,7 @@
     const avant = m.reference || {};
     // La valeur de la dernière fois est proposée, jamais remplie d'office : avec un autre temps, elle donnerait un faux record.
     const grand = (k, libelle, u, clavier) => `<div>${UI.champ({ id: `m-${k}`, libelle, valeur: virgule(S[k]), gris: virgule(avant[k]) || "0", unite: u, taille: "grand", clavier, attrs: { "data-k": k, enterkeyhint: "next" } })}${rempli(avant[k]) && !rempli(S[k]) ? `<button type="button" class="puce ajout comme-avant" data-act="comme-avant" data-champ="${k}" data-v="${esc(virgule(avant[k]))}">${UI.icone("copy")}<span>${ecrire(d("avant", { v: `${virgule(avant[k])} ${u}` }))}</span></button>` : ""}</div>`;
-    const mesure_ = forme === "distance" ? grand("distance", t("distance"), "km") : forme === "swim" ? grand("meters", t("distance"), "m", "numeric") : forme === "practice" && !["min", "h"].includes(unite) ? grand("value", t("valeur"), unite) : "";
+    const mesure_ = forme === "distance" ? grand("distance", t("distance"), "km") : forme === "swim" ? grand("meters", t("distance"), "m", "numeric") : forme === "practice" && !["min", "h"].includes(unite) ? grand("value", ...valeurDe(unite)) : "";
     const corps_ = forme === "strength" || forme === "bodyweight" ? exercices({ ...m, plies: true }, forme === "bodyweight") : forme === "climbing" ? escalade(m) : mesure_;
     return `<form class="saisie terminer" data-saisie novalidate autocomplete="off">
       ${S.dureeOuverte ? duree(m) : `<div class="temps-fait"><div>${UI.chiffre({ valeur: minutes < 60 ? minutes : root.TitanFormat.duration(minutes), unite: minutes < 60 ? "min" : "", taille: "grand" })}<span class="t-secondaire">${ecrire(t("duree"))}</span></div>${UI.boutonIcone({ icone: "edit", nom: d("modifier"), attrs: { "data-act": "corriger-duree" } })}</div>`}
@@ -227,7 +240,7 @@
     </form>`;
   }
 
-  const api = { optionnelles, visible, duContrat, repartir, mesure, mesures, duree, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
+  const api = { optionnelles, suivreScore, visible, duContrat, repartir, mesure, mesures, duree, precise, exercices, allure, enTete, onglets, formulaire, terminer, groupe, choisir, virgule, echelle, cotationsProposees, bilanCotations, sansCotation, compterCotation, ECHELLES };
   root.TitanSaisie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

@@ -140,6 +140,15 @@
     return `<section id="attente" tabindex="-1" aria-label="${esc(T("envoi.titre"))}">${n ? ligne(T("envoi.attend", { n }), { libelle: T("envoi.envoyer"), inactif: envoiEnCours() || !navigator.onLine, attrs: { "data-retry": true, "aria-busy": envoiEnCours() ? "true" : null } }) : ""}
       ${refusees.length ? ligne(T("envoi.refusee", { n: refusees.length, motif: refusees[0].reason || T("envoi.motif") }), { refus: true, libelle: T("envoi.retirer"), attrs: { "data-discard-refused": true } }) : ""}</section>`;
   }
+  /** La place des séances à venir : quatre rangées d'un mois et, sur un ordinateur, la fiche ouverte à côté. */
+  const A_VENIR = [["running", 44, 30, 46], ["strength", 56, 26, 34], ["swimming", 34, 32, 50], ["cycling", 26, 28, 38], ["yoga", 30, 24, 42]];
+  function seancesAVenir() {
+    const SP = root.TitanSports, dessin = (id) => UI.sport({ icone: SP.iconOf(id), famille: SP.familyOf(id) });
+    const rangees = UI.aVenir({ titre: 30, rangs: A_VENIR.map(([id, nom, detail, valeur]) => ({ visuel: dessin(id), nom, detail, valeur })) });
+    if (!large.matches) return rangees;
+    const mesure = `<span class="c">${UI.trace(58, "n")}${UI.trace(42)}</span>`;
+    return `<div class="pg-a-venir">${rangees}<div class="a-venir pg-fiche-a-venir" inert aria-hidden="true">${dessin("running")}${UI.trace(36, "h")}${UI.trace(48)}<div class="pg-trois">${mesure.repeat(3)}</div><div class="tr-graphique"></div></div></div>`;
+  }
   function vide(tout) {
     const sport = sportActif(), tousSports = () => UI.bouton({ libelle: T("tousSports"), genre: "second", attrs: { "data-tous-sports": true } }), nomme = (cle) => T(cle, { sport: ` ${V.de(V.nomCourt(sport))}` }), phrase = (p, bouton = "") => `<div class="pg-vide" data-vide><p class="t-texte">${ecrire(p)}</p>${bouton}</div>`;
     if (tout.length && liste.q) return sport ? phrase(nomme("aucunResultatSport"), tousSports()) : phrase(T("aucunResultat"));
@@ -147,7 +156,7 @@
     if (tout.length && sport) return phrase(nomme("sansSeancesSport"), tousSports());
     if (liste.periode) return phrase(T("sansSeance"));
     if (root.state?.archivedHistory?.length) return phrase(T("toutArchive"), UI.bouton({ libelle: T("voirArchives"), genre: "second", attrs: { "data-voir-archives": true } }));
-    return `<div data-vide>${UI.vide({ phrase: T("sansSeances"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" } })}</div>`;
+    return `<div data-vide>${UI.vide({ phrase: T("sansSeances"), bouton: { libelle: T("noter"), seance: true, icone: "plus", href: "/training" }, formes: seancesAVenir() })}</div>`;
   }
   /** « Décembre », puis « Décembre 2025 ». Le total est celui du mois entier, même quand toutes ses séances ne sont pas encore dessinées. */
   function parMois(toutes) {
@@ -343,7 +352,7 @@
     page.classList.remove("avec-trace");
     const o = page.querySelector("[data-outils]");
     if (o) poser(o, "");
-    if (zone) { zone.classList.remove("pg-deux"); zone.innerHTML = UI.squelette({ nombre: 6 }); zone.setAttribute("aria-busy", "true"); }
+    if (zone) { zone.classList.remove("pg-deux"); zone.innerHTML = UI.ouverture(zone, { nombre: 6 }); zone.setAttribute("aria-busy", "true"); }
   }
 
   /* ---------- Aller et revenir ---------- */

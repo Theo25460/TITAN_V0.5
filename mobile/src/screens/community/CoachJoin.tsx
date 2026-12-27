@@ -12,7 +12,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { Erreur } from "../planning/Commun";
 import { Words } from "./CoachParts";
-import { acceptCoach, dayOf, portal, serverDay, type Share, useGesture } from "./coachReads";
+import { acceptCoach, dayOf, portal, serverDay, type Share, useFollows, useGesture } from "./coachReads";
 import { useLast } from "./parts";
 
 const CODE = /[0-9a-z]{48}/i, ALONE = new RegExp(`^${CODE.source}$`, "i");
@@ -61,7 +61,7 @@ export function InviteCoach({ owner, onKnown }: { owner: string; onKnown: (c: In
 const CHOICES: readonly Share[] = ["seances", "ressenti"];
 /** onAccepted: the follow the server made, when it named it. */
 export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: string; invited: Invited | null; onClose: () => void; onAccepted: (id: string) => void }) {
-  const { run, busy } = useGesture(owner), who = useLast(invited), nommer = useNomAvant(owner);
+  const { run, busy } = useGesture(owner), who = useLast(invited), nommer = useNomAvant(owner), served = useFollows(owner).data?.effort === true;
   const [choice, setChoice] = useState<Share | null>(null), [error, setError] = useState("");
   useEffect(() => { setChoice(null); setError(""); }, [invited]);
   if (!who) return null;
@@ -90,7 +90,7 @@ export function AcceptSheet({ owner, invited, onClose, onAccepted }: { owner: st
         </View>
         <View style={{ gap: 4 }}>
           <Words>{t("coach.accepter.depuis", { jour: dayOf(since) })}</Words>
-          <Words>{t("coach.accepter.effort")}</Words>
+          <Words>{t(served ? "coach.accepter.effortFerme" : "coach.accepter.effort")}</Words>
           <Words>{t("coach.accepter.accord", { nom: who.name })}</Words>
           <Words>{t("coach.accepter.verifie")}</Words>
         </View>

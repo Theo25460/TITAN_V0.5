@@ -1,5 +1,7 @@
 /* Every server call of the Android app. Same tables, RPCs and rules as the website (production schema v300):
    rewards, credits, possession and progression are only ever written by SECURITY DEFINER functions on the server. */
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
 import type { ClubAgendaAction, ClubAgendaSlot, ClubAgendaView } from "../core/clubAgenda";
 import type { ClubMatchView } from "../core/clubMatch";
@@ -133,10 +135,20 @@ export function savePreferences(profile: Profile, prefs: Preferences, opts: { us
 /** A server row as the app holds it. */
 export const toClientLog = (l: TrainingLog): TrainingLog => ({ ...l, cat: l.category ?? l.cat, client_event_id: l.client_event_id ?? l.details?.client_event_id, syncStatus: "confirmed" as const });
 
-/** V1.6.6 — the account history for this phone (src/core/web/history-window.js): with a complete copy, the manifest and the changed
-    rows only; otherwise every row, page by page by key, onPage publishing the first page. */
+/* F14: what the phone needs to compare its copy with the stamp of the journal. A server without the function is asked once a day at most. */
+const STAMP_ABSENT = "titan.journal-stamp-absent.v1";
+const journalStamp = {
+  digest: (text: string) => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text),
+  memory: {
+    get: () => AsyncStorage.getItem(STAMP_ABSENT),
+    set: (at: number) => (at ? AsyncStorage.setItem(STAMP_ABSENT, String(at)) : AsyncStorage.removeItem(STAMP_ABSENT)),
+  },
+};
+
+/** V1.6.6 — the account history for this phone (src/core/web/history-window.js): with a complete copy, the stamp alone when nothing changed
+    (F14), otherwise the manifest and the changed rows; without one, every row, page by page by key, onPage publishing the first page. */
 export async function refreshLogs(owner: string, cached: { rows: TrainingLog[]; coverage: HistoryCoverage } | null, onPage?: (rows: TrainingLog[], coverage: HistoryCoverage) => unknown) {
-  const r = await HistoryWindow.refresh(supabase, owner, cached, { timeout: (p) => withTimeout(p, 30000), onPage: onPage ? (rows, cov) => onPage(rows.map(toClientLog), cov) : undefined });
+  const r = await HistoryWindow.refresh(supabase, owner, cached, { stamp: journalStamp, timeout: (p) => withTimeout(p, 30000), onPage: onPage ? (rows, cov) => onPage(rows.map(toClientLog), cov) : undefined });
   return { ...r, rows: r.rows.map(toClientLog) };
 }
 
@@ -235,7 +247,7 @@ export function adventureAction(snapshot: AdventureSnapshot, action: "start" | "
 
 /* ---------- Atelier (cosmetics only, bought with credits earned by training) ---------- */
 export type AtelierItem = { id: string; cosmetic: string; slot: "frame" | "map" | "card"; unlock: string; name: string; description: string | null; price: number; min_level: number; owned: boolean; /** false : prêté tant que TITAN+ est actif. */ permanent?: boolean; plus_access?: boolean };
-export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean }; appearance: Record<string, string>; items: AtelierItem[] };
+export type Atelier = { credits: number; level: number; week_credits: number; week_credit_cap: number; plus: { active: boolean; status?: string; renews_at?: string | null; ends_at?: string | null }; appearance: Record<string, string>; items: AtelierItem[] };
 export const fetchAtelier = (owner: string) => ownerRpc<Atelier>(owner, "titan_atelier", {});
 export async function purchaseItem(owner: string, itemId: string) {
   const data = await ownerRpc<{ item_id: string; cost: number; credits_after: number }[]>(owner, "titan_purchase_shop_item", { p_item_id: itemId });
@@ -553,11 +565,20 @@ export const routeDelete = (owner: string, id: string) => ownerRpc<boolean>(owne
 
 /** Where the account's TITAN+ comes from, as the server sees it: its own source (a store subscription, an offered access) or only a seat
     included by a coach. A seat must never stop the athlete from buying their own offer (Coach included): it ends with the coach's plan. */
-export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean };
+export type MyPlan = { titanPlus: boolean; own: boolean; viaCoach: boolean; /** Whose offer includes it, when it is a seat. */ coachName?: string };
 export async function fetchMyPlan(owner: string): Promise<MyPlan> {
   const data = await ownerRpc<Partial<MyPlan> | null>(owner, "titan_my_plan_v1", {});
   if (!data || typeof data.own !== "boolean" || typeof data.viaCoach !== "boolean") throw new Error("PLAN_UNREADABLE");
-  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach };
+  return { titanPlus: data.titanPlus === true, own: data.own, viaCoach: data.viaCoach, ...(typeof data.coachName === "string" && data.coachName ? { coachName: data.coachName } : {}) };
+}
+
+/** What a coach planned with several athletes since a day, in one read: only the columns of the list, never an instruction. The policy
+    « coach_assignments_participants » lets each of the two read it. */
+export async function coachPlanned(owner: string, links: string[], from: string) {
+  await assertOwner(owner);
+  const { data, error } = await withTimeout(supabase.from("coach_assignments").select("link_id,title,sport,planned_date,status").in("link_id", links).gte("planned_date", from).order("planned_date"));
+  if (error) throw error;
+  return (data ?? []) as { link_id: string; title: string; sport: string; planned_date: string; status: string }[];
 }
 
 /* ---------- V1.7.7 route library v2, personal points, outside services ---------- */
@@ -641,6 +662,28 @@ export async function routeGetV2(owner: string, id: string): Promise<LibraryRout
   if (v2.ok) return { ...asLibrary(v2.data, false), legacy: false };
   return { ...asLibrary(await ownerRpc<RouteFull>(owner, "titan_route_get_v1", { p_id: id }), true), legacy: true };
 }
+/* ---------- N4: the map of an outing ---------- */
+export type PrivateZone = { id: string; name: string; lat: number; lon: number; radiusM: number };
+export type Stretch = { id: string; name: string; sport: string; line: [number, number][] };
+export type NearRoute = { id: string; sport: string; startedAt: string };
+const orNull = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T | null> => { const r = await answer; return r.ok ? r.data : null; };
+const need = async <T,>(answer: Promise<{ ok: true; data: T } | { ok: false }>): Promise<T> => { const r = await answer; if (!r.ok) throw Object.assign(new Error("RPC_MISSING"), { missing: true }); return r.data; };
+/** The private zones of the account; null when this server has none of them yet. */
+export const privateZones = async (owner: string): Promise<PrivateZone[] | null> => { const r = await newerRpc<PrivateZone[] | null>(owner, "titan_private_zones_v1", {}); return r.ok ? r.data ?? [] : null; };
+export const privateZoneSave = (owner: string, z: { id: string | null; name: string; lat: number; lon: number; radiusM: number }) =>
+  need(newerRpc<{ id: string; created: boolean }>(owner, "titan_private_zone_save_v1", { p_id: z.id, p_name: z.name, p_lat: z.lat, p_lon: z.lon, p_radius_m: z.radiusM }));
+export const privateZoneDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_private_zone_delete_v1", { p_id: id }));
+/** The stretches the account follows; null when this server cannot keep any. */
+export const stretches = async (owner: string): Promise<Stretch[] | null> => { const r = await newerRpc<Stretch[] | null>(owner, "titan_stretches_v1", {}); return r.ok ? r.data ?? [] : null; };
+export const stretchSave = (owner: string, s: { clientId: string; name: string; sport: string; line: [number, number][] }) =>
+  need(newerRpc<{ id: string }>(owner, "titan_stretch_save_v1", { p_client_id: s.clientId, p_name: s.name, p_sport: s.sport, p_line: s.line }));
+export const stretchDelete = (owner: string, id: string) => need(newerRpc<boolean>(owner, "titan_stretch_delete_v1", { p_id: id }));
+/** The routes of the account that go near both points (degrees × 100 000). */
+export const routesNear = (owner: string, from: [number, number], to: [number, number]) =>
+  need(newerRpc<NearRoute[]>(owner, "titan_routes_near_v1", { p_from_lat: from[0], p_from_lon: from[1], p_to_lat: to[0], p_to_lon: to[1] }));
+/** A route as the server lets it out: without the private zones, then without 300 m at each end. null: this server does not cut yet. */
+export const routeShared = (owner: string, id: string) => orNull(newerRpc<{ segs: [number, number][][] | null }>(owner, "titan_route_shared_v1", { p_id: id }));
+
 /** "server": renamed on the account. "local": the server cannot rename yet, the caller keeps the name on the phone. */
 export async function routeRename(owner: string, id: string, name: string): Promise<"server" | "local"> {
   const r = await newerRpc<boolean>(owner, "titan_route_rename_v1", { p_id: id, p_name: name });

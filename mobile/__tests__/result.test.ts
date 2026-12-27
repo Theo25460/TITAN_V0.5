@@ -5,7 +5,7 @@ import { Sports } from "../src/core";
 import type { AdventureSnapshot, TrainingLog } from "../src/core/types";
 import { setLocaleForTests } from "../src/i18n";
 import entry from "../src/i18n/messages/entry";
-import { resultBeacon, resultMeasures, resultSentence, resultXp, estimatedXp } from "../src/lib/result";
+import { estimatedXp, measuresFor, resultBeacon, resultMeasures, resultSentence, resultSuccess, resultXp, successRange } from "../src/lib/result";
 
 const NOW = new Date("2026-12-23T19:00:00");
 let n = 0;
@@ -129,4 +129,58 @@ test("twelve words per sentence at most, and none of the banned words", () => {
     expect(text).not.toMatch(/synchronis|admissible|officiel|chapitre|préparatif|guilde|\bQG\b|TITAN DNA|souffle|élan|écho/i);
     for (const s of text.split(/[.!?]\s/)) expect(s.split(/\s+/).length).toBeLessThanOrEqual(12);
   }
+});
+
+/* ---------- F7: a success is seen ---------- */
+const WEEK = { target: 3, pauses: [] as string[] };
+const successOf = (log: TrainingLog, logs: TrainingLog[], week: typeof WEEK | null = null) => resultSuccess(log, { logs, week, now: NOW });
+
+test("F7: a record takes the large figure and a summit above the others; no measure is said twice", () => {
+  const logs = [run("2026-12-01", 14.2, 80), run("2026-12-08", 9, 52)], log = run("2026-12-23", 15.8, 95), all = [...logs, log], success = successOf(log, all)!;
+  expect(success.kind).toBe("record");
+  const said = measuresFor(log, success).map((m) => flat(`${m.name} ${m.value} ${m.unit}`));
+  expect(said[0]).toBe("Distance 15,8 km");
+  expect(said.filter((x) => x.includes("15,8"))).toHaveLength(1);
+  const range = successRange(success, all, { largeur: 390, hauteur: 150 }), last = range.at(-1)!;
+  expect(range).toHaveLength(3);
+  expect(last.dernier).toBe(true);
+  for (const s of range.slice(0, -1)) expect(s.h).toBeLessThan(last.h * 0.8);
+  const slow = run("2026-12-10", 10, 58), fast = run("2026-12-23", 10, 52), timed = measuresFor(fast, successOf(fast, [run("2026-11-01", 20, 130), slow, fast]));
+  expect(timed[0]).toMatchObject({ name: "10 km", id: "record" });
+  expect(timed.some((m) => m.id === "duration")).toBe(false);
+  const light = lift("2026-12-10", 80, 8), heavy = lift("2026-12-23", 82.5, 8), lifted = measuresFor(heavy, successOf(heavy, [light, heavy]));
+  expect(lifted[0]).toMatchObject({ name: "Développé couché", value: "82,5", unit: "kg" });
+  expect(lifted.some((m) => m.id === "volume")).toBe(true);
+});
+
+test("F7: an ordinary session, a first one and a first mark celebrate nothing", () => {
+  const long = run("2026-11-01", 20, 130), before = run("2026-12-12", 8, 46), log = run("2026-12-23", 8.2, 52), alone = run("2026-12-23", 10, 50), bench = lift("2026-12-23", 80, 8);
+  expect(successOf(log, [long, before, log])).toBeNull();
+  expect(successOf(alone, [alone])).toBeNull();
+  expect(successOf(bench, [bench])).toBeNull();
+  expect(measuresFor(log, null).map((m) => m.id)).toEqual(resultMeasures(log).map((m) => m.id));
+});
+
+test("F7: the week kept puts its own summit; a record comes first", () => {
+  const old = run("2026-12-01", 20, 130), monday = run("2026-12-21", 8, 50), tuesday = make("yoga", "2026-12-22", { unit: "min", val: 30 }, { duration: 30 }), log = run("2026-12-23", 8.1, 45), logs = [old, monday, tuesday, log];
+  const kept = successOf(log, logs, WEEK)!;
+  expect(kept.kind).toBe("semaine");
+  expect(flat(`${kept.sentence.strong}${kept.sentence.rest}`)).toBe("Semaine tenue : 3 jours sur 3.");
+  expect(successRange(kept, logs, { largeur: 390, hauteur: 110 }, NOW).at(-1)!.dernier).toBe(true);
+  const record = run("2026-12-23", 21, 125);
+  expect(successOf(record, [old, monday, tuesday, record], WEEK)!.kind).toBe("record");
+});
+
+test("F7: no false success once the session is refused, deleted, archived, set aside or corrected", () => {
+  const others = [run("2026-12-01", 14.2, 80), run("2026-12-21", 5, 30), run("2026-12-22", 5, 30)], log = run("2026-12-23", 15.8, 95);
+  expect(successOf(log, [...others, log], WEEK)!.kind).toBe("record");
+  for (const change of [{ syncStatus: "error" }, { archived_at: "2026-12-23T19:00:00Z" }, { is_suspicious: true }]) {
+    const changed = { ...log, ...change } as unknown as TrainingLog;
+    expect(successOf(changed, [...others, changed], WEEK)).toBeNull();
+    expect(resultSentence(changed, { logs: [...others, changed], week: WEEK, now: NOW })).toBeNull();
+  }
+  expect(successOf(log, others, WEEK)).toBeNull();
+  expect(resultSentence(log, { logs: others, week: WEEK, now: NOW })).toBeNull();
+  const corrected = { ...log, val: 1.58, details: { duration: 12 } } as unknown as TrainingLog;
+  expect(successOf(corrected, [...others, corrected], WEEK)!.kind).toBe("semaine");
 });

@@ -23,6 +23,7 @@ import { Button, TARGET } from "../../ui/Button";
 import { useMessage } from "../../ui/Message";
 import { LARGE, Txt } from "../../ui/Txt";
 import { useCoachNews } from "../community/coachPlaces";
+import { useWaitingMessages } from "../community/coachReads";
 import { cadenceKey, useHeldWeeks } from "../community/reads";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,6 +33,8 @@ type Line = { icon: IconName; text: string; detail?: string; open?: () => void }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const day = (iso: string) => formatDate(iso.length === 10 ? `${iso}T12:00:00` : iso, { weekday: "long", day: "numeric", month: "long" });
 
+/** « Un sportif t'a écrit », « Hélène t'a écrit »: the same sentence as on the Accueil. */
+export const messageOf = (m: { coach: string; athletes: number }) => (m.athletes ? t("common.inbox.athletes", { count: m.athletes }) : t("common.inbox.message", { coach: m.coach || t("common.inbox.yourCoach") }));
 /** The words of a line and where it leads. A friend request has its own answer, below. */
 function lineOf(item: InboxItem, navigation: Nav): Line {
   const community = (vue: "amis" | "defis") => () => navigation.navigate("Tabs", { screen: "Community", params: { vue } });
@@ -39,6 +42,7 @@ function lineOf(item: InboxItem, navigation: Nav): Line {
     case "friend": return { icon: "userPlus", text: t("common.inbox.friend", { name: item.name }), detail: item.at ? capital(Format.relativeDay(item.at)) : undefined, open: community("amis") };
     case "challenge": return { icon: "flag", text: t("common.inbox.challenge", { title: item.title }), detail: item.at ? t("common.inbox.until", { date: day(item.at) }) : undefined, open: community("defis") };
     case "coach": return { icon: "group", text: t("common.inbox.coach", { coach: item.coach || t("common.nav.myCoach"), title: item.title }), detail: item.at ? t("common.inbox.planned", { date: day(item.at) }) : undefined, open: () => navigation.navigate("MyCoach") };
+    case "message": return { icon: "group", text: messageOf(item), open: () => navigation.navigate(item.athletes ? "Coach" : "MyCoach") };
     case "match": return { icon: "layers", text: t("common.inbox.match", { count: item.count }), detail: t("common.inbox.matchHint"), open: () => navigation.navigate("SessionDetail", { id: item.log }) };
     case "beacon": return { icon: "compass", text: t("common.inbox.beacon", { chapter: item.chapter }), detail: localWorlds().find((w) => w.id === item.world)?.name ?? Codex.worlds.find((w) => w.id === item.world)?.name, open: () => navigation.navigate("World", { id: item.world }) };
     case "week": return { icon: "check", text: t(item.now ? "community.events.weekHeld" : "community.events.lastWeekHeld"), detail: t("common.inbox.week", { count: item.days, goal: item.goal, reward: item.reward }) };
@@ -62,6 +66,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
   // A phone that knows a coach asks what they changed; without one, no call is added (L8).
   const coach = useCoachNews();
   useEffect(coach, [coach]);
+  useWaitingMessages(owner);
   const again = () => { void social.refetch(); void held.refetch(); coach(); };
 
   const answering = useRef(false);
@@ -104,7 +109,7 @@ export function InboxScreen({ navigation }: { navigation: Nav }) {
             const line = lineOf(item, navigation);
             const words = (
               <>
-                {item.kind === "friend" ? <Avatar id={item.avatar} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
+                {item.kind === "friend" ? <Avatar id={item.avatar} person={item.user} size={40} /> : <View style={styles.mark}><Icon name={line.icon} size={24} color={colors.tx2} /></View>}
                 <View style={styles.words}>
                   <Txt as="row" beside={54}>{line.text}</Txt>
                   {line.detail ? <Txt as="secondary" beside={54}>{line.detail}</Txt> : null}

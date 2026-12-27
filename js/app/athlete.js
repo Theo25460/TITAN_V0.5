@@ -22,7 +22,7 @@
 
   function render(root, c) {
     document.title = `${c.name} — ${T("onglet")}`;
-    root.innerHTML = `${Carte.html(c)}
+    root.innerHTML = `${Carte.html({ ...c, graine: slug() })}
       <p class="t-secondaire">${ecrire(T("choix", { nom: c.name }))} <a href="mailto:${UI.esc(window.TITAN_EXTERNAL_URLS?.supportEmail || "titanteam.app@gmail.com")}">${ecrire(T("signaler"))}</a></p>
       ${decouvrir("second")}`;
     root.setAttribute("aria-busy", "false");

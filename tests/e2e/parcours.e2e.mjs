@@ -90,7 +90,9 @@ test("voir ses records : deux touchers", async () => {
   await toucher(onglet(page, "Progrès"));
   await toucher(page.getByRole("link", { name: "Records", exact: true }));
   await page.waitForURL("**/records");
-  await page.locator("main").getByText(/Dernier record/).first().waitFor();
+  // Le dernier record en grand, avec son jour : « Nouveau » sa première semaine, « Dernier record » ensuite. Puis les autres marques.
+  await page.locator("main [data-dernier]").getByText(/^(Dernier record|Nouveau), /).waitFor();
+  await page.locator("main [data-marques]").getByText("Plus longue distance", { exact: true }).waitFor();
   await fini(s, 2);
 });
 
