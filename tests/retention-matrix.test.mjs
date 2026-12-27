@@ -2,7 +2,7 @@
 // the matrix, the privacy policy and the deletion page are compared with them.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const migration = read('supabase/migrations/20261020030000_retention_purge.sql');
@@ -27,12 +27,28 @@ test('every rule appears in docs/DATA_RETENTION.md with the same duration', () =
   }
 });
 
+// The rules added since, by whichever migration: one that is not in the matrix would delete data nobody was told about.
+test('every rule added by a later migration is in the matrix too, with its duration', () => {
+  const doc = canon(read('docs/DATA_RETENTION.md')).split('\n'), added = new Map();
+  for (const file of readdirSync(new URL('../supabase/migrations/', import.meta.url)).filter((f) => f > '20261020030000_z').sort()) {
+    for (const [block] of read(`supabase/migrations/${file}`).matchAll(/insert into private\.titan_retention_rules[\s\S]*?;/g))
+      for (const m of block.matchAll(/\('([a-z_]+)',\s*'([^']+)',\s*'([^']+)',\s*interval '(\d+) (months|days|hours)'/g)) added.set(m[1], `${m[4]} ${{ months: 'mois', days: 'jours', hours: 'heures' }[m[5]]}`);
+  }
+  assert.ok(added.size >= 9, `the later rules are read: ${[...added.keys()]}`);
+  for (const [id, keep] of added) {
+    const cell = doc.find((line) => line.startsWith(`| \`${id}\``))?.split('|')[3].trim();
+    assert.ok(cell === keep || cell?.startsWith(`${keep} `), `${id}: expected ${keep} in the matrix, found ${cell}`);
+  }
+});
+
 test('the privacy policy and the deletion page state the executed durations and nothing longer', () => {
   const privacy = canon(read('legal_privacy.html')), page = canon(read('supprimer-mon-compte.html'));
   const has = (text, d) => new RegExp(`(^|[^0-9])${d.replace(' ', '[  ]')}`).test(text);
   for (const text of ['6 mois', '13 mois', '12 mois', '24 mois', '3 mois']) assert.ok(has(privacy, text), `privacy policy states ${text}`);
   for (const text of ['13 mois', '24 mois', '12 mois']) assert.ok(has(page, text), `deletion page states ${text}`);
   const kept = new Set(rules.map((r) => french(r)));
+  // The marker of an erased account (v2-12) is purged by its own migration: its duration is read there, and compared with the six pages below.
+  kept.add(`${read('supabase/migrations/20261226060200_shield_guard.sql').match(/titan_shield_erasures where deleted_at < now\(\) - interval '(\d+) days'/)[1]} jours`);
   // This is a local GA4 confirmation window, not a server retention rule. Only exempt this exact sentence.
   const marker = 'Un repère de création de compte reste dans ce navigateur pour reconnaître la confirmation pendant 24 heures au maximum.';
   assert.ok(privacy.includes(marker));
@@ -65,4 +81,22 @@ test('the deletion page is public, indexable, linked and in the sitemap', () => 
   assert.match(read('legal_hub.html'), /href="\/supprimer-mon-compte"/);
   assert.match(read('legal_privacy.html'), /href="\/supprimer-mon-compte"/);
   assert.match(read('netlify.toml'), /from = "\/supprimer-mon-compte"\nto = "\/supprimer-mon-compte\.html"/);
+});
+
+test("le repère d'un compte supprimé : la durée du code est celle que disent les deux pages légales, dans les trois langues", () => {
+  const sql = read("supabase/migrations/20261226060200_shield_guard.sql");
+  const durees = [...sql.matchAll(/delete from private\.titan_shield_erasures where deleted_at < [\w.]*now\(\) - interval '(\d+) days'/g)].map((m) => m[1]);
+  assert.equal(durees.length, 2, "effacé à chaque suppression de compte, et chaque nuit");
+  assert.equal(new Set(durees).size, 1, "une seule durée");
+  const pages = {
+    "legal_privacy.html": [/Repère d’un compte supprimé/, "jours"], "supprimer-mon-compte.html": [/Repère du compte supprimé/, "jours"],
+    "en/privacy.html": [/Marker of a deleted account/, "days"], "en/delete-account.html": [/Marker of the deleted account/, "days"],
+    "de/datenschutz.html": [/Merkzeichen eines gelöschten Kontos/, "Tage"], "de/konto-loeschen.html": [/Merkzeichen des gelöschten Kontos/, "Tage"],
+  };
+  for (const [page, [nom, unite]] of Object.entries(pages)) {
+    const ligne = read(page).replace(/&shy;|<wbr>/g, "").replace(/&nbsp;|[\u00a0\u202f]/g, " ").split("</tr>").find((l) => nom.test(l));
+    assert.ok(ligne, `${page} : la ligne manque`);
+    assert.match(ligne, new RegExp(`\\b${durees[0]} ${unite}\\b`), `${page} : la durée du code`);
+  }
+  assert.match(read("docs/DATA_RETENTION.md"), new RegExp(`titan_shield_erasures\` garde ${durees[0]} jours`));
 });
