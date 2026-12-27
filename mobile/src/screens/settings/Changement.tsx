@@ -14,15 +14,15 @@ import { Txt } from "../../ui/Txt";
 export type AChanger = { de: OffreId; vers: OffreId; nom: string; prix: string; suivis: number | null; onPress: () => void };
 
 // i18n-dynamic: "settings.plus.change."
-const T = (cle: string, v?: Record<string, string | number>) => t(`settings.plus.change.${cle}` as MessageKey, v);
+const T = (cle: string) => t(`settings.plus.change.${cle}` as MessageKey);
 
 /** Ce que deviennent les suivis. Le serveur garde les plus anciens : private.titan_coach_link_active. */
 function suivi(c: NonNullable<ReturnType<typeof Offres.changement>>) {
   if (c.sens === "monte") return null;
-  if (c.enPause === null) return c.avant ? T(c.apres ? "pauseAuDela" : "pauseTous", { n: c.apres }) : null;
+  if (c.enPause === null) return !c.avant ? null : c.apres ? t("settings.plus.changeAuDela", { n: c.apres }) : T("pauseTous");
   if (!c.suivis) return null;
   if (!c.enPause) return T("aucunePause");
-  return c.apres ? t("settings.plus.change.pause", { count: c.enPause }) : T("pauseTous");
+  return c.apres ? t("settings.plus.changePause", { count: c.enPause }) : T("pauseTous");
 }
 
 export function Changement({ a, magasin, onClose }: { a: AChanger | null; magasin: "play" | "apple"; onClose: () => void }) {
@@ -36,7 +36,7 @@ function Contenu({ a, magasin, onClose }: { a: AChanger; magasin: "play" | "appl
     <View style={{ gap: layout.section - 8, paddingBottom: 8 }} testID="plus-changement">
       <View style={{ gap: 6 }}>
         <Txt as="row">{T("sportifs")}</Txt>
-        <View accessible accessibilityLabel={T("lu", { avant: c.avant, apres: c.apres })} style={{ flexDirection: "row", alignItems: "flex-end", gap: 24 }}>
+        <View accessible accessibilityLabel={t("settings.plus.changeLu", { avant: c.avant, apres: c.apres })} style={{ flexDirection: "row", alignItems: "flex-end", gap: 24 }}>
           {([["avant", c.avant], ["apres", c.apres]] as const).map(([cle, n]) => (
             <View key={cle} style={{ gap: 2 }}>
               <Txt as="figureMid" color={cle === "avant" ? colors.tx2 : colors.tx} testID={`change-${cle}`}>{String(n)}</Txt>

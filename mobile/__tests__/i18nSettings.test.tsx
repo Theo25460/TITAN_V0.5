@@ -9,7 +9,7 @@ const mockSteps: { value: Record<string, unknown> } = { value: {} };
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => ({ navigate: jest.fn(), goBack: jest.fn() }) }));
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", signOut: jest.fn() }) }));
-jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile }));
+jest.mock("../src/data/hooks", () => ({ keys: { profile: (o: string) => ["profile", o] }, useProfile: () => mockProfile, useAtelier: () => ({ data: undefined }) }));
 jest.mock("../src/data/api", () => ({ fetchProfile: async () => mockProfile.data ?? null, fetchMyPlan: async () => ({ titanPlus: false, own: false, viaCoach: false }), assertOwner: async () => ({}), deleteOwnAccount: jest.fn() }));
 jest.mock("../src/data/queue", () => ({ useQueue: () => ({ items: [{ id: "q1" }, { id: "q2" }] }) }));
 jest.mock("../src/lib/network", () => ({ useOnline: () => true }));

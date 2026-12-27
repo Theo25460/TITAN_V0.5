@@ -115,7 +115,7 @@ export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, atten
 // i18n-dynamic: "profil.offre.avantages."
 const DITS = { n: Offres.nombre("routines", "titan_plus"), vues: Offres.nombre("vues", "titan_plus"), gratuit: Offres.nombre("routines", "gratuit") };
 const nom = (id: Avantage) => t(`profil.offre.avantages.${id}` as MessageKey, DITS);
-const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, id === "comparer" ? { n: Math.max(...Offres.SEMAINES) } : DITS));
+const detail = (id: Avantage) => (id === "pub" || id === "bilans" ? undefined : t(`profil.offre.avantages.${id}Detail` as MessageKey, { ...DITS, n: id === "comparer" ? Math.max(...Offres.SEMAINES) : DITS.n }));
 
 function Prix({ p, bloque, dit }: { p: Plan; bloque: boolean; dit?: ReactNode }) {
   return (
