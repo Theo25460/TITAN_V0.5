@@ -136,6 +136,12 @@ begin
     perform public.titan_coach_board_seen_v1(v, 'silence:' || current_date, true);
     perform public.titan_coach_invites_v1(2);
     update private.titan_feature_flags set enabled = false where key in ('screens.coach_board', 'screens.coach_invites', 'screens.coach_series');
+  elsif p = 'v2-30' then
+    -- A name, a guild message and a club are reported; one report is decided.
+    perform rollback_test.be('2'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'other', 'Ecrit2');
+    perform rollback_test.be('3'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'spam', null);
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason) values (rollback_test.who('1'), 'rollback_1', 'Ecrit1', rollback_test.who('3'), 'other');
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason, status, handled_at) values (rollback_test.who('3'), 'rollback_3', 'Ecrit3', rollback_test.who('1'), 'other', 'dismissed', now());
   elsif p = 'v2-31' then
     -- One person had begun the Atlas and the previous adventure; another one arrives with three beacons; a third one comes from a device without an account.
     set local session_replication_role = replica;
