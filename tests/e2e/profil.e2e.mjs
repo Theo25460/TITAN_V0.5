@@ -359,6 +359,9 @@ test("TITAN+ : trop peu de séances, rien n'est dessiné ni inventé (N10)", asy
   const { page } = await compte(t, "regulier", "/profile#titan-plus", { changer: (d) => { d.history = d.history.filter((l) => Date.now() - Date.parse(l.date) < 20 * 864e5); } });
   await page.getByText("Ta comparaison apparaîtra ici : 4 semaines complètes face aux 4 d’avant. Il faut au moins 2 semaines avec une séance de chaque côté.").waitFor();
   assert.equal(await page.locator("#profil svg .m, .pf-deux").count(), 0);
+  // La personne nouvelle lit le même prix, sous le même plafond.
+  assert.match(plat(await page.locator("[data-prix]").innerText()), /^4,99 € par mois, sans engagement Prix français\. Ailleurs, vois Google Play\.$/);
+  const { mots } = await releve(page); assert.ok(mots <= 80, `${mots} mots`);
   assert.doesNotMatch(await page.locator("#profil").innerText(), /Exemple/);
 });
 for (const [nom, plus] of [["regulier", "offre"], ["abonne", "actif"]]) test(`TITAN+ à 320 px, ${plus} : la dernière ligne se lit en entier au-dessus de la barre du bas`, async (t) => {
