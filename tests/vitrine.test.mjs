@@ -72,17 +72,28 @@ test("aucune page publique n'annonce la sortie GPS pour bientôt", () => {
 // F22 : chaque sport a son sportif. L'image s'ajoute à la page de son sport ; elle ne remplace ni un texte, ni l'écran du produit.
 const SPORTIFS = { "suivi-velo.html": { nom: "velo", haut: 858, h1: "Un journal vélo pour la route,<br>le gravel et le VTT", titre: "Suivi vélo, gravel et VTT : journal, GPX et dénivelé | TITAN" } };
 
+const formats = (nom, haut) => {
+  assert.deepEqual([taille(`/image/vitrine/${nom}-haut-780.webp`), taille(`/image/vitrine/${nom}-800.webp`), taille(`/image/vitrine/${nom}-1600.webp`)], [[780, haut], [800, 400], [1600, 800]]);
+  for (const [p, max] of [[`${nom}-haut-780`, 26], [`${nom}-800`, 24], [`${nom}-1600`, 48]]) { const ko = statSync(new URL(`image/vitrine/${p}.webp`, racine)).size / 1024; assert.ok(ko <= max, `${p} : ${ko.toFixed(1)} Ko`); }
+};
+
 test("la page de chaque sport montre son sportif, sans toucher au titre ni à l'écran du produit", () => {
   for (const [page, { nom, haut, h1, titre }] of Object.entries(SPORTIFS)) {
     const html = lire(page), tete = principal(html).split("</header>")[0], bloc = tete.match(/<picture class="pub-sportif">[\s\S]*?<\/picture>/)?.[0];
     assert.ok(bloc, `${page} : un sportif`); assert.ok(html.includes(`<title>${titre}</title>`), page); assert.ok(tete.includes(`<h1>${h1}</h1>`), page);
-    assert.match(bloc, /alt=""/, `${page} : un décor, le titre dit déjà tout`); assert.match(tete, /class="pub-ecran" src="\/image\/produit\//, `${page} : le vrai écran reste`);
+    assert.match(bloc, /alt=""/, `${page} : un décor, le titre dit déjà tout`); assert.match(bloc, /fetchpriority="high"/, page);
     // Au téléphone le sportif arrive avant l'écran, qui attend ; l'ordinateur voit les deux et demande l'écran tout de suite.
-    assert.match(bloc, /fetchpriority="high"/, page); assert.match(tete.match(/<img class="pub-ecran"[^>]+>/)[0], /loading="lazy"/, page); assert.match(html.split("</head>")[0], /<link rel="preload" as="image" media="\(min-width: 980px\)" href="\/image\/produit\//, page);
+    assert.match(tete, /class="pub-ecran" src="\/image\/produit\//, `${page} : le vrai écran reste`); assert.match(tete.match(/<img class="pub-ecran"[^>]+>/)[0], /loading="lazy"/, page), assert.match(html.split("</head>")[0], /<link rel="preload" as="image" media="\(min-width: 980px\)" href="\/image\/produit\//, page);
     assert.ok(bloc.includes(`srcset="/image/vitrine/${nom}-haut-780.webp" width="780" height="${haut}"`), `${page} : un cadrage pour le téléphone`);
-    assert.deepEqual([taille(`/image/vitrine/${nom}-haut-780.webp`), taille(`/image/vitrine/${nom}-800.webp`), taille(`/image/vitrine/${nom}-1600.webp`)], [[780, haut], [800, 400], [1600, 800]]);
-    for (const [p, max] of [[`${nom}-haut-780`, 26], [`${nom}-800`, 24], [`${nom}-1600`, 48]]) { const ko = statSync(new URL(`image/vitrine/${p}.webp`, racine)).size / 1024; assert.ok(ko <= max, `${p} : ${ko.toFixed(1)} Ko`); }
+    formats(nom, haut);
   }
+});
+
+test("dans le catalogue, la nageuse suit la liste qui contient la natation : ni le premier écran, ni la recherche ne changent", () => {
+  const html = lire("sports.html"), corps = principal(html), section = corps.split('id="fam-endurance"')[1].split("</section>")[0], bloc = section.match(/<picture class="pub-sportif">[\s\S]*?<\/picture>/)?.[0];
+  assert.ok(bloc, "une nageuse"); assert.equal(corps.match(/pub-sportif/g).length, 1); assert.ok(section.indexOf("sport=swimming") < section.indexOf("pub-sportif") && section.indexOf("/suivi-velo") < section.indexOf("pub-sportif"), "la liste et ses liens d'abord");
+  assert.ok(html.includes("<title>Les 260 sports suivis par TITAN, famille par famille</title>") && corps.includes("<h1>260 sports</h1>")); assert.match(bloc, /alt=""/); assert.match(bloc, /loading="lazy"/); assert.doesNotMatch(bloc, /fetchpriority/);
+  assert.match(lire("css/titan/public.css"), /\.catalog-filtered \.pub-sportif \{ display: none; \}/, "elle s'efface pendant une recherche"); formats("nage", 858);
 });
 
 test("un sportif n'apparaît que sur la page de son sport", () => {

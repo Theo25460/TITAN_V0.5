@@ -18,9 +18,9 @@ def corps():
 def geste(c, roulis=ROULIS, hanches=HANCHES):
     """Le retour du bras droit, coude au plus haut, pendant que la main gauche s'allonge sous la surface."""
     p = {"bassin": rot(X, -2) @ rot(Z, -hanches), "thorax": rot(X, 3) @ rot(Z, -roulis), "tete": rot(X, -9) @ rot(Z, -9)}
-    p["bras.R"] = m(.06, -.62, .78); p["avant.R"] = m(.50, -.52, -.69); p["paume.R"] = (m(.52, -.34, -.78), m(-.74, .30, -.60)); p["omoplate.R"] = 1.15
-    p["bras.L"] = m(.985, .07, -.005); p["avant.L"] = m(.992, -.05, .055); p["paume.L"] = (m(.99, -.03, -.03), m(-.03, -.14, -.98)); p["omoplate.L"] = 1.5
-    p["doigts.R"] = ((10, 10, 10), (16, 22, 12), (18, 24, 14), (20, 26, 14), (20, 26, 14)); p["doigts.L"] = ((4, 4, 4), (3, 7, 4), (2, 6, 4), (2, 6, 4), (3, 7, 4)); p["ecart.R"] = -1; p["ecart.L"] = -3
+    p["bras.R"] = m(.06, -.62, .78); p["avant.R"] = m(.40, -.58, -.71); p["paume.R"] = (m(.44, -.38, -.81), m(-.74, .30, -.60)); p["omoplate.R"] = 1.15
+    p["bras.L"] = m(.985, .09, .055); p["avant.L"] = m(.99, -.03, .13); p["paume.L"] = (m(.995, -.02, .02), m(.02, -.16, -.98)); p["omoplate.L"] = 1.5
+    p["doigts.R"] = ((10, 10, 10), (16, 22, 12), (18, 24, 14), (20, 26, 14), (20, 26, 14)); p["doigts.L"] = ((4, 4, 4), (3, 7, 4), (2, 6, 4), (2, 6, 4), (3, 7, 4)); p["ecart.R"] = 6; p["ecart.L"] = 9
     # le battement : la jambe droite finit de monter, le talon à fleur d'eau ; la gauche descend, genou fléchi
     p["cuisse.R"] = m(-.998, -.035, .005); p["jambe.R"] = m(-.985, -.01, .17); p["genou.R"] = m(0, -.3, -1)
     p["cuisse.L"] = m(-.965, .04, -.26); p["jambe.L"] = m(-.985, .02, -.05); p["genou.L"] = m(0, -.3, -1)
@@ -68,7 +68,7 @@ def bonnet(s, c, mat):
 def habiller(c):
     s = Personne(c, peau((.43, .255, .175), sueur=1., sang=.05)); ep, ha, co = c.tete["upperarm01.L"], c.tete["upperleg01.L"], c.tete["neck01"]; xe = ep[0] - .045; zf = ha[2] - .075
     nuit = tissu((.014, .042, .060), "maillot", transl=0, maille=1500, rough=.34, brillant=.25); lat = lambda g: (lambda p: p[0] * g > 0 and p[2] < ha[2] + .20)
-    ma = serre(s, "maillot", [((xe, 0, ep[2]), (1, 0, .30)), ((-xe, 0, ep[2]), (-1, 0, .30)), ((0, co[1], co[2] - .035), (0, -.30, 1)), ((.030, 0, zf), (.80, 0, -1), lat(1)), ((-.030, 0, zf), (-.80, 0, -1), lat(-1))], nuit, ecart=.0010, epais=.0011)
+    ma = serre(s, "maillot", [((xe, 0, ep[2]), (1, 0, .30)), ((-xe, 0, ep[2]), (-1, 0, .30)), ((0, co[1], co[2] - .035), (0, -.30, 1)), ((.030, 0, zf), (1.15, 0, -1), lat(1)), ((-.030, 0, zf), (-1.15, 0, -1), lat(-1))], nuit, ecart=.0010, epais=.0011)
     s.simule(); s.repasse(ma, 20); s.ourlet(ma, .0010); s.modele(); s.yeux(); bonnet(s, c, matiere((.80, .20, .045), "silicone", .30, coat=.35, var=.03)); return s
 
 

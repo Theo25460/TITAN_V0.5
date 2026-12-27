@@ -12,6 +12,8 @@ Des images calculées par Blender à partir de ce dossier. Aucune n'est faite pa
 | `annee.py` | Les minutes inventées des 52 semaines |
 | `scene.py`, `lumiere.py` | L'aube, la crête, les montagnes, les cadrages |
 | `route.py` | Le cycliste sur une route de crête, même aube et mêmes montagnes que l'accueil |
+| `nageuse.py` | La nageuse de crawl : corps, geste et tenue |
+| `lac.py` | La nageuse dans un lac : vagues, sillage et éclaboussures calculés, même aube et mêmes montagnes |
 | `voir.py` | Contrôle d'un modèle sous plusieurs angles, ou de près |
 | `publier.py` | Tailles et poids des images du site |
 
@@ -26,6 +28,8 @@ python coureuse.py modeles/coureuse && python grimpeur.py modeles/grimpeur && py
 python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40, annee 1600 48
 python cycliste.py modeles/cycliste   # trois minutes : le maillot est plus fin que les autres tissus
 python route.py modeles rendus/velo-large.png large 1600 72   # puis velo-haut.png haut 780 72, et silhouette 700 8
+python nageuse.py modeles/nageuse
+python lac.py modeles rendus/nage-large.png large 1600 64   # puis nage-haut.png haut 780 64, et silhouette 1200 10
 python publier.py rendus
 ```
 
@@ -43,5 +47,8 @@ Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis
   (buste 25°, genou avant 64,5°).
 - **Position à vélo** : posture réglée à la main. Genou et coude tiennent dans les plages mesurées par Holliday et Swart, *Sports Medicine and
   Health Science*, 2021, sur 50 cyclistes entraînés (genou fléchi de 36° ± 7 en bas du tour, coude de 19° ± 8).
+- Crawl : les épaules roulent plus que les hanches, Psycharakis et Sanders, *Medicine & Science in Sports & Exercise*, 2008, sur dix nageurs de niveau
+  national ou international (ici 51° et 28°). Le coude reste plus haut que la main pendant tout le retour du bras. L'inclinaison du corps et le
+  battement sont réglés à l'œil : aucune mesure publiée n'a été trouvée.
 - **Cadre du vélo** : cotes publiques d'un cadre de route du commerce en taille 56 (hauteur 563 mm, portée 391 mm, direction 73,5°, empattement 983 mm). Aucune marque, aucun logo.
 - Vêtements, chaussures, matériel, roche, montagnes : écrits dans ce dossier.

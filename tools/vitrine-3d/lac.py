@@ -10,6 +10,7 @@ from scene import fait_venir, chaine, piemont, ciel_aube, lisere
 VITESSE = 1.5  # m/s : 100 m en 1 min 07
 ASSIETTE, FLOTTE = 6.5, -.092  # le corps monte de 4 degrés vers la tête ; hauteur du milieu des hanches
 GRAV, TENSION = 9.81, 7.3e-5
+CAP = 14.  # elle vient vers l'objectif de 14 degrés
 M, COTE = 768, 11.52  # la grille du calcul : 15 mm
 
 
@@ -29,7 +30,7 @@ def sillage(P, pieds, main, r, duree=7., dt=.02):
     from scipy.ndimage import gaussian_filter
     h = COTE / M; ax = (np.arange(M) - M * .62) * h; ay = (np.arange(M) - M / 2) * h; k = 2 * np.pi * np.fft.fftfreq(M, h); KX, KY = np.meshgrid(k, k); K = np.hypot(KX, KY); K[0, 0] = 1e-9; w = np.sqrt(GRAV * K + TENSION * K ** 3)
     T = np.zeros((M, M)); q = P[P[:, 2] < 0]; i = np.clip(((q[:, 0] - ax[0]) / h).round().astype(int), 0, M - 1); j = np.clip(((q[:, 1] - ay[0]) / h).round().astype(int), 0, M - 1); np.minimum.at(T, (j, i), q[:, 2]); T = gaussian_filter(-T, 3.2)  # le tirant d'eau
-    p = np.fft.fft2(T) * GRAV * .17; X_, Y_ = np.meshgrid(ax, ay); bord = np.clip(np.minimum.reduce([X_ - ax[0], ax[-1] - X_, Y_ - ay[0], ay[-1] - Y_]) / 1.6, 0, 1); bord = 1 - .10 * (1 - bord) ** 2
+    p = np.fft.fft2(T) * GRAV * .13; X_, Y_ = np.meshgrid(ax, ay); bord = np.clip(np.minimum.reduce([X_ - ax[0], ax[-1] - X_, Y_ - ay[0], ay[-1] - Y_]) / 1.6, 0, 1); bord = 1 - .10 * (1 - bord) ** 2
     A = np.zeros((M, M), complex); B = A.copy(); c, s = np.cos(w * dt), np.sin(w * dt); av = np.exp(1j * KX * VITESSE * dt); mou = np.exp(-(K * .006) ** 2 * .5)
     def coup(x, y, l, f): return f * np.exp(-((X_ - x) ** 2 + (Y_ - y) ** 2) / (2 * l * l))
     n = int(duree / dt)
@@ -37,7 +38,7 @@ def sillage(P, pieds, main, r, duree=7., dt=.02):
         S = 0
         if t > n - 150:
             for q in pieds:
-                for _ in range(5): S = S + coup(q[0] + r.normal(-.06, .10), q[1] + r.normal(0, .07), r.uniform(.018, .045), r.normal(0, .42))
+                for _ in range(5): S = S + coup(q[0] + r.normal(-.06, .10), q[1] + r.normal(0, .07), r.uniform(.018, .045), r.normal(0, .26))
             if n - 60 < t < n - 34: S = S + coup(main[0] + VITESSE * 0, main[1], .06, .35)
         B = B - dt * (p * min(1, t * dt / 2) + (np.fft.fft2(S) if np.ndim(S) else 0)); A, B = A * c + B * K / w * s, -A * w / K * s + B * c; A, B = A * av * mou, B * av * mou
         if t % 5 == 4: A, B = np.fft.fft2(np.fft.ifft2(A).real * bord), np.fft.fft2(np.fft.ifft2(B).real * bord)
@@ -80,11 +81,11 @@ def eau():
     u = N.new("ShaderNodeMath"); u.operation = "ADD"; L.new(at.outputs["Fac"], u.inputs[0]); L.new(v.outputs[0], u.inputs[1]); x = N.new("ShaderNodeMixShader"); L.new(rampe(N, L, u.outputs[0], 1.02, 1.24, 0, .92), x.inputs[0]); L.new(b.outputs[0], x.inputs[1]); L.new(e.outputs[0], x.inputs[2])
     # la lumière passe : les rayons d'ombre traversent la surface, sinon le corps serait noir dessous
     lp = N.new("ShaderNodeLightPath"); t = N.new("ShaderNodeBsdfTransparent"); t.inputs[0].default_value = (.80, .88, .88, 1); y = N.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Shadow Ray"], y.inputs[0]); L.new(x.outputs[0], y.inputs[1]); L.new(t.outputs[0], y.inputs[2]); L.new(y.outputs[0], o.inputs["Surface"])
-    va = N.new("ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value = (.30, .72, .74, 1); va.inputs["Density"].default_value = 2.4; L.new(va.outputs[0], o.inputs["Volume"]); return m
+    va = N.new("ShaderNodeVolumeAbsorption"); va.inputs["Color"].default_value = (.46, .76, .78, 1); va.inputs["Density"].default_value = 2.4; L.new(va.outputs[0], o.inputs["Volume"]); return m
 
 
 def surface(ax, ay, S, P, pieds, mat):
-    x = axe(-70, 70, -2.3, 1.9, .012); y = axe(-7, 118, -1.0, 1.0, .012); X_, Y_ = np.meshgrid(x, y); dx = np.maximum(np.gradient(x)[None], np.gradient(y)[:, None]); f = lambda c: np.clip(1.6 - dx / c, 0, 1)
+    x = axe(-150, 150, -2.3, 1.9, .012); y = axe(-9, 165, -1.0, 1.0, .012); X_, Y_ = np.meshgrid(x, y); dx = np.maximum(np.gradient(x)[None], np.gradient(y)[:, None]); f = lambda c: np.clip(1.6 - dx / c, 0, 1)
     d = (X_ > ax[2]) & (X_ < ax[-3]) & (Y_ > ay[2]) & (Y_ < ay[-3]); Z_ = np.zeros_like(X_); Z_[d] = lit(S, X_[d], Y_[d], ax[0], ay[0], False)
     for (l0, l1, a, g), c in zip(((.10, .30, .0011, 1), (.30, .9, .0035, 2), (.9, 3.5, .009, 3)), (.05, .14, .5)): Z_ += lit(clapot(l0, l1, a, g), X_, Y_, 0, 0) * f(c)
     e = np.zeros_like(X_)
@@ -117,14 +118,21 @@ def pose(D):
 
 if __name__ == "__main__":
     D, sortie, forme = sys.argv[1:4]; l = int(sys.argv[4]) if len(sys.argv) > 4 else 960; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 32; bpy.ops.wm.read_factory_settings(use_empty=True); r = np.random.default_rng(4); e, R, T = pose(D); P = points(R); print("corps", P.min(0).round(3), P.max(0).round(3), "tete", T["head"].round(3), "mains", T["wrist.R"].round(3), T["wrist.L"].round(3), "pieds", T["foot.R"].round(3), T["foot.L"].round(3))
-    if forme == "silhouette":
-        k = 0
-    pieds = [T["toe2-1.R"]]; mat = eau(); ax, ay, S = sillage(P, pieds, T["finger3-3.L"], r); print("sillage cm", (100 * S.min()).round(1), (100 * S.max()).round(1)); surface(ax, ay, S, P, pieds, mat); gouttes(r, T, pieds, mat)
-    bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 100, -4)); f = bpy.context.object; m, N, L, b = nodes("fond"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (.020, .070, .078, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); f.data.materials.append(m)
+    if forme == "silhouette":  # la forme seule, vue du même endroit que l'image ; la surface la coupe
+        def plat(c): m, N, L, _ = nodes("plat"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (*c, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); return m
+        o1, o2 = plat((.0022, .0031, .0045)), plat((.9, .9, .88)); q = [T["toe2-1.R"]]; go = gouttes(r, T, q, o1); la = surface(*sillage(P, q, T["finger3-3.L"], r), P, q, o2)[0]; b0 = lie(bpy.data.objects.new("base", None)); b0.rotation_euler[2] = math.radians(-CAP)
+        for o in (e, go, la): o.parent = b0; o.matrix_parent_inverse.identity()
+        for o in R: [setattr(q, "material", o1) for q in o.material_slots]
+        w = bpy.data.worlds.new("blanc"); w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (.9, .9, .88, 1); bpy.context.scene.world = w; camera((.10, -4.3, .86), (-.02, 0, .10), 36 * 4.3 / 2.75); rendu(sortie, l, l // 2, spp, look="None"); sys.exit()
+    if forme.startswith("sec="):  # le corps hors de l'eau, pour juger le geste
+        x, y, z, la = map(float, forme[4:].split(",")); d = math.hypot(x, y, z); bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -.62)); bpy.context.object.data.materials.append(matiere((.18, .17, .16), "sol", .9)); ciel("forest", .8, 0); soleil((x / d + .7, y / d - .5, 1), 3); camera((x, y, z), (0, 0, 0), 36 * d / la); rendu(sortie, l, int(l * .6), spp); sys.exit()
+    pieds = [T["toe2-1.R"]]; mat = eau(); ax, ay, S = sillage(P, pieds, T["finger3-3.L"], r); print("sillage cm", (100 * S.min()).round(1), (100 * S.max()).round(1)); la = surface(ax, ay, S, P, pieds, mat)[0]; go = gouttes(r, T, pieds, mat); b0 = lie(bpy.data.objects.new("base", None)); b0.rotation_euler[2] = math.radians(-CAP if not forme.startswith("vue=") else 0)
+    for o in (e, la, go): o.parent = b0; o.matrix_parent_inverse.identity()
+    bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 100, -4)); f = bpy.context.object; m, N, L, b = nodes("fond"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (.030, .105, .115, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); f.data.materials.append(m)
     # l'eau reflète le ciel que l'on voit, pas la photo qui éclaire
-    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 104 if not haut else 60, 34, 120, -1.5, 15 if not haut else 12, (.085, .098, .115), br, fond=1.6); miroir(ciel_aube(force=.42))
+    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 150 if not haut else 104, 58, 112, -1.5, 25 if not haut else 22, (.085, .098, .115), br, fond=3.4); miroir(ciel_aube(force=.42))
     soleil((.95, 1.35, .42), 6.5, (1, .66, .38), 1.0); lisere(soleil((1.25, .95, .34), 7, (1, .64, .36), 1.0), R); soleil((-1., .85, .50), 5, (1, .74, .52), 3); soleil((-.6, -1, .7), .42, (.62, .74, 1), 20)
     if forme.startswith("vue="): x, y, z, la = map(float, forme[4:].split(",")); d = math.hypot(x, y, z); camera((x, y, z), (0, 0, .05), 36 * d / la); a = .6
-    elif haut: camera((0, -9.4, 1.15), (0, 0, .60), 36 * 9.4 / 2.7).data.sensor_fit = "HORIZONTAL"; a = 1.1
-    else: camera((2.6, -9.0, 1.12), (.10, 0, .60), 36 * 9.4 / 4.1); a = .5
+    elif haut: camera((-.04, -4.3, .86), (-.04, 0, .66), 36 * 4.3 / 2.75).data.sensor_fit = "HORIZONTAL"; a = 1.1
+    else: camera((.10, -4.3, .86), (.10, 0, .52), 36 * 4.3 / 3.9); a = .5
     rendu(sortie, l, int(l * a), spp)
