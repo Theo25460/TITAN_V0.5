@@ -43,7 +43,7 @@ begin
   assert not private.titan_flag_on('screens.cordee_commune'), 'the migration opens nothing';
   assert (select array_agg(distinct pg_temp.err(q)) from unnest(array['select public.titan_crew_v1()', 'select public.titan_crew_act_v1(''start'', ''{"work":"salle"}'')', 'select public.titan_outings_v1()',
     'select public.titan_outing_save_v1(''{}'')', 'select public.titan_proposals_v1()', 'select public.titan_feed_v1()', 'select public.titan_defis_v1()', 'select public.titan_defi_create_v1(''{}'')',
-    'select public.titan_sport_profile_v1()', 'select public.titan_regularity_v1()', 'select public.titan_notice_prefs_v1()', 'select public.titan_friend_cairns_v1(''aube'')',
+    'select public.titan_sport_profile_v1()', 'select public.titan_regularity_v1()', 'select public.titan_notice_prefs_v1()', 'select public.titan_friend_cairns_v1(''aube'')', 'select public.titan_waiting_v1()',
     'select public.titan_device_v1(''ExponentPushToken[abcdefghijkl]'', ''android'')']) q) = array['FEATURE_DISABLED'], 'every function is closed';
   g := (public.titan_create_guild('Grande équipe', '') ->> 'id')::uuid;
   for i in 1..11 loop x := pg_temp.player('Q' || i); insert into public.guild_members(guild_id, user_id, role) values (g, x, 'member'); end loop;
@@ -81,6 +81,7 @@ begin
   assert pg_temp.err('select public.titan_crew_act_v1(''start'', ''{"work":"four"}'')') = 'WORK_ALONE', 'a common work asks for two people';
   assert pg_temp.err(format('select public.titan_crew_act_v1(''invite'', ''{"user":"%s"}'')', s)) = 'CREW_INVITE', 'relations only';
   r := public.titan_crew_act_v1('invite', jsonb_build_object('user', b));
+  perform pg_temp.as_user(b); assert public.titan_waiting_v1() #>> '{invites,0,crew}' = r #>> '{crew,id}', 'an invitation waits'; perform pg_temp.as_user(a);
   assert r #>> '{crew,invited,0,name}' = 'Marc', 'the pending invitation is shown';
   perform pg_temp.as_user(b);
   r := public.titan_crew_v1();
@@ -207,9 +208,10 @@ begin
   perform pg_temp.as_user(s); assert public.titan_outings_v1() = '[]' and pg_temp.err(format('select public.titan_outing_act_v1(%L, ''going'')', o)) = 'OUTING_NOT_FOUND', 'unknown to others';
   perform pg_temp.as_user(a); r := public.titan_outings_v1();
   assert not r -> 0 ? 'place' and not r -> 0 ? 'line' and not r -> 0 ? 'note' and not r::text ~ 'Parking' and r #>> '{0,area}' ~ 'Lac' and r #> '{0,hasRoute}' = 'true', 'before the answer, the area only: ' || (r)::text;
-  r := public.titan_outing_act_v1(o, 'going');
+  assert public.titan_waiting_v1() #>> '{outings,0,id}' = o::text and not (public.titan_waiting_v1())::text ~ 'Parking', 'the outing waits, without its exact place';
+  r := public.titan_outing_act_v1(o, 'going'); assert public.titan_waiting_v1() -> 'outings' = '[]', 'answered';
   assert r #>> '{0,place}' = 'Parking du port, 9 h' and (r #>> '{0,left}')::int = 0, 'after, the exact place';
-  perform pg_temp.as_user(b); assert pg_temp.err(format('select public.titan_outing_act_v1(%L, ''going'')', o)) = 'OUTING_FULL', 'one seat, one person';
+  perform pg_temp.as_user(b); assert pg_temp.err(format('select public.titan_outing_act_v1(%L, ''going'')', o)) = 'OUTING_FULL' and public.titan_waiting_v1() -> 'outings' = '[]', 'one seat, one person: a full outing asks nothing';
   perform pg_temp.as_user(h); r := public.titan_outing_save_v1(base || jsonb_build_object('id', o, 'place', 'Plage du Sougey', 'seats', 3));
   assert r #> '{0,changed}' = '["lieu"]', 'what moved is said: ' || ((r -> 0))::text;
   perform pg_temp.as_user(b); r := public.titan_outing_act_v1(o, 'going'); assert r #> '{0,people}' = '[]', 'two guests who do not know each other are not named to each other';
@@ -234,7 +236,9 @@ begin
   assert r #> '{0,mine}' = 'true' and r #>> '{0,who,name}' = 'Bea', 'sent';
   perform pg_temp.as_user(b); r := public.titan_proposals_v1();
   assert r #>> '{0,who,name}' = 'Alix' and r #>> '{0,status}' = 'pending', 'received';
+  assert public.titan_waiting_v1() #>> '{proposals,0,who,name}' = 'Alix' and public.titan_waiting_v1() - 'proposals' = '{"invites":[],"outings":[],"defis":[]}', 'what waits for an answer, and nothing else';
   assert public.titan_proposal_v1('accepted', jsonb_build_object('id', r #>> '{0,id}')) = '[]', 'accepted: nothing waits any more';
+  assert public.titan_waiting_v1() -> 'proposals' = '[]', 'answered: the bell is quiet';
   perform pg_temp.as_user(a); assert public.titan_proposals_v1() #>> '{0,status}' = 'accepted', 'the sender reads the answer';
   for i in 1..23 loop
     insert into public.titan_moments(user_id, kind, title, visibility, created_at) values (case when i % 2 = 0 then a else b end, 'session', 'M' || i, 'friends', now() - make_interval(hours => i)) returning id into m;
@@ -272,7 +276,8 @@ begin
   update public.titan_challenges set starts_at = starts_at - interval '9 days', ends_at = ends_at - interval '9 days' where id = d;
   for i in 0..6 loop perform pg_temp.session(a, t - 9 + i); end loop;
   assert (public.titan_defis_v1() #>> '{0,members,0,progress}')::int = 5, 'seven days in a week count five: ' || (public.titan_defis_v1())::text;
-  perform pg_temp.as_user(b); perform public.titan_challenge_respond(d, 'join'); assert public.titan_defis_v1() #>> '{0,me}' = 'joined', 'accepted with the function of every challenge';
+  perform pg_temp.as_user(b); assert public.titan_waiting_v1() #>> '{defis,0,format}' = 'jours', 'a challenge waits for its answer';
+  perform public.titan_challenge_respond(d, 'join'); assert public.titan_waiting_v1() -> 'defis' = '[]' and public.titan_defis_v1() #>> '{0,me}' = 'joined', 'accepted with the function of every challenge';
   assert not (public.titan_social_overview() -> 'challenges')::text ~ d::text, 'an older application never receives a format it does not know';
   perform public.titan_challenge_respond(d, 'leave');
   -- The same route.
@@ -327,6 +332,7 @@ begin
   insert into private.atlas_marks(user_id, region, place, kind) values (a, 'aube', 'pont', 'cairn');
   assert public.titan_friend_cairns_v1('aube') = '[]', 'a cairn without a word is not shown';
   perform pg_temp.as_user(a); assert pg_temp.err('select public.titan_cairn_word_v1(''aube'', ''pont'', ''insulte'')') = 'CAIRN_NOT_FOUND' and public.titan_cairn_word_v1('aube', 'pont', 'courage'), 'a word of the list';
+  assert public.titan_friend_cairns_v1('aube') #>> '{0,who,me}' = 'true', 'one reads the word left on one''s own cairn';
   perform pg_temp.as_user(b); assert public.titan_friend_cairns_v1('aube#2') #>> '{0,word}' = 'courage', 'seen by a relation';
 end $$;
 

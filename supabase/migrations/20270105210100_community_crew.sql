@@ -21,7 +21,7 @@
 -- The applications work with and without this file. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
 -- Rollback: close the flag, then drop the functions public.titan_crew_*, titan_outing*, titan_proposal*, titan_reply*, titan_feed_v1, titan_defi*,
--- titan_sport_profile*, titan_regularity_v1, titan_cairn_word_v1, titan_friend_cairns_v1, titan_club_refuge_v1, titan_notice*, titan_device* and
+-- titan_sport_profile*, titan_regularity_v1, titan_cairn_word_v1, titan_friend_cairns_v1, titan_club_refuge_v1, titan_waiting_v1, titan_notice*, titan_device* and
 -- private.titan_crew_*, titan_notice*; the triggers titan_crew_*; the tables private.titan_crew_*, titan_outing*, titan_session_proposals,
 -- titan_moment_replies, titan_common_*, titan_sport_profiles, titan_push_devices, titan_notice*; rename private.titan_export_extras_before_crew_v1
 -- back; apply again 20261208220000 (reports) and 20261130104200 (relay). Challenges of kind « commun » are deleted first.
@@ -877,6 +877,27 @@ begin
 end;
 $function$;
 
+-- What waits for an answer, in one short read: the bell, the home page and the app ask nothing else.
+create or replace function public.titan_waiting_v1()
+returns jsonb language plpgsql stable security definer set search_path = '' as $function$
+declare u uuid := private.titan_crew_uid(false);
+begin
+  return jsonb_build_object(
+    'invites', (select coalesce(jsonb_agg(jsonb_build_object('crew', i.crew_id, 'name', g.name, 'from', private.titan_crew_person(u, i.invited_by)) order by i.created_at), '[]'::jsonb)
+      from private.titan_crew_invites i join public.guilds g on g.id = i.crew_id where i.user_id = u and private.titan_are_friends(u, i.invited_by)),
+    'outings', (select coalesce(jsonb_agg(jsonb_build_object('id', o.id, 'who', w.who, 'sport', o.sport, 'area', o.area, 'startsAt', o.starts_at) order by o.starts_at), '[]'::jsonb)
+      from private.titan_outing_guests g join private.titan_outings o on o.id = g.outing_id cross join lateral (select private.titan_crew_person(u, o.host_id) as who) w
+     where g.user_id = u and g.status = 'invited' and not o.hidden and o.cancelled_at is null and o.starts_at > now() and w.who is not null
+       and o.seats > (select count(*) from private.titan_outing_guests x where x.outing_id = o.id and x.status = 'going' and x.user_id <> o.host_id)),
+    'proposals', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'who', w.who, 'sport', p.sport, 'day', p.day, 'minutes', p.minutes) order by p.day, p.created_at), '[]'::jsonb)
+      from private.titan_session_proposals p cross join lateral (select private.titan_crew_person(u, p.from_id) as who) w
+     where p.to_id = u and p.status = 'pending' and p.day >= private.titan_user_today(u) and w.who is not null),
+    'defis', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'who', w.who, 'format', case c.metric when 'active_days' then 'jours' when 'route' then 'parcours' else 'epreuve' end) order by c.ends_at), '[]'::jsonb)
+      from public.titan_challenge_members m join public.titan_challenges c on c.id = m.challenge_id and c.kind = 'commun' cross join lateral (select private.titan_crew_person(u, c.creator_id) as who) w
+     where m.user_id = u and m.status = 'invited' and c.ends_at > now() and w.who is not null and private.titan_are_friends(u, c.creator_id)));
+end;
+$function$;
+
 -- The result of a route (one's own session of the period) or of a trial (the gestures, played again by the server).
 create or replace function public.titan_defi_result_v1(p_challenge uuid, p jsonb)
 returns jsonb language plpgsql security definer set search_path = '' set statement_timeout = '8s' as $function$
@@ -967,13 +988,13 @@ begin
   return true;
 end;
 $function$;
--- A mark is shown to relations only once its owner has left a word on it.
+-- A mark is shown to relations only once its owner has left a word on it. One's own comes with them, to read which word is there.
 create or replace function public.titan_friend_cairns_v1(p_region text)
 returns jsonb language plpgsql stable security definer set search_path = '' as $function$
 declare u uuid := private.titan_crew_uid(false);
 begin
   return (select coalesce(jsonb_agg(jsonb_build_object('place', m.place, 'kind', m.kind, 'word', m.word, 'who', private.titan_crew_person(u, m.user_id)) order by m.created_at desc), '[]'::jsonb) from (
-    select x.* from private.titan_friend_ids(u) f join private.atlas_marks x on x.user_id = f.id where x.word is not null and split_part(x.region, '#', 1) = split_part(p_region, '#', 1)
+    select x.* from (select f.id from private.titan_friend_ids(u) f union all select u) f join private.atlas_marks x on x.user_id = f.id where x.word is not null and split_part(x.region, '#', 1) = split_part(p_region, '#', 1)
      order by x.created_at desc limit 60) m);
 end;
 $function$;
@@ -1445,12 +1466,12 @@ begin
   end loop;
 end $$;
 revoke all on function public.titan_crew_v1(), public.titan_crew_act_v1(text, jsonb), public.titan_outings_v1(), public.titan_outing_save_v1(jsonb), public.titan_outing_act_v1(uuid, text, uuid),
-  public.titan_proposals_v1(), public.titan_proposal_v1(text, jsonb), public.titan_reply_v1(uuid, text, uuid), public.titan_feed_v1(timestamptz), public.titan_defis_v1(), public.titan_defi_create_v1(jsonb),
+  public.titan_proposals_v1(), public.titan_proposal_v1(text, jsonb), public.titan_reply_v1(uuid, text, uuid), public.titan_feed_v1(timestamptz), public.titan_defis_v1(), public.titan_waiting_v1(), public.titan_defi_create_v1(jsonb),
   public.titan_defi_result_v1(uuid, jsonb), public.titan_sport_profile_v1(uuid), public.titan_sport_profile_save_v1(jsonb), public.titan_regularity_v1(), public.titan_cairn_word_v1(text, text, text),
   public.titan_friend_cairns_v1(text), public.titan_club_refuge_v1(uuid), public.titan_device_v1(text, text, text), public.titan_notice_prefs_v1(jsonb), public.titan_notices_due_v1(integer),
   public.titan_notices_sent_v1(uuid[], text[]) from public, anon, authenticated;
 grant execute on function public.titan_crew_v1(), public.titan_crew_act_v1(text, jsonb), public.titan_outings_v1(), public.titan_outing_save_v1(jsonb), public.titan_outing_act_v1(uuid, text, uuid),
-  public.titan_proposals_v1(), public.titan_proposal_v1(text, jsonb), public.titan_reply_v1(uuid, text, uuid), public.titan_feed_v1(timestamptz), public.titan_defis_v1(), public.titan_defi_create_v1(jsonb),
+  public.titan_proposals_v1(), public.titan_proposal_v1(text, jsonb), public.titan_reply_v1(uuid, text, uuid), public.titan_feed_v1(timestamptz), public.titan_defis_v1(), public.titan_waiting_v1(), public.titan_defi_create_v1(jsonb),
   public.titan_defi_result_v1(uuid, jsonb), public.titan_sport_profile_v1(uuid), public.titan_sport_profile_save_v1(jsonb), public.titan_regularity_v1(), public.titan_cairn_word_v1(text, text, text),
   public.titan_friend_cairns_v1(text), public.titan_club_refuge_v1(uuid), public.titan_device_v1(text, text, text), public.titan_notice_prefs_v1(jsonb) to authenticated;
 grant execute on function public.titan_notices_due_v1(integer), public.titan_notices_sent_v1(uuid[], text[]) to service_role;

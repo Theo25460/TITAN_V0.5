@@ -419,8 +419,7 @@
       cairnPose: "Tes relations le liront ici.",
       cairnDe: "Le cairn de {nom} : {mot}",
       cairnMuet: "Le cairn de {nom}",
-      bati: "Bâti par ta Cordée",
-      serment: "Un serment tient en cinq jours par semaine au plus."
+      bati: "Bâti par ta Cordée"
     },
     reglages: "Réglages de la Cordée",
     codeDe: "Code de la Cordée",

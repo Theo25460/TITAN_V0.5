@@ -159,3 +159,16 @@ test("sur un ordinateur : l'image et les amis tiennent côte à côte, sans déb
     await finir(f);
   }
 });
+
+test("les anciennes routes vont à leur fin ; quand l'une se termine, on n'en propose pas une nouvelle : l'ouvrage prend la suite", async () => {
+  const finie = { id: "k1", title: "Les crêtes de l’Aube", route: "aube", pace: "soutenue", startsAt: "2026-12-01T08:00:00Z", endsAt: "2026-12-15T08:00:00Z", days: 14, status: "summited", summitedAt: "2026-12-15T08:00:00Z", mine: true, myStatus: "joined", share: 10, cap: 15, target: 40, longueurs: 34,
+    variety: 6, total: 40, percent: 100, camps: 4, families: ["technique"], joined: 2, title_key: "cordee:aube", earned: true, kept: 0, needs: 2, contributors: 2, me: { pitches: 12, counted: 12, days: 8, families: ["endurance"], strand: true }, relay: null, follows: null, story: [{ kind: "formed", at: "2026-12-01T08:00:00Z", members: 2 }],
+    members: [{ id: "moi", name: "Moi", status: "joined", me: true, pitches: 12, strand: true, families: ["endurance"] }], suite: { closesAt: "2027-01-12T08:00:00Z", can: ["propose"], group: 2, waiting: 0, choice: false, previous: { route: "aube", pace: "soutenue", days: 14, summited: true }, proposals: [], hint: "propose" } };
+  for (const [ouverte, n] of [[false, 1], [true, 0]]) {
+    const f = await commune("/social?vue=cordee&id=k1", { drapeaux: { "screens.cordee": true, "screens.cordee_suite": true, "screens.cordee_commune": ouverte }, changer: (d) => { d.rpc.titan_cordees_v1 = { cordees: [finie], titles: [] }; } }), { page } = f;
+    await page.locator('[data-geste="cordee-histoire"]').waitFor();
+    if (ouverte) await page.waitForFunction(() => window.TitanProfilSportif && window.TitanCommune.ouverte());
+    await page.waitForFunction((n) => document.querySelectorAll('[data-geste="cordee-proposer"]').length === n, n);
+    await finir(f);
+  }
+});

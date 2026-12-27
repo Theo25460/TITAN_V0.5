@@ -99,3 +99,17 @@ test("invité, on rejoint d'abord ; une autre route n'a pas de relais", async ()
     } finally { await context.close(); }
   }
 });
+
+test("sans réseau, la séance arrive après la fin de la route : le serveur l'accepte à son heure, et l'écran offre encore le geste", async () => {
+  const finie = { status: "ended", endsAt: dans(-1) };
+  const { page, context, erreurs } = await cordeeServie({ cordees: [avec({ status: "opened", active: false, can: "confirm", hint: "confirm", opener: LEA }, finie)] });
+  try {
+    await etape(page).waitFor();
+    assert.match(plat(await etape(page).innerText()), /Ta séance confirmée d’un autre jour te permet de recevoir le relais/);
+    await page.evaluate(() => { window.relais = () => ({ step: "sentinelle", status: "confirmed", active: false, can: null, hint: "done", changed: true, opener: { name: "Léa", me: false, family: "technique" }, receiver: { name: "Moi", me: true, family: "endurance" } }); });
+    await page.locator('[data-geste="cordee-relais"]').click();
+    await devient(page, "confirmed");
+    assert.deepEqual(await paramsDe(page, "titan_cordee_relay_v1"), [{ p_id: "k1", p_action: "confirm" }]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});

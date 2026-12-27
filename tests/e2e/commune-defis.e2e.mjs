@@ -37,6 +37,22 @@ test("l'épreuve de l'Atlas n'est proposée que si l'Atlas est ouvert", async ()
   }
 });
 
+test("« Laisser en défi », depuis l'Atlas : la feuille s'ouvre une fois, sur cette épreuve ; sans relation, rien ne s'ouvre", async () => {
+  const f = await ouvrir("/social?vue=defis&epreuve=cerf", { drapeaux: { "screens.atlas": true } }), { page } = f;
+  await page.locator('[data-defi-nouveau="epreuve"]').waitFor();
+  assert.equal(await page.evaluate(() => location.search), "?vue=defis");
+  assert.equal(await feuille(page).locator('[data-geste="dc-epreuve"][aria-pressed="true"]').getAttribute("data-id"), "cerf");
+  await feuille(page).getByRole("button", { name: "Lina Moreau" }).click();
+  await clic(page, "Envoyer le défi");
+  assert.deepEqual((await envoye(page, "titan_defi_create_v1")).p, { format: "epreuve", weeks: 1, friends: [LINA], trial: "cerf" });
+  await fermee(page);
+  assert.equal(await page.locator('[data-defi-nouveau]').count(), 0);
+  await finir(f);
+  const seul = await ouvrir("/social?vue=defis&epreuve=cerf", { amis: [], drapeaux: { "screens.atlas": true } });
+  assert.equal(await seul.page.locator("dialog[open]").count(), 0);
+  await finir(seul);
+});
+
 test("un défi reçu attend un accord ; un même parcours ne montre le temps que si on le veut", async () => {
   const recu = defi({ mine: false, me: "invited", from: { id: LINA, name: "Lina Moreau", me: false }, members: [membre(LINA, "Lina Moreau", 1), membre(MOI, "Camille", 0, { status: "invited" })] });
   const f = await ouvrir("/social?vue=defis", { modele: { defis: [recu] } });

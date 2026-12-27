@@ -336,7 +336,7 @@
   };
 
   /* ---------- Ce que la page demande ---------- */
-  const lireTout = (force) => Promise.all([lu.demander(force), root.TitanSorties?.demander?.(force)]);
+  const lireTout = (force) => Promise.all([lu.demander(force), root.TitanSorties?.demander?.(force), root.TitanDefisCommuns?.demander?.(force)]); // les défis reçus comptent dans la cloche
   C.relectures.commune = () => lireTout(true);
   C.relectures.fil = () => premiere.demander(true);
   const oublier = () => { fil = { liste: [], suite: null }; montres = 0; brouillon = ""; avec = ""; lu.oublier(); premiere.oublier(); root.TitanSorties?.oublier?.(); root.TitanDefisCommuns?.oublier?.(); root.TitanProfilSportif?.oublier?.(); };

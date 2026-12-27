@@ -702,7 +702,8 @@
       enCours: "Serment en cours : {nom}",
       tenu: "Serment tenu : {nom}",
       effacer: "Effacer ce serment",
-      aucun: "Fixe d’abord un objectif dans tes progrès."
+      aucun: "Fixe d’abord un objectif dans tes progrès.",
+      cinq: "Un serment tient en cinq jours par semaine au plus."
     },
     fait: {
       balise: "Une balise de plus éclaire la vallée.",

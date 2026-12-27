@@ -147,6 +147,14 @@
     return C.feuille({ titre: T(`format.${format}`), attrs: { "data-defi-nouveau": format }, html: () => formulaire() });
   }
   gestes["dc-nouveau"] = (b) => nouveau(b.dataset.format);
+  /** « Laisser en défi », depuis une épreuve de l'Atlas (/social?vue=defis&epreuve=…) : la feuille s'ouvre une fois, sur cette épreuve. */
+  let laissee = new URLSearchParams(root.location.search).get("epreuve") || "";
+  function ouvrirLaissee() {
+    if (!laissee || !lu.lue() || C.ici().vue !== "defis" || C.etat() !== "pret" || !atlas()) return;
+    const id = laissee; laissee = "";
+    root.history.replaceState(root.history.state, "", "/social?vue=defis");
+    if (EPREUVES.includes(id) && (C.donnees()?.friends || []).length) nouveau("epreuve", "", id);
+  }
   formes["dc-lancer"] = async (f) => {
     const refus = !n.amis.size ? T("autreAmi") : n.amis.size > 9 ? T("neuf") : n.format === "parcours" && !n.route ? T("choisirParcours") : "";
     f.querySelector("[data-erreur]").textContent = refus;
@@ -158,7 +166,8 @@
 
   C.relectures.defisCommuns = () => lu.demander(true);
   /** La Cordée se lit aussi : elle dit si ce serveur connaît la suite, et ce que la cloche annonce. */
-  const lireDefis = (force) => { void G.lireClubs(force); root.TitanCommonQuest?.demander?.(force); root.TitanWorldGoal?.demander?.(force); return lu.demander(force); };
+  const lireDefis = (force) => { void G.lireClubs(false); root.TitanCommonQuest?.demander?.(force); root.TitanWorldGoal?.demander?.(force); return lu.demander(force).then((r) => { ouvrirLaissee(); return r; }); };
+  root.addEventListener("titan:community-updated", () => root.setTimeout(ouvrirLaissee, 0));
   G.vues.defis = { html, lire: lireDefis, cote: () => "" };
   root.TitanDefisCommuns = { nouveau, demander: (force) => lu.demander(force), oublier: () => { lu.oublier(); n = {}; montrer = false; }, attend: () => recus().length };
 })(window);

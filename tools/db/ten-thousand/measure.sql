@@ -121,7 +121,7 @@ analyze private.atlas_works; analyze private.titan_crew_workers; analyze private
 analyze private.titan_moment_replies; analyze private.titan_push_devices; analyze private.titan_notices; analyze public.guild_members;
 create temp table crew_times as select r.sql, a.n, titan_load.time_read(a.n, r.sql) as ms from (values (1), (11), (501), (7761)) a(n)
   cross join (values ('public.titan_crew_v1()'), ('public.titan_outings_v1()'), ('public.titan_feed_v1()'), ('public.titan_defis_v1()'), ('public.titan_regularity_v1()'), ('public.titan_proposals_v1()'),
-    ($q$public.titan_friend_cairns_v1('aube')$q$), ('public.titan_notice_prefs_v1()')) r(sql) where a.n <= (select count(*) from titan_load.accounts);
+    ($q$public.titan_friend_cairns_v1('aube')$q$), ('public.titan_notice_prefs_v1()'), ('public.titan_waiting_v1()')) r(sql) where a.n <= (select count(*) from titan_load.accounts);
 select 'read: ' || rpad(max(ms)::text || ' ms', 11) || sql || '  (limit ' || :'limit_ms' || ' ms)' from crew_times group by sql order by max(ms) desc;
 do $$
 declare t timestamptz; r jsonb; took integer; v jsonb;

@@ -463,6 +463,11 @@ direct: {
     notifications: {
       ami: "{nom} te demande en ami",
       accepter: "Accepter",
+      cordee: "{nom} t’invite dans sa Cordée",
+      sortie: "{nom} te propose une sortie",
+      proposition: "{nom} te propose une séance",
+      defiDe: "{nom} te propose un défi",
+      quelquun: "Quelqu’un",
       defi: "Défi reçu : {nom}",
       relever: "Relever",
       jusquau: "jusqu’au {jour}",

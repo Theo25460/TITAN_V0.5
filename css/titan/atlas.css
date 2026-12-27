@@ -181,3 +181,12 @@ dialog.at-plein > .at-pied { order: 2; }
 .at-semaine > .fait { background: var(--espace-doux); color: var(--espace); }
 
 @media (prefers-reduced-motion: reduce) { .at-pieces > img, .at-regard { transition: none; } .at-halo { display: none; } dialog.at-plein[open] { animation: none; } }
+/* La Cordée sur la carte (N8) : un cairn près d'un lieu, la vignette ronde d'un ouvrage bâti ensemble. */
+.at-chemins { pointer-events: none; }
+.at-signe { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.at-plan .at-signe[data-signe="ouvrage"] { pointer-events: auto; cursor: pointer; width: 60px; height: 60px; border: 2px solid var(--ambre); border-radius: 50%; object-fit: cover; box-shadow: 0 6px 18px rgb(0 0 0 / .5); }
+.at-signe[data-signe="cairn"] .sol { fill: rgb(0 0 0 / .45); }
+.at-signe[data-signe="cairn"] .p1 { fill: #8d8678; }
+.at-signe[data-signe="cairn"] .p2 { fill: #a9a08d; }
+.at-signe[data-signe="cairn"] .p3 { fill: #cdbf9f; }
+.at-bati { width: 100%; height: auto; border-radius: var(--r-grand); }
