@@ -33,6 +33,9 @@ avec l'endroit où on le retrouve.
 
 ## Sans compte, et sur l'appareil
 
+Le site garde une personne sans compte dans son navigateur : c'est le tableau. L'application lui ouvre un compte provisoire sur le serveur : le
+passage s'y fait donc comme pour tout le monde.
+
 | Ce que la personne a | Où c'est gardé | Où cela arrive |
 |---|---|---|
 | Ancienne aventure sans compte (balises, mondes) | `titan_adventure_v1:<visiteur>` dans le navigateur | Même règle, jouée sur l'appareil. L'ancienne copie n'est pas touchée |
@@ -70,7 +73,8 @@ une ancienne séance ne retire donc aucune balise.
 | 8 Le cercle de pierre | Cercle | atelier → cercle ; son épreuve |
 | 9 L'éveil du Veilleur | Porte | cercle → porte ; son épreuve |
 
-La liste est une donnée (`js/core/atlas-passage.js`, puis une table) : N11 ajoutera les trois autres régions sans changer la règle.
+La liste est une donnée, écrite deux fois : `js/core/atlas-passage.js` et `private.titan_atlas_carry_rule()`. Un essai refuse un écart. N11 y ajoutera les
+trois autres régions sans changer la règle. Le passage lui-même est une ligne du journal de l'Atlas (`private.atlas_events`) : aucune table nouvelle.
 
 ## Rejouer, couper, revenir
 
@@ -79,7 +83,10 @@ La liste est une donnée (`js/core/atlas-passage.js`, puis une table) : N11 ajou
 - **Couper** : une coupure annule tout ou garde tout. Deux appareils passent l'un après l'autre : le compte est verrouillé pendant la lecture.
 - **Ancienne application** : elle lit et écrit ses anciennes tables, qui n'ont pas changé.
 - **Revenir** : fermer `screens.atlas` remet l'ancienne Aventure, intacte. `tools/db/rollback/v2-31.sql` retire aussi la règle de la base.
-- **Serveur sans cette migration** : l'Atlas reste fermé pour les comptes, l'ancienne Aventure reste entière.
+- **Serveur sans cette migration** : l'Atlas reste fermé pour les comptes, l'ancienne Aventure reste entière. Un compte neuf la démarre alors à
+  l'ouverture de l'onglet Aventure, et non à sa première séance.
+- **Drapeau ouvert** : l'ancienne Aventure ne démarre plus toute seule, le résultat d'une séance n'allume plus d'ancienne balise en silence, la cloche
+  ne l'annonce plus, et l'Accueil montre la vallée de l'Atlas. Drapeau fermé, tout cela revient.
 
 ## À décider par Théo
 

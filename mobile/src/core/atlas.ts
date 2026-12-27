@@ -26,7 +26,7 @@ export type AtlasEpreuve = { tours: number; pas: number; souffle: number; confia
 export type AtlasDuel = { tour: number; pas: number; souffle: number; confiance: number };
 type Point = [number, number];
 export type AtlasPack = {
-  id: string; porte: string; balisesPorte: number;
+  id: string; depart: string; porte: string; balisesPorte: number;
   lieux: Record<string, { type: string; balise?: Condition; epreuve?: string }>;
   scenes: Record<string, { lieu: string; image: string; qui?: string; auto?: boolean; si?: Condition; reponses: Record<string, { construire?: [string, string]; attendre?: boolean }> }>;
   ouvrages: Record<string, { lieu: string; cout: number; choix?: Record<string, { si?: Condition }> }>;
@@ -40,9 +40,17 @@ export type AtlasPack = {
 export type AtlasNote = { t: string; le: string; /** The region, or « aube#2 » for a second reading. */ region?: string; n?: number; lieu?: string; id?: string; choix?: string; issue?: string; attend?: boolean };
 export type AtlasAction = { v: "voyager" | "allumer" | "construire" | "tenter" | "parler" | "equiper"; [key: string]: unknown };
 export type AtlasEvent = { t: string; id?: string; lieu?: string; [key: string]: unknown };
-export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the Atlas. */ ouvert: string; livre: Record<string, number>; journal: AtlasNote[] };
+/** What came from the old Adventure (N6): the beacons of each old world, with their days, and the ends of its stories. */
+export type AtlasRepris = {
+  le: string; /** Given for the chapters already started. */ elan: number; mondes: Record<string, { n: number; dates?: string[]; commence?: boolean }>;
+  gardiens?: { monde: string; issue: string; le: string }[]; quetes?: { issue: string; le: string }[]; /** Something was done since, on this phone or another device: its screen has been read. */ vu?: boolean;
+};
+export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the Atlas. */ ouvert: string; livre: Record<string, number>; journal: AtlasNote[]; /** Null when there was nothing to carry; missing when the server does not have the passage yet. */ passage?: AtlasRepris | null };
 export type AtlasAttente = { id: string; action: AtlasAction; le: string };
-export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[] };
+export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[]; /** The screen of the passage was read on this phone. */ lu?: boolean };
+/** What the screen of the passage shows: a title, two sentences, and the numbers. */
+export type AtlasGardes = { titre: { cle: string; valeurs?: { count: number } }; phrases: { cle: string; valeurs?: { count: number } }[]; ici: number; total: number; elan: number; chapitres: number; ailleurs: { region: string; n: number }[] };
+export type AtlasAvant = { mondes: { monde: string; region: string; n: number; dates: string[] }[]; fins: { issue: string; region: string; le: string }[]; /** Scenes of a place already crossed, never played: they can be read. */ scenes: string[] };
 export type AtlasChose = { k: "scene" | "epreuve" | "ouvrage" | "balise" | "libre" | "raccourci" | "serment"; id?: string; qui?: string; cout: number; ok: boolean; riche: boolean; raison: unknown; choix?: string[] | null; refaire?: boolean };
 export type AtlasPoint = {
   lieu: string; xy: Point; vu: boolean; ici: boolean; chemin: string; cout: number; relais: boolean; histoire: boolean; boussole: boolean; balise: boolean;
@@ -77,7 +85,21 @@ export const Atlas = g.TitanAtlas as {
   permis(ep: AtlasEpreuve, duel: AtlasDuel, geste: string): boolean;
   issue(ep: AtlasEpreuve, duel: AtlasDuel): "franchi" | "reconnu" | "rate" | null;
 };
+export const AtlasPassage = g.TitanAtlasPassage as {
+  /** The beacons of each region, in the order of the old chapters. */
+  ETAPES: Record<string, readonly { balise: string }[]>;
+  poser(pack: AtlasPack, etat: AtlasEtatJeu, repris: AtlasRepris | null): AtlasEtatJeu;
+};
 export const AtlasPartie = g.TitanAtlasPartie as {
+  /** The regions in the order of the journey; one that is not published yet says « soon ». */
+  REGIONS: readonly string[];
+  publiee(region: string): boolean;
+  /** The key of a line of a scene: a player of the old Adventure is not met like a newcomer. */
+  parole(pack: AtlasPack, etat: AtlasEtatJeu, scene: string, line: string): string;
+  /** Arriving here opens the story of the place. */
+  aRaconter(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): boolean;
+  gardes(repris: AtlasRepris, region: string): AtlasGardes;
+  avant(pack: AtlasPack, etat: AtlasEtatJeu, repris: AtlasRepris | null): AtlasAvant | null;
   gain(base: AtlasBase, seances: AtlasSeance[], id: string, today: string): number | null;
   lisible(etat: unknown): boolean;
   lireServeur(answer: unknown): AtlasBase | null;
@@ -107,6 +129,14 @@ export const dit: Dire = (key, params) => t(`atlas.${key}` as MessageKey, params
 
 /** What a place looks like now, then what the choices left there. */
 export const decrire = (pack: AtlasPack, etat: AtlasEtatJeu, lieu: string) => AtlasPartie.decrire(pack, etat, lieu).map((key) => dit(key)).join(" ");
+
+/** A line of a scene, in the words meant for this person: a player of the old Adventure is not met like a newcomer (N6). */
+export const parole = (pack: AtlasPack, etat: AtlasEtatJeu, scene: string, line: string) => dit(AtlasPartie.parole(pack, etat, scene, line));
+/** The screen of the passage, written: its title, its two sentences, and the numbers. */
+export const gardes = (repris: AtlasRepris, region: string) => {
+  const g = AtlasPartie.gardes(repris, region);
+  return { ...g, titre: dit(g.titre.cle, g.titre.valeurs), phrases: g.phrases.map((x) => dit(x.cle, x.valeurs)) };
+};
 
 /** Some scenes have one line, others three; some answers are followed by a sentence. */
 export const existe = (key: string) => CATALOGS.fr[`atlas.${key}`] !== undefined;

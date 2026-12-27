@@ -2,7 +2,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, render, renderHook, waitFor } from "@testing-library/react-native";
 import { createElement } from "react";
-import { partie, serveurAtlas } from "../test-fixtures/atlas";
+import { ancien, partie, serveurAtlas } from "../test-fixtures/atlas";
 import { flagsKey } from "../src/data/flags";
 import { queryClient } from "../src/data/queryClient";
 import { forgetAccountCache } from "../src/lib/storage";
@@ -19,6 +19,7 @@ jest.mock("../src/lib/supabase", () => ({ supabase: {
 } }));
 /* eslint-disable @typescript-eslint/no-require-imports */
 const data = require("../src/data/atlas") as typeof import("../src/data/atlas");
+const { keys } = require("../src/data/hooks") as typeof import("../src/data/hooks");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const stored = async (key: string) => JSON.parse((await AsyncStorage.getItem(key)) ?? "null");
@@ -30,6 +31,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   data.oublierAtlasPourLesEssais();
   mockOwner = "owner-a"; mockOnline = true; mockServer = serveurAtlas(); mockBack.clear();
+  queryClient.removeQueries({ queryKey: keys.adventure("owner-a") });
   queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": true } });
 });
 afterAll(() => { queryClient.clear(); });
@@ -167,3 +169,84 @@ function wrapper() {
   const { QueryClientProvider } = require("@tanstack/react-query"), { createElement } = require("react");
   return ({ children }: { children: React.ReactNode }) => createElement(QueryClientProvider, { client: queryClient }, children);
 }
+
+/* ---------- N6: what comes from the old Adventure ---------- */
+const DATES = ["2026-03-01", "2026-03-08", "2026-03-20"], TROIS = { aube: { n: 3, dates: DATES } };
+const ouvert = () => renderHook(() => data.useAtlasOuvert()).result.current;
+const relance = () => { data.oublierAtlasPourLesEssais(); return relire(); };
+/** The phone knows the old Adventure of this account. */
+const connue = (chapter = 4) => queryClient.setQueryData(keys.adventure("owner-a"), { owner: "owner-a", version: 1, level: 5, xp: 0, selected_world: "aube", rewards: [], campaigns: [{ id: "aube", chapter }] });
+
+test("the passage: what was kept is told once, and the phone remembers that it was read", async () => {
+  mockServer = serveurAtlas(ancien(TROIS));
+  await relire();
+  expect(vue().vue).toMatchObject({ passage: { mondes: TROIS }, aDire: true });
+  // Killed before it is read: it is told at the next opening.
+  await relance();
+  expect(vue().vue!.aDire).toBe(true);
+  await act(async () => { data.passageLu("owner-a"); });
+  expect(vue().vue).toMatchObject({ passage: { mondes: TROIS }, aDire: false });
+  await waitFor(async () => expect((await stored(data.atlasKey("owner-a"))).lu).toBe(true));
+  await relance();
+  expect(vue().vue!.aDire).toBe(false);
+  // An action and the answer of the server do not make it come back.
+  await jouer({ v: "equiper", cape: "ocre" });
+  await waitFor(() => expect(vue().vue!.attend).toBe(0));
+  expect(vue().vue!.aDire).toBe(false);
+});
+
+test("the passage: something was already done on another device, so it is not told again here", async () => {
+  mockServer = serveurAtlas(ancien(TROIS));
+  mockServer.recus.add("elsewhere");
+  await relire();
+  expect(vue().vue).toMatchObject({ passage: { mondes: TROIS }, aDire: false });
+});
+
+test("never played before: nothing to tell", async () => {
+  await relire();
+  expect(vue().vue).toMatchObject({ passage: null, aDire: false });
+});
+
+test("a server that does not have the passage yet: the old Adventure stays, and nothing of the Atlas is kept", async () => {
+  mockServer = serveurAtlas({ ...partie([]), passage: "inconnu" });
+  await relire();
+  expect(vue()).toMatchObject({ vue: null, statut: "ferme" });
+  expect(ouvert()).toBe(false);
+  expect(data.atlasOuvertPour("owner-a")).toBe(false);
+  expect(await stored(data.atlasKey("owner-a"))).toBeNull();
+});
+
+test("a copy kept before the passage is read again, and what waited on the phone still leaves", async () => {
+  mockServer = serveurAtlas(ancien(TROIS));
+  const { etat, journal } = partie([]);
+  await AsyncStorage.setItem(data.atlasKey("owner-a"), JSON.stringify({ etat, journal, ouvert: "2026-12-01", livre: {} }));
+  await AsyncStorage.setItem(data.atlasFileKey("owner-a"), JSON.stringify([{ id: "waiting", action: { v: "equiper", cape: "ocre" }, le: "2026-12-20" }]));
+  await relire();
+  expect(vue().vue).toMatchObject({ attend: 0, passage: { mondes: TROIS }, etat: { perso: { cape: "ocre" } } });
+  expect(mockServer.appels).toEqual(["lire", "equiper"]);
+});
+
+test("the server does not answer the first visit: a player keeps the old map, then the passage comes with the network", async () => {
+  connue();
+  for (const hors of [true, false]) {
+    data.oublierAtlasPourLesEssais();
+    mockServer = serveurAtlas(ancien(TROIS));
+    if (hors) mockOnline = false; else mockServer.mode = "echec";
+    expect(ouvert()).toBe(true);
+    await relire();
+    expect(ouvert()).toBe(false);
+    mockOnline = true; mockServer.mode = "";
+    await relire();
+    expect(ouvert()).toBe(true);
+    expect(vue().vue!.aDire).toBe(true);
+    await AsyncStorage.clear();
+  }
+});
+
+test("the server does not answer, and the phone knows no old Adventure: the Atlas says so and offers to try again", async () => {
+  connue(0);
+  mockServer.mode = "echec";
+  await relire();
+  expect(vue()).toMatchObject({ vue: null, statut: "erreur" });
+  expect(ouvert()).toBe(true);
+});

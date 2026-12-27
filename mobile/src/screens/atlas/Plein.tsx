@@ -1,11 +1,12 @@
-/* The full-screen moments of the Atlas: who carries it, a scene, a trial, a camp. One window for all four, so that iOS never has to close
+/* The full-screen moments of the Atlas: the passage from the old Adventure, who carries it, a scene, a trial, a camp. One window for all, so that iOS never has to close
    one while it opens the next. No rule here: the engine says what an answer or a gesture does. */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, Animated, Image, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tap } from "../../components/Pressable";
 import { Shade } from "../../components/Shade";
-import { Atlas, AtlasPartie, dit, existe, type AtlasAction, type AtlasDuel, type AtlasEvent } from "../../core/atlas";
+import { Format } from "../../core";
+import { Atlas, AtlasPartie, AtlasPassage, dit, existe, gardes, parole, type AtlasAction, type AtlasDuel, type AtlasEvent } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import type { AtlasVue } from "../../data/atlas";
 import { t } from "../../i18n";
@@ -16,12 +17,13 @@ import { colors, fonts, layout, motion, radius, spaces } from "../../theme/token
 import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
 import { useTurn } from "../../ui/Sheet";
-import { Txt } from "../../ui/Txt";
+import { LARGE, Txt } from "../../ui/Txt";
 import type { DefiEpreuve, Envoi, SurCarte } from "../commune/SurCarte";
 import { cout } from "./jeu";
 import { Aides, Capes, Portrait } from "./Personnage";
+import { Vallee } from "./Vallee";
 
-export type Moment = { nom: "creation" } | { nom: "scene"; id: string } | { nom: "epreuve"; /** La même épreuve, jouée pour un défi (N8) : le personnage ne bouge pas, rien ne se gagne, le serveur rejoue les gestes. */ defi?: DefiEpreuve } | { nom: "halte"; scene: number };
+export type Moment = { nom: "passage" } | { nom: "creation" } | { nom: "scene"; id: string; /** Read again, or read for a place crossed before the Atlas: nothing to answer, nothing is played. */ relire?: boolean } | { nom: "epreuve"; /** La même épreuve, jouée pour un défi (N8) : le personnage ne bouge pas, rien ne se gagne, le serveur rejoue les gestes. */ defi?: DefiEpreuve } | { nom: "halte"; scene: number };
 type Jouer = (action: AtlasAction) => AtlasEvent[] | null;
 type Suite = { vue: AtlasVue; jouer: Jouer; /** The moment is over; what happened is said once the map is back. */ onFin: (events?: AtlasEvent[]) => void; cordee?: Pick<SurCarte, "envoyer" | "voirDefi" | "laisser"> };
 
@@ -35,7 +37,7 @@ export function Plein({ moment, ...suite }: Suite & { moment: Moment | null }) {
     <Modal visible={shown} onDismiss={end} animationType={reduced ? "none" : "fade"} onRequestClose={() => suite.onFin()} statusBarTranslucent navigationBarTranslucent>
       <SpaceProvider space="aventure">
         <View style={styles.root} accessibilityViewIsModal testID={m ? `atlas-${m.nom}` : undefined}>
-          {m?.nom === "creation" ? <Creation {...suite} /> : m?.nom === "scene" ? <Scene key={m.id} id={m.id} {...suite} /> : m?.nom === "epreuve" ? <Epreuve key={m.defi?.defi ?? "ici"} defi={m.defi} {...suite} /> : m ? <Halte scene={m.scene} {...suite} /> : null}
+          {m?.nom === "passage" ? <Passage {...suite} /> : m?.nom === "creation" ? <Creation {...suite} /> : m?.nom === "scene" ? <Scene key={m.id} id={m.id} relire={m.relire} {...suite} /> : m?.nom === "epreuve" ? <Epreuve key={m.defi?.defi ?? "ici"} defi={m.defi} {...suite} /> : m ? <Halte scene={m.scene} {...suite} /> : null}
         </View>
       </SpaceProvider>
     </Modal>
@@ -75,27 +77,62 @@ export function Recu({ events }: { events: AtlasEvent[] }) {
   return <>{events.filter((e) => e.t === "objet").map((e) => <View key={e.id} style={styles.recu} testID={`recu-${e.id}`}><Image source={ATLAS_IMAGES[`objets/${e.id}`]} style={styles.objet} accessible={false} /><Txt as="secondary" beside={84} style={{ flex: 1 }}>{dit("fait.objet", { objet: dit(`objet.${e.id}`) })}</Txt></View>)}</>;
 }
 
+/* ---------- The passage from the old Adventure (N6): once ---------- */
+/** The valley where the beacons already burn, two sentences — what is kept, what is new —, and what waits for its region. */
+function Passage({ vue: { pack, etat, passage }, onFin }: Suite) {
+  const insets = useSafeAreaInsets(), { height, fontScale } = useWindowDimensions();
+  if (!passage) return null;
+  const g = gardes(passage, pack.id), feux = (AtlasPassage.ETAPES[pack.id] ?? []).slice(0, g.ici).map((e) => e.balise);
+  // A small screen keeps the valley and the sentences: the other regions are written in lines. Lying down, the text takes the whole room.
+  const serre = height <= 640 || fontScale > LARGE, couche = height <= 480;
+  const garde = (id: string, n: string, nom: string, image?: string, tone?: "space") => (
+    <View key={id} style={serre ? styles.gardeLigne : styles.garde} accessible accessibilityLabel={`${n}, ${nom}`} testID={`garde-${id}`}>
+      {image && !serre ? <View style={styles.region}><Image source={ATLAS_IMAGES[image]} style={styles.plein} resizeMode="contain" fadeDuration={0} accessible={false} /></View> : null}
+      <Txt as="figureRow" tone={tone}>{n}</Txt><Txt as="secondary" center={!serre} style={serre ? { flexShrink: 1 } : undefined}>{nom}</Txt>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, paddingTop: insets.top }}>
+      {couche ? null : <Vallee pack={pack} etat={etat} feux={feux} />}
+      <ScrollView bounces={false} style={couche ? { flex: 1 } : { flexGrow: 0, flexShrink: 1, maxHeight: "72%" }} contentContainerStyle={[styles.passage, couche && { paddingTop: 20 }]}>
+        <Txt as={serre ? "screen" : "opening"} testID="passage-titre">{g.titre}</Txt>
+        {g.phrases.map((x) => <Txt key={x} testID="passage-phrase">{x}</Txt>)}
+        {g.ailleurs.length || g.elan ? (
+          <View style={[styles.gardes, serre && styles.gardesLignes]}>
+            {g.ailleurs.map((m) => garde(m.region, Format.number(m.n), dit(`feuille.${m.region}`), `monde/${m.region}`))}
+            {g.elan ? garde("elan", `+${Format.number(g.elan)}`, dit("passage.elan", { count: g.chapitres }), undefined, "space") : null}
+          </View>
+        ) : null}
+      </ScrollView>
+      <View style={[styles.pied, { paddingBottom: insets.bottom + 16 }]}><Button label={dit("passage.voir")} onPress={() => onFin()} testID="atlas-fin" /></View>
+    </View>
+  );
+}
+
 /* ---------- A scene ---------- */
-function Scene({ id, vue: { pack, etat }, jouer, onFin }: Suite & { id: string }) {
+function Scene({ id, relire = false, vue: { pack, etat }, jouer, onFin }: Suite & { id: string; relire?: boolean }) {
   const s = pack.scenes[id]!, lignes = ["l1", "l2", "l3"].filter((k) => existe(`scene.${id}.${k}`));
+  /** Said as it was when the scene opened: a player of the old Adventure is not met like a newcomer (N6). */
+  const paroles = useRef<Record<string, string>>({}).current, dire = (k: string) => (paroles[k] ??= parole(pack, etat, id, k));
   const [rang, setRang] = useState(0), [reponse, setReponse] = useState<{ texte: string; events: AtlasEvent[] } | null>(null);
   const answers = useRef(Atlas.reponses(pack, etat, id)).current, [nom, ...role] = s.qui ? dit(`qui.${s.qui}`).split(", ") : [""];
   function answer(r: (typeof answers)[number]) {
     if (r.attendre) return onFin();
+    const suite = existe(`scene.${id}.${r.id}Suite`) ? dire(`${r.id}Suite`) : "";
     const events = jouer(r.construire ? { v: "construire", ouvrage: r.construire[0], choix: r.construire[1] } : { v: "parler", scene: id, choix: r.id });
     if (!events) return onFin();
-    const suite = existe(`scene.${id}.${r.id}Suite`);
     if (!suite && !events.some((e) => e.t === "objet")) return onFin(events);
-    setReponse({ texte: suite ? dit(`scene.${id}.${r.id}Suite`) : dit(`scene.${id}.${r.id}`), events });
+    setReponse({ texte: suite || dit(`scene.${id}.${r.id}`), events });
   }
   return (
     <>
       <Fond image={`scenes/${s.image}`} />
       <Bas>
         {nom ? <View style={styles.qui}><Txt as="button" tone="space">{nom}</Txt>{role.length ? <Txt as="secondary">{role.join(", ")}</Txt> : null}</View> : null}
-        <Parole>{reponse ? reponse.texte : dit(`scene.${id}.${lignes[rang]}`)}</Parole>
+        <Parole>{reponse ? reponse.texte : dire(lignes[rang]!)}</Parole>
         {reponse ? <><Recu events={reponse.events} /><Button label={dit("duel.quitter")} onPress={() => onFin(reponse.events.filter((e) => e.t !== "objet"))} testID="atlas-fin" /></>
           : rang < lignes.length - 1 ? <Button label={dit("duel.continuer")} onPress={() => setRang(rang + 1)} testID="atlas-suite" />
+          : relire ? <Button label={t("common.close")} onPress={() => onFin()} testID="atlas-fin" />
           : <View style={styles.reponses}>{answers.map((r, i) => { const manque = r.cout - etat.elan; return <ListRow key={r.id} title={dit(`scene.${id}.${r.id}`)} {...cout(r.cout)} detail={manque > 0 ? dit("ferme.elan", { count: manque }) : undefined} dense last={i === answers.length - 1} onPress={manque > 0 ? undefined : () => answer(r)} testID={`reponse-${r.id}`} />; })}</View>}
       </Bas>
     </>
@@ -230,6 +267,13 @@ const styles = StyleSheet.create({
   reponses: { borderTopWidth: 1, borderTopColor: colors.line3 },
   recu: { flexDirection: "row", alignItems: "center", gap: 12 },
   objet: { width: 72, height: 72 },
+  passage: { gap: 12, paddingTop: 4, paddingBottom: 18, paddingHorizontal: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
+  gardes: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.line },
+  gardesLignes: { flexDirection: "column", flexWrap: "nowrap", gap: 2, paddingTop: 8 },
+  garde: { flexGrow: 1, flexBasis: 92, alignItems: "center", justifyContent: "flex-end", gap: 2 },
+  gardeLigne: { flexDirection: "row", alignItems: "baseline", gap: 10 },
+  region: { width: "100%", maxWidth: 128, aspectRatio: 640 / 486, marginBottom: -4 },
+  plein: { width: "100%", height: "100%" },
   creation: { gap: 14, padding: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
   pied: { paddingTop: 12, paddingHorizontal: layout.margin, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg },
   haut: { position: "absolute", left: 0, right: 0, top: 0, flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: 8, paddingHorizontal: layout.margin, paddingBottom: 40 },

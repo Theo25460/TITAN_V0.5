@@ -204,6 +204,18 @@ pas de réparer en ligne.
      Android ni sur un vrai iPhone.** L'essayer d'abord sur les deux : une sortie colorée, le plein écran, une zone privée placée en déplaçant la
      carte, puis la même sortie sans réseau (le tracé reste, une phrase dit que le fond manque) ;
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
+- **L'Atlas** (N5, N6) : `screens.atlas` s'ouvre dans cet ordre, base d'abord, drapeau ensuite, application en dernier :
+  1. appliquer `v2-17`, `v2-23`, puis `v2-31` (**ACCORD**). Rien ne se voit : l'ancienne Aventure reste. Avant, jouer si tu veux la requête de
+     comptage de `docs/human-design-iii/PASSAGE-ATLAS.md` : elle lit seulement, et dit combien de joueurs sont concernés ;
+  2. mettre le site en ligne, drapeau fermé. Rien ne se voit non plus ;
+  3. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des balises, vérifier quatre choses : l'écran de passage dit le bon
+     nombre de balises ; elles brûlent sur la carte ; l'Histoire montre « Avant l'Atlas » ; drapeau refermé, l'ancienne Aventure est intacte. Puis
+     ouvrir pour tous (**ACCORD**) ;
+  4. publier l'application. Une application plus ancienne garde l'ancienne Aventure et continue d'y écrire : une balise allumée là-bas s'ajoute à
+     l'Atlas à la visite suivante. Une application à jour devant une base sans `v2-31` garde aussi l'ancienne carte.
+
+  Le fermer remet l'ancienne Aventure, tout de suite, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas attend dans la base. Pour
+  retirer aussi `v2-31`, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les

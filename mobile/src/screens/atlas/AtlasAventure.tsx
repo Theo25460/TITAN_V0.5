@@ -10,7 +10,7 @@ import { Shade } from "../../components/Shade";
 import { Insights } from "../../core";
 import { Atlas, AtlasPartie, aujourdhui, dit, seancesDe, type AtlasAction, type AtlasChose, type AtlasEvent } from "../../core/atlas";
 import { Commune } from "../../core/commune";
-import { relireAtlas, useAtlas, vueAtlas, type AtlasVue } from "../../data/atlas";
+import { passageLu, relireAtlas, useAtlas, vueAtlas, type AtlasVue } from "../../data/atlas";
 import { useOwner } from "../../data/auth";
 import { useGoals, useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -95,7 +95,7 @@ function Outils({ vue: { etat, base } }: { vue: AtlasVue }) {
 }
 
 function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused, online }: { defi: DefiEpreuve | null; onDefi?: () => void; owner: string; vue: AtlasVue; size: { width: number; height: number }; haut: number; bas: number; setBas: (n: number) => void; wide: boolean; focused: boolean; online: boolean }) {
-  const { pack, etat, journal, base } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
+  const { pack, etat, journal, base, aDire: aDireDuPassage } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
   const carte = useRef<CarteRef>(null), [regarde, setRegarde] = useState(""), choisi = regarde === ici ? "" : regarde, [moment, setMoment] = useState<Moment | null>(null), [choix, setChoix] = useState<Choix | null>(null);
   const [halteFaite, setHalteFaite] = useState(""), occupe = useRef(false), racontees = useRef(new Set<string>()), accueilli = useRef(false), aDire = useRef<AtlasEvent[]>([]);
   const seances = useMemo(() => seancesDe(active), [active]), jour = aujourdhui(), repos = useMemo(() => AtlasPartie.halte(seances, jour), [seances, jour]), halte = halteFaite === jour ? null : repos;
@@ -119,16 +119,17 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
     onDefi?.();
     if (pack.epreuves[attendu.epreuve]) setMoment({ nom: "epreuve", defi: attendu });
   }, [focused, attendu, moment, pack, onDefi]);
-  // The first opening: who carries the Atlas, then the first scene.
+  // The first opening: for a player of the old Adventure, what it became (N6); then who carries the Atlas, then the first scene.
   useEffect(() => {
     if (!focused || accueilli.current || (attendu && pris.current !== attendu) || moment) return;
     accueilli.current = true;
-    if (!journal.length) setMoment({ nom: "creation" });
-  }, [focused, journal.length, attendu, moment]);
+    if (aDireDuPassage) setMoment({ nom: "passage" }); else if (!journal.length) setMoment({ nom: "creation" });
+  }, [focused, journal.length, aDireDuPassage, attendu, moment]);
   /** A moment ends: another may follow at once in the same window; what happened is said when the map is back. */
   function fin(events: AtlasEvent[] = []) {
     aDire.current.push(...events);
     const was = moment?.nom;
+    if (was === "passage") { passageLu(owner); if (!journal.length) { setMoment({ nom: "creation" }); return; } }
     if ((was === "creation" || (moment?.nom === "epreuve" && !moment.defi)) && raconter()) return;
     setMoment(null);
     if (aDire.current.length) annoncer(aDire.current);
@@ -145,7 +146,7 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
   async function voyager(action: AtlasAction, vers: string, chemin: string) {
     if (occupe.current) return;
     occupe.current = true;
-    const neuf = !Atlas.vrai(pack, etat, `vu.${vers}`);
+    const neuf = AtlasPartie.aRaconter(pack, etat, vers);
     setRegarde("");
     try {
       const events = jouer(action);

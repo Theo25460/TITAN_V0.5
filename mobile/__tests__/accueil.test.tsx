@@ -2,10 +2,16 @@
    aujourd'hui ; un objectif ; la mission de l'aventure ; deux séances ; un ami. Les vrais écrans et les vraies règles, sur des données inventées. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
+import { Animated, Image } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { onlineManager, QueryClient, QueryClientProvider, QueryObserver } from "@tanstack/react-query";
 import { Format, Sports } from "../src/core";
 import type { Goal, TrainingLog } from "../src/core/types";
+import { ancien } from "../test-fixtures/atlas";
+import { ATLAS_IMAGES } from "../src/core/atlasImages.generated";
+import { worldImages } from "../src/core/images";
+import { atlasKey, oublierAtlasPourLesEssais, relireAtlas } from "../src/data/atlas";
+import { flagsKey } from "../src/data/flags";
 import { queryClient } from "../src/data/queryClient";
 import { setLocaleForTests } from "../src/i18n";
 import { enPanne } from "../src/ui/Panne";
@@ -45,6 +51,7 @@ jest.mock("../src/data/hooks", () => {
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { HomeScreen } = require("../src/screens/home/HomeScreen");
 const { TabFrame } = require("../src/navigation/TabTop");
+const { Paysage } = require("../src/screens/home/Paysage");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } };
@@ -68,6 +75,7 @@ const ouvrir = async () => {
 };
 const CAMPAGNE = { id: "aube", chapter: 4, route: "effort", target: 3, effort_target: 180, evidence: { days: 2, effort: 95 } };
 
+afterEach(() => { queryClient.removeQueries({ queryKey: flagsKey("owner-a") }); oublierAtlasPourLesEssais(); });
 beforeEach(async () => {
   jest.useFakeTimers({ now: JEUDI, doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] });
   setLocaleForTests("fr"); jest.clearAllMocks(); mockTenue.mockReturnValue(null); mockCoach.mockImplementation(() => null); mockCheer.mockImplementation(async () => ({ cheered: true, count: 1 })); await AsyncStorage.clear();
@@ -179,6 +187,29 @@ test("ACC-06, ACC-21 : un objectif, ce qui est fait et ce qu'il reste", async ()
   expect(dit("accueil-objectif")).toMatch(/^100 km en décembre, \d+(,\d)? km, encore \d+(,\d)? en 8 jours$/);
   fireEvent.press(screen.getByTestId("accueil-objectif"));
   expect(mockNav.navigate).toHaveBeenLastCalledWith("Goals", { objectif: "g1" });
+});
+
+test("N6 : Atlas ouvert, la rangée et le paysage suivent la vallée ; refermé, l'ancienne mission revient", async () => {
+  mockState.aventure = { owner: "owner-a", version: 1, level: 5, xp: 10, selected_world: "aube", campaigns: [CAMPAGNE] };
+  const drapeau = (on: boolean) => act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": on } }); jest.advanceTimersByTime(20); }), image = (id: string) => within(screen.getByTestId(id, { includeHiddenElements: true })).UNSAFE_getAllByType(Image)[0]!.props.source;
+  await drapeau(true);
+  await ouvrir();
+  // Rien n'est encore lu sur ce téléphone : la rangée ouvre la carte, sans inventer un nombre.
+  expect(dit("accueil-aventure")).toBe("Aventure, Ouvrir la carte");
+  await AsyncStorage.setItem(atlasKey("owner-a"), JSON.stringify({ ouvert: "2026-12-01", livre: {}, ...ancien({ aube: { n: 4 } }) }));
+  await act(async () => { await relireAtlas("owner-a"); });
+  expect(dit("accueil-aventure")).toBe("La vallée de l’Aube, 4 balises allumées");
+  expect(image("accueil-aventure")).toBe(ATLAS_IMAGES["monde/aube"]);
+  fireEvent.press(screen.getByTestId("accueil-aventure"));
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Tabs", { screen: "Adventure" });
+  await drapeau(false);
+  expect(dit("accueil-aventure")).toMatch(/pour la balise 4\.$/);
+  // Le paysage est peint par la barre du haut.
+  screen.unmount();
+  render(<QueryClientProvider client={new QueryClient()}><SafeAreaProvider initialMetrics={metrics}><Paysage scroll={new Animated.Value(0)} /></SafeAreaProvider></QueryClientProvider>);
+  expect(image("accueil-paysage")).toBe(worldImages.valley);
+  await drapeau(true);
+  expect(image("accueil-paysage")).toBe(ATLAS_IMAGES["scenes/belvedere"]);
 });
 
 test("ACC-07 : la mission dit la même balise que l'Aventure", async () => {

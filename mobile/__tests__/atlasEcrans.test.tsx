@@ -3,10 +3,10 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import type { ReactElement } from "react";
-import { StyleSheet } from "react-native";
+import { Image, StyleSheet } from "react-native";
 import { around, freshClient, textIn } from "../test-fixtures/adventure";
 import { REFERENCE_NOW } from "../test-fixtures/data";
-import { debut, partie, serveurAtlas } from "../test-fixtures/atlas";
+import { ancien, debut, partie, serveurAtlas } from "../test-fixtures/atlas";
 import TOUT from "../test-fixtures/atlas-region.json";
 import type { AtlasAction } from "../src/core/atlas";
 import { flagsKey } from "../src/data/flags";
@@ -49,14 +49,14 @@ const ACTIONS = TOUT as AtlasAction[], EPREUVE = ACTIONS.findIndex((a) => a.v ==
 const DEBUT: AtlasAction[] = [{ v: "parler", scene: "debut", choix: "commencer" }, { v: "allumer" }, { v: "voyager", chemin: "hameau~pont" }];
 const faits = () => mockServer.etat.regions.aube!.faits;
 /** Opens a screen with the flag of the account; `flag: false` leaves the old map. */
-async function show(ui: ReactElement, flag = true) {
+async function show(ui: ReactElement, flag = true, others: Record<string, boolean> = {}) {
   const qc = freshClient();
-  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag } });
+  queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": flag, ...others } });
   const view = render(around(qc, <ToastProvider>{ui}</ToastProvider>));
   return { ...view, rerender: (next: ReactElement) => view.rerender(around(qc, <ToastProvider>{next}</ToastProvider>)) };
 }
-async function carte(size = { width: 390, height: 760 }) {
-  const view = await show(<AdventureScreen />);
+async function carte(size = { width: 390, height: 760 }, others: Record<string, boolean> = {}) {
+  const view = await show(<AdventureScreen />, true, others);
   await act(async () => { fireEvent(screen.getByTestId("atlas"), "layout", { nativeEvent: { layout: { x: 0, y: 0, ...size } } }); });
   await screen.findByTestId("atlas-carte");
   return view;
@@ -243,12 +243,13 @@ test("the story: what was lived, day by day, and a picture that holds no session
   expect(mockShare).toHaveBeenCalledTimes(1);
 });
 
-test("the world: one sheet is open, the others are in the night", async () => {
+test("the world: one sheet is open, the others come soon", async () => {
   await show(<MondeScreen />);
   await screen.findByTestId("atlas-les-mondes");
   await touch("region-aube");
   expect(mockNav.navigate).toHaveBeenCalledWith("Tabs", { screen: "Adventure" });
-  expect(screen.getByTestId("region-marees").props.accessibilityLabel).toMatch(/nuit/i);
+  // N6: a region that is not published yet comes soon.
+  expect(screen.getByTestId("region-marees").props.accessibilityLabel).toMatch(/Bientôt$/);
 });
 
 test("the notebook leads to the character, the bag, the story and the quests of the week", async () => {
@@ -286,6 +287,187 @@ test("English and German: no key and no French left on the map", async () => {
     mockServer = serveurAtlas(partie(DEBUT, 14));
     const view = await carte(), said = `${textIn("atlas-feuille")} ${textIn("atlas-titre")} ${textIn("atlas-avancee")}`;
     expect(said).not.toMatch(/atlas\.|\{|Élan|balise|Regarder/);
+    view.unmount();
+  }
+});
+
+/* ---------- N6: a player of the old Adventure arrives in the Atlas ---------- */
+const DATES = ["2026-03-03", "2026-03-09", "2026-03-20", "2026-04-02", "2026-04-15", "2026-04-28", "2026-05-11", "2026-05-27", "2026-06-12"];
+const aube = (n: number) => ({ n, dates: DATES.slice(0, n) });
+const phrases = () => screen.getAllByTestId("passage-phrase").map((p) => p.props.children);
+/** Closes the passage, then the character; listens to Isaure up to her answers. */
+async function entrer() {
+  await screen.findByTestId("atlas-passage");
+  await touch("atlas-fin");
+  await screen.findByTestId("atlas-creation");
+  await touch("atlas-fin");
+}
+
+test("on a phone each kept region shows its land above its number; on a small one or with large text, one line each", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
+  for (const [height, fontScale, lands] of [[844, 1, 1], [568, 1, 0], [844, 2, 0]] as const) {
+    phone.mockReturnValue({ width: 390, height, scale: 3, fontScale });
+    mockServer = serveurAtlas(ancien({ aube: aube(9), marees: { n: 4, dates: [] }, forge: { n: 2, dates: [] } }));
+    const view = await carte();
+    await screen.findByTestId("atlas-passage");
+    for (const id of ["marees", "obsidienne"]) {
+      const images = within(screen.getByTestId(`garde-${id}`)).UNSAFE_queryAllByType(Image);
+      expect([height, fontScale, images.length]).toEqual([height, fontScale, lands]);
+      // An image keeps the height of its file unless told otherwise: it would push its own number under the button.
+      for (const i of images) expect(StyleSheet.flatten(i.props.style)).toMatchObject({ width: "100%", height: "100%" });
+    }
+    view.unmount();
+    data.oublierAtlasPourLesEssais();
+    await AsyncStorage.clear();
+  }
+  phone.mockRestore();
+});
+
+test.each([false, true])("several worlds, the shared crew open: %s — two sentences, the lights of the valley, what waits for its region; then never again", async (cordee) => {
+  mockServer = serveurAtlas(ancien({ aube: aube(9), marees: { n: 4, dates: [] }, forge: { n: 2, dates: [] } }));
+  const view = await carte(undefined, { "screens.cordee_commune": cordee });
+  await screen.findByTestId("atlas-passage");
+  expect(textIn("passage-titre")).toBe("Tes balises brûlent toujours");
+  expect(phrases()).toEqual(["Tes 15 balises sont gardées, comme ton niveau et tes séances.", "Maintenant, chaque jour où tu bouges ouvre le chemin que tu choisis."]);
+  expect(screen.getAllByTestId(/^garde-/).map((g) => g.props.accessibilityLabel)).toEqual(["4, L’archipel des Marées", "2, Les forges d’Obsidienne"]);
+  // The nine lights stand whole in the frame, whatever its size.
+  for (const [width, height] of [[390, 420], [320, 150], [800, 500]] as const) {
+    await act(async () => { fireEvent(screen.getByTestId("atlas-vallee", { includeHiddenElements: true }), "layout", { nativeEvent: { layout: { x: 0, y: 0, width, height } } }); });
+    const feux = screen.getAllByTestId(/^feu-/, { includeHiddenElements: true }).map((f) => StyleSheet.flatten(f.props.style) as { left: number; top: number; width: number });
+    expect(feux).toHaveLength(9);
+    for (const f of feux) expect([f.left >= 0, f.top >= 0, f.left + f.width <= width, f.top + f.width <= height]).toEqual([true, true, true, true]);
+  }
+  await entrer();
+  await repondre("commencer");
+  expect(screen.queryByTestId("atlas-scene")).toBeNull();
+  expect(textIn("atlas-avancee")).toBe("Entièrement relevée");
+  await waitFor(() => expect(mockServer.appels).toEqual(["lire", "parler"]));
+  view.unmount();
+  data.oublierAtlasPourLesEssais();
+  await carte();
+  expect(screen.queryByTestId("atlas-passage")).toBeNull();
+  expect(screen.queryByTestId("atlas-creation")).toBeNull();
+});
+
+test("one beacon is told in the singular; a chapter already started says the Momentum it gives", async () => {
+  mockServer = serveurAtlas(ancien({ aube: aube(1) }));
+  const view = await carte();
+  await screen.findByTestId("atlas-passage");
+  expect(textIn("passage-titre")).toBe("Ta balise brûle toujours");
+  expect(phrases()[0]).toBe("Ta balise est gardée, comme ton niveau et tes séances.");
+  expect(screen.queryAllByTestId(/^garde-/)).toEqual([]);
+  view.unmount();
+  data.oublierAtlasPourLesEssais(); await AsyncStorage.clear();
+  mockServer = serveurAtlas(ancien({ aube: { n: 0, dates: [], commence: true } }, { elan: 6, jours: 0 }));
+  await carte();
+  await screen.findByTestId("atlas-passage");
+  expect(textIn("passage-titre")).toBe("Ton Aventure te suit");
+  expect(phrases()[0]).toBe("Ton niveau, tes séances et ton chapitre commencé sont gardés.");
+  expect(screen.getByTestId("garde-elan").props.accessibilityLabel).toBe("+6, Élan, pour ton chapitre commencé");
+});
+
+test("the phone's back button closes the passage like its button; the app killed before that shows it again", async () => {
+  mockServer = serveurAtlas(ancien({ aube: aube(3) }));
+  const view = await carte();
+  await screen.findByTestId("atlas-passage");
+  view.unmount();
+  data.oublierAtlasPourLesEssais();
+  await carte();
+  await screen.findByTestId("atlas-passage");
+  await act(async () => { screen.UNSAFE_getAllByType(require("react-native").Modal).find((m) => m.props.visible)!.props.onRequestClose(); });
+  expect(screen.queryByTestId("atlas-passage")).toBeNull();
+  expect(screen.getByTestId("atlas-creation")).toBeTruthy();
+  expect(mockServer.appels).toEqual(["lire", "lire"]);
+});
+
+test("the server does not have the passage yet: the old map stays", async () => {
+  mockServer = serveurAtlas({ ...debut(), passage: "inconnu" });
+  await show(<AdventureScreen />);
+  await act(async () => { await data.relireAtlas("owner-a"); });
+  expect(await screen.findByTestId("adventure-map")).toBeTruthy();
+  expect(screen.queryByTestId("atlas")).toBeNull();
+});
+
+test("the flag arrives late: the old map first, then the passage, without opening the app again", async () => {
+  mockServer = serveurAtlas(ancien({ aube: aube(3) }));
+  await show(<AdventureScreen />, false);
+  expect(screen.getByTestId("adventure-map")).toBeTruthy();
+  await act(async () => { queryClient.setQueryData(flagsKey("owner-a"), { flags: { "screens.atlas": true } }); });
+  await screen.findByTestId("atlas-passage");
+  expect(textIn("passage-titre")).toBe("Tes balises brûlent toujours");
+});
+
+test("the bridge kept from before: Osmin offers its manner once and takes nothing", async () => {
+  mockServer = serveurAtlas(ancien({ aube: aube(2) }));
+  await carte();
+  await entrer();
+  await repondre("commencer");
+  await touch("lieu-pont");
+  await touch("geste-voyager");
+  await screen.findByTestId("atlas-scene");
+  expect(textIn("atlas-parole")).toBe("Ton vieux pont tient bon. Dis-moi comment tu le voudrais.");
+  while (screen.queryByTestId("atlas-suite")) await touch("atlas-suite");
+  for (const id of ["pierre", "cordes", "attendre"]) expect(textIn(`reponse-${id}`)).not.toMatch(/Élan/);
+  await touch("reponse-cordes");
+  if (screen.queryByTestId("atlas-fin")) await touch("atlas-fin");
+  await waitFor(() => expect(faits()["ouvrage.pont"]).toBe("cordes"));
+  expect(mockServer.etat.elan).toBe(12);
+  expect(mockServer.etat.objets).toContain("corde");
+  expect(screen.queryByTestId("geste-ouvrage")).toBeNull();
+});
+
+test("the open gate and the map of the world say « soon », with what is kept there", async () => {
+  const depart = ancien({ aube: aube(9), marees: { n: 4, dates: [] } });
+  Object.assign(depart.etat.regions.aube!, { lieu: "porte" });
+  mockServer = serveurAtlas(depart);
+  const view = await carte();
+  await entrer();
+  while (screen.queryByTestId("atlas-scene")) { while (screen.queryByTestId("atlas-suite")) await touch("atlas-suite"); await touch(screen.getAllByTestId(/^reponse-/).at(-1)!.props.testID as string); if (screen.queryByTestId("atlas-fin")) await touch("atlas-fin"); }
+  expect(textIn("atlas-feuille")).toMatch(/La région suivante ouvre bientôt\./);
+  view.unmount();
+  await show(<MondeScreen />);
+  await screen.findByTestId("atlas-les-mondes");
+  const dit = (id: string) => screen.getByTestId(`region-${id}`).props.accessibilityLabel;
+  expect(dit("marees")).toBe("L’archipel des Marées. Bientôt, 4 balises gardées");
+  expect(dit("obsidienne")).toBe("Les forges d’Obsidienne. Bientôt");
+});
+
+test("the story keeps what came before: the beacons and their days, the ends, and the two scenes, read without playing", async () => {
+  mockServer = serveurAtlas(ancien({ aube: aube(9), marees: { n: 2, dates: DATES.slice(0, 2) } }, { gardiens: [{ monde: "aube", issue: "serment_restitue", le: "2026-06-12" }] }));
+  await show(<HistoireScreen />);
+  await screen.findByTestId("atlas-avant");
+  expect(screen.getAllByTestId(/^avant-monde-/).map((r) => r.props.accessibilityLabel)).toEqual(["La vallée de l’Aube, 9 balises gardées", "L’archipel des Marées, 2 balises gardées"]);
+  expect(screen.getByTestId("avant-fin-serment_restitue").props.accessibilityLabel).toMatch(/^Le serment restitué, La vallée de l’Aube, 12 juin/);
+  await touch("avant-fin-serment_restitue");
+  expect(mockNav.navigate).toHaveBeenLastCalledWith("Rencontres");
+  await touch("avant-monde-aube");
+  expect(textIn("avant-balises")).toMatch(/^Le premier signal \| 3 mars .*L’éveil du Veilleur \| 12 juin/);
+  await touch("avant-scene-porte");
+  await screen.findByTestId("atlas-scene");
+  expect(textIn("atlas-parole")).toMatch(/J’ai fermé cette porte/);
+  while (screen.queryByTestId("atlas-suite")) await touch("atlas-suite");
+  expect(screen.queryAllByTestId(/^reponse-/)).toEqual([]);
+  await touch("atlas-fin");
+  expect(screen.queryByTestId("atlas-scene")).toBeNull();
+  expect(mockServer.appels).toEqual(["lire"]);
+});
+
+test("never played before: the story has nothing « before the Atlas »", async () => {
+  await show(<HistoireScreen />);
+  await screen.findByTestId("atlas-histoire");
+  expect(screen.queryByTestId("atlas-avant")).toBeNull();
+});
+
+test("the passage in English and in German: no key, no French left", async () => {
+  for (const l of ["en", "de"] as const) {
+    setLocaleForTests(l);
+    data.oublierAtlasPourLesEssais(); await AsyncStorage.clear();
+    mockServer = serveurAtlas(ancien({ aube: aube(9), marees: { n: 4, dates: [] }, aurores: { n: 0, commence: true } }, { elan: 6 }));
+    const view = await carte();
+    await screen.findByTestId("atlas-passage");
+    const said = `${textIn("passage-titre")} ${phrases().join(" ")} ${screen.getAllByTestId(/^garde-/).map((g) => g.props.accessibilityLabel).join(" ")} ${textIn("atlas-fin")}`;
+    expect(said).not.toMatch(/atlas\.|\{|Élan|balise|séances|Continuer/);
+    expect(said).toMatch(/13/);
     view.unmount();
   }
 });

@@ -1,12 +1,14 @@
 /* N5 — the Atlas on the phone. What the server confirmed and the actions still to send, kept per account; an action shows at once, leaves
    in order, and waits when there is no network. The server plays every action again (titan_atlas_v1, titan_atlas_act_v1): when it refuses
    one, that one disappears with what followed from it, and its Élan comes back by itself. Nothing of this exists while the server flag
-   « screens.atlas » is closed, or while the server does not know these functions. */
+   « screens.atlas » is closed, or while the server does not know these functions.
+   N6: the server carries the old Adventure into the Atlas at the first reading. A server that says nothing about it is not ready: the old
+   map stays. This phone only remembers that the screen of the passage was read. */
 import { useQuery } from "@tanstack/react-query";
 import * as Crypto from "expo-crypto";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
-import { AtlasPartie, aujourdhui, idSeance, seancesDe, type AtlasAction, type AtlasAttente, type AtlasBase, type AtlasEtatJeu, type AtlasEvent, type AtlasNote, type AtlasPack, type AtlasPartieGardee } from "../core/atlas";
+import { AtlasPartie, aujourdhui, idSeance, seancesDe, type AtlasAction, type AtlasAttente, type AtlasBase, type AtlasEtatJeu, type AtlasEvent, type AtlasNote, type AtlasPack, type AtlasPartieGardee, type AtlasRepris } from "../core/atlas";
 import type { TrainingLog } from "../core/types";
 import { isOnline, onReconnect } from "../lib/network";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
@@ -22,7 +24,7 @@ export const atlasFileKey = (owner: string) => ownerKey("atlas-outbox", owner);
 const RETRY_MS = 30_000;
 
 export type AtlasStatut = "attente" | "pret" | "attend" | "erreur" | "ferme";
-export type AtlasVue = { pack: AtlasPack; etat: AtlasEtatJeu; journal: AtlasNote[]; base: AtlasBase; /** Actions still to send. */ attend: number };
+export type AtlasVue = { pack: AtlasPack; etat: AtlasEtatJeu; journal: AtlasNote[]; base: AtlasBase; /** What came from the old Adventure. */ passage: AtlasRepris | null; /** It was not told to the person yet. */ aDire: boolean; /** Actions still to send. */ attend: number };
 type Store = { owner: string | null; partie: AtlasPartieGardee | null; statut: AtlasStatut; vue: AtlasVue | null; /** An action was refused for good: said once. */ annule: number };
 const empty = (owner: string | null): Store => ({ owner, partie: null, statut: "attente", vue: null, annule: 0 });
 let store = empty(null), missing = false, retry: ReturnType<typeof setTimeout> | undefined;
@@ -31,16 +33,17 @@ const publish = (next: Partial<Store>) => { store = { ...store, ...next }; liste
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 /* ---------- What the phone keeps ---------- */
-const readable = (base: AtlasBase | null) => (AtlasPartie.lisible(base?.etat) ? base : null);
+const readable = (base: AtlasBase | null) => (AtlasPartie.lisible(base?.etat) && base!.passage !== undefined ? base : null);
 function vueDe(partie: AtlasPartieGardee): AtlasVue {
-  const v = AtlasPartie.projeter(partie);
-  return { pack: v.pack, etat: v.etat, journal: v.journal, base: partie.base, attend: v.gardees.length };
+  const v = AtlasPartie.projeter(partie), passage = partie.base.passage ?? null;
+  return { pack: v.pack, etat: v.etat, journal: v.journal, base: partie.base, passage, aDire: !!passage && !passage.vu && !partie.lu, attend: v.gardees.length };
 }
 /** The answer first, then the actions: cut between the two, an action is sent twice and the server answers the same thing twice. */
 let writing: Promise<unknown> = Promise.resolve();
-function keep(owner: string, partie: AtlasPartieGardee, more: Partial<Store> = {}) {
+function keep(owner: string, next: AtlasPartieGardee, more: Partial<Store> = {}) {
+  const lu = next.lu || (store.owner === owner && store.partie?.lu) || undefined, partie = lu ? { ...next, lu } : next;
   if (store.owner === owner) publish({ partie, vue: vueDe(partie), ...more });
-  const write = async () => { await writeJSON(atlasKey(owner), partie.base); await writeJSON(atlasFileKey(owner), partie.file); };
+  const write = async () => { await writeJSON(atlasKey(owner), lu ? { ...partie.base, lu } : partie.base); await writeJSON(atlasFileKey(owner), partie.file); };
   writing = writing.then(write, write).catch(() => undefined);
   return writing;
 }
@@ -48,9 +51,9 @@ async function load(owner: string) {
   if (store.owner === owner && store.partie) return;
   if (store.owner !== owner) { clearTimeout(retry); publish(empty(owner)); }
   await writing;
-  const base = readable(await readJSON<AtlasBase | null>(atlasKey(owner), null)), file = await readJSON<AtlasAttente[]>(atlasFileKey(owner), []);
+  const copy = await readJSON<(AtlasBase & { lu?: boolean }) | null>(atlasKey(owner), null), { lu, ...rest } = copy ?? {}, base = readable(copy && (rest as AtlasBase)), file = await readJSON<AtlasAttente[]>(atlasFileKey(owner), []);
   if (store.owner !== owner || store.partie || !base) return;
-  const partie = { base, file: Array.isArray(file) ? file : [] };
+  const partie = { base, file: Array.isArray(file) ? file : [], ...(lu ? { lu } : {}) };
   publish({ partie, vue: vueDe(partie), statut: "pret" });
 }
 
@@ -59,6 +62,7 @@ const front = (owner: string) => store.owner === owner;
 async function ask(owner: string, name: string, params: Record<string, unknown>) {
   const base = AtlasPartie.lireServeur(await ownerRpc<unknown>(owner, name, params, () => front(owner)));
   if (!base) throw new Error("ANSWER_UNREADABLE"); // not a refusal: the action waits
+  if (base.passage === undefined) throw Object.assign(new Error("FEATURE_DISABLED"), { code: "PGRST202" }); // the server does not have the passage yet
   return base;
 }
 /** Sends what waits, one at a time and in order; reads the account when nothing does and `read` asks for it. */
@@ -113,10 +117,16 @@ function send(owner: string, read = false): Promise<void> {
 
 /* ---------- What the screens use ---------- */
 const openFor = (owner: string) => !missing && queryClient.getQueryData<{ flags?: Record<string, boolean> }>(flagsKey(owner))?.flags?.[ATLAS_FLAG] === true;
+/** An account never read on this phone, and no answer: the old map stays for a player the phone knows (its copy: `keys.adventure`, data/hooks.ts). */
+const unreachable = (owner: string) => front(owner) && store.statut === "erreur" && !store.partie
+  && !!queryClient.getQueryData<{ campaigns?: { chapter: number }[] } | null>(["adventure", owner])?.campaigns?.some((c) => c.chapter > 0);
+/** The Atlas has taken the place of the old Adventure for this account (N6): the old one does not start by itself any more. */
+export const atlasOuvertPour = (owner: string) => openFor(owner) && !unreachable(owner);
 /** The phone's copy at once, then the account. Never rejects: `statut` says where it stands. */
 export async function relireAtlas(owner: string): Promise<void> {
   await load(owner);
-  if (front(owner) && isOnline()) await send(owner, true);
+  if (!front(owner)) return;
+  if (isOnline()) await send(owner, true); else if (!store.partie) publish({ statut: "erreur" });
 }
 /** After a session is confirmed: its active day may have given Élan. Asks nothing while the Atlas is closed or was never opened here. */
 export function atlasApresSeance(owner: string) { if (openFor(owner) && store.owner === owner) void relireAtlas(owner); }
@@ -129,13 +139,21 @@ export function agirAtlas(owner: string, action: AtlasAction): AtlasEvent[] {
   return r.evenements;
 }
 
+/** The person has just read what the passage kept. */
+export function passageLu(owner: string) { if (front(owner) && store.partie && !store.partie.lu) void keep(owner, { ...store.partie, lu: true }); }
+
 /** What the Atlas shows right now: an action just played is already in it, before any screen is drawn again. */
 export const vueAtlas = (owner: string) => (front(owner) ? store.vue : null);
-/** Open only when the server says so for this account; it reads the answer the app already has and asks for nothing more. */
-export function useAtlasOuvert(): boolean {
+/** The server opens it for this account; it reads the answer the app already has and asks for nothing more. */
+function useAtlasPermis(): boolean {
   const owner = useOwner(), q = useQuery({ ...flagsQuery(owner), enabled: false }, queryClient);
   useSyncExternalStore(subscribe, () => store.statut);
   return q.data?.flags?.[ATLAS_FLAG] === true && !missing;
+}
+/** The screens show the Atlas: it is open, and there is something to show or no old map to keep. */
+export function useAtlasOuvert(): boolean {
+  const owner = useOwner(), permis = useAtlasPermis();
+  return !useSyncExternalStore(subscribe, () => unreachable(owner)) && permis;
 }
 /** What the Atlas shows for this account, and where it stands with the server. */
 export function useAtlas(): { vue: AtlasVue | null; statut: AtlasStatut; annule: number } {
@@ -157,7 +175,7 @@ export function AtlasSync() {
   return owner ? <Sync key={owner} owner={owner} /> : null;
 }
 function Sync({ owner }: { owner: string }) {
-  const open = useAtlasOuvert();
+  const open = useAtlasPermis();
   useEffect(() => {
     if (!open) return;
     const again = () => { void relireAtlas(owner); };
