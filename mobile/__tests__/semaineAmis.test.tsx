@@ -48,6 +48,14 @@ test.each([["l'ancien Fil", FERMEE], ["le Fil de la Cordée", {}]])("%s : qui a 
   expect(dit).not.toMatch(/Privé|Calme|\d|jours|classement|repos/i);
   expect(screen.getByText("Aucune séance partagée ce mois-ci.")).toBeTruthy();
 });
+test("une sortie et la semaine des amis prennent chacune la place d'un partage ; les autres restent à un geste", async () => {
+  monter();
+  await trouver("week-strip"); await trouver("partage-p1");
+  await waitFor(() => expect(screen.getAllByTestId(/^partage-p\d/)).toHaveLength(1), lent);
+  await toucher("moments-more");
+  await waitFor(() => expect(screen.getAllByTestId(/^partage-p\d/).length).toBeGreaterThan(2), lent);
+});
+
 test("encourager se fait en un geste et se reprend", async () => {
   monter({ amis: AMIS, ...FERMEE });
   await toucher("week-cheer-a");

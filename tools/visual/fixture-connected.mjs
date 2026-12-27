@@ -549,7 +549,7 @@ export function buildConnectedData({ now = new Date(), live = false, flags: with
     // release-v2-* are not applied yet. The functions the new clients read on these pages answer as production does today (function
     // not found): the pages must live without them, with no error and no sideways scroll (tests/e2e/real-account.e2e.mjs).
     ...Object.fromEntries(["titan_session_matches_v1", "titan_source_center_v1", "titan_adventure_branch_snapshot_v1", "titan_adventure_guardian_snapshot_v1",
-      "titan_adventure_campaign_snapshot_v1", "titan_adventure_consequences_v1", "titan_adventure_quests_v1", "titan_adventure_chronicles_v1"]
+      "titan_adventure_campaign_snapshot_v1", "titan_adventure_consequences_v1", "titan_adventure_quests_v1", "titan_adventure_chronicles_v1", "titan_week_cheers_v1"]
       .map((name) => [name, { __error: { code: "PGRST202", message: `Could not find the function public.${name} in the schema cache`, details: null, hint: null } }])),
     titan_coach_portal: coachPortal,
     titan_coach_messages_v1: { __by: "p_link", cases: { [linkAthlete.id]: messages }, default: { more: false, rows: [] } },

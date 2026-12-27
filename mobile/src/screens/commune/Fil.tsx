@@ -41,7 +41,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
   const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
   // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil reste court.
   const bouge = useMoved(owner, social.friends).filter((a) => !bloques.has(a.id));
-  const visibles = Math.max(montres, dessus || bouge.length ? 2 : 3), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
+  const visibles = Math.max(montres, 3 - (dessus ? 1 : 0) - (bouge.length ? 1 : 0)), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
   const changer = (id: string, x: Partial<Partage>) => qc.setQueryData<Fil | null>(cle, (f) => (f ? { ...f, moments: f.moments.map((m) => (m.id === id ? { ...m, ...x } : m)) } : f));
 
   const precedents = async () => {

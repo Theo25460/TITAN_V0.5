@@ -96,8 +96,8 @@
     if (!fil.liste.length) return `${f.semaine}${haut}${f.vide()}`;
     return `${f.semaine}${haut}<section class="cm-fil" aria-label="${esc(C.T("fil.nom"))}">${fil.liste.slice(0, visibles()).map(partageHtml).join("")}</section>${fil.suite || fil.liste.length > visibles() ? bouton(C.T("fil.precedents"), "cv-precedents", { genre: "second" }) : ""}`;
   }
-  /** Sur un téléphone, une sortie ou une proposition au-dessus prend la place d'un partage, comme la semaine des amis (F11). */
-  const visibles = () => Math.max(montres, C.grand.matches ? 5 : root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() || C.semaine?.la() ? 2 : 3);
+  /** Sur un téléphone, une sortie ou une proposition au-dessus prend la place d'un partage, et la semaine des amis (F11) celle d'un autre. */
+  const visibles = () => Math.max(montres, C.grand.matches ? 5 : 3 - (root.TitanSorties?.prochaineHtml?.() || root.TitanSorties?.propositionsHtml?.() ? 1 : 0) - (C.semaine?.la() ? 1 : 0));
   const moment = (id) => fil.liste.find((m) => m.id === id) || null;
   const signales = (id) => fil.liste.flatMap((m) => (m.replies || []).map((r) => ({ m, r }))).find((x) => x.r.id === id);
   C.signalables.reponse = (id) => { const x = signales(id); return x && !x.r.who?.me ? [{ type: "reply", id }, { type: "profile", id: x.r.who.id, nom: x.r.who.name }] : []; };

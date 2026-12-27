@@ -155,6 +155,17 @@ test("SEM-10 : avec la Cordée commune, la semaine reste en tête ; une personne
   } finally { await f.context.close(); }
 });
 
+test("SEM-16 : au téléphone, une sortie et la semaine des amis prennent chacune la place d'un partage ; les autres restent à un geste", async () => {
+  const f = await commune("/social"), { page } = f, partages = page.locator("#communaute .cm-partage");
+  try {
+    await bande(page).waitFor(); await page.locator(".cv-sortie").waitFor(); await partages.first().waitFor();
+    assert.equal(await partages.count(), 1);
+    await page.getByRole("button", { name: "Voir les précédents" }).click();
+    await partages.nth(2).waitFor();
+    assert.deepEqual(f.erreurs, []);
+  } finally { await f.context.close(); }
+});
+
 test("SEM-11 : un drapeau qui arrive tard ne retire pas la semaine", async () => {
   const f = await commune("/social", { drapeauxTardifs: true });
   try {
