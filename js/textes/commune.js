@@ -225,8 +225,6 @@
       parcoursGarde: "Le même qu’avant",
       parcoursDu: "Parcours du {jour}",
       placesTitre: "Places pour les autres",
-      moins: "Une place de moins",
-      plus: "Une place de plus",
       avecQui: "Avec qui",
       touteLaCordee: "Toute la Cordée",
       note: "Un mot, si tu veux",
@@ -363,7 +361,6 @@
       echec: "Ce téléphone n’a pas pu être inscrit. Réessaie plus tard.",
       canal: "Cordée et relations",
       canalDetail: "Réponses, invitations et changements de sortie.",
-      sansTelephone: "Ils arrivent dans l’application TITAN, une fois autorisés sur ton téléphone.",
       nuit: "Jamais entre 21 h et 8 h.",
       parJour: "Par jour, au plus",
       motif: {
@@ -436,7 +433,6 @@
     aventure: "L’Aventure",
     aventureSeul: "Toute l’histoire se joue aussi seul",
     signalement: {
-      reply: "Cette réponse",
       outing: "Cette sortie",
       work: "Les mots gravés"
     },

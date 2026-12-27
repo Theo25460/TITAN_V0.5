@@ -73,7 +73,7 @@
   gestes["pf-avis"] = () => { void avis.demander().then(redessiner); C.feuille({ titre: N("titre"), attrs: { "data-avis": "" }, html: () => {
     const v = avis.valeur();
     if (!avis.lue()) return avis.panne() ? `<p class="t-texte">${ecrire(avis.panne())}</p>` : UI.squelette({ nombre: 4 });
-    return `<p class="t-texte">${ecrire(N(v.devices ? "phrase" : "sansTelephone"))}</p>${K.MOTIFS.map((m) => UI.interrupteur({ libelle: N(`motif.${m}`), detail: N(`motifDetail.${m}`), coche: v[m] !== false, attrs: { "data-avis-motif": m } })).join("")}${S.puces(N("parJour"), [1, 2, 3].map((x) => ({ id: x, libelle: String(x) })), v.perDay, "pf-par-jour")}<p class="t-secondaire">${ecrire(N("nuit"))}</p>`;
+    return `<p class="t-texte">${ecrire(v.devices ? N("phrase") : C.T("avisSansTelephone"))}</p>${K.MOTIFS.map((m) => UI.interrupteur({ libelle: N(`motif.${m}`), detail: N(`motifDetail.${m}`), coche: v[m] !== false, attrs: { "data-avis-motif": m } })).join("")}${S.puces(N("parJour"), [1, 2, 3].map((x) => ({ id: x, libelle: String(x) })), v.perDay, "pf-par-jour")}<p class="t-secondaire">${ecrire(N("nuit"))}</p>`;
   } }); };
   const reglerAvis = async (b, change) => {
     const { ok, valeur } = await faire(b, (j) => rpc("titan_notice_prefs_v1", { p: { ...avis.valeur(), ...change } }, j), { relire: false });

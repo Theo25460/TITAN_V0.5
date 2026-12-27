@@ -181,7 +181,7 @@
   const motifs = () => ["spam", "harassment", "inappropriate", "other"].map((id) => ({ id, libelle: T(`motifs.${id}`) }));
   /* R7 : tout ce qu'une autre personne montre se signale. Un drapeau fermé sur le serveur : « Signaler » mène aux règles, qui disent à qui écrire. */
   const ouvert = (type) => C.drapeau({ message: "guild_report_v1" }[type] || "content_report_v1");
-  const nomCible = (c) => (c.type === "profile" ? c.nom : ["reply", "outing", "work"].includes(c.type) ? UI.texte(`commune.signalement.${c.type}`) : T(`signalement.${c.type}`));
+  const nomCible = (c) => (c.type === "profile" ? c.nom : ["outing", "work"].includes(c.type) ? UI.texte(`commune.signalement.${c.type}`) : T(`signalement.${c.type}`));
   const rangeeCible = (c, titre = nomCible(c), geste = "signaler-cible") => (ouvert(c.type) ? UI.rangee({ titre, action: true, attrs: { "data-geste": geste, "data-type": c.type, "data-id": c.id, "data-nom": c.nom || "", "aria-haspopup": "dialog" } }) : UI.rangee({ titre, href: "/regles-communaute" }));
   /** Ce qui se signale à cet endroit, un nom d'écran à la fois : le contenu, puis les personnes. Chaque vue remplit la sienne. */
   C.signalables.demande = () => (C.donnees()?.requests_in || []).map((r) => ({ type: "profile", id: r.id, nom: r.name }));

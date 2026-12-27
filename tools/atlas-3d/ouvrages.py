@@ -237,7 +237,7 @@ def salle(n, decor=''):
 # ------------------------------------------------------------------ 2. la passerelle du torrent
 def passerelle(n, decor=''):
     FOG = (.46, .47, .50)
-    loin = relief('halte', 300, 120, FOG, 21000)
+    loin = relief('halte', 300, 120, FOG, 21000, 0)          # sans sapins au fond : de si loin, ils flottaient devant la falaise
     M = matieres_batiment()
     M['tete'] = mat('moellon', (.225, .215, .195), .94, bump=1, scale=12, var=.30)
     sol = mat('berge', (.105, .100, .070), .96, bump=1, scale=9, var=.45)

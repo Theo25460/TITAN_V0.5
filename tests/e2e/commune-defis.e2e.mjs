@@ -119,3 +119,17 @@ test("les avis sur téléphone : cinq motifs, un par jour au départ, rien la nu
   await fermerTout(page);
   await finir(f);
 });
+
+test("un duo commencé avant la Cordée reste devant jusqu'à sa fin, même si un nouveau défi à deux existe ou si une demande attend", async () => {
+  const duo = { status: "active", id: "b1", role: "inviter", partner: { id: LINA, name: "Lina Moreau" }, daysLeft: 4, target: 12, myDays: 7, partnerDays: 5, together: 12, nudgedToday: false, nudgesReceived: 0 };
+  const attente = defi({ id: "77777777-7777-4777-8777-777777777777", mine: false, me: "invited", from: { id: NOE, name: "Noé Petit", me: false }, members: [membre(MOI, "Camille", 0, { status: "invited" }), membre(NOE, "Noé Petit", 1)] });
+  for (const defis of [[defi()], [defi(), attente], []]) {
+    const f = await ouvrir("/social?vue=defis", { modele: { defis }, drapeaux: { "screens.buddy": true }, changer: (d) => { d.rpc.titan_buddy_v1 = duo; } }), { page } = f;
+    await page.locator('[data-geste="duo-ouvrir"]').first().waitFor();
+    assert.equal(await page.locator('[data-geste="duo-ouvrir"]').count(), 1);
+    // Le nouveau défi se lit alors dans la liste : une seule chose passe devant.
+    assert.equal(await page.locator(".cv-versants").count(), 0);
+    if (defis.length) assert.match(await texte(page), /3 jours actifs par semaine/);
+    await finir(f);
+  }
+});

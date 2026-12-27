@@ -152,6 +152,7 @@ test("sur un ordinateur : l'image et les amis tiennent côte à côte, sans déb
     const f = await ouvrir(ou, { width: 1280, height: 900 }), { page } = f;
     assert.ok((await releve(page)).large <= 0, ou);
     if (/equipe/.test(ou)) {
+      await Promise.all([page.locator(".cv-vue").waitFor(), page.locator("text=Tes amis").first().waitFor()]);
       const [a, b] = await Promise.all([page.locator(".cv-vue").boundingBox(), page.locator("text=Tes amis").first().boundingBox()]);
       assert.ok(a.x + a.width <= b.x, "l'image ne passe pas sous la colonne des amis");
     }
