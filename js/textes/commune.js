@@ -317,8 +317,8 @@
       voir: "Voir le défi",
       laisser: "Laisser en défi",
       encore: {
-        un: "Encore {n} jour.",
-        plusieurs: "Encore {n} jours."
+        un: "Encore {n} jour",
+        plusieurs: "Encore {n} jours"
       }
     },
     profil: {

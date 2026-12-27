@@ -1,0 +1,25 @@
+/* Preview only: the Cordée (N8) open, on the server its tests use (test-fixtures/commune.ts), which remembers what is done. `#Community?cordee=quatre`,
+   with `vue=fil|defis|clubs|equipe|sortie` (and `id=s1`) as in a link, and on Friends. deux, quatre, dix: the three sizes of the file;
+   pause: I am at the refuge; neuve: no work yet; bati: a finished work, the next one to choose; seul: nobody yet; defi: two sides of a mountain, one resting; aller: I go to the outing. */
+import { AMIS, ami, bati, cle, cordee, cordeeDe, defi, membre, moi, ouvrage, serveur, sortie, type Modele } from "../test-fixtures/commune";
+import { localDay } from "../src/lib/steps";
+import { logs } from "./fixtures";
+import { previewState } from "./state";
+
+/** Mes jours sont ceux du journal de l'aperçu : la Cordée et la liste des amis disent le même nombre. */
+const lundi = new Date(); lundi.setHours(12, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
+const mesJours = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); return logs.some((l) => localDay(new Date(l.date)) === localDay(d)); });
+const cas = previewState.params.cordee;
+export const COMMUNE = !!cas;
+const jeux: Record<string, () => Partial<Modele>> = {
+  quatre: () => ({}), dix: () => ({ crew: cordeeDe(10) }), neuve: () => ({ crew: cordee({ work: null }), built: [] }),
+  deux: () => ({ crew: cordee({ count: 2, members: cordee().members.slice(0, 2), work: ouvrage({ work: "four", goal: 8, weeks: 2, stones: 5, inscription: null }), messages: [] }), built: [], amis: AMIS.slice(0, 1) }),
+  pause: () => ({ crew: { ...cordee({ work: ouvrage({ mine: { stones: 11, role: null, pausedUntil: cle(9), week: 0 } }) }), pausedUntil: cle(9) } }),
+  bati: () => ({ crew: cordee({ work: null }), built: [bati()] }),
+  seul: () => ({ crew: null, built: [], outings: [], moments: [], amis: [] }),
+  defi: () => ({ defis: [defi({ members: [membre(moi, 4), membre(ami(0), 3)] }), defi({ id: "d2", members: [membre(moi, 4), membre(ami(1), 2), membre(ami(2), 0, { hidden: true, resting: true } as object)] })] }),
+  aller: () => ({ outings: [sortie({ me: "going", left: 3 })] }),
+};
+const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);
+if (me) me.days = mesJours;
+export const reponseCommune = (nom: string, p: Record<string, unknown>) => s!.rpc(nom, p).setHeader();

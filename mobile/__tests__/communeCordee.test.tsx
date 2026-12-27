@@ -2,7 +2,7 @@
    seul, à deux, à quatre et à dix ; sans la migration ou drapeau fermé, l'écran d'avant reste, et rien n'est demandé. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Share } from "react-native";
+import { Image, Share, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
@@ -40,6 +40,20 @@ const ecrire = async (id: string, mots: string) => { const el = await trouver(id
 const lire = (el: { children: unknown[] }): string => el.children.map((c) => (typeof c === "string" ? plain(c) : lire(c as never))).join(" ");
 const dit = async (id: string) => lire((await trouver(id)) as never);
 beforeEach(() => { jest.clearAllMocks(); resetDialogs(); mockNet.online = true; });
+
+/* ---------- Les images ---------- */
+test("une image d'ouvrage suit la largeur de l'écran : son cadre donne la hauteur, jamais les 720 points du fichier", async () => {
+  page();
+  await trouver("ouvrage-salle");
+  const images = screen.UNSAFE_getAllByType(Image).filter((i) => (StyleSheet.flatten(i.props.style) as { width?: unknown }).width === "100%");
+  expect(images.length).toBeGreaterThan(0);
+  for (const i of images) {
+    expect(StyleSheet.flatten(i.props.style)).toMatchObject({ width: "100%", height: "100%" });
+    let cadreImage = i.parent; while (cadreImage && !cadreImage.props.style) cadreImage = cadreImage.parent;
+    const st = StyleSheet.flatten(cadreImage!.props.style) as { aspectRatio?: number; height?: unknown; overflow?: string };
+    expect([st.aspectRatio, st.height, st.overflow]).toEqual([1.5, undefined, "hidden"]);
+  }
+});
 
 /* ---------- L'écran d'avant ---------- */
 test("drapeau fermé : « Ton équipe » reste, et rien de nouveau n'est demandé au serveur", async () => {

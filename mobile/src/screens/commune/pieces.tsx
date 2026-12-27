@@ -29,7 +29,7 @@ export function Visage({ p, size }: { p: Partial<Qui> | null | undefined; size?:
 
 /** Une image de la montagne, faite dans Blender (tools/atlas-3d). Elle ne dit rien que le texte ne dise. */
 export const Vue = ({ source, large = false }: { source: ImageSourcePropType | undefined; /** Bord à bord. */ large?: boolean }) => (
-  <Image source={source} style={[styles.vue, !large && styles.rond]} resizeMode="cover" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors />
+  <View style={[styles.vue, !large && styles.rond]}><Image source={source} style={styles.pleine} resizeMode="cover" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors /></View>
 );
 export const Vignette = ({ source }: { source: ImageSourcePropType | undefined }) => <Image source={source} style={styles.vignette} resizeMode="cover" fadeDuration={0} accessible={false} accessibilityIgnoresInvertColors />;
 
@@ -43,7 +43,7 @@ export function Carte({ source, dit, onPress, children, testID }: { source: Imag
 export function ADeux() {
   const x = Commune.OUVRAGES.find((o) => o.id === "four")!;
   return (
-    <View style={styles.groupe} testID="a-deux">
+    <View style={styles.trajet} testID="a-deux">
       <Carte source={image(x.id, 3)} dit="">
         <Txt as="row">{nomOuvrage(x.id)}</Txt>
         <Txt as="secondary">{`${t("commune.duree", { count: x.semaines })}, ${t("commune.pierres", { count: 2 * Commune.REGLES.objectifSemaine * x.semaines })}`}</Txt>
@@ -124,7 +124,9 @@ const MARGE = { top: 32, right: 32, bottom: 32, left: 32 };
 export const Refus = ({ children }: { children: string }) => (children ? <Txt as="secondary" tone="error" accessibilityRole="alert" accessibilityLiveRegion="assertive" testID="commune-refus">{children}</Txt> : null);
 
 const styles = StyleSheet.create({
-  vue: { width: "100%", height: undefined, aspectRatio: 1.5, backgroundColor: colors.bg2 },
+  // Le cadre donne la hauteur : une image du paquet arrive avec la sienne, celle de son fichier.
+  vue: { width: "100%", aspectRatio: 1.5, overflow: "hidden", backgroundColor: colors.bg2 },
+  pleine: { width: "100%", height: "100%" },
   rond: { borderRadius: radius.r3 },
   vignette: { width: 56, height: 44, borderRadius: radius.r2, backgroundColor: colors.bg2 },
   carte: { borderRadius: radius.r3, overflow: "hidden", backgroundColor: colors.bg2 },

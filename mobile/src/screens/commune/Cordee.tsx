@@ -79,7 +79,7 @@ function Tuile({ m, onPress }: { m: Membre; onPress?: () => void }) {
   const dedans = (
     <>
       <Txt as="row" numberOfLines={1}>{nomDe(m)}</Txt>
-      {m.days ? <View style={styles.points}>{m.days.map((x, i) => <View key={i} style={[styles.point, { backgroundColor: x ? space.accent : colors.bg4 }]} />)}</View> : null}
+      {m.days ? <View style={styles.points}>{m.days.map((x, i) => <View key={i} style={[styles.point, { backgroundColor: x ? (m.me ? space.accent : colors.tx) : colors.bg4 }]} />)}</View> : null}
       <Txt as="secondary">{dit}</Txt>
     </>
   );
@@ -144,7 +144,7 @@ function Travail({ c, onChoisir, onInviter }: { c: Cordee; onChoisir: (id: Ouvra
   const o = c.work;
   if (o) return (
     <View style={styles.section} testID={`ouvrage-${o.work}`}>
-      <View style={styles.tete}><Txt as="section" style={styles.grandit}>{nomOuvrage(o.work)}</Txt><Txt as="section">{sur(o)}</Txt></View>
+      <View><Txt as="section">{nomOuvrage(o.work)}</Txt><Txt as="section">{sur(o)}</Txt></View>
       <Progress value={o.stones} max={o.goal} label={t("commune.barre")} tone="space" />
       <Txt as="secondary">{[t("commune.regles.pierre"), rythme(o)].filter(Boolean).join(" ")}</Txt>
       {o.inscription ? <Txt testID="ouvrage-inscription">{t("commune.cite", { texte: o.inscription })}</Txt> : null}

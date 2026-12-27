@@ -36,7 +36,9 @@ test("dans un défi en cours, une personne en pause est là sans aucun compte", 
   const f = await ouvrir("/social?vue=defis", { modele: { defis: [a, b] } }), { page } = f;
   assert.equal(await page.locator(".cv-versants polyline.autre, .cv-versants circle.autre").count(), 0, "ni sentier fait, ni place");
   assert.match(await texte(page), /Toi 4 jours sur 6 Lina Moreau Au refuge/);
-  await page.locator(`.cm-liste [data-geste="dc-ouvrir"][data-id="${b.id}"]`).click();
+  const ligne = page.locator(`.cm-liste [data-geste="dc-ouvrir"][data-id="${b.id}"]`);
+  assert.match(plat(await ligne.innerText()), /4 jours sur 6\. Encore \d+ jours\.$/, "ce que j'ai fait, puis le temps qui reste, en toutes lettres");
+  await ligne.click();
   const noe = page.locator("dialog[open] .cm-part", { hasText: "Noé Petit" });
   assert.equal(plat(await noe.innerText()), "Noé Petit", "hors de ma Cordée, sa pause ne se dit pas non plus");
   assert.equal(await noe.getByRole("progressbar").count(), 0);

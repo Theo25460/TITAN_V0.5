@@ -28,7 +28,7 @@
   const sport = (d) => (d.sport ? S.sport(d.sport) : "");
   const nom = (d) => (d.format === "jours" ? T("nom.jours", { n: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? T("nom.parcours", { sport: S.minuscule(sport(d)), distance: F().distance((d.distanceM || 0) / 1000) }) : A(`epreuve.${d.trial}`) || T("nom.epreuve"));
   const joursRestants = (d) => Math.max(0, Math.ceil((Date.parse(d.endsAt) - Date.now()) / 86400000));
-  const fin = (d) => { const n = joursRestants(d); return n <= 1 ? C.T("defis.dernier") : C.T("defis.reste", { n }); };
+  const fin = (d) => T("encore", { n: Math.max(1, joursRestants(d)) });
   const jours = (n) => C.T("jours", { n: Number(n) || 0 });
   /** Une personne en pause : là, sans aucun compte. */
   const cache = (m) => !m.me && (m.hidden === true || Boolean(root.TitanCommune.auRefuge?.(m.id)));
@@ -55,9 +55,11 @@
   const estVersants = (d) => d.format === "jours" && dedans(d).length === 2 && (d.members || []).length === 2;
 
   /* ---------- La vue ---------- */
+  /** Une ligne : ce que j’ai déjà fait, puis le temps qui reste. Rien de fait : seulement le temps. */
+  const avance = (d) => { const m = moi(d); return [d.format === "jours" ? `${T("sur", { jours: jours(m.progress), but: d.target })}.` : m.day ? `${etat(d, m)}.` : "", `${fin(d)}.`].filter(Boolean).join(" "); };
   function rang(d) {
     const autres = dedans(d).filter((m) => !m.me), face = autres[0] || (d.members || []).find((m) => !m.me);
-    const detail = d.ended ? resultat(d) : [d.format === "jours" ? jours(moi(d).progress) : etat(d, moi(d)), fin(d)].join(", ");
+    const detail = d.ended ? resultat(d) : avance(d);
     return UI.rangee({ visuel: d.ended ? C.icone(icone[d.format]) : face ? portrait(G.visage(face)) : C.icone(icone[d.format]), titre: nom(d), detail, action: true, attrs: { "data-geste": "dc-ouvrir", "data-id": d.id, ...DIALOGUE } });
   }
   /** À la fin d'un défi : ce que j'ai fait, sans dire ce qui manque. */
@@ -123,7 +125,7 @@
       const d = trouver(id);
       if (!d) return null;
       const chemins = d.format === "epreuve" ? dedans(d).map(cheminHtml).join("") : "";
-      return `<p class="t-secondaire">${ecrire(d.ended ? C.T("defis.termines") : `${T(`regle.${d.format}`)} ${T("encore", { n: Math.max(1, joursRestants(d)) })}`)}</p>${estVersants(d) ? montagneHtml(d) : ""}${S.dessin(d.line, { metres: d.distanceM })}${estVersants(d) ? "" : `<ul class="cm-liste">${(d.members || []).map((m) => membreHtml(d, m)).join("")}</ul>`}${chemins ? `<div class="cm-deux">${chemins}</div>` : ""}${d.me === "invited" ? repondre(d, true) : aFaire(d)}${!d.ended && d.me === "joined" ? bouton(C.T("defis.quitter"), "dc-repondre", { genre: "texte", petit: true, attrs: { "data-id": id, "data-action": "leave" } }) : ""}${C.signalerRangee("commun", id)}`;
+      return `<p class="t-secondaire">${ecrire(d.ended ? C.T("defis.termines") : `${T(`regle.${d.format}`)} ${fin(d)}.`)}</p>${estVersants(d) ? montagneHtml(d) : ""}${S.dessin(d.line, { metres: d.distanceM })}${estVersants(d) ? "" : `<ul class="cm-liste">${(d.members || []).map((m) => membreHtml(d, m)).join("")}</ul>`}${chemins ? `<div class="cm-deux">${chemins}</div>` : ""}${d.me === "invited" ? repondre(d, true) : aFaire(d)}${!d.ended && d.me === "joined" ? bouton(C.T("defis.quitter"), "dc-repondre", { genre: "texte", petit: true, attrs: { "data-id": id, "data-action": "leave" } }) : ""}${C.signalerRangee("commun", id)}`;
     } });
   };
   C.signalables.commun = (id) => { const d = trouver(id); return d ? [...(d.mine ? [] : [{ type: "challenge", id }]), ...(d.members || []).filter((m) => !m.me && m.id).map((m) => ({ type: "profile", id: m.id, nom: m.name }))] : []; };

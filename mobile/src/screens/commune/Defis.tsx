@@ -24,7 +24,7 @@ import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { Bascule } from "../planning/Commun";
 import { Mark, PartRow, type Received, useLast } from "../community/parts";
-import { capital, days, firstName, left, lower } from "../community/words";
+import { capital, days, firstName } from "../community/words";
 import { heure, km, mesSeances, nomDe, prenom } from "./mots";
 import { Dessin, Puces, Refus, Visage } from "./pieces";
 import { nomParcours } from "./Sorties";
@@ -51,6 +51,9 @@ const repos = (m: Partial<MembreDefi>) => (m.resting ? t("commune.auRefuge") : "
 const etat = (d: DefiCommun, m: Partial<MembreDefi>) => (m.status === "invited" ? t("community.challenge.invited") : cache(m) ? repos(m) : d.format === "jours" ? joursDits(m.progress) : !m.day ? t("commune.defis.pasEncore") : m.minutes ? t("commune.defis.faitEn", { duree: Format.duration(m.minutes) }) : t("commune.defis.fait"));
 /** À la fin d'un défi : ce que j'ai fait, sans dire ce qui manque. */
 const resultat = (d: DefiCommun) => (d.format !== "jours" ? etat(d, moi(d)) : t((moi(d).progress ?? 0) >= d.target ? "commune.defis.reussi" : "commune.defis.bilan", { jours: joursDits(moi(d).progress) }));
+const fin = (d: DefiCommun) => t("commune.defis.encore", { count: Math.max(1, days(d.endsAt)) });
+/** Une ligne : ce que j'ai déjà fait, puis le temps qui reste. Rien de fait : seulement le temps. */
+const avance = (d: DefiCommun) => { const m = moi(d); return [d.format === "jours" ? `${t("commune.defis.sur", { jours: joursDits(m.progress), but: d.target })}.` : m.day ? `${etat(d, m)}.` : "", `${fin(d)}.`].filter(Boolean).join(" "); };
 const estVersants = (d: DefiCommun) => d.format === "jours" && d.members.length === 2 && dedans(d).length === 2;
 
 /* ---------- La montagne à deux versants ---------- */
@@ -108,14 +111,14 @@ export function useVueDefis(owner: string, navigation: Nav) {
   const rang = (d: DefiCommun): Rang => ({
     id: d.id, at: d.endsAt, el: (last, open) => {
       const face = dedans(d).find((m) => !m.me) ?? d.members.find((m) => !m.me);
-      return <ListRow key={d.id} visual={d.ended || !face ? <Mark icon={ICONE[d.format]} /> : <Visage p={face} />} title={nomDefi(d)} detail={d.ended ? resultat(d) : [d.format === "jours" ? joursDits(moi(d).progress) : etat(d, moi(d)), lower(left(days(d.endsAt)))].join(", ")} onPress={() => open(() => setOuvert(d.id))} last={last} testID={`defi-${d.id}`} />;
+      return <ListRow key={d.id} visual={d.ended || !face ? <Mark icon={ICONE[d.format]} /> : <Visage p={face} />} title={nomDefi(d)} detail={d.ended ? resultat(d) : avance(d)} onPress={() => open(() => setOuvert(d.id))} last={last} testID={`defi-${d.id}`} />;
     },
   });
   const cours = tous.filter((d) => !d.ended && d.me === "joined").sort((a, b) => a.endsAt.localeCompare(b.endsAt)), deux = cours.find(estVersants) ?? null;
   /** Le défi à deux, en grand quand rien ne passe devant ; il se lit sinon avec les autres. */
   const devant = deux ? (
-    <Tap onPress={() => setOuvert(deux.id)} accessibilityLabel={[nomDefi(deux), left(days(deux.endsAt)), ...dedans(deux).map((m) => [nomDe(m), etat(deux, m)].filter(Boolean).join(" "))].join(", ")} style={styles.tap} testID={`defi-devant-${deux.id}`}>
-      <Block><View style={styles.tete}><Txt as="section" style={styles.grandit}>{nomDefi(deux)}</Txt><Txt as="secondary">{left(days(deux.endsAt))}</Txt></View><Montagne d={deux} /></Block>
+    <Tap onPress={() => setOuvert(deux.id)} accessibilityLabel={[nomDefi(deux), fin(deux), ...dedans(deux).map((m) => [nomDe(m), etat(deux, m)].filter(Boolean).join(" "))].join(", ")} style={styles.tap} testID={`defi-devant-${deux.id}`}>
+      <Block><View style={styles.tete}><Txt as="section" style={styles.grandit}>{nomDefi(deux)}</Txt><Txt as="secondary">{fin(deux)}</Txt></View><Montagne d={deux} /></Block>
     </Tap>
   ) : null;
   const formats = Commune.FORMATS.filter((f) => f !== "epreuve" || atlas);
@@ -131,7 +134,7 @@ function DefiSheet({ owner, defi, atlas, navigation, onClose }: { owner: string;
   const { geste, busy, notice, forget } = useGeste(owner), { logs } = useLogs(), d = useLast(defi), [temps, setTemps] = useState(false), id = defi?.id;
   useEffect(() => { if (id) { setTemps(false); forget(); } }, [id, forget]);
   if (!d) return null;
-  const m = moi(d), cours = !d.ended && d.me === "joined", reste = Math.max(1, days(d.endsAt));
+  const m = moi(d), cours = !d.ended && d.me === "joined";
   const agir = (action: "join" | "decline" | "leave", dit: string) => geste("defi-" + d.id, "titan_challenge_respond", { p_id: d.id, p_action: action }, null, { feuille: action !== "leave", relire: ["defis"], social: action !== "decline", nomme: action === "join", dit });
   const repondre = (action: "join" | "decline", dit: string) => async () => { const r = await agir(action, dit); if (r.ok && action === "decline") onClose(); };
   const quitter = async () => {
@@ -147,7 +150,7 @@ function DefiSheet({ owner, defi, atlas, navigation, onClose }: { owner: string;
     <LocalSheet visible={!!defi} onClose={onClose} title={nomDefi(d)}>
       <View style={styles.feuille} testID={`defi-feuille-${d.id}`}>
         <View style={styles.tete}>
-          <Txt style={styles.grandit}>{d.ended ? t("community.challenge.over") : `${t(`commune.defis.regle.${d.format}`)} ${t("commune.defis.encore", { count: reste })}`}</Txt>
+          <Txt style={styles.grandit}>{d.ended ? t("community.challenge.over") : `${t(`commune.defis.regle.${d.format}`)} ${fin(d)}.`}</Txt>
           {d.mine ? null : <PlayerSafetyButton target={{ name: nomDefi(d), kind: "challenge", targetId: d.id, where: "challenge" }} testID={`safety-defi-feuille-${d.id}`} />}
         </View>
         <Dessin line={d.line} metres={d.distanceM} />

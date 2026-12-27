@@ -240,6 +240,7 @@ test("dans un défi en cours, une personne en pause est là sans aucun compte", 
   vue("defis", { defis: [defi({ members: [membre(moi, 4), cachee(0, true)] }), defi({ id: "d2", members: [membre(moi, 4), membre(ami(0), 3), cachee(1, false)] })] });
   expect(await dit("versant-moi")).toMatch(/4 jours sur 6/);
   expect(await dit("versant-autre")).toMatch(/Lina Moreau\s+Au refuge$/);
+  expect(await dit("defi-d2")).toMatch(/4 jours sur 6\. Encore \d+ jours\.\s*$/);
   await toucher("defi-d2");
   const noe = await dit(`defi-membre-${NOE}`);
   expect(noe).toContain("Noé Petit");
