@@ -233,7 +233,7 @@ export const BUNDLES = [
   },
   {
     name: "v2-23", title: "Un serveur prêt à grandir : 10 000 comptes (mission F4)", by: "F4 (un serveur prêt à grandir, 26/12/2026)",
-    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet",
     migrations: [
       { lot: "F4", old: null, version: "20270105170100", name: "relay_erasure", oldPackage: null,
         note: "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order." },
@@ -268,6 +268,18 @@ export const BUNDLES = [
     requires: "v2-25 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, les nouveaux champs ne sont pas demandés en ligne et la réponse se sert de ce qui est déjà noté. Seule la table `public.sports` change (101 sports) : aucune séance n'est lue ni modifiée, les empreintes des fonctions ne bougent pas",
     migrations: [{ lot: "F6", old: null, version: "20270105200100", name: "sport_progress_fields", oldPackage: null,
       note: "Written by F6: optional fields added to 93 sports of the catalogue (result of a match, distance on the rowing machine, race distance and kind of jump or throw in athletics, place of a lap time) and « Nul » in eight racket sports. A field already there is kept as it is. No session, function, right or flag changed." }],
+  },
+  {
+    name: "v2-27", title: "La communauté et la Cordée de deux à dix (mission N8)", by: "N8 (la communauté et la Cordée, 27/12/2026)",
+    requires: "v2-11 (le jour d'une séance), v2-17 (l'Atlas : atlas_works, atlas_marks, atlas_packs), v2-21 (les zones privées, pour couper un parcours partagé) et v2-23 (la liste des relations). Les applications marchent avec et sans ce paquet. Tout reste fermé tant que le drapeau screens.cordee_commune n'est pas ouvert, sauf le relais d'une Grande Cordée, corrigé pour une séance faite sans réseau",
+    migrations: [{ lot: "N8", old: null, version: "20270105210100", name: "community_crew", oldPackage: null,
+      note: "Written by N8. The Cordée is the existing row of public.guilds; its work uses private.atlas_works (empty until now), whose crew_id becomes a link to that row. New private tables for stones, invitations, outings, proposals, replies, common challenges, sport profiles, phones and notices: no policy, no right, read and written by functions only. Three triggers on guild_members, titan_user_blocks and auth.users do nothing while the flag is closed or nothing was built. Applied again after its rollback, it puts in order what moved in between (a block, a departure, an answered report). Extends the kinds of reports and challenges, the relay by the real hour of a session, and the account export. No existing row is changed by the file itself." }],
+  },
+  {
+    name: "v2-28", title: "Coach et Coach Ultra : qui attend, un geste pour plusieurs, les réponses prêtes et les invitations (mission N9)", by: "N9 (coach et Coach Ultra, 27/12/2026)",
+    requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. **Il change une règle dès son application** : suivre des sportifs demande une offre Coach (5 places) ou Coach Ultra (15) ; ni un compte gratuit (3 avant) ni TITAN+ (20 avant) n'en donne. Il part avec les textes du site et des applications. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
+    migrations: [{ lot: "N9", old: null, version: "20270105220100", name: "coach_ultra", oldPackage: null,
+      note: "Written by N9: four private tables erased with the follow or the account and five functions. The places to follow athletes come from a Coach offer only (none before without one: 3, or 20 with TITAN+). One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself." }],
   },
 ];
 
@@ -422,9 +434,14 @@ Répétition complète : \`pnpm run test:db\` (base jetable vierge) et \`tools/d
 
 ## Retour arrière
 
-Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
+${b.applied ? `Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
 l'en-tête de chaque fichier. Les en-têtes citent les **anciennes** versions des lots : se reporter au tableau de correspondance.
-Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes successives : les retirer dans l'ordre inverse.
+Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes successives : les retirer dans l'ordre inverse.` : `Avec l'accord écrit du propriétaire, comme une migration : \`tools/db/rollback/${b.name}.sql\`, seul, en un appel. Le début du fichier dit le drapeau à
+fermer d'abord, ce qu'on perd et ce qui reste. Refusé, il ne change rien : un paquet plus récent dépend de celui-ci et se retire en premier.
+Ensuite, \`00-check-before.sql\` répond \`ok = true\` partout, et le paquet peut être appliqué de nouveau.
+
+**Ne pas rejouer d'anciens fichiers de migration** : ils remettent aussi d'anciennes versions d'autres fonctions, comme l'export des données.
+Essai complet, aller et retour : \`bash tools/db/rollback/run.sh\`.`}
 
 ## Notes d'origine des paquets remplacés
 

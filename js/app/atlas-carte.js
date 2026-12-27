@@ -117,8 +117,12 @@
       return q.etat === "loin" ? `<span class="${classe}" data-etat="loin" role="img" aria-label="${esc(dit)}">${dedans}</span>`
         : `<button type="button" class="${classe}" data-etat="${q.etat}" data-lieu="${q.lieu}"${q.histoire ? " data-histoire" : ""} aria-label="${esc(dit)}"${q.ici ? ' aria-current="location"' : ""}>${dedans}</button>`;
     }
-    /** etat : l'état affiché. choisi : le lieu dont la feuille parle, s'il n'est pas celui où l'on se tient. */
-    function dessiner(etat, { choisi = "" } = {}) {
+    /** Un cairn : trois pierres posées, éclairées de la gauche. Un ouvrage : sa vignette ronde, qui mène à son lieu comme le nom du lieu. */
+    const signe = ({ quoi, x, y, lieu = "", image = "" }) => (quoi === "ouvrage" ? `<img class="at-signe" data-signe="ouvrage" data-lieu="${lieu}" src="${image}" alt="" width="60" height="60" decoding="async" style="left:${x}px;top:${y}px">`
+      : `<svg class="at-signe" data-signe="cairn" viewBox="0 0 28 30" width="28" height="30" style="left:${x}px;top:${y}px"><ellipse fill="#000" fill-opacity=".45" cx="14" cy="27.5" rx="13" ry="2.5"/><path fill="#8d8678" d="M2.6 25.4c-.6-3.4 2.6-6.6 7.6-7 6-.5 13.4.6 14.9 4.2.9 2.300-.4 4.300-2.600 4.700-5.600 1-12.300.9-17 .2-1.600-.3-2.700-.9-2.900-2.100z"/><path fill="#a9a08d" d="M6.400 16.800c.2-3 3.600-5 8-4.900 4 .1 7.300 1.800 7.200 4.400-.1 2.300-3.300 3.200-7.500 3.200-4.300 0-7.800-.6-7.700-2.700z"/><path fill="#cdbf9f" d="M9.600 9.900c0-2.700 2.200-4.900 5-4.800 2.500.1 4.300 1.900 4.200 4.200-.1 2.200-2 3.300-4.700 3.300-2.700 0-4.500-.9-4.500-2.700z"/></svg>`);
+    /** etat : l'état affiché. choisi : le lieu dont la feuille parle, s'il n'est pas celui où l'on se tient. signes : ce que les relations et
+        la Cordée ont laissé, sans nom sur la carte ; la feuille du lieu le dit. */
+    function dessiner(etat, { choisi = "", signes = [] } = {}) {
       const presentes = new Map([...zone.children].map((i) => [i.dataset.piece, i]));
       for (const nom of P().pieces(pack, etat)) {
         if (presentes.delete(nom)) continue;
@@ -133,7 +137,7 @@
       }
       for (const vieille of presentes.values()) vieille.remove();
       // Ce que les choix payants ont laissé : de petites lumières, dessinées sans image.
-      root.TitanUI.poser(lueurs, P().marques(pack, etat).flatMap((m) => m.lueurs.map(([x, y, r]) => `<i data-marque="${m.id}" style="left:${x}px;top:${y}px;--r:${r}px"></i>`)).join(""));
+      root.TitanUI.poser(lueurs, P().marques(pack, etat).flatMap((m) => m.lueurs.map(([x, y, r]) => `<i data-marque="${m.id}" style="left:${x}px;top:${y}px;--r:${r}px"></i>`)).join("") + signes.map((s) => signe(s)).join(""));
       const liste = P().chemins(pack, etat);
       svg.innerHTML = [["fait", "bord"], ["fait", "fait"], ["ferme", "ferme"], ["suite", "suite"]].flatMap(([e, classe]) => liste.filter((c) => c.etat === e).flatMap((c) => c.traits.filter((t) => !t.eau || classe !== "bord").map((t) => `<path class="${classe}${t.eau ? " eau" : ""}" data-chemin="${c.id}" d="${t.d}"/>`))).join("");
       const points = P().points(pack, etat), actif = lieux.contains(document.activeElement) ? document.activeElement.dataset.lieu : "";

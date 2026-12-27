@@ -7,6 +7,7 @@
   const UI = root.TitanUI;
   const { esc, ecrire, icone, bouton, vide, squelette } = UI;
   const t = (cle, v) => root.titanTexte(`notifications.${cle}`, v);
+  const CORDEE = [["invites", "cordee", "flag", () => "/social?vue=clubs"], ["outings", "sortie", "pin", (x) => `/social?vue=sortie&id=${encodeURIComponent(x.id)}`], ["proposals", "proposition", "calendar", () => "/social"], ["defis", "defiDe", "target", () => "/social?vue=defis"]];
   const ICONES = { celebrate: "medal", together: "route", circle: "heart", memory: "compass" };
   const UNITES = { distance_km: "km", effort_minutes: "min", active_days: "jours actifs", sessions: "séances" };
   const liste = (v) => (Array.isArray(v) ? v : []);
@@ -22,13 +23,17 @@
       ...(s.length === 1 ? [{ id: `sportif-${s[0].id}`, titre: t("message", { coach: s[0].nom }), href: `${MESSAGES}&sportif=${encodeURIComponent(s[0].id)}` }] : s.length ? [{ id: "sportifs", titre: t("sportifs", { n: s.length }), href: MESSAGES }] : [])];
   }
 
-  /** Les lignes, dans l'ordre où l'on y répond : les personnes, les défis, le coach, puis les nouvelles. */
-  function lignes({ vue = null, nouvelles = null, coach = null, now = Date.now() }) {
+  /** Ce que la Cordée attend (N8, titan_waiting_v1) : une invitation, une sortie, une séance proposée, un défi. On y répond sur leur page. */
+  const deLaCordee = (r) => CORDEE.flatMap(([cle, mot, icone, href]) => liste(r?.[cle]).map((x) => ({ id: `${mot}-${x.id || x.crew}`, icone, titre: t(mot, { nom: (x.who || x.from)?.name || t("quelquun"), cordee: x.name || "" }), href: href(x) })));
+
+  /** Les lignes, dans l'ordre où l'on y répond : les personnes, la Cordée, les défis, le coach, puis les nouvelles. */
+  function lignes({ vue = null, nouvelles = null, coach = null, cordee = null, now = Date.now() }) {
     const jour = (iso) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
     const voir = (href) => ({ libelle: t("voir"), href });
     const ailleurs = (href) => (String(href).startsWith("#") ? `/social${href}` : href);
     return [
       ...liste(vue?.requests_in).map((r) => ({ id: `ami-${r.id}`, portrait: root.TitanCime.adresse(r.avatar, r.id), titre: t("ami", { nom: r.name }), nom: r.name, action: { libelle: t("accepter"), geste: "ami", cible: r.id, principal: true } })),
+      ...deLaCordee(cordee).map(({ href, ...l }) => ({ ...l, action: voir(href) })),
       ...liste(vue?.challenges).filter(attend).map((c) => ({ id: `defi-${c.id}`, icone: "target", titre: t("defi", { nom: c.title }), nom: c.title,
         detail: [Number.isFinite(Number(c.target)) && UNITES[c.metric] ? `${Number(c.target).toLocaleString("fr-FR")} ${UNITES[c.metric]}` : "", c.ends_at ? t("jusquau", { jour: jour(c.ends_at) }) : ""].filter(Boolean).join(", "),
         action: { libelle: t("relever"), geste: "defi", cible: c.id, principal: true } })),
@@ -39,16 +44,17 @@
     ];
   }
   /** Ce qui attend une réponse. Une lecture manquée (`manques`) n'est pas zéro : la cloche garde ce qu'elle savait. */
-  function compte({ vue, nouvelles, coach }, manques = []) {
+  function compte({ vue, nouvelles, coach, cordee }, manques = []) {
     const lu = (nom) => !manques.includes(nom);
-    return { ...(vue && lu("vue") && lu("nouvelles") ? { communaute: liste(vue.requests_in).length + liste(vue.challenges).filter(attend).length + invites(nouvelles) } : {}),
+    return { ...(vue && lu("vue") && lu("nouvelles") && lu("cordee") ? { communaute: liste(vue.requests_in).length + liste(vue.challenges).filter(attend).length + invites(nouvelles) + deLaCordee(cordee).length } : {}),
       ...(coach && lu("coach") ? { coach: seances(coach).length, messages: ecrits(coach).length + liste(coach.sportifs).length } : {}) };
   }
   if (typeof module !== "undefined") module.exports = { lignes, compte };
   if (typeof document === "undefined") return;
 
   const PATIENCE = 12000, VISITE = 30 * 60000;
-  let hote = null, donnees = {}, manques = [], enCours = false, horsLigne = false, vuePour = null, sequence = 0, reponse = null, avecNouvelles = false;
+  let hote = null, donnees = {}, manques = [], enCours = false, horsLigne = false, vuePour = null, sequence = 0, reponse = null, avecNouvelles = false, avecCordee = false;
+  const cordeeOuverte = () => root.titanFlags?.enabled?.("screens.cordee_commune", false) === true;
   const nouvellesOuvertes = () => root.titanFlags?.enabled?.("screens.digest", false) === true;
   const contexte = () => ({ owner: root.state?.user?.id || null, client: root.titanClient || null, epoch: root.titanAccountTransition?.epoch });
   const visiteur = () => !contexte().owner || String(contexte().owner).startsWith("guest_");
@@ -63,6 +69,7 @@
     if (error) throw error;
     return data;
   }
+  const inconnue = (e) => e?.code === "PGRST202" || /FEATURE_DISABLED/.test(String(e?.message));
   const cleVu = (owner) => `titan_social_seen_v1:${owner}`;
   const vu = (owner) => { try { const v = localStorage.getItem(cleVu(owner)); return v && !Number.isNaN(Date.parse(v)) ? v : null; } catch { return null; } };
   /* Une visite dure trente minutes : ouvrir une nouvelle puis revenir montre encore les autres. L'onglet retient d'où la visite est partie. */
@@ -81,8 +88,8 @@
   async function lireCoach(job) {
     const portail = (action, donnees = {}) => rpc(job, "titan_coach_portal", { p_action: action, p_data: donnees });
     const s = await portail("snapshot");
-    // Même règle que l'espace coach (coaching.js, coachAccess) : une offre, ou un suivi actif où j'accompagne.
-    if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner && !l.paused));
+    // Même règle que l'espace coach (coaching.js) : une offre, ou un suivi où j'accompagne, même en pause : l'espace dit pourquoi.
+    if (s) root.titanShellNav?.coach?.(job.owner, Boolean(s.plan) || liste(s.links).some((l) => l.coach_id === job.owner));
     // Les messages de ses sportifs : un nombre par suivi, en une lecture, jamais leur texte.
     const accompagnes = liste(s?.links).filter((l) => l.coach_id === job.owner && !l.paused);
     const attendus = accompagnes.length && root.titanFlags?.enabled?.("screens.coachtools", false) === true ? rpc(job, "titan_coach_unread_v1").then((r) => ({ lu: r || {} }), () => ({ rate: true })) : Promise.resolve({ lu: {} });
@@ -100,6 +107,8 @@
   /* Les lignes arrivent toujours par le bas : les personnes et les défis, le coach, puis les nouvelles. Rien ne bouge sous le doigt. */
   const LECTURES = {
     vue: (job) => rpc(job, "titan_social_overview"),
+    // Un serveur qui ne connaît pas encore la Cordée n'est pas une panne : il n'y a rien à en dire.
+    cordee: (job) => (avecCordee ? rpc(job, "titan_waiting_v1").catch((e) => { if (inconnue(e)) return null; throw e; }) : Promise.resolve(null)),
     coach: (job) => lireCoach(job),
     nouvelles: (job) => (avecNouvelles ? rpc(job, "titan_social_digest_v1", { p_since: depuis(job.owner) }) : Promise.resolve(null)),
   };
@@ -111,6 +120,7 @@
     enCours = true;
     manques = [];
     avecNouvelles = nouvellesOuvertes();
+    avecCordee = cordeeOuverte();
     dessiner();
     const lectures = Object.entries(LECTURES).map(([nom, lire]) => [nom, bornee(lire(job)).then((valeur) => ({ lu: true, valeur }), () => ({ lu: false }))]);
     for (const [nom, lecture] of lectures) {
@@ -206,7 +216,7 @@
   root.addEventListener("titan:account-changing", () => { oublier(); enCours = true; dessiner(); });
   root.addEventListener("titan:account-changed", start);
   // Le drapeau des nouvelles s'ouvre après la première lecture : une seule relecture. Le réseau revient : on relit ce qui manquait.
-  root.addEventListener("titan:flags-updated", () => { if (hote && nouvellesOuvertes() && !avecNouvelles) charger(); });
+  root.addEventListener("titan:flags-updated", () => { if (hote && ((nouvellesOuvertes() && !avecNouvelles) || (cordeeOuverte() && !avecCordee))) charger(); });
   root.addEventListener("online", () => { if (hote && !enCours && manques.length) charger(); });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setTimeout(start, 0));
   else setTimeout(start, 0);

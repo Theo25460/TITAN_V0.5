@@ -101,6 +101,12 @@ test("accept an invitation and render only confirmed active days, then stop afte
   expect(mockRpc).toHaveBeenCalledWith("titan_buddy_end_v1", { p_id: "duo-1" });
 });
 
+test("a partner who rests in their Cordée shows no count of days", async () => {
+  fixture.data = { ...active, partnerDays: null, myDays: 2, together: 2 };
+  show();
+  fireEvent.press(await screen.findByTestId("duo-open", undefined, slow));
+  expect((await screen.findByTestId("duo-days", undefined, slow)).props.children).toBe("Toi 2 jours");
+});
 test("hide private progress offline and exclude the Duo query from persistent storage", async () => {
   fixture.data = active;
   const { client, rerender } = show();

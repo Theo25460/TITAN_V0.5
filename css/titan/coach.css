@@ -6,6 +6,8 @@
 /* L'en-tête se replie à l'envers (coquille.css) : la première ligne écrite est en bas. */
 @media (min-width: 360px) and (max-width: 699.98px) { .cm-main > header > .co-vues { order: -1; } }
 .cm-main > header > :is(.co-vues, .cm-outils)[hidden] { display: none; }
+/* Sans action, la place de la cloche reste réservée (coquille.css) : en grandes lettres, le titre prend la ligne d'après au lieu de passer dessous. */
+@media (max-width: 699.98px) { .cm-main > header:not(.fille):has(> .cm-outils[hidden])::after { content: ""; flex: none; width: var(--outils); height: var(--topbar); margin-inline-start: -16px; } }
 @media (min-width: 700px) {
   .cm-main > header > .co-vues { order: 1; flex: 1 1 200px; max-width: 348px; margin-inline: 18px 0; }
 }
@@ -99,7 +101,7 @@
 /* Texte agrandi : les douze semaines cèdent leur place aux noms ; elles restent sur la page du sportif. */
 [data-roster-results] { container-type: inline-size; }
 @container (max-width: 57rem) { .titan .co-table .bt { min-width: 8.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } .titan .co-table :is(th, td):nth-child(2) { width: 144px; } .co-table :is(.gr-crete, .co-attend) { width: 132px; } }
-@container (max-width: 47rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
+@container (max-width: 47rem) { .co-table:not(.co-tour) :is(th, td):nth-child(2) { display: none; } }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
 .titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
@@ -111,6 +113,104 @@
 [data-invitation] > .c { flex-basis: 10rem; }
 [data-invitation] > .bt { margin-inline-start: auto; }
 @media (hover: hover) { .co-table tbody tr:hover { background: var(--creux); } }
+
+/* ---------- « À traiter », et tout le monde en une lecture (N9) ---------- */
+.titan .co-signal { padding-block: 10px 2px; }
+[data-signaux] > li + li { border-top: 1px solid var(--trait); }
+.titan :is(.co-signal, .co-tour th, .co-sportif) > a { color: var(--encre); text-decoration: none; }
+.titan .co-signal > a { display: flex; align-items: center; gap: 14px; min-height: var(--m-cible-android); }
+.co-signal > a > .c { display: grid; min-width: 0; overflow-wrap: break-word; }
+.co-signal-gestes { display: flex; flex-wrap: wrap; padding-inline-start: 42px; }
+.co-signal-suite { display: grid; justify-items: start; }
+.titan :is(.co-signal-gestes, .co-signal-suite) > .bt { width: auto; }
+.titan .co-signal-suite > .bt { margin-inline-start: -16px; }
+.titan .co-signal-gestes > .bt + .bt { color: var(--encre-2); }
+.co-jours { display: block; width: 8.75rem; max-width: 100%; height: auto; }
+:is(.co-jours, .co-legende) .fait { fill: var(--encre); }
+:is(.co-jours, .co-legende) .prevu { fill: none; stroke: var(--massif); stroke-width: 1.5; }
+:is(.co-jours, .co-legende) .manque { fill: none; stroke: var(--attention); stroke-width: 1.5; stroke-dasharray: 3 2.3; }
+.co-jours .rien { fill: var(--massif); }
+.co-legende { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block: 4px 8px; color: var(--encre-2); }
+.co-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.co-legende svg { width: 16px; height: 16px; }
+.co-legende .rien, .co-legende .bande { fill: var(--massif); }
+/* Le trait de l'habitude n'est expliqué que là où il est dessiné : au tableau, quand il y a la place. */
+.co-legende .jauge { display: none; }
+.co-legende:has(+ .co-tour) .jauge { display: inline-flex; }
+.co-legende:has(+ .co-tour) .repere { display: none; }
+.co-sortes { margin-block: 4px 8px; }
+:is([data-co-limited], [data-co-sans-offre], [data-co-exemple]) { max-width: 40rem; }
+@media (min-width: 48rem) { :is([data-co-limited], [data-co-sans-offre]) > .bt { justify-self: start; align-self: flex-start; width: auto; } }
+.co-exemple { display: grid; padding: 12px 16px; border: 1px dashed var(--trait-ctl); border-radius: var(--r-moyen); }
+.co-exemple-mot { color: var(--encre-2); }
+.co-exemple > .t-ligne { margin-top: 12px; }
+.co-exemple > .co-sportif { border: 0; }
+.co-jauge { display: block; flex: none; width: 5.5rem; height: auto; }
+.co-jauge .fil { fill: var(--creux-2); }
+.co-jauge .bande { fill: var(--massif); opacity: .7; }
+.co-jauge circle { fill: var(--encre); stroke: var(--fond); stroke-width: 2; }
+.co-jauge.plus circle { fill: var(--attention); }
+.co-temps { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.co-temps .t-texte { display: block; font-weight: 650; font-variant-numeric: tabular-nums; }
+.titan .co-tour :is(th, td), .titan .co-tour :is(th, td):is(:nth-child(2), :last-child) { width: auto; }
+.titan .co-tour :is(th, td):not(:last-child) { padding-inline-end: 16px; }
+.titan .co-tour tbody :is(th, td) { height: 68px; }
+.co-tour .co-jours { width: 7.5rem; }
+.co-tour .co-attend { width: 8.75rem; height: 20px; }
+.co-sportif .co-semaine { flex: none; }
+@container (max-width: 21rem) { .titan .co-sportif > a:has(.co-semaine) { flex-wrap: wrap; } .co-sportif > a > .c:has(+ .co-semaine) { flex: 1 1 calc(100% - 58px); } .co-sportif .co-semaine { padding-inline-start: 58px; } }
+.co-sportif .co-jours { width: 7rem; }
+[data-regles] > div { display: grid; }
+.titan [data-regles] dd { text-align: start; }
+@container (max-width: 44rem) { .co-tour .co-jauge, .co-legende:has(+ .co-tour) .jauge { display: none; } }
+/* Les noms gardent une ligne : ils passent avant les autres colonnes. */
+.co-tour th[scope="row"] > a > .c > .t-ligne { white-space: nowrap; }
+@container (max-width: 40rem) { .co-tour th[scope="row"] > a > .c > .t-ligne { white-space: normal; } }
+@media (min-width: 1100px) {
+  .cm-main[data-vue="sportifs"] > .cm-page:has(> aside:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+}
+
+/* ---------- Un geste pour plusieurs sportifs (N9) ---------- */
+.co-case { display: inline-grid; flex: none; place-items: center; width: var(--m-cible); min-height: var(--m-cible); margin-inline: -11px 3px; }
+.titan .co-case > input { width: 22px; height: 22px; margin: 0; accent-color: var(--espace); }
+.titan .co-tour :is(td, th):has(> .co-case) { width: 40px; padding-inline-end: 0; }
+.titan .co-choisir { cursor: pointer; gap: 0; }
+.co-choisir > .av { margin-inline-end: 14px; }
+.co-barre { position: sticky; bottom: calc(var(--tabbar) + var(--safe-b)); z-index: 4; display: grid; gap: 4px; margin-inline: calc(var(--m-marge) * -1); padding: 8px var(--m-marge) 12px; background: var(--fond); border-top: 1px solid var(--trait-ctl); }
+.co-barre-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.co-barre-tete > div { display: flex; flex-wrap: wrap; margin-inline-end: -16px; }
+.co-barre-gestes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.co-barre { container: co-barre / inline-size; }
+@container co-barre (min-width: 21rem) { .co-barre-gestes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.titan .co-barre .bt { width: auto; padding-inline: 4px; }
+.titan .co-barre-tete .bt { padding-inline: 12px; }
+.co-verifie { outline: none; }
+.co-verifie > * + *, .co-verifie > .co-bloc + .co-bloc { margin-top: 24px; }
+.co-effet { display: flex; align-items: center; min-height: var(--m-cible); padding-block: 4px; }
+label.co-effet { cursor: pointer; }
+.co-effet > .c { display: grid; flex: 1 1 9rem; min-width: 0; overflow-wrap: break-word; }
+.co-effet { flex-wrap: wrap; }
+.co-effet > .c { flex-basis: calc(100% - 44px); }
+.co-effet-etat { flex: 0 1 auto; margin-inline-start: 36px; }
+.co-effets { padding-inline-start: 36px; }
+.co-effets .t-ligne { font-weight: 500; }
+.titan :is(.co-effet, .lig) .alerte { color: var(--attention); }
+.co-qui { min-width: 0; margin: 20px 0 0; padding: 0; border: 0; }
+.co-qui > legend { margin-bottom: 8px; padding: 0; }
+.co-logo { max-width: min(100%, 15rem); max-height: 5rem; border-radius: var(--r-petit); }
+.co-logo.petit { width: 44px; height: 44px; object-fit: contain; }
+.co-reponses:empty { display: none; }
+.co-reponses { display: grid; gap: 4px; }
+.co-reponses .puce { max-width: 100%; }
+@media (min-width: 700px) {
+  .co-effet { flex-wrap: nowrap; }
+  .co-effet > .c { flex-basis: 9rem; }
+  .co-effet-etat { max-width: 42%; margin-inline-start: 12px; text-align: end; }
+}
+@media (min-width: 1100px) {
+  .co-barre { bottom: 0; margin-inline: 0; padding-inline: 0; }
+  .co-barre .co-barre-gestes { grid-template-columns: repeat(4, minmax(0, 9rem)); }
+}
 
 /* ---------- Un sportif, une conversation ---------- */
 /* Les dates sous la crête : trois si elles tiennent, puis les deux bouts, puis cette semaine seule. */

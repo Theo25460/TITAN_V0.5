@@ -24,8 +24,8 @@
   const partie = (titre, contenu, attrs = {}) => `<section class="co-bloc"${UI.attributs(attrs)}><h3 class="t-ligne">${ecrire(titre)}</h3>${contenu}</section>`;
 
   /* ---------- Le suivi d'une proposition ---------- */
-  let file = null, fileErreur = "", filtreFile = "", filtreLien = "", serieFile = 0;
-  C.vider.push(() => { ++serieFile; file = null; fileErreur = filtreFile = filtreLien = ""; });
+  let file = null, fileErreur = "", filtreFile = "", filtreLien = "", serieFile = 0, entiere = [];
+  C.vider.push(() => { ++serieFile; file = null; fileErreur = filtreFile = filtreLien = ""; entiere = []; });
   const ligneSuivi = (id) => { for (const l of C.mesLiens()) { const r = L.connu(l.id)?.suivi?.get(id); if (r) return r; } return file?.rows?.find((r) => r.id === id) || null; };
   /** suite : la page de propositions qui commence là. Le serveur en donne cent à la fois, des deux côtés dans le même ordre. */
   async function lireSuivi(l, { force = false, suite = 0, j = C.job() } = {}) {
@@ -47,6 +47,7 @@
       if (n !== serieFile || !C.courant(j)) return;
       if (r?.owner !== j.owner || !Array.isArray(r.rows)) throw Error("UNAVAILABLE");
       file = r; fileErreur = "";
+      if (!filtreFile && !filtreLien) entiere = r.rows;
     } catch (e) {
       if (!C.courant(j) || n !== serieFile) return;
       file = null; fileErreur = e.message === "FEATURE_DISABLED" ? "" : C.dire(e);
@@ -368,7 +369,10 @@
   /** Qui attend une décision : la file dit « à toi » pour ces suivis. */
   const decisions = () => new Set((filtreFile || filtreLien ? [] : file?.rows || []).filter((r) => ["gap", "suggest"].includes(r.coach_next)).map((r) => r.link_id));
 
-  C.suivi = { ouvert: suiviOuvert, lire: lireSuivi, suite: suivantes, lireFile, fileHtml, bloc: blocSuivi, decisions };
+  /** Les séances dont un sportif veut parler avant de répondre, une par suivi : la file entière, même quand un filtre la réduit à l'écran. */
+  const aDiscuter = () => new Map([...entiere].reverse().filter((r) => suiviOuvert() && r.state === "to_discuss" && !r.seen).map((r) => [r.link_id, r]));
+
+  C.suivi = { ouvert: suiviOuvert, lire: lireSuivi, suite: suivantes, lireFile, fileHtml, bloc: blocSuivi, decisions, aDiscuter, ouvrirDossier };
   C.retours = { ouverts: retoursOuverts, lire: lireRetours, bloc: blocRetours, ouvrir: ouvrirRetour, direct: ouvrirDirect };
   C.revue = { ouverte: revueOuverte, lire: lireRevue, html: revueHtml };
 }))(window);

@@ -174,6 +174,12 @@ if guard=$(node "$ROOT/tools/db/test-history-migration.mjs" "${PSQL[@]}" -d post
 fi
 [[ "$guard" == "Refused: the history migration proof requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
 node "$ROOT/tools/db/test-history-migration.mjs" "${PSQL[@]}" -d "$DB"
+echo "Coach series: sent once, whatever the double tap, the cut connection or the second tab (real overlapping connections, N9)"
+if guard=$(bash "$ROOT/tools/db/test-coach-series-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
+  echo "coach series concurrency runner accepted a non-test database"; exit 1
+fi
+[[ "$guard" == "Refused: the coach series concurrency test requires a titan_test_ disposable database" ]] || { echo "$guard"; exit 1; }
+bash "$ROOT/tools/db/test-coach-series-concurrency.sh" "${PSQL[@]}" -d "$DB"
 echo "Coach follow-up link concurrency contract (two real connections, V1.9.1)"
 if guard=$(bash "$ROOT/tools/db/test-coach-followup-concurrency.sh" "${PSQL[@]}" -d postgres 2>&1); then
   echo "coach follow-up concurrency runner accepted a non-test database"; exit 1

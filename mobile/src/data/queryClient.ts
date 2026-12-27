@@ -40,6 +40,8 @@ const NEVER = [
   "logs", "export", "duo", "team-chat", "coaching", "coach-followup", "coach-feedback", "coach-programs", "coach-cycles",
   // Comparaisons, bilans et vues de TITAN+ : le serveur décide de l'accès à chaque ouverture (data/analyses.ts).
   "analyses",
+  // La Cordée, les sorties et leurs lieux de rendez-vous, les réponses : une invitation peut être retirée à tout moment (data/commune.ts).
+  "commune",
   // Les zones privées disent où la personne habite : elles restent en mémoire (screens/settings/PrivateZonesScreen.tsx).
   "private-zones",
 ];

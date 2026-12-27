@@ -7,14 +7,16 @@ import { Screen } from "../../components/Screen";
 import { Cordee, type CordeeState } from "../../core/cordee";
 import * as api from "../../data/api";
 import { useQueryClient } from "@tanstack/react-query";
+import { COMMUNE_FLAG } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { t } from "../../i18n";
 import { layout } from "../../theme/tokens";
 import { Button } from "../../ui/Button";
 import { sheetsClosed } from "../../ui/modalTurn";
-import { ListRow } from "../../ui/Rows";
+import { ListRow, Section } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
+import { useVueDefis } from "../commune/Defis";
 import { ChallengeLinkCard } from "./ChallengeLinkCard";
 import { ChallengeSheet, togetherSentence } from "./ChallengeSheet";
 import { CordeeFormSheet, cordeeRefusal, Landscape, pitches } from "./CordeeSheets";
@@ -23,7 +25,7 @@ import { NewChallengeSheet, type ChallengeKind } from "./NewChallengeSheet";
 import { Answer, Face, Failed, GroupBlock, Mark, type Received, useMyFace } from "./parts";
 import type { Person } from "./PersonSheet";
 import { cordeeKey, duoKey, useCordees, useDuo, useShared } from "./reads";
-import { sharedOnes, SharedRow, type Expedition } from "./TogetherSheet";
+import { sharedLine, sharedOnes, SharedRow, type Expedition, type Shared } from "./TogetherSheet";
 import { useAct } from "./useAct";
 import { amount, days, firstName, goalOf, isTogether, joined, left, lower, me, others, portraitOf, togetherName, total, until } from "./words";
 
@@ -45,8 +47,10 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   const { act, busy } = useAct(owner, cordeeRefusal);
   const duo = useDuo(owner);
   const cordees = useCordees(owner);
+  const commune = useServerFlag(COMMUNE_FLAG), neufs = useVueDefis(owner, navigation);
   const shared = useShared(owner);
-  const suiteOn = useServerFlag("screens.cordee_suite");
+  // Quand la Cordée est ouverte (N8), ces routes vont à leur fin et aucune nouvelle ne part.
+  const suiteOn = useServerFlag("screens.cordee_suite") && !commune;
   const myFace = useMyFace(owner);
   const [open, setOpen] = useState<string | null>(null);
   const [sheet, setSheet] = useState<SheetName>(null);
@@ -60,7 +64,7 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
   const acts = duoActs(owner, act);
 
   /* ---------- What waits for an answer ---------- */
-  const received: Received[] = [];
+  const received: Received[] = commune ? [...neufs.recus] : [];
   if (d?.status === "pending" && d.role === "invitee") received.push({
     id: "duo", face: <Face id={portraitOf(d.partner.id, friends)} who={d.partner.id} name={d.partner.name} />, title: t("community.duo.invites", { name: firstName(d.partner.name) }), detail: t("community.duo.rules"),
     yes: { label: t("community.duo.accept"), onPress: () => acts.respond(d.id, true), testID: "duo-accept" }, no: { label: t("community.duo.refuse"), onPress: () => acts.respond(d.id, false), testID: "duo-refuse" },
@@ -86,8 +90,10 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
 
   /* ---------- What I am in ---------- */
   const running = social.challenges.filter((c) => c.status === "active" && c.my_status === "joined").sort((a, b) => a.ends_at.localeCompare(b.ends_at));
-  const first = d?.status === "active" || waits ? null : running.find(isTogether) ?? null;
-  const rows: Row[] = [];
+  // Un duo commencé avant la Cordée garde sa place jusqu'à sa fin ; sinon le défi à deux passe devant, avec ses deux versants.
+  const versants = commune && d?.status !== "active" && !waits ? neufs.devant : null;
+  const first = d?.status === "active" || waits || commune ? null : running.find(isTogether) ?? null;
+  const rows: Row[] = commune ? neufs.rangs(!!versants) : [];
   if (d?.status === "pending" && d.role !== "invitee") rows.push({ id: "duo", el: (last, to) => <ListRow key="duo" visual={<Face id={portraitOf(d.partner.id, friends)} who={d.partner.id} name={d.partner.name} />} title={t("community.duo.sent", { name: firstName(d.partner.name) })} detail={t("community.friends.waiting")} onPress={() => to(() => setSheet("duo"))} last={last} testID="duo-open" /> });
   const page = (id: string) => () => navigation.navigate("Cordee", { id });
   for (const c of cordees.list.filter((x) => (x.status === "active" && x.myStatus === "joined") || choosing(x, suiteOn))) rows.push({
@@ -106,10 +112,11 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
     return { id: c.id, at: c.ends_at, el: (last, to) => <ListRow key={c.id} visual={<Mark icon={ok ? "trophy" : "flag"} />} title={ok ? t("community.challenge.won", { title: c.title }) : c.title} detail={t("community.challenge.result", { value: amount(c.metric, done), goal: amount(c.metric, c.target) })} onPress={() => to(() => setOpen(c.id))} last={last} testID={`challenge-open-${c.id}`} /> };
   });
   for (const c of cordees.list.filter((x) => x.status !== "active" && !choosing(x, suiteOn))) over.push({ id: c.id, at: c.endsAt, el: (last, to) => <ListRow key={c.id} visual={<Mark icon={c.status === "summited" ? "trophy" : "flag"} />} title={Cordee.explain(c).route.name} detail={c.status === "summited" ? t("community.cordee.summit") : pitches(c)} onPress={() => to(page(c.id))} last={last} testID={`cordee-${c.id}`} /> });
+  if (commune) over.push(...neufs.finis);
   over.sort((a, b) => b.at.localeCompare(a.at));
   const past = d?.status === "none" ? d.last ?? null : null;
   if (past) {
-    const name = past.partner?.name ? firstName(past.partner.name) : "", again = past.partner && d?.status === "none" && d.friends.some((f) => f.id === past.partner?.id) ? past.partner.id : null;
+    const name = past.partner?.name ? firstName(past.partner.name) : "", again = !commune && past.partner && d?.status === "none" && d.friends.some((f) => f.id === past.partner?.id) ? past.partner.id : null;
     over.unshift({ id: "duo-last", at: "", el: () => (
       <View key="duo-last" testID="duo-last">
         <ListRow visual={<Mark icon={past.reached ? "trophy" : "flag"} />} title={name ? t(past.reached ? "community.duo.wonWith" : "community.duo.overWith", { name }) : t(past.reached ? "community.duo.won" : "community.duo.over")} detail={t("community.challenge.result", { value: t("common.days", { count: past.together }), goal: String(past.target) })} last />
@@ -118,9 +125,11 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
     ) });
   }
 
-  const all = sharedOnes(shared.quest, shared.goal, social.expedition as Expedition);
-  const seen = rows.slice(0, FIRST), shown = d?.status === "active" || !!first;
-  const refresh = () => { void onRefresh(); void qc.refetchQueries({ queryKey: duoKey(owner), type: "active" }); void cordees.refetch(); void shared.refetch(); };
+  const tout = sharedOnes(shared.quest, shared.goal, social.expedition as Expedition), dedans = (k: Shared) => k.id === "expedition" && k.open && k.joined;
+  // La quête commune et l'objectif mondial cèdent la place à l'ouvrage (N8) : une expédition déjà rejointe va à sa fin, les résultats restent.
+  const all = commune ? tout.filter(dedans) : tout, archives = commune ? tout.filter((k) => k.joined && !dedans(k)) : [];
+  const seen = rows.slice(0, FIRST), shown = d?.status === "active" || !!first || !!versants;
+  const refresh = () => { void onRefresh(); void qc.refetchQueries({ queryKey: duoKey(owner), type: "active" }); void cordees.refetch(); void shared.refetch(); if (commune) void neufs.lue.relire(); };
   const starts: { kind: ChallengeKind; icon: "group" | "bolt" | "link"; detail: string }[] = [
     { kind: "ensemble", icon: "group", detail: t("community.challenge.togetherDetail") }, { kind: "face", icon: "bolt", detail: t("community.challenge.faceDetail") }, { kind: "lien", icon: "link", detail: t("community.challenge.byLinkDetail") },
   ];
@@ -128,42 +137,44 @@ export function Challenges({ owner, social, refreshing, onRefresh, navigation, t
     <Screen tab padded={false} refreshing={refreshing} onRefresh={refresh} testID="community-challenges">
       <View style={styles.body}>
         {token ? <ChallengeLinkCard owner={owner} token={token} onDone={onToken} /> : null}
-        {received.length ? <View style={styles.received}>{received.map((r, i) => <Answer key={r.id} testID={`received-${r.id}`} item={r} first={i === 0 && !token} busy={!!busy} />)}</View> : null}
+        {received.length ? <View style={styles.received}>{received.map((r, i) => <Answer key={r.id} testID={`received-${r.id}`} item={r} first={i === 0 && !token} busy={!!busy || neufs.occupe} />)}</View> : null}
 
+        {commune && neufs.lue.panne ? <Failed text={t("commune.defis.erreur")} onRetry={() => { void neufs.lue.relire(); }} /> : null}
         <View style={styles.block}>
+          {versants}
           {d?.status === "active" ? <GroupBlock testID="duo-open" title={duoWords(d).title} left={left(d.daysLeft)} faces={[{ id: myFace, who: owner }, { id: portraitOf(d.partner.id, friends), who: d.partner.id, name: d.partner.name }]} value={d.together} max={Math.max(1, d.target)} label={t("community.duo.bar")} sentence={duoWords(d).sentence} onPress={() => setSheet("duo")} />
             : first ? <GroupBlock testID={`challenge-open-${first.id}`} title={togetherName(first)} left={left(days(first.ends_at))} faces={joined(first).map((m) => ({ id: m.id === owner ? myFace : portraitOf(m.id, friends), who: m.id, name: m.name }))} value={total(first)} max={first.target} label={t("community.challenge.progressTogether")} sentence={togetherSentence(first, owner)} onPress={() => setOpen(first.id)} /> : null}
-          {!shown && !rows.length && !waits && duo.known && !cordees.failed && !cordees.loading ? <Txt testID="no-challenge">{t("community.challenge.none")}</Txt> : null}
+          {!shown && !rows.length && !waits && duo.known && !cordees.failed && !cordees.loading && !(commune && (neufs.lue.attend || neufs.lue.panne)) ? <Txt testID="no-challenge">{t(!commune ? "community.challenge.none" : friends.length ? "commune.defis.vide" : "commune.defis.videSeul")}</Txt> : null}
           <View>
             {seen.map((r, i) => r.el(i === seen.length - 1 && !all.length, now))}
             <SharedRow all={all} onPress={onTogether} last />
           </View>
           {duo.failed ? <Failed text={t("community.duo.error")} onRetry={() => { void duo.refetch(); }} /> : null}
           {cordees.failed ? <Failed text={t("community.cordee.error")} onRetry={() => { void cordees.refetch(); }} /> : null}
-          {shared.failed && !all.length ? <Failed text={t("community.together.error")} onRetry={() => { void shared.refetch(); }} /> : null}
+          {shared.failed && !all.length && !commune ? <Failed text={t("community.together.error")} onRetry={() => { void shared.refetch(); }} /> : null}
           {rows.length > seen.length ? <Button kind="text" label={t("community.challenge.all", { count: rows.length })} onPress={() => setSheet("all")} testID="challenges-all" /> : null}
         </View>
 
         <View style={styles.section}>
           <Txt as="section">{t("community.challenge.launch")}</Txt>
-          <View>{starts.map((s, i) => <ListRow key={s.kind} visual={<Mark icon={s.icon} framed={false} />} title={t(`community.new.${s.kind}`)} detail={s.detail} onPress={() => setKind(s.kind)} last={i === starts.length - 1} testID={`launch-${s.kind}`} />)}</View>
+          {commune ? (friends.length ? <View>{neufs.formats}</View> : <Button kind="secondary" icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />) : <View>{starts.map((s, i) => <ListRow key={s.kind} visual={<Mark icon={s.icon} framed={false} />} title={t(`community.new.${s.kind}`)} detail={s.detail} onPress={() => setKind(s.kind)} last={i === starts.length - 1} testID={`launch-${s.kind}`} />)}</View>}
         </View>
 
-        {over.length ? (
+        {over.length || archives.length ? (
           <View style={styles.section}>
             <View style={styles.head}><Txt as="section" style={styles.grow}>{t("community.challenge.over")}</Txt><Button kind="text" label={t("community.challenge.seeAll")} onPress={() => setSheet("over")} testID="over-all" /></View>
-            {waits ? null : over[0]!.el(true, now)}
+            {waits ? null : over[0]?.el(true, now)}
           </View>
         ) : null}
       </View>
 
       <LocalSheet visible={sheet === "all"} tall onClose={close} title={t("community.challenge.yours")}><View>{rows.map((r, i) => r.el(i === rows.length - 1, from))}</View></LocalSheet>
-      <LocalSheet visible={sheet === "over"} tall onClose={close} title={t("community.challenge.over")}><View>{over.map((r, i) => r.el(i === over.length - 1, from))}</View></LocalSheet>
+      <LocalSheet visible={sheet === "over"} tall onClose={close} title={t("community.challenge.over")}><View>{over.map((r, i) => r.el(i === over.length - 1, from))}</View>{archives.length ? <Section title={t("commune.defis.archives")}><View testID="defis-archives">{archives.map((k, i) => <ListRow key={k.id} visual={<Mark icon="globe" />} title={k.title} detail={`${sharedLine(k)}. ${t("community.together.mine", { value: amount("effort_minutes", k.mine) })}`} last={i === archives.length - 1} testID={`archive-${k.id}`} />)}</View></Section> : null}</LocalSheet>
       <ChallengeSheet owner={owner} friends={friends} challenge={social.challenges.find((c) => c.id === open) ?? null} onClose={() => setOpen(null)} />
       <DuoSheet owner={owner} duo={d} visible={sheet === "duo"} onClose={close} onPerson={onPerson} />
-      <DuoInviteSheet owner={owner} friends={d?.status === "none" ? d.friends : []} visible={sheet === "duo-invite"} onClose={close} />
+      {commune ? neufs.feuilles : <><DuoInviteSheet owner={owner} friends={d?.status === "none" ? d.friends : []} visible={sheet === "duo-invite"} onClose={close} />
       <CordeeFormSheet owner={owner} friends={friends} visible={sheet === "cordee"} onClose={close} />
-      <NewChallengeSheet kind={kind} onClose={() => setKind(null)} onInvite={onInvite} onKind={setKind} onDuo={d?.status === "none" ? () => setSheet("duo-invite") : undefined} onCordee={cordees.open ? () => setSheet("cordee") : undefined} />
+      <NewChallengeSheet kind={kind} onClose={() => setKind(null)} onInvite={onInvite} onKind={setKind} onDuo={d?.status === "none" ? () => setSheet("duo-invite") : undefined} onCordee={cordees.open ? () => setSheet("cordee") : undefined} /></>}
     </Screen>
   );
 }

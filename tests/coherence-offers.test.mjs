@@ -52,8 +52,8 @@ const coachCapacity = latestFunction("private.titan_coach_capacity");
 const SEATS = {
   coach: int(coachPlan, /case pp\.plan when 'coach_pro' then \d+ else (\d+) end/, "the Coach seats"),
   coach_pro: int(coachPlan, /case pp\.plan when 'coach_pro' then (\d+) else \d+ end/, "the Coach Ultra seats"),
-  plus: int(coachCapacity, /then (\d+) else \d+ end/, "the capacity of a personal TITAN+"),
-  free: int(coachCapacity, /then \d+ else (\d+) end/, "the free capacity"),
+  // Decision of 27/12/2026 (20270105220100): the places come from the Coach offer alone. TITAN+ or a free account: what is left without one.
+  none: int(coachCapacity, /select coalesce\(\(select p\.seats from private\.titan_coach_plan\(p_uid\) p\), (\d+)\)/, "the capacity without a Coach offer"),
 };
 const seatsMigration = sql(MIGRATIONS.filter((f) => sql(f).includes("create table if not exists private.titan_plan_products")).at(-1));
 const SERVER_PLANS = seatsMigration.match(/plan text not null check \(plan in \(([^)]+)\)\)/)[1].split(",").map((s) => s.trim().replace(/'/g, "")).sort();
@@ -91,9 +91,10 @@ test("the higher coach offer has one public name everywhere: Coach Ultra", () =>
   for (const [name, text] of Object.entries(texts)) assert.doesNotMatch(text, /Coach Pro\b|Coach Premium|TITAN Coach Pro/, `${name}: the offer is called Coach Ultra`);
 });
 
-test("coached-athlete capacities: SQL, Android offers, public pages, legal terms and the web application state the same four numbers", () => {
-  assert.deepEqual(SEATS, { coach: 5, coach_pro: 15, plus: 20, free: 3 }, "a capacity changed on the server: every text below must change with it");
-  const { coach, coach_pro: ultra, plus, free } = SEATS;
+test("coached-athlete capacities: SQL, Android offers, public pages, legal terms and the web application state the same places", () => {
+  assert.deepEqual(SEATS, { coach: 5, coach_pro: 15, none: 0 }, "a capacity changed on the server: every text below must change with it");
+  const { coach, coach_pro: ultra } = SEATS;
+  assert.doesNotMatch(coachCapacity, /titan_plus|entitlement/, "no other subscription gives places");
 
   // Android: the offer cards.
   assert.equal(androidPlan("coach").tagline, `Pour accompagner ${coach} sportifs`);
@@ -106,39 +107,44 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
     const text = page(name);
     assert.ok(text.includes(`Accompagne ${coach} sportifs.`) && text.includes(`Toi + ${coach} sportifs avec TITAN+ inclus`), `${name}: Coach`);
     assert.ok(text.includes(`Accompagne ${ultra} sportifs.`) && text.includes(`Toi + ${ultra} sportifs avec TITAN+ inclus`), `${name}: Coach Ultra`);
-    assert.ok(text.includes(`coaching jusqu’à ${free} sportifs`), `${name}: free capacity`);
-    assert.ok(text.includes(`Jusqu’à ${plus} sportifs dans l’espace coach`), `${name}: TITAN+ capacity`);
-    assert.ok(text.includes(`celui de l’offre (${coach} ou ${ultra}) ; TITAN+ seul permet d’en suivre ${plus}`), `${name}: the rule in one sentence`);
+    assert.ok(text.includes("5 routines, suivi par un coach, profil public (optionnel)"), `${name}: being followed is free`);
+    assert.ok(text.includes(`Suivre des sportifs demande une offre Coach : ${coach} avec Coach, ${ultra} avec Coach Ultra ; TITAN+ seul ne le permet pas. Être suivi par un coach reste gratuit.`), `${name}: the rule in one sentence`);
   }
-  assert.ok(page("titan-plus.html").includes(`Sportifs suivis dans l’espace coach ${free} ${plus}`), "comparison table");
-  assert.ok(page("titan-plus.html").includes(`${free} → ${plus} sportifs suivis`), "capacity card");
-  assert.ok(page("titan-plus.html").includes(`la capacité coach revient à ${free} : les suivis au-delà sont mis en pause`), "end of TITAN+");
-  assert.ok(page("fonctionnalites.html").includes("le suivi de trois sportifs"), "features FAQ");
+  assert.ok(page("titan-plus.html").includes(`Sportifs suivis dans l’espace coach — — ${coach} avec Coach, ${ultra} avec Coach Ultra`), "comparison table");
+  assert.ok(page("titan-plus.html").includes("Être suivi par un coach Inclus Inclus Inclus"), "comparison table: the athlete's side");
+  assert.ok(page("titan-plus.html").includes(`TITAN+ permet-il de suivre des sportifs ? Non. Suivre des sportifs demande une offre Coach : ${coach} sportifs avec Coach, ${ultra} avec Coach Ultra`), "TITAN+ FAQ");
+  assert.ok(page("fonctionnalites.html").includes("Être suivi par un coach est gratuit aussi.") && page("fonctionnalites.html").includes(`Avec une offre Coach, suis ${coach} ou ${ultra} sportifs`), "features");
 
   // The coach guide: its table and its search description.
   const guide = page("pour-les-coachs.html");
-  for (const row of [`Classique Gratuit ${free} Non`, `TITAN+ (individuel) Affiché par Google Play ${plus} Non`, `Coach Tarif affiché par Google Play ${coach} Inclus`, `Coach Ultra Tarif affiché par Google Play ${ultra} Inclus`]) {
+  for (const row of [`Coach Tarif affiché par Google Play ${coach} Inclus`, `Coach Ultra Tarif affiché par Google Play ${ultra} Inclus`]) {
     assert.ok(guide.includes(row), `coach guide table: ${row}`);
   }
-  assert.ok(readFileSync(join(output, "pour-les-coachs.html"), "utf8").includes(`${free} sportifs sans abonnement, ${plus} avec TITAN+, ${coach} ou ${ultra} avec une offre Coach.`), "coach guide description");
+  assert.ok(guide.includes("Suivre des sportifs demande une de ces deux offres : ni le Classique ni TITAN+ seul ne le permettent. Le sportif ne paie jamais pour être suivi."), "coach guide: the rule");
+  assert.ok(readFileSync(join(output, "pour-les-coachs.html"), "utf8").includes(`${coach} sportifs avec Coach, ${ultra} avec Coach Ultra ; gratuit pour le sportif suivi.`), "coach guide description");
   // 20261121100000: the places apply to every coach action; links beyond them are paused, never revoked (sql/tests/300_monetisation_coach_capacity.sql).
-  assert.ok(guide.includes("au-delà (passage de Coach Ultra à Coach, fin de l’offre), les suivis les plus récents sont mis en pause. Rien n’est supprimé ni révoqué"), "coach guide: the pause rule");
+  assert.ok(guide.includes(`En passant de Coach Ultra à Coach, les suivis les plus récents, au-delà de ${coach}, sont mis en pause ; à la fin de l’offre, tous le sont. Rien n’est supprimé ni révoqué`), "coach guide: the pause rule");
   assert.ok(readFileSync(join(root, "supabase/migrations/20261121100000_coach_capacity_enforced.sql"), "utf8").includes("'COACH_CAPACITY_PAUSED'"), "the rule the guide states is the server's");
 
   // Terms and partnerships.
   const terms = page("legal_cgu.html");
   assert.ok(terms.includes(`Coach comprend le coach et ${coach} sportifs avec TITAN+ inclus ; Coach Ultra comprend le coach et ${ultra} sportifs`), "terms 4.2 bis: seats");
-  assert.ok(terms.includes(`celui de l’offre : ${coach} ou ${ultra}. Sans offre Coach, un compte peut suivre ${free} sportifs, ou ${plus} avec TITAN+`), "terms 4.2 bis: capacities");
-  assert.ok(terms.includes("le coaching de trois sportifs sont gratuits"), "terms 3: free capacity");
-  const words = { 3: "Trois", 5: "cinq", 15: "quinze", 20: "vingt" };
-  assert.ok(page("partenariats.html").includes(`${words[free]} sportifs suivis sans abonnement, ${words[plus]} avec TITAN+ ; ${words[coach]} avec Coach et ${words[ultra]} avec Coach Ultra`), "partnerships");
+  assert.ok(terms.includes(`celui de l’offre : ${coach} ou ${ultra}. Sans offre Coach, un compte ne peut suivre aucun sportif, même avec TITAN+. Être suivi par un coach est gratuit.`), "terms 4.2 bis: capacities");
+  assert.ok(terms.includes("Cette règle s’applique à partir de la mise en ligne de la version 14 de ces conditions."), "terms 4.2 bis: when it starts");
+  assert.ok(terms.includes("le fait d’être suivi par un coach sont gratuits"), "terms 3: what stays free");
+  const words = { 5: "Cinq", 15: "quinze" };
+  assert.ok(page("partenariats.html").includes(`${words[coach]} sportifs suivis avec Coach, ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.ok(atelier.includes(`Avec aussi ${plus} sportifs suivis`), "the offer in the Profil");
-  assert.ok(phrasesCoach.includes(`${free} sportifs suivis gratuitement, ${plus} avec TITAN+`), "coach workspace");
+  assert.doesNotMatch(atelier.match(/aussi: "[^"]*"/)[0], /sportifs/, "TITAN+ in the Profil promises no athlete");
+  assert.match(phrasesCoach, /sansOffre: \{[\s\S]*?gratuit: "Être suivi par un coach reste gratuit\."/, "coach workspace without an offer");
+  assert.ok(phrasesCoach.includes(`coach: "${coach} sportifs suivis"`) && phrasesCoach.includes(`ultra: "${ultra} sportifs suivis"`), "coach workspace: what each offer gives");
+  // The former rule (3 athletes for free, 20 with TITAN+) is written nowhere any more, in any language. The news keep the past.
+  const everyPage = { ...PAGES, "en/index.html": visible(read("en/index.html")), "de/index.html": visible(read("de/index.html")) };
+  for (const [name, text] of Object.entries(everyPage)) assert.doesNotMatch(text, /\b(?:3|20|[Tt]rois|[Vv]ingt) (?:sportifs|athletes|Sportler)\b|capacité coach/, `${name}: the former places`);
 
   // No other number of coached athletes anywhere an offer is described.
-  const allowed = new Set(Object.values(SEATS));
+  const allowed = new Set([coach, ultra]);
   const offerTexts = { ...Object.fromEntries(["index.html", "titan-plus.html", "pour-les-coachs.html", "legal_cgu.html", "partenariats.html", "fonctionnalites.html"].map((n) => [n, page(n)])),
     "playBilling.ts": billing, "TitanPlusScreen.tsx": plusScreen, "atelier.js": atelier, "coaching.js": coaching };
   for (const [name, text] of Object.entries(offerTexts)) {
@@ -187,7 +193,7 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   assert.ok(routines, "the routine limit moved in js/app/seance.js");
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
-  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, coaching`), name);
+  for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
   assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
   assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
@@ -374,7 +380,7 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     titan_club_event_answers: ["rendez-vous du club (tes réponses, la place que tu attends quand c’est complet, tes rappels si tu les demandes, ta présence déclarée", "tes réponses aux rendez-vous de club, tes présences déclarées et les séances que tu y as associées"],
     // N2: a removed one leaves its identifier and its date for 90 days (private.titan_retention_rules), said in the policy.
     titan_session_templates: ["Modèles de séance que tu gardes : leur nom, leurs sports, leurs exercices et ce que tu prévois", "tes modèles de séance"],
-    // N5: the Atlas. A shared work (private.atlas_works) holds no person; the four others go with the account.
+    // N5: the Atlas. A shared work (private.atlas_works) keeps totals and no person once an account is gone; the four others go with the account.
     atlas_state: ["Ta partie : l’apparence de ton personnage", "Ta partie de l’Atlas : ton personnage, tes choix, tes objets"],
     atlas_events: ["le journal de tes gestes", "le journal de tes gestes"],
     atlas_elan: ["Ton Élan : les jours actifs comptés chaque semaine", "ton Élan"],
@@ -386,6 +392,15 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     // N7: a summary follows its trace, and loses its heart rate with it (trigger of the migration).
     titan_lab_layouts: ["Réglages du laboratoire : l’ordre de tes analyses, les analyses que tu composes et le mot que tu écris pour ton bilan (600 caractères au plus)", "tes réglages du laboratoire"],
     titan_lab_summaries: ["Résumés chiffrés de tes traces : distances, durées, pentes, puissance et, seulement avec ton accord pour les données de santé, fréquence cardiaque ; aucune position", "les résumés de tes traces"],
+    // N8: the Cordée, the outings, the common challenges, the sport profile and the notices. What a person laid stays on the work as three totals.
+    titan_crew_workers: ["tes jours actifs de la semaine, tes pierres posées sur l’ouvrage, tes semaines de pause", "Ta place dans une Cordée"],
+    titan_crew_invites: ["les invitations à une Cordée que tu envoies ou reçois", "tes invitations à une Cordée"],
+    titan_outing_guests: ["Ta réponse à une sortie et la séance que tu choisis d’y relier", "tes réponses aux sorties et les séances que tu y as reliées"],
+    titan_common_results: ["ton résultat et la séance qui le donne", "tes résultats de défis communs"],
+    titan_sport_profiles: ["Profil sportif : jusqu’à six sports, ton rythme, ce que tu cherches et une région que tu écris", "ton profil sportif"],
+    titan_push_devices: ["Un identifiant d’envoi propre à ton téléphone, son système et ta langue", "L’identifiant d’envoi de ton téléphone"],
+    titan_notice_prefs: ["les motifs choisis et le nombre d’avis par jour", "tes choix d’avis"],
+    titan_notices: ["pour chaque avis, son motif et sa date", "les avis préparés"],
   };
   const privacy = page("legal_privacy.html"), deletion = page("supprimer-mon-compte.html");
   const found = [];
@@ -400,6 +415,19 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     }
   }
   assert.deepEqual(found.sort(), Object.keys(KNOWN).sort(), "the list of per-player tables of the 17 November migrations");
+  // N8: three tables name their person otherwise (host, sender and receiver, author). Same duties.
+  const crew = sql("20270105210100_community_crew.sql");
+  for (const [table, column, policy, erased] of [
+    ["titan_outings", "host_id", "Sorties que tu proposes : le sport, le secteur, le jour, l’heure, la durée, l’allure et le nombre de places", "tes sorties proposées"],
+    ["titan_session_proposals", "from_id", "séances que tu proposes à une relation et sa réponse", "tes séances proposées"],
+    ["titan_session_proposals", "to_id", "séances que tu proposes à une relation et sa réponse", "tes séances proposées"],
+    ["titan_moment_replies", "author_id", "Réponses que tu écris sous une séance partagée (280 caractères au plus)", "tes réponses sous les séances partagées"],
+  ]) {
+    const body = crew.match(new RegExp(`create table if not exists private\\.${table} \\(([\\s\\S]*?)\\n\\);`))[1];
+    assert.match(body, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `${table} must be erased with the account`);
+    assert.ok(privacy.includes(policy), `privacy policy: ${table}`);
+    assert.ok(deletion.includes(erased), `deletion page: ${table}`);
+  }
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
   for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);

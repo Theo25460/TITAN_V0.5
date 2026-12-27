@@ -3,7 +3,7 @@
    The camera is three animated values the phone moves by itself: a drag never draws the screen again. */
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, PanResponder, StyleSheet, View, type GestureResponderEvent } from "react-native";
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from "react-native-svg";
+import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from "react-native-svg";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Atlas, AtlasPartie, dit, type AtlasChemin, type AtlasEtatJeu, type AtlasPack, type AtlasPoint } from "../../core/atlas";
@@ -11,6 +11,7 @@ import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { useReducedMotion } from "../../lib/motion";
 import { colors, radius, spaces } from "../../theme/tokens";
 import { Txt } from "../../ui/Txt";
+import type { Signe } from "../commune/SurCarte";
 import { Porteur } from "./Porteur";
 
 type Pt = readonly [number, number];
@@ -22,7 +23,7 @@ export type CarteRef = {
 };
 const PRES = 2.2, OUVERTURE = 1.05, RONDE = 36, HALO = 200, MARGE = 48;
 const borne = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
-const accent = spaces.aventure.accent;
+const accent = spaces.aventure.accent, AUCUN: readonly Signe[] = [];
 
 /** The name of a place, and what a touch does there, for the ear. */
 export function nommer(pack: AtlasPack, q: AtlasPoint) {
@@ -32,8 +33,8 @@ export function nommer(pack: AtlasPack, q: AtlasPoint) {
   return { lieu, mots: q.histoire ? `${mots}. ${dit("carte.histoire")}` : mots };
 }
 
-export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEtatJeu; choisi: string; cadre: Cadre; taille: { width: number; height: number }; onLieu: (lieu: string) => void }>(
-  function AtlasCarte({ pack, etat, choisi, cadre, taille, onLieu }, ref) {
+export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEtatJeu; choisi: string; cadre: Cadre; taille: { width: number; height: number }; /** Ce que les relations et la Cordée ont laissé (N8) : la feuille du lieu dit de qui. */ signes?: readonly Signe[]; onLieu: (lieu: string) => void }>(
+  function AtlasCarte({ pack, etat, choisi, cadre, taille, signes = AUCUN, onLieu }, ref) {
     const reduced = useReducedMotion(), [L, H] = pack.carte.taille, ici = pack.carte.lieux[Atlas.ici(pack, etat).lieu]!;
     const x = useRef(new Animated.Value(0)).current, y = useRef(new Animated.Value(0)).current, z = useRef(new Animated.Value(OUVERTURE)).current;
     const px = useRef(new Animated.Value(ici[0])).current, py = useRef(new Animated.Value(ici[1])).current;
@@ -156,9 +157,11 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
           {pieces.map((nom) => <Piece key={nom} nom={nom} place={pack.carte.places[nom]!} neuve={!dabord.has(nom) && !reduced} />)}
           {marques.flatMap((m) => m.lueurs.map((l, i) => <Lueur key={`${m.id}-${i}`} id={m.id} place={l} />))}
           {(["fait", "ferme", "suite"] as const).flatMap((e) => chemins.filter((c) => c.etat === e).map((c) => <Fil key={c.id} chemin={c} zoom={pas} />))}
+          {signes.filter((s) => s.quoi === "cairn").map((s) => <Cairn key={s.cle} x={s.x} y={s.y} nom={s.cle} />)}
           {halo ? <Halo key={halo.join()} xy={halo} onEnd={() => setHalo(null)} /> : null}
         </Animated.View>
         <Animated.View style={[styles.pion, pion]} pointerEvents="none"><Animated.View style={{ transformOrigin: "30px 76px", transform: [{ scale: tailleDuPion }] }}><Porteur perso={etat.perso} pack={pack} famille="pion" width={60} height={85} /></Animated.View></Animated.View>
+        {signes.filter((s) => s.quoi === "ouvrage").map((s) => <Bati key={s.cle} signe={s} x={x} y={y} z={z} echelle={tailleDuPion} onPress={onLieu} />)}
         {points.map((q) => <Lieu key={q.lieu} pack={pack} q={q} choisi={choisi === q.lieu} x={x} y={y} z={z} onPress={onLieu} />)}
       </View>
     );
@@ -191,6 +194,28 @@ const Lueur = memo(function Lueur({ id, place: [x, y, r] }: { id: string; place:
     <Svg width={2 * r} height={2 * r} style={{ position: "absolute", left: x - r, top: y - r }} testID={`marque-${id}`}>
       <Defs><RadialGradient id="lueur"><Stop offset="0" stopColor={colors.am} stopOpacity={1} /><Stop offset="0.7" stopColor={colors.am} stopOpacity={0} /></RadialGradient></Defs><Circle cx={r} cy={r} r={r} fill="url(#lueur)" />
     </Svg>
+  );
+});
+
+/** Three stones laid by a friend, or by the bearer, lit from the left. No name on the map: the sheet of the place says it. */
+const Cairn = memo(function Cairn({ x, y, nom }: { x: number; y: number; nom: string }) {
+  return (
+    <Svg width={28} height={30} viewBox="0 0 28 30" style={{ position: "absolute", left: x - 14, top: y - 15 }} testID={nom}>
+      <Ellipse cx={14} cy={27.5} rx={13} ry={2.5} fill="#000" fillOpacity={0.45} />
+      <Path d="M2.6 25.4c-.6-3.4 2.6-6.6 7.6-7 6-.5 13.4.6 14.9 4.2.9 2.3-.4 4.3-2.6 4.7-5.6 1-12.3.9-17 .2-1.6-.3-2.7-.9-2.9-2.1z" fill="#8d8678" />
+      <Path d="M6.4 16.8c.2-3 3.6-5 8-4.9 4 .1 7.3 1.8 7.2 4.4-.1 2.3-3.3 3.2-7.5 3.2-4.3 0-7.8-.6-7.7-2.7z" fill="#a9a08d" />
+      <Path d="M9.6 9.9c0-2.7 2.2-4.9 5-4.8 2.5.1 4.3 1.9 4.2 4.2-.1 2.2-2 3.3-4.7 3.3-2.7 0-4.5-.9-4.5-2.7z" fill="#cdbf9f" />
+    </Svg>
+  );
+});
+
+/** What the Cordée built, in a round picture beside its place. It leads there like the name of the place, which is what a screen reader hears. */
+const Bati = memo(function Bati({ signe: s, x, y, z, echelle, onPress }: { signe: Signe; x: Animated.Value; y: Animated.Value; z: Animated.Value; echelle: Animated.AnimatedInterpolation<number>; onPress: (lieu: string) => void }) {
+  const ou = useMemo(() => ({ transform: [{ translateX: Animated.add(x, Animated.multiply(z, s.x)) }, { translateY: Animated.add(y, Animated.multiply(z, s.y)) }] }), [x, y, z, s.x, s.y]);
+  return (
+    <Animated.View style={[styles.bati, ou]} pointerEvents="box-none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Animated.View style={{ transform: [{ scale: echelle }] }}><Tap onPress={() => onPress(s.lieu)} accessible={false} style={styles.vignette} testID={`carte-${s.cle}`}><Image source={s.image} style={styles.vue} resizeMode="cover" fadeDuration={0} /></Tap></Animated.View>
+    </Animated.View>
   );
 });
 
@@ -234,6 +259,9 @@ const styles = StyleSheet.create({
   carte: { ...StyleSheet.absoluteFill, overflow: "hidden", backgroundColor: colors.bg },
   plan: { position: "absolute", left: 0, top: 0, transformOrigin: "0px 0px" },
   pion: { position: "absolute", left: -30, top: -76, zIndex: 1 },
+  bati: { position: "absolute", left: -30, top: -30 },
+  vignette: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: colors.am, overflow: "hidden", backgroundColor: colors.bg },
+  vue: { width: "100%", height: "100%" },
   lieu: { position: "absolute", left: -LARGE / 2, top: -24, width: LARGE, alignItems: "center" },
   touche: { alignItems: "center", minWidth: 48 },
   place: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },

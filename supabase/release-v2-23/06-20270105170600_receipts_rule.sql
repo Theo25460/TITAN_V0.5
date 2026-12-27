@@ -28,7 +28,7 @@ end $titan_guard$;
 -- To switch it off again: update private.titan_receipt_rule set enabled = false; select cron.unschedule('titan_receipts_compact');
 --
 -- Requires 20261120100000. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/ten-thousand/rollback.sql, as long as the rule was never switched on; afterwards, keep titan_submit_training_session of this file.
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_receipt_rule (
   one boolean primary key default true check (one),

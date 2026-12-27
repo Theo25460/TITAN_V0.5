@@ -97,4 +97,69 @@ begin
   t := clock_timestamp(); r := public.titan_admin_capacity_v1(); ms := extract(epoch from clock_timestamp() - t) * 1000;
   assert ms < 2000 and jsonb_array_length(r -> 'lines') = 5, 'gauge: ' || ms || ' ms'; raise info 'gauge: % ms, %', ms, r -> 'lines';
 end $$;
+-- 5. N8: 500 Cordées of ten people building at the same time, an outing and a challenge each, 10,000 phones with a notice waiting. The first group is the
+-- worst one: ten people with 3,000 sessions each. Skipped on a database that does not have the migration.
+select to_regprocedure('public.titan_crew_v1()') is not null as crew \gset
+\if :crew
+insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+select set_config('request.jwt.claims', '', true) \g /dev/null
+set local session_replication_role = replica;
+delete from public.guild_members m using titan_load.accounts a where a.id = m.user_id and (a.n - 1) % 20 >= 10;
+insert into private.atlas_works(id, crew_id, region, work, goal, weeks, starts_on, ends_on) select g.id, g.id, 'aube', 'salle', 120, 6, current_date - 20, current_date + 22 from public.guilds g;
+insert into private.titan_crew_workers(work_id, user_id, from_day, weeks) select m.guild_id, m.user_id, current_date - 20, 6 from public.guild_members m;
+insert into private.titan_outings(id, host_id, sport, area, place, starts_at, minutes, pace, seats) select g.id, g.owner_id, 'running', 'Zone fictive', 'Lieu fictif', now() + interval '3 days', 60, 'libre', 9 from public.guilds g;
+-- An outing goes to accepted relations only: the host, then up to nine of theirs.
+insert into private.titan_outing_guests(outing_id, user_id, status) select g.id, g.owner_id, 'going' from public.guilds g
+  union all select g.id, w.id, 'going' from public.guilds g cross join lateral (select case when f.user_id_1 = g.owner_id then f.user_id_2 else f.user_id_1 end as id from public.friendships f
+    where f.status = 'accepted' and g.owner_id in (f.user_id_1, f.user_id_2) order by 1 limit 9) w where w.id <> g.owner_id;
+insert into public.titan_challenges(id, creator_id, title, metric, target, starts_at, ends_at, kind) select g.id, g.owner_id, 'Jours actifs', 'active_days', 12, now() - interval '20 days', now() + interval '8 days', 'commun' from public.guilds g;
+insert into private.titan_common_challenges(challenge_id, weeks) select id, 4 from public.guilds;
+insert into public.titan_challenge_members(challenge_id, user_id, status, joined_at) select m.guild_id, m.user_id, 'joined', now() - interval '20 days' from public.guild_members m;
+insert into private.titan_moment_replies(moment_id, author_id, body) select m.id, f.user_id_2, 'Bravo' from public.titan_moments m join public.friendships f on f.user_id_1 = m.user_id and f.status = 'accepted' where hashtext(m.id::text) % 4 = 0;
+insert into private.titan_sport_profiles(user_id, visible, regularity) select id, true, true from titan_load.accounts;
+insert into private.titan_push_devices(user_id, token, platform) select id, 'ExponentPushToken[fictif' || lpad(n::text, 8, '0') || ']', 'android' from titan_load.accounts;
+insert into private.titan_notices(user_id, kind) select id, 'invitation' from titan_load.accounts;
+set local session_replication_role = origin;
+analyze private.atlas_works; analyze private.titan_crew_workers; analyze private.titan_outings; analyze private.titan_outing_guests; analyze public.titan_challenges; analyze public.titan_challenge_members;
+analyze private.titan_moment_replies; analyze private.titan_push_devices; analyze private.titan_notices; analyze public.guild_members;
+create temp table crew_times as select r.sql, a.n, titan_load.time_read(a.n, r.sql) as ms from (values (1), (11), (501), (7761)) a(n)
+  cross join (values ('public.titan_crew_v1()'), ('public.titan_outings_v1()'), ('public.titan_feed_v1()'), ('public.titan_defis_v1()'), ('public.titan_regularity_v1()'), ('public.titan_proposals_v1()'),
+    ($q$public.titan_friend_cairns_v1('aube')$q$), ('public.titan_notice_prefs_v1()'), ('public.titan_waiting_v1()')) r(sql) where a.n <= (select count(*) from titan_load.accounts);
+select 'read: ' || rpad(max(ms)::text || ' ms', 11) || sql || '  (limit ' || :'limit_ms' || ' ms)' from crew_times group by sql order by max(ms) desc;
+do $$
+declare t timestamptz; r jsonb; took integer; v jsonb;
+begin
+  assert not exists (select 1 from crew_times where crew_times.ms >= current_setting('titan.limit_ms')::numeric), 'a reading passes the limit: ' || (select string_agg(sql || ' ' || crew_times.ms || ' ms', ', ') from crew_times where crew_times.ms >= current_setting('titan.limit_ms')::numeric);
+  perform set_config('request.jwt.claims', json_build_object('sub', titan_load.account(501), 'role', 'authenticated')::text, true);
+  v := public.titan_crew_v1(); assert (v #>> '{crew,count}')::integer = 10 and (v #>> '{crew,work,stones}')::integer > 0, 'the group was really read: ' || left(v::text, 300);
+  perform set_config('request.jwt.claims', json_build_object('sub', titan_load.account(1), 'role', 'authenticated')::text, true);
+  v := public.titan_outings_v1(); assert jsonb_array_length(v) > 0 and jsonb_array_length(v #> '{0,people}') > 1, 'the outings were really read: ' || left(v::text, 300);
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  t := clock_timestamp(); r := public.titan_notices_due_v1(500); took := extract(epoch from clock_timestamp() - t) * 1000;
+  assert took < 5000 and jsonb_array_length(r) <= 500, 'notices: ' || took || ' ms'; raise info 'task: % avis pris en % ms sur 10 000 en attente', jsonb_array_length(r), took;
+end $$;
+\endif
+
+-- 6. N9: the coach's board, every athlete in one read. Sixty is more than any offer gives: the places of this fictitious coach are raised here only.
+create or replace function private.titan_coach_capacity(p_uid uuid) returns integer language sql stable security definer set search_path = '' as 'select 60';
+do $$
+declare coach uuid := titan_load.account(600); size integer; days text; ms numeric; r jsonb; before bigint; n bigint; mine integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_board', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+  select jsonb_build_object('days', jsonb_agg((current_date + 1 - g)::timestamptz order by g desc))::text into days from generate_series(0, 35) g;
+  foreach size in array array[5, 20, 60] loop
+    insert into public.coach_links(coach_id, athlete_id, since_date, accepted_at)
+      select coach, titan_load.account(1000 + i), current_date - 400, now() - interval '90 days' - make_interval(mins => i) from generate_series((select count(*)::integer + 1 from public.coach_links where coach_id = coach), size) i;
+    analyze public.coach_links;
+    ms := titan_load.time_read(600, format('public.titan_coach_board_v1(%L::jsonb)', days));
+    perform set_config('request.jwt.claims', json_build_object('sub', coach, 'role', 'authenticated')::text, true);
+    before := titan_load.rows_read('public.training_logs'); r := public.titan_coach_board_v1(days::jsonb); n := titan_load.rows_read('public.training_logs') - before;
+    select count(*) into mine from public.training_logs t join public.coach_links l on l.athlete_id = t.user_id where l.coach_id = coach;
+    assert (select count(*) from jsonb_object_keys(r -> 'rows')) = size, 'the board has ' || (select count(*) from jsonb_object_keys(r -> 'rows')) || ' lines out of ' || size;
+    assert ms < current_setting('titan.limit_ms')::numeric, 'the board of ' || size || ' athletes: ' || ms || ' ms';
+    assert n <= 4 * mine + 20, 'the board reads ' || n || ' sessions, its athletes have ' || mine;
+    raise info 'board: % sportifs en % ms, % séances lues (les siens en ont %), réponse de % octets', size, ms, n, mine, octet_length(r::text);
+  end loop;
+end $$;
 rollback;

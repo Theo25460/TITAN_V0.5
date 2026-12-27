@@ -8,6 +8,7 @@ import { Shade } from "../../components/Shade";
 import { Atlas, AtlasPartie, dit, existe, type AtlasAction, type AtlasDuel, type AtlasEvent } from "../../core/atlas";
 import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import type { AtlasVue } from "../../data/atlas";
+import { t } from "../../i18n";
 import { haptic } from "../../lib/haptics";
 import { useReducedMotion } from "../../lib/motion";
 import { SpaceProvider } from "../../theme/space";
@@ -16,12 +17,13 @@ import { Button } from "../../ui/Button";
 import { ListRow } from "../../ui/Rows";
 import { useTurn } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
+import type { DefiEpreuve, Envoi, SurCarte } from "../commune/SurCarte";
 import { cout } from "./jeu";
 import { Aides, Capes, Portrait } from "./Personnage";
 
-export type Moment = { nom: "creation" } | { nom: "scene"; id: string } | { nom: "epreuve" } | { nom: "halte"; scene: number };
+export type Moment = { nom: "creation" } | { nom: "scene"; id: string } | { nom: "epreuve"; /** La même épreuve, jouée pour un défi (N8) : le personnage ne bouge pas, rien ne se gagne, le serveur rejoue les gestes. */ defi?: DefiEpreuve } | { nom: "halte"; scene: number };
 type Jouer = (action: AtlasAction) => AtlasEvent[] | null;
-type Suite = { vue: AtlasVue; jouer: Jouer; /** The moment is over; what happened is said once the map is back. */ onFin: (events?: AtlasEvent[]) => void };
+type Suite = { vue: AtlasVue; jouer: Jouer; /** The moment is over; what happened is said once the map is back. */ onFin: (events?: AtlasEvent[]) => void; cordee?: Pick<SurCarte, "envoyer" | "voirDefi" | "laisser"> };
 
 export function Plein({ moment, ...suite }: Suite & { moment: Moment | null }) {
   const reduced = useReducedMotion(), { shown, end } = useTurn(!!moment);
@@ -33,7 +35,7 @@ export function Plein({ moment, ...suite }: Suite & { moment: Moment | null }) {
     <Modal visible={shown} onDismiss={end} animationType={reduced ? "none" : "fade"} onRequestClose={() => suite.onFin()} statusBarTranslucent navigationBarTranslucent>
       <SpaceProvider space="aventure">
         <View style={styles.root} accessibilityViewIsModal testID={m ? `atlas-${m.nom}` : undefined}>
-          {m?.nom === "creation" ? <Creation {...suite} /> : m?.nom === "scene" ? <Scene key={m.id} id={m.id} {...suite} /> : m?.nom === "epreuve" ? <Epreuve {...suite} /> : m ? <Halte scene={m.scene} {...suite} /> : null}
+          {m?.nom === "creation" ? <Creation {...suite} /> : m?.nom === "scene" ? <Scene key={m.id} id={m.id} {...suite} /> : m?.nom === "epreuve" ? <Epreuve key={m.defi?.defi ?? "ici"} defi={m.defi} {...suite} /> : m ? <Halte scene={m.scene} {...suite} /> : null}
         </View>
       </SpaceProvider>
     </Modal>
@@ -144,10 +146,10 @@ function Jauge({ nom, n, total, color = colors.tx, appui = 0 }: { nom: "pas" | "
     </View>
   );
 }
-function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
+function Epreuve({ vue: { pack, etat }, jouer, onFin, defi, cordee }: Suite & { defi?: DefiEpreuve }) {
   const insets = useSafeAreaInsets(), reduced = useReducedMotion();
   // What the trial needs is read once: winning it changes the place, not the end that is being read.
-  const { id, ep, outil, loin } = useRef((() => { const id = pack.lieux[Atlas.ici(pack, etat).lieu]!.epreuve!; return { id, ep: pack.epreuves[id]!, outil: etat.outil, loin: Atlas.vrai(pack, etat, "savoir.reperage.3") ? 3 : 2 }; })()).current;
+  const { id, ep, outil, loin } = useRef((() => { const id = defi?.epreuve ?? pack.lieux[Atlas.ici(pack, etat).lieu]!.epreuve!; return { id, ep: pack.epreuves[id]!, outil: etat.outil, loin: Atlas.vrai(pack, etat, "savoir.reperage.3") ? 3 : 2 }; })()).current;
   const [duel, setDuel] = useState<AtlasDuel>(() => Atlas.epreuveDebut(ep, outil)), [gestes, setGestes] = useState<string[]>([]), [fin, setFin] = useState<{ issue: "franchi" | "reconnu" | "rate"; events: AtlasEvent[] } | null>(null);
   const g = Atlas.annonce(ep, duel.tour), regarde = !fin && g === "regard", oeil = useRef(new Animated.Value(0)).current;
   useEffect(() => { if (reduced) oeil.setValue(regarde ? 1 : 0); else Animated.timing(oeil, { toValue: regarde ? 1 : 0, duration: motion.ridge, useNativeDriver: true }).start(); }, [regarde, reduced, oeil]);
@@ -155,16 +157,24 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
     const e = AtlasPartie.effets(ep, duel, c);
     return [["Pas", e.pas], ["Confiance", e.confiance], ["Souffle", e.souffle]].filter(([, n]) => n).map(([k, n]) => dit(`duel.effet${k === "Pas" && Math.abs(Number(n)) === 1 ? "PasUn" : k}`, { n: signe(Number(n)) })).join(", ") || dit("duel.effetRien");
   }, [ep, duel]);
+  const [envoi, setEnvoi] = useState<Envoi | "part" | null>(null), la = useRef(true);
+  useEffect(() => { la.current = true; return () => { la.current = false; }; }, []);
+  async function envoyer(faits: string[]) {
+    setEnvoi("part");
+    const r = await cordee!.envoyer(defi!, faits, outil ?? "");
+    if (la.current) setEnvoi(r);
+  }
   function coup(c: string) {
     const suite = Atlas.epreuveTour(ep, duel, c), faits = [...gestes, c], issue = Atlas.issue(ep, suite);
     setDuel(suite); setGestes(faits);
     if (!issue) return;
-    const events = issue === "rate" ? [] : jouer({ v: "tenter", gestes: faits });
+    const events = issue === "rate" || defi ? [] : jouer({ v: "tenter", gestes: faits });
     if (!events) return onFin();
     haptic(issue === "rate" ? "light" : "success");
     setFin({ issue, events });
+    if (defi && issue !== "rate") void envoyer(faits);
   }
-  const again = () => { setDuel(Atlas.epreuveDebut(ep, outil)); setGestes([]); setFin(null); };
+  const again = () => { setDuel(Atlas.epreuveDebut(ep, outil)); setGestes([]); setFin(null); setEnvoi(null); };
   const apres = Array.from({ length: loin - 1 }, (_, i) => (duel.tour + 1 + i < ep.tours ? dit(i ? "duel.puis" : "duel.ensuite", { geste: dit(`geste.${Atlas.annonce(ep, duel.tour + 1 + i)}`) }) : "")).filter(Boolean);
   const coups = ["avancer", "tenir", "souffler", ...(outil ? ["outil"] : [])];
   return (
@@ -180,10 +190,12 @@ function Epreuve({ vue: { pack, etat }, jouer, onFin }: Suite) {
         {fin ? (
           <>
             <Txt as="opening">{dit(`duel.${fin.issue}`)}</Txt>
-            <Txt>{dit(`duel.${fin.issue}Suite`)}</Txt>
+            {defi && fin.issue !== "rate" ? envoi === "part" ? <Txt accessibilityLiveRegion="polite">{t("commune.defis.envoi")}</Txt> : <Txt accessibilityLiveRegion="polite" testID="defi-envoi">{envoi?.texte ?? ""}</Txt> : <Txt>{dit(`duel.${fin.issue}Suite`)}</Txt>}
             <Recu events={fin.events} />
+            {envoi && envoi !== "part" ? envoi.ok ? <Button label={t("commune.defis.voir")} onPress={() => { onFin(); cordee?.voirDefi(); }} testID="defi-voir" /> : <Button label={t("common.retry")} onPress={() => { void envoyer(gestes); }} testID="defi-renvoyer" /> : null}
             {fin.issue === "rate" ? <Button label={dit("duel.recommencer")} onPress={again} testID="atlas-recommencer" /> : null}
-            <Button kind={fin.issue === "rate" ? "text" : "primary"} label={dit("duel.quitter")} onPress={() => onFin(fin.events.filter((e) => e.t !== "objet"))} testID="atlas-fin" />
+            <Button kind={fin.issue === "rate" || defi ? "text" : "primary"} label={dit("duel.quitter")} onPress={() => onFin(fin.events.filter((e) => e.t !== "objet"))} testID="atlas-fin" />
+            {!defi && fin.issue !== "rate" && cordee?.laisser ? <Button kind="text" label={t("commune.defis.laisser")} onPress={() => { onFin(fin.events.filter((e) => e.t !== "objet")); cordee.laisser!(id); }} testID="defi-laisser" /> : null}
           </>
         ) : (
           <>

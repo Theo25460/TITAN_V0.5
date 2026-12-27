@@ -24,7 +24,7 @@ end $titan_guard$;
 -- file itself. Each follow costs one descending step of an existing index: training_history_page (user_id, date desc, id desc), or
 -- training_logs_user_sport_date_idx when only one sport is shared. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop function public.titan_coach_last_sessions_v1();
+-- Rollback: tools/db/rollback/v2-19.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 create or replace function public.titan_coach_last_sessions_v1()
 returns jsonb
 language plpgsql

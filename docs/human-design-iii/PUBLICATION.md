@@ -6,25 +6,27 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12 et F8. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6, F12, F8, N8 et N9. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, N8, F1, F2, F3, F4, F5, F6, F7, F8, F9, F12, F13, F14, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-huit migrations, non appliquées**, en dix-sept paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
-| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`. La liste complète est dans Administration › Drapeaux |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente migrations, non appliquées**, en dix-neuf paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Progrès par sport | Un sport choisi dans Progrès répond d'abord à « est-ce que je progresse ? » : coups au golf, points à l'arc, plus longue tenue, cinq derniers matchs. Deux séances différentes ne se comparent jamais ; TITAN dit alors ce qui manque. De nouveaux records apparaissent sans fête, calculés sur les séances déjà notées. Rien pour le parachutisme, la plongée et l'apnée (F6) |
 | Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
 | Partage d'un tracé | Même drapeau fermé, **hors connexion, un tracé ne se partage plus** : une phrase le dit. Le téléphone ne peut pas savoir seul s'il y a une zone privée à retirer. En ligne, rien ne change : 300 m retirés à chaque bout (N4) |
+| Communauté | Drapeau fermé, **rien ne change**. Drapeau ouvert (N8), une Cordée de deux à dix remplace « Ton équipe », le duo, la Grande Cordée et la quête commune. Ce qui a commencé va jusqu'à sa fin, les résultats restent dans « Terminés », et les membres d'une équipe se retrouvent dans leur Cordée. Au-delà de dix, personne n'est retiré : l'équipe n'accueille plus de nouveau membre |
 | Coach qui prépare une semaine | « Reprendre sa semaine » recopie les séances sept jours plus tard, chacune modifiable. « Écrire à partir du bilan » met trois faits dans le message. Rien ne part sans lui, et une coupure ne crée pas de doublon (F9) |
+| Coach qui suit plusieurs personnes | **Les places changent dès la mise en ligne** : aucun sportif suivi sans offre (3 avant) ni avec TITAN+ (20 avant), 5 avec Coach, 15 avec Coach Ultra. Les suivis en trop se mettent en pause, rien n'est supprimé ; être suivi reste gratuit. Le reste ne change pas tant que `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` sont fermés. Ouverts : « À traiter » dit qui attend, pourquoi, et propose un geste ; Coach Ultra agit sur plusieurs sportifs avec vérification et annulation (N9) |
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9) |
+| Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
 | Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -44,6 +46,7 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 - [ ] Texte du téléphone au plus grand : les titres en haut des écrans se lisent. L'aperçu coupe « Mot de passe oublié » et « Musculation en salle ».
 - [ ] TalkBack et VoiceOver lisent l'Accueil, Progrès, Aventure, Communauté, la saisie et le résultat.
 - [ ] Un achat TITAN+ avec un compte testeur, puis son annulation.
+- [ ] La Cordée, avec deux vrais comptes puis quatre et dix comptes d'essai : inviter, poser une pierre, partir, revenir ; créer une sortie et y répondre (N8).
 - [ ] Une inscription avec un vrai e-mail, puis « mot de passe oublié ».
 - [ ] Un coach et un sportif, avec deux vrais comptes : inviter, accepter, proposer une séance, se quitter.
 
@@ -107,6 +110,8 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-24` (F9) | L'interrupteur « Effort ressenti » : fermé au départ, ouvert par le sportif pour un coach, retirable. Le coach lit alors « Effort 8 sur 10 » | L'interrupteur n'apparaît pas et l'effort ne sort jamais du serveur. « Reprendre sa semaine » et « Écrire à partir du bilan » marchent quand même |
 | `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
 | `v2-26` (F6) | Dans 101 sports, les champs qui disent si l'on progresse : gagné, nul ou perdu pour un match, les mètres du rameur, la distance d'une course d'athlétisme, le circuit d'un meilleur tour | Ces champs ne sont pas demandés en ligne. TITAN se sert de ce qui est déjà noté, par exemple le score d'un match de foot. Rien à ouvrir ensuite : aucun drapeau |
+| `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
+| `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -115,11 +120,46 @@ Avant le premier paquet, deux choses obligatoires :
 
 Ensuite :
 
-- Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Toujours dans cet ordre, un paquet à la fois. La procédure est dans `supabase/release-v2-…/README.md`. Pour en retirer un : « Retirer un paquet », juste après.
 - Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
   depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
+
+### Retirer un paquet
+
+Si un paquet pose problème après son application, un fichier le retire : `tools/db/rollback/v2-XX.sql`. Il demande ton accord écrit, comme une application.
+
+- Fermer d'abord le drapeau indiqué, puis jouer le fichier seul, en un appel. S'il refuse, rien n'a changé : un paquet plus récent dépend de lui.
+- Les séances, l'XP, les abonnements et les comptes ne sont jamais touchés.
+- Ce que les sportifs ont écrit reste dans la base et revient si le paquet est réappliqué. Pendant ce temps, leur export ne le montre pas : l'ajouter à la
+  main si quelqu'un demande ses données. L'effacer vraiment demande un second accord écrit (lignes `--ERASE` à la fin du fichier).
+- Ne jamais rejouer un ancien fichier de migration à la place : il remettrait aussi d'anciennes versions d'autres fonctions, comme l'export des données.
+
+| Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
+|---|---|---|---|---|
+| `v2-10` | rien | aucun | rien | Rien |
+| `v2-11` | 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
+| `v2-12` | 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
+| `v2-13` | rien | aucun | rien | Rien |
+| `v2-14` | 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
+| `v2-15` | 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
+| `v2-16` | rien | `screens.traces` | rien | Un nouveau tracé est gardé sans cœur ni cadence. Le cœur d'un ancien tracé ne s'efface plus depuis les réglages. Si quelqu'un retire son accord santé, jouer la ligne donnée dans le fichier |
+| `v2-17` | 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
+| `v2-18` | 27, 23 | aucun | Le compte des achats en attente | Rien |
+| `v2-19` | rien | aucun | rien | Le tableau du coach reprend son ancien ordre |
+| `v2-20` | rien | aucun | rien | Un défi de distance en natation en cours revient à 0 |
+| `v2-21` | 27, 22 | `screens.carte` | rien | Les zones privées ne s'appliquent plus : chaque appareil retire 300 m à chaque bout d'un tracé partagé, comme avant |
+| `v2-22` | 27 | `screens.laboratoire` | Les résumés des tracés, que les appareils recalculent | L'ordre des analyses ne passe plus d'un appareil à l'autre |
+| `v2-23` | 27 | aucun | Les totaux communs, recalculés s'il revient | L'écran social ralentit de nouveau quand il y a beaucoup de comptes. Refusé si la règle des reçus a été ouverte |
+| `v2-24` | 28 | aucun | Qui avait ouvert son effort à un coach | L'effort ne sort plus du serveur. Si le paquet revient, chacun doit rouvrir son partage |
+| `v2-25` | rien | aucun | rien | Rien |
+| `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
+| `v2-27` | rien | `screens.cordee_commune` | Les téléphones inscrits aux avis et les avis en attente, les défis communs et leurs résultats | « Ton équipe », le duo et la quête commune reviennent. Les ouvrages, les sorties, les réponses et les profils sportifs restent dans la base, illisibles, et reviennent avec le paquet |
+| `v2-28` | rien | `screens.coach_series`, `screens.coach_reports`, `screens.coach_invites`, `screens.coach_board` | rien | L'espace coach d'avant revient, et ses places aussi : 3 sportifs sans offre, 20 avec TITAN+. Le site dit alors moins que ce que la base accepte. Un envoi en série ne s'annule plus d'un geste. Le journal des séries porte des messages et doit s'effacer après 180 jours : si le paquet ne revient pas d'ici là, demander les lignes `--ERASE` |
+
+Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
+« Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
 
 ## Le jour de la mise en ligne du site
 
@@ -165,5 +205,64 @@ pas de réparer en ligne.
      Android ni sur un vrai iPhone.** L'essayer d'abord sur les deux : une sortie colorée, le plein écran, une zone privée placée en déplaçant la
      carte, puis la même sortie sans réseau (le tracé reste, une phrase dit que le fond manque) ;
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
+- **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
+  1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
+  2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
+     sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
+     fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
+     Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
+  3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
+     À la première lecture, un ancien blocage s'applique : la personne bloquée sort de l'équipe ouverte par celle qui l'a bloquée, une équipe de deux se
+     sépare. Refermer le drapeau ne les réunit pas ;
+  4. pour retirer aussi `v2-27` de la base, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
+- **Les avis sur téléphone** (N8) : cinq motifs, un par jour au départ, jamais entre 21 h et 8 h. **Tout est éteint** : l'application ne demande pas la
+  permission et le serveur n'envoie rien. Sans eux, la Cordée marche et les nouvelles se lisent dans la cloche. **Décision de Théo** : l'envoi passe
+  par Expo, un nouveau prestataire (États-Unis), qui reçoit l'identifiant d'envoi du téléphone et le texte de l'avis. Sans accord, ne rien allumer.
+  Pour les allumer :
+  1. dans ton compte Expo, noter l'identifiant du projet (une suite de lettres et de chiffres, visible sur la page du projet) ;
+  2. Android : créer le projet Firebase, télécharger `google-services.json` et donner à Expo la clé de compte de service (Expo › Credentials ›
+     Android › FCM V1). Ni l'un ni l'autre n'entre dans le dépôt ;
+  3. iPhone : dans le compte Apple Developer, cocher « Push Notifications » sur l'identifiant de l'application, puis créer une clé APNs et la donner
+     à Expo. Le profil de signature est à refaire ;
+  4. construire l'application avec `TITAN_EXPO_PROJECT_ID` et, pour Android, `TITAN_GOOGLE_SERVICES_FILE` (le chemin du fichier). Une application
+     construite sans eux ne propose pas les avis ;
+  5. Play Console et App Store Connect : déclarer l'identifiant de l'appareil dans la fiche « Sécurité des données » ;
+  6. Netlify : `PUSH_ENABLED=true` (**ACCORD**), et `EXPO_ACCESS_TOKEN` si tu actives la sécurité renforcée chez Expo. Le retirer arrête tout envoi
+     au quart d'heure suivant ;
+  7. essayer sur un vrai Android et un vrai iPhone : un avis arrive, un appui ouvre le bon écran, la déconnexion coupe les avis.
+- **Le coach** (N9) : quatre drapeaux, fermés, à ouvrir un par un et dans cet ordre, après le paquet `v2-28` (**ACCORD** pour chacun).
+  1. `screens.coach_board` : « À traiter », pour tous les coachs. Il demande `screens.coach_followup` pour ajuster une séance depuis le téléphone.
+  2. `screens.coach_invites` : le lien d'invitation pour tous ; la liste de sportifs avec Coach Ultra.
+  3. `screens.coach_series` : un geste pour plusieurs sportifs et les réponses prêtes, avec Coach Ultra. Il demande `screens.coach_board` et
+     `screens.coach_followup`, puis `screens.coach_programs` pour les programmes.
+  4. `screens.coach_reports` : les rapports PDF et le tableau du mois, avec Coach Ultra.
+  Tant qu'ils sont fermés, Coach Ultra n'offre que ses quinze places : **ne pas annoncer ces outils dans une page de vente avant leur ouverture**.
+  Le jour où ils ouvrent, corriger les phrases qui disent que les deux offres ont la même suite (`titan-plus`, `pour-les-coachs`, accueil, `en/`, `de/`
+  et article 4.2 bis des conditions) : elles sont vraies aujourd'hui et ne le seraient plus.
+  Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
+  Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
+- **Le site et `v2-28` partent ensemble, le même jour** (N9, décision de Théo du 27/12/2026). Les textes disent qu'il faut une offre Coach pour suivre
+  des sportifs ; c'est `v2-28` qui l'applique. D'abord le site, puis le paquet aussitôt après. Si le site est en ligne seul, personne ne perd rien : la
+  base accepte plus que ce qui est écrit. Si le paquet passe seul, l'ancien site promet des places que la base refuse : à éviter.
+  La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
+  se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.
+- **Avant la mise en ligne : prévenir les abonnés TITAN+ que le suivi de sportifs passe dans l'offre Coach** (N9). TITAN+ est vendu aujourd'hui avec
+  « 20 sportifs suivis ». Aucun lien coach n'existait en production le 27/12/2026, donc personne ne perd un suivi. Les conditions (article 13)
+  promettent qu'un changement important est signalé dans l'application et dans les nouveautés ; la nouveauté est écrite. **Rien n'est envoyé : Théo
+  décide de la date et de la manière.** Message prêt :
+  - Français : « Ton abonnement TITAN+ change sur un point. Suivre des sportifs passe dans les offres Coach : 5 sportifs avec Coach, 15 avec Coach
+    Ultra. Ton prix et tes autres avantages ne changent pas. Être suivi par un coach reste gratuit. Si ce changement te gêne, tu peux arrêter ton
+    abonnement sans frais, ou nous écrire. »
+  - English: “One thing changes in your TITAN+ subscription. Following athletes moves to the Coach offers: 5 athletes with Coach, 15 with Coach Ultra.
+    Your price and your other benefits stay the same. Being followed by a coach stays free. If this change does not suit you, you can stop your
+    subscription at no cost, or write to us.”
+  - Deutsch: „In deinem TITAN+-Abo ändert sich ein Punkt. Sportler zu begleiten gehört jetzt zu den Coach-Angeboten: 5 Sportler mit Coach, 15 mit
+    Coach Ultra. Dein Preis und deine anderen Vorteile bleiben gleich. Von einem Coach begleitet zu werden bleibt kostenlos. Wenn dir das nicht
+    passt, kannst du dein Abo kostenlos beenden oder uns schreiben.“
+- **Un texte légal à compléter avant d'ouvrir ces drapeaux** (N9). La page n'a pas été changée. Texte proposé pour la politique de
+  confidentialité, à la suite du paragraphe sur le check-in : « Si tu es coach, TITAN garde tes réponses prêtes jusqu'à ce que tu les effaces, et
+  180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
+  depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
+  viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.

@@ -17,11 +17,7 @@
 -- The applications work with and without it: without it everything stays on the device, as today. No flag is created or opened. Existing rows are
 -- neither read nor changed by the file itself. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop function public.titan_lab_state_v1(), public.titan_lab_layout_save_v1(jsonb, integer), public.titan_lab_summaries_v1(timestamptz),
--- public.titan_lab_summaries_save_v1(jsonb); drop trigger titan_lab_summary_follows_track on private.titan_routes; drop function
--- private.titan_lab_summary_follows_track(), private.titan_export_extras_v1(uuid); alter function
--- private.titan_export_extras_before_lab_v1(uuid) rename to titan_export_extras_v1; drop function private.titan_lab_summary_ok(jsonb); then, only if
--- the owner accepts losing what was arranged, drop table private.titan_lab_summaries, private.titan_lab_layouts.
+-- Rollback: tools/db/rollback/v2-22.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_lab_layouts (
   user_id uuid primary key references auth.users(id) on delete cascade,

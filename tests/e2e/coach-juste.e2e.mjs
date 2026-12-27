@@ -379,6 +379,29 @@ test("après une séance : non ne relie rien ; deux séances possibles se choisi
   } finally { await c.context.close(); }
 });
 
+test("l'offre a pris fin pendant que la page était ouverte : la feuille le dit, et l'espace se relit derrière elle", async () => {
+  const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { now: JEUDI });
+  try {
+    await page.locator("[data-sportif]").first().waitFor();
+    await page.evaluate(() => {
+      const vrai = window.fetch; let finie = false;
+      window.fetch = async (u, o) => {
+        const action = String(u).endsWith("/rpc/titan_coach_portal") ? JSON.parse(o.body).p_action : "";
+        if (action === "invite") { finie = true; return new Response(JSON.stringify({ message: "COACH_CAPACITY" }), { status: 400, headers: { "Content-Type": "application/json" } }); }
+        const r = await vrai(u, o);
+        if (action !== "snapshot" || !finie) return r;
+        const s = await r.json(); return new Response(JSON.stringify({ ...s, plan: null, capacity: 0, links: s.links.map((l) => ({ ...l, paused: true })) }), { status: 200, headers: { "Content-Type": "application/json" } });
+      };
+    });
+    await page.locator("[data-invite]").first().click();
+    const feuille = page.locator("dialog[open]").filter({ has: page.locator("[data-places-pleines]") });
+    await feuille.waitFor(); assert.match(await lu(feuille), /Il faut une offre Coach[\s\S]*Suivre des sportifs demande une offre Coach[\s\S]*Voir les offres Coach/);
+    assert.doesNotMatch(await lu(feuille), /places sont prises|Arrête un suivi/);
+    await page.locator("[data-co-paused-offer]").waitFor(); assert.equal(await page.locator("[data-invite]").count(), 0);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
 test("toutes les places sont prises : la feuille dit comment en retrouver une, et mène aux offres", async () => {
   const { page, context, erreurs } = await ouvrir("coach", "/coaching?vue=coach", { now: JEUDI });
   try {

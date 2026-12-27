@@ -104,10 +104,12 @@
   };
   C.relectures.equipe = () => lu.demander(true);
 
+  /** La Cordée commune (N8) prend cette place quand son drapeau est ouvert et que le serveur la connaît. */
+  const commune = () => (root.TitanProfilSportif && root.TitanCommune?.ouverte() ? root.TitanCommune : null);
   vues.clubs = {
-    html: () => `${equipeHtml()}${root.TitanClubs?.html?.() || ""}`,
-    lire: (force) => { if (semaine()) lu.demander(force); root.TitanClubs?.lire?.(force); },
-    ouvrir: (quoi, code) => (quoi === "equipe" ? (semaine() ? UI.message({ texte: T("dejaUne") }) : rejoindre(code)) : null),
+    html: () => `${commune() ? `${commune().blocHtml()}${root.TitanSorties?.sectionHtml?.() || ""}` : equipeHtml()}${root.TitanClubs?.html?.() || ""}`,
+    lire: (force) => { if (commune()) commune().lireClubs(force); else if (semaine()) lu.demander(force); root.TitanClubs?.lire?.(force); },
+    ouvrir: (quoi, code) => (quoi === "equipe" ? (commune() && !semaine() ? commune().parCode(code) : semaine() ? UI.message({ texte: T("dejaUne") }) : rejoindre(code)) : null),
     oublier: () => { brouillon = ""; },
   };
   vues.equipe = {

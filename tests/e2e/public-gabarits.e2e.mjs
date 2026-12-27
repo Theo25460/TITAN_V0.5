@@ -406,7 +406,7 @@ test("PUB-04 : le tableau des offres se lit ligne par ligne à 320 px et 200 %, 
   t.after(() => context.close());
   await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
   const ligne = page.locator("#comparer tr", { hasText: "Sportifs suivis dans l’espace coach" }), reponses = ligne.locator("td");
-  assert.deepEqual(await reponses.allInnerTexts().then((l) => l.map((x) => x.trim())), ["3", "20", "5 avec Coach, 15 avec Coach Ultra"]);
+  assert.deepEqual(await reponses.allInnerTexts().then((l) => l.map((x) => x.trim())), ["—", "—", "5 avec Coach, 15 avec Coach Ultra"]);
   const boites = await reponses.evaluateAll((l) => l.map((x) => { const r = x.getBoundingClientRect(), nom = getComputedStyle(x, "::before"); return { x: r.x, largeur: r.width, haut: r.top, bas: r.bottom, nom: nom.content, taille: parseFloat(nom.fontSize) }; }));
   assert.deepEqual(boites.map((b) => b.nom), ['"Classique"', '"TITAN+"', '"Coach"']);
   for (const [i, b] of boites.entries()) {

@@ -9,6 +9,7 @@ import { Tap } from "../../components/Pressable";
 import { Shade } from "../../components/Shade";
 import { Insights } from "../../core";
 import { Atlas, AtlasPartie, aujourdhui, dit, seancesDe, type AtlasAction, type AtlasChose, type AtlasEvent } from "../../core/atlas";
+import { Commune } from "../../core/commune";
 import { relireAtlas, useAtlas, vueAtlas, type AtlasVue } from "../../data/atlas";
 import { useOwner } from "../../data/auth";
 import { useGoals, useLogs } from "../../data/hooks";
@@ -21,6 +22,7 @@ import { ListRow } from "../../ui/Rows";
 import { InsetContext, LARGE, lineOf, Txt, wordOf } from "../../ui/Txt";
 import { AdventureSheet } from "../adventure/sheets";
 import { WIDE } from "../adventure/WorldMap";
+import { type DefiEpreuve, useSurCarte } from "../commune/SurCarte";
 import { AtlasCarte, type CarteRef } from "./Carte";
 import { choixDe, Feuille, Semaine, type Geste } from "./Feuille";
 import { avancee, elan, useJeu, useRefus } from "./jeu";
@@ -39,7 +41,8 @@ function useLecteur() {
   return on;
 }
 
-export function AtlasAventure({ after }: { after?: ReactNode }) {
+/** `defi` : ce que l'adresse demande, une fois : tenter l'épreuve d'un défi de la Cordée (N8). `onDefi` l'efface de l'adresse. */
+export function AtlasAventure({ after, defi = null, onDefi }: { after?: ReactNode; defi?: DefiEpreuve | null; onDefi?: () => void }) {
   useLocale();
   const owner = useOwner(), { vue } = useAtlas(), focused = useIsFocused(), online = useOnline();
   const insets = useSafeAreaInsets(), [size, setSize] = useState({ width: 0, height: 0 }), [haut, setHaut] = useState(0), [bas, setBas] = useState(0), { width, fontScale } = useWindowDimensions(), wide = width >= WIDE.from;
@@ -52,7 +55,7 @@ export function AtlasAventure({ after }: { after?: ReactNode }) {
   return (
     <SpaceProvider space="aventure">
       <View style={styles.root} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="atlas">
-        {vue ? <Jeu key={owner} owner={owner} vue={vue} size={size} haut={haut} bas={bas} setBas={setBas} wide={wide} focused={focused} online={online} />
+        {vue ? <Jeu key={owner} defi={defi} onDefi={onDefi} owner={owner} vue={vue} size={size} haut={haut} bas={bas} setBas={setBas} wide={wide} focused={focused} online={online} />
           : <View style={[styles.feuille, styles.vide]}><Attente /></View>}
         <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)}>
           {vue ? <View style={[StyleSheet.absoluteFill, { bottom: -48 }]} pointerEvents="none"><Shade from={0.94} start={0.7} end={1} to={0} /></View> : null}
@@ -91,7 +94,7 @@ function Outils({ vue: { etat, base } }: { vue: AtlasVue }) {
   );
 }
 
-function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { owner: string; vue: AtlasVue; size: { width: number; height: number }; haut: number; bas: number; setBas: (n: number) => void; wide: boolean; focused: boolean; online: boolean }) {
+function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused, online }: { defi: DefiEpreuve | null; onDefi?: () => void; owner: string; vue: AtlasVue; size: { width: number; height: number }; haut: number; bas: number; setBas: (n: number) => void; wide: boolean; focused: boolean; online: boolean }) {
   const { pack, etat, journal, base } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
   const carte = useRef<CarteRef>(null), [regarde, setRegarde] = useState(""), choisi = regarde === ici ? "" : regarde, [moment, setMoment] = useState<Moment | null>(null), [choix, setChoix] = useState<Choix | null>(null);
   const [halteFaite, setHalteFaite] = useState(""), occupe = useRef(false), racontees = useRef(new Set<string>()), accueilli = useRef(false), aDire = useRef<AtlasEvent[]>([]);
@@ -108,17 +111,25 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
     setMoment({ nom: "scene", id });
     return true;
   }, [owner]);
+  // L'épreuve d'un défi s'ouvre d'abord, une fois ; l'accueil attend qu'elle se ferme. Son drapeau peut arriver après la carte.
+  const cordee = useSurCarte(owner, vue), attendu = defi && cordee.ouverte ? defi : null, pris = useRef<DefiEpreuve | null>(null);
+  useEffect(() => {
+    if (!focused || !attendu || moment || pris.current === attendu) return;
+    pris.current = attendu;
+    onDefi?.();
+    if (pack.epreuves[attendu.epreuve]) setMoment({ nom: "epreuve", defi: attendu });
+  }, [focused, attendu, moment, pack, onDefi]);
   // The first opening: who carries the Atlas, then the first scene.
   useEffect(() => {
-    if (!focused || accueilli.current) return;
+    if (!focused || accueilli.current || (attendu && pris.current !== attendu) || moment) return;
     accueilli.current = true;
     if (!journal.length) setMoment({ nom: "creation" });
-  }, [focused, journal.length]);
+  }, [focused, journal.length, attendu, moment]);
   /** A moment ends: another may follow at once in the same window; what happened is said when the map is back. */
   function fin(events: AtlasEvent[] = []) {
     aDire.current.push(...events);
     const was = moment?.nom;
-    if ((was === "creation" || was === "epreuve") && raconter()) return;
+    if ((was === "creation" || (moment?.nom === "epreuve" && !moment.defi)) && raconter()) return;
     setMoment(null);
     if (aDire.current.length) annoncer(aDire.current);
     aDire.current = [];
@@ -161,9 +172,11 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
       setChoix({ titre: dit(tenu ? "serment.tenu" : "serment.enCours", { nom: objectif(id) }), options: [deux("", dit("serment.effacer"))], faire: () => faire({ v: "construire", serment: "" }) });
       return;
     }
-    const pris = Object.entries(Atlas.faits(pack, etat)).filter(([k]) => k.startsWith("serment.")).map(([, v]) => String(v)), libres = (goals ?? []).filter((g) => !g.archived_at && !pris.includes(String(g.id)));
-    if (libres.length) setChoix({ titre: dit("serment.graver"), aide: dit("serment.aide"), options: libres.map((g) => deux(String(g.id), g.title)), faire: (g) => faire({ v: "construire", serment: g }) });
-    else setChoix({ titre: dit("serment.graver"), aide: dit("serment.aucun"), options: [deux("", t("objectifs.titre"))], faire: () => navigation.navigate("Goals") });
+    const pris = Object.entries(Atlas.faits(pack, etat)).filter(([k]) => k.startsWith("serment.")).map(([, v]) => String(v)), gravables = (goals ?? []).filter((g) => !g.archived_at && !pris.includes(String(g.id)));
+    // Un serment ne demande jamais plus de cinq jours par semaine : le repos ne se négocie pas.
+    const libres = gravables.filter((g) => Commune.sermentPermis(g)), trop = libres.length < gravables.length;
+    if (libres.length) setChoix({ titre: dit("serment.graver"), aide: `${dit("serment.aide")}${trop ? ` ${dit("serment.cinq")}` : ""}`, options: libres.map((g) => deux(String(g.id), g.title)), faire: (g) => faire({ v: "construire", serment: g }) });
+    else setChoix({ titre: dit("serment.graver"), aide: dit(trop ? "serment.cinq" : "serment.aucun"), options: [deux("", t("objectifs.titre"))], faire: () => navigation.navigate("Goals") });
   }
   function geste(g: Geste) {
     if (occupe.current) return;
@@ -176,7 +189,7 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
       case "balise": faire({ v: "allumer" }); return;
       case "ouvrage": batir(g); return;
       case "serment": serment(g.id ?? ""); return;
-      case "libre": setChoix({ titre: dit("feuilleBas.libre"), options: pack.libres.map((x) => deux(x, dit(`libre.${x}`), elan(g.cout))), faire: (x) => faire({ v: "construire", libre: x }) }); return;
+      case "libre": setChoix({ titre: dit("feuilleBas.libre"), options: pack.libres.map((x) => deux(x, dit(`libre.${x}`), elan(g.cout))), faire: (x) => { faire({ v: "construire", libre: x }); if (x === "cairn" && cordee.ouverte && online) setChoix(cordee.mots(ici)); } }); return;
       case "raccourci": setChoix({ titre: dit("feuilleBas.raccourci"), options: Atlas.gestes(pack, etat).raccourcis.map((x) => deux(x, dit("feuilleBas.raccourciVers", { lieu: dit(`lieu.${x}`) }), elan(g.cout))), faire: (x) => faire({ v: "construire", raccourci: x }) });
     }
   }
@@ -184,13 +197,13 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
   const aside = WIDE.aside(size.width), cadre = useMemo(() => ({ haut, bas: wide ? 0 : bas, gauche: wide ? aside + 24 : 0 }), [haut, bas, wide, aside]);
   return (
     <>
-      {size.width ? <AtlasCarte ref={carte} pack={pack} etat={etat} choisi={choisi} cadre={cadre} taille={size} onLieu={regarder} /> : null}
+      {size.width ? <AtlasCarte ref={carte} pack={pack} etat={etat} choisi={choisi} cadre={cadre} taille={size} signes={cordee.signes} onLieu={regarder} /> : null}
       <View style={[styles.loupe, wide ? { bottom: 24, right: 24 } : { bottom: bas + 12 }]}><IconButton icon="target" label={dit("carte.recentrer")} onPress={() => { void carte.current?.allerA(ici, 1.05); }} testID="atlas-recentrer" /></View>
       <View style={[styles.feuille, { maxHeight: Math.min(size.height * 0.52, 460) }, wide && [styles.aside, { width: aside, maxHeight: size.height - 140 }]]} onLayout={(e) => setBas(e.nativeEvent.layout.height)} testID="atlas-feuille">
         <InsetContext.Provider value={wide ? size.width - aside : 0}>
           <ScrollView bounces={false} contentContainerStyle={styles.panneau}>
             {vue.attend && !online ? <Txt as="legend" style={{ marginBottom: 8 }} testID="atlas-hors-ligne">{dit("fait.attente")}</Txt> : null}
-            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
+            <Feuille vue={vue} choisi={choisi} halte={halte} semaine={AtlasPartie.semaine(base, seances, jour)} objectif={objectif} liste={liste} cordee={cordee.dansLieu(choisi || ici, () => setChoix(cordee.mots(ici)))} onGeste={geste} onIci={() => { setRegarde(""); void carte.current?.allerA(ici); }} onLieu={regarder} />
           </ScrollView>
         </InsetContext.Provider>
       </View>
@@ -200,7 +213,8 @@ function Jeu({ owner, vue, size, haut, bas, setBas, wide, focused, online }: { o
           {choix?.options.map((o, i) => <ListRow key={o.id} title={o.title} detail={o.detail} last={i === choix.options.length - 1} onPress={() => { setChoix(null); choix.faire(o.id); }} testID={`choix-${o.id || "oui"}`} />)}
         </View>
       </AdventureSheet>
-      <Plein moment={moment} vue={vue} jouer={jouer} onFin={fin} />
+      {cordee.feuille}
+      <Plein moment={moment} vue={vue} jouer={jouer} onFin={fin} cordee={cordee} />
     </>
   );
 }

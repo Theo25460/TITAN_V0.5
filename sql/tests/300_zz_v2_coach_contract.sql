@@ -12,6 +12,9 @@ begin
     update public.profiles set username = 'xc_' || k, created_at = now() - interval '400 days' where id = v;
     perform set_config('xc.' || k, v::text, true);
   end loop;
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-xc', current_setting('xc.c')::uuid, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach';
   foreach k in array array['screens.coach_followup','screens.coach_feedback','screens.coach_review','screens.coach_programs','screens.coach_cycle_report','screens.coach_groups'] loop
     insert into private.titan_feature_flags(key, enabled, rollout, description) values (k, true, 100, 'xc') on conflict (key) do update set enabled = true, rollout = 100;
   end loop;

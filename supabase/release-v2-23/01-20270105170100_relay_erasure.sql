@@ -20,7 +20,7 @@ end $titan_guard$;
 -- orders. Same rule as titan_cordee_suites.started_id (20261130104300). What the keys do when a session is erased does not change.
 --
 -- No row, function or right changes. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: the same two lines with « not deferrable ».
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 alter table private.titan_cordee_relays alter constraint titan_cordee_relays_opened_log_fkey deferrable initially deferred;
 alter table private.titan_cordee_relays alter constraint titan_cordee_relays_confirmed_log_fkey deferrable initially deferred;

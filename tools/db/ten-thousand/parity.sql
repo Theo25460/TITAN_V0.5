@@ -1,5 +1,5 @@
 -- F4: the same answers before and after the package v2-23, for each of the 300 fictitious accounts, at the same instant (one transaction, so one now()).
--- The new functions answer first, tools/db/ten-thousand/rollback.sql brings the previous ones back, and they answer in turn.
+-- The new functions answer first, tools/db/rollback/v2-23.sql brings the previous ones back, and they answer in turn.
 \set ON_ERROR_STOP on
 do $$ begin
   if current_database() not like 'titan\_test\_%' or inet_server_addr() is not null then raise exception 'Refused: this comparison requires a local titan_test_ disposable database'; end if;

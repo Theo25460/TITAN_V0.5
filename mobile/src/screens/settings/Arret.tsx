@@ -20,8 +20,8 @@ import { dayOf } from "../community/coachReads";
 
 /** La page des conditions de vente (/legal_cgu, 4.4). */
 const REMBOURSER = "https://support.google.com/googleplay/answer/2479637";
-const FINIT: MessageKey[] = ["profil.offre.arret.comparaisons", "profil.offre.arret.places", "profil.offre.arret.pieces"], RESTE: MessageKey[] = ["profil.offre.arret.journal", "profil.offre.arret.aventure", "profil.offre.arret.acquises"];
-type Props = { /** D'où vient l'accès ; sans réponse, la feuille parle de l'abonnement. */ plan: Pick<MyPlan, "own" | "viaCoach" | "coachName"> | null; magasin: { libelle: string; onPress: () => void } | null; onCoach?: () => void; /** L'abonnement se prend sur Google Play : sa page de remboursement s'ouvre d'ici. */ google?: boolean };
+const FINIT: MessageKey[] = ["profil.offre.arret.comparaisons", "profil.offre.arret.pieces"], RESTE: MessageKey[] = ["profil.offre.arret.journal", "profil.offre.arret.aventure", "profil.offre.arret.acquises"];
+type Props = { /** D'où vient l'accès ; sans réponse, la feuille parle de l'abonnement. */ plan: Pick<MyPlan, "own" | "viaCoach" | "coachName" | "coach"> | null; magasin: { libelle: string; onPress: () => void } | null; onCoach?: () => void; /** L'abonnement se prend sur Google Play : sa page de remboursement s'ouvre d'ici. */ google?: boolean };
 
 export function Arret({ bloque = false, ...p }: Props & { bloque?: boolean }) {
   const [ouvert, setOuvert] = useState(false);
@@ -41,7 +41,7 @@ function Contenu({ plan, magasin, onCoach, google = false, fermer }: Props & { f
   return (
     <View style={{ gap: layout.section - 8, paddingBottom: 8 }} testID="plus-arret">
       <Txt testID="plus-arret-date">{quand}</Txt>
-      <Liste titre={t("profil.offre.arret.finit")} signe="close" lignes={[...FINIT.map((k) => t(k)), ...(SHOWS_ADS ? [t("profil.offre.avantages.pub")] : [])]} />
+      <Liste titre={t("profil.offre.arret.finit")} signe="close" lignes={[...FINIT.map((k) => t(k)), ...(plan?.coach ? [t("profil.offre.arret.places")] : []), ...(SHOWS_ADS ? [t("profil.offre.avantages.pub")] : [])]} />
       <Liste titre={t("profil.offre.arret.reste")} signe="check" lignes={RESTE.map((k) => t(k))} />
       {parCoach ? onCoach ? <Button kind="secondary" label={t("profil.offre.arret.voirCoach")} onPress={() => void partir(onCoach)} testID="plus-arret-coach" /> : null : (
         <View style={{ gap: 8 }}>

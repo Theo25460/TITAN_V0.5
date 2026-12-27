@@ -1,0 +1,167 @@
+/* Le Fil avec une Cordée (N8) : une ligne pour l'ouvrage, la prochaine sortie, ce qu'on me propose, puis les séances partagées, dans l'ordre du
+   temps et page par page. Sous chacune, trois gestes : répondre, encourager, proposer une séance. Rien ne défile sans fin. */
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { FilAVenir } from "../../components/AVenir";
+import { PlayerSafetyButton } from "../../components/PlayerSafety";
+import { Tap } from "../../components/Pressable";
+import { Screen } from "../../components/Screen";
+import { Format, Sports } from "../../core";
+import { Commune } from "../../core/commune";
+import * as api from "../../data/api";
+import { communeKey, type Fil, filAvant, type Partage, type Reponse, type useCordeeCommune, useFil, useGeste, usePropositions, useSorties } from "../../data/commune";
+import { t } from "../../i18n";
+import { layout } from "../../theme/tokens";
+import { Button, IconButton } from "../../ui/Button";
+import { Chip, TextField } from "../../ui/Controls";
+import { Empty, ListRow, Section, Sport } from "../../ui/Rows";
+import { LocalSheet } from "../../ui/Sheet";
+import { Skeleton } from "../../ui/Skeleton";
+import { Txt } from "../../ui/Txt";
+import { CircleDigestCard } from "../community/CircleDigestCard";
+import { plain } from "../community/CordeeSheets";
+import { MySheet, when } from "../community/Feed";
+import { Failed, Mark, useLast } from "../community/parts";
+import type { Person } from "../community/PersonSheet";
+import { useBlocked } from "../community/reads";
+import { LigneOuvrage } from "./Cordee";
+import { nomDe } from "./mots";
+import { ADeux, Visage } from "./pieces";
+import { ProchaineSortie, Propositions, type Proposer, ProposerSheet } from "./Sorties";
+
+type Props = { owner: string; social: api.SocialOverview; lue: ReturnType<typeof useCordeeCommune>; refreshing: boolean; onRefresh: () => void; navigation: { navigate: (name: string, params?: object) => void }; onPerson: (p: Person) => void; onInvite: () => void; onClubs: () => void };
+
+export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigation, onPerson, onInvite, onClubs }: Props) {
+  const qc = useQueryClient(), cle = communeKey(owner, "fil"), fil = useFil(owner), bloques = useBlocked(owner);
+  const { geste, act, busy } = useGeste(owner), sorties = useSorties(owner), propositions = usePropositions(owner);
+  const [montres, setMontres] = useState(0), [repondre, setRepondre] = useState<string | null>(null), [sien, setSien] = useState<string | null>(null), [proposer, setProposer] = useState<Proposer>(null);
+  const liste = (fil.data?.moments ?? []).filter((m) => m.mine || !m.author.id || !bloques.has(m.author.id));
+  const dessus = (sorties.data ?? []).some((s) => !s.cancelled && !s.started) || (propositions.data ?? []).some((p) => !p.mine && p.status === "pending");
+  // Une sortie ou une proposition au-dessus prend la place d'un partage : le Fil reste court.
+  const visibles = Math.max(montres, dessus ? 2 : 3), seul = !social.friends.length && lue.lue && !lue.cordee && !lue.invitations.length && fil.lue && !liste.length;
+  const changer = (id: string, x: Partial<Partage>) => qc.setQueryData<Fil | null>(cle, (f) => (f ? { ...f, moments: f.moments.map((m) => (m.id === id ? { ...m, ...x } : m)) } : f));
+
+  const precedents = async () => {
+    const suite = visibles + 10;
+    if (liste.length > visibles || !fil.data?.next) return setMontres(suite);
+    const r = await act("fil", () => filAvant(owner, fil.data!.next!), { social: false });
+    if (!r.ok || !r.value) return;
+    const page = r.value;
+    qc.setQueryData<Fil | null>(cle, (f) => { const deja = new Set((f?.moments ?? []).map((m) => m.id)); return { moments: [...(f?.moments ?? []), ...page.moments.filter((m) => !deja.has(m.id))], next: page.next }; });
+    setMontres(suite);
+  };
+  const encourager = async (m: Partage) => {
+    const r = await geste<{ cheered?: boolean; count?: number }>(`encourager-${m.id}`, "titan_moment_cheer", { p_id: m.id }, null, { nomme: true });
+    if (r.ok) changer(m.id, { cheered: r.value?.cheered === true, cheers: Number(r.value?.count) || 0 });
+  };
+  const retirer = async (m: Partage, r: Reponse) => { const x = await geste<Reponse[]>(`reponse-${r.id}`, "titan_reply_v1", { p_moment: m.id, p_body: null, p_delete: r.id }, null, { dit: t("commune.reponse.retiree") }); if (x.ok && Array.isArray(x.value)) changer(m.id, { replies: x.value }); };
+  const reponses = (m: Partage) => (m.replies ?? []).filter((r) => r.who.me || !r.who.id || !bloques.has(r.who.id));
+
+  const partage = (m: Partage) => {
+    const nom = m.mine ? t("community.common.you") : m.author.name, date = when(m.created_at), dit = plain(m.title), rep = reponses(m), ami = !m.mine && social.friends.some((f) => f.id === m.author.id), beside = (m.sport ? 46 : 0) + 58 + (m.mine ? 0 : 44);
+    const qui = <><Visage p={{ id: m.author.id, name: m.author.name, me: m.mine }} /><View style={styles.main}><Txt as="row" beside={beside}>{nom}</Txt><Txt as="secondary" beside={beside}>{date}</Txt></View></>;
+    return (
+      <View key={m.id} style={styles.partage} testID={`partage-${m.id}`}>
+        <View style={styles.tete}>
+          {m.mine || m.author.id ? <Tap style={styles.qui} accessibilityLabel={`${nom}, ${date}`} testID={`partage-qui-${m.id}`} onPress={() => (m.mine ? setSien(m.id) : onPerson({ id: m.author.id, name: m.author.name, avatar: m.author.avatar, about: { kind: "moment", targetId: m.id, where: "moment" } }))}>{qui}</Tap> : <View style={styles.qui}>{qui}</View>}
+          {m.sport ? <Sport icon={Sports.iconOf(m.sport)} family={Sports.familyOf(m.sport)} /> : null}
+          {m.mine ? null : <PlayerSafetyButton target={{ userId: m.author.id, name: m.author.name, kind: "moment", targetId: m.id, where: "moment" }} testID={`safety-partage-${m.id}`} />}
+        </View>
+        <View style={styles.dit}><Txt as="section">{dit}</Txt>{m.detail ? <Txt>{plain(m.detail)}</Txt> : null}</View>
+        {m.mine && m.cheers ? <Txt as="secondary" testID={`recus-${m.id}`}>{t("commune.fil.recus", { count: m.cheers })}</Txt> : null}
+        {rep.length > 2 ? <Button kind="text" label={t("commune.reponse.toutes", { count: rep.length })} onPress={() => setRepondre(m.id)} style={styles.debut} testID={`reponses-toutes-${m.id}`} /> : null}
+        {rep.slice(-2).map((r) => <LigneReponse key={r.id} r={r} onRetirer={() => { void retirer(m, r); }} />)}
+        <View style={styles.actions}>
+          <Chip label={t("commune.fil.repondre")} accessibilityLabel={`${t("commune.fil.repondre")}, ${dit}`} onPress={() => setRepondre(m.id)} testID={`repondre-${m.id}`} />
+          {m.mine ? null : <Chip label={m.cheers ? t("commune.fil.encourages", { n: Format.number(m.cheers) }) : t("commune.fil.encourager")} accessibilityLabel={`${t("commune.fil.encourager")}, ${dit}`} selected={m.cheered} onPress={busy ? undefined : () => { void encourager(m); }} testID={`encourager-${m.id}`} />}
+          {ami ? <Chip label={t("commune.fil.proposer")} accessibilityLabel={`${t("commune.fil.proposer")}, ${nom}`} onPress={() => setProposer({ id: m.author.id, name: m.author.name, sport: m.sport })} testID={`proposer-${m.id}`} /> : null}
+        </View>
+      </View>
+    );
+  };
+  const relire = () => { onRefresh(); void lue.relire(); void fil.relire(); void sorties.relire(); void propositions.relire(); };
+  return (
+    <Screen tab padded={false} refreshing={refreshing} onRefresh={relire} testID="community-feed">
+      <View style={styles.body}>
+        {seul ? (
+          <>
+            <Section title={t("community.shares.title")} first>
+              <Txt>{t("community.shares.invite")}</Txt>
+              <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
+            </Section>
+            <ADeux />
+            {/* Seul, toute l'histoire se joue : aucun écran ne dépend de quelqu'un d'autre. */}
+            <ListRow visual={<Mark icon="compass" />} title={t("commune.aventure")} detail={t("commune.aventureSeul")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="fil-aventure" />
+          </>
+        ) : (
+          <>
+            <View style={styles.haut}>
+              <LigneOuvrage lue={lue} navigation={navigation} onClubs={onClubs} onInviter={onInvite} />
+              {lue.lue ? null : lue.panne ? <Failed text={t("commune.erreur")} onRetry={() => { void lue.relire(); }} /> : null}
+              <ProchaineSortie owner={owner} navigation={navigation} />
+              <Propositions owner={owner} />
+              <CircleDigestCard owner={owner} navigation={navigation} />
+            </View>
+            {!fil.lue ? (fil.panne ? <Failed text={t("community.error")} onRetry={() => { void fil.relire(); }} /> : <Skeleton rows={3} />)
+              : liste.length ? liste.slice(0, visibles).map(partage)
+              : <><Empty sentence={t("community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><FilAVenir moi={owner} /></>}
+            {fil.data?.next || liste.length > visibles ? <Button kind="secondary" label={t("community.shares.earlier")} loading={busy === "fil"} onPress={precedents} style={styles.suite} testID="moments-more" /> : null}
+          </>
+        )}
+      </View>
+      <MySheet owner={owner} moment={liste.find((m) => m.id === sien) ?? null} onClose={() => setSien(null)} onRemoved={(id) => qc.setQueryData<Fil | null>(cle, (f) => (f ? { ...f, moments: f.moments.filter((m) => m.id !== id) } : f))} />
+      <ReponsesSheet owner={owner} moment={liste.find((m) => m.id === repondre) ?? null} liste={reponses} onRetirer={retirer} onClose={() => setRepondre(null)} onReponses={(id, replies) => changer(id, { replies })} />
+      <ProposerSheet owner={owner} qui={proposer} onClose={() => setProposer(null)} />
+    </Screen>
+  );
+}
+
+function LigneReponse({ r, onRetirer }: { r: Reponse; onRetirer: () => void }) {
+  return (
+    <View style={styles.reponse} testID={`reponse-${r.id}`}>
+      <Visage p={r.who} size={28} />
+      <View style={styles.main}><Txt as="secondary">{`${nomDe(r.who)}, ${Format.relativeDay(r.at)}`}</Txt><Txt selectable>{r.text}</Txt></View>
+      {r.who.me ? <IconButton icon="close" label={t("commune.reponse.retirer")} onPress={onRetirer} testID={`reponse-retirer-${r.id}`} />
+        : <PlayerSafetyButton target={{ userId: r.who.id, name: nomDe(r.who), kind: "reply", targetId: r.id, where: "reply" }} testID={`safety-reponse-${r.id}`} />}
+    </View>
+  );
+}
+
+/** Les réponses d'un partage, et de quoi répondre. */
+function ReponsesSheet({ owner, moment, liste, onRetirer, onClose, onReponses }: { owner: string; moment: Partage | null; liste: (m: Partage) => Reponse[]; onRetirer: (m: Partage, r: Reponse) => void; onClose: () => void; onReponses: (id: string, r: Reponse[]) => void }) {
+  const { geste, busy, notice, forget } = useGeste(owner), m = useLast(moment), [mots, setMots] = useState("");
+  if (!m) return null;
+  const fermer = () => { setMots(""); forget(); onClose(); };
+  const envoyer = async () => {
+    const r = await geste<Reponse[]>("repondre", "titan_reply_v1", { p_moment: m.id, p_body: mots.trim(), p_delete: null }, null, { feuille: true, nomme: true, dit: t("commune.reponse.envoyee") });
+    if (!r.ok) return;
+    if (Array.isArray(r.value)) onReponses(m.id, r.value);
+    fermer();
+  };
+  return (
+    <LocalSheet visible={!!moment} onClose={fermer} title={t("commune.reponse.titre")} footer={<Button label={t("commune.fil.repondre")} disabled={!mots.trim()} loading={busy === "repondre"} onPress={envoyer} testID="reponse-envoyer" />}>
+      <View style={styles.feuille} testID="reponses">
+        <Txt as="secondary">{`${m.mine ? t("community.common.you") : m.author.name}, ${plain(m.title)}`}</Txt>
+        {liste(m).map((r) => <LigneReponse key={r.id} r={r} onRetirer={() => onRetirer(m, r)} />)}
+        <TextField label={t("commune.reponse.champ")} value={mots} onChangeText={setMots} multiline maxLength={Commune.REGLES.reponseMax} error={notice || undefined} testID="reponse-champ" />
+        <Txt as="secondary">{t("commune.reponse.voient")}</Txt>
+      </View>
+    </LocalSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 28 },
+  haut: { gap: 20 },
+  partage: { gap: 8 },
+  tete: { flexDirection: "row", alignItems: "center", gap: 2 },
+  qui: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 52 },
+  main: { flex: 1, gap: 2 },
+  dit: { gap: 4 },
+  actions: { flexDirection: "row", flexWrap: "wrap", columnGap: 8 },
+  reponse: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  debut: { alignSelf: "flex-start", paddingHorizontal: 0 },
+  suite: { alignSelf: "flex-start" },
+  feuille: { gap: 16, paddingTop: 8 },
+});

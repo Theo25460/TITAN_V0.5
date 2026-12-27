@@ -31,12 +31,7 @@ end $titan_guard$;
 -- No flag is created: the owner creates « screens.carte » when the map may open. Existing tables only read. Additive and idempotent.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop function private.titan_export_extras_v1(uuid); alter function private.titan_export_extras_before_outing_map_v1(uuid) rename to
--- titan_export_extras_v1; drop function public.titan_routes_near_v1(integer,integer,integer,integer), public.titan_stretches_v1(),
--- public.titan_stretch_save_v1(text,text,text,jsonb), public.titan_stretch_delete_v1(uuid), public.titan_route_shared_v1(uuid),
--- private.titan_trace_shared_v1(uuid,jsonb), public.titan_private_zones_v1(), public.titan_private_zone_save_v1(uuid,text,double precision,double precision,integer),
--- public.titan_private_zone_delete_v1(uuid), private.titan_edge_distance_v1(double precision,double precision,double precision,double precision); then,
--- only if the owner accepts to lose what the athletes wrote: drop table private.titan_private_zones, private.titan_followed_stretches, private.titan_zone_key.
+-- Rollback: tools/db/rollback/v2-21.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_private_zones (
   id uuid primary key default gen_random_uuid(),

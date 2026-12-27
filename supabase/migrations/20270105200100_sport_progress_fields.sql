@@ -16,13 +16,7 @@
 -- No session read or changed, no table, no column, no function, no right, no flag. The version of the catalogue moves by itself
 -- (titan_sports_catalog_version), so every device reads the new list. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback (the values already recorded in the sessions stay there):
---   update public.sports s set updated_at = now(), extra_fields = (select coalesce(jsonb_agg(f.value order by f.ord), '[]'::jsonb)
---     from jsonb_array_elements(s.extra_fields) with ordinality f(value, ord)
---     where not (f.value->>'id' in ('race_distance_m', 'jump_type', 'throw_type', 'venue') or (s.id = 'rowing_machine' and f.value->>'id' = 'distance_m')
---       or (f.value->>'id' = 'match_result' and f.value->>'label' like 'Résultat d%')))
---   where jsonb_typeof(s.extra_fields) = 'array';
---   « Nul » may stay in the racket sports: removing it would refuse the correction of a session that says it.
+-- Rollback: tools/db/rollback/v2-26.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 do $f6$
 declare

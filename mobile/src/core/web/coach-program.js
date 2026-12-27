@@ -163,6 +163,12 @@
     let text = "";
     if (v?.kind === "sent") text = `Envoyé : ${plural(s.sessions || 0, "séance", "séances")}${s.changes ? `, ${plural(s.changes, "adaptation", "adaptations")} du modèle` : ""}`;
     else if (v?.kind === "closed") text = `Cycle clos : ${[s.accepted ? plural(s.accepted, "acceptée", "acceptées") : "", s.linked ? plural(s.linked, "liée", "liées") : "", s.cancelled ? plural(s.cancelled, "annulée sans réponse", "annulées sans réponse") : "", s.withdrawn ? plural(s.withdrawn, "changement retiré", "changements retirés") : ""].filter(Boolean).join(", ") || "rien n’attendait"}`;
+    // Une nouvelle version du modèle, transmise à plusieurs sportifs à la fois (N9) : elle ne vise ni une semaine, ni une séance.
+    else if (s.program_version) {
+      const r = [c.updated ? plural(c.updated, "mise à jour", "mises à jour") : "", c.created ? plural(c.created, "ajoutée", "ajoutées") : "", c.change_proposed ? plural(c.change_proposed, "changement proposé", "changements proposés") : "",
+        c.cancelled ? plural(c.cancelled, "retirée", "retirées") : ""].filter(Boolean).join(", ");
+      text = s.undone ? `Retour à la version ${s.program_version} du modèle` : `Version ${s.program_version} du modèle transmise${r ? ` : ${r}` : ""}`;
+    }
     else {
       const what = s.scope === "occurrence" ? "Une séance modifiée" : s.scope === "week" ? `Semaine ${s.week} décalée` : `Suite du cycle décalée à partir de la semaine ${s.week}`;
       const shift = s.shift_days ? ` de ${plural(Math.abs(s.shift_days), "jour", "jours")}` : "";

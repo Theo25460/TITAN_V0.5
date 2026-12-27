@@ -15,6 +15,9 @@ begin
   update public.profiles set username='qa_delete_b',friend_code='TN-QADB3',
     privacy='{"publicProfile":true,"showStats":true}' where id=b;
   update public.profiles set username='qa_delete_d',credits=5000 where id=d;
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-' || x, x, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp, unnest(array[a, b]) x where pp.plan = 'coach';
 end $$;
 
 set local role authenticated;
