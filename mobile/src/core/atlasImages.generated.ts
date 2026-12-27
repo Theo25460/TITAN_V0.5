@@ -85,6 +85,7 @@ export const ATLAS_IMAGES: Record<string, ImageSourcePropType> = {
   "hameau/ete-jour-gens-gil": require("../../assets/atlas/hameau/ete-jour-gens-gil.webp"),
   "hameau/ete-jour-gens-ilde": require("../../assets/atlas/hameau/ete-jour-gens-ilde.webp"),
   "hameau/ete-jour-gens-joren": require("../../assets/atlas/hameau/ete-jour-gens-joren.webp"),
+  "hameau/ete-jour-gens-lison": require("../../assets/atlas/hameau/ete-jour-gens-lison.webp"),
   "hameau/ete-jour-gens-marthe": require("../../assets/atlas/hameau/ete-jour-gens-marthe.webp"),
   "hameau/ete-jour-gens-odile": require("../../assets/atlas/hameau/ete-jour-gens-odile.webp"),
   "hameau/ete-jour-gens-perrine": require("../../assets/atlas/hameau/ete-jour-gens-perrine.webp"),
