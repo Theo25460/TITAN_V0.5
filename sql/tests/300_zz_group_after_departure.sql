@@ -1,4 +1,4 @@
--- A group once somebody has left: a club always has somebody to run it, the automatic lines of a guild name nobody, and a relay holds nobody back
+-- A group once somebody has left: a club always has somebody to run it, the automatic lines of a guild name nobody, and the keys of a relay wait
 -- (supabase/migrations/20270105260100_group_departure.sql). Synthetic identities, full rollback. Never run on production.
 begin;
 do $$ begin assert current_database() like 'titan\_test\_%', 'disposable database required'; end $$;
@@ -70,20 +70,16 @@ begin
   assert (select g.owner_id = pg_temp.w('ugo') and to_jsonb(g)::text not like '%Nom %' from public.guilds g where g.code = v_code), 'the guild goes on without a name';
 end $$;
 
--- 4. Relays: whoever made the challenge, opened the relay and still holds it can be erased, by the administration as by the purge of old accounts.
+-- 4. Relays: an erasure clears every place of a row before the challenge is checked. The order of the keys depends on the age of the database: what counts
+-- is when the last one is checked. The erasure itself is played by tools/db/rollback/identity.sql.
 do $$
-declare v_id uuid := gen_random_uuid(); r record;
+declare r record; n integer := 0;
 begin
-  set local session_replication_role = replica;   -- the situation, without the days it takes to get there
-  insert into public.titan_challenges(id, creator_id, title, metric, target, kind, route, pace, starts_at, ends_at)
-    values (v_id, pg_temp.w('max'), 'Relais QA', 'pitches', 5, 'cordee', 'aube', 'reguliere', now(), now() + interval '7 days');
-  insert into private.titan_cordee_relays(challenge_id, step, opened_by, opened_day, opened_at, holder_id) values (v_id, 'sentinelle', pg_temp.w('max'), current_date, now(), pg_temp.w('max'));
-  set local session_replication_role = origin;
-  -- The order in which the keys of a row are cleared depends on the age of the database: what counts is when the last one is checked.
   for r in select c.conrelid::regclass as t, c.condeferrable and c.condeferred as last from pg_constraint c
     where c.contype = 'f' and c.conrelid in ('private.titan_cordee_relays'::regclass, 'private.titan_cordee_relay_turns'::regclass) and c.confrelid = 'public.titan_challenges'::regclass loop
-    assert r.last, format('%s: the challenge is checked before every place of the row is cleared', r.t);
+    n := n + 1; assert r.last, format('%s: the challenge is checked too early', r.t);
   end loop;
+  assert n = 2, 'the two keys to the challenge are there';
 end $$;
 
 -- 5. What was already there. In a guild: only the two automatic lines go, the rest stays in its order. No club is touched: that is decided by a person.

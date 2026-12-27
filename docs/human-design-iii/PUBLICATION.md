@@ -121,7 +121,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
 | `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 | `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
-| `v2-32` (groupes) | Un club garde toujours quelqu'un pour le gérer : quand la dernière personne responsable part, le plus ancien membre prend la suite, et un club vide est archivé. Une guilde n'écrit plus ses deux lignes automatiques, que personne ne voit. Celles déjà écrites sont retirées une fois, à l'application. Un compte qui tient un relais s'efface comme les autres | À appliquer avec les autres. Rien ne change à l'écran. Aucun drapeau à lui |
+| `v2-32` (groupes) | Un club garde toujours quelqu'un pour le gérer : quand la dernière personne responsable part, le plus ancien membre prend la suite, et un club vide est archivé. Une guilde n'écrit plus ses deux lignes automatiques, que personne ne voit. Celles déjà écrites sont retirées une fois, à l'application. Un défaut est corrigé : l'effacement d'un compte par l'administration, ou par le nettoyage des comptes inactifs, pouvait être refusé à cause d'un relais de cordée. La suppression par la personne elle-même marchait | À appliquer avec les autres. Rien ne change à l'écran. Aucun drapeau à lui |
 
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
 signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
@@ -147,7 +147,7 @@ select 'clubs', count(*), count(*) filter (where reporter_id is null and (detail
 `a_vider` : les signalements vidés à l'application. `a_effacer` : ceux, décidés depuis plus de 12 mois, que la purge efface la nuit suivante.
 
 **Avant de donner ton accord pour `v2-32`** (**accord de Théo**). À l'application, ce paquet retire une fois, et pour toujours, les deux lignes automatiques
-des guildes (« … a fonde … » et « … a rejoint la guilde. »). Tout le reste est gardé, à sa place. Demande d'abord ces nombres. Les deux requêtes lisent
+des guildes (« … a fonde … » et « … a rejoint la guilde. »). Tout le reste est gardé, à sa place. Demande d'abord ces nombres. Les trois requêtes lisent
 seulement, et ne montrent aucun nom ni aucun texte :
 
 ```sql
@@ -158,7 +158,15 @@ select count(*) filter (where l.line #>> '{}' ~ '^.{1,24} a (rejoint la guilde|f
 select count(*) filter (where exists (select 1 from private.titan_club_members m where m.club_id = c.id)) as clubs_sans_responsable,
        count(*) filter (where not exists (select 1 from private.titan_club_members m where m.club_id = c.id)) as clubs_vides
   from private.titan_clubs c where c.archived_at is null and not exists (select 1 from private.titan_club_members m where m.club_id = c.id and m.role = 'admin');
+
+select count(distinct c.creator_id) as comptes_concernes
+  from public.titan_challenges c
+  join (select challenge_id, array[opened_by, confirmed_by, holder_id] as places from private.titan_cordee_relays
+        union all select challenge_id, array[from_user, to_user, accepted_by] from private.titan_cordee_relay_turns) r on r.challenge_id = c.id
+ where cardinality(array_positions(r.places, c.creator_id)) > 1;
 ```
+
+`comptes_concernes` : les comptes dont l'effacement par l'administration peut être refusé tant que le paquet n'est pas appliqué. Rien à réparer ensuite.
 
 Le paquet ne touche pas aux clubs déjà sans responsable : il les laisse comme ils sont. Si la seconde requête en trouve, voici la réparation proposée, une
 fois le paquet appliqué. Chaque ligne demande son propre **accord de Théo**, et répond par un nombre :
