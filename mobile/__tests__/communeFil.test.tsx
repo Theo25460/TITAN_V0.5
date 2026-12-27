@@ -1,6 +1,7 @@
 /* N8 — le Fil, les sorties, les séances proposées et les défis entre amis. Le Fil reste court ; une sortie ne dit son lieu qu'à qui vient ; une séance
    proposée s'écrit dans le planning de qui l'accepte ; un défi dure une à quatre semaines, cinq jours par semaine au plus. */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
@@ -20,6 +21,9 @@ jest.mock("../src/screens/planning/donnees", () => ({ usePlanning: () => ({ sche
 /* eslint-disable @typescript-eslint/no-require-imports */
 const { CommunityScreen } = require("../src/screens/community/CommunityScreen");
 const { SortieScreen } = require("../src/screens/commune/Sorties");
+const { FriendsScreen } = require("../src/screens/community/FriendsScreen");
+const { Dessin } = require("../src/screens/commune/pieces");
+const { openCarte } = require("../src/data/carte") as typeof import("../src/data/carte");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const SEANCE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -31,6 +35,7 @@ function monter(Ecran: unknown, params?: object, changer: Partial<Modele> = {}) 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   render(<QueryClientProvider client={client}><SafeAreaProvider initialMetrics={cadre}><ToastProvider><Alone screen={Ecran as never} params={params} navigate={(n, p) => { allers.push([n, p]); }} /><DialogHost /></ToastProvider></SafeAreaProvider></QueryClientProvider>);
 }
+const Client = ({ children }: { children: ReactNode }) => <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
 const vue = (nom: string, changer: Partial<Modele> = {}) => monter(CommunityScreen, { vue: nom }, changer);
 const uneSortie = (changer: Partial<Modele> = {}) => monter(SortieScreen, { id: "s1" }, changer);
 const trouver = (id: string) => screen.findByTestId(id, undefined, lent);
@@ -64,6 +69,9 @@ test("le Fil reste court : deux partages sous une sortie, puis « Voir les préc
 test("sans ami ni Cordée : le Fil garde un accueil, l'Aventure et ce qui vient ; aucun écran ne dépend de quelqu'un", async () => {
   vue("fil", { crew: null, built: [], outings: [], moments: [], amis: [] });
   await trouver("invite-somebody");
+  // Un ouvrage bâti à deux et une phrase : jamais les barres grises d'une page qui charge.
+  expect(await dit("a-deux")).toMatch(/Le four à pain 2 semaines, 8 pierres À deux, chacun pose des pierres dès la première semaine/);
+  expect(screen.queryByTestId("a-venir", { includeHiddenElements: true })).toBeNull();
   await toucher("fil-aventure");
   expect(allers).toEqual([["Tabs", { screen: "Adventure" }]]);
 });
@@ -129,8 +137,25 @@ test("le lieu et le parcours ne se lisent qu'après avoir dit « J'y vais »", a
   await toucher("sortie-oui");
   expect(await dit("sortie-lieu")).toContain("Devant le ponton des pédalos");
   await trouver("parcours-dessin");
+  // Le départ, le sens et la distance ; ce tour de lac revient à son point de départ.
+  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ Sens du parcours");
+  expect(screen.queryByTestId("parcours-carte")).toBeNull();
   await trouver("sortie-moi");
   expect(s.vers("titan_outing_act_v1")).toEqual([{ p_outing: "s1", p_action: "going", p_log: null }]);
+});
+test("le parcours se pose sur la carte de N4 quand elle est ouverte, avec ses kilomètres ; un aller simple dit son arrivée", async () => {
+  act(() => openCarte(true));
+  try {
+    uneSortie({ outings: [sortie({ me: "going" })] });
+    await trouver("parcours-carte");
+    expect(screen.queryByTestId("parcours-dessin")).toBeNull();
+    expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toBe("38 km, en boucle Départ");
+    screen.unmount();
+  } finally { act(() => openCarte(false)); }
+  // Un aller simple, presque droit vers le nord : le dessin est étroit, les mots se posent à côté.
+  render(<SafeAreaProvider initialMetrics={cadre}><Dessin line={{ segs: [[[4588000, 615000], [4589000, 615100], [4590000, 615000]]] }} /></SafeAreaProvider>, { wrapper: Client });
+  expect((await dit("parcours-legende")).replace(/\s+/g, " ").trim()).toMatch(/^2,2\d? km Départ Arrivée Sens du parcours$/);
+  expect(screen.getByTestId("parcours-dessin").props.accessibilityLabel).toMatch(/^Le dessin du parcours, le nord en haut, 2,2/);
 });
 test("ne pas venir ne demande aucune explication et ramène à Clubs", async () => {
   uneSortie();
@@ -177,13 +202,29 @@ test("proposer une sortie : ce qui manque se dit à sa place, rien ne part avant
   await toucher("sortie-envoyer");
   await waitFor(() => expect(s.vers("titan_outing_save_v1")).toHaveLength(1));
   const p = s.vers("titan_outing_save_v1")[0]!.p as Record<string, unknown>;
-  expect(p).toMatchObject({ area: "Tour du lac", place: "Devant la gare", guests: [LINA], crew: false, pace: "tranquille" });
+  expect(p).toMatchObject({ area: "Tour du lac", place: "Devant la gare", guests: [LINA], pace: "tranquille" });
+  expect("crew" in p).toBe(false);
   await waitFor(() => expect(allers).toEqual([["Outing", { id: "s-neuve" }]]));
 });
-test("sans relation ni Cordée, proposer une sortie n'apparaît pas : personne ne la recevrait", async () => {
+test("sans relation, même dans une Cordée, proposer une sortie n'apparaît pas : personne ne la recevrait", async () => {
+  vue("clubs", { outings: [], amis: [] });
+  await trouver("cordee-ouvrir");
+  expect(screen.queryByTestId("sortie-proposer")).toBeNull();
+  screen.unmount();
   vue("clubs", { crew: null, built: [], outings: [], amis: [] });
   await trouver("cordee-former");
   expect(screen.queryByTestId("sortie-proposer")).toBeNull();
+});
+
+/* ---------- Les amis ---------- */
+test("« Tes amis » : le même nombre de jours que dans la Cordée, et aucun compte pour une personne en pause, même gardé d'une lecture plus ancienne", async () => {
+  const hier = { week_days: 1, last_active: cle(0) };
+  monter(FriendsScreen, undefined, { amis: [ami(0), ami(1), { ...ami(2), ...hier }] as Modele["amis"] });
+  await waitFor(() => expect(s.vers("titan_crew_v1").length).toBeGreaterThan(0));
+  const sacha = await screen.findByLabelText("Sacha Roux", undefined, lent);
+  expect(screen.getByLabelText("Lina Moreau, 2 jours")).toBeTruthy();
+  await act(async () => { fireEvent.press(sacha); });
+  expect(await dit(`person-${SACHA}`)).not.toMatch(/\d jour|actif|active|semaine/i);
 });
 
 /* ---------- Les défis ---------- */
@@ -193,6 +234,16 @@ test("un défi de jours à deux se lit sur la montagne à deux versants, sans cl
   expect(await dit("versant-moi")).toMatch(/4 jours sur 6/);
   expect(await dit("versant-autre")).toMatch(/3 jours sur 6/);
   expect(await dit("defi-devant-d1")).not.toMatch(/premier|deuxième|retard|avance|1er|2e/i);
+});
+test("dans un défi en cours, une personne en pause est là sans aucun compte", async () => {
+  const cachee = (i: number, resting: boolean) => membre(ami(i), 0, { hidden: true, resting });
+  vue("defis", { defis: [defi({ members: [membre(moi, 4), cachee(0, true)] }), defi({ id: "d2", members: [membre(moi, 4), membre(ami(0), 3), cachee(1, false)] })] });
+  expect(await dit("versant-moi")).toMatch(/4 jours sur 6/);
+  expect(await dit("versant-autre")).toMatch(/Lina Moreau\s+Au refuge$/);
+  await toucher("defi-d2");
+  const noe = await dit(`defi-membre-${NOE}`);
+  expect(noe).toContain("Noé Petit");
+  expect(noe).not.toMatch(/jour|sur|\d|refuge/i);
 });
 test("un défi reçu se prend ou se refuse", async () => {
   vue("defis", { defis: [defi({ mine: false, me: "invited", from: ami(0), members: [membre(moi, 0, { status: "invited" }), membre(ami(0), 1)] })] });

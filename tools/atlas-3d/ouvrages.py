@@ -30,6 +30,133 @@ def finir_large(png, bloom=.45, seuil=.72, rayon=7):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
 
 
+# ------------------------------------------------------------------ la vie du lieu : fenêtres habitées, fumée, sol foulé
+def noeuds(m, *kinds):
+    N = m.node_tree.nodes
+    return [N.new(f'ShaderNode{k}') for k in kinds]
+
+
+def matiere_fenetre():
+    """Une fenêtre habitée : une lampe à droite, le mur du fond qui s'assombrit, un rideau de chaque côté, une étagère et ses pots, une poutre.
+    Jamais plus claire que le jour : au-delà, le rendu la blanchit et elle redevient un carré vide."""
+    m = bpy.data.materials.new('fenetre-habitee')
+    m.use_nodes = True
+    N, K = m.node_tree.nodes, m.node_tree.links
+    N.remove(N['Principled BSDF'])
+    out = [n for n in N if n.type == 'OUTPUT_MATERIAL'][0]
+
+    def calc(op, a, b=0.0, c=0.0):
+        n = N.new('ShaderNodeMath')
+        n.operation = op
+        for i, v in enumerate((a, b, c)):
+            if hasattr(v, 'links'):
+                K.new(v, n.inputs[i])
+            else:
+                n.inputs[i].default_value = v
+        return n.outputs[0]
+
+    def borne(v, a, b, x=0.0, y=1.0):
+        n = N.new('ShaderNodeMapRange')
+        n.interpolation_type = 'SMOOTHSTEP'
+        K.new(v, n.inputs['Value'])
+        for k, q in (('From Min', a), ('From Max', b), ('To Min', x), ('To Max', y)):
+            n.inputs[k].default_value = q
+        return n.outputs['Result']
+    tc, sp, ge, sn = noeuds(m, 'TexCoord', 'SeparateXYZ', 'NewGeometry', 'SeparateXYZ')
+    K.new(tc.outputs['Generated'], sp.inputs[0])
+    K.new(tc.outputs['Normal'], sn.inputs[0])
+    # la vitre d'une façade se lit en x, celle d'un pignon en y
+    face = calc('GREATER_THAN', calc('ABSOLUTE', sn.outputs['Y']), .5)
+    u = calc('ADD', calc('MULTIPLY', sp.outputs['X'], face), calc('MULTIPLY', sp.outputs['Y'], calc('SUBTRACT', 1.0, face)))
+    ob = N.new('ShaderNodeObjectInfo')                                      # une fenêtre sur deux se lit à l'envers : deux pièces, pas la même deux fois
+    sens = calc('GREATER_THAN', calc('FRACT', calc('MULTIPLY', ob.outputs['Random'], 7.0)), .5)
+    u = calc('ABSOLUTE', calc('SUBTRACT', u, sens))
+    v = sp.outputs['Z']
+    d = calc('SQRT', calc('ADD', calc('POWER', calc('MULTIPLY', calc('SUBTRACT', u, .60), .85), 2.0), calc('POWER', calc('SUBTRACT', v, .50), 2.0)))
+    lampe_, halo = borne(d, .045, .085, 1.0, 0.0), borne(d, .02, .62, 1.0, .10)
+    plis = calc('MULTIPLY_ADD', calc('SINE', calc('MULTIPLY', u, 95.0)), .18, .82)
+    bord = calc('MULTIPLY_ADD', calc('SINE', calc('MULTIPLY', v, 7.0)), .025, .24)
+    rideau = calc('MAXIMUM', calc('LESS_THAN', u, bord), calc('GREATER_THAN', u, calc('SUBTRACT', 1.0, bord)))
+    # l'étagère, trois pots et une cruche, en ombre
+    pots = 0.0
+    for c, w, h in ((.34, .055, .30), (.45, .035, .25), (.73, .06, .33), (.66, .03, .23)):
+        pots = calc('MAXIMUM', pots, calc('MULTIPLY', calc('LESS_THAN', calc('ABSOLUTE', calc('SUBTRACT', u, c)), w), calc('LESS_THAN', v, h)))
+    noir = calc('MAXIMUM', calc('MAXIMUM', pots, calc('LESS_THAN', v, .17)), calc('GREATER_THAN', v, .90))
+    force = calc('MULTIPLY', halo, calc('SUBTRACT', 1.0, calc('MULTIPLY', noir, .86)))
+    force = calc('MULTIPLY', force, calc('ADD', calc('SUBTRACT', 1.0, rideau), calc('MULTIPLY', calc('MULTIPLY', rideau, plis), .62)))
+    r = N.new('ShaderNodeValToRGB')
+    e = r.color_ramp.elements
+    e[0].position, e[0].color = 0, (.10, .022, .004, 1)
+    e[1].position, e[1].color = 1, (1, .62, .24, 1)
+    e.new(.35).color = (.62, .19, .030, 1)
+    e.new(.70).color = (.98, .42, .095, 1)
+    K.new(calc('MAXIMUM', force, calc('MULTIPLY', lampe_, 1.0)), r.inputs[0])
+    em = N.new('ShaderNodeEmission')
+    K.new(r.outputs['Color'], em.inputs['Color'])
+    K.new(calc('ADD', calc('MULTIPLY_ADD', force, .95, .22), calc('MULTIPLY', lampe_, 1.5)), em.inputs['Strength'])
+    K.new(em.outputs[0], out.inputs[0])
+    return m
+
+
+def fumee(p, haut=4.2, larg=.34, vent=.55, force=.34, graine=0, col=(1.0, .84, .73)):
+    """Un filet de fumée : un voile face à la caméra, percé par le bruit, qui s'élargit et s'efface en montant."""
+    r = np.random.default_rng(graine)
+    n, k = 90, 260
+    U, T = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, k))
+    axe = vent * haut * T ** 1.7 + .10 * haut * T * np.sin(T * 7 + r.uniform(0, 6))
+    lar = larg * (.62 + 3.6 * T)
+    X, Z = axe + U * lar, haut * T
+    b = bruit2(X * 1.0, Z * .75 - 2 * X * .2, 1.5 / larg * .34, 60 + graine, 5)
+    a = np.exp(-(U / .52) ** 2 * (1 + .6 * b)) * np.clip(.62 + .55 * b * np.clip(T / .22, 0, 1), 0, 1) * (1 + 1.1 * np.exp(-T / .10)) * (1 - T) ** 1.25 * np.clip((1 - np.abs(U)) / .2, 0, 1)
+    m = bpy.data.materials.new('fumee')
+    m.use_nodes = True
+    N, K = m.node_tree.nodes, m.node_tree.links
+    N.remove(N['Principled BSDF'])
+    out = [q for q in N if q.type == 'OUTPUT_MATERIAL'][0]
+    vc, tr, em, mx = noeuds(m, 'VertexColor', 'BsdfTransparent', 'Emission', 'MixShader')
+    vc.layer_name = 'voile'
+    em.inputs['Color'].default_value, em.inputs['Strength'].default_value = (*col, 1), 1.9
+    K.new(vc.outputs['Color'], mx.inputs['Fac'])
+    K.new(tr.outputs[0], mx.inputs[1])
+    K.new(em.outputs[0], mx.inputs[2])
+    K.new(mx.outputs[0], out.inputs[0])
+    o = grid('fumee', np.dstack([p[0] + X, np.full_like(X, p[1]), p[2] + Z]), m)
+    c = o.data.color_attributes.new('voile', 'FLOAT_COLOR', 'POINT')
+    q = np.clip(a * force, 0, 1)
+    c.data.foreach_set('color', np.dstack([q, q, q, np.ones_like(q)]).astype(np.float32).ravel())
+    o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
+    return o
+
+
+def salir(o, taches):
+    """Le sol n'a pas partout la même couleur : chaque tache est (masque de 0 à 1, couleur)."""
+    me, m = o.data, o.active_material
+    N, K = m.node_tree.nodes, m.node_tree.links
+    entree = N['Principled BSDF'].inputs['Base Color']
+    for i, (w, col) in enumerate(taches):
+        w = np.clip(w, 0, 1)
+        a = me.color_attributes.new(f'tache-{i}', 'FLOAT_COLOR', 'POINT')
+        a.data.foreach_set('color', np.dstack([w, w, w, np.ones_like(w)]).astype(np.float32).ravel())
+        vc, mx = noeuds(m, 'VertexColor', 'MixRGB')
+        vc.layer_name = f'tache-{i}'
+        avant = entree.links[0].from_socket if entree.links else None
+        if avant:
+            K.new(avant, mx.inputs['Color1'])
+        else:
+            mx.inputs['Color1'].default_value = entree.default_value
+        mx.inputs['Color2'].default_value = (*col, 1)
+        K.new(vc.outputs['Color'], mx.inputs['Fac'])
+        K.new(mx.outputs['Color'], entree)
+
+
+def au_mur(X, Y, cx, cy, LL, ll, rot):
+    """La distance au rectangle d'une maison : zéro au pied du mur, négative dedans. Et le repère de la maison."""
+    c, s = math.cos(math.radians(rot)), math.sin(math.radians(rot))
+    x, y = (X - cx) * c + (Y - cy) * s, -(X - cx) * s + (Y - cy) * c
+    a, b = np.abs(x) - LL / 2, np.abs(y) - ll / 2
+    return np.hypot(np.clip(a, 0, None), np.clip(b, 0, None)) + np.minimum(np.maximum(a, b), 0), x, y
+
+
 # ------------------------------------------------------------------ petites pièces de chantier
 def tas_de_pierres(p, h, m, n=26, R=.95, graine=0):
     r = np.random.default_rng(graine)
@@ -88,7 +215,7 @@ def guirlande(A, B, decor, creux=.30, pas=.52, taille=1.0, graine=0):
     tube('guirlande', [tuple(pt(t)) for t in np.linspace(0, 1, 17)], .011 * taille, mat('ficelle', (.30, .23, .14), .9))
     k = max(2, int(np.linalg.norm(B - A) / (pas * taille)))
     if decor == 'lanternes':
-        v = mat('papier-chaud', (.95, .60, .28), .6, emit=((1, .50, .17), 7))
+        v = mat('papier-chaud', (.60, .28, .09), .6, emit=((1, .36, .070), 1.5), var=.16)
         for i in range(k):
             x, y, z = pt((i + .5) / k)
             roche((x, y, z - .15 * taille), (.17 * taille, .17 * taille, .21 * taille), v, 4000 + graine * 20 + i, 4, .02)
@@ -123,17 +250,24 @@ def bucher(p, h, larg, haut, rot, graine=0, long=.46):
 # ------------------------------------------------------------------ 1. la salle commune du refuge
 def salle(n, decor=''):
     FOG = (.46, .42, .43)
-    loin = relief('refuge', 300, 110, FOG, 21000)
+    loin = relief('hameau', 300, 110, FOG, 19000)
     M = matieres_batiment()
+    M['fe'] = matiere_fenetre()
     M['tete'] = mat('moellon', (.235, .210, .175), .94, bump=1, scale=12, var=.30)
     sol = mat('pre', (.082, .078, .040), .96, bump=1, scale=11, var=.4)
     sen = lambda Y: -2.4 + .22 * np.sin(Y * .6) + .05 * Y
     plat = lambda X, Y: np.exp(-(np.clip(np.hypot((X - 1.0) / 1.5, Y - 8.6) - 3.2, 0, 9) / 1.6) ** 2)
     f = lambda X, Y: (.07 * bruit2(X, Y, .5, 3) + .05 * np.clip(Y - 4, 0, 30)) * (1 - plat(X, Y)) + .20 * plat(X, Y) + .012 * bruit2(X, Y, 5, 8) - .04 * np.exp(-((X - sen(Y)) / .45) ** 4) - np.clip(-1.5 - Y, 0, 9) * .4 - np.clip(Y - 15, 0, 30) ** 1.25 * .16
-    _, X, Y, Z = terrain(f, -15, 17, -5, 34, 460, sol, 'pre')
+    o_sol, X, Y, Z = terrain(f, -15, 17, -5, 34, 460, sol, 'pre')
     h = lambda x, y: float(f(np.array([[x]]), np.array([[y]]))[0, 0])
     LL, ll, HH, RR, z0 = 7.4, 5.0, 2.7, 2.4, .20
     cx, cy, rot = 1.0, 8.8, -24
+    # au pied des murs : la terre humide et sombre, le gravier de l'égout du toit, la terre battue du seuil et du sentier
+    mur, mx, my = au_mur(X, Y, cx, cy, LL, ll, rot)
+    seuil = np.exp(-(np.hypot(mx + 1.35, (my + ll / 2 + .9) * .8) / 1.25) ** 2)
+    use = np.clip(np.exp(-((X - sen(Y)) / .42) ** 4) * (Y < 6.4) + seuil, 0, 1) * np.clip(.75 + .4 * bruit2(X, Y, 2.2, 31), 0, 1)
+    salir(o_sol, [(np.clip(bruit2(X, Y, .55, 21) * .9 - .1, 0, .75), (.125, .100, .048)), (np.clip(bruit2(X, Y, .9, 23) * .9 - .25, 0, .7), (.050, .060, .024)),
+                  (np.exp(-np.clip(mur, 0, 9) / (.34 + .12 * bruit2(X, Y, 1.6, 22))) * np.clip(.8 + .3 * bruit2(X, Y, 3, 24), 0, 1), (.036, .028, .018)), (use * .9, (.150, .118, .078))])
     ca, sa = math.cos(math.radians(rot)), math.sin(math.radians(rot))
     W = lambda x, y: (cx + x * ca - y * sa, cy + x * sa + y * ca)
     co = [(-LL / 2, -ll / 2), (LL / 2, -ll / 2), (LL / 2, ll / 2), (-LL / 2, ll / 2)]
@@ -193,6 +327,8 @@ def salle(n, decor=''):
         groupe(acces, loc=(cx, cy, z0), rot=rot)
     else:
         groupe(maison, M, LL, ll, HH, RR, loc=(cx, cy, z0 - .02), rot=rot, porte_x=-1.35, fen=(.75, 2.55), neuf=.99, graine=5, fen_pignon=((-1, 0, 1.45), (1, 0, 1.45)))
+        q = W(LL * .27, ll * .12)
+        fumee((q[0] + .1, q[1] - .1, z0 + HH + RR * .78 + RR * .675 + .02), 4.6, .30, .42, .70, 1)
         for x in (-2.35, -.35):
             q = W(x, -ll / 2 - .75)
             lampe((q[0], q[1], 1.7), 9, (1, .56, .24), .06)
@@ -225,33 +361,44 @@ def salle(n, decor=''):
     inst(np.array([(x, y, h(x, y) - .05) for x, y, _ in P]), np.array([q for *_, q in P]), ce, .015)
     libre = 1 - np.clip(plat(X, Y) * 1.6, 0, .92)
     semer(touffes('herbe', (.120, .112, .042), .07, .20, 26, 4, 1), X, Y, Z, (np.abs(X - sen(Y)) > .34) * (Y > -3) * np.exp(-np.clip(Y - 1, 0, 99) / 7) * libre * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)), 15000, .5, 1.25, 1)
-    semer(cailloux('cailloux', (.20, .185, .165)), X, Y, Z, np.exp(-((np.abs(X - sen(Y)) - .40) / .12) ** 2) * (Y > -3) * (Y < 8), 150, .04, .15, 3, .4)
+    pierres = cailloux('cailloux', (.20, .185, .165))
+    semer(pierres, X, Y, Z, np.exp(-((np.abs(X - sen(Y)) - .40) / .12) ** 2) * (Y > -3) * (Y < 8), 150, .04, .15, 3, .4)
+    if n:
+        devant = (my < 0) * (mur > .02) * (1 - np.clip(seuil * 1.6, 0, 1))
+        semer(touffes('herbe-mur', (.118, .124, .044), .10, .30, 24, 4, 7), X, Y, Z, np.exp(-((mur - .16) / .14) ** 2) * devant * np.clip(.3 + bruit2(X, Y, 1.4, 27), 0, 1), 420, .55, 1.25, 8)
+        semer(pierres, X, Y, Z, np.exp(-((mur - .30) / .20) ** 2) * devant, 260, .025, .11, 9, .4)
+    semer(pierres, X, Y, Z, (Y > -2) * (Y < 9) * (mur > .4) * np.clip(bruit2(X, Y, .8, 29) - .35, 0, 1), 130, .03, .16, 10, .4)
     ciel_degrade([(0, (.86, .52, .33)), (.10, (.68, .47, .38)), (.28, (.38, .38, .46)), (.6, (.17, .23, .35)), (1, (.07, .11, .20))], .95, etoiles=0, soleil=(-60, 6, (.8, .36, .14), 26))
     soleils(loin, 17, -118, 5.0, (1, .60, .34), .03, 5.2, 19, -110, (1, .54, .32))
     panneau((5, -4.5, 4.2), (1, 6, 1), 190, (.55, .70, 1), 4)
     brume(['pre', 'aiguilles*', 'ecorce-sapin', 'mur', 'herbe'], FOG, 900)
-    cam((-1.2, -4.6, 2.25), (.75, 6.8, 1.95), 25, (L, H))
+    cam((-1.1, -3.7, 2.15), (.70, 7.6, 2.38), 24.5, (L, H))
     return dict(exposition=.42)
 
 
 # ------------------------------------------------------------------ 2. la passerelle du torrent
 def passerelle(n, decor=''):
-    FOG = (.46, .47, .50)
-    loin = relief('halte', 300, 120, FOG, 21000, 0)          # sans sapins au fond : de si loin, ils flottaient devant la falaise
+    FOG = (.50, .44, .41)
+    loin = relief('hameau', 318, 120, FOG, 19000)
     M = matieres_batiment()
-    M['tete'] = mat('moellon', (.225, .215, .195), .94, bump=1, scale=12, var=.30)
+    M['fe'] = mat('lanterne', (.22, .10, .03), .5, emit=((1, .34, .060), 1.35), var=.10)
+    M['tete'] = mat('moellon', (.225, .210, .185), .94, bump=1, scale=12, var=.30)
     sol = mat('berge', (.105, .100, .070), .96, bump=1, scale=9, var=.45)
     # un torrent qui vient de face : deux berges, le lit deux mètres plus bas
     ax = lambda Y: .9 * np.sin(Y * .16 - 1.0) * np.clip((Y - 6.2) / 6, -.55, 1.4)
-    lit = lambda X, Y: np.clip((np.abs(X - ax(Y)) - 1.75) / 1.35, 0, 1)
+    lit = lambda X, Y: np.clip((np.abs(X - ax(Y)) - 1.75 - .20 * bruit2(X, Y, .8, 31, 3) * np.clip(np.abs(Y - 6.2) / 2.2, 0, 1)) / (1.35 + .05 * np.clip(Y - 7, 0, 14)), 0, 1)
     def f(X, Y):
         t = lit(X, Y)
         t = t * t * (3 - 2 * t)
         return -2.0 + 2.0 * t + .10 * bruit2(X, Y, .5, 3) * t + .05 * bruit2(X, Y, 1.9, 9) + .018 * bruit2(X, Y, 5, 8) + .05 * np.clip(np.abs(X) - 5, 0, 30) + .035 * np.clip(Y - 8, 0, 40)
-    _, X, Y, Z = terrain(f, -15, 15, -5, 42, 520, sol, 'berge')
+    o_sol, X, Y, Z = terrain(f, -15, 15, -5, 42, 520, sol, 'berge')
     h = lambda x, y: float(f(np.array([[x]]), np.array([[y]]))[0, 0])
+    # la terre nue sur la pente du lit, mouillée au ras de l'eau ; un sentier foulé mène au pont de chaque côté
+    pente, passe = lit(X, Y), np.exp(-((Y - 6.2 + .10 * np.abs(X) - .2 * bruit2(X, Y, .5, 33)) / .62) ** 4) * (np.abs(X) > 3)
+    salir(o_sol, [(np.clip(bruit2(X, Y, .55, 21) * .9, 0, .8), (.070, .078, .032)), ((pente > .05) * np.clip(1.15 - pente, 0, 1) * np.clip(.8 + .4 * bruit2(X, Y, 1.7, 32), 0, 1), (.105, .083, .057)),
+                  (np.clip(1 - pente * 3.2, 0, 1), (.040, .036, .030)), (passe * np.clip(.75 + .4 * bruit2(X, Y, 2, 34), 0, .95), (.155, .122, .082))])
     # l'eau : une nappe lisse, ridée, blanche autour des pierres
-    eau = mat('eau-vive', (.040, .085, .085), .07, bump=.55, scale=7, var=.25)
+    eau = mat('eau-vive', (.030, .048, .046), .06, bump=.55, scale=7, var=.25)
     g = grid('eau-vive', np.dstack([*(lambda A, B: (A, B, -1.62 + .025 * bruit2(A, B, 3.2, 12) + .012 * bruit2(A, B, 8, 13) + .012 * B))(*np.meshgrid(np.linspace(-4.5, 4.5, 180), np.linspace(-5, 42, 420)))]), eau)
     r = np.random.default_rng(8)
     for i in range(34):
@@ -300,7 +447,7 @@ def passerelle(n, decor=''):
             boite((s * xa, Y0 - .72, zt + 1.42), (.05, .34, .05), M['no'], biseau=.004)
             boite((p[0], p[1], p[2] - .06), (.15, .15, .20), M['fe'], biseau=.01)
             boite((p[0], p[1], p[2] + .06), (.19, .19, .03), M['no'], biseau=.004)
-            lampe((p[0], p[1] - .14, p[2] - .06), 26, (1, .56, .24), .06)
+            lampe((p[0], p[1] - .30, p[2] - .10), 15, (1, .56, .24), .06)
         if decor == 'bois':
             bucher((-4.75, Y0 - 1.15), h, 1.5, .85, 14, 6)
             bucher((4.75, Y0 - 1.25), h, 1.3, .70, -16, 7)
@@ -316,11 +463,18 @@ def passerelle(n, decor=''):
     ce = collection_cachee('sapins-proches', [conifere(11, 40 + i, (.045, .075, .040), .10, .9, .23, .30) for i in range(3)])
     P = [(-8, 9, .8), (-9.6, 14, 1.0), (-6.6, 17, .9), (7.6, 11, .85), (9.8, 15.5, 1.05), (6.7, 20, .9), (-11.5, 21, 1.15), (12, 24, 1.1), (-7.5, 26, 1.0), (8.5, 30, 1.0)]
     inst(np.array([(x, y, h(x, y) - .05) for x, y, _ in P]), np.array([q for *_, q in P]), ce, .015)
-    semer(touffes('herbe', (.110, .118, .046), .07, .20, 26, 4, 1), X, Y, Z, (lit(X, Y) > .93) * (Y > -3) * np.exp(-np.clip(Y - 1, 0, 99) / 9) * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)), 15000, .5, 1.3, 1)
-    semer(cailloux('galets', (.22, .21, .195)), X, Y, Z, (lit(X, Y) < .9) * (lit(X, Y) > .05) * (Y > -4) * np.exp(-np.clip(Y, 0, 99) / 9), 900, .06, .26, 3, .4)
-    ciel_degrade([(0, (.80, .70, .60)), (.10, (.62, .62, .62)), (.28, (.42, .50, .60)), (.6, (.22, .32, .46)), (1, (.11, .18, .30))], 1.0, etoiles=0, soleil=(-50, 14, (.7, .45, .25), 26))
-    soleils(loin, 30, -128, 5.0, (1, .76, .52), .02, 5.2, 30, -120, (1, .72, .50))
-    panneau((-5, -4, 5), (0, 6, 0), 200, (.70, .82, 1), 4)
+    semer(touffes('herbe', (.110, .118, .046), .07, .20, 26, 4, 1), X, Y, Z, np.clip((lit(X, Y) - .42) / .5, 0, 1) * (Y > -3) * np.exp(-np.clip(Y - 1, 0, 99) / 9) * (.35 + np.clip(bruit2(X, Y, 1.1, 5) + .8, 0, 2)) * (1 - .9 * passe), 19000, .5, 1.3, 1)
+    galets = cailloux('galets', (.19, .178, .16))
+    semer(galets, X, Y, Z, (pente < .8) * (pente > .05) * np.clip(1.15 - pente, 0, 1) * (Y > -4) * np.exp(-np.clip(Y, 0, 99) / 9) * np.clip(.4 + bruit2(X, Y, 1.2, 35), 0, 2), 1700, .03, .17, 3, .4)
+    # les pierres que le torrent a poussées contre ses rives
+    for i in range(46):
+        y, s = r.uniform(-3, 17), (-1 if i % 2 else 1)
+        t = r.uniform(.16, .52) * (1 if abs(y - Y0) > 1.3 else .6)
+        x = ax(y) + s * r.uniform(1.80, 2.45)
+        roche((x, y, max(h(x, y) + t * .16, -1.66 + .012 * y)), (t * 1.2, t, t * .72), M['tete'], 700 + i, 4, .14)
+    ciel_degrade([(0, (.90, .55, .34)), (.10, (.74, .50, .38)), (.28, (.42, .41, .48)), (.6, (.19, .25, .37)), (1, (.08, .12, .22))], .95, etoiles=0, soleil=(55, 7, (.8, .38, .16), 24))
+    soleils(loin, 24, 122, 5.0, (1, .64, .38), .03, 5.2, 20, 112, (1, .56, .34))
+    panneau((-5, -4, 5), (0, 6, 0), 190, (.62, .75, 1), 4)
     brume(['berge', 'aiguilles*', 'ecorce-sapin', 'mur', 'herbe', 'eau-vive'], FOG, 700)
     cam((.55, -3.4, 1.95), (0, Y0, -.12), 24, (L, H))
     return dict(exposition=.40)
@@ -331,14 +485,23 @@ def four(n, decor=''):
     FOG = (.50, .43, .40)
     loin = relief('hameau', 318, 110, FOG, 19000)
     M = matieres_batiment()
+    M['fe'] = matiere_fenetre()
     M['tete'] = mat('moellon', (.250, .220, .180), .94, bump=1, scale=12, var=.30)
     ar = mat('argile', (.40, .255, .155), .92, bump=.9, scale=9, var=.22)
     sol = mat('cour', (.112, .092, .058), .96, bump=1, scale=12, var=.4)
     f = lambda X, Y: .05 * bruit2(X, Y, .6, 3) + .010 * bruit2(X, Y, 5, 8) + .03 * np.clip(Y - 5, 0, 30) - np.clip(Y - 12, 0, 30) ** 1.2 * .14 - np.clip(-1.2 - Y, 0, 9) * .3
-    _, X, Y, Z = terrain(f, -13, 13, -4, 30, 420, sol, 'cour')
+    o_sol, X, Y, Z = terrain(f, -13, 13, -4, 30, 420, sol, 'cour')
     h = lambda x, y: float(f(np.array([[x]]), np.array([[y]]))[0, 0])
     r = np.random.default_rng(12)
     cx, cy = .35, 4.7
+    # la cour vit : cendre et terre battue autour du four, passage vers les maisons, herbe rase ailleurs, terre sombre au pied des murs
+    m1, m2 = au_mur(X, Y, -6.2, 13.5, 6.2, 4.6, 24)[0], au_mur(X, Y, 7.6, 15.5, 5.4, 4.4, -30)[0]
+    mur, tour = np.minimum(m1, m2), np.hypot((X - cx) / 1.25, Y - cy + .5)
+    pas = np.exp(-((X - cx + (Y - cy) * .62) / (.62 + .1 * bruit2(X, Y, .9, 41))) ** 4) * (Y > cy) + np.exp(-((X + .55 - .22 * (cy - Y)) / .60) ** 4) * (Y <= cy)
+    salir(o_sol, [(np.clip(bruit2(X, Y, .5, 21) * .9, 0, .8), (.066, .070, .030)), (np.clip(bruit2(X, Y, 1.1, 23) - .3, 0, .7), (.150, .118, .070)),
+                  (np.clip(pas, 0, 1) * np.clip(.7 + .4 * bruit2(X, Y, 2.0, 42), 0, .9), (.160, .124, .082)),
+                  (np.exp(-np.clip(tour - 1.55, 0, 9) / .55) * np.clip(.75 + .4 * bruit2(X, Y, 2.4, 43), 0, 1) * (.85 if n == 3 else .5), (.060, .052, .046)),
+                  (np.exp(-np.clip(mur, 0, 9) / .45) * .9, (.036, .028, .018))])
     B = 1.02                                                                # hauteur du socle
     def couronne(R, z, larg, haut, k, m, saut=(), g=0, incl=0.0):
         for i in range(k):
@@ -433,6 +596,11 @@ def four(n, decor=''):
                 boite((cx, cy + y, zz + 2.76), (4.4, .18, .20), M['bc'], biseau=.015)
     # le hameau, plus loin
     groupe(maison, M, 6.2, 4.6, 2.6, 2.3, loc=(-6.2, 13.5, h(-6.2, 12.0) - .1), rot=24, porte_x=-1.2, fen=(1.2,), neuf=.25, graine=9)
+    a = math.radians(24)
+    fumee((-6.2 + 1.67 * math.cos(a) - .55 * math.sin(a), 13.5 + 1.67 * math.sin(a) + .55 * math.cos(a) - .4, h(-6.2, 12.0) + 6.0), 4.4, .34, .40, .62, 2)
+    pierres = cailloux('cailloux-cour', (.21, .19, .165))
+    semer(pierres, X, Y, Z, (Y > -2) * (Y < 11) * (tour > 1.75) * np.clip(bruit2(X, Y, .8, 29) - .15, 0, 1), 240, .025, .13, 10, .4)
+    semer(pierres, X, Y, Z, np.exp(-((tour - 1.75) / .22) ** 2) * (Y < cy + 1), 130, .02, .09, 11, .4)
     groupe(maison, M, 5.4, 4.4, 2.5, 2.1, loc=(7.6, 15.5, h(7.6, 14.0) - .1), rot=-30, porte_x=1.1, fen=(-1.0,), neuf=.4, graine=11)
     ce = collection_cachee('sapins-proches', [conifere(11, 40 + i, (.050, .078, .040), .10, .9, .24, .28) for i in range(3)])
     P = [(-11.2, 16, .95), (1.8, 19, .8), (12.2, 19, 1.0), (-2.0, 21, .9), (4.6, 23, .95)]

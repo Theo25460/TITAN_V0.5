@@ -6,7 +6,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Tap } from "../../components/Pressable";
 import { Screen } from "../../components/Screen";
 import { Commune, type OuvrageId } from "../../core/commune";
-import { agirCordee, type Cordee, type Membre, type useCordeeCommune, useGeste } from "../../data/commune";
+import { maPause, agirCordee, type Cordee, type Membre, type useCordeeCommune, useGeste } from "../../data/commune";
 import { t } from "../../i18n";
 import type { RootParams } from "../../navigation/types";
 import { SpaceProvider, useSpace } from "../../theme/space";
@@ -103,7 +103,7 @@ export function CordeePage({ owner, lue, navigation }: { owner: string; lue: Lue
       </View></Screen>
     );
   }
-  const dernier = lisible ? c.messages[c.messages.length - 1] : undefined, chronique = bati.length > 0 || routes.length > 0, peut = !c.big && c.count < Commune.REGLES.membresMax;
+  const pause = maPause(c), dernier = lisible ? c.messages[c.messages.length - 1] : undefined, chronique = bati.length > 0 || routes.length > 0, peut = !c.big && c.count < Commune.REGLES.membresMax;
   return (
     <SpaceProvider space="cercle">
       <Screen padded={false} space="cercle" onRefresh={() => { void lue.relire(); }} testID="cordee-page">
@@ -111,7 +111,7 @@ export function CordeePage({ owner, lue, navigation }: { owner: string; lue: Lue
         <View style={styles.page}>
           <Txt>{t("commune.depuis", { personnes: personnes(c.count), mois: mois(c.since) })}</Txt>
           <Travail c={c} onChoisir={setChoisi} onInviter={() => setFeuille("inviter")} />
-          {o?.mine?.pausedUntil ? <MaPause jusquau={o.mine.pausedUntil} geste={geste} /> : null}
+          {pause ? <MaPause jusquau={pause} geste={geste} /> : null}
           {c.big ? null : <View style={styles.membres} accessibilityLabel={t("commune.semaine")}>{c.members.map((m, i) => <Tuile key={m.id ?? i} m={m} onPress={m.me || !m.id ? undefined : () => setMembre(m)} />)}</View>}
           {o || (peut && c.count > 1) ? (
             <View style={styles.boutons}>
@@ -127,7 +127,7 @@ export function CordeePage({ owner, lue, navigation }: { owner: string; lue: Lue
           </View>
         </View>
       </Screen>
-      <AiderSheet owner={owner} ouvrage={o} visible={feuille === "aider" && !!o} onClose={fermer} />
+      <AiderSheet owner={owner} ouvrage={o} jusquau={pause} visible={feuille === "aider" && !!o} onClose={fermer} />
       <InviterCordee owner={owner} cordee={c} visible={feuille === "inviter"} onClose={fermer} />
       <ReglagesCordee owner={owner} cordee={c} visible={feuille === "reglages"} onClose={fermer} onQuittee={clubs} />
       <ChroniqueSheet owner={owner} bati={bati} visible={feuille === "chronique"} onClose={fermer} onRoute={(id) => navigation.navigate("Cordee", { id })} />

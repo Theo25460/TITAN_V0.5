@@ -31,6 +31,8 @@ begin
   perform set_config('titan.friendship_insert', 'invite', true), pg_temp.as_user(a); insert into public.friendships(user_id_1, user_id_2, status) values (a, b, 'accepted'); perform set_config('request.jwt.claims', coalesce(who, ''), true); end $f$;
 create or replace function pg_temp.work() returns jsonb language sql as $f$ select public.titan_crew_v1() #> '{crew,work}' $f$;
 create or replace function pg_temp.member(p jsonb, u uuid) returns jsonb language sql as $f$ select m from jsonb_array_elements(p #> '{crew,members}') m where m ->> 'id' = u::text $f$;
+create or replace function pg_temp.friend(p jsonb, u uuid) returns jsonb language sql as $f$ select m from jsonb_array_elements(p -> 'friends') m where m ->> 'id' = u::text $f$;
+create or replace function pg_temp.part(p jsonb, c uuid, u uuid) returns jsonb language sql as $f$ select m from jsonb_array_elements(p) x, jsonb_array_elements(x -> 'members') m where x ->> 'id' = c::text and coalesce(m ->> 'id', m ->> 'user_id') = u::text $f$;
 -- The clock of a running work, moved back: a test cannot wait for weeks.
 create or replace function pg_temp.back(p_work uuid, d integer) returns void language sql as $f$
   update private.atlas_works set starts_on = starts_on - d, ends_on = ends_on - d where id = p_work; update private.titan_crew_workers set from_day = from_day - d where work_id = p_work $f$;
@@ -122,7 +124,7 @@ end $$;
 
 -- 4. Four people, six weeks, forty-eight stones: a pause, a role, a departure, an arrival, a block.
 do $$
-declare p uuid[]; g uuid; w uuid; r jsonb; i integer; n uuid; t date := pg_temp.today();
+declare p uuid[]; g uuid; w uuid; r jsonb; i integer; n uuid; c uuid; d uuid; t date := pg_temp.today();
 begin
   for i in 1..4 loop p[i] := pg_temp.player('Q' || i); end loop;
   for i in 2..4 loop perform pg_temp.friends(p[1], p[i]); end loop;
@@ -138,7 +140,39 @@ begin
   perform pg_temp.as_user(p[1]); r := public.titan_crew_v1();
   assert pg_temp.member(r, p[4]) -> 'days' = 'null' and pg_temp.member(r, p[4]) -> 'resting' = 'true' and jsonb_array_length(pg_temp.member(r, p[2]) -> 'days') = 7, 'the others read a rest, not a gap';
   assert not (r #> '{crew,work}')::text ~ 'pause_weeks', 'and never how long';
+  -- The same person, everywhere a count of days exists: relations, ranking, regularity, both kinds of challenge. And one's own stay readable.
+  perform set_config('request.jwt.claims', '', true);
+  update public.profiles set privacy = coalesce(privacy, '{}') || '{"showStats":true,"socialPresence":true}' where id = any(p);
+  insert into private.titan_sport_profiles(user_id, regularity) values (p[1], true), (p[4], true), (p[2], true) on conflict (user_id) do update set regularity = true;
+  insert into private.titan_ranking_optin(user_id) values (p[1]), (p[2]), (p[4]) on conflict do nothing;
+  perform pg_temp.session(p[2], t), pg_temp.session(p[4], t);
+  insert into public.titan_challenges(creator_id, title, metric, target, starts_at, ends_at, kind) values (p[1], 'Avant', 'active_days', 5, now() - interval '1 day', now() + interval '5 days', 'individual') returning id into c;
+  insert into public.titan_challenge_members(challenge_id, user_id, status) values (c, p[1], 'joined'), (c, p[2], 'joined'), (c, p[4], 'joined') on conflict (challenge_id, user_id) do update set status = 'joined';
+  perform pg_temp.as_user(p[1]);
+  d := (public.titan_defi_create_v1(jsonb_build_object('format', 'jours', 'weeks', 1, 'days', 3, 'friends', jsonb_build_array(p[2], p[4]))) #>> '{0,id}')::uuid;
+  update public.titan_challenge_members set status = 'joined' where challenge_id = d;
+  r := public.titan_social_overview();
+  assert (pg_temp.friend(r, p[2]) ->> 'week_days')::int = 1 and pg_temp.friend(r, p[2]) -> 'last_active' <> 'null', 'a relation who shares is read: ' || (pg_temp.friend(r, p[2]))::text;
+  assert pg_temp.friend(r, p[4]) -> 'week_days' = 'null' and pg_temp.friend(r, p[4]) -> 'last_active' = 'null', 'resting: no count and no last day among the relations';
+  assert pg_temp.part(r -> 'challenges', c, p[2]) -> 'progress' <> 'null' and pg_temp.part(r -> 'challenges', c, p[4]) -> 'progress' = 'null', 'nor in a challenge of the older kind: ' || (r -> 'challenges')::text;
+  assert pg_temp.part(public.titan_defis_v1(), d, p[2]) ? 'progress' and not pg_temp.part(public.titan_defis_v1(), d, p[4]) ? 'progress' and pg_temp.part(public.titan_defis_v1(), d, p[4]) -> 'resting' = 'true', 'nor in a common one: ' || (public.titan_defis_v1())::text;
+  assert public.titan_ranking_v1()::text ~ 'Q2' and not public.titan_ranking_v1()::text ~ 'Q4', 'out of the ranking: ' || public.titan_ranking_v1()::text;
+  assert public.titan_regularity_v1()::text ~ 'Q2' and not public.titan_regularity_v1()::text ~ 'Q4', 'out of the regularity: ' || public.titan_regularity_v1()::text;
+  -- The older duo and the older cordée, while they finish.
+  insert into private.titan_buddies(inviter_id, invitee_id, status, accepted_at, starts_on, ends_on) values (p[1], p[4], 'active', now(), t, t + 13);
+  assert (public.titan_buddy_v1() ->> 'myDays') is not null and public.titan_buddy_v1() -> 'partnerDays' = 'null', 'nor in a duo: ' || (public.titan_buddy_v1())::text;
+  delete from private.titan_buddies where inviter_id = p[1];
+  insert into public.titan_challenges(creator_id, title, metric, target, starts_at, ends_at, kind, route, pace) values (p[1], 'Route', 'pitches', 6, now() - interval '1 day', now() + interval '13 days', 'cordee', 'aube', 'reguliere') returning id into n;
+  insert into public.titan_challenge_members(challenge_id, user_id, status) values (n, p[1], 'joined'), (n, p[2], 'joined'), (n, p[4], 'joined') on conflict (challenge_id, user_id) do update set status = 'joined';
+  assert pg_temp.part(jsonb_build_array(private.titan_cordee_state(n, p[1])), n, p[2]) ? 'pitches' and not pg_temp.part(jsonb_build_array(private.titan_cordee_state(n, p[1])), n, p[4]) ?| array['pitches', 'strand', 'families']
+     and pg_temp.part(jsonb_build_array(private.titan_cordee_state(n, p[4])), n, p[4]) ? 'pitches', 'nor in a cordée of the older kind: ' || private.titan_cordee_state(n, p[1])::text;
+  delete from public.titan_challenges where id = n;
+  -- One count, read in two places.
+  assert (select count(*) from jsonb_array_elements(pg_temp.member(public.titan_crew_v1(), p[2]) -> 'days') x where x = 'true')::int = (pg_temp.friend(r, p[2]) ->> 'week_days')::int, 'the Cordée and the relations count the same days';
   perform pg_temp.as_user(p[4]);
+  assert (pg_temp.part(public.titan_defis_v1(), d, p[4]) ->> 'progress')::int = 1 and public.titan_regularity_v1()::text ~ 'Q4', 'one''s own days stay readable to oneself';
+  assert public.titan_crew_v1() #>> '{crew,pausedUntil}' = (t + 14)::text, 'and one''s own date';
+  delete from public.titan_challenges where id in (c, d); delete from public.training_logs where user_id in (p[2], p[4]);
   assert (public.titan_crew_act_v1('pause', '{"weeks":2}') #>> '{crew,work,goal}')::int = 44, 'the same pause asked twice counts once';
   assert (public.titan_crew_act_v1('pause', '{"weeks":0}') #>> '{crew,work,goal}')::int = 44, 'coming back never raises the goal';
   assert pg_temp.err('select public.titan_crew_act_v1(''pause'', ''{"weeks":9}'')') = 'PAUSE_INVALID', 'four weeks at most';
@@ -161,18 +195,28 @@ begin
   -- Blocked: no name and no message for each other, in a group that remains.
   perform public.titan_send_guild_message('Bonjour à tous');
   perform pg_temp.as_user(p[4]); perform public.titan_block_user(p[2]); r := public.titan_crew_v1();
-  assert pg_temp.member(r, p[2]) is null and r #> '{crew,members}' @> '[{"id":null,"name":null}]' and r #> '{crew,messages}' = '[]', 'a block hides the name and the words';
-  -- An outing for the whole group leaves the blocked person out, even when their number is sent by hand.
-  r := public.titan_outing_save_v1(jsonb_build_object('sport', 'running', 'area', 'Lac d''Aiguebelette', 'place', 'Parking du port', 'startsAt', now() + interval '3 days', 'minutes', 60, 'pace', 'libre', 'seats', 4,
-    'crew', true, 'guests', jsonb_build_array(p[2])));
-  assert (select count(*) from private.titan_outing_guests g where g.user_id = p[2]) = 0 and (select count(*) from private.titan_outing_guests g where g.outing_id = (r #>> '{0,id}')::uuid) >= 2, 'a blocked member is never invited';
-  perform public.titan_outing_act_v1((r #>> '{0,id}')::uuid, 'cancel');
+  assert pg_temp.member(r, p[2]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and not (r #> '{crew,members}')::text ~ 'null, "name"|"name": null' and r #> '{crew,messages}' = '[]', 'a block takes the line, the days and the words away: ' || (r #> '{crew,members}')::text;
+  assert r #>> '{crew,work,inscription}' is not null, 'one''s own inscription stays';
+  perform pg_temp.as_user(p[2]); r := public.titan_crew_v1();
+  assert pg_temp.member(r, p[4]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and r #>> '{crew,work,inscription}' is null and not r::text ~ 'Q4', 'on both sides, the inscription of a blocked person too: ' || (r)::text;
+  perform pg_temp.as_user(p[4]);
   -- Only the person who opened the group removes somebody; the old code then opens nothing.
   assert pg_temp.err(format('select public.titan_crew_act_v1(''remove'', ''{"user":"%s"}'')', p[2])) = 'CREW_OWNER_REQUIRED', 'owner only';
   perform pg_temp.as_user(p[1]); perform set_config('titan.code', public.titan_crew_v1() #>> '{crew,code}', true);
   r := public.titan_crew_act_v1('remove', jsonb_build_object('user', p[2]));
   assert (r #>> '{crew,count}')::int = 2 and r #>> '{crew,code}' <> current_setting('titan.code'), 'removed, and the code changed';
+  -- A pause belongs to the person, not to the work: it follows them into the next one, which asks less, and it can end between two works.
+  perform pg_temp.as_user(p[4]); perform public.titan_crew_act_v1('pause', '{"weeks":2}');
+  perform pg_temp.as_user(p[1]);
   assert public.titan_crew_act_v1('close') #> '{crew,work}' = 'null', 'a work can be left as it is';
+  assert pg_temp.member(public.titan_crew_v1(), p[4]) -> 'days' = 'null' and pg_temp.member(public.titan_crew_v1(), p[4]) -> 'resting' = 'true', 'between two works too';
+  r := public.titan_crew_act_v1('start', '{"work":"passerelle"}');
+  assert (r #>> '{crew,work,goal}')::int = 12 and pg_temp.member(r, p[4]) -> 'resting' = 'true', 'sixteen for two people, four fewer for two weeks of rest: ' || (r #> '{crew,work}')::text;
+  perform public.titan_crew_act_v1('close');
+  perform pg_temp.as_user(p[4]);
+  assert public.titan_crew_v1() #>> '{crew,pausedUntil}' = (t + 14)::text and pg_temp.err('select public.titan_crew_act_v1(''pause'', ''{"weeks":1}'')') = 'WORK_NONE', 'readable between two works';
+  assert public.titan_crew_act_v1('pause', '{"weeks":0}') #> '{crew,pausedUntil}' = 'null', 'and ended when one wants';
+  perform pg_temp.as_user(p[1]); assert jsonb_array_length(pg_temp.member(public.titan_crew_v1(), p[4]) -> 'days') = 7, 'back: the week is read again';
   -- Erasure: the stones stay, nothing says whose they were.
   perform public.titan_crew_act_v1('start', '{"work":"four"}');
   perform pg_temp.session(p[4], t); perform pg_temp.as_user(p[4]); perform public.titan_crew_act_v1('inscription', '{"text":"Pour toi"}'); perform public.delete_own_account();
@@ -230,6 +274,41 @@ begin
   perform public.titan_block_user(h); assert public.titan_outings_v1() = '[]', 'a block ends the outing between two people';
 end $$;
 
+-- 6 bis. Nobody outside one's accepted relations receives an outing: no group, no club, no link. A block or the end of a relation takes it back at once.
+do $$
+declare h uuid := pg_temp.player('Mina'); a uuid := pg_temp.player('Ami'); s uuid := pg_temp.player('Seulement du groupe'); q uuid := pg_temp.player('Demande'); g uuid; o uuid; r jsonb; base jsonb;
+begin
+  perform pg_temp.friends(h, a);
+  perform set_config('titan.friendship_insert', 'invite', true), pg_temp.as_user(q); insert into public.friendships(user_id_1, user_id_2, status) values (q, h, 'pending');
+  perform pg_temp.as_user(h); g := (public.titan_create_guild('Trois', '') ->> 'id')::uuid;
+  perform pg_temp.as_user(a); perform public.titan_join_guild((select code from public.guilds where id = g));
+  perform pg_temp.as_user(s); perform public.titan_join_guild((select code from public.guilds where id = g));
+  perform pg_temp.as_user(h);
+  base := jsonb_build_object('sport', 'course', 'area', 'Lac', 'place', 'Le ponton', 'startsAt', now() + interval '2 days', 'minutes', 60, 'pace', 'libre', 'seats', 1);
+  assert pg_temp.err(format('select public.titan_outing_save_v1(%L)', base || jsonb_build_object('crew', true, 'club', g, 'public', true))) = 'OUTING_GUESTS', 'a group is not a guest';
+  assert pg_temp.err(format('select public.titan_outing_save_v1(%L)', base || jsonb_build_object('guests', jsonb_build_array(s, q)))) = 'OUTING_GUESTS', 'someone of the same Cordée, or whose request is not accepted, is not a relation';
+  o := (public.titan_outing_save_v1(base || jsonb_build_object('crew', true, 'guests', jsonb_build_array(a, s, q))) #>> '{0,id}')::uuid;
+  assert (select array_agg(user_id) from private.titan_outing_guests where outing_id = o and user_id <> h) = array[a], 'the accepted relation, alone';
+  perform pg_temp.as_user(s);
+  assert public.titan_outings_v1() = '[]' and pg_temp.err(format('select public.titan_outing_act_v1(%L, ''going'')', o)) = 'OUTING_NOT_FOUND', 'the number of an outing opens nothing: there is no link';
+  assert not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname ~ '^titan_outing' and has_function_privilege('anon', p.oid, 'execute')), 'nothing without an account';
+  perform pg_temp.as_user(a); perform public.titan_outing_act_v1(o, 'going');
+  -- The end of the relation: gone at once, and the seat is free.
+  perform set_config('titan.friendship_delete', 'unfriend', true); delete from public.friendships where user_id_1 = h and user_id_2 = a; perform set_config('titan.friendship_delete', '', true);
+  assert public.titan_outings_v1() = '[]', 'no longer relations, no longer invited';
+  perform pg_temp.as_user(h); assert (public.titan_outings_v1() #>> '{0,left}')::int = 1 and public.titan_outings_v1() #> '{0,guests}' = '[]', 'the seat is free again';
+  -- A block, from the person who opened the group: outings, group, and the code changes.
+  perform pg_temp.friends(h, a); o := (select (x ->> 'id')::uuid from jsonb_array_elements(public.titan_outing_save_v1(base || jsonb_build_object('guests', jsonb_build_array(a)))) x where x -> 'guests' <> '[]');
+  perform pg_temp.as_user(a); perform public.titan_outing_act_v1(o, 'going');
+  perform pg_temp.as_user(h); r := public.titan_crew_v1(); perform public.titan_block_user(a);
+  assert not exists (select 1 from private.titan_outing_guests x where x.user_id = a) and private.titan_crew_of(a) is null, 'out of the outings and out of the Cordée at once';
+  assert (public.titan_crew_v1() #>> '{crew,count}')::int = 2 and public.titan_crew_v1() #>> '{crew,code}' <> r #>> '{crew,code}', 'and the old code opens nothing';
+  perform pg_temp.as_user(a); assert public.titan_outings_v1() = '[]' and not public.titan_crew_v1() ? 'crew' and (select guild_id is null from public.profiles where id = a), 'the other side reads nothing any more';
+  -- A group of two: the person who blocks is no longer in it.
+  perform pg_temp.as_user(s); perform public.titan_block_user(h);
+  assert private.titan_crew_of(s) is null and private.titan_crew_of(h) = g, 'a group of two ends with the block';
+end $$;
+
 -- 7. Proposals, replies, the feed page by page.
 do $$
 declare a uuid := pg_temp.player('Alix'); b uuid := pg_temp.player('Bea'); c uuid := pg_temp.player('Cleo'); s uuid := pg_temp.player('Loin'); r jsonb; m uuid; i integer; t date := pg_temp.today(); seen text[] := '{}'; nx timestamptz; v text;
@@ -261,12 +340,12 @@ begin
   perform pg_temp.as_user(s); assert pg_temp.err(format('select public.titan_reply_v1(%L, ''Salut'')', m)) = 'REPLY_NOT_FOUND', 'nobody outside';
   perform pg_temp.as_user(a); r := private.titan_replies_view(m, a); assert jsonb_array_length(r) = 2, 'the author reads both';
   -- Report, then hidden by the team; the author of a session removes any reply under it.
-  assert public.titan_content_report_v1('reply', null, (r #>> '{0,id}')::uuid, 'harassment', null), 'a reply can be reported';
+  assert public.titan_content_report_v1('reply', null, (select (x ->> 'id')::uuid from jsonb_array_elements(r) x where x ->> 'text' = 'Belle sortie !'), 'harassment', null), 'a reply can be reported';
   assert (select kind = 'reply' and target_user = b and snapshot = 'Belle sortie !' from private.titan_content_reports where reporter_id = a), 'with the text and its author';
   perform set_config('request.jwt.claims', '', true); update public.profiles set role = 'admin' where id = s;
   perform pg_temp.as_user(s); perform public.titan_content_report_resolve_v1((select id from private.titan_content_reports where reporter_id = a), 'hide', null);
   perform pg_temp.as_user(a); assert jsonb_array_length(private.titan_replies_view(m, a)) = 1, 'hidden for everybody';
-  assert public.titan_reply_v1(m, null, (r #>> '{1,id}')::uuid) = '[]', 'removed by the author of the session';
+  assert public.titan_reply_v1(m, null, (select (x ->> 'id')::uuid from jsonb_array_elements(r) x where x ->> 'text' = 'Bravo')) = '[]', 'removed by the author of the session';
 end $$;
 
 -- 8. Challenges: five days a week at most, the same route each on their day, the same trial with paths compared afterwards.

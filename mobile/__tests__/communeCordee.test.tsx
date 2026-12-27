@@ -6,7 +6,7 @@ import { Share } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ToastProvider } from "../src/components/Toast";
 import { DialogHost, resetDialogs } from "../src/components/Dialog";
-import { ami, bati, cordee, cordeeDe, LINA, NOE, ouvrage, SACHA, serveur, type Modele, type Serveur, TOUT } from "../test-fixtures/commune";
+import { ami, bati, cle, cordee, cordeeDe, LINA, NOE, ouvrage, SACHA, serveur, type Modele, type Serveur, TOUT } from "../test-fixtures/commune";
 import { Alone, plain } from "../test-fixtures/stack";
 
 jest.setTimeout(30000);
@@ -76,7 +76,7 @@ test.each([2, 4, 10])("à %i personnes : l'ouvrage, un rang par personne, des jo
   expect(screen.getAllByTestId(/^cordee-membre-/)).toHaveLength(n - 1);
   expect(screen.getByTestId("cordee-moi")).toBeTruthy();
   const tout = await dit("cordee-page");
-  expect(tout).toContain(`${n * 5} sur ${n * 12}`);
+  expect(tout).toContain(`${n * 5} pierres sur ${n * 12}`);
   expect(tout).not.toMatch(/\d ?(min|km|kg|h\b)/);
   // Dix personnes : la Cordée est pleine, on n'y invite plus.
   expect(!!screen.queryByTestId("cordee-inviter-ouvrir")).toBe(n < 10);
@@ -182,6 +182,22 @@ test("ma pause : je la pose, l'objectif baisse, je la termine quand je veux ; le
   await waitFor(() => expect(screen.queryByTestId("ma-pause")).toBeNull());
   expect(s.vers("titan_crew_act_v1").map((x) => x.p)).toEqual([{ weeks: 2 }, { weeks: 0 }]);
 });
+test("ma pause se lit et se termine aussi entre deux ouvrages", async () => {
+  page({ crew: cordee({ work: null, pausedUntil: cle(9) }) });
+  await trouver("ma-pause");
+  await toucher("pause-finir");
+  await waitFor(() => expect(screen.queryByTestId("ma-pause")).toBeNull());
+  expect(s.vers("titan_crew_act_v1").map((x) => x.p)).toEqual([{ weeks: 0 }]);
+});
+test("depuis la Cordée, une sortie ne part que vers ses relations ; une personne au refuge n'est pas choisie d'avance", async () => {
+  const c = cordee(), inconnu = { id: "99999999-9999-4999-8999-999999999999", name: "Vanille Roy", me: false, owner: false, resting: false, days: null };
+  page({ outings: [], crew: { ...c, count: 5, members: [...c.members, inconnu] } });
+  await toucher("sortie-proposer");
+  const choisie = (id: string) => screen.queryByTestId(`sortie-qui-${id}`)?.props.accessibilityState?.selected;
+  expect([LINA, NOE, SACHA].map(choisie)).toEqual([true, true, false]);
+  expect(screen.queryByTestId("sortie-qui-cordee")).toBeNull();
+  expect(screen.queryByTestId(`sortie-qui-${inconnu.id}`)).toBeNull();
+});
 test("un refus du serveur se lit dans la feuille ouverte, et l'écran relit où en sont les choses", async () => {
   page({ refus: { titan_crew_act_v1: "WORK_NONE" } });
   await toucher("cordee-aider");
@@ -224,7 +240,7 @@ test("retirer une personne : l'objectif baisse avec elle, la page le montre", as
   await toucher("membre-retirer");
   await toucher("dialog-destructive-0");
   await waitFor(() => expect(screen.queryByTestId(`cordee-membre-${NOE}`)).toBeNull());
-  expect(await dit("ouvrage-salle")).toContain("38 sur 44");
+  expect(await dit("ouvrage-salle")).toContain("38 pierres sur 44");
 });
 test("la chronique garde les ouvrages bâtis, leurs mots et les noms gravés", async () => {
   page({ built: [bati({ others: 1 })] });
@@ -236,7 +252,7 @@ test("la chronique garde les ouvrages bâtis, leurs mots et les noms gravés", a
 /* ---------- Le Fil, en haut ---------- */
 test("dans le Fil, l'ouvrage tient en une ligne qui mène à la Cordée", async () => {
   monter(CommunityScreen, { vue: "fil" });
-  expect(await dit("ouvrage-ligne")).toContain("38 sur 48");
+  expect(await dit("ouvrage-ligne")).toContain("38 pierres sur 48");
   await toucher("ouvrage-ligne");
   expect(allers).toEqual([["Team", undefined]]);
 });

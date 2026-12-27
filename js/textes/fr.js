@@ -2328,6 +2328,7 @@ direct: {
         partage: "{nom} ne voit que ton nombre de jours actifs.",
         jours: "Un jour actif compte une fois, tous sports confondus.",
         chacun: "Toi {toi}, {nom} {autre}",
+        moi: "Toi {toi}",
         erreur: "Impossible de charger ton duo.",
         sansAmi: "Aucun ami n’est libre pour un duo.",
       },

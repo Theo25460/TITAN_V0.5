@@ -27,7 +27,7 @@ import type { Person } from "../community/PersonSheet";
 import { useBlocked } from "../community/reads";
 import { LigneOuvrage } from "./Cordee";
 import { nomDe } from "./mots";
-import { Visage } from "./pieces";
+import { ADeux, Visage } from "./pieces";
 import { ProchaineSortie, Propositions, type Proposer, ProposerSheet } from "./Sorties";
 
 type Props = { owner: string; social: api.SocialOverview; lue: ReturnType<typeof useCordeeCommune>; refreshing: boolean; onRefresh: () => void; navigation: { navigate: (name: string, params?: object) => void }; onPerson: (p: Person) => void; onInvite: () => void; onClubs: () => void };
@@ -90,9 +90,9 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
               <Txt>{t("community.shares.invite")}</Txt>
               <Button icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={onInvite} testID="invite-somebody" />
             </Section>
+            <ADeux />
             {/* Seul, toute l'histoire se joue : aucun écran ne dépend de quelqu'un d'autre. */}
             <ListRow visual={<Mark icon="compass" />} title={t("commune.aventure")} detail={t("commune.aventureSeul")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="fil-aventure" />
-            <FilAVenir moi={owner} />
           </>
         ) : (
           <>

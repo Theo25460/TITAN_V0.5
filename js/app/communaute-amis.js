@@ -9,7 +9,8 @@
   const F = () => root.TitanFormat;
   /** Les liens personnels s'ouvrent avec le drapeau du serveur ; un lien reçu se lit toujours. */
   const liensOuverts = () => C.drapeau("screens.friendlinks");
-  const amis = () => C.donnees()?.friends || [];
+  /** En pause dans la Cordée : ni compte de jours ni dernier jour, même gardés d'une lecture plus ancienne. */
+  const amis = () => (C.donnees()?.friends || []).map((f) => (root.TitanCommune?.auRefuge?.(f.id) ? { ...f, week_days: null, last_active: null } : f));
   const ami = (id) => amis().find((f) => f.id === id) || null;
   const partage = (v) => v !== null && v !== undefined;
   /** Les plus réguliers d'abord, moi à ma place ; qui ne montre pas sa semaine vient après, par ordre alphabétique. */
@@ -63,7 +64,7 @@
   function amisHtml() {
     const invitation = invitationHtml(), recues = demandesHtml(), rien = !amis().length;
     return `${invitation}${recues ? `<section class="cm-demandes" aria-label="${esc(T("amisAttente", { n: C.donnees().requests_in.length }))}">${recues}</section>` : ""}
-      ${rien ? `<section class="cm-accueil"><p class="t-texte">${ecrire(T("fil.phrase"))}</p></section>${amisAVenir()}` : `<section class="cm-vues">${vuesHtml(enAttente() ? 3 : 4)}</section>`}
+      ${rien ? `<section class="cm-accueil"><p class="t-texte">${ecrire(T("fil.phrase"))}</p></section>${autour() ? root.TitanCommune.aDeuxHtml() : amisAVenir()}` : `<section class="cm-vues">${vuesHtml(enAttente() ? 3 : 4)}</section>`}
       <div class="cm-suite">${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}${lien(T("amiPage.voient"), "/reglages#confidentialite")}</div>`;
   }
   const enAttente = () => Boolean((C.donnees()?.requests_in || []).length || invitationHtml());

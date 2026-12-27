@@ -11,7 +11,7 @@ import { ErrorState } from "../../components/States";
 import { Format, Progress, Training } from "../../core";
 import * as api from "../../data/api";
 import { useOwner } from "../../data/auth";
-import { COMMUNE_FLAG } from "../../data/commune";
+import { COMMUNE_FLAG, useSansCompte } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { useLogs, useSocial } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -32,6 +32,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Skeleton } from "../../ui/Skeleton";
 import { Txt } from "../../ui/Txt";
 import { type ALancer, LancerSheet } from "../commune/Defis";
+import { ADeux } from "../commune/pieces";
 import { AvisSheet, ProfilSheet, RegulariteCommune } from "../commune/Profil";
 import { BlockedSheet, InvitationCard } from "./FriendLinks";
 import { InviteSheet, SearchSheet } from "./InviteSheet";
@@ -41,6 +42,7 @@ import { PersonSheet, type Person } from "./PersonSheet";
 import { Ranking } from "./Ranking";
 import { useAct } from "./useAct";
 
+const AUCUN: api.Friend[] = [];
 const shared = (v: number | null | undefined): v is number => v !== null && v !== undefined;
 /** Those who show their week first, the most active on top; the others after, by name. */
 const inOrder = (friends: readonly api.Friend[]) => [...friends].sort((a, b) => (shared(b.week_days) ? b.week_days : -1) - (shared(a.week_days) ? a.week_days : -1) || a.name.localeCompare(b.name));
@@ -161,7 +163,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
   const close = () => setSheet(null);
   /** One window at a time on iPhone: the next one waits for this one to leave. */
   const then = (next: () => void) => async () => { close(); await sheetsClosed(); next(); };
-  const friends = s?.friends ?? [], defi = useMemo<ALancer>(() => (against ? { format: "jours", ami: against } : null), [against]);
+  const friends = useSansCompte(owner, s?.friends ?? AUCUN), defi = useMemo<ALancer>(() => (against ? { format: "jours", ami: against } : null), [against]);
   return (
     <SpaceProvider space="cercle">
       <Screen padded={false} refreshing={q.isRefetching} onRefresh={() => q.refetch()}>
@@ -186,7 +188,7 @@ export function FriendsScreen({ route, navigation }: NativeStackScreenProps<Root
                 <View style={styles.empty}>
                   <Txt>{t("community.shares.invite")}</Txt>
                   <Button kind={waiting ? "secondary" : "primary"} icon="userPlus" label={t("community.friends.inviteSomebody")} onPress={() => { setCode(undefined); setSheet("invite"); }} testID="invite-somebody" />
-                  <AmisAVenir moi={owner} />
+                  {commune ? <ADeux /> : <AmisAVenir moi={owner} />}
                 </View>
               )}
               <View style={styles.after}>

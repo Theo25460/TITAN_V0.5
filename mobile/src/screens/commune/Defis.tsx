@@ -45,7 +45,10 @@ const moi = (d: DefiCommun): Partial<MembreDefi> => d.members.find((m) => m.me) 
 const nomEpreuve = (id: string | null) => ((EPREUVES as readonly string[]).includes(id ?? "") ? t(`atlas.epreuve.${id}` as "atlas.epreuve.renard") : t("commune.defis.nom.epreuve"));
 export const nomDefi = (d: DefiCommun) => (d.format === "jours" ? t("commune.defis.nom.jours", { count: Math.round(d.target / d.weeks) }) : d.format === "parcours" ? t("commune.defis.nom.parcours", { distance: km(d.distanceM) }) : nomEpreuve(d.trial));
 const joursDits = (n: number | undefined) => t("common.days", { count: Number(n) || 0 });
-const etat = (d: DefiCommun, m: Partial<MembreDefi>) => (m.status === "invited" ? t("community.challenge.invited") : d.format === "jours" ? joursDits(m.progress) : !m.day ? t("commune.defis.pasEncore") : m.minutes ? t("commune.defis.faitEn", { duree: Format.duration(m.minutes) }) : t("commune.defis.fait"));
+/** Une personne en pause : là, sans aucun compte. */
+const cache = (m: Partial<MembreDefi>) => !m.me && m.hidden === true;
+const repos = (m: Partial<MembreDefi>) => (m.resting ? t("commune.auRefuge") : "");
+const etat = (d: DefiCommun, m: Partial<MembreDefi>) => (m.status === "invited" ? t("community.challenge.invited") : cache(m) ? repos(m) : d.format === "jours" ? joursDits(m.progress) : !m.day ? t("commune.defis.pasEncore") : m.minutes ? t("commune.defis.faitEn", { duree: Format.duration(m.minutes) }) : t("commune.defis.fait"));
 /** À la fin d'un défi : ce que j'ai fait, sans dire ce qui manque. */
 const resultat = (d: DefiCommun) => (d.format !== "jours" ? etat(d, moi(d)) : t((moi(d).progress ?? 0) >= d.target ? "commune.defis.reussi" : "commune.defis.bilan", { jours: joursDits(moi(d).progress) }));
 const estVersants = (d: DefiCommun) => d.format === "jours" && d.members.length === 2 && dedans(d).length === 2;
@@ -69,9 +72,9 @@ function Montagne({ d }: { d: DefiCommun }) {
         <Image source={ATLAS_IMAGES["ouvrages/versants"]} style={styles.image} resizeMode="cover" fadeDuration={0} accessibilityIgnoresInvertColors />
         <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${L} ${H}`}>
           {parts.flatMap(({ m, cote, ton }) => {
-            const x = monte(cote, (m.progress ?? 0) / but);
-            return [
-              <Polyline key={`${cote}-reste`} points={points(Commune.versants()[cote])} fill="none" stroke={colors.tx} strokeOpacity={0.34} strokeWidth={5} strokeLinecap="round" strokeDasharray="1 13" />,
+            const x = monte(cote, (m.progress ?? 0) / but), reste = <Polyline key={`${cote}-reste`} points={points(Commune.versants()[cote])} fill="none" stroke={colors.tx} strokeOpacity={0.34} strokeWidth={5} strokeLinecap="round" strokeDasharray="1 13" />;
+            return cache(m) ? [reste] : [
+              reste,
               <Polyline key={`${cote}-fait`} points={points(x.ligne)} fill="none" stroke={ton} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />,
               <Circle key={`${cote}-ici`} cx={x.bout.x * L} cy={x.bout.y * H} r={15} fill={ton} stroke={colors.bg} strokeWidth={5} />,
             ];
@@ -82,7 +85,7 @@ function Montagne({ d }: { d: DefiCommun }) {
         {parts.map(({ m, cote, ton }) => (
           <View key={cote} style={styles.cote} accessible testID={m.me ? "versant-moi" : "versant-autre"}>
             <View style={[styles.pastille, { backgroundColor: ton }]} />
-            <View style={styles.grandit}><Txt as="row">{nomDe(m)}</Txt><Txt as="secondary">{t("commune.defis.sur", { jours: joursDits(m.progress), but })}</Txt></View>
+            <View style={styles.grandit}><Txt as="row">{nomDe(m)}</Txt><Txt as="secondary">{cache(m) ? repos(m) : t("commune.defis.sur", { jours: joursDits(m.progress), but })}</Txt></View>
           </View>
         ))}
       </View>
@@ -111,7 +114,7 @@ export function useVueDefis(owner: string, navigation: Nav) {
   const cours = tous.filter((d) => !d.ended && d.me === "joined").sort((a, b) => a.endsAt.localeCompare(b.endsAt)), deux = cours.find(estVersants) ?? null;
   /** Le défi à deux, en grand quand rien ne passe devant ; il se lit sinon avec les autres. */
   const devant = deux ? (
-    <Tap onPress={() => setOuvert(deux.id)} accessibilityLabel={[nomDefi(deux), left(days(deux.endsAt)), ...dedans(deux).map((m) => `${nomDe(m)} ${joursDits(m.progress)}`)].join(", ")} style={styles.tap} testID={`defi-devant-${deux.id}`}>
+    <Tap onPress={() => setOuvert(deux.id)} accessibilityLabel={[nomDefi(deux), left(days(deux.endsAt)), ...dedans(deux).map((m) => [nomDe(m), etat(deux, m)].filter(Boolean).join(" "))].join(", ")} style={styles.tap} testID={`defi-devant-${deux.id}`}>
       <Block><View style={styles.tete}><Txt as="section" style={styles.grandit}>{nomDefi(deux)}</Txt><Txt as="secondary">{left(days(deux.endsAt))}</Txt></View><Montagne d={deux} /></Block>
     </Tap>
   ) : null;
@@ -147,10 +150,10 @@ function DefiSheet({ owner, defi, atlas, navigation, onClose }: { owner: string;
           <Txt style={styles.grandit}>{d.ended ? t("community.challenge.over") : `${t(`commune.defis.regle.${d.format}`)} ${t("commune.defis.encore", { count: reste })}`}</Txt>
           {d.mine ? null : <PlayerSafetyButton target={{ name: nomDefi(d), kind: "challenge", targetId: d.id, where: "challenge" }} testID={`safety-defi-feuille-${d.id}`} />}
         </View>
-        <Dessin line={d.line} />
+        <Dessin line={d.line} metres={d.distanceM} />
         {estVersants(d) ? <Montagne d={d} /> : (
           <View>
-            {d.members.map((x, i) => <PartRow key={x.id ?? i} testID={`defi-membre-${x.id ?? i}`} face={<Visage p={x} />} name={nomDe(x)} amount={etat(d, x)} value={d.format === "jours" && x.status === "joined" ? x.progress ?? 0 : null} max={d.target} label={t("community.challenge.progressOf", { name: nomDe(x) })} mine={!!x.me} last={i === d.members.length - 1} />)}
+            {d.members.map((x, i) => <PartRow key={x.id ?? i} testID={`defi-membre-${x.id ?? i}`} face={<Visage p={x} />} name={nomDe(x)} amount={etat(d, x)} value={d.format === "jours" && x.status === "joined" && !cache(x) ? x.progress ?? 0 : null} max={d.target} label={t("community.challenge.progressOf", { name: nomDe(x) })} mine={!!x.me} last={i === d.members.length - 1} />)}
           </View>
         )}
         {chemins.length ? (

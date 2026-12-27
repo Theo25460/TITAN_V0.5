@@ -86,5 +86,15 @@ test("un parcours reçu se dessine le nord en haut, dans son cadre, et rien d'il
   assert.ok(pts[2][0] > pts[1][0], "l'est est à droite");
   for (const [x, y] of pts) assert.ok(x >= 13 && x <= 347 && y >= 13 && y <= 207, `${x},${y}`);
   assert.deepEqual([t.depart.x, t.depart.y], pts[0]);
+  // Deux kilomètres et demi, tout droit puis à droite : une arrivée ailleurs, des flèches vers le haut puis vers la droite.
+  assert.deepEqual([t.arrivee.x, t.arrivee.y], pts[2]);
+  assert.ok(Math.abs(t.metres - 2660) < 60, String(t.metres));
+  assert.ok(t.sens.length >= 2 && t.sens.length <= 5);
+  assert.equal(t.sens[0].angle, -90); assert.equal(t.sens.at(-1).angle, 0);
+  const tour = { segs: [Array.from({ length: 33 }, (_, i) => [4590000 + Math.round(900 * Math.sin(i / 32 * 2 * Math.PI)), 610000 + Math.round(1200 * Math.cos(i / 32 * 2 * Math.PI))])] }, b = K.tracer(tour, 200, 200);
+  assert.equal(b.arrivee, null, "une boucle revient à son départ");
+  assert.ok(b.rapport > 0.8 && b.rapport < 1.2, String(b.rapport));
+  assert.ok(b.sens.every((f) => Number.isFinite(f.angle)));
+  assert.deepEqual(K.tracer({ segs: [[[1, 1], [1, 2]]] }, 200, 200).sens.length > 0, true);
   for (const rien of [null, {}, { segs: [] }, { segs: [[[1, 2]]] }, { segs: "x" }, { segs: [[["a", 1], [null, 2]]] }]) assert.equal(K.tracer(rien, 360, 220), null);
 });

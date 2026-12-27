@@ -24,6 +24,6 @@ export const Commune = (globalThis as any).TitanCordeeCommune as {
   sermentPermis(but: { metric: string; target: number | string; start_date: string; end_date: string } | null | undefined): boolean;
   versants(): { gauche: Point[]; droite: Point[]; sommet: Point };
   surVersant(cote: "gauche" | "droite", part: number): Point;
-  tracer(doc: Trace, largeur: number, hauteur: number, marge?: number): { lignes: string[]; depart: Point } | null;
+  tracer(doc: Trace, largeur: number, hauteur: number, marge?: number): { lignes: string[]; depart: Point; /** null : le parcours revient à son départ. */ arrivee: Point | null; /** Le sens de la marche. */ sens: (Point & { angle: number })[]; metres: number; /** Largeur sur hauteur. */ rapport: number } | null;
   refus(e: unknown): string;
 };

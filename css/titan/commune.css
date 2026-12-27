@@ -23,7 +23,7 @@
 .cv-carte.lien > img { aspect-ratio: 16 / 10; }
 .cv-sur { display: grid; gap: 8px; padding: 12px 14px 14px; }
 .cv-sur .cm-ligne-tete { align-items: baseline; }
-.cv-noms, .cv-bas { display: grid; gap: 2px; }
+.cv-bas { display: grid; gap: 2px; }
 .cv-bas > .bar { margin-top: 8px; }
 .cv-choix { display: grid; gap: 14px; }
 @media (min-width: 560px) { .cv-choix { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
@@ -62,9 +62,25 @@
 /* ---------- Une sortie ---------- */
 .cv-entree { display: grid; gap: 4px; }
 .cv-change { padding: 10px 14px; border-radius: var(--r-moyen); background: var(--espace-doux); }
+.cv-trajet { display: grid; gap: 10px; margin: 0; }
+.cv-trajet.rond:not(.sur-carte) { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: 16px; }
+.cv-trajet > figcaption { display: grid; gap: 6px; }
+.cv-trajet ul { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.cv-trajet.rond:not(.sur-carte) ul { display: grid; }
+.cv-trajet li { display: flex; align-items: center; gap: 8px; }
+.cv-trajet li::before { content: ""; flex: none; box-sizing: border-box; width: 12px; height: 12px; border-radius: 50%; background: var(--encre); }
+.cv-trajet li.arrivee::before { border: 3px solid var(--encre); background: none; }
+.cv-trajet li.sens::before { width: 8px; height: 8px; margin-inline: 1px 3px; border: solid var(--encre); border-width: 2px 2px 0 0; border-radius: 0; background: none; rotate: 45deg; }
+/* Sur la carte, les repères sont ceux de N4 : un anneau au départ, un carré à l'arrivée. */
+.cv-trajet.sur-carte li:is(.depart, .arrivee)::before { border: 3px solid var(--encre); background: none; }
+.cv-trajet.sur-carte li.arrivee::before { border-radius: var(--r-petit); }
+.cv-trajet.sur-carte li.sens, .cv-trajet.sur-carte > .cv-parcours { display: none; }
+.cv-plan { position: relative; isolation: isolate; height: min(40dvh, 280px); overflow: hidden; border-radius: var(--r-grand); }
 .cv-parcours { display: block; width: 100%; height: auto; border-radius: var(--r-grand); background: var(--creux); }
 .cv-parcours > polyline { fill: none; stroke: var(--espace); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.cv-parcours > circle { fill: var(--encre); }
+.cv-parcours > .depart { fill: var(--encre); stroke: var(--creux); stroke-width: 2; }
+.cv-parcours > .arrivee { fill: var(--creux); stroke: var(--encre); stroke-width: 3; }
+.cv-parcours > .fleche { fill: none; stroke: var(--encre); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .cv-gens { display: grid; gap: 10px; }
 .cv-gens > li { display: flex; align-items: center; gap: 10px; }
 .titan .cv-page > .cm-boutons { margin-top: 0; }

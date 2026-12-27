@@ -44,7 +44,7 @@ export function Clubs({ owner, social, refreshing, onRefresh, navigation, code, 
         {lue.ouverte ? (
           <>
             <BlocCordee owner={owner} lue={lue} navigation={navigation} code={code} onCode={onCode} />
-            <SectionSorties owner={owner} navigation={navigation} cordee={lue.cordee} amis={social.friends.length} />
+            <SectionSorties owner={owner} navigation={navigation} amis={social.friends.length} />
           </>
         ) : week ? <TeamBlock owner={owner} week={week} onOpen={() => navigation.navigate("Team")} onSettings={() => setSettings(true)} /> : <NoTeam onCreate={() => setForm("create")} onJoin={() => setForm("join")} />}
         {clubs.open ? (

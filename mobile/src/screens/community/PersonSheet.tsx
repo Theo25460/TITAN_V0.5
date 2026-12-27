@@ -7,7 +7,7 @@ import { Alert } from "../../components/Dialog";
 import { usePlayerSafety, type SafetyTarget } from "../../components/PlayerSafety";
 import { Format } from "../../core";
 import * as api from "../../data/api";
-import { COMMUNE_FLAG, communeKey, type Fil } from "../../data/commune";
+import { COMMUNE_FLAG, communeKey, type Fil, useSansCompte } from "../../data/commune";
 import { useServerFlag } from "../../data/flags";
 import { useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
@@ -23,17 +23,18 @@ import { Face, useLast } from "./parts";
 import { useAct } from "./useAct";
 import { lower } from "./words";
 
+const AUCUN: api.Friend[] = [];
 export type Person = { id: string; name: string; avatar?: string | null; /** What was read when the sheet opened: that content is reported. */ about?: Pick<SafetyTarget, "kind" | "targetId" | "where"> };
 
 export function PersonSheet({ person, onClose, onChallenge }: { person: Person | null; onClose: () => void; onChallenge?: (id: string) => void }) {
   const safety = usePlayerSafety();
   const { act, busy } = useAct(safety.owner);
   const qc = useQueryClient();
-  const social = useSocial().data;
+  const social = useSocial().data, amis = useSansCompte(safety.owner, social?.friends ?? AUCUN);
   const commune = useServerFlag(COMMUNE_FLAG), [proposer, setProposer] = useState<Proposer>(null);
   const p = useLast(person);
   if (!p) return null;
-  const friend = social?.friends.find((f) => f.id === p.id);
+  const friend = amis.find((f) => f.id === p.id);
   const shares = (social?.moments ?? []).filter((m) => !m.mine && m.author.id === p.id).slice(0, 3);
   const where = p.about?.where ?? "friends";
   // A question is asked once the sheet has left: iPhone shows one window at a time.

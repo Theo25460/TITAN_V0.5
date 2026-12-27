@@ -30,7 +30,10 @@
   const joursRestants = (d) => Math.max(0, Math.ceil((Date.parse(d.endsAt) - Date.now()) / 86400000));
   const fin = (d) => { const n = joursRestants(d); return n <= 1 ? C.T("defis.dernier") : C.T("defis.reste", { n }); };
   const jours = (n) => C.T("jours", { n: Number(n) || 0 });
-  const etat = (d, m) => (m.status === "invited" ? C.T("defis.invite") : d.format === "jours" ? jours(m.progress) : !m.day ? T("pasEncore") : m.minutes ? T("faitEn", { duree: F().duration(m.minutes) }) : T("fait"));
+  /** Une personne en pause : là, sans aucun compte. */
+  const cache = (m) => !m.me && (m.hidden === true || Boolean(root.TitanCommune.auRefuge?.(m.id)));
+  const repos = (m) => (m.resting || root.TitanCommune.auRefuge?.(m.id) ? UI.texte("commune.auRefuge") : "");
+  const etat = (d, m) => (m.status === "invited" ? C.T("defis.invite") : cache(m) ? repos(m) : d.format === "jours" ? jours(m.progress) : !m.day ? T("pasEncore") : m.minutes ? T("faitEn", { duree: F().duration(m.minutes) }) : T("fait"));
   const icone = { jours: "calendar", parcours: "route", epreuve: "mountain" };
 
   /* ---------- La montagne à deux versants ---------- */
@@ -45,8 +48,8 @@
   }
   function montagneHtml(d) {
     const [a, b] = dedans(d), but = Number(d.target) || 1, parts = [["gauche", a, "moi"], ["droite", b, "autre"]];
-    const trait = ([cote, m, ton]) => { const x = monte(cote, (Number(m.progress) || 0) / but); return `<polyline class="reste" points="${points(K.versants()[cote])}"/><polyline class="${ton}" points="${points(x.ligne)}"/><circle class="${ton}" cx="${Math.round(x.bout.x * L)}" cy="${Math.round(x.bout.y * H)}" r="15"/>`; };
-    const dit = ([, m, ton]) => `<li class="${ton}"><i aria-hidden="true"></i><span class="t-ligne">${ecrire(G.nomDe(m))}</span><span class="t-secondaire">${ecrire(T("sur", { jours: jours(m.progress), but }))}</span></li>`;
+    const trait = ([cote, m, ton]) => { if (cache(m)) return `<polyline class="reste" points="${points(K.versants()[cote])}"/>`; const x = monte(cote, (Number(m.progress) || 0) / but); return `<polyline class="reste" points="${points(K.versants()[cote])}"/><polyline class="${ton}" points="${points(x.ligne)}"/><circle class="${ton}" cx="${Math.round(x.bout.x * L)}" cy="${Math.round(x.bout.y * H)}" r="15"/>`; };
+    const dit = ([, m, ton]) => `<li class="${ton}"><i aria-hidden="true"></i><span class="t-ligne">${ecrire(G.nomDe(m))}</span><span class="t-secondaire">${ecrire(cache(m) ? repos(m) : T("sur", { jours: jours(m.progress), but }))}</span></li>`;
     return `<span class="cv-versants"><img src="${G.IMAGES}versants.webp" alt="" width="1080" height="720" decoding="async"><svg viewBox="0 0 ${L} ${H}" aria-hidden="true">${parts.map(trait).join("")}</svg></span><ul class="cv-cotes">${parts.map(dit).join("")}</ul>`;
   }
   const estVersants = (d) => d.format === "jours" && dedans(d).length === 2 && (d.members || []).length === 2;
@@ -93,7 +96,7 @@
     if (action === "leave" && (await UI.demander({ danger: true, titre: T("quitterTitre"), phrase: C.T("defis.quitterPhrase"), oui: C.T("defis.quitterOui") })) !== true) return;
     void agir(action === "leave" ? null : b, id, action, { dit: C.T(`defis.${{ join: "releve", decline: "refuse", leave: "quitte" }[action]}`) });
   };
-  const membreHtml = (d, m) => `<li class="lig cm-part${m.me ? " moi" : ""}">${portrait(G.visage(m), "petit")}<span class="c"><span class="t-ligne">${ecrire(G.nomDe(m))}</span>${d.format === "jours" && m.status === "joined" ? UI.barre({ valeur: Number(m.progress) || 0, max: d.target, nom: C.T("defis.progression", { nom: G.nomDe(m) }), ton: m.me ? "espace" : "autre" }) : ""}</span><span class="t-secondaire">${ecrire(etat(d, m))}</span></li>`;
+  const membreHtml = (d, m) => `<li class="lig cm-part${m.me ? " moi" : ""}">${portrait(G.visage(m), "petit")}<span class="c"><span class="t-ligne">${ecrire(G.nomDe(m))}</span>${d.format === "jours" && m.status === "joined" && !cache(m) ? UI.barre({ valeur: Number(m.progress) || 0, max: d.target, nom: C.T("defis.progression", { nom: G.nomDe(m) }), ton: m.me ? "espace" : "autre" }) : ""}</span><span class="t-secondaire">${ecrire(etat(d, m))}</span></li>`;
   /** Les gestes de chacun, côte à côte : ils ne se lisent qu'une fois son propre passage fait. */
   const cheminHtml = (m) => (Array.isArray(m.moves) && m.moves.length ? `<div class="cm-groupe"><h3 class="t-ligne">${ecrire(G.nomDe(m))}</h3><ol class="cv-gestes">${m.moves.map((g) => `<li class="t-secondaire">${ecrire(A(`coup.${g}`) || String(g))}</li>`).join("")}</ol></div>` : "");
   /** Mes séances confirmées de ce sport, faites pendant le défi. */
@@ -120,7 +123,7 @@
       const d = trouver(id);
       if (!d) return null;
       const chemins = d.format === "epreuve" ? dedans(d).map(cheminHtml).join("") : "";
-      return `<p class="t-secondaire">${ecrire(d.ended ? C.T("defis.termines") : `${T(`regle.${d.format}`)} ${T("encore", { n: Math.max(1, joursRestants(d)) })}`)}</p>${estVersants(d) ? montagneHtml(d) : ""}${S.dessin(d.line)}${estVersants(d) ? "" : `<ul class="cm-liste">${(d.members || []).map((m) => membreHtml(d, m)).join("")}</ul>`}${chemins ? `<div class="cm-deux">${chemins}</div>` : ""}${d.me === "invited" ? repondre(d, true) : aFaire(d)}${!d.ended && d.me === "joined" ? bouton(C.T("defis.quitter"), "dc-repondre", { genre: "texte", petit: true, attrs: { "data-id": id, "data-action": "leave" } }) : ""}${C.signalerRangee("commun", id)}`;
+      return `<p class="t-secondaire">${ecrire(d.ended ? C.T("defis.termines") : `${T(`regle.${d.format}`)} ${T("encore", { n: Math.max(1, joursRestants(d)) })}`)}</p>${estVersants(d) ? montagneHtml(d) : ""}${S.dessin(d.line, { metres: d.distanceM })}${estVersants(d) ? "" : `<ul class="cm-liste">${(d.members || []).map((m) => membreHtml(d, m)).join("")}</ul>`}${chemins ? `<div class="cm-deux">${chemins}</div>` : ""}${d.me === "invited" ? repondre(d, true) : aFaire(d)}${!d.ended && d.me === "joined" ? bouton(C.T("defis.quitter"), "dc-repondre", { genre: "texte", petit: true, attrs: { "data-id": id, "data-action": "leave" } }) : ""}${C.signalerRangee("commun", id)}`;
     } });
   };
   C.signalables.commun = (id) => { const d = trouver(id); return d ? [...(d.mine ? [] : [{ type: "challenge", id }]), ...(d.members || []).filter((m) => !m.me && m.id).map((m) => ({ type: "profile", id: m.id, nom: m.name }))] : []; };

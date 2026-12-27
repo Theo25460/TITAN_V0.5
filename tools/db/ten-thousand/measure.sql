@@ -107,8 +107,11 @@ set local session_replication_role = replica;
 delete from public.guild_members m using titan_load.accounts a where a.id = m.user_id and (a.n - 1) % 20 >= 10;
 insert into private.atlas_works(id, crew_id, region, work, goal, weeks, starts_on, ends_on) select g.id, g.id, 'aube', 'salle', 120, 6, current_date - 20, current_date + 22 from public.guilds g;
 insert into private.titan_crew_workers(work_id, user_id, from_day, weeks) select m.guild_id, m.user_id, current_date - 20, 6 from public.guild_members m;
-insert into private.titan_outings(id, host_id, crew_id, sport, area, place, starts_at, minutes, pace, seats) select g.id, g.owner_id, g.id, 'running', 'Zone fictive', 'Lieu fictif', now() + interval '3 days', 60, 'libre', 9 from public.guilds g;
-insert into private.titan_outing_guests(outing_id, user_id, status) select m.guild_id, m.user_id, 'going' from public.guild_members m;
+insert into private.titan_outings(id, host_id, sport, area, place, starts_at, minutes, pace, seats) select g.id, g.owner_id, 'running', 'Zone fictive', 'Lieu fictif', now() + interval '3 days', 60, 'libre', 9 from public.guilds g;
+-- An outing goes to accepted relations only: the host, then up to nine of theirs.
+insert into private.titan_outing_guests(outing_id, user_id, status) select g.id, g.owner_id, 'going' from public.guilds g
+  union all select g.id, w.id, 'going' from public.guilds g cross join lateral (select case when f.user_id_1 = g.owner_id then f.user_id_2 else f.user_id_1 end as id from public.friendships f
+    where f.status = 'accepted' and g.owner_id in (f.user_id_1, f.user_id_2) order by 1 limit 9) w where w.id <> g.owner_id;
 insert into public.titan_challenges(id, creator_id, title, metric, target, starts_at, ends_at, kind) select g.id, g.owner_id, 'Jours actifs', 'active_days', 12, now() - interval '20 days', now() + interval '8 days', 'commun' from public.guilds g;
 insert into private.titan_common_challenges(challenge_id, weeks) select id, 4 from public.guilds;
 insert into public.titan_challenge_members(challenge_id, user_id, status, joined_at) select m.guild_id, m.user_id, 'joined', now() - interval '20 days' from public.guild_members m;
@@ -129,6 +132,8 @@ begin
   assert not exists (select 1 from crew_times where crew_times.ms >= current_setting('titan.limit_ms')::numeric), 'a reading passes the limit: ' || (select string_agg(sql || ' ' || crew_times.ms || ' ms', ', ') from crew_times where crew_times.ms >= current_setting('titan.limit_ms')::numeric);
   perform set_config('request.jwt.claims', json_build_object('sub', titan_load.account(501), 'role', 'authenticated')::text, true);
   v := public.titan_crew_v1(); assert (v #>> '{crew,count}')::integer = 10 and (v #>> '{crew,work,stones}')::integer > 0, 'the group was really read: ' || left(v::text, 300);
+  perform set_config('request.jwt.claims', json_build_object('sub', titan_load.account(1), 'role', 'authenticated')::text, true);
+  v := public.titan_outings_v1(); assert jsonb_array_length(v) > 0 and jsonb_array_length(v #> '{0,people}') > 1, 'the outings were really read: ' || left(v::text, 300);
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
   t := clock_timestamp(); r := public.titan_notices_due_v1(500); took := extract(epoch from clock_timestamp() - t) * 1000;
   assert took < 5000 and jsonb_array_length(r) <= 500, 'notices: ' || took || ' ms'; raise info 'task: % avis pris en % ms sur 10 000 en attente', jsonb_array_length(r), took;

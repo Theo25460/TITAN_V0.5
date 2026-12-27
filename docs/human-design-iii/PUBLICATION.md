@@ -167,10 +167,14 @@ pas de réparer en ligne.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
-     sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**) ;
+     sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
+     fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
+     Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
   3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
 - **Les avis sur téléphone** (N8) : cinq motifs, un par jour au départ, jamais entre 21 h et 8 h. **Tout est éteint** : l'application ne demande pas la
-  permission et le serveur n'envoie rien. Sans eux, la Cordée marche et les nouvelles se lisent dans la cloche. Pour les allumer :
+  permission et le serveur n'envoie rien. Sans eux, la Cordée marche et les nouvelles se lisent dans la cloche. **Décision de Théo** : l'envoi passe
+  par Expo, un nouveau prestataire (États-Unis), qui reçoit l'identifiant d'envoi du téléphone et le texte de l'avis. Sans accord, ne rien allumer.
+  Pour les allumer :
   1. dans ton compte Expo, noter l'identifiant du projet (une suite de lettres et de chiffres, visible sur la page du projet) ;
   2. Android : créer le projet Firebase, télécharger `google-services.json` et donner à Expo la clé de compte de service (Expo › Credentials ›
      Android › FCM V1). Ni l'un ni l'autre n'entre dans le dépôt ;

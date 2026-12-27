@@ -35,7 +35,7 @@ end $titan_guard$;
 -- titan_sport_profile*, titan_regularity_v1, titan_cairn_word_v1, titan_friend_cairns_v1, titan_club_refuge_v1, titan_waiting_v1, titan_notice*, titan_device* and
 -- private.titan_crew_*, titan_notice*; the triggers titan_crew_*; the tables private.titan_crew_*, titan_outing*, titan_session_proposals,
 -- titan_moment_replies, titan_common_*, titan_sport_profiles, titan_push_devices, titan_notice*; rename private.titan_export_extras_before_crew_v1
--- back; delete from private.titan_retention_rules where id like 'notices%'; apply again 20261208220000 (reports) and 20261130104200 (relay). Challenges of kind « commun » are deleted first.
+-- back; delete from private.titan_retention_rules where id like 'notices%'; apply again 20261208220000 (reports), 20261130104200 (relay and cordée), 20270105170300 (relations) and 20261226040100 (duo). Challenges of kind « commun » are deleted first.
 
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 1. Tables. Row security on, no policy, no right: only the functions below read and write them.
@@ -88,7 +88,6 @@ create index if not exists titan_crew_invites_by_idx on private.titan_crew_invit
 create table if not exists private.titan_outings (
   id uuid primary key default gen_random_uuid(),
   host_id uuid not null references auth.users(id) on delete cascade,
-  crew_id uuid references public.guilds(id) on delete set null,
   sport text not null check (char_length(sport) between 1 and 60),
   area text not null check (char_length(area) between 2 and 60),
   place text not null check (char_length(place) between 2 and 120),
@@ -106,7 +105,6 @@ create table if not exists private.titan_outings (
   created_at timestamptz not null default now()
 );
 create index if not exists titan_outings_host_idx on private.titan_outings (host_id, starts_at desc);
-create index if not exists titan_outings_crew_idx on private.titan_outings (crew_id) where crew_id is not null;
 create table if not exists private.titan_outing_guests (
   outing_id uuid not null references private.titan_outings(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -276,6 +274,13 @@ returns jsonb language sql stable security definer set search_path = '' as $$
      or (private.titan_crew_of(p_viewer) = private.titan_crew_of(p_user) and not private.titan_blocked_between(p_viewer, p_user)));
 $$;
 
+-- Someone in pause. Nobody else reads a count of their days until that date: not in the group, not among relations, not in a challenge.
+create or replace function private.titan_crew_resting(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select private.titan_flag_on('screens.cordee_commune') and exists (
+    select 1 from private.titan_crew_workers k where k.user_id = p_user and k.left_day is null and k.paused_until > private.titan_user_today(p_user));
+$$;
+
 -- A short text: no control character, no tag, no address, the forbidden words masked. null when empty.
 create or replace function private.titan_crew_text(p_text text, p_max integer)
 returns text language plpgsql stable security definer set search_path = '' as $function$
@@ -371,8 +376,6 @@ begin
       update private.atlas_works set goal = private.titan_crew_goal(v_w.id) where id = v_w.id;
       if not exists (select 1 from public.guild_members m where m.guild_id = old.guild_id) then delete from private.atlas_works where id = v_w.id; end if;
     end if;
-    delete from private.titan_outing_guests g using private.titan_outings o
-      where o.id = g.outing_id and o.crew_id = old.guild_id and g.user_id = old.user_id and o.starts_at > now() and not private.titan_are_friends(o.host_id, old.user_id);
     if tg_op = 'DELETE' then return null; end if;
   end if;
   delete from private.titan_crew_invites where user_id = new.user_id;
@@ -405,15 +408,48 @@ $function$;
 drop trigger if exists aa_titan_crew_before_account_delete on auth.users;
 create trigger aa_titan_crew_before_account_delete before delete on auth.users for each row execute function private.titan_crew_before_account_delete();
 
--- A block ends what two people had planned together. In a common group they stay, without a name for each other.
+-- Out of the group at once: by the person who opened it, or by a block.
+create or replace function private.titan_crew_expel(p_crew uuid, p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $function$
+declare v_claims text := current_setting('request.jwt.claims', true);
+begin
+  delete from public.guild_members where guild_id = p_crew and user_id = p_user;
+  if not found then return; end if;
+  -- A profile is written in its owner's name only (titan_guard_profile_progression): for this one line, then restored, as the imports do.
+  perform set_config('request.jwt.claims', json_build_object('sub', p_user, 'role', 'authenticated')::text, true);
+  update public.profiles set guild_id = null where id = p_user and guild_id = p_crew;
+  perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+  -- The code this person knows no longer opens the group.
+  update public.guilds set code = public.titan_generate_guild_code(), updated_at = now() where id = p_crew;
+end;
+$function$;
+
+-- Two people who are no longer relations: what one had asked the other goes at once, and the seat is free again.
+create or replace function private.titan_crew_apart(p_a uuid, p_b uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from private.titan_outing_guests g using private.titan_outings o where o.id = g.outing_id and o.starts_at > now() and ((o.host_id = p_a and g.user_id = p_b) or (o.host_id = p_b and g.user_id = p_a));
+  delete from private.titan_crew_invites i where (i.invited_by = p_a and i.user_id = p_b) or (i.invited_by = p_b and i.user_id = p_a);
+  delete from private.titan_session_proposals p where p.status = 'pending' and ((p.from_id = p_a and p.to_id = p_b) or (p.from_id = p_b and p.to_id = p_a));
+$$;
+create or replace function private.titan_crew_unfriended()
+returns trigger language plpgsql security definer set search_path = '' as $function$
+begin perform private.titan_crew_apart(old.user_id_1, old.user_id_2); return null; end;
+$function$;
+drop trigger if exists titan_crew_unfriended on public.friendships;
+create trigger titan_crew_unfriended after delete on public.friendships for each row execute function private.titan_crew_unfriended();
+
+-- A block does the same, and parts the group too: the person who opened it removes the other, a group of two ends. In a larger group opened by
+-- somebody else both stay, and neither sees anything of the other: no line, no name, no day, no word.
 create or replace function private.titan_crew_blocked()
 returns trigger language plpgsql security definer set search_path = '' as $function$
+declare v_crew uuid := private.titan_crew_of(new.blocker_id); v_owner uuid;
 begin
-  delete from private.titan_outing_guests g using private.titan_outings o where o.id = g.outing_id
-    and ((o.host_id = new.blocker_id and g.user_id = new.blocked_id) or (o.host_id = new.blocked_id and g.user_id = new.blocker_id));
-  delete from private.titan_crew_invites i where (i.invited_by = new.blocker_id and i.user_id = new.blocked_id) or (i.invited_by = new.blocked_id and i.user_id = new.blocker_id);
-  delete from private.titan_session_proposals p where p.status = 'pending'
-    and ((p.from_id = new.blocker_id and p.to_id = new.blocked_id) or (p.from_id = new.blocked_id and p.to_id = new.blocker_id));
+  perform private.titan_crew_apart(new.blocker_id, new.blocked_id);
+  if v_crew is not null and v_crew = private.titan_crew_of(new.blocked_id) and private.titan_flag_on('screens.cordee_commune') then
+    select g.owner_id into v_owner from public.guilds g where g.id = v_crew for update;
+    if v_owner = new.blocker_id then perform private.titan_crew_expel(v_crew, new.blocked_id);
+    elsif (select count(*) from public.guild_members m where m.guild_id = v_crew) = 2 then perform private.titan_crew_expel(v_crew, new.blocker_id); end if;
+  end if;
   return null;
 end;
 $function$;
@@ -424,7 +460,7 @@ create trigger titan_crew_blocked after insert on public.titan_user_blocks for e
 create or replace function private.titan_crew_work_view(p_work uuid, p_viewer uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('id', w.id, 'work', w.work, 'region', w.region, 'goal', w.goal, 'weeks', w.weeks, 'startsOn', w.starts_on, 'endsOn', w.ends_on,
-    'stones', least(w.goal, t.total), 'inscription', w.inscription, 'decor', w.decor, 'fire', w.fire_on is not null and w.fire_on > current_date - 8,
+    'stones', least(w.goal, t.total), 'inscription', case when w.inscribed_by is null or w.inscribed_by = p_viewer or not private.titan_blocked_between(p_viewer, w.inscribed_by) then w.inscription end, 'decor', w.decor, 'fire', w.fire_on is not null and w.fire_on > current_date - 8,
     'finishedAt', w.finished_at, 'closedAt', w.closed_at, 'names', t.names, 'others', t.people - jsonb_array_length(t.names),
     'inscribedByMe', coalesce(w.inscribed_by = p_viewer, false))
   from private.atlas_works w cross join lateral (
@@ -451,14 +487,18 @@ begin
     end if;
     r := jsonb_build_object('crew', jsonb_build_object('id', g.id, 'name', g.name, 'motto', coalesce(g.motto, ''), 'code', g.code, 'owner', g.owner_id = u, 'since', g.created_at,
       'count', v_n, 'big', v_n > 10,
-      'members', (select coalesce(jsonb_agg(coalesce(private.titan_crew_person(u, m.user_id), jsonb_build_object('id', null, 'name', null, 'me', false)) || jsonb_build_object(
-          'owner', m.user_id = g.owner_id, 'resting', coalesce(k.paused_until > private.titan_user_today(m.user_id), false),
+      -- One's own pause, read between two works too.
+      'pausedUntil', (select max(k.paused_until) from private.titan_crew_workers k where k.user_id = u and k.left_day is null and k.paused_until > private.titan_user_today(u)),
+      -- Somebody blocked is not in the list at all, on either side.
+      'members', (select coalesce(jsonb_agg(w.who || jsonb_build_object(
+          'owner', m.user_id = g.owner_id, 'resting', q.resting,
           -- The days of the current week, seven yes or no. Never a duration. Someone resting shows no day at all.
-          'days', case when v_n <= 10 and private.titan_crew_person(u, m.user_id) is not null and not coalesce(k.paused_until > private.titan_user_today(m.user_id), false) then (
+          'days', case when v_n <= 10 and not q.resting then (
             select jsonb_agg(coalesce(d.active, false) order by s.n) from generate_series(0, 6) s(n)
               left join private.titan_day_totals(m.user_id, v_monday, v_monday + 7) d on d.day = v_monday + s.n) end) order by m.user_id <> u, m.joined_at), '[]'::jsonb)
-        from public.guild_members m left join private.titan_crew_workers k on k.work_id = v_work and k.user_id = m.user_id and k.left_day is null
-        where m.guild_id = g.id),
+        from public.guild_members m cross join lateral (select private.titan_crew_resting(m.user_id) as resting) q
+          cross join lateral (select private.titan_crew_person(u, m.user_id) as who) w
+        where m.guild_id = g.id and w.who is not null),
       'work', case when v_work is not null then private.titan_crew_work_view(v_work, u) || jsonb_build_object('mine', (
           select jsonb_build_object('stones', k.stones, 'role', k.role, 'pausedUntil', case when k.paused_until > private.titan_user_today(u) then k.paused_until end,
             'week', private.titan_crew_stones(u, greatest(k.from_day, v_monday), v_monday + 7))
@@ -496,7 +536,7 @@ create or replace function public.titan_crew_act_v1(p_action text, p jsonb defau
 returns jsonb language plpgsql security definer set search_path = '' set statement_timeout = '8s' as $function$
 declare
   u uuid := private.titan_crew_uid(); v_crew uuid := private.titan_crew_of(u); v_owner boolean; v_n integer; v_w private.atlas_works%rowtype;
-  v_weeks integer; v_day date := private.titan_user_today(u); v_other uuid; v_text text; v_code text; v_claims text;
+  v_weeks integer; v_day date := private.titan_user_today(u); v_other uuid; v_text text; v_code text;
 begin
   perform private.titan_rate_limit(u, 'crew_act', 60);
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'WORK_INVALID' using errcode = '22023'; end if;
@@ -531,16 +571,7 @@ begin
     if not v_owner then raise exception 'CREW_OWNER_REQUIRED' using errcode = '42501'; end if;
     if v_other is null or v_other = u then raise exception 'CREW_UNAVAILABLE' using errcode = '22023'; end if;
     delete from private.titan_crew_invites where crew_id = v_crew and user_id = v_other;
-    delete from public.guild_members where guild_id = v_crew and user_id = v_other;
-    if found then
-      -- A profile is written in its owner's name only (titan_guard_profile_progression): for this one line, then restored, as the imports do.
-      v_claims := current_setting('request.jwt.claims', true);
-      perform set_config('request.jwt.claims', json_build_object('sub', v_other, 'role', 'authenticated')::text, true);
-      update public.profiles set guild_id = null where id = v_other and guild_id = v_crew;
-      perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
-      -- The code this person knows no longer opens the group.
-      update public.guilds set code = public.titan_generate_guild_code(), updated_at = now() where id = v_crew;
-    end if;
+    perform private.titan_crew_expel(v_crew, v_other);
   elsif p_action = 'rename' then
     if not v_owner then raise exception 'CREW_OWNER_REQUIRED' using errcode = '42501'; end if;
     v_text := private.titan_crew_text(p ->> 'name', 28);
@@ -554,18 +585,25 @@ begin
     if v_n < 2 then raise exception 'WORK_ALONE' using errcode = '22023'; end if;
     insert into private.atlas_works (crew_id, region, work, goal, weeks, starts_on, ends_on)
       values (v_crew, 'aube', p ->> 'work', greatest(4, v_n * 2 * v_weeks), v_weeks, v_day, v_day + 7 * v_weeks) returning * into v_w;
-    insert into private.titan_crew_workers (work_id, user_id, from_day, weeks)
-      select v_w.id, m.user_id, private.titan_user_today(m.user_id), v_weeks from public.guild_members m where m.guild_id = v_crew;
+    -- Someone still in pause starts this work in pause: their share waits for them, and nobody sees a gap.
+    insert into private.titan_crew_workers (work_id, user_id, from_day, weeks, paused_until, pause_weeks)
+      select v_w.id, m.user_id, t.today, v_weeks, q.until, least(v_weeks, ceil(coalesce(q.until - t.today, 0) / 7.0)::integer)
+        from public.guild_members m cross join lateral (select private.titan_user_today(m.user_id) as today) t
+        cross join lateral (select max(k.paused_until) as until from private.titan_crew_workers k where k.user_id = m.user_id and k.left_day is null and k.paused_until > t.today) q
+       where m.guild_id = v_crew;
+    update private.atlas_works set goal = private.titan_crew_goal(v_w.id) where id = v_w.id;
+  elsif p_action = 'pause' and p ->> 'weeks' = '0' then
+    -- Coming back, during a work or between two. It never raises the goal again.
+    update private.titan_crew_workers k set paused_until = null where k.user_id = u and k.left_day is null and k.paused_until is not null;
   elsif v_w.id is null then
     raise exception 'WORK_NONE' using errcode = '22023';
   elsif p_action = 'close' then
     if not v_owner then raise exception 'CREW_OWNER_REQUIRED' using errcode = '42501'; end if;
     update private.atlas_works set closed_at = now() where id = v_w.id;
   elsif p_action = 'pause' then
-    v_weeks := case when p ->> 'weeks' ~ '^[0-4]$' then (p ->> 'weeks')::integer end;
+    v_weeks := case when p ->> 'weeks' ~ '^[1-4]$' then (p ->> 'weeks')::integer end;
     if v_weeks is null then raise exception 'PAUSE_INVALID' using errcode = '22023'; end if;
-    -- Coming back early (0) never raises the goal again.
-    update private.titan_crew_workers k set paused_until = case when v_weeks > 0 then v_day + 7 * v_weeks end,
+    update private.titan_crew_workers k set paused_until = v_day + 7 * v_weeks,
       pause_weeks = least(k.weeks, k.pause_weeks + greatest(0, v_weeks - greatest(0, coalesce(k.paused_until - v_day, 0)) / 7))
      where k.work_id = v_w.id and k.user_id = u and k.left_day is null;
   elsif p_action in ('inscription', 'decor', 'feu') then
@@ -592,7 +630,7 @@ $function$;
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 create or replace function private.titan_outing_view(p_outing uuid, u uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', o.id, 'mine', o.host_id = u, 'host', private.titan_crew_person(u, o.host_id), 'crew', o.crew_id is not null, 'sport', o.sport, 'area', o.area,
+  select jsonb_build_object('id', o.id, 'mine', o.host_id = u, 'host', private.titan_crew_person(u, o.host_id), 'sport', o.sport, 'area', o.area,
       'startsAt', o.starts_at, 'minutes', o.minutes, 'pace', o.pace, 'seats', o.seats, 'left', greatest(0, o.seats - c.going), 'going', c.going,
       'me', case when o.host_id = u then 'host' else me.status end, 'changed', o.changed, 'changedAt', o.changed_at, 'cancelled', o.cancelled_at is not null,
       'started', o.starts_at <= now(), 'over', o.starts_at + make_interval(mins => o.minutes) <= now(),
@@ -611,7 +649,7 @@ $$;
 
 create or replace function private.titan_outings_view(u uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  select coalesce(jsonb_agg(v.j order by v.starts_at) filter (where v.j is not null), '[]'::jsonb) from (
+  select coalesce(jsonb_agg(v.j order by v.starts_at, v.j ->> 'id') filter (where v.j is not null), '[]'::jsonb) from (
     select o.starts_at, private.titan_outing_view(o.id, u) as j from (
       select x.id, x.starts_at from private.titan_outings x where x.host_id = u and x.starts_at > now() - interval '14 days'
       union
@@ -629,7 +667,7 @@ $function$;
 create or replace function public.titan_outing_save_v1(p jsonb)
 returns jsonb language plpgsql security definer set search_path = '' set statement_timeout = '8s' as $function$
 declare
-  u uuid := private.titan_crew_uid(); o private.titan_outings%rowtype; n private.titan_outings%rowtype; v_guests uuid[] := '{}'; v_crew uuid; v_track jsonb; v_changed text[] := '{}'; v_id uuid;
+  u uuid := private.titan_crew_uid(); o private.titan_outings%rowtype; n private.titan_outings%rowtype; v_guests uuid[] := '{}'; v_track jsonb; v_changed text[] := '{}'; v_id uuid;
 begin
   perform private.titan_rate_limit(u, 'outing_save', 30);
   if p is null or jsonb_typeof(p) <> 'object' then raise exception 'OUTING_INVALID' using errcode = '22023'; end if;
@@ -670,14 +708,11 @@ begin
     end if;
   else
     if (select count(*) from private.titan_outings x where x.host_id = u and x.cancelled_at is null and x.starts_at > now()) >= 5 then raise exception 'OUTING_LIMIT' using errcode = '22023'; end if;
-    if (p ->> 'crew')::boolean is true then v_crew := private.titan_crew_of(u); end if;
-    if v_crew is not null then
-      select v_guests || coalesce(array_agg(m.user_id), '{}') into v_guests from public.guild_members m where m.guild_id = v_crew and not private.titan_blocked_between(u, m.user_id);
-    end if;
-    select coalesce(array_agg(distinct x), '{}') into v_guests from unnest(v_guests) x where x <> u and not private.titan_blocked_between(u, x) and (private.titan_are_friends(u, x) or private.titan_crew_of(x) = v_crew);
+    -- Named one by one, and relations accepted by both sides only: no group, no club and no link receives an outing.
+    select coalesce(array_agg(distinct x), '{}') into v_guests from unnest(v_guests) x where x <> u and private.titan_are_friends(u, x) and not private.titan_blocked_between(u, x);
     if cardinality(v_guests) = 0 then raise exception 'OUTING_GUESTS' using errcode = '22023'; end if;
-    insert into private.titan_outings (host_id, crew_id, sport, area, place, starts_at, minutes, pace, seats, note, line, distance_m)
-      values (u, v_crew, n.sport, n.area, n.place, n.starts_at, n.minutes, n.pace, n.seats, n.note, n.line, n.distance_m) returning id into v_id;
+    insert into private.titan_outings (host_id, sport, area, place, starts_at, minutes, pace, seats, note, line, distance_m)
+      values (u, n.sport, n.area, n.place, n.starts_at, n.minutes, n.pace, n.seats, n.note, n.line, n.distance_m) returning id into v_id;
     -- The host has a line too: it keeps the session linked afterwards.
     insert into private.titan_outing_guests (outing_id, user_id, status) select v_id, x, 'invited' from unnest(v_guests) x union all select v_id, u, 'going';
     perform private.titan_notice(x, 'invitation', u) from unnest(v_guests) x;
@@ -838,7 +873,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'format', case c.metric when 'active_days' then 'jours' when 'route' then 'parcours' else 'epreuve' end, 'weeks', x.weeks, 'target', c.target::integer,
       'sport', x.sport, 'trial', x.trial, 'distanceM', x.distance_m, 'line', case when me.status = 'joined' then x.line end, 'startsAt', c.starts_at, 'endsAt', c.ends_at, 'ended', now() > c.ends_at,
       'mine', c.creator_id = u, 'me', me.status, 'from', private.titan_crew_person(u, c.creator_id),
-      'members', (select coalesce(jsonb_agg(p.who || jsonb_build_object('status', m.status) || case when m.status = 'joined' then jsonb_build_object('progress', least(c.target::integer, private.titan_defi_progress(c.id, m.user_id)),
+      'members', (select coalesce(jsonb_agg(p.who || jsonb_build_object('status', m.status) || case
+          -- Someone in pause: no count for the others. The people of the same group read that they rest.
+          when m.status = 'joined' and m.user_id <> u and private.titan_crew_resting(m.user_id) then jsonb_build_object('hidden', true, 'resting', coalesce(private.titan_crew_of(u) = private.titan_crew_of(m.user_id), false))
+          when m.status = 'joined' then jsonb_build_object('progress', least(c.target::integer, private.titan_defi_progress(c.id, m.user_id)),
           'day', r.day, 'minutes', case when r.show_time or m.user_id = u then round(r.minutes) end, 'outcome', r.outcome,
           -- The path of the others is read once one's own is done.
           'moves', case when mine.user_id is not null then r.moves end) else '{}'::jsonb end order by m.user_id <> u, p.who ->> 'name'), '[]'::jsonb)
@@ -985,7 +1023,7 @@ begin
     'list', case when exists (select 1 from private.titan_sport_profiles s where s.user_id = u and s.regularity) then (
       select coalesce(jsonb_agg(private.titan_crew_person(u, q.id) || jsonb_build_object('days', q.days) order by q.days desc, q.id = u desc), '[]'::jsonb) from (
         select a.id, private.titan_crew_regular(a.id, 0) as days from (select u as id union all select f.id from private.titan_friend_ids(u) f) a
-          join private.titan_sport_profiles s on s.user_id = a.id and s.regularity limit 50) q) end);
+          join private.titan_sport_profiles s on s.user_id = a.id and s.regularity where a.id = u or not private.titan_crew_resting(a.id) limit 50) q) end);
 end;
 $function$;
 create or replace function private.titan_crew_regular(p_user uuid, p_back integer)
@@ -1449,6 +1487,276 @@ begin
 end;
 $function$;
 
+-- The older readings that count the days of the others (from 20270105170300, 20261130104200 and 20261226040100): someone in pause shows none there
+-- either. Nothing else changes.
+create or replace function public.titan_social_overview()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+set statement_timeout = '8s'
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_me public.profiles%rowtype;
+  v_code text;
+begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  select * into v_me from public.profiles where id = v_uid;
+  v_code := v_me.friend_code;
+  if v_code is null or v_code !~ '^TN-[A-Z2-9]{4,8}$' then
+    v_code := public.titan_generate_friend_code();
+    update public.profiles set friend_code = v_code where id = v_uid;
+  end if;
+  return jsonb_build_object(
+    'me', jsonb_build_object('id', v_uid, 'friend_code', v_code, 'findable', coalesce((v_me.privacy ->> 'publicProfile')::boolean, false)),
+    'friends', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', p.id,
+        'name', coalesce(p.username, 'Athlète'),
+        'avatar', coalesce(ap.avatar, 'scout'),
+        'level', case when coalesce((p.privacy ->> 'showStats')::boolean, false) then p.level end,
+        'week_days', case when coalesce((p.privacy ->> 'showStats')::boolean, false) and not q.resting then (
+          -- Their own week, on their own clock: the days their cadence shows.
+          select count(*) from (
+            select 1 from (select date_trunc('week', private.titan_user_today(p.id))::date as monday) w
+            join public.training_logs l on l.user_id = p.id and l.archived_at is null and l.is_suspicious is not true
+              and coalesce(l.status, 'valid') not in ('rejected', 'flagged', 'pending_review')
+              and l.date >= (w.monday::timestamp at time zone 'UTC') - interval '1 day' and l.date <= now()
+            where private.titan_session_day(l.date, l.details) >= w.monday
+            group by private.titan_session_day(l.date, l.details)
+            having private.titan_day_is_active(sum(private.titan_session_minutes(l.sport, l.unit, l.val, l.details)))) d) end,
+        'last_active', case when coalesce((p.privacy ->> 'socialPresence')::boolean, false) and not q.resting then (
+          select private.titan_session_day(l.date, l.details) from public.training_logs l
+          where l.user_id = p.id and l.archived_at is null and l.date <= now() order by l.date desc limit 1) end
+      ) order by p.username)
+      from public.friendships f
+      join public.profiles p on p.id = case when f.user_id_1 = v_uid then f.user_id_2 else f.user_id_1 end
+      left join public.adventure_profiles ap on ap.user_id = p.id
+      -- N8: someone in pause in their Cordée shows no count.
+      cross join lateral (select private.titan_crew_resting(p.id) as resting) q
+      where (f.user_id_1 = v_uid or f.user_id_2 = v_uid) and coalesce(f.status, 'accepted') = 'accepted'
+        and not coalesce(p.is_suspended, false)
+        and private.titan_are_friends(v_uid, p.id)), '[]'::jsonb),
+    'requests_in', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(p.username, 'Athlète'), 'avatar', coalesce(ap.avatar, 'scout'), 'at', f.created_at, 'expires_at', f.created_at + interval '30 days') order by f.created_at desc)
+      from public.friendships f join public.profiles p on p.id = f.user_id_1
+      left join public.adventure_profiles ap on ap.user_id = p.id
+      where f.user_id_2 = v_uid and f.status = 'pending' and not coalesce(p.is_suspended, false)
+        and not private.titan_friend_request_expired(f.created_at)), '[]'::jsonb),
+    'requests_out', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(p.username, 'Athlète'), 'at', f.created_at, 'expires_at', f.created_at + interval '30 days') order by f.created_at desc)
+      from public.friendships f join public.profiles p on p.id = f.user_id_2
+      where f.user_id_1 = v_uid and f.status = 'pending' and not private.titan_friend_request_expired(f.created_at)), '[]'::jsonb),
+    'moments', coalesce((
+      select jsonb_agg(m.j order by m.created_at desc) from (
+        select mo.created_at, jsonb_build_object(
+          'id', mo.id, 'kind', mo.kind, 'title', mo.title, 'detail', mo.detail, 'sport', mo.sport,
+          'created_at', mo.created_at, 'mine', mo.user_id = v_uid, 'visibility', mo.visibility,
+          'author', jsonb_build_object('id', p.id, 'name', coalesce(p.username, 'Athlète'), 'avatar', coalesce(ap.avatar, 'scout')),
+          'cheers', (select count(*) from public.titan_moment_cheers c where c.moment_id = mo.id),
+          'cheered', exists (select 1 from public.titan_moment_cheers c where c.moment_id = mo.id and c.user_id = v_uid)) as j
+        from (select v_uid as id union all select f.id from private.titan_friend_ids(v_uid) f) a
+        -- The last forty of each, through the index (user_id, created_at): nobody else's moment is read.
+        cross join lateral (
+          select * from public.titan_moments x
+          where x.user_id = a.id and not x.hidden and x.created_at > now() - interval '30 days' and (x.visibility = 'friends' or a.id = v_uid)
+          order by x.created_at desc limit 40) mo
+        join public.profiles p on p.id = mo.user_id
+        left join public.adventure_profiles ap on ap.user_id = p.id
+        order by mo.created_at desc limit 40) m), '[]'::jsonb),
+    'challenges', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id', c.id, 'title', c.title, 'metric', c.metric, 'sport', c.sport, 'target', c.target,
+        'starts_at', c.starts_at, 'ends_at', c.ends_at, 'mine', c.creator_id = v_uid, 'my_status', me.status,
+        'status', case when now() > c.ends_at then 'ended' else 'active' end,
+        -- A member is named (id, name, progress) only for themselves, for their accepted, unblocked friends, and for the two players
+        -- of an invitation link (the one who created it and the one who used it both agreed to that duel, unless one has since
+        -- blocked the other); everyone else is a nameless participant: same keys, no id, no progress.
+        'members', (select coalesce(jsonb_agg(
+            case when v.shown then jsonb_build_object('id', p.id, 'name', coalesce(p.username, 'Athlète'), 'status', mm.status,
+                   'progress', case when mm.status = 'joined' and (mm.user_id = v_uid or not private.titan_crew_resting(mm.user_id)) then private.titan_challenge_progress(c.id, mm.user_id) end)
+                 else jsonb_build_object('id', null, 'name', 'Participant', 'status', mm.status, 'progress', null) end
+            order by v.shown desc, case when v.shown then p.username end, mm.status), '[]'::jsonb)
+          from public.titan_challenge_members mm join public.profiles p on p.id = mm.user_id
+          cross join lateral (select (mm.user_id = v_uid or private.titan_are_friends(v_uid, mm.user_id) or (
+              exists (select 1 from private.titan_challenge_invites i
+                       where i.challenge_id = c.id and i.used_at is not null
+                         and ((i.created_by = v_uid and i.used_by = mm.user_id) or (i.created_by = mm.user_id and i.used_by = v_uid)))
+              and not exists (select 1 from public.titan_user_blocks k
+                               where (k.blocker_id = v_uid and k.blocked_id = mm.user_id) or (k.blocker_id = mm.user_id and k.blocked_id = v_uid)))) as shown) v
+          where mm.challenge_id = c.id and mm.status in ('joined', 'invited'))
+      ) order by c.ends_at desc)
+      from public.titan_challenges c
+      join public.titan_challenge_members me on me.challenge_id = c.id and me.user_id = v_uid and me.status in ('joined', 'invited')
+      where c.ends_at > now() - interval '14 days' and c.kind = 'individual'), '[]'::jsonb),
+    'expedition', public.titan_expedition_board(null),
+    'guild', public.titan_guild_week()
+  );
+end;
+$function$;
+create or replace function public.titan_ranking_v1(p_sport text DEFAULT NULL::text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = 'public', 'pg_temp'
+set statement_timeout = '10s'
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_sport text := nullif(btrim(coalesce(p_sport, '')), '');
+  v_in boolean;
+begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  if v_sport is not null and v_sport !~ '^[a-z0-9_]{1,40}$' then raise exception 'SPORT_INVALID' using errcode = '22023'; end if;
+  select exists (select 1 from private.titan_ranking_optin o where o.user_id = v_uid) into v_in;
+  if not v_in then return jsonb_build_object('optedIn', false, 'formula', 1); end if;
+  return jsonb_build_object('optedIn', true, 'formula', 1, 'sport', v_sport, 'entries', coalesce((
+    select jsonb_agg(jsonb_build_object('rank', x.rnk, 'name', x.name, 'score', x.score, 'activeDays', x.active_days, 'progressPct', x.progress_pct, 'me', x.is_me) order by x.rnk, x.active_days desc, x.name)
+      from (select r.*, rank() over (order by r.score desc) as rnk
+              from (select p.id, coalesce(p.username, 'Ami') as name, (p.id = v_uid) as is_me, s.score, s.active_days, s.progress_pct
+                      from (select v_uid as id union all select f.id from private.titan_friend_ids(v_uid) f) a
+                      join private.titan_ranking_optin o on o.user_id = a.id
+                      join public.profiles p on p.id = a.id
+                      cross join lateral private.titan_fair_score(p.id, v_sport) s
+                     where not coalesce(p.is_suspended, false) and (p.id = v_uid or not private.titan_crew_resting(p.id))) r
+             -- A hundred lines at most: mine, then the best ones, with their rank among all.
+             order by r.is_me desc, r.score desc limit 100) x), '[]'::jsonb),
+    'me', (select jsonb_build_object('score', s.score, 'activeDays', s.active_days, 'recentMinutes', s.recent_minutes, 'previousMinutes', s.previous_minutes, 'progressPct', s.progress_pct)
+             from private.titan_fair_score(v_uid, v_sport) s));
+end;
+$function$;
+create or replace function private.titan_cordee_state(p_challenge uuid, p_viewer uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  v_c public.titan_challenges%rowtype;
+  v_share integer; v_cap integer; v_joined integer; v_target integer;
+  v_sum integer := 0; v_families jsonb := '[]'::jsonb; v_bonus integer; v_total integer; v_contributors integer := 0; v_pending integer;
+  v_members jsonb := '[]'::jsonb; v_me jsonb := null; v_my_status text;
+  v_kept integer := 0; v_kept_members integer := 0; v_kept_target integer := 0;
+  r record; m jsonb; v_named boolean; v_counted integer;
+begin
+  select * into v_c from public.titan_challenges where id = p_challenge and kind = 'cordee';
+  if not found then return null; end if;
+  select status into v_my_status from public.titan_challenge_members where challenge_id = p_challenge and user_id = p_viewer;
+  v_share := greatest(1, round(v_c.target))::integer;
+  v_cap := ceil(v_share * 1.5)::integer;
+  select count(*)::integer into v_joined from public.titan_challenge_members where challenge_id = p_challenge and status = 'joined';
+  -- An invited friend who has not answered yet already counts in the target during the first 48 hours (the time to answer, in which no
+  -- cordée summits): nobody summits alone while friends are on the way (declining lowers it at once). After that only joined members
+  -- count, so a silent invitation never blocks the summit. A cordée formed alone, with no invitation, stays a solo climb.
+  select count(*)::integer into v_pending from public.titan_challenge_members where challenge_id = p_challenge and status = 'invited'
+     and now() < v_c.starts_at + interval '48 hours';
+  for r in select mm.user_id, mm.status, p.username from public.titan_challenge_members mm left join public.profiles p on p.id = mm.user_id
+            where mm.challenge_id = p_challenge and mm.status in ('joined', 'invited') order by mm.status, mm.joined_at nulls last, mm.user_id loop
+    v_named := private.titan_member_named(p_viewer, r.user_id, p_challenge);
+    if r.status = 'joined' then
+      m := private.titan_cordee_member(p_challenge, r.user_id);
+      v_counted := least(v_cap, (m->>'pitches')::integer);
+      v_sum := v_sum + v_counted;
+      if v_counted > 0 then v_contributors := v_contributors + 1; end if;
+      select coalesce(jsonb_agg(distinct f), '[]'::jsonb) into v_families
+        from (select jsonb_array_elements_text(v_families) as f union select jsonb_array_elements_text(m->'families')) u;
+    else
+      m := jsonb_build_object('pitches', 0, 'days', 0, 'families', '[]'::jsonb); v_counted := 0;
+    end if;
+    if r.user_id = p_viewer then
+      v_me := jsonb_build_object('pitches', (m->>'pitches')::integer, 'counted', v_counted, 'days', (m->>'days')::integer,
+        'families', m->'families', 'strand', v_counted >= v_share);
+    end if;
+    v_members := v_members || jsonb_build_array(case when v_named then jsonb_build_object(
+        'id', r.user_id, 'name', coalesce(nullif(r.username, ''), 'Athlète'), 'status', r.status, 'me', r.user_id = p_viewer)
+        -- N8: someone in pause is there, without what they brought.
+        || case when r.user_id <> p_viewer and private.titan_crew_resting(r.user_id) then '{}'::jsonb else jsonb_build_object('pitches', v_counted, 'strand', v_counted >= v_share, 'families', m->'families') end
+      -- Someone the viewer may not see (not a friend, not a link partner, or blocked): present, nothing personal.
+      else jsonb_build_object('id', null, 'name', 'Membre de la cordée', 'status', r.status, 'me', false) end);
+  end loop;
+  -- V1.8.2: members who left (recorded departures only) keep what they brought before leaving; their part of the target is that much.
+  for r in select mm.user_id, mm.left_at from public.titan_challenge_members mm
+            where mm.challenge_id = p_challenge and mm.status = 'left' and mm.left_at is not null and mm.left_at > v_c.starts_at loop
+    m := private.titan_cordee_member_until(p_challenge, r.user_id, r.left_at);
+    v_counted := least(v_cap, (m->>'pitches')::integer);
+    if v_counted > 0 then
+      v_kept := v_kept + v_counted;
+      v_kept_members := v_kept_members + 1;
+      v_kept_target := v_kept_target + least(v_share, v_counted);
+      v_sum := v_sum + v_counted;
+      v_contributors := v_contributors + 1;
+      select coalesce(jsonb_agg(distinct f), '[]'::jsonb) into v_families
+        from (select jsonb_array_elements_text(v_families) as f union select jsonb_array_elements_text(m->'families')) u;
+    end if;
+  end loop;
+  v_target := v_share * greatest(1, v_joined + v_pending) + v_kept_target;
+  v_bonus := least(8, 2 * greatest(0, jsonb_array_length(v_families) - 1));
+  v_total := v_sum + v_bonus;
+  return jsonb_build_object(
+    'id', v_c.id, 'title', v_c.title, 'route', v_c.route, 'pace', v_c.pace, 'startsAt', v_c.starts_at, 'endsAt', v_c.ends_at,
+    'days', greatest(1, round(extract(epoch from (v_c.ends_at - v_c.starts_at)) / 86400))::integer,
+    'status', case when v_c.summited_at is not null then 'summited' when now() > v_c.ends_at then 'ended' else 'active' end,
+    'summitedAt', v_c.summited_at, 'mine', v_c.creator_id = p_viewer, 'myStatus', v_my_status,
+    'share', v_share, 'cap', v_cap, 'target', v_target, 'longueurs', v_sum, 'variety', v_bonus, 'total', least(v_total, v_target),
+    'pending', v_pending, 'contributors', v_contributors,
+    -- With friends in it (joined, invited in the first 48 hours, or gone after bringing a longueur), two members must have brought one.
+    'needs', least(2, v_joined + v_pending + v_kept_members),
+    'kept', v_kept,
+    'percent', least(100, floor(100.0 * v_total / greatest(1, v_target)))::integer,
+    'camps', least(4, floor(4.0 * v_total / greatest(1, v_target)))::integer,
+    'families', v_families, 'joined', v_joined, 'members', v_members, 'me', v_me,
+    'title_key', 'cordee:' || v_c.route,
+    'earned', v_c.summited_at is not null and exists (select 1 from private.titan_challenge_results x where x.challenge_id = v_c.id and x.user_id = p_viewer and x.reached));
+end;
+$function$;
+create or replace function public.titan_buddy_v1()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, pg_temp
+set statement_timeout = '8s'
+as $function$
+declare
+  v_uid uuid := auth.uid();
+  v_b private.titan_buddies%rowtype;
+  v_partner uuid;
+  v_today date := (now() at time zone 'Europe/Paris')::date;
+  v_mine integer := 0;
+  v_theirs integer := 0;
+begin
+  if v_uid is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  select * into v_b from private.titan_buddies b where (b.inviter_id = v_uid or b.invitee_id = v_uid) and b.status in ('pending', 'active') limit 1;
+  if found and not private.titan_buddy_live(v_b.id) then
+    -- The relationship has lapsed (period over, friendship gone, a block, a suspension): it ends here; a completed period is frozen.
+    perform private.titan_buddy_close(v_b.id);
+    v_b := null;
+  end if;
+  if v_b.id is null then
+    return jsonb_build_object('status', 'none', 'last', private.titan_buddy_last(v_uid), 'friends', coalesce((
+      select jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(p.username, 'Ami')) order by p.username)
+        from public.friendships f join public.profiles p on p.id = case when f.user_id_1 = v_uid then f.user_id_2 else f.user_id_1 end
+       where (f.user_id_1 = v_uid or f.user_id_2 = v_uid) and coalesce(f.status, 'accepted') = 'accepted' and not coalesce(p.is_suspended, false)
+         and private.titan_are_friends(v_uid, p.id)
+         and not exists (select 1 from private.titan_buddies x where x.status in ('pending', 'active') and p.id in (x.inviter_id, x.invitee_id))), '[]'::jsonb));
+  end if;
+  v_partner := case when v_b.inviter_id = v_uid then v_b.invitee_id else v_b.inviter_id end;
+  if v_b.status = 'pending' then
+    return jsonb_build_object('status', 'pending', 'id', v_b.id, 'role', case when v_b.inviter_id = v_uid then 'inviter' else 'invitee' end,
+      'partner', jsonb_build_object('id', v_partner, 'name', coalesce((select p.username from public.profiles p where p.id = v_partner), 'Ami')));
+  end if;
+  v_mine := private.titan_buddy_days(v_uid, v_b.starts_on, v_b.ends_on, v_b.accepted_at);
+  v_theirs := private.titan_buddy_days(v_partner, v_b.starts_on, v_b.ends_on, v_b.accepted_at);
+  return jsonb_build_object('status', 'active', 'id', v_b.id, 'role', case when v_b.inviter_id = v_uid then 'inviter' else 'invitee' end,
+    'partner', jsonb_build_object('id', v_partner, 'name', coalesce((select p.username from public.profiles p where p.id = v_partner), 'Ami')),
+    'startsOn', v_b.starts_on, 'endsOn', v_b.ends_on, 'daysLeft', greatest(0, v_b.ends_on - v_today + 1), 'target', v_b.target_days,
+    'myDays', v_mine, 'partnerDays', case when not private.titan_crew_resting(v_partner) then v_theirs end, 'together', v_mine + v_theirs,
+    'nudgedToday', exists (select 1 from private.titan_buddy_nudges n where n.buddy_id = v_b.id and n.from_user = v_uid and n.day = v_today),
+    'nudgesReceived', (select count(*) from private.titan_buddy_nudges n where n.buddy_id = v_b.id and n.from_user = v_partner));
+end;
+$function$;
+
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 11. The account export keeps every previous section and adds the community of N8.
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
@@ -1465,7 +1773,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       from private.titan_crew_workers k join private.atlas_works w on w.id = k.work_id where k.user_id = p_uid), '[]'::jsonb),
     'crewInvites', coalesce((select jsonb_agg(jsonb_build_object('crew', g.name, 'sent_by_me', i.invited_by = p_uid, 'created_at', i.created_at)) from private.titan_crew_invites i join public.guilds g on g.id = i.crew_id
       where p_uid in (i.user_id, i.invited_by)), '[]'::jsonb),
-    'outings', coalesce((select jsonb_agg(to_jsonb(o) - 'host_id' - 'crew_id' - 'hidden' order by o.created_at) from private.titan_outings o where o.host_id = p_uid), '[]'::jsonb),
+    'outings', coalesce((select jsonb_agg(to_jsonb(o) - 'host_id' - 'hidden' order by o.created_at) from private.titan_outings o where o.host_id = p_uid), '[]'::jsonb),
     'outingAnswers', coalesce((select jsonb_agg(jsonb_build_object('area', o.area, 'starts_at', o.starts_at, 'status', g.status, 'session', g.log_id, 'answered_at', g.answered_at) order by o.starts_at)
       from private.titan_outing_guests g join private.titan_outings o on o.id = g.outing_id where g.user_id = p_uid and o.host_id <> p_uid), '[]'::jsonb),
     'proposals', coalesce((select jsonb_agg(jsonb_build_object('sent_by_me', x.from_id = p_uid, 'sport', x.sport, 'day', x.day, 'minutes', x.minutes, 'status', x.status, 'created_at', x.created_at) order by x.created_at)

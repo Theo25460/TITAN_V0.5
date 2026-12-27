@@ -498,7 +498,7 @@
   /** suite : ce que la Cordée commune ajoute sous l'invitation. */
   function sansAmi(suite = "") {
     const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
-    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${filAVenir()}${ouvert}`;
+    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite || filAVenir()}${ouvert}`;
   }
   vues[""] = { html: filHtml };
 

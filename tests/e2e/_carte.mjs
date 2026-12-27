@@ -43,22 +43,25 @@ export function ligne(n, t, { sport = "trail", origin = "recorded", eventId = nu
 /** La même montée, cinq fois : 28, 21, 14 et 7 jours avant, puis la sortie affichée. */
 export const memes = () => [[1, .9, -28], [2, 1.1, -21], [3, .95, -14], [4, 1.05, -7]].map(([n, facteur, j]) => ligne(n, montee({ facteur, t0: T0 + j * JOUR })));
 
+/** L'hébergeur de la carte, joué par les morceaux de tests/fixtures/carte. carte : la liste de ce qui lui est demandé. */
+export const hebergeur = (contexte, { presente = true, carte = [] } = {}) => contexte.route(`${HOTE}/**`, (r) => {
+  const nom = new URL(r.request().url()).pathname.slice(1); carte.push(nom);
+  if (!presente) return r.abort("namenotresolved");
+  const entetes = { "access-control-allow-origin": "*", "access-control-expose-headers": "ETag, Content-Range, Content-Length", etag: '"essai"' };
+  if (nom === "carte.json") return r.fulfill({ headers: entetes, json: { version: "essai", styles: { fr: `${HOTE}/style-essai-fr.json` } } });
+  if (nom.startsWith("style-")) return r.fulfill({ headers: entetes, json: style({ base: HOTE, fichiers: { fond: "fond.pmtiles", courbes: "courbes.pmtiles", relief: "relief.pmtiles" } }) });
+  const f = `${ROOT}tests/fixtures/carte/${nom}`;
+  if (!/^[a-z]+\.pmtiles$/.test(nom) || !existsSync(f)) return r.fulfill({ status: 404, headers: entetes });
+  const tout = readFileSync(f), m = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range || ""), a = m ? +m[1] : 0, b = m ? Math.min(+m[2], tout.length - 1) : tout.length - 1;
+  return r.fulfill({ status: m ? 206 : 200, headers: { ...entetes, "content-type": "application/octet-stream", "content-range": `bytes ${a}-${b}/${tout.length}` }, body: tout.subarray(a, b + 1) });
+});
+
 /** Ouvre une page avec un compte simulé. sorties : (id de la séance) → lignes de la bibliothèque. carte : l'hébergeur répond, ou « absente ». */
 export async function ouvrir(chemin, { largeur = 390, hauteur = 844, drapeaux = {}, sorties = null, abonne = false, fond = "presente", manquent = [], zones = [], suivies = [], partage = undefined, trace = null, echelle = 1, avant = null, heure = null } = {}) {
   const contexte = await navigateur.newContext({ viewport: { width: largeur, height: hauteur }, deviceScaleFactor: echelle, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: largeur < 700, isMobile: largeur < 700, acceptDownloads: true });
   const dehors = [], carte = [], erreurs = [];
   await contexte.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => { dehors.push(r.request().url()); return r.abort("internetdisconnected"); });
-  await contexte.route(`${HOTE}/**`, (r) => {
-    const nom = new URL(r.request().url()).pathname.slice(1); carte.push(nom);
-    if (fond !== "presente") return r.abort("namenotresolved");
-    const entetes = { "access-control-allow-origin": "*", "access-control-expose-headers": "ETag, Content-Range, Content-Length", etag: '"essai"' };
-    if (nom === "carte.json") return r.fulfill({ headers: entetes, json: { version: "essai", styles: { fr: `${HOTE}/style-essai-fr.json` } } });
-    if (nom.startsWith("style-")) return r.fulfill({ headers: entetes, json: style({ base: HOTE, fichiers: { fond: "fond.pmtiles", courbes: "courbes.pmtiles", relief: "relief.pmtiles" } }) });
-    const f = `${ROOT}tests/fixtures/carte/${nom}`;
-    if (!/^[a-z]+\.pmtiles$/.test(nom) || !existsSync(f)) return r.fulfill({ status: 404, headers: entetes });
-    const tout = readFileSync(f), m = /bytes=(\d+)-(\d+)/.exec(r.request().headers().range || ""), a = m ? +m[1] : 0, b = m ? Math.min(+m[2], tout.length - 1) : tout.length - 1;
-    return r.fulfill({ status: m ? 206 : 200, headers: { ...entetes, "content-type": "application/octet-stream", "content-range": `bytes ${a}-${b}/${tout.length}` }, body: tout.subarray(a, b + 1) });
-  });
+  await hebergeur(contexte, { presente: fond === "presente", carte });
   // La vraie politique de sécurité du site, sur chaque page.
   await contexte.route((u) => u.origin === etat.base && !/\.\w+$/.test(u.pathname), async (r) => { const rep = await r.fetch(); return r.fulfill({ response: rep, headers: { ...rep.headers(), "content-security-policy": POLITIQUE } }); });
   await contexte.addInitScript(() => { try { localStorage.setItem("titan_ga4_consent_v1", "denied"); } catch {} });

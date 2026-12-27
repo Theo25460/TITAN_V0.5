@@ -44,6 +44,13 @@
   const mois = (iso) => new Date(iso).toLocaleDateString("fr-FR", { month: "long" });
   const nomOuvrage = (id) => T(`ouvrage.${id}`);
   const sur = (o) => T("sur", { n: o.stones, but: o.goal });
+  /** Une personne en pause ne montre aucun compte de jours, même si une réponse plus ancienne en gardait un. */
+  const auRefuge = (id) => Boolean(id) && (cordee()?.members || []).some((m) => m.id === id && m.resting);
+  /** Sans personne encore : un ouvrage bâti à deux, et ce qu'on fait à deux dès la première semaine. */
+  function aDeuxHtml() {
+    const x = K.OUVRAGES.find((o) => o.id === "four");
+    return `<section class="cm-vues" data-a-deux><div class="cv-carte">${image(`${IMAGES}four-3.webp`)}<span class="cv-sur"><span class="cv-bas"><span class="t-ligne">${ecrire(nomOuvrage(x.id))}</span><span class="t-secondaire">${ecrire(T("duree", { n: x.semaines }))}, ${ecrire(T("pierres", { n: 2 * K.REGLES.objectifSemaine * x.semaines }))}</span></span></span></div><p class="t-texte">${ecrire(T("aDeux"))}</p></section>`;
+  }
   const etape = (o) => (o.finishedAt ? 3 : Math.min(2, K.etape(o.stones, o.goal)));
   const source = (o) => `/${K.image(o.work, etape(o))}`;
   const image = (src, classe = "") => `<img${classe ? ` class="${classe}"` : ""} src="${src}" alt="" width="1080" height="720" decoding="async">`;
@@ -83,7 +90,7 @@
   function filHtml(f) {
     const seul = !(C.amis?.() || []).length && !cordee() && !invitations().length && lu.lue();
     // Sans personne encore : inviter, et l'Aventure, qui se joue en entier seul.
-    if (seul && premiere.lue() && !fil.liste.length) return f.sansAmi(`<div class="cm-liste">${UI.rangee({ visuel: C.icone("compass"), titre: T("aventure"), detail: T("aventureSeul"), href: "/adventure" })}</div>`);
+    if (seul && premiere.lue() && !fil.liste.length) return f.sansAmi(`${aDeuxHtml()}<div class="cm-liste">${UI.rangee({ visuel: C.icone("compass"), titre: T("aventure"), detail: T("aventureSeul"), href: "/adventure" })}</div>`);
     const haut = `<div class="cv-haut">${ligneHtml()}${root.TitanSorties?.prochaineHtml?.() || ""}${root.TitanSorties?.propositionsHtml?.() || ""}</div>`;
     if (!premiere.lue()) return `${haut}${premiere.panne() ? C.enPanne(C.T("etats.erreur"), "fil") : UI.squelette({ nombre: 3 })}`;
     if (!fil.liste.length) return `${haut}${f.vide()}`;
@@ -161,7 +168,7 @@
       return `<section class="cm-vues" aria-labelledby="cv-cordee" data-ancre="guilde"><h2 class="t-section" id="cv-cordee">${ecrire(T("nom"))}</h2>${demandes || `<div class="cv-carte">${image(`${IMAGES}salle-3.webp`)}</div><p class="t-texte">${ecrire(T("sansPhrase"))}</p>`}${duo}<div class="cm-boutons">${bouton(T("former"), "cv-former", { genre: recues || duo ? "second" : "principal", attrs: DIALOGUE })}${bouton(T("code"), "cv-code", { genre: "second", attrs: DIALOGUE })}</div></section>`;
     }
     const src = o ? source(o) : bati()[0] ? `${IMAGES}${bati()[0].work}-3.webp` : `${IMAGES}salle-0.webp`;
-    return `<section class="cm-vues" aria-labelledby="cv-cordee" data-ancre="guilde">${demandes}<a class="cv-carte lien" href="/social?vue=equipe" data-cordee-lien>${image(src)}<span class="cv-sur"><span class="cv-noms"><span class="t-section" id="cv-cordee" role="heading" aria-level="2">${ecrire(c.name)}</span><span class="t-secondaire">${ecrire(C.T("personnes", { n: c.count }))}</span></span><span class="cv-bas"><span class="cm-ligne-tete"><span class="t-ligne">${ecrire(o ? nomOuvrage(o.work) : T(c.big ? "discussion" : c.count < 2 ? "ligne.seul" : "ligne.choisir"))}</span>${o ? `<span class="t-ligne">${ecrire(sur(o))}</span>` : ""}</span>${o ? barre(o) : ""}</span></span></a></section>`;
+    return `<section class="cm-vues" aria-labelledby="cv-cordee" data-ancre="guilde">${demandes}<a class="cv-carte lien" href="/social?vue=equipe" data-cordee-lien>${image(src)}<span class="cv-sur"><span class="cm-ligne-tete"><span class="t-section" id="cv-cordee" role="heading" aria-level="2">${ecrire(c.name)}</span><span class="t-secondaire">${ecrire(C.T("personnes", { n: c.count }))}</span></span><span class="cv-bas"><span class="cm-ligne-tete"><span class="t-ligne">${ecrire(o ? nomOuvrage(o.work) : T(c.big ? "discussion" : c.count < 2 ? "ligne.seul" : "ligne.choisir"))}</span>${o ? `<span class="t-ligne">${ecrire(sur(o))}</span>` : ""}</span>${o ? barre(o) : ""}</span></span></a></section>`;
   }
   gestes["cv-invite"] = async (b) => {
     const oui = b.dataset.oui === "true", { ok } = await agir(b, "answer", { crew: b.dataset.crew, yes: oui }, { dit: T(oui ? "bienvenue" : "refusee"), social: oui });
@@ -182,15 +189,17 @@
     const jours = Math.round((Date.now() - Date.parse(`${o.startsOn}T00:00:00`)) / 86400000), n = K.semainesRestantes({ reste: o.goal - o.stones, posees: o.stones, jours });
     return n ? T("rythme", { n }) : "";
   };
-  function monEtat(o) {
-    if (o.mine?.pausedUntil) return `<div class="cm-panne" data-ma-pause><p class="t-texte">${ecrire(T("pause.jusquau", { jour: jourLong(`${o.mine.pausedUntil}T12:00:00`) }))}</p>${bouton(T("pause.finir"), "cv-pause-finir", { genre: "second", petit: true })}</div>`;
+  /** Ma pause se lit et se termine aussi entre deux ouvrages. */
+  const maPause = () => cordee()?.pausedUntil || ouvrage()?.mine?.pausedUntil || null;
+  function monEtat() {
+    if (maPause()) return `<div class="cm-panne" data-ma-pause><p class="t-texte">${ecrire(T("pause.jusquau", { jour: jourLong(`${maPause()}T12:00:00`) }))}</p>${bouton(T("pause.finir"), "cv-pause-finir", { genre: "second", petit: true })}</div>`;
     return "";
   }
   function ouvrageHtml(c, o) {
-    if (o) return `<section class="cv-ouvrage" data-ouvrage="${esc(o.work)}"><div class="cm-ligne-tete"><h2 class="t-section">${ecrire(nomOuvrage(o.work))}</h2><p class="t-section">${ecrire(sur(o))}</p></div>${barre(o)}<p class="t-secondaire">${ecrire([T("regles.pierre"), rythme(o)].filter(Boolean).join(" "))}</p>${o.inscription ? `<p class="t-texte cv-inscription">${ecrire(T("cite", { texte: o.inscription }))}</p>` : ""}${monEtat(o)}</section>`;
+    if (o) return `<section class="cv-ouvrage" data-ouvrage="${esc(o.work)}"><div class="cm-ligne-tete"><h2 class="t-section">${ecrire(nomOuvrage(o.work))}</h2><p class="t-section">${ecrire(sur(o))}</p></div>${barre(o)}<p class="t-secondaire">${ecrire([T("regles.pierre"), rythme(o)].filter(Boolean).join(" "))}</p>${o.inscription ? `<p class="t-texte cv-inscription">${ecrire(T("cite", { texte: o.inscription }))}</p>` : ""}${monEtat()}</section>`;
     if (c.big) return `<section class="cm-vues"><p class="t-texte">${ecrire(T("refus.CREW_TOO_BIG"))}</p></section>`;
     if (c.count < 2) return `<section class="cm-vues"><h2 class="t-section">${ecrire(T("ligne.seul"))}</h2><p class="t-texte">${ecrire(T("seulPhrase"))}</p>${bouton(C.T("amiPage.inviter"), "cv-inviter", { attrs: DIALOGUE })}</section>`;
-    return `<section class="cm-vues" aria-labelledby="cv-choisir"><h2 class="t-section" id="cv-choisir">${ecrire(T("choisirTitre"))}</h2><p class="t-texte">${ecrire(T("regles.pierre"))}</p><ul class="cv-choix">${K.OUVRAGES.map((x) => `<li><button type="button" class="cv-carte" data-geste="cv-commencer" data-id="${x.id}" aria-haspopup="dialog">${image(`${IMAGES}${x.id}-3.webp`)}<span class="cv-sur"><span class="cv-bas"><span class="t-ligne">${ecrire(nomOuvrage(x.id))}</span><span class="t-secondaire">${ecrire(T("duree", { n: x.semaines }))}, ${ecrire(T("pierres", { n: Math.max(K.REGLES.objectifMin, c.count * K.REGLES.objectifSemaine * x.semaines) }))}</span></span></span></button></li>`).join("")}</ul></section>`;
+    return `${monEtat()}<section class="cm-vues" aria-labelledby="cv-choisir"><h2 class="t-section" id="cv-choisir">${ecrire(T("choisirTitre"))}</h2><p class="t-texte">${ecrire(T("regles.pierre"))}</p><ul class="cv-choix">${K.OUVRAGES.map((x) => `<li><button type="button" class="cv-carte" data-geste="cv-commencer" data-id="${x.id}" aria-haspopup="dialog">${image(`${IMAGES}${x.id}-3.webp`)}<span class="cv-sur"><span class="cv-bas"><span class="t-ligne">${ecrire(nomOuvrage(x.id))}</span><span class="t-secondaire">${ecrire(T("duree", { n: x.semaines }))}, ${ecrire(T("pierres", { n: Math.max(K.REGLES.objectifMin, c.count * K.REGLES.objectifSemaine * x.semaines) }))}</span></span></span></button></li>`).join("")}</ul></section>`;
   }
   function pageHtml({ id }) {
     const c = cordee(), o = ouvrage();
@@ -240,9 +249,8 @@
   gestes["cv-role"] = () => C.feuille({ titre: T("role.titre"), attrs: { "data-role": "" }, html: () => {
     const o = ouvrage();
     if (!o) return null;
-    const m = o.mine || {};
     return `<p class="t-texte">${ecrire(T("role.phrase"))}</p><div class="cm-liste">${UI.rangee({ titre: T("role.inscription"), detail: o.inscription ? T("cite", { texte: o.inscription }) : T("role.inscriptionDetail"), action: true, attrs: { "data-geste": "cv-inscription", ...DIALOGUE } })}${UI.rangee({ titre: T("role.decor"), detail: o.decor ? T(`decor.${o.decor}`) : T("role.decorDetail"), action: true, attrs: { "data-geste": "cv-decor", ...DIALOGUE } })}${UI.rangee({ titre: T("role.feu"), detail: T(o.fire ? "role.feuAllume" : "role.feuDetail"), action: true, chevron: false, attrs: { "data-geste": "cv-feu" } })}</div>
-      <section class="cm-groupe"><h3 class="t-ligne">${ecrire(T("pause.titre"))}</h3><p class="t-secondaire">${ecrire(T("pause.phrase"))}</p>${m.pausedUntil ? monEtat(o) : `<div class="puces" role="group" aria-label="${esc(T("pause.titre"))}">${[1, 2, 3, 4].map((n) => UI.filtre({ libelle: T("duree", { n }), attrs: { "data-geste": "cv-pause", "data-n": n } })).join("")}</div>`}</section>`;
+      <section class="cm-groupe"><h3 class="t-ligne">${ecrire(T("pause.titre"))}</h3><p class="t-secondaire">${ecrire(T("pause.phrase"))}</p>${maPause() ? monEtat() : `<div class="puces" role="group" aria-label="${esc(T("pause.titre"))}">${[1, 2, 3, 4].map((n) => UI.filtre({ libelle: T("duree", { n }), attrs: { "data-geste": "cv-pause", "data-n": n } })).join("")}</div>`}</section>`;
   } });
   gestes["cv-pause"] = (b) => agir(b, "pause", { weeks: Number(b.dataset.n) }, { dit: T("pause.posee") }).then(() => C.redessinerFeuilles());
   gestes["cv-pause-finir"] = (b) => agir(b, "pause", { weeks: 0 }, { dit: T("pause.finie") }).then(() => C.redessinerFeuilles());
@@ -353,6 +361,6 @@
   };
   /** Ce qui attend une réponse ici, pour la cloche. */
   const attend = () => (ouverte() ? invitations().length + (root.TitanSorties?.attend?.() || 0) + (root.TitanDefisCommuns?.attend?.() || 0) : 0);
-  root.TitanCommune = { T, lire, ouverte, gensChanges, lue: () => lu.lue(), relire: () => lu.demander(true), vues, blocHtml, cordee, ouvrage, bati, vue, attend, enumerer, noms, nomDe, visage, bouton, image, IMAGES, DIALOGUE, jourLong, parCode, nomOuvrage, lireTout, fil: () => fil.liste,
+  root.TitanCommune = { T, auRefuge, aDeuxHtml, lire, ouverte, gensChanges, lue: () => lu.lue(), relire: () => lu.demander(true), vues, blocHtml, cordee, ouvrage, bati, vue, attend, enumerer, noms, nomDe, visage, bouton, image, IMAGES, DIALOGUE, jourLong, parCode, nomOuvrage, lireTout, fil: () => fil.liste,
     lireClubs: (force) => lireTout(force), page: (nom) => vues[nom] || null };
 })(window);

@@ -29,6 +29,21 @@ test("trois formats de défi, une à quatre semaines ; à deux, la montagne mont
   await finir(f);
 });
 
+test("dans un défi en cours, une personne en pause est là sans aucun compte", async () => {
+  const caches = (m, resting) => ({ id: m.id, name: m.name, me: false, status: "joined", hidden: true, resting });
+  const a = defi(), b = defi({ id: "77777777-7777-4777-8777-777777777777", members: [...defi().members, caches({ id: NOE, name: "Noé Petit" }, false)] });
+  a.members[1] = caches(a.members[1], true);
+  const f = await ouvrir("/social?vue=defis", { modele: { defis: [a, b] } }), { page } = f;
+  assert.equal(await page.locator(".cv-versants polyline.autre, .cv-versants circle.autre").count(), 0, "ni sentier fait, ni place");
+  assert.match(await texte(page), /Toi 4 jours sur 6 Lina Moreau Au refuge/);
+  await page.locator(`.cm-liste [data-geste="dc-ouvrir"][data-id="${b.id}"]`).click();
+  const noe = page.locator("dialog[open] .cm-part", { hasText: "Noé Petit" });
+  assert.equal(plat(await noe.innerText()), "Noé Petit", "hors de ma Cordée, sa pause ne se dit pas non plus");
+  assert.equal(await noe.getByRole("progressbar").count(), 0);
+  await fermerTout(page);
+  await finir(f);
+});
+
 test("l'épreuve de l'Atlas n'est proposée que si l'Atlas est ouvert", async () => {
   for (const [ouvert, n] of [[false, 2], [true, 3]]) {
     const f = await ouvrir("/social?vue=defis", { drapeaux: { "screens.atlas": ouvert } });

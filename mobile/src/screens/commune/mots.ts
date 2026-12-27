@@ -17,7 +17,7 @@ export const noms = (gens: Qui[]) => enumerer([...gens.filter((p) => !p.me).map(
 /* ---------- L'ouvrage ---------- */
 // i18n-dynamic: "commune.ouvrage." (les trois ouvrages)
 export const nomOuvrage = (id: string) => t(`commune.ouvrage.${id}` as "commune.ouvrage.four");
-export const sur = (o: Ouvrage) => t("commune.sur", { n: o.stones, but: o.goal });
+export const sur = (o: Ouvrage) => t("commune.sur", { count: o.stones, but: o.goal });
 export const etapeDe = (o: Ouvrage) => (o.finishedAt ? 3 : Math.min(2, Commune.etape(o.stones, o.goal)));
 /** L'image d'un ouvrage à une étape ; fini, avec le décor choisi. */
 export const image = (id: OuvrageId, etape: number, decor?: string | null) => (decor && ATLAS_IMAGES[`ouvrages/${id}-${etape}-${decor}`]) || ATLAS_IMAGES[`ouvrages/${id}-${etape}`];

@@ -45,30 +45,70 @@
   const href = (s) => `/social?vue=sortie&id=${encodeURIComponent(s.id)}`;
 
   /* ---------- La prochaine sortie, et toutes les autres ---------- */
+  /** Une sortie ne part que vers des relations acceptées : sans relation, rien à proposer. */
+  const relations = () => (C.donnees()?.friends || []).length > 0;
   function prochaineHtml({ proposer = false } = {}) {
     // Une sortie qui attend ma réponse passe devant celle où je vais déjà.
     const liste = aVenir(), s = liste.find((x) => x.me === "invited" && x.left > 0) || liste[0];
-    if (!s) return proposer ? bouton(T("proposer"), "so-proposer", { genre: "second", attrs: { ...DIALOGUE, "data-cordee": "true" } }) : "";
+    if (!s) return proposer && relations() ? bouton(T("proposer"), "so-proposer", { genre: "second", attrs: { ...DIALOGUE, "data-cordee": "true" } }) : "";
     const libre = s.me === "invited" && s.left > 0;
     return `<section class="cv-sortie" data-sortie="${esc(s.id)}"><a href="${href(s)}"><h2 class="t-section">${ecrire(quand(s))}</h2><p class="t-texte">${ecrire([titre(s), km(s)].filter(Boolean).join(", "))}. ${ecrire(venus(s))}</p></a>${libre ? bouton(T("jyVais"), "so-aller", { genre: "second", attrs: { "data-id": s.id } }) : ""}</section>`;
   }
   const rangee = (s) => UI.rangee({ visuel: visuel(s.sport), titre: quand(s), detail: s.cancelled ? T("annulee") : `${titre(s)}${s.me === "invited" ? `, ${T("attendReponse")}` : ""}`, href: href(s), attrs: { "data-sortie-rangee": s.id } });
-  /** Dans Clubs. Sans relation ni Cordée, proposer une sortie n'aurait personne à qui s'adresser : la section attend. */
+  /** Dans Clubs. Sans relation, la section attend. */
   function sectionHtml() {
-    const liste = (lu.valeur() || []).filter((s) => !s.over && (!s.cancelled || s.me === "going")), seul = !(C.donnees()?.friends || []).length && !G.cordee();
+    const liste = (lu.valeur() || []).filter((s) => !s.over && (!s.cancelled || s.me === "going")), seul = !relations();
     if (!lu.lue() || (seul && !liste.length)) return "";
-    return `<section class="cm-vues" aria-labelledby="so-titre"><h2 class="t-section" id="so-titre">${ecrire(T("nom"))}</h2>${liste.length ? `<div class="cm-liste">${liste.slice(0, 2).map(rangee).join("")}</div>` : ""}<div class="cm-boutons">${bouton(T("proposer"), "so-proposer", { genre: "second", attrs: DIALOGUE })}${liste.length > 2 ? bouton(T("toutes", { n: liste.length }), "so-toutes", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</div></section>`;
+    return `<section class="cm-vues" aria-labelledby="so-titre"><h2 class="t-section" id="so-titre">${ecrire(T("nom"))}</h2>${liste.length ? `<div class="cm-liste">${liste.slice(0, 2).map(rangee).join("")}</div>` : ""}<div class="cm-boutons">${seul ? "" : bouton(T("proposer"), "so-proposer", { genre: "second", attrs: DIALOGUE })}${liste.length > 2 ? bouton(T("toutes", { n: liste.length }), "so-toutes", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</div></section>`;
   }
   gestes["so-toutes"] = () => C.feuille({ titre: T("nom"), html: () => `<div class="cm-liste">${(lu.valeur() || []).filter((s) => !s.over).map(rangee).join("")}</div>` });
 
   /* ---------- La page d'une sortie ---------- */
   const agir = (b, s, action, { dit = "", log = null, social = false } = {}) => faire(b, (j) => rpc("titan_outing_act_v1", { p_outing: s, p_action: action, p_log: log }, j), { relire: false, dit, social })
     .then(async (r) => { if (r.ok) lu.poser(r.valeur); else if (!r.ferme && navigator.onLine) await lu.demander(true); C.redessinerFeuilles(); C.dessiner(); return r; });
-  /** Le parcours, dessiné sans fond de carte : le départ est un point, le nord est en haut. */
-  function dessin(line) {
-    const t = K.tracer(line, 360, 200);
-    return t ? `<svg class="cv-parcours" viewBox="0 0 360 200" role="img" aria-label="${esc(T("dessin"))}">${t.lignes.map((l) => `<polyline points="${l}"/>`).join("")}<circle cx="${t.depart.x}" cy="${t.depart.y}" r="5"/></svg>` : "";
+  /** Le parcours : son dessin, le nord en haut, puis le départ, l'arrivée, le sens et la distance. Un tracé rond ou haut laisse la place aux mots
+      à côté de lui. plan : le nom de ce parcours, quand la carte de N4 peut prendre la place du dessin. */
+  function dessin(line, { metres = 0, plan = "" } = {}) {
+    let t = K.tracer(line, 360, 200), large = 360;
+    if (!t) return "";
+    if (t.rapport < 1.35) { t = K.tracer(line, 200, 200); large = 200; }
+    const d = F().distance((metres || t.metres) / 1000), dit = t.arrivee ? d : T("boucle", { distance: d }), cle = (nom) => `<li class="${nom}">${ecrire(T(nom))}</li>`;
+    return `<figure class="cv-trajet${large === 200 ? " rond" : ""}"${plan ? ` data-plan="${esc(plan)}"` : ""}><svg class="cv-parcours" viewBox="0 0 ${large} 200" role="img" aria-label="${esc(`${T("dessin")}, ${dit}`)}">${t.lignes.map((l) => `<polyline points="${l}"/>`).join("")}${t.sens.map((f) => `<path class="fleche" d="M-3.5-4.5 4 0-3.5 4.5" transform="translate(${f.x} ${f.y}) rotate(${f.angle})"/>`).join("")}${t.arrivee ? `<circle class="arrivee" cx="${t.arrivee.x}" cy="${t.arrivee.y}" r="5"/>` : ""}<circle class="depart" cx="${t.depart.x}" cy="${t.depart.y}" r="6"/></svg><figcaption><p class="t-ligne">${ecrire(dit)}</p><ul class="t-secondaire">${cle("depart")}${t.arrivee ? cle("arrivee") : ""}${t.sens.length ? cle("sens") : ""}</ul></figcaption></figure>`;
   }
+
+  /* La carte de N4 (« screens.carte ») prend la place du dessin quand elle est ouverte : le même tracé, posé sur le fond de TITAN, avec ses
+     kilomètres. Elle ne se charge que pour une sortie où l'on va ; sans réseau ou sans hébergeur, son propre dessin reste. */
+  const fichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = () => { x.remove(); non(new Error("fichier")); }; document.head.append(x); });
+  const carteOuverte = () => ["screens.routes", "screens.gps"].some((n) => root.titanFlags?.enabled?.(n, false)) && root.titanFlags.enabled("screens.carte", false) === true;
+  let outils = null, posee = null; // { cle, hote, plan }
+  const outilsCarte = () => (outils ||= [["TitanGpsEngine", "/js/core/gps-engine.js?v=1"], ["TitanGpsNav", "/js/core/gps-nav.js?v=1"], ["TitanCarteSortie", "/js/core/carte-sortie.js?v=1"], ["TitanPlan", "/js/app/carte-plan.js?v=1"]]
+    .reduce((avant, [nom, src]) => avant.then(() => (root[nom] ? null : fichier("script", { src }))), document.querySelector("link[data-carte]") ? Promise.resolve() : fichier("link", { rel: "stylesheet", href: "/css/titan/carte.css?v=1" }).then(() => null))
+    .catch((e) => { outils = null; throw e; }));
+  const oublierPlan = () => { posee?.plan?.detruire(); posee = null; };
+  /** Après chaque dessin de l'écran : la carte déjà ouverte revient à sa place, sans se recharger. */
+  async function poserPlan() {
+    const cadre = /** @type {HTMLElement|null} */ (document.querySelector("#communaute .cv-trajet[data-plan]")), s = cadre ? trouver(cadre.dataset.plan) : null;
+    if (!cadre || !s || !carteOuverte()) { if (posee && !cadre) oublierPlan(); return; }
+    const cle = `${s.id} ${JSON.stringify(s.line)}`;
+    if (posee?.cle !== cle) {
+      oublierPlan();
+      const hote = document.createElement("div"); hote.className = "cv-plan"; hote.append(document.createElement("div"));
+      const moi = posee = { cle, hote, plan: /** @type {any} */ (null) };
+      try { await outilsCarte(); } catch { if (posee === moi) posee = null; return; }
+      if (posee !== moi) return;
+      const C4 = root.TitanCarteSortie, suite = C4.suite({ segs: s.line.segs.map((g) => g.map(([a, b]) => ({ lat: a / 1e5, lon: b / 1e5 }))), laps: [], pauses: [] }), ici = document.querySelector("#communaute .cv-trajet[data-plan]");
+      if (!suite || !ici) return oublierPlan();
+      ici.querySelector(".cv-parcours")?.before(hote);
+      const t = K.tracer(s.line, 360, 200), bout = (p, genre) => ({ lat: p.lat, lon: p.lon, genre, texte: "" });
+      const plan = moi.plan = root.TitanPlan.creer(/** @type {HTMLElement} */ (hote.firstElementChild), { suite, nom: ici.querySelector(".cv-parcours")?.getAttribute("aria-label") || T("dessin"), interactif: false, marge: { top: 32, right: 32, bottom: 32, left: 32 } });
+      plan.peindre(suite.tronc.map(([de, a]) => ({ de, a, niveau: C4.NIVEAUX / 2 })));
+      plan.reperes([...C4.bornes(suite).map((b) => ({ ...b, genre: "borne", texte: String(b.km) })), ...(t.arrivee ? [bout(suite.points.at(-1), "bout fin")] : []), bout(suite.points[0], "bout")]);
+      void plan.fond();
+    } else if (posee.plan && !cadre.contains(posee.hote)) cadre.querySelector(".cv-parcours")?.before(posee.hote);
+    document.querySelector("#communaute .cv-trajet[data-plan]")?.classList.toggle("sur-carte", Boolean(posee?.plan));
+  }
+  root.addEventListener("titan:community-updated", () => { void poserPlan(); });
+  root.addEventListener("titan:flags-updated", () => { void poserPlan(); });
   /** Mes séances confirmées faites autour de l'heure de la sortie. */
   const candidates = (s) => (root.state?.history || []).filter((l) => /^[0-9a-f-]{36}$/.test(String(l?.id)) && (!l.syncStatus || l.syncStatus === "confirmed") && Date.parse(l.date) >= Date.parse(s.startsAt) - 7200000 && Date.parse(l.date) <= Date.parse(s.startsAt) + 86400000);
   const seance = (l) => `${sport(l.sport)}, ${F().time(l.date).replace(/^0/, "")}`;
@@ -87,7 +127,7 @@
       : s.me === "going" ? `<div class="cm-panne"><p class="t-texte">${ecrire(T("tuViens"))}</p>${bouton(T("plusLibre"), "so-refuser", { genre: "second", petit: true, attrs: { "data-id": s.id } })}</div>`
         : s.left > 0 ? `<div class="cm-boutons">${bouton(T("jyVais"), "so-aller", { attrs: { "data-id": s.id } })}${bouton(T("pasCetteFois"), "so-refuser", { genre: "second", attrs: { "data-id": s.id } })}</div>` : `<p class="t-texte">${ecrire(UI.texte("commune.refus.OUTING_FULL"))}</p>`;
     return `<article class="cv-page" data-sortie-page="${esc(s.id)}"><div class="cv-entree"><p class="t-section">${ecrire(quand(s))}</p><p class="t-texte">${ecrire(`${s.area}. ${faits}.`)}</p>${change ? `<p class="t-texte cv-change" role="status">${ecrire(T("change", { quoi: G.enumerer(s.changed.map((x) => T(`changement.${x}`))) }))}</p>` : ""}</div>
-      ${dessin(s.line)}
+      ${dessin(s.line, { metres: s.distanceM, plan: s.id })}
       ${vient && s.place ? `<section aria-labelledby="so-lieu"><h2 class="t-ligne" id="so-lieu">${ecrire(T("rendezVous"))}</h2><p class="t-texte" data-lieu>${ecrire(s.place)}</p>${s.note ? `<p class="t-texte">${ecrire(s.note)}</p>` : ""}</section>` : s.cancelled ? "" : `<p class="t-secondaire">${ecrire(T(s.hasRoute ? "lieuEtParcoursApres" : "lieuApres"))}</p>`}
       ${reponse}
       ${s.started && vient && !s.cancelled ? `<section>${suiteHtml(s)}</section>` : ""}
@@ -124,7 +164,6 @@
   gestes["so-allure"] = (b) => { n.pace = b.dataset.id; redessiner(); };
   gestes["so-places"] = (b) => { n.seats = Math.min(20, Math.max(1, n.seats + Number(b.dataset.pas))); redessiner(); };
   gestes["so-ami"] = (b) => { if (n.amis.has(b.dataset.id)) n.amis.delete(b.dataset.id); else n.amis.add(b.dataset.id); redessiner(); };
-  gestes["so-cordee"] = () => { n.crew = !n.crew; redessiner(); };
   gestes["so-parcours"] = async () => {
     const liste = mesParcours.valeur() || [], id = await UI.choisir({ titre: T("parcours"), actif: n.route || "aucun", options: [{ id: "aucun", libelle: T("sansParcours") }, ...liste.map((r) => ({ id: r.id, libelle: r.name || T("parcoursDu", { jour: G.jourLong(r.startedAt) }), note: [sport(r.sport), F().distance(Number(r.distanceM) / 1000)].join(", ") }))] });
     if (!id) return;
@@ -132,9 +171,9 @@
     redessiner();
   };
   function formulaire() {
-    const amis = C.donnees()?.friends || [], c = G.cordee(), parcours = mesParcours.valeur() || [], choisi = parcours.find((r) => r.id === n.route);
+    const amis = C.donnees()?.friends || [], parcours = mesParcours.valeur() || [], choisi = parcours.find((r) => r.id === n.route);
     const ligneDe = (id, libelle, valeur, max, gris = "") => UI.champ({ id: `so-${id}`, libelle, valeur, gris, taille: "texte", clavier: "text", attrs: { name: id, maxlength: max } });
-    const avec = n.id ? "" : `<div class="cm-groupe"><p class="t-secondaire">${ecrire(T("avecQui"))}</p><div class="puces" role="group" aria-label="${esc(T("avecQui"))}">${c && c.count > 1 ? UI.filtre({ libelle: T("touteLaCordee"), actif: n.crew, attrs: { "data-geste": "so-cordee" } }) : ""}${amis.map((f) => UI.filtre({ libelle: C.prenom(f.name), actif: n.amis.has(f.id), attrs: { "data-geste": "so-ami", "data-id": f.id, "aria-label": f.name } })).join("")}</div></div>`;
+    const avec = n.id ? "" : `<div class="cm-groupe"><p class="t-secondaire">${ecrire(T("avecQui"))}</p><div class="puces" role="group" aria-label="${esc(T("avecQui"))}">${amis.map((f) => UI.filtre({ libelle: C.prenom(f.name), actif: n.amis.has(f.id), attrs: { "data-geste": "so-ami", "data-id": f.id, "aria-label": f.name } })).join("")}</div></div>`;
     return `<form class="cm-forme" data-forme="so-sortie" novalidate>${sportHtml(n.sport, "so-sport")}
       <div class="cm-deux">${UI.champ({ id: "so-date", libelle: T("jour"), type: "date", taille: "texte", valeur: n.date, attrs: { name: "date", min: dans(0), max: dans(K.REGLES.sortieJours - 1) } })}${UI.champ({ id: "so-heure", libelle: T("heureChamp"), type: "time", taille: "texte", valeur: n.heure, attrs: { name: "heure", step: 300 } })}</div>
       ${puces(T("duree"), durees(n.minutes), n.minutes, "so-duree")}${puces(T("allureTitre"), K.ALLURES.map((id) => ({ id, libelle: allure(id) })), n.pace, "so-allure")}
@@ -143,15 +182,17 @@
       ${avec}${ligneDe("note", T("note"), n.note, 200)}${C.REFUS}${UI.bouton({ libelle: T(n.id ? "enregistrer" : "envoyer"), envoi: true })}<p class="t-secondaire">${ecrire(T("lieuPrive"))}</p></form>`;
   }
   const ouvrir = () => { void mesParcours.demander().then(redessiner); return C.feuille({ titre: T(n.id ? "modifier" : "proposer"), attrs: { "data-sortie-forme": "" }, html: () => (n.id && !trouver(n.id) ? null : formulaire()) }); };
+  /** Depuis la page du groupe, les relations qui en font partie sont déjà choisies ; une personne au refuge ne l'est pas. */
+  const compagnons = () => (G.cordee()?.members || []).filter((m) => !m.me && !m.resting && C.connue(m.id)).map((m) => m.id);
   gestes["so-proposer"] = (b) => {
     const demain = new Date(); demain.setDate(demain.getDate() + ((6 - demain.getDay() + 7) % 7 || 7));
-    n = { id: null, sport: siens("")[0] || "running", date: cle(demain), heure: "09:00", minutes: 120, pace: "tranquille", area: "", place: "", note: "", seats: 4, amis: new Set(b.dataset.qui ? [b.dataset.qui] : []), crew: b.dataset.cordee === "true", route: null };
+    n = { id: null, sport: siens("")[0] || "running", date: cle(demain), heure: "09:00", minutes: 120, pace: "tranquille", area: "", place: "", note: "", seats: 4, amis: new Set(b.dataset.qui ? [b.dataset.qui] : b.dataset.cordee === "true" ? compagnons() : []), route: null };
     ouvrir();
   };
   gestes["so-modifier"] = (b) => {
     const s = trouver(b.dataset.id), d = new Date(s?.startsAt);
     if (!s) return;
-    n = { id: s.id, sport: s.sport, date: cle(d), heure: `${deux(d.getHours())}:${deux(d.getMinutes())}`, minutes: s.minutes, pace: s.pace, area: s.area, place: s.place, note: s.note || "", seats: s.seats, amis: new Set(), crew: false, route: null, garde: s.hasRoute, routeTouchee: false };
+    n = { id: s.id, sport: s.sport, date: cle(d), heure: `${deux(d.getHours())}:${deux(d.getMinutes())}`, minutes: s.minutes, pace: s.pace, area: s.area, place: s.place, note: s.note || "", seats: s.seats, amis: new Set(), route: null, garde: s.hasRoute, routeTouchee: false };
     ouvrir();
   };
   formes["so-sortie"] = async (f, champ) => {
@@ -159,8 +200,8 @@
     if (!champ("date") || !champ("heure") || !(le.getTime() > Date.now())) return refus("date", T("erreurs.quand"));
     if (champ("lieu").length < 2) return refus("lieu", T("erreurs.secteur"));
     if (champ("precis").length < 2) return refus("precis", T("erreurs.lieu"));
-    if (!n.id && !n.crew && !n.amis.size) return refus("", UI.texte("commune.refus.OUTING_GUESTS"));
-    const p = { ...(n.id ? { id: n.id } : { guests: [...n.amis], crew: n.crew }), sport: n.sport, area: champ("lieu"), place: champ("precis"), note: champ("note"), startsAt: le.toISOString(), minutes: n.minutes, pace: n.pace, seats: n.seats, ...(!n.id || n.routeTouchee ? { route: n.route } : {}) };
+    if (!n.id && !n.amis.size) return refus("", UI.texte("commune.refus.OUTING_GUESTS"));
+    const p = { ...(n.id ? { id: n.id } : { guests: [...n.amis] }), sport: n.sport, area: champ("lieu"), place: champ("precis"), note: champ("note"), startsAt: le.toISOString(), minutes: n.minutes, pace: n.pace, seats: n.seats, ...(!n.id || n.routeTouchee ? { route: n.route } : {}) };
     const avant = new Set((lu.valeur() || []).map((s) => s.id)), { ok, valeur } = await faire(f.querySelector("[type=submit]"), (j) => rpc("titan_outing_save_v1", { p }, j), { relire: false, social: true, dit: T(n.id ? "enregistree" : "envoyee") });
     if (!ok) return;
     lu.poser(valeur);
@@ -215,7 +256,7 @@
   G.vues.sortie = { titre: ({ id }) => { const s = trouver(id); return s ? sport(s.sport) : T("une"); }, html: pageHtml, lire: (force) => lu.demander(force) };
   root.TitanSorties = {
     prochaineHtml, sectionHtml, propositionsHtml, dessin, sport, visuel, siens, puces, tousLesSports, mesParcours, charger, candidates, seance, jourDit, majuscule, minuscule, quand,
-    demander: (force) => Promise.all([lu.demander(force), propose.demander(force)]), oublier: () => { lu.oublier(); propose.oublier(); mesParcours.oublier(); n = {}; q = {}; },
+    demander: (force) => Promise.all([lu.demander(force), propose.demander(force)]), oublier: () => { oublierPlan(); lu.oublier(); propose.oublier(); mesParcours.oublier(); n = {}; q = {}; },
     attend: () => aVenir().filter((s) => s.me === "invited" && s.left > 0).length + (propose.valeur() || []).filter((p) => !p.mine && p.status === "pending").length,
   };
 })(window);

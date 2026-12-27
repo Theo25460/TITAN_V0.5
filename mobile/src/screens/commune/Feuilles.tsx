@@ -99,7 +99,7 @@ export function CommencerSheet({ owner, cordee: c, ouvrage, onClose }: { owner: 
 
 /* ---------- Aider autrement : les mots gravés, le décor, le feu, une pause ---------- */
 /* i18n-dynamic: "commune.decor." (les trois décors) */
-export function AiderSheet({ owner, ouvrage, visible, onClose }: Feuille & { ouvrage: Ouvrage | null }) {
+export function AiderSheet({ owner, ouvrage, jusquau = null, visible, onClose }: Feuille & { ouvrage: Ouvrage | null; /** Ma pause, si elle court. */ jusquau?: string | null }) {
   const { geste, busy, notice, forget } = useGeste(owner), o = useLast(ouvrage);
   const [page, setPage] = useState<"choix" | "inscription" | "decor">("choix"), [mots, setMots] = useState("");
   useEffect(() => { if (visible) { setPage("choix"); forget(); } }, [visible, forget]);
@@ -107,7 +107,7 @@ export function AiderSheet({ owner, ouvrage, visible, onClose }: Feuille & { ouv
   const agir = (action: string, p: Record<string, unknown>, dit: string, nomme = false) => agirCordee(geste, action, p, { feuille: true, dit, nomme });
   const retour = () => { forget(); setPage("choix"); };
   const graver = async () => { if (mots.trim() && (await agir("inscription", { text: mots.trim() }, t("commune.role.gravee"), true)).ok) retour(); };
-  const pause = o.mine?.pausedUntil ?? null;
+  const pause = jusquau ?? o.mine?.pausedUntil ?? null;
   return (
     <LocalSheet visible={visible} onClose={page === "choix" ? onClose : retour} title={t(page === "choix" ? "commune.role.titre" : page === "decor" ? "commune.role.decor" : "commune.role.inscription")}
       footer={page === "inscription" ? <Button label={t("commune.role.graver")} disabled={!mots.trim()} loading={!!busy} onPress={graver} testID="aider-graver" /> : undefined}>

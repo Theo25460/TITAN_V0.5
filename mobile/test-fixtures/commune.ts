@@ -10,7 +10,7 @@ export const AMIS = [{ id: LINA, name: "Lina Moreau" }, { id: NOE, name: "Noé P
 const S = (...j: number[]) => [0, 1, 2, 3, 4, 5, 6].map((i) => j.includes(i));
 const moi: Qui = { id: MOI, name: "Camille", me: true }, ami = (i: number): Qui => ({ ...AMIS[i]!, me: false });
 /** Un tour de lac dessiné à la main, en cent-millièmes de degré : aucun vrai parcours. */
-const LAC = { segs: [Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [4580000 + Math.round(3600 * Math.sin(a)), 610000 + Math.round(2100 * Math.cos(a))] as [number, number]; })] };
+const LAC = { segs: [Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [4588800 + Math.round(3300 * Math.sin(a) + 600 * Math.sin(3 * a)), 615000 + Math.round(9300 * Math.cos(a) + 1200 * Math.cos(2 * a))] as [number, number]; })] };
 
 export const ouvrage = (x: Partial<Ouvrage> = {}): Ouvrage => ({ id: "w1", work: "salle", region: "aube", goal: 48, weeks: 6, startsOn: cle(-31), endsOn: cle(11), stones: 38, inscription: "Montée pierre à pierre", decor: null, fire: false, finishedAt: null, closedAt: null,
   names: [], others: 0, inscribedByMe: false, week: 8, mine: { stones: 11, role: null, pausedUntil: null, week: 3 }, ...x });
@@ -20,7 +20,7 @@ export const cordee = (x: Partial<Cordee> = {}): Cordee => ({ id: "c-lac", name:
 /** Une Cordée de n personnes : 2, 4 et 10 sont les trois tailles de recette du dossier. */
 export const cordeeDe = (n: number, x: Partial<Cordee> = {}) => cordee({ count: n, members: Array.from({ length: n }, (_, i) => (i ? { id: `p${i}`, name: `Personne ${i}`, me: false, owner: false, resting: false, days: S(i % 7) } : cordee().members[0]!)), ...x });
 export const bati = (x: Partial<Ouvrage> = {}) => ouvrage({ id: "w0", work: "four", goal: 16, stones: 16, weeks: 2, decor: "fanions", inscription: "Le premier pain était brûlé", finishedAt: jour(-40), closedAt: jour(-40), mine: null, names: [moi, ami(0), ami(1)], ...x });
-export const sortie = (x: Partial<Sortie> = {}): Sortie => ({ id: "s1", mine: false, host: ami(0), crew: true, sport: "cycling", area: "Tour du lac", startsAt: jour(3), minutes: 120, pace: "tranquille", seats: 6, left: 4, going: 2, me: "invited", changed: [], changedAt: null,
+export const sortie = (x: Partial<Sortie> = {}): Sortie => ({ id: "s1", mine: false, host: ami(0), sport: "cycling", area: "Tour du lac", startsAt: jour(3), minutes: 120, pace: "tranquille", seats: 6, left: 4, going: 2, me: "invited", changed: [], changedAt: null,
   cancelled: false, started: false, over: false, people: [ami(1)], linked: false, linkedCount: 0, hasRoute: true, ...x });
 export const partages = (): Partage[] => [
   { id: "p1", kind: "session", sport: "running", title: "Course à pied · 6 km", detail: "38 min", created_at: jour(-1), mine: false, author: { id: SACHA, name: "Sacha Roux" }, cheers: 2, cheered: false, replies: [{ id: "r1", text: "Belle sortie !", at: jour(-0.8), who: ami(0) }] },
@@ -29,7 +29,7 @@ export const partages = (): Partage[] => [
 ] as unknown as Partage[];
 export const membre = (q: Qui, progress: number, x: Partial<MembreDefi> = {}): MembreDefi => ({ ...q, status: "joined", progress, day: null, minutes: null, outcome: null, moves: null, ...x });
 export const defi = (x: Partial<DefiCommun> = {}): DefiCommun => ({ id: "d1", format: "jours", weeks: 2, target: 6, sport: null, trial: null, distanceM: null, line: null, startsAt: jour(-6), endsAt: jour(8), ended: false, mine: true, me: "joined", from: moi, members: [membre(moi, 4), membre(ami(0), 3)], ...x });
-export { ami, moi };
+export { ami, LAC, moi };
 
 export type Modele = {
   crew: Cordee | null; built: Ouvrage[]; invites: InvitationCordee[]; duo: Qui | null; outings: Sortie[]; proposals: Proposition[]; moments: Partage[]; parPage: number; defis: DefiCommun[]; routes: MonParcours[];
@@ -38,6 +38,9 @@ export type Modele = {
 };
 export const TOUT = ["titan_crew_v1", "titan_crew_act_v1", "titan_waiting_v1", "titan_outings_v1", "titan_proposals_v1", "titan_feed_v1", "titan_defis_v1", "titan_sport_profile_v1", "titan_regularity_v1", "titan_notice_prefs_v1", "titan_friend_cairns_v1", "titan_club_refuge_v1"];
 type P = Record<string, unknown>;
+
+/** Les jours de quelqu'un, comptés une seule fois : la liste des amis dit la même chose que la Cordée, et rien pour une personne au refuge. */
+const joursDe = (c: Cordee | null, id: string) => { const m = c?.members.find((x) => x.id === id); return m ? { week_days: m.days ? m.days.filter(Boolean).length : null, last_active: m.days ? cle(0) : null } : {}; };
 
 export function serveur(changer: Partial<Modele> = {}) {
   const m: Modele = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, regularite: { mine: { now: 13, before: 11 }, list: null },
@@ -54,7 +57,7 @@ export function serveur(changer: Partial<Modele> = {}) {
     rename: (p) => { dedans().name = String(p.name); },
     start: (p) => { const c = dedans(), weeks = ({ four: 2, passerelle: 4, salle: 6 } as Record<string, number>)[String(p.work)]!; c.work = ouvrage({ work: p.work as Ouvrage["work"], weeks, goal: Math.max(6, c.count * 2 * weeks), stones: 0, inscription: null, startsOn: cle(0), endsOn: cle(weeks * 7), mine: { stones: 0, role: null, pausedUntil: null, week: 0 } }); },
     close: () => { dedans().work = null; },
-    pause: (p) => { const n = Number(p.weeks), w = chantier(); w.mine!.pausedUntil = n ? cle(n * 7) : null; w.goal -= n * 2; },
+    pause: (p) => { const n = Number(p.weeks), w = m.crew!.work; m.crew!.pausedUntil = n ? cle(n * 7) : null; if (n) chantier(); if (w) { w.mine!.pausedUntil = m.crew!.pausedUntil; w.goal -= n * 2; } },
     inscription: (p) => { const w = chantier(); w.inscription = String(p.text); w.inscribedByMe = true; w.mine!.role = "inscription"; },
     decor: (p) => { const w = chantier(); w.decor = p.decor as Ouvrage["decor"]; w.mine!.role = "decor"; },
     feu: () => { const w = chantier(); w.fire = true; w.mine!.role = "feu"; },
@@ -65,7 +68,7 @@ export function serveur(changer: Partial<Modele> = {}) {
   }) as Attente;
   const R: Record<string, (p: P) => unknown> = {
     titan_feature_flags_v1: () => ({ flags: m.drapeaux }),
-    titan_social_overview: () => ({ ...copie(SOCIAL), friends: m.amis.map((a, i) => ({ ...(SOCIAL.friends[i] ?? SOCIAL.friends[0]!), ...a })), requests_in: [], requests_out: [], challenges: [], moments: [], guild: null, expedition: null }),
+    titan_social_overview: () => ({ ...copie(SOCIAL), friends: m.amis.map((a, i) => ({ ...(SOCIAL.friends[i] ?? SOCIAL.friends[0]!), avatar: "scout", ...joursDe(m.crew, a.id), ...a })), requests_in: [], requests_out: [], challenges: [], moments: [], guild: null, expedition: null }),
     titan_blocks_v1: () => [], titan_buddy_v1: () => ({ status: "none", friends: [] }), titan_challenge_links_v1: () => [], titan_cordees_v1: () => ({ cordees: [], titles: [] }),
     titan_crew_v1: vue, titan_waiting_v1: attente,
     titan_crew_act_v1: (p) => { actes[String(p.p_action)]!(p.p as P); return vue(); },

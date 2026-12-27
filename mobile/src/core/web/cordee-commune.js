@@ -91,8 +91,17 @@
     return point(l.at(-1));
   }
 
+  /** Le sens de la marche : deux à cinq flèches, posées à distance égale. L'angle est en degrés, zéro vers la droite, comme le dessin tourne. */
+  function fleches(vus) {
+    const bouts = vus.flatMap((s) => s.slice(1).map((q, i) => [s[i], q, Math.hypot(q[0] - s[i][0], q[1] - s[i][1])])), total = bouts.reduce((n, b) => n + b[2], 0);
+    if (total < 40) return [];
+    const ou = (d) => { let reste = Math.min(total, Math.max(0, d)); for (const [p, q, n] of bouts) { if (n && reste <= n) return [p[0] + (q[0] - p[0]) * reste / n, p[1] + (q[1] - p[1]) * reste / n]; reste -= n; } return bouts.at(-1)[1]; };
+    const n = Math.min(5, Math.max(2, Math.round(total / 110)));
+    return Array.from({ length: n }, (_, i) => { const d = total * (i + 0.5) / n, [x, y] = ou(d), a = ou(d - 5), b = ou(d + 5); return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, angle: Math.round(Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI) }; });
+  }
   /** Le dessin d'un parcours reçu du serveur ({ v, segs } : des points en cent-millièmes de degré), le nord en haut, sans fond de carte.
-      Rend une liste de lignes « x,y x,y » et le départ, ou null quand il n'y a rien à dessiner. */
+      Rend les lignes « x,y x,y », le départ, l'arrivée (null pour une boucle), des flèches dans le sens de la marche, la longueur et la forme
+      (largeur sur hauteur), ou null quand il n'y a rien à dessiner. */
   function tracer(doc, largeur, hauteur, marge = 14) {
     const segs = (Array.isArray(doc?.segs) ? doc.segs : []).map((s) => (Array.isArray(s) ? s : []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))).filter((s) => s.length > 1);
     if (!segs.length) return null;
@@ -100,8 +109,11 @@
     const [a, b, c, d] = [min(0), max(0), min(1), max(1)], k = Math.cos(((a + b) / 2e5) * Math.PI / 180), l = Math.max(1, (d - c) * k), h = Math.max(1, b - a);
     const e = Math.min((largeur - 2 * marge) / l, (hauteur - 2 * marge) / h), x0 = (largeur - l * e) / 2, y0 = (hauteur - h * e) / 2;
     const place = (p) => [Math.round((x0 + (p[1] - c) * k * e) * 10) / 10, Math.round((y0 + (b - p[0]) * e) * 10) / 10];
-    const [x, y] = place(segs[0][0]);
-    return { lignes: segs.map((s) => s.map((p) => place(p).join(",")).join(" ")), depart: { x, y } };
+    const vus = segs.map((s) => s.map(place)), point = ([x, y]) => ({ x, y });
+    const metre = (p, q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * k) * 1.11195, metres = segs.reduce((n, s) => n + s.slice(1).reduce((m, p, i) => m + metre(s[i], p), 0), 0);
+    // Une boucle revient à son départ, à un bout de rue près : les zones privées retirent parfois les deux bouts.
+    const boucle = metre(segs[0][0], segs.at(-1).at(-1)) < Math.max(200, metres * 0.06);
+    return { lignes: vus.map((s) => s.map((p) => p.join(",")).join(" ")), depart: point(vus[0][0]), arrivee: boucle ? null : point(vus.at(-1).at(-1)), sens: fleches(vus), metres: Math.round(metres), rapport: l / h };
   }
 
   /** Les refus du serveur qui ont une phrase à eux : « commune.refus.CODE », dans le catalogue des textes. */

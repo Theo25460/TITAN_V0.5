@@ -4,7 +4,7 @@
    Rien de ceci ne reste sur le téléphone (data/queryClient.ts) : un lieu de rendez-vous ne se montre qu'aux personnes qui viennent, un message
    s'efface après 72 heures, et une amitié peut s'arrêter de l'autre côté à tout moment. */
 import { queryOptions, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { Commune, type Allure, type Decor, type FormatDefi, type Mot, type Motif, type OuvrageId, type Trace } from "../core/commune";
 import { t } from "../i18n";
 import { useOnline } from "../lib/network";
@@ -26,13 +26,13 @@ export type Ouvrage = {
 };
 export type MotDit = { id: string; at: string; text: string; who: Qui };
 export type Cordee = {
-  id: string; name: string; motto: string | null; code: string | null; owner: boolean; since: string; count: number; /** Plus de dix : la discussion reste, pas les ouvrages. */ big: boolean;
+  id: string; name: string; motto: string | null; code: string | null; owner: boolean; since: string; count: number; /** Plus de dix : la discussion reste, pas les ouvrages. */ big: boolean; /** Ma pause, lue aussi entre deux ouvrages. */ pausedUntil?: string | null;
   members: Membre[]; work: Ouvrage | null; invited: { id: string; name: string }[]; messages: MotDit[];
 };
 export type InvitationCordee = { crew: string; name: string; count: number; from: Qui };
 export type VueCordee = { crew?: Cordee | null; monday?: string; built?: Ouvrage[]; invites?: InvitationCordee[]; duo?: Qui | null };
 export type Sortie = {
-  id: string; mine: boolean; host: Qui | null; crew: boolean; sport: string; area: string; startsAt: string; minutes: number; pace: Allure; seats: number; left: number; going: number;
+  id: string; mine: boolean; host: Qui | null; sport: string; area: string; startsAt: string; minutes: number; pace: Allure; seats: number; left: number; going: number;
   me: "host" | "invited" | "going"; changed: ("heure" | "lieu" | "allure" | "parcours")[]; changedAt: string | null; cancelled: boolean; started: boolean; over: boolean; people: Qui[]; linked: boolean; linkedCount: number; hasRoute: boolean;
   /** Pour qui vient, seulement. */ place?: string; note?: string | null; line?: Trace; distanceM?: number | null; /** Pour qui propose. */ guests?: (Qui & { status: string })[];
 };
@@ -40,7 +40,7 @@ export type Proposition = { id: string; mine: boolean; who: Qui; sport: string; 
 export type Reponse = { id: string; text: string; at: string; who: Qui };
 export type Partage = Moment & { replies?: Reponse[] };
 export type Fil = { moments: Partage[]; next: string | null };
-export type MembreDefi = Qui & { status: "joined" | "invited"; progress?: number; day?: string | null; minutes?: number | null; outcome?: string | null; moves?: string[] | null };
+export type MembreDefi = Qui & { status: "joined" | "invited"; /** Une personne en pause : présente, sans aucun compte. */ hidden?: boolean; resting?: boolean; progress?: number; day?: string | null; minutes?: number | null; outcome?: string | null; moves?: string[] | null };
 export type DefiCommun = {
   id: string; format: FormatDefi; weeks: number; target: number; sport: string | null; trial: string | null; distanceM: number | null; line: Trace; startsAt: string; endsAt: string; ended: boolean; mine: boolean;
   me: "joined" | "invited"; from: Qui | null; members: MembreDefi[];
@@ -76,6 +76,12 @@ export function useCordeeCommune(owner: string) {
   const absente = l.lue && l.data === null, v = l.data ?? {};
   return { ...l, ouverte: drapeau && !absente, cordee: v.crew ?? null, ouvrage: v.crew?.work ?? null, bati: v.built ?? [], invitations: v.invites ?? [], duo: v.duo ?? null };
 }
+/** En pause dans la Cordée : ni compte de jours ni dernier jour, même gardés d'une lecture plus ancienne. */
+export function useSansCompte<A extends { id: string; week_days?: number | null; last_active?: string | null }>(owner: string, amis: A[]): A[] {
+  const c = useCordeeCommune(owner).cordee;
+  return useMemo(() => { const repos = new Set((c?.members ?? []).filter((m) => m.resting).map((m) => m.id)); return repos.size ? amis.map((a) => (repos.has(a.id) ? { ...a, week_days: null, last_active: null } : a)) : amis; }, [c, amis]);
+}
+export const maPause = (c: Cordee | null) => c?.pausedUntil ?? c?.work?.mine?.pausedUntil ?? null;
 export const useSorties = (owner: string) => useLecture(owner, communeKey(owner, "sorties"), () => ouRien<Sortie[]>(owner, "titan_outings_v1").then(tableau));
 export const usePropositions = (owner: string) => useLecture(owner, communeKey(owner, "propositions"), () => ouRien<Proposition[]>(owner, "titan_proposals_v1").then(tableau));
 export const useDefisCommuns = (owner: string) => useLecture(owner, communeKey(owner, "defis"), () => ouRien<DefiCommun[]>(owner, "titan_defis_v1").then(tableau));

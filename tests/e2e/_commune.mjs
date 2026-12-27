@@ -6,10 +6,12 @@ const jour = (n) => new Date(Date.now() + n * 86400000).toISOString();
 const cle = (n) => jour(n).slice(0, 10);
 export const LINA = "22222222-2222-4222-8222-222222222222", NOE = "33333333-3333-4333-8333-333333333333", SACHA = "44444444-4444-4444-8444-444444444444", MOI = "me";
 const AMIS = [["lina", LINA, "Lina Moreau"], ["noe", NOE, "Noé Petit"], ["sacha", SACHA, "Sacha Roux"]];
-export const TROIS_AMIS = AMIS.map(([, id, name]) => ({ id, name }));
+/** Leurs jours de la semaine, les mêmes que dans la Cordée : une personne au refuge n'en montre aucun. Personne n'a choisi de portrait peint. */
+const SEMAINES = { lina: 2, noe: 3, sacha: null };
+export const TROIS_AMIS = AMIS.map(([cle, id, name]) => ({ id, name, avatar: "scout", week_days: SEMAINES[cle], last_active: SEMAINES[cle] === null ? null : new Date().toISOString().slice(0, 10) }));
 const S = (...j) => [0, 1, 2, 3, 4, 5, 6].map((i) => j.includes(i));
 /** Un tour de lac dessiné à la main, en cent-millièmes de degré : aucun vrai parcours. */
-const LAC = { segs: [Array.from({ length: 25 }, (_, i) => { const a = (i / 24) * Math.PI * 2; return [4580000 + Math.round(3600 * Math.sin(a) + 500 * Math.sin(3 * a)), 610000 + Math.round(2100 * Math.cos(a) + 300 * Math.cos(2 * a))]; })] };
+const LAC = { segs: [Array.from({ length: 49 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return [4588800 + Math.round(3300 * Math.sin(a) + 600 * Math.sin(3 * a)), 615000 + Math.round(9300 * Math.cos(a) + 1200 * Math.cos(2 * a))]; })] };
 
 /** Les quatre personnes de la maquette, leur salle commune à 38 pierres sur 48. */
 export const cordee = (changer = {}) => ({
@@ -22,7 +24,7 @@ export const ouvrage = (changer = {}) => ({ id: "w1", work: "salle", region: "au
 export const bati = (changer = {}) => ({ ...ouvrage({ id: "w0", work: "four", goal: 16, stones: 16, weeks: 2, decor: "fanions", inscription: "Le premier pain était brûlé", finishedAt: jour(-40), closedAt: jour(-40), mine: null,
   names: [{ id: MOI, name: "Camille", me: true }, { id: LINA, name: "Lina Moreau", me: false }, { id: NOE, name: "Noé Petit", me: false }] }), ...changer });
 const dimanche = () => { const d = new Date(); d.setDate(d.getDate() + (7 - d.getDay() || 7)); d.setHours(9, 0, 0, 0); return d; };
-export const sortie = (changer = {}) => ({ id: "55555555-5555-4555-8555-555555555555", mine: false, host: { id: LINA, name: "Lina Moreau", me: false }, crew: true, sport: "cycling", area: "Tour du lac", startsAt: dimanche().toISOString(), minutes: 120, pace: "tranquille", seats: 6,
+export const sortie = (changer = {}) => ({ id: "55555555-5555-4555-8555-555555555555", mine: false, host: { id: LINA, name: "Lina Moreau", me: false }, sport: "cycling", area: "Tour du lac", startsAt: dimanche().toISOString(), minutes: 120, pace: "tranquille", seats: 6,
   left: 4, going: 2, me: "invited", changed: [], changedAt: null, cancelled: false, started: false, over: false, people: [{ id: NOE, name: "Noé Petit", me: false }], linked: false, linkedCount: 0, hasRoute: true, ...changer });
 /** Ce que voit une personne qui vient : le lieu, la note, le parcours. */
 export const DETAIL = { place: "Devant le ponton des pédalos", note: "Prends une veste, il y a du vent.", line: LAC, distanceM: 38000 };
@@ -49,7 +51,7 @@ function serveur({ modele, absent, detail }) {
     rename: (p) => { m.crew.name = p.name; },
     start: (p) => { const w = { four: 2, passerelle: 4, salle: 6 }[p.work]; m.crew.work = { ...copie(m.ouvrageNeuf), work: p.work, weeks: w, goal: Math.max(6, m.crew.count * 2 * w) }; },
     close: () => { m.crew.work = null; },
-    pause: (p) => { m.crew.work.mine.pausedUntil = p.weeks ? new Date(Date.now() + p.weeks * 7 * 86400000).toISOString().slice(0, 10) : null; m.crew.work.goal -= p.weeks * 2; },
+    pause: (p) => { m.crew.pausedUntil = p.weeks ? new Date(Date.now() + p.weeks * 7 * 86400000).toISOString().slice(0, 10) : null; if (m.crew.work) { m.crew.work.mine.pausedUntil = m.crew.pausedUntil; m.crew.work.goal -= p.weeks * 2; } },
     inscription: (p) => { m.crew.work.inscription = p.text; m.crew.work.inscribedByMe = true; m.crew.work.mine.role = "inscription"; },
     decor: (p) => { m.crew.work.decor = p.decor; m.crew.work.mine.role = "decor"; },
     feu: () => { m.crew.work.fire = true; m.crew.work.mine.role = "feu"; },
@@ -99,7 +101,7 @@ export async function commune(chemin = "/social", { modele = {}, amis = TROIS_AM
     changer: (d) => {
       const o = d.rpc.titan_social_overview, base = o.friends[0] || {};
       o.friends = amis.map((a, i) => ({ ...(o.friends[i] || base), ...a })); o.requests_in = []; o.requests_out = []; o.challenges = []; o.moments = []; o.guild = null; o.expedition = null;
-      Object.assign(d.rpc, { titan_buddy_v1: { status: "none", friends: [] }, titan_challenge_links_v1: [], titan_clubs_v1: d.rpc.titan_clubs_v1 }); changer?.(d);
+      Object.assign(d.rpc, { titan_buddy_v1: { status: "none", friends: [] }, titan_challenge_links_v1: [], titan_clubs_v1: d.rpc.titan_clubs_v1 }); d.rpc.titan_adventure_snapshot.avatar = "scout"; changer?.(d);
     }, ...reste });
   f.page.setDefaultTimeout(10000);
   return f;

@@ -47,11 +47,12 @@ const agirSortie = (geste: ReturnType<typeof useGeste>["geste"], id: string, act
   geste<Sortie[]>(`${action}-${id}`, "titan_outing_act_v1", { p_outing: id, p_action: action, p_log: o.log ?? null }, "sorties", { dit, nomme: o.nomme });
 
 /* ---------- La prochaine sortie, et toutes les autres ---------- */
-export function ProchaineSortie({ owner, navigation, proposer = false, cordee = null }: { owner: string; navigation: Nav; /** Sans sortie prévue, propose d'en faire une. */ proposer?: boolean; cordee?: Cordee | null }) {
+export function ProchaineSortie({ owner, navigation, proposer = false, cordee = null }: { owner: string; navigation: Nav; /** Sans sortie prévue, propose d'en faire une ; sans relation, rien à proposer. */ proposer?: boolean; cordee?: Cordee | null }) {
   const { data } = useSorties(owner), { geste, busy } = useGeste(owner), [forme, setForme] = useState(false);
   // Une sortie qui attend ma réponse passe devant celle où je vais déjà.
+  const relations = !!useSocial(proposer).data?.friends.length;
   const liste = aVenir(data), s = liste.find((x) => x.me === "invited" && x.left > 0) ?? liste[0];
-  if (!s) return proposer && data ? <><Button kind="secondary" label={t("commune.sorties.proposer")} onPress={() => setForme(true)} testID="sortie-proposer" /><FormeSortie owner={owner} visible={forme} cordee={cordee} toute onClose={() => setForme(false)} onFaite={(id) => navigation.navigate("Outing", { id })} /></> : null;
+  if (!s) return proposer && relations && data ? <><Button kind="secondary" label={t("commune.sorties.proposer")} onPress={() => setForme(true)} testID="sortie-proposer" /><FormeSortie owner={owner} visible={forme} cordee={cordee} onClose={() => setForme(false)} onFaite={(id) => navigation.navigate("Outing", { id })} /></> : null;
   const phrase = `${[titreSortie(s), km(s.distanceM)].filter(Boolean).join(", ")}. ${venus(s)}`.trim();
   return (
     <View style={styles.prochaine} testID={`prochaine-${s.id}`}>
@@ -64,12 +65,12 @@ export function ProchaineSortie({ owner, navigation, proposer = false, cordee = 
 const Rangee = ({ s, last, onPress }: { s: Sortie; last: boolean; onPress: () => void }) => (
   <ListRow visual={<VisuelSport sport={s.sport} />} title={quand(s)} detail={s.cancelled ? t("commune.sorties.annulee") : `${titreSortie(s)}${s.me === "invited" ? `, ${t("commune.sorties.attendReponse")}` : ""}`} onPress={onPress} last={last} testID={`sortie-${s.id}`} />
 );
-/** Dans Clubs. Sans relation ni Cordée, proposer une sortie n'aurait personne à qui s'adresser : la section attend. */
-export function SectionSorties({ owner, navigation, cordee, amis }: { owner: string; navigation: Nav; cordee: Cordee | null; amis: number }) {
+/** Dans Clubs. Une sortie ne part que vers des relations acceptées : sans relation, la section attend. */
+export function SectionSorties({ owner, navigation, amis }: { owner: string; navigation: Nav; amis: number }) {
   const { data, panne, relire } = useSorties(owner), [toutes, setToutes] = useState(false), [forme, setForme] = useState(false);
   const liste = (data ?? []).filter((s) => !s.over && (!s.cancelled || s.me === "going"));
   if (panne) return <Failed text={t("commune.sorties.erreur")} onRetry={() => { void relire(); }} />;
-  if (!data || (!amis && !cordee && !liste.length)) return null;
+  if (!data || (!amis && !liste.length)) return null;
   const aller = (id: string) => navigation.navigate("Outing", { id });
   return (
     <View style={styles.section} testID="sorties">
@@ -78,7 +79,7 @@ export function SectionSorties({ owner, navigation, cordee, amis }: { owner: str
       <Button kind="secondary" label={t("commune.sorties.proposer")} onPress={() => setForme(true)} testID="sortie-proposer" />
       {liste.length > 2 ? <Button kind="text" label={t("commune.sorties.toutes", { n: liste.length })} onPress={() => setToutes(true)} testID="sorties-toutes" /> : null}
       <LocalSheet visible={toutes} tall onClose={() => setToutes(false)} title={t("commune.sorties.nom")}><View>{liste.map((s, i) => <Rangee key={s.id} s={s} last={i === liste.length - 1} onPress={async () => { setToutes(false); await sheetsClosed(); aller(s.id); }} />)}</View></LocalSheet>
-      <FormeSortie owner={owner} visible={forme} cordee={cordee} onClose={() => setForme(false)} onFaite={aller} />
+      <FormeSortie owner={owner} visible={forme} onClose={() => setForme(false)} onFaite={aller} />
     </View>
   );
 }
@@ -118,7 +119,7 @@ function Detail({ owner, s, cordee, navigation, onPartie }: { owner: string; s: 
         <Txt>{`${s.area}. ${faits}.`}</Txt>
         {change ? <Txt tone="attention" testID="sortie-change">{t("commune.sorties.change", { quoi: enumerer(s.changed.map((x) => t(`commune.sorties.changement.${x}`))) })}</Txt> : null}
       </View>
-      <Dessin line={s.line} />
+      <Dessin line={s.line} metres={s.distanceM} surCarte />
       {vient && s.place ? <View style={styles.mots} testID="sortie-lieu"><Txt as="row">{t("commune.sorties.rendezVous")}</Txt><Txt selectable>{s.place}</Txt>{s.note ? <Txt>{s.note}</Txt> : null}</View>
         : s.cancelled ? null : <Txt as="secondary" testID="sortie-lieu-apres">{t(s.hasRoute ? "commune.sorties.lieuEtParcoursApres" : "commune.sorties.lieuApres")}</Txt>}
       {s.cancelled ? <Txt accessibilityRole="alert" testID="sortie-annulee">{t("commune.sorties.annulee")}</Txt>
@@ -146,7 +147,7 @@ function Detail({ owner, s, cordee, navigation, onPartie }: { owner: string; s: 
         {attendent.length ? <Txt as="secondary">{t("commune.sorties.attendent", { noms: enumerer(attendent.map(prenom)) })}</Txt> : null}
       </View>
       {safety.canReport ? cibles.map((c) => <Button key={c.kind} kind="text" label={t("community.guildChat.report")} accessibilityLabel={`${t("community.guildChat.report")}, ${c.name}`} onPress={() => safety.report(c)} style={styles.debut} testID="sortie-signaler" />) : null}
-      {s.mine ? <FormeSortie owner={owner} visible={forme} cordee={cordee} sortie={s} onClose={() => setForme(false)} onFaite={() => {}} /> : null}
+      {s.mine ? <FormeSortie owner={owner} visible={forme} sortie={s} onClose={() => setForme(false)} onFaite={() => {}} /> : null}
     </>
   );
 }
@@ -171,7 +172,7 @@ function Suite({ s, geste, navigation }: { s: Sortie; geste: ReturnType<typeof u
 }
 
 /* ---------- Proposer une sortie, ou la changer ---------- */
-type Reponses = { sport: string; jour: string; heure: string; minutes: number; pace: Allure; area: string; place: string; note: string; seats: number; amis: string[]; crew: boolean; route: string | null; touchee: boolean };
+type Reponses = { sport: string; jour: string; heure: string; minutes: number; pace: Allure; area: string; place: string; note: string; seats: number; amis: string[]; route: string | null; touchee: boolean };
 const deux = (n: number) => String(n).padStart(2, "0");
 const enHeure = (d: Date) => `${deux(d.getHours())}:${deux(d.getMinutes())}`;
 const instant = (jour: string, h: string) => new Date(`${jour}T${h}:00`);
@@ -180,11 +181,12 @@ const samedi = () => dans((6 - new Date().getDay() + 7) % 7 || 7);
 export const nomParcours = (r: MonParcours) => r.name || t("commune.sorties.parcoursDu", { jour: jourMois(r.startedAt) });
 const parcoursDit = (r: MonParcours) => [Sports.label(r.sport), km(Number(r.distanceM))].filter(Boolean).join(", ");
 
-export function FormeSortie({ owner, visible, sortie, cordee, toute = false, onClose, onFaite }: { owner: string; visible: boolean; sortie?: Sortie; cordee: Cordee | null; /** Ouverte depuis la page de la Cordée : tout le monde est coché. */ toute?: boolean; onClose: () => void; onFaite: (id: string) => void }) {
-  const mesSports = useSiens(), amis = useSocial().data?.friends ?? [], groupe = !!cordee && cordee.count > 1;
+export function FormeSortie({ owner, visible, sortie, cordee = null, onClose, onFaite }: { owner: string; visible: boolean; sortie?: Sortie; /** Ouverte depuis la page du groupe : les relations qui en font partie sont déjà choisies ; une personne au refuge ne l'est pas. */ cordee?: Cordee | null; onClose: () => void; onFaite: (id: string) => void }) {
+  const mesSports = useSiens(), amis = useSocial().data?.friends ?? [];
+  const compagnons = () => (cordee?.members ?? []).filter((m) => !m.me && !m.resting && amis.some((f) => f.id === m.id)).map((m) => m.id!);
   const depart = (): Reponses => (sortie
-    ? { sport: sortie.sport, jour: cle(sortie.startsAt), heure: enHeure(new Date(sortie.startsAt)), minutes: sortie.minutes, pace: sortie.pace, area: sortie.area, place: sortie.place ?? "", note: sortie.note ?? "", seats: sortie.seats, amis: [], crew: false, route: null, touchee: false }
-    : { sport: mesSports[0] ?? "running", jour: samedi(), heure: "09:00", minutes: 120, pace: "tranquille", area: "", place: "", note: "", seats: 4, amis: [], crew: toute && groupe, route: null, touchee: false });
+    ? { sport: sortie.sport, jour: cle(sortie.startsAt), heure: enHeure(new Date(sortie.startsAt)), minutes: sortie.minutes, pace: sortie.pace, area: sortie.area, place: sortie.place ?? "", note: sortie.note ?? "", seats: sortie.seats, amis: [], route: null, touchee: false }
+    : { sport: mesSports[0] ?? "running", jour: samedi(), heure: "09:00", minutes: 120, pace: "tranquille", area: "", place: "", note: "", seats: 4, amis: compagnons(), route: null, touchee: false });
   const [v, setV] = useState<Reponses>(depart), [erreurs, setErreurs] = useState<Partial<Record<"quand" | "area" | "place" | "qui", string>>>({}), [choix, setChoix] = useState(false);
   const { geste, busy, notice, forget } = useGeste(owner), parcours = useMesParcours(owner, visible).data ?? [], avant = useSorties(owner).data ?? [];
   // Une feuille rouverte repart de ce que la sortie dit maintenant.
@@ -195,9 +197,9 @@ export function FormeSortie({ owner, visible, sortie, cordee, toute = false, onC
     if (!(le.getTime() > Date.now())) e.quand = t("commune.sorties.erreurs.quand");
     if (v.area.trim().length < 2) e.area = t("commune.sorties.erreurs.secteur");
     if (v.place.trim().length < 2) e.place = t("commune.sorties.erreurs.lieu");
-    if (!sortie && !v.crew && !v.amis.length) e.qui = t("commune.refus.OUTING_GUESTS");
+    if (!sortie && !v.amis.length) e.qui = t("commune.refus.OUTING_GUESTS");
     if (Object.keys(e).length) return setErreurs(e);
-    const p = { ...(sortie ? { id: sortie.id } : { guests: v.amis, crew: v.crew }), sport: v.sport, area: v.area.trim(), place: v.place.trim(), note: v.note.trim(), startsAt: le.toISOString(), minutes: v.minutes, pace: v.pace, seats: v.seats, ...(!sortie || v.touchee ? { route: v.route } : {}) };
+    const p = { ...(sortie ? { id: sortie.id } : { guests: v.amis }), sport: v.sport, area: v.area.trim(), place: v.place.trim(), note: v.note.trim(), startsAt: le.toISOString(), minutes: v.minutes, pace: v.pace, seats: v.seats, ...(!sortie || v.touchee ? { route: v.route } : {}) };
     const connues = new Set(avant.map((s) => s.id)), r = await geste<Sortie[]>("sortie", "titan_outing_save_v1", { p }, "sorties", { feuille: true, nomme: true, dit: t(sortie ? "commune.sorties.enregistree" : "commune.sorties.envoyee") });
     if (!r.ok) return;
     onClose();
@@ -206,7 +208,7 @@ export function FormeSortie({ owner, visible, sortie, cordee, toute = false, onC
   };
   const aLHeure = () => DateTimePickerAndroid.open({ value: instant(v.jour, v.heure), mode: "time", is24Hour: true, onChange: (e, d) => { if (e.type === "set" && d) poser({ heure: enHeure(d) }); } });
   const choisi = parcours.find((r) => r.id === v.route), garde = !!sortie?.hasRoute && !v.touchee;
-  const personnes = [...(groupe ? [{ id: "cordee", libelle: t("commune.sorties.touteLaCordee") }] : []), ...amis.map((f) => ({ id: f.id, libelle: firstName(f.name), dit: f.name }))];
+  const personnes = amis.map((f) => ({ id: f.id, libelle: firstName(f.name), dit: f.name }));
   return (
     <LocalSheet visible={visible} tall onClose={onClose} title={t(sortie ? "commune.sorties.modifier" : "commune.sorties.proposer")}
       footer={<View style={styles.pied}><Refus>{notice || erreurs.qui || ""}</Refus><Button label={t(sortie ? "commune.sorties.enregistrer" : "commune.sorties.envoyer")} loading={!!busy} onPress={envoyer} testID="sortie-envoyer" /></View>}>
@@ -225,7 +227,7 @@ export function FormeSortie({ owner, visible, sortie, cordee, toute = false, onC
           {parcours.length || sortie?.hasRoute ? <ListRow title={t("commune.sorties.parcours")} detail={choisi ? nomParcours(choisi) : garde ? t("commune.sorties.parcoursGarde") : t("commune.sorties.sansParcours")} onPress={() => setChoix(true)} testID="sortie-parcours" /> : null}
           <CountRow label={t("commune.sorties.placesTitre")} value={v.seats} onChange={(n) => poser({ seats: Math.max(1, n) })} max={20} last testID="sortie-places" />
         </View>
-        {sortie || !personnes.length ? null : <Puces nom={t("commune.sorties.avecQui")} options={personnes} actif={[...(v.crew ? ["cordee"] : []), ...v.amis]} onChange={(id) => poser(id === "cordee" ? { crew: !v.crew } : { amis: v.amis.includes(id) ? v.amis.filter((x) => x !== id) : [...v.amis, id] })} testID="sortie-qui" />}
+        {sortie || !personnes.length ? null : <Puces nom={t("commune.sorties.avecQui")} options={personnes} actif={v.amis} onChange={(id) => poser({ amis: v.amis.includes(id) ? v.amis.filter((x) => x !== id) : [...v.amis, id] })} testID="sortie-qui" />}
         <TextField label={t("commune.sorties.note")} value={v.note} onChangeText={(note) => poser({ note })} maxLength={200} testID="sortie-note" />
       </View>
       <Choisir visible={choix} titre={t("commune.sorties.parcours")} actif={v.route ?? "aucun"} options={[{ id: "aucun", libelle: t("commune.sorties.sansParcours") }, ...parcours.map((r) => ({ id: r.id, libelle: nomParcours(r), detail: parcoursDit(r) }))]} onChoisir={(id) => poser({ route: id === "aucun" ? null : id, touchee: true })} onClose={() => setChoix(false)} testID="sortie-parcours-choix" />

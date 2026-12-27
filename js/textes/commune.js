@@ -5,7 +5,10 @@
     nom: "Ta Cordée",
     membre: "Un membre",
     et: "{debut} et {fin}",
-    sur: "{n} sur {but}",
+    sur: {
+      un: "{n} pierre sur {but}",
+      plusieurs: "{n} pierres sur {but}"
+    },
     cite: "« {texte} »",
     barre: "Pierres posées",
     rythme: {
@@ -37,6 +40,7 @@
     attend: "En attente",
     lienTexte: "Rejoins « {nom} » sur TITAN.",
     seulPhrase: "Un ouvrage se construit à deux au moins. Seul, toute l’histoire t’attend dans l’Aventure.",
+    aDeux: "À deux, chacun pose des pierres dès la première semaine. Deux jours actifs par semaine suffisent.",
     ligne: {
       seul: "Invite une première personne",
       choisir: "Choisissez votre ouvrage",
@@ -193,6 +197,10 @@
         allure: "l’allure ou la durée",
         parcours: "le parcours"
       },
+      depart: "Départ",
+      arrivee: "Arrivée",
+      sens: "Sens du parcours",
+      boucle: "{distance}, en boucle",
       dessin: "Le dessin du parcours, le nord en haut",
       associer: "Associe ta séance",
       associee: "Ta séance est associée.",
@@ -225,7 +233,6 @@
       parcoursDu: "Parcours du {jour}",
       placesTitre: "Places pour les autres",
       avecQui: "Avec qui",
-      touteLaCordee: "Toute la Cordée",
       note: "Un mot, si tu veux",
       erreurs: {
         quand: "Choisis un jour et une heure à venir.",
