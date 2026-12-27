@@ -137,6 +137,26 @@ test("a session to discuss: the new version leaves, then the old one goes; after
   expect(envois("cancel_assignment")[1]).toEqual({ id: "t1", revision: 1, status: "cancelled" });
 });
 
+test("the athlete's sheet: what is still ahead, each one adjustable; nothing of it without the flags", async () => {
+  const d = dossier("t1", { status: "declined", state: "declined", coach_next: "gap", revision: 2 });
+  const taches = { "1": [tache("t1", { status: "declined", revision: 2 }), tache("vieille", { planned_date: jour(-3), status: "accepted" }), tache("faite", { status: "completed" })] };
+  for (const flags of [[TABLEAU, SUIVI], [SUIVI]]) {
+    ouvrir({ ...monde({ ...quatre(), "1": ligne() }), dossiers: { t1: d }, taches }, flags);
+    serveur.flags["screens.coachtools"] = false;
+    fireEvent.press(await screen.findByTestId("coach-open-1", undefined, slow));
+    if (!flags.includes(TABLEAU)) { await act(async () => { await new Promise((go) => { setTimeout(go, 50); }); }); expect(screen.queryByTestId("coach-suggested")).toBeNull(); break; }
+    expect(await screen.findByTestId("coach-suggested-t1", undefined, slow)).toBeTruthy();
+    expect(texte("coach-suggested-t1")).toMatch(/^Séance t1 .+\. Refusée$/);
+    expect(screen.queryByTestId("coach-suggested-vieille")).toBeNull();
+    expect(screen.queryByTestId("coach-suggested-faite")).toBeNull();
+    fireEvent.press(screen.getByTestId("coach-suggested-t1"));
+    fireEvent.changeText(await screen.findByTestId("coach-edit-title", undefined, slow), "Plus court");
+    fireEvent.press(screen.getByTestId("coach-adjust-send"));
+    await waitFor(() => expect(envois("propose_change")).toEqual([{ id: "t1", revision: 2, title: "Plus court" }]), slow);
+    screen.unmount();
+  }
+});
+
 test("the athlete answered meanwhile: nothing leaves, and it is said", async () => {
   const d = dossier("t1", { state: "to_discuss", status: "proposed", coach_next: "gap" });
   ouvrir({ ...monde({ ...quatre(), "1": ligne() }), file: file(d), dossiers: { t1: d }, taches: { "1": [tache("t1", { status: "accepted", revision: 2 })] } }, [TABLEAU, SUIVI]);

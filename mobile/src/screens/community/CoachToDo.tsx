@@ -82,10 +82,10 @@ export function ToDo({ owner, list, onAct, gesture }: { owner: string; list: Sig
           );
         }) : <Words testID="coach-todo-none">{t("coach.traiter.rien")}</Words>}
       </View>
-      <Actions>
+      <View style={styles.more}>
         {left > 0 ? <Button kind="text" label={t("coach.traiter.autres", { count: left })} onPress={() => setAll(true)} testID="coach-todo-more" /> : null}
         <Button kind="text" label={t("coach.traiter.source")} onPress={() => setWhy(true)} testID="coach-todo-why" />
-      </Actions>
+      </View>
       <Sources visible={why} onClose={() => setWhy(false)} />
     </Section>
   );
@@ -108,5 +108,6 @@ function Sources({ visible, onClose }: { visible: boolean; onClose: () => void }
 const styles = StyleSheet.create({
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   acts: { marginLeft: 46, marginTop: -8, paddingBottom: 4 },
+  more: { alignItems: "flex-start", marginLeft: -12 },
   rules: { gap: 12, paddingBottom: 8 },
 });
