@@ -430,7 +430,7 @@ def calques(aides=AIDES, rgs=None):
                 im = Image.new('RGBA', al.size, (255, 255, 255, 0))
                 im.putalpha(al)
                 poids[nom + '-cape'] = webp(im, nom + '-cape', 40, 90)
-            poids[nom] = webp(coupe(v, a, b), nom, 76, 70)
+            poids[nom] = webp(coupe(v, a, b), nom, 66, 70)
             places[nom] = [int(b[0]), int(b[1]), int(b[2] - b[0]), int(b[3] - b[1])]
     for k in OBJETS:
         v = lu(f'objet-{k}-vu.png')
