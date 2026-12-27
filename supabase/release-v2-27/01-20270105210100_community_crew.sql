@@ -31,10 +31,8 @@ end $titan_guard$;
 -- No existing row changes. private.atlas_works is empty: its crew_id becomes a link to public.guilds, emptied when the group disappears.
 -- The applications work with and without this file. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: close the flag, undo first every later package, then run tools/db/crew/rollback.sql in one transaction. It gives back the exact schema of
--- before: a schema dump taken before this file and another taken after the rollback are identical, and it refuses to run if a later file has changed
--- one of the nine functions replaced here. Do not apply older files again: they also carry older versions of other functions. Works, outings,
--- proposals, replies, common challenges, sport profiles, cairn words and phone tokens are lost; teams, members and messages stay.
+-- Rollback: tools/db/rollback/v2-27.sql, after closing the flag. Do not apply older files again: they also carry older versions of other functions.
+-- It keeps what people wrote, out of everyone's reach. Section 13 below puts it in order if this file is applied again.
 
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 1. Tables. Row security on, no policy, no right: only the functions below read and write them.
@@ -404,8 +402,12 @@ begin
   return old;
 end;
 $function$;
-drop trigger if exists aa_titan_crew_before_account_delete on auth.users;
-create trigger aa_titan_crew_before_account_delete before delete on auth.users for each row execute function private.titan_crew_before_account_delete();
+-- auth.users belongs to Supabase: a trigger is put there, never taken away here.
+do $$ begin
+  if not exists (select 1 from pg_trigger where tgrelid = 'auth.users'::regclass and tgname = 'aa_titan_crew_before_account_delete') then
+    create trigger aa_titan_crew_before_account_delete before delete on auth.users for each row execute function private.titan_crew_before_account_delete();
+  end if;
+end $$;
 
 -- Out of the group at once: by the person who opened it, or by a block.
 create or replace function private.titan_crew_expel(p_crew uuid, p_user uuid)
@@ -1808,6 +1810,43 @@ grant execute on function public.titan_crew_v1(), public.titan_crew_act_v1(text,
 grant execute on function public.titan_notices_due_v1(integer), public.titan_notices_sent_v1(uuid[], text[]) to service_role;
 revoke all on function public.titan_content_report_v1(text, uuid, uuid, text, text), public.titan_content_report_resolve_v1(uuid, text, text), public.titan_cordee_relay_v1(uuid, text) from public, anon;
 grant execute on function public.titan_content_report_v1(text, uuid, uuid, text, text), public.titan_content_report_resolve_v1(uuid, text, text), public.titan_cordee_relay_v1(uuid, text) to authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------------------------------------
+-- 13. Applied again after its rollback: what moved while nothing was watching is put in order, as the triggers of section 3 do it. The first time,
+--     these tables are empty and nothing happens.
+-- ---------------------------------------------------------------------------------------------------------------------------------------------
+do $$
+declare w record;
+begin
+  -- No longer relations, or a block: what one had asked the other goes.
+  perform private.titan_crew_apart(x.a, x.b) from (
+    select o.host_id as a, g.user_id as b from private.titan_outing_guests g join private.titan_outings o on o.id = g.outing_id where g.user_id <> o.host_id
+    union select i.invited_by, i.user_id from private.titan_crew_invites i
+    union select p.from_id, p.to_id from private.titan_session_proposals p where p.status = 'pending') x
+   where not private.titan_are_friends(x.a, x.b);
+  delete from private.titan_crew_invites i using public.guild_members m where m.user_id = i.user_id;
+  -- Someone left the group, or joined it. The stones of someone who left stay as they were last counted.
+  for w in select * from private.atlas_works where finished_at is null and closed_at is null for update loop
+    if not exists (select 1 from public.guild_members m where m.guild_id = w.crew_id) then delete from private.atlas_works where id = w.id; continue; end if;
+    update private.titan_crew_workers k set left_day = greatest(k.from_day, private.titan_user_today(k.user_id)), paused_until = null
+     where k.work_id = w.id and k.left_day is null and not exists (select 1 from public.guild_members m where m.guild_id = w.crew_id and m.user_id = k.user_id);
+    insert into private.titan_crew_workers (work_id, user_id, from_day, weeks)
+      select w.id, m.user_id, d.day, least(8, greatest(1, ceil((w.ends_on - d.day) / 7.0)::integer))
+        from public.guild_members m cross join lateral (select private.titan_user_today(m.user_id) as day) d where m.guild_id = w.crew_id
+      on conflict (work_id, user_id) where left_day is null do nothing;
+    update private.atlas_works set goal = private.titan_crew_goal(w.id) where id = w.id;
+  end loop;
+  -- The rollback had put each inscription on the line of the person who wrote it, erased with their account.
+  if exists (select 1 from pg_attribute where attrelid = 'private.titan_crew_workers'::regclass and attname = 'inscription' and not attisdropped) then
+    execute 'update private.atlas_works k set inscription = x.inscription, inscribed_by = x.user_id from private.titan_crew_workers x where x.work_id = k.id and x.inscription is not null and k.inscription is null';
+    alter table private.titan_crew_workers drop column inscription;
+  end if;
+  -- A report answered by « hide » in between.
+  update private.titan_moment_replies r set hidden = true from private.titan_content_reports q where q.kind = 'reply' and q.status = 'hidden' and q.target_id = r.id and not r.hidden;
+  update private.titan_outings o set hidden = true from private.titan_content_reports q where q.kind = 'outing' and q.status = 'hidden' and q.target_id = o.id and not o.hidden;
+  update private.atlas_works k set inscription = null, inscribed_by = null from private.titan_content_reports q
+   where q.kind = 'work' and q.status = 'hidden' and q.target_id = k.id and q.snapshot = k.inscription;
+end $$;
 
 notify pgrst, 'reload schema';
 -- <<< repository file

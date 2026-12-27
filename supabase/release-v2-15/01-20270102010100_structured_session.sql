@@ -31,14 +31,7 @@ end $titan_guard$;
 -- The applications work with and without it: without it, templates and exercises stay on the device. No row is read or changed by the file
 -- itself. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop trigger titan_training_structure_insert on public.training_logs; drop trigger titan_training_structure_update on
--- public.training_logs; run again private.titan_update_training_session of 20261226040300 and private.titan_session_gaps of 20261226090100, then
--- drop function private.titan_combined_session(jsonb); drop function public.titan_session_library_save_v1(jsonb), public.titan_session_library_v1(),
--- private.titan_session_library(uuid), private.titan_guard_session_structure(), private.titan_structure_ok(jsonb),
--- private.titan_structure_measures_ok(jsonb, jsonb), private.titan_structure_text_ok(jsonb, integer), private.titan_export_extras_v1(uuid);
--- alter function private.titan_export_extras_before_session_library_v1(uuid) rename to titan_export_extras_v1; then, only if the owner accepts to
--- lose what was kept: delete from private.titan_retention_rules where id in ('session_templates_removed', 'custom_exercises_removed'); drop table
--- private.titan_session_templates, private.titan_custom_exercises. The sessions keep their structure, which the database no longer checks.
+-- Rollback: tools/db/rollback/v2-15.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 -- 1. The format. Same rules as `valide` of js/core/structure.js; the shared cases are in tests/fixtures/seance-structuree.json.
 create or replace function private.titan_structure_text_ok(p jsonb, p_max integer)

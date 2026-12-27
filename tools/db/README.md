@@ -27,5 +27,6 @@ migration to production.
   `v2-09b`, applied on 9 December 2026). A package marked `applied` is never edited, renamed nor replayed.
 - After a package is applied: add `applied` to it, move `REGISTRY`, then `node tools/db/v2-canonical.mjs build`.
 - A new or changed migration: `tools/db/measure-v2-fingerprints.sh`, then `node tools/db/v2-canonical.mjs build`.
+- `rollback/v2-XX.sql` undoes a package not applied yet; `rollback/run.sh` replays them all, there and back (`rollback/README.md`).
 - `test-proposed.sh` tries a file laid in `supabase/proposed/` twice in a row without entering it in the plan (the folder is empty since
   25 December 2026: its eight files are the package `v2-09b`).

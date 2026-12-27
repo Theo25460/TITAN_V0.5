@@ -27,10 +27,7 @@ end $titan_guard$;
 -- The applications work with and without it. Requires 20261226040100 (private.titan_session_effort). Idempotent. The caller owns the
 -- transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop trigger titan_imported_activities_split on private.titan_imported_activities; drop function
--- public.titan_complete_session_v1(uuid, integer, jsonb, text), public.titan_session_gaps_v1(uuid), private.titan_complete_session(uuid, integer,
--- jsonb, text), private.titan_imported_activity_split(), private.titan_session_uncomplete(uuid, uuid, text, text),
--- private.titan_session_gaps(public.training_logs). The sessions already completed keep their values and stay readable.
+-- Rollback: tools/db/rollback/v2-14.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 -- What a session lacks. A distance is missing when a sport measured in km or in metres was kept in minutes; an elevation needs a distance in km.
 create or replace function private.titan_session_gaps(p_log public.training_logs)

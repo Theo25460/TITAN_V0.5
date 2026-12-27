@@ -18,7 +18,7 @@ end $titan_guard$;
 -- The applications work with and without it: until it runs, the two names are refused and the client drops them silently.
 --
 -- Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: run again the function body of 20261130105100_analytics_share_story.sql (rows already inserted stay valid history).
+-- Rollback: tools/db/rollback/v2-13.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 create or replace function private.titan_analytics_payload_valid_v300(
   p_name text, p_page text, p_source text, p_referrer text, p_metadata jsonb
 ) returns boolean
