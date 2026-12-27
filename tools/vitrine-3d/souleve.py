@@ -109,6 +109,30 @@ def plis(o, a, b, dehors, large, haut, graine=1):
     env = loin * np.clip(x * 5 + .4, 0, 1) * np.clip((1.25 - x) * 3, 0, 1) * np.exp(-(u / .11) ** 2) * np.clip((N @ dehors - .05) * 2.2, 0, 1); me.vertices.foreach_set("co", (V + N * (haut * h * env)[:, None]).ravel()); me.update()
 
 
+def lisse(s, o, tours=120, large=.035, jeu=.009):
+    """Un ourlet cousu ne tremble pas : chaque bord libre est adouci le long de lui-même, et le tissu voisin suit. Près du bord, il reste à « jeu » de la peau."""
+    from scipy.spatial import cKDTree
+    me = o.data; V = np.array([v.co for v in me.vertices]); F = {}
+    for p in me.polygons:
+        for e in p.edge_keys: F[e] = F.get(e, 0) + 1
+    vois = {}
+    for (a, b), c in F.items():
+        if c == 1: vois.setdefault(a, []).append(b); vois.setdefault(b, []).append(a)
+    k = [i for i, q in vois.items() if len(q) == 2]; g = np.array([vois[i] for i in k]); k = np.array(k)
+    def adoucit(V, tours):
+        W = V.copy()
+        for _ in range(tours): W[k] = W[k] * .5 + W[g].mean(1) * .5
+        D = W[k] - V[k]; d, j = cKDTree(V[k]).query(V, k=6); w = 1 / (d + 1e-4); w /= w.sum(1, keepdims=True); return V + (D[j] * w[:, :, None]).sum(1) * np.clip(1 - d[:, :1] / large, 0, 1) ** 1.5
+    V = adoucit(V, tours)
+    b = s.corps.data; P = np.array([v.co for v in b.vertices]); N = np.array([v.normal for v in b.vertices]); arbre = cKDTree(P); pres = np.clip(1.6 - cKDTree(V[k]).query(V)[0] / .05, 0, 1)
+    paires = np.array([list(e.vertices) for e in me.edges]); nb = np.bincount(paires.ravel(), minlength=len(V))[:, None]
+    for _ in range(6):
+        d, j = arbre.query(V, k=5); n = N[j].mean(1); n /= np.linalg.norm(n, axis=1, keepdims=True); h = ((V[:, None] - P[j]) * N[j]).sum(2).mean(1); q = np.clip(jeu - h, 0, .03) * pres
+        for _ in range(4): m = np.zeros(len(V)); np.add.at(m, paires[:, 0], q[paires[:, 1]]); np.add.at(m, paires[:, 1], q[paires[:, 0]]); q = np.maximum(q, m / nb[:, 0] * .96)
+        V += n * q[:, None]
+    V = adoucit(V, tours // 2); me.vertices.foreach_set("co", V.ravel()); me.update()
+
+
 def droit(s, o, repli=.09):
     """L'ourlet du short fait le tour de la cuisse d'un trait : un seul plan incliné, sans marche."""
     c = s.c; me = o.data; V = np.array([v.co for v in me.vertices]); E = {}
@@ -134,14 +158,14 @@ def habiller(c, p):
     s = Personne(c, peau((.235, .122, .074), sueur=.75, sang=.03)); r = reperes(c); ha, ge, ch, ep = r["ha"], r["ge"], r["ch"], r["ep"]; zt = r["taille"] + .022
     craie = tissu((.52, .50, .46), "tee", transl=.10, maille=1000, rough=.92, brillant=-.15); noir = tissu((.020, .022, .027), "short", transl=.03, maille=1500, rough=.95, brillant=-.18); chau = tissu((.030, .032, .038), "chaussette", transl=0, maille=700, bandes=(.50, .12, .05))
     sh = bas(s, noir, .42, .030, .025, "short", raideur=8, pli=.10); t = tee(s, craie, .50, .055, .017, raideur=7, pli=.05); so = chaussettes(s, chau, ge[2] - ch[2] - .085, .0012)
-    cuir = matiere((.33, .185, .085), "cuir", .72, grain=(420, .5, .0006))
+    cuir = matiere((.040, .075, .125), "cuir", .62, grain=(420, .5, .0006))
     s.simule(); s.dessus(t, sh); s.repasse(t, 8)
     for g in (1, -1):  # le tissu tire de l'aisselle vers les reins et vers l'épaule, et de l'aine vers le dehors de la cuisse
         k = "L" if g > 0 else "R"; B, D = c.L["root"], c.L["spine02"]; ais = c.T[f"upperarm01.{k}"] + D @ np.array([-.02 * g, 0, -.11]); h, q = c.T[f"upperleg01.{k}"], c.T[f"lowerleg01.{k}"]; ax = unit(q - h)
         plis(t, ais, c.T["spine05"] + c.L["spine05"] @ np.array([-.05 * g, 0, 0]), D @ unit([.45 * g, 1, 0]), .120, .005, graine=2 + g); plis(t, ais, c.T[f"upperarm01.{k}"] + unit(c.T[f"lowerarm01.{k}"] - c.T[f"upperarm01.{k}"]) * .06 + D @ np.array([.06 * g, 0, .03]), D @ unit([g, -.5, 0]), .080, .008, graine=5 + g); plis(t, ais, c.T[f"upperarm01.{k}"] + D @ np.array([.06 * g, 0, 0]), D @ unit([g, .7, 0]), .100, .004, graine=8 + g)
         for n_, m_ in ((B @ unit([.35 * g, -1, 0]), 11), (B @ unit([.25 * g, 1, .1]), 14), (B @ unit([g, 0, 0]), 17)): plis(sh, h + B @ np.array([-.05 * g, 0, 0]) + n_ * .06, h + ax * .19 + B @ np.array([.10 * g, 0, 0]) + n_ * .06, n_, .085, .011, graine=m_ + g)
         plis(t, c.T["spine04"] + c.L["spine04"] @ np.array([.01 * g, -.12, .03]), c.T["spine02"] + D @ np.array([.10 * g, -.14, -.04]), D @ unit([.3 * g, -1, 0]), .085, .010, graine=20 + g)
-    s.repasse(sh, 30); droit(s, sh); s.repasse(sh, 6); ceinture(s, [t, sh], zt, cuir); s.ourlet(t, .0014); s.ourlet(sh, .0016); s.ourlet(so, .0010)
+    s.repasse(sh, 30); droit(s, sh); s.repasse(sh, 6); lisse(s, sh); ceinture(s, [t, sh], zt, cuir); s.ourlet(t, .0014); s.ourlet(sh, .0016); s.ourlet(so, .0010)
     s.modele(); s.cache(lambda q: q[2] > ge[2] - .10 and not (ha[2] - .28 < q[2] < ep[2] - .10 and abs(q[0]) < (ha[0] + .13 if q[2] < zt else ep[0] - .04)) or ge[2] - .10 < q[2] < ge[2] + .1)
     toile = tissu((.30, .058, .028), "toile", transl=0, maille=620, rough=.9, brillant=-.1); creme = matiere((.60, .57, .51), "gomme", .75)
     for k in "LR": s.chaussure(k, toile, creme, matiere((.70, .67, .61), "lacet", .85), h=(.013, .012), marge=.005, tige=.076, gomme=matiere((.075, .045, .028), "gomme-semelle", .8), renfort=matiere((.040, .034, .032), "renfort", .8, grain=(500, .5, .0006)), plate=True)
