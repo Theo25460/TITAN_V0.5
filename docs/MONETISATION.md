@@ -50,6 +50,12 @@ le prix a été saisi comme **prix par défaut hors taxes**, et la Play Console 
 modifié** : la Play Console n'est pas lisible depuis ce poste. Décision du propriétaire : saisir 4,99 / 19,99 / 39,99 € comme prix local
 France TTC (ou assumer les montants actuels et aligner le cahier des charges).
 
+**Depuis (24/12/2026)** : le propriétaire dit avoir vérifié lui-même que les prix affichés sont bien de 4,99 / 19,99 / 39,99 € par mois. C'est
+sa parole, transmise par la session qui suit les missions ; personne d'autre n'a relu la Play Console, et le relevé du 10 novembre reste
+ci-dessus. Sur cette base, l'écran d'offre du site écrit « 4,99 € par mois » (N10), à un seul endroit : `PRIX_FRANCE` dans
+`js/app/titan-plus.js`. Si Google Play montre un autre montant en France, y mettre `null` : l'écran redit « Prix affiché par Google Play ».
+Les pages publiques, les conditions et l'application n'écrivent toujours aucun montant.
+
 ## 3. Défauts trouvés et corrigés
 
 | Lot | Défaut réel | Impact | Correction | Preuve | Statut |

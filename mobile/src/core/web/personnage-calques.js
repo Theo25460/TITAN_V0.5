@@ -1,5 +1,5 @@
 /* TITAN · Les images du personnage qui grandit (F23) : quels calques poser, dans quel ordre, à quelle place. Le site et l'application lisent ce fichier.
-   Un seul paysage pour tous ; par-dessus, les objets des sports, puis la personne à cette étape avec son ombre, et la couleur de sa cape.
+   Un seul paysage pour tous ; par-dessus, la personne à cette étape avec son ombre, la couleur de sa cape, puis à ses pieds les objets de ses sports.
    Les images et les lignes PLACES et TEINTES sont produites par tools/personnage-3d/etapes.py. */
 (function (root) {
   "use strict";
@@ -14,8 +14,8 @@
   /** [{ quoi, image, place }] : « cape » est un masque, à remplir de teinte(cape) : les plis sont déjà dessous. Avant la première séance, pas de cape. */
   function calques(rang, aide, objets = []) {
     const nom = `${aide}-${rang}`, place = PLACES[nom], couche = (quoi, image, p) => ({ quoi, image: DOSSIER + image, place: p });
-    return [couche("fond", "fond", [0, 0, ...TOILE]), ...OBJETS.filter((f) => objets.includes(f)).map((f) => couche("objet", f, PLACES[f])),
-      couche("corps", nom, place), ...(rang ? [couche("cape", `${nom}-cape`, place)] : [])];
+    return [couche("fond", "fond", [0, 0, ...TOILE]), couche("corps", nom, place), ...(rang ? [couche("cape", `${nom}-cape`, place)] : []),
+      ...OBJETS.filter((f) => objets.includes(f)).map((f) => couche("objet", f, PLACES[f]))];
   }
   /** La silhouette d'une pièce. */
   const piece = (id) => `${DOSSIER}piece-${id}`;

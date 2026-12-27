@@ -10,7 +10,7 @@ import type { TrainingLog } from "../src/core/types";
 import { rememberCoach } from "../src/data/coachMemory";
 import { setLocaleForTests } from "../src/i18n";
 import profil from "../src/i18n/messages/profil";
-import { annee, deuxPeriodes, reperes } from "../src/lib/annee";
+import { annee, reperes } from "../src/lib/annee";
 import { dessiner, gagnes } from "../src/lib/insignes";
 
 const mockNavigate = jest.fn(), mockSetOptions = jest.fn(), mockDire = jest.fn(), mockPorter = jest.fn(), mockMontrer = jest.fn(), mockRelire = jest.fn();
@@ -81,23 +81,20 @@ test("le site et l'application comptent la même année", () => {
   const code = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../js/app/profil.js"), "utf8");
   /* eslint-enable @typescript-eslint/no-require-imports */
   // Le vrai fichier du site, sans page : il rend alors le seul calcul de l'année, avec les modules communs.
-  const module = { exports: {} as { annee: typeof annee; deuxPeriodes: typeof deuxPeriodes } };
+  const module = { exports: {} as { annee: typeof annee } };
   new Function("module", "window", "document", code)(module, { TitanFormat: Format, TitanProgress: Progress, TitanTraining: Training }, undefined);
   const site = module.exports;
   const now = new Date(), a = annee(mockLogs, now);
   expect(site.annee(mockLogs, now)).toEqual(a);
   expect(a.seances).toBeGreaterThan(50);
-  // F3 : le dessin de TITAN+ compare deux périodes que la personne a vécues : 26 semaines avec un an, 12 avec six mois, 4 avec deux.
-  const depuis = (n: number, rythme = 1) => Array.from({ length: 52 }, (_, k) => (k >= 52 - n && (51 - k) % rythme === 0 ? 60 : 0));
-  for (const m of [a.minutes, ...[0, 3, 5, 6, 8, 12, 17, 18, 26, 38, 39, 52].flatMap((n) => [depuis(n), depuis(n, 2), depuis(n, 5)])]) expect(deuxPeriodes(m)).toBe(site.deuxPeriodes(m));
-  expect([52, 26, 8, 3].map((n) => deuxPeriodes(depuis(n)))).toEqual([26, 12, 4, 0]);
+  // N10 : les deux périodes de l'offre viennent du même fichier que le site (js/core/offres.js) ; tests/offre-periodes.test.mjs les compte.
 });
 
 test("les phrases communes au site et à l'application sont les mêmes", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { TEXTES } = require("../../js/textes/fr.js");
   // Ce qui se dit autrement ici : l'unité d'un chiffre, un lien envoyé par le téléphone, la page où sont les bilans.
-  const ailleurs = ["heures", "publique.envoyer", "publique.message", "objets.ferme", "objets.pasPorte", "objets.semaineTenueDetail", "objets.reseauAchat", "offre.avantages.bilansDetail", "offre.avantages.routinesDetail", "offre.coachs"];
+  const ailleurs = ["heures", "publique.envoyer", "publique.message", "objets.ferme", "objets.pasPorte", "objets.semaineTenueDetail", "objets.reseauAchat", "offre.coachs"];
   const forme = (v: unknown): unknown => (v && typeof v === "object" ? Object.values(v).map(forme) : String(v).replace(/\{(count|n)\}/g, "{n}"));
   const differentes = Object.entries(profil.fr).flatMap(([cle, ici]) => {
     const nom = cle.replace(/^profil\./, ""), site = nom.split(".").reduce((o: unknown, k) => (o as Record<string, unknown> | undefined)?.[k], TEXTES.profil);
