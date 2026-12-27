@@ -176,10 +176,11 @@
     });
   }
 
-  /** Les habitants que l'on voit dehors : { id, fichier, cadre }, du plus loin au plus près. Celui qui n'a pas d'image ici se trouve dans la liste de l'écran. */
-  function presents(habitants, l, calques = root.TitanHameauCalques || {}) {
-    const ambiance = ambianceDe(l, calques), la = calques[ambiance] || {}, pied = ([, haut, , taille]) => haut + taille;
-    return habitants.filter((id) => la[`gens-${id}`]).map((id) => ({ id, fichier: `${ambiance}-gens-${id}`, cadre: la[`gens-${id}`] })).sort((a, b) => pied(a.cadre) - pied(b.cadre));
+  /** Les habitants que l'on voit dehors : { id, fichier, cadre }, du plus loin au plus près. Celui qui n'a pas d'image ici se trouve dans la liste de l'écran.
+      Le jour de la fête, au dernier état, chacun a une autre place : autour des danseurs. */
+  function presents(habitants, l, stade = 1, calques = root.TitanHameauCalques || {}) {
+    const ambiance = ambianceDe(l, calques), la = calques[ambiance] || {}, fete = stade >= STADES.length && Object.keys(la).some((k) => k.startsWith("fete-")), rang = fete ? "fete" : "gens", pied = ([, haut, , taille]) => haut + taille;
+    return habitants.filter((id) => la[`${rang}-${id}`]).map((id) => ({ id, fichier: `${ambiance}-${rang}-${id}`, cadre: la[`${rang}-${id}`] })).sort((a, b) => pied(a.cadre) - pied(b.cadre));
   }
 
   root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, apresScene, mouvement, accueil, parole, lumiere, couches, poses, presents, ranger, poser, accorder, nomPropre };

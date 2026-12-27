@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 918 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 410 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 938 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 410 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 428 | 9540881 | 9540881 |
+| brand | 448 | 9564213 | 9564213 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -148,6 +148,16 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/hameau/ete-jour-charrette-rive.webp` | brand | 3660 | 202×90 | retain |
 | `assets/atlas/hameau/ete-jour-charrette-seuil.webp` | brand | 2258 | 140×61 | retain |
 | `assets/atlas/hameau/ete-jour-charrette-source.webp` | brand | 1450 | 90×61 | retain |
+| `assets/atlas/hameau/ete-jour-fete-anselme.webp` | brand | 822 | 29×50 | retain |
+| `assets/atlas/hameau/ete-jour-fete-gil.webp` | brand | 1894 | 85×90 | retain |
+| `assets/atlas/hameau/ete-jour-fete-ilde.webp` | brand | 1380 | 54×91 | retain |
+| `assets/atlas/hameau/ete-jour-fete-joren.webp` | brand | 672 | 22×76 | retain |
+| `assets/atlas/hameau/ete-jour-fete-lison.webp` | brand | 1190 | 32×110 | retain |
+| `assets/atlas/hameau/ete-jour-fete-marthe.webp` | brand | 1204 | 45×91 | retain |
+| `assets/atlas/hameau/ete-jour-fete-odile.webp` | brand | 1344 | 62×97 | retain |
+| `assets/atlas/hameau/ete-jour-fete-perrine.webp` | brand | 948 | 50×91 | retain |
+| `assets/atlas/hameau/ete-jour-fete-sacha.webp` | brand | 1300 | 47×76 | retain |
+| `assets/atlas/hameau/ete-jour-fete-tomaz.webp` | brand | 912 | 24×77 | retain |
 | `assets/atlas/hameau/ete-jour-fleurs-chemin.webp` | brand | 2044 | 94×183 | retain |
 | `assets/atlas/hameau/ete-jour-fleurs-rive.webp` | brand | 1730 | 93×49 | retain |
 | `assets/atlas/hameau/ete-jour-fleurs-seuil.webp` | brand | 1144 | 64×39 | retain |
@@ -711,6 +721,16 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/hameau/ete-jour-charrette-rive.webp` | brand | 3660 | 202×90 | retain |
 | `mobile/assets/atlas/hameau/ete-jour-charrette-seuil.webp` | brand | 2258 | 140×61 | retain |
 | `mobile/assets/atlas/hameau/ete-jour-charrette-source.webp` | brand | 1450 | 90×61 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-anselme.webp` | brand | 822 | 29×50 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-gil.webp` | brand | 1894 | 85×90 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-ilde.webp` | brand | 1380 | 54×91 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-joren.webp` | brand | 672 | 22×76 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-lison.webp` | brand | 1190 | 32×110 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-marthe.webp` | brand | 1204 | 45×91 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-odile.webp` | brand | 1344 | 62×97 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-perrine.webp` | brand | 948 | 50×91 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-sacha.webp` | brand | 1300 | 47×76 | retain |
+| `mobile/assets/atlas/hameau/ete-jour-fete-tomaz.webp` | brand | 912 | 24×77 | retain |
 | `mobile/assets/atlas/hameau/ete-jour-fleurs-chemin.webp` | brand | 2044 | 94×183 | retain |
 | `mobile/assets/atlas/hameau/ete-jour-fleurs-rive.webp` | brand | 1730 | 93×49 | retain |
 | `mobile/assets/atlas/hameau/ete-jour-fleurs-seuil.webp` | brand | 1144 | 64×39 | retain |

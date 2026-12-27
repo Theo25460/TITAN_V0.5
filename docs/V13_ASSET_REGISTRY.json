@@ -318,7 +318,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            175
+            185
           ],
           "evidence": "literal"
         }
@@ -420,7 +420,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            176
+            186
           ],
           "evidence": "literal"
         }
@@ -563,7 +563,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            178
+            188
           ],
           "evidence": "literal"
         }
@@ -658,7 +658,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            179
+            189
           ],
           "evidence": "literal"
         }
@@ -1035,7 +1035,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            181
+            191
           ],
           "evidence": "literal"
         }
@@ -1609,7 +1609,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            183
+            193
           ],
           "evidence": "literal"
         }
@@ -1798,7 +1798,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            184
+            194
           ],
           "evidence": "literal"
         }
@@ -2081,7 +2081,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            185
+            195
           ],
           "evidence": "literal"
         }
@@ -2458,8 +2458,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -3619,6 +3619,476 @@
       "capture": null
     },
     {
+      "path": "assets/atlas/hameau/ete-jour-fete-anselme.webp",
+      "family": "brand",
+      "bytes": 822,
+      "sha256": "ff75149764cedbf053ca90ec4de4487b35c5d529c89abc82a9c2129238d03d0c",
+      "version": "sha256:ff75149764cedbf053ca90ec4de4487b35c5d529c89abc82a9c2129238d03d0c",
+      "format": "webp",
+      "width": 29,
+      "height": 50,
+      "ratio": 0.58,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 822,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-gil.webp",
+      "family": "brand",
+      "bytes": 1894,
+      "sha256": "cc31fdd3bf30ec332da136bd12b9a6cd2bf07d6e40a1fbc2138f4f031289d462",
+      "version": "sha256:cc31fdd3bf30ec332da136bd12b9a6cd2bf07d6e40a1fbc2138f4f031289d462",
+      "format": "webp",
+      "width": 85,
+      "height": 90,
+      "ratio": 0.9444,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1894,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-ilde.webp",
+      "family": "brand",
+      "bytes": 1380,
+      "sha256": "637c0f026c163f58ee58aa70d64c0b53d9d3c1425bc49dae5b8012635f8dd56f",
+      "version": "sha256:637c0f026c163f58ee58aa70d64c0b53d9d3c1425bc49dae5b8012635f8dd56f",
+      "format": "webp",
+      "width": 54,
+      "height": 91,
+      "ratio": 0.5934,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1380,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-joren.webp",
+      "family": "brand",
+      "bytes": 672,
+      "sha256": "d89932d81b496f5a3eed80fd374c09e8fcf3c9f7307868a01ce392cbac42a6c7",
+      "version": "sha256:d89932d81b496f5a3eed80fd374c09e8fcf3c9f7307868a01ce392cbac42a6c7",
+      "format": "webp",
+      "width": 22,
+      "height": 76,
+      "ratio": 0.2895,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 672,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-lison.webp",
+      "family": "brand",
+      "bytes": 1190,
+      "sha256": "b885bc901444a518b9cd44ef29f5fcf85a2312c226616de3fca9b5da883a37b6",
+      "version": "sha256:b885bc901444a518b9cd44ef29f5fcf85a2312c226616de3fca9b5da883a37b6",
+      "format": "webp",
+      "width": 32,
+      "height": 110,
+      "ratio": 0.2909,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1190,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-marthe.webp",
+      "family": "brand",
+      "bytes": 1204,
+      "sha256": "70915d86c30cfeba0b38b419038ed62be369dc2f03a9e02e377bd8db54f6d1f4",
+      "version": "sha256:70915d86c30cfeba0b38b419038ed62be369dc2f03a9e02e377bd8db54f6d1f4",
+      "format": "webp",
+      "width": 45,
+      "height": 91,
+      "ratio": 0.4945,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1204,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-odile.webp",
+      "family": "brand",
+      "bytes": 1344,
+      "sha256": "0f354813b0b2084e23a632b9f9c19e8e8db48f7280cdfcc7c7eb289d29f3bb3f",
+      "version": "sha256:0f354813b0b2084e23a632b9f9c19e8e8db48f7280cdfcc7c7eb289d29f3bb3f",
+      "format": "webp",
+      "width": 62,
+      "height": 97,
+      "ratio": 0.6392,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1344,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-perrine.webp",
+      "family": "brand",
+      "bytes": 948,
+      "sha256": "2658daf9f76938906e1ad5c02e70748f581a0f11f199ce0f1513a9a717250adc",
+      "version": "sha256:2658daf9f76938906e1ad5c02e70748f581a0f11f199ce0f1513a9a717250adc",
+      "format": "webp",
+      "width": 50,
+      "height": 91,
+      "ratio": 0.5495,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 948,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-sacha.webp",
+      "family": "brand",
+      "bytes": 1300,
+      "sha256": "ce196231ef2834313e43c137560663fc6aa137721a6dc32159ec5aa1c644ef2a",
+      "version": "sha256:ce196231ef2834313e43c137560663fc6aa137721a6dc32159ec5aa1c644ef2a",
+      "format": "webp",
+      "width": 47,
+      "height": 76,
+      "ratio": 0.6184,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 1300,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "assets/atlas/hameau/ete-jour-fete-tomaz.webp",
+      "family": "brand",
+      "bytes": 912,
+      "sha256": "344c8621197a915568c6b2dcd3063ea85453adf0ee68d8602306eb481d5f1a73",
+      "version": "sha256:344c8621197a915568c6b2dcd3063ea85453adf0ee68d8602306eb481d5f1a73",
+      "format": "webp",
+      "width": 24,
+      "height": 77,
+      "ratio": 0.3117,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 912,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "assets/atlas/hameau/ete-jour-fleurs-chemin.webp",
       "family": "brand",
       "bytes": 2044,
@@ -3634,7 +4104,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80
+            90
           ],
           "evidence": "literal"
         }
@@ -3681,7 +4151,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81
+            91
           ],
           "evidence": "literal"
         }
@@ -3728,7 +4198,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82
+            92
           ],
           "evidence": "literal"
         }
@@ -3775,7 +4245,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83
+            93
           ],
           "evidence": "literal"
         }
@@ -3822,7 +4292,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84
+            94
           ],
           "evidence": "literal"
         }
@@ -3869,7 +4339,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85
+            95
           ],
           "evidence": "literal"
         }
@@ -3916,7 +4386,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86
+            96
           ],
           "evidence": "literal"
         }
@@ -3963,7 +4433,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87
+            97
           ],
           "evidence": "literal"
         }
@@ -4010,7 +4480,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88
+            98
           ],
           "evidence": "literal"
         }
@@ -4057,7 +4527,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89
+            99
           ],
           "evidence": "literal"
         }
@@ -4104,7 +4574,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90
+            100
           ],
           "evidence": "literal"
         }
@@ -4151,7 +4621,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91
+            101
           ],
           "evidence": "literal"
         }
@@ -4198,7 +4668,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92
+            102
           ],
           "evidence": "literal"
         }
@@ -4245,7 +4715,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            93
+            103
           ],
           "evidence": "literal"
         }
@@ -4292,7 +4762,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            94
+            104
           ],
           "evidence": "literal"
         }
@@ -4339,7 +4809,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            95
+            105
           ],
           "evidence": "literal"
         }
@@ -4386,7 +4856,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            96
+            106
           ],
           "evidence": "literal"
         }
@@ -4433,7 +4903,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            97
+            107
           ],
           "evidence": "literal"
         }
@@ -4480,7 +4950,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            98
+            108
           ],
           "evidence": "literal"
         }
@@ -4527,7 +4997,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            99
+            109
           ],
           "evidence": "literal"
         }
@@ -4574,7 +5044,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100
+            110
           ],
           "evidence": "literal"
         }
@@ -4621,7 +5091,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101
+            111
           ],
           "evidence": "literal"
         }
@@ -4675,7 +5145,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102
+            112
           ],
           "evidence": "literal"
         }
@@ -4723,7 +5193,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103
+            113
           ],
           "evidence": "literal"
         }
@@ -4770,7 +5240,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104
+            114
           ],
           "evidence": "literal"
         }
@@ -4817,7 +5287,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105
+            115
           ],
           "evidence": "literal"
         }
@@ -4864,7 +5334,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106
+            116
           ],
           "evidence": "literal"
         }
@@ -4911,7 +5381,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107
+            117
           ],
           "evidence": "literal"
         }
@@ -4958,7 +5428,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108
+            118
           ],
           "evidence": "literal"
         }
@@ -5005,7 +5475,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109
+            119
           ],
           "evidence": "literal"
         }
@@ -5053,8 +5523,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            110,
-            178
+            120,
+            188
           ],
           "evidence": "literal"
         }
@@ -5101,7 +5571,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111
+            121
           ],
           "evidence": "literal"
         }
@@ -5148,7 +5618,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112
+            122
           ],
           "evidence": "literal"
         }
@@ -5195,7 +5665,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113
+            123
           ],
           "evidence": "literal"
         }
@@ -5242,7 +5712,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114
+            124
           ],
           "evidence": "literal"
         }
@@ -5289,7 +5759,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            115
+            125
           ],
           "evidence": "literal"
         }
@@ -5336,7 +5806,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            116
+            126
           ],
           "evidence": "literal"
         }
@@ -5383,7 +5853,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            117
+            127
           ],
           "evidence": "literal"
         }
@@ -5430,7 +5900,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            118
+            128
           ],
           "evidence": "literal"
         }
@@ -5477,7 +5947,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            119
+            129
           ],
           "evidence": "literal"
         }
@@ -5524,7 +5994,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            120
+            130
           ],
           "evidence": "literal"
         }
@@ -5572,8 +6042,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -5620,7 +6090,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            122
+            132
           ],
           "evidence": "literal"
         }
@@ -5667,7 +6137,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            123
+            133
           ],
           "evidence": "literal"
         }
@@ -5714,7 +6184,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            124
+            134
           ],
           "evidence": "literal"
         }
@@ -5761,7 +6231,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            125
+            135
           ],
           "evidence": "literal"
         }
@@ -5808,7 +6278,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            126
+            136
           ],
           "evidence": "literal"
         }
@@ -5855,7 +6325,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            127
+            137
           ],
           "evidence": "literal"
         }
@@ -5909,7 +6379,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            128
+            138
           ],
           "evidence": "literal"
         }
@@ -5957,7 +6427,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            129
+            139
           ],
           "evidence": "literal"
         }
@@ -6004,7 +6474,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            130
+            140
           ],
           "evidence": "literal"
         }
@@ -6051,7 +6521,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            131
+            141
           ],
           "evidence": "literal"
         }
@@ -6098,7 +6568,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            132
+            142
           ],
           "evidence": "literal"
         }
@@ -6145,7 +6615,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            133
+            143
           ],
           "evidence": "literal"
         }
@@ -6192,7 +6662,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            134
+            144
           ],
           "evidence": "literal"
         }
@@ -6239,7 +6709,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            135
+            145
           ],
           "evidence": "literal"
         }
@@ -6295,7 +6765,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            136
+            146
           ],
           "evidence": "literal"
         }
@@ -6343,7 +6813,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            137
+            147
           ],
           "evidence": "literal"
         }
@@ -6390,7 +6860,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            138
+            148
           ],
           "evidence": "literal"
         }
@@ -6437,7 +6907,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            139
+            149
           ],
           "evidence": "literal"
         }
@@ -6484,7 +6954,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            140
+            150
           ],
           "evidence": "literal"
         }
@@ -6531,7 +7001,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            141
+            151
           ],
           "evidence": "literal"
         }
@@ -6586,7 +7056,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            142
+            152
           ],
           "evidence": "literal"
         }
@@ -6648,7 +7118,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            143
+            153
           ],
           "evidence": "literal"
         },
@@ -6705,8 +7175,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            144,
-            160
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -6753,8 +7223,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            145,
-            161
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -6801,8 +7271,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            146,
-            162
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -6849,8 +7319,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            147,
-            163
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -6897,8 +7367,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            148,
-            164
+            158,
+            174
           ],
           "evidence": "literal"
         }
@@ -6945,8 +7415,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            149,
-            165
+            159,
+            175
           ],
           "evidence": "literal"
         }
@@ -6993,8 +7463,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            150,
-            166
+            160,
+            176
           ],
           "evidence": "literal"
         }
@@ -7041,8 +7511,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            151,
-            167
+            161,
+            177
           ],
           "evidence": "literal"
         }
@@ -7089,8 +7559,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            152,
-            168
+            162,
+            178
           ],
           "evidence": "literal"
         }
@@ -7137,8 +7607,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            153,
-            169
+            163,
+            179
           ],
           "evidence": "literal"
         }
@@ -7185,8 +7655,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            154,
-            170
+            164,
+            180
           ],
           "evidence": "literal"
         }
@@ -7233,8 +7703,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            155,
-            171
+            165,
+            181
           ],
           "evidence": "literal"
         }
@@ -7281,8 +7751,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            156,
-            172
+            166,
+            182
           ],
           "evidence": "literal"
         }
@@ -7329,8 +7799,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            157,
-            173
+            167,
+            183
           ],
           "evidence": "literal"
         }
@@ -7377,8 +7847,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            158,
-            174
+            168,
+            184
           ],
           "evidence": "literal"
         }
@@ -7426,8 +7896,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -7474,8 +7944,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            144,
-            160
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -7522,8 +7992,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            145,
-            161
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -7570,8 +8040,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            146,
-            162
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -7618,8 +8088,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            147,
-            163
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -7666,8 +8136,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            148,
-            164
+            158,
+            174
           ],
           "evidence": "literal"
         }
@@ -7714,8 +8184,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            149,
-            165
+            159,
+            175
           ],
           "evidence": "literal"
         }
@@ -7762,8 +8232,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            150,
-            166
+            160,
+            176
           ],
           "evidence": "literal"
         }
@@ -7810,8 +8280,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            151,
-            167
+            161,
+            177
           ],
           "evidence": "literal"
         }
@@ -7858,8 +8328,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            152,
-            168
+            162,
+            178
           ],
           "evidence": "literal"
         }
@@ -7906,8 +8376,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            153,
-            169
+            163,
+            179
           ],
           "evidence": "literal"
         }
@@ -7954,8 +8424,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            154,
-            170
+            164,
+            180
           ],
           "evidence": "literal"
         }
@@ -8002,8 +8472,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            155,
-            171
+            165,
+            181
           ],
           "evidence": "literal"
         }
@@ -8050,8 +8520,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            156,
-            172
+            166,
+            182
           ],
           "evidence": "literal"
         }
@@ -8098,8 +8568,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            157,
-            173
+            167,
+            183
           ],
           "evidence": "literal"
         }
@@ -8146,8 +8616,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            158,
-            174
+            168,
+            184
           ],
           "evidence": "literal"
         }
@@ -8195,7 +8665,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            175
+            185
           ],
           "evidence": "literal"
         }
@@ -8250,7 +8720,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            176
+            186
           ],
           "evidence": "literal"
         }
@@ -8298,7 +8768,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            177
+            187
           ],
           "evidence": "literal"
         }
@@ -8346,7 +8816,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            178
+            188
           ],
           "evidence": "literal"
         }
@@ -8394,7 +8864,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            179
+            189
           ],
           "evidence": "literal"
         }
@@ -8441,7 +8911,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            180
+            190
           ],
           "evidence": "literal"
         }
@@ -8489,7 +8959,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            181
+            191
           ],
           "evidence": "literal"
         }
@@ -8536,7 +9006,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            182
+            192
           ],
           "evidence": "literal"
         }
@@ -8584,7 +9054,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            183
+            193
           ],
           "evidence": "literal"
         }
@@ -8632,7 +9102,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            184
+            194
           ],
           "evidence": "literal"
         }
@@ -8680,7 +9150,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            185
+            195
           ],
           "evidence": "literal"
         }
@@ -31107,7 +31577,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            175
+            185
           ],
           "evidence": "literal"
         }
@@ -31209,7 +31679,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            176
+            186
           ],
           "evidence": "literal"
         }
@@ -31352,7 +31822,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            178
+            188
           ],
           "evidence": "literal"
         }
@@ -31447,7 +31917,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            179
+            189
           ],
           "evidence": "literal"
         }
@@ -31824,7 +32294,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            181
+            191
           ],
           "evidence": "literal"
         }
@@ -32398,7 +32868,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            183
+            193
           ],
           "evidence": "literal"
         }
@@ -32587,7 +33057,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            184
+            194
           ],
           "evidence": "literal"
         }
@@ -32870,7 +33340,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            185
+            195
           ],
           "evidence": "literal"
         }
@@ -33247,8 +33717,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -34408,6 +34878,476 @@
       "capture": null
     },
     {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-anselme.webp",
+      "family": "brand",
+      "bytes": 822,
+      "sha256": "ff75149764cedbf053ca90ec4de4487b35c5d529c89abc82a9c2129238d03d0c",
+      "version": "sha256:ff75149764cedbf053ca90ec4de4487b35c5d529c89abc82a9c2129238d03d0c",
+      "format": "webp",
+      "width": 29,
+      "height": 50,
+      "ratio": 0.58,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            80
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 822,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-gil.webp",
+      "family": "brand",
+      "bytes": 1894,
+      "sha256": "cc31fdd3bf30ec332da136bd12b9a6cd2bf07d6e40a1fbc2138f4f031289d462",
+      "version": "sha256:cc31fdd3bf30ec332da136bd12b9a6cd2bf07d6e40a1fbc2138f4f031289d462",
+      "format": "webp",
+      "width": 85,
+      "height": 90,
+      "ratio": 0.9444,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            81
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1894,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-ilde.webp",
+      "family": "brand",
+      "bytes": 1380,
+      "sha256": "637c0f026c163f58ee58aa70d64c0b53d9d3c1425bc49dae5b8012635f8dd56f",
+      "version": "sha256:637c0f026c163f58ee58aa70d64c0b53d9d3c1425bc49dae5b8012635f8dd56f",
+      "format": "webp",
+      "width": 54,
+      "height": 91,
+      "ratio": 0.5934,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            82
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1380,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-joren.webp",
+      "family": "brand",
+      "bytes": 672,
+      "sha256": "d89932d81b496f5a3eed80fd374c09e8fcf3c9f7307868a01ce392cbac42a6c7",
+      "version": "sha256:d89932d81b496f5a3eed80fd374c09e8fcf3c9f7307868a01ce392cbac42a6c7",
+      "format": "webp",
+      "width": 22,
+      "height": 76,
+      "ratio": 0.2895,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            83
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 672,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-lison.webp",
+      "family": "brand",
+      "bytes": 1190,
+      "sha256": "b885bc901444a518b9cd44ef29f5fcf85a2312c226616de3fca9b5da883a37b6",
+      "version": "sha256:b885bc901444a518b9cd44ef29f5fcf85a2312c226616de3fca9b5da883a37b6",
+      "format": "webp",
+      "width": 32,
+      "height": 110,
+      "ratio": 0.2909,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            84
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1190,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-marthe.webp",
+      "family": "brand",
+      "bytes": 1204,
+      "sha256": "70915d86c30cfeba0b38b419038ed62be369dc2f03a9e02e377bd8db54f6d1f4",
+      "version": "sha256:70915d86c30cfeba0b38b419038ed62be369dc2f03a9e02e377bd8db54f6d1f4",
+      "format": "webp",
+      "width": 45,
+      "height": 91,
+      "ratio": 0.4945,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            85
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1204,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-odile.webp",
+      "family": "brand",
+      "bytes": 1344,
+      "sha256": "0f354813b0b2084e23a632b9f9c19e8e8db48f7280cdfcc7c7eb289d29f3bb3f",
+      "version": "sha256:0f354813b0b2084e23a632b9f9c19e8e8db48f7280cdfcc7c7eb289d29f3bb3f",
+      "format": "webp",
+      "width": 62,
+      "height": 97,
+      "ratio": 0.6392,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            86
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1344,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-perrine.webp",
+      "family": "brand",
+      "bytes": 948,
+      "sha256": "2658daf9f76938906e1ad5c02e70748f581a0f11f199ce0f1513a9a717250adc",
+      "version": "sha256:2658daf9f76938906e1ad5c02e70748f581a0f11f199ce0f1513a9a717250adc",
+      "format": "webp",
+      "width": 50,
+      "height": 91,
+      "ratio": 0.5495,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            87
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 948,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-sacha.webp",
+      "family": "brand",
+      "bytes": 1300,
+      "sha256": "ce196231ef2834313e43c137560663fc6aa137721a6dc32159ec5aa1c644ef2a",
+      "version": "sha256:ce196231ef2834313e43c137560663fc6aa137721a6dc32159ec5aa1c644ef2a",
+      "format": "webp",
+      "width": 47,
+      "height": 76,
+      "ratio": 0.6184,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            88
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 1300,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "mobile/assets/atlas/hameau/ete-jour-fete-tomaz.webp",
+      "family": "brand",
+      "bytes": 912,
+      "sha256": "344c8621197a915568c6b2dcd3063ea85453adf0ee68d8602306eb481d5f1a73",
+      "version": "sha256:344c8621197a915568c6b2dcd3063ea85453adf0ee68d8602306eb481d5f1a73",
+      "format": "webp",
+      "width": 24,
+      "height": 77,
+      "ratio": 0.3117,
+      "source": "existing repository asset",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "mobile/src/core/atlasImages.generated.ts",
+          "lines": [
+            89
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "native",
+      "distribution": "native-bundle-candidate",
+      "expectedDeliveredBytes": 912,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "contain, preserve glyph and proportions",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "mobile/src/core/atlasImages.generated.ts"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "path": "mobile/assets/atlas/hameau/ete-jour-fleurs-chemin.webp",
       "family": "brand",
       "bytes": 2044,
@@ -34423,7 +35363,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            80
+            90
           ],
           "evidence": "literal"
         }
@@ -34470,7 +35410,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            81
+            91
           ],
           "evidence": "literal"
         }
@@ -34517,7 +35457,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            82
+            92
           ],
           "evidence": "literal"
         }
@@ -34564,7 +35504,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            83
+            93
           ],
           "evidence": "literal"
         }
@@ -34611,7 +35551,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            84
+            94
           ],
           "evidence": "literal"
         }
@@ -34658,7 +35598,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            85
+            95
           ],
           "evidence": "literal"
         }
@@ -34705,7 +35645,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            86
+            96
           ],
           "evidence": "literal"
         }
@@ -34752,7 +35692,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            87
+            97
           ],
           "evidence": "literal"
         }
@@ -34799,7 +35739,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            88
+            98
           ],
           "evidence": "literal"
         }
@@ -34846,7 +35786,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            89
+            99
           ],
           "evidence": "literal"
         }
@@ -34893,7 +35833,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            90
+            100
           ],
           "evidence": "literal"
         }
@@ -34940,7 +35880,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            91
+            101
           ],
           "evidence": "literal"
         }
@@ -34987,7 +35927,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            92
+            102
           ],
           "evidence": "literal"
         }
@@ -35034,7 +35974,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            93
+            103
           ],
           "evidence": "literal"
         }
@@ -35081,7 +36021,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            94
+            104
           ],
           "evidence": "literal"
         }
@@ -35128,7 +36068,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            95
+            105
           ],
           "evidence": "literal"
         }
@@ -35175,7 +36115,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            96
+            106
           ],
           "evidence": "literal"
         }
@@ -35222,7 +36162,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            97
+            107
           ],
           "evidence": "literal"
         }
@@ -35269,7 +36209,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            98
+            108
           ],
           "evidence": "literal"
         }
@@ -35316,7 +36256,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            99
+            109
           ],
           "evidence": "literal"
         }
@@ -35363,7 +36303,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            100
+            110
           ],
           "evidence": "literal"
         }
@@ -35410,7 +36350,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            101
+            111
           ],
           "evidence": "literal"
         }
@@ -35464,7 +36404,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            102
+            112
           ],
           "evidence": "literal"
         }
@@ -35512,7 +36452,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            103
+            113
           ],
           "evidence": "literal"
         }
@@ -35559,7 +36499,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            104
+            114
           ],
           "evidence": "literal"
         }
@@ -35606,7 +36546,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            105
+            115
           ],
           "evidence": "literal"
         }
@@ -35653,7 +36593,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            106
+            116
           ],
           "evidence": "literal"
         }
@@ -35700,7 +36640,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            107
+            117
           ],
           "evidence": "literal"
         }
@@ -35747,7 +36687,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            108
+            118
           ],
           "evidence": "literal"
         }
@@ -35794,7 +36734,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            109
+            119
           ],
           "evidence": "literal"
         }
@@ -35842,8 +36782,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            110,
-            178
+            120,
+            188
           ],
           "evidence": "literal"
         }
@@ -35890,7 +36830,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            111
+            121
           ],
           "evidence": "literal"
         }
@@ -35937,7 +36877,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            112
+            122
           ],
           "evidence": "literal"
         }
@@ -35984,7 +36924,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            113
+            123
           ],
           "evidence": "literal"
         }
@@ -36031,7 +36971,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            114
+            124
           ],
           "evidence": "literal"
         }
@@ -36078,7 +37018,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            115
+            125
           ],
           "evidence": "literal"
         }
@@ -36125,7 +37065,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            116
+            126
           ],
           "evidence": "literal"
         }
@@ -36172,7 +37112,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            117
+            127
           ],
           "evidence": "literal"
         }
@@ -36219,7 +37159,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            118
+            128
           ],
           "evidence": "literal"
         }
@@ -36266,7 +37206,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            119
+            129
           ],
           "evidence": "literal"
         }
@@ -36313,7 +37253,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            120
+            130
           ],
           "evidence": "literal"
         }
@@ -36361,8 +37301,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -36409,7 +37349,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            122
+            132
           ],
           "evidence": "literal"
         }
@@ -36456,7 +37396,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            123
+            133
           ],
           "evidence": "literal"
         }
@@ -36503,7 +37443,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            124
+            134
           ],
           "evidence": "literal"
         }
@@ -36550,7 +37490,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            125
+            135
           ],
           "evidence": "literal"
         }
@@ -36597,7 +37537,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            126
+            136
           ],
           "evidence": "literal"
         }
@@ -36644,7 +37584,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            127
+            137
           ],
           "evidence": "literal"
         }
@@ -36698,7 +37638,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            128
+            138
           ],
           "evidence": "literal"
         }
@@ -36746,7 +37686,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            129
+            139
           ],
           "evidence": "literal"
         }
@@ -36793,7 +37733,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            130
+            140
           ],
           "evidence": "literal"
         }
@@ -36840,7 +37780,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            131
+            141
           ],
           "evidence": "literal"
         }
@@ -36887,7 +37827,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            132
+            142
           ],
           "evidence": "literal"
         }
@@ -36934,7 +37874,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            133
+            143
           ],
           "evidence": "literal"
         }
@@ -36981,7 +37921,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            134
+            144
           ],
           "evidence": "literal"
         }
@@ -37028,7 +37968,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            135
+            145
           ],
           "evidence": "literal"
         }
@@ -37084,7 +38024,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            136
+            146
           ],
           "evidence": "literal"
         }
@@ -37132,7 +38072,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            137
+            147
           ],
           "evidence": "literal"
         }
@@ -37179,7 +38119,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            138
+            148
           ],
           "evidence": "literal"
         }
@@ -37226,7 +38166,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            139
+            149
           ],
           "evidence": "literal"
         }
@@ -37273,7 +38213,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            140
+            150
           ],
           "evidence": "literal"
         }
@@ -37320,7 +38260,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            141
+            151
           ],
           "evidence": "literal"
         }
@@ -37375,7 +38315,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            142
+            152
           ],
           "evidence": "literal"
         }
@@ -37437,7 +38377,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            143
+            153
           ],
           "evidence": "literal"
         },
@@ -37494,8 +38434,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            144,
-            160
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -37542,8 +38482,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            145,
-            161
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -37590,8 +38530,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            146,
-            162
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -37638,8 +38578,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            147,
-            163
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -37686,8 +38626,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            148,
-            164
+            158,
+            174
           ],
           "evidence": "literal"
         }
@@ -37734,8 +38674,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            149,
-            165
+            159,
+            175
           ],
           "evidence": "literal"
         }
@@ -37782,8 +38722,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            150,
-            166
+            160,
+            176
           ],
           "evidence": "literal"
         }
@@ -37830,8 +38770,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            151,
-            167
+            161,
+            177
           ],
           "evidence": "literal"
         }
@@ -37878,8 +38818,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            152,
-            168
+            162,
+            178
           ],
           "evidence": "literal"
         }
@@ -37926,8 +38866,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            153,
-            169
+            163,
+            179
           ],
           "evidence": "literal"
         }
@@ -37974,8 +38914,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            154,
-            170
+            164,
+            180
           ],
           "evidence": "literal"
         }
@@ -38022,8 +38962,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            155,
-            171
+            165,
+            181
           ],
           "evidence": "literal"
         }
@@ -38070,8 +39010,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            156,
-            172
+            166,
+            182
           ],
           "evidence": "literal"
         }
@@ -38118,8 +39058,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            157,
-            173
+            167,
+            183
           ],
           "evidence": "literal"
         }
@@ -38166,8 +39106,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            158,
-            174
+            168,
+            184
           ],
           "evidence": "literal"
         }
@@ -38215,8 +39155,8 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             55,
-            121,
-            159
+            131,
+            169
           ],
           "evidence": "literal"
         }
@@ -38263,8 +39203,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            144,
-            160
+            154,
+            170
           ],
           "evidence": "literal"
         }
@@ -38311,8 +39251,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            145,
-            161
+            155,
+            171
           ],
           "evidence": "literal"
         }
@@ -38359,8 +39299,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            146,
-            162
+            156,
+            172
           ],
           "evidence": "literal"
         }
@@ -38407,8 +39347,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            147,
-            163
+            157,
+            173
           ],
           "evidence": "literal"
         }
@@ -38455,8 +39395,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            148,
-            164
+            158,
+            174
           ],
           "evidence": "literal"
         }
@@ -38503,8 +39443,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            149,
-            165
+            159,
+            175
           ],
           "evidence": "literal"
         }
@@ -38551,8 +39491,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            150,
-            166
+            160,
+            176
           ],
           "evidence": "literal"
         }
@@ -38599,8 +39539,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            151,
-            167
+            161,
+            177
           ],
           "evidence": "literal"
         }
@@ -38647,8 +39587,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            152,
-            168
+            162,
+            178
           ],
           "evidence": "literal"
         }
@@ -38695,8 +39635,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            153,
-            169
+            163,
+            179
           ],
           "evidence": "literal"
         }
@@ -38743,8 +39683,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            154,
-            170
+            164,
+            180
           ],
           "evidence": "literal"
         }
@@ -38791,8 +39731,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            155,
-            171
+            165,
+            181
           ],
           "evidence": "literal"
         }
@@ -38839,8 +39779,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            156,
-            172
+            166,
+            182
           ],
           "evidence": "literal"
         }
@@ -38887,8 +39827,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            157,
-            173
+            167,
+            183
           ],
           "evidence": "literal"
         }
@@ -38935,8 +39875,8 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            158,
-            174
+            168,
+            184
           ],
           "evidence": "literal"
         }
@@ -38984,7 +39924,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             10,
-            175
+            185
           ],
           "evidence": "literal"
         }
@@ -39039,7 +39979,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
-            176
+            186
           ],
           "evidence": "literal"
         }
@@ -39087,7 +40027,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            177
+            187
           ],
           "evidence": "literal"
         }
@@ -39135,7 +40075,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             15,
-            178
+            188
           ],
           "evidence": "literal"
         }
@@ -39183,7 +40123,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             17,
-            179
+            189
           ],
           "evidence": "literal"
         }
@@ -39230,7 +40170,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            180
+            190
           ],
           "evidence": "literal"
         }
@@ -39278,7 +40218,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             25,
-            181
+            191
           ],
           "evidence": "literal"
         }
@@ -39325,7 +40265,7 @@
         {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
-            182
+            192
           ],
           "evidence": "literal"
         }
@@ -39373,7 +40313,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             37,
-            183
+            193
           ],
           "evidence": "literal"
         }
@@ -39421,7 +40361,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             41,
-            184
+            194
           ],
           "evidence": "literal"
         }
@@ -39469,7 +40409,7 @@
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             47,
-            185
+            195
           ],
           "evidence": "literal"
         }
@@ -48074,7 +49014,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:3a3375e33cccc4f89ec81c96f836a419b9e54dd5ed3eebe0457f68c4a9876189",
+      "version": "sha256:9f757bd9144ed7c93fd8a03b10ac031d6bfa68be8e6cbe59cd5a773422ac0e6c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
