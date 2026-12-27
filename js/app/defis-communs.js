@@ -54,6 +54,18 @@
   }
   const estVersants = (d) => d.format === "jours" && dedans(d).length === 2 && (d.members || []).length === 2;
 
+  /* ---------- La même séance, chacun son sport (mission F18) ----------
+     Ses deux fichiers ne se demandent que si son drapeau est ouvert ; il peut s'ouvrir après l'écran. Un serveur qui ne la connaît pas n'en
+     montre rien. attendre : au premier dessin seulement, pour ne pas montrer l'écran sans elle puis avec elle. */
+  let venue = null, dessine = false;
+  const memesVoulue = () => venue !== false && C.drapeau("screens.meme_seance");
+  function memes() {
+    if (!memesVoulue()) return null;
+    if (!root.TitanMemes) venue ||= S.charger("/js/core/meme-seance.js?v=1").then(() => S.charger("/js/app/meme-seance.js?v=1")).then(() => root.TitanMemes.demander(), () => { venue = false; }).then(() => C.dessiner());
+    return root.TitanMemes?.ouverte() ? root.TitanMemes : null;
+  }
+  const attendre = () => memesVoulue() && (!root.TitanMemes || !root.TitanMemes.prete());
+
   /* ---------- La vue ---------- */
   /** Une ligne : ce que j’ai déjà fait, puis le temps qui reste. Rien de fait : seulement le temps. */
   const avance = (d) => { const m = moi(d); return [d.format === "jours" ? `${T("sur", { jours: jours(m.progress), but: d.target })}.` : m.day ? `${etat(d, m)}.` : "", `${fin(d)}.`].filter(Boolean).join(" "); };
@@ -67,27 +79,29 @@
   const repondre = (d, premier) => `<div class="duo">${bouton(C.T("defis.relever"), "dc-repondre", { genre: premier ? "principal" : "second", petit: true, attrs: { "data-id": d.id, "data-action": "join" } })}${bouton(C.T("defis.refuser"), "dc-repondre", { genre: "second", petit: true, attrs: { "data-id": d.id, "data-action": "decline" } })}</div>`;
   const recusHtml = () => recus().map((d, i) => `<div class="cm-demande" data-defi-recu="${esc(d.id)}"><div class="lig">${portrait(G.visage(d.from))}<span class="c"><span class="t-ligne">${ecrire(T("recu", { nom: C.prenom(d.from?.name) }))}</span><span class="t-secondaire">${ecrire(`${nom(d)}, ${T("semaines", { n: d.weeks })}`)}</span></span></div>${repondre(d, i === 0)}</div>`).join("");
   const formats = () => K.FORMATS.filter((f) => f !== "epreuve" || atlas());
-  const lancerHtml = () => `<section aria-labelledby="dc-lancer"><h2 class="t-section" id="dc-lancer">${ecrire(C.T("defis.lancer"))}</h2><div class="cm-liste">${formats().map((f) => UI.rangee({ visuel: C.icone(icone[f]), titre: T(`format.${f}`), detail: T(`formatDetail.${f}`), action: true, attrs: { "data-geste": "dc-nouveau", "data-format": f, ...DIALOGUE } })).join("")}</div></section>`;
+  const lancerHtml = (M) => `<section aria-labelledby="dc-lancer"><h2 class="t-section" id="dc-lancer">${ecrire(C.T("defis.lancer"))}</h2><div class="cm-liste">${M?.entreeHtml() || ""}${formats().map((f) => UI.rangee({ visuel: C.icone(icone[f]), titre: T(`format.${f}`), detail: T(`formatDetail.${f}`), action: true, attrs: { "data-geste": "dc-nouveau", "data-format": f, ...DIALOGUE } })).join("")}</div></section>`;
   const carte = (d) => `<button type="button" class="bloc cm-bloc cv-duel" data-geste="dc-ouvrir" data-id="${esc(d.id)}" aria-haspopup="dialog"><span class="cm-bloc-tete"><span class="t-section">${ecrire(nom(d))}</span><span class="t-secondaire">${ecrire(fin(d))}</span></span>${montagneHtml(d)}</button>`;
   const anciens = () => vues.defis.anciens;
   function html() {
-    if (!lu.lue() && !lu.panne()) return UI.squelette({ nombre: 4 });
-    const attente = `${recusHtml()}${anciens().recus()}`, liste = enCours(), vieux = anciens().courants();
+    const M = memes();
+    if ((!lu.lue() && !lu.panne()) || (!dessine && attendre())) return UI.squelette({ nombre: 4 });
+    dessine = true;
+    const attente = `${recusHtml()}${M?.recuesHtml(!recus().length) || ""}${anciens().recus()}`, meme = M?.carteHtml() || "", liste = enCours(), vieux = anciens().courants();
     // Un duo commencé avant la Cordée garde sa place jusqu'à sa fin : un nouveau défi se lit alors avec les autres.
-    const devant = !attente && !vieux.bloc ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant);
-    const rangs = [...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !liste.length && !vieux.bloc && !vieux.rangees.length && !attente;
+    const devant = !attente && !meme && !vieux.bloc ? liste.find(estVersants) : null, autres = liste.filter((d) => d !== devant);
+    const rangs = [...(M?.rangs() || []), ...autres.map(rang), ...vieux.rangees], finis = termines(), rien = !meme && !rangs.length && !vieux.bloc && !attente;
     const amis = (C.donnees()?.friends || []).length;
-    const passe = finis.length || anciens().finis().length || anciens().archives().length;
+    const passe = finis.length || M?.finies().length || anciens().finis().length || anciens().archives().length;
     return `${attente ? `<section class="cm-demandes" aria-label="${esc(C.T("defis.recus"))}">${attente}</section>` : ""}
-      ${lu.panne() ? C.enPanne(T("erreur"), "defisCommuns") : ""}
-      ${rien ? `<p class="t-texte">${ecrire(T(amis ? "vide" : "videSeul"))}</p>` : `<section class="cm-encours" aria-label="${esc(C.T("defis.encours"))}" data-ancre="defis">${devant ? carte(devant) : ""}${vieux.bloc}${rangs.length ? `<div class="cm-liste">${rangs.slice(0, 4).join("")}</div>` : ""}${rangs.length > 4 ? bouton(C.T("defis.voirTous", { n: rangs.length }), "dc-tous", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</section>`}
-      ${amis ? lancerHtml() : bouton(C.T("amiPage.inviterQuelquun"), "inviter", { attrs: DIALOGUE })}
+      ${lu.panne() ? C.enPanne(T("erreur"), "defisCommuns") : ""}${M?.panne() || ""}
+      ${rien ? `<p class="t-texte">${ecrire(T(amis ? "vide" : "videSeul"))}</p>` : `<section class="cm-encours" aria-label="${esc(C.T("defis.encours"))}" data-ancre="defis">${meme}${devant ? carte(devant) : ""}${vieux.bloc}${rangs.length ? `<div class="cm-liste">${rangs.slice(0, 4).join("")}</div>` : ""}${rangs.length > 4 ? bouton(C.T("defis.voirTous", { n: rangs.length }), "dc-tous", { genre: "texte", petit: true, attrs: DIALOGUE }) : ""}</section>`}
+      ${amis ? lancerHtml(M) : bouton(C.T("amiPage.inviterQuelquun"), "inviter", { attrs: DIALOGUE })}
       ${passe ? `<div class="cm-liste">${UI.rangee({ visuel: C.icone("trophy"), titre: C.T("defis.termines"), action: true, attrs: { "data-geste": "dc-termines", ...DIALOGUE } })}</div>` : ""}`;
   }
-  gestes["dc-tous"] = () => C.feuille({ titre: C.T("defis.tes"), html: () => `<div class="cm-liste">${[...enCours().map(rang), ...anciens().courants().rangees].join("")}</div>` });
+  gestes["dc-tous"] = () => C.feuille({ titre: C.T("defis.tes"), html: () => `<div class="cm-liste">${[...(memes()?.rangs() || []), ...enCours().map(rang), ...anciens().courants().rangees].join("")}</div>` });
   /** Les défis finis, puis les résultats gardés de la quête commune et de l'objectif mondial, que l'ouvrage de la Cordée remplace. */
   gestes["dc-termines"] = () => { root.TitanDuels?.demander?.(); C.feuille({ titre: C.T("defis.termines"), attrs: { "data-termines": "" }, html: () => {
-    const archives = anciens().archives(), liste = [...termines().map(rang), ...anciens().finis().map((x) => x.html)];
+    const archives = anciens().archives(), liste = [...(memes()?.finies() || []), ...termines().map(rang), ...anciens().finis().map((x) => x.html)];
     return `${liste.length ? `<div class="cm-liste">${liste.join("")}</div>` : ""}${archives.length ? `<section class="cm-groupe" data-archives><h3 class="t-ligne">${ecrire(T("archives"))}</h3><div class="cm-liste">${archives.join("")}</div></section>` : ""}`;
   } }); };
 
@@ -173,8 +187,8 @@
 
   C.relectures.defisCommuns = () => lu.demander(true);
   /** La Cordée se lit aussi : elle dit si ce serveur connaît la suite, et ce que la cloche annonce. */
-  const lireDefis = (force) => { void G.lireClubs(false); root.TitanCommonQuest?.demander?.(force); root.TitanWorldGoal?.demander?.(force); return lu.demander(force).then((r) => { ouvrirLaissee(); return r; }); };
+  const lireDefis = (force) => { void G.lireClubs(false); root.TitanCommonQuest?.demander?.(force); root.TitanWorldGoal?.demander?.(force); void memes()?.demander(force); return lu.demander(force).then((r) => { ouvrirLaissee(); return r; }); };
   root.addEventListener("titan:community-updated", () => root.setTimeout(ouvrirLaissee, 0));
   G.vues.defis = { html, lire: lireDefis, cote: () => "" };
-  root.TitanDefisCommuns = { nouveau, demander: (force) => lu.demander(force), oublier: () => { lu.oublier(); n = {}; montrer = false; }, attend: () => recus().length };
+  root.TitanDefisCommuns = { nouveau, demander: (force) => lu.demander(force), oublier: () => { lu.oublier(); root.TitanMemes?.oublier(); dessine = false; n = {}; montrer = false; }, attend: () => recus().length + (memes()?.attend() || 0) };
 })(window);

@@ -415,6 +415,7 @@
     }
     const structure = SS()?.structure(S, { cochees });
     if (structure) data.structure = structure;
+    if (S.ensemble) data.together = S.ensemble; // F18 : la séance commune qu'elle fait
     return { data, errors, fields, unit, val, at, sport };
   }
   /** Plusieurs sports, une seule ligne au journal. Le détail de chacun est dans data.structure. */
@@ -427,6 +428,7 @@
       val1: c.val, val2: c.minutes, duration: c.minutes, ...(c.unit === "min" ? { unitOverride: "min" } : {}), ...(dates.length ? {} : { performedAt: at.toISOString() }) };
     const structure = SS().structure(S, { cochees });
     if (structure) data.structure = structure;
+    if (S.ensemble) data.together = S.ensemble; // F18 : la séance commune qu'elle fait
     return { data, errors: erreurs.map(([message]) => message), fields: erreurs.map(([, champ]) => champ), unit: c.unit, val: c.val, at, sport: c.sport };
   }
 
@@ -498,7 +500,7 @@
   function correctionOf(log) {
     const d = new Date(log.date);
     if (Number.isNaN(d.getTime())) return {};
-    const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || "") };
+    const x = log.details?.extras || {}, sortie = { when: "other", date: F().dateKey(d), time: heure(d), note: String(log.details?.note || ""), ...(log.details?.together ? { ensemble: String(log.details.together) } : {}) };
     if (S_().formOf(log.sport) !== "climbing") return sortie;
     // Une séance d'escalade corrigée garde ses réussites : l'ancien formulaire les laissait vides.
     const cotes = Object.fromEntries(String(x.grades || "").split(",").map((p) => p.split("×").map((v) => v.trim())).filter(([c, n]) => c && Number(n) > 0).map(([c, n]) => [c, Number(n)]));
@@ -535,7 +537,7 @@
     const forme = S_().formOf(S.sport), ref = reference(), at = performedAt(), seul = structuree() && !S.parties && !S.replaces && !S.gpx && !terminer, garnie = S.parties ? true : exercisesPayload().length > 0;
     return {
       structure: seul, autreSport: seul && !window.TitanStructure.MULTISPORT.includes(S.sport), garderModele: structuree() && garnie,
-      S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine ? null : direct ? "direct" : "fait",
+      S, titre: S.routine || (S.parties && !S.epreuve ? N().titre({ sport: S.sport, details: { structure: { parts: S.parties } } }) : ""), reference: ref, optionnelles: V.optionnelles(S.sport, S, ref), modes: S.replaces || S.gpx || !avecDirect() ? null : S.parties || S.origine || S.ensemble ? null : direct ? "direct" : "fait",
       quand: direQuand(), ancienne: Boolean(at && E().isHistorical(at.getTime())), allure: lireAllure(), precedents: precedents(), repos: reposHtml(),
       routines: (window.state?.user?.gymRoutines || []).length, // N2 : le modèle prend la place de la routine, sauf pour qui en a déjà : elles restent modifiables.
       garderRoutine: (!structuree() || routines().length > 0) && forme === "strength" && garnie && !S.parties, cotations: forme === "climbing" && !S.parties ? cotations() : [],
@@ -1396,6 +1398,13 @@
     if (await placeLibre(options)) choose(prevue.sport, { prevu: Object.keys(plan).length ? plan : null }, options);
   }
 
+  /** La même séance que des relations (F18, js/app/meme-seance.js) : sa forme pour cibles, dans le sport choisi, et le lien qui la fera compter. */
+  async function ouvrirEnsemble({ id, dit, structure }, options = {}) {
+    if (!(await outils())) return;
+    const ouverte = SS().depuis(structure);
+    if (ouverte && await placeLibre(options)) choose(ouverte.sport, { ...ouverte, ensemble: String(id), ensembleDit: String(dit || "") }, options);
+  }
+
   /* ---------- Passer d'un écran à l'autre ---------- */
   // A sheet may still be closing when the page changes its own history: js/ui/retour.js removes the entry of the sheet first (PLT-01).
   const stepBack = () => UI.reculer();
@@ -1524,6 +1533,7 @@
       const avant = S, repris = resumed, forme = S_().formOf(avant.sport), autre = S_().formOf(sport);
       const garder = ["when", "date", "time", "durH", "durM", "durS", "rpe", "note", "replaces", "gpxDurationEdited"];
       if (avant.pool !== bassinDe(avant.sport)) garder.push("pool"); // un bassin choisi, pas celui coché d'avance
+      if (avant.ensemble) garder.push("ensemble", "ensembleDit", "prevu", "efforts"); // la même séance garde sa forme d'un sport à l'autre
       if (forme === autre) garder.push("distance", "meters", "value", "exercises", "climbing", "cotes", "elevation");
       if ((forme === "distance") === (autre === "distance")) garder.push("gpx", "duFichier", "valeursGardees", "garderTrace");
       const original = localGpxOriginal;
@@ -1891,8 +1901,9 @@
       }
     }
     try { for (const p of JSON.parse(localStorage.getItem(`titan_live_settle_v1:${id}`) || "[]").slice(0, 10)) if (Date.now() - p.addedAt < 3 * 86400000) settleLive(id, p.eventId); } catch { /* rien à relancer */ }
-    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport) || demande.modele || connu(demande.prevue?.sport))) {
+    if (demande?.ownerId === id && (demande.routine || connu(demande.log?.sport) || demande.modele || connu(demande.prevue?.sport) || demande.ensemble?.id)) {
       if (draft) render();
+      if (demande.ensemble) { render(); return ouvrirEnsemble(demande.ensemble, { step: false }); }
       if (demande.modele) { render(); return ouvrirModele(demande.modele, { step: false }); }
       if (demande.prevue) { render(); return ouvrirPrevue(demande.prevue, { step: false }); }
       if (demande.routine) return ouvrirRoutine(demande.routine, { step: false });
