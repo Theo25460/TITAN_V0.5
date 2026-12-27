@@ -7,12 +7,16 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { _android } from "playwright";
-import { borner, demarrer, fenetreEtrangere, sansBlocage } from "./releve.mjs";
+import { borner, demarrer, fenetreEtrangere, sansBlocage, servicesRedemarres } from "./releve.mjs";
 import { aller, attendre, DEMONSTRATION, DEPART, ETAT, pause, PORT, servir } from "./serveur.mjs";
 
 const NUE = `${DEPART}&nue`, PAGE_NUE = '<!doctype html><html lang="fr"><title>Page nue</title><button onclick="b.showModal()">Ouvrir</button><dialog id="b">Boîte</dialog></html>';
 /** Les applications qu'Android a jugées bloquées. Rien d'autre n'est demandé : après un blocage, lire un journal entier fait planter `logcat` sur Android 14. */
 const BLOCAGES = "logcat -d -b events -v time am_anr:I '*:S'";
+/** Les services Google du téléphone : leurs départs et leurs arrêts. */
+const SERVICES = "logcat -d -b events -v time am_proc_start:I am_proc_died:I '*:S' | grep com.google.android.gms.persistent";
+/** Qui Android a arrêté, et la raison qu'il donne. Lu en premier : ce petit journal répond même quand le journal entier fait planter `logcat`. */
+const ARRETS = "logcat -d -b events -v time am_kill:I am_proc_died:I am_anr:I '*:S' | grep -E 'com.android.chrome,|google.android.gms' | cut -c1-260 | tail -20";
 /** Pourquoi un Chrome s'arrête : ses erreurs fatales, ce que le système a fermé, et ce qu'il a jugé bloqué. */
 const JOURNAL_CHROME = `logcat -d -v time | grep -iE 'com.android.chrome|chromium|lowmemorykiller' | grep -iE 'fatal|died|kill|crash|has died|exit|force' | tail -25; ${BLOCAGES}`;
 const dossier = process.argv[2] || "test-results/chrome-android";
@@ -33,6 +37,8 @@ try {
   // L'essai appuie brièvement sur retour. Sur un téléphone lent, la touche est relâchée trop tard : Chrome y voyait un appui long et ouvrait son
   // propre historique par-dessus la page, que l'appui suivant fermait à la place de TITAN.
   await telephone.shell("settings put secure long_press_timeout 5000");
+  // Android arrête Chrome 113 en même temps que les services Google, qui redémarrent une fois après l'allumage : l'essai commence après.
+  console.log(await servicesRedemarres(() => telephone.shell(SERVICES)) ? "les services Google ont redémarré : le téléphone est prêt" : "les services Google n'ont pas redémarré en deux minutes : l'essai commence quand même");
   let contexte, page;
   const etapes = () => { window.retours = []; for (const t of ["popstate", "cancel", "close", "keydown", "resize"]) addEventListener(t, (e) => window.retours.push(`${t} ${e.target?.localName ?? ""}`.trim()), true); };
   const lancer = async () => {
@@ -144,7 +150,7 @@ try {
   const dire = async (quand) => console.log(quand, page && await borner("la page répond", () => page.evaluate(() => JSON.stringify({ adresse: location.href, feuilles: document.querySelectorAll("dialog[open]").length, etat: history.state, etapes: history.length, retours: window.retours, focus: document.hasFocus(), active: document.activeElement?.className })), 15000).catch((e) => e.message));
   await dire("dans la page :");
   console.log("onglets :", JSON.stringify(contexteOuvert?.pages().map((p) => p.url()) ?? []));
-  for (const commande of [JOURNAL_CHROME, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
+  for (const commande of [ARRETS, JOURNAL_CHROME, "dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|InputMethod.*visible'", "dumpsys input | grep -iE 'KEYCODE|keyCode=|FocusedWindow' | tail -12", "uiautomator dump /sdcard/u.xml >/dev/null; grep -oE '(text|content-desc)=\"[^\"]+\"' /sdcard/u.xml | head -30"]) console.log(`$ ${commande}\n${await telephone?.shell(commande).catch((e) => e.message)}`);
   await telephone?.shell("input keyevent KEYCODE_BACK").catch(() => {});
   await pause(2500);
   await dire("après un second appui sur retour :");
