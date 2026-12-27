@@ -16882,9 +16882,9 @@
     {
       "path": "image/produit/accueil-petite.webp",
       "family": "brand",
-      "bytes": 40890,
-      "sha256": "edac3e841bf30e25104d251b874aafb1d63dc37558da6a9061f410a5c66c9433",
-      "version": "sha256:edac3e841bf30e25104d251b874aafb1d63dc37558da6a9061f410a5c66c9433",
+      "bytes": 34842,
+      "sha256": "9bb91206cf92f051ad089a67f2c3aa6cd104bb04e2b9edbc9cfc62c872989e55",
+      "version": "sha256:9bb91206cf92f051ad089a67f2c3aa6cd104bb04e2b9edbc9cfc62c872989e55",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -16902,7 +16902,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 40890,
+      "expectedDeliveredBytes": 34842,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -16929,9 +16929,9 @@
     {
       "path": "image/produit/accueil.webp",
       "family": "brand",
-      "bytes": 58434,
-      "sha256": "6ea3bbd1624d6b8b6805b617e959d1e800990da73231a2df5763a99509620c79",
-      "version": "sha256:6ea3bbd1624d6b8b6805b617e959d1e800990da73231a2df5763a99509620c79",
+      "bytes": 58656,
+      "sha256": "357f1082f9347cb3f6467768e49cce5817f70412fd35db734fa028284f5489ce",
+      "version": "sha256:357f1082f9347cb3f6467768e49cce5817f70412fd35db734fa028284f5489ce",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -16949,7 +16949,7 @@
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 58434,
+      "expectedDeliveredBytes": 58656,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -17070,9 +17070,9 @@
     {
       "path": "image/produit/accueilDe-petite.webp",
       "family": "brand",
-      "bytes": 38724,
-      "sha256": "ff9a5be56daa9c18d252871e53d9857f86af94278fcd0ba6a336517ff182ddf0",
-      "version": "sha256:ff9a5be56daa9c18d252871e53d9857f86af94278fcd0ba6a336517ff182ddf0",
+      "bytes": 37824,
+      "sha256": "1738b70647e458ecf05b220b096550223b1755159a30caef2c83a58564e733f9",
+      "version": "sha256:1738b70647e458ecf05b220b096550223b1755159a30caef2c83a58564e733f9",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -17082,7 +17082,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 38724,
+      "expectedDeliveredBytes": 37824,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -17107,9 +17107,9 @@
     {
       "path": "image/produit/accueilDe.webp",
       "family": "brand",
-      "bytes": 59258,
-      "sha256": "ca832c52699b0adceedb0018d29cae1715490cd4a4089710659a0205b8638a87",
-      "version": "sha256:ca832c52699b0adceedb0018d29cae1715490cd4a4089710659a0205b8638a87",
+      "bytes": 58346,
+      "sha256": "f06abc49d460ffb393de36fcc5bc0a8a507f639011b29f4c7667f896d79e82c8",
+      "version": "sha256:f06abc49d460ffb393de36fcc5bc0a8a507f639011b29f4c7667f896d79e82c8",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -17119,7 +17119,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 59258,
+      "expectedDeliveredBytes": 58346,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -17144,9 +17144,9 @@
     {
       "path": "image/produit/accueilEn-petite.webp",
       "family": "brand",
-      "bytes": 36788,
-      "sha256": "4f2109a2f5306dd3a1436911e7341be010aa2f9bf068f6ba0f5f51e701d6e8f6",
-      "version": "sha256:4f2109a2f5306dd3a1436911e7341be010aa2f9bf068f6ba0f5f51e701d6e8f6",
+      "bytes": 36888,
+      "sha256": "ce4f93cbb0fd99ddd7747958302f2280d194456c3233f785e79ad6dc90581df2",
+      "version": "sha256:ce4f93cbb0fd99ddd7747958302f2280d194456c3233f785e79ad6dc90581df2",
       "format": "webp",
       "width": 760,
       "height": 834,
@@ -17156,7 +17156,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 36788,
+      "expectedDeliveredBytes": 36888,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -17181,9 +17181,9 @@
     {
       "path": "image/produit/accueilEn.webp",
       "family": "brand",
-      "bytes": 59022,
-      "sha256": "d8332cae2d0591c38d3b840642cd14ff622ba893c57b28f8466d5dc0f64dc0f1",
-      "version": "sha256:d8332cae2d0591c38d3b840642cd14ff622ba893c57b28f8466d5dc0f64dc0f1",
+      "bytes": 58282,
+      "sha256": "08c76c4709730f1eeed1d3c3d89adae9d5fc6c7adaea3b46ca3d81a191914df7",
+      "version": "sha256:08c76c4709730f1eeed1d3c3d89adae9d5fc6c7adaea3b46ca3d81a191914df7",
       "format": "webp",
       "width": 1240,
       "height": 1360,
@@ -17193,7 +17193,7 @@
       "usage": [],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 59022,
+      "expectedDeliveredBytes": 58282,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "contain, preserve glyph and proportions",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -18375,7 +18375,7 @@
         {
           "source": "legal_privacy.html",
           "lines": [
-            65
+            66
           ],
           "evidence": "literal"
         },
@@ -18470,7 +18470,7 @@
         {
           "source": "legal_privacy.html",
           "lines": [
-            65
+            66
           ],
           "evidence": "literal"
         },
@@ -28180,8 +28180,8 @@
       ],
       "source": "index.html",
       "description": "Inline SVG brand and public header",
-      "bytes": 53206,
-      "version": "sha256:c5d12051e0b31401c27da60b6183f91743bfbf95181a6d0b0deded98028cc47c",
+      "bytes": 54596,
+      "version": "sha256:4760db295f93740daa6c30e7f95d658e7a14c8f617eada91db5f43cfddae8813",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28242,7 +28242,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:01f436dbe96d64bea6adfadcf733bd9e732095bce0a40c404bf9e24d001cc292",
+      "version": "sha256:d5fdaae36731e56441dc044faa3538d00ae9e166f499d9447171bb6208eb6fd5",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -33344,6 +33344,11 @@
       "capture": null
     },
     {
+      "source": "js/app/coach-reprise.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/coach-suivi.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -33940,6 +33945,11 @@
     },
     {
       "source": "mobile/src/screens/community/Clubs.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/CoachAgain.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

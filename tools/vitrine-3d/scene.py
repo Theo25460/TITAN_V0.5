@@ -29,11 +29,31 @@ def chaine(minutes, large, prof, y0, base, haut, couleur, brume, pas=.13):
     """Un sommet par semaine. La hauteur de chaque sommet au-dessus du pied est proportionnelle aux minutes."""
     n = len(minutes); d = large / n; X_, Y_ = np.meshgrid(np.arange(-large / 2 - 6, large / 2 + 6, pas), np.arange(0, prof, pas * 1.3)); H = np.zeros_like(X_) - 99; r = np.random.default_rng(7); wx = (bruit2(X_ * .5, Y_ * .5, 1) - .5) * 1.5; wy = (bruit2(X_ * .5 + 9, Y_ * .5, 2) - .5) * 1.5
     for i, m in enumerate(minutes):
-        x, y = -large / 2 + (i + .5) * d, prof * .42 + r.uniform(-2.4, 2.4); h = haut * m / max(minutes); u, v = X_ + wx - x, Y_ + wy - y; a = np.arctan2(v, u); q = np.sqrt(u * u + (v * .62) ** 2); ar = .5 + .5 * np.cos(a * 3 + r.uniform(0, 6.28)); pente = 2.0 + .6 * (1 - ar); H = np.maximum(H, h - pente * q ** .94)
+        # chaque montagne a son caractère : aiguille, corne penchée, épaule, double cime, dôme. Seule sa hauteur dit les minutes.
+        x, y = -large / 2 + (i + .5) * d, prof * .42 + r.uniform(-4.5, 4.5); h = haut * m / max(minutes); u, v = X_ + wx - x, Y_ + wy - y; a = np.arctan2(v, u); t0 = r.uniform(0, 6.28); c = r.integers(0, 5); sens = r.choice([-1, 1])
+        raide = (3.7, 2.7, 2.5, 2.9, 2.2)[c] * r.uniform(.85, 1.15); expo = (.82, .94, .98, .92, 1.12)[c]; ar = .5 + .5 * np.cos(a * (3, 3, 4, 2, 5)[c] + t0); biais = 1 + sens * (.12, .42, .18, .10, .15)[c] * np.cos(a); q = np.sqrt(u * u + (v * .62) ** 2) * biais
+        P = h - (raide + .7 * (1 - ar)) * q ** expo
+        if c == 2: P = np.maximum(P, np.minimum(h * .68, h * .68 - 1.5 * (np.hypot(u - sens * d * 1.1, v * .6) - .8) ** 1.))
+        if c == 3: P = np.maximum(P, h * .86 - raide * 1.1 * np.hypot(u - sens * d * .62, (v - 1.) * .62) ** expo)
+        H = np.maximum(H, P)
     H = np.maximum(H, -2.2 + 1.6 * crete_bruit(X_ * .12, Y_ * .12, 3) - 45 * np.clip(1 - Y_ / 9, 0, 1) ** 2); g = crete_bruit(X_ * .42, Y_ * .30, 6, 1, 3); H += (g - .55) * 1.7 * np.clip((H + 3) / 4, .3, 1) - .5; N, M = X_.shape; V = np.stack([X_, Y_ + y0, H + base], -1).reshape(-1, 3); i = np.arange((N - 1) * M).reshape(N - 1, M)[:, :-1].ravel(); F = np.c_[i, i + 1, i + M + 1, i + M]
     me = bpy.data.meshes.new("annee"); me.from_pydata(V.tolist(), [], F.tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("annee", me)); m, N_, L, b = nodes("massif"); ge = N_.new("ShaderNodeNewGeometry"); sp = N_.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Normal"], sp.inputs[0]); po = N_.new("ShaderNodeSeparateXYZ"); L.new(ge.outputs["Position"], po.inputs[0]); tc = N_.new("ShaderNodeTexCoord")
     nei = N_.new("ShaderNodeMath"); nei.operation = "MULTIPLY"; L.new(rampe(N_, L, sp.outputs[2], .42, .62), nei.inputs[0]); L.new(rampe(N_, L, po.outputs[2], base + haut * .30, base + haut * .62), nei.inputs[1]); c = melange(N_, L, nei.outputs[0], couleur, (.62, .67, .74)); L.new(c, b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; b.inputs["Specular IOR Level"].default_value = .1; relief(N_, L, b, bruit(N_, L, tc, 1.6, 9, .7), .8, .5)
     voile(m, N_, L, po.outputs[2], base, haut, brume); me.materials.append(m); return o
+
+
+def piemont(y0, base, haut, brume, arbre=1.):
+    """Le pied des montagnes : une vallée boisée, sombre et nette devant, prise dans la brume plus loin."""
+    X_, Y_ = np.meshgrid(np.arange(-90, 90, .5), np.arange(26, y0 + 16, .5)); t = (Y_ - 26) / (y0 - 10)
+    def z(x, y): return base - 2.2 + 3.4 * crete_bruit(x * .055 + 3, y * .055, 4, 1, 60) * np.clip((y - 40) / 50, .15, 1)
+    Z_ = z(X_, Y_); N, M = X_.shape; i = np.arange((N - 1) * M).reshape(N - 1, M)[:, :-1].ravel(); me = bpy.data.meshes.new("piemont"); me.from_pydata(np.stack([X_, Y_, Z_], -1).reshape(-1, 3).tolist(), [], np.c_[i, i + 1, i + M + 1, i + M].tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("piemont", me)); m, n, L, b = nodes("pre"); tc = n.new("ShaderNodeTexCoord"); L.new(melange(n, L, rampe(n, L, bruit(n, L, tc, .12, 6, .6), .42, .60), (.022, .034, .020), (.085, .082, .040)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; po = n.new("ShaderNodeSeparateXYZ"); g = n.new("ShaderNodeNewGeometry"); L.new(g.outputs["Position"], po.inputs[0]); lointain(m, n, L, po.outputs[1], y0, brume); me.materials.append(m)
+    r = np.random.default_rng(5); k = 26000; x = r.uniform(-85, 85, k); y = 26 + (y0 - 18) * r.random(k) ** .8; g = r.random(k) < np.clip((bruit2(x * .11, y * .11, 70) * .6 + bruit2(x * .4, y * .4, 71) * .4 - .43) * 7, 0, 1); x, y = x[g], y[g]; h = arbre * r.uniform(.45, 1.05, len(x)); V = []; F = []; a = np.linspace(0, 2 * np.pi, 7)[:-1]
+    for x1, y1, z1, h1 in zip(x, y, z(x, y), h): j = len(V); V += [(x1 + .19 * h1 * np.cos(q), y1 + .19 * h1 * np.sin(q), z1 - .05) for q in a] + [(x1, y1, z1 + h1)]; F += [(j + q, j + (q + 1) % 6, j + 6) for q in range(6)]
+    me = bpy.data.meshes.new("sapins"); me.from_pydata(V, [], F); lie(bpy.data.objects.new("sapins", me)); m, n, L, b = nodes("sapin"); b.inputs["Base Color"].default_value = (.018, .026, .018, 1); b.inputs["Roughness"].default_value = .95; po = n.new("ShaderNodeSeparateXYZ"); g = n.new("ShaderNodeNewGeometry"); L.new(g.outputs["Position"], po.inputs[0]); lointain(m, n, L, po.outputs[1], y0, brume); me.materials.append(m)
+
+
+def lointain(m, N, L, y, y0, brume):
+    e = N.new("ShaderNodeEmission"); e.inputs[0].default_value = (*brume[0], 1); e.inputs[1].default_value = brume[1]; x = N.new("ShaderNodeMixShader"); o = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; s = o.inputs[0].links[0].from_socket; L.new(rampe(N, L, y, 40, y0 + 8, .0, .34), x.inputs[0]); L.new(s, x.inputs[1]); L.new(e.outputs[0], x.inputs[2]); L.new(x.outputs[0], o.inputs[0])
 
 
 def voile(m, N, L, z, base, haut, brume):
@@ -76,17 +96,26 @@ def rudoie(o):
 
 
 def court():
-    """Un court en dur, ses lignes, le filet au loin."""
-    bpy.ops.mesh.primitive_plane_add(size=160); s = bpy.context.object; m = matiere((.030, .062, .078), "resine", .62, grain=(260, .5, .0015), var=.10, ech=2); s.data.materials.append(m); bl = matiere((.70, .72, .72), "ligne", .6)
-    for x, y, a, c in ((.66, 0, .05, 9), (.71 + 11.8, 4.1, 11.8, .025), (.71 + 11.8, -1.5, 11.8, .025)): bpy.ops.mesh.primitive_plane_add(size=2, location=(x, y, .002)); o = bpy.context.object; o.scale = (a, c, 1); o.data.materials.append(bl)
+    """Un court en dur, usé et marqué de traces, ses lignes, un grillage au fond."""
+    bpy.ops.mesh.primitive_plane_add(size=2, location=(6, 0, 0)); s = bpy.context.object; s.scale = (30, 8.2, 1); bpy.ops.object.transform_apply(location=True, scale=True); m = matiere((.026, .058, .074), "resine", .58, grain=(330, .9, .0028), var=.30, ech=1.4); N, L = m.node_tree.nodes, m.node_tree.links; tc = N.new("ShaderNodeTexCoord"); b = N["Principled BSDF"]; mp = N.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (.7, 5, 1); L.new(tc.outputs["Object"], mp.inputs[0]); g = N.new("ShaderNodeTexNoise"); g.inputs["Scale"].default_value = 2.2; g.inputs["Detail"].default_value = 9; g.inputs["Roughness"].default_value = .72; L.new(mp.outputs[0], g.inputs["Vector"]); L.new(rampe(N, L, g.outputs[0], .35, .70, .34, .80), b.inputs["Roughness"]); s.data.materials.append(m)
+    bl = matiere((.66, .68, .68), "ligne", .6, grain=(300, .8, .002), var=.18, ech=6)
+    for x, y, a, c in ((.66, 0, .05, 7.9), (.71 + 11.8, 4.1, 11.8, .025), (.71 + 11.8, -1.5, 11.8, .025)): bpy.ops.mesh.primitive_plane_add(size=2, location=(x, y, .002)); o = bpy.context.object; o.scale = (a, c, 1); o.data.materials.append(bl)
+    # le grillage : des losanges de fil, des poteaux, une lisse en haut et en bas
+    bpy.ops.mesh.primitive_plane_add(size=2, location=(6, 8.2, 1.5), rotation=(math.pi / 2, 0, 0)); f = bpy.context.object; f.scale = (30, 1.5, 1); m, N, L, b = nodes("grillage"); b.inputs["Base Color"].default_value = (.02, .035, .03, 1); b.inputs["Roughness"].default_value = .5; g = N.new("ShaderNodeNewGeometry"); sp = N.new("ShaderNodeSeparateXYZ"); L.new(g.outputs["Position"], sp.inputs[0]); R = []
+    def op(o, a, c): n = N.new("ShaderNodeMath"); n.operation = o; [L.new(v, n.inputs[i]) if not isinstance(v, (int, float)) else setattr(n.inputs[i], "default_value", v) for i, v in enumerate((a, c))]; return n.outputs[0]
+    for sg in ("ADD", "SUBTRACT"): R.append(op("LESS_THAN", op("PINGPONG", op(sg, sp.outputs[0], sp.outputs[2]), .036), .0026))
+    tr = N.new("ShaderNodeBsdfTransparent"); mx = N.new("ShaderNodeMixShader"); L.new(op("MAXIMUM", *R), mx.inputs[0]); L.new(tr.outputs[0], mx.inputs[1]); L.new(b.outputs[0], mx.inputs[2]); L.new(mx.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); f.data.materials.append(m); mt = matiere((.022, .036, .032), "poteau", .45)
+    for x in np.arange(-10.6, 24, 2.7): tube("poteau", [(x, 8.22, 0), (x, 8.22, 3.05)], .030, mt)
+    for z in (.06, 3.03): tube("lisse", [(-24, 8.22, z), (36, 8.22, z)], .022, mt)
+    bpy.ops.mesh.primitive_plane_add(size=120, location=(0, 68.4, -.06)); bpy.context.object.data.materials.append(matiere((.050, .052, .026), "herbe", .95, var=.4, ech=.4))
 
 
 if __name__ == "__main__":
     D, sortie, forme = sys.argv[1:4]; l = int(sys.argv[4]) if len(sys.argv) > 4 else 960; spp = int(sys.argv[5]) if len(sys.argv) > 5 else 32; bpy.ops.wm.read_factory_settings(use_empty=True); haut = forme == "haut"
     if forme == "tennis":
-        court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); chaine(MINUTES, 104, 34, 120, -1.6, 7, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08)); ciel_aube(-.3); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((.6, -1, .7), .5, (.55, .70, 1), 20); camera((.35, -9.6, .72), (.12, 0, 1.36), 85); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
+        court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); Rp = [o for o in R if o.type != "CURVES"]; b = ((.95, .43, .17), .62, .60, .04); chaine(MINUTES, 104, 34, 120, 0, 11, (.085, .098, .115), b); piemont(120, .4, 11, b, 3.2); ciel_aube(-.3, .46); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); lisere(soleil((-1.25, .95, .40), 8, (1, .64, .36), 1.0), Rp); lisere(soleil((1., .85, .50), 4, (1, .74, .52), 3), Rp); soleil((.6, -1, .7), .45, (.62, .74, 1), 20); camera((.35, -9.6, .95), (.12, 0, 1.40), 92, f=2.4, net=(0, 0, 1)); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
     if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
-        chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), ((.95, .43, .17), .62, .98, .02), .09); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 3), (0, 120, 10.5), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
+        b = ((.95, .43, .17), .62, .50, .0); chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), b, .09); piemont(120, -8, 22, b); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 7), (0, 120, 4.4), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
     crete(); e, R = fait_venir(D + "/coureuse.blend"); Rc = R; e.rotation_euler[2] = math.radians(90 + 34); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .1]), np.array([0.]))[0] + .055)  # en l'air : c'est la phase de suspension
     g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.76, 4.4, .24)).get(forme, (1.02, 1.5, .78))
     [rudoie(o) for o in R2 if o.name.startswith("rocher")]

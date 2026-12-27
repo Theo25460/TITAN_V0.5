@@ -15,7 +15,7 @@ def tee(s, mat, manche=.52, long=-.03, ample=.020, col=.0, raideur=14, pli=.30):
     d = unit(co - ep)
     def ecart(p, n):
         q = np.array([abs(p[0]), p[1], p[2]]); m = np.clip((q - ep) @ d / (np.linalg.norm(co - ep) * manche), 0, 1) if q[0] > ep[0] - .02 else 0; return .005 + ample * max(np.clip((ep[2] - .09 - p[2]) / .28, 0, 1) if q[0] < ep[0] + .01 else 0, .8 * m)
-    o = s.coupe("tee", plans, ecart, mat, sub=1); s.tombe(o, lambda p: .95 * np.clip((p[2] - (ep[2] - .012)) / .03, 0, 1) * (abs(p[0]) < ep[0] + .01), masse=.12, raideur=raideur, pli=pli, suivi=lambda p: .06 + .22 * (abs(p[0]) > ep[0] - .03)); return o
+    o = s.coupe("tee", plans, ecart, mat, sub=2 if raideur < 12 else 1); s.tombe(o, lambda p: .95 * np.clip((p[2] - (ep[2] - .012)) / .03, 0, 1) * (abs(p[0]) < ep[0] + .01), masse=.12 if raideur >= 12 else .09, raideur=raideur, pli=pli, suivi=lambda p: .06 + .22 * (abs(p[0]) > ep[0] - .03)); return o
 
 
 def bas(s, mat, jusqu=.80, ample=.020, taille=-.02, nom="bas", raideur=14, pli=.35, serre_bas=False, suivi=.07):

@@ -197,11 +197,11 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .pub-hero-bg, .pub-hero picture::after { position: absolute; inset: auto 0 -94px; width: 100%; height: 760px; }
 .pub-hero-bg { object-fit: cover; object-position: 50% 100%; }
 @media (min-width: 600px) { .pub-hero picture { height: 340px; } }
-.pub-hero picture::after { content: ""; background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 16% 46%, transparent 66%); }
+.pub-hero picture::after { content: ""; background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 16% 65%, transparent 73%); }
 .pub-hero .pub-wrap { display: grid; gap: 16px; padding-top: 72px; }
 .pub-hero-copy { display: grid; gap: 11px; }
 .pub-hero .pub-lead { max-width: 34em; color: var(--encre); }
-.pub-hero .pub-fine { margin-top: 4px; }
+.pub-hero .pub-fine { margin-top: 4px; color: var(--encre); }
 .pub-hero .pub-fine a { display: inline-flex; align-items: center; min-height: var(--m-cible); }
 /* Deux écrans du produit, le premier entier devant l'autre. Sur un téléphone on en voit le haut. */
 .pub-ecrans { width: 100%; max-width: 480px; height: clamp(184px, calc(100svh - 660px), 360px); margin-inline: auto; object-fit: cover; object-position: top; }
@@ -225,7 +225,7 @@ a.pub-card:hover h3 { color: var(--cyan); }
   .pub-hero, .pub-hero > .pub-wrap { min-height: clamp(620px, 44vw, 860px); }
   .pub-hero picture, .pub-hero-bg, .pub-hero picture::after { position: absolute; inset: 0; height: 100%; margin: 0; }
   .pub-hero-bg { object-position: 50% 72%; }
-  .pub-hero picture::after { background: linear-gradient(to top, var(--fond), transparent 14%), linear-gradient(to right, var(--fond) 6%, var(--voile) 32%, transparent 48%), linear-gradient(to bottom, var(--voile), transparent 18%); }
+  .pub-hero picture::after { background: linear-gradient(to top, var(--fond), transparent 14%), linear-gradient(to right, var(--fond) 6%, var(--voile) 36%, transparent 52%), linear-gradient(to bottom, var(--voile), transparent 18%); }
   .pub-hero .pub-wrap { grid-template-columns: minmax(0, 500px) minmax(0, 300px); justify-content: space-between; align-items: center; gap: 40px; padding-top: 88px; }
   .pub-hero-copy { gap: 24px; max-width: max(400px, 34.7vw); }
   .pub-hero .pub-lead { font-size: var(--t-20); line-height: 1.45; }
