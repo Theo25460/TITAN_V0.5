@@ -42,11 +42,12 @@
 .pf-sec .gr-crete .gr-dessin { height: 64px; }
 .pf-sec > .bt { margin-top: 12px; }
 .pf-sec > .vide { margin-top: 12px; }
-.pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 10px; margin-top: 8px; }
-.pf-trio > .bloc { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 84px; padding: 12px; border-radius: var(--r-moyen); }
+.pf-trio { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(4.6rem, 30%)), 1fr)); gap: 12px 10px; margin-top: 3px; }
+.pf-trio > li { display: grid; align-content: start; justify-items: start; gap: 2px; }
+.pf-trio > .bloc { min-height: 82px; border-radius: var(--r-moyen); }
 .pf-trio .t-etiquette { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow-wrap: anywhere; }
 /* Le relief a une marge transparente : l'insigne s'aligne avec son nom. */
-.pf-trio .crest { margin: -4px 0 0 -4px; }
+.pf-trio .crest { margin: -5px 0 -4px -4px; }
 
 /* ---------- Les quatre rangées ---------- */
 .pf-rangees { margin-top: 12px; }
@@ -65,8 +66,6 @@
 /* ---------- La carte publique ---------- */
 .pf-carte { display: grid; gap: 14px; }
 .pf-carte .pf-sec { margin-top: 10px; }
-.pf-carte .pf-trio > .bloc { min-height: 0; background: var(--fond); }
-article.pf-carte:not(.bloc) .pf-trio > .bloc { background: var(--creux); }
 .pf-apercu { margin-bottom: 12px; transition: opacity var(--d-fondu) ease-out; }
 .pf-apercu[data-eteinte] { opacity: .5; }
 .pf-carte.bloc { padding: 16px; }

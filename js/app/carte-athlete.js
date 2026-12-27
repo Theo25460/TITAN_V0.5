@@ -14,7 +14,7 @@
     return { nom: root.TitanTitles?.label(x?.key, { catalog: root.TitanCodex, serverLabel: x?.label }) || "", dessin: root.TitanInsignes.cle(x?.key) };
   }
   const medaille = (i, taille = 44) => (i.dessin ? root.TitanCrest.insigne(i.dessin, taille) : "");
-  const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li class="bloc" data-insigne>${medaille(i, 64)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
+  const trio = (liste) => { const dits = liste.map(insigne).filter((i) => i.nom); return dits.length ? `<ul class="pf-trio" data-carte-vitrine aria-label="${esc(T("vitrine"))}">${dits.map((i) => `<li data-insigne>${medaille(i, 64)}<span class="t-etiquette">${ecrire(i.nom)}</span></li>`).join("")}</ul>` : ""; };
   /** graine : ce qui dessine la montagne d'une personne sans portrait choisi. Dans l'application, son identifiant ; sur sa carte publique, qui
       ne le donne pas, son lien. */
   const portrait = (avatar, cadre, taille, graine = null) => `<span class="pf-portrait"${CADRE.test(cadre || "") ? ` data-frame="${esc(cadre)}"` : ""}><img src="${root.TitanCime.adresse(avatar, graine)}" alt="" width="${taille}" height="${taille}"></span>`;

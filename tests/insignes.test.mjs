@@ -66,6 +66,7 @@ test("aucun écran ne nomme plus un ancien grade peint, et les pages qui montren
   for (const f of ["titan", "legende"]) assert.ok(existsSync(url(`assets/ranks/${f}-256.webp`)), "l'ancien reste dans le dépôt, pour pouvoir y revenir");
   for (const page of ["adventure", "profile", "athlete", "stats"]) {
     const html = lire(`${page}.html`);
-    assert.ok(html.indexOf("/js/core/insignes.js") > 0 && html.indexOf("/js/core/insignes.js") < html.indexOf("/js/app/crest.js"), page);
+    // En bas de page, avec les règles : elle ne retarde pas les premières formes.
+    assert.ok(html.indexOf("/js/core/insignes.js") > html.indexOf("</main>"), page);
   }
 });

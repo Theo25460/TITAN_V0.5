@@ -88,6 +88,23 @@ test("les sept grades, les insignes et leurs longues sorties, les personnages : 
   } finally { await context.close(); }
 });
 
+test("F8 : hors ligne, une image d'insigne jamais vue laisse sa place à son dessin à plat, à la même taille ; aucun ancien grade", async () => {
+  const f = await ouvrir("regulier", "/adventure");
+  try {
+    await posee(f.page);
+    await f.context.route(/\/assets\/insignes\/.*\.webp$/, (r) => r.abort("internetdisconnected"));
+    await f.page.locator('[data-vers="carnet"]').click();
+    await f.page.locator(".cr-grade svg.signe-plat").waitFor();
+    const d = await voir(f.page, "insignes");
+    await f.page.waitForFunction(() => !document.querySelector("dialog[open] img.crest"));
+    const vus = await d.locator("svg.signe-plat").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, e.querySelector("use").getAttribute("href")]; }));
+    assert.ok(vus.length >= 12, `${vus.length}`);
+    for (const [l, h, dessin] of vus) { assert.ok(l >= 80 && l === h, JSON.stringify(vus)); assert.match(dessin, /^\/assets\/insignes\/plats\.svg#[a-z]+(-\d+)?$/); }
+    assert.equal(await f.page.locator('img[src*="/ranks/"], img[src*="sceau"]').count(), 0);
+    assert.equal(await large(f.page), true);
+  } finally { await f.context.close(); }
+});
+
 test("partager sa plus longue sortie : l'image ne porte que la distance, et son module n'arrive qu'au toucher", async () => {
   const { page, context, erreurs } = await carnet("regulier", {}, "/adventure#insignes");
   try {
