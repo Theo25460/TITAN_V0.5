@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 globalThis.window = globalThis;
-for (const f of ["core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/trace", "core/resume-trace", "core/laboratoire", "core/gps-engine"]) require(`../js/${f}.js`);
+for (const f of ["core/offres", "core/format", "training-store", "core/effort", "core/sports-catalog", "core/sports", "sport-insights", "core/progress", "core/progression", "core/structure", "core/week-plan", "core/trace", "core/resume-trace", "core/laboratoire", "core/gps-engine"]) require(`../js/${f}.js`);
 TitanSports.ensure();
 const memoire = new Map();
 globalThis.localStorage = { getItem: (k) => memoire.get(k) ?? null, setItem: (k, v) => { if (globalThis.pleine) throw new Error("quota"); memoire.set(k, String(v)); }, removeItem: (k) => memoire.delete(k) };
@@ -36,6 +36,28 @@ const avecTraces = (ids) => { serveur.titan_routes_v1 = () => ids.map((id) => ({
 const demandes = (nom) => appels.filter(([n]) => n === nom).length;
 const ctx = (o = {}) => M.contexte({ sport: "running", semaines: 26, now: NOW, ...o });
 
+test("l'essai d'une analyse (N10) : un par compte, rien avant le geste, rien pour un autre compte", () => {
+  compte(A);
+  assert.equal(M.essai.possible(), true);
+  assert.equal(M.essai.ouvre("coeur"), false);
+  assert.equal(memoire.size, 0, "regarder n'écrit rien");
+  assert.equal(M.essai.commencer("coeur"), true);
+  M.essai.constater("pente");
+  assert.deepEqual([M.essai.ouvre("coeur"), M.essai.ouvre("pente"), M.essai.possible(), M.essai.fin()], [true, false, true, null], "sans résultat, l'essai reste entier");
+  M.essai.constater("coeur");
+  assert.deepEqual([M.essai.ouvre("coeur"), M.essai.possible()], [true, false]);
+  const fin = M.essai.fin();
+  M.essai.constater("coeur"); M.essai.commencer("pente");
+  assert.deepEqual([M.essai.fin(), M.essai.ouvre("pente")], [fin, false], "ni prolongé, ni déplacé");
+  globalThis.state = { user: { id: B }, history: [] };
+  assert.equal(M.essai.possible(), true);
+  globalThis.pleine = true;
+  assert.equal(M.essai.commencer("coeur"), false, "un appareil plein le dit");
+  assert.equal(M.essai.ouvre("coeur"), false);
+  compte(A);
+  memoire.set(`titan_labo_essai_v1:${A}`, JSON.stringify({ id: "coeur", a: Date.now() - 25 * 3600000 }));
+  assert.deepEqual([M.essai.ouvre("coeur"), M.essai.possible()], [false, false]);
+});
 test("la disposition vit sur l'appareil, par compte, même sans la migration", async () => {
   compte(A);
   M.changer((d) => L.disposition.placer(d, "running", "rythme", "epingler", { plus: true }));

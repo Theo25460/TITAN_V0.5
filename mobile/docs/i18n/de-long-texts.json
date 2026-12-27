@@ -36,6 +36,10 @@
   "ratio": 1.93
  },
  {
+  "key": "atlas.avant.fin.feu_rallume",
+  "ratio": 1.93
+ },
+ {
   "key": "settings.sources.accessBack",
   "ratio": 1.92
  },
@@ -116,6 +120,10 @@
   "ratio": 1.71
  },
  {
+  "key": "atlas.avant.fin.recit_transmis",
+  "ratio": 1.71
+ },
+ {
   "key": "settings.history.withdrawTitle",
   "ratio": 1.69
  },
@@ -141,6 +149,10 @@
  },
  {
   "key": "accueil.nonFelicite",
+  "ratio": 1.67
+ },
+ {
+  "key": "atlas.avant.fin.passage_rouvert",
   "ratio": 1.67
  },
  {
@@ -185,6 +197,10 @@
  },
  {
   "key": "coach.planning.deCoach.dejaCeSport",
+  "ratio": 1.62
+ },
+ {
+  "key": "atlas.avant.fin.balises_rallumees",
   "ratio": 1.62
  },
  {

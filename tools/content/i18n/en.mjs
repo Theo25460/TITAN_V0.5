@@ -226,6 +226,9 @@ ${table("Table", ["Data", "What remains", "Period"], [
   ["Technical copy of billing events", "technical identifiers; the content of the event is emptied when the account is deleted", "13 months"],
   ["Moderation decisions", "type and date of the decision and the reason written by the administrator, without your identity", "24 months"],
   ["Administration logs, anti-cheat signals, processed reports", "traces without identity", "12 months"],
+  ["Marker of the deleted account", "a fingerprint of its identifier, the date and the way it was deleted, without a name or an email, so that a backup does not bring it back", "45 days"],
+  ["Texts written for a club or a guild (name, description, events, seasons, trophies)", "the text, with no link to your account. Your announcements are erased", "kept with the group"],
+  ["Referrals and prize draws", "a code, a date and numbers", "kept, without your identity"],
   ["Stones laid on what a Crew builds", "a total, without a name, a date or an inscription", "as long as the build exists"],
   ["Game balance ledger (amounts, types of operation)", "without identity or text", "kept: it guarantees the fairness of the game for the other players"],
 ])}
@@ -341,6 +344,9 @@ ${table("Table", ["Data", "Period"], [
   ["Log of social actions (friendships, blocks)", "90 days"],
   ["Technical sync reports between your device and your account", "90 days"],
   ["Error reports of the app (a count without an account)", "90 days"],
+  ["Marker of a deleted account", "45 days, then erased automatically: a fingerprint of its identifier, the date and the way it was deleted, without a name or an email, so that a backup does not bring it back"],
+  ["Texts written for a club or a guild (name, description, events, seasons, trophies)", "Kept with the group. If you delete your account, they are no longer linked to you"],
+  ["Referrals and prize draws", "Kept. If you delete your account, a code, a date and numbers remain, without your identity"],
   ["Technical backups", "With the database provider, on its own schedule"],
 ])}
 <p>These periods are applied automatically every day. When you delete your account, what you produced (sessions, goals, messages, bug reports, requests) is erased and what must remain for security no longer keeps your identity. Details and steps: <a href="${R["/supprimer-mon-compte"]}">Delete your account</a>.</p>

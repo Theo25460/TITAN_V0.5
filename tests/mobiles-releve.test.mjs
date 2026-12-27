@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { borner, demarrer, fenetreEtrangere, sansBlocage } from "./mobiles/releve.mjs";
+import { borner, demarrer, fenetreEtrangere, sansBlocage, servicesRedemarres } from "./mobiles/releve.mjs";
 
 const fenetre = (nom, attendre = "Wait") => `<hierarchy rotation="0"><node index="0" text="${nom} isn&apos;t responding" resource-id="android:id/alertTitle" package="android" bounds="[60,900][1020,980]" /><node index="0" text="Close app" resource-id="android:id/aerr_close" package="android" bounds="[60,1000][1020,1120]" /><node index="1" text="${attendre}" resource-id="android:id/aerr_wait" package="android" bounds="[60,1120][1020,1240]" /></hierarchy>`;
 
@@ -60,4 +60,22 @@ test("un second blocage de Chrome est un échec ; celui d'une autre application,
   assert.equal(lances, 1);
   await assert.rejects(essai(async () => { throw new Error("aucun Chrome"); }), /^Error: aucun Chrome$/);
   assert.equal(lances, 1);
+});
+
+/** Le journal d'Android quand les services Google démarrent, s'arrêtent, puis repartent (relevé du 27/12). */
+const service = (heure, etiquette, suite) => `12-27 ${heure} I/${etiquette}(  519): [0,1426,${suite}]\n`;
+const DEPART_GOOGLE = service("18:17:52.143", "am_proc_start", "10131,com.google.android.gms.persistent,broadcast,{com.google.android.gms/x}");
+const ARRET_GOOGLE = service("18:18:55.684", "am_proc_died", "com.google.android.gms.persistent,0,3");
+const RETOUR_GOOGLE = service("18:18:55.716", "am_proc_start", "10131,com.google.android.gms.persistent,service,{com.google.android.gms/x}");
+
+test("l'essai attend que les services Google aient redémarré, et pas seulement qu'ils se soient arrêtés", async () => {
+  const releves = [DEPART_GOOGLE, DEPART_GOOGLE + ARRET_GOOGLE, DEPART_GOOGLE + ARRET_GOOGLE + RETOUR_GOOGLE];
+  let lus = 0;
+  assert.equal(await servicesRedemarres(async () => releves[Math.min(lus++, 2)], 1000, 1), true);
+  assert.equal(lus, 3);
+});
+
+test("un téléphone dont les services Google ne redémarrent pas, ou un autre service, ne bloque pas l'essai : la limite est dite", async () => {
+  const autre = service("18:18:55.664", "am_proc_died", "com.google.android.gms,0,3") + service("18:18:55.966", "am_proc_start", "10131,com.google.android.gms,service,{com.google.android.gms/x}");
+  for (const journal of ["", DEPART_GOOGLE, DEPART_GOOGLE + autre]) assert.equal(await servicesRedemarres(async () => journal, 20, 1), false);
 });

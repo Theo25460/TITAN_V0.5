@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { demarrer, envoye, fautes, fermee, fermerTout, feuille, lit, MECHANT, nombre, plat, releve } from "./_communaute.mjs";
-import { LINA, NOE, SACHA, commune, cordee, ouvrage, partages } from "./_commune.mjs";
+import { LINA, NOE, SACHA, TROIS_AMIS, commune, cordee, ouvrage, partages } from "./_commune.mjs";
 demarrer();
 
 const finir = async (f) => { assert.deepEqual(f.erreurs, []); await f.context.close(); };
@@ -57,7 +57,8 @@ test("sous une séance : répondre, encourager, proposer une séance ; une répo
 
 test("« Voir les précédents » montre la suite sans perdre la place, et s'arrête à la fin", async () => {
   const moments = Array.from({ length: 13 }, (_, i) => ({ ...partages()[2], id: `s${i}`, title: `Séance ${i}`, created_at: new Date(Date.now() - (i + 1) * 3600000).toISOString() }));
-  const f = await ouvrir("/social", { modele: { moments } }), { page } = f;
+  // Des amis qui ne montrent pas leur semaine : seule la sortie est au-dessus (avec la semaine aussi : SEM-16).
+  const f = await ouvrir("/social", { amis: TROIS_AMIS.map((x) => ({ ...x, week_days: null, last_active: null })), modele: { moments } }), { page } = f;
   assert.equal(await page.locator("[data-partage]").count(), 2, "une sortie est au-dessus");
   await clic(page, "Voir les précédents");
   assert.equal(await page.locator("[data-partage]").count(), 10);

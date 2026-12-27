@@ -29,3 +29,15 @@ test('every value shown comes through escapeHtml, and a missing migration is nam
     assert.match(view, /escapeHtml\(String\(text \|\| ''\)\.slice\(0, 300\)\)/);
     assert.match(view, /migration \$\{migration\} à appliquer/);
 });
+
+test('a report whose text went with an erased account says so, and keeps its two decisions', () => {
+    const view = admin.slice(admin.indexOf('const MEMBER_REPORT_KINDS'), admin.indexOf('function memberReportTable'));
+    const rows = new Function('escapeHtml', 'formatDate', 'REPORT_REASONS', 'buttonMarkup', `${view}; return memberReportRows;`)(String, String, {}, (label) => `[${label}]`);
+    for (const [queue, report] of [['content', { kind: 'profile', snapshot: null }], ['guild', { sender: null, content: null }]]) {
+        const row = rows([{ id: 'r', at: 'jour', reason: 'other', ...report }], queue);
+        assert.match(row, /<small>Texte effacé avec le compte de son auteur\.<\/small>/);
+        assert.doesNotMatch(row, /«\s*»|null/);
+        assert.match(row, /\[Ignorer\][\s\S]*\[Masquer pour tous\]/);
+    }
+    assert.match(rows([{ id: 'r', at: 'jour', reason: 'other', kind: 'moment', snapshot: 'Bonjour' }], 'content'), /« Bonjour »/);
+});

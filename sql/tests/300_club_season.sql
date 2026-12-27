@@ -310,6 +310,7 @@ begin
   -- No XP, credit or title from a season.
   assert not exists (select 1 from private.titan_social_export_v1(pg_temp.uid('a')) x where x::text ~ '"xp"'), 'nothing granted';
   -- Erasing the organiser and a participant keeps the report as it was.
+  update private.titan_club_members set joined_at = joined_at - interval '1 day' where club_id = pg_temp.club('2') and user_id = pg_temp.uid('a');
   delete from auth.users where id in (pg_temp.uid('o'), pg_temp.uid('d'));
   assert (select summary from private.titan_club_seasons where id = s) = before and (select created_by from private.titan_club_seasons where id = s) is null,
     'the report outlives the erased accounts';
@@ -318,8 +319,10 @@ end $$;
 
 -- Club 2: postpone, the limit, the controlled stop before the start, an erased participant of an open season.
 reset role;
-insert into private.titan_club_members (club_id, user_id, role) values (pg_temp.club('2'), pg_temp.uid('a'), 'admin')
-  on conflict (club_id, user_id) do update set role = 'admin';
+do $$ begin
+  assert (select string_agg(m.user_id::text, ' ') from private.titan_club_members m where m.club_id = pg_temp.club('2') and m.role = 'admin') = pg_temp.uid('a')::text,
+    'the organiser was the only one to run club 2: the member who joined first runs it now';
+end $$;
 set local role authenticated;
 do $$
 declare c2 uuid := pg_temp.club('2'); today date := (now() at time zone 'Europe/Paris')::date; v jsonb; r jsonb; s0 timestamptz;

@@ -132,12 +132,13 @@ export function SessionResultScreen({ navigation, route }: NativeStackScreenProp
   const step = resultBeacon({ logId: receipt?.log_id ?? log?.id, owner, status, held, historical: old, fresh, snapshot });
   const lighting = useRef(false);
   useEffect(() => {
-    if (!step?.ready || !online || lighting.current) return;
+    // N6: once the Atlas is open, no beacon of the old Adventure is asked for: the passage has already counted it.
+    if (atlas || !step?.ready || !online || lighting.current) return;
     lighting.current = true;
     setClaim({ step, state: "sending" });
     action.mutateAsync({ action: "claim", params: { world: step.world, chapter: step.number } })
       .then(() => setClaim({ step, state: "lit" }), () => setClaim({ step, state: "failed" }));
-  }, [step, online, action]);
+  }, [step, online, action, atlas]);
 
   // C3: with « Partager mes séances automatiquement » on, a confirmed session reaches friends' moments once, without a tap.
   const shareRef = useRef<(() => Promise<void>) | null>(null);

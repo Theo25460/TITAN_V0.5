@@ -2,7 +2,7 @@
 -- Lost: nothing.
 -- Kept: the sessions already completed keep their values and stay readable. Undoing an import no longer gives a completed session its former values
 --   back.
--- Undo first: v2-27, v2-22, v2-21, v2-17, v2-15. Refused as long as one of them is applied.
+-- Undo first: v2-34, v2-31, v2-27, v2-22, v2-21, v2-17, v2-15. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-14/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

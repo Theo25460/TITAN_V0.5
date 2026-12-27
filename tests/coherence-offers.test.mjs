@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,7 @@ import { after, test } from "node:test";
 import { frenchCatalogue, readMobileFr } from "./lib/mobile-fr.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const OFFRES = createRequire(import.meta.url)("../js/core/offres.js");
 // Mobile sources are read with their French catalogue texts in place of t("…") calls (C2): the French app says the same.
 const read = (p) => (p.startsWith("mobile/src/") ? readMobileFr(p) : readFileSync(join(root, p), "utf8"));
 const MIGRATIONS = readdirSync(join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
@@ -136,7 +138,7 @@ test("coached-athlete capacities: SQL, Android offers, public pages, legal terms
   assert.ok(page("partenariats.html").includes(`${words[coach]} sportifs suivis avec Coach, ${words[ultra]} avec Coach Ultra`), "partnerships");
 
   // Web application.
-  assert.doesNotMatch(atelier.match(/aussi: "[^"]*"/)[0], /sportifs/, "TITAN+ in the Profil promises no athlete");
+  assert.doesNotMatch(atelier.match(/avantages: \{\s*comparer: "[\s\S]*?\}/)[0], /sportifs/, "TITAN+ in the Profil promises no athlete");
   assert.match(phrasesCoach, /sansOffre: \{[\s\S]*?gratuit: "Être suivi par un coach reste gratuit\."/, "coach workspace without an offer");
   assert.ok(phrasesCoach.includes(`coach: "${coach} sportifs suivis"`) && phrasesCoach.includes(`ultra: "${ultra} sportifs suivis"`), "coach workspace: what each offer gives");
   // The former rule (3 athletes for free, 20 with TITAN+) is written nowhere any more, in any language. The news keep the past.
@@ -167,6 +169,13 @@ test("no price is written by hand: Google Play shows it (Android texts, web appl
     const found = [...text.replace(NBSP, " ").matchAll(amount)].map((m) => m[0]).filter((a) => !/^0 ?€$/.test(a));
     assert.deepEqual(found, [], `${name}: a price is written (${found.join(", ")}); the only amount TITAN states is « 0 € » for the free offer`);
   }
+  // One exception, decided by the owner: TITAN+ in France, on the offer screen of the site, near the button that leads to Google Play. One constant; null
+  // removes the amount and brings back « Prix affiché par Google Play ». The sentence next to it says where this price applies.
+  const written = read("js/app/titan-plus.js").match(/const PRIX_FRANCE = ([^;]+);/g);
+  assert.equal(written.length, 1);
+  assert.match(written[0], /= (?:4\.99|null);$/, "4,99 € exactly, or no amount");
+  assert.equal(read("js/app/titan-plus.js").match(/4[.,]99/g)?.length ?? 0, written[0].includes("null") ? 0 : 1, "written once");
+  assert.ok(atelier.includes('prixFrance: "{prix} par mois, sans engagement"') && atelier.includes('prixAilleurs: "Prix français. Ailleurs, vois Google Play."'));
   assert.match(billing, /The PRICE is never written here: it comes from Google Play/);
   // The Android screen shows the price Google Play gave, or a sentence without a number, and says where the renewal is stopped.
   assert.match(plusScreen, /const prix = \(id: string\) => offerOf\(id\)\?\.price \?\? \(live \? "[^"\d€]+" : "[^"\d€]+"\);/);
@@ -194,8 +203,9 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
-  assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
-  assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
+  // N10: the offer in the Profil reads its numbers in the matrix (js/core/offres.js); the texts only keep their place.
+  assert.deepEqual([OFFRES.nombre("routines", "titan_plus"), OFFRES.nombre("routines", "gratuit"), OFFRES.nombre("vues", "titan_plus"), ...OFFRES.SEMAINES], [plus, free, views, ...comparisons], "the matrix");
+  assert.ok(atelier.includes('"{n} routines, {vues} analyses enregistrées"') && atelier.includes('"{gratuit} routines en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
   assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
@@ -206,7 +216,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   const SITE = /titan-app|\bsite\b|\bwebsite\b|\bwebseite\b|https?:/i;
   assert.deepEqual(androidPlan("titan_plus").perks.filter((p) => SITE.test(p)), [], "the perks of the purchase card");
   const said = [...read("mobile/src/i18n/messages/profil.ts").matchAll(/"(profil\.offre\.avantages\.\w+)":\s*"([^"]*)"/g)];
-  assert.equal(said.length, 21, "seven advantage texts in three languages");
+  assert.equal(said.length, 24, "eight advantage texts in three languages");
   assert.deepEqual(said.filter(([, , text]) => SITE.test(text)).map(([, key, text]) => `${key} : ${text}`), []);
   // Each row of the offer has a destination in the application, and the file opens no web address.
   const screen = read("mobile/src/screens/settings/TitanPlusScreen.tsx"), offer = read("mobile/src/screens/settings/Offre.tsx");
@@ -214,6 +224,7 @@ test("R12: every TITAN+ advantage opens in the application, none sends to the we
   const listed = [...offer.match(/const AVANTAGES[^=]*= \[(.+)\];/)[1].matchAll(/\["(\w+)", "/g)].map((m) => m[1]).filter((id) => id !== "pub");
   assert.deepEqual(listed, ids, "an advantage of the card without a destination");
   assert.match(screen, /navigate\("Routines"\)/);
+  assert.match(screen, /navigate\("Laboratoire"\)/);
   assert.match(screen, /navigate\("Analyse", \{ kind: id === "bilans" \? "report" : "comparison" \}\)/);
   for (const [name, code] of [["Offre", offer], ["TitanPlusScreen", screen]]) assert.doesNotMatch(code, /Linking|siteUrl|openBrowser/, name);
 });
@@ -428,9 +439,14 @@ test("privacy: every per-player table added since 17 November 2026 is erased wit
     assert.ok(privacy.includes(policy), `privacy policy: ${table}`);
     assert.ok(deletion.includes(erased), `deletion page: ${table}`);
   }
+  // F11: a week's encouragement names two people, erased with either of them, and after the two weeks the policy says.
+  const week = sql("20270105280100_week_cheers.sql");
+  for (const column of ["to_user", "from_user"]) assert.match(week, new RegExp(`${column} uuid not null references auth\\.users\\(id\\) on delete cascade`), `titan_week_cheers.${column} must be erased with the account`);
+  assert.match(week, /'week_cheers', 'private\.titan_week_cheers', 'created_at', interval '14 days'/);
+  assert.ok(privacy.includes("Moments partagés, encouragements"), "privacy policy: titan_week_cheers");
   // They are part of « Exporter toutes mes données ».
   const exportChain = MIGRATIONS.filter((m) => m >= "20261117").map(sql).join("\n");
-  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
+  for (const key of ["cadenceWeekClaims", "timeCapsules", "lifeChapters", "places", "weekCheers"]) assert.ok(exportChain.includes(`'${key}'`), `account export: ${key}`);
   assert.match(sql("20261117170000_live_in_account_export.sql"), /titan_live_export/);
 });
 

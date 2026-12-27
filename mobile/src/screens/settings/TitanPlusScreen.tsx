@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { Screen } from "../../components/Screen";
-import { fetchMyPlan, fetchProfile } from "../../data/api";
+import { fetchMyPlan, fetchProfile, type MyPlan } from "../../data/api";
 import { useOwner } from "../../data/auth";
 import { keys, useProfile } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -13,8 +13,9 @@ import { supabase } from "../../lib/supabase";
 import type { RootParams } from "../../navigation/types";
 import { Button } from "../../ui/Button";
 import { Txt } from "../../ui/Txt";
-import { Arret } from "./Arret";
-import { Offre, type AvantageOuvert, type Plan } from "./Offre";
+import { Arret, offertPar, Resilier, useEcheance, VoirCoach } from "./Arret";
+import { Changement, type AChanger } from "./Changement";
+import { Offre, type AvantageOuvert, type ExempleMontre, type Plan } from "./Offre";
 import { TitanPlusIos } from "./TitanPlusIos";
 
 /** C2 (iOS, App Store rules 3.1.1 and 3.1.3(b)): an iPhone build WITHOUT the App Store billing switch sells nothing. This page then shows
@@ -35,14 +36,15 @@ function IosPlanStatus({ active }: { active: boolean }) {
     with Google. */
 export function TitanPlusScreen({ navigation, route }: { navigation?: Pick<NativeStackScreenProps<RootParams, "TitanPlus">["navigation"], "navigate">; route?: { params?: RootParams["TitanPlus"] } } = {}) {
   const coachs = route?.params?.coachs === true;
-  const onStats = navigation ? () => navigation.navigate("Analyse", { kind: "comparison" }) : undefined;
+  // La comparaison montrée en exemple s'ouvre déjà réglée.
+  const onStats = navigation ? (e: ExempleMontre | null) => navigation.navigate("Analyse", { kind: "comparison", ...(e ? { weeks: e.semaines, sport: e.sport } : {}) }) : undefined;
   const onCoach = navigation ? () => navigation.navigate("MyCoach") : undefined;
   // Chaque avantage de l'offre s'ouvre dans l'application, jamais sur le site.
-  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
+  const onAvantage = navigation ? (id: AvantageOuvert) => (id === "routines" ? navigation.navigate("Routines") : id === "laboratoire" ? navigation.navigate("Laboratoire") : navigation.navigate("Analyse", { kind: id === "bilans" ? "report" : "comparison" })) : undefined;
   return Platform.OS === "ios" && IOS_BILLING_BUILD ? <TitanPlusIos coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} onSaveAccount={navigation ? () => navigation.navigate("SaveAccount") : undefined} /> : <TitanPlusPlay coachs={coachs} onStats={onStats} onAvantage={onAvantage} onCoach={onCoach} />;
 }
 
-function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: boolean; onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
+function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: boolean; onStats?: (e: ExempleMontre | null) => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void }) {
   useLocale();
   // The Google Play flag never ships in an iOS build (pre-flight); the Jest suite, which runs the iOS platform, sets it to exercise this page.
   const iosNoStore = Platform.OS === "ios" && !BILLING_BUILD;
@@ -55,7 +57,7 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
   const [note, setNote] = useState<string | null>(null);
   /** Where the server says the TITAN+ flag comes from. Without a source of the account's own (only a seat included by a coach, or an
       ended subscription whose summary was not refreshed yet) the player may buy an offer of their own. */
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } | null>(null);
+  const [plan, setPlan] = useState<Omit<MyPlan, "titanPlus"> | null>(null), [aChanger, setAChanger] = useState<AChanger | null>(null), { fin, suite } = useEcheance();
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -83,7 +85,7 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
     if (!profile?.is_elite) { setPlan(null); return; }
     let current = true;
     fetchMyPlan(owner)
-      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach }))
+      .then((p) => current && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach, offer: p.offer, used: p.used }))
       .catch(() => current && alive.current && setPlan(null));
     return () => { current = false; };
   }, [owner, profile?.is_elite]);
@@ -170,27 +172,35 @@ function TitanPlusPlay({ coachs, onStats, onAvantage, onCoach }: { coachs?: bool
   if (iosNoStore) return <IosPlanStatus active={profile?.is_elite === true} />;
   const actif = profile?.is_elite === true;
   const prix = (id: string) => offerOf(id)?.price ?? (live ? t("settings.plus.notOffered") : t("settings.plus.soon"));
+  const actuelle = PLANS.find((p) => p.id === currentPlayProduct)?.plan;
   const plans = PLANS.map((p): Plan => {
     const o = offerOf(p.id), change = canChange && p.id !== currentPlayProduct;
     return {
       plan: p.plan, name: p.name, prix: prix(p.id), detecte: p.id === currentPlayProduct ? t("settings.plus.detected") : undefined,
-      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id, onPress: () => void subscribe(o) } : null,
+      geste: o && (change || canSubscribe) ? { id: `${change ? "change" : "subscribe"}-${p.plan}`, libelle: change ? t("settings.plus.switchTo", { plan: p.name }) : p.kind === "plus" ? t("profil.offre.abonner") : t("settings.plus.subscribe", { plan: p.name }), occupe: busy === o.id,
+        onPress: () => { if (change && actuelle) setAChanger({ de: actuelle, vers: p.plan, nom: p.name, prix: o.price, suivis: plan ? plan.used ?? null : null, onPress: () => void subscribe(o) }); else void subscribe(o); } } : null,
     };
   });
-  const achetable = plans[0]?.geste;
+  /** L'offre de cette personne : le magasin de ce téléphone d'abord, puis le serveur. Une offre Coach comprend déjà TITAN+ : l'écran ne pousse pas à descendre. */
+  const sienne = actuelle ?? plan?.offer ?? "titan_plus", offreCoach = actif && !seatOnly && sienne !== "titan_plus";
+  const achetable = !offreCoach && plans[0]?.geste;
   return (
-    <Offre surCoachs={coachs}
-      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
-      phrase={actif ? (seatOnly ? t("settings.plus.seatBody") : t("profil.offre.origine")) : undefined}
+    <>
+    <Offre changer={offreCoach} surCoachs={coachs}
+      titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif", { offre: PLANS.find((p) => p.plan === sienne)?.name ?? "TITAN+" })) : t("profil.offre.titre")}
+      phrase={actif ? (seatOnly ? offertPar(plan) : fin ? t("profil.offre.fin", { jour: fin }) : suite ? t("profil.offre.renouvelle", { jour: suite }) : t("profil.offre.origine")) : undefined}
       plans={plans} attente={BILLING_BUILD && offers === null} bloque={!!busy} note={note} onStats={actif && !achetable ? onStats : undefined} onAvantage={actif ? onAvantage : undefined}
       pied={BILLING_BUILD ? (
         <>
-          {actif ? <Arret plan={plan} bloque={!!busy} onCoach={onCoach} google magasin={{ libelle: t("settings.plus.openPlay"), onPress: manage }} />
+          {actif && !seatOnly && !fin ? <Resilier bloque={!!busy} onPress={manage} /> : null}
+          {seatOnly && actif ? onCoach ? <VoirCoach bloque={!!busy} onPress={onCoach} /> : null : actif ? <Arret plan={plan} bloque={!!busy} google magasin={{ libelle: t("settings.plus.openPlay"), onPress: manage }} />
             : live && currentPlayProduct !== null ? <Button kind="text" label={t("settings.plus.openPlay")} disabled={!!busy} onPress={manage} testID="manage-subscription" /> : null}
           <Button kind="text" label={t("settings.plus.restore")} loading={busy === "restore"} disabled={!!busy} onPress={restoreAll} testID="restore-purchases" />
         </>
       ) : null}
       legal={live ? <Txt as="legend">{t("settings.plus.legal")}</Txt> : null}
     />
+    <Changement a={aChanger} magasin="play" onClose={() => setAChanger(null)} />
+    </>
   );
 }

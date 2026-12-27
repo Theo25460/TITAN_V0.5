@@ -33,7 +33,8 @@ export { ami, LAC, moi };
 
 export type Modele = {
   crew: Cordee | null; built: Ouvrage[]; invites: InvitationCordee[]; duo: Qui | null; outings: Sortie[]; proposals: Proposition[]; moments: Partage[]; parPage: number; defis: DefiCommun[]; routes: MonParcours[];
-  profil: ProfilSportif | null; profils: Record<string, ProfilSportif | null>; saisons: number; regularite: Regularite; avis: ReglagesAvis; cairns: CairnAmi[]; amis: { id: string; name: string }[];
+  profil: ProfilSportif | null; profils: Record<string, ProfilSportif | null>; saisons: number; regularite: Regularite; avis: ReglagesAvis; cairns: CairnAmi[]; amis: { id: string; name: string; week_days?: number | null; last_active?: string | null }[];
+  /** F11 : qui j'encourage cette semaine, et qui m'encourage. */ semaine: { given: string[]; received: { id: string; name: string }[] };
   /** Les fonctions que ce serveur ne connaît pas encore. */ absent: string[]; /** Un refus à rendre une fois. */ refus: Record<string, string>; drapeaux: Record<string, boolean>; /** Des réponses en plus, par fonction. */ plus: Record<string, unknown>;
 };
 export const TOUT = ["titan_crew_v1", "titan_crew_act_v1", "titan_waiting_v1", "titan_outings_v1", "titan_proposals_v1", "titan_feed_v1", "titan_defis_v1", "titan_sport_profile_v1", "titan_regularity_v1", "titan_notice_prefs_v1", "titan_friend_cairns_v1", "titan_club_refuge_v1"];
@@ -44,7 +45,7 @@ const joursDe = (c: Cordee | null, id: string) => { const m = c?.members.find((x
 
 export function serveur(changer: Partial<Modele> = {}) {
   const m: Modele = { crew: cordee(), built: [bati()], invites: [], duo: null, outings: [sortie()], proposals: [], moments: partages(), parPage: 10, defis: [], routes: [], profil: null, profils: {}, saisons: 2, regularite: { mine: { now: 13, before: 11 }, list: null },
-    avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, cairns: [], amis: AMIS, absent: [], refus: {}, plus: {}, ...changer, drapeaux: { "screens.cordee_commune": true, ...changer.drapeaux } };
+    avis: { reponse: true, invitation: true, sortie: true, coach: true, ouvrage: true, perDay: 1, devices: 0 }, cairns: [], amis: AMIS, semaine: { given: [], received: [] }, absent: [], refus: {}, plus: {}, ...changer, drapeaux: { "screens.cordee_commune": true, ...changer.drapeaux } };
   const appels: { nom: string; p: P }[] = [];
   const non = (code: string): never => { throw { code: "P0001", message: code }; }, copie = <V,>(x: V): V => JSON.parse(JSON.stringify(x)) as V;
   const vue = (): VueCordee => ({ crew: m.crew, monday: cle(-2), built: m.built, invites: m.invites, duo: m.duo });
@@ -68,6 +69,8 @@ export function serveur(changer: Partial<Modele> = {}) {
   }) as Attente;
   const R: Record<string, (p: P) => unknown> = {
     titan_feature_flags_v1: () => ({ flags: m.drapeaux }),
+    titan_week_cheers_v1: () => m.semaine,
+    titan_week_cheer_v1: (p) => { m.semaine.given = [...m.semaine.given.filter((x) => x !== p.p_to), ...(p.p_on ? [String(p.p_to)] : [])]; return m.semaine; },
     titan_social_overview: () => ({ ...copie(SOCIAL), friends: m.amis.map((a, i) => ({ ...(SOCIAL.friends[i] ?? SOCIAL.friends[0]!), avatar: "scout", ...joursDe(m.crew, a.id), ...a })), requests_in: [], requests_out: [], challenges: [], moments: [], guild: null, expedition: null }),
     titan_blocks_v1: () => [], titan_buddy_v1: () => ({ status: "none", friends: [] }), titan_challenge_links_v1: () => [], titan_cordees_v1: () => ({ cordees: [], titles: [] }),
     titan_crew_v1: vue, titan_waiting_v1: attente,

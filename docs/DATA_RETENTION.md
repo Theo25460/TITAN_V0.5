@@ -25,6 +25,9 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `suspicious_actions` | signaux anti-triche | 12 mois | utilité de détection limitée dans le temps | supprimés à la suppression du compte |
 | `moderation_reports` | signalements traités | 12 mois après création, seulement s'ils sont résolus ou rejetés | un signalement ouvert n'expire pas | texte libre vidé, identités détachées |
 | `reports_legacy` | anciens signalements traités (statut autre que en attente, nouveau, ouvert) | 12 mois | ancienne table ; un signalement en attente n'expire pas | auteur, cible et texte libre vidés (aucune clé étrangère : le déclencheur le fait) |
+| `content_reports` | signalements d'un joueur ou d'un contenu, une fois décidés | 12 mois après la décision | même durée que `moderation_reports` ; un signalement ouvert n'expire pas ; migration `20270105240100` (non appliquée) | identités, copie du texte, explication et note retirées, que la personne ait été signalée ou ait signalé. Le texte d'une autre personne, pas encore jugé, reste jusqu'à la décision |
+| `guild_message_reports` | signalements d'un message de guilde, une fois décidés | 12 mois après la décision | idem | idem, avec le nom affiché de l'auteur |
+| `club_reports` | signalements d'un club ou d'une annonce, une fois décidés | 12 mois après la décision | idem | auteur du signalement, explication et note retirés |
 | `reward_holds` | retenues de récompenses réglées | 3 mois après le règlement | trace utile au support récent | supprimées avec le compte |
 | `verification_requests` | demandes de vérification et réponses du joueur | 12 mois | preuve que la vérification a eu lieu en cas de recours ; ouverte, répondue ou close, elle expire à 12 mois pour ne pas garder un texte libre indéfiniment | supprimées avec le compte |
 | `social_action_log` | journal des actions sociales | 90 jours | limitation de débit et diagnostic | identité détachée |
@@ -34,6 +37,9 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 | `custom_exercises_removed` | repère d'un exercice à soi supprimé : identifiant et date, sans le nom ni la note, au plus 200 par compte | 90 jours | idem | supprimé avec le compte |
 | `notices` | avis envoyé sur un téléphone : son motif et sa date, sans nom ni texte | 30 jours | n'en envoyer qu'un par jour, ou le nombre choisi ; migration `20270105210100` (non appliquée) | supprimé avec le compte |
 | `notices_waiting` | avis préparé et jamais parti | 48 heures | un avis trop ancien n'a plus de sens ; idem | supprimé avec le compte |
+| `week_cheers` | encouragement d'une semaine entre deux amis : les deux comptes et le lundi, sans texte | 14 jours | ne montrer que la semaine en cours ; migration `20270105280100` (non appliquée) | supprimé avec l'un ou l'autre compte ; dans l'export (`weekCheers`), sans nommer l'autre personne |
+
+Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a pas de règle : il ne contient qu'un motif, sans texte, et disparaît avec le message.
 
 ## Comptages sans donnée personnelle (mission R6, migrations préparées, non appliquées)
 
@@ -41,6 +47,12 @@ Décision de Théo du 20/10/2026 (Q-002) : déterminer les durées **les plus co
 |---|---|---|
 | `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur, d'achats en attente | 90 jours |
 | `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
+
+## Registre des comptes effacés (mission R6, migration `20261226060200`, non appliquée)
+
+`private.titan_shield_erasures` garde 45 jours, pour chaque compte effacé, l'empreinte de son identifiant, la date et le chemin de l'effacement. Ni
+l'identifiant, ni l'e-mail, ni le nom n'y sont. Il sert à une chose : qu'une copie de sauvegarde remise en place ne fasse pas revenir un compte effacé.
+Aucune application ne peut le lire.
 
 ## Prêt, éteint : les reçus de séance de plus de 90 jours (mission F4, migration préparée, non appliquée)
 
@@ -61,7 +73,9 @@ de réglage ou d'état.
 | Donnée | Pourquoi | Garantie |
 |---|---|---|
 | `titan_economy_journal` (journal d'économie immuable) | intégrité de l'économie du jeu ; la garde d'immuabilité n'est pas assouplie | une fois le joueur détaché, il ne reste que des montants et des types d'opération, sans texte libre ni identité |
+| Nom et présentation d'un club ou d'une guilde ; titre, lieu et repli d'un rendez-vous ; titre d'une saison ; titre et mot d'un trophée | le groupe continue sans la personne partie | le lien vers l'auteur est vidé (`on delete set null`), ou la guilde passe à quelqu'un d'autre ; les annonces du club sont effacées avec leur auteur |
 | `referrals`, `contest_draws` | traces d'un parrainage ou d'un tirage | identité détachée ; aucune donnée personnelle restante (code de parrainage, compteurs) |
+| Journal d'une guilde (`guilds.chat_history`) | dire que l'objectif de la semaine a changé | aucun nom : avec le paquet `v2-32` (**non appliqué**), la création et l'arrivée n'y écrivent plus rien, et leurs anciennes lignes sont retirées |
 | Messages reçus d'un autre joueur | ce sont les données de leur auteur | l'auteur est seul concerné ; l'identifiant du destinataire supprimé n'est plus rattaché à un compte |
 
 ## Compte, séances et social

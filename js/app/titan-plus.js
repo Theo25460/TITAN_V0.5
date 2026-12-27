@@ -1,4 +1,6 @@
-/* TITAN · TITAN+ dans le Profil (L7 : ABO-01, 02, 03) : /profile#titan-plus. La crête de l'année, quatre avantages, un bouton, une phrase.
+/* TITAN · TITAN+ dans le Profil (L7 : ABO-01, 02, 03 ; N10) : /profile#titan-plus. Deux périodes de la personne, quatre avantages, un bouton,
+   une phrase. L'exemple vient de ses vraies séances (js/core/offres.js), avec la règle de « Comparer » ; trop peu de séances, rien n'est
+   dessiné. Résilier est un bouton de la même taille que s'abonner : il ouvre le magasin, sans écran entre les deux.
    Le prix vient toujours de la boutique. Un navigateur mène à Google Play ; un iPhone ne voit ni prix ni boutique, il ouvre la page des
    offres. L'achat dans l'application Android (Digital Goods) et l'ancien achat du site (Paddle) restent derrière leurs interrupteurs de
    js/config.js, fermés. Le serveur seul dit qui est abonné : un reçu gardé sur l'appareil ne donne aucun droit.
@@ -128,6 +130,10 @@
   const sitePossible = () => root.TITAN_PAYMENTS?.webCheckout === true && !root.titanInAndroidApp?.();
   const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   let prix = null;
+  /** Le seul montant écrit sur le site : TITAN+ en France, par mois. Google Play encaisse et a le dernier mot. S'il affiche autre chose,
+      mettre null ici : l'écran redit « Prix affiché par Google Play », sans montant. */
+  const PRIX_FRANCE = 4.99;
+  const prixHtml = () => (PRIX_FRANCE === null ? `<p class="t-secondaire pf-prix">${ecrire(T("prixPlay"))}</p>` : `<div class="pf-prix" data-prix><p class="t-section">${ecrire(T("prixFrance", { prix: PRIX_FRANCE.toLocaleString("fr-FR", { style: "currency", currency: "EUR" }) }))}</p><p class="t-legende">${ecrire(T("prixAilleurs"))}</p></div>`);
   const details = async () => (await (await root.getDigitalGoodsService(CAISSE)).getDetails([root.TITAN_PLAY_BILLING.productId]))[0];
   /** Le prix de Google Play, dans sa monnaie, et sa période quand la boutique la dit. */
   async function lirePrix() {
@@ -146,7 +152,7 @@
     if (playPossible()) return bouton({ libelle: prix ? T("abonnerPrix", { prix }) : T("abonner"), attrs: { "data-play-checkout": true }, inactif: occupe }) + offres("texte");
     if (sitePossible()) return bouton({ libelle: T("abonner"), attrs: { "data-checkout": true }, inactif: occupe }) + offres("texte");
     if (iphone() || root.titanInAndroidApp?.()) return offres("principal");
-    return `<p class="t-secondaire pf-prix">${ecrire(T("prixPlay"))}</p>${bouton({ libelle: T("play"), href: `${BOUTIQUE}&referrer=${encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=profil")}`, attrs: { rel: "noopener", "data-play": true } })}${offres("texte")}`;
+    return `${prixHtml()}${bouton({ libelle: T("play"), href: `${BOUTIQUE}&referrer=${encodeURIComponent("utm_source=titan-site&utm_medium=web&utm_campaign=profil")}`, attrs: { rel: "noopener", "data-play": true } })}${offres("texte")}`;
   }
   /** L'achat dans l'application Android, par la caisse de Google. Le serveur vérifie le jeton auprès de Google : seul, il ne donne rien. */
   let occupe = false;
@@ -202,54 +208,98 @@
   }
 
   /* ---------- L'écran ---------- */
-  const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
-  /** Les semaines de cette personne, en deux périodes de même longueur que son historique remplit ; trop peu, un dessin d'exemple qui le dit. */
-  function dessin() {
-    const { minutes } = root.TitanProfil.annee(), n = root.TitanProfil.deuxPeriodes(minutes), vraie = n > 0, de = vraie ? n : EXEMPLE.length;
-    const nom = vraie ? T("dessin") : texte("profil.exemple");
-    // Une image : les valeurs se lisent dans le Profil et les Statistiques, pas ici.
-    return `<figure class="pf-deux" role="img" aria-label="${esc(nom)}"><figcaption><span class="t-legende">${ecrire(T("avant", { n: de }))}</span><span class="t-legende">${ecrire(T("recentes", { n: de }))}</span></figcaption><div inert>${UI.crete({ nom, minutes: vraie ? minutes.slice(-2 * n) : [...EXEMPLE.map((m) => Math.round(m * 0.7)), ...EXEMPLE], tableau: false })}</div>${vraie ? "" : `<p class="t-legende pf-exemple">${ecrire(nom)}</p>`}</figure>`;
+  const O = () => root.TitanOffres;
+  const minuscule = (nom) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase("fr-FR") + nom.slice(1));
+  /** Le journal est-il entier depuis ce jour ? Tant qu'il arrive, des semaines d'avant manquent : rien n'est comparé. */
+  function couvre(depuis) {
+    if (guest()) return true;
+    const c = root.titanHistoryCoverageOf?.(root.state?.user?.id || "");
+    return c ? root.TitanHistoryWindow?.covers?.(c, depuis.getTime()) !== false : Boolean(root.titanCloudHistoryLoadedAt);
   }
-  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["pub", "close"]];
-  const avantages = () => `<div class="pf-avantages">${AVANTAGES.map(([id, dessinIcone]) => rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`), detail: id === "pub" ? "" : T(`avantages.${id}Detail`), attrs: { "data-avantage": id } })).join("")}</div>`;
+  /** Les deux périodes de cette personne, ou null. */
+  const exemple = () => O()?.exemple(root.state?.history || [], new Date(), { couvre }) || null;
+  /** Le journal est-il lu ? Avant, « pas assez de séances » serait faux. */
+  const journalLu = () => guest() || couvre(root.TitanFormat.addDays(root.TitanFormat.weekStart(new Date()), -56));
+  function dessin(e) {
+    if (!e) return journalLu() ? `<p class="t-secondaire" data-exemple="rien">${ecrire(T("exemple.pasAssez", { n: O().minimum.semaines, min: O().minimum.actives }))}</p>` : "";
+    const F = root.TitanFormat, SP = root.TitanSports, court = (d) => d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }).replace(/ /g, "\u00A0"), date = (cle) => new Date(`${cle}T12:00:00`);
+    const cote = (p, titre) => `<div><span class="t-legende">${ecrire(T(titre, { n: e.semaines }))}</span><span class="t-chiffre-rangee">${ecrire(F.duration(p.minutes))}</span><span class="t-secondaire">${ecrire(T("exemple.seances", { n: p.seances }))}</span></div>`;
+    return `<figure class="pf-deux" data-exemple="${e.semaines}"${e.sport ? ` data-sport="${esc(e.sport)}"` : ""} aria-label="${esc(T("exemple.nom"))}">
+      <p class="t-ligne">${ecrire(e.sport ? T("exemple.sport", { sport: minuscule(SP.label(e.sport)) }) : T("exemple.tous"))}</p>
+      <div class="pf-cotes">${cote(e.avant, "avant")}${cote(e.recent, "recentes")}</div>
+      <div aria-hidden="true" inert>${UI.crete({ nom: T("exemple.nom"), minutes: [...e.avant.semaines, ...e.recent.semaines], recentes: e.semaines, tableau: false })}</div>
+      <figcaption class="t-legende">${ecrire(T("exemple.bornes", { du: court(date(e.avant.du)), au: court(F.addDays(date(e.recent.au), -1)) }))}${e.avant.estimees + e.recent.estimees ? `. ${ecrire(T("exemple.estimees"))}` : ""}</figcaption></figure>`;
+  }
+  /** La comparaison montrée ici s'ouvre telle quelle dans les Statistiques. */
+  const versComparaison = (e) => (e ? `/stats?comparer=${e.semaines}${e.sport ? `&avec=${encodeURIComponent(e.sport)}` : ""}#analyses` : "/stats#analyses");
+
+  const ouvert = (drapeau) => root.titanFlags?.enabled?.(drapeau, false) === true;
+  const AVANTAGES = [["comparer", "chart"], ["bilans", "journal"], ["routines", "weight"], ["laboratoire", "search"], ["pub", "close"]];
+  const valeurs = () => ({ comparer: { n: Math.max(...O().SEMAINES) }, routines: { n: O().nombre("routines", "titan_plus"), vues: O().nombre("vues", "titan_plus"), gratuit: O().nombre("routines", "gratuit") } });
+  /** Une ligne dont le drapeau est fermé, ou pas encore arrivé, n'est pas promise. */
+  const promis = (id) => O().donne(id === "pub" ? "sansPub" : id, "titan_plus", ouvert);
+  /** Un abonné les a déjà : leur nom suffit. Les durées à comparer sont derrière « Comparer les offres » : le prix a pris leur place. */
+  const avantages = (detaille = true) => `<div class="pf-avantages">${AVANTAGES.filter(([id]) => promis(id)).map(([id, dessinIcone]) => { const v = valeurs()[id]; return rangee({ visuel: icone(dessinIcone), titre: T(`avantages.${id}`, v), detail: ["pub", "bilans", "comparer"].includes(id) || !detaille ? "" : T(`avantages.${id}Detail`, v), ...(id === "laboratoire" ? { href: "/stats?mesure=laboratoire" } : {}), attrs: { "data-avantage": id } }); }).join("")}</div>`;
   const jour = (v) => new Date(v).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  /** Résilier : le même nombre de gestes que s'abonner. Le bouton ouvre le magasin ; ce qui change et le remboursement sont à côté, pour qui
+      veut les lire. TITAN ne sait pas dans quel magasin l'abonnement a été pris : l'autre reste à portée. */
+  const magasins = () => (iphone() ? [["apple", APPLE], ["play", ABONNEMENTS]] : [["play", ABONNEMENTS], ["apple", APPLE]]);
+  const offerte = () => source?.own === false && source.viaCoach === true;
+  const lien = (libelle, href, genre = "texte", attrs = {}) => bouton({ libelle, href, genre, attrs: { ...(href.startsWith("http") ? { rel: "noopener" } : {}), ...attrs } });
+  function resilierHtml(p) {
+    // Offert par un coach : rien à résilier ni à rembourser. La phrase du haut dit quand il s'arrête.
+    if (offerte()) return lien(T("arret.voirCoach"), "/coaching", "second");
+    const details = bouton({ libelle: T("partir"), genre: "texte", attrs: { "data-partir": true, "aria-haspopup": "dialog" } });
+    const [ici, ailleurs] = magasins();
+    // Déjà résilié, ou accès offert jusqu'à une date : il n'y a rien à arrêter.
+    if (futur(p.ends_at)) return details;
+    const resilier = lien(T("resilier"), ici[1], "second", { "data-resilier": ici[0], "aria-label": T(`resilierDit.${ici[0]}`) });
+    // Sur un iPhone, un abonnement pris sur Android s'arrête quand même d'ici. Ailleurs, l'App Store est dans la feuille.
+    return `${resilier}${iphone() ? lien(T("autreMagasin.play"), ailleurs[1], "texte", { "data-resilier": ailleurs[0], "aria-label": `${T("autreMagasin.play")} : ${T(`resilierDit.${ailleurs[0]}`)}` }) : ""}${details}`;
+  }
   function html() {
+    const e = exemple();
     if (actif()) {
       const p = lu() || {};
-      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif"))}</h2><p class="t-secondaire">${ecrire(p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
-        ${dessin()}${avantages()}<p class="t-secondaire">${ecrire(T("aussi"))} ${ecrire(T("equite"))}</p>
-        <div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: "/stats" })}${bouton({ libelle: T("resilier"), genre: "texte", attrs: { "data-resilier": true, "aria-haspopup": "dialog" } })}</div></section>`;
+      return `<section class="pf-offre" data-plus="actif"><h2 class="t-titre">${ecrire(T("actif", { offre: { coach: "Coach", coach_pro: "Coach Ultra" }[source?.coachPlan?.plan] || "TITAN+" }))}</h2><p class="t-secondaire">${ecrire(offerte() ? T("arret.coach", { coach: source.coachName || T("arret.tonCoach") }) : p.ends_at ? T("fin", { jour: jour(p.ends_at) }) : p.renews_at ? T("renouvelle", { jour: jour(p.renews_at) }) : T("origine"))}</p>
+        ${dessin(e)}<div class="pf-pied">${bouton({ libelle: T("ouvrirStats"), href: versComparaison(e) })}${resilierHtml(p)}</div>
+        ${avantages(false)}<p class="t-secondaire">${ecrire(T("equite"))}</p></section>`;
     }
-    return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin()}${avantages()}
-      <p class="t-secondaire">${ecrire(T("aussi"))}</p><div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
+    return `<section class="pf-offre" data-plus="offre"><h2 class="t-titre">${ecrire(T("titre"))}</h2>${dessin(e)}${avantages()}
+      <div class="pf-pied">${actionHtml()}</div><p class="t-secondaire" data-equite>${ecrire(T("equite"))}</p></section>`;
   }
 
-  /* ---------- Partir : une feuille ----------
-     La date, ce qui s'arrête, ce qui reste, et la porte du magasin. TITAN n'arrête pas l'abonnement lui-même : le magasin l'encaisse. */
+  /* ---------- Ce qui change en partant : une feuille ----------
+     La date, ce qui s'arrête, ce qui reste, et le remboursement. Elle ne se met jamais entre la personne et le magasin. */
   const futur = (v) => Boolean(v) && Date.parse(v) > Date.now();
-  function arretHtml(p, source) {
-    const A = (cle, v) => T(`arret.${cle}`, v), lien = (libelle, href, genre = "texte", attrs = {}) => bouton({ libelle, href, genre, attrs: { ...(href.startsWith("http") ? { rel: "noopener" } : {}), ...attrs } });
+  function arretHtml(p) {
+    const A = (cle, v) => T(`arret.${cle}`, v);
     const liste = (titre, cles, dessinIcone) => `<section class="pf-arret"><h3 class="t-ligne">${ecrire(A(titre))}</h3><ul>${cles.map((cle) => `<li>${icone(dessinIcone)}<span class="t-texte">${ecrire(A(cle))}</span></li>`).join("")}</ul></section>`;
-    const parCoach = source?.own === false && source.viaCoach === true;
-    const quand = parCoach ? A("coach", { coach: source.coachName || A("tonCoach") }) : futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
-    const surIphone = iphone();
-    return `<p class="t-texte" data-arret="${parCoach ? "coach" : "date"}">${ecrire(quand)}</p>
+    const quand = futur(p.ends_at) ? A("fin", { jour: jour(p.ends_at) }) : futur(p.renews_at) ? A("jusque", { jour: jour(p.renews_at) }) : A("sansDate");
+    const magasin = { play: A("play"), apple: A("apple") }, [ici, ailleurs] = magasins();
+    return `<p class="t-texte" data-arret="date">${ecrire(quand)}</p>
       ${liste("finit", ["comparaisons", ...(source?.coachPlan ? ["places"] : []), "pieces", "pub"], "close")}${liste("reste", ["journal", "aventure", "acquises"], "check")}
-      ${parCoach ? lien(A("voirCoach"), "/coaching", "second") : `<div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${surIphone ? lien(A("apple"), APPLE, "principal", { "data-magasin": "apple" }) : lien(A("play"), ABONNEMENTS, "principal", { "data-magasin": "play" })}
-        <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${surIphone ? "" : lien(A("demander"), REMBOURSER) + lien(A("appleAussi"), APPLE)}${lien(A("conditions"), "/legal_cgu")}</div></div>`}`;
+      <div class="pf-arret-magasin"><p class="t-secondaire">${ecrire(A("magasin"))}</p>${lien(magasin[ici[0]], ici[1], "second", { "data-magasin": ici[0] })}
+        <p class="t-secondaire">${ecrire(A("remboursement"))}</p><div class="pf-arret-liens">${lien(A("demander"), REMBOURSER)}${lien(magasin[ailleurs[0]], ailleurs[1], "texte", { "data-magasin": ailleurs[0] })}${lien(A("conditions"), "/legal_cgu")}</div></div>`;
   }
-  /** D'où vient l'accès : un abonnement à soi, ou la place offerte par un coach. Sans réponse, la feuille parle de l'abonnement. */
-  async function arreter(b) {
+  /** D'où vient l'accès : un abonnement à soi, ou la place offerte par un coach. Lu à l'ouverture, pour un abonné seulement. Sans réponse,
+      l'écran parle de l'abonnement : il n'y a jamais à attendre pour résilier. */
+  let source = null, sourceDe = null;
+  async function lireSource() {
     const c = contexte();
-    if (b.getAttribute("aria-busy") === "true" || !tient(c)) return;
-    b.setAttribute("aria-busy", "true");
-    let source = null;
+    if (guest() || !c.client || !navigator.onLine || !tient(c) || sourceDe === c.owner) return;
+    sourceDe = c.owner;
     try {
-      const r = navigator.onLine ? await Promise.race([Promise.resolve(c.client.rpc("titan_my_plan_v1")), new Promise((ok) => setTimeout(ok, 2500))]) : null;
-      if (r && !r.error) source = r.data;
-    } catch { /* la feuille s'ouvre sans */ } finally { b.removeAttribute("aria-busy"); }
-    if (tient(c) && b.isConnected) UI.feuille({ titre: T("arret.titre"), contenu: arretHtml(lu() || {}, source) });
+      const { data, error } = await c.client.rpc("titan_my_plan_v1");
+      if (!tient(c)) return;
+      if (error) sourceDe = null; else { source = data || null; root.TitanProfil?.rendre(); }
+    } catch { if (tient(c)) sourceDe = null; }
   }
+  const partir = () => UI.feuille({ titre: T("arret.titre"), contenu: arretHtml(lu() || {}) });
+  // De retour du magasin, l'accès se relit : la date de fin apparaît sans recharger la page.
+  let parti = false;
+  document.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("a[data-resilier], a[data-magasin]")) parti = true; });
+  document.addEventListener("visibilitychange", () => { if (parti && document.visibilityState === "visible" && location.hash === "#titan-plus") { parti = false; void lire(); } });
 
   /* Paddle annonce un paiement fini ; le serveur ouvre l'accès quelques secondes plus tard. On relit un peu. */
   root.addEventListener("titan:paddle", (e) => {
@@ -260,11 +310,11 @@
   });
   // Le réseau revient pendant que l'offre est ouverte : un achat a pu être confirmé entre-temps.
   root.addEventListener("online", () => { if (location.hash === "#titan-plus") void lire(); });
-  root.addEventListener("titan:account-changing", () => { plus = null; plusDe = null; lecture = null; });
+  root.addEventListener("titan:account-changing", () => { plus = null; plusDe = null; lecture = null; source = null; sourceDe = null; parti = false; });
 
   root.TitanPlus = {
     id: "titan-plus", titre: () => T("nom"), html, actif, etat: lu, contexte, tient, recevoir, lireProfil,
-    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true || attendu()) void lire(); },
-    toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); else if ("resilier" in b.dataset) void arreter(b); },
+    ouvrir: () => { void lirePrix(); if (actif() || root.state?.user?.is_elite === true || attendu()) { void lire(); void lireSource(); } },
+    toucher: (b) => { if ("playCheckout" in b.dataset) void acheterPlay(); else if ("checkout" in b.dataset) void acheterSite(b); else if ("partir" in b.dataset) partir(); },
   };
 })(window);

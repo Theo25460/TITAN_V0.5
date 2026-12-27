@@ -13,6 +13,8 @@
   const marque = (id) => (id ? lire(`${CLE}:${id}`)?.etat || "" : "");
   let ecrite = 0; // l'heure de la dernière note de cet onglet : elle la distingue de celle d'un autre
   const noter = (id, etat) => { ecrite = Date.now(); try { root.localStorage.setItem(`${CLE}:${id}`, JSON.stringify({ etat, le: ecrite })); } catch { /* le serveur reste la seule preuve */ } };
+  /** L'Atlas a pris la place (N6) : l'ancienne Aventure ne démarre plus. Si le serveur ne connaît pas encore l'Atlas, elle démarre comme avant. */
+  const atlas = () => root.titanFlags?.enabled?.("screens.atlas", false) === true && (!root.TitanAtlasEtat || root.TitanAtlasEtat.ouvert());
   const lance = (s) => (s?.campaigns || []).some((c) => c.chapter > 0);
   let vol = null;
 
@@ -61,6 +63,7 @@
   /** Un seul départ à la fois pour un compte, tous onglets confondus ; jamais d'erreur vers l'appelant. */
   function demander(id, envoi = false) {
     if (!id) return Promise.resolve("indisponible");
+    if (atlas()) return Promise.resolve("atlas");
     if (vol?.id === id) return vol.promesse;
     const locks = root.navigator?.locks, faire = () => partir(id, envoi);
     const promesse = Promise.resolve(locks ? locks.request(`titan-depart:${id}`, faire) : faire()).catch(() => "echec").finally(() => { if (vol?.promesse === promesse) vol = null; });

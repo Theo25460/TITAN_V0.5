@@ -410,6 +410,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -434,6 +441,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -1356,7 +1364,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -2589,6 +2598,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             58
@@ -2612,6 +2628,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -6155,6 +6172,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -6179,6 +6203,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -29535,6 +29560,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -29559,6 +29591,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -30481,7 +30514,8 @@
         {
           "source": "js/app/atlas-carte.js",
           "lines": [
-            22
+            22,
+            200
           ],
           "evidence": "literal"
         },
@@ -31714,6 +31748,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            97
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             58
@@ -31737,6 +31778,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -35280,6 +35322,13 @@
       "visualOwner": "not established",
       "usage": [
         {
+          "source": "js/app/accueil.js",
+          "lines": [
+            196
+          ],
+          "evidence": "literal"
+        },
+        {
           "source": "mobile/src/core/atlasImages.generated.ts",
           "lines": [
             12,
@@ -35304,6 +35353,7 @@
       "accessibleAlternative": {
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
+          "js/app/accueil.js",
           "mobile/src/core/atlasImages.generated.ts"
         ]
       },
@@ -44317,7 +44367,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:ea37165662efd300693f8109ae93dd0fa30c2932127dc3515117328d8147bb10",
+      "version": "sha256:62aa5b77548ab1e3d7da8af7e87db9c3e54c347201a025d05476c8d371420e6c",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -44423,8 +44473,8 @@
       ],
       "source": "js/app/profil.js",
       "description": "Earned distinctions and passport",
-      "bytes": 26039,
-      "version": "sha256:3af67d297a57ce67e6e76b150af51f9b33c5ce7102c2059110e652842254b03f",
+      "bytes": 25491,
+      "version": "sha256:3aeda7ff5c9747920cd0067cf8d9ba88a1d59ef39b300c00e62de5f620a3b147",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -44442,8 +44492,8 @@
       ],
       "source": "js/app/aventure.js",
       "description": "Landscapes, guardian and chapters",
-      "bytes": 39062,
-      "version": "sha256:3a2e60a547db8072fb9f95f73ed30a57fa76f1b0c2381c314198662efa5b9461",
+      "bytes": 39508,
+      "version": "sha256:d0f0647d3a93382286222c7a8d9df40c2a1fae2d8c6f0f97e169fde2fc96f5c8",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -49494,6 +49544,11 @@
       "capture": null
     },
     {
+      "source": "js/app/communaute-semaine.js",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "js/app/communaute.js",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -50009,6 +50064,11 @@
       "capture": null
     },
     {
+      "source": "mobile/src/screens/atlas/Vallee.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
       "source": "mobile/src/screens/auth/AgeScreen.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
@@ -50270,6 +50330,11 @@
     },
     {
       "source": "mobile/src/screens/community/TogetherSheet.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/community/WeekOfFriends.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },
@@ -50735,6 +50800,11 @@
     },
     {
       "source": "mobile/src/screens/settings/Arret.tsx",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "source": "mobile/src/screens/settings/Changement.tsx",
       "visualValidation": "pending-human-review",
       "capture": null
     },

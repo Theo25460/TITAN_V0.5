@@ -136,6 +136,44 @@ begin
     perform public.titan_coach_board_seen_v1(v, 'silence:' || current_date, true);
     perform public.titan_coach_invites_v1(2);
     update private.titan_feature_flags set enabled = false where key in ('screens.coach_board', 'screens.coach_invites', 'screens.coach_series');
+  elsif p = 'v2-30' then
+    -- A name, a guild message and a club are reported; one report is decided.
+    perform rollback_test.be('2'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'other', 'Ecrit2');
+    perform rollback_test.be('3'), public.titan_content_report_v1('profile', rollback_test.who('1'), null, 'spam', null);
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason) values (rollback_test.who('1'), 'rollback_1', 'Ecrit1', rollback_test.who('3'), 'other');
+    insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason, status, handled_at) values (rollback_test.who('3'), 'rollback_3', 'Ecrit3', rollback_test.who('1'), 'other', 'dismissed', now());
+  elsif p = 'v2-31' then
+    -- One person had begun the Atlas and the previous adventure; another one arrives with three beacons; a third one comes from a device without an account.
+    set local session_replication_role = replica;
+    insert into public.adventure_profiles(user_id) select rollback_test.who(x) from unnest(array['1', '2']) x on conflict do nothing;
+    insert into public.adventure_progress(user_id, world_id, chapter, started_at, main_objective) values (rollback_test.who('1'), 'aube', 3, now(), '{"days": 2, "effort": 30}'),
+      (rollback_test.who('2'), 'aube', 4, now(), '{"days": 2, "effort": 30}'), (rollback_test.who('2'), 'forge', 2, now(), '{"days": 2, "effort": 30}');
+    insert into public.adventure_rewards(user_id, world_id, chapter, source_ids) select rollback_test.who('2'), 'aube', n, '{}' from generate_series(1, 3) n;
+    set local session_replication_role = origin;
+    update private.titan_feature_flags set enabled = true where key = 'screens.atlas';
+    foreach k in array array['1', '2'] loop perform rollback_test.be(k); perform public.titan_atlas_v1(); end loop;
+    perform public.titan_atlas_act_v1(rollback_test.who('d'), '{"v": "voyager", "chemin": "hameau~pont"}');
+    perform public.titan_atlas_act_v1(rollback_test.who('e'), '{"v": "construire", "ouvrage": "pont", "choix": "cordes"}');
+    perform rollback_test.be('3');
+    perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '20 hours');
+    perform public.titan_atlas_passage_v1('{"aube": {"n": 1}}');
+    assert (select count(distinct user_id) from private.atlas_events where action ? 'passage') = 3, 'v2-31: three passages';
+    update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-32' then
+    -- The first person runs a club with somebody, and another one alone.
+    perform rollback_test.be('1');
+    r := jsonb_build_array(public.titan_club_create_v1('Club à deux', 'Deux mots', true), public.titan_club_create_v1('Club seul', null, false));
+    insert into private.titan_club_members(club_id, user_id, role) select c.id, rollback_test.who('2'), 'member' from private.titan_clubs c where c.name = 'Club à deux';
+    assert (select g.chat_history::text !~ 'rollback_1' from public.guilds g where g.name = 'Ecrit1'), 'v2-32: the guild names nobody any more';
+  elsif p = 'v2-34' then
+    -- Two friends encourage each other for the week each one shows.
+    perform set_config('request.jwt.claims', '', true);
+    update public.profiles set privacy = coalesce(privacy, '{}') || '{"showStats": true}' where id in (rollback_test.who('1'), rollback_test.who('2'));
+    foreach k in array array['1', '2'] loop perform rollback_test.be(k); perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '1 minute'); end loop;
+    perform public.titan_week_cheer_v1(rollback_test.who('1'));
+    perform rollback_test.be('1');
+    r := public.titan_week_cheer_v1(rollback_test.who('2'));
+    assert jsonb_array_length(r -> 'given') = 1 and jsonb_array_length(r -> 'received') = 1, 'v2-34: one each way: ' || r;
   end if;
 end $f$;
 
@@ -145,14 +183,15 @@ declare l record; r jsonb; n integer; t text; u text;
   kept constant jsonb := '{"v2-12": ["titan_shield_erasures"], "v2-15": ["titan_session_templates", "titan_custom_exercises"], "v2-17": ["atlas_state", "atlas_events", "atlas_elan"],
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
-    "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"]}';
+    "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
     assert n > 0, p || ': ' || t || ' keeps what was written';
-    -- Kept, but out of reach: no right for an application, and no function left that speaks of it (the works and the marks belong to the Atlas, v2-17).
+    -- Kept, but out of reach: no right for an application, and no function left that speaks of it (the works, the marks and the journeys belong to the Atlas, v2-17).
     assert not has_any_column_privilege('anon', 'private.' || t, 'select, insert, update') and not has_any_column_privilege('authenticated', 'private.' || t, 'select, insert, update'), p || ': ' || t || ' is closed';
-    if t not in ('atlas_works', 'atlas_marks') then
+    if t not in ('atlas_works', 'atlas_marks') and not (p = 'v2-31' and t like 'atlas%') then
       select string_agg(f.oid::regprocedure::text, ', ') into u from pg_proc f join pg_namespace s on s.oid = f.pronamespace where s.nspname in ('public', 'private') and f.prosrc ~ ('\m' || t || '\M');
       assert u is null, p || ': ' || t || ' is still read by ' || u;
     end if;

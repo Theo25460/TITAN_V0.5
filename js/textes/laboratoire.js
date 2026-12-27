@@ -154,6 +154,8 @@
     joursCourts: ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."],
     graphiques: { avant: "avant {valeur}", axes: "En bas : {x}. En hauteur : {y}.", avantCycle: "Avant", apresCycle: "Après", pendantCycle: "Pendant" },
     offre: { titre: "Cette analyse est dans TITAN+.", rassure: "Tes séances restent les tiennes, avec ou sans TITAN+." },
+    /* N10 : une seule analyse s’essaie, sur ses propres séances. Le jour commence avec le premier résultat. */
+    essai: { bouton: "Essayer sur mes séances", regle: "Un jour, pour une seule analyse. Sans paiement.", attente: "L’essai commence avec le premier résultat.", encours: "Essai ouvert jusqu’au {jour}, {heure}.", marque: "Essai" },
     /* Le dessin d’une analyse fermée : il dit deux fois qu’il est inventé. */
     exemple: { titre: "Exemple", note: "Des séances inventées, pas les tiennes." },
     repere: { titre: "Ton repère de progrès" },
