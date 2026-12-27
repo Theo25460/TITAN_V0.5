@@ -151,14 +151,25 @@
 
   /** Les images à poser l'une sur l'autre, du fond au dessus : { ambiance, voile, images: [{ etat, fichier, place: [gauche, haut, largeur, hauteur] }] },
       en pour cent. calques : js/core/hameau-calques.js. Une ambiance qui manque laisse la place à l'été ; « voile » dit la lumière qu'il faut poser. */
+  const heureDe = (l) => (l.moment === "nuit" ? "nuit" : "jour");
+  const ambianceDe = (l, calques) => [`${l.saison}-${heureDe(l)}`, `ete-${heureDe(l)}`, "ete-jour"].find((x) => calques[x]);
   function couches(stade, l, calques = root.TitanHameauCalques || {}) {
-    const heure = l.moment === "nuit" ? "nuit" : "jour", ambiance = [`${l.saison}-${heure}`, `ete-${heure}`, "ete-jour"].find((x) => calques[x]);
+    const heure = heureDe(l), ambiance = ambianceDe(l, calques);
     if (!ambiance) return null;
-    const morceaux = Object.entries(calques[ambiance]).map(([n, place]) => ({ etat: Number(n), fichier: `${ambiance}-${n}`, place }))
+    const morceaux = Object.entries(calques[ambiance]).filter(([n]) => n > 0).map(([n, place]) => ({ etat: Number(n), fichier: `${ambiance}-${n}`, place }))
       .filter((x) => x.etat <= stade).sort((a, b) => a.etat - b.etat);
     return { ambiance, voile: l.moment === "jour" || (heure === "nuit" && ambiance.endsWith("-nuit")) ? "" : l.moment, images: [{ etat: 1, fichier: `${ambiance}-1`, place: [0, 0, 100, 100] }, ...morceaux] };
   }
+  /** Les décors placés : { place, decor, fichier, cadre }, « cadre » en pour cent de l'image. fichier : null tant que l'objet n'est pas calculé dans cette
+      lumière ; l'écran montre alors un repère. */
+  function poses(village, l, calques = root.TitanHameauCalques || {}) {
+    const ambiance = ambianceDe(l, calques), { decors } = ranger(village);
+    return PLACES.filter((p) => decors[p.id]).map(({ id: place }) => {
+      const cle = `${decors[place]}-${place}`, cadre = calques[ambiance]?.[cle] || null;
+      return { place, decor: decors[place], fichier: cadre && `${ambiance}-${cle}`, cadre };
+    });
+  }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, ranger, poser, accorder, nomPropre };
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, poses, ranger, poser, accorder, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);

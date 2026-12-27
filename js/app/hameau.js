@@ -85,9 +85,12 @@
     const lumiere = T(`moment.${l.moment}`, { saison: T(`saison.${l.saison}`) }), alt = T("image", { nom: nomVillage(e), etat: T(`etat.${e.id}`), lumiere });
     if (!c) return `<div class="ha-image vide" role="img" aria-label="${esc(alt)}"></div>`;
     const images = c.images.map((x) => `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.place)}" data-couche="${x.etat}"${x.etat > depuis ? " data-neuve" : ""} decoding="async">`).join("");
-    const decors = H().PLACES.filter((p) => e.village.decors[p.id]).map((p) => `<i class="ha-decor" data-decor="${e.village.decors[p.id]}" data-place="${p.id}" style="left:${p.x}%;top:${p.y}%">${icone("pin")}</i>`).join("");
+    const decors = H().poses(e.village, l).map((x) => {
+      const p = H().PLACES.find((y) => y.id === x.place), la = `data-decor="${x.decor}" data-place="${x.place}"`;
+      return x.fichier ? `<img src="${DOSSIER}${x.fichier}.webp" alt="" style="${pourcent(x.cadre)}" ${la} decoding="async">` : `<i class="ha-decor" ${la} style="left:${p.x}%;top:${p.y}%">${icone("pin")}</i>`;
+    }).join("");
     const g = bouge?.genre === "geste" ? H().GESTES.find((x) => x.id === bouge.id) : null;
-    return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}<b aria-hidden="true"></b>${decors}${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
+    return `<div class="ha-image" role="img" aria-label="${esc(alt)}" data-etat="${e.stade}" data-ambiance="${c.ambiance}"${c.voile ? ` data-voile="${c.voile}"` : ""}>${images}${decors}<b aria-hidden="true"></b>${g ? `<i class="ha-bouge" data-geste="${g.id}" style="left:${g.x}%;top:${g.y}%"></i>` : ""}</div>`;
   }
 
   /* ---------- La page ---------- */

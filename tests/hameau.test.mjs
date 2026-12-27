@@ -181,3 +181,12 @@ test("l'Atlas garde les mêmes places et les mêmes décors que le hameau, et se
   assert.equal(A.NOM_MAX, H.NOM_MAX);
   for (const nom of ["  Val   d'Été-2 <b>", "Ça & là", "L’été. 3", "x".repeat(40), "東の村"]) assert.equal(A.nomPropre(H.nomPropre(nom)), H.nomPropre(nom), nom);
 });
+
+test("les décors posés : l'objet calculé dans la même lumière que le village, sinon son repère", () => {
+  const c = { "ete-jour": { 2: [0, 0, 50, 50], "banc-rive": [70, 80, 10, 8] }, "hiver-jour": { "ruche-rive": [71, 79, 6, 9] } }, jour = { saison: "ete", moment: "jour" };
+  const v = { nom: "", decors: { rive: "banc", source: "ruche" } };
+  assert.deepEqual(H.poses(v, jour, c), [{ place: "source", decor: "ruche", fichier: null, cadre: null }, { place: "rive", decor: "banc", fichier: "ete-jour-banc-rive", cadre: [70, 80, 10, 8] }]);
+  assert.deepEqual(H.poses({ nom: "", decors: { rive: "ruche" } }, { saison: "hiver", moment: "soir" }, c)[0].fichier, "hiver-jour-ruche-rive");
+  assert.deepEqual(H.poses(v, jour, {}).map((x) => x.fichier), [null, null]);
+  assert.deepEqual(H.couches(10, jour, c).images.map((x) => x.fichier), ["ete-jour-1", "ete-jour-2"], "un décor n'est pas une couche du village");
+});

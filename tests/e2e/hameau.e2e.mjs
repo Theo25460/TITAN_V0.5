@@ -86,7 +86,7 @@ test("nommer et arranger : gardé sur l'appareil, retrouvé après une relecture
   await page_(page).waitFor();
   assert.deepEqual((await memoire(page)).village, { nom: "Val bClairb", decors: { source: "banc", chemin: "lanterne" } });
   assert.equal(plat(await page.locator("h1").innerText()), "Val bClairb");
-  assert.equal(await page.locator(".ha-decor").count(), 2);
+  assert.equal(await page.locator(".ha-image [data-decor]").count(), 2);
 });
 
 test("l'Accueil dit ce qui est neuf une fois, puis ce qui vient", async (t) => {

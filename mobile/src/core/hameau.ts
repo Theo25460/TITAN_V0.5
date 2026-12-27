@@ -34,6 +34,8 @@ export const Hameau = (globalThis as unknown as { TitanHameau: unknown }).TitanH
   parole(id: string, logs: TrainingLog[], o?: HameauOptions): HameauParole;
   lumiere(date?: Date): HameauLumiere;
   couches(stade: number, l: HameauLumiere): HameauCouches | null;
+  /** What the person placed; `fichier` is null until the object exists in this light. */
+  poses(village: HameauVillage, l: HameauLumiere): { place: string; decor: string; fichier: string | null; cadre: [number, number, number, number] | null }[];
   poser(village: HameauVillage, place: HameauPlace, decor: HameauDecor | "", stade: number): HameauVillage | null;
   accorder(garde: { village?: HameauVillage; attend?: boolean } | null, atlas: { etat?: AtlasEtatJeu; sait: boolean } | null): { village: HameauVillage; envoyer: boolean };
   nomPropre(nom: string): string;

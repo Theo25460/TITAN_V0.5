@@ -28,8 +28,12 @@ export function Village({ etat, lumiere, depuis = etat.stade, geste = null }: { 
         const source = ATLAS_IMAGES[`hameau/${fichier}`];
         return source ? <Animated.View key={fichier} style={[styles.couche, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` }, n > depuis && { opacity: paraitre }]}><Image source={source} style={styles.image} resizeMode="stretch" fadeDuration={0} /></Animated.View> : null;
       })}
+      {Hameau.poses(etat.village, lumiere).map(({ place, fichier, cadre }) => {
+        const source = fichier ? ATLAS_IMAGES[`hameau/${fichier}`] : undefined, p = Hameau.PLACES.find((x) => x.id === place), id = `hameau-decor-${place}`;
+        return source && cadre ? <Image key={place} source={source} style={[styles.couche, { left: `${cadre[0]}%`, top: `${cadre[1]}%`, width: `${cadre[2]}%`, height: `${cadre[3]}%` }]} resizeMode="stretch" fadeDuration={0} testID={id} />
+          : <View key={place} style={[styles.decor, { left: `${p?.x ?? 0}%`, top: `${p?.y ?? 0}%` }]} testID={id}><Icon name="pin" size={18} color={spaces.aventure.accent} /></View>;
+      })}
       {couches?.voile ? <View style={[StyleSheet.absoluteFill, { backgroundColor: VOILES[couches.voile] }]} testID={`hameau-voile-${couches.voile}`} /> : null}
-      {Hameau.PLACES.filter((p) => etat.village.decors[p.id]).map((p) => <View key={p.id} style={[styles.decor, { left: `${p.x}%`, top: `${p.y}%` }]} testID={`hameau-decor-${p.id}`}><Icon name="pin" size={18} color={spaces.aventure.accent} /></View>)}
       {g ? <Animated.View style={[styles.lueur, { left: `${g.x}%`, top: `${g.y}%`, opacity: reduit ? 0.35 : lueur }]} testID={`hameau-geste-${g.id}`} /> : null}
     </View>
   );

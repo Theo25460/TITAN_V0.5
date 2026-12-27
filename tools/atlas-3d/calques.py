@@ -15,6 +15,7 @@ import io
 import json
 import os
 import re
+import subprocess
 
 import numpy as np
 from PIL import Image
@@ -25,6 +26,8 @@ SORTIE = os.path.join(RACINE, 'assets', 'atlas', 'hameau')
 MODULE = os.path.join(RACINE, 'js', 'core', 'hameau-calques.js')
 TRAVAIL = os.environ.get('ATLAS_TRAVAIL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'travail')
 ETATS = 10
+DECORS = ('banc', 'cairn', 'fleurs', 'lanterne', 'charrette', 'ruche')
+PLACES = json.loads(subprocess.check_output(['node', '-p', f"JSON.stringify(require('{RACINE}/js/core/hameau.js').PLACES)"], text=True))
 
 
 def lire(n, amb, larg):
@@ -34,6 +37,40 @@ def lire(n, amb, larg):
             im = Image.open(p).convert('RGB')
             return np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
     raise SystemExit(f'image absente : état {n}, {amb}. Lancer « python3 hameau.py village {n}-{amb} --vide »')
+
+
+def decors(nom, amb, larg, q):
+    """Les décors posés aux quatre endroits : ce que « --decor <nom> » change au village vide de l'état 5. Une image absente laisse le repère de l'écran."""
+    nu, parts, poids = None, {}, 0
+    for d in DECORS:
+        p = next((p for fin in ('', '-essai') for p in [os.path.join(TRAVAIL, f'hameau-5-{amb}-vide-{d}{fin}-fini.png')] if os.path.exists(p)), None)
+        if not p:
+            print(f'  {nom} : pas de {d}')
+            continue
+        nu = lire(5, amb, larg) if nu is None else nu
+        im = Image.open(p).convert('RGB')
+        im = np.asarray(im.resize((larg, round(larg * im.height / im.width)), Image.LANCZOS)).astype(np.float32)
+        haut, k = nu.shape[0] - im.shape[0], larg / 810                       # l'image peut ne montrer que le bas du cadre
+        ecart = gaussian_filter(np.abs(im - nu[haut:]).max(2), .8 * k)
+        net = binary_opening(ecart > 11, iterations=1)
+        a = np.clip(gaussian_filter(binary_dilation(net, iterations=max(1, round(1.5 * k))).astype(np.float32), 1.1 * k) * 1.5 - .25, 0, 1)
+        Y, X = np.mgrid[0:im.shape[0], 0:larg]
+        H = nu.shape[0]
+        for pl in PLACES:
+            cx, cy = pl['x'] / 100 * larg, pl['y'] / 100 * H - haut
+            la = a * (np.abs(X - cx) < .13 * larg) * (Y > cy - .17 * H) * (Y < cy + .06 * H)
+            ys, xs = np.where(la > .02)
+            if len(ys) < 40:
+                raise SystemExit(f'{d} ne se voit pas à « {pl["id"]} »')
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            coupe = np.dstack([im, la * 255])[y0:y1, x0:x1]
+            coupe[coupe[..., 3] < 2] = 0
+            cle = f'{d}-{pl["id"]}'
+            poids += webp(Image.fromarray((coupe + .5).clip(0, 255).astype(np.uint8), 'RGBA'), f'{SORTIE}/{nom}-{cle}.webp', q)
+            parts[cle] = [round(float(v), 3) for v in (x0 / larg * 100, (y0 + haut) / H * 100, (x1 - x0) / larg * 100, (y1 - y0) / H * 100)]
+    if parts:
+        print(f'{nom} : {len(parts)} décors, {poids / 1024:.0f} Ko')
+    return parts, poids
 
 
 def webp(im, chemin, q):
@@ -101,7 +138,9 @@ if __name__ == '__main__':
     tout, total = deja(), 0
     for x in o.ambiances:
         nom, amb = x.split('=')
-        tout[nom], p = decouper(nom, amb, o.largeur, o.qualite, o.seuil)
-        total += p
+        etats, p = decouper(nom, amb, o.largeur, o.qualite, o.seuil)
+        poses, q = decors(nom, amb, o.largeur, o.qualite)
+        tout[nom] = {**etats, **poses}
+        total += p + q
     module(tout)
     print(f'total : {total / 1048576:.2f} Mo')
