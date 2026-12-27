@@ -1,0 +1,74 @@
+// F12 : la vitrine montre du sport d'abord, dans les trois langues, sans alourdir la page ni promettre une fonction absente.
+import assert from "node:assert/strict";
+import { readFileSync, statSync } from "node:fs";
+import { test } from "node:test";
+
+const racine = new URL("../", import.meta.url), lire = (p) => readFileSync(new URL(p, racine), "utf8");
+const ACCUEILS = { fr: "index.html", en: "en/index.html", de: "de/index.html" };
+const principal = (html) => html.split("<main")[1].split("</main>")[0];
+/** Largeur et hauteur d'un fichier WebP (formats avec pertes simple et étendu). */
+function taille(p) {
+  const b = readFileSync(new URL(p.replace(/^\//, ""), racine)); assert.equal(b.toString("ascii", 8, 12), "WEBP", p);
+  return b.toString("ascii", 12, 16) === "VP8X" ? [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1] : [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
+test("les trois accueils ouvrent sur les sportifs, plus sur le paysage peint", () => {
+  for (const [langue, page] of Object.entries(ACCUEILS)) {
+    const html = principal(lire(page)), hero = html.split('</section>')[0];
+    assert.match(hero, /<source media="\(max-width: 599px\)" srcset="\/image\/vitrine\/aube-haut-780\.webp"/, langue);
+    assert.match(hero, /<img class="pub-hero-bg" src="\/image\/vitrine\/aube-1600\.webp"/, langue);
+    assert.doesNotMatch(hero, /valley/, langue);
+    assert.match(hero, /class="pub-ecrans" src="\/image\/produit\//, `${langue} : les vrais écrans restent dans le héros`);
+  }
+});
+
+test("l'année d'exemple dit qu'elle est un exemple, dans la langue de la page, sans requête de plus", () => {
+  for (const [langue, mot] of [["fr", "Une année d’exemple"], ["en", "A sample year"], ["de", "Ein Beispieljahr"]]) {
+    const html = principal(lire(ACCUEILS[langue])), bloc = html.match(/<figure class="pub-annee">[\s\S]*?<\/figure>/)?.[0];
+    assert.ok(bloc?.match(/<figcaption>([^<]+)</)[1].startsWith(mot), langue); assert.equal(bloc.match(/<span>/g).length, 12, `${langue} : douze mois`);
+    assert.ok(bloc.match(/alt="([^"]+)"/)[1].length > 40, `${langue} : l'image est décrite`);
+    assert.ok(bloc.match(/src="data:image\/webp;base64,([^"]+)"/)[1].length <= 8 * 1024, `${langue} : l'image reste légère dans la page`);
+    assert.doesNotMatch(html, /image\/editorial/, `${langue} : aucun paysage peint`);
+  }
+  const minutes = lire("tools/vitrine-3d/annee.py").match(/MINUTES = \[([^\]]+)\]/)[1].split(",").map(Number);
+  assert.equal(minutes.length, 52); assert.ok(minutes.every((m) => Number.isInteger(m) && m >= 0 && m <= 600));
+});
+
+test("les images de la vitrine ont la taille écrite dans la page et ne pèsent pas plus que l'ancien paysage", () => {
+  const html = lire(ACCUEILS.fr);
+  for (const [, p, l] of html.matchAll(/(\/image\/vitrine\/[\w-]+\.webp) (\d+)w/g)) assert.equal(taille(p)[0], Number(l), p);
+  assert.deepEqual(taille("/image/vitrine/aube-haut-780.webp"), [780, 1521]);
+  const ko = (p) => statSync(new URL(p, racine)).size / 1024;
+  for (const [p, max] of [["aube-haut-780", 56], ["aube-1600", 90], ["aube-800", 56]]) assert.ok(ko(`image/vitrine/${p}.webp`) <= max, `${p} : ${ko(`image/vitrine/${p}.webp`).toFixed(1)} Ko`);
+});
+
+test("TITAN+ s'ouvre sur deux crêtes comparées, et la page dit ce qu'elles montrent", () => {
+  const tete = principal(lire("titan-plus.html")).split("</header>")[0], css = lire("css/titan/offre.css");
+  assert.match(tete, /class="pub-fine tp-cretes">Exemple\s: 26 semaines devant, les 26 précédentes derrière\.</);
+  assert.doesNotMatch(css, /renaissance/, "plus de paysage peint");
+  for (const [p, l, ancien] of [["cretes-1200", 1200, 92238], ["cretes-780", 780, 39816]]) {
+    const f = `image/vitrine/${p}.webp`; assert.ok(css.includes(`/${f}`), f); assert.equal(taille(f)[0], l, f);
+    assert.ok(statSync(new URL(f, racine)).size <= ancien, `${f} : pas plus lourd que l'ancien paysage`);
+  }
+  const [avant, recent] = ["AVANT", "RECENT"].map((nom) => lire("tools/vitrine-3d/annee.py").match(new RegExp(`^${nom} = \\[([^\\]]+)\\]`, "m"))[1].split(",").map(Number)), somme = (l) => l.reduce((a, b) => a + b, 0);
+  assert.deepEqual([avant.length, recent.length], [26, 26]);
+  const hausse = somme(recent) / somme(avant); assert.ok(hausse > 1.05 && hausse < 1.25, `la période récente progresse un peu : ×${hausse.toFixed(2)}`);
+});
+
+test("l'image de partage montre les sportifs et ne promet plus « sans publicité » : l'application gratuite en affiche", () => {
+  const outil = lire("tools/render-brand-v300.mjs"); assert.match(outil, /image\/vitrine\/aube-1600\.webp/); assert.doesNotMatch(outil, /renaissance|sans publicité/);
+  assert.ok(statSync(new URL("image/og-titan.jpg", racine)).size <= 96943, "pas plus lourde que l'ancienne");
+});
+
+test("la page sur la motivation montre une vraie semaine, sans paysage peint", () => {
+  assert.match(principal(lire("motivation-sport.html")), /src="\/image\/produit\/planning/);
+});
+
+test("aucune page publique n'annonce la sortie GPS pour bientôt", () => {
+  const plan = [...lire("sitemap.xml").matchAll(/<loc>https:\/\/titan-app\.fr([^<]+)<\/loc>/g)].map(([, r]) => (r.endsWith("/") ? `${r}index.html` : `${r}.html`).slice(1));
+  for (const page of plan) assert.doesNotMatch(principal(lire(page)).replace(/<[^>]+>/g, " "), /sortie GPS[^.]{0,60}bientôt|bientôt[^.]{0,60}sortie GPS/i, page);
+});
+
+test("les sources et les droits des images sont écrits à côté de l'outil", () => {
+  const notice = lire("tools/vitrine-3d/README.md"); for (const mot of ["CC0", "MakeHuman", "Poly Haven", "mocap.cs.cmu.edu", "Aucune n'est faite par une IA"]) assert.ok(notice.includes(mot), mot);
+});

@@ -56,7 +56,8 @@ export function mesurer({ echelle }) {
   /* Un paysage derrière un formulaire, une mesure, une statistique ou un record. */
   const paysage = /\/(archipelago|aurora|forge|valley)(?:-small|-xs)?\.webp/;
   for (const e of tous) {
-    const u = e.matches("img") ? e.currentSrc : [null, "::before", "::after"].map((x) => (getComputedStyle(e, x).backgroundImage.match(/url\("([^"]+)"/) || [])[1]).find((x) => paysage.test(x || ""));
+    // Une image différée n'a pas de currentSrc tant qu'elle n'est pas demandée : son adresse suffit, sinon la mesure dépend de la machine.
+    const u = e.matches("img") ? e.currentSrc || e.src : [null, "::before", "::after"].map((x) => (getComputedStyle(e, x).backgroundImage.match(/url\("([^"]+)"/) || [])[1]).find((x) => paysage.test(x || ""));
     const r = e.getBoundingClientRect();
     if (u && r.width >= 120 && r.height >= 60 && paysage.test(u)) {
       const zone = e.closest("[data-zone],[data-carte],section,header,[id]");

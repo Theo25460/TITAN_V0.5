@@ -1,6 +1,6 @@
 # Registre des assets V1.3
 
-Le JSON couvre 508 fichiers physiques, 17 familles en code, 344 glyphes, 260 entrées sport du catalogue hors ligne et 368 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
+Le JSON couvre 511 fichiers physiques, 17 familles en code, 346 glyphes, 260 entrées sport du catalogue hors ligne et 382 sources d’écran. Générer avec `node tools/v13-asset-registry.mjs` et vérifier avec `node tools/v13-asset-registry.mjs --check`.
 
 Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. Les références littérales et les usages par catalogue sont distingués. Le registre précise cadrage, décision, statut visuel et mesures restantes. Les captures Play Store sont incluses. Les captures de recette restent dans les preuves.
 
@@ -9,11 +9,11 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 298 | 6668907 | 6668907 |
+| brand | 296 | 6584503 | 6584503 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 5 | 350839 | 350839 |
+| public-auth-hero | 10 | 544966 | 544966 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
@@ -321,8 +321,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/boss/boss_9.webp` | legacy-encounters | 225906 | 1280×714 | fix |
 | `image/editorial/hero-small.webp` | public-auth-hero | 32704 | 840×473 | retain |
 | `image/editorial/hero.webp` | public-auth-hero | 81724 | 1680×946 | fix |
-| `image/editorial/valley-hero-1600.webp` | worlds | 150000 | 1600×900 | retain |
-| `image/editorial/valley-hero-800.webp` | worlds | 56972 | 800×450 | retain |
+| `image/editorial/valley-hero-1600.webp` | worlds | 150000 | 1600×900 | fix |
+| `image/editorial/valley-hero-800.webp` | worlds | 56972 | 800×450 | fix |
 | `image/logo-192.png` | brand | 2816 | 192×192 | retain |
 | `image/logo-512.png` | brand | 6921 | 512×512 | retain |
 | `image/logo-maskable-192.png` | brand | 4395 | 192×192 | retain |
@@ -359,15 +359,13 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/mob/mob_9.png` | legacy-encounters | 1470173 | 1600×893 | retain |
 | `image/mob/mob_9.webp` | legacy-encounters | 55234 | 1024×572 | fix |
 | `image/og-titan-os.png` | public-auth-hero | 106764 | 1200×630 | retain |
-| `image/og-titan.jpg` | public-auth-hero | 96943 | 1200×630 | retain |
-| `image/produit/accueil-petite.webp` | brand | 40890 | 760×834 | retain |
-| `image/produit/accueil.webp` | brand | 58434 | 1240×1360 | retain |
-| `image/produit/accueilConnecte-petite.webp` | brand | 27396 | 440×722 | retain |
-| `image/produit/accueilConnecte.webp` | brand | 48730 | 780×1280 | retain |
-| `image/produit/accueilDe-petite.webp` | brand | 38724 | 760×834 | fix |
-| `image/produit/accueilDe.webp` | brand | 59258 | 1240×1360 | fix |
-| `image/produit/accueilEn-petite.webp` | brand | 36788 | 760×834 | fix |
-| `image/produit/accueilEn.webp` | brand | 59022 | 1240×1360 | fix |
+| `image/og-titan.jpg` | public-auth-hero | 88658 | 1200×630 | retain |
+| `image/produit/accueil-petite.webp` | brand | 34842 | 760×834 | retain |
+| `image/produit/accueil.webp` | brand | 58656 | 1240×1360 | retain |
+| `image/produit/accueilDe-petite.webp` | brand | 37824 | 760×834 | fix |
+| `image/produit/accueilDe.webp` | brand | 58346 | 1240×1360 | fix |
+| `image/produit/accueilEn-petite.webp` | brand | 36888 | 760×834 | fix |
+| `image/produit/accueilEn.webp` | brand | 58282 | 1240×1360 | fix |
 | `image/produit/aventure-petite.webp` | brand | 39936 | 440×722 | retain |
 | `image/produit/aventure.webp` | brand | 55316 | 780×1280 | retain |
 | `image/produit/coach-petite.webp` | subscription | 19808 | 440×722 | retain |
@@ -411,6 +409,11 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
 | `image/titan-mark.svg` | brand | 467 | 100×100 | retain |
 | `image/titan-plus-logo.svg` | subscription | 4702 | 1024×1024 | fix |
+| `image/vitrine/aube-1600.webp` | public-auth-hero | 79614 | 1600×900 | retain |
+| `image/vitrine/aube-800.webp` | public-auth-hero | 36126 | 800×450 | retain |
+| `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40410 | 780×1521 | retain |
+| `image/vitrine/cretes-1200.webp` | public-auth-hero | 29476 | 1200×540 | retain |
+| `image/vitrine/cretes-780.webp` | public-auth-hero | 16786 | 780×347 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |

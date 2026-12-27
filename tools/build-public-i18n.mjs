@@ -8,6 +8,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { icon, cards, faq, esc, E, C, typical, monthsTo, page, headerHtml, footerHtml, playStoreUrl, TRANSLATIONS, LOCALE, LANGS } from "./lib/public-template.mjs";
 import { docSide, ecran } from "./lib/public-images.mjs";
+import { scene, annee } from "./lib/vitrine.mjs";
 import en from "./content/i18n/en.mjs";
 import de from "./content/i18n/de.mjs";
 
@@ -19,7 +20,7 @@ const frLink = (href, label, t) => `<a href="${href}" hreflang="fr">${label}</a>
 
 /* ---------- Layouts (same markup and classes as the French generators) ---------- */
 // The pictures show the TITAN app in the language of the page (tools/lib/public-images.mjs); the web app is in French only.
-const layoutsOf = (t, R) => {
+const layoutsOf = (t, R, lang) => {
   const picture = (source, options = {}) => ecran(R[source], options);
   const docLayout = (source, { h1, ref, body, nav }) => `<header class="pub-page-head"><div class="pub-wrap"><h1>${h1}</h1>${ref ? `<p class="pub-fine">${ref}</p>` : ""}</div></header>
         <div class="pub-wrap pub-doc-page"><div class="pub-doc">${body}</div>${docSide(R[source], { nav, reglages: t.settingsLink })}</div>`;
@@ -36,15 +37,15 @@ const layoutsOf = (t, R) => {
     };
   };
   // Four sections, like the French page: the product, your sports, the adventure, the questions (with the long texts folded).
-  const homeLayout = ({ h1, lead, cta, free, atouts, sports, adventure, faq: f, details }) => `<section class="pub-hero"><img class="pub-hero-bg" src="/image/editorial/valley-hero-1600.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="1600" height="900" alt="" fetchpriority="high" decoding="async">
+  const homeLayout = ({ h1, lead, cta, free, atouts, sports, adventure, faq: f, details }) => `<section class="pub-hero">
   <div class="pub-wrap"><div class="pub-hero-copy"><h1>${h1}</h1>
     <p class="pub-lead">${lead}</p>
     <div><div class="pub-cta"><a class="asc-btn asc-btn-primary" href="/onboarding" hreflang="fr">${cta}</a>${PLAY ? `<a data-play-store hidden class="asc-btn asc-btn-secondary" href="${esc(PLAY)}" rel="noopener">Google Play</a>` : ""}</div>
     <p class="pub-fine">${free} <a href="/login" hreflang="fr">${t.final.login}</a></p></div></div>
-    ${picture("/", { tot: true })}</div></section>
+    ${scene()}${picture("/", { tot: true })}</div></section>
   <div class="pub-wrap"><div class="pub-atouts">${atouts.map((x) => `<span>${x}</span>`).join("")}</div></div>
   <section class="pub-section" id="${sports.id}"><div class="pub-wrap"><div class="pub-head"><h2>${sports.h2}</h2><p class="pub-lead">${sports.lead}</p></div>${sports.body}</div></section>
-  <section class="pub-section"><div class="pub-wrap pub-monde"><img src="/image/editorial/valley-hero-800.webp" srcset="/image/editorial/valley-hero-800.webp 800w, /image/editorial/valley-hero-1600.webp 1600w" sizes="(min-width: 980px) 100vw, 50vw" width="800" height="450" alt="" loading="lazy" decoding="async">
+  <section class="pub-section"><div class="pub-wrap pub-monde">${annee(lang)}
     <div><h2>${adventure.h2}</h2><p>${adventure.lead}</p></div></div></section>
   <section class="pub-section pub-questions"><div class="pub-wrap"><div class="pub-head"><h2>${f.title}</h2></div><div><div class="pub-faq">${f.rows}</div>
     ${details.map(({ id, summary, body }) => `<details class="pub-expand"${id ? ` id="${id}"` : ""}><summary>${summary}</summary>${body}</details>`).join("")}</div></div></section>`;
@@ -74,7 +75,7 @@ const written = [];
 for (const lang of LANGS.filter((l) => l !== "fr")) {
   // R: French address → address of the same page in this language (pages without a translation keep their French address).
   const R = new Proxy(Object.fromEntries(Object.entries(TRANSLATIONS).map(([fr, alt]) => [fr, alt[lang]])), { get: (o, k) => o[k] ?? k });
-  const helpers = { icon, cards, faq, esc, E, C, typical, monthsTo, R, SUPPORT, layouts: (t) => layoutsOf(t, R), table, frLink, locale: LOCALE[lang] };
+  const helpers = { icon, cards, faq, esc, E, C, typical, monthsTo, R, SUPPORT, layouts: (t) => layoutsOf(t, R, lang), table, frLink, locale: LOCALE[lang] };
   const t = CONTENT[lang](helpers);
   const { header, footer } = chrome(t.chrome, R);
   mkdirSync(lang, { recursive: true });
