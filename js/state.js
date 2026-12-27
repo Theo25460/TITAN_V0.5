@@ -1258,6 +1258,20 @@ async function titanReadSportsCatalogVersion() {
     }
 }
 
+// F14: what this browser needs to compare its copy of the journal with the stamp of the server (js/core/history-window.js, askStamp). Where the
+// browser cannot compute it (no crypto.subtle), nothing is asked and the manifest is read as before.
+const TITAN_JOURNAL_STAMP_ABSENT_KEY = 'titan_journal_stamp_absent_at';
+const titanJournalStamp = {
+    digest: async text => {
+        const bytes = await window.crypto?.subtle?.digest('SHA-256', new TextEncoder().encode(text));
+        return bytes ? Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('') : null;
+    },
+    memory: {
+        get: () => localStorage.getItem(TITAN_JOURNAL_STAMP_ABSENT_KEY),
+        set: at => (at ? localStorage.setItem(TITAN_JOURNAL_STAMP_ABSENT_KEY, String(at)) : localStorage.removeItem(TITAN_JOURNAL_STAMP_ABSENT_KEY))
+    }
+};
+
 window.applyGameData = function(data) {
     data = data || {};
     if (data.achievements) window.ACHIEVEMENTS_DB = safeArray(data.achievements).map(a => ({ id: a.id, title: a.title, desc: a.description, icon: a.icon, target: a.target_value, reward: a.reward_credits, type: String(a.id || '').split('_')[0] }));
@@ -1619,8 +1633,8 @@ async function titanReadCloudProfile() {
         await window.titanSyncAppearance();
         if (!current()) return;
 
-        /* V1.6.6 — Journal longue durée (js/core/history-window.js): with a complete copy on this device only the manifest and the
-           changed rows travel; otherwise the rows come page by page by key and the first page is shown at once, marked partial. */
+        /* V1.6.6 — Journal longue durée (js/core/history-window.js): with a complete copy on this device only the stamp travels when nothing
+           changed (F14), otherwise the manifest and the changed rows; otherwise the rows come page by page by key and the first page is shown at once, marked partial. */
         const W=window.TitanHistoryWindow,owner=session.user.id;
         const serverRow=l=>l&&l.id&&(!l.syncStatus||l.syncStatus==='confirmed')&&(!l.user_id||l.user_id===owner);
         const shownRows=()=>[...(window.state.history||[]),...(window.state.archivedHistory||[])].filter(serverRow);
@@ -1647,7 +1661,7 @@ async function titanReadCloudProfile() {
         let partialShown=0;
         // While true the journal says « La suite se charge » under a partial copy; a failed read ends it (titan:history-error).
         window.titanHistoryLoading=true;
-        const historyResult = await W.refresh(client,owner,cached,{onPage:async(rows,coverage)=>{
+        const historyResult = await W.refresh(client,owner,cached,{stamp:titanJournalStamp,onPage:async(rows,coverage)=>{
             // Nothing complete on screen yet: the first page is shown at once, marked partial, and the journal is usable while the
             // rest arrives (each later page redrawn would cost more than it shows).
             if (!current()||partialShown||window.titanHistoryCoverageOf?.(owner)?.complete) return;

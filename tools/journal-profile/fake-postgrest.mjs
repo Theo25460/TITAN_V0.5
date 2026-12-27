@@ -2,6 +2,7 @@
 // columns, eq/neq/gt/gte/lt/lte/in/is filters, or=(…) and and(…) groups, order on several columns, offset/limit and Range,
 // Prefer: count=exact with a Content-Range header. The network model charges each answer one round trip plus its gzip size over
 // the chosen bandwidth, as a phone on a weak connection would receive it (Supabase answers gzip-compressed JSON).
+import { createHash } from "node:crypto";
 import { gzipSync } from "node:zlib";
 
 const PROFILES = {
@@ -83,4 +84,12 @@ export function delayOf(profile, text) {
   if (!profile.rtt && profile.bytesPerSecond === Infinity) return { ms: 0, gz: 0 };
   const gz = gzipSync(text).length;
   return { ms: profile.rtt + (gz / profile.bytesPerSecond) * 1000, gz };
+}
+
+/** F14 — what public.titan_journal_stamp_v1() answers for these rows, written from the SQL (20270105190100_journal_stamp.sql) and not from the
+    module of the applications: a test that used the same code on both sides would prove nothing. */
+export function stamp(rows, owner) {
+  const lines = rows.filter((r) => r.user_id === owner).sort((a, b) => cmp(a.id, b.id))
+    .map((r) => [r.id, r.revision || 1, r.archived_at ?? "", r.status ?? "", r.is_suspicious === true ? "1" : "0"].join("|"));
+  return { owner, count: lines.length, stamp: createHash("sha256").update(lines.join("\n")).digest("hex") };
 }

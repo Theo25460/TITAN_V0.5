@@ -181,7 +181,7 @@
   function sportifHtml(l) {
     const grand = C.grand.matches;
     if (l.paused) return `${P.phrase(T("refus.COACH_CAPACITY_PAUSED"), { "data-pause": true })}${rangeesHtml(l)}`;
-    return `<section class="co-bloc" data-semaine>${semaineHtml(l)}</section>${grand ? "" : UI.bouton({ libelle: T("proposer.titre"), attrs: { "data-propose": true } })}${grand ? "" : C.outils.messagesHtml(l, { tout: L.de(l).tout })}${propositionsHtml(l)}${partageesHtml(l)}${C.outils.pointsHtml(l)}${rangeesHtml(l)}`;
+    return `<section class="co-bloc" data-semaine>${semaineHtml(l)}</section>${grand ? "" : P.boutons(UI.bouton({ libelle: T("proposer.titre"), attrs: { "data-propose": true } }), C.reprise.boutonHtml(l))}${grand ? "" : C.outils.messagesHtml(l, { tout: L.de(l).tout })}${propositionsHtml(l)}${partageesHtml(l)}${C.outils.pointsHtml(l)}${rangeesHtml(l)}`;
   }
   const rangeesHtml = (l) => `<div class="co-bloc">${P.liste([
     l.paused ? "" : UI.rangee({ visuel: UI.icone("chart"), titre: T("sportif.bilan"), detail: T("sportif.bilanDetail"), action: true, attrs: { "data-bilan-ouvrir": true, "aria-haspopup": "dialog" } }),
@@ -191,7 +191,7 @@
   ].filter(Boolean))}${UI.bouton({ libelle: T("arreter.oui"), genre: "texte", petit: true, attrs: { "data-revoke": true } })}</div>`;
   C.gestes["data-voir-etendue"] = () => {
     const l = C.lien();
-    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], [T("partage.effort"), T("partage.jamais")]], { "data-co-scope": true })}${P.phrase(T("sportif.choisi", { nom: C.autre(l, "coach") }))}` });
+    if (l) C.feuille({ titre: T("sportif.partage"), contenu: `${P.valeurs([[T("partage.seances"), partageDit(l)], [T("partage.details"), T(l.share_details ? "partage.oui" : "partage.non")], [T("partage.notes"), T(l.share_notes ? "partage.oui" : "partage.non")], C.effortDit(l)], { "data-co-scope": true })}${P.phrase(T("sportif.choisi"))}` });
   };
 
   /* ---------- Proposer, réutiliser, annuler ---------- */
@@ -305,7 +305,7 @@
     },
     outils() {
       const l = C.lien(), grand = C.grand.matches;
-      if (l && this.fille()) return grand && !l.paused && ongletVu() === "sportifs" ? UI.bouton({ libelle: T("proposer.titre"), petit: true, attrs: { "data-propose": true } }) : ongletVu() === "messages" ? UI.boutonIcone({ icone: "chart", nom: T("sportif.voir"), href: pageDe(l) }) : "";
+      if (l && this.fille()) return grand && !l.paused && ongletVu() === "sportifs" ? P.boutons(C.reprise.boutonHtml(l, true), UI.bouton({ libelle: T("proposer.titre"), petit: true, attrs: { "data-propose": true } })) : ongletVu() === "messages" ? UI.boutonIcone({ icone: "chart", nom: T("sportif.voir"), href: pageDe(l) }) : "";
       if (!C.mesLiens("coach").length) return "";
       return grand ? UI.bouton({ libelle: T("inviterCourt"), icone: "userPlus", petit: true, attrs: { "data-invite": true } }) : UI.boutonIcone({ icone: "userPlus", nom: T("inviterSportif"), attrs: { "data-invite": true } });
     },

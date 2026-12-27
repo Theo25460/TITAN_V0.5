@@ -302,6 +302,26 @@
         "20270105170600",
         "20270105170700"
       ]
+    },
+    {
+      "name": "v2-24",
+      "applied": null,
+      "title": "L'effort ressenti, partagé avec un coach si le sportif le choisit (mission F9)",
+      "requires": "v2-09, dont il enveloppe le portail du coach. Les applications marchent avec et sans ce paquet : sans lui, l'effort ne sort jamais du serveur et l'interrupteur n'est pas montré. Avec lui, il reste fermé pour chaque suivi. Aucun drapeau",
+      "out": "supabase/release-v2-24",
+      "versions": [
+        "20270105180100"
+      ]
+    },
+    {
+      "name": "v2-25",
+      "applied": null,
+      "title": "L'empreinte du carnet (mission F14)",
+      "requires": "main only (public.training_logs). Les applications marchent avec et sans ce paquet : sans lui, chaque page relit la liste du carnet, comme avant",
+      "out": "supabase/release-v2-25",
+      "versions": [
+        "20270105190100"
+      ]
     }
   ],
   "migrations": [
@@ -1706,6 +1726,52 @@
       "identical": null,
       "written_by_a2": true,
       "note": "Written by F4: « Est-ce que tout tient ? », five lines for administrators only, and the codes `capacity` and `totals_late` of the hourly summary. Counts and sizes only.",
+      "edit": null
+    },
+    {
+      "lot": "F9",
+      "bundle": "v2-24",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105180100_coach_effort.sql",
+        "version": "20270105180100",
+        "package": "supabase/release-v2-24",
+        "present": true,
+        "sha256": "fbb9070ec0d1c6c1ee2e5b56126be0be515b38707380415944ceff1c68963155"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F9: one more setting of the coach share, coach_links.share_effort, false for every existing and new follow. Only the athlete opens it, follow by follow; the portal checks it at every read of the sessions and gives the effort alone. An application that does not send it closes it. The choice is in the account export. No session, no XP and no other share is read or changed by the file itself.",
+      "edit": null
+    },
+    {
+      "lot": "F14",
+      "bundle": "v2-25",
+      "old": {
+        "file": null,
+        "version": null,
+        "package": null,
+        "source_sha": null,
+        "blob": null,
+        "sha256": null
+      },
+      "new": {
+        "file": "20270105190100_journal_stamp.sql",
+        "version": "20270105190100",
+        "package": "supabase/release-v2-25",
+        "present": true,
+        "sha256": "22cfb9717500d65855dde29dbca1125ad248fea22b28d9392b9a26e45fb23188"
+      },
+      "identical": null,
+      "written_by_a2": true,
+      "note": "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself.",
       "edit": null
     }
   ]

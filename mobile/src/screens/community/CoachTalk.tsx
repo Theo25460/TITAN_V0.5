@@ -1,6 +1,7 @@
 /* The conversation of a follow (L8, COA-01 and COA-05): the same bubbles on both sides, a field that answers. « Mon coach » shows the last
    two messages, their own screen shows them all. A message of the other one can be reported to TITAN; stopping the follow ends the
    conversation for good. */
+import { useQueryClient } from "@tanstack/react-query";
 import { type Ref, useState } from "react";
 import { StyleSheet, type TextInput, View } from "react-native";
 import { Accords } from "../../core";
@@ -16,7 +17,7 @@ import { LocalSheet } from "../../ui/Sheet";
 import { Txt } from "../../ui/Txt";
 import { Confirmer, type DemandeConfirmer } from "../planning/Commun";
 import { Waiting, Words } from "./CoachParts";
-import { type CoachLink, type CoachMessage, momentOf, nameOf, otherOf, type Side, useGesture, type useMessages } from "./coachReads";
+import { type CoachLink, type CoachMessage, momentOf, nameOf, otherOf, sendWords, type Side, useGesture, type useMessages } from "./coachReads";
 import { Face, Failed, useLast } from "./parts";
 
 const LAST = 2, CLOSE = 5 * 60_000;
@@ -65,19 +66,19 @@ export function Talk({ owner, link, side, read, all = false }: { owner: string; 
 
 /** The field that answers. What was typed stays until the server has it. */
 export function Reply({ owner, link, side, text, onChange, inputRef, onSent }: { owner: string; link: CoachLink; side: Side; text: string; onChange: (v: string) => void; inputRef?: Ref<TextInput>; onSent?: () => void }) {
-  const { run, busy } = useGesture(owner), [error, setError] = useState("");
+  const { run, busy } = useGesture(owner), qc = useQueryClient(), [error, setError] = useState("");
   const send = async () => {
     const body = text.trim();
     if (!body) return;
     setError("");
-    const refused = await run("send", () => ownerRpc(owner, "titan_coach_message_send_v1", { p_link: link.id, p_body: body }), { read: [[link.id, "messages"]] });
+    const refused = await run("send", () => sendWords(qc, owner, link.id, body), { read: [[link.id, "messages"]] });
     if (refused) return setError(refused);
     onChange("");
     onSent?.();
   };
   return (
     <View style={styles.write}>
-      <View style={styles.field}><TextField inline label={t("coach.messages.ecrire", { nom: nameOf(link, side) })} value={text} onChangeText={onChange} inputRef={inputRef} multiline maxLength={1000} editable={busy !== "send"} error={error || undefined} testID="coach-message" /></View>
+      <View style={styles.field}><TextField inline label={t("coach.messages.ecrire", { nom: nameOf(link, side) })} placeholder={t("coach.messages.gris")} value={text} onChangeText={onChange} inputRef={inputRef} multiline maxLength={1000} editable={busy !== "send"} error={error || undefined} testID="coach-message" /></View>
       <IconButton icon="send" label={t("coach.messages.envoyer")} disabled={!text.trim() || busy === "send"} onPress={() => { void send(); }} testID="coach-send" />
     </View>
   );

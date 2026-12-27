@@ -243,7 +243,7 @@ ${table("Table", ["Data", "What remains", "Period"], [
     body: docLayout("/legal_privacy", {
       nav: legalNav,
       h1: "Privacy policy",
-      ref: "Version 29 of the French text · updated on 26 December 2026",
+      ref: "Version 30 of the French text · updated on 27 December 2026",
       body: `${legalNotice("/legal_privacy")}
 <h2>1. In short</h2>
 <ul><li>TITAN is <strong>private by default</strong>: your log, your notes and your statistics are visible only to you until you decide otherwise.</li><li>We sell no data. <strong>No ads are loaded on the website</strong>, but the free version of the Android app shows Google AdMob ads: only after you have answered Google’s consent form, never during a session, and never with TITAN+ or a Coach offer.</li><li>Usage statistics are linked to your account only with your consent; you can refuse them entirely.</li><li>You can <strong>export</strong> or <strong>delete</strong> all your data from Profile, at any time.</li></ul>
@@ -283,6 +283,7 @@ ${table("Table", ["Data", "You", "Your accepted friends", "Coach (if you allow i
   ["Session notes", "Yes", "No", "Only if you allow it", "Never"],
   ["Level, activity of the week", "Yes", "Depending on your privacy settings", "—", "If you turn it on"],
   ["Moments", "Yes", "Those you share", "—", "No"],
+  ["Effort rating (from 1 to 10)", "Yes", "No", "Only if you allow it, coach by coach", "Never"],
   ["Weekly check-in (fatigue, energy, sleep, motivation)", "Yes", "No", "Only the check-in you choose to share", "Never"],
   ["Heart rate, discomfort, weight, GPS", "Yes (if entered)", "Never", "Never", "Never"],
   ["Session templates and your own exercises", "Yes", "Never", "Never", "Never"],
@@ -294,6 +295,7 @@ ${table("Table", ["Data", "You", "Your accepted friends", "Coach (if you allow i
 <p>Your log can reveal information about your physical condition. It is used only for your log, your analyses and your progression. It is never used for advertising, never sold, and never shown in the social spaces. Avoid entering diagnoses, treatments or medical documents in the notes. TITAN is not a medical device.</p>
 <p><strong>Three optional pieces of information are health data</strong>: the heart rate, noted by you or read in a watch file, the discomfort noted before and after a session, and the weekly check-in. TITAN asks for your consent separately, before the first one. If you refuse, they are not sent and everything else works. You can change your mind in Settings &gt; Privacy, and at the same time erase the values already noted in your sessions and in your tracks. When a session is corrected, TITAN also keeps its previous version: to erase a value there, or a past check-in, write to us. An older version of the Android app does not ask this question yet: update it.</p>
 <p>The weekly check-in of a follow-up (fatigue, energy, sleep and motivation, rated from 1 to 5, with a short note) is an optional self-assessment. It is passed on to your coach only if you choose to, check-in by check-in, and you can withdraw this sharing.</p>
+<p>The effort you rate after a session, from 1 to 10, is not passed on to your coach. When the feature opens, you will be able to share it, coach by coach: this choice is off to begin with. It includes the sessions already rated since the start date of your sharing. You can withdraw it at any time, and the effort is then no longer passed on.</p>
 <p>“My sports career” is calculated from your own log: it sends nothing more. TITAN neither records nor estimates your calories. Steps are never sessions nor session kilometres, and a session is counted only once, whatever its source.</p>
 <h2>6. Usage statistics</h2>
 <p>These statistics concern the website and the web app; the Android app sends none. Three situations. Signing up by email starts from a refusal; you can change this choice at any time in Profile &gt; Settings:</p>

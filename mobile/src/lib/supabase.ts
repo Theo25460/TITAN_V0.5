@@ -1,6 +1,7 @@
 import "react-native-url-polyfill/auto";
 import { createClient } from "@supabase/supabase-js";
 import { AppState, Platform } from "react-native";
+import { serveurCalme } from "./calme";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./config";
 import { secureSessionStorage } from "./secureStorage";
 
@@ -15,7 +16,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     persistSession: true,
     detectSessionInUrl: false,
   },
-  global: { headers: { "x-titan-client": CLIENT_NAME } },
+  global: { headers: { "x-titan-client": CLIENT_NAME }, fetch: serveurCalme.fetch },
 });
 
 // Refresh tokens only while the app is in the foreground (recommended for mobile clients).

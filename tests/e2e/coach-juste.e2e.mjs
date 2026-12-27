@@ -278,6 +278,40 @@ test("l'Accueil d'un sportif dit que son coach a écrit ; sans suivi, rien n'est
   } finally { await b.context.close(); }
 });
 
+test("les drapeaux du compte arrivent après l'Accueil : le message et l'invitation à un duo se voient quand même, chacun lu une seule fois", async () => {
+  const duo = (d) => { d.rpc.titan_buddy_v1 = { status: "pending", id: "b1", role: "invitee", partner: { id: "u-lea", name: "Léa" }, target: 12, ends_at: null }; };
+  const temoin = await ouvrir("coach", "/aujourdhui", { now: JEUDI, changer: duo }), cloche = async (p) => Number(/(\d+) en attente/.exec(await p.locator('a[href="/notifications"]').first().getAttribute("aria-label") || "")?.[1] || 0);
+  let attendu;
+  try { await temoin.page.locator("[data-messages]").waitFor(); await temoin.page.waitForFunction(() => sessionStorage.getItem("titan_cercle_v1")); await temoin.page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f)))); attendu = await cloche(temoin.page); } finally { await temoin.context.close(); }
+  const { page, context, erreurs } = await ouvrir("coach", "/aujourdhui", { now: JEUDI, changer: duo, drapeauxTardifs: true });
+  try {
+    const ligne = page.locator("[data-messages]"), nombres = async () => Object.fromEntries(await Promise.all(["titan_coach_unread_v1", "titan_buddy_v1", "titan_social_overview", "snapshot"].map(async (nom) => [nom, await lectures(page, nom)])));
+    // La première lecture est finie : le cercle est gardé, et l'appareil sait qu'il accompagne quelqu'un.
+    await page.waitForFunction(() => sessionStorage.getItem("titan_cercle_v1") && window.TitanCoachMemoire.lire(window.state.user.id));
+    await page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    assert.deepEqual(await nombres(), { titan_coach_unread_v1: 0, titan_buddy_v1: 0, titan_social_overview: 1, snapshot: 1 }, "drapeaux inconnus : rien n'est demandé"); assert.equal(await ligne.count(), 0);
+    await page.evaluate(() => window.laisserPasser());
+    await ligne.waitFor(); assert.equal((await lu(ligne)).trim(), "Un sportif t’a écrit");
+    await page.waitForFunction((n) => document.querySelector('a[href="/notifications"]')?.getAttribute("aria-label")?.includes(`${n} en attente`), attendu);
+    const une = { titan_coach_unread_v1: 1, titan_buddy_v1: 1, titan_social_overview: 1, snapshot: 1 };
+    assert.deepEqual(await nombres(), une);
+    // Le même signal, encore et encore : plus rien ne part.
+    await page.evaluate(async () => { for (let i = 0; i < 5; i++) { window.dispatchEvent(new CustomEvent("titan:flags-updated")); await new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); } });
+    assert.deepEqual(await nombres(), une); assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+  // La page revient telle quelle, et les drapeaux arrivent pendant qu'elle relit : une demande, pas deux.
+  const b = await ouvrir("coach", "/aujourdhui", { now: JEUDI, drapeauxTardifs: true });
+  try {
+    await b.page.waitForFunction(() => window.TitanCoachMemoire.lire(window.state.user.id));
+    await b.page.evaluate(async () => {
+      const M = window.TitanCoachMemoire, vraie = M.apprendre, image = () => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))); let finir; M.apprendre = async () => { await new Promise((f) => { finir = f; }); return vraie(); };
+      await image(); window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); window.laisserPasser(); await image(); await image(); finir();
+    });
+    await b.page.locator("[data-messages]").waitFor(); await b.page.evaluate(() => new Promise((f) => requestAnimationFrame(() => requestAnimationFrame(f))));
+    assert.equal(await lectures(b.page, "titan_coach_unread_v1"), 1); assert.deepEqual(b.erreurs, []);
+  } finally { await b.context.close(); }
+});
+
 /* ---------- Après une séance : « C'est la séance de ton coach ? » ---------- */
 const RECUE = "00000000-0000-4000-8000-00000000a001";
 /** Un compte suivi, sans séance aujourd'hui, à qui le serveur confirme celle qu'il note. taches : ce que son coach lui a proposé. */

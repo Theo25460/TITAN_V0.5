@@ -442,6 +442,20 @@ async function titanFullAccountRead(userId) {
         if (window.titanLastAccountRefresh === stamp) window.titanLastAccountRefresh = result?.ok ? { userId: result.owner || null, at: stamp.at } : null;
     }
 }
+/** The account, then the sessions waiting on this device, then the level they may have changed. */
+async function titanRereadAccount(userId) {
+    await titanFullAccountRead(userId);
+    if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
+    if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
+}
+// F14: the server was down. At the end of the wait, a page that is looked at tries with the account, once; when the server answers again, whoever
+// asked, the account is read if it could not be before. A hidden page waits for its person to come back.
+for (const name of ['titan:serveur-essai', 'titan:serveur-revenu']) window.addEventListener(name, () => {
+    const userId = window.state?.user?.id;
+    if (!userId || String(userId).startsWith('guest_') || document.visibilityState === 'hidden' || navigator.onLine === false) return;
+    if (name === 'titan:serveur-revenu' && window.titanLastAccountRefresh) return;
+    titanRereadAccount(userId).catch(() => {});
+});
 async function setupTitanAuthListener() {
     if (window.__titanAuthListenerBound) return;
     if (!window.titanClient && typeof window.waitForTitanSupabase === 'function') {
@@ -470,9 +484,7 @@ async function setupTitanAuthListener() {
                 if (typeof window.flushPendingTrainingLogs === 'function' && readPendingTrainingLogs().length) await window.flushPendingTrainingLogs({ progressionLater: true });
                 return;
             }
-            await titanFullAccountRead(userId);
-            if(typeof window.flushPendingTrainingLogs === 'function') await window.flushPendingTrainingLogs({ progressionLater: true });
-            if(typeof window.titanRefreshProgressionSnapshot === 'function') await window.titanRefreshProgressionSnapshot({ silent: true });
+            await titanRereadAccount(userId);
         }
         },0);
     });
