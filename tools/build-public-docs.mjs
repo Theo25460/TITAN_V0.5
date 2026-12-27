@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toolsFor } from "./lib/sports-pages.mjs";
 import { docSide, ecran, precharge } from "./lib/public-images.mjs";
-import { sportif } from "./lib/vitrine.mjs";
+import { sportif, sportifPrecharge } from "./lib/vitrine.mjs";
 import vm from "node:vm";
 import { grades, gradeLookup, routeGrades, routeGradeLookup, volumeTool } from "./lib/public-calculators.mjs";
 import { CSV_PATH, csv, templateBlock } from "./lib/training-templates.mjs";
@@ -402,9 +402,9 @@ writeFileSync(
             <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle hidden aria-controls="list-${fam}" aria-expanded="false">Voir les ${list.length} sports</button></div>
             <div><p id="list-${fam}" class="pub-prose">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
-            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div>${examples.includes("swimming") ? sportif("/sports") : ""}</section>`;
+            <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div></section>`;
         })
-        .join("")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
+        .join("")}${sportif("/sports")}<div class="pub-wrap"><div class="pub-prose"><p class="pub-lead">TITAN adapte la saisie à ta discipline et calcule l’effort de la même façon pour tous : la durée et ton ressenti.</p><a class="pub-link" href="/suivi-sportif">Découvrir le suivi multisport ${icon("arrow")}</a><a class="pub-link" href="/outils-sport">Calculer une allure, une pente ou un volume de séance ${icon("arrow")}</a></div></div>${finalCta({ visuel: ecran("/sports") })}`,
   }),
 );
 
@@ -465,7 +465,7 @@ function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, e
       schema: [f.schema],
       styles: tool ? ["/css/public-calculators.css?v=3"] : extra?.styles || [],
       scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
-      precharge: athlete ? precharge(route) : "",
+      precharge: athlete ? precharge(route) + sportifPrecharge(route) : "",
       breadcrumb,
       body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${athlete}${ecran(route, { tot: !athlete })}</div></header>
         ${extra?.html || ""}${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta({ sport })}`,

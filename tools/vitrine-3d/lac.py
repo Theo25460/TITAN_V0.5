@@ -10,7 +10,8 @@ from scene import fait_venir, chaine, piemont, ciel_aube, lisere
 VITESSE = 1.5  # m/s : 100 m en 1 min 07
 ASSIETTE, FLOTTE = 6.5, -.092  # le corps monte de 4 degrés vers la tête ; hauteur du milieu des hanches
 GRAV, TENSION = 9.81, 7.3e-5
-CAP = 14.  # elle vient vers l'objectif de 14 degrés
+CAP = 12.  # elle vient vers l'objectif de 12 degrés
+VUE = (0., 0.)  # décale une vue rapprochée, en largeurs d'image
 M, COTE = 768, 11.52  # la grille du calcul : 15 mm
 
 
@@ -104,7 +105,7 @@ def gouttes(r, T, pieds, mat):
     C, Q = [], []
     for q in pieds:
         n = 5200; t = r.uniform(.01, .27, n); jet = r.integers(0, 14, n); d = r.normal(0, 1, (14, 3)) * [.50, .42, .30] + [-.35, 0, 1.25]; v = d[jet] * r.uniform(.35, 1.15, n)[:, None] + r.normal(0, .14, (n, 3)); p = np.array([q[0], q[1], .01]) + np.c_[r.normal(-.05, .055, n), r.normal(0, .045, n), np.zeros(n)] + v * t[:, None] - np.c_[np.zeros(n), np.zeros(n), .5 * GRAV * t * t]; k = p[:, 2] > .003; C.append(p[k]); Q.append(np.clip(r.lognormal(-6.45, .52, n), .0006, .0065)[k])
-    for a, b, n in ((T["lowerarm01.R"], T["wrist.R"], 26), (T["wrist.R"], T["finger3-3.R"], 60)):
+    for a, b, n in ((T["lowerarm01.R"], T["wrist.R"], 130), (T["wrist.R"], T["finger3-3.R"], 220), (T["upperarm01.R"] + [-.02, -.05, -.05], T["upperarm01.R"] + [.10, -.03, -.07], 160)):
         u = r.random(n)[:, None]; t = r.uniform(0, .17, n); p = a * (1 - u) + b * u + r.normal(0, .012, (n, 3)) - np.c_[VITESSE * -.15 * t, 0 * t, .5 * GRAV * t * t + .035]; k = p[:, 2] > .003; C.append(p[k]); Q.append(np.clip(r.lognormal(-6.5, .35, n), .0008, .0032)[k])
     C, Q = np.concatenate(C), np.concatenate(Q); bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1); g = bpy.context.object; B = np.array([v.co for v in g.data.vertices]); F = np.array([p.vertices[:] for p in g.data.polygons]); bpy.data.objects.remove(g); n = len(C); et = 1 + r.uniform(-.2, .25, (n, 1, 3)); V = (C[:, None] + B[None] * Q[:, None, None] * et).reshape(-1, 3); me = bpy.data.meshes.new("gouttes"); me.from_pydata(V.tolist(), [], (F[None] + len(B) * np.arange(n)[:, None, None]).reshape(-1, 3).tolist()); me.shade_smooth(); me.materials.append(mat); return lie(bpy.data.objects.new("gouttes", me))
 
@@ -130,9 +131,9 @@ if __name__ == "__main__":
     for o in (e, la, go): o.parent = b0; o.matrix_parent_inverse.identity()
     bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 100, -4)); f = bpy.context.object; m, N, L, b = nodes("fond"); k = N.new("ShaderNodeEmission"); k.inputs[0].default_value = (.030, .105, .115, 1); L.new(k.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); f.data.materials.append(m)
     # l'eau reflète le ciel que l'on voit, pas la photo qui éclaire
-    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 150 if not haut else 104, 58, 112, -1.5, 17.5 if not haut else 22, (.085, .098, .115), br, fond=3.4); miroir(ciel_aube(force=.42))
+    haut = forme == "haut"; br = ((.95, .43, .17), .66, .98, .08); chaine(MINUTES, 150 if not haut else 104, 58, 112, -1.5, 22 if not haut else 24, (.085, .098, .115), br, fond=3.4); miroir(ciel_aube(force=.42))
     soleil((.95, 1.35, .42), 6.5, (1, .66, .38), 1.0); lisere(soleil((1.25, .95, .34), 7, (1, .64, .36), 1.0), R); soleil((-1., .85, .50), 5, (1, .74, .52), 3); soleil((-.6, -1, .7), .42, (.62, .74, 1), 20)
-    if forme.startswith("vue="): x, y, z, la = map(float, forme[4:].split(",")); d = math.hypot(x, y, z); camera((x, y, z), (0, 0, .05), 36 * d / la); a = .6
-    elif haut: camera((-.04, -4.3, .86), (-.04, 0, .66), 36 * 4.3 / 2.75).data.sensor_fit = "HORIZONTAL"; a = 1.1
-    else: camera((.10, -4.3, .60), (.10, 0, .21), 36 * 4.3 / 4.1); a = .42
+    if forme.startswith("vue="): x, y, z, la = map(float, forme[4:].split(",")); d = math.hypot(x, y, z); camera((x, y, z), (0, 0, .05), 36 * d / la); a = .6; bpy.context.scene.camera.data.shift_x = VUE[0]; bpy.context.scene.camera.data.shift_y = VUE[1]
+    elif haut: camera((.40, -3.2, .42), (.40, 0, .26), 36 * 3.2 / 1.55).data.sensor_fit = "HORIZONTAL"; a = 1.1
+    else: camera((.12, -3.2, .42), (.12, 0, .22), 36 * 3.2 / 2.6); a = .5
     rendu(sortie, l, int(l * a), spp)

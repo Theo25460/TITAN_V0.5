@@ -25781,6 +25781,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -25844,6 +25845,7 @@
         {
           "source": "carnet-musculation.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -27680,29 +27682,171 @@
       "capture": null
     },
     {
-      "path": "image/vitrine/nage-1600.webp",
+      "path": "image/vitrine/force-1600.webp",
       "family": "public-auth-hero",
-      "bytes": 45948,
-      "sha256": "23dc0a165ff0f68e6e8c9bb40ed4c94e52849f2e9707e0cb487223c520762c92",
-      "version": "sha256:23dc0a165ff0f68e6e8c9bb40ed4c94e52849f2e9707e0cb487223c520762c92",
+      "bytes": 47174,
+      "sha256": "ca3e74b8c665d461bc38cadfa4835a016c39c9f418361e9543d1cc8c0978824e",
+      "version": "sha256:ca3e74b8c665d461bc38cadfa4835a016c39c9f418361e9543d1cc8c0978824e",
       "format": "webp",
       "width": 1600,
-      "height": 672,
-      "ratio": 2.381,
+      "height": 800,
+      "ratio": 2,
       "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
       "visualOwner": "not established",
       "usage": [
         {
-          "source": "sports.html",
+          "source": "carnet-musculation.html",
           "lines": [
-            33
+            26
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 45948,
+      "expectedDeliveredBytes": 47174,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 17874,
+      "sha256": "039ac789deb056e035ab09b493c63928113bb3b01aacf38ef77abdbbd86e947e",
+      "version": "sha256:039ac789deb056e035ab09b493c63928113bb3b01aacf38ef77abdbbd86e947e",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 17874,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/force-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25212,
+      "sha256": "51e30cce2bb05e8473e51461865d4bb732736b33e95c535fa34a268ab1e1a135",
+      "version": "sha256:51e30cce2bb05e8473e51461865d4bb732736b33e95c535fa34a268ab1e1a135",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "carnet-musculation.html",
+          "lines": [
+            15,
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25212,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "carnet-musculation.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/nage-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 48348,
+      "sha256": "f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "version": "sha256:f5b9c2bfb601657aaf1bd9060d43109625d1fe6c8fe7e6cfa4207912e9edfeb6",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "sports.html",
+          "lines": [
+            45
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 48348,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -27729,27 +27873,27 @@
     {
       "path": "image/vitrine/nage-800.webp",
       "family": "public-auth-hero",
-      "bytes": 23068,
-      "sha256": "b1ab3b0d3c0a2b89c3a828f961b4af97c0bf4207850343e4107efe9ea812c7a2",
-      "version": "sha256:b1ab3b0d3c0a2b89c3a828f961b4af97c0bf4207850343e4107efe9ea812c7a2",
+      "bytes": 22418,
+      "sha256": "bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
+      "version": "sha256:bffc75029f9d15d74b0b2be1c23053d89770c52505fdbc9f5a6c59d2708f50cc",
       "format": "webp",
       "width": 800,
-      "height": 336,
-      "ratio": 2.381,
+      "height": 400,
+      "ratio": 2,
       "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
       "visualOwner": "not established",
       "usage": [
         {
           "source": "sports.html",
           "lines": [
-            33
+            45
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 23068,
+      "expectedDeliveredBytes": 22418,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -27776,9 +27920,9 @@
     {
       "path": "image/vitrine/nage-haut-780.webp",
       "family": "public-auth-hero",
-      "bytes": 25304,
-      "sha256": "c51799ea05734297ad515a14ce3a90797d7c25a333c55cc119559c3137236473",
-      "version": "sha256:c51799ea05734297ad515a14ce3a90797d7c25a333c55cc119559c3137236473",
+      "bytes": 24748,
+      "sha256": "820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
+      "version": "sha256:820a489ede2da0456cc0f6c24924182c286966990d0a8bbdbd62bb078de0e300",
       "format": "webp",
       "width": 780,
       "height": 858,
@@ -27789,14 +27933,14 @@
         {
           "source": "sports.html",
           "lines": [
-            33
+            45
           ],
           "evidence": "literal"
         }
       ],
       "platform": "web",
       "distribution": "web-public-build-candidate",
-      "expectedDeliveredBytes": 25304,
+      "expectedDeliveredBytes": 24748,
       "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
       "crop": "cover, protect horizon and focal subject",
       "safeArea": "focal bounds to measure on rendered surfaces",
@@ -27930,6 +28074,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"

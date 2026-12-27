@@ -103,7 +103,7 @@ class Corps:
     def poser(s, p):
         """p : bassin, thorax, tete (rotations), puis par côté c = L ou R : bras.c, avant.c (directions) ou main_vers.c (point) et coude.c (vers où pointe le coude) ;
         paume.c = (direction des doigts, normale de la paume) ; cuisse.c, jambe.c ou pied_vers.c et genou.c ; pied.c = (vers les orteils, dessus du pied) ;
-        orteils.c (degrés vers le haut) ; doigts.c = ((mcp, ipp, ipd) pour chaque doigt, pouce d'abord) ; ecart.c ; pouce.c (degrés vers l'index). origine : place du bassin."""
+        orteils.c (degrés vers le haut) ; bouche (degrés d'ouverture) ; doigts.c = ((mcp, ipp, ipd) pour chaque doigt, pouce d'abord) ; ecart.c ; pouce.c (degrés vers l'index). origine : place du bassin."""
         L = {}  # rotation globale de chaque os
         T = {}  # place de sa tête
         def place(k):
@@ -175,6 +175,7 @@ class Corps:
                 R = Rm @ rot(pal0, sg * ec * (d - 3.2)) if d > 1 else Rm @ rot(pal0, -sg * p.get(f"pouce.{c}", 0)); cum = 0
                 for q in range(1, 4):
                     k = f"finger{d}-{q}.{c}"; cum += a[q - 1]; met(k, R @ rot(ch, cum))
+        if "bouche" in p: met("jaw", L["head"] @ rot(X, p["bouche"]))
         for k in s.os:
             if k not in L: met(k, L[s.par[k]])
         s.L, s.T = L, T

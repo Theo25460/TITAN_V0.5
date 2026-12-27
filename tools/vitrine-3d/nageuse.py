@@ -1,4 +1,5 @@
-"""La nageuse, en crawl : le bras gauche allongé devant, le droit qui revient coude haut, la tête dans l'axe, le corps long et tourné sur le côté.
+"""La nageuse, en crawl : le bras gauche allongé devant, le droit qui revient coude haut, la tête encore tournée pour respirer, une joue dans l'eau, le corps long et tourné sur le côté.
+Le moment : la toute fin de la respiration. La tête revient avant que le bras passe devant le visage (USA Swimming, conseils aux entraîneurs, 2014) ; ici la main arrive au bonnet, le visage va replonger.
 Roulis d'épaules : Psycharakis et Sanders, Medicine & Science in Sports & Exercise, 2008, dix nageurs de niveau national (49 à 57° d'un côté et de l'autre) ; les hanches tournent moins que les épaules.
 Le corps se règle debout, bras en l'air ; lac.py le couche dans l'eau. m(avant, gauche, haut) écrit une direction telle qu'on la voit dans l'eau."""
 import os, sys, math
@@ -6,7 +7,7 @@ import numpy as np, bpy
 from corps import *; from atelier import *; from tenues import *
 from cycliste import serre
 
-ROULIS, HANCHES = 52., 28.
+ROULIS, HANCHES = 56., 31.
 def m(av, ga, ha): return unit([ga, ha, av])
 
 
@@ -17,9 +18,9 @@ def corps():
 
 def geste(c, roulis=ROULIS, hanches=HANCHES):
     """Le retour du bras droit, coude au plus haut, pendant que la main gauche s'allonge sous la surface."""
-    p = {"bassin": rot(X, -2) @ rot(Z, -hanches), "thorax": rot(X, 3) @ rot(Z, -roulis), "tete": rot(X, -9) @ rot(Z, -9)}
-    p["bras.R"] = m(.06, -.62, .78); p["avant.R"] = m(.40, -.58, -.71); p["paume.R"] = (m(.44, -.38, -.81), m(-.74, .30, -.60)); p["omoplate.R"] = 1.15
-    p["bras.L"] = m(.985, .09, .055); p["avant.L"] = m(.99, -.03, .13); p["paume.L"] = (m(.995, -.02, .02), m(.02, -.16, -.98)); p["omoplate.L"] = 1.5
+    p = {"bassin": rot(X, -2) @ rot(Z, -hanches), "thorax": rot(X, 3) @ rot(Z, -roulis), "tete": rot(X, -5) @ rot(Z, -114), "bouche": 13}
+    p["bras.R"] = m(.45, -.55, .70); p["avant.R"] = m(.83, -.24, -.50); p["paume.R"] = (m(.80, -.12, -.58), m(-.57, .05, -.82)); p["omoplate.R"] = 1.3
+    p["bras.L"] = m(.985, .09, .03); p["avant.L"] = m(.99, -.02, .03); p["paume.L"] = (m(.985, .0, -.10), m(-.10, -.10, -.98)); p["omoplate.L"] = 1.5
     p["doigts.R"] = ((10, 10, 10), (16, 22, 12), (18, 24, 14), (20, 26, 14), (20, 26, 14)); p["doigts.L"] = ((4, 4, 4), (3, 7, 4), (2, 6, 4), (2, 6, 4), (3, 7, 4)); p["ecart.R"] = 6; p["ecart.L"] = 9; p["pouce.R"] = 14; p["pouce.L"] = 26
     # le battement : la jambe droite finit de monter, le talon à fleur d'eau ; la gauche descend, genou fléchi
     p["cuisse.R"] = m(-.998, -.035, .005); p["jambe.R"] = m(-.985, -.01, .17); p["genou.R"] = m(0, -.3, -1)
@@ -57,8 +58,8 @@ def bonnet(s, c, mat):
     R.append(tube("pont", [(-.012, oe[:, 1].min() - .006, ze + .002), (0, oe[:, 1].min() - .012, ze + .004), (.012, oe[:, 1].min() - .006, ze + .002)], .0022, joint))
     for dz in (.0, .017):
         L = []
-        for a in np.radians(np.linspace(58, 302, 40)):
-            t = (1 - math.cos(a - np.pi)) / 2; zz = ze + .004 + (.014 + dz * 1.3) * np.clip(abs(math.sin((a - np.radians(58)) / np.radians(244) * np.pi)), 0, 1); d = unit([math.sin(a) * .1, -math.cos(a) * .1, zz - ctr[2]]); _, w = tr.query(d, k=16); L.append(ctr + d * (np.percentile(rq[w], 80) + .0085))
+        for a in np.radians(np.linspace(38, 322, 46)):
+            t = (1 - math.cos(a - np.pi)) / 2; zz = ze + .004 + (.014 + dz * 1.3) * np.clip(abs(math.sin((a - np.radians(38)) / np.radians(284) * np.pi)), 0, 1); d = unit([math.sin(a) * .1, -math.cos(a) * .1, zz - ctr[2]]); _, w = tr.query(d, k=16); L.append(ctr + d * (np.percentile(rq[w], 80) + .0085))
         L = np.array(L); L[1:-1] = (L[:-2] + 2 * L[1:-1] + L[2:]) / 4; T_ = np.gradient(L, axis=0); O = L - ctr; O /= np.linalg.norm(O, axis=1, keepdims=True); W = np.cross(T_, O); W /= np.linalg.norm(W, axis=1, keepdims=True); e = loft("elastique", np.array([L + W * .0032, L - W * .0032]), joint, ferme=False); q_ = e.modifiers.new("ep", "SOLIDIFY"); q_.thickness = .0014; subdiv(e, 1); R.append(e)
     bpy.context.view_layer.update()
     for o in R: s.rigide(o, "head")

@@ -41,7 +41,7 @@ def profil(x, y):
     return h - .20 * np.clip((BORD - .9 - y) / 1.2, 0, 9) ** 1.4 - .42 * np.clip((y - FOND - 1.2) / 1.2, 0, 9) ** 1.5
 
 
-def nappe(nom, x0, x1, dx, y0, y1, dy, mat, z=0.):
+def nappe(nom, x0, x1, dx, y0, y1, dy, mat, z=0., profil=profil):
     X_, Y_ = np.meshgrid(np.arange(x0, x1, dx), np.arange(y0, y1 + dy / 2, dy)); n, m = X_.shape; i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); me = bpy.data.meshes.new(nom); me.from_pydata(np.stack([X_, Y_, profil(X_, Y_) + z], -1).reshape(-1, 3).tolist(), [], np.c_[i, i + 1, i + m + 1, i + m].tolist()); me.shade_smooth(); me.materials.append(mat); return lie(bpy.data.objects.new(nom, me))
 
 
@@ -64,9 +64,9 @@ def terre():
     m, N, L, b = nodes("accotement"); tc = N.new("ShaderNodeTexCoord"); L.new(melange(N, L, rampe(N, L, bruit(N, L, tc, 3, 9, .65), .4, .62), (.090, .074, .056), (.26, .22, .17)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; relief(N, L, b, bruit(N, L, tc, 14, 10, .75), .8, .03); relief(N, L, b, bruit(N, L, tc, 90, 6, .7), .6, .005); return m
 
 
-def herbe(k, x0, x1, bandes, r):
+def herbe(k, x0, x1, bandes, r, profil=profil, loin=lambda x, y: np.where(y < AXE, BORD - y, y - FOND)):
     """Des touffes sèches sur les deux accotements, plus hautes en s'éloignant du goudron."""
-    x = r.uniform(x0, x1, k); w = np.array([b - a for a, b in bandes]); q = r.choice(len(bandes), k, p=w / w.sum()); A = np.array(bandes)[q]; y = r.uniform(A[:, 0], A[:, 1]); d = np.where(y < AXE, BORD - y, y - FOND); t = bruit2(x * 1.7 + 40, y * 1.7 + 40, 50) * .65 + bruit2(x * 5 + 40, y * 5 + 40, 51) * .35; g = r.random(k) < np.clip((t - .36) * 4.5, 0, 1) * np.clip((d - .10) / .45, 0, 1); x, y, d, t = x[g], y[g], d[g], t[g]; k = len(x); z = profil(x, y); h = r.uniform(.05, .20, k) * (.55 + .8 * t) * np.clip(.5 + d, .5, 1.1); a = r.uniform(0, 6.28, k); C = np.zeros((k, 7, 3))
+    x = r.uniform(x0, x1, k); w = np.array([b - a for a, b in bandes]); q = r.choice(len(bandes), k, p=w / w.sum()); A = np.array(bandes)[q]; y = r.uniform(A[:, 0], A[:, 1]); d = loin(x, y); t = bruit2(x * 1.7 + 40, y * 1.7 + 40, 50) * .65 + bruit2(x * 5 + 40, y * 5 + 40, 51) * .35; g = r.random(k) < np.clip((t - .36) * 4.5, 0, 1) * np.clip((d - .10) / .45, 0, 1); x, y, d, t = x[g], y[g], d[g], t[g]; k = len(x); z = profil(x, y); h = r.uniform(.05, .20, k) * (.55 + .8 * t) * np.clip(.5 + d, .5, 1.1); a = r.uniform(0, 6.28, k); C = np.zeros((k, 7, 3))
     for j, v in enumerate(np.linspace(0, 1, 7)): C[:, j] = np.c_[x + h * v ** 1.7 * (.45 * np.cos(a) - .40), y + h * v ** 1.7 * (.45 * np.sin(a) + .15), z - .004 + h * v * (1 - .25 * v)]
     hc = bpy.data.hair_curves.new("herbe"); hc.add_curves([7] * k); at = hc.attributes.get("position"); (at.data if at else hc.points).foreach_set("vector" if at else "position", C.astype(np.float32).ravel()); at = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); at.data.foreach_set("value", np.tile(np.linspace(.0017, .0003, 7), k).astype(np.float32))
     m, N, L, b = nodes("herbe"); b.inputs["Base Color"].default_value = (.17, .15, .055, 1); b.inputs["Roughness"].default_value = .6; t = N.new("ShaderNodeBsdfTranslucent"); t.inputs[0].default_value = (.42, .32, .10, 1); s = N.new("ShaderNodeMixShader"); s.inputs[0].default_value = .5; L.new(b.outputs[0], s.inputs[1]); L.new(t.outputs[0], s.inputs[2]); L.new(s.outputs[0], [n for n in N if n.type == "OUTPUT_MATERIAL"][0].inputs[0]); hc.materials.append(m); return lie(bpy.data.objects.new("herbe", hc))
