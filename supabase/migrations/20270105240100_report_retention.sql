@@ -13,9 +13,9 @@
 -- Rollback: tools/db/rollback/v2-30.sql. What was emptied does not come back.
 
 insert into private.titan_retention_rules (id, relation, time_column, keep, extra_where, purpose) values
-  ('content_reports',       'private.titan_content_reports',       'handled_at', interval '12 months', 'status <> ''open''', 'signalements traités d''un joueur ou d''un contenu'),
-  ('guild_message_reports', 'private.titan_guild_message_reports', 'handled_at', interval '12 months', 'status <> ''open''', 'signalements traités d''un message de guilde'),
-  ('club_reports',          'private.titan_club_reports',          'handled_at', interval '12 months', 'status <> ''open''', 'signalements traités d''un club ou d''une annonce')
+  ('content_reports',       'private.titan_content_reports',       'coalesce(handled_at, created_at)', interval '12 months', 'status <> ''open''', 'signalements traités d''un joueur ou d''un contenu'),
+  ('guild_message_reports', 'private.titan_guild_message_reports', 'coalesce(handled_at, created_at)', interval '12 months', 'status <> ''open''', 'signalements traités d''un message de guilde'),
+  ('club_reports',          'private.titan_club_reports',          'coalesce(handled_at, created_at)', interval '12 months', 'status <> ''open''', 'signalements traités d''un club ou d''une annonce')
 on conflict (id) do update
   set relation = excluded.relation, time_column = excluded.time_column, keep = excluded.keep,
       extra_where = excluded.extra_where, purpose = excluded.purpose;
@@ -97,11 +97,11 @@ end;
 $function$;
 revoke all on function private.titan_scrub_before_account_delete() from public, anon, authenticated;
 
--- The accounts erased before this file.
+-- The accounts erased before this file. A group may have no owner at all: its open report has lost nobody, and the team still has to read it.
 update private.titan_content_reports r
-   set snapshot = case when r.target_user is null or r.status <> 'open' then null else r.snapshot end, details = null, note = null,
+   set snapshot = case when r.status <> 'open' or (r.target_user is null and r.kind <> 'guild') then null else r.snapshot end, details = null, note = null,
        target_id = case when r.kind = 'profile' and r.target_user is null then coalesce(r.target_id, gen_random_uuid()) else r.target_id end
- where r.target_user is null or r.reporter_id is null;
+ where r.reporter_id is null or (r.target_user is null and (r.kind <> 'guild' or r.status <> 'open'));
 update private.titan_guild_message_reports r
    set content = case when r.sender_id is null or r.status <> 'open' then null else r.content end,
        sender_name = case when r.sender_id is null or r.status <> 'open' then null else r.sender_name end, details = null, note = null

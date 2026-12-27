@@ -119,22 +119,44 @@ begin
   update private.titan_content_reports set target_user = null where reporter_id = pg_temp.w('ana') and kind = 'profile' and status = 'open';
 end $$;
 
--- 6. Twelve months after the decision a report goes. One nobody has decided never does, however old.
+-- 6. Twelve months after the decision a report goes (after its creation, if the date of the decision is missing). One nobody has decided never does, however old.
 do $$
 declare v_counts jsonb; t text;
 begin
   delete from private.titan_content_reports; delete from private.titan_guild_message_reports; delete from private.titan_club_reports;
   insert into private.titan_content_reports(kind, reason, status, created_at, handled_at) values
-    ('moment', 'other', 'hidden', now() - interval '3 years', now() - interval '11 months'), ('moment', 'other', 'dismissed', now() - interval '13 months', now() - interval '13 months'), ('moment', 'other', 'open', now() - interval '3 years', null);
+    ('moment', 'other', 'hidden', now() - interval '3 years', now() - interval '11 months'), ('moment', 'other', 'dismissed', now() - interval '13 months', now() - interval '13 months'), ('moment', 'other', 'hidden', now() - interval '13 months', null), ('moment', 'other', 'open', now() - interval '3 years', null);
   insert into private.titan_guild_message_reports(reason, status, created_at, handled_at) values
-    ('other', 'message_hidden', now() - interval '3 years', now() - interval '11 months'), ('other', 'dismissed', now() - interval '13 months', now() - interval '13 months'), ('other', 'open', now() - interval '3 years', null);
+    ('other', 'message_hidden', now() - interval '3 years', now() - interval '11 months'), ('other', 'dismissed', now() - interval '13 months', now() - interval '13 months'), ('other', 'message_hidden', now() - interval '13 months', null), ('other', 'open', now() - interval '3 years', null);
   insert into private.titan_club_reports(club_id, reason, status, created_at, handled_at) select c.id, 'other', x.status, now() - interval '3 years', x.at from (select id from private.titan_clubs limit 1) c,
-    (values ('club_archived', now() - interval '11 months'), ('dismissed', now() - interval '13 months'), ('open', null)) x(status, at);
+    (values ('club_archived', now() - interval '11 months'), ('dismissed', now() - interval '13 months'), ('announcement_removed', null), ('open', null)) x(status, at);
   v_counts := private.titan_purge_expired_data_v1();
-  assert v_counts @> '{"content_reports": 1, "guild_message_reports": 1, "club_reports": 1}', 'one report of each queue has outlived its rule: ' || v_counts::text;
+  assert v_counts @> '{"content_reports": 2, "guild_message_reports": 2, "club_reports": 2}', 'two reports of each queue have outlived their rule: ' || v_counts::text;
   foreach t in array array['titan_content_reports', 'titan_guild_message_reports', 'titan_club_reports'] loop
     execute format('select string_agg(case when status = %L then status else %L end, %L order by status = %L) from private.%I', 'open', 'decided', ' ', 'open', t) into t;
     assert t = 'decided open', 'the recent decision and the open report stay: ' || t;
   end loop;
+end $$;
+
+-- 7. Applied to a base where accounts had already been erased, the file empties the reports they left. A group may have no owner at all: its open
+--    report has lost nobody and keeps its text.
+delete from private.titan_content_reports; delete from private.titan_guild_message_reports; delete from private.titan_club_reports;
+insert into private.titan_content_reports(kind, target_user, target_id, snapshot, reporter_id, reason, details, status, handled_at, note)
+  select x.kind, case when x.author then pg_temp.w('eva') end, case when x.kind <> 'profile' then gen_random_uuid() end, 'texte', case when x.reporter then pg_temp.w('ana') end, 'other', 'mot', x.status, case when x.status <> 'open' then now() end, x.label
+    from (values ('auteur parti', 'moment', false, true, 'open'), ('nom parti', 'profile', false, true, 'open'), ('nom parti aussi', 'profile', false, true, 'open'), ('signaleur parti', 'moment', true, false, 'open'),
+      ('signaleur parti, décidé', 'moment', true, false, 'hidden'), ('groupe sans chef', 'guild', false, true, 'open'), ('groupe sans chef, décidé', 'guild', false, true, 'hidden'), ('entier', 'moment', true, true, 'hidden')) x(label, kind, author, reporter, status);
+insert into private.titan_guild_message_reports(sender_id, sender_name, content, reporter_id, reason, details, note) values
+  (null, 'nom', 'texte', pg_temp.w('ana'), 'other', 'mot', 'auteur parti'), (pg_temp.w('eva'), 'nom', 'texte', null, 'other', 'mot', 'signaleur parti'), (pg_temp.w('eva'), 'nom', 'texte', pg_temp.w('ana'), 'other', 'mot', 'entier');
+insert into private.titan_club_reports(club_id, reporter_id, reason, details, note) select c.id, x.who, 'other', 'mot', x.label from (select id from private.titan_clubs limit 1) c, (values (null::uuid, 'signaleur parti'), (pg_temp.w('ana'), 'entier')) x(who, label);
+create temporary table qa_before as select id, note as label from private.titan_content_reports union all select id, note from private.titan_guild_message_reports union all select id, note from private.titan_club_reports;
+\ir ../../supabase/migrations/20270105240100_report_retention.sql
+do $$
+declare v text; v_expected text := 'content auteur parti: rien | content entier: texte mot note | content groupe sans chef: texte mot note | content groupe sans chef, décidé: rien | content nom parti: rien | content nom parti aussi: rien | content signaleur parti: texte | content signaleur parti, décidé: rien | guild auteur parti: rien | guild entier: nom texte mot note | guild signaleur parti: nom texte | club entier: mot note | club signaleur parti: rien';
+begin
+  select string_agg(q || ' ' || b.label || ': ' || coalesce(nullif(concat_ws(' ', a, c, d, case when n is not null then 'note' end), ''), 'rien'), ' | ' order by array_position(array['content', 'guild', 'club'], q), b.label collate "C") into v
+    from (select 'content' q, id, null a, snapshot c, details d, note n from private.titan_content_reports union all select 'guild', id, sender_name, content, details, note from private.titan_guild_message_reports
+      union all select 'club', id, null, null, details, note from private.titan_club_reports) r join qa_before b using (id);
+  assert v is not distinct from v_expected, 'what the accounts already erased had left: ' || v;
+  assert (select count(distinct target_key) = 2 and bool_and(target_id is not null) from private.titan_content_reports where kind = 'profile'), 'two people nobody can tell apart any more are not taken for one';
 end $$;
 rollback;

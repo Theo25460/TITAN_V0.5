@@ -112,6 +112,29 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
 | `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
 
+**Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
+signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
+
+```sql
+select 'joueurs et contenus' as file, count(*) as signalements,
+       count(*) filter (where (reporter_id is null or (target_user is null and (kind <> 'guild' or status <> 'open')))
+         and (details is not null or note is not null or (snapshot is not null and (status <> 'open' or (target_user is null and kind <> 'guild'))))) as a_vider,
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months') as a_effacer
+  from private.titan_content_reports
+union all
+select 'messages de guilde', count(*),
+       count(*) filter (where (reporter_id is null or sender_id is null)
+         and (details is not null or note is not null or (coalesce(content, sender_name) is not null and (status <> 'open' or sender_id is null)))),
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months')
+  from private.titan_guild_message_reports
+union all
+select 'clubs', count(*), count(*) filter (where reporter_id is null and (details is not null or note is not null)),
+       count(*) filter (where status <> 'open' and coalesce(handled_at, created_at) < now() - interval '12 months')
+  from private.titan_club_reports;
+```
+
+`a_vider` : les signalements vidés à l'application. `a_effacer` : ceux, décidés depuis plus de 12 mois, que la purge efface la nuit suivante.
+
 Avant le premier paquet, deux choses obligatoires :
 
 - [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
