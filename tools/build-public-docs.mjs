@@ -4,7 +4,8 @@
 // commercial launch (identity fields of the publisher cannot be invented and are kept as published).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { toolsFor } from "./lib/sports-pages.mjs";
-import { docSide, ecran } from "./lib/public-images.mjs";
+import { docSide, ecran, precharge } from "./lib/public-images.mjs";
+import { sportif } from "./lib/vitrine.mjs";
 import vm from "node:vm";
 import { grades, gradeLookup, routeGrades, routeGradeLookup, volumeTool } from "./lib/public-calculators.mjs";
 import { CSV_PATH, csv, templateBlock } from "./lib/training-templates.mjs";
@@ -452,7 +453,7 @@ const relatedGuides = (routes) => `<section class="pub-section"><div class="pub-
 function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, eyebrow, description, lead, sections, faqItems, parent, related = [], cta = "Commencer", sport = null }) {
   const f = faq(faqItems, "Questions fréquentes");
   const breadcrumb = breadcrumbTrail(route, eyebrow, parent);
-  const isVolume = tool === "volume";
+  const isVolume = tool === "volume", athlete = sportif(route);
   const demo = EXAMPLES.some((e) => e.id === sport) && !isVolume ? previewSection({ only: sport }) : "";
   const more = extra?.link || (sport ? ["#essayer", "Voir un exemple"] : ["/fonctionnalites", "Toutes les fonctionnalités"]);
   writeFileSync(
@@ -464,8 +465,9 @@ function seoGuide({ tool, lookup = gradeLookup, extra, route, file, title, h1, e
       schema: [f.schema],
       styles: tool ? ["/css/public-calculators.css?v=3"] : extra?.styles || [],
       scripts: tool ? [`/js/public-${tool}.js?v=1`] : extra?.scripts || [],
+      precharge: athlete ? precharge(route) : "",
       breadcrumb,
-      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${ecran(route, { tot: true })}</div></header>
+      body: `<header class="pub-page-head"><div class="pub-wrap">${breadcrumb.html}<h1>${h1}</h1>${tool === "grade" ? lookup : ""}<p class="pub-lead">${lead}</p><div class="pub-cta">${isVolume ? `<a class="asc-btn asc-btn-primary" href="#calc-title">Calculer mes séries ↓</a>` : extra?.first ? `<a class="asc-btn asc-btn-primary" href="${more[0]}">${more[1]}</a><a class="asc-btn asc-btn-secondary" href="/onboarding">${cta}</a>` : `<a class="asc-btn asc-btn-primary" href="${sport ? `/onboarding?sport=${sport}` : "/onboarding"}">${cta}</a><a class="asc-btn asc-btn-secondary" href="${more[0]}">${more[1]}</a>`}</div>${athlete}${ecran(route, { tot: !athlete })}</div></header>
         ${extra?.html || ""}${isVolume ? volumeTool : tool === "grade" ? "" : demo}<div class="pub-wrap"><article class="pub-article">${sections.map(([t, body, id]) => `<section${id ? ` id="${id}"` : ""}><h2>${t}</h2><div class="pub-prose">${body}</div></section>`).join("")}${toolsFor(route)}</article></div>${tool === "grade" ? demo : ""}${related.length ? relatedGuides(related) : ""}${f.html}${finalCta({ sport })}`,
     }),
   );

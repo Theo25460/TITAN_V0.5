@@ -3,7 +3,7 @@ import os, sys
 from PIL import Image
 
 R = sys.argv[1]; D = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../image/vitrine"); os.makedirs(D, exist_ok=True)
-for source, nom, l, ko in (("large", "aube-1600", 1600, 84), ("large", "aube-800", 800, 40), ("haut", "aube-haut-780", 780, 40), ("annee", "annee-800", 800, 6), ("cretes", "cretes-1200", 1200, 60), ("cretes", "cretes-780", 780, 36)):
+for source, nom, l, ko in (("large", "aube-1600", 1600, 84), ("large", "aube-800", 800, 40), ("haut", "aube-haut-780", 780, 40), ("annee", "annee-800", 800, 6), ("cretes", "cretes-1200", 1200, 60), ("cretes", "cretes-780", 780, 36), ("velo-large", "velo-1600", 1600, 58), ("velo-large", "velo-800", 800, 23), ("velo-haut", "velo-haut-780", 780, 25)):
     p = f"{R}/{source}.png"
     if not os.path.exists(p): print("absent", source); continue
     im = Image.open(p).convert("RGB")

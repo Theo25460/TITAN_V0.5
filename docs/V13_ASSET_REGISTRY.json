@@ -27126,6 +27126,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -27205,6 +27206,7 @@
         {
           "source": "suivi-velo.html",
           "lines": [
+            15,
             26
           ],
           "evidence": "literal"
@@ -27668,6 +27670,147 @@
         "status": "check surrounding label or decorative role",
         "sourceEvidence": [
           "css/titan/offre.css"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-1600.webp",
+      "family": "public-auth-hero",
+      "bytes": 41698,
+      "sha256": "ce4535754eb63cc8de29b65c5b1e44913c2b1755b272321e314a08d3c7c578e8",
+      "version": "sha256:ce4535754eb63cc8de29b65c5b1e44913c2b1755b272321e314a08d3c7c578e8",
+      "format": "webp",
+      "width": 1600,
+      "height": 800,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 41698,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-800.webp",
+      "family": "public-auth-hero",
+      "bytes": 17228,
+      "sha256": "af18acf659ad812eba6760ca72643a977135f43b876f9bda5d4a57e378fd1aba",
+      "version": "sha256:af18acf659ad812eba6760ca72643a977135f43b876f9bda5d4a57e378fd1aba",
+      "format": "webp",
+      "width": 800,
+      "height": 400,
+      "ratio": 2,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 17228,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
+        ]
+      },
+      "rpgUsage": false,
+      "decision": "retain",
+      "reason": "preserve existing artwork and usage",
+      "technicalValidation": "dimensions-read",
+      "visualValidation": "pending-human-review",
+      "capture": null
+    },
+    {
+      "path": "image/vitrine/velo-haut-780.webp",
+      "family": "public-auth-hero",
+      "bytes": 25350,
+      "sha256": "9cd9a17e06db83d212e60602e2c1f7b3d22405bfdb66a63d7d1ede2e14784a4e",
+      "version": "sha256:9cd9a17e06db83d212e60602e2c1f7b3d22405bfdb66a63d7d1ede2e14784a4e",
+      "format": "webp",
+      "width": 780,
+      "height": 858,
+      "ratio": 0.9091,
+      "source": "computed with Blender from tools/vitrine-3d (MakeHuman bodies CC0, no generative AI); sources and rights in its README",
+      "visualOwner": "not established",
+      "usage": [
+        {
+          "source": "suivi-velo.html",
+          "lines": [
+            26
+          ],
+          "evidence": "literal"
+        }
+      ],
+      "platform": "web",
+      "distribution": "web-public-build-candidate",
+      "expectedDeliveredBytes": 25350,
+      "style": "Ascension #05070A / #3DD9E8 / #F4BB54",
+      "crop": "cover, protect horizon and focal subject",
+      "safeArea": "focal bounds to measure on rendered surfaces",
+      "background": "dark #05070A and card surface",
+      "colorMode": "dark intended, system/light contrast pending",
+      "density": {
+        "oneX": "rendered size pending",
+        "twoX": "rendered size pending",
+        "threeX": "rendered size pending"
+      },
+      "accessibleAlternative": {
+        "status": "check surrounding label or decorative role",
+        "sourceEvidence": [
+          "suivi-velo.html"
         ]
       },
       "rpgUsage": false,
@@ -41718,7 +41861,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:78f299dfa470ae9b3e3e2d085d0472430fac71f5088eb73fc67baa0a0e27585c",
+      "version": "sha256:8f384a19e5199774839dd21f28468529c4ff463058ce466e86f502e84fc5f4d0",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

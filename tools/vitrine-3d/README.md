@@ -8,8 +8,10 @@ Des images calculées par Blender à partir de ce dossier. Aucune n'est faite pa
 | `capture.py` | Lit une capture de mouvement réelle et en tire une posture |
 | `atelier.py`, `tenues.py` | Matières, tissu simulé sur le geste, chaussures, cheveux, matériel |
 | `coureuse.py`, `grimpeur.py`, `tennis.py` | Les trois sportifs |
+| `velo.py`, `cycliste.py` | Un vélo de route complet en taille 56, puis le cycliste réglé dessus |
 | `annee.py` | Les minutes inventées des 52 semaines |
 | `scene.py`, `lumiere.py` | L'aube, la crête, les montagnes, les cadrages |
+| `route.py` | Le cycliste sur une route de crête, même aube et mêmes montagnes que l'accueil |
 | `voir.py` | Contrôle d'un modèle sous plusieurs angles, ou de près |
 | `publier.py` | Tailles et poids des images du site |
 
@@ -22,11 +24,13 @@ export MPFB2_DATA=…/mpfb2/src/mpfb/data   # corps et squelette
 export CMU_BVH=…/cmu-mocap/data           # captures, au format BVH
 python coureuse.py modeles/coureuse && python grimpeur.py modeles/grimpeur && python tennis.py modeles/tennis
 python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40, annee 1600 48
+python cycliste.py modeles/cycliste   # trois minutes : le maillot est plus fin que les autres tissus
+python route.py modeles rendus/velo-large.png large 1600 72   # puis velo-haut.png haut 780 72, et silhouette 700 8
 python publier.py rendus
 ```
 
 Sans carte graphique : moins d'une minute par sportif, deux minutes pour la grande image.
-Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis`.
+Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis`. Formes de `route.py` : `large`, `haut`, `silhouette`.
 
 ## Sources et droits
 
@@ -37,4 +41,7 @@ Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis
   funding from NSF EIA-0196217. »
 - **Service au tennis** : posture réglée à la main sur les moyennes de Jacquier-Bret et Gorce, *Frontiers in Sports and Active Living*, 2024
   (buste 25°, genou avant 64,5°).
+- **Position à vélo** : posture réglée à la main. Genou et coude tiennent dans les plages mesurées par Holliday et Swart, *Sports Medicine and
+  Health Science*, 2021, sur 50 cyclistes entraînés (genou fléchi de 36° ± 7 en bas du tour, coude de 19° ± 8).
+- **Cadre du vélo** : cotes publiques d'un cadre de route du commerce en taille 56 (hauteur 563 mm, portée 391 mm, direction 73,5°, empattement 983 mm). Aucune marque, aucun logo.
 - Vêtements, chaussures, matériel, roche, montagnes : écrits dans ce dossier.

@@ -138,6 +138,18 @@ main .asc-btn-primary[href^="/onboarding"] { background: var(--citron); color: v
   .pub-page-head .pub-wrap > .pub-ecran { grid-area: 1 / 2 / 9 / 3; align-self: center; aspect-ratio: 39 / 46; }
 }
 
+/* Le sportif de la page (tools/vitrine-3d) : accroché en bas de la tête, sous le texte, quelle que soit sa longueur. --h : la hauteur de l'image. */
+.pub-page-head:has(.pub-sportif) { --h: min(110vw, 440px); position: relative; isolation: isolate; overflow: hidden; }
+.pub-page-head .pub-wrap > .pub-sportif { position: relative; z-index: -1; display: block; width: 100vw; max-width: none; height: calc(var(--h) * .86); margin-inline: calc(var(--m-marge) * -1); }
+.pub-sportif img, .pub-sportif::after { position: absolute; inset: auto 0 0; width: 100%; height: var(--h); }
+.pub-sportif img { object-fit: cover; object-position: 46% 100%; }
+.pub-sportif::after { content: ""; background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 14%, transparent 34%); }
+@media (min-width: 980px) {
+  .pub-page-head:has(.pub-sportif) { --h: clamp(560px, 50vw, 1280px); padding-bottom: calc(var(--h) * .58); }
+  .pub-page-head .pub-wrap > .pub-sportif { position: absolute; inset: auto 0 0; width: auto; height: var(--h); margin: 0; }
+  .pub-sportif::after { background: linear-gradient(to top, var(--fond), transparent 9%), linear-gradient(to bottom, var(--fond), var(--voile) 24%, transparent 44%); }
+}
+
 /* Listes : des lignes et un filet, pas de cartes. */
 .pub-grid { display: grid; gap: 0 40px; }
 .pub-card, .pub-q { display: grid; align-content: start; gap: 6px; padding-block: 14px; border-top: 1px solid var(--trait); }
