@@ -39,8 +39,7 @@ end $titan_guard$;
 -- right for any client). No existing column, row, session, XP or price is read or changed by the file itself. The applications work with and
 -- without it. The export is wrapped once more, like 20270105180100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: close the four flags, undo first every later package, then run tools/db/coach-series/rollback.sql in one transaction. It gives back the
--- exact schema of before (played and compared by tools/db/test-coach-ultra-rollback.sh) and refuses if a later file changed one of these functions.
+-- Rollback: tools/db/rollback/v2-28.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_coach_board_seen (
   link_id uuid not null references public.coach_links(id) on delete cascade,
