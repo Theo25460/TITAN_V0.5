@@ -190,7 +190,7 @@ test("SEM-14 : le lundi, personne n'a encore bougé : une phrase sur ce qui vien
   const { page, context } = await ouvrir([ami(2, "Privé Durand", null), ami(3, "Calme Petit", 0)]);
   try {
     const dit = plat(await page.locator("#communaute").innerText());
-    assert.match(dit, /^Tes amis apparaîtront ici dès leur premier jour actif de la semaine\./);
+    assert.match(dit, /^Tes amis apparaîtront ici dès qu’ils auront bougé cette semaine\./);
     assert.doesNotMatch(dit, /Privé|Calme|n’ont rien|personne/i);
     assert.equal(await page.locator(".cm-semaine-amis").count(), 0);
   } finally { await context.close(); }

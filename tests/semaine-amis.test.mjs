@@ -41,5 +41,8 @@ test("petit groupe : un seul objectif commun, celui qui réunit le plus de monde
 test("le site ne dit ni rang, ni nombre de jours, ni absence dans ce bloc", () => {
   const textes = readFileSync(new URL("../js/textes/fr.js", import.meta.url), "utf8"), bloc = textes.match(/semaineAmis: \{[\s\S]*?\n {6}\},/)?.[0] || "";
   assert.ok(bloc);
-  assert.doesNotMatch(bloc, /classement|premier|dernier|rang\b|jours|inactif|rien fait|n’a pas|repos/i);
+  // La seule phrase qui nomme les jours parle de ma semaine : ce que je montre en ouvrant le réglage.
+  const montrer = 'montrerQuoi: "Ils verront ton niveau et tes jours actifs de la semaine."';
+  assert.ok(bloc.includes(montrer));
+  assert.doesNotMatch(bloc.replace(montrer, ""), /classement|premier|dernier|rang\b|jours|inactif|rien fait|n’a pas|repos/i);
 });

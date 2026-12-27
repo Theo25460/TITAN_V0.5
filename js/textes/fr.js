@@ -2021,7 +2021,7 @@ direct: {
         recusDeux: "{a} et {b} t’encouragent.",
         recusAutres: { un: "{noms} et une autre personne t’encouragent.", plusieurs: "{noms} et {n} autres t’encouragent." },
         bouge: "A bougé",
-        aVenir: "Tes amis apparaîtront ici dès leur premier jour actif de la semaine.",
+        aVenir: "Tes amis apparaîtront ici dès qu’ils auront bougé cette semaine.",
         montrer: "Montrer ma semaine à mes amis",
         montrerQuoi: "Ils verront ton niveau et tes jours actifs de la semaine.",
         vide: "Aucune séance partagée ce mois-ci.",

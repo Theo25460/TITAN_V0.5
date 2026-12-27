@@ -80,7 +80,7 @@ test("personne ne partage sa semaine : aucun bloc ; un Fil vide mène au réglag
 });
 test.each([["l'ancien Fil", FERMEE], ["le Fil de la Cordée", {}]])("%s, le lundi : une phrase sur ce qui vient, aucun nom, aucun reproche", async (_, changer) => {
   monter({ amis: [AMIS[1]!, AMIS[2]!], moments: [], outings: [], ...changer });
-  expect(await screen.findByText("Tes amis apparaîtront ici dès leur premier jour actif de la semaine.", undefined, lent)).toBeTruthy();
+  expect(await screen.findByText("Tes amis apparaîtront ici dès qu’ils auront bougé cette semaine.", undefined, lent)).toBeTruthy();
   expect(screen.queryByTestId("week-friends")).toBeNull();
   expect(screen.queryByText(/Privé|Calme|n’ont rien/)).toBeNull();
 });
