@@ -51,7 +51,7 @@
   /** Le personnage : un fond, la cape teinte, l'ombre du tissu. muet : une copie que l'écran dit déjà ailleurs. */
   function figure(e, look, { classe = "", muet = false } = {}) {
     const { esc } = UI(), b = base(e.rang, look.aide), img = (quoi) => `<img src="${b}-${quoi}.webp" alt="" width="600" height="800" loading="lazy" decoding="async">`;
-    return `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-rang="${e.rang}"${muet ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt(e))}"`} style="--cape:${look.couleur};--forme:url('${b}-cape.webp')">${img("fond")}<i></i>${img("ombre")}</span>`;
+    return `<span class="pn-figure${classe ? ` ${classe}` : ""}" data-rang="${e.rang}" data-attend${muet ? ' aria-hidden="true"' : ` role="img" aria-label="${esc(alt(e))}"`} style="--cape:${look.couleur};--forme:url('${b}-cape.webp')">${img("fond")}<i></i>${img("ombre")}</span>`;
   }
   /** La prochaine pièce, en ombre. Son nom est écrit à côté : l'image se tait. */
   const silhouette = (id) => { const src = imagePiece(id); return src ? `<img class="pn-ombre" src="${src}" alt="" width="160" height="160" loading="lazy" decoding="async">` : ""; };
@@ -112,6 +112,19 @@
   root.TitanPersonnageVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
+
+  /** Une figure paraît quand ses trois couches sont là ; une image qui manque (hors ligne, jamais vue) ne la cache pas pour toujours. */
+  function couches(ev) {
+    const f = ev.target instanceof Element ? ev.target.closest(".pn-figure[data-attend]") : null;
+    if (!f || f.dataset.attend) return;
+    f.dataset.attend = "lit";
+    const images = [...f.querySelectorAll("img")], cape = new Image();
+    cape.src = images[0].src.replace("-fond.", "-cape.");
+    // Décodées, et pas seulement arrivées : une image différée se dit « complète » avant d'être peinte.
+    void Promise.allSettled([...images, cape].map((i) => i.decode())).then(() => f.removeAttribute("data-attend"));
+  }
+  document.addEventListener("load", couches, true);
+  document.addEventListener("error", couches, true);
 
   /* ---------- La grande scène ---------- */
   /** Trois secondes au plus, une fois. Le premier geste, où qu'il soit, la pose ; « Continuer » s'en va. suite() n'est appelée que par lui. */

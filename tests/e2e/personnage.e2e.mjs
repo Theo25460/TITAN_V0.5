@@ -139,6 +139,16 @@ test("sans compte : le personnage suit les séances de l'appareil", async (t) =>
   assert.match(plat(await bloc(f.page, "gagne").innerText()), /^Nouvelle pièce : un chaperon Encore 2 jours actifs Prochaine pièce : des bottes$/);
 });
 
+test("la figure paraît d'un coup, ses trois couches ensemble ; une image qui manque ne la cache pas pour toujours", async (t) => {
+  const { page } = await compte(t, { jours: 12, chemin: "/profile" });
+  const figure = page.locator("#profil .pn-figure").first();
+  await page.locator("#profil .pn-figure:not([data-attend])").first().waitFor();
+  assert.ok(await figure.locator("img").evaluateAll((l) => l.every((i) => i.naturalWidth > 0)));
+  await page.route(/perso\/.*-ombre\.webp/, (r) => r.abort());
+  await figure.evaluate((f) => { const c = f.cloneNode(true); c.setAttribute("data-attend", ""); c.id = "seconde"; c.querySelectorAll("img").forEach((i) => { i.src += "?bis"; }); f.after(c); });
+  await page.locator("#seconde:not([data-attend])").waitFor();
+});
+
 test("le mouvement : deux secondes, un geste la pose, et le mouvement réduit la montre posée", async (t) => {
   const { page } = await compte(t, { jours: 2 });
   await noter(page);

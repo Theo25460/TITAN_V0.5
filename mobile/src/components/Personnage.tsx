@@ -35,7 +35,7 @@ export function Figurine({ etat, look, width = "100%", height, muet = false, rou
 
 /** The next piece, in outline, and the exact number of active days that brings it. No date, no countdown. */
 export function Suivante({ etat, big = false }: { etat: PersonnageEtat; big?: boolean }) {
-  if (!etat.entier) return <Txt as="secondary" testID="personnage-incomplet">{t("personnage.incomplet")}</Txt>;
+  if (!etat.entier) return <Txt as="secondary" testID="personnage-sans-nombre">{t("personnage.incomplet")}</Txt>;
   if (!etat.suivante) return <Txt as="secondary" testID="personnage-toutes">{t("personnage.toutes")}</Txt>;
   const image = imagePiece(etat.suivante.id);
   return (

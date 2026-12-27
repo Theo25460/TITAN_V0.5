@@ -4,6 +4,9 @@
 .pn-figure > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .pn-figure > i ~ img, .pn-figure > i { position: absolute; inset: 0; }
 .pn-figure > i { background: var(--cape); -webkit-mask: var(--forme) 50% 50% / cover no-repeat; mask: var(--forme) 50% 50% / cover no-repeat; }
+/* Les trois couches paraissent ensemble : la cape seule, sans son ombre, serait un aplat. La scène attend aussi pour bouger. */
+.pn-figure[data-attend] > * { opacity: 0; }
+.pn-scene:has([data-attend]) > * { animation-play-state: paused !important; }
 .pn-suivante { display: flex; align-items: center; gap: 12px; }
 .pn-suivante > span > span { display: block; }
 .pn-ombre { flex: none; width: 64px; height: 64px; object-fit: contain; filter: brightness(0) drop-shadow(0 0 1px var(--espace)) drop-shadow(0 0 1px var(--espace)); }
@@ -11,7 +14,7 @@
 /* ---------- La fin d'une séance ---------- */
 .pn-bloc { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; gap: 16px; margin-top: 18px; }
 .pn-dit { display: grid; gap: 10px; overflow-wrap: anywhere; }
-dialog.pn-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
+dialog.pn-dialogue { box-sizing: border-box; position: fixed; inset: 0; width: 100%; max-width: none; height: 100dvh; min-height: 0; max-height: none; margin: 0; padding: 0; border: 0; background: var(--fond); color: var(--encre); overscroll-behavior: contain; }
 dialog.pn-dialogue[open] { display: grid; grid-template-rows: minmax(260px, 1fr) auto; overflow-y: auto; }
 dialog.pn-dialogue::backdrop { background: var(--voile); }
 .pn-scene { position: relative; min-height: 260px; overflow: hidden; }
