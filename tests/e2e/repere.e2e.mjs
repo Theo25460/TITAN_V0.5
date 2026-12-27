@@ -167,6 +167,8 @@ test("deux scores choisissent le résultat ; un choix de la personne reste", asy
     assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("data-k")), "extras.score_against", "le champ tapé garde la main");
     await score("score_against", "3");
     assert.deepEqual(await choisi(), ["Defaite"]);
+    await page.locator('[data-pick="extras.match_result"][data-v="Defaite"]').click();
+    assert.deepEqual(await choisi(), ["Defaite"], "toucher le résultat déjà choisi le confirme, ne l'efface pas");
     await page.locator('[data-pick="extras.match_result"][data-v="Victoire"]').click();
     await score("score_against", "4");
     assert.deepEqual(await choisi(), ["Victoire"], "gagné aux tirs au but : la personne a le dernier mot");

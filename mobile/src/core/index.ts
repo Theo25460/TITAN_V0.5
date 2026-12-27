@@ -393,6 +393,7 @@ export const Reperes = g.TitanRepere as {
   secondes(sport: string): boolean;
   /** le résultat que donnent les deux scores, tant que la personne n'en a pas choisi un autre ; "" : aucun */
   suivre(sport: string, avant: Record<string, unknown>, apres: Record<string, unknown>): string;
+  confirme(sport: string, extras: Record<string, unknown>, choix: unknown): boolean;
 };
 export const Insights = g.TitanInsights as {
   /** A sport measured in metres swum. */

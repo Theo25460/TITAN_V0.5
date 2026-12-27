@@ -14,6 +14,7 @@ export function metricFields(sport: string, plus = false): MetricField[] {
 const SCORES = ["score_for", "score_against", "sets_won", "sets_lost"];
 /** The measures after one of them was typed (F6): two scores choose the result, unless the person chose another one. */
 export function withMetric(sport: string, values: MetricValues, id: string, value: unknown): MetricValues {
+  if (id === "match_result" && !value && Reperes.confirme(sport, values, values.match_result)) return values;
   const next = { ...values, [id]: value };
   if (!SCORES.includes(id)) return next;
   const result = Reperes.suivre(sport, values, next);

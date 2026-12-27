@@ -152,6 +152,11 @@ test("deux scores tapés choisissent le résultat ; le choix de la personne pass
   assert.equal(suit({ sets_won: 2 }, { sets_won: 2, sets_lost: 1, match_result: "Entrainement" }, "tennis"), "Entrainement");
   assert.equal(suit({ sets_won: 1 }, { sets_won: 1, sets_lost: 1 }, "tennis"), "", "à égalité de sets, rien n'est deviné");
   assert.equal(suit({}, { score_for: 2, score_against: 1 }, "golf"), "", "un sport sans résultat n'en reçoit pas");
+  // Toucher « Victoire » quand 2 à 1 l'a déjà choisie la confirme ; un choix sans score, ou contraire au score, s'enlève toujours.
+  assert.equal(R.confirme("tennis", { sets_won: "2", sets_lost: "1", match_result: "Victoire" }, "Victoire"), true);
+  assert.equal(R.confirme("tennis", { match_result: "Victoire" }, "Victoire"), false);
+  assert.equal(R.confirme("football", { score_for: 1, score_against: 1, match_result: "Victoire" }, "Victoire"), false);
+  assert.equal(R.confirme("football", { score_for: 2, score_against: 1, match_result: "Victoire" }, "Nul"), false);
 });
 test("l’unité d’un score et le nom d’un compte sont ceux du sport", () => {
   const C = globalThis.TitanSportContracts, champs = (id) => Object.fromEntries(C.entryFields(id, globalThis.SPORTS_CONFIG[id].extraFields).map((f) => [f.id, f]));

@@ -277,6 +277,8 @@
     const donne = parScores(apres), mot = Object.keys(RESULTATS).find((m) => RESULTATS[m] === donne);
     return mot && options.includes(mot) ? mot : "";
   }
+  /** Toucher le résultat que donnent les scores le confirme : il était déjà choisi, il ne s'efface pas. */
+  const confirme = (sport, x = {}, choix = "") => rempli(choix) && String(x.match_result) === String(choix) && suivre(sport, {}, { ...x, match_result: "" }) === choix;
   const compter = (xs) => ({ gagne: xs.filter((x) => x === "gagne").length, nul: xs.filter((x) => x === "nul").length, perdu: xs.filter((x) => x === "perdu").length });
   const pointsDe = (c) => c.gagne + c.nul / 2;
   function bilan(sport, logs) {
@@ -352,7 +354,7 @@
   /** La durée de ce sport se compare à la seconde : sa saisie en demande (rameur, hyrox, montée de marches). Une course ou une nage en ont déjà. */
   const secondes = (sport) => regles(sport).some((r) => r.besoins.includes("temps"));
 
-  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, resultat, suivre, marquesDe, nom, NOMS };
+  const api = { SEUILS, CALCULES, secondes, pour, decide, regles, champsDe, resultat, suivre, confirme, marquesDe, nom, NOMS };
   root.TitanRepere = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

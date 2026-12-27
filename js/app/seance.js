@@ -1650,7 +1650,7 @@
     }
     if (d.pick) {
       const [avant, cle] = d.pick.split("."), objet = cle ? S[avant] : S, nom = cle || avant;
-      objet[nom] = objet[nom] === d.v && nom !== "pool" ? "" : d.v;
+      objet[nom] = objet[nom] === d.v && nom !== "pool" && !(d.pick === "extras.match_result" && window.TitanRepere?.confirme(S.sport, S.extras, d.v)) ? "" : d.v;
       render();
       return persist();
     }

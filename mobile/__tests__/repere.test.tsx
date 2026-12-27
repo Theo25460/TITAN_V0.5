@@ -158,6 +158,9 @@ test("chaque record propre à un sport se dit en une phrase, dans les trois lang
 test("deux scores choisissent le résultat, et l'unité du score est celle du sport, dans les trois langues", () => {
   expect(withMetric("football", { score_for: "2" }, "score_against", "1")).toEqual({ score_for: "2", score_against: "1", match_result: "Victoire" });
   expect(withMetric("football", { score_for: "1", match_result: "Victoire" }, "score_against", "1")).toEqual({ score_for: "1", score_against: "1", match_result: "Victoire" });
+  // Toucher le résultat déjà choisi par le score le confirme ; sans score, il s'enlève.
+  expect(withMetric("tennis", { sets_won: "2", sets_lost: "1", match_result: "Victoire" }, "match_result", null).match_result).toBe("Victoire");
+  expect(withMetric("tennis", { match_result: "Victoire" }, "match_result", null).match_result).toBeNull();
   const unites = (sport: string) => entryMetricFields(sport).filter((f) => f.id.startsWith("score_")).map((f) => metricUnitLabel(f.unit));
   expect([unites("football"), unites("rugby"), unites("tennis")]).toEqual([["buts", "buts"], ["points", "points"], []]);
   setLocaleForTests("en");

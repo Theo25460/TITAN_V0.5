@@ -203,7 +203,7 @@
         /** @type {HTMLElement | null} */ (suite?.querySelector("[data-retirer-serie]"))?.focus();
       } else if (b.dataset.pick) {
         const k = b.dataset.pick, id = k.slice(7), v = b.dataset.v;
-        poserValeur(k, S.extras[id] !== undefined && String(S.extras[id]) === v ? "" : v);
+        poserValeur(k, S.extras[id] !== undefined && String(S.extras[id]) === v && !(id === "match_result" && root.TitanRepere?.confirme(l.sport, S.extras, v)) ? "" : v);
         if (!S.ouverts.includes(id)) S.ouverts.push(id);
         dessiner();
         /** @type {HTMLElement | null} */ (zoneMesures.querySelector(`[data-pick="${CSS.escape(k)}"][data-v="${CSS.escape(v)}"]`))?.focus();
