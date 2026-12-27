@@ -54,13 +54,14 @@ returns jsonb language plpgsql stable security definer set search_path = '' set 
 declare u uuid := auth.uid();
 begin
   if u is null then raise exception 'AUTH_REQUIRED' using errcode = '42501'; end if;
+  -- A week that is no longer shown (hidden, resting, no active day left) takes its encouragements with it, on both sides.
   return jsonb_build_object(
     'given', coalesce((select jsonb_agg(c.to_user order by c.to_user) from private.titan_week_cheers c
-      where c.from_user = u and c.week >= current_date - 8 and c.week = private.titan_week_monday(c.to_user) and private.titan_are_friends(u, c.to_user)), '[]'::jsonb),
+      where c.from_user = u and c.week >= current_date - 8 and c.week = private.titan_week_monday(c.to_user) and private.titan_are_friends(u, c.to_user) and private.titan_week_moved(c.to_user)), '[]'::jsonb),
     -- By name, never by time: nobody is first.
     'received', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'name', coalesce(nullif(p.username, ''), 'Athlète')) order by p.username, p.id)
       from private.titan_week_cheers c join public.profiles p on p.id = c.from_user
-      where c.to_user = u and c.week = private.titan_week_monday(u) and not coalesce(p.is_suspended, false) and private.titan_are_friends(u, p.id)), '[]'::jsonb));
+      where private.titan_week_moved(u) and c.to_user = u and c.week = private.titan_week_monday(u) and not coalesce(p.is_suspended, false) and private.titan_are_friends(u, p.id)), '[]'::jsonb));
 end;
 $function$;
 

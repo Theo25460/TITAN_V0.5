@@ -20,7 +20,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_week_monday(uuid)', '53c4771b63276b2a53bd4b31b9abaf94'),
     ('private.titan_week_moved(uuid)', 'fa4deee1a75df6d855007059bb054a3a'),
     ('public.titan_week_cheer_v1(uuid,boolean)', '7b8b010ad8c0916c9955800b7f5779ac'),
-    ('public.titan_week_cheers_v1()', 'a89e54c2562ac0eb3de8db3139767920')
+    ('public.titan_week_cheers_v1()', '8054bfb68c1b6b8f2a3426fb6c4a8b94')
   ) as v(f, body) left join pg_catalog.pg_proc p on p.oid = to_regprocedure(v.f) loop
     if r.now is distinct from r.body then raise exception 'LATER_VERSION: % is not as release-v2-34 left it (md5 %): undo the later package first', r.f, coalesce(r.now, 'missing'); end if;
     mine := mine || r.oid;

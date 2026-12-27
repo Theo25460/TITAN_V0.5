@@ -88,13 +88,17 @@ do $$
 declare me uuid := current_setting('titan.me'); ami uuid := current_setting('titan.ami'); autre uuid := current_setting('titan.autre'); v uuid;
 begin
   perform pg_temp.as_user(autre);
-  perform pg_temp.shows(me, false); assert pg_temp.cheer(me) = 'WEEK_CHEER_GONE', 'hidden days'; perform pg_temp.shows(me, true);
+  assert pg_temp.cheer(me) = 'ok', 'encouraged while the days are shown';
+  -- Hidden days: refused, and what was sent leaves both screens at once; shown again, it is back.
+  perform pg_temp.shows(me, false); assert pg_temp.cheer(me) = 'WEEK_CHEER_GONE' and public.titan_week_cheers_v1() ->> 'given' not like '%' || me || '%', 'hidden days';
+  perform pg_temp.as_user(me); assert public.titan_week_cheers_v1() -> 'received' = '[]', 'hidden days, seen by the person';
+  perform pg_temp.shows(me, true); assert public.titan_week_cheers_v1() ->> 'received' like '%' || autre || '%', 'shown again';
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.cordee_commune', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
   perform pg_temp.as_user(me); perform public.titan_create_guild('Cordée du soir', ''); select guild_id into v from public.guild_members where user_id = me;
   insert into public.guild_members(guild_id, user_id, role) values (v, ami, 'member');
   perform public.titan_crew_act_v1('start', '{"work":"four"}'); perform public.titan_crew_act_v1('pause', '{"weeks":1}');
-  perform pg_temp.as_user(autre); assert pg_temp.seen(me) is null and pg_temp.cheer(me) = 'WEEK_CHEER_GONE', 'someone resting is left alone';
-  perform pg_temp.as_user(me); perform public.titan_crew_act_v1('pause', '{"weeks":0}');
+  perform pg_temp.as_user(autre); assert pg_temp.seen(me) is null and pg_temp.cheer(me) = 'WEEK_CHEER_GONE', 'someone resting is left alone'; assert public.titan_week_cheers_v1() ->> 'given' not like '%' || me || '%', 'resting: gone for the friend';
+  perform pg_temp.as_user(me); assert public.titan_week_cheers_v1() -> 'received' = '[]', 'resting: gone for the person'; perform public.titan_crew_act_v1('pause', '{"weeks":0}');
   perform pg_temp.as_user(autre); assert pg_temp.cheer(me) = 'ok', 'back';
   -- Suspended: neither shown nor able to encourage.
   perform pg_temp.sets(autre, suspended => true);

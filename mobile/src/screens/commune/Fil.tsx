@@ -25,7 +25,7 @@ import { MySheet, ShowMyWeek, when } from "../community/Feed";
 import { Failed, Mark, useLast } from "../community/parts";
 import type { Person } from "../community/PersonSheet";
 import { useBlocked } from "../community/reads";
-import { useMoved, WeekOfFriends } from "../community/WeekOfFriends";
+import { emptyFeed, useMoved, WeekOfFriends } from "../community/WeekOfFriends";
 import { LigneOuvrage } from "./Cordee";
 import { nomDe } from "./mots";
 import { ADeux, Visage } from "./pieces";
@@ -108,7 +108,7 @@ export function FilCommun({ owner, social, lue, refreshing, onRefresh, navigatio
             </View>
             {!fil.lue ? (fil.panne ? <Failed text={t("community.error")} onRetry={() => { void fil.relire(); }} /> : <Skeleton rows={3} />)
               : liste.length ? liste.slice(0, visibles).map(partage)
-              : <><Empty sentence={t(bouge.length ? "community.week.noShare" : "community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><ShowMyWeek owner={owner} navigation={navigation} />{bouge.length ? null : <FilAVenir moi={owner} />}</>}
+              : <><Empty sentence={emptyFeed(bouge, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} /><ShowMyWeek owner={owner} navigation={navigation} />{bouge.length ? null : <FilAVenir moi={owner} />}</>}
             {fil.data?.next || liste.length > visibles ? <Button kind="secondary" label={t("community.shares.earlier")} loading={busy === "fil"} onPress={precedents} style={styles.suite} testID="moments-more" /> : null}
           </>
         )}

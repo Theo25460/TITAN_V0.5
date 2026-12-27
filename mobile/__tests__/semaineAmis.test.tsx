@@ -44,7 +44,7 @@ test.each([["l'ancien Fil", FERMEE], ["le Fil de la Cordée", {}]])("%s : qui a 
   await trouver("week-cheer-a");
   expect(await bande()).toEqual(["week-a", "week-e", "week-z"]);
   const dit = lire((await trouver("week-friends")) as never);
-  expect(dit).toMatch(/Cette semaine.*Adam.*Élise.*Zoé.*Aujourd’hui/);
+  expect(dit).toMatch(/Cette semaine.*Adam.*A bougé.*Élise.*A bougé.*Zoé.*Aujourd’hui/);
   expect(dit).not.toMatch(/Privé|Calme|\d|jours|classement|repos/i);
   expect(screen.getByText("Aucune séance partagée ce mois-ci.")).toBeTruthy();
 });
@@ -70,11 +70,19 @@ test("un serveur sans la fonction : la semaine se montre, un visage ouvre la fic
   expect(await screen.findByText("Adam Blanc", undefined, lent)).toBeTruthy();
 });
 test("personne ne partage sa semaine : aucun bloc ; un Fil vide mène au réglage quand la mienne est cachée", async () => {
-  monter({ amis: [AMIS[1]!, AMIS[2]!], moments: [], ...FERMEE }, { privacy: { showStats: false } });
+  monter({ amis: [AMIS[1]!], moments: [], ...FERMEE }, { privacy: { showStats: false } });
+  await trouver("week-show-mine");
+  expect(screen.getByText("Ils verront ton niveau et tes jours actifs de la semaine.")).toBeTruthy();
   await toucher("week-show-mine");
   expect(allers).toContain("Privacy");
   expect(screen.queryByTestId("week-friends")).toBeNull();
   expect(screen.queryByText(/Privé|Calme/)).toBeNull();
+});
+test.each([["l'ancien Fil", FERMEE], ["le Fil de la Cordée", {}]])("%s, le lundi : une phrase sur ce qui vient, aucun nom, aucun reproche", async (_, changer) => {
+  monter({ amis: [AMIS[1]!, AMIS[2]!], moments: [], outings: [], ...changer });
+  expect(await screen.findByText("Tes amis apparaîtront ici dès leur premier jour actif de la semaine.", undefined, lent)).toBeTruthy();
+  expect(screen.queryByTestId("week-friends")).toBeNull();
+  expect(screen.queryByText(/Privé|Calme|n’ont rien/)).toBeNull();
 });
 test("sans ami : l'écran invite, sans bande ni exemple", async () => {
   monter({ amis: [], moments: [], ...FERMEE });

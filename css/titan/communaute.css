@@ -15,6 +15,11 @@
   .cm-main > header > .cm-outils { order: 2; }
 }
 @media (max-width: 999.98px) { .cm-main > header > .cm-outils { margin-inline-end: calc(var(--outils) - var(--m-marge) + 12px); } }
+/* À 320 px, le titre baisse d'un cran : « Tes amis » reste sur sa ligne, à la hauteur de la cloche. Un texte agrandi reprend deux lignes. */
+@media (max-width: 359.98px) {
+  .cm-main > header:not(.fille):not(:has(> .co-vues)):has(> .cm-outils > *) > h1 { flex: 1 1 0; font-size: var(--t-20); }
+  .cm-main > header:not(.fille):not(:has(> .co-vues)):has(> .cm-outils > *) > .cm-outils { position: relative; top: clamp(0px, (20px - 1rem) * 999, 6px); }
+}
 /* Au téléphone, une page ouverte depuis une autre garde son retour et ses actions ; la cloche et le portrait restent sur les vues. */
 @media (max-width: 699.98px) {
   body[data-fille] .asc-topbar { display: none; }
@@ -73,6 +78,10 @@
 .cm-bande { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(5.5rem, max-content); justify-content: start; gap: 8px; margin-inline: calc(var(--m-marge) * -1); padding-inline: calc(var(--m-marge) - 4px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .cm-bande::-webkit-scrollbar { display: none; }
 .cm-bande > li { display: grid; grid-template-rows: 1fr auto; }
+/* Dès la tablette, rien ne défile : des visages entiers, « Voir les 20 » ouvre la suite. Un texte agrandi passe à la ligne. */
+@media (min-width: 700px) { .cm-bande { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); justify-content: stretch; margin-inline: -4px; padding-inline: 0; overflow: visible; } }
+.cm-montrer { display: grid; justify-items: start; }
+.titan .cm-montrer > .bt { padding-inline: 0; }
 .titan .cm-bouge { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: var(--m-cible); padding-top: 4px; color: var(--encre); text-align: center; }
 .cm-bouge > .av { width: 56px; height: 56px; margin-bottom: 4px; }
 .cm-bouge > .t-etiquette { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

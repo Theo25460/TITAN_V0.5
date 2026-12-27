@@ -24,7 +24,7 @@ import { plain } from "./CordeeSheets";
 import type { Person } from "./PersonSheet";
 import { sharedLine, sharedOnes, useShareds, type Expedition } from "./TogetherSheet";
 import { useAct } from "./useAct";
-import { useMoved, WeekOfFriends } from "./WeekOfFriends";
+import { emptyFeed, useMoved, WeekOfFriends } from "./WeekOfFriends";
 import { capital } from "./words";
 
 const FIRST = 3, MORE = 6;
@@ -94,7 +94,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
           </>
         ) : social.friends.length ? (
           <>
-            <Empty sentence={t(moved.length ? "community.week.noShare" : "community.shares.empty")} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
+            <Empty sentence={emptyFeed(moved, social.friends)} action={t("community.shares.shareSession")} onAction={() => navigation.navigate("Tabs", { screen: "Progress", params: { tab: "sessions" } })} />
             <ShowMyWeek owner={owner} navigation={navigation} />
             {moved.length ? null : <FilAVenir moi={owner} />}
           </>
@@ -117,7 +117,7 @@ export function Feed({ owner, social, refreshing, onRefresh, navigation, onPerso
 /** An empty feed, and my friends do not see my week: where to change that. Said only when this phone knows my choice. */
 export function ShowMyWeek({ owner, navigation }: { owner: string; navigation: Props["navigation"] }) {
   const privacy = useQueryClient().getQueryData<{ privacy?: Record<string, boolean> } | null>(keys.profile(owner))?.privacy;
-  return privacy?.showStats === false ? <Button kind="text" label={t("community.week.showMine")} onPress={() => navigation.navigate("Privacy")} style={styles.showMine} testID="week-show-mine" /> : null;
+  return privacy?.showStats === false ? <View><Button kind="text" label={t("community.week.showMine")} onPress={() => navigation.navigate("Privacy")} style={styles.showMine} testID="week-show-mine" /><Txt as="secondary">{t("community.week.showWhat")}</Txt></View> : null;
 }
 
 /** Without a friend: a challenge that can be joined at once, else one to send by link. */

@@ -8,14 +8,16 @@
   const { rpc, faire, portrait, gestes } = C, { esc, ecrire } = UI, F = () => root.TitanFormat;
   const T = (cle, v) => C.T(`semaineAmis.${cle}`, v);
   C.messages.WEEK_CHEER_GONE = T("partie");
-  /** Au-delà, la bande renvoie à la liste entière. */
-  const MAX = 12;
+  /** Au-delà, la bande renvoie à la liste entière. Dès la tablette, elle ne défile pas : six visages entiers. */
+  const large = root.matchMedia("(min-width: 700px)");
+  const MAX = 12, ENTIERS = 6;
+  large.addEventListener("change", () => { if (C.etat() === "pret") C.dessiner(); });
   const liste = (v) => (Array.isArray(v) ? v : []);
   const lu = C.lecture({ nom: "titan_week_cheers_v1", recevoir: (r) => ({ donnes: new Set(liste(r?.given)), recus: liste(r?.received) }) });
   const la = () => S.bouge(C.amis());
   const pret = () => Boolean(lu.valeur());
-  /** « Hier » : seulement pour qui montre aussi son dernier jour. */
-  const jour = (p) => { const d = p.last_active ? F().relativeDay(p.last_active) : ""; return d ? `<span class="t-secondaire">${ecrire(d.charAt(0).toUpperCase() + d.slice(1))}</span>` : ""; };
+  /** « Hier », pour qui montre aussi son dernier jour ; sinon, ce que la bande dit déjà : cette personne a bougé. */
+  const jour = (p) => { const d = (p.last_active && F().relativeDay(p.last_active)) || T("bouge"); return `<span class="t-secondaire">${ecrire(d.charAt(0).toUpperCase() + d.slice(1))}</span>`; };
   function encourager(p) {
     const fait = lu.valeur().donnes.has(p.id);
     return `<button type="button" class="cm-encourager" data-geste="semaine-encourager" data-id="${esc(p.id)}" aria-pressed="${fait}">${fait ? UI.icone("check") : ""}<span>${ecrire(T(fait ? "envoye" : "encourager"))}</span><span class="hors-ecran">, ${esc(p.name)}</span></button>`;
@@ -34,10 +36,10 @@
   function html() {
     const amis = la(), recus = recusHtml();
     if (!amis.length && !recus) return "";
-    const noms = S.courts(amis), tous = amis.length > (C.grand.matches ? 6 : 3) ? UI.bouton({ libelle: T("voir", { n: amis.length }), genre: "texte", petit: true, attrs: { "data-geste": "semaine-tous", "aria-haspopup": "dialog" } }) : "";
+    const noms = S.courts(amis), tous = amis.length > (large.matches ? ENTIERS : 3) ? UI.bouton({ libelle: T("voir", { n: amis.length }), genre: "texte", petit: true, attrs: { "data-geste": "semaine-tous", "aria-haspopup": "dialog" } }) : "";
     // Un ou deux amis en tout : la place libre invite quelqu'un.
     const inviter = C.amis().length < 3 ? `<li><button type="button" class="cm-bouge" data-geste="inviter" aria-haspopup="dialog"><span class="av libre">${UI.icone("plus")}</span><span class="t-etiquette">${ecrire(C.T("amiPage.inviter"))}</span></button></li>` : "";
-    return `<section class="cm-semaine-amis" aria-labelledby="cm-semaine-amis"><header class="cm-ligne-tete"><h2 class="t-section" id="cm-semaine-amis">${ecrire(T("titre"))}</h2>${tous}</header>${recus}${amis.length ? `<ul class="cm-bande">${amis.slice(0, MAX).map((p) => place(p, noms.get(p.id))).join("")}${inviter}</ul>` : ""}</section>`;
+    return `<section class="cm-semaine-amis" aria-labelledby="cm-semaine-amis"><header class="cm-ligne-tete"><h2 class="t-section" id="cm-semaine-amis">${ecrire(T("titre"))}</h2>${tous}</header>${recus}${amis.length ? `<ul class="cm-bande">${amis.slice(0, large.matches ? ENTIERS : MAX).map((p) => place(p, noms.get(p.id))).join("")}${inviter}</ul>` : ""}</section>`;
   }
   gestes["semaine-tous"] = () => C.feuille({ titre: T("titre"), html: () => {
     const amis = la();
@@ -53,6 +55,8 @@
   C.semaine = {
     html, la: () => la().length > 0, lire: (force) => lu.demander(force === true), oublier: () => lu.oublier(),
     /** Mes amis ne voient pas ma semaine : le réglage, quand le Fil est vide. */
-    montrerHtml: () => (C.amis().length && root.state?.user?.privacy?.showStats === false ? UI.bouton({ libelle: T("montrer"), genre: "texte", petit: true, href: "/reglages#confidentialite", attrs: { "data-montrer": true } }) : ""),
+    montrerHtml: () => (C.amis().length && root.state?.user?.privacy?.showStats === false ? `<div class="cm-montrer">${UI.bouton({ libelle: T("montrer"), genre: "texte", petit: true, href: "/reglages#confidentialite", attrs: { "data-montrer": true } })}<p class="t-secondaire">${ecrire(T("montrerQuoi"))}</p></div>` : ""),
+    /** Des amis montrent leur semaine, et elle commence : une phrase sur ce qui vient, rien sur qui n'a pas encore bougé. */
+    aVenir: () => !la().length && C.amis().some((a) => Number.isFinite(a.week_days)),
   };
 })(window);

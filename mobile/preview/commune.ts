@@ -21,8 +21,11 @@ const jeux: Record<string, () => Partial<Modele>> = {
   bati: () => ({ crew: cordee({ work: null }), built: [bati()] }),
   seul: () => ({ crew: null, built: [], outings: [], moments: [], amis: [] }),
   defi: () => ({ defis: [defi({ members: [membre(moi, 4), membre(ami(0), 3)] }), defi({ id: "d2", members: [membre(moi, 4), membre(ami(1), 2), membre(ami(2), 0, { hidden: true, resting: true } as object)] })] }),
-  // F11, la semaine des amis, sans Cordée : amis0, amis2, amis20.
+  // F11, la semaine des amis, sans Cordée : amis0, amis2, amis20 ; le lundi, plusieurs encouragements, un envoi sans réseau.
   amis0: () => ({ ...sansCordee, amis: [], moments: [] }), amis2: () => ({ ...sansCordee, amis: semaine(2), moments: [] }), amis20: () => ({ ...sansCordee, amis: semaine(20), moments: [], semaine: { given: ["s1"], received: [{ id: "s2", name: "Camille Roy" }, { id: "s4", name: "Inès Faure" }] } }),
+  amislundi: () => ({ ...sansCordee, amis: semaine(5).map((a) => ({ ...a, week_days: 0 })), moments: [] }),
+  amisrecus: () => ({ ...sansCordee, amis: semaine(5), moments: [], semaine: { given: [], received: semaine(5).map(({ id, name }) => ({ id, name })) } }),
+  amiscoupe: () => ({ ...sansCordee, amis: semaine(5), moments: [], refus: { titan_week_cheer_v1: "Network request failed" } }),
   aller: () => ({ outings: [sortie({ me: "going", left: 3 })] }),
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);

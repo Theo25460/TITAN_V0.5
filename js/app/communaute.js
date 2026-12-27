@@ -495,7 +495,7 @@
     return `${semaine}<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
   }
   /** Personne n'a rien partagé. Sous la semaine des amis, la phrase suffit : l'écran n'est pas vide. */
-  const filVide = () => UI.vide({ phrase: T(C().semaine?.la() ? "semaineAmis.vide" : "fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: `${C().semaine?.montrerHtml() || ""}${C().semaine?.la() ? "" : filAVenir()}` });
+  const filVide = () => UI.vide({ phrase: T(C().semaine?.la() ? "semaineAmis.vide" : C().semaine?.aVenir() ? "semaineAmis.aVenir" : "fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: `${C().semaine?.montrerHtml() || ""}${C().semaine?.la() ? "" : filAVenir()}` });
   /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. Des montagnes grises : personne n'est en train de charger. */
   function filAVenir() {
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;

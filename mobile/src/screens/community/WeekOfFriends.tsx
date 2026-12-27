@@ -33,6 +33,9 @@ export function useMoved(owner: string, friends: Friend[]) {
   return useMemo(() => SemaineAmis.bouge(shown), [shown]);
 }
 
+/** What an empty feed says: my friends moved; they show their week and it has just begun; or nothing was shared. */
+export const emptyFeed = (moved: Friend[], friends: Friend[]) => t(moved.length ? "community.week.noShare" : friends.some((f) => Number.isFinite(f.week_days)) ? "community.week.toCome" : "community.shares.empty");
+
 export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onInvite }: { owner: string; friends: Friend[]; moved: Friend[]; refreshing: boolean; onPerson: (p: Person) => void; onInvite: () => void }) {
   const qc = useQueryClient(), space = useSpace(), { data: cheers, refetch } = useWeekCheers(owner, friends.length > 0), { act, busy, notice, forget } = useAct(owner);
   const [all, setAll] = useState(false);
@@ -40,7 +43,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
   useEffect(() => { if (refreshing) void refetch(); }, [refreshing, refetch]);
   if (!moved.length && !noms.length) return null;
 
-  const day = (f: Friend) => (f.last_active ? capital(Format.relativeDay(f.last_active)) : "");
+  const day = (f: Friend) => capital((f.last_active && Format.relativeDay(f.last_active)) || t("community.week.moved"));
   const cheer = async (f: Friend, on: boolean, sheet: boolean) => {
     const r = await act(`week-${f.id}`, () => weekCheer(owner, f.id, on), { social: false, named: true, sheet });
     if (r.ok && r.value) qc.setQueryData<WeekCheers | null>(weekCheersKey(owner), r.value);
@@ -66,11 +69,11 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
       {moved.length ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.faces} testID="week-strip">
           {moved.slice(0, MAX).map((f) => {
-            const who = <><Face id={f.avatar} who={f.id} name={f.name} size={56} /><Txt as="label" numberOfLines={1} center>{names.get(f.id)}</Txt>{day(f) ? <Txt as="secondary" center>{day(f)}</Txt> : null}</>;
+            const who = <><Face id={f.avatar} who={f.id} name={f.name} size={56} /><Txt as="label" numberOfLines={1} center>{names.get(f.id)}</Txt><Txt as="secondary" center>{day(f)}</Txt></>;
             return (
               <View key={f.id} style={styles.one} testID={`week-${f.id}`}>
-                {cheers ? <><View style={styles.who} accessible accessibilityLabel={[f.name, day(f)].filter(Boolean).join(", ")}>{who}</View>{encourage(f)}</>
-                  : <Tap style={styles.who} accessibilityLabel={[f.name, day(f)].filter(Boolean).join(", ")} onPress={() => open(f)} testID={`week-who-${f.id}`}>{who}</Tap>}
+                {cheers ? <><View style={styles.who} accessible accessibilityLabel={`${f.name}, ${day(f)}`}>{who}</View>{encourage(f)}</>
+                  : <Tap style={styles.who} accessibilityLabel={`${f.name}, ${day(f)}`} onPress={() => open(f)} testID={`week-who-${f.id}`}>{who}</Tap>}
               </View>
             );
           })}
@@ -83,7 +86,7 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
           {notice ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite">{notice}</Txt> : null}
           {moved.map((f, i) => (
             <View key={f.id} style={[styles.row, i > 0 && styles.line]}>
-              <Tap style={styles.person} accessibilityLabel={[f.name, day(f)].filter(Boolean).join(", ")} onPress={async () => { setAll(false); await sheetsClosed(); open(f); }} testID={`week-row-${f.id}`}><Face id={f.avatar} who={f.id} name={f.name} /><View style={styles.grow}><Txt as="row" beside={170}>{f.name}</Txt>{day(f) ? <Txt as="secondary">{day(f)}</Txt> : null}</View></Tap>
+              <Tap style={styles.person} accessibilityLabel={`${f.name}, ${day(f)}`} onPress={async () => { setAll(false); await sheetsClosed(); open(f); }} testID={`week-row-${f.id}`}><Face id={f.avatar} who={f.id} name={f.name} /><View style={styles.grow}><Txt as="row" beside={170}>{f.name}</Txt><Txt as="secondary">{day(f)}</Txt></View></Tap>
               {cheers ? encourage(f, true) : null}
             </View>
           ))}

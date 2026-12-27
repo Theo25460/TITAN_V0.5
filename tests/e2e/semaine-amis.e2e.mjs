@@ -30,7 +30,7 @@ test("SEM-01 : sans aucun partage, le Fil commence par qui a bougé, par ordre a
     assert.doesNotMatch(dit, /Privé|Calme/, "une personne qui ne partage rien, ou sans jour actif, n'apparaît pas");
     assert.doesNotMatch(plat(await page.locator(".cm-semaine-amis").innerText()), /\d|jour(?!d)|rang|classement|repos/i, "ni nombre, ni rang, ni reproche");
     assert.match(plat(await bande(page).locator('[data-qui="Zoé"]').innerText()), /Aujourd’hui/, "le jour, seulement pour qui montre son dernier jour");
-    assert.match(plat(await bande(page).locator('[data-qui="Adam"]').innerText()), /^Adam Encourager/);
+    assert.match(plat(await bande(page).locator('[data-qui="Adam"]').innerText()), /^Adam A bougé Encourager/);
     assert.deepEqual(await fautes(page), []); assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -39,7 +39,9 @@ test("SEM-02 : encourager se fait en un geste, se reprend, et le clavier reste s
   const { page, context, erreurs } = await ouvrir(AMIS);
   try {
     const b = bande(page).getByRole("button", { name: /Adam Blanc/ });
+    assert.equal(plat(await b.textContent()).replace(" ,", ","), "Encourager, Adam Blanc", "le nom entier pour un lecteur d'écran");
     assert.equal(await b.getAttribute("aria-pressed"), "false");
+    const taille = await b.boundingBox(); assert.ok(taille.width >= 44 && taille.height >= 44, `cible de 44 px : ${JSON.stringify(taille)}`);
     await b.click();
     assert.deepEqual(await envoye(page, "titan_week_cheer_v1"), { p_to: id(5), p_on: true });
     await page.waitForFunction((x) => document.querySelector(`.cm-bande [data-id="${x}"]`).getAttribute("aria-pressed") === "true", id(5));
@@ -74,11 +76,14 @@ test("SEM-04 : un serveur sans la fonction montre la semaine, et chacun ouvre sa
 });
 
 test("SEM-05 : personne ne partage sa semaine : aucun bloc, aucune phrase ; le Fil vide propose de montrer la mienne", async () => {
-  const { page, context } = await ouvrir([ami(2, "Privé Durand", null), ami(3, "Calme Petit", 0)], { changer: (d) => { d.profile.privacy = { ...d.profile.privacy, showStats: false }; } });
+  const { page, context } = await ouvrir([ami(2, "Privé Durand", null)], { changer: (d) => { d.profile.privacy = { ...d.profile.privacy, showStats: false }; } });
   try {
     assert.equal(await page.locator(".cm-semaine-amis").count(), 0);
     assert.doesNotMatch(await page.locator("#communaute").innerText(), /Privé|Calme/);
     assert.equal(await page.locator("[data-montrer]").getAttribute("href"), "/reglages#confidentialite");
+    assert.match(plat(await page.locator(".cm-montrer").innerText()), /Ils verront ton niveau et tes jours actifs de la semaine\.$/);
+    const bords = await page.locator(".cm-montrer").evaluate((e) => [...e.children].map((c) => { const r = document.createRange(); r.selectNodeContents(c); return Math.round(r.getBoundingClientRect().left); }));
+    assert.ok(Math.abs(bords[0] - bords[1]) <= 1, `aligné sur la phrase : ${bords}`);
   } finally { await context.close(); }
 });
 
@@ -123,7 +128,8 @@ test("SEM-09 : vingt amis tiennent dans une bande courte ; la liste entière s'o
     const { page, context } = await ouvrir(PRENOMS.map((n, i) => ami(i, `${n} Lambert`, (i % 7) + 1)).reverse(), { width });
     try {
       await bande(page).waitFor();
-      assert.deepEqual(await noms(page), PRENOMS.slice(0, 12));
+      assert.deepEqual(await noms(page), PRENOMS.slice(0, width < 700 ? 12 : 6));
+      if (width >= 700) assert.ok(await bande(page).evaluate((u) => { const m = u.parentElement.getBoundingClientRect(); return u.scrollWidth <= u.clientWidth && [...u.children].every((l) => { const r = l.getBoundingClientRect(); return r.left >= m.left - 5 && r.right <= m.right + 5; }); }), "des visages entiers, rien ne défile");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, "la page ne défile pas de côté");
       assert.ok(await page.locator(".cm-semaine-amis").evaluate((e) => e.getBoundingClientRect().height) <= 220);
       await page.getByRole("button", { name: "Voir les 20", exact: true }).click();
@@ -176,6 +182,34 @@ test("SEM-13 : dans un petit groupe, un seul objectif commun ; dès cinquante pe
       await page.locator('[data-geste="communs"]').click();
       await page.waitForFunction((k) => document.querySelectorAll("dialog[open] [data-commun]").length === k, attendus.length);
       assert.deepEqual(await page.locator("dialog[open] [data-commun]").evaluateAll((l) => l.map((x) => x.dataset.commun)), attendus);
+    } finally { await context.close(); }
+  }
+});
+
+test("SEM-14 : le lundi, personne n'a encore bougé : une phrase sur ce qui vient, aucun nom, aucun reproche", async () => {
+  const { page, context } = await ouvrir([ami(2, "Privé Durand", null), ami(3, "Calme Petit", 0)]);
+  try {
+    const dit = plat(await page.locator("#communaute").innerText());
+    assert.match(dit, /^Tes amis apparaîtront ici dès leur premier jour actif de la semaine\./);
+    assert.doesNotMatch(dit, /Privé|Calme|n’ont rien|personne/i);
+    assert.equal(await page.locator(".cm-semaine-amis").count(), 0);
+  } finally { await context.close(); }
+  const f = await ouvrir([ami(2, "Privé Durand", null), ami(3, "Calme Petit", 0)], { width: 1280 });
+  try {
+    await f.page.locator("#cm-cote #cm-tes-amis").waitFor();
+    assert.doesNotMatch(await f.page.locator("#cm-cote .cm-vues").first().innerText(), /Calme|Repos/, "la colonne d'à côté ne le dit pas non plus");
+  } finally { await f.context.close(); }
+});
+
+test("SEM-15 : à 320 px, le titre et ses trois actions tiennent sur une ligne", async () => {
+  for (const vue of ["", "?vue=defis", "?vue=clubs"]) {
+    const { page, context } = await servi(`/social${vue}`, { width: 320 });
+    try {
+      await page.locator("[data-amis]").waitFor();
+      const [titre, icone] = await Promise.all([".cm-main > header > h1", "[data-amis]"].map((q) => page.locator(q).boundingBox()));
+      assert.ok(Math.abs(titre.y + titre.height / 2 - icone.y - icone.height / 2) <= 8, `${vue} : ${JSON.stringify([titre, icone])}`);
+      assert.ok(titre.x + titre.width <= icone.x + 1, "le titre ne passe pas sous l'icône");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= 320);
     } finally { await context.close(); }
   }
 });

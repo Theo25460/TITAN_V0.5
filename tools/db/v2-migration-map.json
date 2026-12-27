@@ -1998,7 +1998,7 @@
         "version": "20270105280100",
         "package": "supabase/release-v2-34",
         "present": true,
-        "sha256": "f470a900025b2c61d843ca0c3cbc30ca8b93a98e02f418f7af04f7d64d475a22"
+        "sha256": "22dbdec55d690433fe9d6980381c064de0717e6b8240ba37718e14ffa3d62607"
       },
       "identical": null,
       "written_by_a2": true,
