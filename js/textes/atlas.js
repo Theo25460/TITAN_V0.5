@@ -55,6 +55,7 @@
       "pont-pierre": "Trois arches de pierre, et des traces de charrettes.",
       "pont-cordes": "La passerelle de cordes bouge un peu, mais elle tient.",
       "pont-bois": "Le pont de bois sent encore la résine.",
+      "pont-ancien": "Ton vieux pont tient encore. Osmin a une idée pour la suite.",
       halte: "La balise brûle à côté de la tente. Osmin écrit de nouveau.",
       clairiere: "L’herbe est couchée là où le renard a dormi.",
       "refuge-bardeaux": "Des bardeaux de cèdre, et de la fumée au-dessus.",
@@ -616,7 +617,7 @@
     },
     carte: {
       porteOuverte: "La porte peut s’ouvrir. Le Veilleur t’attend.",
-      finie: "La vallée de l’Aube est relevée.",
+      finie: "Entièrement relevée",
       elan: "{n} Élan",
       elanAide: "Un jour actif par semaine donne 6 Élan, le deuxième 4. Au-delà de cinq jours, rien de plus.",
       semaine: "Cette semaine",
@@ -636,6 +637,7 @@
       eloigner: "Éloigner",
       histoire: "Une histoire t’attend",
       boussole: "La boussole indique {lieu}.",
+      bientot: "La région suivante ouvre bientôt.",
       balises: {
         un: "{n} balise allumée sur 6 pour ouvrir la porte",
         plusieurs: "{n} balises allumées sur 6 pour ouvrir la porte"
@@ -720,9 +722,58 @@
       finie: "Feuille terminée",
       nuit: "Encore dans la nuit",
       aller: "Ouvrir cette feuille",
+      bientot: "Bientôt",
       balises: {
         un: "{n} balise sur 9",
         plusieurs: "{n} balises sur 9"
+      },
+      gardees: {
+        un: "{n} balise gardée",
+        plusieurs: "{n} balises gardées"
+      }
+    },
+    passage: {
+      suit: "Ton Aventure te suit",
+      chapitre: "Ton niveau, tes séances et ton chapitre commencé sont gardés.",
+      recits: "Ton niveau, tes séances et tes rencontres sont gardés.",
+      neuf: "Maintenant, chaque jour où tu bouges ouvre le chemin que tu choisis.",
+      voir: "Continuer",
+      elan: {
+        un: "Élan, pour ton chapitre commencé",
+        plusieurs: "Élan, pour tes {n} chapitres commencés"
+      },
+      brulent: {
+        un: "Ta balise brûle toujours",
+        plusieurs: "Tes balises brûlent toujours"
+      },
+      balises: {
+        un: "Ta balise est gardée, comme ton niveau et tes séances.",
+        plusieurs: "Tes {n} balises sont gardées, comme ton niveau et tes séances."
+      },
+      bientot: {
+        un: "{n} balise, bientôt",
+        plusieurs: "{n} balises, bientôt"
+      }
+    },
+    ancien: {
+      debut: "Par le puits. Tes balises brûlent encore : il reste un hameau à relever.",
+      pont: "Ton vieux pont tient bon. Dis-moi comment tu le voudrais."
+    },
+    avant: {
+      titre: "Avant l’Atlas",
+      fin: {
+        passage_rouvert: "Le passage rouvert",
+        serment_restitue: "Le serment restitué",
+        chenal_ouvert: "Le chenal ouvert",
+        large_franchi: "Le large franchi",
+        foyer_ranime: "Le foyer ranimé",
+        enclume_chantante: "L’enclume qui chante",
+        balises_rallumees: "Les balises rallumées",
+        recit_transmis: "Le récit transmis",
+        cle_forgee: "La clé des passeurs",
+        motifs_transmis: "Les motifs transmis",
+        feu_rallume: "Le feu rallumé",
+        route_consignee: "La route consignée"
       }
     },
     carnet: {

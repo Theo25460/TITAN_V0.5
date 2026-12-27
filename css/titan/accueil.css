@@ -5,6 +5,7 @@
 .asc .ac-tete { position: static; }
 .ac-tete > h1 { flex: 1 1 auto; }
 .ac-ciel { position: absolute; z-index: -1; inset: 0 0 auto; width: 100%; height: 196px; object-fit: cover; object-position: 60% 34%; opacity: .55; mask-image: linear-gradient(var(--fond) 45%, transparent); }
+.ac-ciel[data-world="atlas"] { object-position: 50% 21%; }
 
 .ac { display: grid; gap: var(--m-section); }
 .ac > *, .ac-cote > *, .ac-suite > * { min-width: 0; }
@@ -53,6 +54,7 @@
 
 /* ---------- Objectif, aventure, séances, ami ---------- */
 .ac-monde { width: 56px; height: 56px; flex: none; border-radius: var(--r-moyen); object-fit: cover; }
+.ac-monde.atlas { height: auto; object-fit: contain; border-radius: 0; }
 .ac-suite > * + * > .lig { border-top: 1px solid var(--trait); }
 .ac-suite > [data-partie="objectif"]:empty + * > .lig { border-top: 0; }
 .ac-dernieres > header { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }

@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente et une migrations, non appliquées**, en vingt paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente-deux migrations, non appliquées**, en vingt et un paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -107,7 +107,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
 | `v2-15` (N2) | Les modèles et les exercices gardés dans le compte | Ils restent sur l'appareil. À appliquer **avant** d'ouvrir `screens.structure` |
 | `v2-16` (N3) | Cardio, cadence, puissance, tours et pauses gardés avec un tracé | Le tracé est gardé sans ces mesures. Mieux vaut l'appliquer avant d'ouvrir `screens.traces` |
-| `v2-17` (N5) | La progression de la nouvelle Aventure, gardée dans le compte : six tables privées | L'ancienne Aventure reste. À appliquer **avant** d'ouvrir `screens.atlas`, et n'ouvrir ce drapeau qu'après N6, qui reprend la progression des joueurs actuels |
+| `v2-17` (N5) | La progression de la nouvelle Aventure, gardée dans le compte : six tables privées | L'ancienne Aventure reste. À appliquer **avant** d'ouvrir `screens.atlas`, et n'ouvrir ce drapeau qu'après `v2-31`, qui reprend la progression des joueurs actuels |
 | `v2-18` (F1) | Une alerte quand un achat Google ou Apple attend depuis plus de deux heures | Pas d'alerte sur les achats |
 | `v2-19` (F3) | La date de la dernière séance partagée de chaque sportif suivi, pour ranger le tableau du coach | L'ancien ordre du tableau reste |
 | `v2-20` (F2) | Les mètres nagés comptent dans les défis de distance et le bilan d'une sortie de club | Un défi de distance en natation reste à 0. Les objectifs personnels comptent juste |
@@ -120,6 +120,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-27` (N8) | La Cordée, ses ouvrages, les sorties, les séances proposées, les réponses, les trois défis, le profil sportif (privé au départ), la régularité choisie, le mot d'un cairn et la file des avis. Le relais d'une cordée compte à l'heure de la séance, même arrivée tard | La Communauté d'aujourd'hui reste entière. À appliquer **avant** d'ouvrir `screens.cordee_commune` |
 | `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 | `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
+| `v2-31` (N6) | Le passage de l'ancienne Aventure à l'Atlas : les balises déjà allumées, un chapitre commencé, les autres mondes et les fins d'histoire arrivent à la première visite, une seule fois. L'ancienne progression n'est jamais modifiée | L'ancienne Aventure reste à l'écran, **même si `screens.atlas` est ouvert**. À appliquer après `v2-17` et `v2-23`, **avant** d'ouvrir `screens.atlas` |
 
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
 signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
@@ -175,13 +176,13 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
 |---|---|---|---|---|
 | `v2-10` | rien | aucun | rien | Rien |
-| `v2-11` | 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
+| `v2-11` | 31, 27, 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
 | `v2-12` | 27, 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
 | `v2-13` | rien | aucun | rien | Rien |
-| `v2-14` | 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
-| `v2-15` | 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
+| `v2-14` | 31, 27, 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
+| `v2-15` | 31, 27, 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
 | `v2-16` | rien | `screens.traces` | rien | Un nouveau tracé est gardé sans cœur ni cadence. Le cœur d'un ancien tracé ne s'efface plus depuis les réglages. Si quelqu'un retire son accord santé, jouer la ligne donnée dans le fichier |
-| `v2-17` | 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
+| `v2-17` | 31, 27, 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
 | `v2-18` | 27, 23 | aucun | Le compte des achats en attente | Rien |
 | `v2-19` | rien | aucun | rien | Le tableau du coach reprend son ancien ordre |
 | `v2-20` | rien | aucun | rien | Un défi de distance en natation en cours revient à 0 |
@@ -194,6 +195,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-27` | rien | `screens.cordee_commune` | Les téléphones inscrits aux avis et les avis en attente, les défis communs et leurs résultats | « Ton équipe », le duo et la quête commune reviennent. Les ouvrages, les sorties, les réponses et les profils sportifs restent dans la base, illisibles, et reviennent avec le paquet |
 | `v2-28` | rien | `screens.coach_series`, `screens.coach_reports`, `screens.coach_invites`, `screens.coach_board` | rien | L'espace coach d'avant revient, et ses places aussi : 3 sportifs sans offre, 20 avec TITAN+. Le site dit alors moins que ce que la base accepte. Un envoi en série ne s'annule plus d'un geste. Le journal des séries porte des messages et doit s'effacer après 180 jours : si le paquet ne revient pas d'ici là, demander les lignes `--ERASE` |
 | `v2-30` | rien | `content_report_v1`, `guild_report_v1` | rien. Ce qui a été vidé ne revient pas | Rien. Les signalements suivent de nouveau l'ancienne règle, qui en fait moins que la page de confidentialité : le réappliquer vite |
+| `v2-31` | rien | `screens.atlas` | rien | L'ancienne Aventure revient, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas reste dans la base et revient avec le paquet, sans être compté deux fois |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
@@ -242,6 +244,18 @@ pas de réparer en ligne.
      Android ni sur un vrai iPhone.** L'essayer d'abord sur les deux : une sortie colorée, le plein écran, une zone privée placée en déplaçant la
      carte, puis la même sortie sans réseau (le tracé reste, une phrase dit que le fond manque) ;
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
+- **L'Atlas** (N5, N6) : `screens.atlas` s'ouvre dans cet ordre, base d'abord, drapeau ensuite, application en dernier :
+  1. appliquer `v2-17`, `v2-23`, puis `v2-31` (**ACCORD**). Rien ne se voit : l'ancienne Aventure reste. Avant, jouer si tu veux la requête de
+     comptage de `docs/human-design-iii/PASSAGE-ATLAS.md` : elle lit seulement, et dit combien de joueurs sont concernés ;
+  2. mettre le site en ligne, drapeau fermé. Rien ne se voit non plus ;
+  3. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des balises, vérifier quatre choses : l'écran de passage dit le bon
+     nombre de balises ; elles brûlent sur la carte ; l'Histoire montre « Avant l'Atlas » ; drapeau refermé, l'ancienne Aventure est intacte. Puis
+     ouvrir pour tous (**ACCORD**) ;
+  4. publier l'application. Une application plus ancienne garde l'ancienne Aventure et continue d'y écrire : une balise allumée là-bas s'ajoute à
+     l'Atlas à la visite suivante. Une application à jour devant une base sans `v2-31` garde aussi l'ancienne carte.
+
+  Le fermer remet l'ancienne Aventure, tout de suite, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas attend dans la base. Pour
+  retirer aussi `v2-31`, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
   2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les

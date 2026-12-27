@@ -86,6 +86,17 @@
     return UI.rangee({ visuel: `<img class="ac-monde" src="/assets/renaissance/${image}-xs.webp" alt="" width="56" height="56" loading="lazy" decoding="async">`, titre, detail, href: "/adventure", attrs: { "data-aventure": monde.id, "data-balise": m.chapitre || null } });
   }
 
+  /* Atlas ouvert (N6) : l'ancienne mission ne s'écrit plus. L'Accueil lit seulement ce que l'écran de l'Atlas a déjà gardé sur cet appareil. */
+  const atlasOuvert = () => root.titanFlags?.enabled?.("screens.atlas", false) === true;
+  /** Les balises allumées dans la vallée : 0 si cet appareil n'en a aucune copie lisible. */
+  function atlas(id, garde = root.localStorage) {
+    let faits = null;
+    try { faits = JSON.parse(garde.getItem(`titan_atlas_v1:${id}`) || "null")?.base?.etat?.regions?.aube?.faits; } catch { /* sans copie, la ligne reste vraie */ }
+    return { balises: Object.keys(faits || {}).filter((k) => k.startsWith("balise.")).length };
+  }
+  const atlasHtml = ({ balises: n }) => UI.rangee({ visuel: '<img class="ac-monde atlas" src="/assets/atlas/monde/aube.webp" alt="" width="640" height="486" loading="lazy" decoding="async">',
+    titre: texte(n ? "aventure.atlas.vallee" : "aventure.titre"), detail: n ? texte("aventure.atlas.balises", { n }) : texte("aventure.atlas.ouvrir"), href: "/adventure", attrs: { "data-aventure": "atlas" } });
+
   /** Deux rangées au téléphone, un tableau de quatre lignes sur un ordinateur. */
   function dernieresHtml(liste, { large = false } = {}) {
     if (!liste.length) return "";
@@ -124,7 +135,7 @@
     return { monde, mission: C.mission({ monde, p: c || campagnes.find((x) => x.id === monde.id), acces: "open", lancee: campagnes.some((x) => x.chapter > 0) }) };
   }
 
-  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
+  const api = { teteHtml, quandHtml, combienHtml, poseeHtml, creteHtml, joursHtml, aujourdhuiHtml, resteHtml, objectifHtml, aventureHtml, atlas, atlasHtml, dernieresHtml, amiHtml, reunirHtml, messagesHtml, visiteurHtml, panneHtml, aventure };
   root.TitanAccueilVues = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -178,6 +189,13 @@
     if (actif) /** @type {HTMLElement | null} */ ((repere && el.querySelector(repere)) || el.querySelectorAll("a[href], button")[rang])?.focus({ preventScroll: true });
   }
   function peindre(monde) {
+    if (monde === "atlas") {
+      if (!image || image.dataset.world === monde) return;
+      image.dataset.world = monde;
+      image.removeAttribute("srcset");
+      image.src = "/assets/atlas/scenes/belvedere.webp";
+      return;
+    }
     const nom = IMAGE.test(monde?.image || "") ? monde.image : "";
     if (!image || !nom || image.dataset.world === nom) return;
     image.dataset.world = nom;
@@ -190,8 +208,8 @@
     if (!adopter() || !root.state?.user || !P()) return;
     const now = new Date();
     if (titre) { const j = majuscule(now.toLocaleDateString("fr-FR", { weekday: "long" })); titre.innerHTML = `${ecrire(j)}<span class="coq-large">&nbsp;${ecrire(now.toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</span>`; }
-    const av = aventure(root.TitanAdventure?.snapshot);
-    peindre(av?.monde);
+    const la = atlasOuvert(), av = la ? null : aventure(root.TitanAdventure?.snapshot);
+    peindre(la ? "atlas" : av?.monde);
     const perdu = inconnu();
     if (perdu && !panne && navigator.onLine) return;
     charpente(); placerAmi();
@@ -210,7 +228,7 @@
     poser("messages", messagesHtml(messages));
     poser("objectif", perdu ? "" : objectifHtml(A().prochainObjectif(objectifs, logs, { now }), { premier }));
     // Une question à la fois : la mission parle aussi de la prochaine séance, elle revient après la réponse.
-    poser("aventure", suite?.question ? "" : aventureHtml(av));
+    poser("aventure", suite?.question ? "" : la ? atlasHtml(atlas(root.state.user.id)) : aventureHtml(av));
     poser("dernieres", dernieresHtml(siennes, { large }));
     poser("ami", visiteur ? (siennes.length ? visiteurHtml() : "") : amiHtml(A().ami(ami?.moments, { now })));
     // Une partie vide ne laisse pas d'espace : dit par un attribut, tous les navigateurs ne suivent pas « :has(:empty) ».

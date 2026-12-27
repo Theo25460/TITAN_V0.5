@@ -153,8 +153,8 @@ function reste(pack, s, lieu, style) {
 }
 
 /** Une région, semaine après semaine. Rend la semaine de l'ouverture de la porte, celle de la fin, et ce qui a été dépensé. */
-export function region(pack, profil, style, { semaines = 80 } = {}) {
-  let s = Atlas.nouveau(pack), porte = null, fin = null, depense = 0, gagne = 0;
+export function region(pack, profil, style, { semaines = 80, debut = Atlas.nouveau(pack) } = {}) {
+  let s = debut, porte = null, fin = null, depense = 0, gagne = 0;
   const actions = [];
   for (let w = 0; w < semaines && fin === null; w++) {
     for (let j = 1; j <= profil.jours(w); j++) {
