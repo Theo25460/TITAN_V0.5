@@ -32,7 +32,9 @@
     void DO.accorder();
   }
   const plus = () => DO.plus();
-  const ouverte = (id) => plus() || L.ANALYSES[id].acces === "libre";
+  /** N10 : hors TITAN+, une seule analyse fermée s'essaie, un jour, sur ses propres séances. */
+  const essaie = (id) => !plus() && L.ANALYSES[id]?.acces !== "libre" && DO.essai.ouvre(id);
+  const ouverte = (id) => plus() || L.ANALYSES[id].acces === "libre" || essaie(id);
   const semaines = () => R.periodeDe(DO.disposition(), vue.sport);
   const contexte = (id, o = {}) => DO.contexte({ sport: vue.sport, semaines: semaines(), pour: id, ...o });
   const compare = (id) => plus() && L.ANALYSES[id]?.comparer === true;
@@ -123,11 +125,11 @@
     return "";
   }
   /** La réponse : un chiffre, une phrase, sa base, ce qui manque et ce qui peut la fausser. */
-  function reponse(r, lit = true) {
+  function reponse(r, lit = true, suite = "") {
     const d = M.dire(r), lecture_ = lit && d.manque?.action !== "accord" ? etatLecture(r.id) : "", vide = r.etat === "rien" || r.etat === "refus";
     return `<div class="lab-rep" data-etat="${esc(r.etat)}">${d.chiffre ? `<p class="t-chiffre lab-chiffre">${ecrire(d.chiffre)}</p>` : ""}${p(d.phrase, vide ? "t-texte" : "t-ligne")}
       ${p([...d.suite, d.base].filter(Boolean).join(" "))}${vide ? "" : p([d.manque?.phrase, d.detailManque].filter(Boolean).join(" "))}${lecture_ || action(d.manque)}
-      ${comparaison(d.comparaison)}${p(d.prudence.join(" "), "t-legende")}</div>`;
+      ${comparaison(d.comparaison)}${p(d.prudence.join(" "), "t-legende")}${suite}</div>`;
   }
   function comparaison(c) {
     if (!c) return "";
@@ -140,12 +142,12 @@
     return `<section class="reponse lab-autre" data-analyse="${id}">${figure(r, { niveau: 3, ouvrir: adresse(vue.sport, id) })}<p class="lab-ligne">${d.chiffre ? `<b class="t-ligne">${ecrire(d.chiffre)}</b> ` : ""}<span class="t-secondaire">${ecrire(d.phrase)}</span></p>${lit ? etatLecture(id) : ""}</section>`;
   }
 
-  const marque = (ferme) => (ferme ? T("plus") : "");
+  const marque = (ferme) => (ferme ? T("plus") : ""), marqueDe = (id) => (essaie(id) ? T("essai.marque") : marque(!ouverte(id)));
   function liste(courante) {
     const d = DO.disposition(), ids = R.ordre(d, vue.sport, { plus: plus() });
-    const ligne = (id, nom, ferme) => UI.rangee({ titre: nom, complement: marque(ferme), href: adresse(vue.sport, id), attrs: { "data-une": id, "aria-current": id === courante ? "page" : null } });
+    const ligne = (id, nom, ferme) => UI.rangee({ titre: nom, complement: ferme, href: adresse(vue.sport, id), attrs: { "data-une": id, "aria-current": id === courante ? "page" : null } });
     return `<nav class="lab-liste" aria-labelledby="lab-liste-titre"><div class="lab-tete"><h2 class="t-section" id="lab-liste-titre">${ecrire(T("tesAnalyses"))}</h2>${UI.boutonIcone({ icone: "edit", nom: T("rangerTitre"), attrs: { "data-labo": "ranger", "aria-haspopup": "dialog" } })}</div>
-      ${ids.map((id) => ligne(id, M.nomAnalyse(id), !ouverte(id))).join("")}${d.compositions.map((c) => ligne(c.id, c.nom, !plus())).join("")}
+      ${ids.map((id) => ligne(id, M.nomAnalyse(id), marqueDe(id))).join("")}${d.compositions.map((c) => ligne(c.id, c.nom, marque(!plus()))).join("")}
       <div class="lab-outils">${UI.rangee({ titre: T("composer.titre"), complement: marque(!plus()), href: adresse(vue.sport, NEUVE), attrs: { "data-une": NEUVE, "aria-current": courante === NEUVE ? "page" : null } })}
       ${UI.rangee({ titre: T("bilan.titre"), detail: T("bilan.detail"), complement: marque(!plus()), action: true, attrs: { "data-labo": "bilan", "aria-haspopup": "dialog" } })}</div></nav>`;
   }
@@ -167,7 +169,13 @@
   /* ---------- La page d'une analyse ---------- */
   /** Une analyse fermée montre à quoi elle ressemble, sur des séances inventées : rien du compte n'est lu, aucune sortie n'est demandée. */
   const offre = (id, question, detail) => `<section class="reponse lab-fig"><div class="gr"><h2 class="t-section">${ecrire(question)}</h2>${p(detail)}</div>${M.exemple(id, { sport: vue.sport })}</section>
-    <div class="lab-rep" data-offre>${p(T("offre.titre"), "t-ligne")}${p(T("offre.rassure"))}${UI.bouton({ libelle: T("voirPlus"), genre: "second", href: PLUS })}</div>`;
+    <div class="lab-rep" data-offre>${p(T("offre.titre"), "t-ligne")}${id !== "composer" && DO.essai.possible() ? `${p(T("essai.regle"))}${bouton("essai.bouton", "essayer", "principal")}` : p(T("offre.rassure"))}${UI.bouton({ libelle: T("voirPlus"), genre: "second", href: PLUS })}</div>`;
+  /** Où en est l'essai : sa fin, ou ce qui le fera commencer. */
+  function ditEssai(id) {
+    if (!essaie(id)) return "";
+    const fin = DO.essai.fin(), F = root.TitanFormat;
+    return `<div class="lab-essai" data-essai>${p(fin ? T("essai.encours", { jour: new Date(fin).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }), heure: F.time(new Date(fin)) }) : T("essai.attente"))}${UI.bouton({ libelle: T("voirPlus"), genre: "texte", href: PLUS })}</div>`;
+  }
   /** Ce qu'une analyse laisse choisir : son exercice, son échelle, sa séance, son cycle. */
   const choixDe = (r) => M.choix(r, { cycles: r.id === "cycle" ? DO.cycles(new Date()) : [], cycle: vue.options.cycle });
   const puces_ = (genre, liste) => liste.map((c) => UI.filtre({ libelle: c.libelle, actif: c.rempli === true, choix: true, attrs: { "data-labo": `${genre}:${c.id}` } })).join("");
@@ -179,15 +187,16 @@
     const repose = [p(M.points(r)), lignes.length ? `<h3 class="t-ligne">${ecrire(d.titreEcartees)}</h3>${V.lignesValeurs(d.titreEcartees, lignes, T("base.raison"))}` : "",
       r.dessin ? UI.rangee({ titre: T("valeurs"), action: true, attrs: { "data-labo": "valeurs", "aria-haspopup": "dialog" } }) : "", V.versListe({ du: r.du, au: root.TitanFormat.dateKey(new Date()), sport: r.id === "charge" ? "" : vue.sport || "", comptees: r.n })].filter(Boolean);
     return `<section class="lab-base">${repose.length ? `<h2 class="t-section">${ecrire(T("base.titre"))}</h2>` : ""}${repose.join("")}
-      ${comparer}${premiere ? "" : UI.rangee({ titre: T("premier"), action: true, chevron: false, attrs: { "data-labo": "premier" } })}</section>`;
+      ${comparer}${premiere || essaie(r.id) ? "" : UI.rangee({ titre: T("premier"), action: true, chevron: false, attrs: { "data-labo": "premier" } })}</section>`;
   }
   function uneAnalyse(id) {
     if (!L.pour(vue.sport).includes(id)) return `${sports()}${UI.vide({ phrase: T("pasIci"), bouton: { libelle: T("titre"), genre: "second", href: adresse(vue.sport) } })}`;
     if (!ouverte(id)) return `${sports()}<div class="lab lab-page">${offre(id, T(`analyses.${id}.question`), T(`analyses.${id}.court`))}${liste(id)}</div>`;
     const r = calculer(id, true);
+    if (essaie(id) && r.etat !== "rien" && r.etat !== "refus") DO.essai.constater(id);
     void preparer(id);
     const comparer = compare(id) && (vue.comparer || r.etat !== "rien") ? UI.filtre({ libelle: T("comparer"), actif: vue.comparer, attrs: { "data-labo": "comparer" } }) : "", fixe = id === "rythme" ? "" : pucePeriode();
-    return `${sports()}${puces(`${fixe}${puces_("option", choixDe(r))}${comparer}`)}<div class="lab lab-page"><section class="reponse lab-fig" data-analyse="${id}">${figure(r)}</section>${reponse(r)}${base(r)}${liste(id)}</div>`;
+    return `${sports()}${puces(`${fixe}${puces_("option", choixDe(r))}${comparer}`)}<div class="lab lab-page"><section class="reponse lab-fig" data-analyse="${id}">${figure(r)}</section>${reponse(r, true, ditEssai(id))}${base(r)}${liste(id)}</div>`;
   }
 
   /* ---------- Composer ---------- */
@@ -229,6 +238,7 @@
     arreter() { lecture.arret?.abort(); },
     relire() { lecture = { ...lecture, cle: "", etat: "" }; redessiner(); },
     async accord() { if (await root.TitanAccordsCompte.demanderSante()) redessiner(); },
+    essayer() { if (!DO.essai.commencer(vue.analyse)) return UI.message({ texte: T("garde.rate") }); redessiner(); const suite = /** @type {HTMLElement | null} */ (page.querySelector("[data-analyse]")); if (suite) { suite.tabIndex = -1; suite.focus({ preventScroll: true }); } },
     ranger,
     premier() { if (garderReglage((d) => R.placer(d, vue.sport, vue.analyse, "epingler", { plus: plus() }))) { UI.message({ texte: T("epinglee", { nom: M.nomAnalyse(vue.analyse) }) }); redessiner(); } },
     valeurs() {
@@ -246,7 +256,7 @@
   /** L'ordre des analyses de ce sport. Les trois premières sont à l'écran. */
   function ranger() {
     const contenu = () => `<p class="t-secondaire">${ecrire(T("rangerAide"))}</p>${R.ordre(DO.disposition(), vue.sport, { plus: plus() }).map((id, i, tous) => { const nom = M.nomAnalyse(id);
-      return `<div class="vue lab-rang" data-rang="${id}">${UI.rangee({ titre: nom, complement: marque(!ouverte(id)) })}${UI.boutonIcone({ icone: "up", nom: T("monter", { nom }), attrs: { "data-monter": id, disabled: i === 0 } })}${UI.boutonIcone({ icone: "down", nom: T("descendre", { nom }), attrs: { "data-descendre": id, disabled: i === tous.length - 1 } })}</div>`; }).join("")}`;
+      return `<div class="vue lab-rang" data-rang="${id}">${UI.rangee({ titre: nom, complement: marqueDe(id) })}${UI.boutonIcone({ icone: "up", nom: T("monter", { nom }), attrs: { "data-monter": id, disabled: i === 0 } })}${UI.boutonIcone({ icone: "down", nom: T("descendre", { nom }), attrs: { "data-descendre": id, disabled: i === tous.length - 1 } })}</div>`; }).join("")}`;
     const d = UI.feuille({ titre: T("rangerTitre"), contenu: `<div data-corps>${contenu()}</div>`, surFermeture: () => redessiner() }), de = compte();
     d.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("[data-monter], [data-descendre]") : null;
