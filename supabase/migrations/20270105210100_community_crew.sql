@@ -20,11 +20,10 @@
 -- No existing row changes. private.atlas_works is empty: its crew_id becomes a link to public.guilds, emptied when the group disappears.
 -- The applications work with and without this file. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: close the flag, then drop the functions public.titan_crew_*, titan_outing*, titan_proposal*, titan_reply*, titan_feed_v1, titan_defi*,
--- titan_sport_profile*, titan_regularity_v1, titan_cairn_word_v1, titan_friend_cairns_v1, titan_club_refuge_v1, titan_waiting_v1, titan_notice*, titan_device* and
--- private.titan_crew_*, titan_notice*; the triggers titan_crew_*; the tables private.titan_crew_*, titan_outing*, titan_session_proposals,
--- titan_moment_replies, titan_common_*, titan_sport_profiles, titan_push_devices, titan_notice*; rename private.titan_export_extras_before_crew_v1
--- back; delete from private.titan_retention_rules where id like 'notices%'; apply again 20261208220000 (reports), 20261130104200 (relay and cordée), 20270105170300 (relations) and 20261226040100 (duo). Challenges of kind « commun » are deleted first.
+-- Rollback: close the flag, undo first every later package, then run tools/db/crew/rollback.sql in one transaction. It gives back the exact schema of
+-- before: a schema dump taken before this file and another taken after the rollback are identical, and it refuses to run if a later file has changed
+-- one of the nine functions replaced here. Do not apply older files again: they also carry older versions of other functions. Works, outings,
+-- proposals, replies, common challenges, sport profiles, cairn words and phone tokens are lost; teams, members and messages stay.
 
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 1. Tables. Row security on, no policy, no right: only the functions below read and write them.

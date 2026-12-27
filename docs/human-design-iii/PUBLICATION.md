@@ -170,7 +170,10 @@ pas de réparer en ligne.
      sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**). Ils disent « si la
      fonction est activée » : drapeau fermé, ils décrivent une chose qui n'existe pas encore pour les joueurs et rien de nouveau n'est enregistré.
      Un essai refuse une table absente de ces pages : pour ne les changer qu'à l'ouverture, il faudrait publier le site et ouvrir le même jour ;
-  3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
+  3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien ;
+  4. pour retirer aussi `v2-27` de la base (rarement utile) : `tools/db/crew/rollback.sql`, seul, en une transaction (**ACCORD**). Il rend la base
+     exactement comme avant et efface les ouvrages, les sorties et les réponses. Ne pas rejouer les anciens fichiers à la place : ils remettraient
+     aussi d'anciennes versions d'autres fonctions, comme l'export des données.
 - **Les avis sur téléphone** (N8) : cinq motifs, un par jour au départ, jamais entre 21 h et 8 h. **Tout est éteint** : l'application ne demande pas la
   permission et le serveur n'envoie rien. Sans eux, la Cordée marche et les nouvelles se lisent dans la cloche. **Décision de Théo** : l'envoi passe
   par Expo, un nouveau prestataire (États-Unis), qui reçoit l'identifiant d'envoi du téléphone et le texte de l'avis. Sans accord, ne rien allumer.
