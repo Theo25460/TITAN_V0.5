@@ -243,7 +243,7 @@ def objets():
         retirer(objs)
 
 
-def pieces():
+def pieces(quoi=()):
     """L'ombre de chaque pièce : les seuls objets qu'elle ajoute, cadrés au plus près, sous l'angle où on les verra portés."""
     import bpy
     import portrait as PO
@@ -251,6 +251,8 @@ def pieces():
     from mathutils import Matrix, Vector
     vus = set()
     for i, nom in enumerate(PIECES):
+        if quoi and nom not in quoi:
+            continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         with bpy.data.libraries.load(f_(f'aucune-{i + 1}.blend'), link=False) as (a, b):
             b.objects = a.objects
@@ -260,10 +262,18 @@ def pieces():
                 and not o.name.startswith(ETRANGER.get(nom, ('-',)))]
         for o in objs:
             bpy.context.scene.collection.objects.link(o)
+        bpy.context.view_layer.update()                                # avant cela, chaque objet se croit à l'origine
+        for o in objs:
             if o.parent is None:
-                o.matrix_world = Matrix.Rotation(math.radians(PO.TOURNE), 4, 'Z') @ o.matrix_world
+                o.matrix_world = Matrix.Rotation(math.radians(TOURNER.get(nom, PO.TOURNE)), 4, 'Z') @ o.matrix_world
         bpy.context.view_layer.update()
         dg = bpy.context.evaluated_depsgraph_get()
+        if nom == 'fanal':                                             # deux lanternes portent les mêmes noms : la grande est la plus haute
+            haut = lambda o: max((o.matrix_world @ Vector(c)).z for c in o.evaluated_get(dg).bound_box)
+            petits = [o for o in objs if o.name.startswith('lanterne-') and haut(o) < HAUT_FANAL]
+            objs = [o for o in objs if o not in petits]
+            for o in petits:
+                o.hide_render = True
         P = np.array([o.matrix_world @ Vector(c) for o in objs for c in o.evaluated_get(dg).bound_box])
         m, k = (P.min(0) + P.max(0)) / 2, max(np.ptp(P[:, 0]), np.ptp(P[:, 2])) * 1.04
         c = bpy.data.cameras.new('c')
@@ -272,7 +282,7 @@ def pieces():
         o.location, o.rotation_euler = (m[0], m[1] - 6, m[2]), (math.pi / 2, 0, 0)
         bpy.context.scene.collection.objects.link(o)
         bpy.context.scene.camera = o
-        reglages_rendu(320, 320, 24, True, 0)
+        reglages_rendu(1200, 1200, 8, True, 0)
         sc = bpy.context.scene
         sc.cycles.max_bounces, sc.cycles.use_denoising, sc.render.filepath = 0, False, f_(f'piece-{nom}.png')
         bpy.ops.render.render(write_still=True)
@@ -367,6 +377,30 @@ def eclairer():
     return t
 
 
+def silhouette(nom, fichier):
+    """L'ombre d'une pièce, au plus près dans un carré de 160 points. Deux se redessinent : une sacoche sans bandoulière et un galon vu seul ne se
+    reconnaissent pas."""
+    from PIL import Image, ImageDraw
+    al = Image.open(fichier).convert('RGBA').getchannel('A')
+    if nom == 'galon':
+        al = Image.new('L', (640, 640), 0)
+        t = ImageDraw.Draw(al)
+        t.rectangle((20, 210, 620, 430), fill=255)
+        t.line([(20 + 60 * i, 370 if i % 2 else 270) for i in range(11)], fill=0, width=26, joint='curve')
+    x0, y0, x1, y1 = al.point(lambda v: 255 * (v > 100)).getbbox()
+    if nom == 'sacoche':
+        l, h = x1 - x0, y1 - y0
+        neuf = Image.new('L', (l * 2, h * 3), 0)
+        t = ImageDraw.Draw(neuf)
+        t.arc((l * .52, h * .15, l * 1.48, h * 4.1), 180, 360, fill=255, width=max(3, round(l * .07)))
+        neuf.paste(al.crop((x0, y0, x1, y1)), (l // 2, round(h * 1.55)))
+        t.line((l * .56, h * 2.08, l * 1.44, h * 2.08), fill=0, width=max(2, round(l * .04)))
+        al = neuf
+        x0, y0, x1, y1 = al.point(lambda v: 255 * (v > 100)).getbbox()
+    c, x, y = max(x1 - x0, y1 - y0) * 1.06, (x0 + x1) / 2, (y0 + y1) / 2
+    return al.crop([round(q) for q in (x - c / 2, y - c / 2, x + c / 2, y + c / 2)]).resize((160, 160), Image.LANCZOS)
+
+
 def calques(aides=AIDES, rgs=None):
     """Deux calques par étape. La personne : sous la cape, elle porte déjà les plis, l'ombre froide et le reflet chaud. La cape : un masque qui dit
     combien de sa couleur se voit en chaque point, bords et broderies compris."""
@@ -407,7 +441,7 @@ def calques(aides=AIDES, rgs=None):
     for k in PIECES:
         p = f_(f'piece-{k}.png')
         if os.path.exists(p):
-            al = Image.open(p).convert('RGBA').getchannel('A').resize((160, 160), Image.LANCZOS)
+            al = silhouette(k, p)
             im = Image.new('RGBA', al.size, (0, 0, 0, 0))
             im.putalpha(al)
             poids['piece-' + k] = webp(im, 'piece-' + k, 40, 60)
@@ -427,13 +461,18 @@ def calques(aides=AIDES, rgs=None):
 SEUIL = .07
 OBJETS = ['endurance', 'force', 'technique', 'jeu', 'mobilite']
 SORTIE = os.environ.get('PERSONNAGE_SORTIE') or os.path.join(RACINE, 'assets', 'atlas', 'personnage')
-PROPRE, ETRANGER = {}, {}                  # une pièce dont l'objet portait déjà ce nom, ou un voisin seulement déplacé
+HAUT_FANAL = 1.4
+TOURNER = dict(bottes=205)                  # de trois quarts, elles se cachent l'une l'autre
+PROPRE = dict(cape=('cape',), fanal=('lanterne-',))              # une pièce dont l'objet portait déjà ce nom
+ETRANGER = dict(sacoche=('besace-band',), sac=('bretelle', 'boucle', 'ardillon'), couverture=('boucle', 'ardillon'), lanterne=('lanterne-laniere',), fanal=('lanterne-laniere',))   # des sangles que le corps cache à moitié : seules, elles flottent
 FAIRE = dict(rendu=rendu, modele=modele)
 if __name__ == '__main__':
     os.makedirs(TRAVAIL, exist_ok=True)
     quoi, reste = sys.argv[1], sys.argv[2:]
     if quoi in FAIRE:
         FAIRE[quoi](reste[0], rangs(reste[1:]))
+    elif quoi == 'pieces':
+        pieces(reste)
     elif quoi == 'corps':
         corps(reste or AIDES)
     else:
