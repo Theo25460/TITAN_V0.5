@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 296 | 6584503 | 6584503 |
+| brand | 296 | 6589933 | 6589933 |
 | guardians | 12 | 574642 | 574642 |
 | insignes | 275 | 5769679 | 5769679 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
@@ -540,8 +540,8 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/produit/muscu.webp` | brand | 30316 | 780×1280 | retain |
 | `image/produit/planning-petite.webp` | brand | 18326 | 440×722 | retain |
 | `image/produit/planning.webp` | brand | 36182 | 780×1280 | retain |
-| `image/produit/profil-petite.webp` | brand | 18092 | 440×722 | retain |
-| `image/produit/profil.webp` | brand | 38368 | 780×1280 | retain |
+| `image/produit/profil-petite.webp` | brand | 19594 | 440×722 | retain |
+| `image/produit/profil.webp` | brand | 42296 | 780×1280 | retain |
 | `image/produit/reglages-petite.webp` | brand | 19602 | 440×722 | retain |
 | `image/produit/reglages.webp` | brand | 39952 | 780×1280 | retain |
 | `image/produit/reglagesDe-petite.webp` | brand | 20436 | 440×722 | fix |
