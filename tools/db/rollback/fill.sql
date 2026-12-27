@@ -165,6 +165,15 @@ begin
     r := jsonb_build_array(public.titan_club_create_v1('Club à deux', 'Deux mots', true), public.titan_club_create_v1('Club seul', null, false));
     insert into private.titan_club_members(club_id, user_id, role) select c.id, rollback_test.who('2'), 'member' from private.titan_clubs c where c.name = 'Club à deux';
     assert (select g.chat_history::text !~ 'rollback_1' from public.guilds g where g.name = 'Ecrit1'), 'v2-32: the guild names nobody any more';
+  elsif p = 'v2-34' then
+    -- Two friends encourage each other for the week each one shows.
+    perform set_config('request.jwt.claims', '', true);
+    update public.profiles set privacy = coalesce(privacy, '{}') || '{"showStats": true}' where id in (rollback_test.who('1'), rollback_test.who('2'));
+    foreach k in array array['1', '2'] loop perform rollback_test.be(k); perform rollback_test.session('running', 'cardio', 5, 'km', '{"duration": 30}', now() - interval '1 minute'); end loop;
+    perform public.titan_week_cheer_v1(rollback_test.who('1'));
+    perform rollback_test.be('1');
+    r := public.titan_week_cheer_v1(rollback_test.who('2'));
+    assert jsonb_array_length(r -> 'given') = 1 and jsonb_array_length(r -> 'received') = 1, 'v2-34: one each way: ' || r;
   end if;
 end $f$;
 
@@ -175,7 +184,7 @@ declare l record; r jsonb; n integer; t text; u text;
     "v2-21": ["titan_private_zones", "titan_followed_stretches", "titan_zone_key"], "v2-22": ["titan_lab_layouts"],
     "v2-27": ["titan_crew_workers", "titan_crew_invites", "titan_outings", "titan_outing_guests", "titan_session_proposals", "titan_moment_replies", "titan_sport_profiles", "titan_notice_prefs", "atlas_works", "atlas_marks"],
     "v2-28": ["titan_coach_series", "titan_coach_series_items", "titan_coach_replies", "titan_coach_board_seen"],
-    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"]}';
+    "v2-31": ["atlas_state", "atlas_events", "atlas_elan"], "v2-34": ["titan_week_cheers"]}';
 begin
   for t in select jsonb_array_elements_text(kept -> p) loop
     execute format('select count(*) from private.%I', t) into n;
