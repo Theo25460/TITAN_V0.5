@@ -309,6 +309,32 @@ begin
   assert private.titan_crew_of(s) is null and private.titan_crew_of(h) = g, 'a group of two ends with the block';
 end $$;
 
+-- 6 ter. A block older than the opening of the flag (or made while the package was taken out): nobody parted the two people then. The first reading does,
+-- whoever reads first, with the same rule; a larger group opened by somebody else stays whole.
+do $$
+declare o uuid := pg_temp.player('Ouvre'); x uuid := pg_temp.player('Bloqué'); s uuid := pg_temp.player('Reste'); t uuid := pg_temp.player('Bloque aussi'); d uuid := pg_temp.player('Duo un'); e uuid := pg_temp.player('Duo deux'); g uuid; h uuid; v text; r jsonb;
+begin
+  perform pg_temp.as_user(o); g := (public.titan_create_guild('Quatre', '') ->> 'id')::uuid; v := (select code from public.guilds where id = g);
+  perform pg_temp.as_user(x); perform public.titan_join_guild(v); perform pg_temp.as_user(s); perform public.titan_join_guild(v); perform pg_temp.as_user(t); perform public.titan_join_guild(v);
+  perform pg_temp.as_user(d); h := (public.titan_create_guild('Deux', '') ->> 'id')::uuid;
+  perform pg_temp.as_user(e); perform public.titan_join_guild((select code from public.guilds where id = h));
+  update private.titan_feature_flags set enabled = false where key = 'screens.cordee_commune';
+  perform pg_temp.as_user(o); perform public.titan_block_user(x); perform pg_temp.as_user(t); perform public.titan_block_user(s); perform pg_temp.as_user(e); perform public.titan_block_user(d);
+  assert private.titan_crew_of(x) = g and private.titan_crew_of(e) = h, 'the flag closed, the previous screen is as it was';
+  update private.titan_feature_flags set enabled = true where key = 'screens.cordee_commune';
+  -- The blocked person reads first: neither the name of the group, nor its stones, nor its code.
+  perform pg_temp.as_user(x); r := public.titan_crew_v1();
+  assert not r ? 'crew' and private.titan_crew_of(x) is null and (select guild_id is null from public.profiles where id = x) and not r::text ~ 'Quatre', 'out of the group of the person who blocked: ' || r::text;
+  perform pg_temp.as_user(o); r := public.titan_crew_v1();
+  assert (r #>> '{crew,count}')::int = 3 and r #>> '{crew,code}' <> v, 'and the old code opens nothing';
+  perform pg_temp.as_user(t); r := public.titan_crew_v1();
+  assert (r #>> '{crew,count}')::int = 3 and private.titan_crew_of(s) = g and pg_temp.member(r, s) is null, 'two people of a larger group stay, unseen by each other';
+  -- Here the person who blocked reads first.
+  perform pg_temp.as_user(e); assert not public.titan_crew_v1() ? 'crew', 'who blocked is no longer in a group of two';
+  perform pg_temp.as_user(d); r := public.titan_crew_v1();
+  assert (r #>> '{crew,count}')::int = 1 and private.titan_crew_of(d) = h and private.titan_crew_of(e) is null, 'a group of two is parted, the person who opened it keeps it: ' || r::text;
+end $$;
+
 -- 7. Proposals, replies, the feed page by page.
 do $$
 declare a uuid := pg_temp.player('Alix'); b uuid := pg_temp.player('Bea'); c uuid := pg_temp.player('Cleo'); s uuid := pg_temp.player('Loin'); r jsonb; m uuid; i integer; t date := pg_temp.today(); seen text[] := '{}'; nx timestamptz; v text;

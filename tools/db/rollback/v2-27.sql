@@ -1,7 +1,8 @@
 -- Undoes the package release-v2-27 (mission N8; migration 20270105210100). NEVER without the written approval of the owner, like a migration.
 -- Before: close « screens.cordee_commune ».
 -- Lost: the phones registered for notices and the notices waiting, useless and risky without the functions that forget them; the common challenges and
---   their results, which the previous screen would show as broken ones.
+--   their results, which the previous screen would show as broken ones; the stones of a person who erases their account while the package is out: they go
+--   with their line, and the goal of the work goes down when the package comes back. With the package in place, they stay in the total, without a name.
 -- Kept: the works and their stones, the outings, the session proposals, the replies, the sport profiles, the choices of notices, the words left on
 --   cairns, and the reports about them. Nobody can read any of it: closed tables, no function. All of it is found again when the package comes back.
 --   Meanwhile « Exporter toutes mes données » does not list it: add it by hand to the export of a person who asks. The deletion of an account still
@@ -27,13 +28,14 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_cordee_state(uuid,uuid)', 'c3eea3335ec2d9353a02a8b8be93878a'),
     ('private.titan_crew_apart(uuid,uuid)', 'a3eb70f28714831b9a5f8f8e2a9a71a9'),
     ('private.titan_crew_before_account_delete()', '6e5a758d51611a691bf4ab58e447af70'),
-    ('private.titan_crew_blocked()', '32b05c9c2427b4680cdc59289accac15'),
+    ('private.titan_crew_blocked()', '79830461d7b252a92501e4235592f06c'),
     ('private.titan_crew_catalogue(text)', '59d41adf6da4e040c8697d91a0767b43'),
     ('private.titan_crew_enter_guard()', 'bd753d6dc8042a359556dc55e3f931e4'),
     ('private.titan_crew_expel(uuid,uuid)', 'ffc1474f0622f96cd40b934d375c5920'),
     ('private.titan_crew_goal(uuid)', '57d256cbac5f0109f7ebd412be671f6e'),
     ('private.titan_crew_member_moved()', 'eabef82ea649b196013486db54884f28'),
     ('private.titan_crew_of(uuid)', 'd07aa7c4fda22e91d11fa47f2aa4b5b3'),
+    ('private.titan_crew_part(uuid,uuid)', 'f7383cfa0f01cd58a2f19181e89697e8'),
     ('private.titan_crew_person(uuid,uuid)', '82179f1bc93a66b249706ff7342f0d75'),
     ('private.titan_crew_regular(uuid,integer)', '9f46ee8c83b3c7d8a450676e289db054'),
     ('private.titan_crew_resting(uuid)', '9f234e3335978d4469d08f78dd37428e'),
@@ -42,7 +44,7 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
     ('private.titan_crew_text(text,integer)', 'b4697b342ae635d09433fa823b689ae1'),
     ('private.titan_crew_uid(boolean)', '6a0f43f38888edcdff8bb1579a0421b1'),
     ('private.titan_crew_unfriended()', '68edc61ec79cea9e0cf241c944f4c370'),
-    ('private.titan_crew_view(uuid)', 'c0ca6af00a71eb5db3173942637786c3'),
+    ('private.titan_crew_view(uuid)', 'd17c444f355cd719d1f5fdc8d7ab0ca9'),
     ('private.titan_crew_work_view(uuid,uuid)', '313bb110980971f15cfca6f1d9fe30e7'),
     ('private.titan_defi_progress(uuid,uuid)', '3327797073a6bb5f623598213cf5a4f1'),
     ('private.titan_defis_view(uuid)', 'b8571a0699be876dd9eba38485e7a69e'),
@@ -90,14 +92,14 @@ do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
   select p.oid::regprocedure::text as f into r from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
     where n.nspname in ('public', 'private') and p.prosrc ~ ('\m(titan_blocked_between|titan_cairn_word_v1|titan_club_refuge_v1|titan_common_challenges|titan_common_results|titan_cordee_relay_late|'
       || 'titan_cordee_relay_offline|titan_crew_act_v1|titan_crew_apart|titan_crew_before_account_delete|titan_crew_blocked|titan_crew_catalogue|'
-      || 'titan_crew_enter_guard|titan_crew_expel|titan_crew_goal|titan_crew_invites|titan_crew_member_moved|titan_crew_of|titan_crew_person|titan_crew_regular|'
-      || 'titan_crew_resting|titan_crew_settle|titan_crew_stones|titan_crew_text|titan_crew_uid|titan_crew_unfriended|titan_crew_v1|titan_crew_view|'
-      || 'titan_crew_work_view|titan_crew_workers|titan_defi_create_v1|titan_defi_progress|titan_defi_result_v1|titan_defis_v1|titan_defis_view|titan_device_v1|'
-      || 'titan_export_extras_before_crew_v1|titan_feed_v1|titan_friend_cairns_v1|titan_moment_open|titan_moment_replies|titan_notice|titan_notice_coach|'
-      || 'titan_notice_prefs|titan_notice_prefs_v1|titan_notices|titan_notices_due_v1|titan_notices_sent_v1|titan_outing_act_v1|titan_outing_guests|'
-      || 'titan_outing_save_v1|titan_outing_view|titan_outings|titan_outings_v1|titan_outings_view|titan_proposal_v1|titan_proposals_v1|titan_push_devices|'
-      || 'titan_regularity_v1|titan_replies_view|titan_reply_v1|titan_session_proposals|titan_sport_profile_save_v1|titan_sport_profile_v1|titan_sport_profiles|'
-      || 'titan_waiting_v1)\M')
+      || 'titan_crew_enter_guard|titan_crew_expel|titan_crew_goal|titan_crew_invites|titan_crew_member_moved|titan_crew_of|titan_crew_part|titan_crew_person|'
+      || 'titan_crew_regular|titan_crew_resting|titan_crew_settle|titan_crew_stones|titan_crew_text|titan_crew_uid|titan_crew_unfriended|titan_crew_v1|'
+      || 'titan_crew_view|titan_crew_work_view|titan_crew_workers|titan_defi_create_v1|titan_defi_progress|titan_defi_result_v1|titan_defis_v1|titan_defis_view|'
+      || 'titan_device_v1|titan_export_extras_before_crew_v1|titan_feed_v1|titan_friend_cairns_v1|titan_moment_open|titan_moment_replies|titan_notice|'
+      || 'titan_notice_coach|titan_notice_prefs|titan_notice_prefs_v1|titan_notices|titan_notices_due_v1|titan_notices_sent_v1|titan_outing_act_v1|'
+      || 'titan_outing_guests|titan_outing_save_v1|titan_outing_view|titan_outings|titan_outings_v1|titan_outings_view|titan_proposal_v1|titan_proposals_v1|'
+      || 'titan_push_devices|titan_regularity_v1|titan_replies_view|titan_reply_v1|titan_session_proposals|titan_sport_profile_save_v1|titan_sport_profile_v1|'
+      || 'titan_sport_profiles|titan_waiting_v1)\M')
       and p.oid <> all (mine)
     limit 1;
   if found then raise exception 'LATER_USE: % uses what release-v2-27 brought: undo its package first', r.f; end if;
@@ -660,11 +662,11 @@ drop function private.titan_blocked_between(uuid,uuid),
   private.titan_cordee_relay_late(uuid,uuid,date,timestamp with time zone,timestamp with time zone,interval),
   private.titan_cordee_relay_offline(uuid,uuid), private.titan_crew_apart(uuid,uuid), private.titan_crew_blocked(), private.titan_crew_catalogue(text),
   private.titan_crew_enter_guard(), private.titan_crew_expel(uuid,uuid), private.titan_crew_goal(uuid), private.titan_crew_member_moved(),
-  private.titan_crew_of(uuid), private.titan_crew_person(uuid,uuid), private.titan_crew_regular(uuid,integer), private.titan_crew_resting(uuid),
-  private.titan_crew_settle(uuid), private.titan_crew_stones(uuid,date,date), private.titan_crew_text(text,integer), private.titan_crew_uid(boolean),
-  private.titan_crew_unfriended(), private.titan_crew_view(uuid), private.titan_crew_work_view(uuid,uuid), private.titan_defi_progress(uuid,uuid),
-  private.titan_defis_view(uuid), private.titan_moment_open(uuid,uuid), private.titan_notice(uuid,text,uuid), private.titan_notice_coach(),
-  private.titan_outing_view(uuid,uuid), private.titan_outings_view(uuid), private.titan_replies_view(uuid,uuid),
+  private.titan_crew_of(uuid), private.titan_crew_part(uuid,uuid), private.titan_crew_person(uuid,uuid), private.titan_crew_regular(uuid,integer),
+  private.titan_crew_resting(uuid), private.titan_crew_settle(uuid), private.titan_crew_stones(uuid,date,date), private.titan_crew_text(text,integer),
+  private.titan_crew_uid(boolean), private.titan_crew_unfriended(), private.titan_crew_view(uuid), private.titan_crew_work_view(uuid,uuid),
+  private.titan_defi_progress(uuid,uuid), private.titan_defis_view(uuid), private.titan_moment_open(uuid,uuid), private.titan_notice(uuid,text,uuid),
+  private.titan_notice_coach(), private.titan_outing_view(uuid,uuid), private.titan_outings_view(uuid), private.titan_replies_view(uuid,uuid),
   public.titan_cairn_word_v1(text,text,text), public.titan_club_refuge_v1(uuid), public.titan_crew_act_v1(text,jsonb), public.titan_crew_v1(),
   public.titan_defi_create_v1(jsonb), public.titan_defi_result_v1(uuid,jsonb), public.titan_defis_v1(), public.titan_device_v1(text,text,text),
   public.titan_feed_v1(timestamp with time zone), public.titan_friend_cairns_v1(text), public.titan_notice_prefs_v1(jsonb),
