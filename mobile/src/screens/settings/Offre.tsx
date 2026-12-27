@@ -44,7 +44,9 @@ const HAUT = 104;
 /** Trop peu de séances : un dessin d'exemple, et il le dit. */
 const EXEMPLE = [40, 65, 30, 80, 95, 60, 110, 70, 0, 45, 90, 120, 75, 55, 100, 85, 40, 115, 95, 130, 60, 105, 120, 80, 140, 110];
 
-export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
+export function Offre({ surCoachs = false, titre, phrase, phraseId, plans, attente, bloque, note, noteSous, panne, haut, pied, legal, onStats, onAvantage }: {
+  /** Venu de l'espace coach : la feuille des offres coach s'ouvre dès que l'une d'elles peut s'acheter. */
+  surCoachs?: boolean;
   titre: string; phrase?: string; phraseId?: string;
   plans: Plan[]; attente: boolean; bloque: boolean; note: string | null; haut?: ReactNode;
   /** L'offre dont la note parle : celle de TITAN+ s'écrit sous son bouton. */
@@ -56,8 +58,9 @@ export function Offre({ titre, phrase, phraseId, plans, attente, bloque, note, n
   onAvantage?: (id: AvantageOuvert) => void;
 }) {
   useLocale();
-  const [coachs, setCoachs] = useState(false);
+  const [ferme, setFerme] = useState(!surCoachs), [ouvert, setOuvert] = useState(false), setCoachs = (oui: boolean) => { setFerme(true); setOuvert(oui); };
   const plus = plans.find((p) => p.plan === "titan_plus"), pourCoachs = plans.filter((p) => p.plan !== "titan_plus");
+  const coachs = ouvert || (!ferme && !attente && pourCoachs.some((p) => p.geste));
   const dit = note ? <Txt as="secondary" accessibilityRole="alert" testID="plus-note">{note}</Txt> : null;
   const prix = !attente && !onStats ? plus : undefined, sousLePrix = prix && noteSous === "titan_plus" ? dit : null;
   return (

@@ -58,8 +58,7 @@
 }
 
 @media (min-width: 720px) {
-  .tp-plans, .tp-avail, .tp-limits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .tp-limits [data-benefit="worlds"] { grid-column: 1 / -1; }
+  .tp-plans, .tp-avail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 980px) {
   .pub-offre .tp-head { padding-block: 72px 24px; }
@@ -67,7 +66,7 @@
   .tp-head::after { background: linear-gradient(to top, var(--fond), transparent 88px), linear-gradient(to right, var(--fond) 26%, transparent 62%); }
   .tp-head .tp-cretes { margin: 24px 0 0 auto; }
   #concret .pub-wrap > .pub-card { grid-template-columns: 1fr 2fr; column-gap: 72px; padding-block: 20px; }
-  #concret .pub-wrap > .pub-card > :is(p:not(.pub-price), a) { grid-column: 2; }
+  #concret .pub-wrap > .pub-card > :is(p:not(.pub-price), a, .pub-benefit-meter) { grid-column: 2; }
   #concret .pub-wrap > .pub-card > h3 { grid-area: 1 / 1; }
   #concret .pub-wrap > .pub-card > .pub-price { grid-area: 2 / 1 / 4; }
   #concret .pub-wrap > .pub-card > p:not(.pub-price, .pub-fine) { grid-row: 1; }

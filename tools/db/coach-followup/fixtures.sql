@@ -4,6 +4,8 @@
 begin;
 insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_followup', true, 100, 'QA') on conflict (key) do update set enabled = true;
 insert into auth.users(id, raw_user_meta_data) values ('19100000-0000-4000-8000-0000000000c1', '{}'), ('19100000-0000-4000-8000-0000000000a1', '{}'), ('19100000-0000-4000-8000-0000000000a2', '{}');
+-- Following athletes comes with a Coach offer.
+do $$ begin perform public.titan_apply_entitlement_v1('19100000-0000-4000-8000-0000000000c1', 'google_play', 'fx-coach-followup', true, 'active', 'test', clock_timestamp(), null, 'titan02', null, now() + interval '30 days', now() + interval '30 days', null, null); end $$;
 update public.profiles set username = case id::text when '19100000-0000-4000-8000-0000000000c1' then 'Coach Lou' when '19100000-0000-4000-8000-0000000000a1' then 'Inès' else 'Malo' end
  where id in ('19100000-0000-4000-8000-0000000000c1', '19100000-0000-4000-8000-0000000000a1', '19100000-0000-4000-8000-0000000000a2');
 set local session_replication_role = replica;

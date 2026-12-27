@@ -33,6 +33,9 @@ begin
   end loop;
   update public.profiles set username = 'Coach XV' where id = current_setting('titan.xv_c')::uuid;
   update public.profiles set username = 'Athlète XV' where id = current_setting('titan.xv_a')::uuid;
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-xv', current_setting('titan.xv_c')::uuid, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach';
   foreach k in array array['screens.coach_followup','screens.coach_feedback','screens.coach_review','screens.coach_programs','screens.coach_cycle_report',
                            'screens.coach_groups','screens.gps','screens.cordee','screens.cordee_relay','screens.cordee_reprise','screens.cordee_suite',
                            'screens.club_season','screens.club_match','screens.club_match_versus','screens.club_agenda'] loop

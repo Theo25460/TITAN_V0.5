@@ -121,17 +121,20 @@ export function DurationField({ label, value, last, seconds = true, size = "mid"
   );
 }
 
+const GROWN = 176;
 /** Words: a note, a grade, a technique. */
 export function TextField({ label, error, inputRef, multiline, inline = false, ...input }: Omit<TextInputProps, "style"> & { label: string; error?: string; inputRef?: Ref<TextInput>; /** In the bar of a conversation: the label is the placeholder, one line that grows. */ inline?: boolean }) {
   const space = useSpace();
   const [focused, setFocused] = useState(false);
+  /* The bar of a conversation follows its words, a prepared message included: seven lines are seen, then it scrolls. */
+  const [words, setWords] = useState(0), grown = inline && multiline && words ? { minHeight: Math.min(GROWN, Math.max(layout.button, Math.ceil(words) + 4)) } : null;
   return (
     <View style={{ gap: 6 }}>
       {inline ? null : <Txt as="secondary">{label}</Txt>}
       <TextInput
         ref={inputRef} accessibilityLabel={label} accessibilityHint={error} placeholderTextColor={colors.tx2} selectionColor={space.accent} cursorColor={space.accent} maxFontSizeMultiplier={2} multiline={multiline} placeholder={inline ? label : undefined} {...input}
-        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-        style={[styles.words, multiline && (inline ? styles.grows : styles.lines), { borderColor: error ? colors.err : focused ? space.accent : "transparent" }]}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onContentSizeChange={inline ? (e) => setWords(e.nativeEvent.contentSize.height) : undefined}
+        style={[styles.words, multiline && (inline ? styles.grows : styles.lines), grown, { borderColor: error ? colors.err : focused ? space.accent : "transparent" }]}
       />
       {error ? <Txt as="secondary" tone="error" accessibilityLiveRegion="polite" testID={input.testID ? `${input.testID}-error` : undefined}>{error}</Txt> : null}
     </View>
@@ -309,7 +312,7 @@ const styles = StyleSheet.create({
   time: { flexDirection: "row", alignItems: "baseline", gap: 3, minWidth: TARGET },
   words: { minHeight: layout.button, borderRadius: radius.r2, borderWidth: 2, backgroundColor: colors.bg2, paddingHorizontal: 14, paddingVertical: 10, color: colors.tx, fontFamily: textStyles.text.fontFamily, fontSize: textStyles.text.fontSize },
   lines: { minHeight: 84, textAlignVertical: "top" },
-  grows: { maxHeight: 132 },
+  grows: { maxHeight: GROWN },
   count: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: layout.tableRow, paddingVertical: 4 },
   countLine: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   countButton: { width: 48, height: 48, borderRadius: radius.r2, backgroundColor: colors.bg2, alignItems: "center", justifyContent: "center", overflow: "hidden" },

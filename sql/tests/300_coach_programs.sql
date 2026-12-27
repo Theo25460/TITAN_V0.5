@@ -329,7 +329,7 @@ begin
   assert public.zz_pg_versions(pi) = '1:sent,2:revision,3:revision,4:revision,5:revision', 'every version kept';
 end $$;
 
--- ---- Part 6: the places of the offer drop (Inès and Malo paused), then come back; Inès narrows her sharing.
+-- ---- Part 6: the offer ends (every follow is paused), then comes back; Inès narrows her sharing.
 reset role;
 do $$ begin
   perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
@@ -345,7 +345,7 @@ begin
   assert public.zz_pg_err(c, 'link', jsonb_build_object('link_id', l[4])) = 'COACH_CAPACITY_PAUSED' and public.zz_pg_err(c, 'plan', jsonb_build_object('id', pi)) = 'COACH_CAPACITY_PAUSED'
      and public.zz_pg_err(c, 'revise', jsonb_build_object('id', pi, 'scope', 'rest', 'week', 4, 'shift_days', 1, 'dry_run', true)) = 'COACH_CAPACITY_PAUSED'
      and public.zz_pg_err(c, 'close', jsonb_build_object('id', pi, 'revision', 99)) = 'COACH_CAPACITY_PAUSED', 'paused: the coach reads and does nothing';
-  assert jsonb_array_length(public.zz_pg(c, 'link', jsonb_build_object('link_id', l[1]))->'plans') = 0, 'an active link of the same coach still answers';
+  assert public.zz_pg_err(c, 'link', jsonb_build_object('link_id', l[1])) = 'COACH_CAPACITY_PAUSED', 'without an offer, the oldest follow waits too';
   r := public.zz_pg(a[4], 'athlete');
   s := (select e from jsonb_array_elements(r#>'{plans,0,sessions}') e where e->>'key' = 'w1-tue');
   assert r#>>'{plans,0,link_state}' = 'paused' and r#>>'{plans,0,can_act}' = 'false' and s->>'state' = 'linked'

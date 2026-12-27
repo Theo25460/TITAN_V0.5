@@ -44,13 +44,40 @@ const attendreLaFin = (page) => {
     for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([this.page().evaluate(seFerme).catch(() => false), pause(300, false)])) break;
   };
 };
+// Une page qui ne finit pas de s'ouvrir (GitHub seulement, cause inconnue) : page.goto échoue au même délai, avec la même erreur, et son message
+// dit en plus ce que la page attendait. Aucune nouvelle tentative. Preuve : modeles-trace.e2e.mjs.
+const suivreNavigation = (page) => {
+  const attente = new Map(), suite = [], court = (url) => String(url).replace(/^https?:\/\/127\.0\.0\.1:\d+(?=\/)/, "").slice(0, 160), heure = (t) => new Date(t).toISOString().slice(11, 23);
+  const noter = (quoi) => { suite.push([Date.now(), quoi]); if (suite.length > 40) suite.shift(); };
+  const fini = (r) => attente.delete(r);
+  page.on("request", (r) => attente.set(r, { depuis: Date.now(), type: r.resourceType(), url: court(r.url()), recue: false }));
+  page.on("response", (r) => { const x = attente.get(r.request()); if (x) x.recue = true; });
+  page.on("requestfinished", fini); page.on("requestfailed", fini);
+  page.on("framenavigated", (f) => noter(`${f === page.mainFrame() ? "framenavigated" : "framenavigated (cadre)"} ${court(f.url())}`));
+  for (const quoi of ["domcontentloaded", "load", "crash"]) page.on(quoi, () => noter(quoi));
+  // Lue deux secondes au plus : une page bloquée ne répond pas toujours.
+  const etat = () => Promise.race([pause(2000, "page muette"), page.evaluate(() => ({ readyState: document.readyState, href: location.href, history: history.length, loadEventEnd: performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? null }))
+    .then((x) => `readyState ${x.readyState}, adresse ${court(x.href)}, history.length ${x.history}, loadEventEnd ${x.loadEventEnd}`, (e) => `page illisible : ${e.message.split("\n")[0]}`)]);
+  return async (aller, adresse, options) => {
+    const debut = Date.now();
+    try { return await aller(); } catch (erreur) {
+      if (erreur?.name !== "TimeoutError") throw erreur;
+      const maintenant = Date.now(), avant = erreur.message;
+      const requetes = [...attente.values()].map((x) => `  ${x.type} ${x.url}, ${maintenant - x.depuis} ms${x.recue ? ", réponse commencée" : ""}`), evenements = suite.map(([t, quoi]) => `  ${heure(t)} (${t - debut} ms) ${quoi}`);
+      const trace = [`${court(adresse)} n'a pas atteint « ${options?.waitUntil ?? "load"} ». Départ ${heure(debut)}.`, `Requêtes en attente : ${requetes.length || "aucune"}`, ...requetes, "Événements :", ...(evenements.length ? evenements : ["  aucun"]), `Page : ${await etat()}`].join("\n");
+      erreur.message = `${avant}\n${trace}`; erreur.stack = String(erreur.stack).includes(avant) ? erreur.stack.replace(avant, () => erreur.message) : `${erreur.name}: ${erreur.message}\n${erreur.stack}`;
+      throw erreur;
+    }
+  };
+};
 const posee = (page) => {
   attendreLaFin(page);
+  const suivi = suivreNavigation(page);
   for (const geste of ["reload", "goto", "goBack"]) {
     const faire = page[geste].bind(page);
     page[geste] = async (...a) => {
       for (const fin = performance.now() + 700; performance.now() < fin; await pause(15)) if (!await Promise.race([page.evaluate(retourEnCours, geste).catch(() => false), pause(300, false)])) break;
-      return faire(...a);
+      return geste === "goto" ? suivi(() => faire(...a), ...a) : faire(...a);
     };
   }
   return page;

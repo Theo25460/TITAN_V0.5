@@ -375,13 +375,20 @@ for (const [width, height] of [[390, 844], [1440, 900]]) test(`TITAN+ à ${width
   const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Arrêter TITAN+" }).waitFor();
   const dit = plat(await f.innerText());
   assert.ok(dit.includes(`Il reste actif jusqu’au ${date}, même si tu l’arrêtes aujourd’hui.`), dit);
-  assert.match(dit, /Ce qui s’arrête.*Comparaisons.*3 sportifs.*Pièces empruntées.*publicité.*Ce qui reste.*Ton journal, tes records.*insignes.*Tes pièces acquises.*là où tu t’es abonné/);
+  assert.doesNotMatch(dit, /sportifs/, "TITAN+ ne donne aucun sportif à suivre");
+  assert.match(dit, /Ce qui s’arrête.*Comparaisons.*Pièces empruntées.*publicité.*Ce qui reste.*Ton journal, tes records.*insignes.*Tes pièces acquises.*là où tu t’es abonné/);
   assert.equal(await f.locator('[data-magasin="play"]').getAttribute("href"), "https://play.google.com/store/account/subscriptions");
   assert.deepEqual(await f.locator("a").evaluateAll((l) => l.map((a) => [a.textContent.trim().replace(/\s/g, " "), new URL(a.href).host.replace(location.host, "titan")])), [["Mes abonnements Google Play", "play.google.com"], ["Demander un remboursement", "support.google.com"], ["Abonné sur iPhone", "apps.apple.com"], ["Conditions", "titan"]]);
   assert.equal(await f.locator(".feuille-corps").evaluate((x) => x.scrollHeight <= x.clientHeight + 1), true, "un seul écran, sans défiler");
   assert.equal(await large(page), true); assert.deepEqual(await axe(page), []);
   await f.getByRole("button", { name: "Fermer" }).click(); await ferme(page);
   assert.equal(await page.evaluate(() => "resilier" in document.activeElement.dataset), true, "le clavier revient au bouton");
+});
+test("offre Coach : la feuille « Arrêter » dit que les suivis passeront en pause", async (t) => {
+  const { page } = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: true, viaCoach: false, coachName: null, coachPlan: { plan: "coach", seats: 5, endsAt: null, used: 2 } }; } });
+  await page.getByRole("button", { name: "Résilier ou être remboursé" }).click();
+  const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor();
+  assert.match(plat(await f.innerText()), /Ce qui s’arrête.*Suivre des sportifs : tes suivis passent en pause.*Ce qui reste/);
 });
 test("TITAN+ : offert par un coach, il n'y a rien à résilier ; déjà arrêté, la date de fin ; sur iPhone, l'App Store seul (F3)", async (t) => {
   const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Résilier ou être remboursé" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };

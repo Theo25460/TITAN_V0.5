@@ -11,7 +11,7 @@
   /** @typedef {{ extras?: Record<string, unknown>|null, live?: any, completed?: any, [k: string]: unknown }} Details */
 
   // Les mêmes nombres que tools/content/etat-commercial.json (tests/etat-commercial.test.mjs refuse un écart).
-  const AGE_MIN = 13, AGE_PUBLICITE = 15, CONDITIONS_VERSION = 13, SANTE_VERSION = 1;
+  const AGE_MIN = 13, AGE_PUBLICITE = 15, CONDITIONS_VERSION = 14, SANTE_VERSION = 1;
   const TRANCHES = Object.freeze(["15+", "13-14"]);
   // Un compte né à partir de ce jour a déclaré son âge à l'inscription. S'il ne l'a pas fait (retour de Google interrompu), la question
   // passe avant le reste. Un compte plus ancien peut répondre plus tard ; en attendant, il ne voit aucune publicité.

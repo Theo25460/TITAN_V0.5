@@ -1,4 +1,5 @@
-// Une page des modèles qui n'atteint pas « load » a déjà fait échouer deux essais sans rien expliquer. L'essai reste rouge : son message dit maintenant ce que la page attendait.
+// Une page qui n'atteint pas « load » a déjà fait échouer des essais sans rien expliquer (modeles, world-goal). L'essai reste rouge : son message dit ce que la page
+// attendait. La trace vient de _no-consent-banner.mjs : tout page.goto la laisse, avec ou sans l'aide de _modeles.mjs.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { demarrer, ouvrir } from "./_modeles.mjs";
@@ -32,4 +33,19 @@ test("une page qui ne répond plus : « page muette », sans attendre davantage"
     const e = await echec(aller("/training?vue=modeles"));
     assert.equal(e.name, "TimeoutError"); assert.match(e.message, /Page : page muette$/);
   } finally { await context.close(); }
+});
+
+test("tout page.goto bloqué laisse la même trace, sans aucune aide ; une autre erreur garde son message", async () => {
+  const context = await s.browser.newContext({ serviceWorkers: "block" }), page = await context.newPage(); let demandes = 0, lacher; const retenue = new Promise(ok => { lacher = ok; });
+  try {
+    await context.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort("internetdisconnected"));
+    await context.route(url => url.pathname === "/bloquee", route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Bloquée</title><img src=/jamais.png alt=''>" }));
+    await context.route(url => url.pathname === "/jamais.png", async route => { demandes++; await retenue; await route.abort().catch(() => {}); });
+    const depart = Date.now(), e = await echec(page.goto(`${s.base}/bloquee`, { timeout: 1500 })), duree = Date.now() - depart;
+    assert.equal(e.name, "TimeoutError"); assert.equal(demandes, 1, "aucune nouvelle tentative"); assert.ok(duree >= 1500 && duree < 5000, `le délai demandé, ni plus court ni recommencé : ${duree} ms`);
+    assert.match(e.message, /^page\.goto: Timeout 1500ms exceeded[\s\S]*\n\/bloquee n'a pas atteint « load »\. Départ [\s\S]*\nRequêtes en attente : 1\n  image \/jamais\.png, \d+ ms\n[\s\S]*Page : readyState interactive, adresse \/bloquee,/);
+    assert.equal((await page.goto(`${s.base}/bloquee`, { waitUntil: "domcontentloaded" })).status(), 200, "une page qui s'ouvre rend sa réponse, comme avant");
+    await context.route(url => url.pathname === "/refusee", route => route.abort("connectionrefused"));
+    const refus = await echec(page.goto(`${s.base}/refusee`)); assert.match(refus.message, /ERR_CONNECTION_REFUSED/); assert.doesNotMatch(refus.message, /Requêtes en attente/);
+  } finally { lacher(); await context.close(); }
 });

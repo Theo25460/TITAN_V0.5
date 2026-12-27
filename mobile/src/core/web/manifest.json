@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "612759c412b2596c976cf4314eb323455c5263cb",
+  "sha": "82bb5cf26a4fe3aa8713b7e43fa14c07e7bdf483",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -54,7 +54,7 @@
     "club-agenda.js": "d7c1a2b5f1e10e539eef2d8dc7c10868e9397dafe19688ddc0d55cf5289aa193",
     "social-digest.js": "c47b92ee52f376cd52f8190383ef02fe4d0d88b30d83e420a6cdd0b201bfac32",
     "sync-state.js": "1ccec1cccd1a003d6e6f17f7e2215fb98823ac0264f0008407b2d75e826110a8",
-    "accords.js": "62790de117cd6b88224d33f5ae2125bcf166e7c2a4003a08a4df4a075e4d971a",
+    "accords.js": "566b2c942457012439300e52f608dada20d1d4aa939f6f1eb91f2e18b9a16a75",
     "session-match.js": "52476a8e99d55651c3e025d6a9377659583bfcd5fe80c3ec1234fdaf1414a13f",
     "history-ledger.js": "5a7f979594fffb5cf60fdbb5288ab631c0cffd461df8d9b5dc6f77fa49f8836d",
     "history-migration.js": "ed986ed0683d8d29feff0ff93d184c1fe1649781e14c5adebb3376d248a254fe",
@@ -74,7 +74,7 @@
     "carte-sortie.js": "78465ff78ba7d1641baf44657d65050d16a62981ab651c50d884d4cfb51edca7",
     "gps-session.js": "15e2e68ffefc0830a9906dc908291be1720e9433579e2e69ec6ad91bdb087bd1",
     "source-center.js": "a4c5e3c7bb9b3b12d2e3b38001bee84f2c55e089018aa57f8badf45d0d7affc0",
-    "pdf.js": "6bb0947ea91841d861fd67aee5763a71c5e672e875ad857421b75d1d9ef65491",
+    "pdf.js": "62c74bcd69e0355b01ab62e271d1de4549f387674175d4f58fdd4090858df90a",
     "resume-trace.js": "df8b208cb65e1d8ad2c960053a4a8502bb44728120249d54aa19aeab2c85393b",
     "laboratoire.js": "9f29b179792cf01c3addaa79a83cfaf9bb72fb872767857554e86b602dec3655",
     "laboratoire-mots.js": "56fb477e66825923334d2864d6b5ad561862b361bc460c0eded5c3c558003241",
@@ -82,7 +82,7 @@
     "laboratoire-bilan.js": "8a0778a85282ab3b3905b8f63331bb3762d16c03bdc4e4c16a839c998d6f0765",
     "coach-followup.js": "e02a1350ed22472b2f942da1309e36069fb91871c3bbf8fd4ed97632597f5d6a",
     "coach-feedback.js": "1dd4ef05fa165f0e23fd95199acf31a2d92c9843d391fcc2f1c316e1cc71f5cc",
-    "coach-program.js": "233b4ca5e24d687a3e6cf09b13e81bccd944116c212cda8f335b69149945e5df",
+    "coach-program.js": "e5175d5c5db55feca2c93ba2756bb878b08ef8813ef72d778ca8956af5421f88",
     "coach-cycle.js": "0593e3ce80807218a1b52f2d3beb5b5c80634e5da106d862889abbcf413964ee",
     "coach-analysis.js": "22e66b120f3528bacd0c9be419eca7266166ef5d3452a99298f238504c8c29cb",
     "club-season.js": "098f208ba67557930a6717c6ea5f277c9ad64f95753f83f036524323d48736b4",
@@ -93,6 +93,7 @@
     "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",
     "atlas-partie.js": "e09632781fd27bcd8b2a3504cf08c1d957f2b4117edbf99e627450a2babe9bb8",
     "coach-tableau.js": "15f38da43763810411e70489e95b74eb0f783e5d70a4f4726023edfaec9334b8",
+    "coach-traiter.js": "a1e7b7c2bb21a1a1748c05a1c1becce124c16b9b14a12a32d40ecd447274deb8",
     "coach-apres.js": "011cff9342240328d18cc3bc51cbba957a26f8a6e051a69f68b86a898d776635",
     "coach-reprise.js": "085f4f64a383ea54c6acfccbb1f077aeb8338de7882ea6c3a5930a25a85742df"
   }

@@ -5,6 +5,8 @@ declare c uuid := gen_random_uuid(); a uuid[] := array[gen_random_uuid(), gen_ra
   w date := date_trunc('week', (now() at time zone 'Europe/Paris')::date)::date + 7;
 begin
   insert into auth.users(id, raw_user_meta_data) values (c, '{}'), (a[1], '{}'), (a[2], '{}'), (a[3], '{}');
+  -- Following athletes comes with a Coach offer.
+  perform public.titan_apply_entitlement_v1(c, 'google_play', 'qa-coach-group-c', true, 'active', 'test', clock_timestamp(), null, 'titan02', null, now() + interval '30 days', now() + interval '30 days', null, null);
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_programs', true, 100, 'QA'), ('screens.coach_groups', true, 100, 'QA')
     on conflict (key) do update set enabled = true;
   for i in 1..3 loop

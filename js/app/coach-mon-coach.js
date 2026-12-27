@@ -13,9 +13,9 @@
   function codeHtml() {
     return `<form class="co-forme" data-forme="code" data-join novalidate>${P.champ({ id: "co-code", nom: "token", libelle: T("inviter.code"), gris: T("inviter.codeExemple"), max: 400, attrs: { autocapitalize: "none", spellcheck: "false" } })}<p class="t-secondaire e" role="alert" data-erreur></p>${UI.bouton({ libelle: T("inviter.coller"), icone: "copy", attrs: { "data-coller": true } })}</form>`;
   }
-  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${porteCoach()}`;
+  const sansCoach = () => `<section class="co-bloc" data-sans-coach><p class="t-texte">${ecrire(T("inviter.phrase"))}</p>${codeHtml()}${UI.bouton({ libelle: T("inviter.demander"), genre: "second", icone: "share", attrs: { "data-demander": true } })}${P.phrase(T("inviter.prive"))}</section>${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles-finis"></div>' : ""}${P.liste([porteCoach()])}`;
   /** Un sportif peut aussi accompagner : la même page, l'autre côté. */
-  const porteCoach = () => P.liste([UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), detail: C.acces().ouvert ? "" : T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } })]);
+  const porteCoach = () => UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), detail: C.acces().ouvert ? "" : T("accompagnerDetail"), href: C.adresse(), attrs: { "data-mode": "coach" } });
   C.gestes["data-coller"] = async (b) => {
     const champ = /** @type {HTMLInputElement} */ (b.closest("form").querySelector("#co-code"));
     let lu = champ.value;
@@ -234,7 +234,7 @@
   function suite(l) {
     // En pause, ses programmes et ses bilans restent lisibles : le serveur les donne en lecture seule.
     return `${l.paused ? "" : listeHtml(l)}${C.drapeau("screens.coach_programs") ? '<div data-co-place="programme"></div>' : ""}${C.drapeau("screens.coach_cycle_report") ? '<div data-co-place="cycles"></div><div data-co-place="cycles-finis"></div>' : ""}
-      ${P.liste([l.paused ? "" : C.outils.pointHtml(l), UI.rangee({ visuel: UI.icone("eye"), titre: T("partage.titre"), detail: resumePartage(l), action: true, attrs: { "data-voir-partage": true, "aria-haspopup": "dialog" } }), UI.rangee({ visuel: UI.icone("userPlus"), titre: T("inviter.autre"), action: true, attrs: { "data-join-autre": true, "aria-haspopup": "dialog" } }), UI.rangee({ visuel: UI.icone("group"), titre: T(C.acces().ouvert || C.acces().pause ? "espace" : "accompagner"), href: C.adresse(), attrs: { "data-mode": "coach" } })].filter(Boolean))}${P.phrase(T("pied"))}`;
+      ${P.liste([l.paused ? "" : C.outils.pointHtml(l), UI.rangee({ visuel: UI.icone("eye"), titre: T("partage.titre"), detail: resumePartage(l), action: true, attrs: { "data-voir-partage": true, "aria-haspopup": "dialog" } }), UI.rangee({ visuel: UI.icone("userPlus"), titre: T("inviter.autre"), action: true, attrs: { "data-join-autre": true, "aria-haspopup": "dialog" } }), porteCoach()].filter(Boolean))}${P.phrase(T("pied"))}`;
   }
   C.gestes["data-link"] = (b, id) => { toutes = false; C.choisirCoach(id); };
   C.gestes["data-mode"] = (b, vers) => { if (vers === "coach") { C.aller({ cote: "coach" }); } else C.aller({ cote: "athlete" }); };
@@ -260,5 +260,5 @@
     },
     monter() { C.monterProgrammes?.(C.lien()); },
   };
-  C.mon = { ETATS, etatDe, quoi, direct: partageDirect };
+  C.mon = { ETATS, etatDe, quoi, direct: partageDirect, accepter };
 }))(window);

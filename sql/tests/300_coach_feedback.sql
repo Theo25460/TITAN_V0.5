@@ -11,6 +11,9 @@ declare c uuid := gen_random_uuid(); a uuid := gen_random_uuid(); s uuid := gen_
 begin
   insert into auth.users(id, raw_user_meta_data) values (c, '{}'), (a, '{}'), (s, '{}');
   update public.profiles set username = case id when c then 'Coach Lou' when a then 'Inès' else 'Inconnu' end where id in (c, a, s);
+  -- Following somebody comes with a Coach offer (decision of 27 December 2026).
+  insert into private.titan_entitlements(source, external_id, user_id, product_id, is_active, ends_at, last_event_at)
+    select 'manual', 'qa-coach-' || c, c, pp.product_id, true, now() + interval '20 days', now() from private.titan_plan_products pp where pp.plan = 'coach';
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_feedback', false, 100, 'QA') on conflict (key) do update set enabled = false;
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_followup', true, 100, 'QA') on conflict (key) do update set enabled = true;
   set local session_replication_role = replica;
