@@ -1,7 +1,7 @@
 """Le hameau de l'Aube (mission F24) : un seul lieu, une seule caméra, dix états, des saisons et des heures.
 
 usage : hameau.py fond ambiance...                 le lointain (montagnes, lac, ciel), une fois par ambiance, dans travail/
-        hameau.py village etat ambiance [--essai] [--spp N] [--zone x0,y0,x1,y1]
+        hameau.py village etat-ambiance[-habitant] [--echelle E] [--spp N] [--zone x0,y0,x1,y1]
 Le lointain est un panorama calculé sur le vrai relief ; le village proche le voit et le reflète. Ainsi un essai du village ne recharge pas
 la montagne. D'un état à l'autre, rien ne bouge sauf ce qui a été bâti : même terrain, même graine, même caméra. Unités : mètres.
 La caméra est au-dessus du chemin, à OEIL mètres du sol du village, et regarde vers +Y, vers le lac. Aucune image générée par une IA, aucune photo.
@@ -27,7 +27,7 @@ AMB = {
     'jour': dict(soleil=(40, 138, 5.4, (1, .86, .68), .02), ciel=[(0, (.66, .74, .82)), (.12, (.44, .60, .80)), (.4, (.22, .40, .70)), (1, (.08, .20, .46))],
                  fond=1.0, appoint=.85, brume=(.55, .64, .74), portee=30000, pres=6000, expo=.25, saison='ete'),
     'soir': dict(soleil=(11, 62, 4.6, (1, .52, .25), .03), ciel=[(0, (1.0, .56, .28)), (.09, (.80, .47, .33)), (.26, (.44, .38, .44)), (.6, (.17, .22, .36)), (1, (.07, .11, .22))],
-                 fond=1.0, appoint=.95, brume=(.62, .42, .34), portee=19000, pres=3800, expo=.55, saison='automne'),
+                 fond=1.0, appoint=.95, brume=(.62, .42, .34), portee=19000, pres=3800, expo=1.0, saison='automne'),
     'nuit': dict(soleil=(34, 118, .85, (.55, .70, 1), .03), ciel=[(0, (.050, .078, .125)), (.15, (.026, .046, .085)), (.5, (.010, .020, .046)), (1, (.004, .009, .026))],
                  fond=1.35, appoint=2.3, brume=(.030, .050, .080), portee=19000, pres=4500, expo=1.38, saison='ete', etoiles=.9),
     'hiver': dict(soleil=(13, 108, 4.0, (1, .70, .48), .03), ciel=[(0, (.88, .72, .64)), (.10, (.66, .66, .72)), (.35, (.40, .50, .66)), (1, (.16, .26, .46))],
@@ -1246,7 +1246,8 @@ def etat(n):
     return dict(a=k(2, 3, 5), puits=k(3), b=k(4, 6), jardin=k(5), ponton=k(6, 8), c=k(7, 9), four=k(7), d=k(8, 9), tour=k(9), fete=k(10), net=k(3, 6, 9), n=n)
 
 
-def village(n, amb):
+def village(n, amb, proche=None):
+    """proche : le nom d'un habitant de PROCHES, vu de près, chez lui."""
     A = AMB[amb]
     S = A['saison']
     c = TEINTES[S]
@@ -1346,7 +1347,7 @@ def village(n, amb):
         enneiger(None, {'pre': 1.0, 'mur': .8, 'peau': 0, 'eau': 0, 'terre': .9, 'corde': 0, 'aiguilles-40': .8, 'aiguilles-41': .8, 'aiguilles-42': .8})
     if E['fete']:
         fete(M, A)
-    peupler(E, amb)
+    peupler(E, amb, proche)
     if not nuit:
         # de jour, une fenêtre habitée se voit sans éclairer la rue
         for o in bpy.data.objects:
@@ -1359,6 +1360,10 @@ def village(n, amb):
     if nuit:
         panneau((-14, 4, 16), (0, 32, 0), 420, (.40, .56, 1), 12)
     brume([m.name for m in bpy.data.materials if m.name.split('.')[0] not in ('eau', 'fumee', 'flamme', 'fenetre-habitee')], A['brume'], A['pres'], -4, 26)
+    if proche:
+        _, de, vers, mm = PROCHES[proche]
+        cam((de[0], de[1], h(*de[:2]) + de[2]), (vers[0], vers[1], h(*vers[:2]) + vers[2]), mm, (L, H))
+        return dict(exposition=A['expo'], rebonds=6)
     cam((.2, RECUL, OEIL), (.2, RECUL + 30, OEIL - 30 * math.tan(math.radians(13.4))), 28.5, (L, H))
     return dict(exposition=A['expo'], rebonds=6)
 
@@ -1370,9 +1375,21 @@ FETE = [('danse_a', -.35, 27.6, 62, 10), ('danse_b', .75, 27.9, -118, 10), ('odi
         ('perrine', -1.9, 26.0, 130, 10), ('tomaz_libre', 3.2, 25.6, -110, 10), ('gil', 1.6, 30.4, -20, 10), ('marthe_libre', 2.6, 24.6, 60, 10), ('ilde', 2.4, 31.0, 0, 10), ('anselme', -1.0, 30.7, 8, 10)]
 
 
-def peupler(E, amb):
+# Vus de près : (x, y, sens), puis d'où l'on regarde, ce que l'on regarde, et la focale. La personne occupe la moitié du cadre, jamais plus.
+PROCHES = {
+    'odile': ((.1, 18.6, 12), (1.5, 13.9, 1.55), (-.35, 19.5, 1.05), 36),
+    'tomaz': ((3.2, 26.3, -28), (.6, 21.6, 1.55), (3.7, 27.2, 1.25), 34),
+    'perrine': ((-2.6, 22.5, 22), (-.7, 18.2, 1.50), (-2.9, 23.2, 1.10), 38),
+}
+
+
+def peupler(E, amb, proche=None):
     """Les habitants sont dehors selon l'état : la ruine est vide, puis le village se remplit."""
     hiver = amb == 'hiver'
+    if proche:
+        x, y, sens = PROCHES[proche][0]
+        importer(f'h-{proche}', (x, y, h(x, y) + .01), sens, 1.04)
+        return
     for nom, x, y, sens, depuis in (FETE if E['fete'] else DEHORS):
         if hiver and nom == 'marthe':                                      # le jardin dort : elle a rangé la bêche
             nom, x, y, sens = 'marthe_libre', 1.4, 21.0, -20
@@ -1497,10 +1514,10 @@ def finir(png, bloom=.40, seuil=.74, contraste=.34, vif=1.14):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8))
 
 
-def produire(n, amb, echelle=1.0, spp=0, zone=None):
+def produire(n, amb, echelle=1.0, spp=0, zone=None, proche=None):
     t = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    k = village(n, amb)
+    k = village(n, amb, proche)
     sc = reglages_rendu(int(L * echelle), int(H * echelle), spp or (110 if echelle == 1 else 32), **k)
     sc.cycles.volume_bounces = 0
     if zone:
@@ -1508,7 +1525,7 @@ def produire(n, amb, echelle=1.0, spp=0, zone=None):
         sc.render.border_min_x, sc.render.border_max_x = zone[0], zone[2]
         sc.render.border_min_y, sc.render.border_max_y = 1 - zone[3], 1 - zone[1]
     print('scène', round(time.time() - t, 1), 's', flush=True)
-    p = rendre(travail(f'hameau-{n}-{amb}{"" if echelle == 1 and not zone else "-essai"}.png'))
+    p = rendre(travail(f'hameau-{n}-{amb}{"-" + proche if proche else ""}{"" if echelle == 1 and not zone else "-essai"}.png'))
     q = p[:-4] + '-fini.png'
     finir(p).save(q)
     return q
@@ -1528,5 +1545,5 @@ if __name__ == '__main__':
             fond(x)
     else:
         for x in o.noms:
-            n, b = x.split('-', 1)
-            produire(int(n), b, o.echelle, o.spp, tuple(float(v) for v in o.zone.split(',')) if o.zone else None)
+            n, b, *p = x.split('-')
+            produire(int(n), b, o.echelle, o.spp, tuple(float(v) for v in o.zone.split(',')) if o.zone else None, p[0] if p else None)
