@@ -156,7 +156,9 @@
   }
 
   /** Les images à poser l'une sur l'autre, du fond au dessus : { ambiance, voile, images: [{ etat, fichier, place: [gauche, haut, largeur, hauteur] }] },
-      en pour cent. calques : js/core/hameau-calques.js. Une ambiance qui manque laisse la place à l'été ; « voile » dit la lumière qu'il faut poser. */
+      en pour cent. calques : js/core/hameau-calques.js. Une ambiance qui manque laisse la place à l'été ; « voile » dit la lumière qu'il faut poser.
+      Le printemps est peint au matin et l'automne au soir : à cette heure-là, leur image se montre telle quelle. */
+  const PEINTE = { "printemps-jour": "matin", "automne-jour": "soir" };
   const heureDe = (l) => (l.moment === "nuit" ? "nuit" : "jour");
   const ambianceDe = (l, calques) => [`${l.saison}-${heureDe(l)}`, `ete-${heureDe(l)}`, "ete-jour"].find((x) => calques[x]);
   function couches(stade, l, calques = root.TitanHameauCalques || {}) {
@@ -164,7 +166,7 @@
     if (!ambiance) return null;
     const morceaux = Object.entries(calques[ambiance]).filter(([n]) => n > 0).map(([n, place]) => ({ etat: Number(n), fichier: `${ambiance}-${n}`, place }))
       .filter((x) => x.etat <= stade).sort((a, b) => a.etat - b.etat);
-    return { ambiance, voile: l.moment === "jour" || (heure === "nuit" && ambiance.endsWith("-nuit")) ? "" : l.moment, images: [{ etat: 1, fichier: `${ambiance}-1`, place: [0, 0, 100, 100] }, ...morceaux] };
+    return { ambiance, voile: ["jour", PEINTE[ambiance]].includes(l.moment) || (heure === "nuit" && ambiance.endsWith("-nuit")) ? "" : l.moment, images: [{ etat: 1, fichier: `${ambiance}-1`, place: [0, 0, 100, 100] }, ...morceaux] };
   }
   /** Les décors placés : { place, decor, fichier, cadre }, « cadre » en pour cent de l'image. fichier : null tant que l'objet n'est pas calculé dans cette
       lumière ; l'écran montre alors un repère. */
