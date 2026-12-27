@@ -26,7 +26,7 @@
         {
           "source": "css/titan/progres.css",
           "lines": [
-            164
+            167
           ],
           "evidence": "literal"
         },
@@ -28234,7 +28234,7 @@
       "source": "mobile/src/core/icons.generated.ts",
       "description": "Native vector icon catalogue",
       "bytes": 97600,
-      "version": "sha256:d5fdaae36731e56441dc044faa3538d00ae9e166f499d9447171bb6208eb6fd5",
+      "version": "sha256:8752bc4982c5f5f99f52287857916553a3ab05dee3d733dfd4abdae686022786",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",
@@ -28484,8 +28484,8 @@
       ],
       "source": "js/app/records.js",
       "description": "Statistics and record source",
-      "bytes": 13896,
-      "version": "sha256:add81042893238f6b9f1117c10185f5748da0cb3b1f905cb573b13a083015912",
+      "bytes": 13926,
+      "version": "sha256:bd44305bfb0239ae44aa78c648a61b9873582b668937f4827f74be8f3e520084",
       "resolution": "vector or layout dependent",
       "style": "Ascension tokens",
       "crop": "preserve viewBox, optical centre and touch target",

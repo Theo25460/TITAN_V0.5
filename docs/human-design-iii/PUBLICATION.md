@@ -6,8 +6,8 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14 et F6. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F6, F7, F9, F13, F14). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14, F6 et F12. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F6, F7, F9, F12, F13, F14). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
@@ -21,6 +21,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Coach qui prépare une semaine | « Reprendre sa semaine » recopie les séances sept jours plus tard, chacune modifiable. « Écrire à partir du bilan » met trois faits dans le message. Rien ne part sans lui, et une coupure ne crée pas de doublon (F9) |
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
+| Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
 | Textes légaux | Conditions version 13, politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9) |
 | Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
@@ -33,6 +34,7 @@ gamme, un Android récent, un petit iPhone et un iPhone récent :
 
 - [ ] Une vraie sortie avec le GPS, écran éteint, au moins trente minutes. Le tracé est complet, la voix parle.
 - [ ] Enregistrer une séance sans réseau, retrouver le réseau, vérifier qu'elle part une seule fois.
+- [ ] La page d'accueil et `/titan-plus`, en 4G : les sportifs s'affichent vite et en entier, le texte se lit en plein soleil.
 - [ ] Le clavier : il ne cache ni le champ, ni « Enregistrer ».
 - [ ] Le geste et le bouton « Retour » ferment la feuille, puis l'écran.
 - [ ] Un rappel arrive à l'heure et ouvre le bon écran.
