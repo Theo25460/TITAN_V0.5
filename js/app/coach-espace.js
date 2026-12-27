@@ -9,8 +9,11 @@
   const today = () => F().dateKey(new Date());
   const RECENTES = 5, GRATUITES = 3;
   /** Le tableau : ce qui est cherché, l'ordre gardé, combien de sportifs sont montrés, et si la personne y a déjà touché. */
-  const neuf = () => ({ cherche: "", sport: "", ordre: [], montres: L.PREMIERS, touche: false, pret: false });
+  const neuf = () => ({ cherche: "", sport: "", ordre: [], montres: L.PREMIERS, touche: false, pret: false, entier: false });
   let tab = neuf(), toutesTaches = false;
+  /** Le tableau en une lecture (coach-traiter.js) prend la place de celui-ci dès qu'il a quelque chose à montrer : jamais un écran vide entre
+      les deux, même quand les drapeaux du compte arrivent après l'ouverture. */
+  const tour = () => C.traiter.ouvert() && (C.traiter.pret() || !tab.pret);
   C.vider.push(() => { tab = neuf(); toutesTaches = false; });
 
   /* ---------- Une ligne par sportif ---------- */
@@ -33,8 +36,18 @@
     tab.ordre = [...garde, ...TB.ranger(lignes.filter((x) => !garde.includes(x.lien.id))).map((x) => x.lien.id)];
   }
   function visibles() {
+    if (tour()) return visiblesDuTour();
     const parId = new Map(tous().map((x) => [x.lien.id, x])), range = tab.ordre.map((id) => parId.get(id)).filter(Boolean);
     if (!tab.cherche && !tab.sport) return range.slice(0, tab.montres);
+    const vus = new Set((W()?.roster({ links: C.instantane()?.links || [], owner: C.compte(), query: tab.cherche, sport: tab.sport }) || []).map((l) => l.id));
+    return range.filter((x) => vus.has(x.lien.id));
+  }
+  /** Tout est déjà lu : dix lignes d'abord, puis toutes. L'ordre ne bouge plus dès que la personne a touché la liste. */
+  function visiblesDuTour() {
+    const lus = C.traiter.lus(), parId = new Map(lus.map((x) => [x.lien.id, x])), garde = tab.touche ? tab.ordre.filter((id) => parId.has(id)) : [];
+    tab.ordre = [...garde, ...C.traiter.ranger(lus.filter((x) => !garde.includes(x.lien.id))).map((x) => x.lien.id)];
+    const range = tab.ordre.map((id) => parId.get(id));
+    if (!tab.cherche && !tab.sport) return range.slice(0, tab.entier ? Infinity : C.traiter.LIGNES);
     const vus = new Set((W()?.roster({ links: C.instantane()?.links || [], owner: C.compte(), query: tab.cherche, sport: tab.sport }) || []).map((l) => l.id));
     return range.filter((x) => vus.has(x.lien.id));
   }
@@ -94,14 +107,20 @@
   let enListe = false;
   const enTableau = () => { enListe = (document.getElementById("coaching")?.clientWidth || Infinity) < 38 * parseFloat(getComputedStyle(document.documentElement).fontSize) + (enListe ? 24 : 0); return C.grand.matches && !enListe; };
   function resultatsHtml(liens) {
+    if (tour()) return tourHtml(liens);
     if (!tab.pret) return P.sablier(Math.min(5, liens.length));
     const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
     return `${rows.length ? (enTableau() ? tableauHtml(rows) : listeHtml(rows)) : P.phrase(T("tableau.introuvable"))}${reste > 0 ? UI.bouton({ libelle: T("tableau.autres", { n: reste }), genre: "texte", petit: true, attrs: { "data-suite-sportifs": true } }) : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}${L.ensemble().prevus === false ? P.phrase(T("tableau.prevuPanne"), { "data-prevu-panne": true }) : ""}`;
   }
+  function tourHtml(liens) {
+    if (!C.traiter.pret()) return P.sablier(Math.min(5, liens.length));
+    const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
+    return `${rows.length ? `${enTableau() ? C.traiter.tableauHtml(rows) : C.traiter.listeHtml(rows)}${C.traiter.legendeHtml()}` : P.phrase(T("tableau.introuvable"))}${reste > 0 ? P.petit(T("tableau.autres", { n: reste }), { "data-suite-sportifs": true }, "texte") : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}`;
+  }
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
     if (!liens.length) return `${premierHtml(a)}${invitationsHtml()}`;
-    return `${pauseHtml(a)}<div class="co-bloc">${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div></div>${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${L.outils() ? P.liste([UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } })]) : ""}${offreHtml(a)}${P.phrase(T("pied"))}</div>`;
+    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div></div>${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${L.outils() ? P.liste([UI.rangee({ visuel: UI.icone("copy"), titre: T("modeles.titre"), action: true, attrs: { "data-modeles": true, "aria-haspopup": "dialog" } })]) : ""}${offreHtml(a)}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {
     const c = e.target;
@@ -135,12 +154,12 @@
     C.dessiner();
   }
   function montrerPlus() {
-    if (tab.montres >= C.mesLiens("coach").length) return;
+    if (tour() || tab.montres >= C.mesLiens("coach").length) return;
     tab.montres += L.PREMIERS;
     C.dessiner();
     suivants().then(guetter);
   }
-  C.gestes["data-suite-sportifs"] = () => { tab.touche = true; montrerPlus(); };
+  C.gestes["data-suite-sportifs"] = () => { tab.touche = true; if (!tour()) return montrerPlus(); tab.entier = true; C.dessiner(); };
   /** La personne a fait défiler et la fin de la liste arrive : la suite se lit, trois sportifs à la fois. Sans geste, rien ne part. */
   let guet = null, defile = false;
   root.addEventListener("scroll", () => { if (!defile && root.scrollY > 24) { defile = true; guetter(); } }, { passive: true });
@@ -195,12 +214,13 @@
   };
 
   /* ---------- Proposer, réutiliser, annuler ---------- */
-  function proposer(l, copie = null) {
+  /** jour : celui que la séance remplace. apres : ce qui suit l'envoi (« À traiter » retire son signal). */
+  function proposer(l, copie = null, { jour = "", apres = null } = {}) {
     const nom = C.autre(l, "coach");
     const d = C.formulaire({
       titre: T("proposer.pour", { nom }), oui: T("proposer.envoyer", { nom }), dit: T("proposer.envoyee", { nom }),
-      corps: `${L.outils() && !copie ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : ""}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide", { nom }))}`,
-      envoyer: (f, _d, j) => C.rpc("assign", { link_id: l.id, title: f.get("title"), sport: f.get("sport"), planned_date: f.get("planned_date"), instructions: f.get("instructions") }, j),
+      corps: `${L.outils() && !copie ? P.petit(T("proposer.modele"), { "data-partir-modele": true, "aria-haspopup": "dialog" }) : ""}${P.champsSeance({ title: copie?.title || "", sport: copie?.sport || l.sport || "running", planned_date: jour > today() ? jour : today(), instructions: copie?.instructions || "" })}${P.phrase(T("proposer.aide", { nom }))}`,
+      envoyer: (f, _d, j) => C.rpc("assign", { link_id: l.id, title: f.get("title"), sport: f.get("sport"), planned_date: f.get("planned_date"), instructions: f.get("instructions") }, j), apres,
     });
     d?.querySelector("form").setAttribute("data-proposer", l.id);
     d?.addEventListener("click", (e) => {
@@ -215,6 +235,7 @@
       });
     });
   }
+  C.proposer = proposer;
   C.gestes["data-propose"] = () => { const l = C.lien(); if (l) proposer(l); };
   C.gestes["data-reuse"] = (b, id) => { const l = C.lien(), t = l && taches(l)?.rows.find((x) => x.id === id); b.closest("dialog")?.close(); if (t) proposer(l, t); };
   C.ouvrirTacheCoach = (_b, l, t) => {
@@ -314,7 +335,11 @@
       if (C.ici().sportif && !l) return `<div role="status">${UI.vide({ phrase: T("sportif.parti"), bouton: { libelle: T("sportif.retour"), genre: "second", href: C.adresse() } })}</div>`;
       return o === "messages" ? messagesHtml() : o === "programmes" ? programmesHtml() : l ? sportifHtml(l) : sportifsHtml();
     },
-    cote() { const l = C.lien(); return l && !l.paused && ongletVu() === "sportifs" ? C.outils.messagesHtml(l, { tout: L.de(l).tout }) : ""; },
+    cote() {
+      const l = C.lien();
+      if (ongletVu() !== "sportifs") return "";
+      return l ? (l.paused ? "" : C.outils.messagesHtml(l, { tout: L.de(l).tout })) : !C.ici().sportif && C.mesLiens("coach").length && tour() ? C.traiter.sectionHtml() : "";
+    },
     async lire({ force, j }) {
       const l = C.lien(), o = ongletVu(), actifs = C.mesLiens("coach").filter((x) => !x.paused);
       if (l && !l.paused) {
@@ -329,7 +354,12 @@
       if (o === "messages") return void await L.commun({ j, force });
       if (o !== "sportifs" || C.ici().sportif) return;
       if (!actifs.length) { ordonner(); tab.pret = true; return; }
-      await Promise.all([L.commun({ j, force }), C.suivi.lireFile({ j }), C.revue.lire({ j })]);
+      const suites = [C.suivi.lireFile({ j }), C.revue.lire({ j })];
+      if (C.traiter.ouvert()) {
+        await Promise.all([C.traiter.lire({ j }), ...suites]);
+        if (!C.courant(j) || C.traiter.ouvert()) return;
+      }
+      await Promise.all([L.commun({ j, force }), ...suites]);
       if (!C.courant(j)) return;
       ordonner();
       const premiers = tab.ordre.map((id) => actifs.find((x) => x.id === id)).filter(Boolean).slice(0, tab.montres);

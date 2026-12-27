@@ -10,7 +10,7 @@
   /** Quatre semaines font une habitude ; trois suffisent si le partage a commencé entre-temps, et deux au moins ont une séance. */
   const SEMAINES = 4, ASSEZ = 3, ACTIVES = 2;
   /** Un fait devient une raison : deux séances manquées en sept jours, la moitié de temps en plus et au moins une heure, un suivi de sept jours. */
-  const MANQUEES = 2, RECENT = 7, PLUS = 1.5, MINUTES = 60, PLAN = 14;
+  const MANQUEES = 2, RECENT = 7, PLUS = 1.5, MINUTES = 60, PLAN = 14, CLE = 8;
   const plus = (jour, n) => F().dateKey(F().addDays(T().midi(jour), n));
   /** Le lundi de la semaine montrée : la semaine finie jusqu'au mardi soir, comme le reste de l'espace. */
   const lundi = (now) => F().addDays(F().weekStart(now), T().passee(now) ? -7 : 0);
@@ -22,15 +22,16 @@
     return dits;
   }
 
-  /** ligne : { days: [[rang, sport, séances, minutes, sans durée]], last, planned, until, unread: { n, at }, seen }. decision : une réponse du
-      sportif attend une décision (suivi des séances proposées). */
-  function lire({ lien, ligne, now = new Date(), decision = false }) {
+  /** ligne : { days: [[rang, sport, séances, minutes, sans durée]], last, planned, until, unread: { n, at }, seen }. decision : la
+      séance dont le sportif veut parler (suivi des séances proposées). */
+  function lire({ lien, ligne, now = new Date(), decision = null }) {
     const lu = Boolean(ligne) && typeof ligne === "object" && Array.isArray(ligne.days) && (ligne.last === null || typeof ligne.last?.date === "string");
     const x = { lien, lu, jours: [], semaine: null, habitude: null, derniere: null, silence: null, nonLus: 0, raisons: [] };
     if (!lu || lien?.paused) return x;
     const premier = F().addDays(lundi(now), -7 * SEMAINES), today = F().dateKey(now), du = F().dateKey(lundi(now));
     const faits = ligne.days.filter(Array.isArray).map(([rang, sport, n, minutes, sans]) => ({ jour: F().dateKey(F().addDays(premier, Number(rang) - 1)), sport: String(sport || ""), n: nombre(n), minutes: nombre(minutes), sans: nombre(sans) }));
-    const planned = liste(ligne.planned).filter((t) => t?.planned_date), tient = (t) => t.status === "accepted" || t.status === "completed", ouverte = (t) => t.status === "accepted" || t.status === "proposed";
+    // « Je l'ai faite », dit le sportif : la séance est faite, que son journal la montre ou non.
+    const planned = liste(ligne.planned).filter((t) => t?.planned_date).map((t) => (t.declared && t.status === "accepted" ? { ...t, status: "completed" } : t)), tient = (t) => t.status === "accepted" || t.status === "completed", ouverte = (t) => t.status === "accepted" || t.status === "proposed";
     const somme = (de, a) => faits.filter((f) => f.jour >= de && f.jour <= a).reduce((s, f) => ({ minutes: s.minutes + f.minutes, seances: s.seances + f.n, sansDuree: s.sansDuree + f.sans }), { minutes: 0, seances: 0, sansDuree: 0 });
 
     x.derniere = ligne.last && { date: ligne.last.date, sport: ligne.last.sport, val: ligne.last.val, unit: ligne.last.unit, details: ligne.last.duration == null ? {} : { duration: ligne.last.duration } };
@@ -57,12 +58,13 @@
     /* ---------- Les raisons, de la plus pressante à la moins pressante ---------- */
     const vues = new Set(liste(ligne.seen)), dire = (quoi, geste, repere, fait) => { const cle = repere ? `${quoi}:${repere}` : ""; if (!cle || !vues.has(cle)) x.raisons.push({ quoi, geste, cle, ...fait }); };
     if (x.nonLus) dire("message", "repondre", "", { n: x.nonLus, at: ligne.unread.at || null });
-    if (decision) dire("decision", "decision", "", {});
+    if (decision) dire("decision", "decision", "", { id: decision.id || "", seance: decision.title || "" });
     const refus = planned.filter((t) => t.status === "declined" && t.planned_date >= plus(today, -RECENT + 1) && !planned.some((a) => ouverte(a) && a.planned_date === t.planned_date || a.status === "completed" && a.planned_date === t.planned_date)).sort((a, b) => a.planned_date.localeCompare(b.planned_date));
-    if (refus.length) dire("refus", "proposer", refus.map((t) => t.planned_date).join(","), { n: refus.length, seance: refus[0].title, jour: refus[0].planned_date });
+    if (refus.length) dire("refus", "proposer", [...new Set(refus.map((t) => t.planned_date))].slice(-CLE).join(","), { n: refus.length, seance: refus[0].title, jour: refus[0].planned_date });
     const manquees = planned.filter((t) => t.planned_date >= plus(today, -RECENT) && manquee(t)).map((t) => t.planned_date).sort();
     if (manquees.length >= MANQUEES) dire("manquees", "nouvelles", manquees.at(-1), { n: manquees.length, jours: manquees });
-    if (x.silence !== null && x.silence >= T().SILENCE) dire("silence", "nouvelles", x.derniere ? F().dateKey(new Date(x.derniere.date)) : "jamais", { n: x.silence, derniere: x.derniere?.date || null });
+    // Une même absence ne se dit qu'une fois : sans trace de ses séances, ou sans séance du tout.
+    else if (x.silence !== null && x.silence >= T().SILENCE) dire("silence", "nouvelles", x.derniere ? F().dateKey(new Date(x.derniere.date)) : "jamais", { n: x.silence, derniere: x.derniere?.date || null });
     if (x.habitude !== null && x.semaine.minutes >= x.habitude * PLUS && x.semaine.minutes - x.habitude >= MINUTES) dire("charge", "ecrire", du, { minutes: x.semaine.minutes, habitude: x.habitude });
     const suivait = planned.filter((t) => tient(t) && t.planned_date <= today && t.planned_date >= plus(today, -PLAN)), jusque = [ligne.until, ...planned.filter(ouverte).map((t) => t.planned_date)].filter((j) => typeof j === "string" && j >= today).sort().at(-1) || null;
     if (!refus.length && suivait.length && (!jusque || jusque <= plus(today, 1))) { const jour = jusque || suivait.map((t) => t.planned_date).sort().at(-1); dire("fin", "proposer", jour, { jour }); }

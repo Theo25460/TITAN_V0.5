@@ -99,7 +99,7 @@
 /* Texte agrandi : les douze semaines cèdent leur place aux noms ; elles restent sur la page du sportif. */
 [data-roster-results] { container-type: inline-size; }
 @container (max-width: 57rem) { .titan .co-table .bt { min-width: 8.5rem; white-space: normal; } .titan .co-table :is(th, td):not(:last-child) { padding-inline-end: 12px; } .titan .co-table :is(th, td):nth-child(2) { width: 144px; } .co-table :is(.gr-crete, .co-attend) { width: 132px; } }
-@container (max-width: 47rem) { .co-table :is(th, td):nth-child(2) { display: none; } }
+@container (max-width: 47rem) { .co-table:not(.co-tour) :is(th, td):nth-child(2) { display: none; } }
 .titan .co-table :is(th, td):last-child { width: 1%; }
 .co-attend { display: block; width: 162px; height: 32px; border-radius: var(--r-petit); background: var(--creux); }
 .titan .co-sportif { flex-wrap: wrap; gap: 0 8px; padding-block: 8px; }
@@ -111,6 +111,47 @@
 [data-invitation] > .c { flex-basis: 10rem; }
 [data-invitation] > .bt { margin-inline-start: auto; }
 @media (hover: hover) { .co-table tbody tr:hover { background: var(--creux); } }
+
+/* ---------- « À traiter », et tout le monde en une lecture (N9) ---------- */
+.titan .co-signal { padding-block: 10px 2px; }
+[data-signaux] > li + li { border-top: 1px solid var(--trait); }
+.titan :is(.co-signal, .co-tour th, .co-sportif) > a { color: var(--encre); text-decoration: none; }
+.titan .co-signal > a { display: flex; align-items: center; gap: 14px; min-height: var(--m-cible-android); }
+.co-signal > a > .c { display: grid; min-width: 0; overflow-wrap: break-word; }
+.co-signal-gestes { display: flex; flex-wrap: wrap; padding-inline-start: 42px; }
+.co-signal-suite { display: grid; justify-items: start; }
+.titan :is(.co-signal-gestes, .co-signal-suite) > .bt { width: auto; }
+.titan .co-signal-suite > .bt { margin-inline-start: -16px; }
+.titan .co-signal-gestes > .bt + .bt { color: var(--encre-2); }
+.co-jours { display: block; width: 8.75rem; max-width: 100%; height: auto; }
+:is(.co-jours, .co-legende) .fait { fill: var(--encre); }
+:is(.co-jours, .co-legende) .prevu { fill: none; stroke: var(--massif); stroke-width: 1.5; }
+:is(.co-jours, .co-legende) .manque { fill: none; stroke: var(--attention); stroke-width: 1.5; stroke-dasharray: 3 2.3; }
+.co-jours .rien { fill: var(--massif); }
+.co-legende { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; color: var(--encre-2); }
+.co-legende li { display: inline-flex; align-items: center; gap: 6px; }
+.co-legende svg { width: 16px; height: 16px; }
+.co-jauge { display: block; flex: none; width: 5.5rem; height: auto; }
+.co-jauge .fil { fill: var(--creux-2); }
+.co-jauge .bande { fill: var(--massif); opacity: .7; }
+.co-jauge circle { fill: var(--encre); stroke: var(--fond); stroke-width: 2; }
+.co-jauge.plus circle { fill: var(--attention); }
+.co-temps { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.co-temps .t-texte { display: block; font-weight: 650; font-variant-numeric: tabular-nums; }
+.titan .co-tour :is(th, td), .titan .co-tour :is(th, td):is(:nth-child(2), :last-child) { width: auto; }
+.titan .co-tour :is(th, td):not(:last-child) { padding-inline-end: 16px; }
+.titan .co-tour tbody :is(th, td) { height: 68px; }
+.co-tour .co-jours { width: 7.5rem; }
+.co-tour .co-attend { width: 8.75rem; height: 20px; }
+.co-sportif .co-semaine { flex: none; }
+@container (max-width: 21rem) { .titan .co-sportif > a:has(.co-semaine) { flex-wrap: wrap; } .co-sportif > a > .c:has(+ .co-semaine) { flex: 1 1 calc(100% - 58px); } .co-sportif .co-semaine { padding-inline-start: 58px; } }
+.co-sportif .co-jours { width: 7rem; }
+[data-regles] > div { display: grid; }
+.titan [data-regles] dd { text-align: start; }
+@container (max-width: 44rem) { .co-tour .co-jauge { display: none; } }
+@media (min-width: 1100px) {
+  .cm-main[data-vue="sportifs"] > .cm-page:has(> aside:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+}
 
 /* ---------- Un sportif, une conversation ---------- */
 /* Les dates sous la crête : trois si elles tiennent, puis les deux bouts, puis cette semaine seule. */

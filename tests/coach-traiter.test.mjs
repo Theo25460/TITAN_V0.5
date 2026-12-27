@@ -114,3 +114,24 @@ test("l'effort ressenti n'entre dans aucune règle, même s'il arrivait", () => 
   assert.deepEqual(b.raisons, a.raisons);
   assert.equal(JSON.stringify(b).includes("rpe"), false);
 });
+
+test("une séance que le sportif déclare faite n'est pas manquée, même si son journal ne la montre pas", () => {
+  const l = ligne({ faits: REGULIER, prevus: [[3, "accepted"], [1, "accepted"], [-2, "accepted"]] }), avant = R.lire({ lien: lien(), ligne: structuredClone(l), now });
+  for (const t of l.planned) if (t.planned_date < cle(0)) t.declared = true;
+  const x = R.lire({ lien: lien(), ligne: l, now });
+  assert.equal(avant.jours[0].etat, "manque");
+  assert.equal(x.jours[0].etat, "fait");
+  assert.deepEqual(quoi(x), []);
+});
+test("une même absence ne se dit qu'une fois : les séances sans trace, écartées, ne reviennent pas en « pas de séance depuis »", () => {
+  const faits = { 14: 60 }, prevus = [[5, "accepted"], [3, "accepted"], [-3, "accepted"]], [r] = lire({ faits, prevus }).raisons;
+  assert.equal(r.quoi, "manquees");
+  assert.deepEqual(quoi(lire({ faits, prevus })), ["manquees"]);
+  assert.deepEqual(quoi(lire({ faits, prevus, vus: [r.cle] })), []);
+});
+test("la clé d'un signal reste courte et lisible par le serveur, même après beaucoup de refus", () => {
+  const prevus = Array.from({ length: 14 }, (_, i) => [6 - i, "declined"]), [r] = lire({ faits: REGULIER, prevus }).raisons;
+  assert.equal(r.quoi, "refus");
+  assert.equal(r.n, 14);
+  assert.match(r.cle, /^[a-z]{2,12}:[0-9A-Za-z,-]{1,110}$/);
+});
