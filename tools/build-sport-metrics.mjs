@@ -1,8 +1,10 @@
 // Deterministic matrix and SQL payload from the same source as the offline catalog.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { baseline, metricCatalog } from './data/sport-metrics.mjs';
+import { baseline, champsAjoutes, metricCatalog } from './data/sport-metrics.mjs';
 const catalog = metricCatalog();
-if (process.argv.includes('--sql')) {
+if (process.argv.includes('--sql-ajouts')) {
+  process.stdout.write(champsAjoutes().map((g) => ' ' + JSON.stringify(g).replaceAll("'", "''")).join(',\n') + '\n');
+} else if (process.argv.includes('--sql')) {
   const original = readFileSync('supabase/migrations/20260913083027_renaissance_goals_and_training_edits.sql', 'utf8');
   const start = original.indexOf('create or replace function private.titan_update_training_session(');
   const end = original.indexOf('create or replace function public.titan_update_training_session(', start);

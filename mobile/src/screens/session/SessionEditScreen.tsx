@@ -8,11 +8,12 @@ import { Screen } from "../../components/Screen";
 import { EmptyState } from "../../components/States";
 import { T } from "../../components/Text";
 import { useToast } from "../../components/Toast";
-import { Accords, Format, Progress, Sports, Structure, Training } from "../../core";
+import { Accords, Format, Progress, Reperes, Sports, Structure, Training } from "../../core";
 import { accords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
-import { exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
-import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel } from "../../core/sportMetrics";
+import { draftDuration, durationFields, exerciseDraftError, exerciseDraftPayload, exerciseDrafts, metricCheck, num, type ExerciseDraft } from "../../core/session";
+import { nommerChamps } from "../../lib/repereNoms";
+import { metricFields, metricPatch, metricValue, metricVisible, storedUnitLabel, withoutFollowedResult } from "../../core/sportMetrics";
 import { t } from "../../i18n";
 import type { SessionPatch } from "../../data/api";
 import { useLogs, useProfile, useUpdateSession } from "../../data/hooks";
@@ -20,6 +21,7 @@ import { toAppError } from "../../lib/errors";
 import type { RootParams } from "../../navigation/types";
 import { space } from "../../theme/tokens";
 import { ExerciseEditor } from "./ExerciseEditor";
+import { DurationField } from "../../ui/Controls";
 import { SportMetricsEditor } from "./SportMetricsEditor";
 import { useOnline } from "../../lib/network";
 import { useOwner } from "../../data/auth";
@@ -46,6 +48,10 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
   const [value, setValue] = useState(log && !hasExercises ? String(log.val).replace(".", ",") : "");
   const initialDur = Number(d.duration || d.val2) || 0;
   const [durM, setDurM] = useState(initialDur ? String(initialDur) : byTime ? String(log!.val) : "");
+  // F6: where the answer of Progress turns on the seconds, they are corrected too. A duration left alone keeps its exact value.
+  const precise = !!log && !hasExercises && Reperes.secondes(log.sport);
+  const initialTime = durationFields(initialDur || (byTime ? Number(log!.val) : 0));
+  const [time, setTime] = useState(initialTime);
   const [note, setNote] = useState(String(d.note || ""));
   // V1.6.6: the positive elevation (details.elevation) of a session measured in km, corrected like the website.
   const initialElev = d.elevation === undefined || d.elevation === null || String(d.elevation) === "" ? null : Number(d.elevation);
@@ -91,7 +97,8 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (!(v && v > 0)) return setError(t("session.edit.positive"));
       if (v !== Number(log.val)) patch.val = v;
     }
-    const dm = num(durM);
+    const same = (["durH", "durM", "durS"] as const).every((k) => time[k] === initialTime[k]);
+    const dm = !precise ? num(durM) : same ? (byTime ? Number(log.val) : initialDur || null) : draftDuration(time);
     if (byTime) {
       if (!(dm && dm > 0 && dm <= 1440)) return setError(t("session.edit.durationRange"));
       if (dm !== Number(log.val)) patch.val = dm;
@@ -135,7 +142,11 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (issue) return setError(issue.message);
     }
     try {
-      const row = await update.mutateAsync({ log, patch });
+      const row = await update.mutateAsync({ log, patch }).catch((e) => {
+        const known = patch.extras && toAppError(e).code === "EXTRAS_INVALID" && currentOwner.current === owner ? withoutFollowedResult(log.sport, d.extras || {}, extras, patch.extras) : null;
+        if (!known) throw e;
+        return update.mutateAsync({ log, patch: { ...patch, extras: known } });
+      });
       if (currentOwner.current !== owner) return;
       // What the correction changed: the time counted before and after, and the XP that does not move (same sentence as the website).
       const [before, after] = [log, row?.id ? { ...log, ...row } : log].map((l) => Math.round(Progress.minutesOf(l).minutes || 0)) as [number, number];
@@ -145,7 +156,9 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
       if (currentOwner.current !== owner) return;
       const err = toAppError(e);
       // The shared message is written for a queued session (frozen payload); here the values are still open for correction.
-      setError(err.code === "TRAINING_REJECTED" ? t("session.edit.rejected") : err.message);
+      // F6: the values were checked above; a server refusal means that its catalogue does not hold this measure yet (migration not applied).
+      const measures = Object.keys(patch.extras ?? {});
+      setError(err.code === "TRAINING_REJECTED" ? t("session.edit.rejected") : err.code === "EXTRAS_INVALID" && measures.length ? t("session.edit.unknownMeasure", { champs: nommerChamps(measures, log.sport) }) : err.message);
     }
   }
 
@@ -165,7 +178,7 @@ export function SessionEditScreen({ navigation, route }: NativeStackScreenProps<
         <Button kind="secondary" icon="clock" label={Format.time(date)} onPress={() => pick("time")} style={{ flex: 1 }} />
       </View>
       {!hasExercises && unit !== "min" ? <Field label={valueLabel} value={value} onChangeText={setValue} keyboardType="decimal-pad" /> : null}
-      <Field label={unit === "min" ? t("session.edit.durationMinutes") : t("session.edit.durationOptional")} value={durM} onChangeText={setDurM} keyboardType="decimal-pad" />
+      {precise ? <DurationField label={t("session.form.duration")} value={{ h: time.durH, m: time.durM, s: time.durS }} seconds="always" testID="edit-duration" onChange={(p) => setTime((x) => ({ durH: p.h ?? x.durH, durM: p.m ?? x.durM, durS: p.s ?? x.durS }))} /> : <Field label={unit === "min" ? t("session.edit.durationMinutes") : t("session.edit.durationOptional")} value={durM} onChangeText={setDurM} keyboardType="decimal-pad" />}
       {unit === "km" && Sports.hasElevation(log.sport) ? <Field label={t("session.edit.elevation")} value={elev} onChangeText={setElev} keyboardType="number-pad" suffix="m" testID="edit-elevation" /> : null}
       {hasExercises ? <ExerciseEditor exercises={exercises} onChange={setExercises} bodyweight={Sports.formOf(log.sport) === "bodyweight"} /> : null}
       <SportMetricsEditor sport={log.sport} values={extras} onChange={setExtras} plus={plus} skip={[]} />

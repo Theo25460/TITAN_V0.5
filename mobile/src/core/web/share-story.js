@@ -119,7 +119,7 @@
       if (f.type === "number") {
         const n = Number(String(v).replace(",", "."));
         if (!Number.isFinite(n) || n <= 0) continue;
-        const unit = typeof f.unit === "string" && f.unit && f.unit !== "points" ? f.unit : "";
+        const unit = typeof f.unit === "string" && f.unit && f.unit !== "points" && f.unit !== "buts" ? f.unit : "";
         out.push([label, clip(unit ? `${num(n)}${unit === "%" ? " %" : ` ${unit}`}` : num(n), LIMITS.value)]);
       } else if (f.type === "select") {
         const opt = (Array.isArray(f.options) ? f.options : []).find((o) => (o && typeof o === "object" ? o.value : o) === v);

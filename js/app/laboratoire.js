@@ -158,10 +158,10 @@
     return `${sports()}${puces(pucePeriode())}<div class="lab"><section class="reponse lab-fig" data-analyse="${premiere}">${figure(r, { ouvrir: adresse(vue.sport, premiere) })}</section>${reponse(r, lit === premiere)}
       <div class="lab-comp">${autres.map((x) => autre(x, x.id === lit)).join("")}</div>${repere()}${liste(premiere)}</div>`;
   }
-  /** F6 : le repère de progrès propre à chaque sport prend sa place ici, sous les réponses, dès que js/core/repere.js existe. */
+  /** F6 : le repère de progrès propre à chaque sport (js/core/repere.js), dans les mots de Progrès. Il dit aussi pourquoi un sport ne se compare pas. */
   function repere() {
-    const x = vue.sport ? L.repere(vue.sport, logs()) : { etat: "absent" };
-    return x.etat === "absent" || !x.phrase ? "" : `<section class="lab-repere" data-repere><h2 class="t-section">${ecrire(T("repere.titre"))}</h2>${p(x.phrase, "t-texte")}</section>`;
+    const x = vue.sport ? V.direRepere(L.repere(vue.sport, logs()), vue.sport) : null;
+    return x ? `<section class="lab-repere" data-repere><h2 class="t-section">${ecrire(T("repere.titre"))}</h2>${p(x.titre, "t-ligne")}${p(x.detail)}</section>` : "";
   }
 
   /* ---------- La page d'une analyse ---------- */

@@ -61,7 +61,7 @@
     return out.slice(0, 5);
   }
 
-  const UNITE = /^(.+?)[\s\u00a0\u202f](\/100[\s\u00a0\u202f]?m|\/km|km\/h|km|kg|min|m|t|s)$/;
+  const UNITE = /^(.+?)[\s\u00a0\u202f](\/100[\s\u00a0\u202f]?m|\/km|km\/h|km|kg|min|m|t|s|coups|lancers|points|cibles|sauts|%|W)$/;
   /** « 8,2 km » donne la valeur et l'unité, écrites à deux tailles. « 1 h 05 » ou « 6b » restent d'un bloc. */
   function mesure([nom, texte]) {
     const v = String(texte).replace(/^\+/, ""), [, valeur, unite] = (/\dh? h|h\s/.test(v) ? null : UNITE.exec(v)) || [null, v, ""];
@@ -84,7 +84,7 @@
       if (x.kind === "result") return { nom: t("issue"), valeur: accents(x.value), unite: "" };
       if (x.kind === "duel") return { nom: t(`duels.${x.id}`), valeur: t("duel", { a: nombre(x.value), b: nombre(x.against) }), unite: "" };
       if (x.kind === "choice") return { nom: nommer(x.field), valeur: option(x.field, x.value), unite: "" };
-      return { nom: nommer(x.field), valeur: F().number(x.value, 2), unite: x.field.unit && x.field.unit !== "points" ? x.field.unit : "" };
+      return { nom: nommer(x.field), valeur: F().number(x.value, 2), unite: x.field.unit && !["points", "buts"].includes(x.field.unit) ? x.field.unit : "" };
     });
   }
 
@@ -115,6 +115,7 @@
     if (r.kind === "elevation") return { fort: t("denivele"), suite: ` : ${v}${contre}` };
     if (r.kind === "duration") return { fort: t("duree"), suite: ` : ${v}${contre}` };
     if (r.kind === "climbing") return { fort: t("cote"), suite: ` : ${v}${contre}` };
+    if (r.kind === "mesure") return { fort: r.label, suite: ` : ${v}${contre}` };
     return { fort: t("record"), suite: ` : ${t(r.unit === "kg" ? "charge" : "repetitions", { nom: r.label, v })}${contre}` };
   }
   function phraseDeComparaison(log, logs, maintenant) {
@@ -172,7 +173,7 @@
   function mesuresDe(log, gagne) {
     const toutes = [...mesures(log), ...propres(log)];
     if (!gagne?.record) return toutes;
-    const tete = chiffreDuRecord(gagne.record), deja = (m) => m.nom === tete.nom || (m.valeur === tete.valeur && m.unite === tete.unite) || (gagne.record.kind === "time" && m.nom === t("mesureDuRecord.duration"));
+    const tete = chiffreDuRecord(gagne.record), deja = (m) => m.nom === tete.nom || (m.valeur === tete.valeur && (m.unite === tete.unite || gagne.record.kind === "mesure")) || (gagne.record.kind === "time" && m.nom === t("mesureDuRecord.duration"));
     return [tete, ...toutes.filter((m) => !deja(m))];
   }
   /** Les sommets sous la réussite, en SVG ; vide tant que le dessin n'est pas là. largeur : celle de l'écran. */

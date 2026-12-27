@@ -1,6 +1,6 @@
 import { useState, type Ref } from "react";
 import { View, type TextInput } from "react-native";
-import { entryMetricFields, metricLabel, metricOptionLabel, metricUnitLabel, metricVisible, structuredMetricKeys, type MetricField, type MetricValues } from "../../core/sportMetrics";
+import { entryMetricFields, metricLabel, metricOptionLabel, metricUnitLabel, metricVisible, structuredMetricKeys, withMetric, type MetricField, type MetricValues } from "../../core/sportMetrics";
 import { t } from "../../i18n";
 import { typed } from "../../lib/entry";
 import { Chip, MeasureField, TextField } from "../../ui/Controls";
@@ -37,7 +37,7 @@ export function SportMetricsEditor({ sport, values = {}, onChange, plus = false,
   if (!fields.length) return null;
   return (
     <View style={{ gap: 16 }}>
-      {shown.map((f) => <MetricControl key={f.id} field={f} value={values[f.id]} onChange={(v) => onChange({ ...values, [f.id]: v })} />)}
+      {shown.map((f) => <MetricControl key={f.id} field={f} value={values[f.id]} onChange={(v) => onChange(withMetric(sport, values, f.id, v))} />)}
       {rest.length ? <Chip icon="plus" label={t("entry.add.other")} onPress={() => setListing(true)} testID="metrics-more" /> : null}
       {error ? <Txt as="secondary" tone="error" accessibilityRole="alert">{error}</Txt> : null}
       <LocalSheet visible={listing} onClose={() => setListing(false)} title={t("entry.add.title")}>

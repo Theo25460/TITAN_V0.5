@@ -262,7 +262,14 @@ export const BUNDLES = [
     requires: "main only (public.training_logs). Les applications marchent avec et sans ce paquet : sans lui, chaque page relit la liste du carnet, comme avant",
     migrations: [{ lot: "F14", old: null, version: "20270105190100", name: "journal_stamp", oldPackage: null,
       note: "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself." }],
-  },  {
+  },
+  {
+    name: "v2-26", title: "Le repère de chaque sport : résultat d'un match, distance du rameur, lieu d'un tour (mission F6)", by: "F6 (le repère de chaque sport, 27/12/2026)",
+    requires: "v2-25 et les paquets qui le précèdent. Les applications marchent avec et sans ce paquet : sans lui, les nouveaux champs ne sont pas demandés en ligne et la réponse se sert de ce qui est déjà noté. Seule la table `public.sports` change (101 sports) : aucune séance n'est lue ni modifiée, les empreintes des fonctions ne bougent pas",
+    migrations: [{ lot: "F6", old: null, version: "20270105200100", name: "sport_progress_fields", oldPackage: null,
+      note: "Written by F6: optional fields added to 93 sports of the catalogue (result of a match, distance on the rowing machine, race distance and kind of jump or throw in athletics, place of a lap time) and « Nul » in eight racket sports. A field already there is kept as it is. No session, function, right or flag changed." }],
+  },
+  {
     name: "v2-28", title: "Coach et Coach Ultra : qui attend, un geste pour plusieurs, les réponses prêtes et les invitations (mission N9)", by: "N9 (coach et Coach Ultra, 27/12/2026)",
     requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
     migrations: [{ lot: "N9", old: null, version: "20270105220100", name: "coach_ultra", oldPackage: null,
