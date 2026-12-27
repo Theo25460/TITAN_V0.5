@@ -3,6 +3,8 @@
 -- Lost: the hourly health figures (90 days) and the counts of application errors.
 -- Kept: private.titan_shield_erasures, the fingerprints of the accounts already erased: a backup put back in place needs them, and nothing can
 --   compute them again. Nothing empties that table any more: run the ERASE line 45 days later at most.
+-- Note: if the last message speaks of auth.users, three functions that do nothing stay in the schema private: 00-check-before.sql then counts three too
+--   many there. The package is undone all the same, and can be applied again.
 -- Undo first: v2-23, v2-18. Refused as long as one of them is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-12/00-check-before.sql says ok = true once every later package is undone too.
@@ -43,9 +45,17 @@ do $$ begin
 end $$;
 drop event trigger if exists titan_shield_drop_guard;
 
-drop trigger titan_shield_bulk_delete on auth.users;
-drop trigger titan_shield_record_erasure on auth.users;
-drop trigger titan_shield_truncate on auth.users;
+-- auth.users belongs to Supabase. If this role may not take a trigger away from it, the three triggers stay and their functions do nothing any more.
+do $$ declare f text; begin
+  drop trigger titan_shield_bulk_delete on auth.users;
+  drop trigger titan_shield_record_erasure on auth.users;
+  drop trigger titan_shield_truncate on auth.users;
+exception when insufficient_privilege then
+  foreach f in array array['titan_shield_bulk_guard', 'titan_shield_record_erasure', 'titan_shield_truncate_guard'] loop
+    execute format('create or replace function private.%I() returns trigger language plpgsql set search_path to '''' as ''begin return null; end''', f);
+  end loop;
+  raise notice 'auth.users keeps its three TITAN Shield triggers (%): they do nothing any more', sqlerrm;
+end $$;
 drop trigger titan_shield_bulk_delete on private.titan_entitlements;
 drop trigger titan_shield_truncate on private.titan_entitlements;
 drop trigger titan_shield_bulk_delete on public.adventure_profiles;
@@ -87,8 +97,12 @@ begin
 end;
 $function$;
 
-drop function private.titan_health_refresh_v1(), private.titan_shield_bulk_guard(), private.titan_shield_drop_guard(), private.titan_shield_record_erasure(),
-  private.titan_shield_truncate_guard(), public.titan_health_v1(), public.titan_report_app_error_v1(text,text,text,text);
+drop function private.titan_health_refresh_v1(), private.titan_shield_drop_guard(), public.titan_health_v1(), public.titan_report_app_error_v1(text,text,text,text);
+do $$ begin
+  if not exists (select 1 from pg_catalog.pg_trigger where tgrelid = 'auth.users'::regclass and starts_with(tgname, 'titan_shield_')) then
+    drop function private.titan_shield_bulk_guard(), private.titan_shield_record_erasure(), private.titan_shield_truncate_guard();
+  end if;
+end $$;
 
 drop table private.titan_health_hourly, private.titan_app_errors;
 

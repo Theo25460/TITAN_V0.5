@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # The way back of every package that production does not have yet (supabase/release-v2-XX whose README says « NON APPLIQUÉ »), on throwaway databases of a
 # local Postgres. It never reaches a real server: the only address it knows is the local socket directory of tools/db/test-migrations.sh.
-# Usage: bash tools/db/rollback/run.sh                     (three minutes; 2, 3 and 4 run at the same time)
+# Usage: bash tools/db/rollback/run.sh                     (three minutes; the parts after « there » run at the same time)
 #   1. there and back   the packages are applied one by one, with people who write something in each; then undone one by one, the last first. After each
 #                       one: the structure, the functions, the rights and the scheduled tasks are those of before, 00-check-before.sql says ok = true,
 #                       no row is lost but the ones the file announces, and people can still correct a session, export their data, erase their account.
 #   2. again            the packages are applied again: same state, and what people had written is back.
 #   3. alone            each package undone while the later ones stay, but those its file asks to undo first (« Undo first »): refused without them, nothing
 #                       else moves with them, and everything applied again gives the same database.
-#   4. erase            the same way back with the « --ERASE » lines: nothing of the packages is left, but the key of the private zones.
+#   4. denied           auth.users belongs to Supabase: v2-12 is undone too if production refuses to take a trigger away from it.
+#   5. erase            the same way back with the « --ERASE » lines: nothing of the packages is left, but the key of the private zones.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
@@ -20,7 +21,7 @@ if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
 fi
 WORK="$(mktemp -d)"; DB="titan_test_$$_there"; FULL="titan_test_$$_full"; ONE=""
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
-cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,erase}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
+cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,denied,erase}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
 trap cleanup EXIT
 fail() { echo "FAILED: $*"; exit 1; }
 copy() { "${PSQL[@]}" -d postgres -c "drop database if exists $2" -c "create database $2 template $1" 2>/dev/null; }
@@ -142,13 +143,39 @@ alone() {
   done
   echo "alone, while the later packages stay: ${taken[*]}"; printf '  %s\n' "${after[@]}"
 }
+# The same error as PostgreSQL gives to a role that does not own the table.
+denied() {
+  local q f p=v2-12; [[ -f "$HERE/$p.sql" ]] || return 0
+  copy "$FULL" "$ONE"
+  "${PSQL[@]}" -d "$ONE" -c "create function rollback_test.denied() returns event_trigger language plpgsql as \$\$ begin
+    if exists (select 1 from pg_event_trigger_dropped_objects() where object_type = 'trigger' and object_identity like '% on auth.users') then
+      raise insufficient_privilege using message = 'must be owner of relation users'; end if; end \$\$" \
+    -c "create event trigger rollback_test_denied on sql_drop execute function rollback_test.denied()"
+  for q in $(sed -nE 's/^-- Undo first: (v2-[^.]*)\..*/\1/p' "$HERE/$p.sql" | tr -d ',') "$p"; do
+    "${PSQL[@]}" -d "$ONE" -f "$HERE/$q.sql" >/dev/null 2>"$WORK/err" || { grep -m2 ERROR "$WORK/err"; fail "$q is not undone when auth.users refuses"; }
+  done
+  # Nothing of the package acts any more: five accounts go in one statement, and none is written down.
+  "${PSQL[@]}" -d "$ONE" >/dev/null 2>"$WORK/err" <<'SQL' || { grep -m2 ERROR "$WORK/err"; fail "$p undone, its guards still act on auth.users"; }
+insert into auth.users(id, raw_user_meta_data) select ('00000000-0000-4000-8000-0000000dead' || g)::uuid, '{}' from generate_series(1, 5) g;
+do $$ declare n bigint := (select count(*) from private.titan_shield_erasures); begin
+  delete from auth.users where id::text like '%dead_';
+  assert (select count(*) from private.titan_shield_erasures) = n, 'an erasure is still written down';
+end $$;
+SQL
+  "${PSQL[@]}" -d "$ONE" -c "drop event trigger rollback_test_denied"
+  for q in "$p" $(sed -nE 's/^-- Undo first: (v2-[^.]*)\..*/\1/p' "$HERE/$p.sql" | tr -d ',' | tr ' ' '\n' | sort -V); do for f in "$ROOT/supabase/release-$q"/[0-9][0-9]-2*.sql; do
+    "${PSQL[@]}" -d "$ONE" -f "$f" >/dev/null 2>"$WORK/err" || { grep -m2 ERROR "$WORK/err"; fail "$q is not applied again after the refusal"; }
+  done; done
+  structure "$ONE" | diff "$STATES/${PACKAGES[-1]}.sql" - > "$WORK/diff" || { head -20 "$WORK/diff"; fail "$p after a refusal: the database is not the same at the end"; }
+  echo "denied: $p is undone, then applied again, even if nobody but Supabase may take a trigger away from auth.users"
+}
 erase() { back erase; echo "erase: nothing is left of the packages, but the key of the private zones"; }
 
 # « set -e » is ignored inside a function called in a test: each part runs in its own shell, with its own databases and its own folder.
-STATES="$WORK"; status=0; pids=(); parts=(way alone erase)
+STATES="$WORK"; status=0; pids=(); parts=(way alone denied erase)
 for part in "${parts[@]}"; do
-  ( set -euo pipefail; trap - EXIT; WORK="$STATES/$part"; mkdir "$WORK"; DB="titan_test_$$_$part"; ONE="${DB}_copy"; [[ "$part" == alone ]] || copy "$FULL" "$DB"; "$part" ) > "$STATES/$part.log" 2>&1 & pids+=($!)
+  ( set -euo pipefail; trap - EXIT; WORK="$STATES/$part"; mkdir "$WORK"; DB="titan_test_$$_$part"; ONE="${DB}_copy"; [[ "$part" == alone || "$part" == denied ]] || copy "$FULL" "$DB"; "$part" ) > "$STATES/$part.log" 2>&1 & pids+=($!)
 done
-for i in 0 1 2; do wait "${pids[$i]}" || status=1; cat "$STATES/${parts[$i]}.log"; done
+for i in "${!parts[@]}"; do wait "${pids[$i]}" || status=1; cat "$STATES/${parts[$i]}.log"; done
 [[ $status == 0 ]] && echo "OK: ${#PACKAGES[@]} packages can be undone."
 exit $status
