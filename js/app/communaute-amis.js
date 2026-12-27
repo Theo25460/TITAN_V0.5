@@ -46,13 +46,16 @@
     if (phrase) return `<div class="cm-invitation" data-invitation><p class="t-texte" role="status">${ecrire(phrase)}</p></div>`;
     return `<div class="bloc cm-invitation" data-invitation role="group" aria-labelledby="cm-invitation"><div class="lig">${portrait(v.inviter)}<span class="c"><span class="t-ligne" id="cm-invitation">${ecrire(T("invitation.titre", { nom }))}</span><span class="t-secondaire">${ecrire(T("invitation.phrase"))}</span></span></div><div class="duo">${UI.bouton({ libelle: T("invitation.accepter"), attrs: { "data-geste": "accepter-invitation" } })}${UI.bouton({ libelle: T("invitation.ignorer"), genre: "second", attrs: { "data-geste": "ignorer-invitation" } })}</div></div>`;
   }
-  const segments = (attrs) => UI.segments({ nom: T("amiPage.vues"), actif: tableau, vues: [{ id: "semaine", libelle: T("amiPage.semaine") }, { id: "classement", libelle: T("amiPage.classement") }], attrs });
-  const avecClassement = () => root.TitanRanking?.ouvert?.() === true;
+  /** La régularité (N8) prend la place du classement quand la Cordée commune est ouverte. */
+  const autour = () => (root.TitanCommune?.ouverte?.() ? root.TitanProfilSportif || null : null);
+  const segments = (attrs) => UI.segments({ nom: T("amiPage.vues"), actif: tableau, vues: [{ id: "semaine", libelle: T("amiPage.semaine") }, { id: "classement", libelle: autour() ? UI.texte("commune.regularite.titre") : T("amiPage.classement") }], attrs });
+  const avecClassement = () => Boolean(autour()) || root.TitanRanking?.ouvert?.() === true;
+  const lireClassement = (force) => (autour() ? autour().lireRegularite(force) : root.TitanRanking?.demander?.(force));
   /** Les deux vues des amis. nombre : combien d'amis avant « Voir tes amis ». */
   function vuesHtml(nombre) {
     const classement = avecClassement();
     if (!classement) tableau = "semaine";
-    return `${classement ? segments({ "data-amis-vues": true }) : ""}<div data-amis-vue="${tableau}">${tableau === "classement" ? root.TitanRanking.html() : semaineHtml(nombre)}</div>`;
+    return `${classement ? segments({ "data-amis-vues": true }) : ""}<div data-amis-vue="${tableau}">${tableau === "classement" ? (autour() ? autour().regulariteHtml() : root.TitanRanking.html()) : semaineHtml(nombre)}</div>`;
   }
   /** La place des amis à venir : ma semaine telle qu'elle est, puis celle de deux personnes. */
   const amisAVenir = () => `<div class="a-venir" inert aria-hidden="true">${[C.moiMeme().id, "ami-8", null].map((p, i) => `<div class="lig cm-ami">${p ? portrait({ id: p }, "gris") : '<span class="av libre"></span>'}<span class="c">${UI.trace([22, 40, 30][i])}${pastilles(0)}</span></div>`).join("")}</div>`;
@@ -71,15 +74,15 @@
     cote: () => `<section class="cm-vues" aria-labelledby="cm-tes-amis"><h2 class="t-section" id="cm-tes-amis">${ecrire(T("amiPage.tes"))}</h2>${amis().length ? vuesHtml(4) : `<p class="t-secondaire">${ecrire(T("amiPage.vide"))}</p>`}${UI.bouton({ libelle: T("amiPage.chercher"), genre: "second", icone: "search", attrs: { "data-geste": "chercher", "aria-haspopup": "dialog" } })}</section>`,
     oublier: () => { tableau = "semaine"; },
     ouvrir: (quoi, code) => (quoi === "code" ? chercher(code) : quoi === "inviter" ? inviter() : null),
-    lire: (force) => { if (tableau === "classement") root.TitanRanking?.demander?.(force); },
+    lire: (force) => { if (tableau === "classement") lireClassement(force); },
   };
   document.addEventListener("titan:vue", (e) => {
     if (!(e.target instanceof Element) || !e.target.matches("[data-amis-vues]")) return;
     tableau = e.detail.vue === "classement" ? "classement" : "semaine";
-    if (tableau === "classement") root.TitanRanking?.demander?.();
+    if (tableau === "classement") lireClassement();
     C.dessiner();
   });
-  gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>${C.signalerRangee("demande", "", T("signalement.demande"))}` });
+  gestes["options-amis"] = () => feuille({ titre: T("options"), html: () => `<div class="cm-liste">${autour()?.optionsHtml() || ""}${UI.rangee({ titre: T("amiPage.voient"), href: "/reglages#confidentialite" })}${UI.rangee({ titre: T("amiPage.bloques"), action: true, attrs: { "data-geste": "bloques", "aria-haspopup": "dialog" } })}${UI.rangee({ titre: T("amiPage.regles"), href: "/regles-communaute" })}</div>${C.signalerRangee("demande", "", T("signalement.demande"))}` });
 
   gestes.accepter = (b) => { const r = (C.donnees().requests_in || []).find((x) => x.id === b.dataset.id); return r && faire(b, (j) => rpc("titan_social_respond", { p_user: r.id, p_accept: true }, j), { dit: T("amiPage.accepte", { nom: r.name }), social: true }); };
   gestes.refuser = (b) => faire(b, (j) => rpc("titan_social_respond", { p_user: b.dataset.id, p_accept: false }, j), { dit: T("amiPage.refusee") });
@@ -159,12 +162,12 @@
       if (!p) return null;
       const dits = [p.level ? T("amiPage.niveau", { n: p.level }) : "", partage(p.week_days) ? T("personneFeuille.jours", { jours: T("jours", { n: Number(p.week_days) || 0 }) }) : "", p.last_active ? T("personneFeuille.actif", { jour: F().relativeDay(`${p.last_active}T12:00:00`) }) : ""].filter(Boolean);
       const recents = (C.donnees()?.moments || []).filter((m) => !m.mine && m.author?.id === id).slice(0, 2);
-      return `<div class="cm-personne">${portrait(p, "grand")}${dits.length ? `<ul class="t-secondaire">${dits.map((x) => `<li>${ecrire(x)}</li>`).join("")}</ul>` : ""}</div>${UI.bouton({ libelle: T("personneFeuille.defier"), icone: "bolt", attrs: { "data-geste": "defier", "data-id": id } })}
+      return `<div class="cm-personne">${portrait(p, "grand")}${dits.length ? `<ul class="t-secondaire">${dits.map((x) => `<li>${ecrire(x)}</li>`).join("")}</ul>` : ""}</div>${UI.bouton({ libelle: T("personneFeuille.defier"), icone: "bolt", attrs: { "data-geste": "defier", "data-id": id } })}${root.TitanProfilSportif?.personneHtml?.(id) || ""}
         ${recents.length ? `<div class="cm-liste">${recents.map((m) => UI.rangee({ titre: m.title, detail: m.detail || F().relativeDay(m.created_at) })).join("")}</div>` : ""}
         <div class="cm-liste">${UI.rangee({ titre: T("personneFeuille.retirer"), action: true, chevron: false, attrs: { "data-geste": "retirer", "data-id": id } })}${UI.rangee({ titre: T("personneFeuille.bloquer"), action: true, chevron: false, attrs: { "data-geste": "bloquer", "data-id": id } })}${rangeeCible({ type: "profile", id, nom: p.name }, T("personneFeuille.signaler"), "signaler-personne")}</div>`;
     } });
   }
-  gestes.defier = (b) => { C.fermer(b); vues.defis?.nouveau?.("face", b.dataset.id); };
+  gestes.defier = (b) => { C.fermer(b); if (autour()) root.TitanDefisCommuns?.nouveau("jours", b.dataset.id); else vues.defis?.nouveau?.("face", b.dataset.id); };
   gestes.retirer = (b) => { const p = ami(b.dataset.id); return p && C.confirmer({ titre: T("personneFeuille.retirerTitre", { nom: p.name }), phrase: T("personneFeuille.retirerPhrase"), oui: T("personneFeuille.retirerOui") }, (j) => rpc("titan_social_remove", { p_user: p.id }, j), { dit: T("personneFeuille.retire", { nom: p.name }) }); };
   gestes.bloquer = async (b) => {
     const p = ami(b.dataset.id) || (b.dataset.nom ? { id: b.dataset.id, name: b.dataset.nom } : null), k = C.job();
@@ -176,7 +179,7 @@
   const motifs = () => ["spam", "harassment", "inappropriate", "other"].map((id) => ({ id, libelle: T(`motifs.${id}`) }));
   /* R7 : tout ce qu'une autre personne montre se signale. Un drapeau fermé sur le serveur : « Signaler » mène aux règles, qui disent à qui écrire. */
   const ouvert = (type) => C.drapeau({ message: "guild_report_v1" }[type] || "content_report_v1");
-  const nomCible = (c) => (c.type === "profile" ? c.nom : T(`signalement.${c.type}`));
+  const nomCible = (c) => (c.type === "profile" ? c.nom : ["reply", "outing", "work"].includes(c.type) ? UI.texte(`commune.signalement.${c.type}`) : T(`signalement.${c.type}`));
   const rangeeCible = (c, titre = nomCible(c), geste = "signaler-cible") => (ouvert(c.type) ? UI.rangee({ titre, action: true, attrs: { "data-geste": geste, "data-type": c.type, "data-id": c.id, "data-nom": c.nom || "", "aria-haspopup": "dialog" } }) : UI.rangee({ titre, href: "/regles-communaute" }));
   /** Ce qui se signale à cet endroit, un nom d'écran à la fois : le contenu, puis les personnes. Chaque vue remplit la sienne. */
   C.signalables.demande = () => (C.donnees()?.requests_in || []).map((r) => ({ type: "profile", id: r.id, nom: r.name }));

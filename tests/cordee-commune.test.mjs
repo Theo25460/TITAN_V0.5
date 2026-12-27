@@ -74,6 +74,17 @@ test("les listes publiées : ouvrages, mots de cairn, allures, décors", () => {
 });
 
 test("un refus du serveur se dit en français", () => {
-  assert.match(K.message({ message: "CREW_FULL" }), /dix/);
-  assert.equal(K.message({ message: "NIMPORTE" }), "");
+  assert.equal(K.refus({ message: "P0001: CREW_FULL" }), "CREW_FULL");
+  assert.equal(K.refus({ message: "NIMPORTE" }), "");
+});
+
+test("un parcours reçu se dessine le nord en haut, dans son cadre, et rien d'illisible ne casse l'écran", () => {
+  const doc = { v: 1, segs: [[[4590000, 610000, 0, null], [4591000, 610000, 60, null], [4591000, 612000, 120, null]]] };
+  const t = K.tracer(doc, 360, 220);
+  const pts = t.lignes[0].split(" ").map((p) => p.split(",").map(Number));
+  assert.ok(pts[1][1] < pts[0][1], "le nord est en haut");
+  assert.ok(pts[2][0] > pts[1][0], "l'est est à droite");
+  for (const [x, y] of pts) assert.ok(x >= 13 && x <= 347 && y >= 13 && y <= 207, `${x},${y}`);
+  assert.deepEqual([t.depart.x, t.depart.y], pts[0]);
+  for (const rien of [null, {}, { segs: [] }, { segs: [[[1, 2]]] }, { segs: "x" }, { segs: [[["a", 1], [null, 2]]] }]) assert.equal(K.tracer(rien, 360, 220), null);
 });

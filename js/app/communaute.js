@@ -10,7 +10,7 @@
   const F = () => root.TitanFormat, SP = () => root.TitanSports;
   const SEGMENTS = ["", "defis", "clubs"];
   /** Une page fille et la vue où elle se range. */
-  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", cordee: "defis" };
+  const PARENTE = { amis: "", equipe: "clubs", club: "clubs", sortie: "clubs", cordee: "defis" };
   /** Les anciennes ancres mènent à la vue qui les a remplacées. */
   const ANCRES = { moments: "", amis: "amis", inviter: "amis", defis: "defis", duels: "defis", duo: "defis", cordee: "defis", expedition: "defis", guilde: "clubs", clubs: "clubs" };
   /** Ce qui a changé de maison : son ancien lien y mène (« Votes et idées » dans l'Aide, la faction et les Distinctions au Carnet). */
@@ -40,6 +40,29 @@
   let arrivee = null;
   let partages = 3, place = 0;
   const vues = {}, gestes = {}, formes = {};
+  /* La Cordée commune (N8) : derrière le drapeau « screens.cordee_commune », ses écrans prennent la place de « Ton équipe », du Fil et des
+     Défis. Ses fichiers ne se demandent qu'à ce moment-là. Tant que le serveur ne la connaît pas, les vues d'ici restent. */
+  const commune = {
+    vol: null, rate: false,
+    voulue: () => !commune.rate && root.titanFlags?.enabled?.("screens.cordee_commune", false) === true,
+    /** Ses fichiers arrivent : l'écran attend un moment au lieu de montrer l'ancien puis le nouveau. */
+    enRoute: () => commune.voulue() && !root.TitanProfilSportif,
+    charger() {
+      if (!commune.voulue() || commune.vol) return commune.vol;
+      const poserFichier = (nom, champs) => new Promise((ok, non) => { const x = Object.assign(document.createElement(nom), champs); x.onload = ok; x.onerror = non; document.head.append(x); });
+      const style = poserFichier("link", { rel: "stylesheet", href: "/css/titan/commune.css?v=1" });
+      // Dans l'ordre : les règles, les textes, la Cordée, les sorties, les défis, ce qu'il y a autour.
+      commune.vol = ["/js/core/cordee-commune.js?v=1", "/js/textes/commune.js?v=1", "/js/app/commune.js?v=1", "/js/app/sorties.js?v=1", "/js/app/defis-communs.js?v=1", "/js/app/commune-profil.js?v=1"]
+        .reduce((avant, src) => avant.then(() => poserFichier("script", { src })), style).then(() => {
+          if (etat !== "pret") return;
+          // Un serveur sans la migration : l'écran d'avant reste, et il lui faut sa propre lecture.
+          Promise.resolve(root.TitanCommune.lireClubs(false)).finally(() => { if (!root.TitanCommune.ouverte()) vues[ici.vue]?.lire?.(false); });
+          vueDe(ici.vue)?.lire?.(false);
+        }, () => { commune.rate = true; }).then(() => { if (etat === "pret") dessiner(); });
+      return commune.vol;
+    },
+  };
+  const vueDe = (nom) => (root.TitanProfilSportif && commune.voulue() && root.TitanCommune.ouverte() && root.TitanCommune.page(nom)) || vues[nom];
   const grand = root.matchMedia("(min-width: 1100px)");
 
   /* ---------- Le compte ---------- */
@@ -93,7 +116,8 @@
   /** Un refus du serveur, en français. */
   function dire(e) {
     if (e?.dit) return e.dit;
-    const brut = String(e?.message || e || "");
+    const brut = String(e?.message || e || ""), commun = root.TitanCordeeCommune?.refus(e);
+    if (commun && root.TITAN_TEXTES.commune) return UI.texte(`commune.refus.${commun}`);
     const code = Object.keys(MESSAGES).find((x) => brut.includes(x));
     if (code) return MESSAGES[code];
     if (absente(e)) return "Cette fonction est indisponible pour le moment.";
@@ -196,12 +220,13 @@
   }
 
   /* ---------- La lecture ---------- */
+  const oublierVues = () => { for (const v of [...Object.values(vues), root.TitanCommune]) v?.oublier?.(); };
   function vider(prochain) {
     ++sequence;
     donnees = job = demande = null;
     envoi = null; aRedessiner = false;
     erreur = ""; bientot = false; invitation = null; partages = 3;
-    for (const v of Object.values(vues)) v.oublier?.();
+    oublierVues();
     etat = prochain;
     fermerTout();
     document.querySelector(".messages")?.replaceChildren();
@@ -223,6 +248,7 @@
     if (!doux) { donnees = job = null; bientot = false; etat = "chargement"; dessiner(); }
     // La cordée et le duo ont leurs propres lectures. La vue Défis les attend un moment : son premier bloc ne change pas sous l'œil.
     const voisins = Promise.race([Promise.allSettled([root.TitanCordeeView?.ready?.(), root.TitanBuddy?.ready?.()]), new Promise((ok) => root.setTimeout(ok, !doux && ici.vue === "defis" ? 1200 : 0))]);
+    const ecrans = Promise.race([commune.charger(), new Promise((ok) => root.setTimeout(ok, commune.enRoute() ? 1500 : 0))]);
     try {
       const vue = await rpc("titan_social_overview", {}, j);
       if (!dernier()) return;
@@ -232,14 +258,14 @@
         if (!dernier()) return;
         invitation = lue && typeof lue === "object" ? lue : { valid: false };
       }
-      await voisins;
+      await Promise.all([voisins, ecrans]);
       if (!dernier()) return;
       donnees = vue; job = j; etat = "pret";
     } catch (e) {
       if (!dernier()) return;
       // Une lecture ratée garde l'écran. Une session absente, ou d'un autre, ne laisse rien de privé à l'écran.
       if (doux && !e?.sansSession) { UI.message({ texte: T("etats.erreur") }); return; }
-      if (e?.sansSession) { fermerTout(); for (const v of Object.values(vues)) v.oublier?.(); }
+      if (e?.sansSession) { fermerTout(); oublierVues(); }
       donnees = job = null;
       erreur = dire(e); bientot = absente(e);
       rapport = e?.message === "INVALID_COMMUNITY_RESPONSE" ? "COMMUNITY_RESPONSE_INVALID" : "COMMUNITY_LOAD_FAILED";
@@ -247,7 +273,7 @@
     }
     dessiner();
     if (etat !== "pret") return;
-    vues[ici.vue]?.lire?.(doux);
+    vueDe(ici.vue)?.lire?.(doux);
     if (place) { const y = place; place = 0; root.requestAnimationFrame(() => root.scrollTo(0, y)); }
     ouvrirArrivee();
   }
@@ -258,6 +284,8 @@
   function lecture({ nom, flag = "", params = () => ({}), recevoir = (x) => x, fraicheur = 60000, evenement = "" }) {
     let valeur = null, lue = false, pour = null, vol = null, heure = 0, manque = false, panne = "";
     const oublier = () => { valeur = null; lue = false; pour = null; vol = null; heure = 0; manque = false; panne = ""; };
+    /** Une action du serveur a rendu l'état entier : c'est la lecture la plus fraîche, celle qui volait ne la remplace pas. */
+    const poser = (neuve) => { pour = contexte(); vol = null; valeur = recevoir(neuve); lue = true; heure = Date.now(); panne = ""; };
     const verifier = () => { if (pour && !courant(pour)) oublier(); };
     const ouverte = () => { verifier(); return !visiteur() && !root.titanAccountTransition?.active && !manque && drapeau(flag); };
     function demander(force = false) {
@@ -279,7 +307,7 @@
       })();
       return tour.promesse;
     }
-    return { demander, oublier, ouverte, valeur: () => { verifier(); return ouverte() ? valeur : null; }, lue: () => { verifier(); return lue; }, panne: () => { verifier(); return lue ? "" : panne; }, enCours: () => Boolean(vol) };
+    return { demander, oublier, poser, ouverte, valeur: () => { verifier(); return ouverte() ? valeur : null; }, lue: () => { verifier(); return lue; }, panne: () => { verifier(); return lue ? "" : panne; }, enCours: () => Boolean(vol) };
   }
   /** Le bloc d'une lecture qui n'a pas répondu : une phrase et « Réessayer ». Le reste de l'écran vit. */
   const enPanne = (phrase, quoi) => `<div class="cm-panne" role="status"><p class="t-texte">${ecrire(phrase)}</p>${UI.bouton({ libelle: UI.texte("commun.reessayer"), genre: "second", petit: true, attrs: { "data-geste": "relire", "data-quoi": quoi } })}</div>`;
@@ -317,13 +345,13 @@
     arrivee = null;
     if (!codes.invitation && !codes.rdv) history.replaceState(history.state, "", adresse(ici.vue, ici.id));
     if (quoi === "ancre") return document.querySelector(`[data-ancre="${code}"]`)?.scrollIntoView({ block: "center" });
-    vues[ici.vue]?.ouvrir?.(quoi, code);
+    (vueDe(ici.vue)?.ouvrir || vues[ici.vue]?.ouvrir)?.(quoi, code);
   }
   const garderPlace = () => { if (!document.querySelector("dialog[open]") && !history.state?.titanCouche) history.replaceState({ ...history.state, titanDefile: Math.round(root.scrollY) }, ""); };
   function montrer(y = 0) {
     dessiner();
     root.scrollTo(0, y);
-    if (etat === "pret") { vues[ici.vue]?.lire?.(false); ouvrirArrivee(); }
+    if (etat === "pret") { vueDe(ici.vue)?.lire?.(false); ouvrirArrivee(); }
   }
   /** Change de vue sans recharger la page : le Fil, les Défis et les Clubs partagent la même lecture. */
   function aller(vue, id = "", { remplacer = false } = {}) {
@@ -375,7 +403,7 @@
   const aRepondre = () => Boolean(codes.invitation && invitation && invitation.valid && !invitation.own && !invitation.friends && !invitation.faite);
 
   function entete() {
-    const h = page.querySelector("header"), fille = etat === "pret" && ici.vue in PARENTE, titre = (fille && vues[ici.vue]?.titre?.(ici)) || T("titre");
+    const h = page.querySelector("header"), fille = etat === "pret" && ici.vue in PARENTE, titre = (fille && vueDe(ici.vue)?.titre?.(ici)) || T("titre");
     const h1 = h.querySelector("h1"), outils = h.querySelector("[data-outils]"), nav = h.querySelector("nav");
     h.classList.toggle("fille", fille);
     page.dataset.vue = fille ? ici.vue : "";
@@ -390,7 +418,7 @@
     nav.hidden = fille || etat === "visiteur";
     for (const a of nav.querySelectorAll("a")) if (a.getAttribute("href") === adresse(ici.vue)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     const n = demandes() + (aRepondre() ? 1 : 0);
-    poser(outils, etat !== "pret" ? "" : fille ? vues[ici.vue]?.outils?.(ici) || ""
+    poser(outils, etat !== "pret" ? "" : fille ? vueDe(ici.vue)?.outils?.(ici) || ""
       : UI.boutonIcone({ icone: "userPlus", nom: n ? T("amisAttente", { n }) : T("amis"), href: adresse("amis"), point: n > 0, attrs: { "data-amis": true } }));
   }
   const suiteInscription = () => (codes.ami || codes.equipe || codes.invitation || codes.rdv ? `&next=${encodeURIComponent(location.pathname + location.search)}` : "&next=%2Fsocial");
@@ -406,7 +434,7 @@
       const suite = etat === "erreur" ? `<div class="cm-secours">${UI.bouton({ libelle: T("etats.aide"), genre: "texte", petit: true, href: "/service#help-communaute" })}${!bientot && courant(demande) && document.body.dataset.supportEnabled === "true" ? UI.bouton({ libelle: T("etats.rapport"), genre: "texte", petit: true, attrs: { "data-support-report": true } }) : ""}</div>` : "";
       return `<div role="status">${UI.vide({ phrase, bouton: { libelle: UI.texte("commun.reessayer"), genre: "second", attrs: { "data-geste": "reessayer" } } })}</div>${suite}`;
     }
-    return vues[ici.vue]?.html?.(ici) ?? "";
+    return vueDe(ici.vue)?.html?.(ici, { vide: filVide, sansAmi }) ?? "";
   }
   function dessiner() {
     if (!zone) return;
@@ -417,7 +445,7 @@
     poser(zone, corps());
     const avecCote = grand.matches && etat === "pret";
     cote.hidden = !avecCote;
-    poser(cote, avecCote ? Object.entries(vues).map(([nom, v]) => (nom === ici.vue ? "" : v.cote?.(ici) || "")).join("") : "");
+    poser(cote, avecCote ? Object.keys(vues).map((nom) => (nom === ici.vue ? "" : vueDe(nom).cote?.(ici) || "")).join("") : "");
     zone.setAttribute("aria-busy", String(etat === "chargement"));
     redessinerFeuilles(true);
     root.dispatchEvent(new CustomEvent("titan:community-updated"));
@@ -458,17 +486,19 @@
     const liste = donnees.moments || [];
     const montres = grand.matches ? Math.max(5, partages) : partages;
     if (!liste.length && !(donnees.friends || []).length) return sansAmi();
-    if (!liste.length) return UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir() });
+    if (!liste.length) return filVide();
     return `<section class="cm-fil" aria-label="${esc(T("fil.nom"))}">${liste.slice(0, montres).map(partageHtml).join("")}</section>${liste.length > montres ? UI.bouton({ libelle: T("fil.precedents"), genre: "second", attrs: { "data-geste": "precedents" } }) : ""}`;
   }
+  const filVide = () => UI.vide({ phrase: T("fil.vide"), bouton: { libelle: T("fil.partagerSeance"), genre: "second", href: "/journal" }, formes: filAVenir() });
   /** La place des partages à venir : le mien, celui d'un ami, puis une ligne libre. Des montagnes grises : personne n'est en train de charger. */
   function filAVenir() {
     const place = (qui, nom, titre) => `<div class="cm-partage"><div class="cm-tete">${qui}<span class="c">${UI.trace(nom)}${UI.trace(nom * 0.7)}</span></div>${titre ? UI.trace(titre, "h") : ""}</div>`;
     return `<div class="a-venir cm-a-venir" inert aria-hidden="true">${place(portrait({ id: compte() }, "gris"), 24, 62)}${place(portrait({ id: "ami-8" }, "gris"), 38, 48)}${place('<span class="av libre"></span>', 30, 0)}</div>`;
   }
-  function sansAmi() {
-    const ouvert = vues.defis?.ouvertATous?.() || "";
-    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${filAVenir()}${ouvert}`;
+  /** suite : ce que la Cordée commune ajoute sous l'invitation. */
+  function sansAmi(suite = "") {
+    const ouvert = vueDe("").html === filHtml ? vues.defis?.ouvertATous?.() || "" : "";
+    return `<section class="cm-accueil"><h2 class="t-section">${ecrire(T("fil.titre"))}</h2><p class="t-texte">${ecrire(T("fil.phrase"))}</p>${UI.bouton({ libelle: T("amiPage.inviterQuelquun"), attrs: { "data-geste": "inviter", "aria-haspopup": "dialog" } })}</section>${suite}${filAVenir()}${ouvert}`;
   }
   vues[""] = { html: filHtml };
 
@@ -567,7 +597,7 @@
     root.addEventListener("scroll", () => { clearTimeout(arret); arret = root.setTimeout(garderPlace, 250); }, { passive: true });
     root.addEventListener("pagehide", garderPlace);
     grand.addEventListener("change", quandDonnees);
-    ["titan:flags-updated"].forEach((nom) => root.addEventListener(nom, () => { if (etat === "pret") { Object.values(vues).forEach((v) => v.veiller?.()); vues[ici.vue]?.lire?.(false); dessiner(); } }));
+    ["titan:flags-updated"].forEach((nom) => root.addEventListener(nom, () => { if (etat === "pret") { void commune.charger(); Object.values(vues).forEach((v) => v.veiller?.()); vueDe(ici.vue)?.lire?.(false); dessiner(); } }));
     // Une séance qui attendait et que le serveur vient de confirmer change le duo, la cordée et les défis : on relit. Le journal qui
     // arrive au chargement n'apprend rien au serveur : aucune lecture de plus.
     let attendaient = enAttente();
@@ -576,7 +606,7 @@
       attendaient = n;
       if (etat !== "pret" || !parties) return quandDonnees();
       Object.values(vues).forEach((v) => v.veiller?.(true));
-      vues[ici.vue]?.lire?.(true);
+      vueDe(ici.vue)?.lire?.(true);
       quandDonnees();
     });
     root.addEventListener("titan:adventure-updated", quandDonnees); // son propre portrait arrive avec l'aventure
@@ -592,7 +622,7 @@
   root.TitanCommunityPending = () => {
     if (etat !== "pret" || !courant(job) || typeof root.titanShellNav?.pendingCount !== "function") return null;
     const k = root.TitanCordeeView?.state?.();
-    return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null });
+    return root.titanShellNav.pendingCount({ requestsIn: demandes(), invitation: aRepondre(), challenges: donnees.challenges || [], cordees: k?.on ? k.cordees : [], buddy: root.TitanBuddy?.state?.() || null }) + (root.TitanCommune?.attend?.() || 0);
   };
   root.TitanCommunaute = {
     T, messages: MESSAGES, redessinerFeuilles, vues, gestes, formes, relectures, rpc, lecture, enPanne, drapeau, contexte, faire, fermer, confirmer, feuille, REFUS, dire, aller, dessiner, signalables, signalerBouton, signalerRangee, portrait, prenom, debut, connue, moiMeme, poser, courant, absente, charger, arriver, compte,

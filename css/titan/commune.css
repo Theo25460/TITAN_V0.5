@@ -1,0 +1,104 @@
+/* TITAN · La Cordée commune, les sorties, les défis à deux versants (mission N8 ; HUMAN DESIGN III, lot L6).
+   Demandée par js/app/communaute.js avec ses écrans, quand « screens.cordee_commune » est ouvert. Les valeurs viennent de jetons.css. */
+
+/* ---------- Le Fil : une ligne pour l'ouvrage, la prochaine sortie, les réponses ---------- */
+.cv-haut { display: grid; gap: 20px; }
+.cv-haut + * { margin-top: var(--m-section); }
+.cv-haut:empty { display: none; }
+.cv-sortie { display: grid; gap: 14px; justify-items: start; }
+.titan .cv-sortie > a { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.cv-sortie > a > p { color: var(--encre-2); }
+.titan .cv-sortie > .bt { width: auto; }
+.cv-actions { display: flex; flex-wrap: wrap; gap: 0 20px; margin-block: -6px; }
+.titan .cv-action { min-height: var(--m-cible); font-size: var(--t-14); font-weight: 650; color: var(--encre); }
+.titan .cv-action:first-child, .titan .cv-action[aria-pressed="true"] { color: var(--espace); }
+.cv-reponses { display: grid; gap: 12px; width: 100%; }
+.cv-reponse { display: flex; align-items: flex-start; gap: 10px; }
+.cv-reponse > div { flex: 1; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cv-reponse > .ib { flex: none; margin: -10px -8px -10px 0; color: var(--encre-2); }
+
+/* ---------- Une image d'ouvrage, son nom posé dessus ---------- */
+.titan .cv-carte { position: relative; display: block; width: 100%; overflow: hidden; border-radius: var(--r-grand); color: var(--encre); text-align: start; text-decoration: none; background: var(--creux); }
+.cv-carte > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.cv-carte.lien > img { aspect-ratio: 16 / 10; }
+.cv-sur { display: grid; gap: 8px; padding: 12px 14px 14px; }
+.cv-sur .cm-ligne-tete { align-items: baseline; }
+.cv-noms, .cv-bas { display: grid; gap: 2px; }
+.cv-bas > .bar { margin-top: 8px; }
+.cv-choix { display: grid; gap: 14px; }
+@media (min-width: 560px) { .cv-choix { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+@media (max-width: 559.98px) {
+  .titan .cv-choix .cv-carte { display: grid; grid-template-columns: 38% minmax(0, 1fr); align-items: center; }
+  .cv-choix .cv-carte > img { height: 100%; }
+}
+
+/* ---------- La page du groupe : le lieu en grand derrière le titre, puis l'ouvrage et les personnes ---------- */
+.cv-page { display: grid; gap: var(--m-section); }
+.cv-page > section { display: grid; gap: 12px; }
+/* Le ciel de l'image commence sous le titre et se fond dans la page, en haut comme en bas. */
+.cv-vue { position: absolute; inset: 52px 0 auto; height: clamp(230px, 66vw, 380px); z-index: -1; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 64%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 64%, transparent); }
+.cv-vue > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.cm-main:has(.cv-vue) { position: relative; isolation: isolate; }
+.cv-vue ~ .cv-depuis { margin-block: calc(-1 * var(--m-titre-contenu)) clamp(132px, 45vw, 260px); }
+.cv-ouvrage > .bar { height: 12px; }
+.cv-ouvrage .cm-ligne-tete > :last-child { flex: none; }
+.cv-inscription { font-style: normal; color: var(--encre); }
+.cv-membres { display: grid; }
+.cv-membres > li + li { border-top: 1px solid var(--trait); }
+.titan .cv-membre { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.4rem; align-items: center; gap: 12px; width: 100%; min-height: var(--m-rangee-tableau); color: var(--encre); text-align: start; }
+.cv-membre > .t-secondaire:last-child { grid-column: 3; text-align: end; white-space: nowrap; }
+.cv-nom { overflow-wrap: anywhere; }
+.cv-points { display: flex; gap: 6px; }
+.cv-points > i { width: 10px; height: 10px; border-radius: 50%; background: var(--creux-2); }
+.cv-points > i.on { background: var(--encre); }
+.cv-membre.moi .cv-points > i.on { background: var(--espace); }
+.cv-membres { container-type: inline-size; }
+/* Grand texte : les sept points passent sous le nom. */
+@container (max-width: 17rem) { .titan .cv-membre { grid-template-columns: minmax(0, 1fr) auto; padding-block: 10px; } .cv-points { grid-area: 2 / 1; } .cv-membre > .t-secondaire:last-child { grid-area: 1 / 2; } }
+.cv-bati { display: grid; gap: 8px; }
+.cv-bati > .cv-carte { margin-bottom: 4px; }
+
+/* ---------- Une sortie ---------- */
+.cv-entree { display: grid; gap: 4px; }
+.cv-change { padding: 10px 14px; border-radius: var(--r-moyen); background: var(--espace-doux); }
+.cv-parcours { display: block; width: 100%; height: auto; border-radius: var(--r-grand); background: var(--creux); }
+.cv-parcours > polyline { fill: none; stroke: var(--espace); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.cv-parcours > circle { fill: var(--encre); }
+.cv-gens { display: grid; gap: 10px; }
+.cv-gens > li { display: flex; align-items: center; gap: 10px; }
+.titan .cv-page > .cm-boutons { margin-top: 0; }
+.titan .cv-page .bt.t.p44, .titan .cv-page > .bt { justify-self: start; width: auto; }
+.titan .cv-page .bt.t.p44 { margin-inline-start: -16px; }
+
+/* ---------- Un défi à deux : la même cime, un versant chacun ---------- */
+.cv-versants { position: relative; display: block; overflow: hidden; border-radius: var(--r-moyen); }
+.cv-versants > img { display: block; width: 100%; height: auto; }
+.cv-versants > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cv-versants polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 9; }
+.cv-versants .reste { stroke: var(--encre); stroke-opacity: .34; stroke-width: 5; stroke-dasharray: 1 13; }
+.cv-versants .moi { stroke: var(--espace); } .cv-versants .autre { stroke: var(--encre); }
+.cv-versants circle { stroke: var(--fond); stroke-width: 5; } .cv-versants circle.moi { fill: var(--espace); } .cv-versants circle.autre { fill: var(--encre); }
+.cv-cotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cv-cotes > li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2px 8px; }
+.cv-cotes > li > i { width: 10px; height: 10px; border-radius: 50%; background: var(--encre); }
+.cv-cotes > li.moi > i { background: var(--espace); }
+.cv-cotes > li > .t-secondaire { grid-column: 2; }
+.cv-gestes { display: grid; gap: 4px; padding-inline-start: 0; counter-reset: g; }
+.cv-gestes > li { counter-increment: g; } .cv-gestes > li::before { content: counter(g) ". "; }
+
+/* ---------- Autour ---------- */
+[data-regularite] { display: grid; gap: 2px; }
+[data-profil-sportif] { display: grid; gap: 2px; }
+.titan .cm-liste > li.lig.moi .t-ligne { color: var(--espace); }
+
+/* ---------- Ordinateur : l'image garde la largeur de la colonne ---------- */
+@media (min-width: 700px) {
+  .cv-vue { inset-block-start: 64px; height: 400px; }
+  .cv-vue ~ .cv-depuis { margin-block-end: 250px; }
+}
+@media (min-width: 1100px) {
+  .cv-vue { position: relative; inset: auto; order: -1; z-index: 0; height: auto; aspect-ratio: 2 / 1; border-radius: var(--r-grand); -webkit-mask-image: none; mask-image: none; }
+  .cv-vue > img { object-position: 50% 62%; }
+  .cv-page > .cv-vue ~ .cv-depuis { order: -2; margin-block: calc(-1 * var(--m-titre-contenu)) -12px; }
+}

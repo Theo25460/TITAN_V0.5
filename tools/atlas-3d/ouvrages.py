@@ -1,6 +1,7 @@
 """Les ouvrages de la Cordée (mission N8) : trois chantiers, quatre étapes chacun, et la montagne à deux versants. 1080 x 720.
 
 usage : ouvrages.py [--essai] [--spp N] nom...      noms : four-0 … four-3, passerelle-0 … salle-3, versants
+  un ouvrage fini existe aussi avec son décor : four-3-lanternes, four-3-fanions, four-3-bois, et de même pour les deux autres.
   --essai : rendu à 40 % dans travail/, sans écrire de webp.
 D'une étape à l'autre rien ne bouge sauf l'ouvrage : même terrain, même lumière, même caméra. Aucun personnage : la Cordée peut être
 n'importe qui. Le décor vient de decors.py, le relief derrière du socle, comme pour les scènes.
@@ -78,8 +79,49 @@ def mur_brut(x0, y0, x1, y1, z0, haut, M, ep=.46, graine=0, creneaux=True):
             roche((x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, z0 + haut + s * .22), (lg / n * 1.02, ep * .92, s), M['tete'], graine * 50 + i, 4, .10)
 
 
+# ------------------------------------------------------------------ le décor choisi par la Cordée
+def guirlande(A, B, decor, creux=.30, pas=.52, taille=1.0, graine=0):
+    """Une corde entre deux points, avec des lanternes ou des fanions."""
+    A, B = np.array(A, float), np.array(B, float)
+    pt = lambda t: A + (B - A) * t - np.array([0, 0, creux * 4 * t * (1 - t)])
+    r = np.random.default_rng(graine)
+    tube('guirlande', [tuple(pt(t)) for t in np.linspace(0, 1, 17)], .011 * taille, mat('ficelle', (.30, .23, .14), .9))
+    k = max(2, int(np.linalg.norm(B - A) / (pas * taille)))
+    if decor == 'lanternes':
+        v = mat('papier-chaud', (.95, .60, .28), .6, emit=((1, .50, .17), 7))
+        for i in range(k):
+            x, y, z = pt((i + .5) / k)
+            roche((x, y, z - .15 * taille), (.17 * taille, .17 * taille, .21 * taille), v, 4000 + graine * 20 + i, 4, .02)
+            boite((x, y, z - .035 * taille), (.07 * taille, .07 * taille, .03 * taille), mat('coiffe', (.05, .04, .03), .7), biseau=.004)
+            if i % 2 == 0:
+                lampe((x, y - .10 * taille, z - .20 * taille), 7 * taille, (1, .54, .22), .08)
+        return
+    couleurs = [mat(f'toile-{i}', c, .85, var=.15) for i, c in enumerate(((.52, .10, .045), (.72, .52, .20), (.07, .20, .26), (.62, .57, .47)))]
+    d = (B - A) / np.linalg.norm(B - A)
+    for i in range(k):
+        c, w, hh = pt((i + .5) / k), .15 * taille, .34 * taille
+        q = r.normal(0, .05 * taille)
+        P = [tuple(c - d * w), tuple(c + d * w), (c[0] + q * d[1], c[1] - q * d[0], c[2] - hh)]
+        mesh('fanion', P, [(0, 1, 2)], couleurs[i % 4], smooth=False)
+
+
+def bucher(p, h, larg, haut, rot, graine=0, long=.46):
+    """Des bûches rangées, bout visible, contre un mur."""
+    r = np.random.default_rng(graine)
+    ec, bois = mat('ecorce-buche', (.115, .078, .050), .95, bump=1, scale=26, var=.35), mat('bout', (.46, .315, .175), .85, bump=.4, scale=30, var=.30)
+    a, z0, pas = math.radians(rot), h(p[0], p[1]) + .06, .158
+    for j in range(int(haut / (pas * .87))):
+        for i in range(int(larg / pas) - j % 2):
+            u, R = (i - (larg / pas - 1 - j % 2) / 2) * pas, r.uniform(.066, .080)
+            x, y, z, lo = p[0] + u * math.cos(a), p[1] + u * math.sin(a), z0 + R + j * pas * .87, long * r.uniform(.90, 1.06)
+            c = [(R * math.cos(t) * r.uniform(.93, 1.05), R * math.sin(t) * r.uniform(.93, 1.05)) for t in np.linspace(0, PI2, 11, endpoint=False)]
+            V = [(x + q * math.cos(a) + s * lo / 2 * math.sin(a), y + q * math.sin(a) - s * lo / 2 * math.cos(a), z + w) for s in (1, -1) for q, w in c]
+            mesh('buche', V, [(k, (k + 1) % 11, 11 + (k + 1) % 11, 11 + k) for k in range(11)], ec, smooth=False)
+            mesh('bouts', V, [tuple(range(11)), tuple(range(21, 10, -1))], bois, smooth=False)
+
+
 # ------------------------------------------------------------------ 1. la salle commune du refuge
-def salle(n):
+def salle(n, decor=''):
     FOG = (.46, .42, .43)
     loin = relief('refuge', 300, 110, FOG, 21000)
     M = matieres_batiment()
@@ -154,6 +196,19 @@ def salle(n):
         for x in (-2.35, -.35):
             q = W(x, -ll / 2 - .75)
             lampe((q[0], q[1], 1.7), 9, (1, .56, .24), .06)
+        if decor == 'bois':
+            q = W(LL / 2 - 1.0, -ll / 2 - .42)
+            bucher(q, h, 1.75, .95, rot, 6)
+            q = W(-LL / 2 + .75, -ll / 2 - .42)
+            bucher(q, h, 1.15, .70, rot, 7)
+        elif decor:
+            mats = [(-4.9, 5.0), (5.3, 4.4)]
+            for q in mats:
+                boite((*q, h(*q) + 1.25), (.10, .10, 2.7), M['bc'], biseau=.012)
+            a, b = W(-LL / 2 - .1, -ll / 2 - .62), W(LL / 2 + .1, -ll / 2 - .62)
+            guirlande((*mats[0], h(*mats[0]) + 2.5), (*a, z0 + HH - .12), decor, .28, graine=1)
+            guirlande((*a, z0 + HH - .12), (*b, z0 + HH - .12), decor, .34, graine=2)
+            guirlande((*b, z0 + HH - .12), (*mats[1], h(*mats[1]) + 2.5), decor, .22, graine=3)
     if n < 3:
         tas_de_pierres((-2.9 if n else -3.3, 4.7), h, M['tete'], (34, 22, 9)[n], (1.15, .95, .6)[n], 3)
         tas_de_bois((4.3, 3.9), h, M['bc'], (9, 9, 5)[n], 3.6, 12, 2)
@@ -180,7 +235,7 @@ def salle(n):
 
 
 # ------------------------------------------------------------------ 2. la passerelle du torrent
-def passerelle(n):
+def passerelle(n, decor=''):
     FOG = (.46, .47, .50)
     loin = relief('halte', 300, 120, FOG, 21000)
     M = matieres_batiment()
@@ -246,6 +301,15 @@ def passerelle(n):
             boite((p[0], p[1], p[2] - .06), (.15, .15, .20), M['fe'], biseau=.01)
             boite((p[0], p[1], p[2] + .06), (.19, .19, .03), M['no'], biseau=.004)
             lampe((p[0], p[1] - .14, p[2] - .06), 26, (1, .56, .24), .06)
+        if decor == 'bois':
+            bucher((-4.75, Y0 - 1.15), h, 1.5, .85, 14, 6)
+            bucher((4.75, Y0 - 1.25), h, 1.3, .70, -16, 7)
+        elif decor:
+            guirlande((-xa, Y0 - .66, zt + 1.36), (xa, Y0 - .66, zt + 1.36), decor, .30, .48, .82, 1)
+            for s, g in ((-1, 2), (1, 3)):
+                q = (s * 5.1, Y0 - 1.5)
+                boite((*q, h(*q) + 1.0), (.09, .09, 2.2), M['bc'], biseau=.012)
+                guirlande((s * xa, Y0 - .66, zt + 1.36), (*q, h(*q) + 2.0), decor, .18, .48, .82, g)
     else:
         tas_de_pierres((-4.6, 2.9), h, M['tete'], (30, 18, 7)[n], (1.0, .85, .5)[n], 3)
         tas_de_bois((4.6, 3.2), h, M['bn'], (9, 9, 5)[n], 2.7, 76, 2, .12)
@@ -263,7 +327,7 @@ def passerelle(n):
 
 
 # ------------------------------------------------------------------ 3. le four à pain
-def four(n):
+def four(n, decor=''):
     FOG = (.50, .43, .40)
     loin = relief('hameau', 318, 110, FOG, 19000)
     M = matieres_batiment()
@@ -345,6 +409,16 @@ def four(n):
         groupe(couvert, loc=(cx, cy - .12, zz))
         boite((cx + 2.75, cy - 1.0, h(cx + 2.75, cy - 1.0) + .72), (.06, 1.5, .06), M['bc'], (58, 0, 12), .006)
         tas_de_bois((cx + 3.2, cy + .6), h, M['bo'], 9, 1.1, 88, 4, .13)
+        if decor == 'bois':
+            bucher((cx - 2.75, cy - 1.0), h, 1.35, 1.05, 10, 6)
+            bucher((cx + 2.75, cy - 1.55), h, 1.0, .75, -12, 7)
+        elif decor:
+            zd = zz + 2.62
+            guirlande((cx - 1.95, cy - 2.12, zd), (cx + 1.95, cy - 2.12, zd), decor, .26, .46, .9, 1)
+            for s, g in ((-1, 2), (1, 3)):
+                q = (cx + s * 3.7, cy - 1.4)
+                boite((*q, h(*q) + 1.2), (.09, .09, 2.6), M['bc'], biseau=.012)
+                guirlande((cx + s * 1.95, cy - 2.12, zd), (*q, h(*q) + 2.42), decor, .20, .46, .9, g)
     else:
         tas_de_pierres((-2.6, 3.0), h, M['tete'], (34, 20, 10)[n], (1.05, .85, .6)[n], 3)
         tas_de_bois((3.5, 3.5), h, M['bc'], (7, 9, 9)[n], 2.8, 68, 2, .13)
@@ -446,13 +520,14 @@ def versants(_=0):
 
 SCENES = {f'{k}-{i}': (f, i) for k, f in (('four', four), ('passerelle', passerelle), ('salle', salle)) for i in range(4)}
 SCENES['versants'] = (versants, 0)
+DECORS = {f'{k}-3-{d}': (f, 3, d) for k, f in (('four', four), ('passerelle', passerelle), ('salle', salle)) for d in ('lanternes', 'fanions', 'bois')}
 
 
 def produire(nom, essai, spp, ko=52):
     t = time.time()
-    f, i = SCENES[nom]
+    f, *i = {**SCENES, **DECORS}[nom]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    k = f(i)
+    k = f(*i)
     q = .4 if essai else 1
     reglages_rendu(int(L * q), int(H * q), spp or (24 if essai else 96), **k)
     p = rendre(travail(f'{"essai-" if essai else ""}ouvrage-{nom}.png'))
@@ -472,5 +547,5 @@ if __name__ == '__main__':
     a.add_argument('--essai', action='store_true')
     a.add_argument('--spp', type=int, default=0)
     o = a.parse_args()
-    for n in o.noms or SCENES:
+    for n in o.noms or [*SCENES, *DECORS]:
         produire(n, o.essai, o.spp)

@@ -99,7 +99,7 @@
     const c = club(id);
     if (!lu.lue() && !lu.valeur()) return lu.panne() ? C.enPanne(T("erreur"), "clubs") : UI.squelette({ nombre: 4 });
     if (!c) return UI.vide({ phrase: T("absent"), bouton: { libelle: T("titre"), genre: "second", href: "/social?vue=clubs" } });
-    return `<div class="cm-club" data-club="${esc(c.id)}"><p class="t-secondaire">${ecrire([T("membres", { n: Number(c.members) || 0 }), admin(c) ? T("responsable") : ""].filter(Boolean).join(", "))}</p>${c.description ? `<p class="t-texte">${ecrire(c.description)}</p>` : ""}${semaineHtml(c)}${annoncesHtml(c)}${root.TitanClubsEnsemble?.html?.(c) || ""}${tropheesHtml(c)}</div>`;
+    return `<div class="cm-club" data-club="${esc(c.id)}"><p class="t-secondaire">${ecrire([T("membres", { n: Number(c.members) || 0 }), admin(c) ? T("responsable") : ""].filter(Boolean).join(", "))}</p>${c.description ? `<p class="t-texte">${ecrire(c.description)}</p>` : ""}${root.TitanProfilSportif?.refugeHtml?.(c.id) || ""}${semaineHtml(c)}${annoncesHtml(c)}${root.TitanClubsEnsemble?.html?.(c) || ""}${tropheesHtml(c)}</div>`;
   }
   vues.club = {
     titre: ({ id }) => club(id)?.name || T("club"),

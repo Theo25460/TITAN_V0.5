@@ -75,8 +75,8 @@
 
   /* ---------- La montagne à deux versants, pour un défi à deux ----------
      Deux sentiers sur la même image (assets/atlas/ouvrages/versants.webp), en fractions de sa largeur et de sa hauteur. */
-  const GAUCHE = [[0.075, 0.9], [0.15, 0.8], [0.13, 0.715], [0.235, 0.63], [0.225, 0.545], [0.33, 0.455], [0.36, 0.37], [0.43, 0.29], [0.5, 0.2]];
-  const DROITE = [[0.925, 0.9], [0.85, 0.815], [0.88, 0.73], [0.765, 0.65], [0.785, 0.56], [0.68, 0.47], [0.645, 0.375], [0.57, 0.29], [0.5, 0.2]];
+  const GAUCHE = [[0.075, 0.939], [0.076, 0.885], [0.1, 0.845], [0.17, 0.866], [0.24, 0.866], [0.217, 0.81], [0.216, 0.75], [0.272, 0.77], [0.336, 0.772], [0.319, 0.715], [0.318, 0.652], [0.36, 0.634], [0.402, 0.59], [0.397, 0.505], [0.402, 0.415], [0.429, 0.37], [0.454, 0.343], [0.464, 0.307], [0.475, 0.272], [0.486, 0.24], [0.5, 0.154]];
+  const DROITE = [[0.945, 0.9], [0.941, 0.842], [0.917, 0.797], [0.857, 0.782], [0.78, 0.797], [0.796, 0.738], [0.791, 0.689], [0.739, 0.699], [0.676, 0.698], [0.69, 0.622], [0.688, 0.572], [0.648, 0.522], [0.608, 0.496], [0.6, 0.47], [0.576, 0.425], [0.55, 0.38], [0.539, 0.343], [0.527, 0.3], [0.514, 0.255], [0.5, 0.154]];
   const point = ([x, y]) => ({ x, y });
   const versants = () => ({ gauche: GAUCHE.map(point), droite: DROITE.map(point), sommet: point(GAUCHE.at(-1)) });
   function surVersant(cote, part) {
@@ -91,46 +91,32 @@
     return point(l.at(-1));
   }
 
-  const MESSAGES = Object.freeze({
-    CREW_FULL: "Cette Cordée compte déjà dix personnes.",
-    CREW_NONE: "Tu n’as pas encore de Cordée.",
-    CREW_ALREADY: "Tu as déjà une Cordée. Quitte-la d’abord pour en rejoindre une autre.",
-    CREW_TOO_BIG: "Au-delà de dix, ce groupe garde sa discussion. Les ouvrages se font à dix au plus.",
-    CREW_OWNER_REQUIRED: "Seule la personne qui a ouvert la Cordée peut le faire.",
-    CREW_INVITE: "Choisis une relation qui n’a pas encore de Cordée.",
-    CREW_UNAVAILABLE: "Cette Cordée n’est pas disponible.",
-    CREW_NAME: "Donne un nom de 2 à 28 caractères.",
-    WORK_RUNNING: "Un ouvrage est déjà en cours.",
-    WORK_NONE: "Aucun ouvrage n’est en cours.",
-    WORK_ALONE: "Un ouvrage se fait à deux au moins. Invite quelqu’un.",
-    WORK_INVALID: "Choisis un ouvrage dans la liste.",
-    PAUSE_INVALID: "Une pause dure d’une à quatre semaines.",
-    TEXT_INVALID: "Écris un texte plus court, sans adresse web.",
-    OUTING_INVALID: "Vérifie le lieu, la durée et une date dans les soixante jours.",
-    OUTING_NOT_FOUND: "Cette sortie n’existe plus.",
-    OUTING_FULL: "Toutes les places sont prises.",
-    OUTING_CLOSED: "Cette sortie a commencé.",
-    OUTING_LIMIT: "Tu as déjà cinq sorties à venir.",
-    OUTING_GUESTS: "Choisis au moins une relation.",
-    LOG_NOT_ELIGIBLE: "Choisis une de tes séances de ce jour-là.",
-    DEFI_INVALID: "Vérifie le format, la durée et les personnes.",
-    DEFI_NOT_FOUND: "Ce défi n’existe plus.",
-    DEFI_CLOSED: "Ce défi est terminé.",
-    ROUTE_NOT_FOUND: "Ce parcours n’est plus disponible.",
-    REPLY_NOT_FOUND: "Cette réponse n’existe plus.",
-    PROPOSAL_INVALID: "Choisis un sport, un jour et une durée.",
-    PROPOSAL_LIMIT: "Cinq propositions attendent déjà une réponse.",
-    PROPOSAL_NOT_FOUND: "Cette proposition n’existe plus.",
-    CAIRN_NOT_FOUND: "Ce cairn n’est plus là.",
-    PROFILE_INVALID: "Vérifie les sports et la région.",
-  });
-  /** La phrase d'un refus, ou rien : l'écran a la sienne. */
-  function message(e) {
-    const brut = String(e?.message || e || ""), code = Object.keys(MESSAGES).find((x) => brut.includes(x));
-    return code ? MESSAGES[code] : "";
+  /** Le dessin d'un parcours reçu du serveur ({ v, segs } : des points en cent-millièmes de degré), le nord en haut, sans fond de carte.
+      Rend une liste de lignes « x,y x,y » et le départ, ou null quand il n'y a rien à dessiner. */
+  function tracer(doc, largeur, hauteur, marge = 14) {
+    const segs = (Array.isArray(doc?.segs) ? doc.segs : []).map((s) => (Array.isArray(s) ? s : []).filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1]))).filter((s) => s.length > 1);
+    if (!segs.length) return null;
+    const pts = segs.flat(), min = (i) => pts.reduce((m, p) => Math.min(m, p[i]), Infinity), max = (i) => pts.reduce((m, p) => Math.max(m, p[i]), -Infinity);
+    const [a, b, c, d] = [min(0), max(0), min(1), max(1)], k = Math.cos(((a + b) / 2e5) * Math.PI / 180), l = Math.max(1, (d - c) * k), h = Math.max(1, b - a);
+    const e = Math.min((largeur - 2 * marge) / l, (hauteur - 2 * marge) / h), x0 = (largeur - l * e) / 2, y0 = (hauteur - h * e) / 2;
+    const place = (p) => [Math.round((x0 + (p[1] - c) * k * e) * 10) / 10, Math.round((y0 + (b - p[0]) * e) * 10) / 10];
+    const [x, y] = place(segs[0][0]);
+    return { lignes: segs.map((s) => s.map((p) => place(p).join(",")).join(" ")), depart: { x, y } };
   }
 
-  const api = Object.freeze({ REGLES, OUVRAGES, DECORS, MOTS, ALLURES, FORMATS, MOTIFS, MESSAGES, pierres, objectif, etape, image, semainesRestantes, sermentPermis, relaisRecevable, versants, surVersant, message });
+  /** Les refus du serveur qui ont une phrase à eux : « commune.refus.CODE », dans le catalogue des textes. */
+  const REFUS = Object.freeze([
+    "CREW_FULL", "CREW_NONE", "CREW_ALREADY", "CREW_TOO_BIG", "CREW_OWNER_REQUIRED", "CREW_INVITE",
+    "CREW_UNAVAILABLE", "CREW_NAME", "WORK_RUNNING", "WORK_NONE", "WORK_ALONE", "WORK_INVALID",
+    "PAUSE_INVALID", "TEXT_INVALID", "OUTING_INVALID", "OUTING_NOT_FOUND", "OUTING_FULL", "OUTING_CLOSED",
+    "OUTING_LIMIT", "OUTING_GUESTS", "LOG_NOT_ELIGIBLE", "DEFI_INVALID", "DEFI_NOT_FOUND", "DEFI_CLOSED",
+    "DEFI_LIMIT", "ROUTE_NOT_FOUND", "REPLY_NOT_FOUND", "PROPOSAL_INVALID", "PROPOSAL_LIMIT", "PROPOSAL_NOT_FOUND",
+    "CAIRN_NOT_FOUND", "PROFILE_INVALID",
+  ]);
+  /** Le code d'un refus, ou rien : l'écran a sa propre phrase. */
+  const refus = (e) => { const brut = String(e?.message || e || ""); return REFUS.find((x) => brut.includes(x)) || ""; };
+
+  const api = Object.freeze({ REGLES, OUVRAGES, DECORS, MOTS, ALLURES, FORMATS, MOTIFS, REFUS, pierres, objectif, etape, image, semainesRestantes, sermentPermis, relaisRecevable, versants, surVersant, tracer, refus });
   root.TitanCordeeCommune = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
