@@ -11,7 +11,7 @@
 --
 -- No table, no column, no row changes. The applications work with and without it. Requires 20261226040100. Idempotent.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: tools/db/ten-thousand/rollback.sql (it holds the previous functions word for word, and is replayed by the tests).
+-- Rollback: tools/db/rollback/v2-23.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function private.titan_friend_ids(p_user uuid)
 returns table(id uuid)

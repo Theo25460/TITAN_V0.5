@@ -111,11 +111,44 @@ Avant le premier paquet, deux choses obligatoires :
 
 Ensuite :
 
-- Toujours dans cet ordre, un paquet à la fois. La procédure et le retour arrière sont dans `supabase/release-v2-…/README.md`.
+- Toujours dans cet ordre, un paquet à la fois. La procédure est dans `supabase/release-v2-…/README.md`. Pour en retirer un : « Retirer un paquet », juste après.
 - Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
   depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
 - Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
+
+### Retirer un paquet
+
+Si un paquet pose problème après son application, un fichier le retire : `tools/db/rollback/v2-XX.sql`. Il demande ton accord écrit, comme une application.
+
+- Fermer d'abord le drapeau indiqué, puis jouer le fichier seul, en un appel. S'il refuse, rien n'a changé : un paquet plus récent dépend de lui.
+- Les séances, l'XP, les abonnements et les comptes ne sont jamais touchés.
+- Ce que les sportifs ont écrit reste dans la base et revient si le paquet est réappliqué. Pendant ce temps, leur export ne le montre pas : l'ajouter à la
+  main si quelqu'un demande ses données. L'effacer vraiment demande un second accord écrit (lignes `--ERASE` à la fin du fichier).
+- Ne jamais rejouer un ancien fichier de migration à la place : il remettrait aussi d'anciennes versions d'autres fonctions, comme l'export des données.
+
+| Paquet | À retirer d'abord | Drapeau à fermer | Ce qu'on perd | Ce que les gens voient |
+|---|---|---|---|---|
+| `v2-10` | rien | aucun | rien | Rien |
+| `v2-11` | 23, 22, 21, 20, 17, 15, 14 | aucun | La règle de chaque expédition déjà annoncée | Les jours de moins de dix minutes comptent de nouveau dans les défis et les saisons |
+| `v2-12` | 23, 18 | aucun | Les chiffres horaires et le compteur d'erreurs | Rien. La liste des comptes effacés reste : l'effacer 45 jours après au plus tard |
+| `v2-13` | rien | aucun | rien | Rien |
+| `v2-14` | 22, 21, 17, 15 | aucun | rien | « Compléter » disparaît. Les séances déjà complétées gardent leurs valeurs |
+| `v2-15` | 22, 21, 17 | `screens.structure` | rien | Les modèles et les exercices ne passent plus d'un appareil à l'autre |
+| `v2-16` | rien | `screens.traces` | rien | Un nouveau tracé est gardé sans cœur ni cadence. Le cœur d'un ancien tracé ne s'efface plus depuis les réglages. Si quelqu'un retire son accord santé, jouer la ligne donnée dans le fichier |
+| `v2-17` | 22, 21 | `screens.atlas` | rien | L'ancienne Aventure revient |
+| `v2-18` | 23 | aucun | Le compte des achats en attente | Rien |
+| `v2-19` | rien | aucun | rien | Le tableau du coach reprend son ancien ordre |
+| `v2-20` | rien | aucun | rien | Un défi de distance en natation en cours revient à 0 |
+| `v2-21` | 22 | `screens.carte` | rien | Les zones privées ne s'appliquent plus : chaque appareil retire 300 m à chaque bout d'un tracé partagé, comme avant |
+| `v2-22` | rien | `screens.laboratoire` | Les résumés des tracés, que les appareils recalculent | L'ordre des analyses ne passe plus d'un appareil à l'autre |
+| `v2-23` | rien | aucun | Les totaux communs, recalculés s'il revient | L'écran social ralentit de nouveau quand il y a beaucoup de comptes. Refusé si la règle des reçus a été ouverte |
+| `v2-24` | rien | aucun | Qui avait ouvert son effort à un coach | L'effort ne sort plus du serveur. Si le paquet revient, chacun doit rouvrir son partage |
+| `v2-25` | rien | aucun | rien | Rien |
+| `v2-26` | rien | aucun | rien | Les nouveaux champs ne sont plus demandés. Ce qui est déjà noté reste |
+
+Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
+« Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
 
 ## Le jour de la mise en ligne du site
 

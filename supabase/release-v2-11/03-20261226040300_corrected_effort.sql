@@ -27,8 +27,7 @@ end $titan_guard$;
 --
 -- The applications work with and without it. Requires 20261226040100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: put back the previous definition of private.titan_update_training_session (tools/db/baseline). The efforts already computed
--- again stay right; public.training_revisions keeps the row as it was before each correction.
+-- Rollback: tools/db/rollback/v2-11.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create or replace function private.titan_update_training_session(p_id uuid, p_revision integer, p_patch jsonb)
 returns jsonb

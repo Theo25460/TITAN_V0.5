@@ -75,6 +75,13 @@ test('F4: the ten thousand fictitious accounts are replayed on the same image, a
   assert.doesNotMatch(large, /TITAN_LIMIT_MS|\n    if:/, 'neither a longer limit nor a condition');
 });
 
+test('the way back of every package not applied is replayed on the same image', () => {
+  const back = job('rollback');
+  assert.equal(/postgres:17\.6-bookworm@sha256:[a-f0-9]{64}/.exec(back)?.[0], /postgres:17\.6-bookworm@sha256:[a-f0-9]{64}/.exec(job('database'))?.[0], 'the same server as the migrations');
+  assert.match(back, /run: bash tools\/db\/rollback\/run\.sh\s*$/m, 'all of it');
+  assert.doesNotMatch(back, /\n    if:/, 'no condition');
+});
+
 // Exercise the actual checker configuration on a disposable damaged copy.
 test('static sport gate rejects a wrong XP return from the JavaScript implementation', () => {
   const root = new URL('../', import.meta.url);

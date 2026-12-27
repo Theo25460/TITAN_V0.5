@@ -242,3 +242,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Lectures, memes reponses qu'avant, retour arriere
         run: bash tools/db/ten-thousand/run.sh
+
+  # Every package production does not have yet: applied, undone, applied again, with people who write something in each (tools/db/rollback/README.md).
+  rollback:
+    name: Retours arriere des paquets (Postgres 17.6)
+    runs-on: ubuntu-24.04
+    container:
+      image: postgres:17.6-bookworm@sha256:f3bd19c606e442c3d7bdfa8002e03fe260a1023351e0ea4598032022b68dd6e3
+    env:
+      PGBIN: /usr/lib/postgresql/17/bin
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Aller, retour, et encore l'aller
+        run: bash tools/db/rollback/run.sh

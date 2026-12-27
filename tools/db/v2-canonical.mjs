@@ -233,7 +233,7 @@ export const BUNDLES = [
   },
   {
     name: "v2-23", title: "Un serveur prêt à grandir : 10 000 comptes (mission F4)", by: "F4 (un serveur prêt à grandir, 26/12/2026)",
-    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet. Retour arrière : `tools/db/ten-thousand/rollback.sql`",
+    requires: "v2-11 (le jour des séances), v2-12 (le résumé horaire) et v2-18 (les achats), dont il reprend des fonctions. Les applications marchent avec et sans ce paquet",
     migrations: [
       { lot: "F4", old: null, version: "20270105170100", name: "relay_erasure", oldPackage: null,
         note: "Written by F4: the two keys of a cordée relay towards its sessions wait for the end of the transaction. Erasing an account that had confirmed its own relay failed when PostgreSQL ran its two internal triggers in the other order." },
@@ -422,9 +422,14 @@ Répétition complète : \`pnpm run test:db\` (base jetable vierge) et \`tools/d
 
 ## Retour arrière
 
-Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
+${b.applied ? `Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
 l'en-tête de chaque fichier. Les en-têtes citent les **anciennes** versions des lots : se reporter au tableau de correspondance.
-Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes successives : les retirer dans l'ordre inverse.
+Les fonctions d'export \`private.titan_export_extras_v1\` sont des enveloppes successives : les retirer dans l'ordre inverse.` : `Avec l'accord écrit du propriétaire, comme une migration : \`tools/db/rollback/${b.name}.sql\`, seul, en un appel. Le début du fichier dit le drapeau à
+fermer d'abord, ce qu'on perd et ce qui reste. Refusé, il ne change rien : un paquet plus récent dépend de celui-ci et se retire en premier.
+Ensuite, \`00-check-before.sql\` répond \`ok = true\` partout, et le paquet peut être appliqué de nouveau.
+
+**Ne pas rejouer d'anciens fichiers de migration** : ils remettent aussi d'anciennes versions d'autres fonctions, comme l'export des données.
+Essai complet, aller et retour : \`bash tools/db/rollback/run.sh\`.`}
 
 ## Notes d'origine des paquets remplacés
 

@@ -1,11 +1,56 @@
--- Mission F4: the way back. Puts the database as it was before the package v2-23 (migrations 20270105170100 to 20270105170700). NEVER run by a tool against
--- production: production needs the written consent of the owner, like a migration.
---   psql --single-transaction -v ON_ERROR_STOP=1 -f tools/db/ten-thousand/rollback.sql
--- It holds the previous functions word for word, as PostgreSQL wrote them down before the package, and removes what the package added. No session, no account,
--- no reward is touched: the tables removed hold totals, states and settings, which the package computes again.
--- Kept on purpose: the two deferrable keys of 20270105170100 (without them, some accounts cannot be erased).
--- tools/db/ten-thousand/run.sh replays it and compares every function, table, index and right with a database that never had the package.
--- Written before a later mission changes one of these functions again? Take the body of that mission instead.
+-- Undoes the package release-v2-23 (mission F4; migrations 20270105170100, 20270105170200, 20270105170300, 20270105170400, 20270105170500,
+--   20270105170600, 20270105170700). NEVER without the written approval of the owner, like a migration.
+-- Lost: the shared totals, the states and the settings of the package, which it computes again. The rule of the receipts must never have been
+--   switched on: refused otherwise (F4_ROLLBACK), because a receipt replaced by its fingerprint is only read by the newer function.
+-- Kept: every session, account and reward; the two deferrable keys of 20270105170100, without which some accounts cannot be erased.
+-- Undo first: nothing.
+-- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
+--   supabase/release-v2-23/00-check-before.sql says ok = true once every later package is undone too.
+-- Replayed by tools/db/rollback/run.sh.
+
+begin;
+set local lock_timeout = '5s';
+
+do $titan_guard$ declare r record; mine oid[] := array[]::oid[]; begin
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105170700') then raise exception 'NOT_APPLIED: release-v2-23 is not in the registry'; end if;
+  for r in select v.f, v.body, p.oid, md5(p.prosrc) as now from (values
+    ('private.titan_admin_capacity_v1()', 'e7abb9c39ae0c142de1a6ca27820c59b'),
+    ('private.titan_adventure_action(text,text,text,text,integer,integer,text)', 'd05c1398c68f1f337a8217d02d1b5f18'),
+    ('private.titan_adventure_quests_from(text,jsonb)', '845b2d357318e8e29fc2957572e78079'),
+    ('private.titan_friend_ids(uuid)', '60f92f2225d0252665d3fbfea324670f'),
+    ('private.titan_health_refresh_v1()', '78ed4d53e9cb003ba4618be65be458e7'),
+    ('private.titan_receipt_digest(jsonb)', '2e607f50d0cb20d8a05e3ddb3c3560d3'),
+    ('private.titan_receipts_compact(integer)', '1c90afac998c627c10d5fee0aa5f0e2c'),
+    ('private.titan_run_risk_analysis(integer,integer)', 'a288c475a93a350dbd0912765916e2c1'),
+    ('private.titan_season_freeze(uuid)', '3d871cb9b75aa6606cbe9b16d0e5e71b'),
+    ('private.titan_shared_live_limit()', '759e3938fe907e9327783b344d3579ba'),
+    ('private.titan_shared_members_totals(text,text,boolean)', 'aea85b92ae6ad4a64db302aea363b7ac'),
+    ('private.titan_shared_total(text,text,date,integer,numeric)', '2e43a7ed1050e4e010caf77e77f2139e'),
+    ('private.titan_shared_totals_refresh_v1()', 'a303fd19c6728dd6da41d38afa72b616'),
+    ('public.titan_admin_capacity_v1()', '46b67cfeecf368e2f0f57f435acb050c'),
+    ('public.titan_adventure_quests(text)', '712dec8d8823936975d2a41560a31835'),
+    ('public.titan_adventure_snapshot()', '05bde2b4b48da624e673767409bf7703'),
+    ('public.titan_common_quest_v1()', 'bd3d6618ef38de2453391ee6c8f774b2'),
+    ('public.titan_expedition_board(text)', 'c744116e9e3fdb69da6531d806061fcd'),
+    ('public.titan_faction_v1()', '41f103a96a93f281e2a01852acb6108b'),
+    ('public.titan_ranking_v1(text)', 'a46e9632143dd1665edff41832df29f1'),
+    ('public.titan_season_v1()', 'ae6ea480268beef119d74c0e2018a305'),
+    ('public.titan_social_digest_v1(timestamp with time zone)', '3fc6d75d108f8014064891bf3816f218'),
+    ('public.titan_social_overview()', '07b67acc111b4e4d7c5d6a75391682b1'),
+    ('public.titan_submit_training_session(text,text,numeric,text,jsonb,timestamp with time zone)', '60e305bb736ef3e34eedcca59081df58'),
+    ('public.titan_world_goal_v1()', 'c87f2c44c10bd0b8601cb324daf6dd06')
+  ) as v(f, body) left join pg_catalog.pg_proc p on p.oid = to_regprocedure(v.f) loop
+    if r.now is distinct from r.body then raise exception 'LATER_VERSION: % is not as release-v2-23 left it (md5 %): undo the later package first', r.f, coalesce(r.now, 'missing'); end if;
+    mine := mine || r.oid;
+  end loop;
+  select p.oid::regprocedure::text as f into r from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and p.prosrc ~ ('\m(database_percent|titan_admin_capacity_v1|titan_adventure_quests_from|titan_capacity|titan_friend_ids|titan_receipt_digest|'
+      || 'titan_receipt_rule|titan_receipts_compact|titan_risk_state|titan_shared_live_limit|titan_shared_members_totals|titan_shared_state|'
+      || 'titan_shared_total|titan_shared_totals|titan_shared_totals_refresh_v1)\M')
+      and p.oid <> all (mine)
+    limit 1;
+  if found then raise exception 'LATER_USE: % uses what release-v2-23 brought: undo its package first', r.f; end if;
+end $titan_guard$;
 
 do $$ begin
   -- A request replaced by its fingerprint can only be read by the new titan_submit_training_session.
@@ -875,3 +920,7 @@ begin
   end if;
 end $$;
 notify pgrst, 'reload schema';
+
+delete from supabase_migrations.schema_migrations where version in ('20270105170100', '20270105170200', '20270105170300', '20270105170400', '20270105170500', '20270105170600', '20270105170700');
+notify pgrst, 'reload schema';
+commit;

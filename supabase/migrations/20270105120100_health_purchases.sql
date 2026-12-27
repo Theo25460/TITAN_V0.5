@@ -11,7 +11,7 @@
 -- To see them, for the owner only, in the SQL editor (docs/URGENCE.md, line 9):
 --   select received_at, attempts, outcome from private.titan_play_notification_inbox where processed_at is null order by received_at;
 -- Reads the existing tables and changes none of their rows. The caller owns the transaction: never BEGIN/COMMIT here. Idempotent.
--- Rollback: re-apply private.titan_health_refresh_v1() of 20261226060100; alter table private.titan_health_hourly drop column purchases_waiting.
+-- Rollback: tools/db/rollback/v2-18.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 alter table private.titan_health_hourly add column if not exists purchases_waiting integer;
 

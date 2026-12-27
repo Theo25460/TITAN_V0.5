@@ -11,7 +11,7 @@
 -- For a signed-in account only. Before the sign-in, offline or without this migration, the application offers to write an e-mail instead.
 -- What one account could do with it is bounded: at most 300 different lines a day, a line stops counting at 10,000, nothing is readable.
 -- The caller owns the transaction: never BEGIN/COMMIT here.
--- Rollback: drop function public.titan_report_app_error_v1(text, text, text, text); drop table private.titan_app_errors.
+-- Rollback: tools/db/rollback/v2-12.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 create table if not exists private.titan_app_errors (
   day date not null default current_date,

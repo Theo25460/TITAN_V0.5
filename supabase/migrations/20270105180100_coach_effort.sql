@@ -17,11 +17,7 @@
 -- The applications work with and without it. No session, no XP, no other share is read or changed by the file itself. The portal and the export
 -- are wrapped once more, like 20261130106200 and 20261130106100, whatever wrapped them before. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback (reverse order): drop function private.titan_export_extras_v131_v1(uuid); alter function
--- private.titan_export_extras_v131_before_coach_effort_v1(uuid) rename to titan_export_extras_v131_v1; drop function
--- private.titan_coach_portal(text, jsonb); alter function private.titan_coach_portal_before_effort_v1(text, jsonb) rename to
--- titan_coach_portal; grant execute on function private.titan_coach_portal(text, jsonb) to authenticated; alter table public.coach_links
--- drop column share_effort;
+-- Rollback: tools/db/rollback/v2-24.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 
 alter table public.coach_links add column if not exists share_effort boolean not null default false;
 

@@ -25,9 +25,12 @@ Répétition complète : `pnpm run test:db` (base jetable vierge) et `tools/db/v
 
 ## Retour arrière
 
-Toujours dans l'ordre inverse des paquets (le dernier appliqué d'abord), migration par migration, avec les instructions « Rollback » de
-l'en-tête de chaque fichier. Les en-têtes citent les **anciennes** versions des lots : se reporter au tableau de correspondance.
-Les fonctions d'export `private.titan_export_extras_v1` sont des enveloppes successives : les retirer dans l'ordre inverse.
+Avec l'accord écrit du propriétaire, comme une migration : `tools/db/rollback/v2-22.sql`, seul, en un appel. Le début du fichier dit le drapeau à
+fermer d'abord, ce qu'on perd et ce qui reste. Refusé, il ne change rien : un paquet plus récent dépend de celui-ci et se retire en premier.
+Ensuite, `00-check-before.sql` répond `ok = true` partout, et le paquet peut être appliqué de nouveau.
+
+**Ne pas rejouer d'anciens fichiers de migration** : ils remettent aussi d'anciennes versions d'autres fonctions, comme l'export des données.
+Essai complet, aller et retour : `bash tools/db/rollback/run.sh`.
 
 ## Notes d'origine des paquets remplacés
 

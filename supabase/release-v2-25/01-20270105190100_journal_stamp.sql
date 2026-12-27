@@ -25,7 +25,7 @@ end $titan_guard$;
 -- administrator. Read only: no table, no column, no index, no row changed. The applications work with and without it. Idempotent. The caller owns
 -- the transaction: never BEGIN/COMMIT here.
 --
--- Rollback: drop function public.titan_journal_stamp_v1();
+-- Rollback: tools/db/rollback/v2-25.sql, for the whole package (what is lost, what is kept, replayed by tools/db/rollback/run.sh).
 create or replace function public.titan_journal_stamp_v1()
 returns jsonb
 language sql
