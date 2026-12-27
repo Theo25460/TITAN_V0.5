@@ -266,6 +266,14 @@ a.pub-card:hover h3 { color: var(--cyan); }
 .catalog-family .pub-lead { margin-top: 10px; }
 .catalog-family .pub-link { margin-inline-end: 24px; }
 .catalog-filtered .catalog-family :is(.pub-lead, .pub-link) { display: none; }
+/* Avant le script : les listes déjà repliées et la place de la recherche déjà prise, pour que rien ne bouge quand il arrive. Sans script, tout est déplié ;
+   s'il n'arrive jamais, tout se déplie seul après six secondes. */
+@media (scripting: enabled) {
+  main:not(.catalog-pret) #catalog-search { display: block !important; visibility: hidden; }
+  main:not(.catalog-pret) [data-family-toggle] { display: inline-flex !important; visibility: hidden; }
+  main:not(.catalog-pret) .catalog-family .pub-prose a:nth-child(n+5) { position: absolute; visibility: hidden; animation: catalog-secours 0s 6s forwards; }
+}
+@keyframes catalog-secours { to { position: static; visibility: visible; } }
 /* La nageuse, sous la liste qui contient la natation : d'un bord à l'autre, fondue dans la page en haut et en bas. */
 .catalog-family .pub-sportif { --h: clamp(400px, 42vw, 806px); position: relative; display: block; height: var(--h); margin-top: 12px; overflow: hidden; }
 .catalog-family .pub-sportif img { object-position: 50% 70%; }

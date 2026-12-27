@@ -385,7 +385,7 @@ writeFileSync(
   page({
     route: "/sports",
     gabarit: "vitrine catalogue",
-    scripts: ["/js/catalogue.js?v=2"],
+    scripts: ["/js/catalogue.js?v=3"],
     title: `Les ${rows.length} sports suivis par TITAN, famille par famille`,
     description: `Course, musculation, escalade, natation, raquette, combat, équipe, glisse : les ${rows.length} sports que TITAN journalise, avec leurs mesures.`,
     body: `<header class="pub-page-head"><div class="pub-wrap"><h1>${rows.length} sports</h1>
@@ -399,7 +399,7 @@ writeFileSync(
           const order = id => examples.includes(id) ? examples.indexOf(id) : examples.length;
           const name = esc(SP.FAMILY_LABEL[fam] || fam);
           return `<section class="pub-section catalog-family" id="fam-${fam}" aria-labelledby="name-${fam}"><div class="pub-wrap"><div class="pub-head"><h2 id="name-${fam}">${name}</h2>
-            <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle hidden aria-controls="list-${fam}" aria-expanded="false"></button></div>
+            <button type="button" class="asc-btn asc-btn-ghost" data-family-toggle hidden aria-controls="list-${fam}" aria-expanded="false">Voir les ${list.length} sports</button></div>
             <div><p id="list-${fam}" class="pub-prose">${list.slice().sort((a,b) => order(a[0])-order(b[0]) || a[1].localeCompare(b[1], "fr")).map(([id,label]) =>
               `<a href="/onboarding?sport=${encodeURIComponent(id)}">${esc(label)}</a>`).join(" ")}</p>
             <p class="pub-lead pub-fine">${list.length} sports. ${FAMILY_TEXT[fam] || ""}</p>${guides.map(([href, label]) => `<a class="pub-link" href="${href}">${label} ${icon("arrow")}</a>`).join("")}</div></div>${examples.includes("swimming") ? sportif("/sports") : ""}</section>`;
