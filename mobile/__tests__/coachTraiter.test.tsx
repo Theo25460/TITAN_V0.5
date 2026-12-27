@@ -168,6 +168,48 @@ test("the athlete answered meanwhile: nothing leaves, and it is said", async () 
   expect([...envois("assign"), ...envois("cancel_assignment")]).toEqual([]);
 });
 
+test("a session that moved behind the open sheet: it is said, what the coach typed stays, and the second try starts from the new version", async () => {
+  const d = dossier("t1", { state: "overdue", coach_next: "gap", revision: 4 }), dossiers: Record<string, object> = { t1: d };
+  ouvrir({ ...monde(quatre()), file: file(d), dossiers }, [TABLEAU, SUIVI]);
+  fireEvent.press(await screen.findByTestId("coach-queue-t1", undefined, slow));
+  fireEvent.changeText(await screen.findByTestId("coach-edit-words", undefined, slow), "Très souple");
+  dossiers.t1 = { ...d, revision: 5, title: "Côtes" };
+  serveur.refus.propose_change = "COACH_CONFLICT";
+  fireEvent.press(screen.getByTestId("coach-adjust-send"));
+  expect(await screen.findByText("Ce suivi vient de changer. Vérifie, puis recommence.", undefined, slow)).toBeTruthy();
+  await waitFor(() => expect(screen.getByTestId("coach-edit-title").props.value).toBe("Côtes"), slow);
+  expect(screen.getByTestId("coach-edit-words").props.value).toBe("Très souple");
+  delete serveur.refus.propose_change;
+  fireEvent.press(screen.getByTestId("coach-adjust-send"));
+  await waitFor(() => expect(envois("propose_change")).toHaveLength(2), slow);
+  expect(envois("propose_change")[1]).toEqual({ id: "t1", revision: 5, instructions: "Très souple" });
+});
+
+test("closed then opened again: the sheet starts from what the server says now, not from what it remembered", async () => {
+  const d = dossier("t1", { state: "overdue", coach_next: "gap", revision: 4 }), dossiers: Record<string, object> = { t1: d };
+  ouvrir({ ...monde(quatre()), file: file(d), dossiers }, [TABLEAU, SUIVI]);
+  fireEvent.press(await screen.findByTestId("coach-queue-t1", undefined, slow));
+  expect((await screen.findByTestId("coach-edit-title", undefined, slow)).props.value).toBe("Séance t1");
+  fireEvent.press(screen.getByTestId("sheet-close"));
+  dossiers.t1 = { ...d, revision: 5, title: "Côtes" };
+  fireEvent.press(screen.getByTestId("coach-queue-t1"));
+  await waitFor(() => expect(screen.getByTestId("coach-edit-title").props.value).toBe("Côtes"), slow);
+});
+
+test("the read fails: it is said once, with a second try, and no line waits forever", async () => {
+  ouvrir(monde(quatre()));
+  screen.unmount();
+  partir(monde(quatre()) as never);
+  serveur.flags[TABLEAU] = true;
+  serveur.refus.titan_coach_board_v1 = "server closed the connection";
+  montrer(<CoachScreen />);
+  expect(await screen.findByText("Réessayer", undefined, slow)).toBeTruthy();
+  expect(texte("coach-athlete-1")).not.toContain("…");
+  delete serveur.refus.titan_coach_board_v1;
+  fireEvent.press(screen.getByText("Réessayer"));
+  expect(await screen.findByTestId("coach-todo-1", undefined, slow)).toBeTruthy();
+});
+
 test("a server without the function, or a flag it closed: the screen of before, asked once", async () => {
   for (const cas of ["absente", "fermée"]) {
     ouvrir(monde(quatre(), { ...(cas === "absente" ? { tableau: undefined } : {}), dernieres: { "1": depuis(1) } }));

@@ -113,7 +113,7 @@ function CoachSpace({ owner }: { owner: string }) {
   const known = tour ? athletes.map((l) => CoachToDo.lire({ lien: l, ligne: board.rows?.[l.id], decision: talks.get(l.id) ?? null })) : [], [asked, setAsked] = useState<(ToAdjust & { cle?: string }) | null>(null);
   const weeks = usePastWeeks(owner, tour ? NOBODY : list.slice(0, FIRST).map((x) => x.lien), !(unread.loading || queue.isLoading || last.loading || planned.loading));
   /** One line per athlete, whichever read it comes from. */
-  const lines = tour ? CoachToDo.ranger(known).map((x) => ({ lien: x.lien, said: weekSaid(x) || (board.away ? "" : "…") })) : list.map((x) => ({ lien: x.lien, said: lineSaid(x, weeks[x.lien.id]) }));
+  const lines = tour ? CoachToDo.ranger(known).map((x) => ({ lien: x.lien, said: weekSaid(x) || (board.rows || board.away || board.failed ? "" : "…") })) : list.map((x) => ({ lien: x.lien, said: lineSaid(x, weeks[x.lien.id]) }));
   const wanted = word.trim().toLocaleLowerCase(), found = wanted ? lines.filter((x) => nameOf(x.lien, "coach").toLocaleLowerCase().includes(wanted)) : lines;
   const site = <Button kind="secondary" icon="globe" label={t("coach.app.site")} onPress={() => { Linking.openURL(COACHING_URL).catch(() => {}); }} testID="coach-site" />;
   const paused = s ? pausedLines(owner, s) : [];

@@ -2,7 +2,7 @@
    force until then (titan_coach_followup_v1). One that waits for its answer: the new version leaves, then the old one is cancelled; tried again after a
    cut, it does not leave twice. Nothing is ever added to a log from here. */
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { CoachFollowup, type FollowRow } from "../../core/coachFollowup";
 import type { Suggested } from "../../core/coachReprise";
@@ -41,10 +41,14 @@ export function AdjustSheet({ owner, asked, onClose, onDone, onTalk }: { owner: 
   const last = useLast(asked), link = last?.link, id = last?.id ?? "", online = useOnline(), qc = useQueryClient(), { run, busy } = useGesture(owner);
   const key = coachingKey(owner, link?.id ?? "", "dossier", id);
   const q = useQuery({ queryKey: key, enabled: !!asked && online && !!id, retry: false, staleTime: 0, gcTime: 60_000, queryFn: () => coachFollowup<Row>(owner, "detail", { id }) });
-  const row = q.data, [v, setV] = useState<Suggested | null>(null), [note, setNote] = useState(""), [error, setError] = useState(""), [name, setName] = useState("");
-  // What is typed stays while the sheet is open, whatever is read again behind it; another session starts from its own words.
-  useEffect(() => { setV(null); setNote(""); setError(""); setName(""); }, [asked]);
-  useEffect(() => { if (row && asked) setV((x) => x ?? fieldsOf(row)); }, [row, asked]);
+  const [form, setForm] = useState<{ row: Row; v: Suggested } | null>(null), [note, setNote] = useState(""), [error, setError] = useState(""), [name, setName] = useState(""), opened = useRef(0);
+  const { data, dataUpdatedAt } = q, row = form?.row, v = form?.v ?? null, set = (what: Partial<Suggested>) => setForm((f) => f && { ...f, v: { ...f.v, ...what } });
+  useEffect(() => { opened.current = asked ? Date.now() : Infinity; setForm(null); setNote(""); setError(""); setName(""); }, [asked]);
+  // Read after the opening, never what was remembered. Read again behind the open sheet: what the coach typed stays, the rest follows the server.
+  useEffect(() => {
+    if (!data || dataUpdatedAt < opened.current) return;
+    setForm((f) => { const now = fieldsOf(data), was = f && fieldsOf(f.row); return { row: data, v: f && was ? Object.fromEntries(FIELDS.map((k) => [k, f.v[k] === was[k] ? now[k] : f.v[k]])) as Suggested : now }; });
+  }, [data, dataUpdatedAt, asked]);
   if (!last || !link) return null;
   const who = nameOf(link, "coach"), rights = row ? can(row) : [], waits = row?.status === "proposed" && row.can_act !== false, change = rights.includes("propose_change"), editable = waits || change;
   const read = [[link.id, "seances"], [link.id, "dossier"], ["decisions"], ["prevues"], ["traiter"]];
@@ -56,7 +60,7 @@ export function AdjustSheet({ owner, asked, onClose, onDone, onTalk }: { owner: 
     if (!moved.length) return setError(t("coach.app.rienChange"));
     const refused = await run("adjust", () => (waits ? replace(owner, link.id, row, next)
       : coachFollowup(owner, "propose_change", { id: row.id, revision: row.revision, ...Object.fromEntries(moved.map((k) => [k, next[k]])), ...(note.trim() ? { note: note.trim() } : {}) })), { done: t("coach.suivi.envoye"), read });
-    if (refused) return setError(refused);
+    if (refused) { void q.refetch(); return setError(refused); }
     qc.removeQueries({ queryKey: key });
     onClose();
     onDone?.();
@@ -88,7 +92,7 @@ export function AdjustSheet({ owner, asked, onClose, onDone, onTalk }: { owner: 
             </View>
             {editable && v ? (
               <>
-                <SessionFields v={v} error={name} onChange={(what) => { setV({ ...v, ...what }); setName(""); setError(""); }} />
+                <SessionFields v={v} error={name} onChange={(what) => { set(what); setName(""); setError(""); }} />
                 {change ? <TextField label={t("coach.suivi.mot")} placeholder={t("coach.suivi.motExemple")} value={note} onChangeText={setNote} maxLength={300} testID="coach-adjust-word" /> : null}
               </>
             ) : <Values rows={[[t("coach.seance.nom"), pending?.title ?? row.title], [t("coach.seance.sport"), sportName(pending?.sport ?? row.sport)], [t("coach.seance.jour"), majuscule(jourLong(pending?.planned_date ?? row.planned_date))]]} testID="coach-adjust-facts" />}

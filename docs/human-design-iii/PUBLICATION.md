@@ -6,18 +6,19 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 ## Ce qui change, et ce qui ne change pas
 
-État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9 et F14. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
-(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F9, F13, F14). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
+État relevé le 27/12/2026, avec les demandes 217 à 223, puis F9, F14 et N9. La branche `design/hd3` contient la nouvelle interface **et** les lots d'une autre mission
+(R1 à R12, N2, N3, N4, N5, N7, F1, F2, F3, F4, F5, F7, F9, F13, F14, N9). Les mettre en ligne se fait d'un seul coup : on ne peut pas publier l'une sans les autres. Si un lot entre après cette date, relire ce tableau.
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-sept migrations, non appliquées**, en seize paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **vingt-huit migrations, non appliquées**, en dix-sept paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
 | Coach et sportif suivi | Le tableau du coach met en tête ceux qui ont écrit, puis les absents. Au Planning, la séance du coach garde son titre. Une liaison faite avant entre deux séances de titres différents ne se lit plus : les deux apparaissent, rien n'est effacé (F3) |
 | Partage d'un tracé | Même drapeau fermé, **hors connexion, un tracé ne se partage plus** : une phrase le dit. Le téléphone ne peut pas savoir seul s'il y a une zone privée à retirer. En ligne, rien ne change : 300 m retirés à chaque bout (N4) |
 | Coach qui prépare une semaine | « Reprendre sa semaine » recopie les séances sept jours plus tard, chacune modifiable. « Écrire à partir du bilan » met trois faits dans le message. Rien ne part sans lui, et une coupure ne crée pas de doublon (F9) |
+| Coach qui suit plusieurs personnes | Rien ne change tant que `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` sont fermés. Ouverts : « À traiter » dit qui attend, pourquoi, et propose un geste ; Coach Ultra agit sur plusieurs sportifs avec vérification et annulation (N9) |
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
@@ -101,6 +102,7 @@ Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. C
 | `v2-23` (F4, sept migrations) | Les totaux communs comptent tout le monde et le serveur reste rapide à 10 000 comptes. Une jauge « Est-ce que tout tient ? ». Un compte qui avait confirmé son propre relais de cordée peut toujours être effacé | Au-delà de 5 000 comptes, le but mondial oublie des séances, et l'écran social ralentit. Dans un cas rare, l'effacement d'un compte peut être refusé (relais de cordée ouvert et confirmé par le même compte) |
 | `v2-24` (F9) | L'interrupteur « Effort ressenti » : fermé au départ, ouvert par le sportif pour un coach, retirable. Le coach lit alors « Effort 8 sur 10 » | L'interrupteur n'apparaît pas et l'effort ne sort jamais du serveur. « Reprendre sa semaine » et « Écrire à partir du bilan » marchent quand même |
 | `v2-25` (F14) | L'empreinte du carnet : une seule petite question au serveur quand rien n'a changé | Chaque page relit la liste du carnet, comme aujourd'hui : cinq questions avec 5 000 séances |
+| `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais | L'espace coach d'avant reste, sur le site et dans l'application. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -159,5 +161,18 @@ pas de réparer en ligne.
      Android ni sur un vrai iPhone.** L'essayer d'abord sur les deux : une sortie colorée, le plein écran, une zone privée placée en déplaçant la
      carte, puis la même sortie sans réseau (le tracé reste, une phrase dit que le fond manque) ;
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
+- **Le coach** (N9) : quatre drapeaux, fermés, à ouvrir un par un et dans cet ordre, après le paquet `v2-28` (**ACCORD** pour chacun).
+  1. `screens.coach_board` : « À traiter », pour tous les coachs. Il demande `screens.coach_followup` pour ajuster une séance depuis le téléphone.
+  2. `screens.coach_invites` : le lien d'invitation pour tous ; la liste de sportifs avec Coach Ultra.
+  3. `screens.coach_series` : un geste pour plusieurs sportifs et les réponses prêtes, avec Coach Ultra. Il demande `screens.coach_board` et
+     `screens.coach_followup`, puis `screens.coach_programs` pour les programmes.
+  4. `screens.coach_reports` : les rapports PDF et le tableau du mois, avec Coach Ultra.
+  Tant qu'ils sont fermés, Coach Ultra n'offre que ses quinze places : **ne pas annoncer ces outils dans une page de vente avant leur ouverture**.
+  Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
+- **Un texte légal à compléter avant d'ouvrir ces drapeaux** (N9). La page n'a pas été changée. Texte proposé pour la politique de
+  confidentialité, à la suite du paragraphe sur le check-in : « Si tu es coach, TITAN garde tes réponses prêtes jusqu'à ce que tu les effaces, et
+  180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
+  depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
+  viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.

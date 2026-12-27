@@ -332,4 +332,19 @@ begin
   assert r #>> '{rows,0,effects,0,effect}' = 'message' and public.zz_n9_board()->'rows' ? p::text, 'the offer is back, so is the athlete: ' || r::text;
 end $$;
 reset role;
+-- 9. What is too old goes, by itself; the rest stays, and no player can call the purge.
+do $$
+declare c uuid := current_setting('n9.c')::uuid; s uuid; k uuid := (select id from public.coach_links where coach_id = current_setting('n9.c')::uuid and revoked_at is null limit 1); kept integer; n integer;
+begin
+  delete from private.titan_coach_board_seen where link_id = k;
+  select count(*) into kept from private.titan_coach_series where coach_id = c;
+  insert into private.titan_coach_series(coach_id, op_id, kind, params, created_at) values (c, gen_random_uuid(), 'message', '{}', now() - interval '181 days') returning id into s;
+  insert into private.titan_coach_series_items(series_id, link_id, effect) values (s, k, 'message');
+  insert into private.titan_coach_board_seen(link_id, key, seen_at) values (k, 'silence:vieux', now() - interval '91 days'), (k, 'silence:neuf', now() - interval '89 days');
+  n := private.titan_coach_ultra_purge();
+  assert n = 2, 'purged: ' || n;
+  assert (select count(*) from private.titan_coach_series where coach_id = c) = kept and not exists (select 1 from private.titan_coach_series_items where series_id = s), 'the recent journal stays, the lines of the old one go with it';
+  assert (select array_agg(key) from private.titan_coach_board_seen where link_id = k) = array['silence:neuf'], 'only the old mark leaves';
+  assert not has_function_privilege('authenticated', 'private.titan_coach_ultra_purge()', 'EXECUTE'), 'closed to players';
+end $$;
 rollback;

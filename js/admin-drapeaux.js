@@ -27,7 +27,7 @@
     ["screens.club_match_versus", [B], "Rencontres entre clubs où le meilleur taux gagne. À laisser fermé tant que l'essai n'est pas concluant."],
     ["screens.club_season", [S, A, B], "Saisons privées d'un club."],
     ["screens.clubs", [S, A], "Clubs : leur page, leurs membres et leurs trophées."],
-    ["screens.coach_board", [S, B], "Coaching : « À traiter » et le tableau en une lecture. Rien ne s'affiche tant que le serveur n'a pas la version 2.28."],
+    ["screens.coach_board", [S, A, B], "Coaching : « À traiter » et le tableau en une lecture. Rien ne s'affiche tant que le serveur n'a pas la version 2.28."],
     ["screens.coach_cycle_report", [S, A, B], "Coaching : bilan de fin de programme, partagé avec le sportif."],
     ["screens.coach_feedback", [S, A, B], "Coaching : retour du coach sur une séance. À ouvrir après screens.coach_followup."],
     ["screens.coach_followup", [S, A, B], "Coaching : suivi des séances proposées et décisions à prendre."],

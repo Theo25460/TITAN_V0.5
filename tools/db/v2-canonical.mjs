@@ -262,6 +262,11 @@ export const BUNDLES = [
     requires: "main only (public.training_logs). Les applications marchent avec et sans ce paquet : sans lui, chaque page relit la liste du carnet, comme avant",
     migrations: [{ lot: "F14", old: null, version: "20270105190100", name: "journal_stamp", oldPackage: null,
       note: "Written by F14: one read-only function, `titan_journal_stamp_v1`, gives the number of the caller's sessions and the SHA-256 of their manifest lines. Equal to the one the device computes, nothing else is read. No table, no column, no index, no existing row read or changed by the file itself." }],
+  },  {
+    name: "v2-28", title: "Coach et Coach Ultra : qui attend, un geste pour plusieurs, les réponses prêtes et les invitations (mission N9)", by: "N9 (coach et Coach Ultra, 27/12/2026)",
+    requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
+    migrations: [{ lot: "N9", old: null, version: "20270105220100", name: "coach_ultra", oldPackage: null,
+      note: "Written by N9: four private tables erased with the follow or the account and five functions. One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself." }],
   },
 ];
 

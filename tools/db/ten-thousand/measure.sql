@@ -97,4 +97,27 @@ begin
   t := clock_timestamp(); r := public.titan_admin_capacity_v1(); ms := extract(epoch from clock_timestamp() - t) * 1000;
   assert ms < 2000 and jsonb_array_length(r -> 'lines') = 5, 'gauge: ' || ms || ' ms'; raise info 'gauge: % ms, %', ms, r -> 'lines';
 end $$;
+
+-- 5. N9: the coach's board, every athlete in one read. Sixty is more than any offer gives: the places of this fictitious coach are raised here only.
+create or replace function private.titan_coach_capacity(p_uid uuid) returns integer language sql stable security definer set search_path = '' as 'select 60';
+do $$
+declare coach uuid := titan_load.account(600); size integer; days text; ms numeric; r jsonb; before bigint; n bigint; mine integer;
+begin
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_board', true, 100, 'QA') on conflict (key) do update set enabled = true, rollout = 100;
+  select jsonb_build_object('days', jsonb_agg((current_date + 1 - g)::timestamptz order by g desc))::text into days from generate_series(0, 35) g;
+  foreach size in array array[5, 20, 60] loop
+    insert into public.coach_links(coach_id, athlete_id, since_date, accepted_at)
+      select coach, titan_load.account(1000 + i), current_date - 400, now() - interval '90 days' - make_interval(mins => i) from generate_series((select count(*)::integer + 1 from public.coach_links where coach_id = coach), size) i;
+    analyze public.coach_links;
+    ms := titan_load.time_read(600, format('public.titan_coach_board_v1(%L::jsonb)', days));
+    perform set_config('request.jwt.claims', json_build_object('sub', coach, 'role', 'authenticated')::text, true);
+    before := titan_load.rows_read('public.training_logs'); r := public.titan_coach_board_v1(days::jsonb); n := titan_load.rows_read('public.training_logs') - before;
+    select count(*) into mine from public.training_logs t join public.coach_links l on l.athlete_id = t.user_id where l.coach_id = coach;
+    assert (select count(*) from jsonb_object_keys(r -> 'rows')) = size, 'the board has ' || (select count(*) from jsonb_object_keys(r -> 'rows')) || ' lines out of ' || size;
+    assert ms < current_setting('titan.limit_ms')::numeric, 'the board of ' || size || ' athletes: ' || ms || ' ms';
+    assert n <= 4 * mine + 20, 'the board reads ' || n || ' sessions, its athletes have ' || mine;
+    raise info 'board: % sportifs en % ms, % séances lues (les siens en ont %), réponse de % octets', size, ms, n, mine, octet_length(r::text);
+  end loop;
+end $$;
 rollback;

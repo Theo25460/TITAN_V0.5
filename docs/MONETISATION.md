@@ -23,6 +23,13 @@ la file hors ligne et le parcours progression/aventure, que ce chantier ne touch
 | Coach | `titan02` | `coach` | 19,99 €/mois | TITAN+ pour le coach ; 5 places, chacune avec TITAN+ inclus pour le sportif rattaché | `titan_coach_plan` (5), places : v18 |
 | Coach Ultra | `titan03` | `coach_pro` | 39,99 €/mois | Même suite ; 15 places | `titan_coach_plan` (15), places : v18 |
 
+- **Ce qui sépare Coach de Coach Ultra** (N9, 27/12/2026, prix inchangés). Aujourd'hui, en production : cinq places ou quinze, rien d'autre.
+  Une fois le paquet `v2-28` appliqué et les drapeaux ouverts, Coach Ultra ajoute, vérifié par le serveur (`COACH_ULTRA_ONLY`) : agir sur
+  plusieurs sportifs avec vérification et annulation, écrire des réponses prêtes, inviter une liste. Les rapports PDF et le tableau du mois se
+  font sur l'appareil, réservés à l'écran. « À traiter », le lien d'invitation et tout le suivi d'un sportif restent les mêmes pour les deux.
+  Aucune page de vente ne cite ces outils avant leur ouverture. Fin de l'offre : rien n'est effacé, le journal, l'annulation et les réponses
+  déjà écrites restent lisibles.
+
 - **Production (lecture seule, 21/11)** : catalogue `titan01/02/03 → titan_plus/coach/coach_pro` présent ; 0 achat Google Play, 2 accès
   offerts (`manual`), 0 lien coach ; `titan_apply_play_entitlement_v1` et `titan_play_checkout_ready_v1` présentes.
 - **Période** : le serveur n'ouvre l'achat que pour un forfait de base **actif et mensuel** (`P1M`, `functions/play-billing.mjs`). Un essai

@@ -21,13 +21,14 @@
 --   * the offer is asked for « preview », « send », « save » and the invitations only. A coach who stops paying keeps the journal, the undo and
 --     the replies. Nothing is ever deleted by the end of an offer;
 --   * a lost answer is sent again with the same op_id: nothing is done twice.
--- The journal keeps 180 days. It is in the coach's account export, with the replies.
+-- The journal keeps 180 days (a daily purge). It is in the coach's account export, with the replies.
 --
 -- Tables created: private.titan_coach_board_seen, titan_coach_series, titan_coach_series_items, titan_coach_replies (row level security, no
 -- right for any client). No existing column, row, session, XP or price is read or changed by the file itself. The applications work with and
 -- without it. The export is wrapped once more, like 20270105180100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback (reverse order): drop function private.titan_export_extras_v131_v1(uuid); alter function
+-- Rollback (reverse order): select cron.unschedule('titan_coach_ultra_purge'); drop function private.titan_coach_ultra_purge(); drop function
+-- private.titan_export_extras_v131_v1(uuid); alter function
 -- private.titan_export_extras_v131_before_coach_ultra_v1(uuid) rename to titan_export_extras_v131_v1; drop function public.titan_coach_invites_v1(integer),
 -- public.titan_coach_replies_v1(text, jsonb), public.titan_coach_series_v1(text, jsonb), private.titan_coach_series_undo(private.titan_coach_series),
 -- private.titan_coach_series_apply(uuid, public.coach_links, jsonb, text), private.titan_coach_series_effects(public.coach_links, text, jsonb, jsonb, text),
@@ -156,7 +157,6 @@ begin
   if coalesce(p_key, '') !~ '^[a-z]{2,12}:[0-9A-Za-z,-]{1,110}$' then raise exception 'INVALID_INPUT' using errcode = '22023'; end if;
   perform private.titan_rate_limit(v_uid, 'coach_board_seen', 600);
   if coalesce(p_seen, true) then
-    delete from private.titan_coach_board_seen where link_id = p_link and seen_at < now() - interval '90 days';
     insert into private.titan_coach_board_seen (link_id, key) values (p_link, p_key) on conflict (link_id, key) do update set seen_at = now();
   else
     delete from private.titan_coach_board_seen where link_id = p_link and key = p_key;
@@ -516,7 +516,6 @@ begin
   v_params := private.titan_coach_series_params(v_kind, p_data);
   if p_action = 'send' then
     perform private.titan_rate_limit(v_uid, 'coach_series', 60);
-    delete from private.titan_coach_series where coach_id = v_uid and created_at < now() - interval '180 days';
     insert into private.titan_coach_series (coach_id, op_id, kind, params) values (v_uid, v_op, v_kind, v_params) returning * into v_series;
   end if;
   foreach v_id in array (select array_agg(x order by x) from unnest(v_links) x) loop
@@ -633,6 +632,27 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'coachBoardSeen', (select coalesce(jsonb_agg(jsonb_build_object('link_id', b.link_id, 'key', b.key, 'seen_at', b.seen_at) order by b.seen_at), '[]'::jsonb) from private.titan_coach_board_seen b join public.coach_links l on l.id = b.link_id where l.coach_id = p_uid));
 $$;
 revoke all on function private.titan_export_extras_v131_before_coach_ultra_v1(uuid), private.titan_export_extras_v131_v1(uuid) from public, anon, authenticated;
+
+/* ---------- 7. What is not kept ---------- */
+-- 180 days of journal, 90 days of « it is handled », whether the coach comes back or not.
+create or replace function private.titan_coach_ultra_purge()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_n integer; v_all integer;
+begin
+  delete from private.titan_coach_series where created_at < now() - interval '180 days'; get diagnostics v_all = row_count;
+  delete from private.titan_coach_board_seen where seen_at < now() - interval '90 days'; get diagnostics v_n = row_count;
+  return v_all + v_n;
+end $$;
+revoke all on function private.titan_coach_ultra_purge() from public, anon, authenticated;
+-- Every day where pg_cron exists (it does in production, not on the local bench).
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') and not exists (select 1 from cron.job where jobname = 'titan_coach_ultra_purge') then
+    perform cron.schedule('titan_coach_ultra_purge', '43 4 * * *', 'select private.titan_coach_ultra_purge();');
+  end if;
+exception when others then
+  raise notice 'titan_coach_ultra_purge not scheduled: %', sqlerrm;
+end $$;
 
 -- Guard: nothing opened, nothing lost.
 do $titan_coach_ultra_guard$
