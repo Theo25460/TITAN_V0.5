@@ -1127,7 +1127,7 @@ export default defineMessages({
     "commune.meme.facile": "{min} Min. locker",
     "commune.meme.entre": { one: "Dazwischen {count} Minute locker. Der Rest ist auch locker.", other: "Dazwischen {count} Minuten locker. Der Rest ist auch locker." },
     "commune.meme.sansForcer": "Locker von Anfang bis Ende.",
-    "commune.meme.regle": "Alle wählen ihren Sport und ihr Tempo. Ihr habt drei Tage.",
+    "commune.meme.regle": "Alle wählen ihren Sport und ihre Pace. Ihr habt drei Tage.",
     "commune.meme.enTout": "Dauer insgesamt",
     "commune.meme.fois": "Harte Abschnitte",
     "commune.meme.aucun": "Keine",
