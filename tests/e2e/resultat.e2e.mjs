@@ -367,7 +367,7 @@ test("F7 : le sommet monte en 400 ms au plus ; mouvement réduit, il est déjà 
   }
 });
 
-test.only("F7 : un record refusé, supprimé ou corrigé ne laisse aucune réussite à l'écran", async () => {
+test("F7 : un record refusé, supprimé ou corrigé ne laisse aucune réussite à l'écran", async () => {
   const { page, context, aller, erreurs } = await ouvrir({ journal: PETITES });
   try {
     for (const changement of ["refusee", "supprimee", "corrigee"]) {
