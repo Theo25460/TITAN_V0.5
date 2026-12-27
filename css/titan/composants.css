@@ -71,6 +71,8 @@
 .signe-plat.eteint { --i: var(--creux-2); --a: var(--creux-2); --e: var(--fond); }
 .titan .lig { display: flex; align-items: center; gap: 14px; width: 100%; min-height: var(--m-rangee); padding-block: 12px; }
 .lig + .lig { border-top: 1px solid var(--trait); }
+/* Texte agrandi sur un petit écran : l'insigne rend sa place au nom, qui ne se coupe pas. */
+.titan :is(.lig, .choix.liste > button) > .crest { width: clamp(24px, 100% - 14rem, 44px); height: auto; aspect-ratio: 1; }
 .lig .c { flex: 1; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 /* Texte agrandi : quand le libellé et la valeur ne tiennent pas côte à côte, la valeur passe dessous, en entier. */
 .titan .lig:has(> :is(.d, .bt, .cr-gain, .t-ligne:where(.c + *))) { flex-wrap: wrap; }
