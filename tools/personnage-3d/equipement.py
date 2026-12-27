@@ -43,10 +43,11 @@ def pose(p, R=None, k=1.):
 # ------------------------------------------------------------------ la cape et sa capuche
 # Le dossier du fauteuil et ses poignées : centre, demi-tailles, inclinaison.
 DOSSIER = (np.array([0, .300, .78]), (.235, .085, .24), np.eye(3))
+POIGNEES = np.array([.215, .338, .985])      # la gauche ; la droite est en face
 
 
-def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9):
-    """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet."""
+def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9, cotes=1.):
+    """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet, dans le dos ; cotes : la part de cette longueur gardée sur les côtés."""
     c = s.c
     te, co, ep = c.T['head'], c.T['neck01'], (c.T['upperarm01.L'] + c.T['upperarm01.R']) / 2
     haut = s.pose[:, 2].max()
@@ -65,15 +66,17 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     ls = np.linspace(0, bas, rangs)
     phase = np.cumsum(rg.normal(0, .55, cols))
     V = np.zeros((rangs, cols, 3))
+    u = np.clip((np.abs(a) - math.radians(34)) / math.radians(36), 0, 1)
+    part = 1 - (1 - cotes) * u * u * (3 - 2 * u)                       # l'ourlet remonte sur les côtés : les mains et les roues restent libres
     for i, L in enumerate(ls):
         if L <= lg[-1]:
             z, rx, ry = (np.interp(L, lg, [q[k] for q in prof]) for k in range(3))
         else:
-            d = L - lg[-1]
+            d = (L - lg[-1]) * part
             z, rx, ry = pz[-1] - d * math.cos(evase), prof[-1][1] + d * math.sin(evase), prof[-1][2] + d * math.sin(evase)
         t = np.clip((L - lg[ico]) / max(.01, bas - lg[ico]), 0, 1)
         q = 1 + .085 * t * np.sin(a * 9 + .5 * np.sin(phase * .12) + graine) + .035 * t * np.sin(a * 17 + graine * 2)
-        V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[ico - 1] else 0), np.full(cols, z)]
+        V[i] = np.c_[ctr[0] - np.sin(a) * rx * q, ctr[1] + np.cos(a) * ry * q + (.020 if L < lg[ico - 1] else 0), np.broadcast_to(z, (cols,))]
         arriere = np.exp(-(a / .55) ** 2)
         if L < lg[ico]:                                                # la capuche : ronde sur le crâne, elle fuit vers l'arrière et finit en une pointe qui retombe
             y = V[i, :, 1] - ctr[1] - .02
@@ -375,12 +378,12 @@ def matieres(s):
 def sac(s, z=None, l=.33, p=.185, h=.44):
     """Le sac à dos : une toile épaisse, un fond et un rabat de cuir, deux sangles à boucles, une poche de côté, deux bretelles."""
     m, c = s.m, s.c
-    zc = (z or c.T['upperarm01.L'][2] - .175)
+    zc = (z or (POIGNEES[2] - h / 2 + .015 if s.aide == 'fauteuil' else c.T['upperarm01.L'][2] - .175))
     ar = arbre([s.corps, s.che, s.pan])
     # le dos, sous le sac
     ys = [h_[0][1] for dz in (-.15, 0, .13) for dx in (-.08, 0, .08) if (h_ := ar.ray_cast(Vector((dx, 1, zc + dz)), Vector((0, -1, 0))))[0]]
     if s.aide == 'fauteuil':
-        ys = [DOSSIER[0][1] - .025]                                    # le sac s'accroche derrière le dossier
+        ys = [DOSSIER[0][1] - .055]                                    # le sac s'accroche derrière le dossier
     incline = rot(X, -3)
     centre = np.array([0, max(ys) + .030 + p / 2, zc])
     boite = (centre, (l / 2, p / 2, h / 2), incline)
@@ -446,6 +449,24 @@ def sac(s, z=None, l=.33, p=.185, h=.44):
     s.vers_sac = lambda q: incline @ np.asarray(q, float) + centre
     s.sac_t = (l, p, h)
     return objs
+
+
+def accroches(s):
+    """Dans le fauteuil, le sac ne se porte pas : deux sangles passent sur les poignées et redescendent se boucler sur ses côtés."""
+    m = s.m
+    l, p, h = s.sac_t
+    for g in (-1, 1):
+        q = POIGNEES * [g, 1, 1]
+        haut, cote = s.vers_sac((g * l * .34, -p * .10, h * .475)), s.vers_sac((g * (l / 2 + .006), -p * .05, h * .10))
+        tour = [(q + [-g * .020, 0, .004], [-g, 0, .3]), (q + [-g * .013, 0, .017], [-g * .7, 0, .8]), (q + [0, 0, .0215], Z), (q + [g * .013, 0, .017], [g * .7, 0, .8]), (q + [g * .020, 0, .003], [g, 0, .2]), (q + [g * .012, 0, -.030], [g, 0, -.2])]
+        pts = [(haut + [0, 0, -.004], Z), ((haut * .6 + tour[0][0] * .4) + [0, 0, .004], [-g * .4, 0, 1]), *tour, ((cote * .45 + q * .55) + [g * .004, 0, -.012], [g, 0, 0]), (cote, [g, 0, 0]), (cote - Z * .085, [g, 0, 0])]
+        P, N = np.array([a for a, _ in pts], float), np.array([unit(np.asarray(b, float)) for _, b in pts])
+        t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+        u = np.linspace(0, t[-1], 46)
+        P, N = np.stack([np.interp(u, t, P[:, i]) for i in range(3)], 1), np.stack([np.interp(u, t, N[:, i]) for i in range(3)], 1)
+        P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
+        ruban('accroche', P, N, .028, m['sombre'], .004)
+        boucle(cote + np.array([g * .004, 0, -.030]), np.array([g, 0, 0]), Z, .034, .030, m['laiton'], .0026)
 
 
 def bretelles(s):
@@ -830,7 +851,7 @@ def equiper(s, jours, epais=True):
     if a(80):
         galon(s)
     if a(10):
-        bretelles(s)
+        (accroches if s.aide == 'fauteuil' else bretelles)(s)
     if a(6):
         besace(s)
     finir_cape(s)
@@ -856,12 +877,14 @@ def equiper(s, jours, epais=True):
 # La longue cape s'arrête plus haut quand elle cacherait l'aide : béquilles, roues et lame font partie de la silhouette.
 LONGUE = dict(aucune=1.17, baton=1.17, bequilles=1.04, lame=1.12, fauteuil=.80)
 COURTE = .46
+COTES = dict(bequilles=.36, fauteuil=.42)     # l'ourlet remonte sur les côtés : les mains sur les poignées, rien dans les roues
 
 
 def couvrir(s, jours):
     """L'aide, la cape du jour, puis les bottes. L'ordre compte : la cape tombe sur un corps entier, autour de l'aide."""
     from corps_passeur import aider, chausser
-    cape(s, LONGUE[s.aide] if jours >= 30 else COURTE, aider(s))
+    longue = jours >= 30
+    cape(s, LONGUE[s.aide] if longue else COURTE, aider(s), cotes=COTES.get(s.aide, 1.) if longue else 1.)
     chausser(s)
     matieres(s)
     return s
