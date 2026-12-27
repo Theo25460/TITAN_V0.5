@@ -135,3 +135,41 @@ test("la clé d'un signal reste courte et lisible par le serveur, même après b
   assert.equal(r.n, 14);
   assert.match(r.cle, /^[a-z]{2,12}:[0-9A-Za-z,-]{1,110}$/);
 });
+
+/* ---------- Retouches du 27/12/2026 ---------- */
+test("en milieu de semaine, l'habitude s'arrête au même jour : trois jours ne se comparent pas à sept", () => {
+  // Trois heures par semaine : 90 minutes le mardi et 90 le vendredi. Jeudi matin, seul le mardi est derrière lui.
+  const faits = { 2: 90, 6: 90, 9: 90, 13: 90, 16: 90, 20: 90, 23: 90, 27: 90, 30: 90 }, x = lire({ faits });
+  assert.equal(x.habitude, 180);
+  assert.deepEqual(x.repere, { minutes: 90, entiere: false }, "jusqu'à mercredi : sa journée de jeudi n'est pas finie");
+  assert.deepEqual(x.semaine.minutes, 90, "il est dans son habitude, pas en retard");
+  assert.equal(x.depasse, false);
+  // Une séance ce jeudi : le jeudi compte aussi dans l'habitude.
+  assert.deepEqual(lire({ faits: { ...faits, 0: 30, 7: 40, 14: 40, 21: 40, 28: 40 } }).repere, { minutes: 130, entiere: false });
+  // Du lundi au mardi soir, la semaine montrée est finie : on compare des semaines entières.
+  const mardi = new Date(2027, 0, 19, 9), fini = R.lire({ lien: lien(), now: mardi, ligne: { days: [[1, "running", 1, 120, 0], [8, "running", 1, 120, 0], [15, "running", 1, 120, 0], [22, "running", 1, 120, 0], [29, "running", 1, 60, 0]], last: { date: "2027-01-11T10:00:00Z", sport: "running" }, planned: [], until: null, unread: null, seen: [] } });
+  assert.deepEqual([fini.habitude, fini.repere], [120, { minutes: 120, entiere: true }]);
+  assert.equal(lire({ faits: { 2: 60, 9: 90 } }).repere, null, "pas d'habitude, pas de repère");
+});
+test("le signal « semaine longue » compare toujours à une semaine entière : il ne part jamais pour un bon début", () => {
+  const faits = { 2: 90, 6: 150, 9: 30, 13: 150, 16: 30, 20: 150, 23: 30, 27: 150, 30: 30 }, x = lire({ faits });
+  assert.equal(x.repere.minutes, 30);
+  assert.deepEqual([x.semaine.minutes, x.habitude], [90, 180]);
+  assert.deepEqual(quoi(x), [], "trois fois son repère du mercredi, mais la moitié de sa semaine");
+  assert.equal(lire({ faits: { ...REGULIER, 3: 120, 0: 100 } }).depasse, true);
+  const cle = lire({ faits: { ...REGULIER, 3: 120, 0: 100 } }).raisons[0].cle;
+  assert.equal(lire({ faits: { ...REGULIER, 3: 120, 0: 100 }, vus: [cle] }).depasse, true, "écarté, le fait reste vrai dans le tableau");
+});
+test("chaque sorte de signal a son compte, et se lit seule : rien n'est caché derrière un message", () => {
+  const long = { ...REGULIER, 3: 120, 0: 100 }, deux = lire({ faits: long, nonLus: { n: 1, at: "2027-01-13T10:00:00Z" } }, {}, { id: "b", athlete_name: "Basile" });
+  const lus = [deux, lire({ faits: long }, {}, { id: "l", athlete_name: "Lina" }), lire({ faits: REGULIER, prevus: [[-1, "declined", "Côtes"]] }, {}, { id: "k", athlete_name: "Karim" }), lire({ faits: REGULIER, prevus: [[9, "completed"], [2, "completed"], [0, "accepted"]] }, {}, { id: "f", athlete_name: "Fanny" }), lire({}, {}, { id: "n", athlete_name: "Nolan", accepted_at: F.addDays(now, -1).toISOString(), since_date: cle(1) }), lire({ faits: long }, {}, { id: "p", athlete_name: "Pause", paused: true })];
+  assert.deepEqual(R.compter(lus), [["message", 1], ["refus", 1], ["charge", 2], ["proposer", 2]], "du plus pressant au moins pressant ; la pause ne compte pas");
+  assert.deepEqual(R.traiter(lus).map((x) => [x.lien.athlete_name, x.raison.quoi]), [["Basile", "message"], ["Karim", "refus"], ["Lina", "charge"], ["Fanny", "fin"], ["Nolan", "nouveau"]]);
+  assert.deepEqual(R.traiter(lus, "charge").map((x) => [x.lien.athlete_name, x.raison.quoi]), [["Basile", "charge"], ["Lina", "charge"]], "Basile y est, même s'il a aussi écrit");
+  assert.deepEqual(R.traiter(lus, "proposer").map((x) => x.lien.athlete_name), ["Fanny", "Nolan"]);
+  assert.deepEqual(R.traiter(lus, "silence"), []);
+});
+test("le prénom seulement quand le nom affiché en est un ; un pseudo n'est pas un prénom", () => {
+  for (const [nom, attendu] of [["Elias Weber", "Elias"], ["Chloé Novak", "Chloé"], ["Marie-Claire Dupont", "Marie-Claire"], ["Camille R.", "Camille"], ["Inès Le Goff", "Inès"], ["  Aya   Morel ", "Aya"]]) assert.equal(R.prenom(nom), attendu, nom);
+  for (const nom of ["", null, "Elias", "elias weber", "ELIAS WEBER", "Agent", "Agent Zéro", "Team Rocket", "Le Sprinteur", "runner_42", "Titan 67", "Max2 Power", "Coach Paul", "A. Weber", "J R"]) assert.equal(R.prenom(nom), "", String(nom));
+});

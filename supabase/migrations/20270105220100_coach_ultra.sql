@@ -20,7 +20,8 @@
 --   * undoing never takes back what an athlete accepted: it asks. A message is never undone;
 --   * the offer is asked for « preview », « send », « save » and the invitations only. A coach who stops paying keeps the journal, the undo and
 --     the replies. Nothing is ever deleted by the end of an offer;
---   * a lost answer is sent again with the same op_id: nothing is done twice.
+--   * a lost answer is sent again with the same op_id: nothing is done twice. Two tabs that send what they both checked: the second one finds that
+--     the facts have changed, and nothing leaves (tools/db/test-coach-series-concurrency.sh).
 -- The journal keeps 180 days (a daily purge). It is in the coach's account export, with the replies.
 --
 -- Tables created: private.titan_coach_board_seen, titan_coach_series, titan_coach_series_items, titan_coach_replies (row level security, no
@@ -233,7 +234,10 @@ declare
   v_kept text[]; v_base jsonb; v_new jsonb; f text;
 begin
   if p_kind = 'message' then
-    return jsonb_build_array(jsonb_build_object('ref', 'message', 'effect', 'message', 'after', jsonb_build_object('body', p_message)));
+    -- The same words twice within ten minutes are a second tab or a second try, never a second message.
+    return jsonb_build_array(jsonb_build_object('ref', 'message', 'effect', case when exists (select 1 from private.titan_coach_messages m
+        where m.link_id = l.id and m.sender_id = l.coach_id and m.body = p_message and m.created_at > now() - interval '10 minutes') then 'kept_already' else 'message' end,
+      'after', jsonb_build_object('body', p_message)));
   end if;
 
   if p_kind = 'assign' then

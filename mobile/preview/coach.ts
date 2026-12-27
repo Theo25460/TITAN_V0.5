@@ -1,6 +1,6 @@
 /* Preview only: what the server would answer to « Mon coach » and « Espace coach ». #MyCoach: a coach follows this account;
    #MyCoach?qui=personne: nobody; #MyCoach?qui=deux: two coaches; #Coach: this account follows eight athletes; #Coach?qui=pause: an offer that ended.
-   `drapeaux=tous` opens the coaching flags closed in production, « À traiter » (N9) with them; `n=5`, `n=20`, `n=60`: that many athletes. The same invented people as the website's fixture. */
+   `drapeaux=tous` opens the coaching flags closed in production, « À traiter » (N9) with them; `n=0`, `n=5`, `n=20`, `n=60`: that many athletes. The same invented people as the website's fixture. */
 import { CoachToDo } from "../src/core/coachTraiter";
 import { previewState } from "./state";
 
@@ -19,7 +19,7 @@ const mien = lien("helene", { coach_name: "Hélène Marchetti" });
 const second = lien("karim", { coach_name: "Karim Benali", sport: "bouldering", accepted_at: at(-12), share_details: false, share_notes: false });
 const SPORTIFS: [string, string | null][] = [["Inès Belkacem", null], ["Maximilien de La Rochefoucauld", "bouldering"], ["Théo Marchand", "running"], ["Anne-Sophie Lefèvre-Dumoulin", null], ["Yanis O.", "cycling"], ["Clémence Aubert", "swimming"], ["Baptiste Roussel", "muscu_gym"], ["Sélène Karaca", null]];
 const combien = Math.min(60, Number(p.n) || 0), PRENOMS = ["Aya", "Basile", "Chloé", "Dario", "Élise", "Farid", "Gaëlle", "Hugo", "Irina", "Jonas", "Katell", "Loïc"], FAMILLES = ["Morel", "Roy", "Novak", "Petit", "Garnier"];
-if (combien) SPORTIFS.splice(0, SPORTIFS.length, ...Array.from({ length: combien }, (_, i): [string, string | null] => [`${PRENOMS[i % 12]} ${FAMILLES[(i + Math.floor(i / 12)) % 5]}`, null]));
+if (combien || p.n === "0") SPORTIFS.splice(0, SPORTIFS.length, ...Array.from({ length: combien }, (_, i): [string, string | null] => [`${PRENOMS[i % 12]} ${FAMILLES[(i + Math.floor(i / 12)) % 5]}`, null]));
 const pause = p.qui === "pause";
 const suivis = SPORTIFS.map(([athlete_name, sport], i) => lien(`s${i}`, { athlete_id: `sportif-${i}`, athlete_name, sport, coach_id: ME, coach_name: "Camille R.", paused: pause ? i > 2 : false, accepted_at: at(-20 - i), share_effort: i === 0 }));
 const task = (id: string, status: string, title: string, sport: string, offset: number, instructions = "") => ({ id, status, title, sport, planned_date: day(offset), created_at: at(offset - 6), revision: 1, instructions });

@@ -33,7 +33,7 @@ import { VisuelSport } from "../planning/Commun";
 import { AdjustSheet, type ToAdjust } from "./CoachAdjust";
 import { AthleteSheet } from "./CoachAthlete";
 import { Waiting, Words } from "./CoachParts";
-import { draftOf, type Signal, ToDo, weekSaid } from "./CoachToDo";
+import { draftOf, Example, type Signal, ToDo, weekSaid } from "./CoachToDo";
 import { type CoachLink, coachingKey, type CoachSnapshot, hasCoachSpace, linksOf, nameOf, otherOf, pausedFollows, refresh, seenSignal, sportName, useBoard, useFollows, useLastSessions, usePastWeeks, usePlannedAll, useUnread } from "./coachReads";
 import { Face, Failed } from "./parts";
 
@@ -102,7 +102,7 @@ function CoachSpace({ owner }: { owner: string }) {
   // Large letters: the width of the chevron goes to the name, which would otherwise be cut in the middle of a word.
   const large = useWindowDimensions().fontScale > LARGE;
   const active = athletes.some((l) => !l.paused), tools = useServerFlag("screens.coachtools"), followup = useServerFlag("screens.coach_followup");
-  const board = useBoard(owner, active), tour = board.open;
+  const board = useBoard(owner, active), tour = board.open, newBoard = useServerFlag("screens.coach_board");
   const unread = useUnread(owner, active && !tour);
   const queue = useQuery({ queryKey: coachingKey(owner, "decisions"), queryFn: async () => { const q = await coachFollowup<Queue>(owner, "queue", {}); if (q?.owner !== owner || !Array.isArray(q.rows)) throw new Error("AUTH_REQUIRED"); return q; }, enabled: online && followup && isMine, retry: false, staleTime: 30_000, gcTime: 5 * 60_000 });
   const [word, setWord] = useState(""), [seen, setSeen] = useState<CoachLink | null>(null);
@@ -130,7 +130,7 @@ function CoachSpace({ owner }: { owner: string }) {
   };
   const talk = async (l: CoachLink) => { setAsked(null); await sheetsClosed(); open(l); };
   const page = !owner || owner.startsWith("guest_") ? <Txt testID="coach-guest">{t("coach.app.visiteur")}</Txt> : !s ? (follows.failed ? <><Failed text={t("coach.app.panne")} onRetry={() => { void follows.refetch(); }} />{site}</> : online ? <Skeleton rows={5} /> : <><Txt testID="coach-offline">{t("coach.app.horsLigne")}</Txt>{site}</>)
-    : !isMine ? <><Txt testID="coach-none">{t("coach.app.aucun")}</Txt><Words>{t("coach.app.grand")}</Words>{site}</>
+    : !isMine ? <><Txt testID="coach-none">{t("coach.app.aucun")}</Txt><Words>{t("coach.app.grand")}</Words>{site}{newBoard ? <Example /> : null}</>
     : (
       <>
         {paused.length ? (
@@ -144,9 +144,9 @@ function CoachSpace({ owner }: { owner: string }) {
             {Platform.OS === "ios" && IOS_BILLING_BUILD ? <Button kind="secondary" icon="crown" label={t("coach.places.offres")} onPress={() => navigation.navigate("TitanPlus")} testID="coach-offers-ios" /> : null}
           </View>
         ) : null}
-        {tour && active ? (board.rows ? <ToDo owner={owner} list={CoachToDo.traiter(known)} onAct={act} gesture={gesture} />
+        {tour && active ? (board.rows ? <ToDo owner={owner} known={known} onAct={act} gesture={gesture} />
           : <Section title={t("coach.traiter.titre")} first>{board.failed ? <Failed text={t("coach.app.panne")} onRetry={() => { void board.refetch(); }} /> : <Waiting away={board.away} rows={3} />}</Section>) : null}
-        {tour && list.length ? <Txt as="section">{t("coach.traiter.tous")}</Txt> : null}
+        {tour && list.length ? <View style={styles.head}><Txt as="section">{t("coach.traiter.tous")}</Txt><Words testID="coach-habit">{t(CoachBoard.passee() ? "coach.traiter.legendeRepere" : "coach.traiter.legendeRepereJour")}</Words></View> : null}
         {list.length >= SEARCH_FROM ? <SearchField label={t("coach.tableau.chercher")} value={word} onChangeText={setWord} testID="coach-search" /> : null}
         {list.length ? (
           <View testID="coach-athletes">
@@ -176,6 +176,7 @@ function CoachSpace({ owner }: { owner: string }) {
           <Words>{t("coach.app.grand")}</Words>
           {site}
         </View>
+        {newBoard && !list.length ? <Example /> : null}
       </>
     );
   return (
@@ -190,6 +191,7 @@ function CoachSpace({ owner }: { owner: string }) {
 const styles = StyleSheet.create({
   page: { paddingHorizontal: layout.margin, paddingTop: 8, gap: 20 },
   block: { gap: 8 },
+  head: { gap: 4 },
   line: { flexDirection: "row", alignItems: "center", gap: 4 },
   under: { borderBottomWidth: 1, borderBottomColor: colors.line2 },
   main: { flex: 1 },

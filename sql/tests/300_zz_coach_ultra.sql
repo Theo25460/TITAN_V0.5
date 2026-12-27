@@ -197,6 +197,10 @@ begin
   r := public.zz_n9_send(s);
   assert (select count(*) from jsonb_array_elements(public.titan_coach_messages_v1(la)->'rows')) = m + 1 and public.titan_coach_messages_v1(lb) #>> '{rows,0,body}' = 'Bonjour B', 'one each';
   assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'undo', jsonb_build_object('id', r->>'id'))) = 'SERIES_LOCKED', 'a message is read, not undone';
+  r := public.titan_coach_series_v1('preview', s);
+  assert r #>> '{rows,0,effects,0,effect}' = 'kept_already' and r #>> '{rows,1,effects,0,effect}' = 'kept_already', 'the same words within ten minutes are already sent: ' || r::text;
+  r := public.zz_n9_send(s);
+  assert r->'id' = 'null'::jsonb and r #>> '{rows,0,status}' = 'nothing' and (select count(*) from jsonb_array_elements(public.titan_coach_messages_v1(la)->'rows')) = m + 1, 'and nothing leaves';
   assert public.zz_n9_code(format('public.titan_coach_series_v1(%L, %L)', 'preview', s || '{"messages":{}}')) = 'BAD_MESSAGE', 'a message has words';
 
   /* ---------- 3. Rights ---------- */

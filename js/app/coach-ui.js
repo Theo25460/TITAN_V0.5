@@ -23,7 +23,8 @@
     const j = Math.round((F().weekStart ? new Date(quand(v)).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0) : 0) / F().DAY);
     return j === 0 ? T("aujourdhui") : j === 1 ? T("demain") : jourLong(v);
   }
-  const passe = (v) => F().relativeDay(quand(v));
+  /** Un jour passé. À moins de six mois, l'année n'apprend rien : « 29 déc. » se lit en janvier. */
+  const passe = (v) => { const d = quand(v), n = F().daysSince(d); return n !== null && n >= 7 && n < 180 ? d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : F().relativeDay(d); };
   /** « Hier à 18:42 » : l'heure d'un message. */
   const heure = (v) => T("le", { jour: majuscule(passe(v)), heure: F().time(v).replace(/^0/, "") });
 

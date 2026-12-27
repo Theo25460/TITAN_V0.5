@@ -122,7 +122,7 @@
   function tourHtml(liens) {
     if (!C.traiter.pret()) return P.sablier(Math.min(5, liens.length));
     const rows = visibles(), filtre = Boolean(tab.cherche || tab.sport), reste = filtre ? 0 : liens.length - rows.length;
-    return `${rows.length ? `${enTableau() ? C.traiter.tableauHtml(rows) : C.traiter.listeHtml(rows)}${C.traiter.legendeHtml()}` : P.phrase(T("tableau.introuvable"))}${reste > 0 ? P.petit(T("tableau.autres", { n: reste }), { "data-suite-sportifs": true }, "texte") : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}`;
+    return `${rows.length ? `${C.traiter.legendeHtml()}${enTableau() ? C.traiter.tableauHtml(rows) : C.traiter.listeHtml(rows)}` : P.phrase(T("tableau.introuvable"))}${reste > 0 ? P.petit(T("tableau.autres", { n: reste }), { "data-suite-sportifs": true }, "texte") : ""}${filtre ? `<p class="hors-ecran" role="status">${ecrire(T("tableau.trouves", { n: rows.length }))}</p>` : ""}`;
   }
   /** Ce qui sert de temps en temps, sous la liste : les rapports, les invitations en nombre, les modèles. */
   function outilsHtml() {
@@ -131,7 +131,7 @@
   }
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
-    if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${premierHtml(a)}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}`; }
+    if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${premierHtml(a)}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}${C.traiter.exempleHtml()}`; }
     return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${outilsHtml()}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {

@@ -90,7 +90,7 @@
   /** Un sportif : la case le retire de l'envoi. Une séance envoyée à tous s'écrit une fois, en haut ; ici, seulement ce qui diffère chez lui. */
   function sportifHtml(r, kind, ecartes) {
     const ecarte = ecartes.has(r.link_id), n = R.bilan([r]), possible = !r.error && (r.effects || []).some(R.agit), montrees = kind === "message" ? [] : kind === "assign" ? r.effects?.filter((e) => e.clash || e.effect !== "created") || [] : r.effects || [];
-    const dit = r.error ? C.dire(Error(r.error)) : kind === "message" ? "" : resume(n) || t("rienChezLui");
+    const dit = r.error ? C.dire(Error(r.error)) : kind === "message" ? ((r.effects || []).some(R.agit) ? "" : t("dejaEcrit")) : resume(n) || t("rienChezLui");
     const tete = `<span class="c"><span class="t-ligne">${ecrire(r.athlete_name || nomDe(r.link_id))}</span>${dit ? `<span class="t-secondaire${r.error ? " alerte" : ""}">${ecrire(dit)}</span>` : ""}</span>`;
     return `<section class="co-dossier" data-serie-de="${esc(r.link_id)}">${possible ? `<label class="co-effet co-effet-qui"><span class="co-case"><input type="checkbox" data-serie-sportif="${esc(r.link_id)}"${ecarte ? "" : " checked"}></span>${tete}</label>` : `<div class="co-effet co-effet-qui"><span class="co-case" aria-hidden="true"></span>${tete}</div>`}${!r.error && montrees.length && !ecarte ? `<div class="co-effets">${montrees.map((e) => effetHtml(r, e, kind, ecarte)).join("")}</div>` : ""}</section>`;
   }
@@ -176,7 +176,7 @@
   }
   const seuls = (skip, ids) => Object.fromEntries(ids.filter((id) => skip[id]?.length).map((id) => [id, skip[id]]));
   /** Un message part au nom de chacun ; le texte commun ne sert qu'à l'écran. */
-  const sansTexte = (params, ids) => { const { texte, ...reste } = params; return texte === undefined ? reste : { ...reste, messages: Object.fromEntries(ids.map((id) => [id, R.nommer(texte, nomDe(id))])) }; };
+  const sansTexte = (params, ids) => { const { texte, ...reste } = params; return texte === undefined ? reste : { ...reste, messages: Object.fromEntries(ids.map((id) => [id, R.nommer(texte, root.TitanCoachTraiter.appeler(nomDe(id)))])) }; };
   function resultatHtml(r) {
     const noms = (l) => P.liste(l.map((x) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(x.athlete_name || nomDe(x.link_id))}</span>${x.error && x.error !== "COACH_CONFLICT" ? `<span class="t-secondaire">${ecrire(C.dire(Error(x.error)))}</span>` : ""}</span></div>`));
     return `<div class="co-bloc" data-serie-resultat><p class="t-ligne">${ecrire(r.envoyes.length ? t("recu", { n: r.envoyes.length }) : t("recuPersonne"))}</p></div>${r.changes.length ? P.section(t("changes", { n: r.changes.length }), `${P.phrase(t("changesPhrase"))}${noms(r.changes)}`, { niveau: 3 }) : ""}${r.erreurs.length ? P.section(t("erreurs", { n: r.erreurs.length }), noms(r.erreurs), { niveau: 3 }) : ""}`;

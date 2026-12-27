@@ -105,7 +105,7 @@
       }
       const g = x.dataset.plusieursEnvoyer && faits?.[Number(x.dataset.plusieursEnvoyer)];
       if (!g) return;
-      const dit = `${t("bonjour", { nom: g.nom === g.email ? "" : g.nom }).replace(/ ,/, ",")}\n\n${T("invitation.messageLien")} ${lienDe(g.token)}`;
+      const dit = `${t("bonjour", { nom: g.nom === g.email ? "" : root.TitanCoachTraiter.appeler(g.nom) }).replace(/ ,/, ",")}\n\n${T("invitation.messageLien")} ${lienDe(g.token)}`;
       if (g.email) { const a = Object.assign(document.createElement("a"), { href: `mailto:${encodeURIComponent(g.email).replace("%40", "@")}?subject=${encodeURIComponent(t("objet"))}&body=${encodeURIComponent(dit)}` }); a.click(); }
       else if (navigator.share) try { await navigator.share({ text: dit }); } catch (err) { if (err?.name === "AbortError") return; await copier(dit, T("invitation.lienCopie")); }
       else await copier(dit, T("invitation.lienCopie"));

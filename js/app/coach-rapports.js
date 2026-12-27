@@ -93,12 +93,13 @@
   /** Un rapport se garde : ses dates portent leur année. */
   const jourEcrit = (c) => new Date(`${c}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ");
   const faits = (r) => [[t("faits.seances"), String(r.seances)], [t("faits.temps"), mesure(r.minutes)], [t("faits.jours"), String(r.jours)], ...(r.sur ? [[t("faits.prevues"), t("faits.sur", { n: r.faites, de: r.sur })]] : [])];
+  const bonjour = (nom) => { const prenom = root.TitanCoachTraiter?.prenom(nom) || ""; return prenom ? t("texte.bonjour", { nom: prenom }) : t("texte.bonjourSans"); };
   /** Des faits, sans jugement : le coach y ajoute son avis. */
   function texteDe(nom, r, b) {
     const quand = b.id === "mois" || b.id === "passe" ? t("texte.enMois", { mois: nomMois(b.du) }) : t("texte.entre", { du: P.jour(b.du), au: P.jour(b.au) });
-    if (!r.seances) return [t("texte.bonjour", { nom }), "", t("texte.rien", { quand })].join("\n");
+    if (!r.seances) return [bonjour(nom), "", t("texte.rien", { quand })].join("\n");
     const premier = r.sports[0];
-    return [t("texte.bonjour", { nom }), "", t(r.minutes ? "texte.seances" : "texte.seancesSans", { quand, n: r.seances, temps: mesure(r.minutes) }), r.sur ? t("texte.prevues", { n: r.faites, de: r.sur }) : "", r.sports.length > 1 ? t("texte.sport", { sport: sportDe(premier.sport).toLocaleLowerCase("fr-FR"), n: premier.seances }) : ""].filter((x, i) => x || i === 1).join("\n");
+    return [bonjour(nom), "", t(r.minutes ? "texte.seances" : "texte.seancesSans", { quand, n: r.seances, temps: mesure(r.minutes) }), r.sur ? t("texte.prevues", { n: r.faites, de: r.sur }) : "", r.sports.length > 1 ? t("texte.sport", { sport: sportDe(premier.sport).toLocaleLowerCase("fr-FR"), n: premier.seances }) : ""].filter((x, i) => x || i === 1).join("\n");
   }
   const pdfDe = (x, b) => R().pdf({
     coach: entete().nom, logo: octetsDe(entete().logo), texte: x.texte, bref: faits(x.r), duree: (m) => F().duration(m),

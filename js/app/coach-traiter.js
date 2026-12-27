@@ -9,8 +9,8 @@
   const FN = "titan_coach_board_v1", VU = "titan_coach_board_seen_v1", PERSONNES = 5, LIGNES = 10;
   const t = (cle, v) => T(`traiter.${cle}`, v);
   /** lignes : ce que le serveur a donné, par suivi. null : pas encore lu. Un serveur sans la fonction le dit une fois. */
-  let lignes = null, panne = false, absent = false, serie = 0, montrees = PERSONNES;
-  C.vider.push(() => { ++serie; lignes = null; panne = false; montrees = PERSONNES; });
+  let lignes = null, panne = false, absent = false, serie = 0, montrees = PERSONNES, sorte = "";
+  C.vider.push(() => { ++serie; lignes = null; panne = false; montrees = PERSONNES; sorte = ""; });
   C.relire.push((ids) => { if (lignes) for (const id of ids) delete lignes[id]; });
   const cacher = C.cacher;
   /** L'onglet passe derrière : ces séances quittent la mémoire, comme les autres. */
@@ -52,13 +52,16 @@
     nouveau: (r) => t("nouveau", { jour: P.jour(r.depuis) }),
   };
   const dire = (x) => DITS[x.raison.quoi]({ depuis: x.lien.accepted_at, ...x.raison });
+  /** Le prénom seulement s'il est sûr : un pseudo ne se salue pas comme un prénom. */
+  const bonjour = (nom) => { const prenom = R.prenom(nom); return prenom ? t("mots.bonjour", { prenom }) : t("mots.bonjourSans"); };
   /** Le message proposé : les faits du signal, une question. Le coach le relit, le change, et l'envoie lui-même. */
   function brouillon(x) {
-    const r = x.raison, nom = nomDe(x.lien);
-    if (r.quoi === "manquees") return t("mots.manquees", { nom, jours: joursDits(r.jours) });
-    if (r.quoi === "silence") return r.derniere ? t("mots.silence", { nom, jour: P.jourLong(r.derniere) }) : t("mots.jamais", { nom });
-    if (r.quoi === "charge") return t(passee() ? "mots.chargePassee" : "mots.charge", { nom, duree: F().duration(r.minutes), habitude: F().duration(r.habitude) });
-    return "";
+    const r = x.raison, dits = {
+      manquees: () => t("mots.manquees", { jours: joursDits(r.jours) }),
+      silence: () => (r.derniere ? t("mots.silence", { jour: P.jourLong(r.derniere) }) : t("mots.jamais")),
+      charge: () => t(passee() ? "mots.chargePassee" : "mots.charge", { duree: F().duration(r.minutes), habitude: F().duration(r.habitude) }),
+    }[r.quoi];
+    return dits ? `${bonjour(nomDe(x.lien))} ${dits()}` : "";
   }
 
   /* ---------- « À traiter » ---------- */
@@ -66,14 +69,19 @@
   function sectionHtml() {
     const attrs = { "data-traiter-liste": true };
     if (!lignes) return P.section(t("titre"), panne ? P.panne(t("panne"), { "data-traiter-relire": true }) : P.sablier(3), { attrs });
-    const tous = R.traiter(lus()), vus = tous.slice(0, montrees), reste = tous.length - vus.length;
+    const gens = lus(), total = R.traiter(gens).length, comptes = total > PERSONNES ? R.compter(gens) : [], choix = comptes.length > 1;
+    // Un compte par raison : rien n'est caché derrière « Voir les autres », ni derrière une raison plus pressante de la même personne.
+    if (sorte && (!choix || !comptes.some(([k]) => k === sorte))) sorte = "";
+    const tous = R.traiter(gens, sorte), vus = tous.slice(0, montrees), reste = tous.length - vus.length;
+    const puces = choix ? `<div class="puces co-sortes" role="group" aria-label="${esc(t("filtrer"))}">${[["", total], ...comptes].map(([k, n]) => UI.filtre({ libelle: t(`sortes.${k || "tout"}`, { n }), actif: sorte === k, attrs: { "data-traiter-sorte": k } })).join("")}</div>` : "";
     const suite = `${reste ? P.petit(t("autres", { n: reste }), { "data-traiter-suite": true }, "texte") : ""}${P.petit(t("source"), { "data-traiter-source": true, "aria-haspopup": "dialog" }, "texte")}`;
-    return P.section(tous.length ? t("titreN", { n: tous.length }) : t("titre"), `${tous.length ? P.liste(vus.map(signalHtml), { "data-signaux": true }) : P.phrase(t("rien"), { "data-traiter-rien": true })}<div class="co-signal-suite">${suite}</div>`, { attrs });
+    return P.section(total ? t("titreN", { n: total }) : t("titre"), `${puces}${tous.length ? P.liste(vus.map(signalHtml), { "data-signaux": true }) : P.phrase(t("rien"), { "data-traiter-rien": true })}<div class="co-signal-suite">${suite}</div>`, { attrs });
   }
+  C.gestes["data-traiter-sorte"] = (_b, k) => { sorte = k || ""; montrees = PERSONNES; C.dessiner(); };
   C.gestes["data-traiter-suite"] = () => { montrees = Infinity; C.dessiner(); };
   C.gestes["data-traiter-relire"] = async (b) => { b.disabled = true; await lire(); C.dessiner(); };
-  C.gestes["data-traiter-source"] = () => C.feuille({ titre: t("source"), attrs: { "data-feuille-source": true }, contenu: `<p class="t-texte">${ecrire(t("sourcePhrase"))}</p>${P.valeurs(["message", ...(C.suivi.ouvert() ? ["decision"] : []), "refus", "manquees", "silence", "charge", "fin", "nouveau"].map((k) => [t(`regles.${k}.nom`), t(`regles.${k}.dit`, { n: TB.SILENCE })]), { "data-regles": true })}` });
-  const trouver = (id) => R.traiter(lus()).find((x) => x.lien.id === id);
+  C.gestes["data-traiter-source"] = () => C.feuille({ titre: t("source"), attrs: { "data-feuille-source": true }, contenu: `<p class="t-texte">${ecrire(t("sourcePhrase"))}</p>${P.phrase(t("sourceOrdre"))}${P.valeurs(["message", ...(C.suivi.ouvert() ? ["decision"] : []), "refus", "manquees", "silence", "charge", "fin", "nouveau"].map((k) => [t(`regles.${k}.nom`), t(`regles.${k}.dit`, { n: TB.SILENCE })]), { "data-regles": true })}` });
+  const trouver = (id) => R.traiter(lus(), sorte).find((x) => x.lien.id === id);
   /** Le signal quitte la liste ici tout de suite ; le serveur le retient pour les autres appareils. Il revient si les faits changent. */
   const noter = (id, cle, vu = true) => { const l = lignes?.[id]; if (l) l.seen = vu ? [...new Set([...(l.seen || []), cle])] : (l.seen || []).filter((k) => k !== cle); };
   const retenir = (x, j, vu = true) => C.rpc("", { p_link: x.lien.id, p_key: x.raison.cle, p_seen: vu }, j, VU, true);
@@ -115,7 +123,7 @@
     });
     if (!d) return null;
     d.querySelector("form").setAttribute("data-ecrire-a", l.id);
-    C.reponses.brancher(d.querySelector("form"), { nom: nomDe(l) });
+    C.reponses.brancher(d.querySelector("form"), { nom: R.appeler(nomDe(l)) });
     const fil = () => { const z = d.querySelector("[data-fil]"); if (z && d.open) C.poser(z, C.outils.filHtml(l)); };
     const j = C.job();
     L.messages(l, { force: true, j }).then(() => {
@@ -138,11 +146,12 @@
     return `<svg class="co-jours" viewBox="0 0 140 20" aria-hidden="true" focusable="false">${x.jours.map((j, i) => marque(j.etat, i)).join("")}</svg><span class="hors-ecran">${esc(dits.length ? P.majuscule(dits.join(", ")) : t("semaineVide"))}</span>`;
   }
   const tempsDit = (x) => (!x.lu ? "…" : x.semaine.minutes ? F().duration(x.semaine.minutes) : x.semaine.seances ? T("bilan.seances", { n: x.semaine.seances }) : T("tableau.rien"));
-  const habitudeDite = (x) => (x.habitude ? t("habitude", { duree: F().duration(x.habitude) }) : "");
-  /** L'habitude au milieu ; le point dit où en est la semaine, du même pas pour tout le monde. */
+  /** Avant la fin de la semaine, l'habitude s'arrête au même jour : le titre de la colonne, ou la légende, le dit une fois. Rien d'habitude avant ce jour-là : on dit la semaine, sans comparer. */
+  const habitudeDite = (x) => (!x.repere || !x.habitude ? "" : x.repere.minutes ? t("habitude", { duree: F().duration(x.repere.minutes) }) : t("parSemaine", { duree: F().duration(x.habitude) }));
+  /** L'habitude au milieu ; le point dit où en est la semaine face à elle, du même pas pour tout le monde. Orange : le signal « semaine longue ». */
   function jaugeHtml(x) {
-    if (!x.habitude) return "";
-    const p = Math.min(1, x.semaine.minutes / (2 * x.habitude)), plus = x.raisons.some((r) => r.quoi === "charge") || x.semaine.minutes >= x.habitude * 1.5;
+    if (!x.repere?.minutes) return "";
+    const p = Math.min(1, x.semaine.minutes / (2 * x.repere.minutes)), plus = x.depasse;
     return `<svg class="co-jauge${plus ? " plus" : ""}" viewBox="0 0 120 16" aria-hidden="true" focusable="false"><rect class="fil" x="0" y="6.5" width="120" height="3" rx="1.5"/><rect class="bande" x="50" y="3" width="20" height="10" rx="3"/><circle cx="${(6 + p * 108).toFixed(1)}" cy="8" r="5"/></svg>`;
   }
   const derniereDite = (x) => { const d = x.derniere; return !x.lu ? "…" : d ? `${[P.nomSport(d.sport), P.mesure(d).split(", ")[0]].filter(Boolean).join(" ")}, ${P.passe(d.date).replace(/ /g, "\u00A0")}` : T("tableau.aucune"); };
@@ -150,19 +159,29 @@
   const personne = (x) => `<a href="${esc(pageDe(x.lien))}">${P.portrait(nomDe(x.lien), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(nomDe(x.lien))}</span>`;
   const coche = (x) => C.series.caseHtml(x);
   function tableauHtml(rows) {
-    const choix = C.series.choisit(), titres = [T("tableau.sportif"), T(passee() ? "tableau.semainePassee" : "tableau.semaine"), t("temps"), T("tableau.derniere")];
+    const choix = C.series.choisit(), titres = [T("tableau.sportif"), T(passee() ? "tableau.semainePassee" : "tableau.semaine"), t(passee() ? "temps" : "tempsJour"), T("tableau.derniere")];
     return `<table class="co-table co-tour" data-co-tableau data-tour><caption class="hors-ecran">${esc(T("tableau.nom"))}</caption><thead><tr>${choix ? `<td>${C.series.toutHtml()}</td>` : ""}${titres.map((dit) => `<th scope="col" class="t-legende">${ecrire(dit)}</th>`).join("")}</tr></thead><tbody>${rows.map((x) => `<tr data-sportif="${esc(x.lien.id)}">${choix ? `<td>${coche(x)}</td>` : ""}<th scope="row">${personne(x)}${portee(x.lien) ? `<span class="t-secondaire">${ecrire(portee(x.lien))}</span>` : ""}</span></a></th>${x.lien.paused ? `<td colspan="3" class="t-secondaire">${ecrire(T("tableau.enPause"))}</td>` : `<td>${joursHtml(x)}</td><td><span class="co-temps">${jaugeHtml(x)}<span><span class="t-texte">${ecrire(tempsDit(x))}</span>${habitudeDite(x) ? `<span class="t-secondaire">${ecrire(habitudeDite(x))}</span>` : ""}</span></span></td><td class="t-secondaire">${ecrire(derniereDite(x))}</td>`}</tr>`).join("")}</tbody></table>`;
   }
   /** Au téléphone : le nom, les sept jours, le temps et l'habitude. */
   const phraseDe = (x) => (x.lien.paused ? T("pause") : !x.lu ? "…" : [x.semaine.seances ? tempsDit(x) : t("rienEncore"), habitudeDite(x)].filter(Boolean).join(", "));
+  const suiteDe = (x) => `<span class="t-secondaire">${ecrire(phraseDe(x))}</span></span>${x.lien.paused ? "" : `<span class="co-semaine">${joursHtml(x)}</span>`}`;
   function listeHtml(rows) {
     // Le mode « choisir » : toute la ligne coche, au lieu d'ouvrir le sportif.
-    const mode = C.series.enMode(), dit = (x) => `<span class="t-secondaire">${ecrire(phraseDe(x))}</span></span>${x.lien.paused ? "" : `<span class="co-semaine">${joursHtml(x)}</span>`}`;
+    const mode = C.series.enMode(), dit = suiteDe;
     const ligne = (x) => (mode && !x.lien.paused ? `<label class="lig co-sportif co-choisir" data-sportif="${esc(x.lien.id)}">${coche(x).replace(/^<label/, "<span").replace(/label>$/, "span>")}${P.portrait(nomDe(x.lien), "", C.autreId(x.lien, "coach"))}<span class="c"><span class="t-ligne">${ecrire(nomDe(x.lien))}</span>${dit(x)}</label>` : `<div class="lig co-sportif" data-sportif="${esc(x.lien.id)}">${coche(x)}${personne(x)}${dit(x)}</a></div>`);
     return `<ul class="cm-liste" data-co-tableau data-tour>${rows.map((x) => `<li>${ligne(x)}</li>`).join("")}</ul>`;
   }
-  /** Ce que veulent dire les quatre formes, une fois, sous le tableau. */
-  const legendeHtml = () => `<ul class="co-legende t-legende" aria-hidden="true">${["fait", "prevu", "manque"].map((e) => `<li><svg viewBox="0 0 20 20">${marque(e, 0)}</svg>${ecrire(t(`etats.${e}`))}</li>`).join("")}</ul>`;
+  /** Ce que veulent dire les formes, une fois, au-dessus de la liste. Chaque ligne dit déjà ses jours en mots à un lecteur d'écran. */
+  const legendeHtml = () => `<ul class="co-legende t-legende" aria-label="${esc(t("legende"))}">${["fait", "prevu", "manque", ""].map((e) => `<li><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">${marque(e, 0)}</svg>${ecrire(t(`etats.${e || "rien"}`))}</li>`).join("")}<li class="repere">${ecrire(t(passee() ? "legendeRepere" : "legendeRepereJour"))}</li><li class="jauge"><svg viewBox="50 0 20 16" aria-hidden="true" focusable="false"><rect class="bande" x="50" y="3" width="20" height="10" rx="3"/></svg>${ecrire(t("legendeHabitude"))}</li></ul>`;
 
-  C.traiter = { LIGNES, ouvert, pret, lire, lus, ranger: (rows) => R.ranger(rows), sectionHtml, tableauHtml, listeHtml, legendeHtml, ecrireA };
+  /* ---------- Avant le premier sportif ---------- */
+  /** Ce que le coach verra : une personne inventée, écrite comme les autres, marquée « Exemple ». Rien ne s'y touche. */
+  function exempleHtml() {
+    if (!C.drapeau("screens.coach_board") || !R) return "";
+    const now = new Date(), hier = F().addDays(now, -1), lundi = R.lundi(now), etats = ["fait", "", "fait", "", "prevu", "", "prevu"];
+    const x = { lien: { id: "exemple", athlete_id: "exemple", athlete_name: t("exemple.nom") }, lu: true, jours: etats.map((etat, i) => ({ jour: F().dateKey(F().addDays(lundi, i)), etat })), semaine: { minutes: 95, seances: 2, sansDuree: 0 }, habitude: 150, repere: { minutes: 90, entiere: passee() }, depasse: false, raison: { quoi: "message", geste: "repondre", cle: "", n: 1, at: hier.toISOString() }, raisons: [] };
+    return `<section class="co-bloc" data-co-exemple><h2 class="t-section">${ecrire(t("exemple.titre"))}</h2>${P.phrase(t("exemple.phrase"))}<div class="co-exemple" inert><p class="t-legende co-exemple-mot">${ecrire(t("exemple.mot"))}</p><p class="t-ligne">${ecrire(t("titreN", { n: 1 }))}</p>${signalHtml(x)}<p class="t-ligne">${ecrire(t("tous"))}</p><div class="lig co-sportif">${personne(x)}${suiteDe(x)}</a></div></div></section>`;
+  }
+
+  C.traiter = { LIGNES, ouvert, pret, lire, lus, ranger: (rows) => R.ranger(rows), sectionHtml, tableauHtml, listeHtml, legendeHtml, exempleHtml, ecrireA };
 }))(window);

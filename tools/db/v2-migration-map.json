@@ -1833,7 +1833,7 @@
         "version": "20270105220100",
         "package": "supabase/release-v2-28",
         "present": true,
-        "sha256": "f38f5400ffdffe4ec1b40858b25469e1b3e2664df9d338b1755de6a30d38994f"
+        "sha256": "5cb0047177595e5a80d84f2ddffd00493e0d13317ad837828eb7aa05b1dcabbd"
       },
       "identical": null,
       "written_by_a2": true,

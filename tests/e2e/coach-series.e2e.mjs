@@ -190,7 +190,7 @@ test("un message à plusieurs : chacun reçoit son nom ; une réponse prête se 
     await f.locator("[data-serie-envoyer]").click();
     await fermees(page);
     const [e] = await appels(page, "send");
-    assert.deepEqual(Object.values(e.messages).sort(), ["Bonjour Aya Morel, pense à noter ta séance.", "Bonjour Chloé Novak, pense à noter ta séance."]);
+    assert.deepEqual(Object.values(e.messages).sort(), ["Bonjour Aya, pense à noter ta séance.", "Bonjour Chloé, pense à noter ta séance."]);
     assert.equal(e.texte, undefined, "le texte commun ne part pas");
     assert.equal(await page.locator("[data-serie-annuler]").count(), 0, "un message envoyé ne s'annule pas");
     // La réponse gardée sert aussi quand le coach répond à un seul sportif.
@@ -202,6 +202,31 @@ test("un message à plusieurs : chacun reçoit son nom ; une réponse prête se 
     assert.doesNotMatch(await g.locator("textarea").inputValue(), /\[nom\]/, "à un seul, le nom est déjà écrit");
     await audit(page, "dialog[open]");
     assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("un double toucher n'envoie qu'une fois ; le même message, recommencé aussitôt, se dit déjà envoyé et ne part pas", async () => {
+  const { page, context } = await ouvrir(5);
+  try {
+    await page.locator("[data-signaux]").waitFor();
+    const f = feuilleAvec(page, '[name="body"]'), preparer = async () => {
+      await cocher(page, [AYA, CHLOE]);
+      await page.locator('[data-serie="envoyer"]').click();
+      await page.locator('dialog[open] [data-choix="message"]').click();
+      await f.locator('[name="body"]').fill("Bonne fin de semaine à tous !");
+      await verifier(page, f);
+    };
+    await preparer();
+    await f.locator("[data-serie-envoyer]").evaluate((b) => { b.click(); b.click(); b.click(); });
+    await fermees(page);
+    assert.equal((await appels(page, "send")).length, 1);
+    const recus = () => page.evaluate(() => window.__connected.rpcCalls.filter(([x, a]) => x === "titan_coach_series_v1" && a.p_action === "send").flatMap(([, a]) => Object.values(a.p_data.messages)));
+    assert.equal((await recus()).length, 2);
+    await preparer();
+    assert.equal(await f.getByText("Déjà envoyé il y a moins de dix minutes").count(), 2);
+    assert.equal(await f.locator("[data-serie-envoyer]:not([disabled]):not([hidden])").count(), 0, "rien à envoyer");
+    assert.equal((await appels(page, "send")).length, 1);
+    await audit(page, "dialog[open]");
   } finally { await context.close(); }
 });
 

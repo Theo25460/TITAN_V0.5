@@ -12,6 +12,8 @@ const ouvrir = async (n, { width = 1440, height = 900, drapeaux = {}, changer = 
   o.page.setDefaultTimeout(10000);
   return o;
 };
+/** Le texte lu, sur une ligne. */
+const plat = async (l) => (await lu(l)).replace(/\s+/g, " ").trim();
 const appels = (page, nom) => page.evaluate((nom) => window.__connected.rpcCalls.filter(([x]) => x === nom).map(([, a]) => a), nom);
 const signaux = (page) => page.locator("[data-signal]").evaluateAll((l) => l.map((x) => [x.querySelector(".t-ligne").textContent, x.dataset.signal]));
 const titre = (page, dit) => page.waitForFunction((dit) => document.querySelector("[data-traiter-liste] h2")?.textContent.replace(/\s/g, " ") === dit, dit);
@@ -28,7 +30,7 @@ for (const [width, height] of TAILLES) for (const [n, attendus] of [[5, 3], [20,
     assert.equal((await appels(page, "titan_coach_portal")).filter((a) => a.p_action !== "snapshot").length, 0, "aucune lecture par sportif");
     assert.equal(await page.locator("[data-tour] [data-sportif]").count(), Math.min(10, n));
     // Trois informations au plus par ligne : sa semaine, son temps et son habitude, sa dernière séance.
-    if (width > 1000) assert.deepEqual(await page.locator("[data-tour] thead th").allInnerTexts(), ["Sportif", "Cette semaine", "Temps et habitude", "Dernière séance"]);
+    if (width > 1000) assert.deepEqual(await page.locator("[data-tour] thead th").allInnerTexts(), ["Sportif", "Cette semaine", "Temps et habitude à ce jour", "Dernière séance"]);
     if (n > 10) { await page.locator("[data-suite-sportifs]").click(); assert.equal(await page.locator("[data-tour] [data-sportif]").count(), n); }
     if (attendus > 5) { await page.locator("[data-traiter-suite]").click(); assert.equal(await page.locator("[data-signal]").count(), attendus); }
     assert.equal((await appels(page, "titan_coach_board_v1")).length, 1, "tout voir ne relit rien");
@@ -58,7 +60,7 @@ for (const [width, height] of TAILLES) test(`répondre, écrire, proposer et éc
     await page.locator('[data-signal="silence"] [data-traiter]').click();
     const g = feuilleAvec(page, "[data-ecrire-a]");
     assert.equal(await lu(g.locator("[data-signal-dit]")), "Pas de séance depuis 16 jours");
-    assert.match(await g.locator("textarea").inputValue(), /^Bonjour Elias Weber, je n’ai pas vu de séance depuis le mardi 29 décembre\. Comment vas-tu \?$/);
+    assert.match(await g.locator("textarea").inputValue(), /^Bonjour Elias\. Comment vas-tu \? La dernière séance que je vois date du mardi 29 décembre\. Dis-moi si tu veux adapter la suite\.$/);
     await g.locator("textarea").fill("Bonjour Elias, tout va bien ?");
     await g.locator("[type=submit]").click();
     await fermees(page);
@@ -96,13 +98,72 @@ test("chaque signal dit d'où il vient, et rien ne parle de santé ni d'effort d
     await page.locator("[data-traiter-suite]").click();
     const dits = await lu(page.locator("[data-traiter-liste]"));
     assert.doesNotMatch(dits, /effort|blessure|surentra|risque|alerte/i);
-    for (const motif of [/h \d\d cette semaine, contre \d h \d\d d’habitude/, /Pas de séance depuis \d+ jours/, /séances acceptées ne sont pas notées : /, /A refusé « .+ », /, /Plus rien de prévu après /, /Suivi depuis le \d+ janvier, rien de proposé/]) assert.match(dits, motif);
+    for (const motif of [/Déjà \d h \d\d cette semaine, contre \d h \d\d par semaine d’habitude/, /Pas de séance depuis \d+ jours/, /séances acceptées ne sont pas notées : /, /A refusé « .+ », /, /Plus rien de prévu après /, /Suivi depuis le \d+ janvier, rien de proposé/]) assert.match(dits, motif);
     await page.locator("[data-traiter-source]").click();
     const f = page.locator("[data-feuille-source]");
     await f.waitFor();
-    assert.match(await lu(f), /L’effort ressenti n’y entre jamais\. Aucun n’est un avis médical\./);
+    assert.match(await plat(f), /L’effort ressenti n’y entre jamais\. Aucun n’est un avis médical\. Ta liste suit cet ordre\./);
+    assert.deepEqual((await f.locator("dt").allInnerTexts()).slice(0, 5), ["Nouveau message", "Séance refusée", "Séances pas notées", "Pas de séance", "Plus que d’habitude"]);
     assert.equal(await tient(page), true);
     await audit(page, "dialog[open]");
+  } finally { await context.close(); }
+});
+
+for (const [width, height] of TAILLES) test(`60 sportifs à ${width} px : un compte par raison, un toucher la montre seule, et rien n'est caché derrière un message`, async () => {
+  const { page, context, erreurs } = await ouvrir(60, { width, height, changer: (d) => { const [a] = d.rpc.titan_coach_portal.cases.snapshot.links.filter((l) => l.athlete_name === "Chloé Novak"); d.rpc.titan_coach_messages_v1.cases[a.id] = { more: false, rows: [{ id: "00000000-0000-4000-8000-000000829999", body: "Merci !", at: new Date(JEUDI.getTime() - 3600000).toISOString(), mine: false, read: false }] }; } });
+  try {
+    await titre(page, "À traiter, 15");
+    const puces = page.locator("[data-traiter-sorte]"), dites = async () => (await puces.allInnerTexts()).map((x) => x.replace(/\s/g, " "));
+    assert.deepEqual(await dites(), ["Tout, 15", "Messages, 4", "Refus, 2", "Pas notées, 2", "Silences, 2", "Semaines longues, 3", "À proposer, 3"]);
+    await page.locator('[data-traiter-sorte="charge"]').click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-signal]").length === 3);
+    assert.deepEqual(new Set((await signaux(page)).map(([, quoi]) => quoi)), new Set(["charge"]));
+    assert.ok((await signaux(page)).some(([nom]) => nom === "Chloé Novak"), "elle a écrit, et sa semaine longue se voit quand même");
+    assert.equal(await page.locator('[data-traiter-sorte="charge"]').getAttribute("aria-pressed"), "true");
+    assert.equal(await lu(page.locator("[data-traiter-liste] h2")), "À traiter, 15", "le total ne change pas");
+    assert.equal((await appels(page, "titan_coach_board_v1")).length, 1);
+    assert.equal(await tient(page), true);
+    await audit(page, "[data-traiter-liste]");
+    // Écarter ce signal-là n'écarte pas son message.
+    await page.locator("[data-signal]", { hasText: "Chloé Novak" }).locator("[data-vu]").click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-signal]").length === 2);
+    assert.equal(await lu(page.locator("[data-traiter-liste] h2")), "À traiter, 15");
+    await page.locator('[data-traiter-sorte=""]').click();
+    await page.waitForFunction(() => document.querySelectorAll("[data-signal]").length === 5);
+    assert.deepEqual((await dites()).slice(0, 2), ["Tout, 15", "Messages, 4"]);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("un jeudi, le temps se compare à l'habitude du même jour ; le lundi, à la semaine entière ; la légende le dit une fois", async () => {
+  for (const [now, colonne, ligne] of [[JEUDI, "Temps et habitude à ce jour", /1 h 31 1 h 35 d’habitude/], [new Date("2027-01-18T10:00:00Z"), "Temps et habitude", /3 h \d\d 3 h \d\d d’habitude/]]) {
+    const { page, context } = await ouvrir(5, { now });
+    try {
+      await page.locator("[data-tour] [data-sportif]").first().waitFor();
+      assert.equal(await lu(page.locator("[data-tour] thead th").nth(2)), colonne);
+      assert.match(await plat(page.locator("[data-tour] [data-sportif]", { hasText: "Aya Morel" }).locator(".co-temps")), ligne);
+      assert.equal(await page.locator(".co-legende").count(), 1);
+      assert.match(await plat(page.locator(".co-legende")), /^Faite Prévue Pas notée Rien/);
+      // Chaque ligne dit ses jours en mots à un lecteur d'écran.
+      assert.match(await page.locator("[data-tour] [data-sportif] .hors-ecran").first().textContent(), /^Lundi faite, /);
+      // Le point est sur l'habitude, pas loin derrière.
+      const cx = await page.locator("[data-tour] [data-sportif]", { hasText: "Aya Morel" }).locator(".co-jauge circle").getAttribute("cx");
+      assert.ok(Number(cx) > 48 && Number(cx) < 72, cx);
+    } finally { await context.close(); }
+  }
+});
+
+test("à vingt sportifs, chaque nom tient sur une ligne, et une date récente ne dit pas son année", async () => {
+  const { page, context } = await ouvrir(20);
+  try {
+    await titre(page, "À traiter, 9");
+    await page.locator("[data-suite-sportifs]").click();
+    const hauteurs = await page.locator('[data-tour] th[scope="row"] .t-ligne').evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().height)));
+    assert.equal(hauteurs.length, 20);
+    assert.equal(new Set(hauteurs).size, 1);
+    const dits = await lu(page.locator("[data-tour] tbody"));
+    assert.match(dits, /29 déc\./);
+    assert.doesNotMatch(dits, /2026/);
   } finally { await context.close(); }
 });
 
@@ -153,6 +214,11 @@ test("un coach qui débute, sans sportif : le premier geste, et aucune liste vid
       await page.locator("[data-co-limited]").waitFor();
       assert.equal(await page.locator("[data-traiter-liste], [data-co-tableau]").count(), 0);
       assert.ok(await page.locator("[data-invite]").count() > 0);
+      // Un exemple, dit comme tel : une personne inventée, rien à toucher, rien d'envoyé.
+      const exemple = page.locator("[data-co-exemple]");
+      assert.match(await plat(exemple), /^Avec ton premier sportif TITAN dira qui attend une réponse.+Exemple, personne inventée À traiter, 1 Camille Martin 1 nouveau message, hier Répondre Mes sportifs Camille Martin 1 h 35, 1 h 30 d’habitude/);
+      assert.equal(await exemple.locator(".co-exemple").evaluate((x) => x.inert && !x.querySelector("input")), true);
+      await audit(page, "[data-co-exemple]");
       assert.equal((await appels(page, "titan_coach_board_v1")).length, 0);
       assert.equal(await tient(page), true);
       assert.deepEqual(erreurs, []);

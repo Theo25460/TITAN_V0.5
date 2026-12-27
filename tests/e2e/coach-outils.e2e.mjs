@@ -44,7 +44,7 @@ for (const [width, height] of TAILLES) test(`trois rapports au nom du coach : lu
       assert.match(await lu(f), new RegExp(`Rapport ${k + 1} sur 3, janvier 2027`));
       assert.equal(await f.locator("[data-rapport-fichiers]").count(), 0);
       const z = f.locator("textarea"), dit = (await z.inputValue()).replace(/[\u00a0\u202f]/g, " ");
-      assert.match(dit, new RegExp(`^Bonjour ${nom},\\n\\nEn janvier 2027, tu as noté \\d+ séances?, pour .+\\.\\n`));
+      assert.match(dit, new RegExp(`^Bonjour ${nom.split(" ")[0]},\\n\\nEn janvier 2027, tu as noté \\d+ séances?, pour .+\\.\\n`));
       assert.doesNotMatch(dit, /effort|fatigue|douleur|blessure/i);
       if (!k) { await z.fill(`${dit}\nBelle régularité.`); assert.equal(await tient(page), true); await audit(page, "dialog[open]"); }
       await f.locator(k === 1 ? "[data-rapport-passer]" : "[data-rapport-relu]").click();

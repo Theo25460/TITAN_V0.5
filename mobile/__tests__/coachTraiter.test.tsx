@@ -1,6 +1,6 @@
 /* N9: « À traiter » on the phone: who waits, why, one gesture; the message prepared from the facts; one suggested session adjusted. The rules are
    the website's (tests/coach-traiter.test.mjs); here, the screens above them. */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { CoachToDo } from "../src/core/coachTraiter";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
@@ -64,6 +64,51 @@ test("nobody waits: it is said; sixty athletes: five lines, then the rest on dem
   expect(envois("titan_coach_board_v1")).toHaveLength(1);
 });
 
+test("one count for each reason: a touch reads it alone, and nobody hides behind a message", async () => {
+  const links = Array.from({ length: 20 }, (_, i) => sportif(`s${i}`, { athlete_name: `Sportif ${i}`, sport: null, since_date: jour(-80), accepted_at: depuis(80) }));
+  // Six write; two are silent, one of them also wrote.
+  ouvrir({ ...monde(Object.fromEntries(links.map((l, i) => [l.id, i < 6 ? { ...(i ? ligne() : muet(20)), unread: { n: 1, at: depuis(0) } } : i === 9 ? muet(14) : ligne()]))), links });
+  expect(await screen.findByTestId("coach-todo-kind-all", undefined, slow)).toBeTruthy();
+  expect(["all", "message", "silence"].map((k) => texte(`coach-todo-kind-${k}`))).toEqual(["Tout, 7", "Messages, 6", "Silences, 2"]);
+  expect(screen.queryByTestId("coach-todo-kind-refus")).toBeNull();
+  fireEvent.press(screen.getByTestId("coach-todo-kind-silence"));
+  expect(screen.getAllByTestId(/^coach-todo-s\d+$/).map((x) => x.props.testID)).toEqual(["coach-todo-s0", "coach-todo-s9"]);
+  expect(texte("coach-todo-s0")).toMatch(/Pas de séance depuis 20 jours Écrire C’est vu$/);
+  // Both handled: the kind is gone, the whole list is back.
+  fireEvent.press(screen.getByTestId("coach-todo-seen-s0"));
+  await waitFor(() => expect(screen.queryByTestId("coach-todo-s0")).toBeNull(), slow);
+  fireEvent.press(screen.getByTestId("coach-todo-seen-s9"));
+  await waitFor(() => expect(screen.getAllByTestId(/^coach-todo-s\d+$/)).toHaveLength(5), slow);
+  expect(screen.getByText("À traiter, 6")).toBeTruthy();
+  // One kind left: nothing to sort.
+  expect(screen.queryByTestId("coach-todo-kind-all")).toBeNull();
+}, 30000);
+
+test.each([["no offer", { capacity: 3, plan: null }], ["Coach Ultra", { capacity: 15, plan: { plan: "coach_pro" } }]])("a coach without an athlete, %s: an example said as such, and nothing to touch in it", async (_, plus) => {
+  ouvrir({ links: [], plus });
+  expect(await screen.findByTestId("coach-example", undefined, slow)).toBeTruthy();
+  expect(texte("coach-example")).toBe("Exemple, personne inventée À traiter, 1 Camille Martin 1 nouveau message, hier Mes sportifs Camille Martin 1 h 35, 1 h 30 d’habitude");
+  expect(within(screen.getByTestId("coach-example")).queryAllByRole("button")).toEqual([]);
+  expect(envois("titan_coach_board_v1")).toEqual([]);
+});
+
+test("a coach without an athlete, flag closed: the screen of before", async () => {
+  ouvrir({ links: [], plus: { capacity: 3, plan: null } }, []);
+  expect(await screen.findByTestId("coach-none", undefined, slow)).toBeTruthy();
+  expect(screen.queryByTestId("coach-example")).toBeNull();
+});
+
+test("the habit stops at the same day; a chosen name that is not a first name is not greeted as one", () => {
+  const { draftOf, weekSaid } = require("../src/screens/community/CoachToDo"); // eslint-disable-line @typescript-eslint/no-require-imports
+  const x = { lien: { id: "1", coach_id: MOI, athlete_name: "Elias Weber" }, lu: true, semaine: { minutes: 91, seances: 2, sansDuree: 0 }, habitude: 188, repere: { minutes: 95, entiere: false }, raisons: [] };
+  expect(plain(weekSaid(x))).toBe("1 h 31, 1 h 35 d’habitude");
+  expect(plain(weekSaid({ ...x, repere: { minutes: 0, entiere: false } }))).toBe("1 h 31, 3 h 08 par semaine");
+  expect(plain(weekSaid({ ...x, habitude: null, repere: null }))).toBe("1 h 31");
+  const dit = (athlete_name: string) => plain(draftOf({ ...x, lien: { ...x.lien, athlete_name }, raison: { quoi: "manquees", jours: ["2027-01-09", "2027-01-11"], n: 2 } }));
+  expect(dit("Elias Weber")).toBe("Bonjour Elias. Comment s’est passée ta semaine ? Si les séances prévues samedi et lundi tombaient mal, on les change ensemble.");
+  expect(dit("runner_42")).toMatch(/^Bonjour\. Comment/);
+});
+
 test("« C'est vu »: the line leaves, the server keeps it, and it can come back; a refusal leaves it there", async () => {
   ouvrir(monde(quatre()));
   fireEvent.press(await screen.findByTestId("coach-todo-seen-2", undefined, slow));
@@ -86,7 +131,7 @@ test("writing: the message says the fact, waits for the coach, and the signal is
   fireEvent.press(screen.getByTestId("coach-todo-act-2"));
   const [, params] = mockGo.mock.calls.at(-1)!;
   expect(params.suivi).toBe("2");
-  expect(plain(params.mot)).toMatch(/^Bonjour Basile Roy, je n’ai pas vu de séance depuis le .+\. Comment vas-tu \?$/);
+  expect(plain(params.mot)).toMatch(/^Bonjour Basile\. Comment vas-tu \? La dernière séance que je vois date du .+\. Dis-moi si tu veux adapter la suite\.$/);
   expect(params.mot).not.toMatch(/fatigue|effort|blessure|malad/i);
   screen.unmount();
   serveur.messages["2"] = { rows: [message("m1", { mine: true })], more: false };
