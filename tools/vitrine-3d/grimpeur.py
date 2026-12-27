@@ -52,7 +52,7 @@ def habiller(c, p):
     for g in (1, -1): zc = ha[2] - .070; cu.append(sangle(s, "cuisse", [((ha[0] * g, 0, zc + .024), (-g * .55, 0, 1), lambda q, g=g: q[0] * g > 0), ((ha[0] * g, 0, zc - .024), (g * .55, 0, -1), lambda q, g=g: q[0] * g > 0)], noir, .022, .006, garde=lambda q, g=g: q[0] * g > .004))
     s.simule(vent=((1, 0, .1), .8, .3)); s.dessus(t, pan); s.ourlet(t, .0015); s.ourlet(pan, .0016)
     s.dessus(ce, t, .004, 3); s.dessus(ce, pan, .004, 3); [s.dessus(q, pan, .004, 3) for q in cu]
-    s.cache(lambda q: q[2] > .055 and not (ha[2] - .30 < q[2] < ep[2] - .10 and abs(q[0]) < ep[0] - .05))
+    s.modele(); s.cache(lambda q: q[2] > .055 and not (ha[2] - .30 < q[2] < ep[2] - .10 and abs(q[0]) < ep[0] - .05))
     for k in "LR": s.chaussure(k, matiere((.055, .16, .20), "daim", .85, grain=(300, .5, .001)), matiere((.02, .02, .022), "gomme", .75), None, h=(.005, .004), marge=.0025, tige=.066)
     s.yeux((.10, .14, .16)); ch_ = (.10, .075, .055); courts(s, ch_, 70000, .024, gris=.5, recul=.006, couche=.72); s.sourcils(poil((.13, .10, .08), "sourcil")); barbe(s, (.10, .075, .055), 9000, .006, gris=.6)
     # sac à magnésie, dans le dos, et matériel sur les porte-matériel

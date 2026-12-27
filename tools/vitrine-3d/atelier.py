@@ -41,9 +41,12 @@ def rampe(N, L, v, a, b, x=0., y=1.):
 def peau(ton=(.42, .235, .16), nom="peau", sueur=.35):
     m, N, L, b = nodes(nom); tc = N.new("ShaderNodeTexCoord"); rouge = tuple(np.array(ton) * (1.06, .80, .74)); brun = tuple(np.array(ton) * (.80, .74, .70))
     c = melange(N, L, rampe(N, L, bruit(N, L, tc, 9), .42, .68, 0, .55), ton, rouge); c = melange(N, L, rampe(N, L, bruit(N, L, tc, 55, 3), .56, .74, 0, .45), c, brun)
+    c = melange(N, L, rampe(N, L, bruit(N, L, tc, 240, 4, .7), .36, .70, 0, .40), c, tuple(np.array(ton) * (.70, .62, .58))); c = melange(N, L, rampe(N, L, bruit(N, L, tc, 3.2, 3), .40, .66, 0, .35), c, tuple(np.array(ton) * (1.16, 1.02, .92)))
     L.new(c, b.inputs["Base Color"]); b.inputs["Subsurface Weight"].default_value = .16; b.inputs["Subsurface Radius"].default_value = (.011, .0042, .0022); b.inputs["Subsurface Scale"].default_value = 1
-    L.new(rampe(N, L, bruit(N, L, tc, 26, 4), .35, .7, .54 - .22 * sueur, .60), b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = .48; b.inputs["Coat Weight"].default_value = .10 * sueur; b.inputs["Coat Roughness"].default_value = .28
-    v = N.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 620; L.new(tc.outputs["Object"], v.inputs["Vector"]); relief(N, L, b, v.outputs["Distance"], .22, .0006); relief(N, L, b, bruit(N, L, tc, 90, 5), .12, .0012); return m
+    L.new(rampe(N, L, bruit(N, L, tc, 26, 4), .35, .7, .54 - .22 * sueur, .60), b.inputs["Roughness"]); b.inputs["Specular IOR Level"].default_value = .48; b.inputs["Coat Roughness"].default_value = .22
+    # la sueur : un film par plaques, surtout là où l'effort la fait couler (attribut « effort », posé par Personne.modele)
+    at = N.new("ShaderNodeAttribute"); at.attribute_name = "effort"; mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(at.outputs["Fac"], mu.inputs[0]); L.new(rampe(N, L, bruit(N, L, tc, 34, 6, .7), .40, .62, .15, 1.0 * sueur), mu.inputs[1]); ad = N.new("ShaderNodeMath"); ad.inputs[1].default_value = .10 * sueur; L.new(mu.outputs[0], ad.inputs[0]); L.new(ad.outputs[0], b.inputs["Coat Weight"])
+    v = N.new("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = 620; L.new(tc.outputs["Object"], v.inputs["Vector"]); relief(N, L, b, v.outputs["Distance"], .40, .0007); relief(N, L, b, bruit(N, L, tc, 90, 5), .20, .0014); return m
 
 
 def tissu(col, nom="tissu", rough=.72, transl=.25, maille=1100, brillant=0., bandes=None, ourlet=None, motif=None):
@@ -232,6 +235,15 @@ class Personne:
     def corps_fige(s):
         fige(s.corps); s.corps.data.shade_smooth(); subdiv(s.corps, 2); s.pose = np.array([v.co for v in s.corps.data.vertices]); s.de = {int(a): b for b, a in enumerate(s.corps["idx"])}
 
+    def modele(s):
+        """Ce que l'effort dessine : tendon d'Achille, creux du genou, et où la peau brille."""
+        c = s.c; V = c.V[np.array(s.corps["idx"])]; me = s.corps.data; P = np.array([v.co for v in me.vertices]); N = np.array([v.normal for v in me.vertices]); d = np.zeros(len(V)); e = np.zeros(len(V)); g = lambda x, m, w: np.exp(-((x - m) / w) ** 2)
+        for k, sg in (("L", 1), ("R", -1)):
+            ch, ge, ep = c.tete[f"foot.{k}"], c.tete[f"lowerleg01.{k}"], c.tete[f"upperarm01.{k}"]; cote = V[:, 0] * sg > 0; x = np.abs(V[:, 0] - ch[0]); ar = np.clip((V[:, 1] - ch[1] - .004) / .012, 0, 1) * cote; h = g(V[:, 2], ch[2] + .070, .042); d += ar * h * (.0022 * g(x, 0, .007) - .0050 * g(x, .018, .009))
+            x = np.abs(V[:, 0] - ge[0]); ar = np.clip((V[:, 1] - ge[1] - .010) / .015, 0, 1) * cote; h = g(V[:, 2], ge[2], .040); d += ar * h * (.0035 * g(x, .034, .010) - .0060 * g(x, 0, .017)); mo = ge[2] - (ge[2] - ch[2]) * .30; d += .0025 * np.clip((V[:, 1] - ge[1]) / .02, 0, 1) * cote * g(V[:, 2], mo, .05) * (g(x, .026, .014) - .8 * g(x, 0, .007))
+            e = np.maximum(e, cote * np.maximum.reduce([g(np.linalg.norm(V - ep, axis=1), .03, .075), g(V[:, 2], mo, .10) * (V[:, 2] < ge[2]) * .9, .55 * g(V[:, 2], (ge[2] + c.tete[f"upperleg01.{k}"][2]) / 2, .13)]))
+        e = np.maximum(e, .8 * g(V[:, 2], c.tete["neck01"][2] + .02, .05) * (np.abs(V[:, 0]) < .08)); me.vertices.foreach_set("co", (P + N * d[:, None]).ravel()); a = me.attributes.new("effort", "FLOAT", "POINT"); a.data.foreach_set("value", e.astype(np.float32)); me.update()
+
     def cache(s, garde):
         """Retire la peau couverte (et le pied dans la chaussure), pour qu'elle ne traverse jamais le tissu. garde(p au repos) : la peau reste."""
         V = s.c.V[np.array(s.corps["idx"])]; bm = bmesh.new(); bm.from_mesh(s.corps.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if not any(garde(V[v.index]) for v in f.verts)], context="FACES"); bm.to_mesh(s.corps.data); bm.free()
@@ -248,7 +260,7 @@ class Personne:
             bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=24, radius=1); o = bpy.context.object; o.scale = (r,) * 3; o.location = ctr; o.data.materials.append(m); o.data.shade_smooth(); bpy.context.view_layer.update(); s.rigide(o, "head")
 
     # --- chaussures
-    def chaussure(s, c, dessus, semelle, lacet=None, h=(.030, .022), marge=.005, tige=.078, langue=.018, bout=.012, bas=None, nom="chaussure", gomme=None, semelle_ep=None):
+    def chaussure(s, c, dessus, semelle, lacet=None, h=(.030, .022), marge=.005, tige=.078, langue=.018, bout=.012, bas=None, nom="chaussure", gomme=None, renfort=None):
         """Une chaussure lissée autour du pied réel : tranches convexes, col ouvert, semelle à bascule, lacets. h : épaisseur au talon et à l'avant."""
         co = s.c; sg = 1 if c == "L" else -1; B = co.grp["body"]; P = co.V[B]; P = P[(P[:, 0] * sg > 0) & (P[:, 2] < .16)]; pied = P[P[:, 2] < .10]; y0, y1 = pied[:, 1].max(), pied[:, 1].min(); chev = co.tete[f"foot.{c}"]
         from scipy.spatial import ConvexHull
@@ -263,21 +275,42 @@ class Personne:
                 d = np.array([math.sin(a), math.cos(a)]); r = np.max((H - (cx, min(cz, hz * .5))) @ d) + marge; lz.append(r)
             lz = np.array(lz); pt = np.array([[cx + math.sin(a) * r * f, y, max(min(cz, hz * .5) + math.cos(a) * r * (f if y < chev[1] else max(f, .8)), -.001)] for a, r in zip(th, lz)]); pt[:, 2] = np.minimum(pt[:, 2], col + marge); S.append(pt)
         S = np.array(S); S[1:-1] = (S[:-2] + 2 * S[1:-1] + S[2:]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S[2:-2] = (S[1:-3] + 2 * S[2:-2] + S[3:-1]) / 4; S = (np.roll(S, 1, 1) + 2 * S + np.roll(S, -1, 1)) / 4
+        zz, uu = S[:, :, 2], (y0 - S[:, :, 1]) / (y0 - y1)
+        if renfort: S[:, :, 1] += np.clip(1 - uu / .22, 0, 1) * (.0065 * np.exp(-((zz - .036) / .015) ** 2) - .0050 * np.exp(-((zz - .064) / .013) ** 2))  # le talon galbé : plein en bas, serré sous la cheville
         o = loft(nom, S, dessus, bouts=True); bm = bmesh.new(); bm.from_mesh(o.data); bm.normal_update(); yo = chev[1] - .030
         ouv = [f for f in bm.faces if f.normal.z > .75 and f.calc_center_median().y > yo and f.calc_center_median().z > tige - .012 and f.calc_center_median().y < y0 - .004]; bmesh.ops.delete(bm, geom=ouv, context="FACES"); bm.to_mesh(o.data); bm.free(); o.data.shade_smooth()
         e = o.modifiers.new("ep", "SOLIDIFY"); e.thickness = .0035; e.offset = -1; subdiv(o, 2); R = [o]
+        if renfort:
+            # l'empeigne en deux matières : pare-pierres, contrefort, œillets et brides, cousus par-dessus la maille
+            for q in o.modifiers: q.show_viewport = True
+            o.modifiers["s"].levels = 3; bpy.context.view_layer.update(); fige(o); me = o.data; me.materials.append(renfort); Q = np.array([v.co for v in me.vertices]); Nq = np.array([v.normal for v in me.vertices]); u = (y0 - Q[:, 1]) / (y0 - y1); z = Q[:, 2]; ax = np.interp(Q[:, 1], ys[::-1], ((S[:, :, 0].max(1) + S[:, :, 0].min(1)) / 2)[::-1]); hx = np.interp(Q[:, 1], ys[::-1], S[:, :, 2].max(1)[::-1]); x = np.abs(Q[:, 0] - ax); uo = (y0 - yo) / (y0 - y1); K = lambda v, l: np.clip(v / l + .5, 0, 1); l = .0022
+            M = np.maximum.reduce([K(u - .845 - .9 * np.clip(z - .012, 0, .05), .012) * K(.050 - z, l), K(.215 - u - .8 * (z - .02), .012) * K(z - .004, l), K(.012 - z, .003), K(x - .0135, l) * K(.0245 - x, l) * K(z - hx + .020, .003) * K(u - uo + .06, .01) * K(uo + .29 - u, .01), *[K(.017 - np.abs((u - a_) * .24 + (z - .012) * p_), l) * K(z - .008, l) * K(x - .014, l) for a_, p_ in ((.40, -.42), (.60, .30))]])
+            me.vertices.foreach_set("co", (Q + Nq * (.0013 * M)[:, None]).ravel()); mi = np.array([M[list(p.vertices)].mean() > .5 for p in me.polygons]); me.polygons.foreach_set("material_index", mi.astype(np.int32)); me.shade_smooth(); me.update()
+            # la languette, le long du cou-de-pied
+            G = []; za = np.interp(yo - .040, ys[::-1], S[:, :, 2].max(1)[::-1])
+            for v in np.linspace(0, 1, 9):
+                if v < .5: yy_ = yo - .040 + .036 * v * 2; zc = np.interp(yy_, ys[::-1], S[:, :, 2].max(1)[::-1]) + .001; ligne = [(q_ * .017, yy_, zc - 9 * (q_ * .017) ** 2) for q_ in np.linspace(-1, 1, 9)]
+                else:
+                    zc = za0 + (tige + .030 - za0) * (v - .5) * 2; j = P[(np.abs(P[:, 2] - zc) < .008)]; jx = (j[:, 0].max() + j[:, 0].min()) / 2; yf = j[np.abs(j[:, 0] - jx) < .012][:, 1].min() - .0065; ligne = [(q_ * .019, yf + 10 * (q_ * .019) ** 2, zc) for q_ in np.linspace(-1, 1, 9)]
+                za0 = zc if v < .5 else za0; cxx = np.interp(ligne[4][1], ys[::-1], ((S[:, :, 0].max(1) + S[:, :, 0].min(1)) / 2)[::-1]); G.append([(cxx + a_, b_, c_) for a_, b_, c_ in ligne])
+            G = np.array(G); G[1:-1] = (G[:-2] + 2 * G[1:-1] + G[2:]) / 4; la = loft(nom + "-languette", G, dessus, ferme=False); e = la.modifiers.new("ep", "SOLIDIFY"); e.thickness = .0045; subdiv(la, 2); R.append(la)
         # semelle : l'empreinte agrandie, relevée à la pointe, biseautée au talon
         g = S[:, :, 0]; xa, xb = [np.array([S[i][S[i][:, 2] < .032][:, 0].__getattribute__(f)() for i in range(n)]) for f in ("min", "max")]; yy = ys; k = np.linspace(0, 1, 70); Yk = np.interp(k, np.linspace(0, 1, n), yy); A = np.interp(k, np.linspace(0, 1, n), xa); Bx = np.interp(k, np.linspace(0, 1, n), xb)
         L_ = abs(yy[-1] - yy[0]); u = (yy[0] - Yk) / L_; prof = []
         for dz, dx in ((1.0, .0005), (.86, .0035), (.55, .0048), (.25, .0030), (.06, .0020), (0, -.003)):
-            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = .016 * np.clip((u - .72) / .28, 0, 1) ** 1.8 + .010 * np.clip((.13 - u) / .13, 0, 1) ** 1.6; haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
-            w2 = np.maximum((w + dx) * np.maximum(ell, .12), .003); y2 = Yk + np.where(u > .5, -1, 1) * dx * (np.abs(u - .5) > .4); prof.append(np.r_[np.c_[cx + w2, y2, z], np.c_[cx - w2, y2, z][::-1]])
+            ta = h[0] + (h[1] - h[0]) * np.clip(u / .75, 0, 1); leve = (.023 if renfort else .016) * np.clip((u - .68) / .32, 0, 1) ** 1.8 + (.017 if renfort else .010) * np.clip((.19 - u) / .19, 0, 1) ** 1.6; haut = .010 + .004 * np.cos(u * 6) * (u < .6) + .003 * np.clip((u - .8) / .2, 0, 1); zb = -ta + leve; z = zb + (haut - zb) * dz; ell = np.sqrt(np.clip(1 - (1 - np.clip(np.minimum(u, 1 - u) / .05, 0, 1)) ** 2, .0, 1)); cx = (A + Bx) / 2; w = (Bx - A) / 2
+            w2 = np.maximum((w + dx + (.0035 * (1 - dz) - .0050 * np.exp(-((u - .42) / .13) ** 2) * (1 - dz) if renfort else 0)) * np.maximum(ell, .12), .003); y2 = Yk + np.where(u > .5, -1, 1) * dx * (np.abs(u - .5) > .4); prof.append(np.r_[np.c_[cx + w2, y2, z], np.c_[cx - w2, y2, z][::-1]])
         so = loft(nom + "-semelle", np.array(prof), semelle, bouts=True); subdiv(so, 2); R.append(so)
         if gomme:
             pr = np.array([prof[-2] + [0, 0, .0006], prof[-2] + [0, 0, -.0015], prof[-1] + [0, 0, -.0022]]); go = loft(nom + "-gomme", pr, gomme, bouts=True); R.append(go)
         if lacet:
-            for i in range(6):
-                f = i / 5; y = yo - .004 - .052 * f; q = S[np.argmin(np.abs(ys - y))]; top = q[:, 2].max(); cx = (q[:, 0].max() + q[:, 0].min()) / 2; w = .017 - .003 * f; arc = [(cx + a * w, y + .004 * (a * (1 if i % 2 else -1)), np.interp(cx + a * w, *(lambda z: (z[np.argsort(z[:, 0])][:, 0], z[np.argsort(z[:, 0])][:, 2]))(q[q[:, 2] > top - .02])) + .0008) for a in np.linspace(-1, 1, 7)]; R.append(tube("lacet", arc, .0017, lacet))
+            for i in range(7 if renfort else 6):
+                f = i / (6 if renfort else 5); y = yo - .004 - .052 * f; q = S[np.argmin(np.abs(ys - y))]; top = q[:, 2].max(); cx = (q[:, 0].max() + q[:, 0].min()) / 2; w = .017 - .003 * f; arc = [(cx + a * w, y + .004 * (a * (1 if i % 2 else -1)), np.interp(cx + a * w, *(lambda z: (z[np.argsort(z[:, 0])][:, 0], z[np.argsort(z[:, 0])][:, 2]))(q[q[:, 2] > top - .02])) + (.0032 if renfort else .0008)) for a in np.linspace(-1, 1, 7)]; R.append(tube("lacet", arc, .0021 if renfort else .0017, lacet))
+            if renfort:  # le nœud : deux boucles et deux brins qui retombent
+                q = S[np.argmin(np.abs(ys - yo - .001))]; cx = (q[:, 0].max() + q[:, 0].min()) / 2; o3 = np.array([cx, yo - .004, q[:, 2].max() + .0065])
+                for g_ in (1, -1):
+                    R.append(tube("lacet", [o3 + np.array(v_) * [g_, 1, 1] for v_ in ((0, 0, 0), (.012, -.004, .006), (.026, -.007, .001), (.028, -.002, -.007), (.014, .001, -.003), (0, 0, .001))], .0017, lacet)); R.append(tube("lacet", [o3 + np.array(v_) * [g_, 1, 1] for v_ in ((0, 0, 0), (.010, -.010, .002), (.019, -.020, -.008), (.024, -.024, -.019))], .0016, lacet))
+                R.append(tube("lacet", [o3 + [-.004, 0, .001], o3 + [0, -.001, .003], o3 + [.004, 0, .001]], .0030, lacet))
         # suit le pied, plie aux orteils
         yb = co.tete[f"toe2-1.{c}"][1]
         for q in R:

@@ -25,8 +25,8 @@ def bas(s, mat, jusqu=.80, ample=.020, taille=-.02, nom="bas", raideur=14, pli=.
     s.tombe(o, lambda p: max(np.clip((p[2] - (zt - .05)) / .02, 0, 1), .9 * (p[2] < zb + .012) if serre_bas else 0), masse=.16, raideur=raideur, pli=pli, suivi=suivi); return o
 
 
-def chaussettes(s, mat, haut=.10, epais=.0022):
-    z = reperes(s.c)["ch"][2]; o = s.coupe("chaussettes", [((0, 0, z + haut), (0, 0, 1))], lambda p, n: .0018, mat, source="collants", sub=1, garde=lambda p: p[2] < z + haut + .01); s.moule(o, epais, 1); return o
+def chaussettes(s, mat, haut=.10, epais=.0009):
+    z = reperes(s.c)["ch"][2]; o = s.coupe("chaussettes", [((0, 0, z + haut), (0, 0, 1))], lambda p, n: .0006, mat, source="collants", sub=2, garde=lambda p: z - .012 < p[2] < z + haut + .01); s.moule(o, epais, 1); return o
 
 
 def courts(s, col, n=70000, long=.012, boucle=0., recul=0., graine=2, gris=0., r0=.00008, couche=.75, nuque=0.):

@@ -13,7 +13,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
-| public-auth-hero | 8 | 508507 | 508507 |
+| public-auth-hero | 8 | 504147 | 504147 |
 | ranks | 28 | 859472 | 859472 |
 | store-listing | 9 | 5037497 | 0 |
 | subscription | 6 | 214604 | 214604 |
@@ -411,9 +411,9 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `image/titan-coach-ultra-logo.svg` | subscription | 1866 | 1024×1024 | fix |
 | `image/titan-mark.svg` | brand | 467 | 100×100 | retain |
 | `image/titan-plus-logo.svg` | subscription | 4702 | 1024×1024 | fix |
-| `image/vitrine/aube-1600.webp` | public-auth-hero | 85942 | 1600×900 | retain |
-| `image/vitrine/aube-800.webp` | public-auth-hero | 31108 | 800×450 | retain |
-| `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40618 | 780×1521 | retain |
+| `image/vitrine/aube-1600.webp` | public-auth-hero | 77976 | 1600×900 | retain |
+| `image/vitrine/aube-800.webp` | public-auth-hero | 35016 | 800×450 | retain |
+| `image/vitrine/aube-haut-780.webp` | public-auth-hero | 40316 | 780×1521 | retain |
 | `mobile/assets/atlas/carte/archive-chaume.webp` | brand | 7678 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-r.webp` | brand | 7132 | 250×250 | retain |
 | `mobile/assets/atlas/carte/archive-verre.webp` | brand | 8294 | 250×250 | retain |

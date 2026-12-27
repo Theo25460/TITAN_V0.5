@@ -21,7 +21,7 @@ Python 3.13 avec `bpy` 5.3.1, `numpy`, `scipy` et `pillow`. Deux sources à clon
 export MPFB2_DATA=…/mpfb2/src/mpfb/data   # corps et squelette
 export CMU_BVH=…/cmu-mocap/data           # captures, au format BVH
 python coureuse.py modeles/coureuse && python grimpeur.py modeles/grimpeur && python tennis.py modeles/tennis
-python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40, annee 1200 32
+python scene.py modeles rendus/large.png large 1600 48   # puis haut 780 40, annee 1600 48
 python publier.py rendus
 ```
 

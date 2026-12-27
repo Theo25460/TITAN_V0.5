@@ -80,12 +80,30 @@ def sol_z(x, y):
     f = crete_bruit(x * .55, y * .55, 5, 1, 30); z = x * PENTE + (f - .5) * .34 * np.clip(np.abs(y + .02) / .55 - .35, 0, 1) + .012 * bruit2(x * 9, y * 9, 41); z = z - .55 * np.clip((y - .75) / 1., 0, 9) ** 1.5 - .22 * np.clip((-y - .9) / 1.2, 0, 9) ** 1.4; return z
 
 
-def crete():
-    X_, Y_ = np.meshgrid(np.arange(-9, 11, .022), np.arange(-4.2, 4.5, .03)); Z_ = sol_z(X_, Y_); n, m = X_.shape; V = np.stack([X_, Y_, Z_], -1).reshape(-1, 3); i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); me = bpy.data.meshes.new("sol"); me.from_pydata(V.tolist(), [], np.c_[i, i + 1, i + m + 1, i + m].tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("sol", me)); mt, N, L, b = nodes("terre"); tc = N.new("ShaderNodeTexCoord"); L.new(melange(N, L, rampe(N, L, bruit(N, L, tc, 3, 9, .65), .4, .62), (.060, .050, .040), (.20, .175, .145)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; relief(N, L, b, bruit(N, L, tc, 14, 10, .75), .8, .03); relief(N, L, b, bruit(N, L, tc, 90, 6, .7), .5, .004); me.materials.append(mt)
+def crete(pied=None):
+    """pied : où la coureuse vient de passer. L'herbe s'y couche, la terre y est tassée, un peu de poussière se lève."""
+    X_, Y_ = np.meshgrid(np.arange(-9, 11, .022), np.arange(-4.2, 4.5, .03)); Z_ = sol_z(X_, Y_); n, m = X_.shape; V = np.stack([X_, Y_, Z_], -1).reshape(-1, 3); i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); me = bpy.data.meshes.new("sol"); me.from_pydata(V.tolist(), [], np.c_[i, i + 1, i + m + 1, i + m].tolist()); me.shade_smooth(); o = lie(bpy.data.objects.new("sol", me)); mt, N, L, b = nodes("terre"); tc = N.new("ShaderNodeTexCoord"); L.new(melange(N, L, rampe(N, L, bruit(N, L, tc, 3, 9, .65), .4, .62), (.105, .086, .066), (.30, .255, .20)), b.inputs["Base Color"]); b.inputs["Roughness"].default_value = .95; relief(N, L, b, bruit(N, L, tc, 14, 10, .75), .8, .03); relief(N, L, b, bruit(N, L, tc, 90, 6, .7), .5, .004); me.materials.append(mt)
     r = np.random.default_rng(3); k = 120000; x = r.uniform(-8, 9, k); y = r.uniform(-2.6, 2.2, k); d = bruit2(x * 1.7, y * 1.7, 50) * .7 + bruit2(x * 5, y * 5, 51) * .3; g = r.random(k) < np.clip((d - .40) * 4.5, 0, 1) * np.clip((np.abs(y + .02) - .26) / .35, 0, 1); x, y = x[g], y[g]; k = len(x); z = sol_z(x, y); h = r.uniform(.05, .19, k) * (.6 + .8 * d[g]); a = r.uniform(0, 6.28, k); C = np.zeros((k, 7, 3)); vent = np.array([-.55, .12])
     for j, v in enumerate(np.linspace(0, 1, 7)): C[:, j] = np.c_[x + h * v ** 1.7 * (.45 * np.cos(a) + vent[0]), y + h * v ** 1.7 * (.45 * np.sin(a) + vent[1]), z - .004 + h * v * (1 - .25 * v)]
+    if pied is not None:
+        dx, dy = x - pied[0], y - pied[1]; dd = np.hypot(dx, dy / .8); f = np.clip(1 - (dd - .07) / .26, 0, 1)[:, None] ; e = np.maximum(dd, .02)[:, None]
+        for j, v in enumerate(np.linspace(0, 1, 7)): C[:, j] = C[:, j] * (1 - f) + f * (np.c_[x, y, z + .004] + np.c_[dx / e[:, 0], dy / e[:, 0], np.zeros(k)] * (h * v)[:, None] * [1, 1, 1] + [0, 0, 1] * (h * .30 * v * (1 - .5 * v))[:, None])
+        poussiere(pied, r)
     hc = bpy.data.hair_curves.new("herbe"); hc.add_curves([7] * k); hc.attributes["position"].data.foreach_set("vector", C.astype(np.float32).ravel()) if "position" in hc.attributes else hc.points.foreach_set("position", C.astype(np.float32).ravel()); at = hc.attributes.get("radius") or hc.attributes.new("radius", "FLOAT", "POINT"); at.data.foreach_set("value", np.tile(np.linspace(.0016, .0003, 7), k).astype(np.float32)); mh, N, L, b = nodes("herbe"); b.inputs["Base Color"].default_value = (.17, .15, .055, 1); b.inputs["Roughness"].default_value = .6; t = N.new("ShaderNodeBsdfTranslucent"); t.inputs[0].default_value = (.42, .32, .10, 1); s = N.new("ShaderNodeMixShader"); s.inputs[0].default_value = .5; o2 = [n for n in N if n.type == "OUTPUT_MATERIAL"][0]; L.new(b.outputs[0], s.inputs[1]); L.new(t.outputs[0], s.inputs[2]); L.new(s.outputs[0], o2.inputs[0]); hc.materials.append(mh); lie(bpy.data.objects.new("herbe", hc)); return o
 
+
+
+def poussiere(p, r):
+    """La terre que la semelle arrache : des grains qui retombent derrière le pied, et un voile fin que le soleil traverse."""
+    k = 700; t = r.random(k) ** 1.7; a = r.normal(0, .55, k); x = p[0] - .05 - .42 * t * np.cos(a); y = p[1] + .22 * t * np.sin(a) + r.normal(0, .03, k); z = sol_z(x, y) + np.abs(r.normal(0, .055, k)) * (1 - t) ** .7 + .003; q = r.uniform(.0007, .0030, k) * (1 - .4 * t); V = []; F = []; B = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]); T = [(0, 2, 4), (2, 1, 4), (1, 3, 4), (3, 0, 4), (2, 0, 5), (1, 2, 5), (3, 1, 5), (0, 3, 5)]
+    for i in range(k): j = len(V); V += (np.array([x[i], y[i], z[i]]) + B * q[i] * r.uniform(.6, 1.3, (6, 1))).tolist(); F += [tuple(j + u for u in f) for f in T]
+    me = bpy.data.meshes.new("grains"); me.from_pydata(V, [], F); me.materials.append(matiere((.20, .165, .125), "grain", .95)); lie(bpy.data.objects.new("grains", me))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1, location=(p[0] - .20, p[1], sol_z(np.array([p[0] - .20]), np.array([p[1]]))[0] + .04)); o = bpy.context.object; o.name = "voile"; o.scale = (.40, .20, .10); m = bpy.data.materials.new("poussiere"); m.use_nodes = True; N = m.node_tree.nodes; L = m.node_tree.links; N.clear(); v = N.new("ShaderNodeVolumePrincipled"); v.inputs["Color"].default_value = (.80, .62, .44, 1); v.inputs["Anisotropy"].default_value = .55; tc = N.new("ShaderNodeTexCoord"); n = N.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = 2.6; n.inputs["Detail"].default_value = 5; L.new(tc.outputs["Object"], n.inputs["Vector"]); lg = N.new("ShaderNodeVectorMath"); lg.operation = "LENGTH"; L.new(tc.outputs["Object"], lg.inputs[0]); mu = N.new("ShaderNodeMath"); mu.operation = "MULTIPLY"; L.new(rampe(N, L, lg.outputs["Value"], .95, .10, 0, 1), mu.inputs[0]); L.new(rampe(N, L, n.outputs[0], .46, .72, 0, 2.6), mu.inputs[1]); L.new(mu.outputs[0], v.inputs["Density"]); u = N.new("ShaderNodeOutputMaterial"); L.new(v.outputs[0], u.inputs["Volume"]); o.data.materials.append(m)
+
+
+def appui(R):
+    """Le point le plus bas d'une personne : le bout de sa semelle."""
+    bpy.context.view_layer.update(); g = min(((o.matrix_world @ v.co) for o in R if o.type == "MESH" for v in o.data.vertices), key=lambda q: q.z); return np.array(g)
 
 
 def rudoie(o):
@@ -116,7 +134,8 @@ if __name__ == "__main__":
         court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); Rp = [o for o in R if o.type != "CURVES"]; b = ((.95, .43, .17), .62, .60, .04); chaine(MINUTES, 104, 34, 120, 0, 11, (.085, .098, .115), b); piemont(120, .4, 11, b, 3.2); ciel_aube(-.3, .46); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); lisere(soleil((-1.25, .95, .40), 8, (1, .64, .36), 1.0), Rp); lisere(soleil((1., .85, .50), 4, (1, .74, .52), 3), Rp); soleil((.6, -1, .7), .45, (.62, .74, 1), 20); camera((.35, -9.6, .95), (.12, 0, 1.40), 92, f=2.4, net=(0, 0, 1)); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
     if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
         b = ((.95, .43, .17), .62, .50, .0); chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), b, .09); piemont(120, -8, 22, b); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 7), (0, 120, 4.4), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
-    crete(); e, R = fait_venir(D + "/coureuse.blend"); Rc = R; e.rotation_euler[2] = math.radians(90 + 34); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .1]), np.array([0.]))[0] + .055)  # en l'air : c'est la phase de suspension
+    e, R = fait_venir(D + "/coureuse.blend"); Rc = R; e.rotation_euler[2] = math.radians(90 + 34); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .1]), np.array([0.]))[0] + .034)  # en l'air : c'est la phase de suspension
+    crete(appui(R))
     g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.76, 4.4, .24)).get(forme, (1.02, 1.5, .78))
     [rudoie(o) for o in R2 if o.name.startswith("rocher")]
     if forme == "coureuse": [bpy.data.objects.remove(o) for o in R2]

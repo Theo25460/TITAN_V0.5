@@ -40,10 +40,10 @@ def tension(o, a, b, large=.115, creux=.022):
 
 def habiller(c, p):
     s = Personne(c, peau((.150, .072, .042), sueur=.45)); r = reperes(c); blanc = tissu((.78, .79, .80), "tee", transl=.30); nuit = tissu((.022, .030, .046), "short", transl=.08)
-    sh = bas(s, nuit, .36, .030, -.012, "short"); t = tee(s, blanc, .56, -.045, .034, raideur=9, pli=.10); so = chaussettes(s, tissu((.76, .77, .78), "chaussette", transl=0), .115)
+    sh = bas(s, nuit, .36, .030, -.012, "short"); t = tee(s, blanc, .56, -.045, .034, raideur=9, pli=.10); so = chaussettes(s, tissu((.76, .77, .78), "chaussette", transl=0), .062)
     s.simule(vent=((-1, .2, .1), 1.2, .2)); s.dessus(t, sh); s.repasse(t); s.repasse(sh); tension(t, c.T["upperarm01.L"] + [.0, 0, -.05], c.T["upperleg01.R"] + [-.04, 0, .06]); s.ourlet(t, .0015); s.ourlet(sh, .0017)
-    zc = r["ch"][2]; ep = r["ep"]; s.cache(lambda q: q[2] > zc + .10 and not (r["ha"][2] - .22 < q[2] < ep[2] - .10 and abs(q[0]) < ep[0] - .05))
-    for k in "LR": s.chaussure(k, matiere((.80, .81, .82), "tige", .55, grain=(420, .4, .0010)), matiere((.72, .73, .74), "mousse", .6), matiere((.60, .62, .64), "lacet", .8), h=(.026, .016), gomme=matiere((.03, .10, .13), "gomme", .7), marge=.007)
+    zc = r["ch"][2]; ep = r["ep"]; s.modele(); s.cache(lambda q: q[2] > zc + .10 and not (r["ha"][2] - .22 < q[2] < ep[2] - .10 and abs(q[0]) < ep[0] - .05))
+    for k in "LR": s.chaussure(k, tissu((.76, .77, .78), "tige", transl=0, maille=520, rough=.7), matiere((.72, .73, .74), "mousse", .6, grain=(90, .5, .0012), var=.08), matiere((.62, .64, .66), "lacet", .8), h=(.026, .017), gomme=matiere((.03, .10, .13), "gomme", .7), marge=.006, renfort=matiere((.10, .30, .36), "renfort", .45, coat=.2))
     s.yeux((.035, .018, .010)); noir = (.012, .009, .008); courts(s, noir, 90000, .010, boucle=.0016, r0=.00007); s.sourcils(poil(noir, "sourcil")); barbe(s, noir, 5000, .0016)
     # la raquette dans la main fermée
     k = "wrist.R"; W = c.L[k]; m2, m5 = c.tete["finger2-1.R"], c.tete["finger5-1.R"]; h0 = unit(c.tete["finger3-1.R"] - c.tete[k]); pal = W @ c.paume0; lon = W @ h0; tra = unit(W @ (m2 - m5)); ce = c.point(k, (m2 + m5) / 2) + pal * .030 - lon * .004
