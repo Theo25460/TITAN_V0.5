@@ -162,7 +162,7 @@ export const AtlasCarte = forwardRef<CarteRef, { pack: AtlasPack; etat: AtlasEta
         </Animated.View>
         <Animated.View style={[styles.pion, pion]} pointerEvents="none"><Animated.View style={{ transformOrigin: "30px 76px", transform: [{ scale: tailleDuPion }] }}><Porteur perso={etat.perso} pack={pack} famille="pion" width={60} height={85} /></Animated.View></Animated.View>
         {signes.filter((s) => s.quoi === "ouvrage").map((s) => <Bati key={s.cle} signe={s} x={x} y={y} z={z} echelle={tailleDuPion} onPress={onLieu} />)}
-        {points.map((q) => <Lieu key={q.lieu} pack={pack} q={q} choisi={choisi === q.lieu} x={x} y={y} z={z} onPress={onLieu} />)}
+        {points.map((q) => <Lieu key={q.lieu} pack={pack} q={q} choisi={choisi === q.lieu} haut={cadre.haut} x={x} y={y} z={z} onPress={onLieu} />)}
       </View>
     );
   });
@@ -230,8 +230,13 @@ function Halo({ xy, onEnd }: { xy: Pt; onEnd: () => void }) {
   );
 }
 
-const Lieu = memo(function Lieu({ pack, q, choisi, x, y, z, onPress }: { pack: AtlasPack; q: AtlasPoint; choisi: boolean; x: Animated.Value; y: Animated.Value; z: Animated.Value; onPress: (lieu: string) => void }) {
-  const [a, b] = q.xy, ou = useMemo(() => ({ transform: [{ translateX: Animated.add(x, Animated.multiply(z, a)) }, { translateY: Animated.add(y, Animated.multiply(z, b)) }] }), [x, y, z, a, b]);
+/** A place that slides under the title leaves whole, before its name is cut. */
+const SOUS = 24;
+const Lieu = memo(function Lieu({ pack, q, choisi, haut, x, y, z, onPress }: { pack: AtlasPack; q: AtlasPoint; choisi: boolean; haut: number; x: Animated.Value; y: Animated.Value; z: Animated.Value; onPress: (lieu: string) => void }) {
+  const [a, b] = q.xy, ou = useMemo(() => {
+    const translateY = Animated.add(y, Animated.multiply(z, b));
+    return { opacity: translateY.interpolate({ inputRange: [haut, haut + SOUS], outputRange: [0, 1], extrapolate: "clamp" }), transform: [{ translateX: Animated.add(x, Animated.multiply(z, a)) }, { translateY }] };
+  }, [x, y, z, a, b, haut]);
   const { lieu, mots } = nommer(pack, q), grand = q.etat === "suite" || q.etat === "ferme" || q.etat === "boussole", loin = q.etat === "loin";
   const dedans = (
     <>
@@ -247,7 +252,7 @@ const Lieu = memo(function Lieu({ pack, q, choisi, x, y, z, onPress }: { pack: A
     </>
   );
   return (
-    <Animated.View style={[styles.lieu, { zIndex: q.ici || choisi ? 2 : 1 }, ou]} pointerEvents="box-none">
+    <Animated.View style={[styles.lieu, { zIndex: q.ici || choisi ? 2 : 1 }, ou]} pointerEvents="box-none" testID={`pose-${q.lieu}`}>
       {loin ? <View style={[styles.touche, { opacity: 0.75 }]} accessible accessibilityLabel={mots} testID={`lieu-${q.lieu}`}>{dedans}</View>
         : <Tap onPress={() => onPress(q.lieu)} accessibilityLabel={mots} accessibilityState={{ selected: q.ici || choisi }} style={styles.touche} testID={`lieu-${q.lieu}`}>{dedans}</Tap>}
     </Animated.View>

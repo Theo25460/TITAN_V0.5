@@ -4,6 +4,8 @@ import { useNavigation } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { Image, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Atlas, dit } from "../../core/atlas";
+import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { worldImages } from "../../core/images";
 import { Avatar } from "../../components/Avatar";
 import { Format, Sports } from "../../core";
@@ -12,6 +14,7 @@ import type { Goal, TrainingLog } from "../../core/types";
 import { Icon, type IconName } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import * as api from "../../data/api";
+import { useAtlas, useAtlasOuvert } from "../../data/atlas";
 import { useOwner } from "../../data/auth";
 import { keys, useAdventure, useSocial } from "../../data/hooks";
 import { t } from "../../i18n";
@@ -48,14 +51,23 @@ export function RangeeObjectif({ objectif, etat, seul }: { objectif: Goal; etat:
   );
 }
 
-export function RangeeAventure() {
+/** La mission de l'aventure ; Atlas ouvert (N6), la vallée et ses balises, ou « Ouvrir la carte » tant que ce téléphone n'a rien lu. */
+export const RangeeAventure = () => (useAtlasOuvert() ? <RangeeAtlas /> : <RangeeMission />);
+function RangeeAtlas() {
+  const navigation = useNavigation(), { vue } = useAtlas(), n = vue ? Atlas.balises(vue.pack, vue.etat) : 0;
+  return (
+    <ListRow visual={<Image source={ATLAS_IMAGES["monde/aube"]} style={styles.vallee} resizeMode="contain" accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
+      title={vue && n ? dit(`feuille.${vue.pack.id}`) : t("common.tab.adventure")} detail={n ? t("accueil.atlas.balises", { count: n }) : t("accueil.atlas.ouvrir")} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
+  );
+}
+function RangeeMission() {
   const navigation = useNavigation();
   const snapshot = useAdventure().data ?? null;
-  const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), dit = a && missionDite(a);
-  if (!a || !dit) return null;
+  const a = useMemo(() => aventureEnCours(snapshot), [snapshot]), mission = a && missionDite(a);
+  if (!a || !mission) return null;
   return (
     <ListRow visual={<Image source={worldImages[a.monde.image] ?? worldImages.valley} style={styles.monde} accessible={false} accessibilityIgnoresInvertColors />} visualWidth={56}
-      title={dit.titre} detail={dit.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
+      title={mission.titre} detail={mission.phrase} onPress={() => navigation.navigate("Tabs", { screen: "Adventure" })} last testID="accueil-aventure" />
   );
 }
 
@@ -152,6 +164,7 @@ const styles = StyleSheet.create({
   signe: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   objectif: { flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 12, minHeight: 68, borderBottomWidth: 1, borderBottomColor: colors.line },
   monde: { width: 56, height: 56, borderRadius: radius.r1 },
+  vallee: { width: 56, height: 43 },
   ami: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 68 },
   quoi: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, minHeight: 48 },
   titre: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", marginRight: -12 },

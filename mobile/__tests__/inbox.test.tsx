@@ -50,6 +50,8 @@ test("a beacon ready to be lit waits too; the answers of another account are nev
   try {
     const campaigns = [{ id: "w1", chapter: 4 }, { id: "w2", chapter: 2 }, { id: "w3", chapter: 0 }];
     expect(list({ adventure: { owner: "a", campaigns } })).toEqual(["beacon-w1"]);
+    // N6: the Atlas has taken its place, the old beacon calls nobody any more.
+    expect(list({ adventure: { owner: "a", campaigns }, atlas: true })).toEqual([]);
     expect(list({ adventure: { owner: "b", campaigns }, coaching: { owner: "b", rows: [row()] } })).toEqual([]);
   } finally { spy.mockRestore(); }
 });

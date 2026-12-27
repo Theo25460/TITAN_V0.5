@@ -10,7 +10,7 @@ import { Shade } from "../../components/Shade";
 import { Insights } from "../../core";
 import { Atlas, AtlasPartie, aujourdhui, dit, seancesDe, type AtlasAction, type AtlasChose, type AtlasEvent } from "../../core/atlas";
 import { Commune } from "../../core/commune";
-import { relireAtlas, useAtlas, vueAtlas, type AtlasVue } from "../../data/atlas";
+import { passageLu, relireAtlas, useAtlas, vueAtlas, type AtlasVue } from "../../data/atlas";
 import { useOwner } from "../../data/auth";
 import { useGoals, useLogs } from "../../data/hooks";
 import { t, useLocale } from "../../i18n";
@@ -57,8 +57,9 @@ export function AtlasAventure({ after, defi = null, onDefi }: { after?: ReactNod
       <View style={styles.root} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="atlas">
         {vue ? <Jeu key={owner} defi={defi} onDefi={onDefi} owner={owner} vue={vue} size={size} haut={haut} bas={bas} setBas={setBas} wide={wide} focused={focused} online={online} />
           : <View style={[styles.feuille, styles.vide]}><Attente /></View>}
-        <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)}>
-          {vue ? <View style={[StyleSheet.absoluteFill, { bottom: -48 }]} pointerEvents="none"><Shade from={0.94} start={0.7} end={1} to={0} /></View> : null}
+        <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)} testID="atlas-tete">
+          {/* A solid ground: no name and no path of the valley is read under the title. The valley comes out of the shade just below. */}
+          {vue ? <><View style={[StyleSheet.absoluteFill, styles.fond]} pointerEvents="none" testID="atlas-tete-fond" /><View style={styles.ombre} pointerEvents="none"><Shade from={1} start={0} end={1} to={0} /></View></> : null}
           <View style={styles.barre} pointerEvents="box-none">
             {large ? <View style={{ flex: 1 }} /> : titre}
             {vue ? <Outils vue={vue} /> : null}
@@ -95,7 +96,7 @@ function Outils({ vue: { etat, base } }: { vue: AtlasVue }) {
 }
 
 function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused, online }: { defi: DefiEpreuve | null; onDefi?: () => void; owner: string; vue: AtlasVue; size: { width: number; height: number }; haut: number; bas: number; setBas: (n: number) => void; wide: boolean; focused: boolean; online: boolean }) {
-  const { pack, etat, journal, base } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
+  const { pack, etat, journal, base, aDire: aDireDuPassage } = vue, ici = Atlas.ici(pack, etat).lieu, { jouer, annoncer } = useJeu(), navigation = useNavigation(), { active } = useLogs(), goals = useGoals().data, liste = useLecteur();
   const carte = useRef<CarteRef>(null), [regarde, setRegarde] = useState(""), choisi = regarde === ici ? "" : regarde, [moment, setMoment] = useState<Moment | null>(null), [choix, setChoix] = useState<Choix | null>(null);
   const [halteFaite, setHalteFaite] = useState(""), occupe = useRef(false), racontees = useRef(new Set<string>()), accueilli = useRef(false), aDire = useRef<AtlasEvent[]>([]);
   const seances = useMemo(() => seancesDe(active), [active]), jour = aujourdhui(), repos = useMemo(() => AtlasPartie.halte(seances, jour), [seances, jour]), halte = halteFaite === jour ? null : repos;
@@ -119,16 +120,17 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
     onDefi?.();
     if (pack.epreuves[attendu.epreuve]) setMoment({ nom: "epreuve", defi: attendu });
   }, [focused, attendu, moment, pack, onDefi]);
-  // The first opening: who carries the Atlas, then the first scene.
+  // The first opening: for a player of the old Adventure, what it became (N6); then who carries the Atlas, then the first scene.
   useEffect(() => {
     if (!focused || accueilli.current || (attendu && pris.current !== attendu) || moment) return;
     accueilli.current = true;
-    if (!journal.length) setMoment({ nom: "creation" });
-  }, [focused, journal.length, attendu, moment]);
+    if (aDireDuPassage) setMoment({ nom: "passage" }); else if (!journal.length) setMoment({ nom: "creation" });
+  }, [focused, journal.length, aDireDuPassage, attendu, moment]);
   /** A moment ends: another may follow at once in the same window; what happened is said when the map is back. */
   function fin(events: AtlasEvent[] = []) {
     aDire.current.push(...events);
     const was = moment?.nom;
+    if (was === "passage") { passageLu(owner); if (!journal.length) { setMoment({ nom: "creation" }); return; } }
     if ((was === "creation" || (moment?.nom === "epreuve" && !moment.defi)) && raconter()) return;
     setMoment(null);
     if (aDire.current.length) annoncer(aDire.current);
@@ -145,7 +147,7 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
   async function voyager(action: AtlasAction, vers: string, chemin: string) {
     if (occupe.current) return;
     occupe.current = true;
-    const neuf = !Atlas.vrai(pack, etat, `vu.${vers}`);
+    const neuf = AtlasPartie.aRaconter(pack, etat, vers);
     setRegarde("");
     try {
       const events = jouer(action);
@@ -222,6 +224,8 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, overflow: "hidden" },
   tete: { position: "absolute", left: 0, right: 0, top: 0 },
+  fond: { backgroundColor: colors.bg },
+  ombre: { position: "absolute", left: 0, right: 0, bottom: -36, height: 36 },
   // The first line of the title, the bell and the portrait stand where they stand on the other tabs (ui/Rows.tsx ScreenHead).
   barre: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
   titre: { flex: 1, paddingTop: (TARGET - 31) / 2 },

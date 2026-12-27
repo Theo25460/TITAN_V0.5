@@ -11,7 +11,7 @@ export const SORTIE = "sql/tests/300_atlas_parity.sql", PARTIE = "mobile/test-fi
 export const regionEntiere = () => `[\n${region(AUBE, { jours: () => 5 }, { ...STYLES.COMPLET, choix: 1 }).actions.map((x) => `  ${JSON.stringify(x)}`).join(",\n")}\n]\n`;
 
 /** Une partie notée : [action ou Élan reçu, « ok » ou code du refus, Élan après, note de la chronique]. « debut » : l'état de départ, s'il n'est pas neuf. */
-function noter(actions, debut = null) {
+export function noter(actions, debut = null) {
   let s = debut || Atlas.nouveau(AUBE);
   const coups = actions.map((x) => {
     if (typeof x === "number") { s = { ...s, elan: s.elan + x }; return [x, "ok", s.elan]; }
@@ -33,10 +33,10 @@ function ailleurs(fin) {
   return { etats, cas: etats.flatMap((s, i) => ["aube", "marees"].flatMap((id) => jetons.map((j) => [i, id, j, Atlas.vrai({ ...AUBE, id }, s, j)]))) };
 }
 /** Une partie au hasard, avec des coups impossibles, des valeurs absurdes et des Élan trop courts. */
-function auHasard(graine, longueur) {
+export function auHasard(graine, longueur, debut = null) {
   const de = hasard(graine * 7919), choisir = (l) => l[Math.floor(de() * l.length)], actions = [];
-  let s = Atlas.nouveau(AUBE);
-  if (graine % 3 === 0) actions.push(120, ...region(AUBE, { jours: () => 3 }, { ...STYLES.COMPLET, choix: graine % 2 }, { semaines: 7 }).actions);
+  let s = debut || Atlas.nouveau(AUBE);
+  if (!debut && graine % 3 === 0) actions.push(120, ...region(AUBE, { jours: () => 3 }, { ...STYLES.COMPLET, choix: graine % 2 }, { semaines: 7 }).actions);
   for (const x of actions) s = typeof x === "number" ? { ...s, elan: s.elan + x } : Atlas.agir(AUBE, s, x).etat;
   const lieux = Object.keys(AUBE.lieux), chemins = Object.keys(AUBE.chemins), scenes = Object.keys(AUBE.scenes);
   for (let i = 0; i < longueur; i++) {

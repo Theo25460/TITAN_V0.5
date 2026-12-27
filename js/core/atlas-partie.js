@@ -3,18 +3,20 @@
 
    Une partie : { base, file, actes }
    - base : ce que le serveur a confirmé, ou la vérité de l'appareil pour une personne sans compte. { etat, ouvert, livre, journal },
-     où « ouvert » est le jour où la personne a ouvert l'Atlas ;
+     où « ouvert » est le jour où la personne a ouvert l'Atlas ; et « passage » (N6), ce qui vient de l'ancienne Aventure : un relevé, null s'il n'y
+     avait rien, absent tant que la question n'a pas été posée ;
    - file : les actions jouées ici et pas encore confirmées, dans l'ordre : [{ id, action, le }] ;
    - actes : sans compte seulement, tout ce qui a été joué, pour le rejouer à la création du compte.
    Une action s'affiche tout de suite. Si le serveur la refuse, elle disparaît, et ses conséquences avec elle : l'Élan revient de lui-même. */
 (function (root) {
   "use strict";
   const A = () => root.TitanAtlas || (typeof require !== "undefined" ? require("./atlas-moteur.js") : null);
+  const Passage = () => root.TitanAtlasPassage || (typeof require !== "undefined" ? require("./atlas-passage.js") : null);
   const JOURNAL_MAX = 400;
 
-  /** Sans compte : une partie neuve, avec l'Élan des jours déjà actifs. */
-  function naitre(pack, seances, { aujourdhui }) {
-    const base = { etat: A().nouveau(pack), ouvert: aujourdhui, livre: {}, journal: [] };
+  /** Sans compte : une partie neuve, avec l'Élan des jours déjà actifs et ce que l'ancienne Aventure de l'appareil avait allumé. */
+  function naitre(pack, seances, { aujourdhui, ancienne = null, jour }) {
+    const base = Passage().passer(pack, { etat: A().nouveau(pack), ouvert: aujourdhui, livre: {}, journal: [] }, ancienne, { le: aujourdhui, jour });
     return { base: crediter(base, seances, aujourdhui).base, file: [], actes: [] };
   }
   const valeurs = (base, seances, aujourdhui) => A().cibles(A().semaines(seances, { ouvert: base.ouvert, aujourdhui }), base.ouvert);
@@ -38,7 +40,7 @@
   /** La réponse du serveur devient la base ; null si elle n'est pas lisible. */
   function lireServeur(vue) {
     if (!lisible(vue?.state)) return null;
-    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [] };
+    return { etat: vue.state, ouvert: String(vue.opened || ""), livre: vue.weeks || {}, journal: Array.isArray(vue.journal) ? vue.journal : [], ...(vue.passage === undefined ? {} : { passage: vue.passage }) };
   }
 
   const paquet = (etat) => A().paquets[A().nomRegion(etat.region)];
@@ -49,6 +51,7 @@
     let etat = base.etat;
     const pack = paquet(etat), notes = [], gardees = [], perdues = [];
     for (const x of file) {
+      if (x.action.v === "passage") { etat = Passage().poser(pack, etat, Passage().relu(x.action)); gardees.push(x); continue; }
       try {
         const r = A().agir(pack, etat, x.action);
         etat = r.etat;
@@ -65,8 +68,13 @@
     const journal = r.note ? [ligneDe(r, le), ...partie.base.journal].slice(0, JOURNAL_MAX) : partie.base.journal;
     return { partie: { ...partie, base: { ...partie.base, etat: r.etat, journal }, actes: [...(partie.actes || []), { id, action, le }] }, evenements: r.evenements, cout: r.cout };
   }
-  /** Le compte vient d'être créé sur cet appareil : ce que le visiteur a joué part au serveur, si l'Atlas du compte n'a encore rien reçu. */
-  const reprendre = (base, visiteur) => ({ base, file: base.journal.length || !visiteur?.actes?.length ? [] : visiteur.actes.slice(), actes: [] });
+  /** Le compte vient d'être créé sur cet appareil : ce que le visiteur a joué part au serveur, si l'Atlas du compte n'a encore rien reçu.
+      Les balises de son ancienne Aventure partent d'abord : ses gestes en dépendent. Le compte prend le meilleur des deux. */
+  function reprendre(base, visiteur, { id = root.crypto?.randomUUID?.() } = {}) {
+    if (base.journal.length || !visiteur) return { base, file: [], actes: [] };
+    const passage = visiteur.base?.passage, action = passage ? Passage().envoi(passage, base.passage) : null;
+    return { base, file: [...(action ? [{ id, action, le: passage.le }] : []), ...(visiteur.actes || [])], actes: [] };
+  }
 
   /** « garder » : réseau coupé ou serveur occupé, l'action attend. « jeter » : le serveur a répondu non, elle ne passera jamais. */
   function verdict(erreur) {
@@ -197,7 +205,7 @@
   }
   const bas = (s) => s.charAt(0).toLowerCase() + s.slice(1);
   /** Les clés des phrases d'un lieu : ce qu'il est ou ce qu'il est devenu, dans la manière choisie, puis ce que les choix y ont laissé. */
-  const decrire = (pack, etat, lieu) => [visage(pack, etat, lieu), ...marques(pack, etat).filter((m) => m.lieu === lieu).map((m) => `marque.${m.id}`)];
+  const decrire = (pack, etat, lieu) => [visage(pack, etat, lieu), ...marques(pack, etat).filter((m) => m.lieu === lieu).map((m) => `marque.${m.id}`), ...(lieu === pack.porte && bientot(pack, etat) ? ["carte.bientot"] : [])];
   function visage(pack, etat, lieu) {
     if (!pack.lieux[lieu].releve?.length || A().etatDuLieu(pack, etat, lieu) !== "releve") return `vue.${lieu}`;
     const o = Object.keys(pack.ouvrages).find((k) => pack.ouvrages[k].lieu === lieu && pack.ouvrages[k].choix && A().vrai(pack, etat, `ouvrage.${k}`));
@@ -221,7 +229,60 @@
     const n = ep.appui - duel.pas;
     return duel.confiance >= ep.confiance && n > 0 ? t("duel.presque", { n, count: n }) : "";
   }
-  const api = { JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, marques, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, consigne, pourquoi };
+  /* ------------------------------------------------------------------ ce qui vient de l'ancienne Aventure (N6) */
+  /** Les régions, dans l'ordre du voyage. Une région publiée a son paquet ; les autres disent « bientôt ». */
+  const REGIONS = Object.freeze(["aube", "marees", "obsidienne", "aurores", "cime"]);
+  const publiee = (region) => Object.hasOwn(A().paquets, region);
+  /** La porte est ouverte, et la région de derrière n'est pas encore là. */
+  function bientot(pack, etat) {
+    const suite = REGIONS[REGIONS.indexOf(pack.id) + 1];
+    return Boolean(suite) && !publiee(suite) && A().vrai(pack, etat, `balise.${pack.porte}`);
+  }
+  const repris = (pack, etat, fait) => A().faits(pack, etat)[fait] === Passage().ANCIEN;
+  /** Les répliques écrites pour quelqu'un qui arrive, et ce qu'elles deviennent pour un ancien joueur. */
+  const ANCIENNES = { "debut.commencerSuite": ["balise.hameau", "ancien.debut"], "pont.l1": ["ouvrage.pont", "ancien.pont"] };
+  function parole(pack, etat, scene, cle) {
+    const [fait, autre] = ANCIENNES[`${scene}.${cle}`] || [];
+    return fait && repris(pack, etat, fait) ? autre : `scene.${scene}.${cle}`;
+  }
+  /** Arriver ici ouvre l'histoire du lieu : la première fois, et pour un lieu repris dont personne n'a encore parlé. */
+  const aRaconter = (pack, etat, lieu) => !A().vrai(pack, etat, `vu.${lieu}`) || repris(pack, etat, `vu.${lieu}`);
+  /** Les anciens mondes d'un passage qui ont au moins une balise, dans l'ordre du voyage. */
+  function mondes(passage) {
+    const de = Passage().REGIONS;
+    return Object.entries(passage?.mondes || {}).filter(([id, m]) => Object.hasOwn(de, id) && m.n > 0)
+      .map(([monde, m]) => ({ monde, region: de[monde], n: m.n, dates: m.dates || [] })).sort((x, y) => REGIONS.indexOf(x.region) - REGIONS.indexOf(y.region));
+  }
+  /** L'écran de passage : un titre, deux phrases (ce qui est gardé, ce qui est nouveau), et les nombres à montrer. region : celle de la carte. */
+  function gardes(passage, region) {
+    const tous = mondes(passage), total = tous.reduce((n, m) => n + m.n, 0), ici = tous.find((m) => m.region === region)?.n || 0, compte = { n: total, count: total };
+    const chapitres = Object.values(passage.mondes || {}).filter((m) => m.commence).length, garde = total ? "balises" : chapitres ? "chapitre" : "recits";
+    return {
+      titre: ici ? { cle: "passage.brulent", valeurs: compte } : { cle: "passage.suit" },
+      phrases: [{ cle: `passage.${garde}`, valeurs: compte }, { cle: "passage.neuf" }],
+      ici, total, elan: passage.elan || 0, chapitres, ailleurs: tous.filter((m) => m.region !== region).map(({ region: r, n }) => ({ region: r, n, dit: { cle: publiee(r) ? "monde.gardees" : "passage.bientot", valeurs: { n, count: n } } })),
+    };
+  }
+  /** La vallée de l'écran de passage : où poser l'image pour que chaque balise, son halo et tout le chemin parcouru se voient en entier. l et h :
+      la place, en pixels. L'image la remplit tant que rien n'en sort. */
+  function cadrer(pack, etat, feux, { l, h }) {
+    const [L, H] = pack.carte.taille, MARGE = 28, MAX = 0.5; // un halo fait 22 px
+    const vus = [...(feux.length ? feux : [pack.depart]).map((f) => pack.carte.lieux[f]), ...chemins(pack, etat).filter((c) => c.etat === "fait").flatMap((c) => c.points)];
+    const axe = (k) => { const v = vus.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = axe(0), [y0, y1] = axe(1);
+    const bord = Math.max(MARGE, Math.min(h * 0.12, 60)); // en haut et en bas, l'image s'efface : rien d'allumé ne s'y pose
+    const z = Math.min(MAX, (l - 2 * MARGE) / (x1 - x0), (h - 2 * bord) / (y1 - y0));
+    const caler = (taille, vue, marge, a, b) => Math.max(marge - a, Math.min(vue - marge - b, taille <= vue ? (vue - taille) / 2 : Math.min(0, Math.max(vue - taille, (vue - a - b) / 2))));
+    return { z, x: caler(L * z, l, MARGE, x0 * z, x1 * z), y: caler(H * z, h, bord, y0 * z, y1 * z) };
+  }
+  /** « Avant l'Atlas », dans l'Histoire : les mondes et leurs balises, les fins des histoires, et les scènes d'un lieu déjà franchi. Null s'il n'y a rien. */
+  function avant(pack, etat, passage) {
+    const la = mondes(passage), regions = Passage().REGIONS;
+    const fins = [...(passage?.gardiens || []).map((g) => ({ issue: g.issue, region: regions[g.monde] || "", le: g.le })), ...(passage?.quetes || []).map((q) => ({ issue: q.issue, region: "", le: q.le }))].sort((x, y) => String(x.le).localeCompare(String(y.le)));
+    const scenes = Object.keys(pack.scenes).filter((id) => !A().vrai(pack, etat, `scene.${id}`) && (pack.scenes[id].si || []).some((c) => c.startsWith("!epreuve.") && repris(pack, etat, c.slice(1))));
+    return la.length || fins.length || scenes.length ? { mondes: la, fins, scenes } : null;
+  }
+
+  const api = { REGIONS, publiee, bientot, parole, aRaconter, gardes, cadrer, avant, JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, marques, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, consigne, pourquoi };
   root.TitanAtlasPartie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
