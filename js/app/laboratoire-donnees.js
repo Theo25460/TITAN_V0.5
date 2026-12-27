@@ -4,7 +4,7 @@
 (function (root) {
   "use strict";
   const L = () => root.TitanLaboratoire, R = () => root.TitanResumeTrace, A = () => root.TitanAnalyses, D = () => root.TitanData;
-  const REGLAGES = "titan_labo_v1:", TRACES = "titan_labo_traces_v1:", FRAIS = 5 * 60000, SANS_TRACE = 24 * 3600000, INCONNU = 3600000, TOURS = 3, GARDES = 800, PAR_ENVOI = 40, SEULES = 5;
+  const REGLAGES = "titan_labo_v1:", TRACES = "titan_labo_traces_v1:", ESSAI = "titan_labo_essai_v1:", FRAIS = 5 * 60000, SANS_TRACE = 24 * 3600000, INCONNU = 3600000, TOURS = 3, GARDES = 800, PAR_ENVOI = 40, SEULES = 5;
   const compte = () => String(root.state?.user?.id || "");
   const plus = () => root.state?.user?.is_elite === true;
   const accord = () => root.TitanAccordsCompte?.accordee?.() === true;
@@ -37,6 +37,18 @@
     void accorder({ relire: true });
     return d;
   }
+
+  /* ---------- L'essai d'une analyse (N10) ---------- */
+  /** Une analyse, un jour, sur cet appareil : la règle est dans js/core/offres.js. Rien n'est lu ni gardé avant le geste de la personne. */
+  const E = () => root.TitanOffres.essai;
+  const essaiGarde = () => E().lire(ouvrir(lireCle(ESSAI + compte())));
+  const poserEssai = (v) => { try { root.localStorage.setItem(ESSAI + compte(), JSON.stringify(v)); return true; } catch { return false; } };
+  const essai = {
+    possible: () => E().possible(essaiGarde()), ouvre: (id) => E().ouvre(essaiGarde(), id), fin: () => E().fin(essaiGarde()),
+    commencer: (id) => poserEssai(E().commencer(essaiGarde(), id)),
+    /** Un résultat est à l'écran : le jour commence. Sans résultat, l'essai reste entier. */
+    constater: (id) => { const e = essaiGarde(); if (e?.id === id && e.a === null) poserEssai(E().constater(e, id)); },
+  };
 
   const connecte = () => !D().isGuest() && Boolean(root.titanClient?.rpc) && root.navigator?.onLine !== false && !root.titanAccountTransition?.active;
   let envoi = null;
@@ -204,7 +216,7 @@
     return { logs: root.state?.history || [], now, sport: sport || null, semaines, options, comparer, resumes: resumes(), sante: accord(), points: moi().points, prevu: pour === "jours" ? prevu(now, semaines) : [], cycles: liste, cycle: liste.find((c) => c.id === cycle) || liste[0] || null, exercices: muscles() };
   }
 
-  const api = { REGLAGES, TRACES, SEULES, plus, accord, disposition, changer, accorder, resumes, preparer, lireTraces, contexte, cycles, oublierCoeur };
+  const api = { REGLAGES, TRACES, ESSAI, essai, SEULES, plus, accord, disposition, changer, accorder, resumes, preparer, lireTraces, contexte, cycles, oublierCoeur };
   root.TitanLaboDonnees = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;

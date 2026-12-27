@@ -28,12 +28,12 @@ export function niceTop(max: number, whole = false): number {
 
 const BASE = 1.75;
 /** One mountain per week in a box of `width` × `height`; a week of rest leaves a gap. */
-export function ridge(minutes: number[], width: number, height: number): { d: string; now: boolean }[] {
+export function ridge(minutes: number[], width: number, height: number, recent = 1): { d: string; now: boolean }[] {
   const step = width / Math.max(1, minutes.length - 1 + BASE), top = Math.max(0, ...minutes) * 1.04;
   return minutes.flatMap((m, k) => {
     if (!(m > 0)) return [];
     const middle = step * (k + BASE / 2), half = (step * BASE) / 2;
-    return [{ d: `M${r1(middle - half)} ${height}L${r1(middle)} ${r1(height - (m / top) * height)}L${r1(middle + half)} ${height}Z`, now: k === minutes.length - 1 }];
+    return [{ d: `M${r1(middle - half)} ${height}L${r1(middle)} ${r1(height - (m / top) * height)}L${r1(middle + half)} ${height}Z`, now: k >= minutes.length - recent }];
   });
 }
 export const ridgeAt = (k: number, n: number) => (k + BASE / 2) / Math.max(1, n - 1 + BASE);

@@ -128,8 +128,8 @@ test("SEM-09 : vingt amis tiennent dans une bande courte ; la liste entière s'o
     const { page, context } = await ouvrir(PRENOMS.map((n, i) => ami(i, `${n} Lambert`, (i % 7) + 1)).reverse(), { width });
     try {
       await bande(page).waitFor();
-      assert.deepEqual(await noms(page), PRENOMS.slice(0, width < 700 ? 12 : 6));
-      if (width >= 700) assert.ok(await bande(page).evaluate((u) => { const m = u.parentElement.getBoundingClientRect(); return u.scrollWidth <= u.clientWidth && [...u.children].every((l) => { const r = l.getBoundingClientRect(); return r.left >= m.left - 5 && r.right <= m.right + 5; }); }), "des visages entiers, rien ne défile");
+      assert.deepEqual(await noms(page), PRENOMS.slice(0, { 320: 3, 390: 4, 1280: 6 }[width]));
+      assert.ok(await bande(page).evaluate((u) => { const m = u.parentElement.getBoundingClientRect(); return u.scrollWidth <= u.clientWidth && [...u.children].every((l) => { const r = l.getBoundingClientRect(); return r.left >= m.left - 5 && r.right <= m.right + 5; }); }), "des visages entiers, rien ne défile");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth) <= width, "la page ne défile pas de côté");
       assert.ok(await page.locator(".cm-semaine-amis").evaluate((e) => e.getBoundingClientRect().height) <= 220);
       await page.getByRole("button", { name: "Voir les 20", exact: true }).click();

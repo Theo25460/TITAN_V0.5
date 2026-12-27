@@ -3,7 +3,7 @@
    titan_week_cheers_v1, a face opens the person. Same rules and same words as js/app/communaute-semaine.js. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon } from "../../components/Icon";
 import { Tap } from "../../components/Pressable";
 import { Format } from "../../core";
@@ -24,7 +24,8 @@ import { useWeekCheers, weekCheer, type WeekCheers, weekCheersKey } from "./read
 import { useAct } from "./useAct";
 import { capital } from "./words";
 
-const MAX = 12, FIT = 3;
+/** The narrowest place where « Encourager » stays on one line, at the normal text size. */
+const PLACE = 84, GAP = 4;
 type Friend = api.SocialOverview["friends"][number];
 
 /** The friends of the strip. The Fil asks it too: with them on the screen, one share less, and an empty feed says less. */
@@ -39,6 +40,8 @@ export const emptyFeed = (moved: Friend[], friends: Friend[]) => t(moved.length 
 export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onInvite }: { owner: string; friends: Friend[]; moved: Friend[]; refreshing: boolean; onPerson: (p: Person) => void; onInvite: () => void }) {
   const qc = useQueryClient(), space = useSpace(), { data: cheers, refetch } = useWeekCheers(owner, friends.length > 0), { act, busy, notice, forget } = useAct(owner);
   const [all, setAll] = useState(false);
+  // Whole faces on a row that never slides under the finger; « Voir les 20 » opens the rest. A larger text takes more room.
+  const { width, fontScale } = useWindowDimensions(), fit = Math.min(6, Math.max(2, Math.floor((width - 2 * layout.margin + 8 + GAP) / (PLACE * Math.max(1, fontScale) + GAP))));
   const names = SemaineAmis.courts(moved), given = new Set(cheers?.given ?? []), { noms, autres } = SemaineAmis.recus(cheers?.received);
   useEffect(() => { if (refreshing) void refetch(); }, [refreshing, refetch]);
   if (!moved.length && !noms.length) return null;
@@ -63,23 +66,23 @@ export function WeekOfFriends({ owner, friends, moved, refreshing, onPerson, onI
     <View style={styles.section} testID="week-friends">
       <View style={styles.head}>
         <Txt as="section" style={styles.grow}>{t("community.week.title")}</Txt>
-        {moved.length > FIT ? <Button kind="text" label={t("community.week.see", { n: moved.length })} onPress={() => { forget(); setAll(true); }} style={styles.see} testID="week-all" /> : null}
+        {moved.length > fit ? <Button kind="text" label={t("community.week.see", { n: moved.length })} onPress={() => { forget(); setAll(true); }} style={styles.see} testID="week-all" /> : null}
       </View>
       {noms.length ? <Txt testID="week-received">{autres ? t("community.week.fromMany", { names: noms.join(", "), count: autres }) : noms.length > 1 ? t("community.week.fromTwo", { a: noms[0]!, b: noms[1]! }) : t("community.week.fromOne", { name: noms[0]! })}</Txt> : null}
       {moved.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.strip} contentContainerStyle={styles.faces} testID="week-strip">
-          {moved.slice(0, MAX).map((f) => {
+        <View style={styles.faces} testID="week-strip">
+          {moved.slice(0, fit).map((f) => {
             const who = <><Face id={f.avatar} who={f.id} name={f.name} size={56} /><Txt as="label" numberOfLines={1} center>{names.get(f.id)}</Txt><Txt as="secondary" center>{day(f)}</Txt></>;
             return (
-              <View key={f.id} style={styles.one} testID={`week-${f.id}`}>
+              <View key={f.id} style={[styles.one, { width: `${100 / fit}%` }]} testID={`week-${f.id}`}>
                 {cheers ? <><View style={styles.who} accessible accessibilityLabel={`${f.name}, ${day(f)}`}>{who}</View>{encourage(f)}</>
                   : <Tap style={styles.who} accessibilityLabel={`${f.name}, ${day(f)}`} onPress={() => open(f)} testID={`week-who-${f.id}`}>{who}</Tap>}
               </View>
             );
           })}
           {/* One or two friends in all: the free place invites somebody. */}
-          {friends.length < 3 ? <View style={styles.one}><Tap style={styles.who} accessibilityLabel={t("community.friends.inviteSomebody")} onPress={onInvite} testID="week-invite"><View style={styles.free}><Icon name="plus" size={22} color={colors.tx2} /></View><Txt as="label" center>{t("community.friends.invite")}</Txt></Tap></View> : null}
-        </ScrollView>
+          {friends.length < 3 ? <View style={[styles.one, { width: `${100 / fit}%` }]}><Tap style={styles.who} accessibilityLabel={t("community.friends.inviteSomebody")} onPress={onInvite} testID="week-invite"><View style={styles.free}><Icon name="plus" size={22} color={colors.tx2} /></View><Txt as="label" center>{t("community.friends.invite")}</Txt></Tap></View> : null}
+        </View>
       ) : null}
       <LocalSheet visible={all} onClose={() => setAll(false)} title={t("community.week.title")}>
         <View testID="week-sheet">
@@ -101,13 +104,11 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 28 },
   grow: { flex: 1 },
   see: { marginVertical: -10, paddingHorizontal: 0 },
-  // The strip runs to the edges of the screen: a face cut in half says that it moves.
-  strip: { marginHorizontal: -layout.margin },
-  faces: { paddingHorizontal: layout.margin - 4, gap: 8 },
-  one: { minWidth: 88, maxWidth: 130, justifyContent: "space-between" },
+  faces: { flexDirection: "row", flexWrap: "wrap", marginHorizontal: -4, rowGap: 8 },
+  one: { paddingHorizontal: GAP / 2, justifyContent: "space-between" },
   who: { alignItems: "center", gap: 4, minHeight: TARGET },
   free: { width: 56, height: 56, borderRadius: 28, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.line4, alignItems: "center", justifyContent: "center" },
-  cheer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, minHeight: TARGET, minWidth: TARGET, paddingHorizontal: 4 },
+  cheer: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 4, minHeight: TARGET, minWidth: TARGET },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 64 },
   line: { borderTopWidth: 1, borderTopColor: colors.line2 },
   person: { flex: 1, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 8 },

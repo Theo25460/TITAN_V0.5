@@ -116,10 +116,11 @@ test("une personne au refuge n'est pas dans la bande ; un ou deux amis laissent 
   await waitFor(async () => expect(await bande()).toEqual([`week-${LINA}`, `week-${NOE}`]), lent);
   expect(screen.getByTestId("week-invite")).toBeTruthy();
 });
-test("vingt amis : douze dans la bande, tous dans la liste, où l'on encourage aussi", async () => {
+test("vingt amis : une ligne de visages entiers dans la bande, tous dans la liste, où l'on encourage aussi", async () => {
   monter({ amis: Array.from({ length: 20 }, (_, i) => ({ id: `f${i}`, name: `${String.fromCharCode(84 - i)}na`, week_days: 1 + (i % 7), last_active: null })), ...FERMEE });
   await trouver("week-cheer-f19");
-  expect(await bande()).toHaveLength(12);
+  expect((await bande()).length).toBeLessThanOrEqual(6);
+  expect((await trouver("week-strip")).props.horizontal).toBeUndefined();
   await toucher("week-all");
   expect(within(await trouver("week-sheet")).getAllByTestId(/^week-row-/)).toHaveLength(20);
   await toucher("week-cheer-all-f0");

@@ -74,19 +74,18 @@
 /* ---------- La semaine des amis (F11) : une bande de visages, « Encourager » sous chacun ---------- */
 .cm-semaine-amis { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .cm-semaine-amis > .cm-ligne-tete { min-height: 28px; }
-/* relative : les mots pour lecteur d'écran, en position absolue, restent dans la bande au lieu d'élargir la page. */
-.cm-bande { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(5.5rem, max-content); justify-content: start; gap: 8px; margin-inline: calc(var(--m-marge) * -1); padding-inline: calc(var(--m-marge) - 4px); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.cm-bande::-webkit-scrollbar { display: none; }
+/* Rien ne glisse de côté : des visages entiers, « Voir les 20 » ouvre la suite. Un texte agrandi passe à la ligne.
+   relative : les mots pour lecteur d'écran, en position absolue, restent dans la bande. */
+.cm-bande { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 4px; margin-inline: -4px; }
 .cm-bande > li { display: grid; grid-template-rows: 1fr auto; }
-/* Dès la tablette, rien ne défile : des visages entiers, « Voir les 20 » ouvre la suite. Un texte agrandi passe à la ligne. */
-@media (min-width: 700px) { .cm-bande { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); justify-content: stretch; margin-inline: -4px; padding-inline: 0; overflow: visible; } }
+@media (min-width: 700px) { .cm-bande { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 8px; } }
 .cm-montrer { display: grid; justify-items: start; }
 .titan .cm-montrer > .bt { padding-inline: 0; }
 .titan .cm-bouge { display: grid; justify-items: center; align-content: start; gap: 2px; width: 100%; min-height: var(--m-cible); padding-top: 4px; color: var(--encre); text-align: center; }
 .cm-bouge > .av { width: 56px; height: 56px; margin-bottom: 4px; }
 .cm-bouge > .t-etiquette { max-width: 7.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-bouge > .av.libre { display: grid; place-items: center; color: var(--encre-2); }
-.titan .cm-encourager { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: var(--m-cible); min-height: var(--m-cible); padding-inline: 4px; color: var(--espace); font-size: var(--t-14); font-weight: 650; white-space: nowrap; }
+.titan .cm-encourager { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: var(--m-cible); min-height: var(--m-cible); padding-inline: 0; color: var(--espace); font-size: var(--t-14); font-weight: 650; white-space: nowrap; }
 .titan .cm-encourager[aria-pressed="true"] { color: var(--encre-2); }
 .cm-encourager > .i { width: 18px; height: 18px; }
 .cm-liste > li.lig > .cm-qui { min-width: 0; }
