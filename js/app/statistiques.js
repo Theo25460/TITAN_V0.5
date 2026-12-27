@@ -269,9 +269,17 @@
     }
   }
   /** Et leurs ancres : #da-title, #analyses, #bilans, #vues. */
+  /** ?comparer=12&avec=running#analyses : la comparaison que l'offre TITAN+ a montrée (js/app/titan-plus.js), la même, déjà réglée. */
+  function comparaisonDemandee() {
+    const weeks = Number(demande.get("comparer")), sport = demande.get("avec");
+    if (!demande.has("comparer")) return null;
+    demande.delete("comparer"); demande.delete("avec");
+    history.replaceState(history.state, "", `${location.pathname}${demande.size ? `?${demande}` : ""}${location.hash}`);
+    return [4, 12, 26].includes(weeks) && (!sport || root.TitanSports?.conf(sport)) ? { weeks, sport: sport || null } : null;
+  }
   function adresses() {
     if (["#da-title", "#analyse-discipline"].includes(location.hash)) location.replace(V.adresseMesure("discipline"));
-    if (location.hash === "#analyses") root.TitanComparer?.ouvrir();
+    if (location.hash === "#analyses") root.TitanComparer?.ouvrir(comparaisonDemandee());
     if (location.hash === "#bilans") root.TitanBilan?.ouvrir();
     if (location.hash === "#vues") root.TitanVues?.ouvrir();
   }

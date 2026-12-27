@@ -78,17 +78,19 @@
 .titan .pf-adresse { width: 100%; min-height: var(--m-bouton); padding-inline: 12px; border: 1px solid var(--trait-ctl); border-radius: var(--r-moyen); background: var(--creux); color: var(--encre); font-size: var(--t-14); text-align: center; }
 
 /* ---------- TITAN+ ---------- */
-.pf-offre { display: grid; gap: 14px; }
+.pf-offre { display: grid; gap: 12px; }
 .pf-offre > h2 { text-wrap: balance; }
-.pf-deux { margin-top: 4px; }
-.pf-deux > figcaption { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.pf-deux > figcaption > span { padding: 0 0 6px; border-bottom: 2px solid var(--trait-ctl); text-align: center; }
-.pf-deux > figcaption > span:last-child { border-bottom-color: var(--espace); color: var(--encre); }
-.pf-deux .gr-crete .gr-dessin { height: 104px; }
-.pf-deux .gr-cadre { margin-top: 10px; }
-.titan .pf-avantages > .lig { min-height: 58px; padding-block: 8px; }
+.pf-deux { display: grid; gap: 8px; }
+.pf-cotes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pf-cotes > div { display: grid; gap: 6px; align-content: start; padding-top: 8px; border-top: 2px solid var(--massif); }
+.pf-cotes > div:last-child { border-top-color: var(--espace); }
+.pf-cotes > div:last-child > .t-legende { color: var(--encre); }
+.pf-deux .gr-crete .gr-dessin { height: 60px; }
+.pf-deux .gr-cadre { margin-top: 0; }
+.titan .pf-avantages > .lig { min-height: 54px; padding-block: 6px; }
+.titan [data-plus="actif"] > .pf-avantages > .lig { min-height: var(--m-cible); }
 .pf-pied { display: grid; gap: 4px; }
-.pf-exemple { margin-top: 4px; text-align: center; }
+[data-plus="actif"] > .pf-pied { gap: 8px; }
 .pf-arret { margin-top: 18px; }
 .pf-arret ul { display: grid; gap: 8px; margin: 8px 0 0; padding: 0; list-style: none; }
 .pf-arret li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; }
@@ -110,12 +112,13 @@
   #profil > .pf-apercu { grid-area: 1 / 1 / span 8; align-self: start; }
   #profil:has(> .pf-apercu) > :not(.pf-apercu) { grid-column: 2; }
   .pf-offre { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); column-gap: 64px; align-content: start; }
-  .pf-offre > :is(h2, .pf-deux, h2 + p) { grid-column: 1; }
+  .pf-offre > :is(h2, .pf-deux, h2 + p, [data-exemple]) { grid-column: 1; }
   .pf-offre > .pf-deux { grid-row: 2 / span 8; }
   .pf-offre > h2 + p { grid-row: 2; }
   .pf-offre > h2 + p + .pf-deux { grid-row: 3 / span 8; }
-  .pf-offre > :not(h2, .pf-deux, h2 + p) { grid-column: 2; }
-  .pf-offre > .pf-avantages { grid-row: 1 / span 4; }
+  .pf-offre > :not(h2, .pf-deux, h2 + p, [data-exemple]) { grid-column: 2; }
+  .pf-offre[data-plus="offre"] > .pf-avantages { grid-row: 1 / span 4; }
+  .pf-offre[data-plus="actif"] > .pf-pied { grid-row: 1 / span 4; }
   .pf-deux .gr-crete .gr-dessin { height: var(--m-graphique-large); }
 }
 

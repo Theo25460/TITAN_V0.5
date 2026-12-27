@@ -206,7 +206,8 @@ test("atelier retry: account cleanup passes cancellation to an abort-aware RPC b
 
 
 // L'offre s'affiche dans le Profil ; ici on lit ce que le module partagé en dirait avec l'accès que cette page vient de lire.
-const offre=page=>page.evaluate(()=>{window.TitanProfil={annee:()=>({seances:0,minutes:[]}),deuxPeriodes:()=>0,rendre(){}};window.TitanUI.crete=()=>"";return window.TitanPlus.html();});
+// La matrice (js/core/offres.js) n'est chargée que là où l'offre s'affiche.
+const offre=async page=>{await page.addScriptTag({url:"/js/core/offres.js"});return page.evaluate(()=>{window.TitanProfil={rendre(){}};window.TitanUI.crete=()=>"";return window.TitanPlus.html();});};
 
 test("atelier access: a cached local flag cannot announce active access when the server read fails",async()=>{
   const f=await fixture({fail:true,localElite:true});
@@ -224,9 +225,9 @@ test("atelier access: server-confirmed access is neutral about payment and links
     assert.equal(await f.page.evaluate(()=>window.TitanPlus.actif()),true);
     const html=await offre(f.page);
     assert.match(html,/Ton accès vient d’un abonnement, d’une offre ou d’un coach\./);
-    // F3 : « Résilier ou être remboursé » ouvre une feuille ; les conditions et le magasin y sont, ensemble.
+    // N10 : « Résilier » mène au magasin. « Résiliation et remboursement » ouvre la feuille de F3 ; les conditions et le magasin y sont, ensemble.
     assert.match(html,/data-resilier/);
-    await f.page.evaluate(html=>{const zone=document.createElement("div");zone.innerHTML=html;document.querySelector("main").append(zone);window.TitanPlus.toucher(zone.querySelector("[data-resilier]"));},html);
+    await f.page.evaluate(html=>{const zone=document.createElement("div");zone.innerHTML=html;document.querySelector("main").append(zone);window.TitanPlus.toucher(zone.querySelector("[data-partir]"));},html);
     const feuille=f.page.locator("dialog[open]").filter({has:f.page.locator("[data-arret]")});await feuille.waitFor();
     assert.equal(await feuille.locator('a[href="/legal_cgu"]').count(),1);
     assert.equal(await feuille.locator('[data-magasin="play"]').getAttribute("href"),"https://play.google.com/store/account/subscriptions");

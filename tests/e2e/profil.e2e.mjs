@@ -329,7 +329,7 @@ test("TITAN+ : un écran, 80 mots, quatre avantages, un bouton vers Google Play 
   assert.equal(texte.match(/Aucun avantage/g).length, 1); assert.match(texte, /Aucun avantage dans l’aventure ni dans les défis\.$/);
   // ABO-02 : les deux moitiés de l'année, côte à côte, au-dessus de la même crête.
   // Ce compte a six mois d'historique : depuis F3, les périodes sont celles qu'il remplit. Avec un an, 26 et 26 (essai suivant).
-  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
+  assert.deepEqual((await page.locator(".pf-cotes .t-legende").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
   await page.locator("[data-retour]").click();
   await page.getByRole("heading", { level: 1, name: "Profil" }).waitFor();
 });
@@ -338,8 +338,47 @@ test("TITAN+ : déjà abonné, l'écran dit la date, sans prix ni achat", async 
   await page.getByText(/^Prochain renouvellement le \d/).waitFor();
   assert.equal(await page.locator('[data-plus="actif"]').count(), 1);
   assert.equal(await page.locator("[data-play], [data-checkout], [data-play-checkout]").count(), 0);
-  assert.equal(await page.getByRole("link", { name: "Comparer mes périodes" }).getAttribute("href"), "/stats");
+  // N10 : le bouton ouvre la comparaison montrée ici, déjà réglée.
+  assert.equal(await page.getByRole("link", { name: "Comparer mes périodes" }).getAttribute("href"), "/stats?comparer=12&avec=running#analyses");
   assert.ok((await releve(page)).ecrans <= 1);
+});
+test("TITAN+ : l'exemple vient des vraies séances, au compte près (N10)", async (t) => {
+  let journal; const { page } = await compte(t, "regulier", "/profile#titan-plus", { changer: (d) => { journal = d.history; } });
+  await page.locator('[data-exemple="12"]').waitFor();
+  // Refait ici sans le module : semaines finies, le jour de chaque séance à Paris, la course seule.
+  const jour = (v) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(v)), lundi = new Date(`${jour(Date.now())}T12:00:00Z`);
+  lundi.setUTCDate(lundi.getUTCDate() - ((lundi.getUTCDay() + 6) % 7));
+  const avant = (n) => new Date(lundi.getTime() - n * 7 * 864e5).toISOString().slice(0, 10);
+  const compte_ = (du, au) => journal.filter((l) => l.sport === "running" && !l.archived_at && !l.is_suspicious && !["rejected", "flagged", "pending_review"].includes(l.status) && jour(l.date) >= du && jour(l.date) < au).length;
+  assert.deepEqual((await page.locator(".pf-cotes .t-secondaire").allInnerTexts()).map(plat), [`${compte_(avant(24), avant(12))} séances`, `${compte_(avant(12), avant(0))} séances`]);
+  assert.match(plat(await page.locator(".pf-deux").innerText()), /^Tes séances : course à pied/);
+});
+test("TITAN+ : trop peu de séances, rien n'est dessiné ni inventé (N10)", async (t) => {
+  const { page } = await compte(t, "regulier", "/profile#titan-plus", { changer: (d) => { d.history = d.history.filter((l) => Date.now() - Date.parse(l.date) < 20 * 864e5); } });
+  await page.getByText("Pas encore assez de séances pour comparer deux périodes.").waitFor();
+  assert.equal(await page.locator("#profil svg .m, .pf-deux").count(), 0);
+  assert.doesNotMatch(await page.locator("#profil").innerText(), /Exemple/);
+});
+test("TITAN+ : le laboratoire n'est promis que si son drapeau est ouvert, même en retard (N10)", async (t) => {
+  const { page } = await compte(t, "regulier", "/profile#titan-plus");
+  await page.locator('[data-plus="offre"]').waitFor();
+  assert.doesNotMatch(await page.locator("#profil").innerText(), /laboratoire/i);
+  await page.evaluate(() => { const vrai = window.titanFlags.enabled; window.titanFlags.enabled = (cle, sinon) => (cle === "screens.laboratoire" ? true : vrai.call(window.titanFlags, cle, sinon)); window.dispatchEvent(new CustomEvent("titan:flags-updated")); });
+  await page.locator('[data-avantage="laboratoire"]').waitFor();
+  assert.equal(await page.locator("[data-avantage]").count(), 5);
+});
+test("TITAN+ : résilier ouvre le magasin d'un geste, sans écran entre les deux, à la taille de s'abonner (N10)", async (t) => {
+  const { page } = await compte(t, "abonne", "/profile#titan-plus");
+  await page.getByText(/^Prochain renouvellement le \d/).waitFor();
+  const lien = page.getByRole("link", { name: "Résilier sur Google Play" });
+  assert.equal(await lien.getAttribute("href"), "https://play.google.com/store/account/subscriptions");
+  assert.equal(await lien.innerText(), "Résilier");
+  const taille = (l) => l.evaluate((x) => { const r = x.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; }), sienne = await taille(lien);
+  assert.deepEqual(sienne, await taille(page.getByRole("link", { name: "Comparer mes périodes" })));
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  const visiteur = await compte(t, "regulier", "/profile#titan-plus");
+  assert.deepEqual(sienne, await taille(visiteur.page.getByRole("link", { name: "Continuer sur Google Play" })));
+  assert.doesNotMatch(await page.locator("#profil").innerText(), /dommage|perdr|vraiment|sûr|rest(e|er) avec|offre spéciale|réduction/i);
 });
 test("TITAN+ : sur l'iPhone, ni prix ni Google Play ; le bouton ouvre la page des offres", async (t) => {
   const { page } = await compte(t);
@@ -349,59 +388,62 @@ test("TITAN+ : sur l'iPhone, ni prix ni Google Play ; le bouton ouvre la page de
   assert.doesNotMatch(await page.locator("#profil").innerText(), /Google|Prix/);
   assert.equal(await page.locator("[data-offres]").getAttribute("href"), "/titan-plus#concret");
 });
-test("TITAN+ : sans compte, l'offre se lit et le bouton crée le compte ; sans séance, le dessin est un exemple", async (t) => {
+test("TITAN+ : sans compte, l'offre se lit et le bouton crée le compte ; sans séance, rien n'est inventé", async (t) => {
   const { page } = await compte(t, null, "/profile#titan-plus");
   assert.equal(await page.locator("[data-avantage]").count(), 4);
   assert.equal(await page.getByRole("link", { name: "Créer un compte" }).getAttribute("href"), "/login?mode=signup&next=%2Fprofile%23titan-plus");
-  assert.equal(await page.locator(".pf-deux svg").count(), 1);
-  assert.equal(await page.locator(".pf-exemple").innerText(), "Exemple", "un dessin d'exemple le dit aussi à l'œil");
+  // N10 : le dessin d'exemple a disparu. L'écran dit ce qui manque, et ne montre aucune séance fictive.
+  await page.locator('[data-exemple="rien"]').waitFor();
+  assert.equal(await page.locator(".pf-deux").count(), 0);
 });
 test("TITAN+ : un an d'historique, 26 semaines contre 26", async (t) => {
   const recule = (v) => (v ? new Date(Date.parse(v) - 182 * 864e5).toISOString() : v);
   const { page } = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.history = [...d.history, ...d.history.map((l) => ({ ...l, id: l.id.replace(/^.{4}/, "f3f3"), client_event_id: l.client_event_id && `an-${l.client_event_id}`, date: recule(l.date), performed_at: recule(l.performed_at), created_at: recule(l.created_at) }))]; } });
-  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["26 semaines d’avant", "26 dernières semaines"]);
+  assert.deepEqual((await page.locator(".pf-cotes .t-legende").allInnerTexts()).map(plat), ["26 semaines d’avant", "26 dernières semaines"]);
 });
 test("TITAN+ : six mois d'historique, deux périodes pleines (F3)", async (t) => {
   const { page } = await compte(t, "abonne", "/profile#titan-plus");
-  assert.deepEqual((await page.locator(".pf-deux figcaption span").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
+  assert.deepEqual((await page.locator(".pf-cotes .t-legende").allInnerTexts()).map(plat), ["12 semaines d’avant", "12 dernières semaines"]);
   const montagnes = await page.locator(".pf-deux path.m").evaluateAll((l) => l.map((x) => x.getBoundingClientRect().x)), milieu = await page.locator(".pf-deux").evaluate((x) => { const r = x.getBoundingClientRect(); return r.x + r.width / 2; });
-  assert.ok(montagnes.filter((x) => x < milieu).length >= 6, "la moitié « d'avant » est remplie"); assert.equal(await page.locator(".pf-exemple").count(), 0);
+  assert.ok(montagnes.filter((x) => x < milieu).length >= 6, "la moitié « d'avant » est remplie");
 });
 for (const [width, height] of [[390, 844], [1440, 900]]) test(`TITAN+ à ${width} px : partir s'explique sur une feuille : la date, ce qui s'arrête, ce qui reste, le magasin (F3)`, async (t) => {
   const { page } = await compte(t, "abonne", "/profile#titan-plus", { width, height });
   await page.getByText(/^Prochain renouvellement le \d/).waitFor();
   const date = /le (.*)\.$/.exec(plat(await page.getByText(/^Prochain renouvellement le \d/).innerText()))[1];
-  await page.getByRole("button", { name: "Résilier ou être remboursé" }).click();
-  const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Arrêter TITAN+" }).waitFor();
+  await page.getByRole("button", { name: "Résiliation et remboursement" }).click();
+  const f = page.locator("dialog[open]"); await f.getByRole("heading", { name: "Résiliation et remboursement" }).waitFor();
   const dit = plat(await f.innerText());
   assert.ok(dit.includes(`Il reste actif jusqu’au ${date}, même si tu l’arrêtes aujourd’hui.`), dit);
   assert.doesNotMatch(dit, /sportifs/, "TITAN+ ne donne aucun sportif à suivre");
   assert.match(dit, /Ce qui s’arrête.*Comparaisons.*Pièces empruntées.*publicité.*Ce qui reste.*Ton journal, tes records.*insignes.*Tes pièces acquises.*là où tu t’es abonné/);
   assert.equal(await f.locator('[data-magasin="play"]').getAttribute("href"), "https://play.google.com/store/account/subscriptions");
-  assert.deepEqual(await f.locator("a").evaluateAll((l) => l.map((a) => [a.textContent.trim().replace(/\s/g, " "), new URL(a.href).host.replace(location.host, "titan")])), [["Mes abonnements Google Play", "play.google.com"], ["Demander un remboursement", "support.google.com"], ["Abonné sur iPhone", "apps.apple.com"], ["Conditions", "titan"]]);
+  assert.deepEqual(await f.locator("a").evaluateAll((l) => l.map((a) => [a.textContent.trim().replace(/\s/g, " "), new URL(a.href).host.replace(location.host, "titan")])), [["Mes abonnements Google Play", "play.google.com"], ["Demander un remboursement", "support.google.com"], ["Mes abonnements App Store", "apps.apple.com"], ["Conditions", "titan"]]);
   assert.equal(await f.locator(".feuille-corps").evaluate((x) => x.scrollHeight <= x.clientHeight + 1), true, "un seul écran, sans défiler");
   assert.equal(await large(page), true); assert.deepEqual(await axe(page), []);
   await f.getByRole("button", { name: "Fermer" }).click(); await ferme(page);
-  assert.equal(await page.evaluate(() => "resilier" in document.activeElement.dataset), true, "le clavier revient au bouton");
+  assert.equal(await page.evaluate(() => "partir" in document.activeElement.dataset), true, "le clavier revient au bouton");
 });
 test("offre Coach : la feuille « Arrêter » dit que les suivis passeront en pause", async (t) => {
   const { page } = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: true, viaCoach: false, coachName: null, coachPlan: { plan: "coach", seats: 5, endsAt: null, used: 2 } }; } });
-  await page.getByRole("button", { name: "Résilier ou être remboursé" }).click();
+  await page.getByRole("button", { name: "Résiliation et remboursement" }).click();
   const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor();
   assert.match(plat(await f.innerText()), /Ce qui s’arrête.*Suivre des sportifs : tes suivis passent en pause.*Ce qui reste/);
 });
-test("TITAN+ : offert par un coach, il n'y a rien à résilier ; déjà arrêté, la date de fin ; sur iPhone, l'App Store seul (F3)", async (t) => {
-  const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Résilier ou être remboursé" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };
+test("TITAN+ : offert par un coach, il n'y a rien à résilier ; déjà arrêté, la date de fin ; sur iPhone, l'App Store d'abord (F3, N10)", async (t) => {
+  const ouvrirFeuille = async (page) => { await page.getByRole("button", { name: "Résiliation et remboursement" }).click(); const f = page.locator("dialog[open]"); await f.locator("[data-arret]").waitFor(); return f; };
   const a = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { d.rpc.titan_my_plan_v1 = { titanPlus: true, own: false, viaCoach: true, coachName: "Hélène" }; } });
   let f = await ouvrirFeuille(a.page), dit = plat(await f.innerText());
-  assert.match(dit, /Hélène te l’offre\. Tu ne paies rien/); assert.equal(await f.locator("[data-magasin], a[href^='http']").count(), 0); assert.equal(await f.getByRole("link", { name: "Voir mon coach" }).getAttribute("href"), "/coaching");
+  assert.match(dit, /Hélène te l’offre\. Tu ne paies rien/); assert.equal(await a.page.locator("[data-resilier]").count(), 0, "rien à résilier"); assert.equal(await f.locator("[data-magasin], a[href^='http']").count(), 0); assert.equal(await f.getByRole("link", { name: "Voir mon coach" }).getAttribute("href"), "/coaching");
   const fin = new Date(Date.now() + 20 * 864e5), b = await compte(t, "abonne", "/profile#titan-plus", { changer: (d) => { Object.assign(d.rpc.titan_atelier.plus, { renews_at: null, ends_at: fin.toISOString() }); } });
-  await b.page.getByText(/^Accès jusqu’au \d/).waitFor();
+  await b.page.getByText(/^Accès jusqu’au \d/).waitFor(); assert.equal(await b.page.locator("[data-resilier]").count(), 0, "déjà résilié");
   f = await ouvrirFeuille(b.page); assert.match(plat(await f.innerText()), /Il s’arrête le \d.* Tu n’as rien à faire\./);
   const c = await compte(t, "abonne", "/profile#titan-plus");
   await c.page.evaluate((ua) => { Object.defineProperty(navigator, "userAgent", { get: () => ua }); }, IPHONE);
   f = await ouvrirFeuille(c.page); dit = plat(await f.innerText());
-  assert.doesNotMatch(dit, /Google/); assert.equal(await f.locator('[data-magasin="apple"]').getAttribute("href"), "https://apps.apple.com/account/subscriptions");
+  // N10 : F3 ne montrait ici que l'App Store. Aucun abonnement n'y est vendu : une personne abonnée sur Android ne pouvait pas résilier de son iPhone.
+  assert.equal(await f.locator("a").first().getAttribute("href"), "https://apps.apple.com/account/subscriptions"); assert.equal(await f.locator('[data-magasin="play"]').getAttribute("href"), "https://play.google.com/store/account/subscriptions");
+  assert.doesNotMatch(dit, /Prix|S’abonner/);
 });
 
 test("À 320 px, le nom d'un insigne se lit en entier, dans le Profil comme sur la Carte publique", async (t) => {

@@ -39,14 +39,14 @@
 
   /** La crête : une montagne par semaine, sa hauteur est le temps passé. La semaine en cours prend la couleur de l'espace.
       Base de 1,75 fois l'intervalle, contour de 2 px couleur du fond, hauteur = minutes ÷ (maximum × 1,04). */
-  /** seul : le dessin et ses repères, sans curseur ni valeurs. Un lien qui l'entoure le nomme (l'Accueil). */
-  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false }) {
+  /** recentes : combien de semaines, depuis la fin, prennent cette couleur. seul : le dessin et ses repères, sans curseur ni valeurs. Un lien qui l'entoure le nomme (l'Accueil). */
+  function crete({ nom, phrase = "", detail = "", minutes, libelles, reperes = [], format = (m) => `${nombre(m)} min`, niveau = 2, pousse = false, tableau: lu = true, seul = false, recentes = 1 }) {
     const v = (minutes || []).map((m) => Math.max(0, nb(m))), n = v.length, BASE = 1.75, L = 1000, H = 100;
     const pas = L / Math.max(1, n - 1 + BASE), max = Math.max(0, ...v) * 1.04;
     const montagne = (m, k) => {
       if (!m) return "";
       const milieu = pas * (k + BASE / 2), demi = (pas * BASE) / 2;
-      return `<path class="${k === n - 1 ? "m ici" : "m"}" d="M${r1(milieu - demi)} ${H}L${r1(milieu)} ${r1(H - (m / max) * H)}L${r1(milieu + demi)} ${H}Z"/>`;
+      return `<path class="${k >= n - recentes ? "m ici" : "m"}" d="M${r1(milieu - demi)} ${H}L${r1(milieu)} ${r1(H - (m / max) * H)}L${r1(milieu + demi)} ${H}Z"/>`;
     };
     const dessin = `<svg viewBox="0 0 ${L} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${v.map(montagne).join("")}</svg>`;
     const lib = legendes(libelles, n), position = (k) => ((k + BASE / 2) * pas) / (L / 100);

@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,7 @@ import { after, test } from "node:test";
 import { frenchCatalogue, readMobileFr } from "./lib/mobile-fr.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
+const OFFRES = createRequire(import.meta.url)("../js/core/offres.js");
 // Mobile sources are read with their French catalogue texts in place of t("…") calls (C2): the French app says the same.
 const read = (p) => (p.startsWith("mobile/src/") ? readMobileFr(p) : readFileSync(join(root, p), "utf8"));
 const MIGRATIONS = readdirSync(join(root, "supabase/migrations")).filter((f) => f.endsWith(".sql")).sort();
@@ -194,8 +196,9 @@ test("TITAN+ limits: comparisons, saved views and routines are the ones the code
   const [plus, free] = routines.slice(1).map(Number);
   assert.deepEqual([plus, free], [20, 5]);
   for (const name of ["index.html", "titan-plus.html"]) assert.ok(page(name).includes(`${plus} routines nommées au lieu de ${free}`) && page(name).includes(`${free} routines, suivi par un coach`), name);
-  assert.ok(atelier.includes(`"${plus} routines, ${views} vues enregistrées"`) && atelier.includes(`"${free} routines en gratuit"`), "the offer in the Profil");
-  assert.ok(atelier.includes(`"Jusqu’à ${c} semaines, sport par sport"`), "the offer in the Profil");
+  // N10: the offer in the Profil reads its numbers in the matrix (js/core/offres.js); the texts only keep their place.
+  assert.deepEqual([OFFRES.nombre("routines", "titan_plus"), OFFRES.nombre("routines", "gratuit"), OFFRES.nombre("vues", "titan_plus"), ...OFFRES.SEMAINES], [plus, free, views, ...comparisons], "the matrix");
+  assert.ok(atelier.includes('"{n} routines, {vues} vues enregistrées"') && atelier.includes('"{gratuit} en gratuit"') && atelier.includes('"Jusqu’à {n} semaines"'), "the offer in the Profil");
   // Since R12 the routines are kept and filled in the application too, with the same two limits.
   assert.match(read("mobile/src/core/routines.ts"), new RegExp(`ROUTINES_MAX = \\{ free: ${free}, plus: ${plus} \\}`));
   const routinePerk = androidPlan("titan_plus").perks.find((p) => /routines/.test(p));
