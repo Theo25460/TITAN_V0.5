@@ -277,7 +277,7 @@ export const BUNDLES = [
   },
   {
     name: "v2-28", title: "Coach et Coach Ultra : qui attend, un geste pour plusieurs, les réponses prêtes et les invitations (mission N9)", by: "N9 (coach et Coach Ultra, 27/12/2026)",
-    requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. **Il change une règle dès son application** : suivre des sportifs demande une offre Coach (5 places) ou Coach Ultra (15) ; ni un compte gratuit (3 avant) ni TITAN+ (20 avant) n'en donne. Il part avec les textes du site et des applications. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
+    requires: "v2-08 (les programmes et la suite des séances proposées) et v2-09, dont il lit les messages et les suivis. Les applications marchent avec et sans ce paquet : sans lui, l'espace coach d'avant reste. **Il change une règle dès son application** : suivre des sportifs demande une offre Coach (5 places) ou Coach Ultra (15) ; ni un compte gratuit (3 avant) ni TITAN+ (20 avant) n'en donne. À appliquer après la mise en ligne du nouveau site, jamais avant : l'ancien promettrait des places que la base refuse. Les drapeaux `screens.coach_board`, `screens.coach_series`, `screens.coach_invites` et `screens.coach_reports` ne sont ni créés ni ouverts",
     migrations: [{ lot: "N9", old: null, version: "20270105220100", name: "coach_ultra", oldPackage: null,
       note: "Written by N9: four private tables erased with the follow or the account and five functions. The places to follow athletes come from a Coach offer only (none before without one: 3, or 20 with TITAN+). One read of every athlete a coach follows, from what each one shares, with the rights checked at each call; how hard a session felt is never in it. A series keeps what it sent and can be undone for 24 hours, only where the athlete has not answered. Ready replies and several invitation codes at once. No existing row read or changed by the file itself." }],
   },
@@ -292,6 +292,12 @@ export const BUNDLES = [
     requires: "v2-17 (l'Atlas) et v2-23 (l'ancienne Aventure lue une fois). Les applications marchent avec et sans ce paquet : sans lui, l'ancienne Aventure reste à l'écran, même si le drapeau screens.atlas s'ouvre. Rien ne bouge tant que ce drapeau est fermé, et rien de l'ancienne Aventure n'est modifié",
     migrations: [{ lot: "N6", old: null, version: "20270105250100", name: "atlas_passage", oldPackage: null,
       note: "Written by N6. At the first visit of the Atlas, one line of the journal carries what the account had in the previous adventure: beacons lit in the first region with their paths and works, 6 Élan for a chapter under way, the other worlds, guardians and stories kept by name. Later visits add only what an older application lit since. No table, no existing row changed: private.atlas_events gets lines, public.titan_adventure_evidence counts a day in one world only once the account has passed and while screens.atlas is open. One new function for players, titan_atlas_passage_v1, bounded by the active days of the account." }],
+  },
+  {
+    name: "v2-32", title: "Un groupe continue quand quelqu'un part", by: "RET (confidentialité, 27/12/2026)",
+    requires: "les clubs et les guildes, déjà en production, et v2-31 (N6), qui passe avant lui dans l'ordre. Les applications marchent avec et sans ce paquet. Aucun drapeau. Il retire une fois des lignes automatiques que personne ne voit : les compter d'abord avec la requête du guide de publication",
+    migrations: [{ lot: "RET", old: null, version: "20270105260100", name: "group_departure", oldPackage: null,
+      note: "When the last person who runs a club leaves, however they leave, the member who joined first runs it, or the club is archived when nobody is left: the rule of titan_club_leave_v1, held in one place. A guild does not write its two automatic lines any more, and those already written are taken out, once; every other line stays. The keys from a relay and its turns to their challenge are checked at the end of the transaction. No club changed by the file itself. No session, XP, credit, subscription or right changed." }],
   },
 ];
 

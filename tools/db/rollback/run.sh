@@ -10,6 +10,7 @@
 #                       else moves with them, and everything applied again gives the same database.
 #   4. denied           auth.users belongs to Supabase: v2-12 is undone too if production refuses to take a trigger away from it.
 #   5. erase            the same way back with the « --ERASE » lines: nothing of the packages is left, but the key of the private zones.
+#   6. identity         once every package is there, an erased account is looked for in every column of every table: nobody is named any more.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../../.." && pwd)"
 PGBIN="${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)}"
@@ -21,7 +22,7 @@ if ! "$PGBIN/pg_isready" -h "$DIR" -p "$PORT" >/dev/null 2>&1; then
 fi
 WORK="$(mktemp -d)"; DB="titan_test_$$_there"; FULL="titan_test_$$_full"; ONE=""
 PSQL=("$PGBIN/psql" -h "$DIR" -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q -X)
-cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,denied,erase}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
+cleanup() { for d in "$DB" "$FULL" titan_test_$$_{way,alone,denied,erase,identity}{,_copy}; do "${PSQL[@]}" -d postgres -c "drop database if exists $d" >/dev/null 2>&1 || true; done; rm -rf "$WORK"; }
 trap cleanup EXIT
 fail() { echo "FAILED: $*"; exit 1; }
 copy() { "${PSQL[@]}" -d postgres -c "drop database if exists $2" -c "create database $2 template $1" 2>/dev/null; }
@@ -175,10 +176,16 @@ SQL
   structure "$ONE" | diff "$STATES/${PACKAGES[-1]}.sql" - > "$WORK/diff" || { head -20 "$WORK/diff"; fail "$p after a refusal: the database is not the same at the end"; }
   echo "denied: $p is undone, then applied again, even if nobody but Supabase may take a trigger away from auth.users"
 }
+identity() {
+  asked() { "${PSQL[@]}" -d "$DB" "$@" >/dev/null 2>"$WORK/err" || { grep -m1 ERROR "$WORK/err"; fail "an erased account must name nobody (tools/db/rollback/identity.sql)"; }; }
+  # Three transactions: the functions, the person everywhere, the search.
+  asked -f "$HERE/identity.sql"; asked -c "select rollback_test.everywhere()"; asked -c "select rollback_test.nobody()"
+  echo "identity: erased by the person, then by the administration, an account written in every column that holds a person is found nowhere"
+}
 erase() { back erase; echo "erase: nothing is left of the packages, but the key of the private zones"; }
 
 # « set -e » is ignored inside a function called in a test: each part runs in its own shell, with its own databases and its own folder.
-STATES="$WORK"; status=0; pids=(); parts=(way alone denied erase)
+STATES="$WORK"; status=0; pids=(); parts=(way alone denied erase identity)
 for part in "${parts[@]}"; do
   ( set -euo pipefail; trap - EXIT; WORK="$STATES/$part"; mkdir "$WORK"; DB="titan_test_$$_$part"; ONE="${DB}_copy"; [[ "$part" == alone || "$part" == denied ]] || copy "$FULL" "$DB"; "$part" ) > "$STATES/$part.log" 2>&1 & pids+=($!)
 done

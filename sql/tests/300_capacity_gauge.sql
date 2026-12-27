@@ -15,6 +15,7 @@ create function pg_temp.as_user(p_role text, p_n integer) returns void language 
   perform set_config('request.jwt.claims', json_build_object('sub', (select id from people where n = p_n), 'role', p_role)::text, true); end $$;
 create function pg_temp.line(p_key text) returns jsonb language sql as $$ select l from jsonb_array_elements(public.titan_admin_capacity_v1() -> 'lines') l where l ->> 'key' = p_key $$;
 -- The database is made « full » by lowering the room allowed, never by filling it.
+-- Always the middle of a percent: PostgreSQL may give a few pages back between this line and the measure (autovacuum).
 create function pg_temp.full_at(p_percent numeric) returns void language sql as $$ update private.titan_capacity set database_limit = floor(pg_database_size(current_database()) * 100.0 / p_percent) $$;
 
 -- Closed: a visitor, a player.
@@ -95,10 +96,10 @@ end $$;
 do $$
 declare r private.titan_health_hourly; pub jsonb; h timestamptz := date_trunc('hour', now());
 begin
-  delete from private.titan_health_hourly; perform pg_temp.full_at(40);
+  delete from private.titan_health_hourly; perform pg_temp.full_at(40.5);
   r := private.titan_health_refresh_v1(); assert r.database_percent = 40 and r.problems = '{}', 'far from full: ' || to_jsonb(r)::text;
   -- Half passed this hour; then a day later, then three days later.
-  perform pg_temp.full_at(52);
+  perform pg_temp.full_at(52.5);
   insert into private.titan_health_hourly (hour, signups, confirmations, sessions, database_percent, computed_at) select h - g * interval '1 hour', 0, 0, 0, 49, now() from generate_series(1, 100) g;
   r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told at the threshold: ' || r.problems::text;
   update private.titan_health_hourly set database_percent = 51 where hour < h and hour >= h - interval '30 hours';
@@ -106,15 +107,15 @@ begin
   update private.titan_health_hourly set database_percent = 51 where hour < h and hour >= h - interval '60 hours';
   r := private.titan_health_refresh_v1(); assert r.problems = '{}', 'then it stops: ' || r.problems::text;
   -- The next threshold is told again.
-  perform pg_temp.full_at(71); r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'seventy';
+  perform pg_temp.full_at(71.5); r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'seventy';
   update private.titan_health_hourly set database_percent = 71 where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = '{}', 'seventy for days: silent';
-  perform pg_temp.full_at(86); update private.titan_health_hourly set database_percent = 86 where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'the last one does not stop';
+  perform pg_temp.full_at(86.5); update private.titan_health_hourly set database_percent = 86 where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'the last one does not stop';
   pub := public.titan_health_v1();
   assert pub -> 'problems' = '["capacity"]'::jsonb and (pub - 'computedAt')::text !~ '86|percent' and (pub ->> 'computedAt')::timestamptz = r.computed_at and (select array_agg(k order by k) from jsonb_object_keys(pub) k) = array['computedAt', 'problems', 'state', 'version'], 'no figure in public: ' || pub::text;
   -- Already half full when this file arrives: told for two days, whatever the older lines (which did not measure it).
-  perform pg_temp.full_at(60); update private.titan_health_hourly set database_percent = null where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told at the start';
+  perform pg_temp.full_at(60.5); update private.titan_health_hourly set database_percent = null where hour < h; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told at the start';
   delete from private.titan_health_hourly; r := private.titan_health_refresh_v1(); assert r.problems = array['capacity'], 'told on the very first line';
-  perform pg_temp.full_at(40);
+  perform pg_temp.full_at(40.5);
 
   -- The totals, only where a task exists (pg_cron, imitated here).
   update private.titan_shared_state set last_run_at = now() - interval '3 hours';

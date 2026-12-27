@@ -11,7 +11,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 
 | Sujet | État |
 |---|---|
-| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente-deux migrations, non appliquées**, en vingt et un paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
+| Base de données | La nouvelle interface n'ajoute rien. Les autres lots ont préparé **trente-trois migrations, non appliquées**, en vingt-deux paquets : voir « La base de données » plus bas. Le site et l'application marchent sans elles |
 | Drapeaux de production | Rien ne s'ouvre. Les écrans fermés aujourd'hui restent fermés, sans trace à l'écran. La séance structurée et ses modèles (N2) attendent `screens.structure`, le tracé détaillé d'une montre (N3) attend `screens.traces`, la nouvelle Aventure (N5, la vallée de l'Aube) attend `screens.atlas`, la carte des sorties et les zones privées (N4) attendent `screens.carte`, le laboratoire de performances (N7) attend `screens.laboratoire`, la Cordée de deux à dix personnes, les sorties et les réponses du fil (N8) attendent `screens.cordee_commune`. La liste complète est dans Administration › Drapeaux |
 | Comptes, séances, XP, crédits, abonnements | Rien n'est effacé ni recalculé. La formule de l'XP et les niveaux sont les mêmes. Des **chiffres affichés changent**, parce qu'ils étaient faux : records battus, charge, durée d'un fichier GPX avec une pause, jours actifs (R3, R4). Un fichier TCX de Garmin Connect avec une pause donne maintenant une **durée plus courte** à l'import (F13). Les mètres nagés comptent maintenant en kilomètres : **les totaux et les objectifs d'une personne qui nage augmentent**, et des records de temps et de dénivelé apparaissent pour des séances passées (F2) |
 | Résultat d'une séance | Il montre jusqu'à trois mesures du sport pratiqué : victoire et sets, puissance, dénivelé descendu (F2). Une personne suivie peut y relier la séance prévue par son coach, seulement si elle dit oui (F3) |
@@ -94,7 +94,8 @@ Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun
 - **`v2-11` passe après le nouveau site, jamais avant.** Le site d'aujourd'hui refuse d'afficher le bilan TITAN+ calculé par ce paquet dans deux cas : une
   séance faite dans un autre fuseau, quand la date change d'un fuseau à l'autre ; un jour avec moins de dix minutes de sport. Comme les paquets se suivent,
   tous ceux d'après attendent aussi.
-- `v2-28` applique la règle des places de coach écrite dans les conditions.
+- **`v2-28` passe après le nouveau site, jamais avant.** Il applique la règle des places de coach écrite dans les nouvelles conditions. Le site d'aujourd'hui
+  promettrait des places que la base refuse. Le nouveau site marche avant et après ce paquet.
 
 L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui reste à décider par toi ».
 
@@ -121,6 +122,7 @@ L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui re
 | `v2-28` (N9) | L'espace coach en une seule lecture, « C'est vu », les séries de Coach Ultra avec leur journal et l'annulation pendant 24 heures, les réponses prêtes, plusieurs invitations d'un coup. L'effort ressenti n'y entre jamais. **Une règle change le jour même** : suivre des sportifs demande une offre Coach (5) ou Coach Ultra (15), ni un compte gratuit ni TITAN+ n'en donne | L'espace coach d'avant reste, sur le site et dans l'application. La base accepte encore 3 sportifs sans offre et 20 avec TITAN+. À appliquer **avant** d'ouvrir les quatre drapeaux du coach ci-dessous |
 | `v2-30` (signalements) | Un signalement traité s'efface 12 mois après la décision. Un compte effacé ne laisse plus ni nom, ni texte, ni explication dans les signalements, comme le dit déjà la page de confidentialité. Les signalements des comptes déjà effacés sont vidés une fois, à l'application | À appliquer avec les autres, **avant** d'ouvrir `content_report_v1` ou `guild_report_v1`. Aucun drapeau à lui |
 | `v2-31` (N6) | Le passage de l'ancienne Aventure à l'Atlas : les balises déjà allumées, un chapitre commencé, les autres mondes et les fins d'histoire arrivent à la première visite, une seule fois. L'ancienne progression n'est jamais modifiée | L'ancienne Aventure reste à l'écran, **même si `screens.atlas` est ouvert**. À appliquer après `v2-17` et `v2-23`, **avant** d'ouvrir `screens.atlas` |
+| `v2-32` (groupes) | Un club garde toujours quelqu'un pour le gérer : quand la dernière personne responsable part, le plus ancien membre prend la suite, et un club vide est archivé. Une guilde n'écrit plus ses deux lignes automatiques, que personne ne voit. Celles déjà écrites sont retirées une fois, à l'application. Un défaut est corrigé : l'effacement d'un compte par l'administration, ou par le nettoyage des comptes inactifs, pouvait être refusé à cause d'un relais de cordée. La suppression par la personne elle-même marchait | À appliquer avec les autres. Rien ne change à l'écran. Aucun drapeau à lui |
 
 **Avant de donner ton accord pour `v2-30`.** À l'application, ce paquet vide une fois, et pour toujours, le nom, le texte et l'explication des
 signalements liés à un compte déjà effacé. Demande d'abord ces nombres. La requête lit seulement, et ne montre aucun nom ni aucun texte :
@@ -144,6 +146,41 @@ select 'clubs', count(*), count(*) filter (where reporter_id is null and (detail
 ```
 
 `a_vider` : les signalements vidés à l'application. `a_effacer` : ceux, décidés depuis plus de 12 mois, que la purge efface la nuit suivante.
+
+**Avant de donner ton accord pour `v2-32`** (**accord de Théo**). À l'application, ce paquet retire une fois, et pour toujours, les deux lignes automatiques
+des guildes (« … a fonde … » et « … a rejoint la guilde. »). Tout le reste est gardé, à sa place. Demande d'abord ces nombres. Les trois requêtes lisent
+seulement, et ne montrent aucun nom ni aucun texte :
+
+```sql
+select count(*) filter (where l.line #>> '{}' ~ '^.{1,24} a (rejoint la guilde|fonde .{1,28})\.$') as lignes_retirees,
+       count(*) filter (where l.line #>> '{}' !~ '^.{1,24} a (rejoint la guilde|fonde .{1,28})\.$' and l.line #>> '{}' !~ '^Objectif hebdo ajuste a \d+ seances\.$') as autres_lignes_gardees
+  from public.guilds g, jsonb_array_elements(case when jsonb_typeof(g.chat_history) = 'array' then g.chat_history else '[]' end) l(line);
+
+select count(*) filter (where exists (select 1 from private.titan_club_members m where m.club_id = c.id)) as clubs_sans_responsable,
+       count(*) filter (where not exists (select 1 from private.titan_club_members m where m.club_id = c.id)) as clubs_vides
+  from private.titan_clubs c where c.archived_at is null and not exists (select 1 from private.titan_club_members m where m.club_id = c.id and m.role = 'admin');
+
+select count(distinct c.creator_id) as comptes_concernes
+  from public.titan_challenges c
+  join (select challenge_id, array[opened_by, confirmed_by, holder_id] as places from private.titan_cordee_relays
+        union all select challenge_id, array[from_user, to_user, accepted_by] from private.titan_cordee_relay_turns) r on r.challenge_id = c.id
+ where cardinality(array_positions(r.places, c.creator_id)) > 1;
+```
+
+`comptes_concernes` : les comptes dont l'effacement par l'administration peut être refusé tant que le paquet n'est pas appliqué. Rien à réparer ensuite.
+
+Le paquet ne touche pas aux clubs déjà sans responsable : il les laisse comme ils sont. Si la seconde requête en trouve, voici la réparation proposée, une
+fois le paquet appliqué. Chaque ligne demande son propre **accord de Théo**, et répond par un nombre :
+
+```sql
+-- Le plus ancien membre prend la suite dans chaque club sans responsable.
+select private.titan_club_successor(c.id) as fait, count(*) from private.titan_clubs c where c.archived_at is null
+   and exists (select 1 from private.titan_club_members m where m.club_id = c.id)
+   and not exists (select 1 from private.titan_club_members m where m.club_id = c.id and m.role = 'admin') group by 1;
+-- Les clubs vides sont archivés : ils ne sont plus proposés dans « Découvrir ». Leurs lignes restent.
+select private.titan_club_successor(c.id) as fait, count(*) from private.titan_clubs c where c.archived_at is null
+   and not exists (select 1 from private.titan_club_members m where m.club_id = c.id) group by 1;
+```
 
 Avant le premier paquet, deux choses obligatoires :
 
@@ -196,6 +233,7 @@ Si un paquet pose problème après son application, un fichier le retire : `tool
 | `v2-28` | rien | `screens.coach_series`, `screens.coach_reports`, `screens.coach_invites`, `screens.coach_board` | rien | L'espace coach d'avant revient, et ses places aussi : 3 sportifs sans offre, 20 avec TITAN+. Le site dit alors moins que ce que la base accepte. Un envoi en série ne s'annule plus d'un geste. Le journal des séries porte des messages et doit s'effacer après 180 jours : si le paquet ne revient pas d'ici là, demander les lignes `--ERASE` |
 | `v2-30` | rien | `content_report_v1`, `guild_report_v1` | rien. Ce qui a été vidé ne revient pas | Rien. Les signalements suivent de nouveau l'ancienne règle, qui en fait moins que la page de confidentialité : le réappliquer vite |
 | `v2-31` | rien | `screens.atlas` | rien | L'ancienne Aventure revient, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas reste dans la base et revient avec le paquet, sans être compté deux fois |
+| `v2-32` | rien | aucun | rien. Les lignes retirées des guildes ne reviennent pas | Rien. Les personnes qui ont repris un club le gèrent encore. L'ancienne règle, qui en fait moins, revient pour les prochains départs : le réappliquer vite |
 
 Essayé le 27/12/2026 sur une base jetable remplie de comptes inventés : chaque paquet appliqué, retiré, réappliqué, seul et avec les autres. Le contrôle
 « Retours arriere des paquets » de GitHub le rejoue à chaque changement. Les paquets `v2-01` à `v2-09b`, déjà en production, ne sont pas couverts.
@@ -294,7 +332,7 @@ pas de réparer en ligne.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
 - **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
   **À décider par Théo**, entre deux possibilités :
-  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`. Tant qu'aucun paquet
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`, `v2-31` et `v2-32`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
      que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
      sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le
@@ -326,9 +364,11 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
-- **Une phrase légale à relire par Théo** (`v2-12`). Quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
+- **Trois phrases légales à relire par Théo.** La première (`v2-12`) : quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
   dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
   automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
   (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
+  Les deux autres disent ce qui se passe déjà aujourd'hui. Les textes écrits pour un club ou une guilde restent au groupe, sans lien avec leur auteur. Un
+  parrainage ou un tirage au sort garde un code, une date et des nombres, sans identité.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.
