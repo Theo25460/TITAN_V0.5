@@ -298,9 +298,11 @@ function SessionForm({ navigation, route }: Props) {
   const pinnedRecording = waiting?.gpsRouteId && waiting.gpsRouteId !== editing.current && (waiting.sport !== sport || asked || dirty.current) ? waiting : null;
   const title = draft.structure?.titre ?? (parties ? nomParties(parties, sport) : routine?.label ?? Sports.label(sport));
   const fixed = !!replaces || !!parties;
+  // The other sport starts from the draft: a shared session (F18) is kept there even before a word is typed, or its link would be lost.
+  const change = () => { if (draftRef.current.ensemble && !dirty.current) { dirty.current = true; keep(draftRef.current); } navigation.navigate("AllSports", { change: sport }); };
   useEffect(() => {
-    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={() => navigation.navigate("AllSports", { change: sport })} testID="change-sport" /></SpaceProvider> });
-  }, [navigation, title, sport, fixed]);
+    navigation.setOptions({ title, headerRight: fixed ? undefined : () => <SpaceProvider space="seance"><Button kind="text" label={t("entry.form.change")} accessibilityLabel={t("session.form.changeSportA11y")} onPress={change} testID="change-sport" /></SpaceProvider> });
+  }, [navigation, title, sport, fixed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => setNow(Date.now()), 1000);

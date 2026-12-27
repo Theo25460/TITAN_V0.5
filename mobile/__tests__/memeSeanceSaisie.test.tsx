@@ -78,6 +78,20 @@ test("changer de sport en route garde le lien et la forme : des durées, elles d
   const { ensemble: _e, ensembleDit: _d, ...seule } = d;
   expect(changeSport(seule as SessionDraft, "climbing").structure).toBeUndefined();
 });
+test("« Changer » avant d'avoir rien écrit : l'autre sport reçoit le lien et la forme", async () => {
+  const v = ouvrir("running"), bouton = nav.setOptions.mock.calls.map(([o]) => o.headerRight).filter(Boolean).at(-1)!();
+  await act(async () => { bouton.props.children.props.onPress(); });
+  expect(nav.navigate).toHaveBeenCalledWith("AllSports", { change: "running" });
+  await waitFor(async () => expect((await stored())?.ensemble).toBe(ID));
+  v.unmount();
+  show({ sport: "swimming", from: "running" });
+  expect(lire(screen.getByTestId("session-ensemble") as never)).toMatch(/5 fois 4 min difficiles/);
+  await press("prevu"); await ecrire("meters", "1200");
+  await press("session-save");
+  await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(1));
+  const p = envoi(mockSave.mock.calls[0]![0]);
+  expect([p.sport, p.details.together]).toEqual(["swimming", ID]);
+});
 test("coupée puis rouverte, la saisie retrouve son lien", async () => {
   const v = ouvrir("cycling");
   await ecrire("distance", "20");

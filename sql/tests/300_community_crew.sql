@@ -192,13 +192,13 @@ begin
   perform pg_temp.as_user(p[3]); perform public.titan_leave_guild(); perform pg_temp.as_user(p[2]);
   assert (pg_temp.work() ->> 'goal')::int = 34 and (pg_temp.work() ->> 'stones')::int = 2, 'twelve asked, two laid: ten fewer, and the two stay: ' || (pg_temp.work())::text;
   assert pg_temp.work() -> 'names' @> '[]' and (pg_temp.work() ->> 'others')::int >= 1, 'a person who left stays engraved, without a name for those they do not know';
-  -- Blocked: no name and no message for each other, in a group that remains.
+  -- Blocked: no name and no message for each other, in a group that remains. The code of the group is drawn at random: it may spell « Q4 » by itself.
   perform public.titan_send_guild_message('Bonjour à tous');
   perform pg_temp.as_user(p[4]); perform public.titan_block_user(p[2]); r := public.titan_crew_v1();
   assert pg_temp.member(r, p[2]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and not (r #> '{crew,members}')::text ~ 'null, "name"|"name": null' and r #> '{crew,messages}' = '[]', 'a block takes the line, the days and the words away: ' || (r #> '{crew,members}')::text;
   assert r #>> '{crew,work,inscription}' is not null, 'one''s own inscription stays';
   perform pg_temp.as_user(p[2]); r := public.titan_crew_v1();
-  assert pg_temp.member(r, p[4]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and r #>> '{crew,work,inscription}' is null and not r::text ~ 'Q4', 'on both sides, the inscription of a blocked person too: ' || (r)::text;
+  assert pg_temp.member(r, p[4]) is null and jsonb_array_length(r #> '{crew,members}') = 2 and r #>> '{crew,work,inscription}' is null and not (r #- '{crew,code}')::text ~ 'Q4', 'on both sides, the inscription of a blocked person too: ' || (r)::text;
   perform pg_temp.as_user(p[4]);
   -- Only the person who opened the group removes somebody; the old code then opens nothing.
   assert pg_temp.err(format('select public.titan_crew_act_v1(''remove'', ''{"user":"%s"}'')', p[2])) = 'CREW_OWNER_REQUIRED', 'owner only';
