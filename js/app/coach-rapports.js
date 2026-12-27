@@ -59,7 +59,7 @@
     });
     if (!d) return;
     const zone = d.querySelector("[data-logo]"), erreur = d.querySelector("[data-erreur]");
-    const dessiner = () => { zone.innerHTML = `${logo ? `<img class="co-logo" src="${logo.url}" alt="${esc(t("tonLogo"))}">` : ""}<div class="cm-gestes"><label class="bt c p44"><span>${ecrire(t(logo ? "changerLogo" : "choisirLogo"))}</span><input type="file" class="hors-ecran" accept="image/png,image/jpeg,image/webp" data-logo-fichier></label>${logo ? P.petit(t("retirerLogo"), { "data-logo-retirer": true }, "texte") : ""}</div>`; };
+    const dessiner = () => { zone.innerHTML = `${logo ? `<img class="co-logo" src="${logo.url}" alt="${esc(t("tonLogo"))}">` : ""}<div class="cm-boutons"><label class="bt c p44"><span>${ecrire(t(logo ? "changerLogo" : "choisirLogo"))}</span><input type="file" class="hors-ecran" accept="image/png,image/jpeg,image/webp" data-logo-fichier></label>${logo ? P.petit(t("retirerLogo"), { "data-logo-retirer": true }, "texte") : ""}</div>`; };
     dessiner();
     zone.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-logo-retirer]")) { logo = null; dessiner(); /** @type {HTMLElement} */ (zone.querySelector("input")).focus(); } });
     zone.addEventListener("change", async (e) => {
@@ -87,24 +87,37 @@
   const sportDe = (id) => (id === "unknown" ? T("bilan.sansSport") : SP().label(id));
   const majuscule = P.majuscule;
   const nomMois = (c) => new Date(`${c.slice(0, 7)}-01T12:00:00`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-  const periodeDite = (b) => (b.id === "mois" || b.id === "passe" ? nomMois(b.du) : t("entre", { du: P.jour(b.du), au: P.jour(b.au) }));
+  /** « 1er » pour le premier du mois, partout dans un rapport. */
+  const premier = (dit) => dit.replace(/^1(?!\d)/, "1er");
+  const date = (c, avec) => premier(new Date(`${c}T12:00:00`).toLocaleDateString("fr-FR", avec));
+  /** Un mois ne porte son nom que s'il est fini. Sinon, ses jours : « du 1er au 14 janvier 2027 ». */
+  const entierement = (b) => (b.id === "mois" || b.id === "passe") && F().dateKey(F().addDays(new Date(`${b.au}T12:00:00`), 1)).endsWith("-01");
+  function entreJours(du, au, mois = "long") {
+    const fin = date(au, { day: "numeric", month: mois, ...(mois === "long" ? { year: "numeric" } : {}) });
+    if (du === au) return { jour: fin };
+    const memeMois = du.slice(0, 7) === au.slice(0, 7), memeAn = du.slice(0, 4) === au.slice(0, 4);
+    return { du: date(du, { day: "numeric", ...(memeMois ? {} : { month: mois, ...(memeAn || mois !== "long" ? {} : { year: "numeric" }) }) }), au: fin };
+  }
+  const periodeDite = (b) => { if (entierement(b)) return nomMois(b.du); const e = entreJours(b.du, b.au); return e.jour ? t("leJour", { jour: e.jour }) : t("entre", e); };
+  /** Une barre porte les jours qu'elle compte : « 1er au 3 janv. », pas la semaine entière. Au-delà de huit semaines, la place manque : le premier jour. */
+  const barre = (s, r) => { const du = s.lundi < r.du ? r.du : s.lundi, bout = F().dateKey(F().addDays(new Date(`${s.lundi}T12:00:00`), 6)), e = entreJours(du, bout > r.au ? r.au : bout, "short"); return e.jour || (r.semaines.length > 8 ? date(du, { day: "numeric", month: "short" }) : t("entreFichier", e)); };
   /** Dans un nom de fichier, la date se range toute seule : 2027-01, ou les deux jours. */
   const periodeRangee = (b) => (b.id === "mois" || b.id === "passe" ? b.du.slice(0, 7) : t("entreFichier", { du: b.du, au: b.au }));
   /** Un rapport se garde : ses dates portent leur année. */
-  const jourEcrit = (c) => new Date(`${c}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }).replace(/^1 /, "1er ");
+  const jourEcrit = (c) => date(c, { day: "numeric", month: "long", year: "numeric" });
   const faits = (r) => [[t("faits.seances"), String(r.seances)], [t("faits.temps"), mesure(r.minutes)], [t("faits.jours"), String(r.jours)], ...(r.sur ? [[t("faits.prevues"), t("faits.sur", { n: r.faites, de: r.sur })]] : [])];
   const bonjour = (nom) => { const prenom = root.TitanCoachTraiter?.prenom(nom) || ""; return prenom ? t("texte.bonjour", { nom: prenom }) : t("texte.bonjourSans"); };
   /** Des faits, sans jugement : le coach y ajoute son avis. */
   function texteDe(nom, r, b) {
-    const quand = b.id === "mois" || b.id === "passe" ? t("texte.enMois", { mois: nomMois(b.du) }) : t("texte.entre", { du: P.jour(b.du), au: P.jour(b.au) });
+    const quand = entierement(b) ? t("texte.enMois", { mois: nomMois(b.du) }) : majuscule(periodeDite(b));
     if (!r.seances) return [bonjour(nom), "", t("texte.rien", { quand })].join("\n");
-    const premier = r.sports[0];
-    return [bonjour(nom), "", t(r.minutes ? "texte.seances" : "texte.seancesSans", { quand, n: r.seances, temps: mesure(r.minutes) }), r.sur ? t("texte.prevues", { n: r.faites, de: r.sur }) : "", r.sports.length > 1 ? t("texte.sport", { sport: sportDe(premier.sport).toLocaleLowerCase("fr-FR"), n: premier.seances }) : ""].filter((x, i) => x || i === 1).join("\n");
+    const tete = r.sports[0];
+    return [bonjour(nom), "", t(r.minutes ? "texte.seances" : "texte.seancesSans", { quand, n: r.seances, temps: mesure(r.minutes) }), r.sur ? t("texte.prevues", { n: r.faites, de: r.sur }) : "", r.sports.length > 1 ? t("texte.sport", { sport: sportDe(tete.sport).toLocaleLowerCase("fr-FR"), n: tete.seances }) : ""].filter((x, i) => x || i === 1).join("\n");
   }
   const pdfDe = (x, b) => R().pdf({
     coach: entete().nom, logo: octetsDe(entete().logo), texte: x.texte, bref: faits(x.r), duree: (m) => F().duration(m),
-    mots: { titre: t("pdf.titre", { nom: x.nom }), periode: t("pdf.periode", { du: jourEcrit(x.r.du), au: jourEcrit(x.r.au) }), bref: t("pdf.bref"), semaines: t("pdf.semaines"), sports: t("pdf.sports"), source: `${t("pdf.source", { jour: jourEcrit(F().dateKey(new Date())) })}${x.r.sansDuree ? ` ${t("pdf.sansDuree", { n: x.r.sansDuree })}` : ""}` },
-    semaines: x.r.semaines.map((s) => ({ nom: P.jour(s.lundi).replace(/ \d{4}$/, ""), minutes: s.minutes })), sports: x.r.sports.map((s) => [sportDe(s.sport), [t("seances", { n: s.seances }), s.minutes === null ? "" : F().duration(s.minutes)].filter(Boolean).join(", ")]),
+    mots: { titre: t("pdf.titre", { nom: x.nom }), periode: majuscule(periodeDite({ id: b.id, du: x.r.du, au: x.r.au })), bref: t("pdf.bref"), semaines: t("pdf.semaines"), sports: t("pdf.sports"), source: `${t("pdf.source", { jour: jourEcrit(F().dateKey(new Date())) })}${x.r.sansDuree ? ` ${t("pdf.sansDuree", { n: x.r.sansDuree })}` : ""}` },
+    semaines: x.r.semaines.map((s) => ({ nom: barre(s, x.r), minutes: s.minutes })), sports: x.r.sports.map((s) => [sportDe(s.sport), [t("seances", { n: s.seances }), s.minutes === null ? "" : F().duration(s.minutes)].filter(Boolean).join(", ")]),
   });
 
   function ouvrir(ids = []) {
@@ -121,7 +134,7 @@
       ${seul ? P.phrase(t("pourLui", { nom: nomDe(tous.find((l) => l.id === ids[0]) || {}) })) : `<fieldset class="co-qui"><legend class="t-section">${ecrire(t("pourQui"))}</legend><label class="co-effet"><span class="co-case"><input type="checkbox" data-rapport-tous${tous.length && choisis.size === tous.length ? " checked" : ""}></span><span class="c t-ligne">${ecrire(t("tous", { n: tous.length }))}</span></label>${tous.map((l) => `<label class="co-effet"><span class="co-case"><input type="checkbox" data-rapport-qui="${esc(l.id)}"${choisis.has(l.id) ? " checked" : ""}></span><span class="c t-ligne">${ecrire(nomDe(l))}</span></label>`).join("")}</fieldset>`}${P.phrase(t("jamais"))}`;
     function relireHtml() {
       const x = dossiers[ici];
-      return `<div class="co-bloc" data-rapport-de="${esc(x.id)}"><h3 class="t-section">${ecrire(x.nom)}</h3>${P.phrase([dossiers.length > 1 ? t("rang", { n: ici + 1, de: dossiers.length }) : "", periodeDite(b)].filter(Boolean).join(", "))}${P.valeurs(faits(x.r))}${P.zone({ id: "co-rapport-mot", nom: "mot", libelle: t("ton", { nom: x.nom }), valeur: x.texte, max: 1500, lignes: 8 })}${P.phrase(t("aRelire"))}</div>`;
+      return `<div class="co-bloc" data-rapport-de="${esc(x.id)}"><h3 class="t-section">${ecrire(x.nom)}</h3>${P.phrase(majuscule([dossiers.length > 1 ? t("rang", { n: ici + 1, de: dossiers.length }) : "", periodeDite(b)].filter(Boolean).join(", ")))}${P.valeurs(faits(x.r))}${P.zone({ id: "co-rapport-mot", nom: "mot", libelle: t("ton", { nom: x.nom }), valeur: x.texte, max: 1500, lignes: 8 })}${P.phrase(t("aRelire"))}</div>`;
     }
     const finHtml = () => `<div class="co-bloc"><p class="t-ligne" data-rapport-fin>${ecrire(relus().length ? t("relus", { n: relus().length }) : t("aucunRelu"))}</p>${relus().length ? P.phrase(t("envoie")) : ""}</div>${dossiers.length ? P.liste(dossiers.map((x, k) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(x.nom)}</span><span class="t-secondaire">${ecrire(t(x.relu ? "relu" : "passe"))}</span></span>${P.petit(t("relire"), { "data-rapport-relire": String(k), "aria-label": t("relireLe", { nom: x.nom }) }, "texte")}</div>`)) : ""}${rates.length ? P.section(t("rates", { n: rates.length }), P.phrase(rates.join(", ")), { niveau: 3 }) : ""}`;
     function peindre(haut = true) {

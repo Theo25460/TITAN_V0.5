@@ -24,8 +24,8 @@
     c.setRangeText(dit, a, b, "end");
     c.dispatchEvent(new Event("input", { bubbles: true }));
   }
-  /** nom : à un seul sportif, « [nom] » s'écrit déjà avec le sien. */
-  function brancher(f, { nom = "" } = {}) {
+  /** nom : à un seul sportif, « [nom] » s'écrit déjà avec le sien, ou s'efface s'il n'est pas sûr. */
+  function brancher(f, { nom = null } = {}) {
     const zone = f.querySelector("[data-reponses]"), j = C.job(), champ = f.querySelector('[name="body"]');
     if (!zone) return;
     const peindre = () => {
@@ -37,7 +37,7 @@
     zone.addEventListener("click", async (e) => {
       const b = e.target instanceof Element ? e.target.closest("button") : null;
       if (!(b instanceof HTMLButtonElement) || C.occupe()) return;
-      if (b.dataset.reponsePoser) { const dit = gardees.find((r) => r.id === b.dataset.reponsePoser)?.body || ""; return inserer(f, nom ? R.nommer(dit, nom) : dit); }
+      if (b.dataset.reponsePoser) { const dit = gardees.find((r) => r.id === b.dataset.reponsePoser)?.body || ""; return inserer(f, nom === null ? dit : R.nommer(dit, nom)); }
       if (b.hasAttribute("data-reponse-ranger")) return ranger(peindre);
       const body = String(champ.value || "").trim();
       if (!body) { UI.message({ texte: T("mot.vide") }); return champ.focus(); }

@@ -57,7 +57,7 @@
     function peindre() {
       corps.innerHTML = faits ? `<div class="co-bloc"><p class="t-ligne" data-plusieurs-faits>${ecrire(t("faits", { n: faits.length }))}</p>${P.phrase(t("uneFois"))}</div>${P.liste(faits.map((x, k) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(x.nom)}</span><span class="t-secondaire">${ecrire(x.email || t("jusque", { jour: P.jour(x.fin) }))}</span></span>${P.petit(t(x.parti ? "encore" : "envoyer"), { "data-plusieurs-envoyer": String(k), "aria-label": t("envoyerA", { nom: x.nom }) }, x.parti ? "texte" : "second")}</div>`))}`
         : gens.length ? `<div class="co-bloc"><p class="t-ligne">${ecrire(t("lues", { n: gens.length }))}</p>${P.phrase(t("places", { n: libres() }))}</div><div>${gens.map((x, k) => `<label class="co-effet"><span class="co-case"><input type="checkbox" data-plusieurs-qui="${k}"${garde.has(k) ? " checked" : ""}></span><span class="c"><span class="t-ligne">${ecrire(x.nom)}</span>${x.email && x.email !== x.nom ? `<span class="t-secondaire">${ecrire(x.email)}</span>` : ""}</span></label>`).join("")}</div>`
-          : `<form class="co-forme" novalidate><p class="t-texte">${ecrire(t("phrase"))}</p>${P.zone({ id: "co-plusieurs", nom: "liste", libelle: t("liste"), valeur: brut, max: 20000, lignes: 7 })}<div class="cm-gestes"><label class="bt c p44"><span>${ecrire(t("fichier"))}</span><input type="file" class="hors-ecran" accept=".csv,.txt,text/csv,text/plain" data-plusieurs-fichier></label></div>${P.phrase(t("prive"))}</form>`;
+          : `<form class="co-forme" novalidate><p class="t-texte">${ecrire(t("phrase"))}</p>${P.zone({ id: "co-plusieurs", nom: "liste", libelle: t("liste"), valeur: brut, max: 20000, lignes: 7 })}<div class="cm-boutons"><label class="bt c p44"><span>${ecrire(t("fichier"))}</span><input type="file" class="hors-ecran" accept=".csv,.txt,text/csv,text/plain" data-plusieurs-fichier></label></div>${P.phrase(t("prive"))}</form>`;
       boutons();
       d.querySelector(".feuille-corps").scrollTop = d.scrollTop = 0;
     }
@@ -105,7 +105,7 @@
       }
       const g = x.dataset.plusieursEnvoyer && faits?.[Number(x.dataset.plusieursEnvoyer)];
       if (!g) return;
-      const dit = `${t("bonjour", { nom: g.nom === g.email ? "" : root.TitanCoachTraiter.appeler(g.nom) }).replace(/ ,/, ",")}\n\n${T("invitation.messageLien")} ${lienDe(g.token)}`;
+      const dit = `${t("bonjour", { nom: g.nom === g.email ? "" : root.TitanCoachTraiter.prenom(g.nom) }).replace(/ ,/, ",")}\n\n${T("invitation.messageLien")} ${lienDe(g.token)}`;
       if (g.email) { const a = Object.assign(document.createElement("a"), { href: `mailto:${encodeURIComponent(g.email).replace("%40", "@")}?subject=${encodeURIComponent(t("objet"))}&body=${encodeURIComponent(dit)}` }); a.click(); }
       else if (navigator.share) try { await navigator.share({ text: dit }); } catch (err) { if (err?.name === "AbortError") return; await copier(dit, T("invitation.lienCopie")); }
       else await copier(dit, T("invitation.lienCopie"));

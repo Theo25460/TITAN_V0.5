@@ -1,6 +1,6 @@
 {
   "source": "Theo25460/TITAN_V0.5",
-  "sha": "60c53eb7731b96543b04e2754f7b7db33f331ed2",
+  "sha": "c85ae75d726d740db314b4d85f7016e137a49b58",
   "files": {
     "format.js": "1c28d805f58f6a7168a4fa8cd64ca70dbd64c91422799ae038e18f92e43fb753",
     "cime.js": "09fabad938a5a9f8a1b4a68cc1975513b0e4bd1cc625b7ad5dd852a33b29ef4b",
@@ -91,7 +91,7 @@
     "atlas-aube.js": "34d79b4568e0bc730d46089c9fdca5e3664b9e57e3f4dd542fde1a7ab21805c3",
     "atlas-partie.js": "e09632781fd27bcd8b2a3504cf08c1d957f2b4117edbf99e627450a2babe9bb8",
     "coach-tableau.js": "15f38da43763810411e70489e95b74eb0f783e5d70a4f4726023edfaec9334b8",
-    "coach-traiter.js": "5b40bda7ba33e6a9e5b24541a9de7b746387ebdfaca358ec5a321c7285cd8e32",
+    "coach-traiter.js": "a1e7b7c2bb21a1a1748c05a1c1becce124c16b9b14a12a32d40ecd447274deb8",
     "coach-apres.js": "011cff9342240328d18cc3bc51cbba957a26f8a6e051a69f68b86a898d776635",
     "coach-reprise.js": "085f4f64a383ea54c6acfccbb1f077aeb8338de7882ea6c3a5930a25a85742df"
   }

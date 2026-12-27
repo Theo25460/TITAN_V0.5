@@ -93,10 +93,13 @@ for (const [width, height] of TAILLES) test(`décaler : chaque effet se lit avan
     assert.equal(await tient(page), true);
     await audit(page, "dialog[open]");
     // Laisser une séance : ce sportif, lui seul, se vérifie de nouveau, et la clé envoyée est la nouvelle.
-    await aya.locator("[data-prise] input").uncheck();
-    await aya.getByText("Laissée", { exact: true }).waitFor();
+    // La case se nomme par sa séance : « le premier jour déjà pris » en désigne une autre dès que la feuille se redessine, et le clic se répéterait sur elle.
+    const prise = await aya.locator("[data-prise] input").getAttribute("data-serie-ref");
+    await aya.locator(`[data-serie-ref="${prise}"]`).uncheck();
+    await aya.getByText("Laissée de côté", { exact: true }).waitFor();
     const vues = await appels(page, "preview");
     assert.deepEqual([vues.length, vues.at(-1).links.length, Object.values(vues.at(-1).skip)[0].length], [2, 1, 1]);
+    assert.deepEqual(Object.values(vues.at(-1).skip), [[prise]]);
     // Retirer un sportif : l'envoi ne le compte plus.
     await f.locator("[data-serie-de]").filter({ hasText: KENZA }).locator("[data-serie-sportif]").uncheck();
     await f.locator("[data-serie-envoyer]").filter({ hasText: /2\s+sportifs/ }).click();
@@ -201,6 +204,45 @@ test("un message à plusieurs : chacun reçoit son nom ; une réponse prête se 
     assert.match(await g.locator("textarea").inputValue(), /pense à noter ta séance\.$/);
     assert.doesNotMatch(await g.locator("textarea").inputValue(), /\[nom\]/, "à un seul, le nom est déjà écrit");
     await audit(page, "dialog[open]");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+for (const [width, height] of TAILLES) test(`vingt sportifs, des jours déjà pris : un geste les laisse tous, un autre les remet, à ${width} px`, async () => {
+  const { page, context, erreurs } = await ouvrir(20, { width, height });
+  try {
+    await page.locator("[data-signaux]").waitFor();
+    if (width < 1100) { await page.locator("[data-serie-mode]").click(); await page.locator("[data-serie-tous]").click(); } else await page.locator("[data-choisir-tous]").check();
+    await page.locator('[data-serie="shift"]').click();
+    const f = feuilleAvec(page, "[data-serie-pied]"), prises = () => f.locator("[data-prise]").count(), dits = async () => (await lu(f)).replace(/\s+/g, " ");
+    await verifier(page, f);
+    const n = await prises(), depart = await dits(), partent = await f.locator("[data-serie-ref]:checked").count();
+    assert.ok(n > 5);
+    assert.match(depart, new RegExp(`${n} jours ont déjà une séance\\. Ils sont en haut de la liste\\. Laisser ces ${n} jours de côté`));
+    // Rien n'est encore parti : rien ne se lit comme déjà fait.
+    assert.doesNotMatch(depart, /\d (ajoutées?|retirées?)\b/);
+    await audit(page, "dialog[open]");
+    await f.locator("[data-serie-liberer]").click();
+    await page.waitForFunction(() => !document.querySelector("dialog[open] [data-prise]"));
+    assert.equal(await f.locator("[data-serie-liberer]").count(), 0);
+    const laissees = await f.locator("[data-serie-ref]:not(:checked)").count();
+    assert.ok(laissees >= n, `${laissees} laissées pour ${n} jours pris`);
+    assert.equal(await f.locator("[data-serie-ref]:checked").count(), partent - laissees, "les autres restent cochées");
+    assert.equal(await tient(page), true);
+    await f.locator("[data-serie-remettre]").click();
+    await page.waitForFunction((n) => document.querySelectorAll("dialog[open] [data-prise]").length === n, n);
+    assert.equal(await f.locator("[data-serie-ref]:not(:checked)").count(), 0);
+    await f.locator("[data-serie-liberer]").click();
+    await page.waitForFunction(() => !document.querySelector("dialog[open] [data-prise]"));
+    // Ce que montre la feuille est ce qui part : pour chaque sportif servi, exactement les séances décochées. Qui n'a plus rien à recevoir n'est pas servi.
+    const vus = await f.locator("[data-serie-de]").evaluateAll((l) => l.map((x) => { const refs = (coche) => [...x.querySelectorAll("[data-serie-ref]")].filter((i) => i.checked === coche).map((i) => i.dataset.serieRef).sort(); return { id: x.dataset.serieDe, partent: refs(true), laisses: refs(false) }; }));
+    const servis = vus.filter((x) => x.partent.length);
+    assert.ok(servis.length > 0 && servis.length < vus.length, `${servis.length} servis sur ${vus.length}`);
+    await f.locator("[data-serie-envoyer]").click();
+    await fermees(page);
+    const [e] = await appels(page, "send");
+    assert.deepEqual([...e.links].sort(), servis.map((x) => x.id).sort());
+    assert.deepEqual(Object.fromEntries(Object.entries(e.skip).map(([id, refs]) => [id, [...refs].sort()])), Object.fromEntries(servis.filter((x) => x.laisses.length).map((x) => [x.id, x.laisses])));
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });

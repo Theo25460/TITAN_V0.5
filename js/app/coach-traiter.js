@@ -61,7 +61,7 @@
       silence: () => (r.derniere ? t("mots.silence", { jour: P.jourLong(r.derniere) }) : t("mots.jamais")),
       charge: () => t(passee() ? "mots.chargePassee" : "mots.charge", { duree: F().duration(r.minutes), habitude: F().duration(r.habitude) }),
     }[r.quoi];
-    return dits ? `${bonjour(nomDe(x.lien))} ${dits()}` : "";
+    return dits ? `${bonjour(nomDe(x.lien))}\n${dits()}` : "";
   }
 
   /* ---------- « À traiter » ---------- */
@@ -123,7 +123,7 @@
     });
     if (!d) return null;
     d.querySelector("form").setAttribute("data-ecrire-a", l.id);
-    C.reponses.brancher(d.querySelector("form"), { nom: R.appeler(nomDe(l)) });
+    C.reponses.brancher(d.querySelector("form"), { nom: R.prenom(nomDe(l)) });
     const fil = () => { const z = d.querySelector("[data-fil]"); if (z && d.open) C.poser(z, C.outils.filHtml(l)); };
     const j = C.job();
     L.messages(l, { force: true, j }).then(() => {

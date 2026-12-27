@@ -29,9 +29,6 @@
     return m && !MOTS.has(m[1].toLowerCase()) ? m[1] : "";
   }
 
-  /** Comment l'appeler dans un message : son prénom s'il est sûr, sinon le nom qu'il a choisi. */
-  const appeler = (nom) => prenom(nom) || String(nom || "").trim();
-
   /** ligne : { days: [[rang, sport, séances, minutes, sans durée]], last, planned, until, unread: { n, at }, seen }. decision : la
       séance dont le sportif veut parler (suivi des séances proposées). */
   function lire({ lien, ligne, now = new Date(), decision = null }) {
@@ -110,7 +107,7 @@
     return [...tous].sort((a, b) => Number(Boolean(a.lien?.paused)) - Number(Boolean(b.lien?.paused)) || Number(attend(b)) - Number(attend(a)) || (attend(a) && attend(b) ? comparer(a, b) : (b.silence ?? -1) - (a.silence ?? -1) || parNom(a, b)));
   }
 
-  const api = { SEMAINES, bornes, lire, traiter, compter, ranger, lundi, prenom, appeler };
+  const api = { SEMAINES, bornes, lire, traiter, compter, ranger, lundi, prenom };
   root.TitanCoachTraiter = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

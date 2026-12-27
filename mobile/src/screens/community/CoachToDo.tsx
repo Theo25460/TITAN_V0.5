@@ -45,7 +45,7 @@ export function draftOf({ lien, raison: r }: Signal, now = new Date()): string {
   const words = r.quoi === "manquees" ? t("coach.traiter.mots.manquees", { jours: daysSaid(r.jours ?? []) })
     : r.quoi === "silence" ? (r.derniere ? t("coach.traiter.mots.silence", { jour: jourLong(Format.dateKey(r.derniere)) }) : t("coach.traiter.mots.jamais"))
       : r.quoi === "charge" ? t(CoachBoard.passee(now) ? "coach.traiter.mots.chargePassee" : "coach.traiter.mots.charge", { duree, habitude }) : "";
-  return words && `${prenom ? t("coach.traiter.mots.bonjour", { prenom }) : t("coach.traiter.mots.bonjourSans")} ${words}`;
+  return words && `${prenom ? t("coach.traiter.mots.bonjour", { prenom }) : t("coach.traiter.mots.bonjourSans")}\n${words}`;
 }
 /** « 1 h 31, 1 h 35 d'habitude »: the week and the habit of one athlete, up to the same day; the line above the list says so once. */
 export function weekSaid(x: Known<CoachLink>): string {

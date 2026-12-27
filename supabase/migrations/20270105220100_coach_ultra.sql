@@ -28,14 +28,8 @@
 -- right for any client). No existing column, row, session, XP or price is read or changed by the file itself. The applications work with and
 -- without it. The export is wrapped once more, like 20270105180100. Idempotent. The caller owns the transaction: never BEGIN/COMMIT here.
 --
--- Rollback (reverse order): select cron.unschedule('titan_coach_ultra_purge'); drop function private.titan_coach_ultra_purge(); drop function
--- private.titan_export_extras_v131_v1(uuid); alter function
--- private.titan_export_extras_v131_before_coach_ultra_v1(uuid) rename to titan_export_extras_v131_v1; drop function public.titan_coach_invites_v1(integer),
--- public.titan_coach_replies_v1(text, jsonb), public.titan_coach_series_v1(text, jsonb), private.titan_coach_series_undo(private.titan_coach_series),
--- private.titan_coach_series_apply(uuid, public.coach_links, jsonb, text), private.titan_coach_series_effects(public.coach_links, text, jsonb, jsonb, text),
--- private.titan_coach_series_params(text, jsonb), public.titan_coach_board_seen_v1(uuid, text, boolean), public.titan_coach_board_v1(jsonb),
--- private.titan_coach_shared_duration(jsonb), private.titan_coach_text(text, integer); drop table private.titan_coach_replies, private.titan_coach_series_items,
--- private.titan_coach_series, private.titan_coach_board_seen.
+-- Rollback: close the four flags, undo first every later package, then run tools/db/coach-series/rollback.sql in one transaction. It gives back the
+-- exact schema of before (played and compared by tools/db/test-coach-ultra-rollback.sh) and refuses if a later file changed one of these functions.
 
 create table if not exists private.titan_coach_board_seen (
   link_id uuid not null references public.coach_links(id) on delete cascade,

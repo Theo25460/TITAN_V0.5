@@ -171,6 +171,10 @@ pas de réparer en ligne.
   4. `screens.coach_reports` : les rapports PDF et le tableau du mois, avec Coach Ultra.
   Tant qu'ils sont fermés, Coach Ultra n'offre que ses quinze places : **ne pas annoncer ces outils dans une page de vente avant leur ouverture**.
   Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
+  Défaire `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut (**ACCORD**), `tools/db/coach-series/rollback.sql`, en une seule
+  transaction. Il refuse si un drapeau est ouvert ou si un paquet plus récent s'en sert. Perdu : le journal des séries et son annulation, « C'est
+  vu », les réponses prêtes. Gardé : séances, messages, programmes, invitations et partages. Joué sur une base remplie par
+  `tools/db/test-coach-ultra-rollback.sh`. Ne jamais rejouer d'anciens fichiers à la place : ils abîment l'export des données.
 - **Un texte légal à compléter avant d'ouvrir ces drapeaux** (N9). La page n'a pas été changée. Texte proposé pour la politique de
   confidentialité, à la suite du paragraphe sur le check-in : « Si tu es coach, TITAN garde tes réponses prêtes jusqu'à ce que tu les effaces, et
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes

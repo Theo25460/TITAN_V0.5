@@ -60,7 +60,7 @@ for (const [width, height] of TAILLES) test(`répondre, écrire, proposer et éc
     await page.locator('[data-signal="silence"] [data-traiter]').click();
     const g = feuilleAvec(page, "[data-ecrire-a]");
     assert.equal(await lu(g.locator("[data-signal-dit]")), "Pas de séance depuis 16 jours");
-    assert.match(await g.locator("textarea").inputValue(), /^Bonjour Elias\. Comment vas-tu \? La dernière séance que je vois date du mardi 29 décembre\. Dis-moi si tu veux adapter la suite\.$/);
+    assert.match(await g.locator("textarea").inputValue(), /^Bonjour Elias,\nComment vas-tu \? La dernière séance que je vois date du mardi 29 décembre\. Dis-moi si tu veux adapter la suite\.$/);
     await g.locator("textarea").fill("Bonjour Elias, tout va bien ?");
     await g.locator("[type=submit]").click();
     await fermees(page);

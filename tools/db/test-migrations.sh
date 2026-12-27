@@ -52,6 +52,8 @@ else
   for f in "$ROOT"/supabase/migrations/*.sql; do
     v="$(basename "$f" | cut -d_ -f1)"
     [[ "$v" < "$FROM" ]] && continue
+    # N9: just before v2-28, its rollback is played for real on a copy.
+    if [[ "$v" == 20270105220100 ]]; then echo "  Coach Ultra rollback, on a filled copy (N9)"; bash "$ROOT/tools/db/test-coach-ultra-rollback.sh" "${PSQL[@]}" -d "$DB"; fi
     run "$f"
   done
 fi

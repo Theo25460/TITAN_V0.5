@@ -351,4 +351,24 @@ begin
   assert (select array_agg(key) from private.titan_coach_board_seen where link_id = k) = array['silence:neuf'], 'only the old mark leaves';
   assert not has_function_privilege('authenticated', 'private.titan_coach_ultra_purge()', 'EXECUTE'), 'closed to players';
 end $$;
+-- The number of athletes is the server's, and N9 leaves it alone: three without an offer, twenty with a TITAN+ the coach pays, five with Coach,
+-- fifteen with Coach Ultra. Past the limit, neither the usual code nor the several codes of Coach Ultra opens a place.
+do $$
+declare n integer; p text; seats integer;
+begin
+  perform set_config('n9.f', gen_random_uuid()::text, true); insert into auth.users(id, raw_user_meta_data) values (current_setting('n9.f')::uuid, '{}');
+  for n in 1..21 loop
+    perform set_config('n9.f' || n, gen_random_uuid()::text, true); insert into auth.users(id, raw_user_meta_data) values (current_setting('n9.f' || n)::uuid, '{}');
+  end loop;
+  foreach p in array array['', 'coach', 'coach_pro', 'titan_plus'] loop
+    seats := case p when '' then 3 when 'coach' then 5 when 'coach_pro' then 15 else 20 end;
+    perform public.zz_n9_plan('f', nullif(p, ''));
+    assert private.titan_coach_capacity(current_setting('n9.f')::uuid) = seats, 'places with « ' || p || ' »: ' || private.titan_coach_capacity(current_setting('n9.f')::uuid);
+    for n in (select count(*) + 1 from public.coach_links where coach_id = current_setting('n9.f')::uuid and revoked_at is null)..seats loop perform public.zz_n9_follow('f', 'f' || n); end loop;
+    perform public.zz_n9_as('f');
+    assert public.zz_n9_code('public.titan_coach_portal(''invite'')') = 'COACH_CAPACITY', 'one more than ' || seats || ' is refused';
+    assert public.zz_n9_code('public.titan_coach_invites_v1(1)') = case when p = 'coach_pro' then 'COACH_CAPACITY' else 'COACH_ULTRA_ONLY' end, 'several codes do not go around it: ' || public.zz_n9_code('public.titan_coach_invites_v1(1)');
+    assert (select count(*) from public.coach_links where coach_id = current_setting('n9.f')::uuid and revoked_at is null) = seats, 'exactly ' || seats;
+  end loop;
+end $$;
 rollback;

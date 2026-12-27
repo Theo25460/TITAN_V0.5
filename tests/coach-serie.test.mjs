@@ -40,9 +40,18 @@ test("le résultat sépare ceux qui ont reçu, ceux dont les faits ont changé, 
   const r = S.resultat([{ link_id: "a", status: "sent" }, { link_id: "b", status: "error", error: "COACH_CONFLICT" }, { link_id: "c", status: "error", error: "COACH_CAPACITY_PAUSED" }, { link_id: "d", status: "nothing" }]);
   assert.deepEqual([r.envoyes, r.changes, r.erreurs, r.rien].map((l) => l.map((x) => x.link_id)), [["a"], ["b"], ["c"], ["d"]]);
 });
+test("les jours déjà pris se laissent d'un geste : seulement ce qui tomberait dessus et peut encore changer", () => {
+  const e = (ref, effect, clash) => ({ ref, effect, clash });
+  assert.deepEqual(S.prises({ effects: [e("a", "updated", true), e("b", "updated", false), e("c", "change_proposed", true), e("d", "kept_done", true), e("e", "skipped", true), e("n1", "created", true)] }), ["a", "c", "n1"]);
+  assert.deepEqual(S.prises({ error: "SHARING_UNAVAILABLE", effects: [e("a", "updated", true)] }), []);
+  assert.deepEqual(S.prises({}), []);
+});
+
 test("« [nom] » devient le nom de chacun", () => {
   assert.equal(S.nommer(" Bonjour [nom], bravo [nom] ! ", "Aya Morel"), "Bonjour Aya Morel, bravo Aya Morel !");
   assert.equal(S.nommer("Bonne semaine", "Aya"), "Bonne semaine");
+  // Sans prénom sûr, rien n'est deviné : le mot s'efface avec l'espace d'avant.
+  assert.equal(S.nommer("Bonjour [nom], bravo [nom] !", ""), "Bonjour, bravo !");
 });
 test("la même demande garde son identifiant jusqu'à la réponse ; une autre en a un neuf", () => {
   const r = S.registre(), un = r.pour({ kind: "shift", links: ["a"] });

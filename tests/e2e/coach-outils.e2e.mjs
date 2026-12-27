@@ -41,10 +41,10 @@ for (const [width, height] of TAILLES) test(`trois rapports au nom du coach : lu
     // Aucun fichier tant que chaque texte n'a pas été relu.
     for (const [k, nom] of ["Aya Morel", "Basile Suzuki", "Chloé Novak"].entries()) {
       await f.locator("[data-rapport-de]").filter({ hasText: nom }).waitFor();
-      assert.match(await lu(f), new RegExp(`Rapport ${k + 1} sur 3, janvier 2027`));
+      assert.match(await lu(f), new RegExp(`Rapport ${k + 1} sur 3, du 1er au 14 janvier 2027`));
       assert.equal(await f.locator("[data-rapport-fichiers]").count(), 0);
       const z = f.locator("textarea"), dit = (await z.inputValue()).replace(/[\u00a0\u202f]/g, " ");
-      assert.match(dit, new RegExp(`^Bonjour ${nom.split(" ")[0]},\\n\\nEn janvier 2027, tu as noté \\d+ séances?, pour .+\\.\\n`));
+      assert.match(dit, new RegExp(`^Bonjour ${nom.split(" ")[0]},\\n\\nDu 1er au 14 janvier 2027, tu as noté \\d+ séances?, pour .+\\.\\n`));
       assert.doesNotMatch(dit, /effort|fatigue|douleur|blessure/i);
       if (!k) { await z.fill(`${dit}\nBelle régularité.`); assert.equal(await tient(page), true); await audit(page, "dialog[open]"); }
       await f.locator(k === 1 ? "[data-rapport-passer]" : "[data-rapport-relu]").click();
@@ -55,7 +55,7 @@ for (const [width, height] of TAILLES) test(`trois rapports au nom du coach : lu
     assert.equal(z.nom, "Rapports 2027-01.zip");
     const t = z.octets.toString("latin1");
     assert.equal((t.match(/%PDF-1\.4/g) || []).length, 2);
-    for (const dit of ["(Studio des Cimes)", "/DCTDecode", "Belle r\\351gularit\\351."]) assert.ok(t.includes(dit), dit);
+    for (const dit of ["(Studio des Cimes)", "/DCTDecode", "Belle r\\351gularit\\351.", "(Du 1er au 14 janvier 2027)", "(1er au 3 janv.)", "(4 au 10 janv.)", "(11 au 14 janv.)"]) assert.ok(t.includes(dit), dit);
     await fermees(page);
     // L'en-tête reste, pour ce compte et sur cet appareil.
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("titan_coach_entete_v1:")).length), 1);
@@ -114,7 +114,7 @@ for (const [width, height] of TAILLES) test(`une liste collée : un lien par per
   try {
     await page.locator("[data-inviter-plusieurs]").click();
     const f = page.locator("[data-plusieurs]");
-    await f.locator("[data-plusieurs-fichier]").setInputFiles({ name: "club.csv", mimeType: "text/csv", buffer: Buffer.from("Nom;E-mail\r\nZoé Martin;zoe@exemple.fr\r\nLéo Petit;\r\nIna Roy;\r\nTom Blanc;\r\n", "latin1") });
+    await f.locator("[data-plusieurs-fichier]").setInputFiles({ name: "club.csv", mimeType: "text/csv", buffer: Buffer.from("Nom;E-mail\r\nZoé Martin;zoe@exemple.fr\r\nLéo Petit;\r\nGrimpeur38;\r\nTom Blanc;\r\n", "latin1") });
     await f.getByText("4 personnes dans la liste").waitFor();
     // Trois places, quatre personnes : l'écran le dit avant d'essayer.
     assert.equal(await f.locator("[data-plusieurs-creer]").isDisabled(), true);
@@ -128,6 +128,13 @@ for (const [width, height] of TAILLES) test(`une liste collée : un lien par per
     assert.deepEqual(await appels(page, "titan_coach_invites_v1"), [{ p_count: 3 }]);
     assert.doesNotMatch(await page.evaluate(() => JSON.stringify(window.__connected.rpcCalls)), /Zoé|zoe@|Léo|Tom Blanc/);
     await audit(page, "dialog[open]");
+    // Le message préparé dit le prénom quand il est sûr ; sinon « Bonjour, », sans rien deviner. Un lien par personne.
+    await page.evaluate(() => { window.partages = []; Object.defineProperty(navigator, "share", { configurable: true, value: async (x) => { window.partages.push(x.text); } }); });
+    for (const k of [1, 2]) { await f.locator(`[data-plusieurs-envoyer="${k}"]`).click(); await page.waitForFunction((n) => window.partages.length === n, k); }
+    const mots = await page.evaluate(() => window.partages);
+    assert.match(mots[0], /^Bonjour Léo,\n\n.+#invitation=[0-9a-f]{48}$/);
+    assert.match(mots[1], /^Bonjour,\n\n.+#invitation=[0-9a-f]{48}$/);
+    assert.notEqual(mots[0].split("#")[1], mots[1].split("#")[1]);
     const c = await fichier(page, () => f.locator("[data-plusieurs-liste]").click()), lignes = c.octets.toString("utf8").trim().split("\r\n");
     assert.equal(lignes.length, 4);
     assert.match(lignes[1], /^"Zoé Martin";"zoe@exemple\.fr";"http:\/\/127\.0\.0\.1:\d+\/coaching#invitation=[0-9a-f]{48}";/);

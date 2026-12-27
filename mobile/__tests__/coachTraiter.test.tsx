@@ -105,8 +105,8 @@ test("the habit stops at the same day; a chosen name that is not a first name is
   expect(plain(weekSaid({ ...x, repere: { minutes: 0, entiere: false } }))).toBe("1 h 31, 3 h 08 par semaine");
   expect(plain(weekSaid({ ...x, habitude: null, repere: null }))).toBe("1 h 31");
   const dit = (athlete_name: string) => plain(draftOf({ ...x, lien: { ...x.lien, athlete_name }, raison: { quoi: "manquees", jours: ["2027-01-09", "2027-01-11"], n: 2 } }));
-  expect(dit("Elias Weber")).toBe("Bonjour Elias. Comment s’est passée ta semaine ? Si les séances prévues samedi et lundi tombaient mal, on les change ensemble.");
-  expect(dit("runner_42")).toMatch(/^Bonjour\. Comment/);
+  expect(dit("Elias Weber")).toBe("Bonjour Elias,\nComment s’est passée ta semaine ? Si les séances prévues samedi et lundi tombaient mal, on les change ensemble.");
+  expect(dit("runner_42")).toMatch(/^Bonjour,\nComment/);
 });
 
 test("« C'est vu »: the line leaves, the server keeps it, and it can come back; a refusal leaves it there", async () => {
@@ -131,7 +131,7 @@ test("writing: the message says the fact, waits for the coach, and the signal is
   fireEvent.press(screen.getByTestId("coach-todo-act-2"));
   const [, params] = mockGo.mock.calls.at(-1)!;
   expect(params.suivi).toBe("2");
-  expect(plain(params.mot)).toMatch(/^Bonjour Basile\. Comment vas-tu \? La dernière séance que je vois date du .+\. Dis-moi si tu veux adapter la suite\.$/);
+  expect(plain(params.mot)).toMatch(/^Bonjour Basile,\nComment vas-tu \? La dernière séance que je vois date du .+\. Dis-moi si tu veux adapter la suite\.$/);
   expect(params.mot).not.toMatch(/fatigue|effort|blessure|malad/i);
   screen.unmount();
   serveur.messages["2"] = { rows: [message("m1", { mine: true })], more: false };

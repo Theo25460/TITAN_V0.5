@@ -95,17 +95,17 @@
     return `<section class="co-dossier" data-serie-de="${esc(r.link_id)}">${possible ? `<label class="co-effet co-effet-qui"><span class="co-case"><input type="checkbox" data-serie-sportif="${esc(r.link_id)}"${ecarte ? "" : " checked"}></span>${tete}</label>` : `<div class="co-effet co-effet-qui"><span class="co-case" aria-hidden="true"></span>${tete}</div>`}${!r.error && montrees.length && !ecarte ? `<div class="co-effets">${montrees.map((e) => effetHtml(r, e, kind, ecarte)).join("")}</div>` : ""}</section>`;
   }
   /** En haut de la vérification : combien, puis ce que tout le monde reçoit. */
-  function teteHtml(kind, params, rows, ecartes) {
+  function teteHtml(kind, params, rows, ecartes, rendre = false) {
     const n = R.bilan(rows, ecartes), total = n.change + n.attend + n.nouvelle + n.retire;
     const commun = kind === "message" ? `<p class="t-texte cm-bulle co-consignes">${ecrire(params.texte)}</p>` : kind === "assign" ? P.liste(params.sessions.map((s) => UI.rangee({ visuel: P.sport(s.sport), titre: s.title, detail: `${P.majuscule(P.jourLong(s.planned_date))}, ${P.nomSport(s.sport)}` })), { "data-serie-commun": true }) : kind === "lighten" ? P.phrase(t("consigneAjoutee", { dit: params.line })) : "";
     const dits = [n.attend && t("tete.attend", { n: n.attend }), n.prises && t("tete.prises", { n: n.prises }), n.erreurs && t("tete.erreurs", { n: n.erreurs })].filter(Boolean);
-    return `<div class="co-bloc"><p class="t-ligne" data-serie-tete>${ecrire(!n.sportifs ? t("rien") : kind === "message" ? t("tete.message", { n: n.sportifs }) : t("tete.seances", { seances: t("seances", { n: total }), n: n.sportifs }))}</p>${dits.map((x) => P.phrase(x)).join("")}${commun}</div>`;
+    return `<div class="co-bloc"><p class="t-ligne" data-serie-tete>${ecrire(!n.sportifs ? t("rien") : kind === "message" ? t("tete.message", { n: n.sportifs }) : t("tete.seances", { seances: t("seances", { n: total }), n: n.sportifs }))}</p>${dits.map((x) => P.phrase(x)).join("")}${n.prises || rendre ? `<div class="cm-boutons">${n.prises ? P.petit(t("laisserPrises", { n: n.prises }), { "data-serie-liberer": true }) : ""}${rendre ? P.petit(t("remettrePrises"), { "data-serie-remettre": true }, "texte") : ""}</div>` : ""}${commun}</div>`;
   }
 
   /* ---------- Demander, vérifier, envoyer ---------- */
   /** corps : le formulaire du geste. lire(f) : { params } ou { refus }. Sans corps, la vérification s'ouvre tout de suite. */
   function ouvrir(kind, { corps = "", lire: lireForme = null, brancher = null, params: donnes = null, qui = siens().map((l) => l.id) }) {
-    let params = donnes, rows = [], ecartes = new Set(), skip = {}, etape = corps ? "demande" : "verifier", vus = qui, res = null;
+    let params = donnes, rows = [], ecartes = new Set(), skip = {}, avant = null, etape = corps ? "demande" : "verifier", vus = qui, res = null;
     const d = C.feuille({ titre: t(`titres.${kind}`), large: true, attrs: { "data-serie-feuille": kind }, contenu: `<form class="co-forme" novalidate${corps ? "" : " hidden"}>${corps ? P.phrase(t("pour", { n: qui.length })) : ""}${corps}</form><div class="co-verifie" tabindex="-1" hidden></div>`, pied: '<p class="t-secondaire e" role="alert" data-erreur></p><p class="t-secondaire" role="status" data-etat></p><div data-serie-pied></div>' });
     if (!d) return null;
     const f = d.querySelector("form"), zone = /** @type {HTMLElement} */ (d.querySelector(".co-verifie")), pied = d.querySelector("[data-serie-pied]"), erreur = d.querySelector("[data-erreur]");
@@ -115,7 +115,7 @@
     function peindre() {
       f.hidden = etape !== "demande";
       zone.hidden = etape === "demande";
-      if (etape === "verifier") C.poser(zone, `${teteHtml(kind, params, rows, ecartes)}<div class="co-dossiers">${rows.map((r) => sportifHtml(r, kind, ecartes)).join("")}</div>`);
+      if (etape === "verifier") C.poser(zone, `${teteHtml(kind, params, rows, ecartes, Boolean(avant))}<div class="co-dossiers">${rows.map((r) => sportifHtml(r, kind, ecartes)).join("")}</div>`);
       if (etape === "resultat") C.poser(zone, resultatHtml(res));
       const n = R.envoi(rows, ecartes).links.length;
       C.poser(pied, etape === "demande" ? UI.bouton({ libelle: t("verifier"), attrs: { "data-serie-verifier": true } }) : etape === "verifier" ? `<div class="question">${UI.bouton({ libelle: n ? t("envoyer", { n }) : t("rienAEnvoyer"), inactif: !n, attrs: { "data-serie-envoyer": true } })}${corps ? UI.bouton({ libelle: t("modifier"), genre: "second", attrs: { "data-serie-retour": true } }) : ""}</div>` : res.changes.length ? UI.bouton({ libelle: t("reverifier", { n: res.changes.length }), attrs: { "data-serie-reverifier": true } }) : UI.bouton({ libelle: t("fini"), genre: "second", attrs: { "data-fermer": true } }));
@@ -129,6 +129,32 @@
       rows = ranger(valeur.rows || []);
       passer("verifier");
       return true;
+    }
+    /** Tous les jours déjà pris, laissés de côté d'un geste. En laisser un peut en prendre un autre : on relit jusqu'à ce qu'il n'en reste plus. */
+    async function liberer(b) {
+      const neuf = { ...skip };
+      const { ok, valeur } = await C.faire(b, async (j) => {
+        let l = rows;
+        for (let k = 0; k < 14; k++) {
+          const pris = l.filter((r) => !ecartes.has(r.link_id) && R.prises(r).length), ids = pris.map((r) => r.link_id);
+          if (!ids.length) break;
+          for (const r of pris) neuf[r.link_id] = [...new Set([...(neuf[r.link_id] || []), ...R.prises(r)])];
+          l = await relu(l, ids, neuf, j);
+        }
+        return l;
+      }, { relit: false });
+      if (ok) { avant ||= skip; skip = neuf; rows = valeur; }
+      if (d.open) { peindre(); zone.focus({ preventScroll: true }); }
+    }
+    async function remettre(b) {
+      const vers = avant, ids = Object.keys(skip).filter((id) => rows.some((r) => r.link_id === id));
+      const { ok, valeur } = await C.faire(b, (j) => relu(rows, ids, vers, j), { relit: false });
+      if (ok) { skip = vers; avant = null; rows = valeur; }
+      if (d.open) { peindre(); zone.focus({ preventScroll: true }); }
+    }
+    async function relu(l, ids, sans, j) {
+      const lus = new Map(((await C.rpc("preview", { ...demander(ids), skip: seuls(sans, ids) }, j, FN))?.rows || []).map((r) => [r.link_id, r]));
+      return l.map((r) => lus.get(r.link_id) || r);
     }
     async function envoyer(b) {
       const { links, keys } = R.envoi(rows, ecartes);
@@ -151,22 +177,25 @@
       const ref = i.dataset.serieRef, id = i.dataset.pour;
       if (!ref || !id) return;
       // Laisser une séance de côté peut libérer un jour, ou changer la suite : ce sportif se vérifie de nouveau.
-      const avant = skip[id] || [], suivant = i.checked ? avant.filter((x) => x !== ref) : [...avant, ref];
+      const dits = skip[id] || [], suivant = i.checked ? dits.filter((x) => x !== ref) : [...dits, ref];
       const { ok, valeur } = await C.faire(i, (j) => C.rpc("preview", { ...demander([id]), skip: { [id]: suivant } }, j, FN), { relit: false }), neuf = valeur?.rows?.[0];
       if (ok && neuf) { skip = { ...skip, [id]: suivant }; rows = rows.map((r) => (r.link_id === id ? neuf : r)); } else i.checked = !i.checked;
       if (d.open) peindre();
     });
     f.addEventListener("submit", (e) => { e.preventDefault(); pied.querySelector("[data-serie-verifier]")?.click(); });
     d.addEventListener("click", (e) => {
-      const b = e.target instanceof Element ? e.target.closest("[data-serie-verifier], [data-serie-envoyer], [data-serie-retour], [data-serie-reverifier]") : null;
+      const b = e.target instanceof Element ? e.target.closest("[data-serie-verifier], [data-serie-envoyer], [data-serie-retour], [data-serie-reverifier], [data-serie-liberer], [data-serie-remettre]") : null;
       if (!(b instanceof HTMLButtonElement) || C.occupe() || !C.vivante()) return;
       if (b.hasAttribute("data-serie-envoyer")) return void envoyer(b);
+      if (b.hasAttribute("data-serie-liberer")) return void liberer(b);
+      if (b.hasAttribute("data-serie-remettre")) return void remettre(b);
       if (b.hasAttribute("data-serie-retour")) return passer("demande");
       if (b.hasAttribute("data-serie-reverifier")) { vus = res.changes.map((r) => r.link_id); ecartes = new Set(); return void verifier(b); }
       const faute = /** @type {any} */ ([...f.elements].find((/** @type {any} */ x) => x.willValidate && !x.checkValidity())), lu = faute ? null : lireForme(new FormData(f), f);
       if (faute || lu.refus) { erreur.textContent = UI.insecables(lu?.refus || faute.dataset.vide || faute.validationMessage); faute?.focus(); return; }
       params = lu.params;
       skip = {};
+      avant = null;
       ecartes = new Set();
       vus = qui;
       verifier(b);
@@ -176,7 +205,7 @@
   }
   const seuls = (skip, ids) => Object.fromEntries(ids.filter((id) => skip[id]?.length).map((id) => [id, skip[id]]));
   /** Un message part au nom de chacun ; le texte commun ne sert qu'à l'écran. */
-  const sansTexte = (params, ids) => { const { texte, ...reste } = params; return texte === undefined ? reste : { ...reste, messages: Object.fromEntries(ids.map((id) => [id, R.nommer(texte, root.TitanCoachTraiter.appeler(nomDe(id)))])) }; };
+  const sansTexte = (params, ids) => { const { texte, ...reste } = params; return texte === undefined ? reste : { ...reste, messages: Object.fromEntries(ids.map((id) => [id, R.nommer(texte, root.TitanCoachTraiter.prenom(nomDe(id)))])) }; };
   function resultatHtml(r) {
     const noms = (l) => P.liste(l.map((x) => `<div class="lig"><span class="c"><span class="t-ligne">${ecrire(x.athlete_name || nomDe(x.link_id))}</span>${x.error && x.error !== "COACH_CONFLICT" ? `<span class="t-secondaire">${ecrire(C.dire(Error(x.error)))}</span>` : ""}</span></div>`));
     return `<div class="co-bloc" data-serie-resultat><p class="t-ligne">${ecrire(r.envoyes.length ? t("recu", { n: r.envoyes.length }) : t("recuPersonne"))}</p></div>${r.changes.length ? P.section(t("changes", { n: r.changes.length }), `${P.phrase(t("changesPhrase"))}${noms(r.changes)}`, { niveau: 3 }) : ""}${r.erreurs.length ? P.section(t("erreurs", { n: r.erreurs.length }), noms(r.erreurs), { niveau: 3 }) : ""}`;

@@ -23,6 +23,8 @@
   const agit = (e) => Boolean(GENRES[e?.effect]) && e.effect !== "skipped";
   /** Une séance que le coach peut encore laisser de côté, ou reprendre. */
   const decochable = (e) => ["change", "attend", "nouvelle", "retire", "laisse"].includes(genre(e?.effect));
+  /** Chez un sportif, ce qui tomberait un jour où il a déjà une séance : les références à laisser de côté d'un seul geste. */
+  const prises = (r) => (r?.error ? [] : liste(r?.effects).filter((e) => e.clash && agit(e) && decochable(e)).map((e) => e.ref));
   /** Les champs qui changent : { quoi, avant, apres }. Une séance ajoutée n'a pas d'avant. */
   function ecarts(e) {
     const a = e?.before, b = e?.after;
@@ -53,9 +55,9 @@
     return { envoyes: l.filter((r) => r.status === "sent"), changes: l.filter((r) => r.error === "COACH_CONFLICT"), erreurs: l.filter((r) => r.error && r.error !== "COACH_CONFLICT"), rien: l.filter((r) => r.status === "nothing") };
   }
 
-  /** « [nom] » dans un message devient le nom de chacun. */
+  /** « [nom] » dans un message devient le prénom de chacun. Sans prénom sûr, il s'efface avec l'espace d'avant : « Bonjour [nom], » devient « Bonjour, ». */
   const NOM = "[nom]";
-  const nommer = (texte, nom) => String(texte || "").replaceAll(NOM, String(nom || "").trim()).trim();
+  const nommer = (texte, nom) => { const dit = String(nom || "").trim(), t = String(texte || ""); return (dit ? t.replaceAll(NOM, dit) : t.replace(/[ \u00a0]*\[nom\]/g, "")).trim(); };
   /** Les séances préparées, dans l'ordre des jours, telles que le serveur les attend. */
   const preparer = (seances) => liste(seances).map(({ title, sport, planned_date, instructions }) => ({ title: String(title || "").trim(), sport, planned_date, instructions: String(instructions || "").replace(/\r\n/g, "\n") })).sort((a, b) => a.planned_date.localeCompare(b.planned_date));
 
@@ -69,7 +71,7 @@
     };
   }
 
-  const api = { MAX, SEANCES, ECARTS, PARTS, PERIODES, NOM, periode, genre, agit, decochable, ecarts, bilan, envoi, resultat, nommer, preparer, registre };
+  const api = { MAX, SEANCES, ECARTS, PARTS, PERIODES, NOM, periode, genre, agit, decochable, prises, ecarts, bilan, envoi, resultat, nommer, preparer, registre };
   root.TitanCoachSerie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window === "undefined" ? globalThis : window);

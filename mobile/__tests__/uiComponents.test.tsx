@@ -428,3 +428,14 @@ it("the address of the demonstration opens the right place, and nothing else doe
   expect(readPlace("qg/feuille")).toEqual({ space: "qg", view: "commandes", sheet: true });
   for (const other of [null, undefined, "", "titan://qg", "titan://demonstration/lune/contenu", "https://titan-app.fr/social?ami=x"]) expect(readPlace(other)).toBeNull();
 });
+
+it("the bar of a conversation follows its words, a prepared message included, then it scrolls; a plain field keeps its size", () => {
+  const tall = (id: string, height: number) => { fireEvent(screen.getByTestId(id), "contentSizeChange", { nativeEvent: { contentSize: { width: 280, height } } }); return flat(screen.getByTestId(id)); };
+  render(<Phone><TextField inline multiline label="Message" testID="talk" value={"Bonjour Elias,\nComment vas-tu ?"} /><TextField multiline label="Note" testID="note" /></Phone>);
+  expect(tall("talk", 20).minHeight).toBe(flat(screen.getByTestId("note")).minHeight === 84 ? 52 : 0);
+  expect(tall("talk", 118).minHeight).toBe(122);
+  expect(tall("talk", 900)).toMatchObject({ minHeight: 176, maxHeight: 176 });
+  // Words taken away: it comes back.
+  expect(tall("talk", 44).minHeight).toBe(52);
+  expect(flat(screen.getByTestId("note")).minHeight).toBe(84);
+});
