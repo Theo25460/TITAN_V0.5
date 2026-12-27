@@ -25,9 +25,9 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Page d'accueil publique | Une coureuse et un grimpeur en 3D remplacent le paysage peint, avec les vrais écrans de l'application, puis une année d'exemple en montagnes. L'image de partage ne dit plus « sans publicité ». Adresses, titres, descriptions et prix sont les mêmes (F12) |
 | Grades et insignes | Sept lieux d'une même montagne remplacent les blasons peints. Chaque insigne a son propre dessin, du Carnet au Profil et aux Grands moments. Mêmes grades, mêmes insignes gagnés, mêmes dates (F8) |
-| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
+| Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf deux descriptions réécrites : `/alternative-strava` (R11) et `/pour-les-coachs` (N9) |
 | Textes légaux | Conditions version 14 (places des coachs, article 4.2 bis), politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9, N9) |
-| Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
+| Page des nouveautés | `/changelog` annonce sept fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7), le partage de l'effort ressenti (F9), puis la Cordée avec ses sorties et ses avis (N8). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
 ## Avant tout : les essais que personne n'a encore pu faire
@@ -89,7 +89,8 @@ libre : une ancienne application marche avec le nouveau site, et l'inverse aussi
 
 ## La base de données : un sujet à part
 
-Aucun de ces paquets n'est appliqué, et aucun n'est nécessaire pour publier. Chacun a son propre **ACCORD**.
+Aucun de ces paquets n'est appliqué, et le site marche sans eux. Chacun a son propre **ACCORD**. Un seul est lié à la date de mise en ligne :
+`v2-28`, qui applique la règle des places de coach écrite dans les conditions. Voir « Le site et `v2-28` », dans « Ce qui reste à décider par toi ».
 
 | Paquet | Ce qu'il apporte | Sans lui |
 |---|---|---|
@@ -147,7 +148,8 @@ Ensuite :
 - Toujours dans cet ordre, un paquet à la fois. La procédure est dans `supabase/release-v2-…/README.md`. Pour en retirer un : « Retirer un paquet », juste après.
 - Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
   depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
-- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un.
+- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un. Ce conseil s'oppose au
+  choix du même jour pour `v2-28` : les deux possibilités sont dans « Ce qui reste à décider par toi ».
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 
 ### Retirer un paquet
@@ -269,6 +271,9 @@ pas de réparer en ligne.
 - **Le site et `v2-28` partent ensemble, le même jour** (N9, décision de Théo du 27/12/2026). Les textes disent qu'il faut une offre Coach pour suivre
   des sportifs ; c'est `v2-28` qui l'applique. D'abord le site, puis le paquet aussitôt après. Si le site est en ligne seul, personne ne perd rien : la
   base accepte plus que ce qui est écrit. Si le paquet passe seul, l'ancien site promet des places que la base refuse : à éviter.
+  **Ce que « le même jour » demande** : `v2-28` refuse de passer tant que les dix-huit paquets d'avant, `v2-10` à `v2-27`, ne sont pas appliqués. Il
+  faut donc en appliquer dix-neuf ce jour-là, avec la sauvegarde et les essais demandés avant. L'autre possibilité : le site d'abord, les paquets
+  quelques jours plus tard. Entre les deux, un compte gratuit ou TITAN+ peut encore suivre des sportifs, et personne ne perd rien. **À décider par Théo.**
   La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
   se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.
 - **Avant la mise en ligne : prévenir les abonnés TITAN+ que le suivi de sportifs passe dans l'offre Coach** (N9). TITAN+ est vendu aujourd'hui avec
