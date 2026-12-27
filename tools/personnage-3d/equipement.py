@@ -41,6 +41,10 @@ def pose(p, R=None, k=1.):
 
 
 # ------------------------------------------------------------------ la cape et sa capuche
+# Le dossier du fauteuil et ses poignées : centre, demi-tailles, inclinaison.
+DOSSIER = (np.array([0, .300, .78]), (.235, .085, .24), np.eye(3))
+
+
 def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, cols=132, rangs=None, vent=(.35, .45, 0), force=9):
     """Un seul drap, du sommet de la capuche à l'ourlet : c'est le tissu qui tombe et qui fait les plis. longueur : du cou à l'ourlet."""
     c = s.c
@@ -111,6 +115,12 @@ def cape(s, longueur, obstacles=(), graine=3, images=58, ouvert=62, evase=.54, c
     if v:
         bpy.data.objects.remove(v)
     degager(o, ar)
+    s.cape = o
+    if s.aide == 'fauteuil':                                           # la cape passe entre le dos et le dossier, les poignées restent libres
+        presser(s, DOSSIER, .03)
+        degager(o, arbre([s.corps, s.che, s.pan]), tours=2)
+    for q in obstacles:
+        bpy.data.objects.remove(q)                                     # des volumes d'essai : ils ne se voient jamais
     o['cols'], o['rangs'] = cols, rangs
     s.cape = o
     return o
@@ -323,6 +333,8 @@ def sac(s, z=None, l=.33, p=.185, h=.44):
     ar = arbre([s.corps, s.che, s.pan])
     # le dos, sous le sac
     ys = [h_[0][1] for dz in (-.15, 0, .13) for dx in (-.08, 0, .08) if (h_ := ar.ray_cast(Vector((dx, 1, zc + dz)), Vector((0, -1, 0))))[0]]
+    if s.aide == 'fauteuil':
+        ys = [DOSSIER[0][1] - .025]                                    # le sac s'accroche derrière le dossier
     incline = rot(X, -3)
     centre = np.array([0, max(ys) + .030 + p / 2, zc])
     boite = (centre, (l / 2, p / 2, h / 2), incline)
@@ -779,4 +791,18 @@ def equiper(s, jours, epais=True):
         raquettes(s)
     if a(365):
         fanal(s)
+    return s
+
+
+# La longue cape s'arrête plus haut quand elle cacherait l'aide : béquilles, roues et lame font partie de la silhouette.
+LONGUE = dict(aucune=1.36, baton=1.36, bequilles=1.04, lame=1.12, fauteuil=.80)
+COURTE = .46
+
+
+def couvrir(s, jours):
+    """L'aide, la cape du jour, puis les bottes. L'ordre compte : la cape tombe sur un corps entier, autour de l'aide."""
+    from corps_passeur import aider, chausser
+    cape(s, LONGUE[s.aide] if jours >= 30 else COURTE, aider(s))
+    chausser(s)
+    matieres(s)
     return s

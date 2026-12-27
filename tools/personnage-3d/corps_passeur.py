@@ -321,11 +321,17 @@ def reprendre(fichier):
     return s
 
 
+def cuirs(s):
+    if 'cuir' not in s.__dict__:
+        s.cuir = cuir()
+        s.sombre = cuir((.034, .022, .015), 'cuir-sombre', .55, .35)
+
+
 def chausser(s):
+    """Bottes ou souliers, puis ce qu'ils cachent du corps est retiré : la cape doit déjà être tombée, elle a besoin du corps entier."""
     ge, ch, ep = s.r['ge'], s.r['ch'], s.r['ep']
     aide, bottes = s.aide, s.bottes
-    s.cuir = cuir()
-    s.sombre = cuir((.034, .022, .015), 'cuir-sombre', .55, .35)
+    cuirs(s)
     s.gomme = matiere((.020, .018, .016), 'gomme', .82, grain=(90, .5, .003))
     s.laiton = laiton()
     pieds = 'L' if aide == 'lame' else 'LR'
@@ -429,8 +435,9 @@ def botte(s, k):
 
 # ------------------------------------------------------------------ aides à la marche
 def aider(s):
-    """Pose l'aide dans la scène. Rend les volumes que la cape doit contourner."""
+    """Pose l'aide dans la scène, avant la cape. Rend les volumes que la cape doit contourner."""
     import personnages as P
+    cuirs(s)
     q = Repere(s.c, s.cuir)
     if s.aide == 'baton':
         h = q.main('r')
@@ -442,6 +449,9 @@ def aider(s):
         P.bequilles(q)
     if s.aide == 'lame':
         P.lame(q)
-    if s.aide == 'fauteuil':
-        return P.fauteuil()
-    return []
+    obst = P.fauteuil() if s.aide == 'fauteuil' else []
+    for o in obst:                                                     # le dossier est une feuille : sans épaisseur, le tissu ne sait pas de quel côté il est
+        if o.dimensions.y < .12 and not o.modifiers:
+            o.modifiers.new('t', 'SOLIDIFY').thickness = .03
+            fige(o)
+    return obst
