@@ -264,5 +264,20 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
+- **Les offres** (N10) : rien à allumer, rien à régler dans Stripe, RevenueCat, Google Play ou l'App Store, aucune migration, aucun prix changé.
+  L'offre montre deux périodes des vraies séances de la personne, ou dit qu'il n'y en a pas encore assez. « Résilier » ouvre les abonnements du
+  magasin d'un seul geste. L'application montre ce qui change avant de passer d'une offre à l'autre.
+  - **Une seule liste des avantages** : `js/core/offres.js`. Le site, l'application, la page `titan-plus` et l'article 4.2 bis des conditions en
+    tirent leurs nombres. Changer un nombre, c'est changer ce fichier, régénérer les pages publiques et recopier le fichier dans l'application ;
+    un essai refuse un écart avec la base.
+  - **Trois avantages attendent un drapeau** : le laboratoire (`screens.laboratoire`), un geste pour plusieurs sportifs (`screens.coach_series`)
+    et les rapports PDF (`screens.coach_reports`). Drapeau fermé, aucune offre n'en parle. Drapeau ouvert, le Profil du site et l'application
+    ajoutent le laboratoire d'eux-mêmes, et l'aperçu d'un changement d'offre nomme les deux autres. **Les pages publiques et la feuille « Offres
+    coach » ne changent pas seules** : les corriger ce jour-là, avec les phrases de N9 ci-dessus.
+  - **L'essai d'une analyse** s'ouvre avec le laboratoire : une seule analyse, un jour à partir du premier résultat, sans paiement. Il est gardé
+    sur l'appareil : se déconnecter, ou changer d'appareil, permet un nouvel essai. Le tenir par compte demanderait une table : à faire
+    seulement si des personnes en abusent.
+  - **À essayer sur de vrais téléphones**, avec un compte de recette : « Résilier » ouvre la bonne page du magasin ; un changement d'offre se fait
+    au moment annoncé (Google Play : tout de suite dans les deux sens ; App Store : tout de suite pour monter, au renouvellement pour descendre).
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.
