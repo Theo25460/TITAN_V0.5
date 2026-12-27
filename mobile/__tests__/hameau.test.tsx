@@ -3,6 +3,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cloneElement } from "react";
 import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 import { forgetAccountCache } from "../src/lib/storage";
@@ -26,12 +27,14 @@ const CLE = "titan.hameau.v1:owner-a";
 const jours = (n: number, depuis = 0, sport = "running") => Array.from({ length: n }, (_, i) => { const d = new Date(Date.now() - (depuis + i * 2) * 864e5 - 6e4).toISOString(); return { id: `d${i}`, client_event_id: `d${i}`, sport, date: d, created_at: d, val: 8, unit: "km", details: { duration: 45 } }; });
 const garde = async () => JSON.parse((await AsyncStorage.getItem(CLE)) ?? "{}");
 const pose = async () => { await act(async () => {}); await act(async () => {}); };
-const monter = async (node: React.ReactNode, ouvert = true) => {
+const monter = async (node: React.ReactElement, ouvert = true) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   qc.setQueryData(flagsKey("owner-a"), { flags: { "screens.hameau": ouvert } });
-  const vue = render(<QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>{node}</SafeAreaProvider></QueryClientProvider>);
+  // Un nouvel élément à chaque appel : le même objet ne serait pas relu.
+  const meme = () => <QueryClientProvider client={qc}><SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 24, left: 0, right: 0, bottom: 16 } }}>{cloneElement(node)}</SafeAreaProvider></QueryClientProvider>;
+  const vue = render(meme());
   await pose();
-  return vue;
+  return { ...vue, meme };
 };
 const dit = (id: string) => String([screen.getByTestId(id).props.children].flat().join("")).replace(/[\u00a0\u202f\u2060]/g, (c) => (c === "\u2060" ? "" : " "));
 const toucher = async (id: string) => { fireEvent.press(screen.getByTestId(id)); await pose(); };
@@ -113,4 +116,16 @@ test("se déconnecter garde le nom du village, qui n'existe qu'ici ; effacer le 
   expect((await garde()).village.nom).toBe("Val Clair");
   await forgetAccountCache("owner-a", { keepQueue: false });
   expect(await AsyncStorage.getItem(CLE)).toBeNull();
+});
+
+test("ouvert avant que le journal soit complet : la nouveauté montrée est notée dès qu'il l'est, et ne se répète pas", async () => {
+  await AsyncStorage.setItem(CLE, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } }));
+  mock.logs = jours(12); mock.complete = false;
+  const v = await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-neuf-stade")).toBeTruthy();
+  mock.complete = true;
+  v.rerender(v.meme());
+  await pose();
+  expect(screen.getByTestId("hameau-neuf-stade")).toBeTruthy();
+  expect((await garde()).memoire).toMatchObject({ stade: 4, vu: 4 });
 });

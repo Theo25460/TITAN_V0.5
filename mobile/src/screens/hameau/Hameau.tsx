@@ -1,7 +1,7 @@
 /* F24 — the hamlet: what changed at home thanks to sport, the people who live there, and what the person arranged. The same screen as
    js/app/hameau.js on the website. Rules: core/web/hameau.js. It works without the Atlas, without network, and with reduced motion. */
 import { useNavigation } from "@react-navigation/native";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Screen } from "../../components/Screen";
 import { Hameau, type HameauDecor, type HameauPlace } from "../../core/hameau";
@@ -36,13 +36,19 @@ function Page({ vue }: { vue: VueHameau }) {
   const derniere = useMemo(() => [...active].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0], [active]), idDerniere = derniere ? String(derniere.client_event_id ?? derniere.id) : undefined;
   /** What this visit shows as new: decided once for each state, then kept while the screen is open. */
   const [visite, setVisite] = useState<{ stade: number; bouge: Bouge | null; depuis: number } | null>(null);
+  /** What was shown is no longer new. With an incomplete journal the news is already on screen: it is noted when the rest arrives. */
+  const note = useRef<number | null>(null);
+  useEffect(() => {
+    if (!options.entier || visite?.stade !== etat.stade || note.current === etat.stade) return;
+    note.current = etat.stade;
+    // Someone who just moved in stays « new » until the person has spoken to them.
+    retenir({ vu: visite.bouge?.genre !== "habitant", geste: idDerniere });
+  }, [visite, etat.stade, options.entier, idDerniere, retenir]);
   useEffect(() => {
     if (visite?.stade === etat.stade) return;
     const m = !neuf && derniere && garde.geste !== idDerniere ? Hameau.mouvement(derniere, logs, options) : null;
     setVisite({ stade: etat.stade, bouge: neuf ?? (m?.genre === "geste" ? m : null), depuis: neuf?.genre === "stade" ? neuf.de : etat.stade });
-    // Someone who just moved in stays « new » until the person has spoken to them.
-    retenir({ vu: neuf?.genre !== "habitant", geste: idDerniere });
-  }, [visite, etat.stade, neuf, derniere, idDerniere, garde.geste, logs, options, retenir]);
+  }, [visite, etat.stade, neuf, derniere, idDerniere, garde.geste, logs, options]);
   const gens = etat.habitants.filter((id) => existeHameau(`habitant.${id}.nom`)), bouge = visite?.bouge ?? null;
   return (
     <View style={styles.page} testID="hameau">

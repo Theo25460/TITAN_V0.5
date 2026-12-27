@@ -103,6 +103,21 @@ test("l'Accueil dit ce qui est neuf une fois, puis ce qui vient", async (t) => {
   assert.match(plat(await ligne.innerText()), /Encore 8 jours actifs avant : le jardin/);
 });
 
+test("ouvert avant que le journal soit complet : la nouveauté montrée est notée dès qu'il l'est", async (t) => {
+  const { page } = await compte(t, { jours: 12, chemin: "/training" });
+  await page.waitForFunction(() => window.state?.user?.id && window.TitanUI);
+  await page.evaluate(() => localStorage.setItem(`titan_hameau_v1:${window.state.user.id}`, JSON.stringify({ memoire: { stade: 3, habitants: ["odile"], vu: 3, vus: ["odile"] } })));
+  await page.goto(new URL("/adventure", page.url()).href);
+  await page.waitForFunction(() => window.titanHistoryCoverageOf?.(window.state?.user?.id)?.complete);
+  // Le journal redevient incomplet le temps d'ouvrir la page, puis complet.
+  await page.evaluate(() => { window.vraie = window.titanHistoryCoverageOf; window.titanHistoryCoverageOf = () => ({ complete: false }); location.hash = "hameau"; });
+  await page.locator('.ha-neuf[data-neuf="stade"]').waitFor();
+  assert.equal((await memoire(page)).memoire.vu, 3);
+  await page.evaluate(() => { window.titanHistoryCoverageOf = window.vraie; window.dispatchEvent(new CustomEvent("titan:history-updated")); });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem(`titan_hameau_v1:${window.state.user.id}`)).memoire.vu === 4);
+  assert.equal(await page.locator('.ha-neuf[data-neuf="stade"]').count(), 1, "elle reste écrite pendant la visite");
+});
+
 test("un drapeau qui arrive en retard ouvre la page sans la recharger", async (t) => {
   const { page } = await compte(t, { jours: 8, drapeauxTardifs: true });
   await page.waitForFunction(() => document.querySelector(".cr-main")?.dataset.vue === "carte");

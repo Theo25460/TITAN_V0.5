@@ -93,7 +93,14 @@
     const m = garde(id).memoire, logs = journal(), o = options(id), dernier = root.TitanProgress.activeLogs(logs).sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
     const neuf = nouveau(id, e), geste = !neuf && dernier && garde(id).geste !== idDe(dernier) ? H().mouvement(dernier, logs, o) : null;
     visite = { id, stade: e.stade, neuf, bouge: geste?.genre === "geste" ? geste : null, depuis: m ? Math.min(m.vu, e.stade) : e.stade };
-    if (o.entier) garder(id, { memoire: H().retenir(o.memoire, e, { vu: neuf?.genre !== "habitant" && e.stade >= visite.stade }), ...(dernier ? { geste: idDe(dernier) } : {}) });
+    visite.derniere = dernier ? idDe(dernier) : null;
+  }
+  /** Ce qui vient d'être montré ne sera plus neuf. Avec un journal incomplet, l'écran montre déjà la nouveauté, et la note quand la suite arrive.
+      Un habitant qui vient d'arriver, lui, reste neuf jusqu'à la première parole. */
+  function noter(id, e) {
+    const o = options(id);
+    if (visite.note || !o.entier) return;
+    visite.note = garder(id, { memoire: H().retenir(o.memoire, e, { vu: visite.neuf?.genre !== "habitant" }), ...(visite.derniere ? { geste: visite.derniere } : {}) });
   }
   const idDe = (l) => l?.client_event_id || l?.details?.client_event_id || l?.id;
   function dessiner(zone, titre) {
@@ -102,6 +109,7 @@
     const e = lireEtat(id, journal());
     hote = { zone, titre };
     if (!visite || visite.id !== id || visite.stade !== e.stade) arriver(id, e);
+    noter(id, e);
     titre(nomVillage(e), "", "");
     UI().poser(zone, pageHtml(e, H().lumiere(), visite));
   }
