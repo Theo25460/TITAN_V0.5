@@ -22,7 +22,7 @@ import { Offre, type AvantageOuvert, type Plan } from "./Offre";
     The page carries what Apple requires next to an auto-renewable subscription: name, price per period, renewal terms, "Restore
     purchases", and working links to the terms of use and the privacy policy. It names no other store and links to no other way to pay.
     An account whose plan was bought elsewhere keeps it here (multiplatform service) and is told to manage it where it was bought. */
-export function TitanPlusIos({ onSaveAccount, onStats, onAvantage, onCoach }: { onSaveAccount?: () => void; onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void } = {}) {
+export function TitanPlusIos({ coachs: surCoachs, onSaveAccount, onStats, onAvantage, onCoach }: { coachs?: boolean; onSaveAccount?: () => void; onStats?: () => void; onCoach?: () => void; onAvantage?: (id: AvantageOuvert) => void } = {}) {
   useLocale();
   const owner = useOwner();
   // A discovery account (anonymous sign-in) cannot hold a subscription: it is saved with an e-mail first (the server refuses it too).
@@ -38,7 +38,7 @@ export function TitanPlusIos({ onSaveAccount, onStats, onAvantage, onCoach }: { 
   /** The product or action the note answers; null = the note is about the store itself. */
   const [noteFor, setNoteFor] = useState<string | null>(null);
   /** undefined = being read; null = unreadable, or nothing to read for an account without TITAN+. */
-  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string } | null>();
+  const [plan, setPlan] = useState<{ own: boolean; viaCoach: boolean; coachName?: string; coach?: boolean } | null>();
   const seatOnly = plan?.own === false && plan.viaCoach;
   const alive = useRef(true);
   const actionRunning = useRef(false);
@@ -70,7 +70,7 @@ export function TitanPlusIos({ onSaveAccount, onStats, onAvantage, onCoach }: { 
     let live = true;
     setPlan((known) => known ?? undefined);
     fetchMyPlan(owner)
-      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName }))
+      .then((p) => live && alive.current && setPlan({ own: p.own, viaCoach: p.viaCoach, coachName: p.coachName, coach: p.coach }))
       .catch(() => live && alive.current && setPlan(null));
     return () => { live = false; };
   }, [owner, profile?.is_elite, attempt]);
@@ -194,7 +194,7 @@ export function TitanPlusIos({ onSaveAccount, onStats, onAvantage, onCoach }: { 
   });
   const achetable = plans[0]?.geste;
   return (
-    <Offre
+    <Offre surCoachs={surCoachs}
       titre={actif ? (seatOnly ? t("settings.plus.seatTitle") : t("profil.offre.actif")) : t("profil.offre.titre")}
       phrase={!actif ? undefined : seatOnly ? t("settings.plus.seatBody") : elsewhere ? t("settings.ios.elsewhere") : t("profil.offre.origine")} phraseId={elsewhere ? "plus-ios-elsewhere" : undefined}
       plans={plans} attente={offers === null} bloque={!!busy} note={note} noteSous={IOS_PLANS.find((p) => p.id === noteFor)?.plan} panne={unread ? { phrase: t("settings.ios.offersUnavailable"), onPress: retryStore } : null}

@@ -113,7 +113,10 @@
     await Promise.all(Array.from({ length: Math.min(PARALLELES, file.length) }, async () => { for (let l = file.shift(); l && C.courant(j); l = file.shift()) await semaines(l, { j, force }); }));
   }
 
-  C.lectures = { PREMIERS, de, taches, messages, points, lus, periode, semaines, commun, parLots, ensemble: () => ensemble, outils, connu: (id) => suivis.get(id) || null, oublier: (id) => suivis.delete(id) };
+  /** Les messages non lus arrivés avec une autre lecture (« À traiter ») : la cloche et l'onglet Messages s'en servent, sans redemander. */
+  const donnerNonLus = (n) => compter(ensemble.nonLus = n);
+
+  C.lectures = { PREMIERS, donnerNonLus, de, taches, messages, points, lus, periode, semaines, commun, parLots, ensemble: () => ensemble, outils, connu: (id) => suivis.get(id) || null, oublier: (id) => suivis.delete(id) };
   C.relire.push((ids) => { for (const id of ids) suivis.delete(id); });
   C.vider.push(() => { suivis = new Map(); enCours.clear(); ensemble = neuf(); });
   /** L'onglet passe derrière : les séances partagées quittent la mémoire. Le retour relit tout. */

@@ -495,29 +495,69 @@ const lienAthlete = (d) => d.rpc.titan_coach_portal.cases.snapshot.links.find((l
 const suivi = (d, i, plus = {}) => ({ ...lienAthlete(d), id: `00000000-0000-4000-8000-0000000d000${i}`, coach_id: d.owner, athlete_id: `ath-${i}`, athlete_name: `Sportif ${i}`, ...plus });
 const pose = (d, plus) => Object.assign(d.rpc.titan_coach_portal.cases.snapshot, { capacity: 3, seatsUsed: 0, plan: null, invites: [], ...plus });
 
-test("sans offre ni sportif : la page du premier sportif dit ce qui est gratuit et mène aux offres ; l'invitation reste à un toucher", async () => {
-  const { page, context, aller, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => { pose(d, { links: [lienAthlete(d)] }); d.rpc.titan_coach_portal.cases.invite = { token: CODE, expires_at: new Date(Date.now() + 864e5).toISOString() }; } });
+// Décision du 27/12/2026 : suivre des sportifs demande une offre Coach. La base d'avant v2-28 compte encore 3 places, ou 20 avec TITAN+ : l'écran n'en promet aucune.
+for (const [base, capacity] of [["à jour", 0], ["d'avant v2-28", 3], ["d'avant v2-28, avec TITAN+", 20]]) test(`sans offre ni sportif, base ${base} : l'espace dit quelle offre l'ouvre et y mène ; aucun bouton que le serveur refuserait`, async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching", { changer: (d) => pose(d, { capacity, links: [lienAthlete(d)] }) });
   try {
     await page.locator("[data-co-card]").waitFor();
-    assert.equal(await titre(page), "Mon coach"); assert.equal(await page.locator("[data-co-limited]").count(), 0, "rien de l'espace coach chez le sportif");
-    await aller("/coaching?vue=coach");
-    const premier = page.locator("[data-co-limited]"); await premier.waitFor();
-    assert.match(await lu(premier), /Accompagne ton premier sportif[\s\S]*3 sportifs suivis gratuitement, 20 avec TITAN\+/);
-    assert.equal(await premier.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
-    await premier.getByRole("button", { name: "Inviter un sportif" }).click();
-    await page.locator("#co-token").waitFor(); assert.equal(await page.locator("#co-token").inputValue(), CODE); assert.equal((await envois(page, "invite")).length, 1);
+    assert.equal(await titre(page), "Mon coach"); assert.equal(await page.locator("[data-co-sans-offre]").count(), 0, "rien de l'espace coach chez le sportif");
+    const porte = page.locator("#contenu [data-mode=coach]"); assert.match(await lu(porte), /Accompagner un sportif\s*Avec une offre Coach/, "la porte reste là sans offre, et dit ce qu'elle demande");
+    await porte.click();
+    const vu = page.locator("[data-co-sans-offre]"); await vu.waitFor();
+    assert.match(await lu(vu), /Accompagne tes sportifs[\s\S]*Coach\s+5 sportifs suivis\s+Coach Ultra\s+15 sportifs suivis[\s\S]*TITAN\+ est inclus[\s\S]*Être suivi par un coach reste gratuit/);
+    assert.equal(await vu.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
+    assert.equal(await page.locator("[data-invite], [data-co-limited]").count(), 0, "personne à inviter sans offre");
+    assert.doesNotMatch(await lu(page.locator("#contenu")), /gratuitement|places? gratuites?|\b(3|20) sportifs/);
+    assert.equal((await envois(page, "invite")).length, 0); assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
 
-test("une offre finie met en pause les suivis au-delà des places, dit que rien n'est supprimé, et montre la sortie", async () => {
-  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 4, links: [lienAthlete(d), suivi(d, 1), suivi(d, 2), suivi(d, 3), suivi(d, 4, { paused: true })] }) });
+test("sans offre, un code déjà envoyé reste visible, dit ce qui lui manque, et s'annule", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { capacity: 0, links: [lienAthlete(d)], invites: [{ id: "00000000-0000-4000-8000-0000000d0099", created_at: new Date(Date.now() - 864e5).toISOString(), expires_at: new Date(Date.now() + 864e5).toISOString() }] }) });
+  try {
+    const codes = page.locator("[data-invitations]"); await codes.waitFor();
+    assert.match(await lu(codes), /Codes envoyés[\s\S]*Ils ne servent qu’avec une offre Coach/);
+    assert.equal(await codes.getByRole("button", { name: "Annuler" }).count(), 1);
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("une offre finie met tous les suivis en pause : l'espace reste au menu, dit que rien n'est supprimé, et montre la sortie", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { width: 1440, height: 900, changer: (d) => pose(d, { capacity: 0, seatsUsed: 4, links: [lienAthlete(d), ...[1, 2, 3, 4].map((i) => suivi(d, i, { paused: true }))] }) });
   try {
     const note = page.locator("[data-co-paused-offer]"); await note.waitFor();
-    assert.match(await lu(note), /1 suivi en pause[\s\S]*Sans offre Coach, tu as 3 places[\s\S]*Rien n’est supprimé/);
+    assert.match(await lu(note), /4 suivis en pause[\s\S]*Suivre des sportifs demande une offre Coach[\s\S]*Rien n’est supprimé\. Ils reprennent avec une offre/);
     assert.equal(await note.getByRole("link", { name: "Voir les offres Coach" }).getAttribute("href"), "/pour-les-coachs");
-    assert.equal(await page.locator("[data-co-limited]").count(), 0, "trois suivis actifs : l'espace est ouvert");
-    await page.locator("[data-sportif]").nth(3).waitFor(); assert.equal(await page.locator("[data-sportif]").count(), 4);
+    await page.locator("[data-sportif]").nth(3).waitFor(); assert.equal(await page.locator("[data-sportif]").count(), 4, "les quatre sont là");
+    assert.equal(await page.locator("[data-co-tableau]:is(table)").count(), 0, "une liste : un tableau n'aurait que des cases vides");
+    assert.equal(await page.locator("[data-invite]").count(), 0);
+    assert.equal(await page.locator('nav a[href="/coaching?vue=coach"]').first().isVisible(), true, "la porte du menu ne disparaît pas avec l'offre");
+    assert.deepEqual(erreurs, []);
+  } finally { await context.close(); }
+});
+
+test("offre finie, tous les écrans du coach ouverts : ni onglet vide, ni invitation impossible, ni liste qui charge sans fin", async () => {
+  const tous = Object.fromEntries(["tools", "_programs", "_groups", "_followup", "_board", "_series", "_invites", "_reports"].map((f) => [`screens.coach${f}`, true]));
+  for (const onglet of ["", "&onglet=programmes", "&onglet=messages"]) {
+    const { page, context, erreurs } = await ouvrir("regulier", `/coaching?vue=coach${onglet}`, { width: 1440, height: 900, changer: (d) => { pose(d, { capacity: 0, seatsUsed: 2, links: [suivi(d, 1, { paused: true }), suivi(d, 2, { paused: true })] }); Object.assign(d.flags, tous); Object.assign(d.rpc.titan_feature_flags_v1.flags, tous); } });
+    try {
+      await page.locator("[data-co-paused-offer]").waitFor(); assert.equal(await page.locator("[data-sportif]").count(), 2, onglet);
+      await page.locator("#contenu [aria-busy=true]").waitFor({ state: "detached" });
+      assert.equal(await page.locator("[data-co-queue], [data-invite], [data-conversations], [data-co-place]").count(), 0, onglet);
+      assert.doesNotMatch(await lu(page.locator("#contenu")), /Programmes|Messages|Invite un sportif|Chargement/, onglet);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
+test("base d'avant v2-28 : un suivi encore ouvert sans offre se lit, sans promettre d'autres places", async () => {
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 2, links: [lienAthlete(d), suivi(d, 1), suivi(d, 2)] }) });
+  try {
+    await page.locator("[data-sportif]").nth(1).waitFor();
+    assert.match(await lu(page.locator("#contenu")), /Pour suivre d’autres sportifs, il faut une offre Coach/);
+    assert.equal(await page.locator("[data-invite], [data-co-paused-offer], [data-co-sans-offre]").count(), 0);
+    assert.doesNotMatch(await lu(page.locator("#contenu")), /sur 3 places/);
     assert.deepEqual(erreurs, []);
   } finally { await context.close(); }
 });
@@ -528,7 +568,7 @@ test("une offre active ouvre l'espace avant le premier sportif ; une proposition
     await offre.page.locator("[data-co-limited]").waitFor(); assert.match(await lu(offre.page.locator("[data-co-limited]")), /Ton offre compte 5 places/);
     assert.equal(await offre.page.locator("[data-co-paused-offer]").count(), 0); assert.deepEqual(offre.erreurs, []);
   } finally { await offre.context.close(); }
-  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 1, links: [lienAthlete(d), suivi(d, 1)] }) });
+  const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { capacity: 5, plan: { plan: "coach", seats: 5, endsAt: null }, seatsUsed: 1, links: [lienAthlete(d), suivi(d, 1)] }) });
   try {
     await page.locator("[data-sportif] a").first().click(); await page.locator("[data-propose]").click();
     const d = feuilleAvec(page, "[data-proposer]"); await d.waitFor();

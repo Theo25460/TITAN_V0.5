@@ -49,30 +49,6 @@ export function bibliothequeSimulee({ limite = 5, coupee = false, absente = fals
   return s;
 }
 
-/** Quand une adresse n'atteint pas « load » à temps, dit ce que la page attendait. L'essai reste rouge, avec la même erreur : son message en dit seulement plus. */
-export function suivreNavigation(page, base) {
-  let debut = Date.now(), adresse = "";
-  const attente = new Map(), suite = [], court = url => url.replace(base, "").slice(0, 160);
-  const noter = quoi => { suite.push([Date.now(), quoi]); if (suite.length > 40) suite.shift(); };
-  const fini = r => attente.delete(r);
-  page.on("request", r => attente.set(r, { depuis: Date.now(), type: r.resourceType(), url: court(r.url()), recue: false }));
-  page.on("response", r => { const x = attente.get(r.request()); if (x) x.recue = true; });
-  page.on("requestfinished", fini); page.on("requestfailed", fini);
-  page.on("framenavigated", f => noter(`${f === page.mainFrame() ? "framenavigated" : "framenavigated (cadre)"} ${court(f.url())}`));
-  page.on("domcontentloaded", () => noter("domcontentloaded")); page.on("load", () => noter("load")); page.on("crash", () => noter("crash"));
-  const etat = () => { let minuterie; const lu = page.evaluate(() => ({ readyState: document.readyState, href: location.href, history: history.length, loadEventEnd: performance.getEntriesByType("navigation")[0]?.loadEventEnd ?? null })).then(x => `readyState ${x.readyState}, adresse ${court(x.href)}, history.length ${x.history}, loadEventEnd ${x.loadEventEnd}`, e => `page illisible : ${e.message.split("\n")[0]}`);
-    return Promise.race([lu, new Promise(ok => { minuterie = setTimeout(ok, 2000, "page muette"); })]).finally(() => clearTimeout(minuterie)); };
-  return {
-    depart: chemin => { debut = Date.now(); adresse = chemin; },
-    raconter: async erreur => {
-      const maintenant = Date.now(), requetes = [...attente.values()].map(x => `  ${x.type} ${x.url}, ${maintenant - x.depuis} ms${x.recue ? ", réponse commencée" : ""}`), evenements = suite.map(([t, quoi]) => `  ${new Date(t).toISOString().slice(11, 23)} (${t - debut} ms) ${quoi}`);
-      const avant = erreur.message, trace = [`${adresse} n'a pas atteint « load ». Départ ${new Date(debut).toISOString().slice(11, 23)}.`, `Requêtes en attente : ${requetes.length || "aucune"}`, ...requetes, "Événements :", ...(evenements.length ? evenements : ["  aucun"]), `Page : ${await etat()}`].join("\n");
-      erreur.message = `${avant}\n${trace}`; erreur.stack = String(erreur.stack).includes(avant) ? erreur.stack.replace(avant, () => erreur.message) : `${erreur.name}: ${erreur.message}\n${erreur.stack}`;
-      return erreur;
-    },
-  };
-}
-
 /** Une page connectée. `drapeau` ouvre N2 ; `tardifs` : la réponse sur les fonctions ouvertes attend window.lacherDrapeaux() ; `serveur` est partagé entre deux appareils d'un même compte. */
 export async function ouvrir({ base, browser }, { nom = "regulier", width = 390, height = 844, drapeau = true, drapeaux = {}, tardifs = false, serveur = bibliothequeSimulee(), preparer = null, horloge = null, echelle = 1 } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: echelle, serviceWorkers: "block", locale: "fr-FR", timezoneId: "Europe/Paris", reducedMotion: "reduce", hasTouch: width < 700, isMobile: width < 700 });
@@ -99,8 +75,7 @@ export async function ouvrir({ base, browser }, { nom = "regulier", width = 390,
   if (horloge) await page.clock.install({ time: horloge });
   page.on("pageerror", e => erreurs.push(e.message));
   const pret = async () => { await page.waitForFunction(() => window.state?.user && window.titanShell); await page.waitForFunction(() => window.titanCloudHistoryLoadedAt, null, { timeout: 8000 }); };
-  const suivi = suivreNavigation(page, base);
-  const aller = async chemin => { suivi.depart(chemin); try { await page.goto(base + chemin, { waitUntil: "load" }); } catch (e) { throw await suivi.raconter(e); } await pret(); };
+  const aller = async chemin => { await page.goto(base + chemin, { waitUntil: "load" }); await pret(); };
   return { page, context, serveur, erreurs, pret, aller };
 }
 export const enregistrees = page => page.evaluate(() => window.state.history.length);

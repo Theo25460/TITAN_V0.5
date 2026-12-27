@@ -1,7 +1,7 @@
 -- Undoes the package release-v2-24 (mission F9; migration 20270105180100). NEVER without the written approval of the owner, like a migration.
 -- Lost: who had opened the felt effort to a coach. Applied again, the package closes it for everybody: each athlete opens it again.
 -- Kept: every follow-up, message and session. The felt effort no longer leaves the server.
--- Undo first: nothing.
+-- Undo first: v2-28. Refused as long as it is applied.
 -- How: this file alone, in one call. It is one transaction: refused, it changes nothing. Afterwards the package can be applied again;
 --   supabase/release-v2-24/00-check-before.sql says ok = true once every later package is undone too.
 -- Replayed by tools/db/rollback/run.sh.

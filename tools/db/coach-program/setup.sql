@@ -5,6 +5,8 @@ do $$
 declare c uuid := gen_random_uuid(); a uuid := gen_random_uuid(); l uuid; inv jsonb; d jsonb; p jsonb; s jsonb; w date := date_trunc('week', (now() at time zone 'Europe/Paris')::date)::date + 7;
 begin
   insert into auth.users(id, raw_user_meta_data) values (c, '{}'), (a, '{}');
+  -- Following athletes comes with a Coach offer.
+  perform public.titan_apply_entitlement_v1(c, 'google_play', 'qa-coach-program-c', true, 'active', 'test', clock_timestamp(), null, 'titan02', null, now() + interval '30 days', now() + interval '30 days', null, null);
   insert into private.titan_feature_flags(key, enabled, rollout, description) values ('screens.coach_programs', true, 100, 'QA') on conflict (key) do update set enabled = true;
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true); inv := public.titan_coach_portal('invite');
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);

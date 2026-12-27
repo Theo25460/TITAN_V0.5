@@ -56,7 +56,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Four complete campaigns: 36 chapters, 4 guardians",
     "Community: friends by consent, feed, no-stakes challenges, shared challenges, team",
     "Customisation: frames, card themes and cards earned with your credits",
-    "5 routines, coaching for up to 3 athletes, public profile (optional)",
+    "5 routines, being followed by a coach, public profile (optional)",
   ];
   const PLUS = [
     "All of Classic, with exactly the same XP and credit rules",
@@ -64,7 +64,6 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
     "Detailed monthly and yearly reviews by sport, with a calendar and an aggregated CSV",
     "10 private analysis views to find your filters again",
     "20 named routines instead of 5",
-    "Up to 20 athletes in the coach space",
     "Temporary access to Aegis, Givre, Aurores and Obsidienne, which can also be earned for free with activity credits",
     "No ads in the Android app",
   ];
@@ -75,7 +74,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
 </div><div class="pub-grid cols-2">
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach</p><h3>Support 5 athletes.</h3><p class="pub-price">Price shown by Google Play</p>${check(["You + 5 athletes with TITAN+ included as long as they are linked to you", "The whole Coach suite: followed athletes, calendar, suggested sessions, messages, check-ins, reviews", "TITAN+ for you"])}</article>
   <article class="pub-card" data-plan="coach"><p class="pub-eyebrow">Coach Ultra</p><h3>Support 15 athletes.</h3><p class="pub-price">Price shown by Google Play</p>${check(["You + 15 athletes with TITAN+ included as long as they are linked to you", "Exactly the same suite as Coach: you pay for capacity, not for features", "TITAN+ for you"])}</article>
-</div><p class="pub-fine">A TITAN+ seat is active only while the athlete accepts being followed and the coach’s offer is active; after that, the athlete gets their personal rights back, without losing any of their history. With Coach or Coach Ultra, the number of athletes followed is the one of the offer (5 or 15); TITAN+ alone lets you follow 20, without TITAN+ for them. A coach sees no private data without the athlete’s consent, for each piece of data shared. The price that applies to your account is shown by Google Play before any purchase.</p><div class="pub-grid cols-2">
+</div><p class="pub-fine">A TITAN+ seat is active only while the athlete accepts being followed and the coach’s offer is active; after that, the athlete gets their personal rights back, without losing any of their history. Following athletes requires a Coach offer: 5 with Coach, 15 with Coach Ultra; TITAN+ alone does not include it. Being followed by a coach stays free. A coach sees no private data without the athlete’s consent, for each piece of data shared. The price that applies to your account is shown by Google Play before any purchase.</p><div class="pub-grid cols-2">
   <article class="pub-card"><p class="pub-eyebrow">Classic</p><h3>Everything that helps you progress.</h3><p class="pub-price">€0 <small>with no time limit</small></p>${check(FREE)}<a class="asc-btn asc-btn-secondary" href="/onboarding">Start for free</a></article>
   <article class="pub-card is-plus"><p class="pub-eyebrow">TITAN+</p><h3>Perspective on your practice.</h3><p class="pub-price">Price shown by Google Play</p>${check(PLUS)}<p class="pub-fine">The subscription can only be taken out in the Android app, with Google Play, which shows the price before any purchase.</p></article>
 </div>
@@ -100,7 +99,7 @@ export default function en({ icon, cards, faq, E, C, typical, monthsTo, R, SUPPO
       adventure: { h2: "Four worlds.<br>Your sport lights them up again.", lead: "Start a campaign before your next session: your active days can then move its beacons forward. New chapters follow your recent active days. The guardian asks for at least two separate days and the effort set at the start, 90 minutes at most per day." },
       faq: homeFaq,
       details: [
-        { id: "offers", summary: "Free and TITAN+: compare the plans", body: `<h3>The core is free. For good.</h3><p>TITAN+ supports the project with more routines, more capacity for coaches and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p>${offers}` },
+        { id: "offers", summary: "Free and TITAN+: compare the plans", body: `<h3>The core is free. For good.</h3><p>TITAN+ supports the project with more routines, detailed reviews and more customisation. The four worlds are part of the free offer; no subscription buys progression.</p>${offers}` },
         { id: "loop", summary: "Everything TITAN does", body: `<h3>Plan. Move. Understand. And come back keen.</h3><p>Every session turns the same loop, with no needless screen between you and your training.</p><ol class="pub-loop"><li><div><strong>I plan</strong><span>Your week, sport by sport. Home tells you what is planned for today.</span></div></li><li><div><strong>I move</strong><span>The sport you love, at your own pace. TITAN imposes neither pace nor load.</span></div></li><li><div><strong>I log</strong><span>In a few seconds, even without a network. The fields adapt to the sport.</span></div></li><li><div><strong>I understand</strong><span>The weekly recap answers real questions, with the source sessions.</span></div></li><li><div><strong>I progress</strong><span>Ranks, level by sport, dated records. A long progression, never bought.</span></div></li><li><div><strong>The world responds</strong><span>A beacon lights up, a guardian falls back, a shared challenge moves forward with the others.</span></div></li></ol>
     <h3>Not charts. Answers.</h3><p>Every week, TITAN answers the questions you actually ask yourself, and says what the answer is based on.</p><div class="pub-grid cols-2">${[
       ["Am I making progress?", "“5 h 20 over the last 4 weeks, 40 min more than the 4 before.”"],

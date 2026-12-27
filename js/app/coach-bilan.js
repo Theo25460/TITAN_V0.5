@@ -122,7 +122,7 @@
   function ouvrirBilan() {
     const l = C.lien();
     if (!l || l.paused) return;
-    const d = C.feuille({ titre: T("bilan.titre", { nom: C.autre(l) }), large: true, contenu: '<div class="co-bloc" data-bilan></div>', pied: `${C.reprise.motPossible() ? UI.bouton({ libelle: T("mot.bilan"), attrs: { "data-mot-bilan": true, "aria-haspopup": "dialog" } }) : ""}${C.drapeau("screens.coachexport") ? '<div data-co-export></div>' : ""}`, surFermeture: () => annuler(), attrs: { "data-feuille-bilan": l.id } });
+    const d = C.feuille({ titre: T("bilan.titre", { nom: C.autre(l) }), large: true, contenu: '<div class="co-bloc" data-bilan></div>', pied: `${C.rapports.bouton(l)}${C.reprise.motPossible() ? UI.bouton({ libelle: T("mot.bilan"), attrs: { "data-mot-bilan": true, "aria-haspopup": "dialog" } }) : ""}${C.drapeau("screens.coachexport") ? '<div data-co-export></div>' : ""}`, surFermeture: () => annuler(), attrs: { "data-feuille-bilan": l.id } });
     if (!d) return;
     const p = periodeDans(d.querySelector("[data-bilan]"), l, { dessus: analyse });
     d.addEventListener("titan:periode", () => { annuler(); dessinerFichier(); });

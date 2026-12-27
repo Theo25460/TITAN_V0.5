@@ -62,7 +62,7 @@ test("every refusal of the server has its sentence; a full conversation never sa
       // The portal is written in two layers: the last one calls the one before.
       codes.set(m[1]!, [...(m[1] === "titan_coach_portal" ? codes.get(m[1]) ?? [] : []), ...[...m[3]!.matchAll(/raise exception '([A-Z][A-Z_]+)'/g)].map((x) => x[1]!)]);
   const parts = { titan_coach_portal: null, titan_rate_limit: null, titan_coach_messages_v1: null, titan_coach_messages_read_v1: null, titan_coach_message_send_v1: null, titan_coach_message_report_v1: null, titan_coach_unread_v1: null,
-    titan_coach_checkin_v1: null, titan_coach_checkin_share_v1: null, titan_coach_checkins_v1: null,
+    titan_coach_board_v1: null, titan_coach_board_seen_v1: null, titan_coach_checkin_v1: null, titan_coach_checkin_share_v1: null, titan_coach_checkins_v1: null,
     titan_coach_followup_v1: CoachFollowup, titan_coach_feedback_v1: CoachFeedback, titan_coach_program_v1: CoachProgram, titan_coach_cycle_v1: CoachCycle };
   expect(codes.get("titan_coach_message_send_v1")).toContain("THREAD_FULL");
   const without = Object.entries(parts).flatMap(([name, own]) => {
