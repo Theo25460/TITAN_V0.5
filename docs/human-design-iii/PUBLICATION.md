@@ -94,7 +94,8 @@ Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun
 - **`v2-11` passe après le nouveau site, jamais avant.** Le site d'aujourd'hui refuse d'afficher le bilan TITAN+ calculé par ce paquet dans deux cas : une
   séance faite dans un autre fuseau, quand la date change d'un fuseau à l'autre ; un jour avec moins de dix minutes de sport. Comme les paquets se suivent,
   tous ceux d'après attendent aussi.
-- `v2-28` applique la règle des places de coach écrite dans les conditions.
+- **`v2-28` passe après le nouveau site, jamais avant.** Il applique la règle des places de coach écrite dans les nouvelles conditions. Le site d'aujourd'hui
+  promettrait des places que la base refuse. Le nouveau site marche avant et après ce paquet.
 
 L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui reste à décider par toi ».
 
@@ -312,9 +313,11 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
-- **Une phrase légale à relire par Théo** (`v2-12`). Quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
+- **Trois phrases légales à relire par Théo.** La première (`v2-12`) : quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
   dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
   automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
   (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
+  Les deux autres disent ce qui se passe déjà aujourd'hui. Les textes écrits pour un club ou une guilde restent au groupe, sans lien avec leur auteur. Un
+  parrainage ou un tirage au sort garde un code, une date et des nombres, sans identité.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.
