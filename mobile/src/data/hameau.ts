@@ -5,13 +5,13 @@ import { useMemo, useSyncExternalStore } from "react";
 import { Hameau, type HameauEtat, type HameauMemoire, type HameauMouvement, type HameauOptions, type HameauVillage } from "../core/hameau";
 import { existeHameau } from "../i18n/hameau";
 import { onAccountErased, ownerKey, readJSON, writeJSON } from "../lib/storage";
-import { useAtlas, useAtlasOuvert } from "./atlas";
+import { agirAtlas, useAtlas, useAtlasOuvert } from "./atlas";
 import { useAuth, useOwner } from "./auth";
 import { useServerFlag } from "./flags";
 import { useLogs } from "./hooks";
 
 export const HAMEAU_FLAG = "screens.hameau";
-type Garde = { memoire?: HameauMemoire; village?: HameauVillage; parles?: string[]; /** The last session whose small change was seen. */ geste?: string };
+type Garde = { memoire?: HameauMemoire; village?: HameauVillage; /** Arranged here, not yet given to the account. */ attend?: boolean; parles?: string[]; /** The last session whose small change was seen. */ geste?: string };
 const keyOf = (owner: string) => ownerKey("hameau", owner);
 /** null: not read yet. Until then nothing is « new ». */
 let store: { owner: string; garde: Garde | null } = { owner: "", garde: null };
@@ -38,7 +38,8 @@ export type HameauNeuf = Extract<HameauMouvement, { genre: "stade" | "habitant" 
 export type VueHameau = {
   etat: HameauEtat; options: HameauOptions; garde: Garde; atlas: boolean; /** What this person has not seen here yet. */ neuf: HameauNeuf | null;
   /** Keeps what is earned. The first reading of a whole journal shows everything as already known. */ retenir: (o?: { vu?: boolean; geste?: string }) => void;
-  arranger: (village: HameauVillage) => Promise<boolean>; rencontrer: (id: string) => void;
+  arranger: (village: HameauVillage) => Promise<boolean>; /** The server keeps the village (v2-35): it follows the person to another device. */ compte: boolean;
+  /** Gives the account what was arranged here, and keeps here what it received from another device. */ suivre: () => void; rencontrer: (id: string) => void;
 };
 /** null while the flag is closed, or before the phone has read what it keeps. */
 export function useHameau(): VueHameau | null {
@@ -49,12 +50,19 @@ export function useHameau(): VueHameau | null {
   return useMemo(() => {
     if (!open || !garde) return null;
     const visiteur = isDiscovery === true, entier = visiteur || coverage?.complete === true, m = garde.memoire;
-    const options: HameauOptions = { visiteur, entier, memoire: m ?? null, village: garde.village, parles: garde.parles ?? [], atlas: atlas ? partie?.etat ?? null : null };
+    // Until the screen of the passage (N6) is read, nothing leaves: a first action would say it was.
+    const la = atlas && partie && !visiteur ? { etat: partie.etat, sait: partie.base?.hameau === true && !partie.aDire } : null, { village, envoyer } = Hameau.accorder(garde, la);
+    const options: HameauOptions = { visiteur, entier, memoire: m ?? null, village, parles: garde.parles ?? [], atlas: atlas ? partie?.etat ?? null : null };
     const etat = Hameau.etat(logs, options), venu = m && etat.habitants.find((id) => !m.vus.includes(id) && existeHameau(`habitant.${id}.nom`));
     return {
       etat, options, garde, atlas, neuf: !m ? null : etat.stade > m.vu ? { genre: "stade", id: etat.id, de: m.vu, a: etat.stade } : venu ? { genre: "habitant", id: venu } : null,
       retenir: ({ vu = false, geste } = {}) => { if (entier) void keep(owner, { memoire: Hameau.retenir(m, etat, { vu: vu || !m }), ...(geste ? { geste } : {}) }); },
-      arranger: (village) => keep(owner, { village }),
+      compte: la?.sait === true,
+      arranger: (v) => keep(owner, { village: v, attend: !visiteur }),
+      suivre: () => {
+        if (envoyer) { try { agirAtlas(owner, { v: "equiper", hameau: village }); void keep(owner, { village, attend: false }); } catch { /* it waits for the next visit */ } }
+        else if (la?.etat.hameau && !garde.attend) void keep(owner, { village });
+      },
       rencontrer: (id) => void keep(owner, { parles: [...new Set([...(garde.parles ?? []), id])], ...(m && !m.vus.includes(id) ? { memoire: { ...m, vus: [...m.vus, id] } } : {}) }),
     };
   }, [open, garde, isDiscovery, coverage?.complete, logs, atlas, partie, owner]);

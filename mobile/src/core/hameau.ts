@@ -35,5 +35,6 @@ export const Hameau = (globalThis as unknown as { TitanHameau: unknown }).TitanH
   lumiere(date?: Date): HameauLumiere;
   couches(stade: number, l: HameauLumiere): HameauCouches | null;
   poser(village: HameauVillage, place: HameauPlace, decor: HameauDecor | "", stade: number): HameauVillage | null;
+  accorder(garde: { village?: HameauVillage; attend?: boolean } | null, atlas: { etat?: AtlasEtatJeu; sait: boolean } | null): { village: HameauVillage; envoyer: boolean };
   nomPropre(nom: string): string;
 };

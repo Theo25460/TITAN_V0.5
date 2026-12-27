@@ -17,10 +17,31 @@
   function garder(compte, quoi) {
     try { root.localStorage.setItem(`${CLE}:${compte}`, JSON.stringify({ ...garde(compte), ...quoi })); return true; } catch { return false; }
   }
+  /** La partie de l'Atlas gardée sur l'appareil, avec le village tel que la dernière action l'a laissé. « sait » : le serveur garde le village. Tant que
+      l'écran de passage (N6) n'est pas lu, rien ne part : la première action dirait qu'il l'a été. */
+  function partieAtlas(compte) {
+    const p = atlasOuvert() ? lire(`titan_atlas_v1:${compte}`) : null, base = p?.base;
+    if (!base?.etat) return null;
+    const faite = (p.file || []).filter((x) => x.action?.hameau).pop();
+    return { etat: faite ? { ...base.etat, hameau: faite.action.hameau } : base.etat, sait: base.hameau === true && !visiteur(compte) && !(base.passage && !p.lu && !base.passage.vu) };
+  }
+  /** Donne au compte ce qui a été arrangé ici, et garde ici ce que le compte a reçu d'ailleurs. */
+  function suivre(compte) {
+    let g = garde(compte);
+    if (!g.village && !visiteur(compte)) {
+      // Le compte vient d'être créé sur cet appareil : le village arrangé avant le suit.
+      const suivies = lire("titan_guest_imported_v1"), avant = suivies?.account === compte && garde(root.localStorage.getItem("titan_guest_device_id_v1")).village;
+      if (avant) { garder(compte, { village: avant, attend: true }); g = garde(compte); }
+    }
+    const { village, envoyer } = H().accorder(g, partieAtlas(compte));
+    if (envoyer && root.TitanAtlasEtat?.vue?.()) {
+      try { root.TitanAtlasEtat.agir({ v: "equiper", hameau: village }); garder(compte, { village, attend: false }); } catch { /* il attend la prochaine visite */ }
+    } else if (!g.attend && JSON.stringify(village) !== JSON.stringify(H().ranger(g.village))) garder(compte, { village });
+  }
   /** Tout ce qu'un écran demande aux règles, pour ce compte. Les ouvrages viennent de la copie que l'Atlas garde, s'il est ouvert. */
   function options(compte, now = new Date()) {
-    const g = garde(compte);
-    return { visiteur: visiteur(compte), now, memoire: g.memoire || null, village: g.village, parles: g.parles || [], atlas: atlasOuvert() ? lire(`titan_atlas_v1:${compte}`)?.base?.etat : null,
+    const g = garde(compte), atlas = partieAtlas(compte);
+    return { visiteur: visiteur(compte), now, memoire: g.memoire || null, village: H().accorder(g, atlas).village, parles: g.parles || [], atlas: atlas?.etat || null,
       entier: visiteur(compte) || Boolean(root.titanHistoryCoverageOf?.(compte)?.complete) };
   }
   /** L'état du village. La première lecture d'un journal entier donne tout d'un coup : rien n'est « nouveau » pour un compte qui a déjà des séances. */
@@ -81,7 +102,7 @@
     return UI().rangee({ visuel: `<span class="sp">${UI().icone("home")}</span>`, titre: nomVillage(e), detail, href: "/adventure#hameau", attrs: { "data-hameau": neuf ? "neuf" : "ligne" } });
   }
 
-  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, imageHtml, pageHtml, ligneHtml, nomVillage };
+  const api = { DRAPEAU, ouvert, options, lireEtat, nouveau, dire, garde, garder, suivre, imageHtml, pageHtml, ligneHtml, nomVillage };
   root.TitanHameauVue = api;
   if (typeof module !== "undefined") module.exports = api;
   if (typeof document === "undefined") return;
@@ -106,6 +127,7 @@
   function dessiner(zone, titre) {
     const id = compte();
     if (!id) return;
+    suivre(id);
     const e = lireEtat(id, journal());
     hote = { zone, titre };
     if (!visite || visite.id !== id || visite.stade !== e.stade) arriver(id, e);
@@ -145,12 +167,12 @@
         <p class="t-secondaire">${ecrire(T("arranger.aide"))}</p>
         ${u.choix({ nom: T("arranger.ouvrir"), options: H().PLACES.map((p) => ({ id: p.id, libelle: T(`place.${p.id}`) })), actif: place, attrs: { "data-places": true } })}
         <div class="ha-decors" role="group" aria-label="${u.esc(T(`place.${place}`))}">${["", ...e.offerts].map((x) => u.filtre({ libelle: x ? T(`decor.${x}`) : T("arranger.rien"), actif: x === mis, attrs: { "data-poser": x || "rien" } })).join("")}</div>
-        <p class="t-legende">${ecrire(T("arranger.appareil"))}</p></div>`;
+        <p class="t-legende">${ecrire(T(partieAtlas(c)?.sait ? "arranger.compte" : "arranger.appareil"))}</p></div>`;
     };
     const d = u.feuille({ titre: T("arranger.ouvrir"), espace: "aventure", contenu: "<div data-arranger></div>", surFermeture: redessiner }), zone = d.querySelector("[data-arranger]");
     d.dataset.feuille = "hameau-arranger";
     const refaire = () => u.poser(zone, contenu());
-    const ranger = (village) => { if (!garder(c, { village })) u.message({ texte: T("arranger.plein") }); };
+    const ranger = (village) => { if (garder(c, { village, attend: !visiteur(c) })) suivre(c); else u.message({ texte: T("arranger.plein") }); };
     const nommer = () => { const champ = zone.querySelector("#ha-nom"), v = etat().village, nom = H().nomPropre(champ.value); champ.value = nom; if (nom !== v.nom) ranger({ ...v, nom }); };
     d.addEventListener("titan:choix", (ev) => { const x = ev.detail?.choix; if (x && x !== place) { nommer(); place = x; refaire(); } });
     d.addEventListener("click", (ev) => {

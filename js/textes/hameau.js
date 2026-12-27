@@ -82,6 +82,7 @@
       nom: "Le nom de ton village",
       nomAide: "Toi seul le vois.",
       appareil: "Gardé sur cet appareil.",
+      compte: "Gardé avec ton compte.",
       plein: "Il n’y a plus de place sur cet appareil. Rien n’a été changé."
     },
     place: {

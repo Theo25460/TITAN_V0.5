@@ -8,11 +8,12 @@ import { flagsKey } from "../src/data/flags";
 import { setLocaleForTests } from "../src/i18n";
 import { forgetAccountCache } from "../src/lib/storage";
 
-const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true }, mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
+const mock = { logs: [] as Record<string, unknown>[], complete: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null as unknown }, mockAgir = jest.fn(), mockNav = { navigate: jest.fn(), goBack: jest.fn(), setOptions: jest.fn(), addListener: () => () => {} };
 jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: null } }) } } }));
 jest.mock("@react-navigation/native", () => ({ ...jest.requireActual("@react-navigation/native"), useNavigation: () => mockNav }));
 jest.mock("../src/data/auth", () => ({ useOwner: () => "owner-a", useAuth: () => ({ owner: "owner-a", status: "signedIn", isDiscovery: false }) }));
-jest.mock("../src/data/atlas", () => ({ ...jest.requireActual("../src/data/atlas"), useAtlasOuvert: () => mock.atlas, useAtlas: () => ({ vue: mock.atlas ? { etat: { regions: { aube: { faits: { "ouvrage.puits": 1, "ouvrage.forge": "ancien" } } } } } : null }) }));
+jest.mock("../src/data/atlas", () => ({ ...jest.requireActual("../src/data/atlas"), useAtlasOuvert: () => mock.atlas, agirAtlas: (...x: unknown[]) => { mockAgir(...x); mock.hameau = (x[1] as { hameau: unknown }).hameau; },
+  useAtlas: () => ({ vue: mock.atlas ? { aDire: mock.aDire, base: { ...(mock.sait ? { hameau: true } : {}) }, etat: { ...(mock.hameau ? { hameau: mock.hameau } : {}), regions: { aube: { faits: { "ouvrage.puits": 1, "ouvrage.forge": "ancien" } } } } } : null }) }));
 jest.mock("../src/data/hooks", () => ({ ...jest.requireActual("../src/data/hooks"), useLogs: () => ({ logs: mock.logs, active: mock.logs, coverage: { complete: mock.complete } }) }));
 jest.mock("../src/lib/motion", () => ({ useReducedMotion: () => mock.reduit, reducedMotion: () => mock.reduit }));
 
@@ -39,7 +40,7 @@ const monter = async (node: React.ReactElement, ouvert = true) => {
 const dit = (id: string) => String([screen.getByTestId(id).props.children].flat().join("")).replace(/[\u00a0\u202f\u2060]/g, (c) => (c === "\u2060" ? "" : " "));
 const toucher = async (id: string) => { fireEvent.press(screen.getByTestId(id)); await pose(); };
 
-beforeEach(async () => { await AsyncStorage.clear(); oublierHameauPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, atlas: false, reduit: true }); });
+beforeEach(async () => { await AsyncStorage.clear(); oublierHameauPourLesEssais(); setLocaleForTests("fr"); jest.clearAllMocks(); Object.assign(mock, { logs: [], complete: true, atlas: false, reduit: true, sait: false, aDire: false, hameau: null }); });
 
 test("drapeau fermé : ni ligne, ni bouton, rien de gardé, et l'adresse mène à l'Aventure", async () => {
   mock.logs = jours(25);
@@ -128,4 +129,36 @@ test("ouvert avant que le journal soit complet : la nouveauté montrée est not�
   await pose();
   expect(screen.getByTestId("hameau-neuf-stade")).toBeTruthy();
   expect((await garde()).memoire).toMatchObject({ stade: 4, vu: 4 });
+});
+
+test("le village arrangé suit la personne : le compte le reçoit quand il sait le garder, et rend celui d'un autre appareil", async () => {
+  mock.logs = jours(25); mock.atlas = true; mock.sait = true;
+  const v = await monter(<HameauScreen />);
+  await toucher("hameau-arranger");
+  expect(dit("hameau-garde")).toBe("Gardé avec ton compte.");
+  await toucher("place-chemin");
+  await toucher("poser-lanterne");
+  expect(mockAgir).toHaveBeenCalledTimes(1);
+  expect(mockAgir).toHaveBeenCalledWith("owner-a", { v: "equiper", hameau: { nom: "", decors: { chemin: "lanterne" } } });
+  expect((await garde()).attend).toBe(false);
+  v.unmount();
+  mock.hameau = { nom: "Val Haut", decors: { rive: "ruche" } };
+  await monter(<HameauScreen />);
+  expect(screen.getByTestId("hameau-decor-rive")).toBeTruthy();
+  expect(mockAgir).toHaveBeenCalledTimes(1);
+  expect((await garde()).village.nom).toBe("Val Haut");
+});
+
+test("un serveur sans la migration, ou un passage pas encore lu : rien ne part, et l'écran dit que c'est gardé ici", async () => {
+  mock.logs = jours(25); mock.atlas = true;
+  for (const [sait, aDire] of [[false, false], [true, true]] as const) {
+    Object.assign(mock, { sait, aDire });
+    const v = await monter(<HameauScreen />);
+    await toucher("hameau-arranger");
+    await toucher("poser-banc");
+    expect(dit("hameau-garde")).toBe("Gardé sur cet appareil.");
+    expect((await garde()).attend).toBe(true);
+    v.unmount();
+  }
+  expect(mockAgir).not.toHaveBeenCalled();
 });

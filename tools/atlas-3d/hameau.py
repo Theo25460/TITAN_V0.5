@@ -720,7 +720,7 @@ def maison_a(M, n, A):
         x = s * (L_ / 2 - .001)
         mesh('pignon', [(x, -l_ / 2, H_), (x, l_ / 2, H_), (x, 0, H_ + R_)], [(0, 1, 2)], M['enduit'], smooth=False)
     chaine(M, L_, l_, H_, 1)
-    bardeaux(M, L_, l_, H_, R_, .62 if n == 1 else .30, 5)
+    bardeaux(M, L_, l_, H_, R_, .42, 5)
     cheminee(M, L_ * .27, .5, H_ + .8, H_ + R_ + 1.05)
     y = -l_ / 2
     fl = lambda k: k if n >= 3 and A['saison'] in ('ete', 'printemps') else None
@@ -1278,17 +1278,22 @@ def village(n, amb, proche=None, vide=False):
     dc = distance(X, Y, CHEMIN) + .16 * b1 + .07 * b2
     db = np.min([distance(X, Y, q) for q in BRANCHES], 0) + .12 * b1 + .08 * b2
     dp = np.hypot((X - PLACE[0]) * .92, Y - PLACE[1]) + .28 * b1
-    use = {0: .34, 1: .80, 2: 1, 3: 1}[E['net']]                          # à quel point les pas ont marqué le sol
-    chem = np.exp(-(np.clip(dc, 0, 99) / (.62 + .32 * use)) ** 4) * use
-    chem = np.maximum(chem, np.exp(-(np.clip(db, 0, 99) / (.42 + .20 * use)) ** 4) * use * (.92 if E['net'] else .5))
-    place = np.exp(-(dp / 3.9) ** 6) * (.25 if not E['net'] else .95)
+
+    def pas(net):
+        """Le sentier et la place, selon ce que les pas ont marqué."""
+        use = {0: .34, 1: .80, 2: 1, 3: 1}[net]
+        ch = np.exp(-(np.clip(dc, 0, 99) / (.62 + .32 * use)) ** 4) * use
+        ch = np.maximum(ch, np.exp(-(np.clip(db, 0, 99) / (.42 + .20 * use)) ** 4) * use * (.92 if net else .5))
+        return ch, np.exp(-(dp / 3.9) ** 6) * (.95 if net else .25)
+    chem, place = pas(E['net'])
     pieds = np.zeros_like(X)
     for (x, y), s, (L_, l_) in ((A_, 36, (7, 5)), (B_, -40, (7.6, 5.4)), (C_, 20, (6.2, 4.7)), (D_, -24, (6.6, 5.2))):
         a = math.radians(s)
         u, v = (X - x) * math.cos(a) + (Y - y) * math.sin(a), -(X - x) * math.sin(a) + (Y - y) * math.cos(a)
         q = np.hypot(np.clip(abs(u) - L_ / 2, 0, None), np.clip(abs(v) - l_ / 2, 0, None))
         pieds = np.maximum(pieds, np.exp(-q / .42))
-    foule = np.clip(np.maximum(np.maximum(chem, place), pieds * .9), 0, 1)
+    fouler = lambda ch, pl: np.clip(np.maximum(np.maximum(ch, pl), pieds * .9), 0, 1)
+    foule = fouler(chem, place)
     rive = np.clip((Y - 56.8 + .5 * b1) / 1.6, 0, 1)
     ter, cla = ((.165, .122, .078), (.215, .168, .112)) if S != 'automne' else ((.135, .095, .060), (.180, .135, .088))
     salir(o_sol, [(np.clip(b1 * .8 + .1, 0, .7), tuple(q * 1.25 for q in c['pre'])), (np.clip(bruit2(X, Y, 1.0, 26) - .2, 0, .6), tuple(q * .62 for q in c['pre'])),
@@ -1342,7 +1347,7 @@ def village(n, amb, proche=None, vide=False):
     if n == 1:
         bivouac(M)
 
-    vegetation(M, A, E, c, X, Y, Z, foule, rive, chem, place)
+    vegetation(M, A, E, c, X, Y, Z, foule, rive, (np.maximum(chem, place), np.maximum(*pas(3))), fouler(*pas(0)))
     if S == 'hiver':
         enneiger(None, {'pre': 1.0, 'mur': .8, 'peau': 0, 'eau': 0, 'terre': .9, 'corde': 0, 'aiguilles-40': .8, 'aiguilles-41': .8, 'aiguilles-42': .8})
     if E['fete']:
@@ -1420,29 +1425,37 @@ def bivouac(M):
     groupe(tente, 2.3, 2.0, 1.55, loc=(-2.4, 26.9, h(-2.4, 26.9)), rot=22)
 
 
-def vegetation(M, A, E, c, X, Y, Z, foule, rive, chem, place):
+def vegetation(M, A, E, c, X, Y, Z, foule, rive, sol, avant):
+    """foule, sol : le sol de cet état. avant : le sol foulé du premier jour. Tout est semé comme au premier jour, puis ce que les pas et le potager ont
+    pris s'en va : le reste du pré ne bouge pas d'un état à l'autre, et les couches de calques.py restent petites."""
     S = A['saison']
     hiver = S == 'hiver'
     friche = {0: 1.0, 1: .45, 2: .22, 3: .16}[E['net']]                       # les herbes hautes reculent quand on revient vivre ici
     jardin = ((X > 3.8) & (X < 9.6) & (Y > 16) & (Y < 22.8)) if E['jardin'] else np.zeros_like(X, bool)
     dist = np.hypot(X, Y - RECUL)
     vu = (abs(X - .2) < 1.5 + (Y - RECUL) * .42) & (Y > 1.5)
-    lib = np.clip(1 - foule * 1.15, 0, 1) * (1 - rive) * vu * ~jardin
-    lib = np.maximum(lib, foule * (friche > .9) * .28 * vu)
+    pre = lambda f: np.clip(1 - f * 1.15, 0, 1) * (1 - rive) * vu
+    lib0 = np.maximum(pre(avant), avant * .28 * vu)
+    lib = lib0 if friche > .9 else pre(foule) * ~jardin
+    reste = lib / np.maximum(lib0, 1e-6)
     b1, b2 = bruit2(X, Y, .8, 5), bruit2(X, Y, .35, 6)
     court = touffes('herbe', c['herbe'], .07, .20, 26, 5, 1)
-    semer(court, X, Y, Z, lib * (.35 + np.clip(b1 + .6, 0, 2)) * np.exp(-dist / 26), 60000, .7, 1.5, 1)
+    semer(court, X, Y, Z, lib0 * (.35 + np.clip(b1 + .6, 0, 2)) * np.exp(-dist / 26), 60000, .7, 1.5, 1, garde=reste)
     loin_ = touffes('herbe-large', tuple(q * .95 for q in c['herbe']), .14, .30, 40, 4, 3, (.3, .9))
     for v in loin_.objects:
         v.data.transform(__import__('mathutils').Matrix.Diagonal((1.8, 1.8, .8, 1)))
-    semer(loin_, X, Y, Z, lib * (Y > 17) * (.5 + np.clip(b1 + .5, 0, 2)), 42000, .7, 1.3, 2)
+    semer(loin_, X, Y, Z, lib0 * (Y > 17) * (.5 + np.clip(b1 + .5, 0, 2)), 42000, .7, 1.3, 2, garde=reste)
     haut_ = touffes('herbe-haute', c['haute'], .35, .80, 34, 4, 7, (.12, .55))
-    semer(haut_, X, Y, Z, lib * np.clip(b2 + b1 * .5 + (.5 if friche > .9 else -.25), 0, 1.5) * (.25 + (Y < 14) * .5 + (abs(X) > 5) * .6), int(9000 * friche) + 1400, .5, 1.05, 3)
+    herbes = lambda li, seuil: li * np.clip(b2 + b1 * .5 + seuil, 0, 1.5) * (.25 + (Y < 14) * .5 + (abs(X) > 5) * .6)
+    au_debut, ici = herbes(lib0, .5), herbes(lib, .5 if friche > .9 else -.25)
+    part = (9000 * friche + 1400) / 10400 * au_debut.sum() / ici.sum()
+    semer(haut_, X, Y, Z, au_debut, 10400, .5, 1.05, 3, garde=part * ici / np.maximum(au_debut, 1e-6))
     if not hiver and S != 'automne':
         for i, (nom, col, k, g) in enumerate((('marguerites', (.72, .70, .62), 620, 3), ('boutons-d-or', (.80, .55, .05), 420, 4), ('bleuets', (.10, .16, .46), 300, 5), ('pavots', (.60, .060, .030), 230, 6))):
-            semer(fleurs_de_pre(nom, col, .34, g), X, Y, Z, lib * np.clip(bruit2(X, Y, .6, 70 + i) - .25, 0, 1) * (Y < 40), k, .6, 1.2, 80 + i)
+            semer(fleurs_de_pre(nom, col, .34, g), X, Y, Z, lib0 * np.clip(bruit2(X, Y, .6, 70 + i) - .25, 0, 1) * (Y < 40), k, .6, 1.2, 80 + i, garde=reste)
     ca = cailloux('cailloux-sentier', (.255, .230, .195))
-    semer(ca, X, Y, Z, np.maximum(chem, place) * (Y < 48) * np.clip(b1 + .4, .05, 1), 900, .02, .085, 10, .4)
+    use, plus = sol
+    semer(ca, X, Y, Z, plus * (Y < 48) * np.clip(b1 + .4, .05, 1), 900, .02, .085, 10, .4, garde=use / np.maximum(plus, 1e-6))
     semer(ca, X, Y, Z, rive * (Y < 61.5), 1500, .05, .30, 11, .4)
     # les arbres : la forêt au bord, le grand tilleul de la place, les pommiers
     ce = collection_cachee('sapins-proches', [conifere(12, 40 + i, (.040, .064, .034), .06, .8, .22, .28) for i in range(3)])

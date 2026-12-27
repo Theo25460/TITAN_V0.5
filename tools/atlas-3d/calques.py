@@ -2,7 +2,8 @@
 """Le hameau en couches (F24) : une image de fond par ambiance, puis, pour chaque état, la seule partie qui change.
 
 Une image entière par état et par ambiance pèserait plus de cinq mégaoctets. Ici l'état 7 est le fond, puis les morceaux 2 à 7 posés l'un sur
-l'autre. Chaque morceau se mesure contre ce que l'écran montre déjà, et non contre l'état d'avant : les petits écarts ne s'additionnent pas.
+l'autre. Chaque morceau se mesure contre ce que l'écran montre déjà, sans la perte du webp (elle ferait redessiner le pré à chaque état) : les
+petits écarts ne s'additionnent pas.
 
     python3 calques.py ete-jour=jour [printemps-jour=matin …] [--largeur 810] [--qualite 72]
 
@@ -47,11 +48,12 @@ def decouper(nom, amb, larg, q, seuil):
     voulu = lire(1, amb, larg)
     poids = webp(Image.fromarray(voulu.astype(np.uint8)), f'{SORTIE}/{nom}-1.webp', q)
     vu = np.asarray(Image.open(f'{SORTIE}/{nom}-1.webp').convert('RGB')).astype(np.float32)
+    source = voulu.copy()
     H, L = voulu.shape[:2]
     parts, k = {}, larg / 810
     for n in range(2, ETATS + 1):
         voulu = lire(n, amb, larg)
-        ecart = gaussian_filter(np.abs(voulu - vu).max(2), 2.2 * k)
+        ecart = gaussian_filter(np.abs(voulu - source).max(2), 2.2 * k)
         net = binary_opening(ecart > seuil, iterations=max(1, round(1.5 * k)))
         net = binary_dilation(net, iterations=max(2, round(7 * k)))
         a = np.clip(gaussian_filter(net.astype(np.float32), 3.0 * k) * 1.6 - .3, 0, 1)
@@ -66,6 +68,7 @@ def decouper(nom, amb, larg, q, seuil):
         pose = np.asarray(Image.open(p).convert('RGBA')).astype(np.float32)
         al = pose[..., 3:] / 255
         vu[y0:y1, x0:x1] = vu[y0:y1, x0:x1] * (1 - al) + pose[..., :3] * al
+        source = source * (1 - a[..., None]) + voulu * a[..., None]
         parts[str(n)] = [round(float(v), 3) for v in (x0 / L * 100, y0 / H * 100, (x1 - x0) / L * 100, (y1 - y0) / H * 100)]
         poids += t
         print(f'  {nom} {n} : {t / 1024:5.1f} Ko, {(a > .5).mean() * 100:4.1f} % de l’image, écart restant {np.abs(vu - voulu).mean():.2f}', flush=True)

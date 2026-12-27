@@ -79,6 +79,13 @@
     return { ...v, decors };
   }
 
+  /** Le village à montrer, et s'il reste à l'envoyer au compte. garde : ce que l'appareil garde, { village, attend } ; « attend » : arrangé ici, pas encore
+      donné au compte. atlas : { etat, sait } ; « sait » : ce serveur garde le village (paquet v2-35). Le dernier arrangement gagne. */
+  function accorder(garde, atlas) {
+    const attend = garde?.attend === true, la = atlas?.etat?.hameau;
+    return { village: ranger(attend || !la ? garde?.village : la), envoyer: attend && atlas?.sait === true };
+  }
+
   /** Le village d'aujourd'hui. o : { atlas, village, memoire, visiteur, entier, now }. entier : le journal du compte est là en entier ; sinon,
       aucun nombre n'est annoncé.
       { stade, id, points, reste, suivant, habitants, prochain, offerts, village } */
@@ -152,6 +159,6 @@
     return { ambiance, voile: l.moment === "jour" || (heure === "nuit" && ambiance.endsWith("-nuit")) ? "" : l.moment, images: [{ etat: 1, fichier: `${ambiance}-1`, place: [0, 0, 100, 100] }, ...morceaux] };
   }
 
-  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, ranger, poser, nomPropre };
+  root.TitanHameau = { STADES, HABITANTS, GESTES, PLACES, DECORS, SAISONS, MOMENTS, NOM_MAX, POIDS_OUVRAGE, etat, retenir, mouvement, accueil, parole, lumiere, couches, ranger, poser, accorder, nomPropre };
   if (typeof module !== "undefined") module.exports = root.TitanHameau;
 })(typeof window === "undefined" ? globalThis : window);

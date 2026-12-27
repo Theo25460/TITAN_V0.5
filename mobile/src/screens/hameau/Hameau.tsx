@@ -49,6 +49,8 @@ function Page({ vue }: { vue: VueHameau }) {
     const m = !neuf && derniere && garde.geste !== idDerniere ? Hameau.mouvement(derniere, logs, options) : null;
     setVisite({ stade: etat.stade, bouge: neuf ?? (m?.genre === "geste" ? m : null), depuis: neuf?.genre === "stade" ? neuf.de : etat.stade });
   }, [visite, etat.stade, neuf, derniere, idDerniere, garde.geste, logs, options]);
+  const { suivre } = vue;
+  useEffect(() => { suivre(); }, [suivre]);
   const gens = etat.habitants.filter((id) => existeHameau(`habitant.${id}.nom`)), bouge = visite?.bouge ?? null;
   return (
     <View style={styles.page} testID="hameau">
@@ -97,7 +99,7 @@ function Arranger({ vue, onClose }: { vue: VueHameau; onClose: () => void }) {
         <Txt as="secondary">{t("hameau.arranger.aide")}</Txt>
         <View style={styles.choix} accessibilityLabel={t("hameau.arranger.ouvrir")}>{Hameau.PLACES.map((p) => <Chip key={p.id} label={dit(`place.${p.id}`)} selected={p.id === place} onPress={() => setPlace(p.id)} testID={`place-${p.id}`} />)}</View>
         <View style={styles.choix} accessibilityLabel={dit(`place.${place}`)}>{(["", ...etat.offerts] as const).map((d) => <Chip key={d || "rien"} label={d ? dit(`decor.${d}`) : t("hameau.arranger.rien")} selected={(etat.village.decors[place] ?? "") === d} onPress={() => poser(d)} testID={`poser-${d || "rien"}`} />)}</View>
-        <Txt as="legend" accessibilityLiveRegion="polite" testID="hameau-garde">{t(plein ? "hameau.arranger.plein" : "hameau.arranger.appareil")}</Txt>
+        <Txt as="legend" accessibilityLiveRegion="polite" testID="hameau-garde">{t(plein ? "hameau.arranger.plein" : vue.compte ? "hameau.arranger.compte" : "hameau.arranger.appareil")}</Txt>
       </View>
     </AdventureSheet>
   );

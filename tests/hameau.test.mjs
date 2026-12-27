@@ -164,3 +164,20 @@ test("les couches : le fond, puis les morceaux jusqu'à l'état, jamais au-delà
   assert.equal(H.couches(3, { saison: "hiver", moment: "soir" }, c).voile, "soir");
   assert.equal(H.couches(3, { saison: "ete", moment: "jour" }, {}), null);
 });
+
+test("le village d'un appareil à l'autre : ce qui vient d'être arrangé ici gagne, puis part ; sinon c'est celui du compte", () => {
+  const ici = { nom: "Val", decors: { rive: "banc" } }, la = { nom: "Haut", decors: { source: "ruche" } }, vide = { nom: "", decors: {} };
+  assert.deepEqual(H.accorder(null, null), { village: vide, envoyer: false });
+  assert.deepEqual(H.accorder({ village: ici, attend: true }, null), { village: ici, envoyer: false }, "sans l'Atlas, il reste ici");
+  assert.deepEqual(H.accorder({ village: ici, attend: true }, { etat: {}, sait: false }), { village: ici, envoyer: false }, "un serveur sans la migration ne reçoit rien");
+  assert.deepEqual(H.accorder({ village: ici, attend: true }, { etat: { hameau: la }, sait: true }), { village: ici, envoyer: true });
+  assert.deepEqual(H.accorder({ village: ici }, { etat: { hameau: la }, sait: true }), { village: la, envoyer: false }, "arrangé depuis un autre appareil");
+  assert.deepEqual(H.accorder({ village: ici }, { etat: {}, sait: true }), { village: ici, envoyer: false });
+});
+
+test("l'Atlas garde les mêmes places et les mêmes décors que le hameau, et ses noms", () => {
+  const A = require("../js/core/atlas-moteur.js");
+  assert.deepEqual(A.HAMEAU, { places: H.PLACES.map((p) => p.id), decors: H.DECORS.map((d) => d.id) });
+  assert.equal(A.NOM_MAX, H.NOM_MAX);
+  for (const nom of ["  Val   d'Été-2 <b>", "Ça & là", "L’été. 3", "x".repeat(40), "東の村"]) assert.equal(A.nomPropre(H.nomPropre(nom)), H.nomPropre(nom), nom);
+});
