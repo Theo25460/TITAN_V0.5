@@ -153,7 +153,7 @@ export const BUNDLES = [
   },
   {
     name: "v2-11", title: "Calculs justes sur le serveur (mission R4)", by: "R4 (calculs, 25/12/2026)",
-    requires: "v2-10. Les applications marchent avec et sans ce paquet",
+    requires: "v2-10. **À appliquer après la mise en ligne du nouveau site, jamais avant** : le site d'avant refuse le bilan TITAN+ calculé par ce paquet pour une séance faite dans un autre fuseau, ou pour un jour de moins de dix minutes. Le nouveau site et les applications marchent avec et sans ce paquet",
     migrations: [
       { lot: "R4", version: "20261226040100", name: "session_day", note: "One day and one week for the whole product: the zone recorded with the session, Paris otherwise, and an active day from ten minutes of practice. Adds the column `titan_expeditions.day_rule`: an expedition already open keeps its rule. No session is changed." },
       { lot: "R4", version: "20261226040200", name: "reports_like_the_journal", note: "The TITAN+ reports leave out the sessions the checks have set aside and read the corrected duration before the one of a file. Read only." },

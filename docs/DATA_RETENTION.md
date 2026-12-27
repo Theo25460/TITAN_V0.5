@@ -47,6 +47,12 @@ Le signalement d'un message de coach (`private.titan_coach_message_reports`) n'a
 | `private.titan_health_hourly` | par heure : nombre d'inscriptions, de confirmations, de séances reçues, de tâches en erreur, d'achats en attente | 90 jours |
 | `private.titan_app_errors` | par jour : système, version, écran, type d'erreur et nombre de rapports envoyés volontairement | 90 jours |
 
+## Registre des comptes effacés (mission R6, migration `20261226060200`, non appliquée)
+
+`private.titan_shield_erasures` garde 45 jours, pour chaque compte effacé, l'empreinte de son identifiant, la date et le chemin de l'effacement. Ni
+l'identifiant, ni l'e-mail, ni le nom n'y sont. Il sert à une chose : qu'une copie de sauvegarde remise en place ne fasse pas revenir un compte effacé.
+Aucune application ne peut le lire.
+
 ## Prêt, éteint : les reçus de séance de plus de 90 jours (mission F4, migration préparée, non appliquée)
 
 Un reçu (`training_receipts`) garde, pour chaque séance, la demande reçue et la réponse donnée : c'est ce qui permet de renvoyer une séance deux

@@ -166,7 +166,7 @@
       "name": "v2-11",
       "applied": null,
       "title": "Calculs justes sur le serveur (mission R4)",
-      "requires": "v2-10. Les applications marchent avec et sans ce paquet",
+      "requires": "v2-10. **À appliquer après la mise en ligne du nouveau site, jamais avant** : le site d'avant refuse le bilan TITAN+ calculé par ce paquet pour une séance faite dans un autre fuseau, ou pour un jour de moins de dix minutes. Le nouveau site et les applications marchent avec et sans ce paquet",
       "out": "supabase/release-v2-11",
       "versions": [
         "20261226040100",

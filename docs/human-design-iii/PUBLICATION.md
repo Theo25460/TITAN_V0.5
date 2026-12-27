@@ -89,13 +89,19 @@ libre : une ancienne application marche avec le nouveau site, et l'inverse aussi
 
 ## La base de données : un sujet à part
 
-Aucun de ces paquets n'est appliqué, et le site marche sans eux. Chacun a son propre **ACCORD**. Un seul est lié à la date de mise en ligne :
-`v2-28`, qui applique la règle des places de coach écrite dans les conditions. Voir « Le site et `v2-28` », dans « Ce qui reste à décider par toi ».
+Aucun de ces paquets n'est appliqué, et le nouveau site marche sans eux. Chacun a son propre **ACCORD**. Deux sont liés à la mise en ligne :
+
+- **`v2-11` passe après le nouveau site, jamais avant.** Le site d'aujourd'hui refuse d'afficher le bilan TITAN+ calculé par ce paquet dans deux cas : une
+  séance faite dans un autre fuseau, quand la date change d'un fuseau à l'autre ; un jour avec moins de dix minutes de sport. Comme les paquets se suivent,
+  tous ceux d'après attendent aussi.
+- `v2-28` applique la règle des places de coach écrite dans les conditions.
+
+L'ordre conseillé est dans « Quand appliquer les paquets », dans « Ce qui reste à décider par toi ».
 
 | Paquet | Ce qu'il apporte | Sans lui |
 |---|---|---|
 | `v2-10` (R1) | Moins de droits sur les tables de réception | Rien de visible |
-| `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter |
+| `v2-11` (R4) | Le serveur compte les jours actifs, le bilan TITAN+ et les corrections comme l'écran | Le serveur garde l'ancienne façon de compter. À appliquer **après** la mise en ligne du nouveau site, jamais avant |
 | `v2-12` (R6) | Un résumé chaque heure, une garde contre les suppressions massives, un compteur d'erreurs | La sonde dit « pas encore installé », le rapport d'erreur part par e-mail |
 | `v2-13` (R8) | Six chiffres sur les premières semaines, pour les administrateurs | La console dit que les chiffres attendent |
 | `v2-14` (R9) | « Compléter la séance » avec une seconde source | Le choix n'est pas proposé |
@@ -142,14 +148,18 @@ Avant le premier paquet, deux choses obligatoires :
 
 - [ ] Une copie de la base, gardée ailleurs que chez Supabase (`docs/TITAN_SHIELD.md`, § 3.0).
 - [ ] Jouer **l'application déjà installée chez les gens** contre une copie de la base modifiée. Les essais automatiques ne jouent que la nouvelle.
+  Déjà vérifié sans téléphone le 27/12/2026, avec `v2-10` à `v2-27` sur une base d'essai : les 151 fonctions que nomme l'application signée 2000 existent
+  toujours et lui restent ouvertes ; seize réponses comparées n'ont perdu aucun champ. Il reste à ouvrir les écrans sur un vrai téléphone.
 
 Ensuite :
 
 - Toujours dans cet ordre, un paquet à la fois. La procédure est dans `supabase/release-v2-…/README.md`. Pour en retirer un : « Retirer un paquet », juste après.
 - Après `v2-24`, une ancienne application installée chez un sportif dit encore « jamais envoyée ». S'il y change son partage, l'effort se referme : il devra le rouvrir
   depuis le site ou l'application à jour. Rien ne part sans son accord dans ce cas.
-- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un. Ce conseil s'oppose au
-  choix du même jour pour `v2-28` : les deux possibilités sont dans « Ce qui reste à décider par toi ».
+- Conseil : attendre quelques jours calmes après la mise en ligne du site, pour savoir d'où vient un problème s'il y en a un. Voir « Quand appliquer les
+  paquets », dans « Ce qui reste à décider par toi ».
+- Une fois `v2-11` appliqué, remettre l'ancien site ramène son défaut : le bilan TITAN+ y est refusé dans les deux cas dits plus haut. Rien d'autre ne casse, et
+  aucune donnée n'est perdue.
 - Un paquet ajouté après le 26/12/2026 suit la même règle : le titre de son fichier `README.md` dit « NON APPLIQUÉ ».
 
 ### Retirer un paquet
@@ -268,12 +278,18 @@ pas de réparer en ligne.
   et article 4.2 bis des conditions) : elles sont vraies aujourd'hui et ne le seraient plus.
   Fermer un drapeau remet l'écran d'avant, sans rien effacer. Un coach qui arrête de payer garde son journal, l'annulation et ses réponses.
   Retirer `v2-28` ne sert presque jamais : fermer les drapeaux suffit. S'il le faut : « Retirer un paquet », plus haut (**ACCORD**).
-- **Le site et `v2-28` partent ensemble, le même jour** (N9, décision de Théo du 27/12/2026). Les textes disent qu'il faut une offre Coach pour suivre
-  des sportifs ; c'est `v2-28` qui l'applique. D'abord le site, puis le paquet aussitôt après. Si le site est en ligne seul, personne ne perd rien : la
-  base accepte plus que ce qui est écrit. Si le paquet passe seul, l'ancien site promet des places que la base refuse : à éviter.
-  **Ce que « le même jour » demande** : `v2-28` refuse de passer tant que les dix-huit paquets d'avant, `v2-10` à `v2-27`, ne sont pas appliqués. Il
-  faut donc en appliquer dix-neuf ce jour-là, avec la sauvegarde et les essais demandés avant. L'autre possibilité : le site d'abord, les paquets
-  quelques jours plus tard. Entre les deux, un compte gratuit ou TITAN+ peut encore suivre des sportifs, et personne ne perd rien. **À décider par Théo.**
+- **Quand appliquer les paquets.** Théo a décidé des places : TITAN+ 0, Coach 5, Coach Ultra 15 (27/12/2026). Il n'a pas décidé de la date des paquets.
+  **À décider par Théo**, entre deux possibilités :
+  1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`. Tant qu'aucun paquet
+     n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
+     que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien.
+  2. **Le même jour** : le site, puis aussitôt les dix-neuf paquets de `v2-10` à `v2-28`, car chacun refuse de passer sans celui d'avant. Les textes et la base
+     disent la même chose dès le premier jour. En échange, il y a beaucoup à faire ce jour-là, et un problème serait plus long à situer.
+
+  **Écarté après essai : les paquets `v2-10` à `v2-27` avant le site.** `v2-11` l'empêche. Le site d'aujourd'hui, face à une base d'essai où ces paquets sont
+  appliqués, répond « Le bilan n'a pas répondu correctement » à un abonné TITAN+ dans les deux cas dits plus haut. Ses textes de club diraient aussi « 12 minutes
+  d'effort » quand la base compte dix minutes de sport. Le nouveau site lit les deux réponses. Seul `v2-10` pourrait passer avant, sans rien apporter de visible.
+  Dans tous les cas, `v2-28` ne passe pas avant le nouveau site : l'ancien promettrait des places que la base refuse.
   La version 14 des conditions s'applique « à partir de sa mise en ligne » : si la publication tarde, sa date (« mise à jour le 27 décembre 2026 »)
   se change dans `tools/build-public-docs.mjs` et `tools/data/legal-versions.json`.
 - **Avant la mise en ligne : prévenir les abonnés TITAN+ que le suivi de sportifs passe dans l'offre Coach** (N9). TITAN+ est vendu aujourd'hui avec
