@@ -430,16 +430,23 @@ create trigger titan_crew_unfriended after delete on public.friendships for each
 
 -- A block does the same, and parts the group too: the person who opened it removes the other, a group of two ends. In a larger group opened by
 -- somebody else both stay, and neither sees anything of the other: no line, no name, no day, no word.
+create or replace function private.titan_crew_part(p_blocker uuid, p_blocked uuid)
+returns void language plpgsql security definer set search_path = '' as $function$
+declare v_crew uuid := private.titan_crew_of(p_blocker); v_owner uuid;
+begin
+  if v_crew is null or v_crew is distinct from private.titan_crew_of(p_blocked) or not private.titan_flag_on('screens.cordee_commune') then return; end if;
+  -- Nothing to part: no lock, a reading comes here too.
+  if (select g.owner_id <> p_blocker from public.guilds g where g.id = v_crew) and (select count(*) from public.guild_members m where m.guild_id = v_crew) > 2 then return; end if;
+  select g.owner_id into v_owner from public.guilds g where g.id = v_crew for update;
+  if v_owner = p_blocker then perform private.titan_crew_expel(v_crew, p_blocked);
+  elsif (select count(*) from public.guild_members m where m.guild_id = v_crew) = 2 then perform private.titan_crew_expel(v_crew, p_blocker); end if;
+end;
+$function$;
 create or replace function private.titan_crew_blocked()
 returns trigger language plpgsql security definer set search_path = '' as $function$
-declare v_crew uuid := private.titan_crew_of(new.blocker_id); v_owner uuid;
 begin
   perform private.titan_crew_apart(new.blocker_id, new.blocked_id);
-  if v_crew is not null and v_crew = private.titan_crew_of(new.blocked_id) and private.titan_flag_on('screens.cordee_commune') then
-    select g.owner_id into v_owner from public.guilds g where g.id = v_crew for update;
-    if v_owner = new.blocker_id then perform private.titan_crew_expel(v_crew, new.blocked_id);
-    elsif (select count(*) from public.guild_members m where m.guild_id = v_crew) = 2 then perform private.titan_crew_expel(v_crew, new.blocker_id); end if;
-  end if;
+  perform private.titan_crew_part(new.blocker_id, new.blocked_id);
   return null;
 end;
 $function$;
@@ -466,6 +473,8 @@ create or replace function private.titan_crew_view(u uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $function$
 declare g public.guilds%rowtype; v_work uuid; v_monday date := date_trunc('week', private.titan_user_today(u)::timestamp)::date; v_n integer; r jsonb := '{}';
 begin
+  -- A block made while the flag was closed, or the package taken out: the two people are parted now, whoever reads first.
+  perform private.titan_crew_part(k.blocker_id, k.blocked_id) from public.titan_user_blocks k where u in (k.blocker_id, k.blocked_id);
   select x.* into g from public.guild_members m join public.guilds x on x.id = m.guild_id where m.user_id = u limit 1;
   if g.id is not null then
     select count(*) into v_n from public.guild_members where guild_id = g.id;
