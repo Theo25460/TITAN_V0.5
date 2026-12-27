@@ -9,7 +9,7 @@ Chaque fichier indique sa provenance, version SHA, poids, dimensions et ratio. L
 | Famille | Fichiers | Octets dépôt | Octets candidats à la distribution |
 |---|---:|---:|---:|
 | avatars | 38 | 44963566 | 1771536 |
-| brand | 342 | 8917823 | 8917823 |
+| brand | 342 | 8915503 | 8915503 |
 | guardians | 12 | 574642 | 574642 |
 | legacy-encounters | 80 | 89968606 | 5771850 |
 | notifications | 1 | 1382 | 1382 |
@@ -145,27 +145,27 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
 | `assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
-| `assets/atlas/ouvrages/four-0.webp` | brand | 51882 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-1.webp` | brand | 50962 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-2.webp` | brand | 51424 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-3-bois.webp` | brand | 51804 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-3-fanions.webp` | brand | 51770 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-3-lanternes.webp` | brand | 51894 | 1080×720 | retain |
-| `assets/atlas/ouvrages/four-3.webp` | brand | 51458 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-0.webp` | brand | 51158 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-1.webp` | brand | 51912 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-2.webp` | brand | 51626 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-3-bois.webp` | brand | 51932 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-3-fanions.webp` | brand | 51762 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-3-lanternes.webp` | brand | 51812 | 1080×720 | retain |
-| `assets/atlas/ouvrages/passerelle-3.webp` | brand | 51684 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-0.webp` | brand | 51746 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-1.webp` | brand | 51426 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-2.webp` | brand | 51548 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-3-bois.webp` | brand | 51386 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-3-fanions.webp` | brand | 51414 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-3-lanternes.webp` | brand | 51860 | 1080×720 | retain |
-| `assets/atlas/ouvrages/salle-3.webp` | brand | 51466 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-0.webp` | brand | 51426 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-1.webp` | brand | 51166 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-2.webp` | brand | 51970 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-3-bois.webp` | brand | 51638 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-3-fanions.webp` | brand | 51828 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-3-lanternes.webp` | brand | 51712 | 1080×720 | retain |
+| `assets/atlas/ouvrages/four-3.webp` | brand | 51576 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-0.webp` | brand | 51630 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-1.webp` | brand | 51292 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-2.webp` | brand | 51644 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-3-bois.webp` | brand | 51878 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-3-fanions.webp` | brand | 51952 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-3-lanternes.webp` | brand | 51804 | 1080×720 | retain |
+| `assets/atlas/ouvrages/passerelle-3.webp` | brand | 51628 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-0.webp` | brand | 51800 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-1.webp` | brand | 51248 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-2.webp` | brand | 51092 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-3-bois.webp` | brand | 51370 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-3-fanions.webp` | brand | 51584 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-3-lanternes.webp` | brand | 51260 | 1080×720 | retain |
+| `assets/atlas/ouvrages/salle-3.webp` | brand | 51268 | 1080×720 | retain |
 | `assets/atlas/ouvrages/versants.webp` | brand | 40532 | 1080×720 | retain |
 | `assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
 | `assets/atlas/perso/aucune-fond.webp` | brand | 34330 | 600×800 | retain |
@@ -506,27 +506,27 @@ La décision `retain` conserve le fichier. `fix` signale une vérification ou co
 | `mobile/assets/atlas/objets/page.webp` | brand | 5872 | 320×320 | retain |
 | `mobile/assets/atlas/objets/pierre.webp` | brand | 3694 | 320×320 | retain |
 | `mobile/assets/atlas/objets/renard.webp` | brand | 12246 | 320×320 | retain |
-| `mobile/assets/atlas/ouvrages/four-0.webp` | brand | 51882 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-1.webp` | brand | 50962 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-2.webp` | brand | 51424 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-3-bois.webp` | brand | 51804 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-3-fanions.webp` | brand | 51770 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-3-lanternes.webp` | brand | 51894 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/four-3.webp` | brand | 51458 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-0.webp` | brand | 51158 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-1.webp` | brand | 51912 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-2.webp` | brand | 51626 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-3-bois.webp` | brand | 51932 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-3-fanions.webp` | brand | 51762 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-3-lanternes.webp` | brand | 51812 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/passerelle-3.webp` | brand | 51684 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-0.webp` | brand | 51746 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-1.webp` | brand | 51426 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-2.webp` | brand | 51548 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-3-bois.webp` | brand | 51386 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-3-fanions.webp` | brand | 51414 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-3-lanternes.webp` | brand | 51860 | 1080×720 | retain |
-| `mobile/assets/atlas/ouvrages/salle-3.webp` | brand | 51466 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-0.webp` | brand | 51426 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-1.webp` | brand | 51166 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-2.webp` | brand | 51970 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-3-bois.webp` | brand | 51638 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-3-fanions.webp` | brand | 51828 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-3-lanternes.webp` | brand | 51712 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/four-3.webp` | brand | 51576 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-0.webp` | brand | 51630 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-1.webp` | brand | 51292 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-2.webp` | brand | 51644 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-3-bois.webp` | brand | 51878 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-3-fanions.webp` | brand | 51952 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-3-lanternes.webp` | brand | 51804 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/passerelle-3.webp` | brand | 51628 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-0.webp` | brand | 51800 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-1.webp` | brand | 51248 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-2.webp` | brand | 51092 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-3-bois.webp` | brand | 51370 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-3-fanions.webp` | brand | 51584 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-3-lanternes.webp` | brand | 51260 | 1080×720 | retain |
+| `mobile/assets/atlas/ouvrages/salle-3.webp` | brand | 51268 | 1080×720 | retain |
 | `mobile/assets/atlas/ouvrages/versants.webp` | brand | 40532 | 1080×720 | retain |
 | `mobile/assets/atlas/perso/aucune-cape.webp` | brand | 3964 | 600×800 | retain |
 | `mobile/assets/atlas/perso/aucune-fond.webp` | brand | 34330 | 600×800 | retain |
