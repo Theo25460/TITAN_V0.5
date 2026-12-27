@@ -32,7 +32,7 @@ Formes de `scene.py` : `large`, `haut`, `annee`, `coureuse`, `grimpeur`, `tennis
 
 - **Corps, cibles, squelette** : MakeHuman et MPFB2, contenus sous CC0 1.0. Leur code n'est pas repris.
 - **Lumière du ciel** : photo « sunrise » fournie avec Blender, Poly Haven (Greg Zaal), CC0 1.0.
-- **Foulée de la coureuse** : base de l'université Carnegie Mellon, prise 127_33, conversion BVH de B. Hahne. Usage libre, y compris commercial ;
+- **Foulée de la coureuse** : base de l'université Carnegie Mellon, prise 127_07 (image 139, genou avant et jambe arrière retouchés), conversion BVH de B. Hahne. Usage libre, y compris commercial ;
   les données ne sont pas copiées ici. « The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with
   funding from NSF EIA-0196217. »
 - **Service au tennis** : posture réglée à la main sur les moyennes de Jacquier-Bret et Gorce, *Frontiers in Sports and Active Living*, 2024

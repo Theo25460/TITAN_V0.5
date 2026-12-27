@@ -49,6 +49,11 @@ def ciel_aube(sx=.35, force=.55):
     bg = N.new("ShaderNodeBackground"); L.new(ad, bg.inputs[0]); bg.inputs[1].default_value = .66; lp = N.new("ShaderNodeLightPath"); m = N.new("ShaderNodeMixShader"); L.new(lp.outputs["Is Camera Ray"], m.inputs[0]); o = [n for n in N if n.type == "OUTPUT_WORLD"][0]; L.new(N["Background"].outputs[0], m.inputs[1]); L.new(bg.outputs[0], m.inputs[2]); L.new(m.outputs[0], o.inputs[0])
 
 
+def lisere(l, R):
+    """Un contre-jour réservé à une personne : le rocher voisin ne lui fait pas d'ombre."""
+    c = bpy.data.collections.new("lisere"); [c.objects.link(o) for o in R]; l.light_linking.receiver_collection = c; l.light_linking.blocker_collection = c; return l
+
+
 PENTE = math.tan(math.radians(7))
 def sol_z(x, y):
     """La crête : un sentier usé au milieu, le vide derrière."""
@@ -82,14 +87,15 @@ if __name__ == "__main__":
         court(); e, R = fait_venir(D + "/tennis.blend"); e.rotation_euler[2] = math.radians(18); e.location = (0, 0, -bas_de(R)); chaine(MINUTES, 104, 34, 120, -1.6, 7, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08)); ciel_aube(-.3); soleil((-.75, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((.6, -1, .7), .5, (.55, .70, 1), 20); camera((.35, -9.6, .72), (.12, 0, 1.36), 85); rendu(sortie, l, int(l * 1.5), spp); sys.exit()
     if forme == "annee":  # l'année entière, seule : janvier à gauche, décembre à droite
         chaine(MINUTES, 104, 34, 120, -8, 22, (.085, .098, .115), ((.95, .43, .17), .62, .98, .02), .09); ciel_aube(.55); soleil((1.5, .55, .55), 6, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .5, (.55, .70, 1), 20); camera((0, -9.6, 3), (0, 120, 10.5), 43.5); rendu(sortie, l, int(l * .3125), spp); sys.exit()
-    crete(); e, R = fait_venir(D + "/coureuse.blend"); e.rotation_euler[2] = math.radians(90 - 9); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .45]), np.array([0.]))[0] - .004)
+    crete(); e, R = fait_venir(D + "/coureuse.blend"); Rc = R; e.rotation_euler[2] = math.radians(90 + 34); xc = dict(large=-.40, haut=0.).get(forme, -1.02); z = bas_de(R); e.location = (xc, 0, -z + sol_z(np.array([xc - .1]), np.array([0.]))[0] + .055)  # en l'air : c'est la phase de suspension
     g, R2 = fait_venir(D + "/grimpeur.blend"); g.rotation_euler[2] = math.radians(180 - 26); g.location = dict(large=(.84, 1.5, .62), haut=(1.76, 4.4, .24)).get(forme, (1.02, 1.5, .78))
     [rudoie(o) for o in R2 if o.name.startswith("rocher")]
+    if forme == "coureuse": [bpy.data.objects.remove(o) for o in R2]
     chaine(MINUTES, 104 if not haut else 60, 34, 120, -8, 22 if not haut else 17, (.085, .098, .115), ((.95, .43, .17), .66, .98, .08))
-    ciel_aube(); soleil((.95, 1.35, .42), 5.5, (1, .66, .38), 1.0); soleil((-.6, -1, .7), .62, (.62, .74, 1), 20)
+    ciel_aube(force=.42); soleil((.95, 1.35, .42), 6.5, (1, .66, .38), 1.0); lisere(soleil((1.25, .95, .34), 9, (1, .64, .36), 1.0), Rc); soleil((-1., .85, .50), 5, (1, .74, .52), 3); soleil((-.6, -1, .7), .30, (.62, .74, 1), 20)
     cam = camera((-.55, -9.6, 1.05), (-.55, 0, 1.36), 40)
     if haut: bpy.data.objects.remove(cam); cam = camera((.72, -9.6, 1.05), (.72, 0, 1.05), 36 * 9.6 / 3.3); cam.data.sensor_fit = "HORIZONTAL"; cam.data.shift_y = .47  # objectif droit, décentré vers le ciel
-    if forme == "coureuse": bpy.data.objects.remove(cam); cam = camera((-1.0, -9.6, .75), (-.98, 0, .90), 100)
+    if forme == "coureuse": bpy.data.objects.remove(cam); cam = camera((-1.0, -9.6, .80), (-1.02, 0, .98), 150, f=2, net=(-1, 0, 1))
     if forme == "grimpeur": bpy.data.objects.remove(cam); cam = camera((.55, -9.6, 1.0), (1.0, 0, 2.02), 95)
     bpy.ops.wm.save_as_mainfile(filepath=sortie.replace(".png", ".blend")) if "garde" in sys.argv else None
-    rendu(sortie, l, int(l * dict(large=.5625, haut=1.95).get(forme, 1.5)), spp, expo=.0)
+    rendu(sortie, l, int(l * dict(large=.5625, haut=1.95).get(forme, 1.5)), spp, expo=.0, pose=1 / 200)

@@ -21,6 +21,7 @@ def camera(de, vers_, mm=85, f=None, net=None, dx=0, dy=0):
     return o
 
 
-def rendu(sortie, l, h, spp=64, transparent=False, expo=0., look="AgX - Medium High Contrast", fils=4):
+def rendu(sortie, l, h, spp=64, transparent=False, expo=0., pose=None, look="AgX - Medium High Contrast", fils=4):
     sc = bpy.context.scene; r = sc.render; r.engine = "CYCLES"; c = sc.cycles; c.device = "CPU"; c.samples = spp; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; c.max_bounces = 8; c.transparent_max_bounces = 12; c.caustics_reflective = c.caustics_refractive = False
+    if pose: r.use_motion_blur = True; r.motion_blur_shutter = pose * r.fps  # temps de pose, en secondes
     r.resolution_x, r.resolution_y = l, h; r.film_transparent = transparent; r.threads_mode = "FIXED"; r.threads = fils; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = look; sc.view_settings.exposure = expo; r.image_settings.file_format = "PNG"; r.image_settings.color_mode = "RGBA" if transparent else "RGB"; r.image_settings.color_depth = "16" if transparent else "8"; r.filepath = sortie; bpy.ops.render.render(write_still=True)

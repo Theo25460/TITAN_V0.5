@@ -208,6 +208,15 @@ class Personne:
             if tour < lisse - 1: bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.25, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         bm.to_mesh(haut.data); bm.free()
 
+    def repasse(s, o, n=10):
+        """Un bord cousu ne se déchiquette pas : il se lisse le long de lui-même."""
+        bm = bmesh.new(); bm.from_mesh(o.data); B = [v for v in bm.verts if v.is_boundary]
+        for _ in range(n):
+            q = {v: sum((e.other_vert(v).co for e in v.link_edges if e.is_boundary), Vector()) / max(1, sum(e.is_boundary for e in v.link_edges)) for v in B}
+            for v, c in q.items(): v.co = v.co.lerp(c, .5)
+            bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary and any(e.other_vert(v).is_boundary for e in v.link_edges)], factor=.4, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm.to_mesh(o.data); bm.free()
+
     def ourlet(s, o, r=.0011, mat=None):
         """Un bord cousu : un fin bourrelet le long des bords libres."""
         bm = bmesh.new(); bm.from_mesh(o.data); E = {e for e in bm.edges if e.is_boundary}; n = 0
