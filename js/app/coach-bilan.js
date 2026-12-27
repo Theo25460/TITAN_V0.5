@@ -12,7 +12,7 @@
   const exercices = (l) => root.TitanInsights?.strength?.([l]) || [];
   const extras = (l) => { const x = l.details?.extras; return x?.grade_system ? [x.climbing_discipline, x.grade_system, x.belay, x.max_done].filter(Boolean).join(", ") : ""; };
   const aDire = (l) => Boolean(exercices(l).length || extras(l) || l.details?.note || l.details?.bio?.rpe);
-  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l), R().effort(l) ? T("bilan.effortCourt", { n: F().number(R().effort(l), 1) }) : "", l.details?.note ? T(C.ici().cote === "coach" ? "bilan.avecNote" : "bilan.avecTaNote") : ""].filter(Boolean).join(", "), action: aDire(l), attrs: { "data-seance-partagee": l.id } });
+  const seanceHtml = (l) => UI.rangee({ visuel: P.sport(l.sport), titre: SP().label(l.sport), detail: [P.majuscule(P.passe(l.date)), P.mesure(l), l.details?.note ? T(C.ici().cote === "coach" ? "bilan.avecNote" : "bilan.avecTaNote") : ""].filter(Boolean).join(", "), complement: R().effort(l) ? T("bilan.effortCourt", { n: F().number(R().effort(l), 1) }) : "", action: aDire(l), attrs: { "data-seance-partagee": l.id } });
   const toutesLues = (l) => [...(L.connu(l.id)?.semaines?.rows || []), ...(L.connu(l.id)?.periode?.rows || [])];
   C.gestes["data-seance-partagee"] = (b, id) => {
     const l = C.lien(), s = l && toutesLues(l).find((x) => x.id === id);

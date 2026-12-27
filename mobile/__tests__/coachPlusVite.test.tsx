@@ -1,7 +1,7 @@
 /* F9 « Le coach va plus vite », on the phone: « Reprendre sa semaine » sends the sessions of a week seven days later, never twice, whatever is
    cut; « Écrire à partir du bilan » puts three facts in the field and sends nothing; the effort leaves the athlete's side only when they
    opened it. The rules are the website's (tests/coach-reprise.test.mjs); here, the screens above them. */
-import { act, fireEvent, screen, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react-native";
 import { envois, message, montrer, partir, serveur, sportif, suivi, tache } from "../test-fixtures/coach";
 import { Alone, plain } from "../test-fixtures/stack";
 import { setLocaleForTests } from "../src/i18n";
@@ -276,7 +276,10 @@ test("a server without the setting: « Jamais envoyée », no switch, and the re
 test("the coach reads how hard it was, when it is shared: the line, and the session", async () => {
   await parler();
   fireEvent.press(await screen.findByTestId("coach-athlete-open", undefined, slow));
-  expect(texte((await screen.findByTestId("coach-shared-b", undefined, slow)).props.testID)).toContain("8 km, 55 min, effort 8 sur 10");
+  // Its own words, at the end of the row: the second line keeps the day and the measure.
+  const shared = within(await screen.findByTestId("coach-shared-b", undefined, slow));
+  expect(shared.getByText("Effort 8 sur 10")).toBeTruthy();
+  expect(shared.getByText(/8 km, 55 min$/)).toBeTruthy();
   expect(texte("coach-shared-a")).not.toMatch(/effort/);
   fireEvent.press(screen.getByTestId("coach-shared-b"));
   expect(await screen.findByTestId("coach-shared-sheet", undefined, slow)).toBeTruthy();

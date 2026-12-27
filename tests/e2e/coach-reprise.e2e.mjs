@@ -324,7 +324,7 @@ test("5. le coach voit si c'était dur seulement quand le sportif le partage : l
     try {
       await entrer(page);
       const premiere = page.locator("[data-seances-lues] [data-seance-partagee]").first(); await premiere.waitFor();
-      if (partage) { assert.match(await lu(premiere), /50 min, effort 8 sur 10/); await premiere.click(); assert.match(await lu(page.locator("dialog[open]")), /Effort\s+8 sur 10/); await page.keyboard.press("Escape"); await fermees(page); }
+      if (partage) { assert.match(await lu(premiere), /50 min\s+Effort 8 sur 10/); await premiere.click(); assert.match(await lu(page.locator("dialog[open]")), /Effort\s+8 sur 10/); await page.keyboard.press("Escape"); await fermees(page); }
       else {
         assert.doesNotMatch(await lu(page.locator("[data-seances-lues]")), /effort/i);
         // La fiche d'une séance s'ouvre quand elle a quelque chose à dire : ici une note, jamais l'effort.

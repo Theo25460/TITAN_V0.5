@@ -3164,7 +3164,7 @@ direct: {
         jour: "Jour",
         effort: "Effort",
         surDix: "{n} sur 10",
-        effortCourt: "effort {n} sur 10",
+        effortCourt: "Effort {n} sur 10",
         effortMoyen: "Effort moyen",
         dix: " sur 10",
         avecNote: "avec une note",

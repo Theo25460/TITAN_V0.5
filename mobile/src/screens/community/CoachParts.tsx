@@ -63,14 +63,14 @@ export function SharedList({ owner, link, side, enabled, onWrite }: { owner: str
     const refused = await run("write", async () => { words = await periodWords(owner, link, from, to); }, { read: [] });
     if (refused || !words) setError(refused || t("coach.bilan.panne")); else onWrite?.(words);
   };
-  const line = (s: SharedSession) => [majuscule(Format.relativeDay(s.date)), measureOf(s), effortOf(s), s.details?.note ? t(side === "coach" ? "coach.bilan.avecNote" : "coach.bilan.avecTaNote") : ""].filter(Boolean).join(", ");
+  const line = (s: SharedSession) => [majuscule(Format.relativeDay(s.date)), measureOf(s), s.details?.note ? t(side === "coach" ? "coach.bilan.avecNote" : "coach.bilan.avecTaNote") : ""].filter(Boolean).join(", ");
   return (
     <View style={styles.list} testID="coach-shared">
       <Chips label={t("coach.bilan.periode")}>{(Object.keys(PERIODS) as Period[]).map((p) => <Chip key={p} label={t(`coach.bilan.periodes.${p}`)} selected={p === period} onPress={() => { setPeriod(p); setError(""); }} testID={`coach-shared-${p}`} />)}</Chips>
       {q.rows ? (
         <>
           <Words testID="coach-shared-count">{q.total ? t("coach.bilan.combien", { count: q.total }) : t("coach.bilan.aucune")}</Words>
-          <View>{q.rows.map((s, i) => <ListRow key={s.id} visual={<VisuelSport sport={s.sport} />} title={Sports.label(s.sport)} detail={line(s)} last={i === q.rows!.length - 1} onPress={() => setOpen(s)} testID={`coach-shared-${s.id}`} />)}</View>
+          <View>{q.rows.map((s, i) => <ListRow key={s.id} visual={<VisuelSport sport={s.sport} />} title={Sports.label(s.sport)} note={effortOf(s) || undefined} detail={line(s)} last={i === q.rows!.length - 1} onPress={() => setOpen(s)} testID={`coach-shared-${s.id}`} />)}</View>
           {q.more ? <Button kind="text" label={t("coach.bilan.suite")} loading={q.loadingMore} onPress={q.next} testID="coach-shared-more" /> : null}
           {onWrite && counts && writes ? <><Erreur testID="coach-write-error">{error}</Erreur><Button kind="secondary" label={t("coach.mot.bilan")} loading={busy === "write"} onPress={write} testID="coach-write" /></> : null}
         </>
@@ -79,7 +79,7 @@ export function SharedList({ owner, link, side, enabled, onWrite }: { owner: str
     </View>
   );
 }
-/** « effort 8 sur 10 », only when the athlete shares it. */
+/** « Effort 8 sur 10 », at the end of the row, only when the athlete shares it. */
 const effortOf = (s: SharedSession) => { const n = CoachAgain.effort(s); return n === null ? "" : t("coach.bilan.effortCourt", { n: rated(n) }); };
 /** One shared session: its figures, how hard it was, its sets and its note when they are shared. */
 function SharedSheet({ session: s, onClose }: { session: SharedSession | null; onClose: () => void }) {
