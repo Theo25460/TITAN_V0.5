@@ -27,7 +27,7 @@ export type InboxItem = { id: string; waits: boolean; at: string | null } & (
   | { kind: "week"; week: string; now: boolean; days: number; goal: number; reward: number }
   | { kind: "cheer"; title: string; count: number }
   /** Ce que la Cordée attend de moi (N8) : on y répond sur sa page. `nom` vide : la personne a quitté TITAN. */
-  | { kind: "cordee"; quoi: "invite" | "sortie" | "seance" | "defi"; nom: string; /** Le nom de la Cordée, ou la sortie à ouvrir. */ de: string }
+  | { kind: "cordee"; quoi: "invite" | "sortie" | "seance" | "defi" | "meme"; nom: string; /** Le nom de la Cordée, ou la sortie à ouvrir. */ de: string }
 );
 export type InboxData = { owner: string; cordee?: Attente | null; social?: SocialOverview | null; adventure?: AdventureSnapshot | null; /** The Atlas took the place of the old Adventure (N6): its beacons call nobody. */ atlas?: boolean; matches?: SessionMatchRow[] | null; coaching?: AthleteInbox | null; /** What this phone remembers, when that answer is not here. */ proposed?: readonly FromCoach[]; /** The conversations of the coaching that wait (F3). */ messages?: Unread; cadence?: CadenceStatus };
 
@@ -42,6 +42,7 @@ export function inboxItems({ owner, social, adventure, matches, coaching, propos
   for (const x of cordee?.outings ?? []) waiting.push({ id: `sortie-${x.id}`, waits: true, at: x.startsAt, kind: "cordee", quoi: "sortie", nom: x.who?.name ?? "", de: x.id });
   for (const x of cordee?.proposals ?? []) waiting.push({ id: `seance-${x.id}`, waits: true, at: x.day, kind: "cordee", quoi: "seance", nom: x.who?.name ?? "", de: "" });
   for (const x of cordee?.defis ?? []) waiting.push({ id: `defi-${x.id}`, waits: true, at: null, kind: "cordee", quoi: "defi", nom: x.who?.name ?? "", de: "" });
+  for (const x of cordee?.shapes ?? []) waiting.push({ id: `meme-${x.id}`, waits: true, at: null, kind: "cordee", quoi: "meme", nom: x.who?.name ?? "", de: "" });
   for (const c of social?.challenges ?? []) if (c.my_status === "invited" && c.status === "active") waiting.push({ id: `challenge-${c.id}`, waits: true, at: c.ends_at, kind: "challenge", title: c.title });
   if (coaching?.owner === owner) for (const r of coaching.rows) if (r.link_state === "active" && r.can_act && (r.state === "awaiting" || r.state === "reproposed")) waiting.push({ id: `coach-${r.id}`, waits: true, at: r.planned_date, kind: "coach", coach: r.coach_name ?? "", title: r.title });
   if (!coaching) for (const s of proposed) waiting.push({ id: `coach-${s.id}`, waits: true, at: s.day, kind: "coach", coach: s.coach, title: s.title });

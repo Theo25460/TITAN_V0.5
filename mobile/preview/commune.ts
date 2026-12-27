@@ -1,7 +1,8 @@
 /* Preview only: the Cordée (N8) open, on the server its tests use (test-fixtures/commune.ts), which remembers what is done. `#Community?cordee=quatre`,
    with `vue=fil|defis|clubs|equipe|sortie` (and `id=s1`) as in a link, and on Friends. deux, quatre, dix: the three sizes of the file;
    pause: I am at the refuge; neuve: no work yet; bati: a finished work, the next one to choose; seul: nobody yet; defi: two sides of a mountain, one resting; aller: I go to the outing. */
-import { AMIS, ami, bati, cle, cordee, cordeeDe, defi, membre, moi, ouvrage, serveur, sortie, type Modele } from "../test-fixtures/commune";
+import { AMIS, ami, bati, cle, cordee, cordeeDe, defi, meme, memeRecue, membre, moi, ouvrage, serveur, sortie, type Modele } from "../test-fixtures/commune";
+import type { MemeSeance } from "../src/core/memeSeance";
 import { localDay } from "../src/lib/steps";
 import { logs } from "./fixtures";
 import { previewState } from "./state";
@@ -10,8 +11,9 @@ import { previewState } from "./state";
 const lundi = new Date(); lundi.setHours(12, 0, 0, 0); lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7));
 const mesJours = [0, 1, 2, 3, 4, 5, 6].map((i) => { const d = new Date(lundi); d.setDate(d.getDate() + i); return logs.some((l) => localDay(new Date(l.date)) === localDay(d)); });
 const cas = previewState.params.cordee;
-export const COMMUNE = !!cas;
+export const COMMUNE = !!cas, MEME = !!cas?.startsWith("meme");
 const sansCordee = { crew: null, built: [], outings: [], drapeaux: { "screens.cordee_commune": false } };
+const memes = (...l: MemeSeance[]): Partial<Modele> => ({ memes: l, drapeaux: { "screens.meme_seance": true } });
 const NOMS = ["Adam Blanc", "Zoé Martin", "Camille Roy", "Élise Morel", "Inès Faure", "Hugo Perrin", "Jules Garnier", "Léa Fontaine", "Malo Girard", "Nina Caron", "Oscar Lemoine", "Paul Marchand", "Rose Dubois", "Sami Renard", "Tess Colin", "Théa Barbier", "Victor Aubry", "Yanis Leroux", "Jade Picard", "Lou Vasseur"];
 const semaine = (n: number) => NOMS.slice(0, n).map((name, i) => ({ id: `s${i}`, name, week_days: 1 + (i % 4), last_active: i % 5 === 4 ? null : cle(-(i % 3)) }));
 const jeux: Record<string, () => Partial<Modele>> = {
@@ -26,6 +28,9 @@ const jeux: Record<string, () => Partial<Modele>> = {
   amislundi: () => ({ ...sansCordee, amis: semaine(5).map((a) => ({ ...a, week_days: 0 })), moments: [] }),
   amisrecus: () => ({ ...sansCordee, amis: semaine(5), moments: [], semaine: { given: [], received: semaine(5).map(({ id, name }) => ({ id, name })) } }),
   amiscoupe: () => ({ ...sansCordee, amis: semaine(5), moments: [], refus: { titan_week_cheer_v1: "Network request failed" } }),
+  // F18, la même séance : la carte, reçue, faite, après la date, à envoyer.
+  meme: () => memes(meme()), memerecue: () => memes(memeRecue()), memefaite: () => memes(meme({ iDid: "running", linked: true, done: 5, people: [{ id: moi.id!, name: "Camille", me: true, sport: "running" }, ...meme().people] })),
+  memetard: () => memes(meme({ startsAt: cle(-5), endsAt: cle(-2) })), memedebut: () => memes(meme({ done: 0, people: [], total: 3 })), memevide: () => memes(),
   aller: () => ({ outings: [sortie({ me: "going", left: 3 })] }),
 };
 const s = cas ? serveur((jeux[cas] ?? jeux.quatre!)()) : null, me = s?.m.crew?.members.find((m) => m.me);

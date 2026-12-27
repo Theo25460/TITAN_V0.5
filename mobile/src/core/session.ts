@@ -66,6 +66,9 @@ export type SessionDraft = {
   distinctFrom?: string[];
   /** N2 : le modèle ouvert, ou les parties d'une séance combinée. Absent : la séance d'avant, à l'identique. */
   structure?: StructureDraft;
+  /** F18 : la séance commune que cette séance fait (details.together), et sa forme, telle qu'on l'a choisie. */
+  ensemble?: string;
+  ensembleDit?: string;
 };
 
 export const GRADE_SYSTEMS = { Bloc: ["Fontainebleau bloc", "V-scale bloc"], Voie: ["Français voie"] } as const;
@@ -374,6 +377,7 @@ function buildCombined(d: SessionDraft, parties: PartieDraft[], base: BuildResul
   const structure = Structure.deSaisie({ sport, exercices: faits.map(saisi), parties: lues, origine: d.structure?.origine });
   if (structure) details.structure = structure;
   if (d.distinctFrom?.length) details.match = distincte(d.distinctFrom, now);
+  if (d.ensemble) details.together = d.ensemble;
   return { ...base, details, errors, unit: ligne.unit, val: ligne.val, form: Sports.formOf(sport), sport };
 }
 
@@ -521,6 +525,7 @@ export function buildSession(d: SessionDraft, now = new Date()): BuildResult {
   const structure = Structure.deSaisie({ sport, exercices: d.exercises.map(saisi), plan: d.structure?.plan, efforts: d.structure?.efforts, origine: d.structure?.origine });
   if (structure) data.structure = structure;
   if (d.distinctFrom?.length) data.match = distincte(d.distinctFrom, now);
+  if (d.ensemble) data.together = d.ensemble;
   unit = data.unitOverride || unit;
   let val = Number(data.val1) || 0;
   if (!val && data.exercises?.length) {

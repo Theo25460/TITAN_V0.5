@@ -32,6 +32,8 @@ export type SessionDetails = {
   unitOverride?: string;
   /** N2 : le prévu, et les parties d'une séance combinée (src/core/web/structure.js). */
   structure?: Structuree;
+  /** F18 : la séance commune que cette séance fait. */
+  together?: string;
   gpxStats?: { movingMinutes?: number | null; elapsedMinutes?: number | null; ascent?: number | null; descent?: number | null; points?: number; durationSource?: "declared" };
   // Written by the server.
   serverReward?: unknown;

@@ -95,6 +95,8 @@ export function changeSport(from: SessionDraft, sport: string, last?: TrainingLo
   if ((after === "strength" || after === "bodyweight") && from.exercises.some((e) => e.name.trim())) next.exercises = from.exercises;
   // N2: what was planned follows when it still means the same thing.
   if (from.structure && !from.structure.parties && (before === after || next.exercises === from.exercises)) next.structure = from.structure;
+  // F18: the same session keeps its shape from one sport to the other: only durations, they mean the same everywhere.
+  if (from.ensemble) Object.assign(next, { ensemble: from.ensemble, ensembleDit: from.ensembleDit, ...(from.structure?.parties ? {} : { structure: from.structure }) });
   if (after === "climbing" && before === after) Object.assign(next, { climbing: from.climbing, extras: { grades: from.extras?.grades } });
   const known = new Set(entryMetricFields(sport, true).map((f) => f.id));
   next.extras = { ...next.extras, ...Object.fromEntries(Object.entries(from.extras ?? {}).filter(([id, v]) => known.has(id) && filled(v))) };
