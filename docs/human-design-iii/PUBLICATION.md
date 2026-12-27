@@ -282,7 +282,9 @@ pas de réparer en ligne.
   **À décider par Théo**, entre deux possibilités :
   1. **Recommandé : le nouveau site d'abord, les paquets quelques jours calmes plus tard**, un par un, de `v2-10` à `v2-28`, puis `v2-30`. Tant qu'aucun paquet
      n'est appliqué, remettre l'ancien site ne casse rien. Pendant ces quelques jours, un compte gratuit ou TITAN+ peut encore suivre des sportifs, alors
-     que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien.
+     que les conditions parlent d'une offre Coach. La base accepte plus que ce qui est écrit : personne ne perd rien. Mesuré le 27/12/2026 sur une base d'essai
+     sans aucun paquet : gratuit 3 places, TITAN+ 20, Coach 5, Coach Ultra 15. Coach et Coach Ultra ont donc déjà ce que disent les textes. Face à cette base, le
+     nouveau site n'affiche ni erreur ni promesse : sans offre Coach, il montre les deux offres et aucun bouton pour inviter (`tests/e2e/coach-l8.e2e.mjs`).
   2. **Le même jour** : le site, puis aussitôt les dix-neuf paquets de `v2-10` à `v2-28`, car chacun refuse de passer sans celui d'avant. Les textes et la base
      disent la même chose dès le premier jour. En échange, il y a beaucoup à faire ce jour-là, et un problème serait plus long à situer.
 
@@ -310,5 +312,9 @@ pas de réparer en ligne.
   180 jours la liste de tes envois à plusieurs sportifs, pour te permettre de les relire ou de les annuler. Quand tu invites plusieurs personnes
   depuis une liste, les noms et les adresses restent sur ton appareil : TITAN ne reçoit que le nombre d'invitations. Les signaux montrés à un coach
   viennent seulement de ce que le sportif partage déjà avec lui. L'effort ressenti n'y entre jamais. »
+- **Une phrase légale à relire par Théo** (`v2-12`). Quand un compte est supprimé, la base garde 45 jours une empreinte de son identifiant, la date et la façon
+  dont il a été supprimé. Elle ne garde ni nom ni e-mail. C'est pour qu'une sauvegarde remise en place ne fasse pas revenir ce compte. L'effacement est
+  automatique, à chaque suppression de compte et chaque nuit : lu dans le code et essayé. La politique de confidentialité (version 31) et la page de suppression
+  (version 11) le disent maintenant, en français, anglais et allemand. Ces deux versions ne sont pas encore en ligne : leur numéro ne change pas.
 - **PR 172, 131, 147, 156, 157, 158 et 160** : elles n'ont pas été touchées (décision D7). Celles qui changent l'ancienne interface ne
   s'appliqueront plus telles quelles.

@@ -226,6 +226,7 @@ ${table("Tabelle", ["Daten", "Was bleibt", "Dauer"], [
   ["Technische Kopie der Abrechnungsereignisse", "technische Kennungen; der Inhalt des Ereignisses wird geleert, wenn das Konto gelöscht wird", "13 Monate"],
   ["Moderationsentscheidungen", "Art und Datum der Entscheidung und die vom Administrator geschriebene Begründung, ohne deine Identität", "24 Monate"],
   ["Administrationsprotokolle, Anti-Cheat-Signale, bearbeitete Meldungen", "Spuren ohne Identität", "12 Monate"],
+  ["Merkzeichen des gelöschten Kontos", "ein Fingerabdruck seiner Kennung, das Datum und die Art der Löschung, ohne Namen und ohne E-Mail, damit eine Sicherung es nicht zurückbringt", "45 Tage"],
   ["Steine am Bau einer Seilschaft", "eine Summe, ohne Namen, ohne Datum und ohne Inschrift", "solange der Bau besteht"],
   ["Protokoll des Spielgleichgewichts (Beträge, Arten von Vorgängen)", "ohne Identität und ohne Text", "aufbewahrt: Es sichert die Fairness des Spiels für die anderen Spieler"],
 ])}
@@ -341,6 +342,7 @@ ${table("Tabelle", ["Daten", "Dauer"], [
   ["Protokoll der sozialen Aktionen (Freundschaften, Blockierungen)", "90 Tage"],
   ["Technische Berichte der Synchronisierung zwischen deinem Gerät und deinem Konto", "90 Tage"],
   ["Fehlerberichte der App (Zählung ohne Konto)", "90 Tage"],
+  ["Merkzeichen eines gelöschten Kontos", "45 Tage, danach automatisch gelöscht: ein Fingerabdruck seiner Kennung, das Datum und die Art der Löschung, ohne Namen und ohne E-Mail, damit eine Sicherung es nicht zurückbringt"],
   ["Technische Sicherungen", "Beim Datenbankanbieter, nach dessen eigenem Zeitplan"],
 ])}
 <p>Diese Fristen werden jeden Tag automatisch angewendet. Wenn du dein Konto löschst, wird gelöscht, was du erstellt hast (Einheiten, Ziele, Nachrichten, Fehlermeldungen, Anfragen), und was aus Sicherheitsgründen bleiben muss, behält deine Identität nicht mehr. Einzelheiten und Vorgehen: <a href="${R["/supprimer-mon-compte"]}">Konto löschen</a>.</p>
