@@ -433,7 +433,8 @@
     }
     /** Tout est réuni : l'appel de validation existant part tout seul. Le serveur garde le dernier mot. */
     function allumer(l) {
-      const b = !gain && !envoi && !ratee ? balise(l) : null;
+      // Atlas ouvert (N6) : l'ancienne Aventure est gardée telle quelle, elle n'avance plus toute seule.
+      const b = !gain && !envoi && !ratee && !atlasOuvert() ? balise(l) : null;
       if (!b?.gagnee) return;
       const promesse = root.TitanAdventure.action("claim", { world: b.monde, chapter: b.numero }).then(() => {
         gain = { monde: b.monde, index: b.numero };

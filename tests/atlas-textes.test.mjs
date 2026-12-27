@@ -2,10 +2,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { SORTIE, catalogue, contenu } from "../tools/build-atlas-textes.mjs";
 import { PERMIS } from "../tools/ecriture.mjs";
 import { AUBE, Atlas } from "../tools/atlas/robot.mjs";
 
+const { ETAPES } = createRequire(import.meta.url)("../js/core/atlas-passage.js");
 const langues = catalogue(), RACINE = new URL("..", import.meta.url);
 
 test("le site lit le français de l'application, sans copie faite à la main", () => {
@@ -18,7 +20,9 @@ test("chaque lieu, ouvrage, scène, objet, cape, quête et refus de la région a
   for (const [id, l] of Object.entries(AUBE.lieux)) {
     v(`lieu.${id}`); v(`vue.${id}`); v(`type.${l.type}`);
     const ouvrage = l.releve[0]?.startsWith("ouvrage.") && l.releve[0].slice(8), choix = ouvrage && AUBE.ouvrages[ouvrage].choix;
-    if (choix) for (const c of Object.keys(choix)) v(`refait.${id}-${c}`);
+    // N6 : un ouvrage repris de l'ancienne Aventure est là « à l'ancienne », avant que la personne choisisse sa manière.
+    const repris = choix && ETAPES.aube.some((e) => e.faits.includes(`ouvrage.${ouvrage}`));
+    if (choix) for (const c of [...Object.keys(choix), ...(repris ? ["ancien"] : [])]) v(`refait.${id}-${c}`);
     else if (l.releve.length) v(`refait.${id}`);
   }
   for (const [id, o] of Object.entries(AUBE.ouvrages)) { v(`ouvrage.${id}`); v(`ouvrageFait.${id}`); for (const c of Object.keys(o.choix || {})) v(`maniere.${id}-${c}`); }

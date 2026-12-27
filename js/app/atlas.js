@@ -11,10 +11,11 @@
   const A = () => root.TitanAtlas, P = () => root.TitanAtlasPartie, E = () => root.TitanAtlasEtat, C = () => root.TitanAtlasCarte, F = () => root.TitanFormat;
   const existe = (cle) => { let v = root.TITAN_TEXTES?.atlas; for (const k of cle.split(".")) v = v?.[k]; return v !== undefined; };
   const DOSSIER = "/assets/atlas/";
-  const MONDES = ["aube", "marees", "obsidienne", "aurores", "cime"];
   const compte = () => root.state?.user?.id || "";
   const enLigne = () => root.navigator.onLine;
   const jourMois = (cle) => new Date(`${cle}T12:00:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+  /** Un jour d'avant l'Atlas : avec l'année quand ce n'est pas celle-ci. */
+  const jourAn = (cle) => (cle.slice(0, 4) === E().aujourdhui().slice(0, 4) ? jourMois(cle) : `${jourMois(cle)} ${cle.slice(0, 4)}`);
 
   let page = null, titrer = () => {}, carte = null, feuille = null, choisi = "", objetVu = "", occupe = false, faitHalte = "", chroniqueLongue = false, objectifs = null, accueilli = "";
 
@@ -135,7 +136,7 @@
     feuille.querySelector("h2")?.focus({ preventScroll: true });
   }
   async function voyager(action, vers, chemin) {
-    const neuf = !A().vrai(E().vue().pack, E().vue().etat, `vu.${vers}`);
+    const neuf = P().aRaconter(E().vue().pack, E().vue().etat, vers);
     choisi = "";
     occupe = true;
     try {
@@ -154,8 +155,11 @@
     const v = E().vue(), id = v && A().scenesDe(v.pack, v.etat, A().ici(v.pack, v.etat).lieu).find((x) => v.pack.scenes[x].auto && !racontees.has(x));
     if (id && !document.querySelector("dialog[open]")) scene(id);
   }
-  /** Première ouverture : qui porte l'Atlas, puis la première scène. Tout se change plus tard. */
-  function accueillir(v) { if (!v.journal.length) creation(); }
+  /** Première ouverture : ce qui vient de l'ancienne Aventure s'il y en a, qui porte l'Atlas, puis la première scène. Tout se change plus tard. */
+  function accueillir(v) {
+    const p = E().passage();
+    if (p) passage(v, p); else if (!v.journal.length) creation();
+  }
 
   /* ---------- Une scène plein écran ---------- */
   function pleinEcran(nom, titre) {
@@ -172,13 +176,31 @@
     d.addEventListener("close", () => { root.removeEventListener("titan:account-changing", fermer); d.remove(); dessiner(); });
     return d;
   }
+  /** Le passage (N6), une seule fois : la vallée où brûlent déjà ses balises, deux phrases, et ce qui attend sa région. */
+  function passage(v, p) {
+    const g = P().gardes(p, v.pack.id), id = compte(), d = pleinEcran("passage", T(g.titre.cle, g.titre.valeurs));
+    const ailleurs = g.ailleurs.map((m) => `<li data-garde="${m.region}"><img src="${DOSSIER}monde/${m.region}.webp" alt="" width="640" height="486" decoding="async"><b class="n t-chiffre-rangee">${F().number(m.n)}</b><span class="t-secondaire">${ecrire(T(`feuille.${m.region}`))}</span></li>`).join("");
+    const elans = g.elan ? `<li data-garde="elan"><b class="n t-chiffre-rangee">+${F().number(g.elan)}</b><span class="t-secondaire">${ecrire(T("passage.elan", { n: g.chapitres, count: g.chapitres }))}</span></li>` : "";
+    d.innerHTML = `<div class="at-vallee" aria-hidden="true"></div><div class="at-passage"><h2 class="t-ouverture" tabindex="-1">${ecrire(T(g.titre.cle, g.titre.valeurs))}</h2>
+      ${g.phrases.map((x) => `<p class="t-texte" data-phrase>${ecrire(T(x.cle, x.valeurs))}</p>`).join("")}${ailleurs || elans ? `<ul class="at-gardes">${ailleurs}${elans}</ul>` : ""}</div>
+      <footer class="at-pied">${bouton({ libelle: T("passage.voir"), attrs: { "data-fin": true } })}</footer>`;
+    const etapes = root.TitanAtlasPassage.ETAPES[v.pack.id].slice(0, g.ici).map((e) => e.balise);
+    C().apercu(d.querySelector(".at-vallee"), { pack: v.pack, etat: v.etat, feux: etapes, centre: v.pack.depart });
+    d.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-fin]")) d.close(); });
+    d.addEventListener("close", () => {
+      if (compte() !== id || root.titanAccountTransition?.active) return; // un autre compte est là : rien n'a été lu
+      E().passageLu();
+      if (!E().vue()?.journal.length) creation();
+    });
+    d.querySelector("h2").focus({ preventScroll: true });
+  }
   const fond = (chemin) => `<img class="at-fond" src="${DOSSIER}${chemin}.webp" alt="" width="780" height="1688" decoding="async">`;
   const qui = (id) => { if (!id) return ""; const [nom, ...role] = T(`qui.${id}`).split(", "); return `<p class="at-qui"><b>${ecrire(nom)}</b>${role.length ? `<span>${ecrire(role.join(", "))}</span>` : ""}</p>`; };
   /** Une réplique, puis la suivante ; les réponses avec la dernière ; ce que la réponse a changé, puis la carte. */
-  function scene(id) {
-    const v = E().vue(), s = v.pack.scenes[id], lignes = ["l1", "l2", "l3"].filter((k) => existe(`scene.${id}.${k}`)), d = pleinEcran("scene", T(`scene.${id}.titre`));
+  function scene(id, relire = false) {
+    const v = E().vue(), dire = (cle) => P().parole(v.pack, v.etat, id, cle), s = v.pack.scenes[id], lignes = ["l1", "l2", "l3"].filter((k) => existe(`scene.${id}.${k}`)), d = pleinEcran("scene", T(`scene.${id}.titre`));
     let rang = 0;
-    racontees.add(id);
+    if (!relire) racontees.add(id);
     d.innerHTML = `${fond(`scenes/${s.image}`)}<div class="at-dit" data-at-dit></div>`;
     const zone = d.querySelector("[data-at-dit]");
     const ecrireDit = (texte, suite) => {
@@ -187,9 +209,9 @@
     };
     const montrer = () => {
       const fin = rang === lignes.length - 1, w = E().vue();
-      const suite = fin ? `<div class="at-reponses">${A().reponses(w.pack, w.etat, id).map((r) => { const pauvre = r.cout > w.etat.elan; return `<button type="button" class="lig" data-reponse="${r.id}"${pauvre ? " disabled" : ""}><span class="c"><span class="t-ligne">${ecrire(T(`scene.${id}.${r.id}`))}</span>${pauvre ? `<span class="t-secondaire">${ecrire(T("ferme.elan", { n: r.cout - w.etat.elan }))}</span>` : ""}</span>${r.cout ? `<span class="at-cout">${prix(r.cout)}</span>` : icone("chevron")}</button>`; }).join("")}</div>`
+      const suite = fin && relire ? bouton({ libelle: UI.texte("commun.fermer"), attrs: { "data-fin": true } }) : fin ? `<div class="at-reponses">${A().reponses(w.pack, w.etat, id).map((r) => { const pauvre = r.cout > w.etat.elan; return `<button type="button" class="lig" data-reponse="${r.id}"${pauvre ? " disabled" : ""}><span class="c"><span class="t-ligne">${ecrire(T(`scene.${id}.${r.id}`))}</span>${pauvre ? `<span class="t-secondaire">${ecrire(T("ferme.elan", { n: r.cout - w.etat.elan }))}</span>` : ""}</span>${r.cout ? `<span class="at-cout">${prix(r.cout)}</span>` : icone("chevron")}</button>`; }).join("")}</div>`
         : bouton({ libelle: T("duel.continuer"), attrs: { "data-suite": true } });
-      ecrireDit(T(`scene.${id}.${lignes[rang]}`), suite);
+      ecrireDit(T(dire(lignes[rang])), suite);
     };
     d.addEventListener("click", (e) => {
       const b = e.target instanceof Element ? e.target.closest("button") : null;
@@ -201,7 +223,7 @@
       if (r.attendre) { d.close(); return; }
       const ev = jouer(r.construire ? { v: "construire", ouvrage: r.construire[0], choix: r.construire[1] } : { v: "parler", scene: id, choix: r.id });
       if (!ev) { d.close(); return; }
-      const suite = `scene.${id}.${r.id}Suite`;
+      const suite = dire(`${r.id}Suite`);
       const recus = ev.filter((x) => x.t === "objet").map((x) => `<div class="at-recu"><img src="${DOSSIER}objets/${x.id}.webp" alt="" width="72" height="72"><p class="t-secondaire">${ecrire(T("fait.objet", { objet: T(`objet.${x.id}`) }))}</p></div>`).join("");
       if (!existe(suite) && !recus) d.close();
       else ecrireDit(existe(suite) ? T(suite) : T(`scene.${id}.${r.id}`), recus + bouton({ libelle: T("duel.quitter"), attrs: { "data-fin": true } }));
@@ -381,6 +403,20 @@
   }
 
   /* ---------- L'histoire ---------- */
+  /** « Avant l'Atlas » (N6) : les balises reprises, les fins des anciennes histoires, et les scènes des lieux déjà franchis. */
+  function avantHtml({ pack, etat, passage: p }) {
+    const a = P().avant(pack, etat, p);
+    if (!a) return "";
+    const mondes = a.mondes.map((m) => rangee({ visuel: `<img class="at-vignette" src="${DOSSIER}monde/${m.region}.webp" alt="" width="640" height="486" loading="lazy" decoding="async">`, titre: T(`feuille.${m.region}`), detail: T("monde.gardees", { n: m.n }), action: true, attrs: { "data-at": "avant-monde", "data-id": m.monde, "data-avant-monde": m.monde } }));
+    const fins = a.fins.map((x) => rangee({ visuel: `<span class="sp">${icone("medal")}</span>`, titre: T(`avant.fin.${x.issue}`), detail: [x.region ? T(`feuille.${x.region}`) : "", x.le ? jourAn(x.le) : ""].filter(Boolean).join(", "), href: "#rencontres", attrs: { "data-avant-fin": x.issue } }));
+    const scenes = a.scenes.map((id) => rangee({ visuel: `<span class="sp">${icone("journal")}</span>`, titre: T(`scene.${id}.titre`), detail: T(`lieu.${pack.scenes[id].lieu}`), action: true, attrs: { "data-at": "avant-scene", "data-id": id, "data-avant-scene": id } }));
+    return `<section data-avant><h2 class="t-section">${ecrire(T("avant.titre"))}</h2>${[...mondes, ...fins, ...scenes].join("")}</section>`;
+  }
+  /** Les anciennes balises d'un monde, chacune avec son nom et son jour. */
+  function avantMonde(id) {
+    const v = E().vue(), m = P().avant(v.pack, v.etat, v.passage)?.mondes.find((x) => x.monde === id), w = root.TitanCodex?.worlds.find((x) => x.id === id);
+    if (m && w) UI.feuille({ titre: T(`feuille.${m.region}`), contenu: `<div class="cr-feuille"><div>${w.chapters.slice(0, m.n).map((c, i) => rangee({ titre: c.name, complement: m.dates[i] ? jourAn(m.dates[i]) : "", attrs: { "data-balise": i + 1 } })).join("")}</div></div>`, espace: "aventure" });
+  }
   function histoireHtml(v) {
     const { pack, etat, journal } = v, toutes = A().quetes(pack, etat), encours = toutes.filter((q) => !q.faite), finies = toutes.filter((q) => q.faite);
     const quete = (q) => { const suite = q.etapes.find((x) => !x.fait); return rangee({ visuel: `<span class="sp">${icone(q.faite ? "check" : q.genre === "principale" ? "compass" : "flag")}</span>`, titre: T(`quete.${q.id}`), detail: suite ? T(`etape.${q.id}-${suite.id}`) : "", attrs: { "data-quete-atlas": q.id } }); };
@@ -389,7 +425,7 @@
     return `<div class="at-page at-histoire">${encours.length ? `<section><h2 class="t-section">${ecrire(T("histoire.quetes"))}</h2>${encours.map(quete).join("")}</section>` : ""}
       ${finies.length ? `<section><h2 class="t-section">${ecrire(T("histoire.finies"))}</h2>${finies.map(quete).join("")}</section>` : ""}
       ${pierres.length ? `<section>${pierres.map((p) => rangee({ visuel: `<span class="sp">${icone("medal")}</span>`, titre: T("serment.tenu", { nom: p.g.title }), detail: T(`lieu.${p.lieu}`), attrs: { "data-pierre": p.lieu } })).join("")}</section>` : ""}
-      <section><h2 class="t-section">${ecrire(T("histoire.chronique"))}</h2>${lignes ? `<ol class="at-chronique">${lignes}</ol>${journal.length > 12 && !chroniqueLongue ? bouton({ libelle: T("histoire.plus"), genre: "texte", attrs: { "data-at": "plus-chronique" } }) : ""}${bouton({ libelle: T("histoire.image"), genre: "second", icone: "download", attrs: { "data-at": "image" } })}` : `<p class="t-secondaire">${ecrire(T("histoire.vide"))}</p>`}</section></div>`;
+      <section><h2 class="t-section">${ecrire(T("histoire.chronique"))}</h2>${lignes ? `<ol class="at-chronique">${lignes}</ol>${journal.length > 12 && !chroniqueLongue ? bouton({ libelle: T("histoire.plus"), genre: "texte", attrs: { "data-at": "plus-chronique" } }) : ""}${bouton({ libelle: T("histoire.image"), genre: "second", icone: "download", attrs: { "data-at": "image" } })}` : `<p class="t-secondaire">${ecrire(T("histoire.vide"))}</p>`}</section>${avantHtml(v)}</div>`;
   }
   /** La chronique en image : les jours et les phrases, sans séance ni donnée du corps. */
   async function exporter() {
@@ -421,9 +457,11 @@
 
   /* ---------- Le monde ---------- */
   function mondeHtml(v) {
-    return `<div class="at-page at-monde">${MONDES.map((id) => {
+    const garde = new Map((P().avant(v.pack, v.etat, v.passage)?.mondes || []).map((m) => [m.region, m.n]));
+    const ferme = (id) => (P().publiee(id) ? T("monde.nuit") : [T("monde.bientot"), ...(garde.has(id) ? [T("monde.gardees", { n: garde.get(id) })] : [])].join(", "));
+    return `<div class="at-page at-monde">${P().REGIONS.map((id) => {
       const ouverte = id === v.pack.id, finie = ouverte && A().vrai(v.pack, v.etat, `balise.${v.pack.porte}`), n = ouverte ? A().balises(v.pack, v.etat) : 0;
-      const dedans = `<img src="${DOSSIER}monde/${id}.webp" alt="" width="500" height="380" decoding="async"><span class="t-section">${ecrire(T(`feuille.${id}`))}</span><span class="t-secondaire">${ecrire(ouverte ? `${T(finie ? "monde.finie" : "monde.ouverte")}, ${T("monde.balises", { n })}` : T("monde.nuit"))}</span>`;
+      const dedans = `<img src="${DOSSIER}monde/${id}.webp" alt="" width="500" height="380" decoding="async"><span class="t-section">${ecrire(T(`feuille.${id}`))}</span><span class="t-secondaire">${ecrire(ouverte ? `${T(finie ? "monde.finie" : "monde.ouverte")}, ${T("monde.balises", { n })}` : ferme(id))}</span>`;
       return ouverte ? `<a class="at-region" href="#" data-at="region" aria-label="${esc(`${T("monde.aller")} : ${T(`feuille.${id}`)}`)}">${dedans}</a>` : `<div class="at-region nuit">${dedans}</div>`;
     }).join("")}<p class="t-legende at-sources">${ecrire(T("sources"))}</p></div>`;
   }
@@ -482,6 +520,7 @@
       libre: () => choisirDans(T("feuilleBas.libre"), v.pack.libres.map((x) => option(x, T(`libre.${x}`))), (x) => { const ev = jouer({ v: "construire", libre: x }); finirGeste(ev); if (ev && x === "cairn") CM()?.choisirMot(ici); }),
       raccourci: () => choisirDans(T("feuilleBas.raccourci"), A().gestes(v.pack, v.etat).raccourcis.map((x) => option(x, T("feuilleBas.raccourciVers", { lieu: T(`lieu.${x}`) }))), (x) => finirGeste(jouer({ v: "construire", raccourci: x }))),
       relire: () => { void E().relire(); }, image: () => { void exporter(); }, "plus-chronique": () => { chroniqueLongue = true; dessiner(); },
+      "avant-monde": () => avantMonde(id), "avant-scene": () => scene(id, true),
       region: () => { e.preventDefault(); page.querySelector("[data-retour]")?.click(); },
     }[quoi];
     if (faire) faire(); else CM()?.gestes[quoi]?.(id);

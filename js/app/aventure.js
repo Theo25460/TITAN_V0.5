@@ -449,6 +449,7 @@
     depart = `cours:${id}`;
     const r = await root.TitanDepart?.ouverture(id);
     if (compte() !== id) return;
+    if (r === "atlas") { depart = ""; return; } // N6 : l'Atlas répond d'abord. S'il est fermé, la page se redessine et repasse ici.
     depart = r === "echec" || r === "indisponible" ? "echec" : `fait:${id}`;
     if (depart === "echec") reprise = setTimeout(repartir, K.attente(++echecs)); else echecs = 0;
     dessiner();
@@ -488,6 +489,8 @@
   let prevu = false;
   const suivre = () => { if (prevu) return; prevu = true; requestAnimationFrame(() => { prevu = false; demarrer(); }); };
   for (const ev of ["titan:adventure-updated", "titan:history-updated", "titan:account-changed", "titan:carnet-updated", "titan:flags-updated"]) root.addEventListener(ev, suivre);
+  // L'Atlas s'ouvre ou se ferme sur la réponse du serveur, qui peut arriver en dernier : la page change alors d'Aventure.
+  root.addEventListener("titan:atlas-updated", () => { if (page && atlas.pret && page.hasAttribute("data-atlas-ouvert") !== atlas.ouvert()) suivre(); });
   root.addEventListener("online", () => { repartir(); suivre(); });
   root.addEventListener("titan:periodic-quests-updated", (e) => {
     suivre();

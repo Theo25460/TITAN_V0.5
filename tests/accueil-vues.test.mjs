@@ -107,6 +107,19 @@ test("ACC-07 : l'Accueil cite la même balise que l'Aventure", () => {
   assert.equal(V.aventureHtml(null), "");
 });
 
+test("N6 : Atlas ouvert, l'Accueil dit les balises de l'Atlas, jamais l'ancienne mission", () => {
+  const partie = (faits) => JSON.stringify({ base: { etat: { regions: { aube: { faits } } } }, file: [] });
+  const lu = (texte) => V.atlas("moi", { getItem: (cle) => (cle === "titan_atlas_v1:moi" ? texte : null) });
+  const deux = V.atlasHtml(lu(partie({ "balise.halte": 1, "balise.pont": 1, "vu.halte": 1, "ouvrage.pont": "ancien" })));
+  assert.equal(plat(deux), "La vallée de l’Aube 2 balises allumées");
+  assert.match(deux, /href="\/adventure"/);
+  assert.match(deux, /src="\/assets\/atlas\/monde\/aube\.webp"/);
+  assert.equal(plat(V.atlasHtml(lu(partie({ "balise.halte": 1 })))), "La vallée de l’Aube 1 balise allumée");
+  // Rien sur cet appareil, rien d'allumé, ou une copie abîmée : une ligne vraie dans tous les cas, même si le serveur garde encore l'ancienne carte.
+  for (const texte of [null, partie({}), "{", "[]", JSON.stringify({ base: null })]) assert.equal(plat(V.atlasHtml(lu(texte))), "Aventure Ouvrir la carte", String(texte));
+  assert.equal(plat(V.atlasHtml(V.atlas("moi", { getItem() { throw new Error("refusé"); } }))), "Aventure Ouvrir la carte");
+});
+
 test("ACC-08 : deux rangées au téléphone, un vrai tableau de quatre lignes sur un ordinateur", () => {
   const liste = Array.from({ length: 6 }, (_, i) => course({ id: `c${i}`, client_event_id: `c${i}` }));
   assert.equal((V.dernieresHtml(liste).match(/data-open/g) || []).length, 2);
