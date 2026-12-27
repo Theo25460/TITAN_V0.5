@@ -135,7 +135,7 @@
   function sportifsHtml() {
     const a = C.acces(), liens = C.mesLiens("coach");
     if (!liens.length) { const plusieurs = C.inviter.rangee(); return `${a.offre ? premierHtml(a) : sansOffreHtml()}${plusieurs ? P.liste([plusieurs]) : ""}${invitationsHtml()}${C.traiter.exempleHtml()}`; }
-    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${C.suivi.fileHtml()}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${outilsHtml()}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
+    return `${pauseHtml(a)}${tour() && !C.grand.matches ? C.traiter.sectionHtml() : ""}<div class="co-bloc">${tour() && !C.grand.matches ? `<div class="cm-ligne-tete"><h2 class="t-section">${ecrire(T("traiter.tous"))}</h2>${C.series.boutonHtml()}</div>` : ""}${rechercheHtml(liens)}<div data-roster-results>${resultatsHtml(liens)}</div>${C.series.barreHtml()}</div>${C.series.journalHtml()}${a.actifs ? C.suivi.fileHtml() : ""}${C.revue.html()}${invitationsHtml()}<div class="co-bloc">${outilsHtml()}${offreHtml(a)}${C.series.offreHtml()}${P.phrase(T("pied"))}</div>`;
   }
   document.addEventListener("input", (e) => {
     const c = e.target;
@@ -313,7 +313,11 @@
   };
 
   /* ---------- La page ---------- */
-  const ongletVu = () => (C.ici().onglet === "programmes" && !programmes() ? "sportifs" : C.ici().onglet);
+  /** Tous les suivis en pause : aucune conversation à ouvrir, donc pas d'onglet vers une page vide. */
+  const discute = () => L.outils() && conversations().length > 0;
+  /** Sans offre et sans suivi actif, un programme n'aurait personne à qui aller : il revient avec l'offre. */
+  const programme = () => programmes() && C.acces().ouvert;
+  const ongletVu = () => { const o = C.ici().onglet; return (o === "programmes" && !programme()) || (o === "messages" && !C.ici().sportif && !discute()) ? "sportifs" : o; };
   C.vues.coach = {
     /** Une page ouverte depuis une autre porte son nom et son retour ; à l'ordinateur, une conversation reste dans son onglet. */
     fille: () => Boolean(C.lien()) && !(ongletVu() === "messages" && C.grand.matches),
@@ -321,7 +325,7 @@
     titre() { return this.fille() ? C.autre(C.lien()) : T("espace"); },
     segments() {
       if (this.fille() || !C.mesLiens("coach").length) return "";
-      const vues = ["sportifs", ...(programmes() ? ["programmes"] : []), ...(L.outils() ? ["messages"] : [])];
+      const vues = ["sportifs", ...(programme() ? ["programmes"] : []), ...(discute() ? ["messages"] : [])];
       return vues.length > 1 ? UI.segments({ nom: T("espace"), actif: ongletVu(), vues: vues.map((id) => ({ id, libelle: T(`onglets.${id}`), href: C.adresse({ onglet: id }) })) }) : "";
     },
     outils() {

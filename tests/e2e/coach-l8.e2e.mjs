@@ -536,6 +536,20 @@ test("une offre finie met tous les suivis en pause : l'espace reste au menu, dit
   } finally { await context.close(); }
 });
 
+test("offre finie, tous les écrans du coach ouverts : ni onglet vide, ni invitation impossible, ni liste qui charge sans fin", async () => {
+  const tous = Object.fromEntries(["tools", "_programs", "_groups", "_followup", "_board", "_series", "_invites", "_reports"].map((f) => [`screens.coach${f}`, true]));
+  for (const onglet of ["", "&onglet=programmes", "&onglet=messages"]) {
+    const { page, context, erreurs } = await ouvrir("regulier", `/coaching?vue=coach${onglet}`, { width: 1440, height: 900, changer: (d) => { pose(d, { capacity: 0, seatsUsed: 2, links: [suivi(d, 1, { paused: true }), suivi(d, 2, { paused: true })] }); Object.assign(d.flags, tous); Object.assign(d.rpc.titan_feature_flags_v1.flags, tous); } });
+    try {
+      await page.locator("[data-co-paused-offer]").waitFor(); assert.equal(await page.locator("[data-sportif]").count(), 2, onglet);
+      await page.locator("#contenu [aria-busy=true]").waitFor({ state: "detached" });
+      assert.equal(await page.locator("[data-co-queue], [data-invite], [data-conversations], [data-co-place]").count(), 0, onglet);
+      assert.doesNotMatch(await lu(page.locator("#contenu")), /Programmes|Messages|Invite un sportif|Chargement/, onglet);
+      assert.deepEqual(erreurs, []);
+    } finally { await context.close(); }
+  }
+});
+
 test("base d'avant v2-28 : un suivi encore ouvert sans offre se lit, sans promettre d'autres places", async () => {
   const { page, context, erreurs } = await ouvrir("regulier", "/coaching?vue=coach", { changer: (d) => pose(d, { seatsUsed: 2, links: [lienAthlete(d), suivi(d, 1), suivi(d, 2)] }) });
   try {

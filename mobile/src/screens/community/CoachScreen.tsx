@@ -132,7 +132,8 @@ function CoachSpace({ owner }: { owner: string }) {
   const follows = useFollows(owner), s = follows.data, isMine = hasCoachSpace(owner, s), athletes = useMemo(() => linksOf(owner, s, "coach"), [owner, s]);
   // Large letters: the width of the chevron goes to the name, which would otherwise be cut in the middle of a word.
   const large = useWindowDimensions().fontScale > LARGE;
-  const active = athletes.some((l) => !l.paused), tools = useServerFlag("screens.coachtools"), followup = useServerFlag("screens.coach_followup");
+  // The offer ended and everyone is paused: nothing to decide and nothing to prepare, here or on the website.
+  const active = athletes.some((l) => !l.paused), able = active || !!s?.plan, tools = useServerFlag("screens.coachtools"), followup = useServerFlag("screens.coach_followup");
   const board = useBoard(owner, active), tour = board.open, newBoard = useServerFlag("screens.coach_board");
   const unread = useUnread(owner, active && !tour);
   const queue = useQuery({ queryKey: coachingKey(owner, "decisions"), queryFn: async () => { const q = await coachFollowup<Queue>(owner, "queue", {}); if (q?.owner !== owner || !Array.isArray(q.rows)) throw new Error("AUTH_REQUIRED"); return q; }, enabled: online && followup && isMine, retry: false, staleTime: 30_000, gcTime: 5 * 60_000 });
@@ -187,7 +188,7 @@ function CoachSpace({ owner }: { owner: string }) {
             ); }) : <Words testID="coach-search-none">{t("coach.tableau.introuvable")}</Words>}
           </View>
         ) : <Txt testID="coach-no-athlete">{t("coach.app.aucun")}</Txt>}
-        {followup ? (
+        {followup && able ? (
           <Section title={t("coach.suivi.file")}>
             <View testID="coach-queue">
               {queue.isError && !queue.data ? <Failed text={t("coach.app.panne")} onRetry={() => { void queue.refetch(); }} /> : !queue.data ? <Waiting away={!online} rows={2} /> : rows.length ? rows.map((r, i) => {
@@ -198,11 +199,11 @@ function CoachSpace({ owner }: { owner: string }) {
             </View>
           </Section>
         ) : null}
-        <View style={styles.block}>
+        {able ? <View style={styles.block}>
           {paused.length ? null : <View testID="coach-places">{placesLines(owner, s).map((x) => <Words key={x}>{x}</Words>)}</View>}
           <Words>{t("coach.app.grand")}</Words>
           {site}
-        </View>
+        </View> : null}
         {newBoard && !list.length ? <Example /> : null}
       </>
     );

@@ -117,6 +117,7 @@ test("C2-09: a coach whose follows are all paused reads them, that nothing is de
     montrer(<CoachScreen />);
     await screen.findByTestId("coach-paused-note", undefined, slow);
     expect(texte("coach-paused")).toBe("2 suivis en pause Suivre des sportifs demande une offre Coach. Rien n’est supprimé. Ils reprennent avec une offre. Voir les offres Coach");
+    for (const id of ["coach-site", "coach-queue"]) expect(screen.queryByTestId(id)).toBeNull(); // nothing to prepare or decide until the offer comes back
     expect(screen.queryByTestId("coach-none")).toBeNull();
     for (const id of ["1", "2"]) expect(screen.getByTestId(`coach-athlete-${id}`)).toBeTruthy();
     fireEvent.press(screen.getByTestId("coach-offers"));
