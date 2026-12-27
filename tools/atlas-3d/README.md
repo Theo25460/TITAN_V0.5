@@ -61,15 +61,18 @@ Après un calcul : copier les webp dans `assets/atlas/ouvrages/`, puis `node mob
 
 ## Le hameau vivant
 
-`hameau.py` modèle le village de la mission F24 : même lieu, même caméra, dix états et cinq lumières (`matin`, `jour`, `soir`, `nuit`, `hiver`).
-`habitants.py` modèle ceux qui y vivent.
+`hameau.py` modèle le village de la mission F24 : même lieu, même caméra, dix états et six lumières (`matin`, `jour`, `soir`, `nuit`, `hiver`, `neige` : la nuit d'hiver).
+`habitants.py` modèle ceux qui y vivent, `amenager.py` les six décors que la personne place elle-même (places lues dans `js/core/hameau.js`).
 
 ```
 python habitants.py              # travail/blend/h-*.blend, une à deux secondes chacun ; --voir : planche de contrôle
 python hameau.py fond matin …    # la montagne et le lac, vus du village : quatre à cinq minutes par lumière, un seul à la fois (mémoire)
-python hameau.py village 7-soir --echelle .75 --spp 36     # un état, une lumière ; --vide : sans habitants, --zone x0,y0,x1,y1 : un détail
+python hameau.py village 7-soir --echelle .75 --spp 36     # un état, une lumière ; --vide : sans habitants, --decor banc : ce décor à toutes les places, --zone x0,y0,x1,y1 : un détail
 python calques.py ete-jour=jour  # le fond et les seuls morceaux qui changent (assets/atlas/hameau), leur place (js/core/hameau-calques.js), leur poids
 ```
+
+Pour une lumière, `calques.py` lit les dix états `--vide`, l'état 5 `--vide` avec chaque décor, et l'état 9 avec ses habitants. Il en tire dix couches, les décors place par
+place et les habitants un par un. Ensuite : `node mobile/scripts/sync-atlas-images.mjs`, `node tools/v13-asset-registry.mjs`, puis `node --test tests/hameau-images.test.mjs`.
 
 Une image à trois quarts de la taille prend un peu moins de deux minutes avec 4 fils. Vus de près, les habitants ne tiennent pas : ils se montrent petits, dans le décor.
 
