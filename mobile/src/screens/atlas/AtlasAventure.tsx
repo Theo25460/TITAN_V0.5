@@ -57,8 +57,9 @@ export function AtlasAventure({ after, defi = null, onDefi }: { after?: ReactNod
       <View style={styles.root} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} testID="atlas">
         {vue ? <Jeu key={owner} defi={defi} onDefi={onDefi} owner={owner} vue={vue} size={size} haut={haut} bas={bas} setBas={setBas} wide={wide} focused={focused} online={online} />
           : <View style={[styles.feuille, styles.vide]}><Attente /></View>}
-        <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)}>
-          {vue ? <View style={[StyleSheet.absoluteFill, { bottom: -48 }]} pointerEvents="none"><Shade from={0.94} start={0.7} end={1} to={0} /></View> : null}
+        <View style={[styles.tete, { paddingTop: insets.top }]} pointerEvents="box-none" onLayout={(e) => setHaut(e.nativeEvent.layout.height)} testID="atlas-tete">
+          {/* A solid ground: no name and no path of the valley is read under the title. The valley comes out of the shade just below. */}
+          {vue ? <><View style={[StyleSheet.absoluteFill, styles.fond]} pointerEvents="none" testID="atlas-tete-fond" /><View style={styles.ombre} pointerEvents="none"><Shade from={1} start={0} end={1} to={0} /></View></> : null}
           <View style={styles.barre} pointerEvents="box-none">
             {large ? <View style={{ flex: 1 }} /> : titre}
             {vue ? <Outils vue={vue} /> : null}
@@ -223,6 +224,8 @@ function Jeu({ defi, onDefi, owner, vue, size, haut, bas, setBas, wide, focused,
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg, overflow: "hidden" },
   tete: { position: "absolute", left: 0, right: 0, top: 0 },
+  fond: { backgroundColor: colors.bg },
+  ombre: { position: "absolute", left: 0, right: 0, bottom: -36, height: 36 },
   // The first line of the title, the bell and the portrait stand where they stand on the other tabs (ui/Rows.tsx ScreenHead).
   barre: { flexDirection: "row", alignItems: "flex-start", gap: 4, minHeight: 56, paddingLeft: layout.margin, paddingRight: 8, paddingTop: (56 - TARGET) / 2 },
   titre: { flex: 1, paddingTop: (TARGET - 31) / 2 },

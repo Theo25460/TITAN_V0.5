@@ -1,5 +1,5 @@
 /* The valley the passage finds (N6): its relief, the paths already walked, and the beacons still burning. It is a picture, not a map: nothing
-   moves, nothing is touched. Framed on the lights, whatever the size of the screen, as on the website (js/app/atlas-carte.js, apercu). */
+   moves, nothing is touched. Framed on the lights and the paths, whatever the size of the screen, by the rule of the website (atlas-partie.js, cadrer). */
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -8,21 +8,13 @@ import { ATLAS_IMAGES } from "../../core/atlasImages.generated";
 import { useReducedMotion } from "../../lib/motion";
 import { colors } from "../../theme/tokens";
 
-/** Half of a light, its glow included: it is never cut by the edge. */
+/** Half of a light, its glow included. */
 const HALO = 22;
-
-/** Where the picture stands: every light whole, and the relief filling the room as far as it can. */
-export function cadrer(taille: readonly [number, number], points: readonly (readonly [number, number])[], { width, height }: { width: number; height: number }) {
-  const de = (k: 0 | 1) => { const v = points.map((p) => p[k]); return [Math.min(...v), Math.max(...v)] as const; }, [x0, x1] = de(0), [y0, y1] = de(1);
-  const z = Math.max(0.08, Math.min(0.5, (width - 2 * HALO) / (x1 - x0), (height - 2 * HALO) / (y1 - y0)));
-  const caler = (long: number, vue: number, a: number, b: number) => Math.max(HALO - a, Math.min(vue - HALO - b, long <= vue ? (vue - long) / 2 : Math.min(0, Math.max(vue - long, (vue - a - b) / 2))));
-  return { z, x: caler(taille[0] * z, width, x0 * z, x1 * z), y: caler(taille[1] * z, height, y0 * z, y1 * z) };
-}
 
 export function Vallee({ pack, etat, feux }: { pack: AtlasPack; etat: AtlasEtatJeu; /** The beacons that burn, in the order they were lit. */ feux: string[] }) {
   const [size, setSize] = useState({ width: 0, height: 0 }), { width, height } = size, { taille: [L, H], lieux, places } = pack.carte;
   const pieces = useMemo(() => AtlasPartie.pieces(pack, etat), [pack, etat]), faits = useMemo(() => AtlasPartie.chemins(pack, etat).filter((c) => c.etat === "fait").flatMap((c) => c.traits), [pack, etat]);
-  const ou = width && height ? cadrer([L, H], (feux.length ? feux : [pack.depart]).map((f) => lieux[f]!), size) : null;
+  const ou = width && height ? AtlasPartie.cadrer(pack, etat, feux, { l: width, h: height }) : null;
   return (
     <View style={styles.vallee} onLayout={(e) => setSize({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })} pointerEvents="none"
       accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="atlas-vallee">

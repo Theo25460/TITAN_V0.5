@@ -749,6 +749,10 @@
       balises: {
         un: "Ta balise est gardée, comme ton niveau et tes séances.",
         plusieurs: "Tes {n} balises sont gardées, comme ton niveau et tes séances."
+      },
+      bientot: {
+        un: "{n} balise, bientôt",
+        plusieurs: "{n} balises, bientôt"
       }
     },
     ancien: {

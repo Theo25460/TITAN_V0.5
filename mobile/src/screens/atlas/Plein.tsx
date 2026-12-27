@@ -85,12 +85,15 @@ function Passage({ vue: { pack, etat, passage }, onFin }: Suite) {
   const g = gardes(passage, pack.id), feux = (AtlasPassage.ETAPES[pack.id] ?? []).slice(0, g.ici).map((e) => e.balise);
   // A small screen keeps the valley and the sentences: the other regions are written in lines. Lying down, the text takes the whole room.
   const serre = height <= 640 || fontScale > LARGE, couche = height <= 480;
-  const garde = (id: string, n: string, nom: string, image?: string, tone?: "space") => (
-    <View key={id} style={serre ? styles.gardeLigne : styles.garde} accessible accessibilityLabel={`${n}, ${nom}`} testID={`garde-${id}`}>
-      {image && !serre ? <View style={styles.region}><Image source={ATLAS_IMAGES[image]} style={styles.plein} resizeMode="contain" fadeDuration={0} accessible={false} /></View> : null}
-      <Txt as="figureRow" tone={tone}>{n}</Txt><Txt as="secondary" center={!serre} style={serre ? { flexShrink: 1 } : undefined}>{nom}</Txt>
-    </View>
-  );
+  const region = ({ region: id, combien }: (typeof g.ailleurs)[number]) => {
+    const nom = dit(`feuille.${id}`);
+    return (
+      <View key={id} style={serre ? [styles.gardeLigne, styles.gardeRegion] : styles.garde} accessible accessibilityLabel={`${nom}, ${combien}`} testID={`garde-${id}`}>
+        {serre ? null : <View style={styles.region}><Image source={ATLAS_IMAGES[`monde/${id}`]} style={styles.plein} resizeMode="contain" fadeDuration={0} accessible={false} /></View>}
+        <Txt as={serre ? "label" : "row"} center={!serre}>{nom}</Txt><Txt as="secondary" center={!serre}>{combien}</Txt>
+      </View>
+    );
+  };
   return (
     <View style={{ flex: 1, paddingTop: insets.top }}>
       {couche ? null : <Vallee pack={pack} etat={etat} feux={feux} />}
@@ -99,8 +102,12 @@ function Passage({ vue: { pack, etat, passage }, onFin }: Suite) {
         {g.phrases.map((x) => <Txt key={x} testID="passage-phrase">{x}</Txt>)}
         {g.ailleurs.length || g.elan ? (
           <View style={[styles.gardes, serre && styles.gardesLignes]}>
-            {g.ailleurs.map((m) => garde(m.region, Format.number(m.n), dit(`feuille.${m.region}`), `monde/${m.region}`))}
-            {g.elan ? garde("elan", `+${Format.number(g.elan)}`, dit("passage.elan", { count: g.chapitres }), undefined, "space") : null}
+            {g.ailleurs.map(region)}
+            {g.elan ? (
+              <View style={serre ? styles.gardeLigne : [styles.garde, styles.gardeElan]} accessible accessibilityLabel={`+${Format.number(g.elan)}, ${dit("passage.elan", { count: g.chapitres })}`} testID="garde-elan">
+                <Txt as="figureRow" tone="space">{`+${Format.number(g.elan)}`}</Txt><Txt as="secondary" center={!serre} style={serre ? { flexShrink: 1 } : undefined}>{dit("passage.elan", { count: g.chapitres })}</Txt>
+              </View>
+            ) : null}
           </View>
         ) : null}
       </ScrollView>
@@ -270,9 +277,11 @@ const styles = StyleSheet.create({
   passage: { gap: 12, paddingTop: 4, paddingBottom: 18, paddingHorizontal: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
   gardes: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 4, paddingTop: 14, borderTopWidth: 1, borderTopColor: colors.line },
   gardesLignes: { flexDirection: "column", flexWrap: "nowrap", gap: 2, paddingTop: 8 },
-  garde: { flexGrow: 1, flexBasis: 92, alignItems: "center", justifyContent: "flex-end", gap: 2 },
+  garde: { flexGrow: 1, flexBasis: 92, alignItems: "center", gap: 2 },
+  gardeElan: { justifyContent: "flex-end" },
   gardeLigne: { flexDirection: "row", alignItems: "baseline", gap: 10 },
-  region: { width: "100%", maxWidth: 128, aspectRatio: 640 / 486, marginBottom: -4 },
+  gardeRegion: { flexWrap: "wrap", justifyContent: "space-between", columnGap: 10, rowGap: 0 },
+  region: { width: "100%", maxWidth: 128, aspectRatio: 640 / 486, marginBottom: -2 },
   plein: { width: "100%", height: "100%" },
   creation: { gap: 14, padding: layout.margin, width: "100%", maxWidth: 560, alignSelf: "center" },
   pied: { paddingTop: 12, paddingHorizontal: layout.margin, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.bg },

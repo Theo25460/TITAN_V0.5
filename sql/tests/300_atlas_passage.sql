@@ -315,4 +315,48 @@ begin
   perform public.titan_crew_v1();
   assert not exists (select 1 from private.atlas_marks where user_id = u) and public.titan_atlas_v1() = r, 'no cairn is laid in the name of the player';
 end $$;
+
+-- 12. Thirty-six beacons, two months away, then two devices: the previous application on one, the new one on the other. Whichever comes first, nothing goes out, nothing counts twice.
+do $$
+declare u uuid; r jsonb; seen jsonb; old jsonb; refused text; before text; n integer; w text;
+begin
+  foreach w in array array['new first', 'old first'] loop
+    u := pg_temp.player('back, ' || w);
+    perform pg_temp.world(u, x, 10, now() - interval '61 days') from unnest(array['aube', 'marees', 'forge', 'aurores']) x;
+    perform pg_temp.session(u, now() - ago * interval '1 day', 30, now() - ago * interval '1 day') from unnest(array[61, 63, 66]) ago;
+    perform pg_temp.as_user(u);
+    old := public.titan_adventure_snapshot() -> 'campaigns';
+    refused := pg_temp.err(format('select public.titan_adventure_action(''claim'', ''aube'', null, null, %s, 9, null)', public.titan_adventure_snapshot() ->> 'revision'));
+    assert refused <> 'ok', 'everything was already claimed';
+    before := pg_temp.before_atlas(u);
+    if w = 'new first' then
+      -- The passage was read two months ago on the new device: the rows of that day are set back in time.
+      perform public.titan_atlas_v1();
+      set local session_replication_role = replica;
+      update private.atlas_events set day = day - 61, at = at - interval '61 days' where user_id = u;
+      update private.atlas_state set opened = opened - 61, started_at = started_at - interval '61 days' where user_id = u;
+      set local session_replication_role = origin;
+      r := public.titan_atlas_v1();
+      assert r #>> '{passage,le}' = (private.titan_user_today(u) - 61)::text and pg_temp.lit(r) = 'atelier,cercle,halte,hameau,ilot,montee,pont,porte,refuge', 'two months later: the same valley, the same day of passage: ' || (r ->> 'passage');
+    end if;
+    -- The device left on the previous application: the same adventure, the same answer, and today's session.
+    assert public.titan_adventure_snapshot() -> 'campaigns' = old, w || ': the previous application still reads its four worlds';
+    assert pg_temp.err(format('select public.titan_adventure_action(''claim'', ''aube'', null, null, %s, 9, null)', public.titan_adventure_snapshot() ->> 'revision')) = refused, w || ': the same refusal as before';
+    assert pg_temp.before_atlas(u) = before, w || ': the previous adventure did not move';
+    n := coalesce((select (state ->> 'elan')::integer from private.atlas_state where user_id = u), 0);
+    perform pg_temp.session(u, now(), 30, clock_timestamp());
+    before := pg_temp.before_atlas(u);
+    -- The new application, twice, with the previous one in between.
+    seen := public.titan_atlas_v1();
+    assert public.titan_adventure_snapshot() -> 'campaigns' -> 0 ->> 'chapter' is not distinct from old -> 0 ->> 'chapter';
+    r := public.titan_atlas_v1();
+    assert r = seen, w || ': a second visit changes nothing';
+    assert pg_temp.lit(r) = 'atelier,cercle,halte,hameau,ilot,montee,pont,porte,refuge', w || ': the nine of the valley: ' || pg_temp.lit(r);
+    assert (select sum((m.value ->> 'n')::integer) from jsonb_each(r #> '{passage,mondes}') m) = 36, w || ': the thirty-six are kept: ' || (r ->> 'passage');
+    assert pg_temp.elan(r) = n + 6, w || ': the active day of today, once: ' || pg_temp.elan(r) || ' after ' || n;
+    assert (select count(*) from private.atlas_events where user_id = u and action ? 'passage') = 1, w || ': one passage';
+    assert pg_temp.before_atlas(u) = before, w || ': the previous tables did not move';
+    assert private.titan_atlas_rebuild(u) = (select state from private.atlas_state where user_id = u), w || ': the journal gives the state back';
+  end loop;
+end $$;
 rollback;

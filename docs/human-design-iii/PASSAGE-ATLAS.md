@@ -27,7 +27,7 @@ avec l'endroit où on le retrouve.
 | Objets et tenues de l'Atelier | `profiles`, `inventory` | Rien ne bouge | Atelier |
 | Saison, faction, Panthéon, classements | `titan_season_members`, `titan_faction_members`, `titan_pantheon_optin` | Rien ne bouge. N6 ne retire aucun de ces écrans | Carnet, Communauté |
 | Expéditions, relais et trophées de cordée | `titan_expeditions`, `titan_cordee_*` | Rien ne bouge | Communauté |
-| Camp : bâtiments, essences, éclats, trouvailles | `private.titan_live_*` (derrière `screens.live`) | Rien ne bouge, rien n'est converti : voir « À décider » | Carnet › Camp, si `screens.live` est ouvert |
+| Camp : bâtiments, essences, éclats, trouvailles | `private.titan_live_*` (derrière `screens.live`) | Rien ne bouge, rien n'est converti : voir « À décider par Théo » | Carnet › Camp, si `screens.live` est ouvert |
 | Lieux et points posés sur la carte réelle | `private.titan_places` | Rien ne bouge | Mes points |
 | Partie d'Atlas déjà commencée | `private.atlas_state` | Elle garde la main : le passage n'ajoute que ce qui manque et ne remplace aucun choix | Atlas |
 
@@ -90,14 +90,24 @@ trois autres régions sans changer la règle. Le passage lui-même est une ligne
 
 ## À décider par Théo
 
-1. **Essences et éclats du Camp.** Le plan disait : les changer en crédits « au taux du prix le plus favorable ». Aucun taux n'existe dans le code, et
-   créer des crédits touche aux prix. Rien n'est converti ; les réserves restent dans le Camp. Il faut un taux pour aller plus loin.
-2. **Bâtiments du Camp.** Le plan disait : ils deviennent le hameau et ses ouvrages. Ils viennent d'une autre règle (essences) et sont derrière un autre
-   drapeau. Rien n'est converti ; ils restent dans le Camp.
+**Décision par défaut, tant que Théo n'en prend pas une autre : le Camp ne bouge pas.** Rien n'est converti, rien n'est perdu, aucun crédit n'est créé.
+
+1. **Essences et éclats du Camp.** Ils restent dans le Camp. Le plan parlait de les changer en crédits « au taux du prix le plus favorable » : aucun
+   taux n'existe dans le code, et aucun n'est inventé ici. Pour changer d'avis, il faut un taux écrit.
+2. **Bâtiments du Camp.** Ils restent dans le Camp. Le plan parlait d'en faire le hameau et ses ouvrages : ils viennent d'une autre règle (les
+   essences) et d'un autre drapeau (`screens.live`). Pour changer d'avis, il faut dire quel bâtiment devient quel ouvrage.
+
+## Pour la mission F23 : les jours actifs depuis le début
+
+- **Avec un compte** : `TitanCareer.build(journal, { range: "all" }).totals.activeDays` (`js/core/career.js`) ; tout le journal est déjà sur l'appareil.
+- **Sans compte (visiteur)** : le même appel, sur le journal de l'appareil. Dans l'application, `useCareer("all")` (`mobile/src/data/career.ts`).
+- **Rien de prêt côté serveur**, ni sur le profil vu par une autre personne : il faudrait compter les jours de `private.titan_counted_sessions`.
 
 ## La requête de comptage
 
-En lecture seule. Elle ne rend que des nombres, aucune personne. Elle marche avant et après les paquets en attente.
+En lecture seule. Elle ne rend que des nombres, aucune personne. Elle marche avant et après les paquets en attente. Jouée le 27/12/2026 sur une base
+construite avec les seules migrations appliquées (jusqu'à v2-09b, donc sans v2-10 ni la suite) : 16 lignes, aucune erreur. Elle lit une fois chaque table
+de l'ancienne Aventure et ne pose aucun verrou qui gêne une écriture. Au pire cas, 10 000 comptes à 36 balises chacun : 1,2 seconde.
 
 ```sql
 with p as (
@@ -115,7 +125,7 @@ select * from (
   union all select 8, '36 balises', count(*) from p where balises = 36
   union all select 9, 'un chapitre en cours', count(*) from p where en_cours
   union all select 10, 'une récompense manque pour une balise allumée', count(*) from public.adventure_progress a
-    where a.chapter > 1 and (select count(*) from public.adventure_rewards r where r.user_id = a.user_id and r.world_id = a.world_id) <> a.chapter - 1
+    left join (select user_id, world_id, count(*) as c from public.adventure_rewards group by user_id, world_id) r using (user_id, world_id) where a.chapter > 1 and coalesce(r.c, 0) <> a.chapter - 1
   union all select 11, 'une même séance a servi dans plusieurs mondes (comptes)', count(distinct user_id) from (
     select r.user_id from public.adventure_rewards r cross join unnest(r.source_ids) s(id) group by r.user_id, s.id having count(distinct r.world_id) > 1) x
   union all select 12, 'un gardien vaincu', count(*) from private.adventure_guardian_encounters where outcome is not null

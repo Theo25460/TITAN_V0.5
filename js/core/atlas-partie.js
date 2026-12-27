@@ -260,8 +260,19 @@
     return {
       titre: ici ? { cle: "passage.brulent", valeurs: compte } : { cle: "passage.suit" },
       phrases: [{ cle: `passage.${garde}`, valeurs: compte }, { cle: "passage.neuf" }],
-      ici, total, elan: passage.elan || 0, chapitres, ailleurs: tous.filter((m) => m.region !== region).map(({ region: r, n }) => ({ region: r, n })),
+      ici, total, elan: passage.elan || 0, chapitres, ailleurs: tous.filter((m) => m.region !== region).map(({ region: r, n }) => ({ region: r, n, dit: { cle: publiee(r) ? "monde.gardees" : "passage.bientot", valeurs: { n, count: n } } })),
     };
+  }
+  /** La vallée de l'écran de passage : où poser l'image pour que chaque balise, son halo et tout le chemin parcouru se voient en entier. l et h :
+      la place, en pixels. L'image la remplit tant que rien n'en sort. */
+  function cadrer(pack, etat, feux, { l, h }) {
+    const [L, H] = pack.carte.taille, MARGE = 28, MAX = 0.5; // un halo fait 22 px
+    const vus = [...(feux.length ? feux : [pack.depart]).map((f) => pack.carte.lieux[f]), ...chemins(pack, etat).filter((c) => c.etat === "fait").flatMap((c) => c.points)];
+    const axe = (k) => { const v = vus.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = axe(0), [y0, y1] = axe(1);
+    const bord = Math.max(MARGE, Math.min(h * 0.12, 60)); // en haut et en bas, l'image s'efface : rien d'allumé ne s'y pose
+    const z = Math.min(MAX, (l - 2 * MARGE) / (x1 - x0), (h - 2 * bord) / (y1 - y0));
+    const caler = (taille, vue, marge, a, b) => Math.max(marge - a, Math.min(vue - marge - b, taille <= vue ? (vue - taille) / 2 : Math.min(0, Math.max(vue - taille, (vue - a - b) / 2))));
+    return { z, x: caler(L * z, l, MARGE, x0 * z, x1 * z), y: caler(H * z, h, bord, y0 * z, y1 * z) };
   }
   /** « Avant l'Atlas », dans l'Histoire : les mondes et leurs balises, les fins des histoires, et les scènes d'un lieu déjà franchi. Null s'il n'y a rien. */
   function avant(pack, etat, passage) {
@@ -271,7 +282,7 @@
     return la.length || fins.length || scenes.length ? { mondes: la, fins, scenes } : null;
   }
 
-  const api = { REGIONS, publiee, bientot, parole, aRaconter, gardes, avant, JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, marques, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, consigne, pourquoi };
+  const api = { REGIONS, publiee, bientot, parole, aRaconter, gardes, cadrer, avant, JOURNAL_MAX, naitre, crediter, gain, lisible, lireServeur, projeter, jouer, reprendre, verdict, pieces, marques, chemins, points, prochaineBalise, choses, idee, halte, semaine, dire, decrire, effets, consigne, pourquoi };
   root.TitanAtlasPartie = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -38,8 +38,25 @@ test("l'écran de passage : un titre et deux phrases, justes pour chaque profil"
 test("l'écran de passage : ce qui brûle ici, ce qui attend sa région, l'Élan d'un chapitre commencé", () => {
   const g = Partie.gardes(passage({ aurores: { n: 2 }, aube: { n: 4, commence: true }, marees: { n: 0, commence: true }, forge: { n: 9 } }, { elan: 12 }), "aube");
   assert.deepEqual([g.ici, g.total, g.elan, g.chapitres], [4, 15, 12, 2]);
-  assert.deepEqual(g.ailleurs, [{ region: "obsidienne", n: 9 }, { region: "aurores", n: 2 }], "dans l'ordre du monde ; une région sans balise n'a rien à montrer");
+  assert.deepEqual(g.ailleurs.map(({ region, n, dit }) => [region, n, dire(dit)]), [["obsidienne", 9, "9 balises, bientôt"], ["aurores", 2, "2 balises, bientôt"]], "dans l'ordre du monde, et chaque nombre dit ce qu'il compte ; une région sans balise n'a rien à montrer");
+  assert.equal(dire(Partie.gardes(passage({ aube: { n: 2 }, forge: { n: 1 } }), "aube").ailleurs[0].dit), "1 balise, bientôt");
+  // Le jour où cette région est publiée, elle n'est plus « bientôt » : ses balises sont gardées, là-bas.
+  assert.equal(dire(Partie.gardes(passage({ aube: { n: 2 }, forge: { n: 3 } }), "obsidienne").ailleurs[0].dit), "2 balises gardées");
   assert.deepEqual(Partie.gardes(passage({ aube: { n: 2 } }), "aube").ailleurs, []);
+});
+
+test("la vallée du passage : les balises, leur halo et tout le chemin tiennent dans le cadre, quelle que soit sa taille", () => {
+  const MARGE = 28; // un halo fait 22 px ; il lui reste de l'air
+  for (const n of [0, 1, 2, 4, 5, 8, 9]) for (const [l, h] of [[320, 150], [320, 195], [360, 300], [390, 371], [430, 460], [820, 640], [1080, 900]]) {
+    const etat = ancien(n), feux = Passage.ETAPES.aube.slice(0, n).map((e) => e.balise), { z, x, y } = Partie.cadrer(AUBE, etat, feux, { l, h });
+    const vus = [...feux.map((f) => AUBE.carte.lieux[f]), ...(n ? [] : [AUBE.carte.lieux[AUBE.depart]]), ...Partie.chemins(AUBE, etat).filter((c) => c.etat === "fait").flatMap((c) => c.points)];
+    const dehors = vus.map(([a, b]) => [x + a * z, y + b * z]).filter(([a, b]) => a < MARGE - 0.01 || a > l - MARGE + 0.01 || b < MARGE - 0.01 || b > h - MARGE + 0.01);
+    assert.deepEqual(dehors, [], `${n} balises, ${l} × ${h}`);
+    assert.ok(z <= 0.5, "jamais plus près que la carte ne le permet");
+  }
+  // Une seule balise : l'image remplit le cadre, sans bord vide.
+  const { z, x, y } = Partie.cadrer(AUBE, ancien(1), ["hameau"], { l: 390, h: 500 }), [L, H] = AUBE.carte.taille;
+  assert.ok(x <= 0 && y <= 0 && x + L * z >= 390 && y + H * z >= 500);
 });
 
 test("une porte ouverte sur une région qui n'est pas publiée dit « bientôt »", () => {

@@ -105,7 +105,14 @@
       return { haut, bas: large ? 0 : feuille.offsetHeight + 12, gauche: large ? feuille.offsetWidth + 24 : 0 };
     };
     carte = C().creer(place, { pack: E().vue().pack, cadre, surLieu: regarder });
-    new ResizeObserver(() => { document.body.style.setProperty("--mission-h", `${feuille.offsetHeight}px`); carte?.placer(); }).observe(feuille);
+    // Le titre et la feuille changent de hauteur : le fond du titre et la carte suivent.
+    const suivre = new ResizeObserver(() => {
+      document.body.style.setProperty("--mission-h", `${feuille.offsetHeight}px`);
+      document.body.style.setProperty("--at-tete-h", `${Math.ceil(cadre().haut)}px`);
+      carte?.placer();
+    });
+    suivre.observe(feuille);
+    suivre.observe(entete);
   }
   function dessinerCarte(hote) {
     const v = E().vue();
@@ -179,13 +186,13 @@
   /** Le passage (N6), une seule fois : la vallée où brûlent déjà ses balises, deux phrases, et ce qui attend sa région. */
   function passage(v, p) {
     const g = P().gardes(p, v.pack.id), id = compte(), d = pleinEcran("passage", T(g.titre.cle, g.titre.valeurs));
-    const ailleurs = g.ailleurs.map((m) => `<li data-garde="${m.region}"><img src="${DOSSIER}monde/${m.region}.webp" alt="" width="640" height="486" decoding="async"><b class="n t-chiffre-rangee">${F().number(m.n)}</b><span class="t-secondaire">${ecrire(T(`feuille.${m.region}`))}</span></li>`).join("");
+    const ailleurs = g.ailleurs.map((m) => `<li data-garde="${m.region}"><img src="${DOSSIER}monde/${m.region}.webp" alt="" width="640" height="486" decoding="async"><span class="t-ligne">${ecrire(T(`feuille.${m.region}`))}</span><span class="t-secondaire">${ecrire(T(m.dit.cle, m.dit.valeurs))}</span></li>`).join("");
     const elans = g.elan ? `<li data-garde="elan"><b class="n t-chiffre-rangee">+${F().number(g.elan)}</b><span class="t-secondaire">${ecrire(T("passage.elan", { n: g.chapitres, count: g.chapitres }))}</span></li>` : "";
     d.innerHTML = `<div class="at-vallee" aria-hidden="true"></div><div class="at-passage"><h2 class="t-ouverture" tabindex="-1">${ecrire(T(g.titre.cle, g.titre.valeurs))}</h2>
       ${g.phrases.map((x) => `<p class="t-texte" data-phrase>${ecrire(T(x.cle, x.valeurs))}</p>`).join("")}${ailleurs || elans ? `<ul class="at-gardes">${ailleurs}${elans}</ul>` : ""}</div>
       <footer class="at-pied">${bouton({ libelle: T("passage.voir"), attrs: { "data-fin": true } })}</footer>`;
     const etapes = root.TitanAtlasPassage.ETAPES[v.pack.id].slice(0, g.ici).map((e) => e.balise);
-    C().apercu(d.querySelector(".at-vallee"), { pack: v.pack, etat: v.etat, feux: etapes, centre: v.pack.depart });
+    C().apercu(d.querySelector(".at-vallee"), { pack: v.pack, etat: v.etat, feux: etapes });
     d.addEventListener("click", (e) => { if (e.target instanceof Element && e.target.closest("[data-fin]")) d.close(); });
     d.addEventListener("close", () => {
       if (compte() !== id || root.titanAccountTransition?.active) return; // un autre compte est là : rien n'a été lu

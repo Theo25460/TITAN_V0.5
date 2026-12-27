@@ -43,6 +43,7 @@ const { SessionResultScreen } = require("../src/screens/session/SessionResultScr
 const { AdventureScreen } = require("../src/screens/adventure/AdventureScreen");
 const { PersonnageScreen } = require("../src/screens/atlas/Personnage"), { SacScreen } = require("../src/screens/atlas/Sac"), { HistoireScreen } = require("../src/screens/atlas/Histoire"), { MondeScreen } = require("../src/screens/atlas/Monde");
 const data = require("../src/data/atlas") as typeof import("../src/data/atlas");
+const { colors } = require("../src/theme/tokens") as typeof import("../src/theme/tokens");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ACTIONS = TOUT as AtlasAction[], EPREUVE = ACTIONS.findIndex((a) => a.v === "tenter");
@@ -303,6 +304,28 @@ async function entrer() {
   await touch("atlas-fin");
 }
 
+test("under the title of the map, no name and no path: a solid ground, and a place that slides under it leaves whole", async () => {
+  const phone = jest.spyOn(require("react-native"), "useWindowDimensions").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  mockServer = serveurAtlas(partie(DEBUT, 14));
+  await carte();
+  const poser = async (id: string, height: number) => act(async () => { fireEvent(screen.getByTestId(id), "layout", { nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }); });
+  await poser("atlas-feuille", 340);
+  const fond = StyleSheet.flatten(screen.getByTestId("atlas-tete-fond", { includeHiddenElements: true }).props.style);
+  expect(fond).toMatchObject({ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.bg });
+  // The place stands higher or lower with the height of the title: hidden under it, whole a little lower, never cut.
+  const vus = new Set<number>();
+  for (const haut of [96, 180, 230, 300]) {
+    await poser("atlas-tete", haut);
+    for (const l of screen.getAllByTestId(/^pose-/, { includeHiddenElements: true })) {
+      const { opacity, transform } = StyleSheet.flatten(l.props.style) as { opacity: number; transform: { translateY?: number }[] }, y = transform.find((x) => x.translateY !== undefined)!.translateY!;
+      vus.add(opacity);
+      expect([haut, l.props.testID, opacity]).toEqual([haut, l.props.testID, expect.closeTo(Math.max(0, Math.min(1, (y - haut) / 24)), 2)]);
+    }
+  }
+  expect([vus.has(0), vus.has(1)]).toEqual([true, true]);
+  phone.mockRestore();
+});
+
 test("on a phone each kept region shows its land above its number; on a small one or with large text, one line each", async () => {
   const phone = jest.spyOn(require("react-native"), "useWindowDimensions");
   for (const [height, fontScale, lands] of [[844, 1, 1], [568, 1, 0], [844, 2, 0]] as const) {
@@ -313,6 +336,8 @@ test("on a phone each kept region shows its land above its number; on a small on
     for (const id of ["marees", "obsidienne"]) {
       const images = within(screen.getByTestId(`garde-${id}`)).UNSAFE_queryAllByType(Image);
       expect([height, fontScale, images.length]).toEqual([height, fontScale, lands]);
+      // Side by side, the lands stand at the same height, even when one name takes two lines.
+      if (lands) expect(StyleSheet.flatten(screen.getByTestId(`garde-${id}`).props.style)).not.toHaveProperty("justifyContent");
       // An image keeps the height of its file unless told otherwise: it would push its own number under the button.
       for (const i of images) expect(StyleSheet.flatten(i.props.style)).toMatchObject({ width: "100%", height: "100%" });
     }
@@ -329,13 +354,13 @@ test.each([false, true])("several worlds, the shared crew open: %s — two sente
   await screen.findByTestId("atlas-passage");
   expect(textIn("passage-titre")).toBe("Tes balises brûlent toujours");
   expect(phrases()).toEqual(["Tes 15 balises sont gardées, comme ton niveau et tes séances.", "Maintenant, chaque jour où tu bouges ouvre le chemin que tu choisis."]);
-  expect(screen.getAllByTestId(/^garde-/).map((g) => g.props.accessibilityLabel)).toEqual(["4, L’archipel des Marées", "2, Les forges d’Obsidienne"]);
+  expect(screen.getAllByTestId(/^garde-/).map((g) => g.props.accessibilityLabel)).toEqual(["L’archipel des Marées, 4 balises, bientôt", "Les forges d’Obsidienne, 2 balises, bientôt"]);
   // The nine lights stand whole in the frame, whatever its size.
   for (const [width, height] of [[390, 420], [320, 150], [800, 500]] as const) {
     await act(async () => { fireEvent(screen.getByTestId("atlas-vallee", { includeHiddenElements: true }), "layout", { nativeEvent: { layout: { x: 0, y: 0, width, height } } }); });
     const feux = screen.getAllByTestId(/^feu-/, { includeHiddenElements: true }).map((f) => StyleSheet.flatten(f.props.style) as { left: number; top: number; width: number });
     expect(feux).toHaveLength(9);
-    for (const f of feux) expect([f.left >= 0, f.top >= 0, f.left + f.width <= width, f.top + f.width <= height]).toEqual([true, true, true, true]);
+    for (const f of feux) expect([f.left > 5, f.top > 5, f.left + f.width < width - 5, f.top + f.width < height - 5]).toEqual([true, true, true, true]);
   }
   await entrer();
   await repondre("commencer");

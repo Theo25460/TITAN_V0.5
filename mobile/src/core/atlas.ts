@@ -49,7 +49,7 @@ export type AtlasBase = { etat: AtlasEtatJeu; /** The day the person opened the 
 export type AtlasAttente = { id: string; action: AtlasAction; le: string };
 export type AtlasPartieGardee = { base: AtlasBase; file: AtlasAttente[]; actes?: AtlasAttente[]; /** The screen of the passage was read on this phone. */ lu?: boolean };
 /** What the screen of the passage shows: a title, two sentences, and the numbers. */
-export type AtlasGardes = { titre: { cle: string; valeurs?: { count: number } }; phrases: { cle: string; valeurs?: { count: number } }[]; ici: number; total: number; elan: number; chapitres: number; ailleurs: { region: string; n: number }[] };
+export type AtlasGardes = { titre: { cle: string; valeurs?: { count: number } }; phrases: { cle: string; valeurs?: { count: number } }[]; ici: number; total: number; elan: number; chapitres: number; ailleurs: { region: string; n: number; dit: { cle: string; valeurs: { count: number } } }[] };
 export type AtlasAvant = { mondes: { monde: string; region: string; n: number; dates: string[] }[]; fins: { issue: string; region: string; le: string }[]; /** Scenes of a place already crossed, never played: they can be read. */ scenes: string[] };
 export type AtlasChose = { k: "scene" | "epreuve" | "ouvrage" | "balise" | "libre" | "raccourci" | "serment"; id?: string; qui?: string; cout: number; ok: boolean; riche: boolean; raison: unknown; choix?: string[] | null; refaire?: boolean };
 export type AtlasPoint = {
@@ -99,6 +99,8 @@ export const AtlasPartie = g.TitanAtlasPartie as {
   /** Arriving here opens the story of the place. */
   aRaconter(pack: AtlasPack, etat: AtlasEtatJeu, lieu: string): boolean;
   gardes(repris: AtlasRepris, region: string): AtlasGardes;
+  /** Where the picture of the passage stands: every light and every path walked whole in `l` × `h` points. */
+  cadrer(pack: AtlasPack, etat: AtlasEtatJeu, feux: string[], place: { l: number; h: number }): { z: number; x: number; y: number };
   avant(pack: AtlasPack, etat: AtlasEtatJeu, repris: AtlasRepris | null): AtlasAvant | null;
   gain(base: AtlasBase, seances: AtlasSeance[], id: string, today: string): number | null;
   lisible(etat: unknown): boolean;
@@ -135,7 +137,7 @@ export const parole = (pack: AtlasPack, etat: AtlasEtatJeu, scene: string, line:
 /** The screen of the passage, written: its title, its two sentences, and the numbers. */
 export const gardes = (repris: AtlasRepris, region: string) => {
   const g = AtlasPartie.gardes(repris, region);
-  return { ...g, titre: dit(g.titre.cle, g.titre.valeurs), phrases: g.phrases.map((x) => dit(x.cle, x.valeurs)) };
+  return { ...g, titre: dit(g.titre.cle, g.titre.valeurs), phrases: g.phrases.map((x) => dit(x.cle, x.valeurs)), ailleurs: g.ailleurs.map((m) => ({ region: m.region, combien: dit(m.dit.cle, m.dit.valeurs) })) };
 };
 
 /** Some scenes have one line, others three; some answers are followed by a sentence. */

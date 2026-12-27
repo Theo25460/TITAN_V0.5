@@ -37,7 +37,11 @@
       cam.y = borne(cam.y, haut() - m.bas - H * cam.z, 0);
       plan.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.z})`;
       svg.style.setProperty("--z", String(cam.z));
-      for (const p of poses) p.el.style.transform = `translate(${cam.x + p.xy[0] * cam.z}px,${cam.y + p.xy[1] * cam.z}px)`;
+      for (const p of poses) {
+        const y = cam.y + p.xy[1] * cam.z;
+        p.el.style.transform = `translate(${cam.x + p.xy[0] * cam.z}px,${y}px)`;
+        p.el.style.opacity = String(borne((y - m.haut) / 24, 0, 1)); // un lieu qui glisse sous le titre s'efface en entier, avant que son nom soit coupé
+      }
       const k = borne(cam.z, 0.8, 1.4);
       pion.style.transform = `translate(${cam.x + place[0] * cam.z}px,${cam.y + place[1] * cam.z}px) scale(${k})`;
     }
@@ -187,24 +191,21 @@
   }
 
   /** La région vue de haut, sans rien à toucher (N6, l'écran de passage) : ses pièces en couleurs, ses chemins, et un feu par balise de « feux »,
-      allumés l'un après l'autre. L'image se cadre sur eux, ou sur « centre » s'il n'y en a pas. */
-  function apercu(hote, { pack, etat, feux, centre }) {
+      allumés l'un après l'autre. L'image se cadre sur eux et sur le chemin (js/core/atlas-partie.js, cadrer). */
+  function apercu(hote, { pack, etat, feux }) {
     const [L, H] = pack.carte.taille, places = pack.carte.places, L_ = pack.carte.lieux;
     const pieces = P().pieces(pack, etat).map((nom) => { const [x, y, l, h] = places[nom]; return `<img src="${DOSSIER}carte/${nom}.webp" alt="" style="left:${x}px;top:${y}px;width:${l}px;height:${h}px" decoding="async"${nom.includes("-") ? ' class="haut"' : ""}>`; }).join("");
     const faits = P().chemins(pack, etat).filter((c) => c.etat === "fait");
     const traits = ["bord", "fait"].flatMap((classe) => faits.flatMap((c) => c.traits.filter((t) => !t.eau || classe === "fait").map((t) => `<path class="${classe}${t.eau ? " eau" : ""}" d="${t.d}"/>`))).join("");
     hote.innerHTML = `<div class="at-plan" style="width:${L}px;height:${H}px"><img class="at-nuit" src="${DOSSIER}carte/nuit.webp" alt="" width="${L}" height="${H}" decoding="async"><div class="at-pieces">${pieces}</div>
       <svg class="at-chemins" viewBox="0 0 ${L} ${H}">${traits}</svg>${feux.map((l, i) => `<i class="at-feu" data-feu="${l}" style="left:${L_[l][0]}px;top:${L_[l][1]}px;--i:${i}"></i>`).join("")}</div>`;
-    const plan = hote.querySelector(".at-plan"), points = (feux.length ? feux : [centre]).map((l) => L_[l]);
-    const de = (k) => { const v = points.map((q) => q[k]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = de(0), [y0, y1] = de(1);
-    // L'image remplit sa place, sauf pour laisser entier le halo du feu le plus au bord.
-    const HALO = 22, caler = (taille, vue, a, b) => Math.max(HALO - a, Math.min(vue - HALO - b, taille <= vue ? (vue - taille) / 2 : Math.min(0, Math.max(vue - taille, (vue - a - b) / 2))));
+    const plan = hote.querySelector(".at-plan");
     new ResizeObserver(() => {
       const l = hote.clientWidth, h = hote.clientHeight;
       if (!l || !h) return;
-      const z = Math.max(0.08, Math.min(0.5, (l - 2 * HALO) / (x1 - x0), (h - 2 * HALO) / (y1 - y0)));
+      const { z, x, y } = P().cadrer(pack, etat, feux, { l, h });
       plan.style.setProperty("--z", String(z));
-      plan.style.transform = `translate(${caler(L * z, l, x0 * z, x1 * z)}px,${caler(H * z, h, y0 * z, y1 * z)}px) scale(${z})`;
+      plan.style.transform = `translate(${x}px,${y}px) scale(${z})`;
     }).observe(hote);
   }
 

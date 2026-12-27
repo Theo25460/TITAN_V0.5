@@ -51,6 +51,10 @@
 .titan .at-elan { display: grid; justify-items: end; align-content: start; min-height: var(--m-cible); padding: 2px 8px 0; color: var(--espace); }
 .at-elan > .n { color: var(--espace); line-height: 1; }
 .cr-main[data-atlas-ouvert] > .asc-page-head > .cr-outils { align-items: flex-start; }
+/* Au téléphone, le titre a un fond plein : aucun nom de lieu ni chemin ne se lit dessous, et la vallée sort de l'ombre juste après lui. */
+@media (max-width: 699.98px) {
+  .cr-main[data-vue="carte"][data-atlas-ouvert]::before { height: calc(var(--at-tete-h, 6rem) + 36px); background: linear-gradient(var(--fond), var(--fond)) top / 100% var(--at-tete-h, 6rem) no-repeat, linear-gradient(var(--fond), transparent) bottom / 100% 36px no-repeat; }
+}
 .at-loupe { position: absolute; z-index: 1; right: 12px; bottom: calc(var(--mission-h, 224px) + 24px); display: grid; border-radius: var(--r-moyen); background: var(--voile); }
 /* Au doigt, on pince : il ne reste que « Revenir à toi ». */
 @media (pointer: coarse) { .at-loupe > :not([data-at="recentrer"]) { display: none; } }
@@ -166,15 +170,18 @@ dialog.at-plein > .at-pied { order: 2; }
 @keyframes at-feu { from { opacity: 0; scale: calc(.2 / var(--z, 1)); } 60% { scale: calc(1.7 / var(--z, 1)); } }
 .at-passage { display: grid; flex: none; gap: 12px; max-height: 72%; overflow-y: auto; padding: 4px var(--m-marge) 18px; }
 .at-gardes { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 12px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--trait); }
-.at-gardes > li { display: grid; justify-items: center; align-content: end; gap: 2px; text-align: center; }
-.at-gardes > li > img { width: min(100%, 128px); height: auto; margin-bottom: -4px; }
+.at-gardes > li { display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.at-gardes > li > img { width: min(100%, 128px); height: auto; margin-bottom: -2px; }
+.at-gardes > li > .t-ligne { text-wrap: balance; }
+.at-gardes > [data-garde="elan"] { align-content: end; }
 .at-gardes > [data-garde="elan"] > .n { color: var(--espace); }
 /* Un petit écran garde la vallée et les phrases : les autres régions s'écrivent en lignes. Couché, le texte prend toute la place. */
 @media (max-height: 640px) {
   .at-passage { gap: 8px; padding-bottom: 12px; }
   .at-passage > .t-ouverture { font-size: var(--t-28); }
   .at-gardes { grid-template-columns: 1fr; gap: 2px; padding-top: 8px; }
-  .at-gardes > li { grid-auto-flow: column; justify-content: start; align-items: baseline; gap: 10px; text-align: start; }
+  .at-gardes > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; text-align: start; }
+  .at-gardes > li > .t-ligne { flex: 1 0 auto; font-size: var(--t-14); }
   .at-gardes > li > img { display: none; }
 }
 @media (max-height: 480px) { .at-vallee { display: none; } .at-passage { flex: 1 1 auto; max-height: none; padding-top: 20px; } }
