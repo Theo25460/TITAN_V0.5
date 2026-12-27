@@ -231,8 +231,11 @@ do $$
 declare a uuid := pg_temp.player('Avis'); b uuid := pg_temp.player('Téléphone');
 begin
   perform pg_temp.friends(a, b), pg_temp.as_user(b), public.titan_device_v1('ExponentPushToken[f18abcdefghijkl]', 'android');
-  perform pg_temp.as_user(a), pg_temp.sends(array[b]), pg_temp.sends(array[b], 20, 0, 0);
+  perform pg_temp.as_user(a), public.titan_device_v1('ExponentPushToken[f18lkjihgfedcba]', 'ios'), pg_temp.sends(array[b]), pg_temp.sends(array[b], 20, 0, 0);
   assert (select array_agg(kind) from private.titan_notices where user_id = b) = array['invitation'], 'one, never a reminder';
+  -- The sender has a phone too: a refusal sends nothing there.
+  assert pg_temp.does(b, pg_temp.newest(a), 'decline') = 'ok';
+  assert not exists (select 1 from private.titan_notices where user_id = a), 'a refusal is told to nobody';
 end $$;
 
 -- 8. The export, the cleaning after thirty days, the erasure of each side.
