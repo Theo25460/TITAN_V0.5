@@ -288,6 +288,12 @@ export const BUNDLES = [
       note: "A decided report is deleted twelve months after the decision; an open one never expires. An erased account leaves no id, name, copied text, explanation or note in the three report queues, and a report still open can be decided as before. In existing rows, the same emptying, once, for accounts already erased. No session, XP, subscription or right changed." }],
   },
   {
+    name: "v2-31", title: "Le passage de l'ancienne Aventure à l'Atlas (mission N6)", by: "N6 (le passage de l'ancienne Aventure à l'Atlas, 27/12/2026)",
+    requires: "v2-17 (l'Atlas) et v2-23 (l'ancienne Aventure lue une fois). Les applications marchent avec et sans ce paquet : sans lui, l'ancienne Aventure reste à l'écran, même si le drapeau screens.atlas s'ouvre. Rien ne bouge tant que ce drapeau est fermé, et rien de l'ancienne Aventure n'est modifié",
+    migrations: [{ lot: "N6", old: null, version: "20270105250100", name: "atlas_passage", oldPackage: null,
+      note: "Written by N6. At the first visit of the Atlas, one line of the journal carries what the account had in the previous adventure: beacons lit in the first region with their paths and works, 6 Élan for a chapter under way, the other worlds, guardians and stories kept by name. Later visits add only what an older application lit since. No table, no existing row changed: private.atlas_events gets lines, public.titan_adventure_evidence counts a day in one world only once the account has passed and while screens.atlas is open. One new function for players, titan_atlas_passage_v1, bounded by the active days of the account." }],
+  },
+  {
     name: "v2-32", title: "Un groupe continue quand quelqu'un part", by: "RET (confidentialité, 27/12/2026)",
     requires: "les clubs et les guildes, déjà en production, et v2-31 (N6), qui passe avant lui dans l'ordre. Les applications marchent avec et sans ce paquet. Aucun drapeau. Il retire une fois des lignes automatiques que personne ne voit : les compter d'abord avec la requête du guide de publication",
     migrations: [{ lot: "RET", old: null, version: "20270105260100", name: "group_departure", oldPackage: null,

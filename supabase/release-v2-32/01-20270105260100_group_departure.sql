@@ -4,8 +4,8 @@ do $titan_guard$ begin
   if exists (select 1 from supabase_migrations.schema_migrations where version = '20270105260100') then
     raise exception 'migration 20270105260100 is already registered: nothing to do';
   end if;
-  if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105240100') then
-    raise exception 'migration 20270105240100 must be registered before 20270105260100';
+  if not exists (select 1 from supabase_migrations.schema_migrations where version = '20270105250100') then
+    raise exception 'migration 20270105250100 must be registered before 20270105260100';
   end if;
 end $titan_guard$;
 -- >>> repository file, byte for byte

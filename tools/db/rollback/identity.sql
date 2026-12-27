@@ -108,7 +108,7 @@ declare p record; s text; v text[]; row_id tid;
 begin
   -- What the functions of the applications write about somebody, in the words of the server.
   update auth.users set email = 'rollback_1@essai.invalid' where id = rollback_test.who('1');
-  insert into auth.users(id, raw_user_meta_data) select rollback_test.who(to_hex(g)), '{}' from generate_series(4, 15) g;
+  insert into auth.users(id, raw_user_meta_data) select rollback_test.who(to_hex(g)), '{}' from generate_series(4, 15) g on conflict do nothing;
   perform rollback_test.be('1');
   perform public.titan_send_guild_message('Bonjour');
   perform public.titan_club_announce_v1((select c.id from private.titan_clubs c where c.name = 'Club à deux'), 'Bonjour');

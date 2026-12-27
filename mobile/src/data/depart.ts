@@ -1,17 +1,19 @@
 /* The adventure starts by itself (HUMAN DESIGN III, decision D3). The existing « start » call (La vallée de l'Aube, route « rhythm »)
    leaves once, at the first of two moments: before the first session is sent, or when the Aventure tab opens for the first time.
    Nothing here decides a gain: the server keeps its rules. A start that fails never holds a session back: it is noted on the phone, then
-   made again at the next send or at the next opening. Same rules as the website (js/app/aventure-depart.js). */
+   made again at the next send or at the next opening. While the Atlas is open (N6) the old Adventure does not start; a server that does not
+   have the Atlas yet gives this start back at the next opening. Same rules as the website (js/app/aventure-depart.js). */
 import type { QueryClient } from "@tanstack/react-query";
 import type { AdventureSnapshot } from "../core/types";
 import { ownerKey, readJSON, writeJSON } from "../lib/storage";
 import { adventureAction } from "./api";
+import { atlasOuvertPour } from "./atlas";
 import type { adventureQuery } from "./hooks";
 import { queueSnapshot } from "./queue";
 
 type Read = ReturnType<typeof adventureQuery>;
 type Mark = "done" | "again" | null;
-export type Departure = "already" | "started" | "later" | "failed" | "unavailable" | "slow";
+export type Departure = "atlas" | "already" | "started" | "later" | "failed" | "unavailable" | "slow";
 
 /** How long the first session waits for the start at most. */
 export const WAIT_MS = 6000;
@@ -55,6 +57,7 @@ async function leave(qc: QueryClient, owner: string, query: Read, sending: boole
 const flights = new Map<string, Promise<Departure>>();
 /** One start at a time for an account, and never an error for the caller. */
 function ask(qc: QueryClient, owner: string, query: Read, sending: boolean): Promise<Departure> {
+  if (atlasOuvertPour(owner)) return Promise.resolve("atlas");
   const flying = flights.get(owner);
   if (flying) return flying;
   const flight = leave(qc, owner, query, sending).catch((): Departure => "failed").finally(() => { if (flights.get(owner) === flight) flights.delete(owner); });

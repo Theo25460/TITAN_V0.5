@@ -23,12 +23,14 @@ jest.mock("../src/data/api", () => ({
   },
   submitSession: async (_owner: string, p: TrainingPayload) => { mockCalls.push(`session ${p.details.client_event_id}`); if (mockServer.submitFails) throw new TypeError("Network request failed"); return { log_id: p.details.client_event_id, xp: 50, credits: 5 }; },
 }));
-jest.mock("../src/lib/supabase", () => ({ supabase: {} }));
+/** N6: a server that does not know the Atlas yet. */
+jest.mock("../src/lib/supabase", () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: mockSessionOwner }, access_token: "t" } } }) }, rpc: () => ({ setHeader: async () => ({ data: null, error: { code: "PGRST202", message: "Could not find the function" } }) }) } }));
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const queue = require("../src/data/queue") as typeof import("../src/data/queue");
 const { syncNow, adventureQuery, keys } = require("../src/data/hooks") as typeof import("../src/data/hooks");
 const { atOpening, beforeFirstSend, WAIT_MS } = require("../src/data/depart") as typeof import("../src/data/depart");
+const atlas = require("../src/data/atlas") as typeof import("../src/data/atlas"), { flagsKey } = require("../src/data/flags") as typeof import("../src/data/flags"), { queryClient } = require("../src/data/queryClient") as typeof import("../src/data/queryClient");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const payload = (id: string): TrainingPayload => ({ sport: "running", category: "cardio", val: 5, unit: "km", date: new Date().toISOString(), details: { client_event_id: id, schemaVersion: 2 } });
@@ -203,4 +205,19 @@ test("the account changes during the six seconds: nothing leaves for the first o
   mockSessionOwner = "a";
   await queue.loadQueue("a");
   expect(queue.queueSnapshot().items.map((i) => i.payload.details.client_event_id)).toEqual(["s1"]);
+});
+
+test("N6: with the Atlas open the old Adventure no longer starts, neither at the send nor at the opening", async () => {
+  queryClient.setQueryData(flagsKey("a"), { flags: { "screens.atlas": true } });
+  try {
+    await save("s1");
+    expect(mockCalls).toEqual(["session s1"]);
+    expect(await atOpening(qc, "a", adventureQuery("a"))).toBe("atlas");
+    expect(mockCalls).toEqual(["session s1"]);
+    // Nothing is noted as done: a server that does not have the Atlas yet gives the old start back.
+    expect(await mark()).toBeNull();
+    await atlas.relireAtlas("a");
+    expect(await atOpening(qc, "a", adventureQuery("a"))).toBe("started");
+    expect(mockCalls).toEqual(["session s1", "read", "start aube rhythm"]);
+  } finally { queryClient.removeQueries({ queryKey: flagsKey("a") }); atlas.oublierAtlasPourLesEssais(); }
 });

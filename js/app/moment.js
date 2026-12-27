@@ -330,7 +330,7 @@
   const ATTENTE_MS = 2500;
   /** L'Atlas, demandé seulement si son drapeau est ouvert. Sans lui (hors ligne, serveur pas prêt), la ligne de la balise reste. */
   const atlasOuvert = () => root.titanFlags?.enabled?.("screens.atlas", false) === true && (!root.TitanAtlasEtat || root.TitanAtlasEtat.ouvert());
-  const atlas = () => module_("TitanAtlas", "/js/core/atlas-moteur.js?v=1").then(() => module_("TitanAtlasAube", "/js/core/atlas-aube.js?v=1")).then(() => module_("TitanAtlasPartie", "/js/core/atlas-partie.js?v=1"))
+  const atlas = () => module_("TitanAtlas", "/js/core/atlas-moteur.js?v=1").then(() => module_("TitanAtlasAube", "/js/core/atlas-aube.js?v=1")).then(() => module_("TitanAtlasPassage", "/js/core/atlas-passage.js?v=1")).then(() => module_("TitanAtlasPartie", "/js/core/atlas-partie.js?v=1"))
     .then(() => root.TITAN_TEXTES.atlas || script("/js/textes/atlas.js?v=1")).then(() => module_("TitanAtlasEtat", "/js/app/atlas-etat.js?v=1"));
 
   /** Cet appareil connaît-il un coach (js/app/coach-memoire.js) ? Sans lui, rien n'est chargé ni demandé. */
@@ -433,7 +433,8 @@
     }
     /** Tout est réuni : l'appel de validation existant part tout seul. Le serveur garde le dernier mot. */
     function allumer(l) {
-      const b = !gain && !envoi && !ratee ? balise(l) : null;
+      // Atlas ouvert (N6) : l'ancienne Aventure est gardée telle quelle, elle n'avance plus toute seule.
+      const b = !gain && !envoi && !ratee && !atlasOuvert() ? balise(l) : null;
       if (!b?.gagnee) return;
       const promesse = root.TitanAdventure.action("claim", { world: b.monde, chapter: b.numero }).then(() => {
         gain = { monde: b.monde, index: b.numero };

@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const FICHIERS = ["js/core/atlas-moteur.js", "js/core/atlas-aube.js", "js/core/atlas-partie.js", "js/app/atlas-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
+const FICHIERS = ["js/core/atlas-moteur.js", "js/core/atlas-aube.js", "js/core/atlas-passage.js", "js/core/atlas-partie.js", "js/app/atlas-etat.js"].map((f) => new vm.Script(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), { filename: f }));
 const pur = (x) => JSON.parse(JSON.stringify(x)); // les objets viennent d'un autre contexte
 const COMPTE = "11111111-1111-4111-8111-111111111111", VISITEUR = "guest_1700000000000", JOUR = "2026-12-24", LUNDI = "2026-12-21";
 const seance = (jour, minutes = 30) => ({ id: jour, date: `${jour}T10:00:00.000Z`, created_at: `${jour}T10:00:00.000Z`, minutes });
@@ -25,15 +25,21 @@ function page({ id = COMPTE, appareil = {}, seances = [], drapeau = true, serveu
   for (const f of FICHIERS) f.runInContext(ctx);
   const A = w.TitanAtlas, pack = w.TitanAtlasAube;
   srv.etat ||= { state: { ...A.nouveau(pack), elan: srv.elan ?? 12 }, journal: [] };
-  const reponse = () => ({ data: pur({ version: 1, opened: LUNDI, weeks: { [LUNDI]: 12 }, ...srv.etat }), error: null });
+  const reponse = () => ({ data: pur({ version: 1, opened: LUNDI, weeks: { [LUNDI]: 12 }, ...(srv.sansPassage ? {} : { passage: srv.passage || null }), ...srv.etat }), error: null });
   w.titanClient = {
     auth: { getSession: async () => ({ data: { session: { access_token: "jeton", user: { id: w.state.user.id } } } }) },
     rpc: (nom, p) => ({ setHeader: async (h, v) => {
-      appels.push(nom === "titan_atlas_v1" ? "lire" : pur(p.p_action).v);
+      appels.push(nom === "titan_atlas_v1" ? "lire" : nom === "titan_atlas_passage_v1" ? "passage" : pur(p.p_action).v);
       assert.equal(v, "Bearer jeton");
       if (srv.panne) throw new TypeError("Failed to fetch");
       if (srv.absente) return { data: null, error: { code: "PGRST202", message: "Could not find the function" } };
       if (nom === "titan_atlas_v1") { srv.ouvert = p.p_opened; return reponse(); }
+      if (nom === "titan_atlas_passage_v1") {
+        if (srv.refus.passage) return { data: null, error: { code: "22023", message: srv.refus.passage } };
+        const relu = w.TitanAtlasPassage.relu({ mondes: pur(p.p_mondes) });
+        srv.etat = { ...srv.etat, state: w.TitanAtlasPassage.poser(pack, srv.etat.state, relu) }; srv.passage = { le: JOUR, ...pur(relu) };
+        return reponse();
+      }
       if (srv.illisible) return { data: {}, error: null };
       assert.match(p.p_action_id, /^[0-9a-f-]{36}$/);
       if (srv.refus[p.p_action.v]) return { data: null, error: { code: "22023", message: srv.refus[p.p_action.v] } };
@@ -204,4 +210,104 @@ test("pendant un changement de compte, rien ne s'affiche ni ne se joue", async (
   f.envoyer("titan:account-changing");
   assert.equal(f.E.vue(), null);
   assert.throws(() => f.E.agir({ v: "allumer" }), /AUTH_REQUIRED/);
+});
+
+/* ---------------------------------------------------------------- N6 : ce qui vient de l'ancienne Aventure */
+const ancienne = (chapter, jours = 0) => JSON.stringify({ campaigns: [{ id: "aube", chapter, target: [1, 2, 2, 2, 3, 2, 3, 3, 3][chapter - 1], evidence: { days: jours, effort: 0 } }], rewards: Array.from({ length: Math.max(0, chapter - 1) }, (_, i) => ({ world: "aube", chapter: i + 1, earned_at: "2026-11-02T10:00:00Z" })) });
+const allumees = (f) => Object.keys(f.E.vue().etat.regions.aube.faits).filter((k) => k.startsWith("balise.")).length;
+
+test("un serveur sans la reprise : l'Atlas reste fermé, l'ancienne Aventure garde son écran et rien n'est gardé", async () => {
+  const f = page({ serveur: { sansPassage: true }, appareil: { [`titan_adventure_v1:${COMPTE}`]: ancienne(4) } });
+  await f.E.relire();
+  assert.deepEqual([f.E.ouvert(), f.E.vue(), f.E.statut(), f.disque.has(`titan_atlas_v1:${COMPTE}`)], [false, null, "ferme", false]);
+});
+
+test("un compte : ce qui est repris se dit une fois, puis plus, même après avoir rouvert la page", async () => {
+  const passage = { le: JOUR, elan: 6, mondes: { aube: { n: 3, dates: [] } } };
+  const f = page({ serveur: { passage } });
+  assert.equal(f.E.passage(), null, "rien à dire avant la réponse");
+  await f.E.relire();
+  assert.deepEqual(pur(f.E.passage()), passage);
+  f.E.passageLu();
+  assert.equal(f.E.passage(), null);
+  assert.deepEqual(pur(f.E.vue().passage), passage, "l'histoire le garde");
+  await f.E.relire();
+  assert.equal(f.E.passage(), null, "relire le compte ne le redit pas");
+  const encore = page({ appareil: Object.fromEntries(f.disque), serveur: { passage } });
+  await encore.E.relire();
+  assert.equal(encore.E.passage(), null);
+  const autre = page({ serveur: { passage: { ...passage, vu: true } } });
+  await autre.E.relire();
+  assert.equal(autre.E.passage(), null, "déjà lu sur un autre appareil : la personne a joué depuis");
+  const rien = page();
+  await rien.E.relire();
+  assert.equal(rien.E.passage(), null, "rien à reprendre, rien à dire");
+});
+
+test("sans compte : l'ancienne Aventure de l'appareil est reprise une fois, et son enregistrement n'est pas touché", async () => {
+  const cle = `titan_adventure_v1:${VISITEUR}`, f = page({ id: VISITEUR, appareil: { [cle]: ancienne(4, 1) } });
+  await f.E.relire();
+  assert.deepEqual([allumees(f), f.E.vue().etat.elan, f.E.passage().mondes.aube.dates.length], [3, 6, 3]);
+  f.E.passageLu();
+  f.E.agir({ v: "voyager", chemin: "hameau~pont" });
+  await f.E.relire();
+  assert.deepEqual([f.E.vue().etat.elan, f.E.passage(), f.disque.get(cle)], [6, null, ancienne(4, 1)]);
+  // Le drapeau s'est refermé, la personne a continué l'ancienne Aventure, puis il s'est rouvert.
+  f.disque.set(cle, ancienne(6, 1));
+  await f.E.relire();
+  assert.deepEqual([allumees(f), f.E.vue().etat.elan, f.E.vue().etat.regions.aube.lieu], [5, 6, "pont"]);
+});
+
+test("sans compte : une partie d'Atlas commencée avant la reprise la reçoit aussi", async () => {
+  const f = page({ id: VISITEUR });
+  await f.E.relire();
+  const cle = `titan_atlas_v1:${VISITEUR}`, p = JSON.parse(f.disque.get(cle));
+  delete p.base.passage;
+  const g = page({ id: VISITEUR, appareil: { [cle]: JSON.stringify(p), [`titan_adventure_v1:${VISITEUR}`]: ancienne(3) } });
+  await g.E.relire();
+  assert.equal(allumees(g), 2);
+});
+
+test("le compte créé sur cet appareil reçoit les balises du visiteur avant ses gestes, sans redire l'écran", async () => {
+  const v = page({ id: VISITEUR, appareil: { [`titan_adventure_v1:${VISITEUR}`]: ancienne(4, 1) } });
+  await v.E.relire();
+  v.E.passageLu();
+  v.E.agir({ v: "voyager", chemin: "hameau~pont" }); v.E.agir({ v: "voyager", chemin: "pont~halte" });
+  const suivi = { titan_guest_device_id_v1: VISITEUR, titan_guest_imported_v1: JSON.stringify({ account: COMPTE, ids: [] }) };
+  const f = page({ appareil: { ...Object.fromEntries(v.disque), ...suivi }, serveur: { elan: 0 } });
+  await f.E.relire(); await calme();
+  assert.deepEqual(f.appels, ["lire", "passage", "voyager", "voyager"]);
+  assert.deepEqual([allumees(f), f.E.vue().etat.regions.aube.lieu, f.E.vue().attend, f.E.passage()], [3, "halte", 0, null]);
+  // Coupure pendant la reprise : elle attend, puis part dans le même ordre.
+  const g = page({ appareil: { ...Object.fromEntries(v.disque), ...suivi }, serveur: { elan: 0 } }), rpc = g.w.titanClient.rpc;
+  g.w.titanClient.rpc = (nom, p) => (nom === "titan_atlas_passage_v1" && !g.repris ? { setHeader: async () => { g.repris = true; throw new TypeError("Failed to fetch"); } } : rpc(nom, p));
+  await g.E.relire(); await calme();
+  assert.equal(g.E.vue().attend, 3);
+  assert.equal(allumees(g), 3, "elles se voient déjà");
+  await g.E.relire(); await calme();
+  assert.deepEqual([g.appels.slice(-3), g.E.vue().attend, allumees(g)], [["passage", "voyager", "voyager"], 0, 3]);
+});
+
+test("un compte créé avant l'ouverture de l'Atlas retrouve les balises laissées sans compte sur cet appareil", async () => {
+  const f = page({ appareil: { [`titan_adventure_v1:${VISITEUR}`]: ancienne(6), titan_guest_device_id_v1: VISITEUR, titan_guest_imported_v1: JSON.stringify({ account: COMPTE, ids: [] }) } });
+  await f.E.relire(); await calme();
+  assert.deepEqual([f.appels, allumees(f)], [["lire", "passage"], 5]);
+  assert.equal(f.E.passage().mondes.aube.n, 5, "la personne ne l'a jamais lu : l'écran le dit");
+  await f.E.relire(); await calme();
+  assert.deepEqual(f.appels, ["lire", "passage", "lire"], "une seule fois");
+});
+
+test("hors ligne, un compte jamais lu sur cet appareil garde son ancienne Aventure, jusqu'au retour du réseau", async () => {
+  const f = page({ appareil: { [`titan_adventure_v1:${COMPTE}`]: ancienne(4) }, serveur: { panne: "réseau" } });
+  await f.E.relire();
+  assert.deepEqual([f.E.ouvert(), f.E.statut()], [false, "erreur"]);
+  f.srv.panne = "";
+  f.envoyer("online"); await calme();
+  assert.deepEqual([f.E.ouvert(), f.E.statut()], [true, "pret"]);
+  f.srv.panne = "réseau";
+  await f.E.relire();
+  assert.equal(f.E.ouvert(), true, "une fois lu ici, l'Atlas se joue sans réseau");
+  const neuf = page({ serveur: { panne: "réseau" } });
+  await neuf.E.relire();
+  assert.deepEqual([neuf.E.ouvert(), neuf.E.statut()], [true, "erreur"], "sans ancienne Aventure, l'écran dit qu'il faut le réseau");
 });

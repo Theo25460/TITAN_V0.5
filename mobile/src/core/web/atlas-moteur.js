@@ -151,6 +151,8 @@
   /* ------------------------------------------------------------------ une action, l'un des six verbes */
   const autre = (chemin, lieu) => (chemin.a === lieu ? chemin.b : chemin.a);
   const cheminDe = (pack, f, id) => (a(pack.chemins, id) ? pack.chemins[id] : id && f.raccourci === id ? { a: id.split("~")[0], b: id.split("~")[1], cout: 0 } : null);
+  /** N6 : un ouvrage repris de l'ancienne Aventure est posé « à l'ancienne ». S'il a plusieurs manières, la personne choisit la sienne une fois, sans payer. */
+  const offert = (pack, f, id) => Boolean(pack.ouvrages[id]?.choix) && f[`ouvrage.${id}`] === "ancien";
   const relie = (pack, x, y) => a(pack.chemins, `${x}~${y}`) || a(pack.chemins, `${y}~${x}`);
 
   /** Applique une action. Rend { etat, cout, evenements } sans toucher à l'état reçu ; lève ATLAS_… quand l'action est impossible. */
@@ -231,19 +233,19 @@
     } else if (action.v === "construire") {
       const o = a(pack.ouvrages, action.ouvrage) ? pack.ouvrages[action.ouvrage] : null, cle = `ouvrage.${action.ouvrage}`;
       exiger(o && o.lieu === r.lieu, "ATLAS_INCONNU");
-      const fait = a(f, cle), choix = o.choix ? action.choix : undefined;
+      const fait = a(f, cle), choix = o.choix ? action.choix : undefined, offre = offert(pack, f, action.ouvrage);
       if (fait) {
-        exiger(o.choix && !a(f, "refait") && String(f[cle]) !== choix && vrai(pack, s, "savoir.ouvrage.2"), "ATLAS_DEJA");
+        exiger(offre || (o.choix && !a(f, "refait") && String(f[cle]) !== choix && vrai(pack, s, "savoir.ouvrage.2")), "ATLAS_DEJA");
       }
       exiger(si(pack, s, o.si), "ATLAS_FERME");
       if (o.choix) {
         exiger(a(o.choix, choix), "ATLAS_CHOIX");
         exiger(si(pack, s, o.choix[choix].si), "ATLAS_CHOIX");
       } else exiger(action.choix === undefined, "ATLAS_CHOIX");
-      payer(fait ? pack.couts.refaire : o.cout);
-      if (fait) f.refait = action.ouvrage;
+      payer(offre ? 0 : fait ? pack.couts.refaire : o.cout);
+      if (fait && !offre) f.refait = action.ouvrage;
       f[cle] = o.choix ? choix : 1;
-      evenements.push({ t: "ouvrage", id: action.ouvrage, choix, refait: fait });
+      evenements.push({ t: "ouvrage", id: action.ouvrage, choix, refait: fait && !offre });
       if (o.choix) donner(o.choix[choix].donne);
       donner(o.donne);
     } else if (action.v === "parler") {
@@ -355,20 +357,22 @@
       if (o.lieu !== r.lieu) continue;
       const fait = a(f, `ouvrage.${id}`), raisons = manques(pack, s, o.si);
       const choix = o.choix ? Object.keys(o.choix).filter((k) => si(pack, s, o.choix[k].si) && String(f[`ouvrage.${id}`]) !== k) : null;
-      const refaire = fait && !!o.choix && !a(f, "refait") && vrai(pack, s, "savoir.ouvrage.2");
-      out.ouvrages.push({ id, fait: fait ? f[`ouvrage.${id}`] : null, cout: fait ? pack.couts.refaire : o.cout, choix, refaire, ok: (!fait || refaire) && !raisons.length, raisons });
+      const offre = offert(pack, f, id), refaire = offre || (fait && !!o.choix && !a(f, "refait") && vrai(pack, s, "savoir.ouvrage.2"));
+      out.ouvrages.push({ id, fait: fait ? f[`ouvrage.${id}`] : null, cout: offre ? 0 : fait ? pack.couts.refaire : o.cout, choix, refaire, offert: offre, ok: (!fait || refaire) && !raisons.length, raisons });
     }
     out.scenes = scenesDe(pack, s, r.lieu);
     if (vrai(pack, s, "savoir.ouvrage.3")) out.libre = { fait: f[`libre.${r.lieu}`] || null, cout: pack.couts.libre, choix: pack.libres };
     if (vrai(pack, s, "savoir.traversee.2") && !f.raccourci) out.raccourcis = Object.keys(pack.lieux).filter((l) => l !== r.lieu && a(f, `vu.${l}`) && !relie(pack, l, r.lieu));
     return out;
   }
-  const scenesDe = (pack, s, lieu) => Object.keys(pack.scenes).filter((id) => pack.scenes[id].lieu === lieu && !vrai(pack, s, `scene.${id}`) && si(pack, s, pack.scenes[id].si));
+  /** La scène où un ouvrage « à l'ancienne » attend sa manière reste ouverte, même si son chantier est fini. */
+  const enSuspens = (pack, s, id) => Object.values(pack.scenes[id].reponses).some((r) => r.construire && offert(pack, faits(pack, s), r.construire[0]));
+  const scenesDe = (pack, s, lieu) => Object.keys(pack.scenes).filter((id) => pack.scenes[id].lieu === lieu && !vrai(pack, s, `scene.${id}`) && (si(pack, s, pack.scenes[id].si) || enSuspens(pack, s, id)));
   /** Les réponses d'une scène, avec leur prix. Une réponse réservée à un savoir n'apparaît qu'avec lui. */
   function reponses(pack, s, scene) {
     const sc = pack.scenes[scene];
     return Object.entries(sc.reponses).filter(([, r]) => si(pack, s, r.si) && (!r.construire || si(pack, s, pack.ouvrages[r.construire[0]].choix?.[r.construire[1]]?.si)))
-      .map(([id, r]) => ({ id, cout: r.construire ? pack.ouvrages[r.construire[0]].cout : r.cout || 0, construire: r.construire || null, attendre: !!r.attendre }));
+      .map(([id, r]) => ({ id, cout: r.construire ? (offert(pack, faits(pack, s), r.construire[0]) ? 0 : pack.ouvrages[r.construire[0]].cout) : r.cout || 0, construire: r.construire || null, attendre: !!r.attendre }));
   }
   /** « inconnu », « explore » (en couleurs, en ruine) ou « releve » (refait, éclairé). */
   function etatDuLieu(pack, s, lieu) {
