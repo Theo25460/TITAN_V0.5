@@ -53,18 +53,15 @@ def petits(nom, chemin, nu, zones, larg, q, lueur=False):
     a = np.clip(gaussian_filter(binary_dilation(net, iterations=max(1, round(1.2 * k))).astype(np.float32), 1.0 * k) * 1.5 - .25, 0, 1)
     Y, X = np.mgrid[0:im.shape[0], 0:larg]
     Y = Y + haut
-    loins = np.stack([np.hypot(X - x, Y - np.clip(Y, y - (.09 * H if lueur else dessus), y)) for x, y, _, dessus, _ in zones.values()])
-    loin = loins.argmin(0)
-    if lueur:
-        a = np.maximum(a, np.clip((gaussian_filter(ecart, 2.5 * k) - 4) / 16, 0, 1))
-        voisin = np.diff(np.sort(loins, axis=0)[:2], axis=0)[0]              # nul à mi-chemin de deux objets
+    loin = np.stack([np.hypot(X - x, Y - np.clip(Y, y - (.09 * H if lueur else dessus), y)) for x, y, _, dessus, _ in zones.values()]).argmin(0)
+    doux = lambda t: np.clip(t, 0, 1) ** 2 * (3 - 2 * np.clip(t, 0, 1))
+    clair = np.clip((gaussian_filter(ecart, 2.5 * k) - 4) / 16, 0, 1) if lueur else None
     parts, poids = {}, 0
     for i, (cle, (x, y, cote, dessus, dessous)) in enumerate(zones.items()):
-        la = a * (loin == i) * (np.abs(X - x) < cote) * (Y > y - dessus) * (Y < y + dessous)
-        if lueur:
-            bord = np.minimum.reduce([cote - np.abs(X - x), Y - y + dessus, y + dessous - Y, voisin])
-            t = np.clip(bord / (42 * k), 0, 1)
-            la = la * t * t * (3 - 2 * t)
+        bord = np.minimum.reduce([cote - np.abs(X - x), Y - y + dessus, y + dessous - Y])      # une ombre plus longue que la zone s'efface au bord
+        la = a * (loin == i) * doux(bord / ((14 if lueur else 9) * k))
+        if lueur:                                                                              # une flaque de lumière ronde, au pied du poteau
+            la = np.maximum(la, clair * doux(1.25 * (1 - np.hypot((X - x) / (.15 * larg), (Y - y - .012 * H) / (.085 * H)))))
         ys, xs = np.where(la > .02)
         if len(ys) < 40 * k * k:
             print(f'  {nom} : « {cle} » ne se voit pas')
@@ -105,7 +102,7 @@ def decors(nom, amb, larg, q):
         nu = lire(5, amb, larg) if nu is None else nu
         H = nu.shape[0]
         lueur = d == 'lanterne'
-        cote, dessus, dessous = (.2, .2, .11) if lueur else (.13, .17, .06)
+        cote, dessus, dessous = (.055, .106, .012) if lueur else (.13, .17, .06)
         zones = {f'{d}-{pl["id"]}': (pl['x'] / 100 * larg, pl['y'] / 100 * H, cote * larg, dessus * H, dessous * H) for pl in PLACES}
         n, o = petits(nom, p, nu, zones, larg, q, lueur)
         parts, poids = {**parts, **n}, poids + o

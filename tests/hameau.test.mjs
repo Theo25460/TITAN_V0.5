@@ -165,6 +165,12 @@ test("les couches : le fond, puis les morceaux jusqu'à l'état, jamais au-delà
   assert.equal(H.couches(3, { saison: "ete", moment: "jour" }, {}), null);
 });
 
+test("une image déjà éclairée par le matin ou le soir ne reçoit pas un second voile", () => {
+  const c = { "printemps-jour": {}, "ete-jour": {}, "automne-jour": {} }, voile = (saison, moment) => H.couches(3, { saison, moment }, c).voile;
+  assert.deepEqual([voile("printemps", "matin"), voile("automne", "soir")], ["", ""]);
+  assert.deepEqual([voile("printemps", "soir"), voile("automne", "matin"), voile("ete", "matin"), voile("ete", "soir")], ["soir", "matin", "matin", "soir"]);
+});
+
 test("le village d'un appareil à l'autre : ce qui vient d'être arrangé ici gagne, puis part ; sinon c'est celui du compte", () => {
   const ici = { nom: "Val", decors: { rive: "banc" } }, la = { nom: "Haut", decors: { source: "ruche" } }, vide = { nom: "", decors: {} };
   assert.deepEqual(H.accorder(null, null), { village: vide, envoyer: false });

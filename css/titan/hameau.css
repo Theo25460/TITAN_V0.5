@@ -8,7 +8,7 @@
 .ha-image:not([data-pret]) > img { visibility: hidden; }
 .ha-image[data-pret] > img[data-neuve] { animation: ha-paraitre .8s ease-out both; }
 @keyframes ha-paraitre { from { opacity: 0; } }
-/* L'heure posée sur une image de jour, tant que l'ambiance exacte n'existe pas. */
+/* L'heure posée sur une image de jour : six lumières sont calculées, pas seize. */
 .ha-image > b { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
 .ha-image[data-voile="matin"] > b { background: var(--ambre); opacity: .1; }
 .ha-image[data-voile="soir"] > b { background: var(--ambre-creux); mix-blend-mode: multiply; opacity: .5; }

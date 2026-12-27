@@ -135,12 +135,12 @@ test("animations réduites : rien ne bouge, la nouveauté reste écrite", async 
   assert.equal(await page.evaluate(() => document.querySelector(".ha-page").getAnimations({ subtree: true }).length), 0);
 });
 
-for (const [now, saison, moment, mots] of [["2026-01-15T12:00:00+01:00", "hiver", "jour", /hiver/], ["2026-04-15T07:30:00+02:00", "printemps", "matin", /printemps/], ["2026-07-15T23:30:00+02:00", "ete", "nuit", /été/], ["2026-10-20T18:30:00+02:00", "automne", "soir", /automne/]]) test(`la lumière suit l'heure et la saison du téléphone : ${saison}, ${moment}`, async (t) => {
+for (const [now, saison, moment, mots, vue] of [["2026-01-15T12:00:00+01:00", "hiver", "jour", /hiver/, ["hiver-jour", null]], ["2026-04-15T07:30:00+02:00", "printemps", "matin", /printemps/, ["printemps-jour", null]], ["2026-07-15T23:30:00+02:00", "ete", "nuit", /été/, ["ete-nuit", null]], ["2026-10-20T18:30:00+02:00", "automne", "soir", /automne/, ["automne-jour", null]], ["2026-12-28T22:00:00+01:00", "hiver", "nuit", /hiver/, ["hiver-nuit", null]], ["2026-07-15T21:00:00+02:00", "ete", "soir", /été/, ["ete-jour", "soir"]]]) test(`la lumière suit l'heure et la saison du téléphone : ${saison}, ${moment}`, async (t) => {
   const { page } = await compte(t, { jours: 25, now: new Date(now) });
   await page_(page).waitFor();
   assert.deepEqual(await page.evaluate(() => { const l = window.TitanHameau.lumiere(); return [l.saison, l.moment]; }), [saison, moment]);
-  const image = page.locator(".ha-image"), ambiance = await image.getAttribute("data-ambiance"), voile = await image.getAttribute("data-voile");
-  assert.equal(voile || ambiance.split("-")[1], moment, "une ambiance calculée, ou un voile sur la plus proche");
+  const image = page.locator(".ha-image");
+  assert.deepEqual([await image.getAttribute("data-ambiance"), await image.getAttribute("data-voile")], vue, "l'image de cette lumière, ou un voile sur la plus proche");
   assert.match(await image.getAttribute("aria-label"), mots);
   assert.equal(await image.getAttribute("data-etat"), "5");
 });

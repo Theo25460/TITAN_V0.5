@@ -299,8 +299,8 @@ pas de réparer en ligne.
   Le fermer remet l'ancienne Aventure, tout de suite, à l'endroit où chacun l'avait laissée. Ce qui a été fait dans l'Atlas attend dans la base. Pour
   retirer aussi `v2-31`, rarement utile : « Retirer un paquet », plus haut (**ACCORD**).
 - **Le hameau** (F24) : `screens.hameau` s'ouvre sans rien appliquer à la base. Tout se calcule avec les séances déjà enregistrées.
-  **Pas avant les images définitives** : le dépôt n'a qu'un premier jeu d'essai, un jour d'été. Les autres heures et saisons le montrent sous un voile de
-  couleur. `node --test tests/hameau-images.test.mjs` vérifie les images et leur poids.
+  Les images sont définitives : quatre saisons, plus la nuit d'été et la nuit d'hiver, 2,1 Mo en tout ; une première visite en charge au plus 450 Ko.
+  `node --test tests/hameau-images.test.mjs` les vérifie, avec leur poids.
   1. mettre le site en ligne, drapeau fermé. Rien ne se voit et aucune image du hameau n'est chargée ;
   2. ouvrir le drapeau pour tes testeurs (**ACCORD**). Sur un compte qui a déjà des séances, le village est là d'un coup, à son état, sans rien
      annoncer de « nouveau » ; après une séance, une chose bouge ; l'Accueil dit ce qui vient. Puis ouvrir pour tous (**ACCORD**) ;
