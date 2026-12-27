@@ -37,7 +37,7 @@
 .cv-page > section { display: grid; gap: 12px; }
 /* Le ciel de l'image commence sous le titre et se fond dans la page, en haut comme en bas. */
 .cv-vue { position: absolute; inset: 52px 0 auto; height: clamp(230px, 66vw, 380px); z-index: -1; overflow: hidden; pointer-events: none;
-  -webkit-mask-image: linear-gradient(transparent, #000 34%, #000 64%, transparent); mask-image: linear-gradient(transparent, #000 34%, #000 64%, transparent); }
+  -webkit-mask-image: linear-gradient(transparent, black 34%, black 64%, transparent); mask-image: linear-gradient(transparent, black 34%, black 64%, transparent); }
 .cv-vue > img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
 .cm-main:has(.cv-vue) { position: relative; isolation: isolate; }
 .cv-vue ~ .cv-depuis { margin-block: calc(-1 * var(--m-titre-contenu)) clamp(132px, 45vw, 260px); }

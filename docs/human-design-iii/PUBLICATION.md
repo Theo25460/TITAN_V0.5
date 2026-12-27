@@ -22,7 +22,7 @@ la deuxième. Le détail technique est dans la mission (`09-master-prompt-implem
 | Prix et offres TITAN+ | Rien. « Résilier ou être remboursé » ouvre une feuille courte, avec la date de fin et le magasin (F3) |
 | Publicité | Mêmes emplacements (décision D8). Mais elle demande maintenant 15 ans ou plus, déclarés : **un compte existant ne voit plus de publicité tant qu'il n'a pas répondu** (R7). Les revenus peuvent baisser au début |
 | Adresses du site | Quatre adresses changent : `/reglages` et `/notifications` ouvrent leurs écrans, `/carriere` mène aux Statistiques, `/fonctions` mène à l'Aide. `/partage` reçoit un fichier de montre partagé avec le site installé (R9). Les pages référencées gardent leur adresse, leur titre et leur description, sauf la description de `/alternative-strava`, réécrite (R11) |
-| Textes légaux | Conditions version 13, politique de confidentialité version 30, règles de la communauté version 3, suppression du compte version 10, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, F9) |
+| Textes légaux | Conditions version 13, politique de confidentialité version 31, règles de la communauté version 4, suppression du compte version 11, mentions complétées. **À relire avant de publier** (R4, R6, R7, R10, N2, N3, N4, N5, N7, N8, F9) |
 | Page des nouveautés | `/changelog` annonce six fonctions **encore fermées**, parce que les textes légaux les nomment déjà : les modèles de séance (N2), le tracé d'un fichier de montre (N3), la carte des sorties (N4), l'Atlas (N5), le laboratoire (N7) et le partage de l'effort ressenti (F9). Si tu préfères ne pas les annoncer, le décider avant l'étape 3 |
 | Questions nouvelles | L'âge à l'inscription (refus sous 13 ans). Un accord à part avant d'enregistrer la fréquence cardiaque, la gêne ou le point de la semaine (R7) |
 
@@ -164,8 +164,8 @@ pas de réparer en ligne.
   4. ouvrir `screens.carte` (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite.
 - **La Cordée** (N8) : `screens.cordee_commune` s'ouvre dans cet ordre :
   1. appliquer `v2-11`, `v2-17`, `v2-21`, `v2-23`, puis `v2-27` (**ACCORD**) ;
-  2. relire et publier les textes légaux proposés dans la page privée de la mission : réponses, sorties et leur point de rendez-vous, profil
-     sportif, jeton du téléphone (**ACCORD**). Ils ne sont **pas** encore dans le dépôt ;
+  2. relire les textes légaux : confidentialité version 31, suppression du compte version 11, règles version 4. Ils nomment la Cordée, les
+     sorties, les réponses, le profil sportif et l'identifiant d'envoi du téléphone, et partent en ligne avec le site (**ACCORD**) ;
   3. ouvrir le drapeau pour tes testeurs, puis pour tous (**ACCORD**). Le fermer remet l'écran d'avant, tout de suite, et n'efface rien.
 - **Les avis sur téléphone** (N8) : cinq motifs, un par jour au départ, jamais entre 21 h et 8 h. **Tout est éteint** : l'application ne demande pas la
   permission et le serveur n'envoie rien. Sans eux, la Cordée marche et les nouvelles se lisent dans la cloche. Pour les allumer :

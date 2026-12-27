@@ -31,9 +31,11 @@ test("chaque ouvrage, décor, mot, allure, défi, motif et refus a son texte dan
     ...K.FORMATS.flatMap((k) => [`defis.format.${k}`, `defis.formatDetail.${k}`, `defis.regle.${k}`]),
     ...K.MOTIFS.flatMap((k) => [`avis.motif.${k}`, `avis.motifDetail.${k}`]), ...["pierre", "baisse", "noms"].map((k) => `regles.${k}`),
     ...["debut", "regulier", "avance"].map((k) => `profil.niveau.${k}`), ...["compagnie", "progresser", "decouvrir", "reprendre"].map((k) => `profil.but.${k}`),
-    ...["reply", "outing", "work"].map((k) => `signalement.${k}`), ...K.REFUS.map((k) => `refus.${k}`),
+    ...["outing", "work"].map((k) => `signalement.${k}`), ...K.REFUS.map((k) => `refus.${k}`),
   ].map((k) => `commune.${k}`);
   for (const langue of ["fr", "en", "de"]) assert.deepEqual(voulues.filter((c) => !(c in langues[langue])), [], langue);
+  // Une réponse n'est nommée ainsi que sur le site : ce texte est dans ses propres textes.
+  assert.match(readFileSync(new URL("js/textes/fr.js", RACINE), "utf8"), /signalement: \{[\s\S]{0,400}?\breply: "[^"]+"/);
 });
 
 test("personne n'est pressé, comparé ni culpabilisé", () => {

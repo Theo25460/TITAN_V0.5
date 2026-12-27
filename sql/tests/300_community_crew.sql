@@ -374,6 +374,11 @@ begin
   assert public.titan_notices_due_v1(10) = '[]', 'a refused reason leaves the queue';
   perform public.titan_notices_sent_v1('{}', array[tok]); assert not exists (select 1 from private.titan_push_devices where user_id = a), 'a phone that no longer exists is forgotten';
   perform pg_temp.as_user(a); perform public.titan_device_v1(tok, 'ios'); perform public.titan_device_v1(tok); assert not exists (select 1 from private.titan_push_devices where user_id = a), 'signing out forgets the phone';
+  -- The daily purge keeps the stated periods, whether or not anything is sent.
+  insert into private.titan_notices(user_id, kind, created_at, sent_at) values (a, 'coach', now() - interval '31 days', now() - interval '31 days'), (a, 'sortie', now() - interval '29 days', now() - interval '29 days'),
+    (a, 'reponse', now() - interval '3 days', null), (a, 'invitation', now() - interval '1 day', null) on conflict do nothing;
+  perform private.titan_purge_expired_data_v1();
+  assert (select array_agg(kind order by kind) from private.titan_notices where user_id = a and created_at < now() - interval '1 hour') = array['invitation', 'sortie'], 'thirty days once sent, two days otherwise';
   -- The export carries the section, and an erased account leaves nothing in the new tables.
   perform public.titan_sport_profile_save_v1('{"sports":["yoga"]}'); r := private.titan_export_extras_v1(a);
   assert r #>> '{community,sportProfile,sports,0}' = 'yoga' and jsonb_array_length(r #> '{community,proposals}') = 2 and r ? 'atlas' and not r::text ~ 'ExponentPushToken', 'export: ' || ((r -> 'community'))::text;

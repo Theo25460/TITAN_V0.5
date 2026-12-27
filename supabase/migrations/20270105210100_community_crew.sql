@@ -24,7 +24,7 @@
 -- titan_sport_profile*, titan_regularity_v1, titan_cairn_word_v1, titan_friend_cairns_v1, titan_club_refuge_v1, titan_waiting_v1, titan_notice*, titan_device* and
 -- private.titan_crew_*, titan_notice*; the triggers titan_crew_*; the tables private.titan_crew_*, titan_outing*, titan_session_proposals,
 -- titan_moment_replies, titan_common_*, titan_sport_profiles, titan_push_devices, titan_notice*; rename private.titan_export_extras_before_crew_v1
--- back; apply again 20261208220000 (reports) and 20261130104200 (relay). Challenges of kind « commun » are deleted first.
+-- back; delete from private.titan_retention_rules where id like 'notices%'; apply again 20261208220000 (reports) and 20261130104200 (relay). Challenges of kind « commun » are deleted first.
 
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 1. Tables. Row security on, no policy, no right: only the functions below read and write them.
@@ -36,6 +36,10 @@ alter table private.atlas_works add column if not exists decor text check (decor
 alter table private.atlas_works add column if not exists fire_on date;
 alter table private.atlas_works add column if not exists closed_at timestamptz;
 alter table private.atlas_works add column if not exists inscribed_by uuid references auth.users(id) on delete set null;
+-- What erased accounts had laid: three totals, no person and no line. A work never loses a stone.
+alter table private.atlas_works add column if not exists kept_stones integer not null default 0 check (kept_stones >= 0);
+alter table private.atlas_works add column if not exists kept_share integer not null default 0 check (kept_share >= 0);
+alter table private.atlas_works add column if not exists kept_people integer not null default 0 check (kept_people >= 0);
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'atlas_works_crew_fkey') then
     alter table private.atlas_works add constraint atlas_works_crew_fkey foreign key (crew_id) references public.guilds(id) on delete set null;
@@ -45,11 +49,11 @@ create unique index if not exists atlas_works_running_idx on private.atlas_works
 create index if not exists atlas_works_inscribed_idx on private.atlas_works (inscribed_by) where inscribed_by is not null;
 create index if not exists atlas_works_crew_idx on private.atlas_works (crew_id, created_at desc);
 
--- One person's part in one work. Stones are kept after a departure, and after an erased account without anything that names it.
+-- One person's part in one work, kept after a departure and erased with the account.
 create table if not exists private.titan_crew_workers (
   id uuid primary key default gen_random_uuid(),
   work_id uuid not null references private.atlas_works(id) on delete cascade,
-  user_id uuid references auth.users(id) on delete set null,
+  user_id uuid not null references auth.users(id) on delete cascade,
   from_day date not null,
   weeks integer not null check (weeks between 1 and 8),
   pause_weeks integer not null default 0 check (pause_weeks between 0 and 8),
@@ -298,7 +302,7 @@ $$;
 
 create or replace function private.titan_crew_goal(p_work uuid)
 returns integer language sql stable security definer set search_path = '' as $$
-  select least(w.goal, greatest(4, coalesce((
+  select least(w.goal, greatest(4, w.kept_share + coalesce((
     select sum(case when k.left_day is null then greatest(0, k.weeks - k.pause_weeks) * 2 else least(greatest(0, k.weeks - k.pause_weeks) * 2, k.stones) end)
       from private.titan_crew_workers k where k.work_id = w.id), 0)))::integer
     from private.atlas_works w where w.id = p_work;
@@ -311,16 +315,16 @@ declare v_w private.atlas_works%rowtype; k record; n integer; v_total integer; v
 begin
   select * into v_w from private.atlas_works where id = p_work and finished_at is null and closed_at is null for update;
   if not found then return; end if;
-  for k in select * from private.titan_crew_workers where work_id = p_work and left_day is null and user_id is not null loop
+  for k in select * from private.titan_crew_workers where work_id = p_work and left_day is null loop
     n := private.titan_crew_stones(k.user_id, k.from_day, private.titan_user_today(k.user_id) + 1);
     if n <> k.stones then update private.titan_crew_workers set stones = n where id = k.id; end if;
   end loop;
   v_goal := private.titan_crew_goal(p_work);
-  select coalesce(sum(stones), 0) into v_total from private.titan_crew_workers where work_id = p_work;
+  select v_w.kept_stones + coalesce(sum(stones), 0) into v_total from private.titan_crew_workers where work_id = p_work;
   if v_goal < v_w.goal then update private.atlas_works set goal = v_goal where id = p_work; end if;
   if v_total >= v_goal then
     update private.atlas_works set finished_at = now() where id = p_work;
-    perform private.titan_notice(w.user_id, 'ouvrage') from private.titan_crew_workers w where w.work_id = p_work and w.left_day is null and w.user_id is not null;
+    perform private.titan_notice(w.user_id, 'ouvrage') from private.titan_crew_workers w where w.work_id = p_work and w.left_day is null;
   end if;
 end;
 $function$;
@@ -373,11 +377,14 @@ $function$;
 drop trigger if exists titan_crew_member_moved on public.guild_members;
 create trigger titan_crew_member_moved after insert or delete or update of guild_id, user_id on public.guild_members for each row execute function private.titan_crew_member_moved();
 
--- An erased account: its sessions are deleted first, so the stones already counted are kept, without a name. Runs before the group is handed over.
+-- An erased account: what it laid becomes a part of the work's totals, then its lines go. Runs before the group is handed over.
 create or replace function private.titan_crew_before_account_delete()
 returns trigger language plpgsql security definer set search_path = '' as $function$
 begin
-  update private.titan_crew_workers k set left_day = coalesce(k.left_day, current_date), paused_until = null, user_id = null, role = null where k.user_id = old.id;
+  update private.atlas_works w set kept_stones = w.kept_stones + q.stones, kept_share = w.kept_share + q.share, kept_people = w.kept_people + q.seen
+    from (select k.work_id, sum(k.stones)::integer as stones, sum(least(greatest(0, k.weeks - k.pause_weeks) * 2, k.stones))::integer as share,
+      bool_or(k.stones > 0 or k.role is not null)::integer as seen from private.titan_crew_workers k where k.user_id = old.id group by k.work_id) q where q.work_id = w.id;
+  delete from private.titan_crew_workers k where k.user_id = old.id;
   update private.atlas_works w set goal = private.titan_crew_goal(w.id)
    where w.finished_at is null and w.closed_at is null and w.crew_id = private.titan_crew_of(old.id);
   update private.atlas_works w set inscription = null, inscribed_by = null where w.inscribed_by = old.id;
@@ -410,10 +417,10 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'finishedAt', w.finished_at, 'closedAt', w.closed_at, 'names', t.names, 'others', t.people - jsonb_array_length(t.names),
     'inscribedByMe', coalesce(w.inscribed_by = p_viewer, false))
   from private.atlas_works w cross join lateral (
-    select coalesce(sum(k.stones), 0)::integer as total, count(distinct coalesce(k.user_id, k.id)) filter (where k.stones > 0 or k.role is not null)::integer as people,
+    select w.kept_stones + coalesce(sum(k.stones), 0)::integer as total, w.kept_people + count(distinct k.user_id) filter (where k.stones > 0 or k.role is not null)::integer as people,
       coalesce((select jsonb_agg(x.who order by x.who ->> 'name') from (
         select distinct private.titan_crew_person(p_viewer, q.user_id) as who from private.titan_crew_workers q
-         where q.work_id = w.id and q.user_id is not null and (q.stones > 0 or q.role is not null)) x where x.who is not null), '[]'::jsonb) as names
+         where q.work_id = w.id and (q.stones > 0 or q.role is not null)) x where x.who is not null), '[]'::jsonb) as names
       from private.titan_crew_workers k where k.work_id = w.id) t
   where w.id = p_work;
 $$;
@@ -446,7 +453,7 @@ begin
             'week', private.titan_crew_stones(u, greatest(k.from_day, v_monday), v_monday + 7))
             from private.titan_crew_workers k where k.work_id = v_work and k.user_id = u and k.left_day is null),
         'week', (select coalesce(sum(private.titan_crew_stones(k.user_id, greatest(k.from_day, v_monday), v_monday + 7)), 0)
-            from private.titan_crew_workers k where k.work_id = v_work and k.left_day is null and k.user_id is not null)) end,
+            from private.titan_crew_workers k where k.work_id = v_work and k.left_day is null)) end,
       'invited', (select coalesce(jsonb_agg(private.titan_crew_person(u, i.user_id)) filter (where private.titan_crew_person(u, i.user_id) is not null), '[]'::jsonb)
         from private.titan_crew_invites i where i.crew_id = g.id),
       'messages', (select coalesce(jsonb_agg(jsonb_build_object('id', q.id, 'at', q.created_at, 'text', q.content, 'who', q.who) order by q.created_at), '[]'::jsonb) from (
@@ -1012,6 +1019,12 @@ $function$;
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
 -- 8. Notifications: the phone, the choices, and the two functions the sender calls with the service key.
 -- ---------------------------------------------------------------------------------------------------------------------------------------------
+-- The periods the privacy policy states, kept by the daily purge even when nothing is sent any more.
+insert into private.titan_retention_rules (id, relation, time_column, keep, extra_where, purpose) values
+  ('notices',         'private.titan_notices', 'created_at', interval '30 days',  null,              'avis envoyés sur un téléphone : le motif et la date'),
+  ('notices_waiting', 'private.titan_notices', 'created_at', interval '48 hours', 'sent_at is null', 'avis jamais partis')
+on conflict (id) do update
+  set relation = excluded.relation, time_column = excluded.time_column, keep = excluded.keep, extra_where = excluded.extra_where, purpose = excluded.purpose;
 create or replace function public.titan_device_v1(p_token text, p_platform text default null, p_lang text default 'fr')
 returns boolean language plpgsql security definer set search_path = '' as $function$
 declare u uuid := auth.uid();

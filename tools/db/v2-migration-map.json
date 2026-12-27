@@ -1800,7 +1800,7 @@
         "version": "20270105210100",
         "package": "supabase/release-v2-27",
         "present": true,
-        "sha256": "2d30616a453f118dedf92af895cd3ee34e67596d932ce3c57567651d08d5817a"
+        "sha256": "30934cd6e04259e955447fdd287c1d7c2895caa088da719f9a39ab00821d0fb3"
       },
       "identical": null,
       "written_by_a2": true,

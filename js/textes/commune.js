@@ -8,7 +8,6 @@
     sur: "{n} sur {but}",
     cite: "« {texte} »",
     barre: "Pierres posées",
-    regle: "Un jour actif vaut une pierre, trois au plus par semaine et par personne.",
     rythme: {
       un: "À ce rythme, il est fini la semaine prochaine.",
       plusieurs: "À ce rythme, il est fini dans {n} semaines."

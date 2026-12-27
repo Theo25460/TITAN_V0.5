@@ -146,7 +146,7 @@ function Travail({ c, onChoisir, onInviter }: { c: Cordee; onChoisir: (id: Ouvra
     <View style={styles.section} testID={`ouvrage-${o.work}`}>
       <View style={styles.tete}><Txt as="section" style={styles.grandit}>{nomOuvrage(o.work)}</Txt><Txt as="section">{sur(o)}</Txt></View>
       <Progress value={o.stones} max={o.goal} label={t("commune.barre")} tone="space" />
-      <Txt as="secondary">{[t("commune.regle"), rythme(o)].filter(Boolean).join(" ")}</Txt>
+      <Txt as="secondary">{[t("commune.regles.pierre"), rythme(o)].filter(Boolean).join(" ")}</Txt>
       {o.inscription ? <Txt testID="ouvrage-inscription">{t("commune.cite", { texte: o.inscription })}</Txt> : null}
     </View>
   );
@@ -161,7 +161,7 @@ function Travail({ c, onChoisir, onInviter }: { c: Cordee; onChoisir: (id: Ouvra
   return (
     <View style={styles.section} testID="ouvrage-choisir">
       <Txt as="section">{t("commune.choisirTitre")}</Txt>
-      <Txt>{t("commune.regle")}</Txt>
+      <Txt>{t("commune.regles.pierre")}</Txt>
       {Commune.OUVRAGES.map((x) => (
         <Carte key={x.id} source={image(x.id, 3)} onPress={() => onChoisir(x.id)} dit={`${nomOuvrage(x.id)}, ${t("commune.duree", { count: x.semaines })}`} testID={`choisir-${x.id}`}>
           <View style={styles.tete}><Txt as="row" style={styles.grandit}>{nomOuvrage(x.id)}</Txt><Txt as="secondary">{t("commune.duree", { count: x.semaines })}</Txt></View>
