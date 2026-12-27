@@ -2,9 +2,10 @@
    Même logique que le site (js/app/progres.js). Aucun calcul ici. */
 import { Format, Questions, Sports } from "../core";
 import { exerciseLabel } from "../core/session";
-import type { Barres, Comparaison, Faits, Ligne, Pas, Reponse, Tendance } from "../core/reponses";
-import { formatDate, getLocale, t } from "../i18n";
+import type { Barres, Comparaison, Faits, Ligne, Pas, Repere, RepereDit, RepereMatchs, Reponse, Resultat, Tendance } from "../core/reponses";
+import { formatDate, getLocale, hasMessage, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
+import { direCondition, nommerChamps, R, suite } from "./repereNoms";
 import { shortSport } from "./repeat";
 import type { Mark } from "../ui/Charts";
 import { effortName } from "../ui/Controls";
@@ -27,12 +28,17 @@ const VALEUR: Record<string, (v: number) => string> = {
   seances: (v) => t("common.sessions", { count: v }),
   series: (v) => t("progres.series", { count: v }),
   charge: (v) => t("progres.charge10", { n: Format.number(v) }),
+  "min/500 m": (v) => `${minSec(v)} /500 m`,
+  // F6 : les mesures propres à chaque sport.
+  ...Object.fromEntries(["coups", "points", "cibles", "sauts", "%", "W", "m/min", "s", "chrono", "metres"].map((u) => [u, (v: number) => Format.recordValue(u, v)])),
 };
 export const ecrireValeur = (mesure: string, v: number): string => (VALEUR[mesure] ?? ((x: number) => Format.number(x)))(v);
 
 /** « 18 km, contre 13 » : l'unité ne se répète pas. Une durée garde les siennes. */
-const sansRepeter = (avant: string, recent: string) => {
-  const u = / (km|m|kg|t|reps|Wdh\.|\/km|\/100 m|km\/h)$/.exec(recent)?.[0];
+const UNITES = "\\/km|\\/100 m|\\/500 m|km\\/h|m\\/min|km|m|kg|t|W|%|reps|Wdh\\.|coups|points|cibles|sauts|strokes|hits|jumps|Schläge|Punkte|Treffer|Sprünge";
+const FIN = new RegExp(` (${UNITES})$`), SECONDES = /^\d+(?:[.,]\d+)?( s)$/;
+export const sansRepeter = (avant: string, recent: string) => {
+  const u = FIN.exec(recent)?.[0] ?? SECONDES.exec(recent)?.[1];
   return u && avant.endsWith(u) ? avant.slice(0, -u.length) : avant;
 };
 export const minuscule = (nom: string) => (/^[A-ZÀ-Ý]{2}/.test(nom) ? nom : nom.charAt(0).toLocaleLowerCase() + nom.slice(1));
@@ -69,8 +75,36 @@ const moyenneOuTotal = (r: Barres, pas: Pas) => (r.moyenne === null ? T(`enCours
 /** Le temps estimé d'une somme, sous elle ; rien quand toutes les durées sont notées. */
 export const phraseEstimees = (minutes: number) => (minutes ? t("progres.estimees", { duree: ecrireValeur("min", minutes) }) : "");
 
+/* ---------- F6 : le repère du sport ---------- */
+const GENRES: Resultat[] = ["gagne", "nul", "perdu"];
+const compteDe = (c: Record<Resultat, number>) => GENRES.filter((g) => c[g]).map((g) => R(`matchs.${g}`, { count: c[g] })).join(", ");
+const phrases = (...xs: string[]) => xs.filter(Boolean).join(" ");
+/** Ce que mesure la réponse, et dans quelles conditions : « Coups, 18 trous. » */
+function mesureDuRepere(x: Repere): string {
+  const nom = R(`mesures.${x.mesure}`), tete = x.nom ? R("avecNom", { nom: exerciseLabel(x.nom), mesure: suite(nom) }) : nom;
+  return `${[tete, ...x.conditions.map(direCondition)].join(", ")}.`;
+}
+/** La réponse de js/core/repere.js en mots, comme sur le site. null : rien à dire. */
+export function direRepere(x: Repere | RepereMatchs | { etat: "absent" }, sport: string): { titre: string; detail: string } | null {
+  if (x.etat === "absent") return null;
+  if (x.etat === "sans") return hasMessage(`progres.repere.sans.${x.raison}`) ? { titre: R("sans.titre"), detail: R(`sans.${x.raison}`) } : null;
+  const prudence = x.prudence.map((p) => R(`prudence.${p}`)), noter = x.manque?.champs.length ? R("noter", { champs: nommerChamps(x.manque.champs, sport) }) : "";
+  if (noter && !x.n) return { titre: R("comparer"), detail: noter };
+  if ("derniers" in x) {
+    const n = x.derniers.length;
+    // Moins de victoires : les deux comptes, l'un sous l'autre, sans verdict.
+    if (!x.avant || x.etat === "baisse") return { titre: R("matchs.manque", { count: n, compte: compteDe(x.compte) }), detail: x.avant ? phrases(R("matchs.avant", { n: GENRES.reduce((s, g) => s + x.avant![g], 0), compte: compteDe(x.avant) }), ...prudence) : R("matchs.encore", { count: x.manque?.n ?? 0 }) };
+    return { titre: R(`matchs.${x.etat}`, { recent: R("matchs.gagne", { count: x.compte.gagne }), avant: x.avant.gagne, sur: n }), detail: phrases(...prudence) };
+  }
+  if (x.etat === "manque") return { titre: R("encore", { count: x.manque?.n ?? 0 }), detail: phrases(mesureDuRepere(x), x.n ? R("deja", { count: x.n }) : "", noter) };
+  const recent = x.recentTexte || ecrireValeur(x.unite, x.recent), avant = x.avantTexte || ecrireValeur(x.unite, x.avant);
+  return { titre: R(recent === avant ? "stable" : x.etat, { recent, avant: sansRepeter(avant, recent) }), detail: phrases(mesureDuRepere(x), R("seances", { k: x.k }), ...prudence) };
+}
+const estRepere = (r: Reponse): r is RepereDit => r.id === "repere";
+
 /** La réponse, et la mesure dont elle parle quand la phrase ne suffit pas. */
 export function phrase(r: Reponse, f: Faits): { titre: string; detail: string } {
+  if (estRepere(r)) return direRepere(r.repere, f.sport ?? "") ?? { titre: "", detail: "" };
   const par = T(`par.${f.pas}`);
   if (r.forme === "barres") {
     const ecrit = (v: number, texte?: string | null) => texte || ecrireValeur(r.mesure, v);
@@ -128,10 +162,11 @@ export function reperesDates(dates: Date[]): Mark[] {
   const mois = espacer(dates.flatMap((d, index) => (index && dates[index - 1].getMonth() === d.getMonth() ? [] : [{ index, text: moisCourt(d) }])), dates.length);
   return mois.length > 2 ? troisAuPlus(mois) : [...new Set([0, dates.length - 1])].filter((k) => dates[k]).map((index) => ({ index, text: jourMois(dates[index]) }));
 }
+const SANS_UNITE = new RegExp(`(\\d)[ \\u00a0\\u202f]*(?:${UNITES})$`);
 /** Sur une courbe, une valeur s'écrit sans l'unité que la phrase a déjà dite : « 5:33 », « 102,5 ». */
-export const sansUnite = (texte: string) => texte.replace(/(\d)[ \u00a0\u202f]*(?:\/km|\/100 m|km\/h|km|kg|t|reps|Wdh\.)$/, "$1");
+export const sansUnite = (texte: string) => texte.replace(SANS_UNITE, "$1");
 /** Une ligne : ses repères, le nom et le texte de chacun de ses points. */
-export function traits(r: Ligne): { marks: Mark[]; labels: string[]; texts: string[] } {
+export function traits(r: Pick<Ligne, "par" | "mesure" | "valeurs" | "dates" | "textes">): { marks: Mark[]; labels: string[]; texts: string[] } {
   return {
     marks: reperesDates(r.dates),
     labels: r.dates.map((d) => (r.par === "seance" ? jourLong(d) : libelle(d, r.par))),
@@ -145,6 +180,8 @@ export type LigneDeTableau = { nom: string; valeur: string };
 export function tableau(r: Reponse, f: Decoupage): LigneDeTableau[] {
   if (r.forme === "parts") return r.parts.map((p) => ({ nom: Sports.label(p.sport), valeur: ecrireValeur("min", p.minutes) }));
   if (r.forme === "programme") return r.debuts.map((cle, k) => ({ nom: libelle(new Date(`${cle}T12:00:00`), "semaine"), valeur: r.lignes.filter((l) => l.forces[k] > 0).map((l) => Sports.label(l.sport)).join(", ") || t("progres.rien") }));
+  if (r.forme === "mot") return [];
+  if (r.forme === "bilan") return r.dates.map((d, k) => ({ nom: jourLong(d), valeur: R(`resultats.${r.resultats[k]}`) }));
   if (r.forme === "ligne") { const { labels, texts } = traits(r); return labels.map((nom, k) => ({ nom, valeur: texts[k] })); }
   return libelles(f).map((nom, k) => ({ nom, valeur: r.valeurs[k] > 0 ? ecrireValeur(r.mesure, r.valeurs[k]) : t("progres.rien") }));
 }

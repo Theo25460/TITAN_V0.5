@@ -8,8 +8,9 @@ import { formatDate, formatNumber, t } from "../i18n";
 import { capital } from "./direct";
 import { ecrireValeur, jourMois, premier } from "./progresPhrases";
 import { markDistance } from "./recordBook";
+import { nomRepere } from "./repereNoms";
 
-type Marque = Pick<RecordLu, "kind" | "unite">;
+type Marque = Pick<RecordLu, "kind" | "unite" | "sens">;
 const UN_JOUR = 86_400_000;
 /** Un temps garde ses secondes, même rond : « 25:00 » parmi des « 24:42 ». */
 function chrono(minutes: number): string {
@@ -19,11 +20,12 @@ function chrono(minutes: number): string {
 /** « le 13 nov. » finit déjà par un point : la phrase n'en ajoute pas un second. */
 export const unSeulPoint = (s: string) => s.replace(/\.\.(?=\s|$)/g, ".");
 
-export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom" | "sport">): string {
+export function nomMarque(r: Pick<RecordLu, "kind" | "km" | "nom" | "sport" | "mesure" | "conditions">): string {
   if (r.kind === "time" && r.km) return markDistance(r.km, r.sport);
   if (r.kind === "distance") return t("progres.marque.distance");
   if (r.kind === "elevation") return t("progres.marque.denivele");
   if (r.kind === "duration") return t("progres.marque.duree");
+  if (r.kind === "mesure") return nomRepere(r, r.nom);
   return r.kind === "climbing" ? t("progres.marque.cotation") : exerciseLabel(r.nom);
 }
 
@@ -36,7 +38,7 @@ export function ecrireMarque(r: Marque, valeur: number | string): string {
 
 /** « −18 s », « −1 min 10 », « +1,6 km ». Le gain est toujours un progrès : le signe dit seulement dans quel sens la mesure va. */
 export function ecrireGain(r: Marque, gain: number): string {
-  if (r.kind !== "time") return `+${ecrireMarque(r, gain)}`;
+  if (r.kind !== "time") return `${r.sens === -1 ? "−" : "+"}${ecrireMarque(r, gain)}`;
   const s = Math.round(gain * 60), min = Math.floor(s / 60), reste = s % 60;
   return `−${min ? `${min} min${reste ? ` ${String(reste).padStart(2, "0")}` : ""}` : `${s} s`}`;
 }
@@ -50,7 +52,7 @@ const depuis = (gain: string, d: Date, maintenant: Date) => (proche(d, maintenan
 const avant = (valeur: string, d: Date, maintenant: Date) => (proche(d, maintenant) ? t("progres.marque.avantJour", { valeur, jour: jourMois(d) }) : t("progres.marque.avant", { valeur, moment: mois(d, maintenant) }));
 
 /** Ce qu'un record a gagné sur la marque d'avant ; vide pour une première marque. */
-export const gainDit = (r: Pick<RecordLu, "kind" | "unite" | "avant" | "gain">, maintenant: Date): string => (!r.avant ? "" : r.gain ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) }));
+export const gainDit = (r: Pick<RecordLu, "kind" | "unite" | "sens" | "avant" | "gain">, maintenant: Date): string => (!r.avant ? "" : r.gain ? depuis(ecrireGain(r, r.gain), r.avant.date, maintenant) : t("progres.contre", { valeur: ecrireMarque(r, r.avant.valeur) }));
 
 /** La date d'un record et ce qu'il a gagné : « 14 oct., −18 s depuis juin ». */
 export function quandEtGain(r: RecordLu, maintenant: Date, jour = jourAnnee): string {
@@ -75,7 +77,7 @@ export function precision(r: Pick<RecordLu, "kind" | "contexte" | "unite">): str
 }
 
 /** Le même record, tel que la carte à partager le lit. */
-export const pourPartage = (r: RecordLu): RecordEntry => ({ id: r.id, kind: r.kind, sport: r.sport, label: r.nom, value: r.valeur!, unit: r.unite, log: r.log!, context: r.contexte }) as RecordEntry;
+export const pourPartage = (r: RecordLu): RecordEntry => ({ id: r.id, kind: r.kind, sport: r.sport, label: r.nom, value: r.valeur!, unit: r.unite, log: r.log!, context: r.contexte, sens: r.sens, mesure: r.mesure, conditions: r.conditions }) as RecordEntry;
 
 /** La séance entière d'où vient une partie (N2). */
 const seanceDe = (l: TrainingLog) => l.partieDe || l.id;

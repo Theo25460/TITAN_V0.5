@@ -49,7 +49,8 @@
     return liste;
   }
   /** Le résultat d'un match fait partie de la séance, comme la durée : il est ouvert d'office. */
-  const deMatch = (liste) => { const r = liste.filter((o) => o.id === "match_result"); return (r.length ? r : liste.filter((o) => ["score_for", "score_against"].includes(o.id))).map((o) => o.id); };
+  const DU_MATCH = ["match_result", "score_for", "score_against"];
+  const deMatch = (liste) => liste.filter((o) => DU_MATCH.includes(o.id)).map((o) => o.id);
   const PLACES = 4;
   /** « Sauts », sans répéter l'unité à côté ; « Distance » en mètres, le nom que lui donne le résultat ; « Valeur » pour les autres. */
   const valeurDe = (unite) => (unite === "saut" ? [t("sauts"), ""] : [t(unite === "m" ? "distance" : "valeur"), unite]);
@@ -179,7 +180,7 @@
     if (forme === "strength" || forme === "bodyweight") return `${exercices(m, forme === "bodyweight")}${duree(m)}`;
     if (forme === "climbing") return `${duree(m)}${escalade(m)}`;
     const unite = S_().unitOf(S.sport);
-    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m)}</div>`;
+    return `<div class="principales">${["min", "h"].includes(unite) ? "" : grand("value", ...valeurDe(unite))}${duree(m, { secondes: Boolean(root.TitanRepere?.secondes(S.sport)) })}</div>`;
   }
 
   function fichier(f) {

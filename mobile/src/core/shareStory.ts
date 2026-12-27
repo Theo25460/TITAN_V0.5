@@ -4,7 +4,7 @@
 import { Format, Sports, Summits, Training, type RecordEntry } from ".";
 import { getLocale, getLocaleTag, t } from "../i18n";
 import type { MessageKey } from "../i18n/messages";
-import { kmOf, markDistance } from "../lib/recordBook";
+import { kmOf, markDistance, recordLabel } from "../lib/recordBook";
 import { nomSeance } from "../lib/structure";
 import { beatenRecord, METRIC_FR, metricName, recordText, sessionMetrics, type MetricId } from "./moment";
 import { metricLabel, metricOptionLabel } from "./sportMetrics";
@@ -231,10 +231,12 @@ export function storyWeek(log: TrainingLog, logs: TrainingLog[]): WeekInput | nu
   }
 }
 
-/** The figure of a record as the result screen writes it, under the shared rules' own French names. */
+/** The name of a record: the shared rules' own French one; the measure of a sport (F6) is named in the app language. */
+const recordName = (r: RecordEntry) => (r.kind === "mesure" ? recordLabel(r) : r.label);
+/** The figure of a record as the result screen writes it, under the same names. */
 const recordHero = (r: RecordEntry): [string, string] => {
   const named = ({ distance: "Distance", duration: "Durée", elevation: "Dénivelé", climbing: t("entry.result.grade") } as Partial<Record<RecordEntry["kind"], string>>)[r.kind];
-  return r.kind === "time" ? [markDistance(kmOf(r.id), r.sport), Format.clock(Number(r.value))] : [named ?? r.label, recordText(r)];
+  return r.kind === "time" ? [markDistance(kmOf(r.id), r.sport), Format.clock(Number(r.value))] : [named ?? recordName(r), recordText(r)];
 };
 
 /** A session as its result screen or its journal sheet shows it: its measures, the discipline's own fields, a record it set,
@@ -249,7 +251,7 @@ export function sessionStory(log: TrainingLog, { logs, name }: { logs: TrainingL
     sportId: log.sport,
     metrics: sessionMetrics(log, { french: true }),
     extras: values && typeof values === "object" ? { fields: SportContracts?.entryFields ? SportContracts.entryFields(log.sport, catalog, { values }) : catalog, values } : null,
-    record: record ? { label: record.label, value: recordText(record), previous: recordText(record, record.previous!.value), hero: recordHero(record), marks: Summits.marques(record, logs) } : null,
+    record: record ? { label: recordName(record), value: recordText(record), previous: recordText(record, record.previous!.value), hero: recordHero(record), marks: Summits.marques(record, logs) } : null,
     week: storyWeek(log, logs),
     routeEventId: log.client_event_id || (log.details?.client_event_id as string | undefined) || null,
     date: log.date,
@@ -263,7 +265,7 @@ export function recordStory(r: RecordEntry, { previous, marks, name }: { previou
   const text = (v: number | string) => (typeof v === "number" ? Format.recordValue(r.unit, v) : String(v));
   return {
     type: "record",
-    title: r.label,
+    title: recordName(r),
     value: text(r.value),
     label: null,
     sport: Sports.label(r.sport),

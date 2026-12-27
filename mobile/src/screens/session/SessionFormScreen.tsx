@@ -11,7 +11,7 @@ import { Alert, ask } from "../../components/Dialog";
 import { Screen } from "../../components/Screen";
 import { TitanSwitch } from "../../components/Toggle";
 import { useToast } from "../../components/Toast";
-import { Accords, EffortRules, Format, GpsEngine, SportContracts, Sports, Structure } from "../../core";
+import { Accords, EffortRules, Format, GpsEngine, Reperes, SportContracts, Sports, Structure } from "../../core";
 import { accords, useAccords } from "../../data/accords";
 import { askHealth } from "../../lib/askHealth";
 import { applyGpxImport, buildSession, draftDuration, emptySet, enMetres, lastPerformance, localDateKey, noteLimit, num, removeGpxImport, sportEcrit, type FilePart, type SessionDraft } from "../../core/session";
@@ -94,6 +94,8 @@ type Add = { id: string; label: string; /** On its button. */ short?: string; nu
 /** Buttons shown at once, before « Autre ». */
 const ADDS = 4;
 /** What the parts of an event already say. */
+/** One field for the result of a match, or its two scores when the sport counts them (F6): open from the start. */
+const DU_MATCH = ["match_result", "score_for", "score_against"];
 const FROM_PARTS = ["run_km", "swim_m", "bike_km", "transitions_s"];
 
 function SessionForm({ navigation, route }: Props) {
@@ -606,7 +608,7 @@ function SessionForm({ navigation, route }: Props) {
   const held = !!draft.structure && !parties && form === "strength" && draft.exercises.some((e) => e.name.trim()) && draft.exercises.every((e) => !e.name.trim() || e.kind === "hold");
   // R7: without the agreement, what was measured last time does not open its field again.
   const { healthAgreed } = useAccords();
-  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? ["match_result"] : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
+  const usual = useMemo(() => [...usedLastTime(last, plus).filter((id) => healthAgreed || !Accords.CHAMPS_SANTE.includes(id)), ...(form === "practice" ? DU_MATCH : []), ...(held ? ["duration"] : [])], [last, plus, form, held, healthAgreed]);
   const [added, setAdded] = useState<string[]>([]);
   const { fontScale, width } = useWindowDimensions();
   const fault = (id: string) => (fieldOf(errors?.field ?? null) === id ? errors!.message : undefined);
@@ -621,7 +623,7 @@ function SessionForm({ navigation, route }: Props) {
   // What is measured stays in sight while the numbers are typed: the two views above are scrolled away (ACS-03).
   const reveal = () => setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, (places.current.when ?? 0) + 14), animated: true }), 120);
   const duration = (size: "mid" | "big" = "mid") => (
-    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
+    <DurationField label={t("session.form.duration")} value={time} last={lastTime} seconds={timed || Reperes.secondes(sport)} size={size} error={fault("duration")} inputRef={input("duration")} onChange={setTime} onFocus={timed ? reveal : undefined} />
   );
 
   /* What the sport can also keep. Open: what was used last time, what holds a value, what was asked for. */

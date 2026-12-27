@@ -5,7 +5,8 @@ create or replace function pg_temp.player() returns uuid language plpgsql as $f$
 declare u uuid := gen_random_uuid();
 begin insert into auth.users(id, raw_user_meta_data) values (u, '{}'); return u; end $f$;
 create or replace function pg_temp.session(u uuid, day date, minutes numeric, saved timestamptz default null, more jsonb default '{}') returns uuid language plpgsql as $f$
-declare v uuid := gen_random_uuid(); at timestamptz := (day::timestamp + interval '10 hours') at time zone 'Europe/Paris';
+-- At 10:00 in Paris, or now when it is not 10:00 yet: before four in the morning, the server refuses a session of today at ten (a date in the future).
+declare v uuid := gen_random_uuid(); at timestamptz := least((day::timestamp + interval '10 hours') at time zone 'Europe/Paris', now());
   who text := current_setting('request.jwt.claims', true);
 begin
   -- The fixture writes as the server does, then gives the hand back to the player.

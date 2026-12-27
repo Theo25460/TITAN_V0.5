@@ -4,12 +4,15 @@ import type { Faits, Reponse as Donnees } from "../../core/reponses";
 import { t } from "../../i18n";
 import { ecrireValeur, libelles, nomsCourts, phrase, reperes, reperesSemaines, sansUnite, tableau, traits, type LigneDeTableau } from "../../lib/progresPhrases";
 import { IconButton } from "../../ui/Button";
-import { Bars, LineChart, Parts, Programme, Ridge } from "../../ui/Charts";
+import { R } from "../../lib/repereNoms";
+import { Bars, Heading, LineChart, Outcomes, Parts, Programme, Ridge } from "../../ui/Charts";
 import { ListRow } from "../../ui/Rows";
 import { LocalSheet } from "../../ui/Sheet";
 
 export function Reponse({ r, f, onValeurs }: { r: Donnees; f: Faits; onValeurs: () => void }) {
   const { titre, detail } = phrase(r, f);
+  // Ce qui manque pour comparer (F6) : une phrase, sans valeurs à ouvrir.
+  if (r.forme === "mot") return <Heading sentence={titre} detail={detail || undefined} />;
   const commun = { sentence: titre, detail: detail || undefined, action: <IconButton icon="chevron" label={t("progres.valeurs", { phrase: titre })} onPress={onValeurs} testID={`valeurs-${r.id}`} /> };
   const famille = f.famille ?? undefined;
   if (r.forme === "barres") return <Bars {...commun} values={r.valeurs} labels={libelles(f)} marks={reperes(f)} average={r.moyenne ?? undefined} family={famille} format={(v) => ecrireValeur(r.mesure, v)} />;
@@ -21,6 +24,7 @@ export function Reponse({ r, f, onValeurs }: { r: Donnees; f: Faits; onValeurs: 
     const debuts = r.debuts.map((k) => new Date(`${k}T12:00:00`));
     return <Programme {...commun} rows={r.lignes.map((l, k) => ({ name: courts[k]!, family: l.famille, strengths: l.forces }))} labels={tableau(r, f).map((l) => l.nom)} marks={reperesSemaines(debuts)} />;
   }
+  if (r.forme === "bilan") return <Outcomes {...commun} family={famille} rows={tableau(r, f).map((l, k) => ({ kind: r.resultats[k]!, letter: R(`lettres.${r.resultats[k]}`), said: `${l.nom}, ${l.valeur}` }))} />;
   const { marks, labels, texts } = traits(r);
   const ecrire = (v: number) => texts[r.valeurs.indexOf(v)] ?? ecrireValeur(r.mesure, v);
   return <LineChart {...commun} values={r.valeurs} labels={labels} marks={marks} family={famille} inverse={r.inverse} format={ecrire} short={(v) => sansUnite(ecrire(v))} />;

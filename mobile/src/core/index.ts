@@ -15,6 +15,7 @@ require("./web/sports.js");
 require("./web/sport-contracts.js");
 require("./web/structure.js");
 require("./web/sport-insights.js");
+require("./web/repere.js");
 require("./web/progress.js");
 require("./web/sommets.js");
 require("./web/progression.js");
@@ -60,7 +61,9 @@ export type CadenceWeek = { start: string; activeDays: number; state: "held" | "
 export type Cadence = { target: number; weeks: CadenceWeek[]; held: number; window: number; lifetimeHeld: number; currentDays: number; currentPaused: boolean; remaining: number; daysLeftInWeek: number; reachable: boolean };
 export type Mastery = { sport: string; label: string; family: Family; sessions: number; minutes: number; estimatedMinutes: number; hours: number; weeks: number; last: string | null; level: number; name: string; next: { level: number; name: string; hours: number; weeks: number } | null; progress: number };
 export type WeekSummary = { sessions: number; activeDays: number; minutes: number; estimatedMinutes: number; distance: number; effortMinutes: number; xp: number; bySport: Record<string, { sport: string; label: string; sessions: number; minutes: number }> };
-export type RecordEntry = { id: string; kind: "distance" | "time" | "elevation" | "duration" | "strength" | "climbing"; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
+export type RecordEntry = { id: string; kind: "distance" | "time" | "elevation" | "duration" | "strength" | "climbing" | "mesure"; /** mesure (F6) : ce qui compte dans ce sport ; sens -1, moins est mieux. */ mesure?: string; sens?: 1 | -1; conditions?: RepereCondition[]; /** time : une distance refaite trois fois. */ perso?: boolean; sport: string; label: string; value: number | string; unit: string; log: TrainingLog; context: string; previous?: RecordEntry | null; first?: boolean };
+/** Ce que deux séances ont en commun pour se comparer (js/core/repere.js) : une valeur, ou une plage. */
+export type RepereCondition = { champ: string; valeur?: string | number; de?: number; a?: number };
 export type Insight = { id: string; tone?: string; priority?: number; eyebrow?: string; title: string; text: string; why?: string; cta?: { label: string; href: string } };
 export type Recap = { from: Date; to: Date; week: WeekSummary; baseline: { sessions: number | null; minutes: number | null; distance: number | null; weeks: number; partial: boolean }; deltaMinutes: number | null; deltaSessions: number | null; topSport: { sport: string; label: string; sessions: number; minutes: number } | null; records: RecordEntry[]; goals: { goal: Goal; value: number; before: number; ratio: number; complete: boolean; completedThisWeek: boolean }[]; bestOfRecentWeeks: boolean; empty: boolean };
 export type WeekChapter = { sessions: number; activeDays: number; comparison: { sport: string; label: string; minutes: number; previousMinutes: number; partial: boolean } | null; story: AdventureSnapshot["rewards"][number] | null; next: { label: string; href: string } };
@@ -381,6 +384,8 @@ export const SportContracts = g.TitanSportContracts as {
   findDuplicate<L extends { sport: string; date: string }>(candidate: { sport: string; date: string; minutes?: number | null; id?: string }, logs: L[]): L | null;
 };
 
+/** Le repère de chaque sport (F6). Ses phrases : src/lib/progresPhrases.ts. */
+export const Reperes = g.TitanRepere as { /** la durée de ce sport se compare à la seconde : sa saisie en demande */ secondes(sport: string): boolean };
 export const Insights = g.TitanInsights as {
   /** A sport measured in metres swum. */
   swims(sport: string): boolean;

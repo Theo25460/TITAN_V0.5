@@ -412,3 +412,24 @@ describe("F2: what is typed can be seen", () => {
     expect(screen.getByLabelText("Distance (m)")).toBeTruthy();
   });
 });
+
+describe("F6: what says whether a sport improves", () => {
+  test("a football match opens on its result and its two scores; a yoga session asks for none", async () => {
+    const first = show({ sport: "football" });
+    expect(screen.getByLabelText("Buts marqués")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Nul"));
+    await waitFor(async () => expect(await stored()).toMatchObject({ extras: { match_result: "Nul" } }));
+    first.unmount();
+    show({ sport: "yoga" });
+    expect(screen.queryByLabelText("Nul")).toBeNull();
+  });
+  test("a rower counts the seconds once a duration is begun; a football match does not", () => {
+    const first = show({ sport: "rowing_machine" });
+    fireEvent.changeText(screen.getByTestId("duration-m"), "7");
+    expect(screen.getByTestId("duration-s")).toBeTruthy();
+    first.unmount();
+    show({ sport: "football" });
+    fireEvent.changeText(screen.getByTestId("duration-m"), "90");
+    expect(screen.queryByTestId("duration-s")).toBeNull();
+  });
+});

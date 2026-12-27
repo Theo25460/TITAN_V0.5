@@ -95,6 +95,9 @@
     return `<figure class="gr gr-parts">${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<div class="parts"${lu ? ' aria-hidden="true"' : ""}>${rangs}</div>${tableau(phrase, lignes.map((l) => l.nom), lignes.map((l) => l.texte), lu, texte("commun.sport"))}</figure>`;
   }
 
+  /** Les derniers résultats, le plus récent à droite : une case et sa lettre par match. La couleur ne dit rien que la lettre ne dise. */
+  const bilan = ({ phrase, detail = "", resultats, famille = "", niveau = 2 }) => `<figure class="gr gr-bilan"${famille ? ` data-famille="${UI.famille(famille)}"` : ""}>${titre(phrase, niveau)}${detail ? `<p class="t-secondaire">${ecrire(detail)}</p>` : ""}<ol class="bilan">${resultats.map((r) => `<li class="t-ligne" data-resultat="${esc(r.genre)}"><span aria-hidden="true">${ecrire(r.lettre)}</span><span class="hors-ecran">${ecrire(r.dit)}</span></li>`).join("")}</ol></figure>`;
+
   /** Kilomètre par kilomètre : un point par ligne, plus à droite quand il est plus rapide. Le plus rapide est blanc, et dit.
       lignes : [{ nom, dit, temps, vitesse, rapide }] */
   function kilometres({ lignes, famille = "", rapide = "" }) {
@@ -137,6 +140,6 @@
 
   /* Le laboratoire (N7) a ses propres formes, chargées avec lui (js/ui/graphiques-labo.js) : même cadre, même lecture, même tableau. */
   const cadreGraphique = cadre;
-  Object.assign(UI, { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique });
-  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, programme, kilometres, cadreGraphique };
+  Object.assign(UI, { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique });
+  if (typeof module !== "undefined") module.exports = { sommet, crete, barres, parts, ligne, bilan, programme, kilometres, cadreGraphique };
 })(typeof window === "undefined" ? globalThis : window);

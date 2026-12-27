@@ -206,6 +206,22 @@ export function LineChart({ sentence, detail, action, values, labels, marks = []
   );
 }
 
+/** The last results of a sport played against someone, the oldest first (F6): a square each, a letter, never a colour alone. */
+export function Outcomes({ sentence, detail, action, rows, family }: Title & { rows: { kind: "gagne" | "nul" | "perdu"; letter: string; /** « 6 December 2026, Win ». */ said: string }[]; family?: string }) {
+  return (
+    <View style={{ gap: 12 }}>
+      <Heading sentence={sentence} detail={detail} action={action} />
+      <View style={styles.outcomes} accessibilityRole="list" testID="bilan">
+        {rows.map((r, k) => (
+          <View key={k} accessible accessibilityLabel={r.said} testID={`resultat-${r.kind}`} style={[styles.outcome, r.kind === "gagne" ? { backgroundColor: tint(family), borderColor: tint(family) } : r.kind === "nul" ? styles.draw : null]}>
+            <Txt as="row" color={r.kind === "gagne" ? colors.bg : colors.tx} maxFontSizeMultiplier={1.6}>{r.letter}</Txt>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const STRENGTH = [0, 0.34, 0.56, 0.78, 1];
 export type ProgrammeRow = { name: string; family: string; strengths: number[] };
 /** « Which sports, which weeks? » One line per sport, one column per week, four strengths of colour. Once only, in Statistiques. */
@@ -297,4 +313,7 @@ const styles = StyleSheet.create({
   scale: { position: "absolute", textAlign: "right" },
   programme: { flexDirection: "row", alignItems: "center", gap: ECART },
   programmeName: { width: NOM },
+  outcomes: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  outcome: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.line4, borderRadius: radius.r2 },
+  draw: { backgroundColor: colors.bg4, borderColor: colors.bg4 },
 });
