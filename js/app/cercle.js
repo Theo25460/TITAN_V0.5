@@ -13,25 +13,27 @@
     attend: (Array.isArray(vue?.requests_in) ? vue.requests_in.length : 0) + (Array.isArray(vue?.challenges) ? vue.challenges : []).filter((c) => c?.my_status === "invited" && c.status !== "ended").length,
   });
   const oublier = () => { try { sessionStorage.removeItem(CLE); } catch { /* rien n'était gardé */ } };
-  function memoire() {
-    try { const v = JSON.parse(sessionStorage.getItem(CLE) || "null"); return v?.compte === contexte().owner && Date.now() - v.le < FRAICHE && v.le <= Date.now() ? v.vue : null; } catch { return null; }
+  function gardee() {
+    try { const v = JSON.parse(sessionStorage.getItem(CLE) || "null"); return v?.compte === contexte().owner && Date.now() - v.le < FRAICHE && v.le <= Date.now() ? v : null; } catch { return null; }
   }
+  const memoire = () => gardee()?.vue || null;
+  const retenir = (compte, vue, le = Date.now()) => { try { sessionStorage.setItem(CLE, JSON.stringify({ compte, le, vue })); } catch { /* sans mémoire, la page suivante relira */ } return vue; };
+  /** Une invitation reçue compte dans ce qui attend. duo : undefined quand son drapeau n'était pas ouvert ; il n'a donc pas été demandé. */
+  const avecDuo = ({ moments, attend }, duo) => ({ moments, attend: attend + (duo?.status === "pending" && duo.role === "invitee" ? 1 : 0), ...(duo === undefined ? { sansDuo: true } : {}) });
   /** La vue entière, telle que le serveur l'a donnée à une page. */
-  function poser(vue, duo = null) {
+  function poser(vue, duo = undefined) {
     const c = contexte();
-    if (visiteur(c) || !vue) return null;
-    const v = garder(vue);
-    if (duo?.status === "pending" && duo.role === "invitee") v.attend++;
-    try { sessionStorage.setItem(CLE, JSON.stringify({ compte: c.owner, le: Date.now(), vue: v })); } catch { /* sans mémoire, la page suivante relira */ }
-    return v;
+    return visiteur(c) || !vue ? null : retenir(c.owner, avecDuo(garder(vue), duo));
   }
+  const duoOuvert = () => root.titanFlags?.enabled?.("screens.buddy", false) === true;
   let vol = null;
-  /** @returns {Promise<null | { moments: any[], attend: number }>} null : visiteur, hors ligne, ou le serveur n'a pas répondu. */
+  /** Les drapeaux du compte arrivent parfois après la vue d'ensemble : le duo, resté sans lecture, se lit alors seul, une fois.
+      @returns {Promise<null | { moments: any[], attend: number, sansDuo?: boolean }>} null : visiteur, hors ligne, ou le serveur n'a pas répondu. */
   function lire() {
     const j = contexte();
     if (!courant(j) || !j.client || !navigator.onLine) return Promise.resolve(null);
-    const gardee = memoire();
-    if (gardee) return Promise.resolve(gardee);
+    const deja = memoire();
+    if (deja && (!deja.sansDuo || !duoOuvert())) return Promise.resolve(deja);
     if (vol && courant(vol.j)) return vol.promesse;
     const tour = vol = { j, promesse: null };
     const appel = (async () => {
@@ -39,10 +41,17 @@
       if (refus || !session?.access_token || session.user?.id !== j.owner || !courant(j)) return null;
       const demander = (nom) => j.client.rpc(nom, {}).setHeader("Authorization", `Bearer ${session.access_token}`);
       // Le duo a sa propre lecture, que l'ancien Accueil faisait déjà. Sans réponse, elle ne change rien au reste.
-      const [{ data, error }, duo] = await Promise.all([demander("titan_social_overview"), root.titanFlags?.enabled?.("screens.buddy", false) === true ? Promise.resolve(demander("titan_buddy_v1")).then((r) => (r?.error ? null : r?.data), () => null) : null]);
-      return error || !courant(j) || data?.me?.id !== j.owner ? null : poser(data, duo);
+      const lireDuo = async () => { if (!duoOuvert()) return undefined; try { const r = await demander("titan_buddy_v1"); return r?.error ? null : r?.data ?? null; } catch { return null; } };
+      if (deja) {
+        const duo = await lireDuo(), g = courant(j) ? gardee() : null;
+        return g?.vue.sansDuo ? retenir(j.owner, avecDuo(g.vue, duo), g.le) : g?.vue || null;
+      }
+      let [{ data, error }, duo] = await Promise.all([demander("titan_social_overview"), lireDuo()]);
+      if (error || !courant(j) || data?.me?.id !== j.owner) return null;
+      if (duo === undefined) duo = await lireDuo();
+      return courant(j) ? poser(data, duo) : null;
     })().catch(() => null);
-    tour.promesse = Promise.race([appel, new Promise((ok) => root.setTimeout(() => ok(null), PATIENCE))]).finally(() => { if (vol === tour) vol = null; });
+    tour.promesse = Promise.race([appel, new Promise((ok) => root.setTimeout(() => ok(null), PATIENCE))]).then((v) => v || (deja && courant(j) ? deja : null)).finally(() => { if (vol === tour) vol = null; });
     return tour.promesse;
   }
   /** « Bravo » sur un partage : la même écriture que la Communauté, qui bascule. D'ici, un bravo se donne et ne se retire jamais : s'il

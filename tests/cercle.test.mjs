@@ -40,6 +40,36 @@ test("une invitation à un duo compte dans ce qui attend ; la mienne, une panne 
   assert.equal(ferme.appels.length, 1);
 });
 
+test("le drapeau du duo arrive après la lecture : le duo se lit seul, une fois, et s'ajoute à ce qui attend", async () => {
+  const invite = { data: { status: "pending", role: "invitee", id: "d1" } }, noms = (b) => b.appels.map(([nom]) => nom);
+  const b = boot({ reponses: { titan_buddy_v1: invite } });
+  let ouvert = false; b.window.titanFlags.enabled = (nom) => ouvert && nom === "screens.buddy";
+  assert.equal((await b.cercle.lire()).attend, 2);
+  await b.cercle.lire(); assert.deepEqual(noms(b), ["titan_social_overview"], "drapeau fermé : la mémoire suffit");
+  ouvert = true;
+  assert.deepEqual((await Promise.all([b.cercle.lire(), b.cercle.lire()])).map((v) => v.attend), [3, 3]);
+  assert.equal((await b.cercle.lire()).attend, 3, "compté une fois, pas à chaque lecture"); assert.equal((await b.cercle.lire()).moments.length, 1);
+  assert.deepEqual(noms(b), ["titan_social_overview", "titan_buddy_v1"]);
+  // Un duo qui ne répond pas ne se redemande pas, et ne retire rien.
+  const muet = boot({ reponses: { titan_buddy_v1: { error: { message: "x" } } } }); ouvert = false; muet.window.titanFlags.enabled = b.window.titanFlags.enabled;
+  await muet.cercle.lire(); ouvert = true;
+  assert.equal((await muet.cercle.lire()).attend, 2); assert.equal((await muet.cercle.lire()).attend, 2); assert.equal(muet.appels.length, 2);
+  // La mémoire laissée par la version d'avant a déjà compté le duo : elle se rend telle quelle.
+  const avant = boot({ duo: true, reponses: { titan_buddy_v1: invite }, session: new Map([["titan_cercle_v1", JSON.stringify({ compte: "u1", le: Date.now(), vue: { moments: [], attend: 3 } })]]) });
+  assert.equal((await avant.cercle.lire()).attend, 3); assert.equal(avant.appels.length, 0);
+  // La session a expiré entre-temps : la nouvelle d'un ami, déjà gardée, reste.
+  const perdu = boot(); ouvert = false; perdu.window.titanFlags.enabled = b.window.titanFlags.enabled;
+  await perdu.cercle.lire(); ouvert = true; perdu.window.titanClient.auth.getSession = async () => ({ data: { session: null } });
+  assert.equal((await perdu.cercle.lire()).moments.length, 1); assert.equal(perdu.appels.length, 1);
+});
+
+test("le drapeau du duo arrive pendant la lecture : le duo est demandé avant de répondre", async () => {
+  let ouvert = false;
+  const b = boot({ reponses: { titan_buddy_v1: { data: { status: "pending", role: "invitee" } }, titan_social_overview: () => { ouvert = true; return { data: VUE }; } } });
+  b.window.titanFlags.enabled = (nom) => ouvert && nom === "screens.buddy";
+  assert.equal((await b.cercle.lire()).attend, 3); assert.equal(b.appels.length, 2);
+});
+
 test("rien n'est lu pour un visiteur, hors ligne, ou pendant un changement de compte ; un autre compte ne voit pas la mémoire", async () => {
   const visiteur = boot({ compte: "guest_1" });
   assert.equal(await visiteur.cercle.lire(), null);
