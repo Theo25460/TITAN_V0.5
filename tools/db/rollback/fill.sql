@@ -159,6 +159,12 @@ begin
     perform public.titan_atlas_passage_v1('{"aube": {"n": 1}}');
     assert (select count(distinct user_id) from private.atlas_events where action ? 'passage') = 3, 'v2-31: three passages';
     update private.titan_feature_flags set enabled = false where key = 'screens.atlas';
+  elsif p = 'v2-32' then
+    -- The first person runs a club with somebody, and another one alone.
+    perform rollback_test.be('1');
+    r := jsonb_build_array(public.titan_club_create_v1('Club à deux', 'Deux mots', true), public.titan_club_create_v1('Club seul', null, false));
+    insert into private.titan_club_members(club_id, user_id, role) select c.id, rollback_test.who('2'), 'member' from private.titan_clubs c where c.name = 'Club à deux';
+    assert (select g.chat_history::text !~ 'rollback_1' from public.guilds g where g.name = 'Ecrit1'), 'v2-32: the guild names nobody any more';
   end if;
 end $f$;
 
